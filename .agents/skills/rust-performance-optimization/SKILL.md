@@ -39,10 +39,11 @@ they do not establish a speedup.
    baseline data across worktrees using the measurement reference. Keep fixture definitions and
    build conditions comparable. **Gate:** reproducible inputs, artifact identity and trustworthy
    timing boundaries exist before a comparison is claimed.
-3. **Observe and hypothesize.** Use evidence suited to the cost. Name a source-level cause, the
-   fraction of total cost it could affect, and expected tradeoffs. Prefer eliminating work or
-   improving representation before instruction tuning. **Gate:** the proposed change has a
-   testable mechanism, not merely a more attractive source form.
+3. **Observe and hypothesize.** Use evidence suited to the cost. When the cause is unclear, use
+   [bottleneck diagnosis](references/bottleneck-diagnosis.md) to choose a distinguishing experiment.
+   Name a source-level cause, the fraction of total cost it could affect, and expected tradeoffs.
+   Prefer eliminating work or improving representation before instruction tuning. **Gate:** the
+   proposed change has a testable mechanism, not merely a more attractive source form.
 4. **Change one cause and verify.** Preserve semantic, compatibility, stack and unsafe-code
    invariants. Guard target-specific paths and test their fallback. Separate algorithm changes
    from compiler/feature/allocator changes; ablate interacting candidates and their combination.
