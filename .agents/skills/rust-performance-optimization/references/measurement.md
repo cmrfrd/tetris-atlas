@@ -215,6 +215,10 @@ control tests whether the method can resolve the intended effect. Improve contro
 inconclusive evidence when it cannot. Small percentage-only CI gates require a suitably stable
 runner; a fixed-work instruction-count diagnostic has different scope from native throughput.
 
+For raw paired blocks, effect calculations, drift controls and both a timing-gate pass and an
+inconclusive decision, read the [worked measurement example](paired-comparison.md). Its synthetic
+data illustrate an analysis, not default thresholds or a required statistical model.
+
 ## Cache and working-set protocol
 
 When locality or caching is the hypothesis, state the regime: warm reuse, first-use initialization,
