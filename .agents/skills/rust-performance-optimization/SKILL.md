@@ -19,7 +19,7 @@ procedure below. Load platform diagnostics only when needed.
 |---|---|
 | Runtime kernel, algorithm, or benchmark repair | Discover the harness, choose explicit timing boundaries and representative/held-out inputs; use the Criterion recipes where applicable. |
 | Allocation or memory pressure | Separate construction, steady reuse and peak phases; measure allocation traffic, retained heap and process residency with their coverage limits. |
-| Parallel scaling or latency | Compare matched work across relevant worker counts; inspect scheduling, synchronization, bandwidth, topology and quotas. |
+| Parallel scaling or latency | Follow the [parallel scaling recipe](references/parallel-scaling.md) for worker/batch sweeps, CPU/memory costs and relevant placement tests. |
 | Code size or build time | Control artifact sections, symbols and Cargo cache state; use size/build evidence rather than requiring CPU profiling. |
 
 For mechanisms and worked investigations, read [optimization methods](references/optimization-methods.md).
