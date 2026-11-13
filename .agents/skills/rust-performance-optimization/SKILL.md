@@ -27,6 +27,13 @@ For runtime diagnostics, select [macOS](references/macos-profiling.md) or
 [Linux](references/linux-profiling.md) for the actual host. Profiles and assembly suggest causes;
 they do not establish a speedup.
 
+## Full-book references
+
+For deeper explanations or additional optimization ideas, consult the
+[full-book reference guide](references/books.md). It maps complete, freely accessible books to
+performance topics and relevant chapters. Open the sections needed for the current investigation;
+reading every book is not a prerequisite for using this skill.
+
 ## Experiment loop
 
 1. **Define the decision.** Name the required behavior/quality, primary metric, completed-work
