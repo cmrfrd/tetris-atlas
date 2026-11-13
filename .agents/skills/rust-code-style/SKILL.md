@@ -35,7 +35,7 @@ conventions, and required checks. Resolve commands and repository paths from tha
   established API/error types unless the task calls for changing them. Style cleanup alone does
   not justify dependencies or a toolchain upgrade.
 
-For signatures, naming, constructors, visibility, or trait boundaries, read
+For signatures, naming, constructors, visibility, trait boundaries, or hot-path cost contracts, read
 [API design decisions](references/api-design.md). For control-flow or combinator cleanup, use
 [Semantic rewrite checks](references/semantic-rewrites.md) to check evaluation and resource lifetime.
 
@@ -64,8 +64,8 @@ recheck. Keep lint levels separate from configurable lint behavior.
   production builds and language-tag non-Rust examples so rustdoc does not compile them as Rust.
 - Document unsafe API preconditions and establish them at safe abstraction boundaries. Follow the
   host's convention for inline annotations; comment presence alone does not establish soundness.
-- For casts, packed data, generic bounds, unsafe storage, or concurrency, read
-  [Low-level Rust decisions](references/low-level-rust.md) before changing those operations.
+- For casts, packed data, generic bounds, unsafe storage, code-generation changes, or concurrency,
+  read [Low-level Rust decisions](references/low-level-rust.md) before changing those operations.
 
 For API documentation or example repairs, read
 [Documentation and doctests](references/documentation.md), including how to select executable,

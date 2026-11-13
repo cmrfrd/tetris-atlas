@@ -19,7 +19,11 @@ Use sections when they add relevant information:
 
 Use intra-doc links to related items instead of repeating their definitions. Keep local comments
 for non-obvious reasons, workarounds, or invariants; follow host policy for inline safety comments.
-Do not add empty sections or enable new workspace documentation lints solely to satisfy a template.
+Keep sections only when they add contract information. A `# Returns` paragraph that repeats the
+opening sentence, or a comment that narrates an assignment, adds maintenance without explanation.
+Prefer a concise description; retain non-obvious bounds, failure conditions, ownership, and reasons.
+Avoid boilerplate `expect` or lint-exception messages: identify the actual failed operation or
+established invariant. Do not add empty sections or enable workspace lints solely to fit a template.
 
 ## Choose what an example verifies
 

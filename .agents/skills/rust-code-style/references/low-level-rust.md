@@ -31,7 +31,8 @@ proven cast. Judge any replacement against the existing behavior and relevant co
 ## Storage, allocation, and unsafe boundaries
 
 - Keep capacity distinct from initialized length. Audit which elements can be read or dropped,
-  including partially initialized error or unwind paths.
+  including partially initialized error or unwind paths. Update length/ownership bookkeeping so
+  unwinding cannot read, drop, or expose uninitialized or already-moved values.
 - For raw memory operations, establish allocation size/alignment, pointer validity/provenance,
   initialized values, aliasing and overlap conditions, ownership transfer, and drop behavior.
   Document unsafe caller obligations; safe wrappers must establish their preconditions themselves.
@@ -40,10 +41,30 @@ proven cast. Judge any replacement against the existing behavior and relevant co
   for appearance; examine and validate the replacement's actual contract.
 - If a large fixed-size value must be constructed off-stack, an eventual heap allocation does not
   establish that property. Check the construction path and actual field layout. Specialized
-  initialization must be valid for every field and behave equivalently to ordinary construction.
+  initialization must be valid for every field and preserve the logical constructor invariants.
+  For zeroed allocation, establish that each field admits the all-zero representation before
+  `assume_init`; do not infer this from size or from successful execution. Re-audit when fields,
+  types, or generic bounds change. Ordinary-construction equivalence tests provide additional
+  behavioral evidence, not a substitute for the validity argument.
+- Treat callbacks and user-provided trait methods as potential panic points. Before invoking them,
+  preserve the invariants needed by unwinding and subsequent safe use, or arrange a cleanup guard.
+  A failed operation may leave logical work incomplete if its contract permits that; memory safety
+  must still hold. Audit partial progress as well as the successful final state.
 - Borrowing a value for inspection and copying it for an independent successor serve different
   purposes. Preserve required value semantics; replacing copies with shared mutable state changes
   aliasing, ownership, and potentially algorithm behavior.
+
+## Code-generation changes
+
+- Treat inlining, unrolling, alignment, and specialization as implementation choices with costs.
+  Additional code size, monomorphizations, padding, or stricter alignment can outweigh removed work.
+  Preserve the host's profiling/inlining controls and verify feature forwarding when relevant.
+- Inspect a concrete optimized caller under the intended toolchain, target, features, and profile
+  when a rewrite relies on a specific code-generation property. Similar source or assembly alone
+  does not establish a measured speedup; use the performance workflow for comparisons.
+- For layout changes, recheck size/alignment and any pointer, ABI, or persisted-format assumptions.
+  Choose debug/release correctness checks when arithmetic, assertions, or optimization-sensitive
+  behavior is involved.
 
 ## Features, concurrency, and representation compatibility
 
@@ -62,7 +83,9 @@ proven cast. Judge any replacement against the existing behavior and relevant co
 |---|---|
 | Narrowing or range assumptions | Boundary and invalid-input cases; compile-fail cases for static bounds |
 | Bitwise or unrolled kernel | Independent reference over exhaustive small domains or reproducible representative inputs |
-| Fixed-capacity initialization | Ordinary-construction equivalence, capacity edges, and initialization/drop behavior |
+| Fixed-capacity initialization | Field-validity argument, ordinary-construction equivalence, capacity edges, and initialization/drop behavior |
+| Mutation around callbacks or trait methods | Relevant deliberately panicking cases; valid state and drop behavior after partial progress |
+| Inlining, unrolling, specialization, or layout | Relevant optimized callers, layout assertions where contractual, and measured cost comparisons |
 | Public const-generic or macro API | Positive use cases, invalid instantiations, and generated API behavior |
 | Platform or synchronization boundary | Affected target/feature checks and relevant ownership or ordering tests |
 | Persisted representation | Round trips, domain boundaries, identifier ordering, and compatibility checks |
@@ -70,3 +93,14 @@ proven cast. Judge any replacement against the existing behavior and relevant co
 Keep expensive sweeps separate from fast unit tests. Use the performance workflow for measurement
 and the proof workflow when the task requires a general correctness argument; sampled tests alone
 do not prove an invariant over an unbounded domain.
+
+For changed unsafe storage paths, use targeted Miri checks when supported by the toolchain and
+dependencies; disclose unsupported paths. Passing tests or Miri exercises particular executions
+and does not establish soundness for every valid input or generic instantiation.
+
+## Official references
+
+- [`MaybeUninit` initialization requirements](https://doc.rust-lang.org/std/mem/union.MaybeUninit.html#initialization-invariant): valid representations, partial initialization, and `assume_init`.
+- [Unwind safety](https://doc.rust-lang.org/nomicon/exception-safety.html): keeping unsafe abstractions safe across panics.
+- [Inlining attributes](https://doc.rust-lang.org/reference/attributes/codegen.html#the-inline-attribute): hints, compiler choices, and tradeoffs.
+- [Miri](https://github.com/rust-lang/miri): supported checks, execution requirements, and limitations.

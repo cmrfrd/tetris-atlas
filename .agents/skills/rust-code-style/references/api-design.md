@@ -43,6 +43,26 @@ Before adopting a public change, inspect downstream callers, trait implementatio
 and documented compatibility requirements. A more idiomatic signature can still be a breaking
 change; keep that decision distinct from local formatting and lint cleanup.
 
+## Hot-path cost contracts
+
+When an API participates in a hot path, identify the costs that callers depend on:
+
+- Separate construction, first use, steady-state operation, and reset. Allocation during setup
+  may be appropriate even when repeated calls must reuse storage. Preserve the intended timing
+  boundary; do not impose allocation-free behavior on every API.
+- Establish input domains at boundaries using validation, constructors, types, or static bounds.
+  Carry those guarantees into kernels where practical, while retaining checks required for
+  soundness. Moving validation must preserve every safe caller's behavior and failure contract.
+- Make scratch-buffer ownership, capacity limits, and full/overflow behavior explicit. Preserve
+  deliberate reuse rather than hiding allocation or growth inside a convenience wrapper.
+- Review copies in arguments, return values, closures, and temporary arrays. `Copy` permits copying;
+  it does not establish a negligible cost. Preserve deliberate independent state snapshots, and
+  inspect optimized code when a proposed rewrite depends on copies or allocations being eliminated.
+
+Use the host's performance workflow to measure uncertain tradeoffs before claiming an improvement.
+Keep release-code inspection and profiling mechanics there; this reference identifies the contract
+that an API or style change must preserve.
+
 ## Official references
 
 - [Rust API naming conventions](https://rust-lang.github.io/api-guidelines/naming.html): conversions, getters, and iterators.
