@@ -70,6 +70,19 @@ the same data and preserve evaluation and side-effect semantics. Compact lookup 
 repeated arithmetic with reusable counts, offsets, factors, or bit descriptions. Enlarging a table
 can lose once lookup traffic, construction cost, or working-set size dominates.
 
+**Choose when to precompute.** For small immutable tables with bounded inputs known at compilation,
+use `const fn` in a `const` or `static` initializer to generate entries at compile time. A `const fn`
+called outside a const context is not guaranteed compile-time evaluation. For runtime-dependent
+tables, choose startup construction or lazy initialization according to use frequency, accounting
+for first-use latency and synchronization costs. Retain runtime calculation when low reuse or
+lookup traffic makes a table unattractive. Choose storage deliberately: a `const` value does not
+guarantee one shared allocation; an immutable `static` provides shared storage. Verify entries
+against an independent calculation, exhaustively for small domains, preserving bounds, invalid-input
+and rounding behavior. Compare construction, first use and steady queries, cache/table footprint,
+binary size, build time and compiler resource use. Moving generation into compilation does not
+remove lookup or retained-data costs. See Rust's [constant evaluation](https://doc.rust-lang.org/reference/const_eval.html)
+and [constant/static storage distinction](https://doc.rust-lang.org/reference/items/static-items.html).
+
 **Incremental features.** Where repeated aggregate scans dominate, carry the minimum reusable
 features or derive exact deltas. Include feature maintenance, state copying, and invalidation cost
 in the candidate. Updating one record can affect neighboring metrics; compaction, sorting, global
