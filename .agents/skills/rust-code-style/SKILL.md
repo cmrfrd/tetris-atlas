@@ -35,6 +35,10 @@ conventions, and required checks. Resolve commands and repository paths from tha
   established API/error types unless the task calls for changing them. Style cleanup alone does
   not justify dependencies or a toolchain upgrade.
 
+For signatures, naming, constructors, visibility, or trait boundaries, read
+[API design decisions](references/api-design.md). For control-flow or combinator cleanup, use
+[Semantic rewrite checks](references/semantic-rewrites.md) to check evaluation and resource lifetime.
+
 ### Failure behavior and lint decisions
 
 - Propagate recoverable failures in the established Result/error types with useful context. Validate
@@ -49,6 +53,10 @@ conventions, and required checks. Resolve commands and repository paths from tha
   intent and toolchain support; an expectation is useful only if its diagnostic reliably fires in
   the intended configurations. Do not weaken shared policy to hide a local failure.
 
+For warning batches or lint configuration changes, follow the
+[Lint-fix workflow](references/lint-workflow.md): reproduce, classify, fix or justify, inspect, and
+recheck. Keep lint levels separate from configurable lint behavior.
+
 ### Documentation and low-level changes
 
 - Document observable behavior, important invariants, bounds, and caller obligations. Explain
@@ -58,6 +66,10 @@ conventions, and required checks. Resolve commands and repository paths from tha
   host's convention for inline annotations; comment presence alone does not establish soundness.
 - For casts, packed data, generic bounds, unsafe storage, or concurrency, read
   [Low-level Rust decisions](references/low-level-rust.md) before changing those operations.
+
+For API documentation or example repairs, read
+[Documentation and doctests](references/documentation.md), including how to select executable,
+compile-only, rejection, and non-Rust examples.
 
 ## 3. Verify the result
 
@@ -88,3 +100,10 @@ conditional code, and stale documentation. Report the change, preserved or inten
 contract, exact checks/configurations run, failures, and checks not run. Separate existing failures
 from regressions. A failed or unavailable check remains a reported limitation; a scoped pass is
 not evidence that the whole workspace is clean.
+
+## Evaluating this skill
+
+When changing these instructions, use the [workflow exercises](examples/workflow-exercises.md) to
+check that they lead to useful edits as well as appropriate restraint. These are skill-maintenance
+exercises, not extra gates for every Rust change. Supporting references link to official Rust
+documentation; check the host toolchain before adopting APIs or settings from current online docs.
