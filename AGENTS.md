@@ -218,6 +218,20 @@ cargo run --release -p tetris-playground --features ml --bin tetris_train_geneti
 
 For training inference, pass a checkpoint **directory** via `inference --checkpoint <dir>`.
 Training resume accepts a checkpoint ULID via `train ... --resume <ULID>`.
+Checkpoints and logs are grouped as `<base>/<run-name>/<run-ulid>/`; inference reads the saved
+policy configuration from that checkpoint directory. For CPU training, use `--features ml`.
+
+```sh
+# Resume an existing run using its printed ULID.
+cargo run --release -p tetris-playground --features ml,candle-metal \
+  --bin tetris_train_beam_supervised -- train \
+  --run-name my-run --logdir artifacts/logdir --checkpoint-dir artifacts/checkpoints \
+  --resume "<run-ulid>"
+cargo run --release -p tetris-playground --features ml,candle-metal \
+  --bin tetris_train_beam_supervised -- inference \
+  --checkpoint "artifacts/checkpoints/my-run/<run-ulid>"
+```
+
 Search's global Rayon pool accepts `RAYON_NUM_THREADS` and `RAYON_STACK_SIZE_MB` (default 64 MiB
 stack); individual binaries may create separate pools. Verify container feature flags and output
 paths against current manifests before running `.docker/` builds.
@@ -250,7 +264,49 @@ reused output storage on every iteration. Never time boards that become permanen
 during warm-up. Keep allocation-inclusive and kernel-only cases distinct. Renamed repaired fixtures
 need fresh baselines; their numbers are not comparable with the previous benchmark definitions.
 
+### Benchmark suites and fixtures
+
+Declare callbacks with `tetris_bench!` to register them automatically. New suite files also need
+a `mod` declaration in `crates/tetris-benches/src/benches/mod.rs`. Suites, local helpers/tests, and
+shared `fixtures.rs` use ordinary Rust modules there. `src/registry.rs` owns registration and
+`src/criterion.rs` configures Criterion and profiling. Workspace tests discover suite tests through
+`lib.rs`; the `benches` target calls the same library. Unused private functions fail compilation.
+
+Throughput counts input operations: placed pieces for game replays, searches for search cases,
+parent states for expansion, and candidate attempts for heaps. Kernel outputs are preallocated;
+input copies remain timed where required. `engine/copy_reset_fixed` measures restoring fixed inputs
+and clearing them using reused storage. It replaces the allocated-batch `engine/reset_fixed`;
+their absolute timings are not comparable. `piece/sample_fixed` and `placement/sample_fixed` use
+fixed-seed `SmallRng` and `StdRng`, excluding RNG initialization. Seven-bag draws have separate
+benchmarks. Placement boundary fixtures cover zero through four clears, near-top survival, topout,
+and clearing before loss detection.
+
+The search suite includes the demo's width-256/depth-8 beam configuration. Its gameplay case runs
+seeds 1–4 for 16 moves each, including search, placement, line clearing, and next-piece drawing.
+Search storage is reused; loss or missing actions fail fixture validation before timing.
+Throughput is 64 completed moves per iteration. Two larger deterministic search checks run with
+`cargo test --release -p tetris-benches --lib -- --ignored`.
+
+The Atlas interning microbenchmark uses a deterministic standard-library hash map; it does not
+model the production concurrent interner or frontier. For the actual in-memory graph, frontier,
+and death propagation, use the bounded production replay alongside Criterion:
+
 ```sh
+cargo test --release -p tetris-playground --features tui --bin tetris_atlas_inmemory \
+  tests::long_expansion_replay -- --ignored --exact --nocapture --test-threads 1
+```
+
+This single-worker replay starts from the empty board and full bag, performs 2,048 expansions,
+and verifies state/edge/death counts and the complete graph checksum. Its printed expansion time
+excludes checksum computation and graph destruction.
+
+### Benchmark commands and comparisons
+
+```sh
+# Smoke-check benchmark cases without collecting timings, or filter names containing bag:
+cargo bench -p tetris-benches -- --test
+cargo bench -p tetris-benches -- bag
+# Save and compare a named baseline:
 cargo bench -p tetris-benches -- --save-baseline before-change
 # After the change, same hardware/toolchain/features and benchmark configuration:
 cargo bench -p tetris-benches -- --baseline before-change
@@ -275,6 +331,13 @@ Use `cargo-show-asm` (`cargo asm`) rather than the unmaintained `cargo-asm`. The
 row compaction is part of `TetrisBoard::clear_and_collapse_rows` in `tetris-game`. Use that crate for
 `cargo expand`; inspect a concrete implementation in a caller such as the benchmark target for ASM,
 with `tetris-game/never-inline` when needed.
+
+```sh
+# With cargo-show-asm and cargo-expand installed:
+cargo asm -p tetris-benches --bench benches --features tetris-game/never-inline \
+  "clear_and_collapse_rows" 0 --rust
+cargo expand -p tetris-game --lib
+```
 
 ### macOS tools and measurement discipline
 
@@ -326,3 +389,7 @@ and compare old-before, old-now, and new. Confirm suspicious changes with altern
 runs and report medians, dispersion, and matching outputs. Keep native arm64 measurements separate
 from Rosetta/x86-64 and other machines. Record tool versions and keep profiles/traces under
 `artifacts/`; report unavailable counters explicitly. Do not clear baselines during a comparison.
+
+## License
+
+[MIT](LICENSE) — Alexander Comerford
