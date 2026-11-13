@@ -25,6 +25,35 @@ Separate cost per item or expansion from items or expansions required for the sa
 | Call overhead or instruction-cache pressure | Dispatch, selective inlining, unrolling, vectorization | [Generated code](#generated-code) |
 | Throughput stops scaling or tail latency grows | Coordination, batching, sharding, worker count | [Parallel work](#parallel-work) |
 
+## Audit repeated work in hot paths
+
+Use the relevant rows when selecting a candidate in a measured hot path. Establish the concrete
+operation and its frequency before rewriting it; source syntax alone does not reveal its cost.
+Copies can provide independent snapshots, collections can enable batching, and initialization can
+establish safety. Preserve those purposes when testing an alternative.
+
+| Operation | Establish the actual cost | Candidate and contract to preserve |
+|---|---|---|
+| Copies and clones | Inspect the concrete type, bytes moved, call frequency and generated code. [Clone](https://doc.rust-lang.org/std/clone/trait.Clone.html) can run type-specific code; a large `Copy` value may also require data movement. | Borrow, carry a stable identifier or copy only needed fields where valid. Preserve independent snapshots, lifetimes, ownership and later payload-access costs. |
+| Reference counting | Count handle clones/drops and inspect contention in the relevant phase. An [Arc](https://doc.rust-lang.org/std/sync/struct.Arc.html#cloning-references) clone shares the allocation while updating its reference count; an allocation probe alone misses that work. | Reuse a handle at its valid scope or borrow within an established lifetime. Preserve shared ownership, cross-thread requirements and when the last owner releases resources. |
+| Temporary collections | Measure allocation/growth, materialization and repeated traversal. Inspect consumers to establish why the intermediate exists. | Compare reused capacity or direct/streaming consumption. Preserve traversal order, evaluation count and side-effect order, observable drop timing, ownership and error behavior; retain useful batching or repeated access. |
+| Hashing and key construction | Inspect key size/construction, hash/probe frequency and redundant lookups relative to useful work. | Avoid duplicate lookups or repeated key construction within a valid scope. Preserve complete key identity, hash/equality requirements, collision handling and invalidation semantics. |
+| Clearing and initialization | Measure elements/bytes touched and destruction work; separate first construction from steady reuse. | Reuse storage or reset only the required logical state where valid. Preserve initialized-length bounds, drop/unwind behavior and complete input/output restoration. Skipping required initialization is not a valid optimization. |
+| Formatting and logging | Check whether argument construction, formatting, allocation or emission actually occurs under the measured log configuration. | Hoist invariant formatting or avoid eager message construction when unused. Preserve required events, diagnostic context and side effects; verify behavior with relevant logging settings. |
+
+1. **Locate and count:** confirm the operation executes in the measured phase, including its
+   frequency per completed item. Check callers and distinguish setup excluded from kernel timing.
+2. **Attribute cost:** use suitable profiles, allocation/byte counts or [generated code](#generated-code).
+   A type can be cheap to copy, or the compiler may eliminate the apparent work. Zero allocations
+   does not establish zero copying, hashing or reference-count traffic. Record diagnostic overhead.
+3. **Test one equivalent alternative:** use the existing contract to decide which work is necessary.
+   Account for shifted costs such as retained capacity, indirection, longer lifetimes or additional
+   synchronization. Keep the original when the cost is unsubstantiated or the alternative loses.
+4. **Verify and measure:** test outputs and affected ownership/drop/error/reset boundaries, then compare
+   native local and full-workload cost with realistic reuse and relevant inputs. Adopt only when
+   the required behavior and performance/resource decision pass. This audit supplies hypotheses,
+   not blanket bans on clones, reference counting, collections, iterators or logging.
+
 ## Eliminate work
 
 **Selection.** When only the best `W` of `N` candidates are needed, compare a bounded heap, a short
