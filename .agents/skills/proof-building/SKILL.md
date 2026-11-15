@@ -1,6 +1,6 @@
 ---
 name: proof-building
-description: Build or review mathematical proofs, software invariants, and verification artifacts. Use for a requested proof, certificate review, or changes to code covered by an existing proof. Ordinary test execution and finite empirical or performance evaluation alone do not require this workflow.
+description: Build or review mathematical proofs, software invariants, and verification artifacts, including Lean 4 formalization and proof repair. Use for a requested proof, certificate review, or changes to code covered by an existing proof. Ordinary test execution and finite empirical or performance evaluation alone do not require this workflow.
 ---
 
 # Proof building
@@ -25,13 +25,18 @@ claim. The skill grants no additional execution, editing, or external-service pe
 Break the claim into necessary lemmas or checks, each marked established, unresolved, or refuted
 with its evidence attached. Search existing arguments before rebuilding them. Define what would
 falsify the claim and check inexpensive boundary cases first. Read the relevant section of
-[proof obligations](references/proof-obligations.md) for transition systems, implementation
-invariants, or reversible encodings.
+[proof obligations](references/proof-obligations.md) for statement sanity, transition systems,
+implementation invariants, reversible encodings, or computational certificates.
+For infinite behavior, progress, strategy construction, or state-space reductions, consult
+[mathematical methods](references/mathematical-methods.md) to choose the supporting argument.
 
 Changing an assumption, bound, or conclusion creates a different claim. Retain the original claim
 and explain the revision; do not silently weaken it to obtain a passing result.
 
 ## 3. Build and check incrementally
+
+For Lean work, follow the [Lean workflow](references/lean-workflow.md) for project orientation,
+goal inspection, lemma search, small proof iterations, and final theorem validation.
 
 - Use the simplest adequate argument or available checker. Prove helper lemmas and check each
   nontrivial implication against its assumptions. Independent review or verification must address
@@ -70,3 +75,4 @@ Follow the host's artifact policy and reuse maintained proof documents when pres
 result has every necessary obligation discharged within its stated scope. Otherwise state what
 remains incomplete or which claim a validated counterexample refutes. A failed tool run alone does
 not refute the theorem. Explain any gap between a formal model and the implementation it describes.
+For ongoing work, update the obligation's status and dependencies, and name the next useful step.
