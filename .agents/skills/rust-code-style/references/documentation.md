@@ -49,8 +49,7 @@ its examples' attributes. Use explicit supported example setup or the host's del
 
 For a claimed rejection, also compile a nearby valid case and check the negative diagnostic so
 an unrelated error cannot masquerade as verification. Re-run affected doctests after repairs and
-build relevant docs to check links under the host's configured rustdoc lint policy. Ordinary
-tests, doctests, and rendered-doc builds provide different evidence; report which actually ran.
+build relevant docs to check links under the host's configured rustdoc lint policy.
 
 ## Official references
 

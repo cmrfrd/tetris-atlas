@@ -34,6 +34,8 @@ Read callers first; preserve existing contracts unless their revision is part of
   static constraint. Prefer a concrete interface when abstraction adds no useful boundary. Choose
   static or dynamic dispatch from ownership and use cases; neither establishes a speed advantage
   without relevant evidence.
+- Require each generic bound to serve the implementation or public contract. Avoid adding `Debug`,
+  `Clone`, `Send`, `Sync`, or `'static` for convenience; retain bounds required for soundness.
 - Derive traits when their semantics are valid. Check that equality, hashing, and ordering agree;
   derived ordering follows representation and may not match domain ordering. `Copy` is a value/API
   decision, not a universal byte-size rule. Use `#[must_use]` where silently ignoring a result is
@@ -58,10 +60,6 @@ When an API participates in a hot path, identify the costs that callers depend o
 - Review copies in arguments, return values, closures, and temporary arrays. `Copy` permits copying;
   it does not establish a negligible cost. Preserve deliberate independent state snapshots, and
   inspect optimized code when a proposed rewrite depends on copies or allocations being eliminated.
-
-Use the host's performance workflow to measure uncertain tradeoffs before claiming an improvement.
-Keep release-code inspection and profiling mechanics there; this reference identifies the contract
-that an API or style change must preserve.
 
 ## Official references
 

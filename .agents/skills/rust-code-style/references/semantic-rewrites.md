@@ -44,8 +44,7 @@ Consult the host edition and toolchain: temporary scope rules can differ across 
 
 When needed, test both fallback branches, first/middle/last failure, visit order/count, or guard
 release before the next operation. Select tests for observable behavior, not the spelling of the
-rewrite. For a hot path with uncertain cost, use a controlled performance comparison; this
-reference does not require a benchmark for every equivalent formatting change.
+rewrite.
 
 ## Official references
 

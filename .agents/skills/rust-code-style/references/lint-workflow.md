@@ -37,9 +37,8 @@ separately; formatting success says nothing about lint or behavioral correctness
    dirty-worktree protections just to apply suggestions. Check for API changes, eager work,
    hidden copies/allocations, and unrelated formatting churn.
 5. **Recheck and close.** Format affected code, rerun the diagnostic with the original relevant
-   configuration, and select behavior/doctest/feature checks for the changed contract. Complete
-   the host's broader gates when required. Report fixed, deliberately allowed, and unresolved
-   diagnostics with their scope; a smaller successful command does not supersede a larger failure.
+   configuration, and select behavior/doctest/feature checks for the changed contract. Classify
+   diagnostics as fixed, deliberately allowed, or unresolved.
 
 ## Exceptions and warning-free claims
 
@@ -50,8 +49,7 @@ permitting a pattern without requiring a diagnostic in every supported configura
 policy for reasons, and explain the actual invariant or tradeoff rather than merely naming the lint.
 
 `-D warnings` does not enable every Clippy lint or reactivate explicitly allowed rules. Default
-target selection may also omit optional code. Describe a pass as clean under the tested policy
-and configuration, and disclose skipped or incompatible feature/target combinations.
+target selection may also omit optional code.
 
 ## Official references
 

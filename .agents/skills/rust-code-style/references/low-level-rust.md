@@ -1,8 +1,9 @@
 # Low-level Rust decisions
 
 Use this reference when a style or API change touches representation, arithmetic, unsafe storage,
-or shared state. Read the affected code and callers; obtain project-specific bounds, encodings,
-and semantic contracts from the host [AGENTS.md](../../../../AGENTS.md).
+or shared state. Obtain actual bounds, encodings, and contracts from the affected code, callers,
+manifests, and crate/local documentation. Follow the host [AGENTS.md](../../../../AGENTS.md) for
+shared policy and required checks.
 
 ## Casts, arithmetic, and bounds
 
@@ -24,9 +25,6 @@ A lossless widening and a checked external conversion have different contracts:
 let wide = u64::from(mask);             // mask: u32; every value fits
 let width = u8::try_from(requested)?;    // requested: usize; failure is recoverable
 ```
-
-This illustrates a conversion decision, not a standalone program or a reason to rewrite every
-proven cast. Judge any replacement against the existing behavior and relevant cost contract.
 
 ## Storage, allocation, and unsafe boundaries
 
@@ -61,7 +59,7 @@ proven cast. Judge any replacement against the existing behavior and relevant co
   Preserve the host's profiling/inlining controls and verify feature forwarding when relevant.
 - Inspect a concrete optimized caller under the intended toolchain, target, features, and profile
   when a rewrite relies on a specific code-generation property. Similar source or assembly alone
-  does not establish a measured speedup; use the performance workflow for comparisons.
+  does not establish a measured speedup.
 - For layout changes, recheck size/alignment and any pointer, ABI, or persisted-format assumptions.
   Choose debug/release correctness checks when arithmetic, assertions, or optimization-sensitive
   behavior is involved.
@@ -73,6 +71,9 @@ proven cast. Judge any replacement against the existing behavior and relevant co
 - Derive synchronization changes from ownership, lifetime, publication, and happens-before
   requirements. Atomic ordering and lock boundaries are correctness decisions; do not weaken them
   for cleaner syntax or an assumed speedup.
+- Audit manual `Send`/`Sync` implementations and whether exposed guards can safely move between
+  threads or be shared, under the required generic bounds. Check lock acquisition order,
+  reentrancy, and guard release on normal and unwind paths.
 - Packed layouts, bit order, numeric identifiers, and serializations may be persistence contracts.
   Inspect producer/consumer code before changing them and provide the host's required compatibility
   handling. Round trips and stable identifier/order checks catch different regressions.
@@ -90,9 +91,7 @@ proven cast. Judge any replacement against the existing behavior and relevant co
 | Platform or synchronization boundary | Affected target/feature checks and relevant ownership or ordering tests |
 | Persisted representation | Round trips, domain boundaries, identifier ordering, and compatibility checks |
 
-Keep expensive sweeps separate from fast unit tests. Use the performance workflow for measurement
-and the proof workflow when the task requires a general correctness argument; sampled tests alone
-do not prove an invariant over an unbounded domain.
+Keep expensive sweeps separate from fast unit tests.
 
 For changed unsafe storage paths, use targeted Miri checks when supported by the toolchain and
 dependencies; disclose unsupported paths. Passing tests or Miri exercises particular executions
@@ -102,5 +101,6 @@ and does not establish soundness for every valid input or generic instantiation.
 
 - [`MaybeUninit` initialization requirements](https://doc.rust-lang.org/std/mem/union.MaybeUninit.html#initialization-invariant): valid representations, partial initialization, and `assume_init`.
 - [Unwind safety](https://doc.rust-lang.org/nomicon/exception-safety.html): keeping unsafe abstractions safe across panics.
+- [`Send` and `Sync`](https://doc.rust-lang.org/nomicon/send-and-sync.html): thread-safety contracts and automatic implementations.
 - [Inlining attributes](https://doc.rust-lang.org/reference/attributes/codegen.html#the-inline-attribute): hints, compiler choices, and tradeoffs.
 - [Miri](https://github.com/rust-lang/miri): supported checks, execution requirements, and limitations.

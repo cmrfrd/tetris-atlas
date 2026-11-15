@@ -1,18 +1,18 @@
 ---
 name: rust-code-style
-description: Write, review, and refactor Rust using the host repository's conventions, ownership and error contracts, lint policy, and supported toolchain. Use for Rust APIs, modules, formatting, lint fixes, and low-level representation decisions; measured optimization and correctness arguments need their corresponding workflows.
+description: Write, review, and refactor Rust using the host repository's conventions, ownership and error contracts, lint policy, and supported toolchain. Use for Rust APIs, modules, formatting, lint fixes, and low-level representation decisions; optimization experiments and requested proof or certificate work use their corresponding workflows.
 ---
 
 # Rust code style
 
-Produce a small, readable change whose behavior and validation are explicit. Read the host
-repository's [AGENTS.md](../../../AGENTS.md) for project architecture, semantic contracts,
-conventions, and required checks. Resolve commands and repository paths from that guide.
+Produce a focused, readable change with explicit behavior and validation. Start with the host
+[AGENTS.md](../../../AGENTS.md) for shared policy and required checks; follow applicable crate-level
+or local guidance for the affected code.
 
 ## 1. Establish the contract
 
-- Read the affected implementation, callers, and owning crate manifest. Identify the behavior,
-  public API, encoding, and performance characteristics that the requested change must preserve.
+- Read the affected implementation, callers, owning crate manifest, and relevant documentation.
+  Establish the behavior, public API, encoding, and cost contracts the change must preserve.
 - Inspect the applicable toolchain, Cargo, rustfmt, and Clippy configuration when policy is unclear.
   Use the declared toolchain and supported features; do not import settings or newer APIs from an
   example without checking them. Confirm how shared policy reaches each affected crate.
@@ -35,9 +35,8 @@ conventions, and required checks. Resolve commands and repository paths from tha
   established API/error types unless the task calls for changing them. Style cleanup alone does
   not justify dependencies or a toolchain upgrade.
 
-For signatures, naming, constructors, visibility, trait boundaries, or hot-path cost contracts, read
-[API design decisions](references/api-design.md). For control-flow or combinator cleanup, use
-[Semantic rewrite checks](references/semantic-rewrites.md) to check evaluation and resource lifetime.
+For API and cost-contract changes, read [API design decisions](references/api-design.md).
+For control-flow cleanup, use [Semantic rewrite checks](references/semantic-rewrites.md).
 
 ### Failure behavior and lint decisions
 
@@ -48,14 +47,11 @@ For signatures, naming, constructors, visibility, trait boundaries, or hot-path 
   propagate or represents an established invariant; changing its spelling does not decide that.
 - Preserve deliberate failure and overflow semantics. Do not mask errors with defaults or change
   arithmetic behavior merely to satisfy a lint.
-- Fix a lint when the rewrite is clear and preserves the contract. Scope justified exceptions
-  narrowly and explain them as required by host policy. Choose `allow` or `expect` according to
-  intent and toolchain support; an expectation is useful only if its diagnostic reliably fires in
-  the intended configurations. Do not weaken shared policy to hide a local failure.
+- Fix diagnostics while preserving the contract. Keep justified exceptions scoped and follow host
+  policy for reasons. Do not weaken shared policy to hide a local failure.
 
-For warning batches or lint configuration changes, follow the
-[Lint-fix workflow](references/lint-workflow.md): reproduce, classify, fix or justify, inspect, and
-recheck. Keep lint levels separate from configurable lint behavior.
+For lint fixes, exceptions, or configuration changes, follow the
+[Lint-fix workflow](references/lint-workflow.md).
 
 ### Documentation and low-level changes
 
@@ -64,12 +60,10 @@ recheck. Keep lint levels separate from configurable lint behavior.
   production builds and language-tag non-Rust examples so rustdoc does not compile them as Rust.
 - Document unsafe API preconditions and establish them at safe abstraction boundaries. Follow the
   host's convention for inline annotations; comment presence alone does not establish soundness.
-- For casts, packed data, generic bounds, unsafe storage, code-generation changes, or concurrency,
-  read [Low-level Rust decisions](references/low-level-rust.md) before changing those operations.
+- For representation, unsafe code, code generation, or concurrency changes, read
+  [Low-level Rust decisions](references/low-level-rust.md).
 
-For API documentation or example repairs, read
-[Documentation and doctests](references/documentation.md), including how to select executable,
-compile-only, rejection, and non-Rust examples.
+For documentation or example repairs, read [Documentation and doctests](references/documentation.md).
 
 ## 3. Verify the result
 
@@ -89,21 +83,17 @@ Default builds may omit conditional code. Keep behavioral tests focused and repr
 fixed seeds where randomness is useful. A reversible wording or formatting edit does not need a
 new test that merely repeats its implementation.
 
-If a rewrite may affect a hot path, preserve the original until the performance workflow
-establishes the tradeoff. Inspection alone supports no speed claim. Changed semantic invariants
-need their corresponding checks or argument beyond lint success.
+Use the performance workflow for optimization experiments, material or uncertain hot-path cost
+changes, and performance claims. Routine cleanup does not require a full optimization experiment.
+Establish ordinary safety and semantic invariants here; use the proof workflow for requested proofs
+or certificate work. Lint success alone does not establish those invariants.
 
 ## 4. Close with evidence
 
-Review the diff for unrelated edits, changed failure behavior, hidden allocation/copying,
-conditional code, and stale documentation. Report the change, preserved or intentionally changed
-contract, exact checks/configurations run, failures, and checks not run. Separate existing failures
-from regressions. A failed or unavailable check remains a reported limitation; a scoped pass is
-not evidence that the whole workspace is clean.
+Review the diff for unrelated edits, changed failure behavior, hidden costs, conditional code, and
+stale documentation. Report the change and its contract, commands/configurations and outcomes,
+skipped checks, and existing failures separately from regressions. Keep conclusions within the
+scope actually checked.
 
-## Evaluating this skill
-
-When changing these instructions, use the [workflow exercises](examples/workflow-exercises.md) to
-check that they lead to useful edits as well as appropriate restraint. These are skill-maintenance
-exercises, not extra gates for every Rust change. Supporting references link to official Rust
-documentation; check the host toolchain before adopting APIs or settings from current online docs.
+When editing this skill, use the [workflow exercises](examples/workflow-exercises.md) to evaluate
+the instructions; they are not additional gates for ordinary Rust changes.
