@@ -23,6 +23,9 @@ or local guidance for the affected code.
 
 ### Ownership, APIs, and organization
 
+- Use blank lines to separate logical steps within functions and groups of related items in an
+  `impl` or module. Preserve useful existing separation when editing; keep closely related
+  statements together rather than inserting a blank line after every statement.
 - Keep modules, visibility, and responsibilities aligned with the host architecture. Put a shared
   primitive where its invariant belongs; avoid indirection solely to share a small amount of syntax.
 - Make ownership clear in signatures. Borrow for access, move when ownership is transferred, and
@@ -34,6 +37,9 @@ or local guidance for the affected code.
 - Add abstractions when they express a real boundary or remove meaningful duplication. Preserve
   established API/error types unless the task calls for changing them. Style cleanup alone does
   not justify dependencies or a toolchain upgrade.
+- Favor a small, idiomatic API with one clear way to perform each operation. Add wrapper or
+  convenience methods only for a concrete caller need or meaningful contract; avoid redundant
+  aliases, forwarding layers, and speculative methods that enlarge an `impl` without useful behavior.
 
 For API and cost-contract changes, read [API design decisions](references/api-design.md).
 For control-flow cleanup, use [Semantic rewrite checks](references/semantic-rewrites.md).

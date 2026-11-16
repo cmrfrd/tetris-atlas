@@ -77,6 +77,19 @@ error conditions, and mark the diagram as `text`. Preserve implementation, retur
 error behavior. Run doctests and a documentation build with broken intra-doc links denied. Explain
 what those checks cover; do not use `no_run` or `compile_fail` to hide this broken success example.
 
+## 4. Keep layout and API additions focused
+
+**Request:** Add `TryFrom<&str>` for a fixture type whose existing `parse` method already validates
+input and returns the crate's error type. Delegate to that method and preserve its behavior. The
+existing `impl` uses blank lines to separate validation, construction, and groups of related methods.
+
+**Review criteria:** Add the requested trait implementation with the existing error type. Preserve
+useful whitespace between logical steps and method groups. Do not add synonymous inherent methods
+such as `from_str`, `try_new`, or `from_text`, or remove the established `parse` API. Delegation to
+the existing parser is appropriate here because it implements the requested standard trait contract.
+Check a valid input and an invalid input. Evaluate readability and API scope by inspection; passing
+rustfmt alone does not establish either.
+
 ## Record the evaluation
 
 For each attempted request, keep the starting fixture, candidate patch, toolchain/configuration,

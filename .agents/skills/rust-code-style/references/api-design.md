@@ -30,6 +30,11 @@ Read callers first; preserve existing contracts unless their revision is part of
   A builder is useful for genuinely complex configuration, not a prerequisite for every constructor.
 - Prefer private or `pub(crate)` implementation details and deliberate public exports. Keep related
   data and operations together; extract shared helpers where their contract belongs.
+- Keep the method surface small and idiomatic. Prefer an existing operation or a standard trait
+  implementation over adding synonymous inherent methods or wrappers around the same behavior.
+  A convenience method should simplify a demonstrated caller pattern, enforce an invariant, or
+  express a distinct operation; a shorter call alone does not justify another public entry point.
+  Do not add parallel constructors, accessors, or conversion methods for hypothetical future use.
 - Add traits or generic parameters for an actual caller need, implementation variation, or useful
   static constraint. Prefer a concrete interface when abstraction adds no useful boundary. Choose
   static or dynamic dispatch from ownership and use cases; neither establishes a speed advantage
