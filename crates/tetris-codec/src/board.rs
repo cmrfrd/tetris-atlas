@@ -185,6 +185,16 @@ pub(crate) enum Nodes {
     Wide(&'static [WideNode]),
 }
 
+/// Number of leading decisions covered by the encoding jump table.
+pub(crate) const PREFIX_BITS: usize = 8;
+
+/// A compiled decision prefix and its preceding completion count.
+#[derive(Clone, Copy)]
+pub(crate) struct PrefixJump {
+    pub edge: u32,
+    pub rank: u64,
+}
+
 /// Shared completion counts and optional packed decision records.
 ///
 /// Fields are private because their layout depends on the carrier. Use
@@ -195,6 +205,7 @@ pub struct Tables {
     pub(crate) count: u64,
     pub(crate) nodes: Nodes,
     pub(crate) levels: &'static [u16],
+    pub(crate) prefix: &'static [PrefixJump],
 }
 
 /// Traverses completion counts to rank the supplied board bits.
@@ -205,6 +216,7 @@ fn rank_nodes<T: Decision>(
     root: u32,
     total: u64,
     vars: usize,
+    prefix: &[PrefixJump],
     mut bit: impl FnMut(usize) -> bool,
 ) -> Option<u64> {
     #[cfg(debug_assertions)]
@@ -222,7 +234,22 @@ fn rank_nodes<T: Decision>(
 
     if levels.is_empty() {
         // A nontrivial occupancy modulus makes every live bit significant.
-        for level in 0..vars {
+        let start = if prefix.is_empty() {
+            0
+        } else {
+            debug_assert_eq!(prefix.len(), 1 << PREFIX_BITS);
+            debug_assert!(vars >= PREFIX_BITS, "prefix exceeds the board bit count");
+            let mut index = 0;
+            for level in 0..PREFIX_BITS {
+                index = (index << 1) | usize::from(bit(level));
+            }
+            let jump = prefix[index];
+            edge = jump.edge;
+            rank = jump.rank;
+            PREFIX_BITS
+        };
+
+        for level in start..vars {
             if edge == 0 {
                 return None;
             }
@@ -388,9 +415,33 @@ impl Tables {
     #[inline_conditioned]
     fn rank(&self, bit: impl FnMut(usize) -> bool, vars: usize) -> Option<u64> {
         match self.nodes {
-            Nodes::Small(n) => rank_nodes(n, self.levels, self.root, self.count, vars, bit),
-            Nodes::Medium(n) => rank_nodes(n, self.levels, self.root, self.count, vars, bit),
-            Nodes::Wide(n) => rank_nodes(n, self.levels, self.root, self.count, vars, bit),
+            Nodes::Small(n) => rank_nodes(
+                n,
+                self.levels,
+                self.root,
+                self.count,
+                vars,
+                self.prefix,
+                bit,
+            ),
+            Nodes::Medium(n) => rank_nodes(
+                n,
+                self.levels,
+                self.root,
+                self.count,
+                vars,
+                self.prefix,
+                bit,
+            ),
+            Nodes::Wide(n) => rank_nodes(
+                n,
+                self.levels,
+                self.root,
+                self.count,
+                vars,
+                self.prefix,
+                bit,
+            ),
         }
     }
 
@@ -522,7 +573,7 @@ where
         Self::TABLES.holes
     }
 
-    /// Returns retained node and level bytes, excluding metadata and compiler scratch space.
+    /// Returns retained node, level and prefix bytes, excluding compiler scratch space.
     #[inline_conditioned]
     pub fn table_payload_bytes(&self) -> usize {
         let nodes = match Self::TABLES.nodes {
@@ -530,7 +581,9 @@ where
             Nodes::Medium(n) => std::mem::size_of_val(n),
             Nodes::Wide(n) => std::mem::size_of_val(n),
         };
-        nodes + std::mem::size_of_val(Self::TABLES.levels)
+        nodes
+            + std::mem::size_of_val(Self::TABLES.levels)
+            + std::mem::size_of_val(Self::TABLES.prefix)
     }
 
     /// Returns the most specific admission error available for these rows.
@@ -927,9 +980,63 @@ pub(crate) mod tests {
                 },
             ]),
             levels: &[],
+            prefix: &[],
         };
 
         check_table_counts(&tables, 1);
+    }
+
+    /// Compares jump-table ranking with the original scalar walk on the same graph.
+    fn check_prefix_ranking<const R: usize, const H: usize>()
+    where
+        GameDimensions<StandardTetris, R, H>: CompiledConfig,
+    {
+        let codec = BoardCodec::<StandardTetris, R, H>::new();
+        let tables = BoardCodec::<StandardTetris, R, H>::TABLES;
+        assert!(!tables.prefix.is_empty());
+        let scalar = Tables {
+            holes: tables.holes,
+            root: tables.root,
+            count: tables.count,
+            nodes: tables.nodes,
+            levels: tables.levels,
+            prefix: &[],
+        };
+
+        let samples = if codec.len() <= 32_768 {
+            codec.len()
+        } else {
+            4096
+        };
+        let mut seed = 0x38d1_a45b_c701_942e;
+        for id in [0, codec.len() - 1]
+            .into_iter()
+            .chain((0..samples).map(|index| {
+                if codec.len() <= 32_768 {
+                    index
+                } else {
+                    random(&mut seed) % codec.len()
+                }
+            }))
+        {
+            let rows = codec.rows_from_u64(id).expect("valid prefix fixture");
+            let bit = |level: usize| rows[R - 1 - level % R] & (1 << (level / R)) != 0;
+            assert_eq!(scalar.rank(bit, 10 * R), Some(id));
+            assert_eq!(tables.rank(bit, 10 * R), Some(id));
+        }
+    }
+
+    /// Exhausts the small carrier, samples larger IDs, and preserves the wide-board fallback.
+    #[test]
+    fn prefix_ranking_preserves_scalar_ids() {
+        check_prefix_ranking::<2, 0>();
+        check_prefix_ranking::<4, 2>();
+        check_prefix_ranking::<6, 0>();
+        assert!(
+            BoardCodec::<StandardTetris, 20, 0>::TABLES
+                .prefix
+                .is_empty()
+        );
     }
 
     /// A canonical placement applied to an empty standard board.
@@ -1886,6 +1993,7 @@ pub(crate) mod tests {
                 Standard::TABLES.root,
                 CODEC.len(),
                 40,
+                &[],
                 |level| code & (1 << (39 - level)) != 0,
             );
             let b = rank_nodes(
@@ -1894,6 +2002,7 @@ pub(crate) mod tests {
                 Standard::TABLES.root,
                 CODEC.len(),
                 40,
+                &[],
                 |level| code & (1 << (39 - level)) != 0,
             );
             assert_eq!(a, b);
@@ -1915,6 +2024,7 @@ pub(crate) mod tests {
                         black_box(Standard::TABLES.root),
                         black_box(CODEC.len()),
                         40,
+                        &[],
                         |level| code & (1 << (39 - level)) != 0,
                     )
                     .expect("valid fixture in profile_parity_traversal");

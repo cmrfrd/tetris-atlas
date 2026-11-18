@@ -28,26 +28,27 @@ assert_eq!(Codec::BOARD_COUNT, 392_431_346);
 # Ok::<(), tetris_codec::Error>(())
 ```
 
-| Columns | Height cap | Hole cap | States | Packed bits | Native ID | Node payload |
+| Columns | Height cap | Hole cap | States | Packed bits | Native ID | Table payload |
 |---:|---:|---:|---:|---:|---|---:|
-| 10 | 2 | 0 | 25,635 | 15 | `u16` | 2,202 B |
+| 10 | 2 | 0 | 25,635 | 15 | `u16` | 6,298 B |
 | 10 | 4 | 1 | 58,149,719 | 26 | `u32` | 0 B |
 | 10 | 5 | 1 | 459,948,915 | 29 | `u32` | 0 B |
 | 10 | 6 | 1 | 2,551,894,523 | 32 | `u32` | 0 B |
-| 10 | 4 | 2 | 392,431,346 | 29 | `u32` | 106,088 B |
-| 10 | 2 | 4 | 320,974 | 19 | `u32` | 13,200 B |
+| 10 | 4 | 2 | 392,431,346 | 29 | `u32` | 110,184 B |
+| 10 | 2 | 4 | 320,974 | 19 | `u32` | 17,296 B |
 | 10 | 20 | 0 | 3,219,940,489,101 | 42 | `u64` | 21,504 B |
-| 6 | 3 | 2 | 26,365 | 15 | `u16` | 7,500 B |
+| 6 | 3 | 2 | 26,365 | 15 | `u16` | 11,596 B |
 
-These counts use the full seven-piece bag. Node payload excludes arithmetic constants, metadata
-headers and temporary compiler workspaces. Codec handles are zero-sized.
+These counts use the full seven-piece bag. Table payload includes nodes, levels and prefix entries;
+it excludes arithmetic constants, metadata headers and temporary compiler workspaces.
+Codec handles are zero-sized.
 
 - `id` / `board_from_id`: native column-major engine boards, with automatically selected
   `u8`, `u16`, `u32` or `u64` IDs. `BoardId<C, R, H>` and `board_id_type!(C, R, H)` name the ID type.
 - `id_rows` / `rows_from_id`: bottom-first `[u16; ROWS]` row masks.
 - `_u64` methods: explicit `u64` input/output; decoding still checks the range.
 - `BOARD_COUNT`, `ID_BITS`, `ID_BYTES`: dense range length, packed width and native storage width.
-- `table_payload_bytes()`: retained decision-node and level bytes.
+- `table_payload_bytes()`: retained decision-node, level and prefix bytes.
 - `required_bytes(bits)`: dense per-state payload size, without allocating or doing I/O.
   At eight bits per state, the file size equals `BOARD_COUNT` bytes.
 
@@ -182,7 +183,12 @@ The empty board has ID zero; graph order is column lexicographic.
 Children and counts use narrow fields when lossless. Even-width residue constraints prevent
 skipped live variables, removing level bookkeeping; odd widths retain levels. The default graph
 has 13,261 eight-byte records (**106,088 B**), compared with 2,940,680 B for the historical
-counting-plus-exclusion-index implementation. Runtime queries use scalar state and board arrays.
+counting-plus-exclusion-index implementation. Even-width graphs with 8–64 cells cache the first
+eight encoding decisions in a 256-entry prefix table (4 KiB on the measured ARM64 target).
+Each entry stores the resulting edge and the skipped zero-branch total;
+encoding resumes the same traversal after those eight cells. This preserves board membership,
+counts and numeric IDs. Wider and odd-width graphs retain scalar traversal. Decoding is unchanged.
+Runtime queries use scalar state and board arrays.
 
 ## Verification and benchmarks
 
@@ -274,6 +280,34 @@ Local evidence under `artifacts/output/`:
   checks and byte-identical 309,140-byte read-only constant sections after sharing engine geometry.
 - `codec-const-build-20261117T033220Z/`: isolated compile-time reset trials, repeated baseline
   and retained candidate, commands/host data, and exact packed-table comparisons for 13 configs.
+
+### Measured prefix optimization (2026-11-17)
+
+Each candidate was evaluated independently against `fd519c2`. The codec branch retains only
+the compact prefix; the other candidates remain isolated. The fixed suite covers 44 cases with
+matching raw-board hashes. Repeated full-suite trials used 20 samples; longer focused controls
+used 40 samples.
+
+| Candidate | Measured outcome | Recommendation |
+|---|---|---|
+| Power lookup | Five affected encodes within 0.4%; sixth within baseline drift | Leave out |
+| Eight-bit prefix, 8–64 cell graphs | Affected encode time −27.9% geometrically; default native 66.1 → 52.1 ns, rows 61.0 → 52.9 ns | Adopted |
+| Existing closed family in graph rules | 377,332 fewer default states (−0.096%); node payload +4.95%; ID stays `u32` | Separate compression tradeoff |
+| Bounded predecessor top support | No state reduction across the permanent grid; held-out five-hole predicate improves | Research only |
+| Compaction cadence 32 / 8 | Compiler instructions +3.36% / +4.99% versus cadence 16 | Keep 16 |
+
+The prefix adds 4 KiB per eligible graph. It skips eight dependent node visits rather than
+reducing static instruction count. A broad prefix version slowed wide row encoding and was rejected;
+the compact-only follow-up measured that case within 0.3% of baseline. Decode outliers did not
+repeat consistently. Other research jobs remained active, so small timing differences are uncertain.
+
+A fresh 13-configuration compiler probe preserved the original graph fields and counts.
+Prefix generation took 149.5 s versus a 148.5 s baseline mean; peak compiler RSS increased from
+499 to 638 MiB. This is a warmed-dependency probe, not a workspace build or a repeated memory study.
+The engine replay produced identical outcomes without a demonstrated application-level speedup.
+
+Full per-case results, independent rule checks, sources, binaries and rejected candidates are
+preserved under `artifacts/output/codec-experiments-20261117T193250Z/` in the codec feature worktree.
 
 ## Reachability sampler
 

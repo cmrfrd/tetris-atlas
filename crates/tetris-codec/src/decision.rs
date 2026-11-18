@@ -4,7 +4,9 @@
     reason = "Bounded codec graph construction may exceed the const evaluator progress threshold."
 )]
 
-use crate::board::{MediumNode, Nodes, SmallNode, WideNode, occupancy_modulus};
+use crate::board::{
+    MediumNode, Nodes, PREFIX_BITS, PrefixJump, SmallNode, WideNode, occupancy_modulus,
+};
 use crate::{CompiledConfig, Dimensions, Tables, arithmetic, private};
 use tetris_game::{Rotation, TetrisPiece};
 
@@ -850,6 +852,7 @@ pub(crate) trait Source: private::Sealed {
     const MEDIUM: usize;
     const WIDE: usize;
     const LEVELS: usize;
+    const PREFIX: usize;
 }
 
 impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
@@ -899,6 +902,16 @@ where
 
     const WIDE: usize = if storage_kind(Self::LEN, Self::COUNT) == 2 {
         Self::LEN
+    } else {
+        0
+    };
+
+    const PREFIX: usize = if occupancy_modulus(C) > 1
+        && !arithmetic::applies(C, R, H)
+        && C * R >= PREFIX_BITS
+        && C * R <= u64::BITS as usize
+    {
+        1 << PREFIX_BITS
     } else {
         0
     };
@@ -1014,12 +1027,39 @@ const fn levels<const N: usize>(nodes: &[Node]) -> [u16; N] {
     out
 }
 
+/// Compiles the first decisions into a small encoding jump table.
+const fn prefix<const N: usize>(nodes: &[Node], root: u32) -> [PrefixJump; N] {
+    let mut out = [PrefixJump { edge: 0, rank: 0 }; N];
+    let mut index = 0;
+    while index < N {
+        let mut edge = root;
+        let mut rank = 0;
+        let mut bit = PREFIX_BITS;
+        while bit > 0 && edge != 0 {
+            bit -= 1;
+            assert!(edge > 1);
+            let node = nodes[edge as usize];
+            if index & (1 << bit) == 0 {
+                edge = node.zero;
+            } else {
+                rank += node.zero_count;
+                edge = node.one;
+            }
+        }
+        out[index] = PrefixJump { edge, rank };
+        index += 1;
+    }
+
+    out
+}
+
 impl<T: Source> CompiledConfig for T
 where
     [(); T::SMALL]:,
     [(); T::MEDIUM]:,
     [(); T::WIDE]:,
     [(); T::LEVELS]:,
+    [(); T::PREFIX]:,
 {
     const BOARD_COUNT: u64 = T::COUNT;
     const TABLES: &'static Tables = &Tables {
@@ -1034,6 +1074,11 @@ where
             Nodes::Wide(&wide::<{ T::WIDE }>(T::NODES))
         },
         levels: &levels::<{ T::LEVELS }>(T::NODES),
+        prefix: if T::PREFIX == 0 {
+            &[]
+        } else {
+            &prefix::<{ T::PREFIX }>(T::NODES, T::ROOT)
+        },
     };
 }
 
