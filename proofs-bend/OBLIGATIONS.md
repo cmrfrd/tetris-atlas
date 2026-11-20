@@ -118,8 +118,11 @@ The initial and successful draw/play bags preserve their seven-bit subset range.
 This is not yet a whole-history bag theorem or an existence-of-safe-move claim.
 `draw_removes_one` establishes exact one-bit decrease for accepted draws after
 refill, using structural counting, for arbitrary raw masks.
-All 49 public laws/imports, 31 core
-mutations, four rejection controls and the unchanged JS oracle pass. Runtime
+Whole-epoch count, the seven-draw bound and seven-draw exhaustion now lift actual
+accepted draw steps to bag-only histories. Per-piece exactly-once and full-game
+inter-epoch composition remain open.
+All 52 public laws/imports, 31 core
+mutations, five rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 
 ## Validation boundary

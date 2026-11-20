@@ -24,6 +24,7 @@ import ./Proofs/Merge.bend as Merge
 import ./Proofs/Preservation.bend as Preservation
 import ./Proofs/BagValid.bend as BagValid
 import ./Proofs/BagCount.bend as BagCount
+import ./Proofs/History.bend as History
 
 def Laws.standard_dimensions():
   {==}
@@ -343,3 +344,12 @@ def Laws.play_bag_preserved(turn, rotation, column, valid):
 
 def Laws.draw_removes_one(state, piece):
   BagCount.draw(state, piece)
+
+def Laws.bag_epoch_count(records, start, end, epoch):
+  History.count(records, start, end, epoch)
+
+def Laws.bag_epoch_bound(records, end, epoch):
+  History.bounded(records, end, epoch)
+
+def Laws.seven_draws_exhaust_bag(records, end, epoch, seven):
+  History.exhausted(records, end, epoch, seven)

@@ -429,3 +429,23 @@ mutations, four negative controls and the unchanged JS oracle pass. Whole-histor
 accounting is next. Runtime, digest, toolchain, interface, README and agent workflow
 are unchanged. Optional kernel/external/remote gates remain unrun; no Rust or
 performance rerun is needed for this isolated proof-only change.
+
+### Whole-epoch physical count and seven-draw exhaustion
+
+`Rules/History.bend` defines a finite epoch by exact equalities to accepted
+`Game.draw` calls, with a nonempty incoming mask at each recorded step. Refilling
+belongs between epochs. The board is empty for these bag-only observations;
+this is not yet a whole game trace. `bag_epoch_count` inductively relates total
+draws and remaining physical bits. `bag_epoch_bound` limits a full-bag epoch to
+seven draws; `seven_draws_exhaust_bag` proves its final mask is zero at length
+seven. The arbitrary-mask count theorem includes all 32 bits.
+
+Blind review confirmed these are conditional on actual epoch witnesses; they do
+not yet explicitly count each named piece once or prove inter-epoch composition.
+A concrete O/I/S/Z/T/L/J epoch witness checks independently, preventing empty-only
+coverage. A repeated O draw is rejected at its intended false history law.
+All 52 public laws/imports, 31 runtime mutations, five negative controls and the
+unchanged JS oracle pass. No runtime or toolchain changes occurred. README adds
+the proof-only history module; agent workflow requires no change. Optional
+kernel/external/remote checks remain unrun; isolated Rust/performance reruns are
+not needed. Exact per-piece whole-history accounting remains open.

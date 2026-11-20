@@ -170,3 +170,8 @@ controls. Every measurement and rejected candidate stays under `artifacts/`.
 
 The scoped GitHub workflow runs `make bootstrap` and `make test` on Linux. A local
 passing run does not imply the remote workflow or optional kernel gate ran.
+
+`Rules/History.bend` defines proof-only bag epochs through exact accepted draws.
+`Proofs/History.bend` proves physical bit accounting, the seven-draw bound and
+full-bag exhaustion after seven draws. These are bag-only histories, not a
+survival policy or a complete game trace; see `PROGRESS.md` for sequential scope.

@@ -6,6 +6,7 @@ import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
 import ./Rules/Placement.bend as Placement
+import ./Rules/History.bend as History
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -419,3 +420,29 @@ law draw_removes_one:
   for +state: Game.State
   for +piece: Game.Piece
   Rules.DrawCount(Game.refill(Rules.state_bag(state), U32.is_zero(Rules.state_bag(state))), Game.draw(state, piece))
+
+# Guarantees: Every recorded accepted draw within one non-refilling epoch consumes one bit, across the whole history.
+# Why it matters: This lifts exact executable draw counting by induction; the remaining count is not assumed.
+law bag_epoch_count:
+  for +records: +List<History.BagDraw>
+  for +start: U32
+  for +end: U32
+  for epoch: History.Epoch(start, records, end)
+  {Nat.add(History.length(records), Cells.column_count(end)) == Cells.column_count(start) : Nat}
+
+# Guarantees: Any accepted non-refilling epoch starting from a full bag has at most seven draws.
+# Why it matters: The count bounds the whole epoch, not only a single draw.
+law bag_epoch_bound:
+  for +records: +List<History.BagDraw>
+  for +end: U32
+  for epoch: History.Epoch(127, records, end)
+  {Nat.is_le(History.length(records), 7n) == True{} : Bool}
+
+# Guarantees: After seven accepted draws in a full-bag epoch, the remaining physical mask is exactly zero.
+# Why it matters: A new refill can begin only after the entire seven-piece bag is consumed.
+law seven_draws_exhaust_bag:
+  for +records: +List<History.BagDraw>
+  for +end: U32
+  for epoch: History.Epoch(127, records, end)
+  for seven: {History.length(records) == 7n : Nat}
+  {end == 0 : U32}

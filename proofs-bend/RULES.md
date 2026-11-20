@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and thirty-one well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel and repeated-bag-piece controls and thirty-one well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -133,6 +133,12 @@ introduced during either executable transition.
 by exactly one relative to the effective (possibly refilled) bag, even for raw
 invalid masks. An extra-consumption mutation is rejected. Rejected draws assert
 no count postcondition; actual acceptance and membership are separate laws.
+
+`bag_epoch_count`, `bag_epoch_bound` and `seven_draws_exhaust_bag` lift actual
+accepted non-refilling draw steps to finite histories: draws plus remaining bits
+equals the starting count; a full epoch lasts at most seven draws and is empty
+after seven. A concrete full-epoch witness checks, and a repeat is rejected.
+Per-named-piece exactly-once and inter-epoch game histories remain open.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
