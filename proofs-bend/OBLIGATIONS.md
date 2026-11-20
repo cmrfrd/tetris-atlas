@@ -98,8 +98,8 @@ distinct obligations. The finite checker validates every listed node.
    preservation, full-bag length and exactly-once counts are established.
 3. Prove correspondence to the canonical Rust engine and extend native backend
    differential coverage beyond the benchmark traces.
-4. Search for a concrete finite family using the exact existential controllable
-   predecessor. Fixed-policy predecessor exactness, finite certificate checking and conditional
+4. Expand beyond the rejected 70-state five-bag return seed using the exact
+   existential controllable predecessor (see `FIVE-BAG.md`). Fixed-policy predecessor exactness, finite certificate checking and conditional
    closure/prefix safety are established, without a nonempty accepting witness.
 5. Supply a concrete closed-set witness and checked init membership or safe entry
    (M3). A conditional theorem assuming that witness is not the witness.
@@ -166,8 +166,11 @@ This remains conditional on a successful trace, not extension/survival.
 Exact successful-play mask equality and projection of actual game histories
 to continuous accepted bag traces are now established. Automatic epoch partition
 is not claimed.
-All 76 public laws/imports plus six examples, 33 core mutations, ten certificate/spec
-mutations, eight rejection controls and the unchanged JS oracle pass. Runtime
+Two concrete 35-piece/14-line empty-board returns are checked for fixed canonical/
+reverse orders. Their 70-state seed is formally rejected by existential online
+predecessor at init; neither an accepted Atlas nor M2/M3 follows.
+All 78 public laws/imports plus ten examples, 33 core mutations, eleven certificate/spec
+mutations, nine rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 
 ## Validation boundary

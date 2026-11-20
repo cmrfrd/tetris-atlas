@@ -14,6 +14,7 @@ import ./Rules/Predecessor.bend as Predecessor
 import ./Rules/Contact.bend as ContactSpec
 import ./Rules/BagHistory.bend as BagHistorySpec
 import ./Rules/BagRun.bend as BagRunSpec
+import ./Rules/FiveBag.bend as FiveBagSpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -682,3 +683,15 @@ law game_history_bag_trace:
   for +end: Game.State
   for history: History.GameHistory(records, start, end)
   BagRunSpec.Run(BagRunSpec.project(records), Rules.state_bag(start), Rules.state_bag(end))
+
+# Guarantees: There is an actual legal 35-piece successful new-game trace returning to an empty exhausted board with 14 line clears.
+# Why it matters: This supplies a concrete five-bag return witness and makes the necessary counting bound attainable for a fixed ordering, not every ordering.
+law five_bag_return_exists:
+  exs records: +List<History.PlayRecord>
+  History.GameHistory(records, Game.init(), Game.State{Game.empty(), 0}) &
+  {History.plays(records) == 35n : Nat} & {History.cleared(records) == 14n : Nat}
+
+# Guarantees: The 70-state seed family from two five-bag return traces fails the existential predecessor test at init.
+# Why it matters: Successful fixed-order cycles do not automatically give an all-order online closed family; this concrete candidate is insufficient.
+law five_phase_seed_not_controllable:
+  {Predecessor.cpre(FiveBagSpec.trace_nodes(), Game.init()) == False{} : Bool}

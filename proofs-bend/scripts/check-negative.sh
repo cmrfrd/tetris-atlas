@@ -69,7 +69,16 @@ law premature_floor_contact:
 def premature_floor_contact():
   Inl{({==}, {==})}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact; do
+cat > "$scratch/fixed-order-is-universal.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/FiveBag.bend as F
+law fixed_order_is_universal:
+  {P.closed_check(F.trace_policy(), F.trace_nodes()) == True{} : Bool}
+def fixed_order_is_universal():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -102,6 +111,11 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = early-contact ] && ! grep -q 'Location: premature_floor_contact' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: early-contact control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = fixed-order-is-universal ] && ! grep -q 'Location: fixed_order_is_universal' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: false universal-cycle control did not reach its intended claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

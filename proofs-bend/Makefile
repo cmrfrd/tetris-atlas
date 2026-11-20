@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test bench compare guide version verdict
+.PHONY: bootstrap check test bench compare guide version verdict research-cycle
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -26,3 +26,9 @@ version:
 # Optional upstream kernel recheck; see README for its separate dependency.
 verdict:
 	python3 ./scripts/check.py PROOF.bend --verdict
+
+# Offline witness search; this is separate from the proof gate.
+research-cycle:
+	mkdir -p ../artifacts/five-bag-search
+	./scripts/bend Tetris/Game.bend -o ../artifacts/five-bag-search/game.mjs
+	bun --no-env-file --config=scripts/bunfig.toml --no-install research/five-bag-search.mjs ../artifacts/five-bag-search/game.mjs 5000 ../artifacts/five-bag-search/repro.json > ../artifacts/five-bag-search/repro.log

@@ -40,6 +40,8 @@ import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
+import ./Examples/FiveBag.bend as FiveBagExamples
+import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -441,3 +443,9 @@ def Laws.play_preserves_remaining(turn, rotation, column):
 
 def Laws.game_history_bag_trace(records, start, end, history):
   MaskHistory.extract(records, start, end, history)
+
+def Laws.five_bag_return_exists():
+  (FiveBagSpec.canonical_records(), FiveBagExamples.canonical_return())
+
+def Laws.five_phase_seed_not_controllable():
+  FiveBagExamples.trace_family_not_controllable()

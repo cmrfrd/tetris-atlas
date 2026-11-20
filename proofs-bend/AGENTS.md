@@ -115,3 +115,13 @@ and compressed text size are distinct measurements.
 - Update `OBLIGATIONS.md` when claim coverage, trusted dependencies or checked
   engine revision changes. Run all default root workspace gates before merging,
   as required by the parent guide; report every skipped gate during isolated work.
+
+## Concrete witness research
+
+Read `FIVE-BAG.md` for the checked five-bag return seeds and rejected closure.
+Keep offline search controllers outside the proof closure and generated reports
+under ignored artifacts. Record exact orders, bounds, score parameters and source/
+toolchain identities. Recheck every candidate's actual draws, moves, successors
+and line counts in Bend. Fixed-order returns are not an all-order Atlas: check
+existential predecessor and complete-state policy closure, and retain failures.
+Update the relevant maintained docs with each accepted or rejected experiment.

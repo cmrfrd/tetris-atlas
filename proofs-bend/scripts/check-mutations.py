@@ -10,6 +10,8 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("five-bag-forged-move", "H.PlayRecord{G.O{}, G.R0{}, 0n, G.State{G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, 0n}", "H.PlayRecord{G.O{}, G.R0{}, 1n, G.State{G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, 0n}",
+     "canonical_return", "Examples/FiveBag.bend", "Rules/FiveBag.bend"),
     ("play-extra-consumption", "case False{}: Played{State{board, remaining}, count}",
      "case False{}: Played{State{board, U32.and(remaining, U32.not(1))}, count}", "finish_if", "Proofs/MaskHistory.bend"),
     ("bag-history-merge-names", "U32.is_eq(G.piece_mask(left), G.piece_mask(right))", "True{}",

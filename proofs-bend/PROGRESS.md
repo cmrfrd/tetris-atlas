@@ -787,3 +787,38 @@ JS oracle pass. Runtime source/digest/toolchain/interface are unchanged. README
 and scoped agent status now identify game-to-bag projection as established.
 Optional kernel/external/remote gates remain unrun; proof-only changes need no
 Rust/performance rerun.
+
+### Concrete five-bag return witnesses and a rejected seed family
+
+The bounded offline beam search found two actual 35-piece empty-board returns:
+canonical O/I/S/Z/T/L/J repeated five times, and its reverse repeated five times.
+Both clear 14 lines and end exhausted at `State{empty(), 0}`, rather than init's
+full mask. Literal `Rules/FiveBag.bend` records and `Examples/FiveBag.bend` proof
+terms check every draw, move, successor and returned line count. The public
+`five_bag_return_exists` supplies the canonical existential witness. The proof
+closure contains no JS controller or foreign witness acceptance.
+
+The two traces seed 70 complete states and 70 visible-turn/action entries.
+`five_phase_seed_not_controllable` proves even the existential predecessor fails
+at init; a separate example rejects the actual table's closure. Initial I leaves
+mask 125, missing from this exact family. Blind review confirmed the positive
+claims are finite fixed-order histories, and the negative concerns this precise
+family, not safe I play outside it or all larger families. The final exhausted
+state is not falsely equated with init.
+
+`research/five-bag-search.mjs` and `make research-cycle` reproduce the offline
+search using the compiled Bend game, pinned Bun and board/mask deduplication.
+Width 600 canonical and width 5,000 reordered attempts retain 10 cells; width
+5,000 canonical/reverse attempts return empty after 3,796,980/3,580,256 transitions.
+Their inputs, weights, source identities, logs and reports stay in ignored
+artifacts; new pinned reproductions match both witness traces exactly. These are
+not general search-impossibility or standalone throughput results. `FIVE-BAG.md`
+records the five boundary phases and exact scope.
+
+A forged witness move is rejected, as is the false claim this table is universally
+closed. All 78 public laws/imports plus ten example laws, 33 runtime mutations,
+eleven spec/certificate mutations, nine rejection controls and the unchanged JS
+oracle pass. Runtime/digest/toolchain/interface remain unchanged. README and agent
+guidance cover research evidence and fixed-order/all-order distinctions. Optional
+kernel/external/remote gates remain unrun; no proof-only Rust/performance rerun is
+needed. No M2/M3 certificate has been found.

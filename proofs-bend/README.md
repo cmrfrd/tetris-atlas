@@ -208,3 +208,9 @@ batches to continuous accepted draws through actual automatic refill. Partitioni
 arbitrary runs into full/partial epochs remains separate. `game_history_bag_trace`
 now projects actual board-evolving histories to those continuous accepted bag
 runs, using exact preservation of the remaining mask through placement.
+
+`FIVE-BAG.md` describes two checked concrete 35-piece return traces, their
+five-phase boundary counts and the formal rejection of the resulting 70-state
+online seed family. `make research-cycle` reproduces the bounded offline search;
+JSON/log outputs remain under ignored `artifacts/five-bag-search/`. These finite
+fixed-order witnesses do not establish all-order infinite play.

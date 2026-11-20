@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 76 public laws and six checked examples, with no runtime
+work now supplies 78 public laws and ten checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -96,7 +96,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history, false-closure and premature-contact controls and thirty-three well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history, false-closure, premature-contact and false-universal-cycle controls and thirty-three well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -180,7 +180,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Ten certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Eleven certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -212,13 +212,20 @@ the turn and returned masks. `game_history_bag_trace` projects actual successful
 board-evolving histories to continuous accepted draw traces with exact endpoint
 masks. A placement-extra-consumption mutation is rejected.
 
+Two literal five-bag returns now check every actual transition and report 35
+pieces, 14 lines and an empty exhausted board. They attain the necessary counting
+bound for two fixed orders. The public existential witness is concrete, while
+their 70-state seed is proved insufficient even for the existential predecessor
+at init. A forged move and false universal closure claim are rejected. See
+`FIVE-BAG.md`; no all-order survival witness is supplied.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Formal Rust correspondence for the established Bend discrete clear-path
   and next-step local-contact characterization of hard drop.
-- A nonempty same-board cycle witness. The necessary five-bag counting
-  constraint is established, alongside whole-game conservation and parity.
+- An all-order closed-family witness. Two fixed-order five-bag empty-board
+  return witnesses and the necessary counting constraint are established.
 - Automatic complete/partial epoch partition of continuous bag runs. Exact
   projection from game histories and continuous concatenation are proved.
   Named-piece no-repeat/full-to-empty exactly-once counts are established.
