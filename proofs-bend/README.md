@@ -106,7 +106,7 @@ The supported entry contract is states/turns produced by this interface from
 `init`; direct construction/deserialization must separately establish a live,
 normalized board and a valid seven-bit mask. Initial validity and full successful-game-history
 board/bag subset preservation are established; named-piece prefix/full-bag
-accounting is established. Continuous concatenation is proved; game-history extraction remains separate. `TopOut` abstracts the canonical
+accounting is established. Continuous concatenation is proved; game-to-bag projection is proved; automatic epoch partition remains separate. `TopOut` abstracts the canonical
 terminal board marker; it provides no operation for post-loss play.
 
 ## Evidence and trust
@@ -205,4 +205,6 @@ or a selected policy witness.
 prefixes, derived seven-draw/exactly-once summaries for complete bags, and those
 summaries for finite batch lists. `Rules/BagRun.bend` and its proof connect those
 batches to continuous accepted draws through actual automatic refill. Partitioning
-arbitrary runs and extracting bags from board-evolving traces remain separate.
+arbitrary runs into full/partial epochs remains separate. `game_history_bag_trace`
+now projects actual board-evolving histories to those continuous accepted bag
+runs, using exact preservation of the remaining mask through placement.

@@ -665,3 +665,20 @@ law game_history_state_valid:
   for initial: Rules.StateValid(start)
   for history: History.GameHistory(records, start, end)
   Rules.StateValid(end)
+
+# Guarantees: Every successful placement preserves the turn remaining mask exactly, not only its seven-bit range.
+# Why it matters: A piece is consumed once at draw; placement/clearing must not consume another bit or change bag phase.
+law play_preserves_remaining:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  Rules.PlayMask(Rules.turn_bag(turn), Game.play(turn, rotation, column))
+
+# Guarantees: Projecting any actual successful game history yields an exact continuous accepted bag draw trace with the actual endpoint masks.
+# Why it matters: This connects bag-only observations to board-evolving draw/play execution; it does not itself partition complete and partial bags.
+law game_history_bag_trace:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for history: History.GameHistory(records, start, end)
+  BagRunSpec.Run(BagRunSpec.project(records), Rules.state_bag(start), Rules.state_bag(end))

@@ -152,3 +152,9 @@ def state_board(state: G.State) -> G.Board:
 def StateValid(+state: G.State) -> Type:
   G.State{board, remaining} = state
   BoardValid(board) & BagValid(remaining)
+
+def PlayMask(+before: U32, outcome: G.Outcome) -> Type:
+  match outcome:
+    case G.Invalid{}: Unit
+    case G.TopOut{}: Unit
+    case G.Played{G.State{board, remaining}, lines}: {remaining == before : U32}

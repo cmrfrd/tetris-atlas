@@ -766,3 +766,24 @@ controls and the unchanged JS oracle pass. Runtime/digest/toolchain/interface ar
 unchanged. README and scoped agent status now state full successful-history
 validity. Optional kernel/external/remote gates remain unrun; no proof-only Rust/
 performance rerun is needed.
+
+### Exact placement bag preservation and game-to-bag trace projection
+
+`play_preserves_remaining` proves successful placement preserves the turn's
+entire remaining mask exactly, including raw high bits. Consumption happens only
+at draw. `game_history_bag_trace` projects each actual successful play record to
+its piece and actual successor bag, producing an exact continuous `BagRun.Run`
+with the game's start/end masks. A conditional draw/play step establishes the
+post-play mask is precisely the draw's result, independently of board evolution.
+
+Blind review confirmed this is forward projection for arbitrary successful
+histories, without a starting validity premise. It does not lift bag traces to
+successful games or automatically partition complete/incomplete epochs. Those
+limits are distinct from the now-proved full-bag summaries and refill concatenation.
+A new runtime mutation consuming an extra low bit during placement is rejected.
+All 76 public laws/imports plus six currently imported examples, 33 runtime
+mutations, ten spec/certificate mutations, eight negative controls and the unchanged
+JS oracle pass. Runtime source/digest/toolchain/interface are unchanged. README
+and scoped agent status now identify game-to-bag projection as established.
+Optional kernel/external/remote gates remain unrun; proof-only changes need no
+Rust/performance rerun.

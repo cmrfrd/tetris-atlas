@@ -39,6 +39,7 @@ import ./Proofs/Contact.bend as Contact
 import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/StateHistory.bend as StateHistory
+import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -434,3 +435,9 @@ def Laws.initial_state_valid():
 
 def Laws.game_history_state_valid(records, start, end, initial, history):
   StateHistory.preserve(records, start, end, initial, history)
+
+def Laws.play_preserves_remaining(turn, rotation, column):
+  MaskHistory.play(turn, rotation, column)
+
+def Laws.game_history_bag_trace(records, start, end, history):
+  MaskHistory.extract(records, start, end, history)

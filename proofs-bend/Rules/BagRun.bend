@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
 import ./History.bend as H
+import ./State.bend as S
 
 def append(records: +List<H.BagDraw>, +suffix: +List<H.BagDraw>) -> +List<H.BagDraw>:
   match records:
@@ -24,3 +25,9 @@ def end_mask(batches: +List<+List<H.BagDraw>>) -> U32:
   match batches:
     case Nil{}: 127
     case Con{head, tail}: 0
+
+def project(records: +List<H.PlayRecord>) -> +List<H.BagDraw>:
+  match records:
+    case Nil{}: []
+    case Con{H.PlayRecord{piece, rotation, column, next, lines}, tail}:
+      Con{H.BagDraw{piece, S.state_bag(next)}, project(tail)}

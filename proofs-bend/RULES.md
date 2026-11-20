@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 74 public laws and six checked examples, with no runtime
+work now supplies 76 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -96,7 +96,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history, false-closure and premature-contact controls and thirty-two well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history, false-closure and premature-contact controls and thirty-three well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -143,7 +143,8 @@ accepted non-refilling draw steps to finite histories: draws plus remaining bits
 equals the starting count; a full epoch lasts at most seven draws and is empty
 after seven. A concrete full-epoch witness checks, and a repeat is rejected.
 Per-named-piece exactly-once is now established; continuous epoch concatenation is now proved, while extraction from
-board-evolving histories remains separate.
+board-evolving histories is now proved as exact continuous bag-trace projection.
+Automatic epoch partition remains separate.
 
 `legal_merge_adds_four` composes disjointness, executable union and legal sprite
 support: the pre-clear physical count increases by exactly four for every live
@@ -206,6 +207,11 @@ contracts for the actual initial state and arbitrary successful game histories
 from valid input. Zero remains an allowed exhausted mask. The history itself
 already requires every recorded play to succeed; extension is not guaranteed.
 
+`play_preserves_remaining` strengthens range preservation to exact equality of
+the turn and returned masks. `game_history_bag_trace` projects actual successful
+board-evolving histories to continuous accepted draw traces with exact endpoint
+masks. A placement-extra-consumption mutation is rejected.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
@@ -213,7 +219,8 @@ trace steps. It remains finite empirical evidence. These additions do not prove:
   and next-step local-contact characterization of hard drop.
 - A nonempty same-board cycle witness. The necessary five-bag counting
   constraint is established, alongside whole-game conservation and parity.
-- Bag-epoch extraction from game histories (continuous concatenation is proved).
+- Automatic complete/partial epoch partition of continuous bag runs. Exact
+  projection from game histories and continuous concatenation are proved.
   Named-piece no-repeat/full-to-empty exactly-once counts are established.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
