@@ -7,6 +7,7 @@ import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
 import ./Rules/Placement.bend as Placement
 import ./Rules/History.bend as History
+import ./Rules/Arithmetic.bend as ArithmeticSpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -489,3 +490,11 @@ law game_history_conserves_cells:
   Rules.BoardValid(Rules.state_board(end)) &
   {Nat.add(Cells.total(Rules.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
     Nat.add(Cells.total(Rules.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}
+
+# Guarantees: every board reached by an actual successful game history from init has an even physical occupied-cell count.
+# Why it matters: four-cell additions and ten-cell line deletions exclude all odd-count states from new-game reachability.
+law new_game_cells_even:
+  for +records: +List<History.PlayRecord>
+  for +end: Game.State
+  for history: History.GameHistory(records, Game.init(), end)
+  {ArithmeticSpec.parity(Cells.total(Rules.state_board(end))) == False{} : Bool}

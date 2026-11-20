@@ -29,6 +29,7 @@ import ./Proofs/Collision.bend as Collision
 import ./Proofs/Addition.bend as Addition
 import ./Proofs/Conservation.bend as Conservation
 import ./Proofs/GameHistory.bend as GameHistory
+import ./Proofs/Parity.bend as Parity
 
 def Laws.standard_dimensions():
   {==}
@@ -369,3 +370,6 @@ def Laws.successful_play_conserves_cells(turn, rotation, column, valid):
 
 def Laws.game_history_conserves_cells(records, start, end, initial, history):
   GameHistory.result(records, start, end, initial, history)
+
+def Laws.new_game_cells_even(records, end, history):
+  Parity.new_game(records, end, history)

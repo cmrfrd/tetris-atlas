@@ -100,7 +100,7 @@ The requested sequential implementation is recorded in `PROGRESS.md`.
 Full-row mask, collapse and complete clearing with sufficient fuel are now
 established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
-independently of the reported count. Hard-drop maximality, history parity and cycle arithmetic
+independently of the reported count. Hard-drop maximality and same-board cycle arithmetic
 are next; successful board normalization and no-loss preservation are now
 established, and seven-bit bag subset preservation is also established. Explicit whole-history
 exactly-once-per-bag accounting remains open.
@@ -130,7 +130,9 @@ arbitrary live boards and legal canonical placement, using the executable union.
 `cells_after + 10*lines = cells_before + 4`, from live normalized inputs.
 `game_history_conserves_cells` establishes whole successful draw/play history
 balance and derived successor validity, without promising successful extension.
-All 56 public laws/imports, 32 core
+`new_game_cells_even` establishes even physical cell counts after any actual
+successful new-game history, as a necessary reachability condition only.
+All 57 public laws/imports, 32 core
 mutations, six rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

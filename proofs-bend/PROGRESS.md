@@ -534,3 +534,19 @@ six rejection controls and the unchanged JS oracle pass. Runtime/digest/toolchai
 are unchanged. README identifies game-history scope; agent workflow is unchanged.
 Optional kernel/external/remote gates remain unrun. Proof-only changes need no
 Rust/performance rerun. Parity and same-board bag-cycle arithmetic follow next.
+
+### New-game reachable cell counts are even
+
+`new_game_cells_even` applies the actual whole-game history equation to the empty
+initial board. Structural parity, addition/XOR and even-factor multiplication
+lemmas prove that four-cell additions and ten-cell line removals leave an even
+physical count. It counts stored cells independently of optimized popcount.
+
+Blind review confirmed that this is occupied-cell count parity, not spatial
+checkerboard-color parity. This is a necessary reachability condition, not a characterization of reachable
+boards or a move-existence theorem. Empty histories satisfy it too; earlier
+nonempty executable history witnesses remain checked. All 57 public laws/imports,
+32 core mutations, six rejection controls and the unchanged JS oracle pass.
+The game/digest/toolchain/interface/workflow remain unchanged. README and agent
+guides need no update for arithmetic-only proof helpers. Optional kernel/external/
+remote gates remain unrun; no proof-only Rust/performance rerun is needed.

@@ -156,13 +156,17 @@ finite successful draw/play traces, using recorded executable successors and
 line counts. It does not construct a successful trace or strategy. A two-step
 witness checks and a forged line report is rejected.
 
+`new_game_cells_even` uses structural parity and whole-history conservation to
+exclude odd physical cell counts from successful reachability from `init`.
+Evenness alone does not imply reachability.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Maximal hard-drop landing and a collision-free descent path on arbitrary
   admitted boards. Final-sprite nonoverlap is established on all live boards.
-- Whole-history parity and cycle arithmetic consequences. Whole-game history
-  conservation and successful-board validity are now established.
+- Same-board cycle arithmetic consequences. Whole-game history conservation,
+  successful-board validity and even cell counts from init are established.
 - An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
