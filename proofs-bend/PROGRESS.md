@@ -236,6 +236,8 @@ preservation; no Atlas or survival witness is supplied by this increment.
 
 ### Physical column-height correspondence
 
+Committed as `c1131adf`.
+
 `height_exact` proves that actual `Game.height` equals a structural scan of the
 32 cell bits: zero for empty, otherwise one plus the highest occupied row.
 It includes overflow, holes beneath the highest cell and arbitrary raw words.
@@ -254,3 +256,23 @@ nonempty height's final increment are rejected. All 36 public laws, twenty-two
 core mutations, four rejection controls and the unchanged JS oracle pass.
 Runtime source/digest, toolchain and skipped gates remain unchanged. Distance,
 floor/collision and exact four-cell landing are still separate obligations.
+
+### Live-board height bounds
+
+`live_column_heights` derives all ten `height <= 20` facts from the actual
+`Game.is_lost(board) == False` premise. No normalization, reachability or move
+existence premise is added. A per-column bridge equates the height bound to
+absence of overflow; the established loss/ceiling theorem and an OR-false
+decomposition supply each column's condition. `Limits.window_of_live` also
+derives the four window bounds for every index, including zero-padded windows.
+
+Blind review confirmed the domain, including full rows on live raw boards.
+Twenty-one literal live boards, including height-20 columns, check all bounds.
+A loss mutation omitting the last column is rejected through the shared ceiling
+bridge. All 37 public laws, twenty-three core mutations, four rejection controls
+and the unchanged JS oracle pass. Runtime/toolchain and previously skipped
+gates are unchanged; distance, nonoverlap and maximality remain next.
+
+The user's command-batching preference is recorded in the root agent guide:
+batch independent operations and parse combined outcomes, while keeping dependent
+edits, proof gates and commits sequential. This changes execution guidance only.

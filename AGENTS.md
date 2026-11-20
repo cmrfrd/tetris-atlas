@@ -88,6 +88,11 @@ or unresolved gates; do not describe an unchecked gate as passed.
 
 ## Development workflow
 
+Batch independent commands and inspections into a single tool call where practical,
+then review their combined output before choosing the next step. Keep dependent edits,
+proof checks and commits sequential. Summarize outcomes and relevant diagnostics; retain
+full logs under `artifacts/` when needed instead of dumping them into the conversation.
+
 ### Branches and worktrees
 
 - Use a dedicated branch and worktree for each independent task. Confirm the active branch and

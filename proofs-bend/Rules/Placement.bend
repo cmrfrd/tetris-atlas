@@ -21,3 +21,16 @@ def mask_board(board: G.Board, +mask: U32) -> G.Board:
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
   G.Board{U32.and(a, mask), U32.and(b, mask), U32.and(c, mask), U32.and(d, mask),
     U32.and(e, mask), U32.and(f, mask), U32.and(g, mask), U32.and(h, mask), U32.and(i, mask), U32.and(j, mask)}
+
+def Heights(board: G.Board) -> Type:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = board
+  {Nat.is_le(G.height(a), 20n) == True{} : Bool} & {Nat.is_le(G.height(b), 20n) == True{} : Bool} &
+  {Nat.is_le(G.height(c), 20n) == True{} : Bool} & {Nat.is_le(G.height(d), 20n) == True{} : Bool} &
+  {Nat.is_le(G.height(e), 20n) == True{} : Bool} & {Nat.is_le(G.height(f), 20n) == True{} : Bool} &
+  {Nat.is_le(G.height(g), 20n) == True{} : Bool} & {Nat.is_le(G.height(h), 20n) == True{} : Bool} &
+  {Nat.is_le(G.height(i), 20n) == True{} : Bool} & {Nat.is_le(G.height(j), 20n) == True{} : Bool}
+
+def WindowHeights(window: G.Window4) -> Type:
+  G.Window4{a, b, c, d} = window
+  {Nat.is_le(G.height(a), 20n) == True{} : Bool} & {Nat.is_le(G.height(b), 20n) == True{} : Bool} &
+  {Nat.is_le(G.height(c), 20n) == True{} : Bool} & {Nat.is_le(G.height(d), 20n) == True{} : Bool}

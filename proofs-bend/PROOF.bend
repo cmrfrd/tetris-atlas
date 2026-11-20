@@ -15,6 +15,7 @@ import ./Proofs/Window.bend as Window
 import ./Proofs/Band.bend as Band
 import ./Proofs/Budget.bend as Budget
 import ./Proofs/Height.bend as Height
+import ./Proofs/Limits.bend as Limits
 
 def Laws.standard_dimensions():
   {==}
@@ -323,3 +324,6 @@ def Laws.placement_clearing_exact(board, shape, column, normalized):
 
 def Laws.height_exact(column):
   Height.exact(column)
+
+def Laws.live_column_heights(board, live):
+  Limits.of_board(board, live)

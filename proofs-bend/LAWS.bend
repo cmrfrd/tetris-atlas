@@ -316,3 +316,10 @@ law placement_clearing_exact:
 law height_exact:
   for +column: U32
   {Game.height(column) == Cells.column_height(column) : Nat}
+
+# Guarantees: every physical column of a non-losing board has height at most 20.
+# Why it matters: the hard-drop distance proof must obtain its height bounds from the actual live-board contract.
+law live_column_heights:
+  for +board: Game.Board
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.Heights(board)
