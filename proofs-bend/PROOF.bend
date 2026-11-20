@@ -28,6 +28,7 @@ import ./Proofs/History.bend as History
 import ./Proofs/Collision.bend as Collision
 import ./Proofs/Addition.bend as Addition
 import ./Proofs/Conservation.bend as Conservation
+import ./Proofs/GameHistory.bend as GameHistory
 
 def Laws.standard_dimensions():
   {==}
@@ -365,3 +366,6 @@ def Laws.legal_merge_adds_four(board, piece, rotation, column, live, valid):
 
 def Laws.successful_play_conserves_cells(turn, rotation, column, valid):
   Conservation.play(turn, rotation, column, valid)
+
+def Laws.game_history_conserves_cells(records, start, end, initial, history):
+  GameHistory.result(records, start, end, initial, history)

@@ -175,3 +175,8 @@ passing run does not imply the remote workflow or optional kernel gate ran.
 `Proofs/History.bend` proves physical bit accounting, the seven-draw bound and
 full-bag exhaustion after seven draws. These are bag-only histories, not a
 survival policy or a complete game trace; see `PROGRESS.md` for sequential scope.
+
+The same history rules also define successful game traces through actual
+`draw`/`play` outcomes. `Proofs/GameHistory.bend` derives final board validity and
+whole-history physical cell balance. A trace witness is required; the theorem
+does not supply an online survival policy.

@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel and repeated-bag-piece controls and thirty-two well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel, repeated-bag-piece and forged-history controls and thirty-two well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -151,14 +151,18 @@ guarantee successful play.
 reported line count: successful outcomes from live normalized input satisfy
 `cells_after + 10*lines = cells_before + 4`. It does not promise move success.
 
+`game_history_conserves_cells` lifts conservation and board validity to actual
+finite successful draw/play traces, using recorded executable successors and
+line counts. It does not construct a successful trace or strategy. A two-step
+witness checks and a forged line report is rejected.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Maximal hard-drop landing and a collision-free descent path on arbitrary
   admitted boards. Final-sprite nonoverlap is established on all live boards.
-- Whole-history cell conservation and its arithmetic consequences.
-  Whole-play conservation now covers every successful move from a live
-  normalized board.
+- Whole-history parity and cycle arithmetic consequences. Whole-game history
+  conservation and successful-board validity are now established.
 - An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 

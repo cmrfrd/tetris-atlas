@@ -514,3 +514,23 @@ unchanged JS oracle pass. Runtime/digest/toolchain/interface/workflow are unchan
 README and agent guides need no edit. Optional kernel/external/remote gates
 remain unrun. No proof-only Cargo/performance rerun is needed. Whole-history
 balance and its arithmetic consequences are next.
+
+### Actual successful game histories preserve validity and total cells
+
+`GameHistory` records the exact result of executable draw followed by play at
+each step, including returned state and line count. Rejected/invalid/top-out
+steps cannot inhabit it. `game_history_conserves_cells` inducts over those records
+from an initially live normalized board, derives each next board's validity,
+and proves final validity plus `end_cells + 10*total_lines = start_cells +
+4*number_of_plays`. Per-step validity is a derived fact, not a history premise.
+Generic natural arithmetic distributes accumulated line counts and piece counts.
+
+Blind review confirmed arbitrary finite histories/start states are covered,
+without assuming initial bag validity or new-game reachability. Empty histories
+are allowed; no successful future or policy is constructed. An actual two-piece
+O/I history checks independently, and a forged reported line count is rejected
+at the intended history claim. All 56 public laws/imports, 32 runtime mutations,
+six rejection controls and the unchanged JS oracle pass. Runtime/digest/toolchain
+are unchanged. README identifies game-history scope; agent workflow is unchanged.
+Optional kernel/external/remote gates remain unrun. Proof-only changes need no
+Rust/performance rerun. Parity and same-board bag-cycle arithmetic follow next.

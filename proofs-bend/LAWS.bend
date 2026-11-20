@@ -477,3 +477,15 @@ law successful_play_conserves_cells:
   for +column: Nat
   for valid: Rules.BoardValid(Rules.turn_board(turn))
   Rules.PlayBalance(Rules.turn_board(turn), Game.play(turn, rotation, column))
+
+# Guarantees: every actual successful game history from a live normalized board ends live/normalized and balances total cells, reported lines and piece count.
+# Why it matters: whole-history conservation must follow executable draw/play steps and derived successor validity, not assumed per-step invariants.
+law game_history_conserves_cells:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for initial: Rules.BoardValid(Rules.state_board(start))
+  for history: History.GameHistory(records, start, end)
+  Rules.BoardValid(Rules.state_board(end)) &
+  {Nat.add(Cells.total(Rules.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
+    Nat.add(Cells.total(Rules.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}

@@ -41,7 +41,17 @@ law repeated_bag_piece:
 def repeated_bag_piece():
   ({==}, {==}, ({==}, {==}, {==}))
 BEND
-for name in false open unsafe fuel bag-repeat; do
+cat > "$scratch/forged-history.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/History.bend as H
+law forged_line_count:
+  H.GameHistory([H.PlayRecord{G.O{}, G.R0{}, 0n, G.State{G.Board{3,3,0,0,0,0,0,0,0,0},126}, 1n}],
+    G.init(), G.State{G.Board{3,3,0,0,0,0,0,0,0,0},126})
+def forged_line_count():
+  ({==}, {==})
+BEND
+for name in false open unsafe fuel bag-repeat forged-history; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -59,6 +69,11 @@ for name in false open unsafe fuel bag-repeat; do
     if [ "$name" = bag-repeat ] && ! grep -q 'Location: repeated_bag_piece' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: repeated-piece control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = forged-history ] && ! grep -q 'Location: forged_line_count' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: forged-history control did not reach its intended false claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

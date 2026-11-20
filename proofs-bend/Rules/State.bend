@@ -144,3 +144,7 @@ def PlayBalance(+before: G.Board, outcome: G.Outcome) -> Type:
     case G.TopOut{}: Unit
     case G.Played{G.State{board, remaining}, lines}:
       {Nat.add(Cells.total(board), Nat.mul(lines, 10n)) == Nat.add(Cells.total(before), 4n) : Nat}
+
+def state_board(state: G.State) -> G.Board:
+  G.State{board, remaining} = state
+  board
