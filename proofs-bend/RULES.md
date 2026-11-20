@@ -116,7 +116,9 @@ Scratch inputs and diagnostics stay in ignored `artifacts/`.
 `sparse_piece_cells` additionally proves that legal horizontal insertion of the
 canonical translated sprite retains all four physical cells, including at the
 right wall. Its arbitrary input window need not be live or reachable; it counts
-the sprite in an empty board, before merging or clearing.
+the sprite in an empty board, before merging or clearing. `merge_union` connects
+the actual merge to the old board OR that sparse sprite, for arbitrary boards,
+shapes and columns. Nonoverlap is still a separate obligation.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:

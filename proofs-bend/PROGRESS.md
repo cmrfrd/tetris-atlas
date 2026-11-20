@@ -351,3 +351,22 @@ unchanged JS oracle pass. Runtime digest/toolchain are unchanged; no performance
 rerun or Cargo checks are needed for this isolated proof-only change. Previously
 unrun optional kernel/external-tool/remote gates remain unrun. README and agent
 instructions need no changes: setup, interface and workflow are unchanged.
+
+### Executable merge is a whole-board union
+
+`merge_union` connects `Game.merge` exactly to the old board OR the sparse
+sprite at the actual common shift. It applies to arbitrary raw shapes, boards
+and natural starting columns (including clipped/out-of-range writing). Reusable
+window-write distribution, empty-board union identity and the existing read/write
+round trip establish this without assuming horizontal fit or canonical geometry.
+Seventy-two literal cases cover edge/out-of-range columns, raw shapes and overflow.
+Blind review confirmed that it is an algebraic bridge, including actual clipping
+behavior, with no vacuous premises. The public law still does not assert
+nonoverlap or four-cell addition.
+
+All 43 public laws/imports, existing 28 core mutations, four rejection controls
+and unchanged JS oracle pass. Existing write/shift controls cover the shared
+primitives; no redundant runtime mutation was added. The byte-identical game,
+interface, toolchain, README and agent workflow remain unchanged. The optional
+kernel/external-tool/remote gates remain unrun, and no Rust/performance rerun is
+needed for this proof-only increment.

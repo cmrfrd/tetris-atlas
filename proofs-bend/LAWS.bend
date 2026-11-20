@@ -367,3 +367,12 @@ law sparse_piece_cells:
   for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
   {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column,
     Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
+
+# Guarantees: actual merging is exactly the old board OR the sparse sprite at the actual common shift.
+# Why it matters: cell conservation and collision proofs can reason about a whole-board sprite while remaining tied to executable merging.
+law merge_union:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  {Game.merge(board, shape, column) == Placement.or_board(board,
+    Placement.sprite_board(shape, column, Placement.landing_shift(Game.read_window(column, board), shape))) : Game.Board}

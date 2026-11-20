@@ -73,3 +73,9 @@ def shape_width(shape: G.Shape) -> Nat:
 
 def sprite_board(shape: G.Shape, column: Nat, shift: Nat) -> G.Board:
   G.put_window(column, G.empty(), sprite_window(shape, shift))
+
+def or_board(left: G.Board, right: G.Board) -> G.Board:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = left
+  G.Board{p, q, r, s, t, u, v, w, x, y} = right
+  G.Board{U32.or(a, p), U32.or(b, q), U32.or(c, r), U32.or(d, s), U32.or(e, t),
+    U32.or(f, u), U32.or(g, v), U32.or(h, w), U32.or(i, x), U32.or(j, y)}

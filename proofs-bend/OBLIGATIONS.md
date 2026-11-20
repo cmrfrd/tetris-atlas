@@ -108,7 +108,9 @@ The runtime remains byte-identical to `167ef832`.
 insertion for every canonical piece/rotation and every input window. The proof
 checks clipped window slots are zero and connects actual fixed-field writing to
 structural physical counting. It does not yet establish nonoverlap, four-cell
-addition to the old board or maximal landing. All 42 public laws/imports, 28 core
+addition to the old board or maximal landing. `merge_union` also connects actual placement to whole-board OR with that sprite,
+for arbitrary raw boards, shapes and columns; it does not assume disjointness.
+All 43 public laws/imports, 28 core
 mutations, four rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 
