@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ./Equality.bend as E
 import ./State.bend as R
+import ./History.bend as H
 
 type AtlasMove is Data:
   AtlasMove{rotation: G.Rotation, column: Nat}
@@ -121,3 +122,15 @@ def StepGood(nodes: +List<G.State>, step: Maybe<&2, G.Outcome>) -> Data:
   match step:
     case None{}: Unit
     case Some{outcome}: GoodOutcome(nodes, outcome)
+
+# Successful trace certificates are reusable data: every field is an equality.
+def Follows(records: +List<H.PlayRecord>, +policy: +List<AtlasRule>, +start: G.State, +end: G.State) -> Data:
+  match records:
+    case Nil{}: {start == end : G.State}
+    case Con{H.PlayRecord{+piece, rotation, column, +next, +lines}, +tail}:
+      Sigma<&2, &2, {advance(policy, start, piece) == Some{G.Played{next, lines}} : Maybe<&2, G.Outcome>}, _ =>
+        Follows(tail, policy, next, end)>
+
+type AtlasCycle<-policy: +List<AtlasRule>, -records: +List<H.PlayRecord>> is Data:
+  AtlasCycle{cycle: Follows(records, policy, G.State{G.empty(), 0}, G.State{G.empty(), 0}),
+    nonempty: {Nat.is_eq(H.plays(records), 0n) == False{} : Bool}}

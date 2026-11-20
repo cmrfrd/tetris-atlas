@@ -221,3 +221,25 @@ def trace_policy() -> +List<P.AtlasRule>:
    P.AtlasRule{G.Turn{G.Board{0, 0, 1, 1, 1, 1, 3, 3, 3, 3}, 1, G.I{}}, P.AtlasMove{G.R0{}, 2n}},
    P.AtlasRule{G.Turn{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 0, G.O{}}, P.AtlasMove{G.R0{}, 0n}}]
 
+def records(reverse: Bool) -> +List<H.PlayRecord>:
+  match reverse:
+    case False{}: canonical_records()
+    case True{}: reverse_records()
+
+def append_records(records: +List<H.PlayRecord>, +suffix: +List<H.PlayRecord>) -> +List<H.PlayRecord>:
+  match records:
+    case Nil{}: suffix
+    case Con{head, tail}: Con{head, append_records(tail, suffix)}
+
+def repeat_records(n: Nat, +records: +List<H.PlayRecord>) -> +List<H.PlayRecord>:
+  match n:
+    case 0n: []
+    case 1n+p: append_records(records, repeat_records(p, records))
+
+def repeat_end(n: Nat, +start: G.State, +boundary: G.State) -> G.State:
+  match n:
+    case 0n: start
+    case 1n+p: boundary
+
+def end_state(n: Nat) -> G.State:
+  repeat_end(n, G.init(), G.State{G.empty(), 0})

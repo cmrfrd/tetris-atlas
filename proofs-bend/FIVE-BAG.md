@@ -25,7 +25,29 @@ The board-cell counts at complete-bag boundaries show five phases:
 | 5 | 0 | 0 | 0 |
 
 This makes the necessary five-bag return counting bound attainable for these
-fixed orders. It does not establish all-order infinite play.
+fixed orders.
+
+## Unbounded repetition for two fixed streams
+
+`fixed_order_unbounded_play` proves that the same 70-entry visible-turn table
+successfully executes `n` repetitions of either 35-record block for every
+natural `n`, playing exactly `35*n` pieces and clearing exactly `14*n` lines.
+The selected order is held fixed throughout the run. Arbitrary switching between
+orders, and other bag permutations, are outside this theorem.
+
+`Policy.Follows` requires every actual policy advance to be
+`Some{Played{recorded_state, recorded_lines}}`; unavailable draws cannot satisfy
+a step. For zero repetitions the endpoint is init. For positive repetitions it
+is an empty exhausted board. Subsequent blocks use the actual automatic refill,
+with no state reset. The policy receives only the visible turn and is independent
+of the mode and repetition count. It therefore supplies compatible successful
+executions of arbitrary length for these two periodic streams.
+
+Follows checks policy-produced states and line counts. The finite GameHistory
+witnesses separately check the stored rotation/column fields. Reusable data
+certificates hold a nonempty checked period, and generic structural induction
+composes it, keeping all proof terms within the ordinary checker budget.
+This remains separate from the project's all-order survival goal.
 
 ## The seed family fails online closure
 

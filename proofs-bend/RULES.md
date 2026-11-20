@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 78 public laws and ten checked examples, with no runtime
+work now supplies 79 public laws and ten checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -180,7 +180,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Eleven certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Fourteen certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -218,6 +218,13 @@ bound for two fixed orders. The public existential witness is concrete, while
 their 70-state seed is proved insufficient even for the existential predecessor
 at init. A forged move and false universal closure claim are rejected. See
 `FIVE-BAG.md`; no all-order survival witness is supplied.
+
+`fixed_order_unbounded_play` additionally proves actual fixed-table execution
+of any number of either fixed 35-piece block, with 35n plays and 14n lines.
+Its reusable Follows certificates require every advance to return Some(Played).
+Mode remains fixed for the whole run; arbitrary bag orders are not covered. The
+standard all-order Atlas goal remains open, and the seed family is still rejected.
+Wrong-policy, missing-repetition and unavailable-step mutations are rejected.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:

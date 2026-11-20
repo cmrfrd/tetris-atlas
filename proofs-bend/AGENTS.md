@@ -125,3 +125,11 @@ toolchain identities. Recheck every candidate's actual draws, moves, successors
 and line counts in Bend. Fixed-order returns are not an all-order Atlas: check
 existential predecessor and complete-state policy closure, and retain failures.
 Update the relevant maintained docs with each accepted or rejected experiment.
+
+The checked table also supports arbitrary repetitions of either fixed stream;
+`FIVE-BAG.md` states the precise mode and progress quantifiers. Keep this distinct
+from arbitrary bag permutations/switching. `Policy.Follows` requires Some(Played)
+at every step. Its reusable data certificates contain checked period execution
+and nonempty evidence. Reuse generic period proofs when concrete type expansion
+hits the fixed checker budget; preserve all claims and resource limits. Profiling
+copies of the compiler are evidence tools only: final gates use the unchanged pin.

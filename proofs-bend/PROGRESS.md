@@ -9,16 +9,17 @@ back-translation review against the already approved game semantics.
 
 ## Requested milestones
 
-1. Exact hard-drop/clearing, including proof that four clear steps suffice: **clearing proved; landing in progress**.
-2. Single-step and whole-history cell conservation and arithmetic consequences: **open**.
-3. Valid-state preservation and whole-history seven-bag theorem: **open**.
-4. Online predecessor checker and its exactness: **open**.
-5. Closed-policy certificate soundness and arbitrary-prefix survival: **open**.
-6. Bag-boundary family search and a concrete witness, or retained counterexamples: **open**.
+1. Exact hard-drop/clearing and four-step fuel: **established in Bend** (clear path, next-step local contact, exact clearing).
+2. Step/history conservation and arithmetic: **established** (four-cell addition, ten-cell clears, parity and five-bag return constraint).
+3. Valid-state/seven-bag histories: **validity, named-piece epoch facts, refill concatenation and exact game projection established; automatic arbitrary-trace partition remains open**.
+4. Online controllable predecessor and exactness: **established**, with all 40 candidate actions represented.
+5. Closed-policy soundness and arbitrary-prefix safety: **established conditionally on checker acceptance and membership**; no all-order accepting Atlas witness.
+6. Five-phase research: **two checked return traces and unbounded fixed-stream repetitions; the 70-state all-order seed is formally rejected**. A larger all-order family remains open.
 
-A generic conditional survival theorem does not supply a family/policy witness.
-No compact family or five-bag cycle is assumed to exist. If a requested claim is
-refuted or remains unresolved, retain the exact statement and evidence here.
+A generic conditional theorem does not supply an Atlas witness. The concrete
+periodic-stream theorem covers two fixed orders held constant through the run;
+it does not cover arbitrary switching/permutations. Open or rejected obligations
+retain their precise statements and evidence below.
 
 ## Established increments
 
@@ -822,3 +823,39 @@ oracle pass. Runtime/digest/toolchain/interface remain unchanged. README and age
 guidance cover research evidence and fixed-order/all-order distinctions. Optional
 kernel/external/remote gates remain unrun; no proof-only Rust/performance rerun is
 needed. No M2/M3 certificate has been found.
+
+### Unbounded fixed-order play with one visible-turn policy
+
+`fixed_order_unbounded_play` proves actual policy execution of any natural number
+of repetitions of either checked five-bag record block, with exactly 35n plays
+and 14n lines. Mode stays fixed for the entire run. One constant 70-entry table
+handles both streams using only visible turns. `Policy.Follows` requires every
+advance to equal Some(Played); unavailable/invalid/top-out shortcuts are excluded.
+Zero repetitions end at init, while positive repetitions end empty/exhausted.
+The next block proceeds through actual refill, without a reset.
+
+Blind review confirmed unbounded compatible executions for two periodic streams,
+not arbitrary bag switching/permutations. Follows checks actual policy outcomes;
+stored move fields are separately checked by the finite GameHistory witnesses.
+The 70-state family remains formally rejected as an all-order Atlas.
+
+The first combined check exhausted the unchanged ten-CPU-second budget despite
+individual module passes. Factoring repeated direct proofs and testing comparator
+order/lazy fallback did not solve it. A temporary compiler copy added timing logs
+only; the trusted pinned compiler was untouched. Per-definition timing identified
+repeated expansion of the same concrete trace types. Experimental comparator/
+dispatch/lookup changes were discarded. The final proof stores the checked period
+and nonempty fact in reusable data (`AtlasCycle`), then inducts over abstract
+periods. This preserves the complete statement and progress counts. The original
+full-closure gate passes at about 7.82 CPU seconds in the retained measurement,
+within its original 10 CPU / 60 wall limits. Profiles and rejected snapshots stay
+in ignored artifacts; this is checker-budget work, not game throughput evidence.
+
+Controls reject a wrong fixed-policy move, dropped repetitions and an unavailable
+step substituted for Played. All 79 public laws/imports plus ten example laws,
+33 runtime mutations, fourteen spec/certificate mutations, nine negative controls
+and the unchanged JS oracle pass. Game source/digest/toolchain are unchanged.
+README, current obligations and scoped agent guidance describe the exact fixed-
+stream scope and reusable certificate method. Optional kernel/external/remote
+checks remain unrun; no proof-only Rust/performance rerun is needed. No standard
+all-order M2/M3 certificate is claimed.

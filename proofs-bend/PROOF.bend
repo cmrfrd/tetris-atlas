@@ -41,6 +41,7 @@ import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
+import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Examples/Policy.bend as PolicyExamples
 
@@ -449,3 +450,6 @@ def Laws.five_bag_return_exists():
 
 def Laws.five_phase_seed_not_controllable():
   FiveBagExamples.trace_family_not_controllable()
+
+def Laws.fixed_order_unbounded_play(reverse, repetitions):
+  FiveBagProof.full(reverse, repetitions)

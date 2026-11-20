@@ -695,3 +695,13 @@ law five_bag_return_exists:
 # Why it matters: Successful fixed-order cycles do not automatically give an all-order online closed family; this concrete candidate is insufficient.
 law five_phase_seed_not_controllable:
   {Predecessor.cpre(FiveBagSpec.trace_nodes(), Game.init()) == False{} : Bool}
+
+# Guarantees: one fixed visible-turn lookup plays any number of repetitions of either fixed five-bag order, with actual successful execution, 35n pieces and 14n lines.
+# Why it matters: this is unbounded constructive play for two fixed periodic environments; the chosen order stays fixed for the whole run, and arbitrary bag permutations remain outside this theorem.
+law fixed_order_unbounded_play:
+  for +reverse: Bool
+  for +repetitions: Nat
+  Policy.Follows(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse)),
+    FiveBagSpec.trace_policy(), Game.init(), FiveBagSpec.end_state(repetitions)) &
+  {History.plays(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 35n) : Nat} &
+  {History.cleared(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 14n) : Nat}

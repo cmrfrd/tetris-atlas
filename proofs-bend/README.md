@@ -214,3 +214,11 @@ five-phase boundary counts and the formal rejection of the resulting 70-state
 online seed family. `make research-cycle` reproduces the bounded offline search;
 JSON/log outputs remain under ignored `artifacts/five-bag-search/`. These finite
 fixed-order witnesses do not establish all-order infinite play.
+
+`fixed_order_unbounded_play` extends those witnesses to arbitrary repetitions
+of either fixed stream under the same visible-turn table, with exact 35n-piece/
+14n-line progress. Its `Policy.Follows` relation requires successful actual
+advances throughout. The chosen order remains fixed; arbitrary permutations and
+switching between orders are outside this theorem. Reusable `AtlasCycle` proof
+data and generic induction keep the full closure within the existing checker
+budget. The standard all-order survival certificate remains open.
