@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 68 public laws and six checked examples, with no runtime
+work now supplies 71 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -142,7 +142,8 @@ no count postcondition; actual acceptance and membership are separate laws.
 accepted non-refilling draw steps to finite histories: draws plus remaining bits
 equals the starting count; a full epoch lasts at most seven draws and is empty
 after seven. A concrete full-epoch witness checks, and a repeat is rejected.
-Per-named-piece exactly-once and inter-epoch game histories remain open.
+Per-named-piece exactly-once is now established; continuous epoch concatenation
+and extraction from board-evolving histories remain separate.
 
 `legal_merge_adds_four` composes disjointness, executable union and legal sprite
 support: the pre-clear physical count increases by exactly four for every live
@@ -178,7 +179,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Nine certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Ten certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -194,6 +195,12 @@ at every legal column. It includes staging/overflow rows; next-step contact is
 established separately by the direct local count/bit witnesses of
 `hard_drop_blocked_below`.
 
+Named-piece prefix accounting now forbids repetition, and every complete
+full-to-empty epoch has length seven with each queried tetromino once. A finite
+batch theorem applies to each supplied fresh epoch; it does not yet concatenate
+those resets into a continuous draw trace. Two differently ordered bag witnesses
+check, and a name-conflation mutation is rejected.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
@@ -201,7 +208,8 @@ trace steps. It remains finite empirical evidence. These additions do not prove:
   and next-step local-contact characterization of hard drop.
 - A nonempty same-board cycle witness. The necessary five-bag counting
   constraint is established, alongside whole-game conservation and parity.
-- An explicit whole-sequence exactly-once-per-bag theorem.
+- Continuous bag-epoch concatenation and extraction from game histories.
+  Named-piece no-repeat/full-to-empty exactly-once counts are established.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
 The BendTT recheck, additional external skill tools, remote CI and GPU/native

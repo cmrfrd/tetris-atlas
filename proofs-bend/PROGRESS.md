@@ -702,3 +702,29 @@ controls and the unchanged JS oracle pass. Runtime/digest/toolchain/interface ar
 unchanged. README and scoped agent status are updated for the now-established
 path/contact facts; shared workflow is unchanged. Optional kernel/external/remote
 gates remain unrun, and no proof-only Rust/performance rerun is needed.
+
+### Named tetromino accounting within prefixes and complete bags
+
+`bag_prefix_no_repeat` proves each queried piece occurs at most once in every
+accepted non-refilling prefix from a full mask. `full_bag_exactly_once` proves
+that any accepted full-to-empty epoch has seven records and exactly one of each
+queried piece, without a length/permutation premise. A joint induction tracks
+physical bit count and named membership simultaneously, deriving valid before/
+after draw masks from actual accepted calls. `all_bags_exactly_once` lifts the
+summary to every supplied complete fresh epoch in a finite batch list.
+
+Blind review confirmed these are bag-only histories and that Batches independently
+restart at 127; the three new laws do not themselves concatenate epochs through
+a continuous zero-to-full boundary or extract them from a complete game trace.
+The established draw-refill equality justifies that boundary behavior, but an
+explicit concatenation bridge is the next increment. An independent two-bag
+forward/reverse-order witness checks. A mutation conflating named pieces is
+rejected. The first mutation draft duplicated an affine piece and was rejected
+by quantity checking; it was replaced by the well-typed constant-true comparison
+so the retained control reaches the intended named-transition claim.
+All 71 public laws/imports plus six examples, 32 runtime mutations, ten
+certificate/spec mutations, eight rejection controls and the unchanged JS oracle
+pass. No runtime/digest/toolchain/interface changes occurred. README and scoped
+agent status distinguish named bag accounting from the pending concatenation
+bridge. Optional kernel/external/remote gates remain unrun; proof-only changes
+need no Rust/performance rerun.

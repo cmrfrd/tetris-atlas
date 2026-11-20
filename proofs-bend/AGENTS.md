@@ -65,9 +65,10 @@ Use the bitboard core directly in proofs, or prove a bridge to an abstract model
 An unproved second model cannot certify the executable core. Treat constructors
 and helper defs as internal: admitted states are built through the documented
 interface, beginning at `init`. Successful board normalization/liveness and
-seven-bit bag subset preservation are established. Named-piece whole-history bag accounting and formal Rust correspondence
-remain open. Bend has clear-path and next-step local-contact proofs for hard
-drop; a concrete accepting certificate is still required.
+seven-bit bag subset preservation are established. Named-piece prefix/full-bag
+accounting is established; continuous epoch concatenation/game-history extraction
+and formal Rust correspondence remain open. Bend has clear-path and next-step
+local-contact proofs for hard drop; a concrete accepting certificate is required.
 
 Throughput and the ability to prove facts about Tetris are joint requirements.
 Keep geometric operations named and separable. Put proof-only specifications in

@@ -12,6 +12,7 @@ import ./Rules/Equality.bend as EqualitySpec
 import ./Rules/Policy.bend as Policy
 import ./Rules/Predecessor.bend as Predecessor
 import ./Rules/Contact.bend as ContactSpec
+import ./Rules/BagHistory.bend as BagHistorySpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -616,3 +617,28 @@ law hard_drop_blocked_below:
   for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
   ContactSpec.DropStop(Game.read_window(column, board), Game.shape(piece, rotation),
     Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation)))
+
+# Guarantees: A named tetromino occurs at most once in every actual non-refilling prefix beginning with a full bag.
+# Why it matters: This lifts selected-bit removal and other-bit preservation to arbitrary accepted draw histories.
+law bag_prefix_no_repeat:
+  for +records: +List<History.BagDraw>
+  for +query: Game.Piece
+  for +end: U32
+  for epoch: History.Epoch(127, records, end)
+  {Nat.is_le(BagHistorySpec.occurrences(records, query), 1n) == True{} : Bool}
+
+# Guarantees: Every actual complete full-to-empty bag has seven draws and exactly one occurrence of every named tetromino.
+# Why it matters: Neither length seven nor a permutation premise is assumed; both are derived from executable draw facts.
+law full_bag_exactly_once:
+  for +records: +List<History.BagDraw>
+  for +query: Game.Piece
+  for epoch: History.Epoch(127, records, 0)
+  BagHistorySpec.BagSummary(records, query)
+
+# Guarantees: Every complete bag in an arbitrary finite sequence of full-to-empty epochs has seven draws and each named piece exactly once.
+# Why it matters: The exhausted-to-fresh draw equality supplies the bag-boundary refill contract; this remains bag-only history, separate from board survival.
+law all_bags_exactly_once:
+  for +records: +List<+List<History.BagDraw>>
+  for +query: Game.Piece
+  for history: BagHistorySpec.Batches(records)
+  BagHistorySpec.AllOnce(records, query)
