@@ -148,3 +148,7 @@ def PlayBalance(+before: G.Board, outcome: G.Outcome) -> Type:
 def state_board(state: G.State) -> G.Board:
   G.State{board, remaining} = state
   board
+
+def StateValid(+state: G.State) -> Type:
+  G.State{board, remaining} = state
+  BoardValid(board) & BagValid(remaining)

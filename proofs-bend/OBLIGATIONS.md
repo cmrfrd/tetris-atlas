@@ -159,7 +159,10 @@ are established, including derived length seven, for arbitrary supplied batches.
 Complete batch histories now concatenate into actual continuous accepted draw
 runs through automatic zero-mask refill. The converse partition/extraction theorem
 is not claimed.
-All 72 public laws/imports plus six examples, 32 core mutations, ten certificate/spec
+Complete initial-state validity and valid-state preservation through actual
+successful board-evolving histories are now established, including bag range.
+This remains conditional on a successful trace, not extension/survival.
+All 74 public laws/imports plus six examples, 32 core mutations, ten certificate/spec
 mutations, eight rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

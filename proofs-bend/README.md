@@ -104,7 +104,7 @@ rotation labels mirror the Rust catalog rather than reinterpreting its names.
 
 The supported entry contract is states/turns produced by this interface from
 `init`; direct construction/deserialization must separately establish a live,
-normalized board and a valid seven-bit mask. Initial validity and successful
+normalized board and a valid seven-bit mask. Initial validity and full successful-game-history
 board/bag subset preservation are established; named-piece prefix/full-bag
 accounting is established. Continuous concatenation is proved; game-history extraction remains separate. `TopOut` abstracts the canonical
 terminal board marker; it provides no operation for post-loss play.

@@ -38,6 +38,7 @@ import ./Proofs/Descent.bend as Descent
 import ./Proofs/Contact.bend as Contact
 import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
+import ./Proofs/StateHistory.bend as StateHistory
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -427,3 +428,9 @@ def Laws.all_bags_exactly_once(records, query, history):
 
 def Laws.bag_batches_are_continuous(batches, history):
   BagRun.continuous(batches, history)
+
+def Laws.initial_state_valid():
+  (({==}, {==}), {==})
+
+def Laws.game_history_state_valid(records, start, end, initial, history):
+  StateHistory.preserve(records, start, end, initial, history)

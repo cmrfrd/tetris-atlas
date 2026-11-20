@@ -748,3 +748,21 @@ Existing refill/consumption controls cover its core dependencies. Runtime/digest
 toolchain/interface are unchanged. README and scoped agent status distinguish
 established concatenation from remaining game-trace extraction. Optional kernel/
 external/remote gates remain unrun; no proof-only Rust/performance rerun is needed.
+
+### Complete valid-state preservation along actual game histories
+
+`initial_state_valid` states the real initial board/bag contract together.
+`game_history_state_valid` composes board preservation with actual draw/play bag
+preservation over arbitrary successful board-evolving histories. A valid starting
+state therefore ends with no full rows, no overflow and only seven bag bits.
+Zero remains a valid exhausted mask. The start need not be reachable or new.
+
+Blind review confirmed this is range/board validity, not per-piece counting or
+bag partition, and that the history already assumes every move succeeds. It
+constructs no successful extension. Existing board/consumption/high-bag-bit
+mutations cover the composed dependencies. All 74 public laws/imports plus six
+example laws, 32 runtime mutations, ten spec/certificate mutations, eight rejection
+controls and the unchanged JS oracle pass. Runtime/digest/toolchain/interface are
+unchanged. README and scoped agent status now state full successful-history
+validity. Optional kernel/external/remote gates remain unrun; no proof-only Rust/
+performance rerun is needed.

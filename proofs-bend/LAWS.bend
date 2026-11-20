@@ -650,3 +650,18 @@ law bag_batches_are_continuous:
   for +batches: +List<+List<History.BagDraw>>
   for history: BagHistorySpec.Batches(batches)
   BagRunSpec.Run(BagRunSpec.flatten(batches), 127, BagRunSpec.end_mask(batches))
+
+# Guarantees: The actual initial state has a normalized live board and a seven-bit bag.
+# Why it matters: Successful-history preservation needs the complete real initial contract.
+law initial_state_valid:
+  Rules.StateValid(Game.init())
+
+# Guarantees: Every actual successful draw/play history from a valid state ends with a normalized live board and a seven-bit bag.
+# Why it matters: This composes draw and play bag/board preservation across board-evolving histories, without promising successful extension.
+law game_history_state_valid:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for initial: Rules.StateValid(start)
+  for history: History.GameHistory(records, start, end)
+  Rules.StateValid(end)

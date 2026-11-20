@@ -64,8 +64,8 @@ certificate pick moves after inspecting later draws.
 Use the bitboard core directly in proofs, or prove a bridge to an abstract model.
 An unproved second model cannot certify the executable core. Treat constructors
 and helper defs as internal: admitted states are built through the documented
-interface, beginning at `init`. Successful board normalization/liveness and
-seven-bit bag subset preservation are established. Named-piece prefix/full-bag
+interface, beginning at `init`. Initial validity and full successful-history
+board normalization/liveness and seven-bit bag subset preservation are established. Named-piece prefix/full-bag
 accounting and continuous epoch concatenation are established. Game-history bag
 extraction and formal Rust correspondence remain open. Bend has clear-path and next-step
 local-contact proofs for hard drop; a concrete accepting certificate is required.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 72 public laws and six checked examples, with no runtime
+work now supplies 74 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -200,6 +200,11 @@ full-to-empty epoch has length seven with each queried tetromino once. A finite
 batch theorem applies to each supplied fresh epoch. `bag_batches_are_continuous`
 now concatenates them into actual draw calls with automatic zero-mask refill. Two differently ordered bag witnesses
 check, and a name-conflation mutation is rejected.
+
+`initial_state_valid` and `game_history_state_valid` combine board and bag range
+contracts for the actual initial state and arbitrary successful game histories
+from valid input. Zero remains an allowed exhausted mask. The history itself
+already requires every recorded play to succeed; extension is not guaranteed.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
