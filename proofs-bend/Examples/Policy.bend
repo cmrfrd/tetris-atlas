@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
 import ../Rules/Policy.bend as P
+import ../Rules/Predecessor.bend as C
 
 def opening_policy() -> +List<P.AtlasRule>:
   [P.AtlasRule{G.Turn{G.empty(), 126, G.O{}}, P.AtlasMove{G.R0{}, 0n}},
@@ -39,4 +40,14 @@ def malformed_bag_is_rejected():
 law empty_certificate_has_no_initial_member:
   {P.member(G.init(), []) == False{} : Bool}
 def empty_certificate_has_no_initial_member():
+  {==}
+
+law opening_has_online_responses:
+  {C.cpre(opening_nodes(), G.init()) == True{} : Bool}
+def opening_has_online_responses():
+  {==}
+
+law singleton_initial_is_not_closed:
+  {C.cpre([G.init()], G.init()) == False{} : Bool}
+def singleton_initial_is_not_closed():
   {==}

@@ -33,6 +33,7 @@ import ./Proofs/Parity.bend as Parity
 import ./Proofs/Cycles.bend as Cycles
 import ./Proofs/Equality.bend as EqualityProof
 import ./Proofs/Policy.bend as PolicyProof
+import ./Proofs/Predecessor.bend as PredecessorProof
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -398,3 +399,9 @@ def Laws.closed_policy_all_prefixes(pieces, policy, nodes, state, checked, membe
 
 def Laws.closed_policy_new_game(pieces, policy, nodes, checked, initial):
   PolicyProof.safe(pieces, policy, nodes, Game.init(), checked, initial)
+
+def Laws.controllable_predecessor_exact(nodes, state):
+  (checked => PredecessorProof.sound(nodes, state, checked), meaning => PredecessorProof.complete(nodes, state, meaning))
+
+def Laws.action_catalog_complete(rotation, column, valid):
+  PredecessorProof.catalog_contains(rotation, column, valid)

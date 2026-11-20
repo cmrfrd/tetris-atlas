@@ -195,4 +195,7 @@ table. The new-game theorem requires an accepted certificate containing `init`.
 No such concrete closed set is supplied. `Examples/Policy.bend` checks the local
 seven-piece opening and explicitly proves that candidate is not globally closed.
 Unavailable draws terminate the prefix runner as illegal input; valid draws must
-receive actual successful play. The existential predecessor search remains separate.
+receive actual successful play. `Rules/Predecessor.bend` and its proofs supply exact existential predecessor
+checking over all 40 rotation/column candidates. It checks every available current
+piece before choosing a responding move; local acceptance is not global closure
+or a selected policy witness.

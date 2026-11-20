@@ -10,6 +10,7 @@ import ./Rules/History.bend as History
 import ./Rules/Arithmetic.bend as ArithmeticSpec
 import ./Rules/Equality.bend as EqualitySpec
 import ./Rules/Policy.bend as Policy
+import ./Rules/Predecessor.bend as Predecessor
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -572,3 +573,19 @@ law closed_policy_new_game:
   for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
   for initial: {Policy.member(Game.init(), nodes) == True{} : Bool}
   {Policy.run(pieces, policy)(Game.init()) == True{} : Bool}
+
+# Guarantees: The existential predecessor accepts exactly when each available current piece has a successful in-set response among the 40 candidate actions.
+# Why it matters: The environment chooses the current piece before a move is chosen; unavailable draws are excluded and no later draw enters the check.
+law controllable_predecessor_exact:
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  ({Predecessor.cpre(nodes, state) == True{} : Bool} -> Predecessor.Meaning(nodes, state)) &
+  (Predecessor.Meaning(nodes, state) -> {Predecessor.cpre(nodes, state) == True{} : Bool})
+
+# Guarantees: Every rotation and starting column zero through nine occurs in the candidate catalog.
+# Why it matters: All potentially legal horizontal actions are represented; actual play rejects candidates that do not fit the current shape.
+law action_catalog_complete:
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, 9n) == True{} : Bool}
+  Predecessor.ActionMember(Policy.AtlasMove{rotation, column}, Predecessor.candidates())

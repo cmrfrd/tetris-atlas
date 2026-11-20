@@ -97,8 +97,8 @@ remain distinct obligations. The finite checker validates every listed node.
    counts/exhaustion and actual successful game histories are established.
 3. Prove correspondence to the canonical Rust engine and extend native backend
    differential coverage beyond the benchmark traces.
-4. Add existential controllable-predecessor search and a concrete finite family.
-   Fixed-policy predecessor exactness, finite certificate checking and conditional
+4. Search for a concrete finite family using the exact existential controllable
+   predecessor. Fixed-policy predecessor exactness, finite certificate checking and conditional
    closure/prefix safety are established, without a nonempty accepting witness.
 5. Supply a concrete closed-set witness and checked init membership or safe entry
    (M3). A conditional theorem assuming that witness is not the witness.
@@ -148,7 +148,10 @@ Finite selected-policy predecessor exactness and certificate-to-closure/prefix
 soundness are now established, with initial membership an explicit premise of
 the new-game corollary. No actual nonempty accepted certificate is supplied.
 The fixed lookup uses only visible turns; illegal draw prefixes stop vacuously.
-All 64 public laws/imports plus four examples, 32 core mutations, five certificate
+Existential online predecessor exactness and all-40-action catalog coverage are
+now established. The checker preserves forall-current-piece/exists-response order
+and still needs a concrete closed family and a selected policy witness.
+All 66 public laws/imports plus six examples, 32 core mutations, eight certificate
 mutations, seven rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

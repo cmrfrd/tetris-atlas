@@ -632,3 +632,28 @@ kernel/external/statechart/lawcheck/remote gates remain unrun; this is ordinary
 Bend checking, not kernel certification. No proof-only Cargo/performance rerun
 is needed. Existential controllable-predecessor search, exact per-piece whole-bag
 accounting, hard-drop maximality and concrete closed-family search remain open.
+
+### Exact existential online controllable predecessor
+
+`controllable_predecessor_exact` checks `for every available current piece,
+there exists a responding move` through actual draw/play. All four rotations and
+columns zero through nine form the fixed 40-action catalog. `action_catalog_complete`
+proves every such pair occurs; invalid right-edge candidates are rejected by
+actual play, and the existing right-wall theorem excludes columns beyond shape
+bounds. A structural existential-choice sum carries a successful catalog member;
+Boolean soundness and completeness are proved in both directions. No fixed
+policy or future-piece knowledge is supplied to this checker.
+
+Blind review confirmed the forall-piece/exists-response order and the rectangular
+catalog domain. Raw invalid masks can make this local predecessor vacuous;
+node validity remains the responsibility of the separate closed-certificate
+checker. This does not itself assemble a policy or prove closure. The opening
+family passes the existential local check while the singleton initial set fails.
+Three new certificate mutations reject empty-choice acceptance, omitted J and a
+dropped catalog column. All 66 public laws/imports plus six example laws, 32 core
+mutations, eight certificate mutations, seven negative controls and the unchanged
+JS oracle pass. Runtime/digest/toolchain/interface remain unchanged. README and
+current obligations identify existential search; scoped agent semantics/workflow
+need no edit. Optional kernel/external/remote gates remain unrun; no proof-only
+Rust/performance rerun is needed. Concrete family search and remaining geometric/
+whole-bag obligations remain open.

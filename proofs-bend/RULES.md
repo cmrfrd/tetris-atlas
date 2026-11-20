@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 64 public laws and four checked examples, with no runtime
+work now supplies 66 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -176,9 +176,16 @@ available draw gets a successful response returning the complete successor to
 the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
-Four examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Five certificate-spec mutation
+Examples distinguish local opening success, failed global closure, malformed
+bag rejection and empty-set initial nonmembership. Eight certificate-spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
+
+The existential controllable predecessor is also exact: after each available
+current draw, some catalog action must actually play into the proposed set.
+The catalog covers all four rotations and columns zero through nine; shape-invalid
+actions fail through actual play. This local check does not validate states or
+assemble a fixed policy. New controls cover empty choices, omitted J and missing
+actions. The opening family passes locally; the singleton initial set fails.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
