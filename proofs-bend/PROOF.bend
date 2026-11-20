@@ -23,6 +23,7 @@ import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
 import ./Proofs/Preservation.bend as Preservation
 import ./Proofs/BagValid.bend as BagValid
+import ./Proofs/BagCount.bend as BagCount
 
 def Laws.standard_dimensions():
   {==}
@@ -339,3 +340,6 @@ def Laws.draw_bag_preserved(state, piece, valid):
 
 def Laws.play_bag_preserved(turn, rotation, column, valid):
   BagValid.play(turn, rotation, column, valid)
+
+def Laws.draw_removes_one(state, piece):
+  BagCount.draw(state, piece)

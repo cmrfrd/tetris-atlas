@@ -116,7 +116,9 @@ for arbitrary raw boards, shapes and columns; it does not assume disjointness.
 successful-successor board contract, with no existence-of-safe-move claim.
 The initial and successful draw/play bags preserve their seven-bit subset range.
 This is not yet a whole-history bag theorem or an existence-of-safe-move claim.
-All 48 public laws/imports, 30 core
+`draw_removes_one` establishes exact one-bit decrease for accepted draws after
+refill, using structural counting, for arbitrary raw masks.
+All 49 public laws/imports, 31 core
 mutations, four rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

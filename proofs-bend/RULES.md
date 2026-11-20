@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and thirty well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and thirty-one well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -128,6 +128,11 @@ The initial bag and successful draw/play successors preserve the seven-bit
 subset range (including zero). This does not itself establish exact consumption
 or a whole-history seven-bag theorem. Added controls reject high bag bits
 introduced during either executable transition.
+
+`draw_removes_one` proves accepted draws decrease the physical set-bit count
+by exactly one relative to the effective (possibly refilled) bag, even for raw
+invalid masks. An extra-consumption mutation is rejected. Rejected draws assert
+no count postcondition; actual acceptance and membership are separate laws.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:

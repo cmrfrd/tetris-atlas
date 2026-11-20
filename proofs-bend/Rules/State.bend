@@ -1,6 +1,7 @@
 # Proof-facing observations and postconditions, outside the runtime core.
 import Base
 import ../Tetris/Game.bend as G
+import ./Cells.bend as Cells
 
 def lines(cleared: G.Board & Nat) -> Nat:
   (board, count) = cleared
@@ -130,3 +131,9 @@ def state_bag(state: G.State) -> U32:
 def turn_bag(turn: G.Turn) -> U32:
   G.Turn{board, remaining, current} = turn
   remaining
+
+def DrawCount(+effective: U32, result: Maybe<&2, G.Turn>) -> Type:
+  match result:
+    case None{}: Unit
+    case Some{G.Turn{board, remaining, current}}:
+      {1n+Cells.column_count(remaining) == Cells.column_count(effective) : Nat}

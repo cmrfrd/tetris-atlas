@@ -410,3 +410,22 @@ introducing bit seven during draw or play are rejected. All 48 public laws/impor
 The game digest/toolchain/interface are unchanged. README/agent guides require
 no update; previously unrun optional gates remain unrun. No Rust or performance
 rerun is needed for this isolated proof-only increment.
+
+### Accepted draws consume exactly one physical bag bit
+
+`draw_removes_one` proves that every accepted `Game.draw` leaves a mask with
+exactly one fewer structural set bit than the effective input mask. Zero refills
+to the actual full mask before counting. The proof covers all raw masks, including
+invalid high bits, without assuming general correctness of optimized popcount.
+Piece-constructor and low-prefix cases reduce the selected bit; generic word
+lemmas preserve the arbitrary high tail. A separate lemma establishes that the
+actual refill is nonempty, so its repeated availability check does not re-refill.
+
+Blind review confirmed the success-conditional statement and exact effective-bag
+meaning. It does not alone identify the removed bit or guarantee acceptance;
+earlier laws cover selected/other membership and acceptance. A new mutation
+consuming an extra piece bit is rejected. All 49 public laws/imports, 31 core
+mutations, four negative controls and the unchanged JS oracle pass. Whole-history
+accounting is next. Runtime, digest, toolchain, interface, README and agent workflow
+are unchanged. Optional kernel/external/remote gates remain unrun; no Rust or
+performance rerun is needed for this isolated proof-only change.

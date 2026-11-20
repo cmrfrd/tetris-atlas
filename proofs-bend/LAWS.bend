@@ -412,3 +412,10 @@ law play_bag_preserved:
   for +column: Nat
   for valid: Rules.BagValid(Rules.turn_bag(turn))
   Rules.PlayBagValid(Game.play(turn, rotation, column))
+
+# Guarantees: every accepted draw removes exactly one physical set bit from the effective bag, after any refill.
+# Why it matters: exact seven-draw accounting needs a decreasing count tied to actual draw, rather than a popcount assumption.
+law draw_removes_one:
+  for +state: Game.State
+  for +piece: Game.Piece
+  Rules.DrawCount(Game.refill(Rules.state_bag(state), U32.is_zero(Rules.state_bag(state))), Game.draw(state, piece))
