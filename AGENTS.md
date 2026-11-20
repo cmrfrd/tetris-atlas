@@ -61,6 +61,8 @@ Milestones:
   calling the work complete. The scoped guide defines the documentation completion gate.
   Kernel refinements on `perf/bend-kernel` follow the same guide and preserve the initial
   Bend worktree as a benchmark/rollback baseline; see `proofs-bend/PERFORMANCE.md`.
+  Rule proofs on `feat/bend-rule-proofs` in `tetris-atlas-bend-rule-proofs` extend
+  that kernel without changing it. See `proofs-bend/RULES.md` for exact coverage.
 - **Documentation:** this root guide holds shared project decisions and development requirements.
   Crate-specific documentation belongs with the relevant crate; reusable procedures live in
   `.agents/skills/` and are linked below.

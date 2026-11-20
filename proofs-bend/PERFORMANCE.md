@@ -1,5 +1,12 @@
 # Kernel refinement: throughput and proof contracts
 
+This records the experiment delivered at `167ef832` on `perf/bend-kernel`.
+The later `feat/bend-rule-proofs` extension adds eleven laws (22 total) without
+changing the candidate core or its SHA-256 below. No performance rerun or new
+speed claim accompanies that proof-only extension; see `RULES.md` for current
+proof coverage. References to eleven laws below describe the experiment's
+original validation snapshot.
+
 The `perf/bend-kernel` candidate uses one direct read of a four-column window,
 places into those four values, and writes the window back with one dispatch.
 Shape masks are pre-aligned in the high four bits; their bottom offsets occupy

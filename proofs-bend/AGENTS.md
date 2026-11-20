@@ -7,7 +7,7 @@ empirical checks; they supply no proof terms.
 
 ## Read first
 
-1. `README.md`, `OBLIGATIONS.md`, and the parent `AGENTS.md` for scope and semantics.
+1. `README.md`, `RULES.md`, `OBLIGATIONS.md`, and the parent `AGENTS.md` for scope and semantics.
 2. `make guide` for this compiler's actual syntax; `./scripts/bend base` for Base.
 3. The [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
    and its [proof reference](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/references/proofs.md).
@@ -67,8 +67,9 @@ and helper defs as internal: admitted states are built through the documented
 interface, beginning at `init`. Preservation of that contract is still open.
 
 Throughput and the ability to prove facts about Tetris are joint requirements.
-Keep geometric operations named and separable, and put proof-only predicates in
-`LAWS.bend` rather than the runtime path. Prove that any stored geometric metadata
+Keep geometric operations named and separable. Put proof-only specifications in
+`Rules/`, reusable proof terms in `Proofs/`, and public claims in `LAWS.bend`,
+outside the runtime path. Prove that any stored geometric metadata
 matches the cells it describes. Retain and extend the cell-count, width, offset,
 window round-trip, right-wall and O-transition-alias laws; do not remove or weaken them to
 accept an optimization. Preserve their negative controls. Avoid opaque state

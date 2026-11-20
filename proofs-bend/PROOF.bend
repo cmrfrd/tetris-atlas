@@ -1,6 +1,10 @@
 import Base
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
+import ./Proofs/Bag.bend as Bag
+import ./Proofs/Clearing.bend as Clearing
+import ./Proofs/Loss.bend as Loss
+import ./Proofs/Order.bend as Order
 
 def Laws.standard_dimensions():
   {==}
@@ -159,3 +163,122 @@ def Laws.right_wall(board, remaining, piece, rotation, extra):
     case Game.J{} Game.R90{}: {==}
     case Game.J{} Game.R180{}: {==}
     case Game.J{} Game.R270{}: {==}
+
+def Laws.shape_geometry(piece, rotation):
+  match piece rotation:
+    case Game.O{} Game.R0{}: {==}
+    case Game.O{} Game.R90{}: {==}
+    case Game.O{} Game.R180{}: {==}
+    case Game.O{} Game.R270{}: {==}
+    case Game.I{} Game.R0{}: {==}
+    case Game.I{} Game.R90{}: {==}
+    case Game.I{} Game.R180{}: {==}
+    case Game.I{} Game.R270{}: {==}
+    case Game.S{} Game.R0{}: {==}
+    case Game.S{} Game.R90{}: {==}
+    case Game.S{} Game.R180{}: {==}
+    case Game.S{} Game.R270{}: {==}
+    case Game.Z{} Game.R0{}: {==}
+    case Game.Z{} Game.R90{}: {==}
+    case Game.Z{} Game.R180{}: {==}
+    case Game.Z{} Game.R270{}: {==}
+    case Game.T{} Game.R0{}: {==}
+    case Game.T{} Game.R90{}: {==}
+    case Game.T{} Game.R180{}: {==}
+    case Game.T{} Game.R270{}: {==}
+    case Game.L{} Game.R0{}: {==}
+    case Game.L{} Game.R90{}: {==}
+    case Game.L{} Game.R180{}: {==}
+    case Game.L{} Game.R270{}: {==}
+    case Game.J{} Game.R0{}: {==}
+    case Game.J{} Game.R90{}: {==}
+    case Game.J{} Game.R180{}: {==}
+    case Game.J{} Game.R270{}: {==}
+
+def Laws.draw_effect(board, mask, piece):
+  Bag.draw_effect(board, mask, piece)
+
+def Laws.draw_refills(board, piece):
+  {==}
+
+def Laws.reject_absent(board, mask, piece, nonempty, absent):
+  Bag.reject_absent(board, mask, piece, nonempty, absent)
+
+def Laws.accept_present(board, mask, piece, nonempty, present):
+  Bag.accept_present(board, mask, piece, nonempty, present)
+
+def Laws.other_piece_preserved(board, mask, piece, other, different):
+  Bag.draw_other(board, mask, piece, other, different)
+
+def Laws.clear_no_full(board, no_full):
+  Clearing.no_full_clear(board, no_full)
+
+def Laws.play_line_bound(turn, rotation, column):
+  Clearing.play_bound(turn, rotation, column)
+
+def Laws.opening_drop(piece, rotation):
+  match piece rotation:
+    case Game.O{} Game.R0{}:
+      (Game.State{Game.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, ({==}, {==}, {==}))
+    case Game.O{} Game.R90{}:
+      (Game.State{Game.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, ({==}, {==}, {==}))
+    case Game.O{} Game.R180{}:
+      (Game.State{Game.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, ({==}, {==}, {==}))
+    case Game.O{} Game.R270{}:
+      (Game.State{Game.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 126}, ({==}, {==}, {==}))
+    case Game.I{} Game.R0{}:
+      (Game.State{Game.Board{1, 1, 1, 1, 0, 0, 0, 0, 0, 0}, 125}, ({==}, {==}, {==}))
+    case Game.I{} Game.R90{}:
+      (Game.State{Game.Board{15, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 125}, ({==}, {==}, {==}))
+    case Game.I{} Game.R180{}:
+      (Game.State{Game.Board{1, 1, 1, 1, 0, 0, 0, 0, 0, 0}, 125}, ({==}, {==}, {==}))
+    case Game.I{} Game.R270{}:
+      (Game.State{Game.Board{15, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 125}, ({==}, {==}, {==}))
+    case Game.S{} Game.R0{}:
+      (Game.State{Game.Board{1, 3, 2, 0, 0, 0, 0, 0, 0, 0}, 123}, ({==}, {==}, {==}))
+    case Game.S{} Game.R90{}:
+      (Game.State{Game.Board{6, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 123}, ({==}, {==}, {==}))
+    case Game.S{} Game.R180{}:
+      (Game.State{Game.Board{1, 3, 2, 0, 0, 0, 0, 0, 0, 0}, 123}, ({==}, {==}, {==}))
+    case Game.S{} Game.R270{}:
+      (Game.State{Game.Board{6, 3, 0, 0, 0, 0, 0, 0, 0, 0}, 123}, ({==}, {==}, {==}))
+    case Game.Z{} Game.R0{}:
+      (Game.State{Game.Board{2, 3, 1, 0, 0, 0, 0, 0, 0, 0}, 119}, ({==}, {==}, {==}))
+    case Game.Z{} Game.R90{}:
+      (Game.State{Game.Board{3, 6, 0, 0, 0, 0, 0, 0, 0, 0}, 119}, ({==}, {==}, {==}))
+    case Game.Z{} Game.R180{}:
+      (Game.State{Game.Board{2, 3, 1, 0, 0, 0, 0, 0, 0, 0}, 119}, ({==}, {==}, {==}))
+    case Game.Z{} Game.R270{}:
+      (Game.State{Game.Board{3, 6, 0, 0, 0, 0, 0, 0, 0, 0}, 119}, ({==}, {==}, {==}))
+    case Game.T{} Game.R0{}:
+      (Game.State{Game.Board{2, 3, 2, 0, 0, 0, 0, 0, 0, 0}, 111}, ({==}, {==}, {==}))
+    case Game.T{} Game.R90{}:
+      (Game.State{Game.Board{2, 7, 0, 0, 0, 0, 0, 0, 0, 0}, 111}, ({==}, {==}, {==}))
+    case Game.T{} Game.R180{}:
+      (Game.State{Game.Board{1, 3, 1, 0, 0, 0, 0, 0, 0, 0}, 111}, ({==}, {==}, {==}))
+    case Game.T{} Game.R270{}:
+      (Game.State{Game.Board{7, 2, 0, 0, 0, 0, 0, 0, 0, 0}, 111}, ({==}, {==}, {==}))
+    case Game.L{} Game.R0{}:
+      (Game.State{Game.Board{1, 1, 3, 0, 0, 0, 0, 0, 0, 0}, 95}, ({==}, {==}, {==}))
+    case Game.L{} Game.R90{}:
+      (Game.State{Game.Board{7, 1, 0, 0, 0, 0, 0, 0, 0, 0}, 95}, ({==}, {==}, {==}))
+    case Game.L{} Game.R180{}:
+      (Game.State{Game.Board{3, 2, 2, 0, 0, 0, 0, 0, 0, 0}, 95}, ({==}, {==}, {==}))
+    case Game.L{} Game.R270{}:
+      (Game.State{Game.Board{4, 7, 0, 0, 0, 0, 0, 0, 0, 0}, 95}, ({==}, {==}, {==}))
+    case Game.J{} Game.R0{}:
+      (Game.State{Game.Board{3, 1, 1, 0, 0, 0, 0, 0, 0, 0}, 63}, ({==}, {==}, {==}))
+    case Game.J{} Game.R90{}:
+      (Game.State{Game.Board{1, 7, 0, 0, 0, 0, 0, 0, 0, 0}, 63}, ({==}, {==}, {==}))
+    case Game.J{} Game.R180{}:
+      (Game.State{Game.Board{2, 2, 3, 0, 0, 0, 0, 0, 0, 0}, 63}, ({==}, {==}, {==}))
+    case Game.J{} Game.R270{}:
+      (Game.State{Game.Board{7, 4, 0, 0, 0, 0, 0, 0, 0, 0}, 63}, ({==}, {==}, {==}))
+
+def Laws.loss_matches_ceiling(board):
+  match board:
+    case Game.Board{a, b, c, d, e, f, g, h, i, j}:
+      Loss.chain([b, c, d, e, f, g, h, i, j], a)
+
+def Laws.clear_before_loss(turn, rotation, column):
+  Order.play_model(turn, rotation, column)

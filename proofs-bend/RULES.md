@@ -1,0 +1,84 @@
+# Tetris rule contracts
+
+The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
+`ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
+This extension adds eleven laws to the existing eleven, with no runtime changes
+or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
+This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
+
+The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
+hold or future-piece preview. These contracts do not model wall kicks, a falling
+piece controller or other modern Tetris features absent from that variant.
+
+## New laws
+
+All statements are in `LAWS.bend` and discharged by `PROOF.bend` and its imports.
+Unless stated otherwise, board columns and masks are arbitrary `U32` values;
+there is no hidden assumption that a tested board is reachable.
+
+| Law | Exact coverage |
+|---|---|
+| `shape_geometry` | Every piece and rotation decodes to an independent four-coordinate diagram, including width. The diagram is generated from seven spawn descriptions and geometric quarter turns, rather than from the packed catalog. J's R90/R270 labels explicitly follow the Rust catalog's reversed convention. |
+| `draw_effect` | If a draw succeeds, its board is unchanged, its current piece is the requested piece, and that piece's remaining-bag bit is zero. |
+| `draw_refills` | Drawing any piece from mask zero equals drawing it from full mask 127, including the complete returned turn. |
+| `reject_absent` | Given a nonzero mask and an absent piece bit, the actual draw returns `None`. |
+| `accept_present` | Given a nonzero mask and a present piece bit, the actual draw returns exactly the old board, requested piece and `mask & ~piece_bit`. |
+| `other_piece_preserved` | An accepted draw preserves every distinct piece's membership bit in the effective bag (refilled if empty). |
+| `clear_no_full` | Given `full_rows(board) == 0`, the actual four-step clearing call returns exactly that board and zero lines. |
+| `play_line_bound` | Every successful actual `play` reports at most four lines. This is a bound on the reported count, not yet a proof that it equals the number of complete rows. |
+| `opening_drop` | For every piece and rotation, drawing from `init` and playing column zero returns a concrete non-losing state with four cells, zero lines and six remaining bag members. This is one opening move, not a multi-turn strategy. |
+| `loss_matches_ceiling` | On every board, `is_lost` equals the disjunction of nonzero bits 20..31 in its ten columns. Row 19 alone is safe. |
+| `clear_before_loss` | Actual `play` equals a pipeline that checks bounds, merges, clears, then classifies the returned board using the column-wise ceiling observation. The bag mask and line count are carried through. |
+
+The last pipeline shares `Game.shape`, `merge`, `full_rows` and `clear` as
+spatial primitives. Its classification uses the proved ceiling bridge, and its
+bounds and sequencing are explicit. It does **not** independently specify those
+spatial primitives or prove complete engine equivalence. Likewise, the no-full
+clear theorem assumes the implementation's full-row observation is zero; its
+agreement with a cell-by-cell definition remains open.
+
+## Proof dependencies
+
+`Rules/Geometry.bend` supplies the coordinate specification and packed decoder.
+`Rules/State.bend` supplies result postconditions, cell/bag observations, a
+column-wise overflow predicate and the pipeline specification. Neither changes
+the runtime import graph.
+
+`Proofs/Bits.bend` proves masking, AND associativity, nonzero-OR and shift-OR
+facts by structural induction over words, lifting them to `U32`. Bag proofs use
+these facts plus finite piece-constructor cases; they do not enumerate 2^32
+masks. Loss proofs distribute the ceiling shift and nonzero observation over
+the ten-column union. Clearing proofs induct over the fuel/count relationship.
+`Proofs/Order.bend` composes the ceiling bridge with actual transition calls.
+Geometry and opening witnesses use complete seven-piece/four-rotation cases.
+
+The original eleven laws remain intact: dimensions, piece count, initial loss,
+fresh/exhausted availability, four cells, offset validity, occupied width, window
+round-trip, O-rotation outcome equality and right-wall rejection.
+
+## Validation and remaining work
+
+`make test` checks all 22 laws and their import closure, the original false/open/
+unsafe rejection controls, and eleven well-typed core defects. The latter add
+wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
+a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
+original controls. Each isolated checker entry must pass before its mutation.
+The absent-piece control uses a concrete counterexample so rejection cannot be
+caused merely by a different normalization path in the generic bag helper.
+Scratch inputs and diagnostics stay in ignored `artifacts/`.
+
+The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
+trace steps. It remains finite empirical evidence. These additions do not prove:
+
+- Collision-free, maximal hard-drop landing on arbitrary admitted boards.
+- Exact full-row detection, removal/collapse, line count or cell conservation
+  for arbitrary placements; the four-cell conservation result is only the opening.
+- Preservation of normalized board/seven-bit-mask invariants across all turns,
+  or an explicit whole-sequence exactly-once-per-bag theorem.
+- Formal correspondence to the Rust engine, an Atlas closed set or survival.
+
+The BendTT recheck, additional external skill tools, remote CI and GPU/native
+exhaustive checks remain unrun. No performance rerun was needed: runtime source
+is byte-identical to the measured kernel. No Rust source changed and no merge
+was performed, so root Cargo gates were not run. See `OBLIGATIONS.md` for the
+next mathematical obligations and `PERFORMANCE.md` for historical timing scope.

@@ -25,20 +25,28 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 | Writing back the window just read preserves the complete board | Ordinary Bend checker: `Laws.window_round_trip`, every `Nat` column and arbitrary ten `U32` columns; writes at indices >=10 are identity |
 | All O rotations produce the same complete placement outcome | Ordinary Bend checker: `Laws.o_rotation`, arbitrary board, remaining mask and column |
 | Every placement extending past the right wall is rejected | Ordinary Bend checker: `Laws.right_wall`, all pieces/rotations and every offset beyond the first invalid column |
+| Every packed shape matches the independent coordinate catalog | Ordinary Bend checker: `Laws.shape_geometry`, all 28 piece/rotation cases; J labels explicitly mapped |
+| Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
+| Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
+| No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; not exact row-removal/count correctness |
+| Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
+| Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
 | Reject false equations, open laws and unchecked recursion | Three negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken cells, offset, width, window write and bounds | Five isolated core mutations rejected in their corresponding laws by `make test` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Eleven isolated core mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
-| Additional skill lawcheck/broad mutation/statechart tools | Unrun: extra tools are not installed; five targeted local mutations do not replace these checks |
+| Additional skill lawcheck/broad mutation/statechart tools | Unrun: extra tools are not installed; eleven targeted local mutations do not replace these checks |
 | Native exhaustive/differential game coverage and GPU behavior | Unresolved; benchmark trace agreement is narrower than the JS oracle suite |
 
 The checked source is this directory plus the compiler pinned in `toolchain.env`.
 Successful commands do not certify any module, predicate or transition absent
-from the stated laws. The geometric laws constrain cell count, width and stored
-offsets, but do **not** establish the full canonical catalog, hard-drop maximality,
-line clearing, bag consumption or preservation of valid states. Changes to those
-uncovered properties can still leave every current law true.
+from the stated laws. Coordinate catalog correspondence, bag step behavior and
+ceiling loss now have explicit proofs; hard-drop maximality, exact line clearing,
+general cell conservation and preservation of valid states remain open. The
+pipeline theorem shares spatial primitives with the executable, so it is not
+complete independent engine verification. See `RULES.md` for exact quantifiers,
+proof dependencies and limitations.
 
 ## Canonical source correspondence
 
@@ -48,9 +56,9 @@ Source inspected: clean Tetris Atlas `main`,
 | Rust source | Bend representation | Remaining obligation |
 |---|---|---|
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
-| `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Cell count, encoded offsets, width and O outcome symmetry proved; full shape/rotation correspondence to Rust, including J's labels, remains open |
-| `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Prove consumption, exactly-once-per-bag and refill timing for all masks |
-| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Prove legal placement, drop maximality, clear correspondence and loss agreement |
+| `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
+| `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
+| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling observation and clear-before-loss sequencing proved. Legal/maximal landing, exact clear/cell/count correspondence and Rust bridge remain open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
 The environment may choose any remaining piece, encompassing every bag ordering;
@@ -63,10 +71,10 @@ before any certificate can rely on that representation contract.
 
 1. Establish the admitted board/mask invariant, including overflow normalization
    and absence of complete rows before a placement; prove initial validity.
-2. State and prove bag consumption/refill and the board transition invariants.
-   Extend law coverage and negative controls to full shape geometry, clears and landing heights.
-   Use the established shape facts and window round-trip; the missing landing and
-   clear lemmas must relate the optimized window operation to physical cells.
+2. Lift the established bag step proofs to an explicit all-history bag theorem.
+   Prove the board transition invariants, using coordinate geometry, shape facts
+   and window round-trip. Landing and clear lemmas must relate optimized word
+   operations to physical cells, including exact clear counts and conservation.
 3. Prove correspondence to the canonical engine, keeping model equations and
    machine-word arithmetic aligned. Extend native backend differential coverage.
 4. Define the online policy and finite certificate format; prove that checker
@@ -91,8 +99,20 @@ complete Git diff whitespace check also passed.
 The refinement on `perf/bend-kernel` adds six geometric/transition laws while
 retaining all starter laws and the ten-word board. `PERFORMANCE.md` records the
 new paired measurements and rejected representations. The original worktree is
-unchanged. The performance experiment is empirical; the eleven accepted laws are
-the precise extent of new ordinary-checker proof coverage.
+unchanged. The performance experiment is empirical; its eleven accepted laws
+describe its original proof coverage.
+
+The rule-proof extension on `feat/bend-rule-proofs`, based at `167ef832`, adds
+eleven laws, for 22 total. The game core is byte-identical, SHA-256
+`ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
+Fresh pinned bootstrap, all 22 laws/imports, three original rejection controls,
+eleven isolated mutations and the unchanged JS oracle suite pass. Mutation
+development exposed a generic helper normalization failure ahead of the intended
+absent-piece check; the harness now
+copies the full closure, checks each original entry first and uses a concrete
+absent-piece control. Rejected attempts remain in ignored artifacts. Python
+syntax and Git whitespace checks pass. No performance rerun was performed for
+this proof-only change. `RULES.md` describes the exact new claims and open gaps.
 
 No Rust files/manifests changed and no merge is performed:
 root Cargo fmt, Clippy, workspace tests/doctests, rustdoc and Rust benches were

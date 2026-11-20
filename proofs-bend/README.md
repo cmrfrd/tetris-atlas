@@ -10,6 +10,10 @@ on the initial commit `0dd1be04`. The original Bend worktree remains intact as a
 baseline. See [PERFORMANCE.md](PERFORMANCE.md) for the comparison and rejected
 experiments.
 
+Rule proofs extend kernel commit `167ef832` on `feat/bend-rule-proofs` in
+`tetris-atlas-bend-rule-proofs`. They leave `Tetris/Game.bend` byte-for-byte
+unchanged. See [RULES.md](RULES.md) for the proof map and its limits.
+
 The target is 20 playable rows, 10 columns, hard drop only, no hold, no lookahead,
 and every legal ordering of each seven-piece bag. The ultimate goal remains a
 certified policy-closed set and guaranteed safe entry from a new game. This
@@ -22,7 +26,7 @@ the development machine; see [Bun installation](https://bun.sh/docs/installation
 for another machine. The project does not change a global Bend installation.
 
 ```sh
-cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-atlas-bend-kernel/proofs-bend
+cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-atlas-bend-rule-proofs/proofs-bend
 make bootstrap   # download the exact compiler revision into ../artifacts/
 make guide       # language guide shipped with that revision
 make test        # proofs, rejection controls, compiled-JS differential checks
@@ -45,8 +49,11 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | File | Purpose |
 |---|---|
 | `Tetris/Game.bend` | Small pure game core: native column words, bitmask bag and hard-drop transitions |
-| `LAWS.bend` | Exact starter statements, with their intended purpose |
-| `PROOF.bend` | Bend2 proof terms, importing every starter law |
+| `LAWS.bend` | All 22 exact rule contracts, with their intended purpose |
+| `PROOF.bend` | Bend2 proof terms discharging every law |
+| `Rules/` | Independent coordinate geometry and proof-facing state observations |
+| `Proofs/` | Reusable bit-vector, bag, clearing, loss and transition-order proofs |
+| `RULES.md` | Rule coverage, proof dependencies and remaining gaps |
 | `OBLIGATIONS.md` | Established claims, missing proofs and source correspondence |
 | `scripts/` | Pinned toolchain bootstrap, bounded checking and local commands |
 | `tests/game.mjs` | Independent cell-based empirical oracle and bag/trace tests |
@@ -103,12 +110,14 @@ terminal board marker; it provides no operation for post-loss play.
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
-It establishes only the eleven statements in `LAWS.bend` under Bend's ordinary
-checker. Besides the starter configuration/bag facts, these cover shape cell
-count, offsets, width, read/write window round-trip on every board, right-wall
-rejection, and equality of the complete `play` outcome across O's four rotations.
-Proof predicates are outside the runtime module. A checked implementation type
-is not a proof of all behavior.
+It establishes the 22 statements in `LAWS.bend` under Bend's ordinary checker.
+These cover configuration, coordinate shape correspondence, shape metadata,
+window round-trip, right-wall rejection, O-rotation equality, exact bag updates,
+no-full-row clear identity, the four-line bound, ceiling loss and clear-before-loss
+ordering. Every opening piece/rotation also has a proved safe column-zero drop
+with four cells, zero lines and six bag members. See [RULES.md](RULES.md) for the
+quantifiers and shared primitives. Proof specifications stay outside the runtime
+module. Complete landing/clearing correctness and survival remain open.
 
 ```sh
 make verdict  # optional independent BendTT kernel recheck
@@ -127,9 +136,11 @@ and top-out. These are finite empirical checks, not Rust equivalence or survival
 proofs. The native benchmark also requires its checksum/top-out count to equal
 the same workload compiled to JS.
 
-`make test` also changes cell data, offsets, width, a window write and bounds in
-separate scratch copies and requires each corresponding geometric law to reject
-the defect. These are five targeted proof controls, not a complete mutation audit.
+`make test` also checks eleven isolated core mutations: cells, offsets, width,
+window write, bounds, shape identity, consumption, absent-piece rejection,
+spurious clearing, ceiling cutoff and skipping the clear-before-loss pipeline.
+Each entry passes before mutation and must then produce a relevant proof
+rejection. These targeted controls do not constitute a complete mutation audit.
 
 `make bench` requires clang 14+ and measures a million placement attempts per
 run, three runs, one CPU thread, GPU off. Its fixed seven-piece cycle uses varied

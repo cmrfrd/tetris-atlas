@@ -1,6 +1,8 @@
-# Checked starter claims only. Open research obligations live in OBLIGATIONS.md.
+# Checked rule contracts. Open research obligations live in OBLIGATIONS.md.
 import Base
 import ./Tetris/Game.bend as Game
+import ./Rules/Geometry.bend as Geometry
+import ./Rules/State.bend as Rules
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -106,3 +108,96 @@ law right_wall:
   for extra: Nat
   {Game.play(Game.Turn{board, remaining, piece}, rotation,
     Nat.add(Nat.sub(11n, width(Game.shape(piece, rotation))), extra)) == Game.Invalid{} : Game.Outcome}
+
+# Guarantees: every packed orientation is exactly the independent four-cell diagram.
+# Why it matters: four cells and a plausible width alone do not identify a tetromino.
+law shape_geometry:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Geometry.decode(Game.shape(piece, rotation)) == Geometry.raw(Geometry.diagram(piece, rotation)) : Geometry.RawShape}
+
+# Guarantees: an accepted draw preserves the board, reveals the requested piece,
+#   and removes its bit from the remaining bag.
+# Why it matters: a piece cannot remain available within the same unexhausted bag.
+law draw_effect:
+  for +board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  Rules.DrawEffect(board, piece, Game.draw(Game.State{board, mask}, piece))
+
+# Guarantees: drawing from an exhausted bag behaves exactly like a fresh full bag.
+# Why it matters: the next bag must begin only after the previous bag is exhausted.
+law draw_refills:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  {Game.draw(Game.State{board, 0}, piece) == Game.draw(Game.State{board, 127}, piece) : Maybe<&2, Game.Turn>}
+
+# Guarantees: an absent piece cannot be drawn from a nonempty bag.
+# Why it matters: a legal seven-bag ordering cannot repeat a consumed piece early.
+law reject_absent:
+  for board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
+  for absent: {U32.and(mask, Game.piece_mask(piece)) == 0 : U32}
+  {Game.draw(Game.State{board, mask}, piece) == None{} : Maybe<&2, Game.Turn>}
+
+# Guarantees: every present piece in a nonempty bag is accepted, with exact state.
+# Why it matters: a checker must cover every permitted adversarial current piece.
+law accept_present:
+  for +board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
+  for present: {U32.is_ne(U32.and(mask, Game.piece_mask(piece)), 0) == True{} : Bool}
+  {Game.draw(Game.State{board, mask}, piece) == Some{Game.Turn{board, U32.and(mask, U32.not(Game.piece_mask(piece))), piece}} : Maybe<&2, Game.Turn>}
+
+# Guarantees: an accepted draw preserves every other piece's effective-bag bit.
+# Why it matters: consuming one tetromino must not silently remove another.
+law other_piece_preserved:
+  for board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +other: Game.Piece
+  for different: {piece != other : Game.Piece}
+  Rules.OtherPiece(Game.refill(mask, U32.is_zero(mask)), other, Game.draw(Game.State{board, mask}, piece))
+
+# Guarantees: clearing a board with no full row changes neither board nor count.
+# Why it matters: ordinary placements cannot lose cells to a nonexistent clear.
+law clear_no_full:
+  for +board: Game.Board
+  for no_full: {Game.full_rows(board) == 0 : U32}
+  {Game.clear(4n, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))) == (board, 0n) : Game.Board & Nat}
+
+# Guarantees: a successful placement reports at most four cleared lines.
+# Why it matters: one tetromino cannot be scored as clearing five or more rows.
+law play_line_bound:
+  for turn: Game.Turn
+  for rotation: Game.Rotation
+  for column: Nat
+  Rules.LinesBound(Game.play(turn, rotation, column))
+
+# Guarantees: every opening piece and rotation has a safe drop in column zero,
+#   leaving four cells, no cleared lines, and six pieces in the bag.
+# Why it matters: bag draws and placement agree on a non-vacuous new-game step.
+law opening_drop:
+  for +piece: Game.Piece
+  for rotation: Game.Rotation
+  exs state: Game.State
+  {Rules.play_draw(Game.draw(Game.init(), piece), rotation, 0n) == Game.Played{state, 0n} : Game.Outcome} &
+  {Rules.state_cells(state) == 4n : Nat} & {Rules.state_bag_count(state) == 6n : Nat}
+
+# Guarantees: loss means exactly that some column contains a cell in rows 20..31.
+# Why it matters: playable row 19 is safe; overflow is assessed after line clears.
+law loss_matches_ceiling:
+  for +board: Game.Board
+  {Game.is_lost(board) == Rules.overflow(board) : Bool}
+
+# Guarantees: bounds are checked before placement and loss is checked on the
+#   board returned by line clearing, with its bag mask and line count intact.
+# Why it matters: a line clear can rescue cells that temporarily cross the ceiling.
+law clear_before_loss:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  {Game.play(turn, rotation, column) == Rules.expected_play(turn, rotation, column) : Game.Outcome}

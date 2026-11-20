@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require the new geometric laws to reject isolated, well-typed core defects."""
+"""Require checked rule contracts to reject isolated, well-typed core defects."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,26 +9,61 @@ project = Path(__file__).resolve().parents[1]
 scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 source = (project / "Tetris" / "Game.bend").read_text()
 mutations = [
-    ("cells", "  3221225474\n", "  2147483650\n", "Laws.shape_cells"),
-    ("offset", "  2147483651\n", "  2147483650\n", "Laws.shape_offsets"),
+    ("cells", "  3221225474\n", "  2147483650\n", "Laws.shape_cells", "PROOF.bend"),
+    ("offset", "  2147483651\n", "  2147483650\n", "Laws.shape_offsets", "PROOF.bend"),
     ("width", "Shape{col_1100(), col_1100(), 0, 0, 2n}",
-     "Shape{col_1100(), col_1100(), 0, 0, 1n}", "Laws.shape_width"),
+     "Shape{col_1100(), col_1100(), 0, 0, 1n}", "Laws.shape_width", "PROOF.bend"),
     ("window", "Board{a, p, q, r, s, f, g, h, i, j}",
-     "Board{a, p, q, r, s, g, f, h, i, j}", "Laws.window_round_trip"),
+     "Board{a, p, q, r, s, g, f, h, i, j}", "Laws.window_round_trip", "PROOF.bend"),
     ("bounds", "Nat.is_le(column, Nat.sub(10n, width))",
-     "Nat.is_le(column, 10n)", "Laws.right_wall"),
+     "Nat.is_le(column, 10n)", "play_shape_model", "Proofs/Order.bend"),
+    ("geometry", "case S{} R0{}:\n      Shape{col_0100(), col_1100(), col_1000(), 0, 3n}",
+     "case S{} R0{}:\n      Shape{col_1000(), col_1100(), col_0100(), 0, 3n}",
+     "Laws.shape_geometry", "PROOF.bend"),
+    ("consumption", "U32.and(mask, U32.not(piece_mask(piece)))", "mask",
+     "draw_effect_if", "Proofs/Bag.bend"),
+    ("absent", "draw_if(board, mask, piece, available(mask, piece))",
+     "draw_if(board, mask, piece, True{})", "absent_piece_rejected", "Control.bend"),
+    ("no-full-clear", "case 1n+p True{}: (board, count)",
+     "case 1n+p True{}: (board, 1n+count)", "no_full_clear", "Proofs/Clearing.bend"),
+    ("ceiling", "), j), 20n), 0)", "), j), 19n), 0)", "ceiling", "Proofs/Loss.bend"),
+    ("clear-before-loss", "finish(remaining, clear(4n, mask, placed, 0n, U32.is_zero(mask)))",
+     "finish_if(placed, remaining, 0n, is_lost(placed))", "play_if_model", "Proofs/Order.bend"),
 ]
-for name, old, new, law in mutations:
+absent_control = """import Base
+import ./Tetris/Game.bend as G
+law absent_piece_rejected:
+  {G.draw(G.State{G.empty(), 1}, G.I{}) == None{} : Maybe<&2, G.Turn>}
+def absent_piece_rejected():
+  {==}
+"""
+
+
+def check(case, entry):
+    return subprocess.run(["python3", str(project / "scripts" / "check.py"),
+                           str(case / entry), "--check-only"],
+                          capture_output=True, text=True, check=False)
+
+
+for name, old, new, law, entry in mutations:
     if source.count(old) != 1:
         raise RuntimeError(f"Mutation {name} needs one matching site; update it for the final core.")
     case = scratch / name
     (case / "Tetris").mkdir(parents=True)
-    (case / "Tetris" / "Game.bend").write_text(source.replace(old, new, 1))
+    game = case / "Tetris" / "Game.bend"
+    game.write_text(source)
     for file in ("LAWS.bend", "PROOF.bend"):
         shutil.copyfile(project / file, case / file)
-    got = subprocess.run(["python3", str(project / "scripts" / "check.py"),
-                          str(case / "PROOF.bend"), "--check-only"],
-                         capture_output=True, text=True, check=False)
+    for directory in ("Rules", "Proofs"):
+        shutil.copytree(project / directory, case / directory)
+    (case / "Control.bend").write_text(absent_control)
+    # Check the same entry before mutation: missing imports or a broken harness
+    # must not masquerade as rejection of the defect.
+    got = check(case, entry)
+    if got.returncode != 0 or "ALL PROOFS CHECK" not in got.stdout + got.stderr:
+        raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}{got.stderr}")
+    game.write_text(source.replace(old, new, 1))
+    got = check(case, entry)
     text = got.stdout + got.stderr
     (case / "rejection.log").write_text(text)
     if got.returncode == 0 or "SOME PROOFS FAIL" not in text or law not in text:
