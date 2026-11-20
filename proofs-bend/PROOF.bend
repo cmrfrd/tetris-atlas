@@ -32,6 +32,8 @@ import ./Proofs/GameHistory.bend as GameHistory
 import ./Proofs/Parity.bend as Parity
 import ./Proofs/Cycles.bend as Cycles
 import ./Proofs/Equality.bend as EqualityProof
+import ./Proofs/Policy.bend as PolicyProof
+import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
   {==}
@@ -381,3 +383,18 @@ def Laws.same_board_bag_cycle_multiple_five(records, start, end, bags, initial, 
 
 def Laws.state_equality_exact(left, right):
   (checked => EqualityProof.state_sound(left, right, checked), same => EqualityProof.state_complete(left, right, same))
+
+def Laws.policy_predecessor_exact(policy, nodes, state):
+  (checked => PolicyProof.local_sound(policy, nodes, state, checked), local => PolicyProof.local_complete(policy, nodes, state, local))
+
+def Laws.closed_policy_admitted(policy, nodes, state, checked, membership):
+  PolicyProof.closed_admitted(policy, nodes, state, checked, membership)
+
+def Laws.closed_policy_response(policy, nodes, state, piece, checked, membership):
+  PolicyProof.closed_piece(policy, nodes, state, piece, checked, membership)
+
+def Laws.closed_policy_all_prefixes(pieces, policy, nodes, state, checked, membership):
+  PolicyProof.safe(pieces, policy, nodes, state, checked, membership)
+
+def Laws.closed_policy_new_game(pieces, policy, nodes, checked, initial):
+  PolicyProof.safe(pieces, policy, nodes, Game.init(), checked, initial)

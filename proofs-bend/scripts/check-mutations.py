@@ -10,6 +10,16 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("certificate-accept-invalid", "case G.Invalid{}: False{}", "case G.Invalid{}: True{}",
+     "outcome_sound", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("certificate-forget-membership", "case G.Played{state, lines}: member(state, nodes)", "case G.Played{state, lines}: True{}",
+     "outcome_sound", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("certificate-skip-bag-check", "U32.is_zero(U32.shrn(remaining, 7n))", "True{}",
+     "node_valid_sound", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("certificate-omit-J", "Bool.and(good_draw(policy, nodes, G.draw(state, G.J{})), True{})", "True{}",
+     "local_sound", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("certificate-ignore-state-bag", "Bool.and(board_same(a, b), column_same(am, bm))", "board_same(a, b)",
+     "state_sound", "Proofs/Policy.bend", "Rules/Equality.bend"),
     ("collision-bottom", "  1073741826\n", "  1073741827\n", "col_0100", "Proofs/Collision.bend"),
     ("draw-extra-consumption", "Some{Turn{board, U32.and(mask, U32.not(piece_mask(piece))), piece}}",
      "Some{Turn{board, U32.and(U32.and(mask, U32.not(piece_mask(piece))), U32.not(1)), piece}}", "draw_if", "Proofs/BagCount.bend"),
@@ -83,8 +93,10 @@ def check(case, entry):
                           capture_output=True, text=True, check=False)
 
 
-for name, old, new, law, entry in mutations:
-    if source.count(old) != 1:
+for name, old, new, law, entry, *changed_file in mutations:
+    relative = changed_file[0] if changed_file else "Tetris/Game.bend"
+    target_source = (project / relative).read_text()
+    if target_source.count(old) != 1:
         raise RuntimeError(f"Mutation {name} needs one matching site; update it for the final core.")
     case = scratch / name
     (case / "Tetris").mkdir(parents=True)
@@ -92,7 +104,7 @@ for name, old, new, law, entry in mutations:
     game.write_text(source)
     for file in ("LAWS.bend", "PROOF.bend"):
         shutil.copyfile(project / file, case / file)
-    for directory in ("Rules", "Proofs"):
+    for directory in ("Rules", "Proofs", "Examples"):
         shutil.copytree(project / directory, case / directory)
     (case / "Control.bend").write_text(absent_control)
     # Check the same entry before mutation: missing imports or a broken harness
@@ -100,10 +112,11 @@ for name, old, new, law, entry in mutations:
     got = check(case, entry)
     if got.returncode != 0 or "ALL PROOFS CHECK" not in got.stdout + got.stderr:
         raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}{got.stderr}")
-    game.write_text(source.replace(old, new, 1))
+    (case / relative).write_text(target_source.replace(old, new, 1))
     got = check(case, entry)
     text = got.stdout + got.stderr
     (case / "rejection.log").write_text(text)
     if got.returncode == 0 or "SOME PROOFS FAIL" not in text or law not in text:
         raise RuntimeError(f"Mutation {name} was not rejected by {law}:\n{text}")
-    print(f"Rejected core mutation {name}: {law}")
+    kind = "certificate" if changed_file else "core"
+    print(f"Rejected {kind} mutation {name}: {law}")

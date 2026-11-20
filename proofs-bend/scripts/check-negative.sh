@@ -51,7 +51,16 @@ law forged_line_count:
 def forged_line_count():
   ({==}, {==})
 BEND
-for name in false open unsafe fuel bag-repeat forged-history; do
+cat > "$scratch/not-closed-policy.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Examples/Policy.bend as E
+law opening_is_closed:
+  {P.closed_check(E.opening_policy(), E.opening_nodes()) == True{} : Bool}
+def opening_is_closed():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -74,6 +83,11 @@ for name in false open unsafe fuel bag-repeat forged-history; do
     if [ "$name" = forged-history ] && ! grep -q 'Location: forged_line_count' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: forged-history control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = not-closed-policy ] && ! grep -q 'Location: opening_is_closed' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: false closed-policy control did not reach its intended claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

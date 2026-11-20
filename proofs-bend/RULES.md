@@ -2,22 +2,23 @@
 
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
-This extension adds eleven laws to the existing eleven, with no runtime changes
-or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
+The original rule extension added eleven laws to the existing eleven. Subsequent
+work now supplies 64 public laws and four checked examples, with no runtime
+changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
 Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
 proves that the executable full-row mask agrees with a structural cell read and
 the conjunction of all ten cells, for every board and row index. This includes
-rows 20..31; indices >=32 read false. Iterated clearing and placement remain
-separate obligations. `collapse_column_exact` and `collapse_board_exact` establish
+rows 20..31; indices >=32 read false. Iterated clearing and placement are established by the subsequent laws below. `collapse_column_exact` and `collapse_board_exact` establish
 single-row deletion independently of row selection, for every column/board and
 row index. The original 22-law snapshot below is retained as provenance.
 
 `collapse_column_count` and `collapse_full_row_count` additionally establish the
 exact cell cost of that deletion: zero/one for a column and ten for a full row.
 They use the structural physical count in `Cells`, independently of Base's SWAR
-popcount. Whole-play conservation still requires correct landing and four-cell addition.
+popcount. Later laws compose exact four-cell addition with clearing into whole-play
+and whole-history conservation.
 The actual `U32.ctz` now also agrees with the structural lowest-bit scan,
 including zero -> 32, an occupied selected bit for nonzero masks and no lower
 occupied bit.
@@ -32,14 +33,14 @@ the common shifted spawn band is preserved. `merge_line_budget` now derives
 the four-row full-mask count bound for normalized inputs, and
 `placement_clearing_exact` proves the actual four-step clear is complete.
 `height_exact` connects the optimized height calculation to a structural scan
-of all 32 bits, including empty and overflow columns. Correct distances and
-maximal/nonoverlapping landing remain separate obligations.
+of all 32 bits, including empty and overflow columns. Distance bounds and final
+nonoverlap are established; maximality and descent-path clearance remain open.
 `live_column_heights` now derives the 20-row height bounds directly from the
 actual non-loss premise, with a reusable bridge for placement windows.
 The exact common-shift placement bridge and shift bounds are also established.
 `translated_piece_cells` now establishes vertical preservation of four canonical
-sprite cells for every input window. Insertion into the ten-column board still
-needs horizontal fit, and four added cells still needs disjointness from old cells.
+sprite cells for every input window. Separate later laws establish horizontal
+fit and disjointness from old cells, composing into exact four-cell addition.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -94,7 +95,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel, repeated-bag-piece and forged-history controls and thirty-two well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history and false-closure controls and thirty-two well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -168,6 +169,16 @@ contract. Zero-length histories qualify.
 `state_equality_exact` reflects proof-only Boolean equality into actual state
 equality and back, including all ten 32-bit columns and the bag mask, for raw
 as well as admitted states. This is finite-table infrastructure, not a policy.
+
+The finite lookup checker and its exact selected-policy predecessor are proved
+sound. Checked members have live normalized boards and seven-bit bags; each
+available draw gets a successful response returning the complete successor to
+the set. One fixed table protects every finite legal prefix. The new-game
+corollary explicitly requires checked init membership; no concrete closed set
+is supplied. Illegal draw prefixes return true without playing the remainder.
+Four examples distinguish local opening success, failed global closure, malformed
+bag rejection and empty-set initial nonmembership. Five certificate-spec mutation
+controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:

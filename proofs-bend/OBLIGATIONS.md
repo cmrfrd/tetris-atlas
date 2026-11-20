@@ -9,7 +9,10 @@ choose a legal rotation/column **before any future draw is known**, such that
 the complete successor (board plus bag state) remains in the set. Prove initial
 membership, or guaranteed finite safe entry for every permitted draw sequence.
 
-No policy, witness set, certificate checker or survival theorem is supplied yet.
+A finite online lookup format and certificate checker are supplied, with
+conditional closure and finite-prefix safety theorems. No nonempty accepting
+closed-set witness, initial membership certificate or achieved survival milestone
+is supplied.
 
 ## Current claims
 
@@ -32,31 +35,34 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 | The actual trailing-zero scan equals the lowest occupied row, selects a set bit when nonzero, and skips no lower bit | Ordinary Bend checker: `Laws.clear_row_index`, `Laws.clear_row_selected`, `Laws.clear_rows_below`; arbitrary U32 masks, zero maps to 32 |
 | Updating board and cached full-row mask by the same deletion preserves their agreement | Ordinary Bend checker: `Laws.clear_mask_synchronized`, arbitrary boards and indices; no full-row or reachability premise |
 | With sufficient fuel, actual clearing exactly stably filters full rows, leaves none, counts them and conserves all other cells | Ordinary Bend checker: `Laws.clear_exact`, arbitrary raw boards/fuel with explicit physical-count <= fuel premise |
-| Actual merge preserves all cells outside its common shifted spawn band | Ordinary Bend checker: `Laws.merge_changes_only_band`, arbitrary boards/raw shapes/indices; no claim yet about band count, legal landing or added-cell count |
+| Actual merge preserves all cells outside its common shifted spawn band | Ordinary Bend checker: `Laws.merge_changes_only_band`, arbitrary boards/raw shapes/indices; a frame theorem; later laws establish the band count, nonoverlap and four-cell addition |
 | Merge into a board with no full rows creates at most four full rows, so the actual four-step clear is exact | Ordinary Bend checker: `Laws.merge_line_budget`, `Laws.placement_clearing_exact`; arbitrary raw shapes/indices, with no-prior-full-row premise |
 | Optimized column height equals the highest occupied row plus one, or zero for empty | Ordinary Bend checker: `Laws.height_exact`, arbitrary U32 columns including overflow; 33 highest-bit cases with arbitrary lower bits |
 | Every column of a non-losing board has height <=20 | Ordinary Bend checker: `Laws.live_column_heights`; `Limits.window_of_live` derives corresponding bounds for all window indices, including padding |
-| Actual window placement is old cells OR the common-shift sprite; shifts are bounded by the empty-window value and are >=8 on live boards | Ordinary Bend checker: `Laws.placement_uses_common_shift`, `Laws.landing_shift_upper`, `Laws.live_landing_shift_bounds`; raw shapes covered, no new-cell count/collision/maximality claim yet |
-| Every canonical piece/rotation keeps all four sprite cells after the actual vertical shift | Ordinary Bend checker: `Laws.translated_piece_cells`, arbitrary input windows including overflow; sprite-only count, horizontal fit and old-cell disjointness still separate |
+| Actual window placement is old cells OR the common-shift sprite; shifts are bounded by the empty-window value and are >=8 on live boards | Ordinary Bend checker: `Laws.placement_uses_common_shift`, `Laws.landing_shift_upper`, `Laws.live_landing_shift_bounds`; raw shapes covered; canonical cell addition/nonoverlap follow from later laws, maximality remains open |
+| Every canonical piece/rotation keeps all four sprite cells after the actual vertical shift | Ordinary Bend checker: `Laws.translated_piece_cells`, arbitrary input windows including overflow; sprite-only count; legal horizontal fit and live-board disjointness are established separately |
 | Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
 | Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
-| No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; not exact row-removal/count correctness |
+| No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; exact row-removal/count correctness is established by subsequent clearing laws |
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
-| Reject false equations, open laws and unchecked recursion | Three negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Eleven isolated core mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Seven negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-two isolated core mutations and five certificate-spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
-| Additional skill lawcheck/broad mutation/statechart tools | Unrun: extra tools are not installed; eleven targeted local mutations do not replace these checks |
+| Additional skill lawcheck/broad mutation/statechart tools | Unrun: extra tools are not installed; targeted local mutations do not replace these checks |
 | Native exhaustive/differential game coverage and GPU behavior | Unresolved; benchmark trace agreement is narrower than the JS oracle suite |
 
 The checked source is this directory plus the compiler pinned in `toolchain.env`.
 Successful commands do not certify any module, predicate or transition absent
 from the stated laws. Coordinate catalog correspondence, bag step behavior and
 ceiling loss now have explicit proofs, as does exact clearing with sufficient
-fuel, and the four-step budget for normalized inputs. Hard-drop maximality, whole-play cell conservation
-and preservation of valid states remain open. The
+fuel, and the four-step budget for normalized inputs. Canonical final-sprite
+nonoverlap, legal four-cell addition, successful board/bag subset preservation,
+whole-play/history conservation, parity and cycle counting are established.
+Hard-drop maximality, descent-path clearance and named-piece whole-bag accounting
+remain open. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
 proof dependencies and limitations.
@@ -71,30 +77,31 @@ Source inspected: clean Tetris Atlas `main`,
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
 | `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
 | `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
-| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Legal/maximal landing, whole-play conservation and formal Rust bridge remain open |
+| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; maximality, descent-path clearance and formal Rust bridge remain open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
 The environment may choose any remaining piece, encompassing every bag ordering;
 there is no probabilistic argument. There is no hold or future-piece field.
 The core's internal constructors/helpers are not a validator for arbitrary
-external data. Initial-state validity and invariant preservation need proofs
-before any certificate can rely on that representation contract.
+external data. Initial board/bag validity and successful board/bag subset preservation are now
+established. Whole-history named-piece accounting and formal Rust correspondence
+remain distinct obligations. The finite checker validates every listed node.
 
 ## Next useful work
 
-1. Establish the admitted board/mask invariant, including overflow normalization
-   and absence of complete rows before a placement; prove initial validity.
-2. Lift the established bag step proofs to an explicit all-history bag theorem.
-   Prove the board transition invariants, using coordinate geometry, shape facts
-   and window round-trip. Use the established exact clearing/counting lemmas;
-   landing and placement-bound lemmas must connect the remaining optimized word
-   operations to physical cells and supply whole-play conservation.
-3. Prove correspondence to the canonical engine, keeping model equations and
-   machine-word arithmetic aligned. Extend native backend differential coverage.
-4. Define the online policy and finite certificate format; prove that checker
-   acceptance implies every required legal successor remains in the set (M2).
-5. Supply a concrete closed-set witness and safe empty-board membership/entry
-   argument (M3). A conditional theorem assuming that witness is not the witness.
+1. Prove maximal hard-drop contact and a collision-free descent path. Final
+   nonoverlap, floor-safe sprite retention, legal four-cell addition and exact
+   clearing/conservation are established.
+2. Complete explicit named-piece exactly-once-per-bag history accounting and
+   inter-epoch composition. Step membership, seven-bit preservation, whole-epoch
+   counts/exhaustion and actual successful game histories are established.
+3. Prove correspondence to the canonical Rust engine and extend native backend
+   differential coverage beyond the benchmark traces.
+4. Add existential controllable-predecessor search and a concrete finite family.
+   Fixed-policy predecessor exactness, finite certificate checking and conditional
+   closure/prefix safety are established, without a nonempty accepting witness.
+5. Supply a concrete closed-set witness and checked init membership or safe entry
+   (M3). A conditional theorem assuming that witness is not the witness.
 
 The requested sequential implementation is recorded in `PROGRESS.md`.
 Full-row mask, collapse and complete clearing with sufficient fuel are now
@@ -137,8 +144,12 @@ for a supplied successful same-board return of length `7*bags`. It does not
 assume/establish actual bag-boundary alignment or construct a return witness.
 `state_equality_exact` supplies soundness and completeness of the structural
 whole-state comparator needed by finite certificate membership/lookup.
-All 59 public laws/imports, 32 core
-mutations, six rejection controls and the unchanged JS oracle pass. Runtime
+Finite selected-policy predecessor exactness and certificate-to-closure/prefix
+soundness are now established, with initial membership an explicit premise of
+the new-game corollary. No actual nonempty accepted certificate is supplied.
+The fixed lookup uses only visible turns; illegal draw prefixes stop vacuously.
+All 64 public laws/imports plus four examples, 32 core mutations, five certificate
+mutations, seven rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 
 ## Validation boundary

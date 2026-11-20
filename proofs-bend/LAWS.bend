@@ -9,6 +9,7 @@ import ./Rules/Placement.bend as Placement
 import ./Rules/History.bend as History
 import ./Rules/Arithmetic.bend as ArithmeticSpec
 import ./Rules/Equality.bend as EqualitySpec
+import ./Rules/Policy.bend as Policy
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -520,3 +521,54 @@ law state_equality_exact:
   for +right: Game.State
   ({EqualitySpec.state_same(left, right) == True{} : Bool} -> {left == right : Game.State}) &
   ({left == right : Game.State} -> {EqualitySpec.state_same(left, right) == True{} : Bool})
+
+# Guarantees: The selected-policy predecessor Boolean is equivalent to successful in-set responses for all seven current-piece cases.
+# Why it matters: A policy table fixes each response from the visible turn, before any later draw; this checks that witness policy, not existence over all possible policies.
+law policy_predecessor_exact:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  ({Policy.predecessor(policy, nodes, state) == True{} : Bool} -> Policy.Local(policy, nodes, state)) &
+  (Policy.Local(policy, nodes, state) -> {Policy.predecessor(policy, nodes, state) == True{} : Bool})
+
+# Guarantees: Every member of an accepted finite certificate has a live normalized board and a seven-bit bag subset.
+# Why it matters: Malformed or terminal bag encodings must not pass by rejecting every draw.
+law closed_policy_admitted:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  Policy.Admitted(state)
+
+# Guarantees: Every available current draw from a member of an accepted certificate receives a successful policy move returning a member.
+# Why it matters: This is actual executable online closure, including bag consumption/refill and complete successor state.
+law closed_policy_response:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  Policy.GoodDraw(policy, nodes, Game.draw(state, piece))
+
+# Guarantees: One fixed accepted lookup policy survives every finite legal draw prefix from every member.
+# Why it matters: Induction uses the same table at every step; illegal draw prefixes impose no future obligation.
+law closed_policy_all_prefixes:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  {Policy.run(pieces, policy)(state) == True{} : Bool}
+
+# Guarantees: An accepted certificate containing init protects every finite legal prefix from the actual new game under one fixed policy.
+# Why it matters: This is conditional certificate soundness; an actual nonempty accepting certificate and initial membership still must be supplied.
+law closed_policy_new_game:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for initial: {Policy.member(Game.init(), nodes) == True{} : Bool}
+  {Policy.run(pieces, policy)(Game.init()) == True{} : Bool}

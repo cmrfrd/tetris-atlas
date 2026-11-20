@@ -589,3 +589,46 @@ controls and the unchanged JS oracle pass. No runtime/digest/toolchain/interface
 changes occurred. README identifies the comparator; agent workflow is unchanged.
 Optional kernel/external/remote gates remain unrun; no proof-only Rust or
 performance rerun is needed.
+
+### Finite online-policy checker and conditional prefix safety
+
+`Rules/Policy.bend` stores a finite first-match table keyed only by the visible
+turn (board, remaining mask, current piece). Missing entries choose invalid column
+ten. A selected-policy predecessor checks all seven current-piece draws through
+actual `Game.draw` and `Game.play`. Its exactness theorem reflects the Boolean
+check into those seven obligations and back; this is the supplied policy's
+predecessor, not existential move search across all possible policies.
+
+`closed_check` validates every node's board and bag and checks every selected
+response returns `Played` with its complete successor state in the finite list.
+Exact whole-state equality supplies membership soundness. The admitted-member
+and response laws establish that contract for any member. `closed_policy_all_prefixes`
+then inducts over arbitrary finite piece lists under one fixed table; the new-game
+corollary explicitly requires checked initial membership. An unavailable draw
+marks an illegal supplied prefix and ends `run` successfully; for legal prefixes,
+every step must actually be Played. No strategy can inspect future draws.
+
+Blind review confirmed quantifier order and vacuity boundaries. Empty node lists
+pass the universal checker but fail membership, including init membership. Node
+validity rejects malformed high-bit bags. Extra/shadowed policy rules are governed
+by actual first-match behavior. The concrete seven-piece opening example passes
+local response checking and fails global closure; no nonempty accepting closed
+set or Atlas witness is supplied. Its initial T board fixture was corrected from
+the R180 layout to the actual R0 layout after the independent literal check
+rejected it; no engine or law changed. A false closure claim is rejected at its
+intended negative control. Five certificate-spec mutations reject accepted
+Invalid, forgotten successor membership, skipped bag validation, omitted J and
+ignored state bag bits. Runtime mutation inputs remain unchanged; the harness
+also copies Examples and supports explicit certificate source targets.
+
+All 64 public laws/imports (plus four checked example laws), 32 runtime mutations,
+five certificate mutations, seven negative controls and the unchanged JS oracle
+pass. Runtime source/digest/toolchain and direct game interface are unchanged.
+README describes the checker and examples. The scoped agent guide now states
+the established preservation facts and remaining obligations. Earlier status
+paragraphs/tables were reconciled with current results; historical evidence remains
+labeled as such. Shared agent workflow is unchanged. Optional
+kernel/external/statechart/lawcheck/remote gates remain unrun; this is ordinary
+Bend checking, not kernel certification. No proof-only Cargo/performance rerun
+is needed. Existential controllable-predecessor search, exact per-piece whole-bag
+accounting, hard-drop maximality and concrete closed-family search remain open.

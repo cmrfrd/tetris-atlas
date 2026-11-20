@@ -104,8 +104,9 @@ rotation labels mirror the Rust catalog rather than reinterpreting its names.
 
 The supported entry contract is states/turns produced by this interface from
 `init`; direct construction/deserialization must separately establish a live,
-normalized board and a valid seven-bit mask. This scaffold does not yet prove
-that the interface preserves those invariants. `TopOut` abstracts the canonical
+normalized board and a valid seven-bit mask. Initial validity and successful
+board/bag subset preservation are established; explicit whole-history named-piece
+bag accounting remains open. `TopOut` abstracts the canonical
 terminal board marker; it provides no operation for post-loss play.
 
 ## Evidence and trust
@@ -118,7 +119,9 @@ no-full-row clear identity, the four-line bound, ceiling loss and clear-before-l
 ordering. Every opening piece/rotation also has a proved safe column-zero drop
 with four cells, zero lines and six bag members. See [RULES.md](RULES.md) for the
 quantifiers and shared primitives. Proof specifications stay outside the runtime
-module. Legal landing, whole-play four-cell conservation and survival remain open.
+module. Final landing nonoverlap, whole-play/history conservation and conditional
+fixed-policy prefix safety are now established. Maximal landing, descent-path
+clearance and a concrete accepting survival witness remain open.
 Full-row detection additionally agrees with the independent cell observation
 on arbitrary boards and indices; see `PROGRESS.md` for subsequent theorem steps.
 With sufficient fuel, actual clearing now matches stable row filtering, reports
@@ -184,3 +187,12 @@ does not supply an online survival policy.
 `Rules/Equality.bend` and `Proofs/Equality.bend` provide a structural whole-state
 comparator with both directions proved, for finite certificate table membership.
 It includes overflow bits and remaining bag membership.
+
+`Rules/Policy.bend` defines a proof-only finite online lookup table and closed-set
+checker; `Proofs/Policy.bend` proves its selected-policy predecessor exactness,
+member validity, closure and safety for every finite legal prefix under one fixed
+table. The new-game theorem requires an accepted certificate containing `init`.
+No such concrete closed set is supplied. `Examples/Policy.bend` checks the local
+seven-piece opening and explicitly proves that candidate is not globally closed.
+Unavailable draws terminate the prefix runner as illegal input; valid draws must
+receive actual successful play. The existential predecessor search remains separate.
