@@ -160,13 +160,18 @@ witness checks and a forged line report is rejected.
 exclude odd physical cell counts from successful reachability from `init`.
 Evenness alone does not imply reachability.
 
+`same_board_bag_cycle_multiple_five` proves that a successful same-board return
+with `7*bags` plays has `bags mod 5 = 0`. It assumes that return history and its
+length; it supplies neither a cycle witness nor a bag-boundary/repeatability
+contract. Zero-length histories qualify.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Maximal hard-drop landing and a collision-free descent path on arbitrary
   admitted boards. Final-sprite nonoverlap is established on all live boards.
-- Same-board cycle arithmetic consequences. Whole-game history conservation,
-  successful-board validity and even cell counts from init are established.
+- A nonempty same-board cycle witness. The necessary five-bag counting
+  constraint is established, alongside whole-game conservation and parity.
 - An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 

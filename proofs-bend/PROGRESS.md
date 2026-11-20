@@ -550,3 +550,24 @@ nonempty executable history witnesses remain checked. All 57 public laws/imports
 The game/digest/toolchain/interface/workflow remain unchanged. README and agent
 guides need no update for arithmetic-only proof helpers. Optional kernel/external/
 remote gates remain unrun; no proof-only Rust/performance rerun is needed.
+
+### Same-board return lengths obey the five-bag counting constraint
+
+`same_board_bag_cycle_multiple_five` combines whole-history conservation with
+exact board equality and `plays = 7*bags`. Cancelling the old board count gives
+`10*lines = 28*bags`; structural remainder arithmetic proves `bags mod 5 = 0`.
+Multiplication associativity and generic cancellation are explicit proof terms.
+The arithmetic permits 5 bags/14 lines and 10 bags/28 lines, checked independently.
+
+Blind review confirmed no bag-boundary premise is supplied by the name `bags`:
+it is the supplied seven-piece grouping of history length. Starting masks need
+not be valid/full, ending masks need not match, and zero-length histories qualify.
+This is a necessary condition for a supplied successful same-board trace, not a
+nonempty cycle witness or repeatable online strategy. A concrete closed policy
+and its entry argument remain open.
+
+All 58 public laws/imports, 32 runtime mutations, six rejection controls and the
+unchanged JS oracle pass. No runtime/digest/toolchain/interface/workflow changes
+occurred. README/agent guides require no update for these arithmetic helpers.
+Optional kernel/external/remote gates remain unrun; isolated Rust/performance
+checks are not needed. The five-phase search must still find and verify a witness.

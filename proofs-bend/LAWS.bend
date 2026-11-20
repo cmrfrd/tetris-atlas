@@ -498,3 +498,16 @@ law new_game_cells_even:
   for +end: Game.State
   for history: History.GameHistory(records, Game.init(), end)
   {ArithmeticSpec.parity(Cells.total(Rules.state_board(end))) == False{} : Bool}
+
+# Guarantees: an actual successful history returning to the same board after 7*bags plays has a bag count divisible by five.
+# Why it matters: 28 cells per bag and ten per line rule out one-through-four-bag exact board cycles; five-phase families meet the first counting constraint.
+law same_board_bag_cycle_multiple_five:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +bags: Nat
+  for initial: Rules.BoardValid(Rules.state_board(start))
+  for history: History.GameHistory(records, start, end)
+  for same: {Rules.state_board(end) == Rules.state_board(start) : Game.Board}
+  for pieces: {History.plays(records) == Nat.mul(bags, 7n) : Nat}
+  {ArithmeticSpec.mod_five(bags) == 0n : Nat}

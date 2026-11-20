@@ -30,6 +30,7 @@ import ./Proofs/Addition.bend as Addition
 import ./Proofs/Conservation.bend as Conservation
 import ./Proofs/GameHistory.bend as GameHistory
 import ./Proofs/Parity.bend as Parity
+import ./Proofs/Cycles.bend as Cycles
 
 def Laws.standard_dimensions():
   {==}
@@ -373,3 +374,6 @@ def Laws.game_history_conserves_cells(records, start, end, initial, history):
 
 def Laws.new_game_cells_even(records, end, history):
   Parity.new_game(records, end, history)
+
+def Laws.same_board_bag_cycle_multiple_five(records, start, end, bags, initial, history, same, pieces):
+  Cycles.actual(records, start, end, bags, initial, history, same, pieces)
