@@ -14,6 +14,7 @@ import ./Proofs/FullClear.bend as FullClear
 import ./Proofs/Window.bend as Window
 import ./Proofs/Band.bend as Band
 import ./Proofs/Budget.bend as Budget
+import ./Proofs/Height.bend as Height
 
 def Laws.standard_dimensions():
   {==}
@@ -319,3 +320,6 @@ def Laws.merge_line_budget(board, shape, column, normalized):
 
 def Laws.placement_clearing_exact(board, shape, column, normalized):
   Budget.clear_exact(board, shape, column, normalized)
+
+def Laws.height_exact(column):
+  Height.exact(column)

@@ -207,6 +207,8 @@ bound is the next dependency for actual-play fuel adequacy.
 
 ### Four-step fuel adequacy after placement
 
+Committed as `ad8adf12`.
+
 `merge_line_budget` proves that any merge into a board with no existing full row
 produces at most four full rows. This covers arbitrary raw shapes, indices and
 overflow boards. The proof applies the placement frame to physical full rows,
@@ -231,3 +233,24 @@ The earlier insufficient-fuel counterexample remains necessary for arbitrary
 unnormalized input. Runtime/toolchain and previously skipped gates are unchanged.
 Next are correct landing/exact four-cell addition and successful-state invariant
 preservation; no Atlas or survival witness is supplied by this increment.
+
+### Physical column-height correspondence
+
+`height_exact` proves that actual `Game.height` equals a structural scan of the
+32 cell bits: zero for empty, otherwise one plus the highest occupied row.
+It includes overflow, holes beneath the highest cell and arbitrary raw words.
+There is no live-board premise or cap at 20. Blind review confirmed this is a
+height fact, not an occupied-cell count or a landing/maximality theorem.
+
+The proof inspects highest bits first in 33 disjoint cases, leaving every lower
+bit arbitrary. An initial low-bit-first nested-pattern formulation failed the
+bounded gate without an accepted verdict; that source remains in artifacts.
+Reordering the inspection makes the case tree linear and passes the unchanged
+10-CPU/60-wall-second checker. No budget was raised or claim weakened.
+
+Ninety-eight literal words compare both engine/model heights to host-computed
+bit lengths. Mutations giving empty columns height one and omitting the
+nonempty height's final increment are rejected. All 36 public laws, twenty-two
+core mutations, four rejection controls and the unchanged JS oracle pass.
+Runtime source/digest, toolchain and skipped gates remain unchanged. Distance,
+floor/collision and exact four-cell landing are still separate obligations.

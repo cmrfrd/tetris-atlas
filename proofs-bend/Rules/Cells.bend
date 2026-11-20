@@ -117,3 +117,20 @@ def filter_board(board: G.Board, +mask: U32) -> G.Board:
   G.Board{filter_column(a, mask), filter_column(b, mask), filter_column(c, mask),
     filter_column(d, mask), filter_column(e, mask), filter_column(f, mask),
     filter_column(g, mask), filter_column(h, mask), filter_column(i, mask), filter_column(j, mask)}
+
+def height_cons(head: Bool, tail_height: Nat) -> Nat:
+  match tail_height:
+    case 0n: weight(head)
+    case 1n+p: 2n+p
+
+# One plus the highest occupied row, or zero when all bits are empty.
+def height(n: Nat, word: Word(n)) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p:
+      match word:
+        case WCon{head, tail}: height_cons(head, height(p, tail))
+
+def column_height(column: U32) -> Nat:
+  U32{word} = column
+  height(32n, word)

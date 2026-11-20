@@ -310,3 +310,9 @@ law placement_clearing_exact:
   ClearingSpec.Complete(Game.merge(board, shape, column), Game.full_rows(Game.merge(board, shape, column)), 0n,
     Game.clear(4n, Game.full_rows(Game.merge(board, shape, column)), Game.merge(board, shape, column), 0n,
       U32.is_zero(Game.full_rows(Game.merge(board, shape, column)))))
+
+# Guarantees: the optimized column-height calculation is zero for empty, otherwise one plus the highest occupied row.
+# Why it matters: hard-drop distances must be computed from physical column geometry, including overflow cells.
+law height_exact:
+  for +column: U32
+  {Game.height(column) == Cells.column_height(column) : Nat}

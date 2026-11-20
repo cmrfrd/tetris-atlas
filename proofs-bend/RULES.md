@@ -31,6 +31,9 @@ for arbitrary raw boards.
 the common shifted spawn band is preserved. `merge_line_budget` now derives
 the four-row full-mask count bound for normalized inputs, and
 `placement_clearing_exact` proves the actual four-step clear is complete.
+`height_exact` connects the optimized height calculation to a structural scan
+of all 32 bits, including empty and overflow columns. Correct distances and
+maximal/nonoverlapping landing remain separate obligations.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -85,7 +88,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and twenty well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and twenty-two well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -93,6 +96,7 @@ increments. Each isolated checker entry must pass before its mutation.
 The band controls additionally reject an incorrect packed mask and a misplaced
 column shift; the window round-trip control now targets its reusable helper.
 A play-fuel mutation additionally pins the actual pipeline to four steps.
+Height controls reject incorrect empty-column and highest-cell conventions.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.

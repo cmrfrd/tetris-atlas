@@ -52,7 +52,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `LAWS.bend` | All public rule contracts, with their intended purpose |
 | `PROOF.bend` | Bend2 proof terms discharging every law |
 | `Rules/` | Independent coordinate geometry and proof-facing state observations |
-| `Proofs/` | Reusable bit-vector, bag, clearing, loss and transition-order proofs |
+| `Proofs/` | Reusable bit-vector, bag, geometry, clearing and transition proofs |
 | `RULES.md` | Rule coverage, proof dependencies and remaining gaps |
 | `PROGRESS.md` | Sequential theorem development, commits, checks and open milestones |
 | `OBLIGATIONS.md` | Established claims, missing proofs and source correspondence |
