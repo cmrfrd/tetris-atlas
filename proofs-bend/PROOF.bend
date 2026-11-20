@@ -27,6 +27,7 @@ import ./Proofs/BagCount.bend as BagCount
 import ./Proofs/History.bend as History
 import ./Proofs/Collision.bend as Collision
 import ./Proofs/Addition.bend as Addition
+import ./Proofs/Conservation.bend as Conservation
 
 def Laws.standard_dimensions():
   {==}
@@ -361,3 +362,6 @@ def Laws.landing_sprite_disjoint(board, piece, rotation, column, live):
 
 def Laws.legal_merge_adds_four(board, piece, rotation, column, live, valid):
   Addition.added_four(board, piece, rotation, column, live, valid)
+
+def Laws.successful_play_conserves_cells(turn, rotation, column, valid):
+  Conservation.play(turn, rotation, column, valid)

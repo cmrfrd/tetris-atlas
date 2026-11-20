@@ -147,14 +147,18 @@ support: the pre-clear physical count increases by exactly four for every live
 board and legal canonical placement. Overflow bits are included; this does not
 guarantee successful play.
 
+`successful_play_conserves_cells` extends this through actual clearing and its
+reported line count: successful outcomes from live normalized input satisfy
+`cells_after + 10*lines = cells_before + 4`. It does not promise move success.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Maximal hard-drop landing and a collision-free descent path on arbitrary
   admitted boards. Final-sprite nonoverlap is established on all live boards.
-- Whole-play and whole-history cell conservation for arbitrary admitted
-  placements; four-cell addition before clearing now covers every live board
-  and legal canonical placement, not only the opening.
+- Whole-history cell conservation and its arithmetic consequences.
+  Whole-play conservation now covers every successful move from a live
+  normalized board.
 - An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 

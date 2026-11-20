@@ -468,3 +468,12 @@ law legal_merge_adds_four:
   for live: {Game.is_lost(board) == False{} : Bool}
   for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
   {Cells.total(Game.merge(board, Game.shape(piece, rotation), column)) == Nat.add(Cells.total(board), 4n) : Nat}
+
+# Guarantees: a successful move from a live normalized board satisfies cells_after + 10*cleared_lines = cells_before + 4.
+# Why it matters: this composes physical addition and exact clearing through the actual play outcome and reported line count.
+law successful_play_conserves_cells:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: Rules.BoardValid(Rules.turn_board(turn))
+  Rules.PlayBalance(Rules.turn_board(turn), Game.play(turn, rotation, column))

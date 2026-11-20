@@ -496,3 +496,21 @@ pass. Runtime digest, toolchain, interface, README and agent instructions are
 unchanged. Optional kernel/external/remote gates remain unrun; proof-only helpers
 need no Rust or performance rerun. Whole-play and whole-history conservation are
 next.
+
+### Successful play conserves physical cells through actual clearing
+
+`successful_play_conserves_cells` proves `cells_after + 10 * lines =
+cells_before + 4` for a returned `Played` outcome from a live normalized input.
+It composes canonical four-cell addition, exact clearing at fuel four, the
+reported count and actual post-clear outcome classification. The input may be
+unreachable or carry a raw bag; invalid columns return no successful successor.
+
+Blind review confirmed post-clear physical counting, including overflow, and the
+success-conditional meaning. Invalid/TopOut branches impose no balance claim;
+this law neither constructs a safe move nor identifies cell positions by itself.
+Earlier geometry/clearing laws and concrete opening witnesses remain intact.
+All 55 public laws/imports, 32 core mutations, five rejection controls and the
+unchanged JS oracle pass. Runtime/digest/toolchain/interface/workflow are unchanged;
+README and agent guides need no edit. Optional kernel/external/remote gates
+remain unrun. No proof-only Cargo/performance rerun is needed. Whole-history
+balance and its arithmetic consequences are next.

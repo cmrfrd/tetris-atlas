@@ -137,3 +137,10 @@ def DrawCount(+effective: U32, result: Maybe<&2, G.Turn>) -> Type:
     case None{}: Unit
     case Some{G.Turn{board, remaining, current}}:
       {1n+Cells.column_count(remaining) == Cells.column_count(effective) : Nat}
+
+def PlayBalance(+before: G.Board, outcome: G.Outcome) -> Type:
+  match outcome:
+    case G.Invalid{}: Unit
+    case G.TopOut{}: Unit
+    case G.Played{G.State{board, remaining}, lines}:
+      {Nat.add(Cells.total(board), Nat.mul(lines, 10n)) == Nat.add(Cells.total(before), 4n) : Nat}
