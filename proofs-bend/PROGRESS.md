@@ -391,3 +391,22 @@ negative controls and the unchanged JS oracle pass. Runtime source/digest,
 interface, toolchain and workflow are unchanged; README/agent guides need no
 edit. No isolated proof-only Cargo/performance rerun was needed. Optional
 kernel/external-tool/remote checks remain unrun.
+
+### Seven-bit bag subsets survive the executable transitions
+
+`initial_bag_valid`, `draw_bag_preserved` and `play_bag_preserved` establish that
+no bag bits beyond the seven canonical piece bits occur initially or in a
+successful draw/play successor supplied a valid input bag. `BagValid` includes
+the exhausted zero mask; draw's actual refill is covered. The proofs use generic
+word shift/AND algebra, not enumeration of masks. No board, reachability or
+move-success premise is smuggled into the statement.
+
+Blind review confirmed these are subset-range facts only. Exact consumption and
+other-piece membership are covered by earlier single-draw laws, but the explicit
+whole-history exactly-once-per-bag result remains open. As with board preservation,
+failed/terminal branches carry no successful successor. New isolated mutations
+introducing bit seven during draw or play are rejected. All 48 public laws/imports,
+30 core mutations, four negative controls and the unchanged JS oracle pass.
+The game digest/toolchain/interface are unchanged. README/agent guides require
+no update; previously unrun optional gates remain unrun. No Rust or performance
+rerun is needed for this isolated proof-only increment.

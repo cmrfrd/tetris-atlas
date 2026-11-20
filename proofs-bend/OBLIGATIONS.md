@@ -102,7 +102,8 @@ established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
 independently of the reported count. Hard-drop correctness, four-cell addition
 are next; successful board normalization and no-loss preservation are now
-established, while bag-mask preservation remains open.
+established, and seven-bit bag subset preservation is also established. Explicit whole-history
+exactly-once-per-bag accounting remains open.
 The runtime remains byte-identical to `167ef832`.
 
 `sparse_piece_cells` establishes exact four-cell support after legal horizontal
@@ -113,7 +114,9 @@ addition to the old board or maximal landing. `merge_union` also connects actual
 for arbitrary raw boards, shapes and columns; it does not assume disjointness.
 `initial_board_valid` and `successful_board_preserved` establish the initial and
 successful-successor board contract, with no existence-of-safe-move claim.
-All 45 public laws/imports, 28 core
+The initial and successful draw/play bags preserve their seven-bit subset range.
+This is not yet a whole-history bag theorem or an existence-of-safe-move claim.
+All 48 public laws/imports, 30 core
 mutations, four rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

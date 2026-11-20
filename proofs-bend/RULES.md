@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and twenty-eight well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and thirty well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -124,14 +124,18 @@ shapes and columns. Nonoverlap is still a separate obligation.
 and no overflow for the initial board and every successful successor from a
 normalized input. This does not assert a successful move exists.
 
+The initial bag and successful draw/play successors preserve the seven-bit
+subset range (including zero). This does not itself establish exact consumption
+or a whole-history seven-bag theorem. Added controls reject high bag bits
+introduced during either executable transition.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Collision-free, maximal hard-drop landing on arbitrary admitted boards.
 - Correct landing and whole-play cell conservation for arbitrary admitted
   placements; the four-cell placement conservation result is only the opening.
-- Preservation of seven-bit bag masks across all turns, or an explicit
-  whole-sequence exactly-once-per-bag theorem.
+- An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
 The BendTT recheck, additional external skill tools, remote CI and GPU/native

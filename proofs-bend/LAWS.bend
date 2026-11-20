@@ -390,3 +390,25 @@ law successful_board_preserved:
   for +column: Nat
   for normalized: {Game.full_rows(Rules.turn_board(turn)) == 0 : U32}
   Rules.BoardPreserved(Game.play(turn, rotation, column))
+
+# Guarantees: the real initial bag contains only the seven standard piece bits.
+# Why it matters: subset preservation needs a valid starting point.
+law initial_bag_valid:
+  Rules.BagValid(Rules.state_bag(Game.init()))
+
+# Guarantees: a successful draw from a seven-bit bag leaves a seven-bit remaining bag, including refill.
+# Why it matters: internal raw constructors must not introduce extra pieces along admitted draws.
+law draw_bag_preserved:
+  for +state: Game.State
+  for +piece: Game.Piece
+  for valid: Rules.BagValid(Rules.state_bag(state))
+  Rules.DrawBagValid(Game.draw(state, piece))
+
+# Guarantees: a successful play retains the seven-bit bag subset contract supplied by its turn.
+# Why it matters: board placement and clearing must not corrupt draw bookkeeping.
+law play_bag_preserved:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: Rules.BagValid(Rules.turn_bag(turn))
+  Rules.PlayBagValid(Game.play(turn, rotation, column))

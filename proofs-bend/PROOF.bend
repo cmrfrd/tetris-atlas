@@ -22,6 +22,7 @@ import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
 import ./Proofs/Preservation.bend as Preservation
+import ./Proofs/BagValid.bend as BagValid
 
 def Laws.standard_dimensions():
   {==}
@@ -329,3 +330,12 @@ def Laws.initial_board_valid():
 
 def Laws.successful_board_preserved(turn, rotation, column, normalized):
   Preservation.play(turn, rotation, column, normalized)
+
+def Laws.initial_bag_valid():
+  {==}
+
+def Laws.draw_bag_preserved(state, piece, valid):
+  BagValid.draw(state, piece, valid)
+
+def Laws.play_bag_preserved(turn, rotation, column, valid):
+  BagValid.play(turn, rotation, column, valid)

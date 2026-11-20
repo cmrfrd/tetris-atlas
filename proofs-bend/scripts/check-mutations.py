@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("draw-high-bag-bit", "Some{Turn{board, U32.and(mask, U32.not(piece_mask(piece))), piece}}",
+     "Some{Turn{board, U32.or(128, U32.and(mask, U32.not(piece_mask(piece)))), piece}}", "draw_if", "Proofs/BagValid.bend"),
+    ("play-high-bag-bit", "case False{}: Played{State{board, remaining}, count}",
+     "case False{}: Played{State{board, U32.or(128, remaining)}, count}", "finish_if", "Proofs/BagValid.bend"),
     ("right-edge-clip", "Board{a, b, c, d, e, f, g, p, q, r}",
      "Board{a, b, c, d, e, f, g, p, q, 0}", "sparse_count", "Proofs/Horizontal.bend"),
     ("sprite-floor-offset", "  3221225474\n", "  3221225475\n", "count_window", "Proofs/Sprite.bend"),

@@ -107,3 +107,26 @@ def BoardPreserved(outcome: G.Outcome) -> Type:
 def turn_board(turn: G.Turn) -> G.Board:
   G.Turn{board, remaining, current} = turn
   board
+
+# A bag is exactly a subset of the seven standard pieces, possibly exhausted.
+def BagValid(mask: U32) -> Type:
+  {U32.shrn(mask, 7n) == 0 : U32}
+
+def DrawBagValid(result: Maybe<&2, G.Turn>) -> Type:
+  match result:
+    case None{}: Unit
+    case Some{G.Turn{board, remaining, current}}: BagValid(remaining)
+
+def PlayBagValid(outcome: G.Outcome) -> Type:
+  match outcome:
+    case G.Invalid{}: Unit
+    case G.TopOut{}: Unit
+    case G.Played{G.State{board, remaining}, count}: BagValid(remaining)
+
+def state_bag(state: G.State) -> U32:
+  G.State{board, remaining} = state
+  remaining
+
+def turn_bag(turn: G.Turn) -> U32:
+  G.Turn{board, remaining, current} = turn
+  remaining
