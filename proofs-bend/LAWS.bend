@@ -260,3 +260,11 @@ law clear_rows_below:
   for +row: Nat
   for below: {Nat.is_lt(row, U32.ctz(mask)) == True{} : Bool}
   {Cells.cell(mask, row) == False{} : Bool}
+
+# Guarantees: deleting a row from the board deletes exactly that row from its full-row mask too.
+# Why it matters: the clearing loop can update its cached mask without losing agreement with physical rows.
+law clear_mask_synchronized:
+  for +board: Game.Board
+  for +row: Nat
+  {Game.full_rows(Game.collapse(board, U32.sub(U32.shln(1, row), 1))) ==
+    Game.collapse_col(Game.full_rows(board), U32.sub(U32.shln(1, row), 1)) : U32}

@@ -21,6 +21,9 @@ popcount. Whole-play conservation still requires landing and complete clearing.
 The actual `U32.ctz` now also agrees with the structural lowest-bit scan,
 including zero -> 32, an occupied selected bit for nonzero masks and no lower
 occupied bit. Clearing-loop synchronization and fuel adequacy remain open.
+One-step synchronization is now established by `clear_mask_synchronized`:
+the board's recomputed full-row mask agrees with the actual cached-mask splice.
+Repeated-loop exactness and fuel adequacy remain separate obligations.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling

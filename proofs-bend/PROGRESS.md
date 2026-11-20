@@ -104,6 +104,8 @@ four-step adequacy, maximal landing and whole-play conservation remain open.
 
 ### Exact lowest-row scan
 
+Committed as `deedc1cd`.
+
 `clear_row_index` proves that Base's actual `U32.ctz` equals a structural scan
 of all 32 bits, including result 32 for zero. `clear_row_selected` proves the
 selected bit is occupied for every nonzero mask. `clear_rows_below` proves all
@@ -120,3 +122,21 @@ original rejection controls and the unchanged JS oracle pass in `make test`.
 No mutation to the pinned compiler/Base checkout is made. These bit-scan facts
 alone do not assert that `Game.clear` maintains mask/board synchronization; that
 is the next proof. Runtime, toolchain and previously skipped gates are unchanged.
+
+### Full-row mask synchronization through a deletion
+
+`clear_mask_synchronized` proves that recomputing full rows after board collapse
+equals applying the same collapse to the previous full-row mask. The law has
+no premises and covers all boards/row indices. The proof establishes structural
+deletion's distributivity through word AND, lifts it to the executable splice,
+and then through all ten columns. Combined with `full_rows_exact`, this relates
+the cached mask update to physical complete rows.
+
+Blind review agreed and separated this one-step fact from a whole-loop theorem.
+Thirty-five literal checks compare collapsed boards' masks with independently
+computed expected words. All 31 public laws, fourteen existing core mutations,
+three original rejection controls and the unchanged JS oracle pass. There is
+no new count-only or mask-only mutation claim beyond the shared bridge controls.
+The loop's initial synchronization, repeated preservation, exact count and
+sufficient-fuel obligations are next. Runtime/toolchain and skipped gates remain
+unchanged; proof-only list folds do not enter the fixed-size game kernel.
