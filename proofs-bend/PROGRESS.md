@@ -676,3 +676,29 @@ certificate mutations, seven rejection controls and the unchanged JS oracle
 pass. Runtime/digest/toolchain/interface/workflow are unchanged. README/agent
 guides need no change for this geometric proof helper. Optional kernel/external/
 remote gates remain unrun; proof-only Rust/performance reruns are not needed.
+
+### Blocking contact fixes the hard-drop stopping point
+
+`hard_drop_blocked_below` supplies a selected local window column whose next
+one-bit downward shift either loses exactly one floor cell (old height zero) or
+hits an old cell at `height-1`. These are direct structural count/bit witnesses.
+Minimum attainment selects a limiting distance; inactive columns are ruled out
+by the canonical shift's strict bound below 32. Canonical scalar proofs inspect
+highest occupied bits while leaving all lower bits arbitrary.
+
+Blind review confirmed this is a local read-window witness. The public legal
+column premise and established canonical support/width bridge interpret active
+columns physically; it does not literally return a global board collision.
+Together with `hard_drop_descent_clear`, it supplies clear four-cell positions
+through landing and obstruction at the immediately next step. It does not assert
+all still-lower positions collide (holes can lie below a stack), or provide
+rotation/spawn-motion, ceiling, successful-play or survival guarantees.
+
+A false premature floor-contact claim is rejected. A contact-spec mutation using
+a two-step instead of one-step floor count is rejected; existing runtime distance,
+metadata and geometry controls remain unchanged. All 68 public laws/imports plus
+six examples, 32 runtime mutations, nine certificate/spec mutations, eight negative
+controls and the unchanged JS oracle pass. Runtime/digest/toolchain/interface are
+unchanged. README and scoped agent status are updated for the now-established
+path/contact facts; shared workflow is unchanged. Optional kernel/external/remote
+gates remain unrun, and no proof-only Rust/performance rerun is needed.

@@ -35,6 +35,7 @@ import ./Proofs/Equality.bend as EqualityProof
 import ./Proofs/Policy.bend as PolicyProof
 import ./Proofs/Predecessor.bend as PredecessorProof
 import ./Proofs/Descent.bend as Descent
+import ./Proofs/Contact.bend as Contact
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -409,3 +410,6 @@ def Laws.action_catalog_complete(rotation, column, valid):
 
 def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, valid, below):
   (Descent.disjoint(board, piece, rotation, column, shift, live, below), Descent.four(board, piece, rotation, column, shift, valid, below))
+
+def Laws.hard_drop_blocked_below(board, piece, rotation, column, live, valid):
+  Contact.actual(board, piece, rotation, column, live)

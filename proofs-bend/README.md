@@ -120,8 +120,9 @@ ordering. Every opening piece/rotation also has a proved safe column-zero drop
 with four cells, zero lines and six bag members. See [RULES.md](RULES.md) for the
 quantifiers and shared primitives. Proof specifications stay outside the runtime
 module. Final landing nonoverlap, whole-play/history conservation and conditional
-fixed-policy prefix safety are now established. Maximal landing, descent-path
-clearance and a concrete accepting survival witness remain open.
+fixed-policy prefix safety are now established. Discrete descent-path clearance and next-step local blocking contact now
+characterize the Bend hard-drop stopping point. Formal Rust correspondence and
+a concrete accepting survival witness remain open.
 Full-row detection additionally agrees with the independent cell observation
 on arbitrary boards and indices; see `PROGRESS.md` for subsequent theorem steps.
 With sufficient fuel, actual clearing now matches stable row filtering, reports

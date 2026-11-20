@@ -11,6 +11,7 @@ import ./Rules/Arithmetic.bend as ArithmeticSpec
 import ./Rules/Equality.bend as EqualitySpec
 import ./Rules/Policy.bend as Policy
 import ./Rules/Predecessor.bend as Predecessor
+import ./Rules/Contact.bend as ContactSpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -603,3 +604,15 @@ law hard_drop_descent_clear:
   for +below: {Nat.is_le(shift, Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))) == True{} : Bool}
   Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column, shift)) &
   {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column, shift)) == 4n : Nat}
+
+# Guarantees: at a legal canonical landing on a live board, one more downward bit shift either clips a floor cell or overlaps an old cell in a selected window column.
+# Why it matters: together with the clear four-cell descent path, this supplies blocking contact at the actual hard-drop stopping point.
+law hard_drop_blocked_below:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  ContactSpec.DropStop(Game.read_window(column, board), Game.shape(piece, rotation),
+    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation)))

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 67 public laws and six checked examples, with no runtime
+work now supplies 68 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -34,7 +34,8 @@ the four-row full-mask count bound for normalized inputs, and
 `placement_clearing_exact` proves the actual four-step clear is complete.
 `height_exact` connects the optimized height calculation to a structural scan
 of all 32 bits, including empty and overflow columns. Distance bounds and final
-nonoverlap are established; maximal blocking contact remains open; discrete descent-path clearance is established.
+nonoverlap, local next-step contact and discrete descent-path clearance are
+established.
 `live_column_heights` now derives the 20-row height bounds directly from the
 actual non-loss premise, with a reusable bridge for placement windows.
 The exact common-shift placement bridge and shift bounds are also established.
@@ -95,7 +96,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history and false-closure controls and thirty-two well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-history, false-closure and premature-contact controls and thirty-two well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -177,7 +178,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Eight certificate-spec mutation
+bag rejection and empty-set initial nonmembership. Nine certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -190,13 +191,14 @@ actions. The opening family passes locally; the singleton initial set fails.
 `hard_drop_descent_clear` covers every integer shift from the encoded staging
 position through landing, retaining four cells and avoiding the live input board
 at every legal column. It includes staging/overflow rows; next-step contact is
-a separate obligation.
+established separately by the direct local count/bit witnesses of
+`hard_drop_blocked_below`.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
-- Maximal blocking contact on arbitrary admitted boards. Every discrete
-  descent position is now proved clear and retains all four cells.
+- Formal Rust correspondence for the established Bend discrete clear-path
+  and next-step local-contact characterization of hard drop.
 - A nonempty same-board cycle witness. The necessary five-bag counting
   constraint is established, alongside whole-game conservation and parity.
 - An explicit whole-sequence exactly-once-per-bag theorem.

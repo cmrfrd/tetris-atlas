@@ -60,7 +60,16 @@ law opening_is_closed:
 def opening_is_closed():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy; do
+cat > "$scratch/early-contact.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Contact.bend as C
+law premature_floor_contact:
+  C.Column(0, G.col_1000(), 0n)
+def premature_floor_contact():
+  Inl{({==}, {==})}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -88,6 +97,11 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy; 
     if [ "$name" = not-closed-policy ] && ! grep -q 'Location: opening_is_closed' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: false closed-policy control did not reach its intended claim." >&2
+        exit 1
+    fi
+    if [ "$name" = early-contact ] && ! grep -q 'Location: premature_floor_contact' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: early-contact control did not reach its intended false claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

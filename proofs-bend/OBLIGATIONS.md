@@ -39,7 +39,7 @@ is supplied.
 | Merge into a board with no full rows creates at most four full rows, so the actual four-step clear is exact | Ordinary Bend checker: `Laws.merge_line_budget`, `Laws.placement_clearing_exact`; arbitrary raw shapes/indices, with no-prior-full-row premise |
 | Optimized column height equals the highest occupied row plus one, or zero for empty | Ordinary Bend checker: `Laws.height_exact`, arbitrary U32 columns including overflow; 33 highest-bit cases with arbitrary lower bits |
 | Every column of a non-losing board has height <=20 | Ordinary Bend checker: `Laws.live_column_heights`; `Limits.window_of_live` derives corresponding bounds for all window indices, including padding |
-| Actual window placement is old cells OR the common-shift sprite; shifts are bounded by the empty-window value and are >=8 on live boards | Ordinary Bend checker: `Laws.placement_uses_common_shift`, `Laws.landing_shift_upper`, `Laws.live_landing_shift_bounds`; raw shapes covered; canonical cell addition/nonoverlap follow from later laws, maximality remains open |
+| Actual window placement is old cells OR the common-shift sprite; shifts are bounded by the empty-window value and are >=8 on live boards | Ordinary Bend checker: `Laws.placement_uses_common_shift`, `Laws.landing_shift_upper`, `Laws.live_landing_shift_bounds`; raw shapes covered; canonical cell addition/nonoverlap and discrete path/contact follow from later laws |
 | Every canonical piece/rotation keeps all four sprite cells after the actual vertical shift | Ordinary Bend checker: `Laws.translated_piece_cells`, arbitrary input windows including overflow; sprite-only count; legal horizontal fit and live-board disjointness are established separately |
 | Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
 | Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
@@ -61,7 +61,7 @@ ceiling loss now have explicit proofs, as does exact clearing with sufficient
 fuel, and the four-step budget for normalized inputs. Canonical final-sprite
 nonoverlap, legal four-cell addition, successful board/bag subset preservation,
 whole-play/history conservation, parity and cycle counting are established.
-Hard-drop maximality, named-piece whole-bag accounting
+Named-piece whole-bag accounting
 remain open. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
@@ -77,7 +77,7 @@ Source inspected: clean Tetris Atlas `main`,
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
 | `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
 | `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
-| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; maximal contact and formal Rust bridge remain open |
+| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; next-step contact is now established in Bend; the formal Rust bridge remains open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
 The environment may choose any remaining piece, encompassing every bag ordering;
@@ -89,9 +89,9 @@ remain distinct obligations. The finite checker validates every listed node.
 
 ## Next useful work
 
-1. Prove maximal hard-drop contact. The discrete descent path, final
-   nonoverlap, floor-safe sprite retention, legal four-cell addition and exact
-   clearing/conservation are established.
+1. Integrate the established discrete descent path and local next-step contact
+   with the full formal Rust correspondence. Canonical support, legal four-cell
+   addition and exact clearing/conservation are established in Bend.
 2. Complete explicit named-piece exactly-once-per-bag history accounting and
    inter-epoch composition. Step membership, seven-bit preservation, whole-epoch
    counts/exhaustion and actual successful game histories are established.
@@ -107,7 +107,7 @@ The requested sequential implementation is recorded in `PROGRESS.md`.
 Full-row mask, collapse and complete clearing with sufficient fuel are now
 established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
-independently of the reported count. Hard-drop maximality and concrete online-policy construction
+independently of the reported count. Concrete online-policy construction and named-piece bag accounting
 are next; successful board normalization and no-loss preservation are now
 established, and seven-bit bag subset preservation is also established. Explicit whole-history
 exactly-once-per-bag accounting remains open.
@@ -130,7 +130,7 @@ accepted draw steps to bag-only histories. Per-piece exactly-once and full-game
 inter-epoch composition remain open.
 `landing_sprite_disjoint` proves final canonical sprite nonoverlap on all live
 boards, independently of normalization or reachability. It permits clipping;
-maximality and descent-path clearance remain open.
+discrete path clearance and next-step local contact are established separately.
 `legal_merge_adds_four` now establishes exact four-cell pre-clear addition for
 arbitrary live boards and legal canonical placement, using the executable union.
 `successful_play_conserves_cells` now connects actual successful play to
@@ -153,8 +153,10 @@ now established. The checker preserves forall-current-piece/exists-response orde
 and still needs a concrete closed family and a selected policy witness.
 Discrete descent-path nonoverlap and four-cell retention now cover every shift
 from staging through landing on live boards at legal columns.
-All 67 public laws/imports plus six examples, 32 core mutations, eight certificate
-mutations, seven rejection controls and the unchanged JS oracle pass. Runtime
+Canonical local blocking contact is now established at the immediately next
+downward step, completing the discrete clear-path/stop characterization.
+All 68 public laws/imports plus six examples, 32 core mutations, nine certificate/spec
+mutations, eight rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 
 ## Validation boundary
