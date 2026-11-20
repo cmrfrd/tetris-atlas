@@ -10,6 +10,11 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("shift-choice", "+shift = Nat.min(Nat.min(distance(p, a), distance(q, b)),",
+     "+shift = Nat.max(Nat.min(distance(p, a), distance(q, b)),", "mapped", "Proofs/Shift.bend"),
+    ("distance-arithmetic", "Nat.sub(28n+bottom(shape), height(bits))", "Nat.add(28n+bottom(shape), height(bits))",
+     "distance_upper_if", "Proofs/Shift.bend"),
+    ("distance-empty", "case True{}: 32n", "case True{}: 0n", "distance_lower_if", "Proofs/Shift.bend"),
     ("loss-last-column", ", i), j), 20n), 0)", ", i), 0), 20n), 0)", "ceiling", "Proofs/Limits.bend"),
     ("height-empty", "case True{}: 0n", "case True{}: 1n", "on_bits", "Proofs/Height.bend"),
     ("height-top", "1n+U32.log2(bits)", "U32.log2(bits)", "on_bits", "Proofs/Height.bend"),

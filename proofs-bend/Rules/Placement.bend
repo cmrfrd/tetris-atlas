@@ -34,3 +34,20 @@ def WindowHeights(window: G.Window4) -> Type:
   G.Window4{a, b, c, d} = window
   {Nat.is_le(G.height(a), 20n) == True{} : Bool} & {Nat.is_le(G.height(b), 20n) == True{} : Bool} &
   {Nat.is_le(G.height(c), 20n) == True{} : Bool} & {Nat.is_le(G.height(d), 20n) == True{} : Bool}
+
+def empty_shift(shape: G.Shape) -> Nat:
+  landing_shift(G.Window4{0, 0, 0, 0}, shape)
+
+def sprite_window(shape: G.Shape, +shift: Nat) -> G.Window4:
+  G.Shape{p, q, r, s, width} = shape
+  G.Window4{U32.shrn(G.packed_cells(p), shift), U32.shrn(G.packed_cells(q), shift),
+    U32.shrn(G.packed_cells(r), shift), U32.shrn(G.packed_cells(s), shift)}
+
+def or_window(left: G.Window4, right: G.Window4) -> G.Window4:
+  G.Window4{a, b, c, d} = left
+  G.Window4{p, q, r, s} = right
+  G.Window4{U32.or(a, p), U32.or(b, q), U32.or(c, r), U32.or(d, s)}
+
+def ShiftBounds(+window: G.Window4, +shape: G.Shape) -> Type:
+  {Nat.is_le(8n, landing_shift(window, shape)) == True{} : Bool} &
+  {Nat.is_le(landing_shift(window, shape), empty_shift(shape)) == True{} : Bool}

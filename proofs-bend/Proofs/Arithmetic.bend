@@ -71,3 +71,59 @@ def le_trans(+a: Nat, +b: Nat, +c: Nat,
     case 1n+p 0n k: Empty.absurd({Nat.is_le(1n+p, k) == True{} : Bool}, false_true(ab))
     case 1n+p 1n+q 0n: Empty.absurd({Nat.is_le(1n+p, 0n) == True{} : Bool}, false_true(bc))
     case 1n+p 1n+q 1n+r: le_trans(p, q, r, ab, bc)
+
+def le_refl(n: Nat) -> {Nat.is_le(n, n) == True{} : Bool}:
+  match n:
+    case 0n: {==}
+    case 1n+p: le_refl(p)
+
+def sub_le(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.sub(a, b), a) == True{} : Bool}:
+  match a b:
+    case 0n 0n: {==}
+    case 0n 1n+p: {==}
+    case 1n+p 0n: le_refl(1n+p)
+    case 1n+p 1n+q: le_step(Nat.sub(p, q), p, sub_le(p, q))
+
+def le_left(+a: Nat, +b: Nat, +c: Nat, eq: {a == b : Nat}, proof: {Nat.is_le(a, c) == True{} : Bool}) ->
+  {Nat.is_le(b, c) == True{} : Bool}:
+  %eq : {Nat.is_le(_, c) == True{} : Bool}
+  proof
+
+def le_sub(+b: Nat, +c: Nat, +a: Nat, proof: {Nat.is_le(Nat.add(a, b), c) == True{} : Bool}) ->
+  {Nat.is_le(a, Nat.sub(c, b)) == True{} : Bool}:
+  match b c:
+    case 0n 0n: le_left(Nat.add(a, 0n), a, 0n, add_zero(a), proof)
+    case 0n 1n+q: le_left(Nat.add(a, 0n), a, 1n+q, add_zero(a), proof)
+    case 1n+p 0n:
+      Empty.absurd({Nat.is_le(a, 0n) == True{} : Bool},
+        false_true(le_left(Nat.add(a, 1n+p), 1n+Nat.add(a, p), 0n, add_succ(a, p), proof)))
+    case 1n+p 1n+q:
+      le_sub(p, q, a, le_left(Nat.add(a, 1n+p), 1n+Nat.add(a, p), 1n+q, add_succ(a, p), proof))
+
+def min_le_l(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.min(a, b), a) == True{} : Bool}:
+  match a b:
+    case 0n _: {==}
+    case 1n+p 0n: zero_le(1n+p)
+    case 1n+p 1n+q: min_le_l(p, q)
+
+def min_le_r(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.min(a, b), b) == True{} : Bool}:
+  match a b:
+    case 0n k: zero_le(k)
+    case 1n+p 0n: {==}
+    case 1n+p 1n+q: min_le_r(p, q)
+
+def min_lower(+k: Nat, +a: Nat, +b: Nat,
+  ka: {Nat.is_le(k, a) == True{} : Bool}, kb: {Nat.is_le(k, b) == True{} : Bool}) ->
+  {Nat.is_le(k, Nat.min(a, b)) == True{} : Bool}:
+  match k a b:
+    case 0n a b: zero_le(Nat.min(a, b))
+    case 1n+p 0n b: Empty.absurd({Nat.is_le(1n+p, Nat.min(0n, b)) == True{} : Bool}, false_true(ka))
+    case 1n+p 1n+a 0n: Empty.absurd({Nat.is_le(1n+p, Nat.min(1n+a, 0n)) == True{} : Bool}, false_true(kb))
+    case 1n+p 1n+a 1n+b: min_lower(p, a, b, ka, kb)
+
+def min_mono(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
+  ac: {Nat.is_le(a, c) == True{} : Bool}, bd: {Nat.is_le(b, d) == True{} : Bool}) ->
+  {Nat.is_le(Nat.min(a, b), Nat.min(c, d)) == True{} : Bool}:
+  min_lower(Nat.min(a, b), c, d,
+    le_trans(Nat.min(a, b), a, c, min_le_l(a, b), ac),
+    le_trans(Nat.min(a, b), b, d, min_le_r(a, b), bd))

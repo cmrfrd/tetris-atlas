@@ -323,3 +323,27 @@ law live_column_heights:
   for +board: Game.Board
   for live: {Game.is_lost(board) == False{} : Bool}
   Placement.Heights(board)
+
+# Guarantees: actual local placement is exactly the old window OR the packed sprite translated by the observed common shift.
+# Why it matters: subsequent shift and cell-count proofs must describe the executable placement, not an unconnected model.
+law placement_uses_common_shift:
+  for +window: Game.Window4
+  for +shape: Game.Shape
+  {Game.place_window(window, shape) == Placement.or_window(window,
+    Placement.sprite_window(shape, Placement.landing_shift(window, shape))) : Game.Window4}
+
+# Guarantees: the observed landing shift is never greater than the same shape's shift in an empty window.
+# Why it matters: the verified catalog can use this bound to show that translating a piece never clips cells through the floor.
+law landing_shift_upper:
+  for +window: Game.Window4
+  for +shape: Game.Shape
+  {Nat.is_le(Placement.landing_shift(window, shape), Placement.empty_shift(shape)) == True{} : Bool}
+
+# Guarantees: on a non-losing board, the actual common bit shift is at least eight and at most its empty-window bound.
+# Why it matters: these bounds keep canonical drops within stored overflow space and support the exact-cell placement proof.
+law live_landing_shift_bounds:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.ShiftBounds(Game.read_window(column, board), shape)

@@ -16,6 +16,7 @@ import ./Proofs/Band.bend as Band
 import ./Proofs/Budget.bend as Budget
 import ./Proofs/Height.bend as Height
 import ./Proofs/Limits.bend as Limits
+import ./Proofs/Shift.bend as Shift
 
 def Laws.standard_dimensions():
   {==}
@@ -327,3 +328,12 @@ def Laws.height_exact(column):
 
 def Laws.live_column_heights(board, live):
   Limits.of_board(board, live)
+
+def Laws.placement_uses_common_shift(window, shape):
+  Shift.mapped(window, shape)
+
+def Laws.landing_shift_upper(window, shape):
+  Shift.upper(window, shape)
+
+def Laws.live_landing_shift_bounds(board, shape, column, live):
+  Shift.live_bounds(board, shape, column, live)

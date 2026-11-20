@@ -259,6 +259,8 @@ floor/collision and exact four-cell landing are still separate obligations.
 
 ### Live-board height bounds
 
+Committed as `1ef82dd2`.
+
 `live_column_heights` derives all ten `height <= 20` facts from the actual
 `Game.is_lost(board) == False` premise. No normalization, reachability or move
 existence premise is added. A per-column bridge equates the height bound to
@@ -276,3 +278,24 @@ gates are unchanged; distance, nonoverlap and maximality remain next.
 The user's command-batching preference is recorded in the root agent guide:
 batch independent operations and parse combined outcomes, while keeping dependent
 edits, proof gates and commits sequential. This changes execution guidance only.
+
+### Exact common-shift mapping and bounds
+
+`placement_uses_common_shift` connects actual `Game.place_window` to the old
+window OR a translated sprite. `landing_shift_upper` proves that its common
+shift is at most the same shape's empty-window shift, for all raw windows and
+shapes. `live_landing_shift_bounds` derives the lower bound eight and that upper
+bound from the actual non-loss premise, using the established window heights.
+The proof uses natural subtraction/minimum lemmas, not enumeration of boards.
+
+Blind review confirmed the physical/model bridge and its limits. Raw shapes may
+have invalid bottom metadata, so these bounds alone do not prove floor-safe
+translation, four cells, nonoverlap or maximality. Those facts still require the
+verified canonical catalog and horizontal fit. Forty-two literal windows check
+the mapping/upper bound; twenty-one live cases additionally check both bounds.
+Mutations choosing a larger shift, adding rather than subtracting height, and
+treating inactive shape columns as zero distance are rejected. All 40 public
+laws, twenty-six core mutations, four rejection controls and the unchanged JS
+oracle pass. Runtime/toolchain, direct game API and previously skipped gates
+remain unchanged. Documentation/setup and agent workflow need no further change
+for these proof-only helpers; command/check results are batched as requested.
