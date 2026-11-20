@@ -61,7 +61,7 @@ ceiling loss now have explicit proofs, as does exact clearing with sufficient
 fuel, and the four-step budget for normalized inputs. Canonical final-sprite
 nonoverlap, legal four-cell addition, successful board/bag subset preservation,
 whole-play/history conservation, parity and cycle counting are established.
-Hard-drop maximality, descent-path clearance and named-piece whole-bag accounting
+Hard-drop maximality, named-piece whole-bag accounting
 remain open. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
@@ -77,7 +77,7 @@ Source inspected: clean Tetris Atlas `main`,
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
 | `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
 | `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
-| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; maximality, descent-path clearance and formal Rust bridge remain open |
+| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; maximal contact and formal Rust bridge remain open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
 The environment may choose any remaining piece, encompassing every bag ordering;
@@ -89,7 +89,7 @@ remain distinct obligations. The finite checker validates every listed node.
 
 ## Next useful work
 
-1. Prove maximal hard-drop contact and a collision-free descent path. Final
+1. Prove maximal hard-drop contact. The discrete descent path, final
    nonoverlap, floor-safe sprite retention, legal four-cell addition and exact
    clearing/conservation are established.
 2. Complete explicit named-piece exactly-once-per-bag history accounting and
@@ -151,7 +151,9 @@ The fixed lookup uses only visible turns; illegal draw prefixes stop vacuously.
 Existential online predecessor exactness and all-40-action catalog coverage are
 now established. The checker preserves forall-current-piece/exists-response order
 and still needs a concrete closed family and a selected policy witness.
-All 66 public laws/imports plus six examples, 32 core mutations, eight certificate
+Discrete descent-path nonoverlap and four-cell retention now cover every shift
+from staging through landing on live boards at legal columns.
+All 67 public laws/imports plus six examples, 32 core mutations, eight certificate
 mutations, seven rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

@@ -657,3 +657,22 @@ current obligations identify existential search; scoped agent semantics/workflow
 need no edit. Optional kernel/external/remote gates remain unrun; no proof-only
 Rust/performance rerun is needed. Concrete family search and remaining geometric/
 whole-bag obligations remain open.
+
+### Every discrete descent position is clear and retains four cells
+
+`hard_drop_descent_clear` covers every integer shift from zero through the
+actual common landing shift, on any live board at a legal starting column. At
+every such position the canonical board sprite has four physical cells and is
+disjoint from old cells. Scalar distance bounds propagate from the actual minimum
+to all earlier shifts; canonical floor/width lemmas preserve support throughout.
+
+Blind review confirmed this starts at the encoded staging rows 28–31, includes
+all overflow storage and does not require the falling sprite to remain below
+the playable ceiling. It is a straight fixed-column/fixed-rotation descent, not a
+wall-kick/spawn-motion model. It does not yet prove blocking contact at the next
+step. Existing scalar/collision/translation/width controls cover dependencies.
+All 67 public laws/imports plus six example laws, 32 runtime mutations, eight
+certificate mutations, seven rejection controls and the unchanged JS oracle
+pass. Runtime/digest/toolchain/interface/workflow are unchanged. README/agent
+guides need no change for this geometric proof helper. Optional kernel/external/
+remote gates remain unrun; proof-only Rust/performance reruns are not needed.

@@ -34,6 +34,7 @@ import ./Proofs/Cycles.bend as Cycles
 import ./Proofs/Equality.bend as EqualityProof
 import ./Proofs/Policy.bend as PolicyProof
 import ./Proofs/Predecessor.bend as PredecessorProof
+import ./Proofs/Descent.bend as Descent
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -405,3 +406,6 @@ def Laws.controllable_predecessor_exact(nodes, state):
 
 def Laws.action_catalog_complete(rotation, column, valid):
   PredecessorProof.catalog_contains(rotation, column, valid)
+
+def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, valid, below):
+  (Descent.disjoint(board, piece, rotation, column, shift, live, below), Descent.four(board, piece, rotation, column, shift, valid, below))

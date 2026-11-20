@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 66 public laws and six checked examples, with no runtime
+work now supplies 67 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -34,7 +34,7 @@ the four-row full-mask count bound for normalized inputs, and
 `placement_clearing_exact` proves the actual four-step clear is complete.
 `height_exact` connects the optimized height calculation to a structural scan
 of all 32 bits, including empty and overflow columns. Distance bounds and final
-nonoverlap are established; maximality and descent-path clearance remain open.
+nonoverlap are established; maximal blocking contact remains open; discrete descent-path clearance is established.
 `live_column_heights` now derives the 20-row height bounds directly from the
 actual non-loss premise, with a reusable bridge for placement windows.
 The exact common-shift placement bridge and shift bounds are also established.
@@ -187,11 +187,16 @@ actions fail through actual play. This local check does not validate states or
 assemble a fixed policy. New controls cover empty choices, omitted J and missing
 actions. The opening family passes locally; the singleton initial set fails.
 
+`hard_drop_descent_clear` covers every integer shift from the encoded staging
+position through landing, retaining four cells and avoiding the live input board
+at every legal column. It includes staging/overflow rows; next-step contact is
+a separate obligation.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
-- Maximal hard-drop landing and a collision-free descent path on arbitrary
-  admitted boards. Final-sprite nonoverlap is established on all live boards.
+- Maximal blocking contact on arbitrary admitted boards. Every discrete
+  descent position is now proved clear and retains all four cells.
 - A nonempty same-board cycle witness. The necessary five-bag counting
   constraint is established, alongside whole-game conservation and parity.
 - An explicit whole-sequence exactly-once-per-bag theorem.

@@ -589,3 +589,17 @@ law action_catalog_complete:
   for +column: Nat
   for valid: {Nat.is_le(column, 9n) == True{} : Bool}
   Predecessor.ActionMember(Policy.AtlasMove{rotation, column}, Predecessor.candidates())
+
+# Guarantees: every integer shift from spawn through the actual landing keeps all four canonical cells and avoids existing board cells at a legal column on a live board.
+# Why it matters: final nonoverlap must extend to the entire downward path; maximal blocking contact is a separate obligation.
+law hard_drop_descent_clear:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +shift: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  for +below: {Nat.is_le(shift, Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))) == True{} : Bool}
+  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column, shift)) &
+  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column, shift)) == 4n : Nat}
