@@ -84,3 +84,41 @@ def placed_frame(+old: U32, +shape: U32, +shift: Nat) ->
     U32.and(U32.shrn(shape, shift), U32.shrn(4026531840, shift)), u32_shrn_and(shift, shape, 4026531840)) :
     {U32.and(U32.or(old, _), U32.not(U32.shrn(4026531840, shift))) == U32.and(old, U32.not(U32.shrn(4026531840, shift))) : U32}
   u32_frame(old, U32.shrn(shape, shift), U32.shrn(4026531840, shift))
+
+def masked_and(+n: Nat, +a: Word(n), +b: Word(n), +mask: Word(n)) ->
+  {Word.and(n, Word.and(n, a, mask), Word.and(n, b, mask)) == Word.and(n, Word.and(n, a, b), mask) : Word(n)}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match a b mask:
+        case WCon{False{}, at} WCon{False{}, bt} WCon{False{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{False{}, at} WCon{False{}, bt} WCon{True{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{False{}, at} WCon{True{}, bt} WCon{False{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{False{}, at} WCon{True{}, bt} WCon{True{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{True{}, at} WCon{False{}, bt} WCon{False{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{True{}, at} WCon{False{}, bt} WCon{True{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{True{}, at} WCon{True{}, bt} WCon{False{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+        case WCon{True{}, at} WCon{True{}, bt} WCon{True{}, mt}:
+          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result},
+            Word.and(p, Word.and(p, at, mt), Word.and(p, bt, mt)), Word.and(p, Word.and(p, at, bt), mt), masked_and(p, at, bt, mt))
+
+def u32_masked_and(+a: U32, +b: U32, +mask: U32) ->
+  {U32.and(U32.and(a, mask), U32.and(b, mask)) == U32.and(U32.and(a, b), mask) : U32}:
+  match a b mask:
+    case U32{aw} U32{bw} U32{mw}:
+      Equal.cong(Word(32n), U32, result => U32{result},
+        Word.and(32n, Word.and(32n, aw, mw), Word.and(32n, bw, mw)), Word.and(32n, Word.and(32n, aw, bw), mw), masked_and(32n, aw, bw, mw))

@@ -17,7 +17,7 @@ row index. The original 22-law snapshot below is retained as provenance.
 `collapse_column_count` and `collapse_full_row_count` additionally establish the
 exact cell cost of that deletion: zero/one for a column and ten for a full row.
 They use the structural physical count in `Cells`, independently of Base's SWAR
-popcount. Whole-play conservation still requires landing and complete clearing.
+popcount. Whole-play conservation still requires correct landing and four-cell addition.
 The actual `U32.ctz` now also agrees with the structural lowest-bit scan,
 including zero -> 32, an occupied selected bit for nonzero masks and no lower
 occupied bit.
@@ -25,12 +25,12 @@ One-step synchronization is now established by `clear_mask_synchronized`:
 the board's recomputed full-row mask agrees with the actual cached-mask splice.
 `clear_exact` now establishes repeated-loop exactness, including stable row
 filtering, exact line count, no residual full rows and cell conservation, given
-fuel at least the physical number of full rows. The remaining fuel obligation
-is to show that actual placements from normalized boards meet the four-step
-limit; the raw-board theorem does not assume that bound.
+fuel at least the physical number of full rows. This premise remains explicit
+for arbitrary raw boards.
 `merge_changes_only_band` proves the needed placement frame: every bit outside
-the common shifted spawn band is preserved. A four-row full-mask count bound
-from a previously normalized board remains the next step.
+the common shifted spawn band is preserved. `merge_line_budget` now derives
+the four-row full-mask count bound for normalized inputs, and
+`placement_clearing_exact` proves the actual four-step clear is complete.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -85,13 +85,14 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and nineteen well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and twenty well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
 increments. Each isolated checker entry must pass before its mutation.
 The band controls additionally reject an incorrect packed mask and a misplaced
 column shift; the window round-trip control now targets its reusable helper.
+A play-fuel mutation additionally pins the actual pipeline to four steps.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.
@@ -100,7 +101,7 @@ The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Collision-free, maximal hard-drop landing on arbitrary admitted boards.
-- Fuel adequacy and whole-play cell conservation for arbitrary admitted
+- Correct landing and whole-play cell conservation for arbitrary admitted
   placements; the four-cell placement conservation result is only the opening.
 - Preservation of normalized board/seven-bit-mask invariants across all turns,
   or an explicit whole-sequence exactly-once-per-bag theorem.

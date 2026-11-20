@@ -289,3 +289,24 @@ law merge_changes_only_band:
   for +column: Nat
   {Placement.mask_board(Game.merge(board, shape, column), U32.not(Placement.merge_band(board, shape, column))) ==
     Placement.mask_board(board, U32.not(Placement.merge_band(board, shape, column))) : Game.Board}
+
+# Guarantees: merging into a board with no existing full row produces at most four full rows.
+# Why it matters: this discharges the actual clearing kernel's four-step budget without assuming its reported count is accurate.
+law merge_line_budget:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  {Nat.is_le(Cells.column_count(Game.full_rows(Game.merge(board, shape, column))), 4n) == True{} : Bool}
+
+# Guarantees: the actual four-step clear after merging into a normalized board stably removes all full rows,
+#   reports their exact count, and loses exactly ten cells per removed row.
+# Why it matters: complete clearing is now guaranteed at the fuel value used by Game.play.
+law placement_clearing_exact:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  ClearingSpec.Complete(Game.merge(board, shape, column), Game.full_rows(Game.merge(board, shape, column)), 0n,
+    Game.clear(4n, Game.full_rows(Game.merge(board, shape, column)), Game.merge(board, shape, column), 0n,
+      U32.is_zero(Game.full_rows(Game.merge(board, shape, column)))))

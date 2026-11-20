@@ -13,6 +13,7 @@ import ./Proofs/Mask.bend as Mask
 import ./Proofs/FullClear.bend as FullClear
 import ./Proofs/Window.bend as Window
 import ./Proofs/Band.bend as Band
+import ./Proofs/Budget.bend as Budget
 
 def Laws.standard_dimensions():
   {==}
@@ -312,3 +313,9 @@ def Laws.clear_exact(fuel, board, enough):
 
 def Laws.merge_changes_only_band(board, shape, column):
   Band.merge_frame(board, shape, column)
+
+def Laws.merge_line_budget(board, shape, column, normalized):
+  Budget.bound(board, shape, column, normalized)
+
+def Laws.placement_clearing_exact(board, shape, column, normalized):
+  Budget.clear_exact(board, shape, column, normalized)

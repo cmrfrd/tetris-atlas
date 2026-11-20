@@ -9,7 +9,7 @@ back-translation review against the already approved game semantics.
 
 ## Requested milestones
 
-1. Exact hard-drop/clearing, including proof that four clear steps suffice: **in progress**.
+1. Exact hard-drop/clearing, including proof that four clear steps suffice: **clearing proved; landing in progress**.
 2. Single-step and whole-history cell conservation and arithmetic consequences: **open**.
 3. Valid-state preservation and whole-history seven-bag theorem: **open**.
 4. Online predecessor checker and its exactness: **open**.
@@ -179,6 +179,8 @@ previously skipped optional and unrelated gates remain unchanged.
 
 ### Placement preserves cells outside a four-row band
 
+Committed as `227cd07f`.
+
 `merge_changes_only_band` proves that actual merge preserves every bit outside
 the common shifted spawn band, for every board, raw shape and column index.
 No live-board, shape-validity, width or normalization premise is used. The band
@@ -202,3 +204,30 @@ window lemmas. All 33 public laws, nineteen core mutations, four rejection
 controls and the unchanged cell oracle pass. Runtime source/digest, toolchain
 and previously skipped gates are unchanged. The normalized-board four-row count
 bound is the next dependency for actual-play fuel adequacy.
+
+### Four-step fuel adequacy after placement
+
+`merge_line_budget` proves that any merge into a board with no existing full row
+produces at most four full rows. This covers arbitrary raw shapes, indices and
+overflow boards. The proof applies the placement frame to physical full rows,
+shows their mask is supported in the shifted spawn band, proves by word
+induction that subset masks have no greater occupied-bit count, and bounds all
+shifted four-bit bands by four. No reported-line bound or landing/cell-addition
+assumption is used to establish the budget.
+
+`placement_clearing_exact` supplies this proved bound to `clear_exact`, so the
+actual four-step call used in the play pipeline stably removes exactly all full
+rows, counts them, leaves none and conserves unremoved cells. Its conservation
+equation starts from the **merged** board. It does not yet assert four added
+cells or successful/non-losing play. Blind review confirmed this distinction
+and the sole no-prior-full-row premise.
+
+Twenty-one normalized-input boundary/raw-shape cases check both the row-count
+bound and all four exact-clearing postconditions, including a live four-line
+clear and out-of-bounds columns. A mutation reducing actual play fuel from four
+to three is rejected by the existing pipeline-order bridge. All 35 public laws,
+twenty core mutations, four rejection controls and the unchanged JS oracle pass.
+The earlier insufficient-fuel counterexample remains necessary for arbitrary
+unnormalized input. Runtime/toolchain and previously skipped gates are unchanged.
+Next are correct landing/exact four-cell addition and successful-state invariant
+preservation; no Atlas or survival witness is supplied by this increment.

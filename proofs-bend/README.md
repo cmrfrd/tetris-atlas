@@ -118,12 +118,12 @@ no-full-row clear identity, the four-line bound, ceiling loss and clear-before-l
 ordering. Every opening piece/rotation also has a proved safe column-zero drop
 with four cells, zero lines and six bag members. See [RULES.md](RULES.md) for the
 quantifiers and shared primitives. Proof specifications stay outside the runtime
-module. Legal landing, placement fuel adequacy and survival remain open.
+module. Legal landing, whole-play four-cell conservation and survival remain open.
 Full-row detection additionally agrees with the independent cell observation
 on arbitrary boards and indices; see `PROGRESS.md` for subsequent theorem steps.
 With sufficient fuel, actual clearing now matches stable row filtering, reports
-the exact line count and conserves every unremoved cell. Showing that legal
-placements always meet the kernel's four-step budget remains a separate proof.
+the exact line count and conserves every unremoved cell. Merging into a board
+with no prior full rows is now proved to meet the kernel's four-step budget.
 
 ```sh
 make verdict  # optional independent BendTT kernel recheck
