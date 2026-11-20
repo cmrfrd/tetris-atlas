@@ -59,6 +59,8 @@ Milestones:
   For every piece of work on this worktree or approach, update the relevant worktree docs in
   the same change; document behavior, proof status, validation and remaining obligations before
   calling the work complete. The scoped guide defines the documentation completion gate.
+  Kernel refinements on `perf/bend-kernel` follow the same guide and preserve the initial
+  Bend worktree as a benchmark/rollback baseline; see `proofs-bend/PERFORMANCE.md`.
 - **Documentation:** this root guide holds shared project decisions and development requirements.
   Crate-specific documentation belongs with the relevant crate; reusable procedures live in
   `.agents/skills/` and are linked below.

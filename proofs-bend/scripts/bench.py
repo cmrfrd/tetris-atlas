@@ -11,16 +11,17 @@ from pathlib import Path
 
 project = Path(__file__).resolve().parents[1]
 repo = project.parent
-output = repo / "artifacts" / "bend-bench"
-output.mkdir(parents=True, exist_ok=True)
 parser = argparse.ArgumentParser()
 parser.add_argument("--steps", type=int, default=1_000_000)
 parser.add_argument("--runs", type=int, default=3)
+parser.add_argument("--workload", choices=("game", "successors"), default="game")
 args = parser.parse_args()
-if args.steps <= 0 or args.runs <= 0:
-    parser.error("steps and runs must be positive")
+if not 1 <= args.steps <= 281474976710655 or args.runs <= 0:
+    parser.error("steps must fit Bend Nat (1..281474976710655), and runs must be positive")
 runner = project / "scripts" / "bend"
-source = project / "bench" / "Main.bend"
+output = repo / "artifacts" / "bend-bench" / args.workload
+output.mkdir(parents=True, exist_ok=True)
+source = project / "bench" / ("Main.bend" if args.workload == "game" else "Successors.bend")
 native, js = output / "game-bench", output / "game-bench.js"
 for target in (native, js):
     subprocess.run([str(runner), str(source), "-o", str(target)], check=True)
@@ -41,14 +42,15 @@ result = {
     "cpu": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
         if platform.system() == "Darwin" else platform.processor(),
     "native_seconds": elapsed, "median_steps_per_second": args.steps / statistics.median(elapsed),
-    "checksum_and_topouts": expected, "threads": 1, "gpu": "off",
+    "checksum_output": expected, "threads": 1, "gpu": "off",
     "timing_boundary": "native process start through exit, including checksum output; excludes compilation",
-    "workload": "fixed seven-piece cycle, LCG rotations/columns 0..6, reset on top-out",
-    "scope": "initial throughput baseline, no comparison or survival claim",
+    "workload": "fixed seven-piece cycle, LCG rotations/columns 0..6, reset on top-out"
+        if args.workload == "game" else "synthetic normalized boards, all pieces/rotations/legal columns",
+    "scope": "native/JS workload measurement; no comparison or survival claim",
     "toolchain": (project / "toolchain.env").read_text(),
     "clang": subprocess.check_output(["clang", "--version"], text=True).splitlines()[0],
     "source_sha256": {str(p.relative_to(project)): hashlib.sha256(p.read_bytes()).hexdigest()
-                      for p in (project / "Tetris" / "Game.bend", source)},
+                      for p in (project / "Tetris" / "Game.bend", project / "bench" / "Main.bend", source)},
 }
 (output / f"run-{time.time_ns()}.json").write_text(json.dumps(result, indent=2) + "\n")
 (output / "latest.json").write_text(json.dumps(result, indent=2) + "\n")

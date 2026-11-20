@@ -66,11 +66,28 @@ An unproved second model cannot certify the executable core. Treat constructors
 and helper defs as internal: admitted states are built through the documented
 interface, beginning at `init`. Preservation of that contract is still open.
 
+Throughput and the ability to prove facts about Tetris are joint requirements.
+Keep geometric operations named and separable, and put proof-only predicates in
+`LAWS.bend` rather than the runtime path. Prove that any stored geometric metadata
+matches the cells it describes. Retain and extend the cell-count, width, offset,
+window round-trip, right-wall and O-transition-alias laws; do not remove or weaken them to
+accept an optimization. Preserve their negative controls. Avoid opaque state
+packing unless decoding and its correspondence are established and measured.
+Keep window reading, local placement, window writing, line clearing and loss
+testing as small pure operations with explicit contracts. If an optimization
+changes those boundaries, supply refinement lemmas so Tetris proofs can still
+reason about the geometric operation rather than compiler details.
+
 Measure changes with `make bench`; record toolchain, workload, raw times, checksums
 and source identity under ignored `../artifacts/`. A fast benchmark is evidence
 about that workload. It proves neither a universal speedup nor survival. Avoid
 parallel task overhead inside a single tiny game step; evaluate batching separate
 games or successor states if later workloads warrant it.
+Use `make compare` for paired ABBA comparisons against the initial Git baseline,
+or `scripts/compare.py --baseline <commit>` for a later baseline. Read
+`PERFORMANCE.md` for timing boundaries, both workloads, noise controls and the
+retained rejected candidates. Source length, native throughput, boxed state size
+and compressed text size are distinct measurements.
 
 ## Proof gates
 

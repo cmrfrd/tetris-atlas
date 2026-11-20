@@ -5,6 +5,11 @@ An independent Bend2 initiative based on Tetris Atlas `main` at
 `../tetris-proofs-bend`, on `feat/tetris-proofs-bend`. Existing Lean proof work
 stays in its own worktrees; no Lean or Lake source is imported here.
 
+Kernel refinements live on `perf/bend-kernel` in `tetris-atlas-bend-kernel`, based
+on the initial commit `0dd1be04`. The original Bend worktree remains intact as a
+baseline. See [PERFORMANCE.md](PERFORMANCE.md) for the comparison and rejected
+experiments.
+
 The target is 20 playable rows, 10 columns, hard drop only, no hold, no lookahead,
 and every legal ordering of each seven-piece bag. The ultimate goal remains a
 certified policy-closed set and guaranteed safe entry from a new game. This
@@ -17,11 +22,12 @@ the development machine; see [Bun installation](https://bun.sh/docs/installation
 for another machine. The project does not change a global Bend installation.
 
 ```sh
-cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-proofs-bend/proofs-bend
+cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-atlas-bend-kernel/proofs-bend
 make bootstrap   # download the exact compiler revision into ../artifacts/
 make guide       # language guide shipped with that revision
 make test        # proofs, rejection controls, compiled-JS differential checks
 make bench       # native CPU throughput baseline; also checks JS checksum
+make compare     # archived ABBA comparison against the original Git baseline
 ```
 
 `toolchain.env` pins [Bend 2.0.40 source](https://github.com/bendlang/bend/tree/0e2f38f759cc830849e489307f3d256a7d148288)
@@ -45,6 +51,8 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `scripts/` | Pinned toolchain bootstrap, bounded checking and local commands |
 | `tests/game.mjs` | Independent cell-based empirical oracle and bag/trace tests |
 | `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
+| `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
+| `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
 
 The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
 and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
@@ -70,9 +78,19 @@ future sequence inside the policy input. The same `Turn` can be reused to try
 another move after `Invalid` because the core is pure.
 
 Board columns are ten `U32` words. Bit zero is the floor; rows 20..31 retain
-overflow so completed lines clear **before** loss is checked. Four-column shapes
-and native bit operations compute the hard drop; line collapse is bounded to
-four rows. One step does no row/cell-list construction and creates no arrays.
+overflow so completed lines clear **before** loss is checked. One column dispatch
+reads the selected four-column window, placement updates those four values, and
+one dispatch writes them back without rotating the board. Line collapse is
+bounded to four rows. One step does no row/cell-list construction and creates no
+arrays.
+
+Shape-column constants are named by their four-bit geometry. Each holds the
+already aligned cell mask in its high four bits and a precomputed bottom offset
+in its low two bits; `nibble`, `packed_cells` and `bottom` expose their meanings.
+The seven constant helpers fold away in generated C, avoiding four runtime
+trailing-zero calculations and four alignment shifts per drop. Shape laws prove
+that offsets agree with those cells, the cell count is four, and width describes exactly the
+occupied columns. The complete board remains directly accessible to proofs.
 All four rotation labels are accepted, including symmetric aliases. J's odd
 rotation labels mirror the Rust catalog rather than reinterpreting its names.
 
@@ -85,9 +103,12 @@ terminal board marker; it provides no operation for post-loss play.
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
-It establishes only the statements in `LAWS.bend` under Bend's ordinary checker:
-dimensions, piece count, empty-board non-loss, fresh-bag availability, and refill
-availability. A checked implementation type is not a proof of all its behavior.
+It establishes only the eleven statements in `LAWS.bend` under Bend's ordinary
+checker. Besides the starter configuration/bag facts, these cover shape cell
+count, offsets, width, read/write window round-trip on every board, right-wall
+rejection, and equality of the complete `play` outcome across O's four rotations.
+Proof predicates are outside the runtime module. A checked implementation type
+is not a proof of all behavior.
 
 ```sh
 make verdict  # optional independent BendTT kernel recheck
@@ -106,6 +127,10 @@ and top-out. These are finite empirical checks, not Rust equivalence or survival
 proofs. The native benchmark also requires its checksum/top-out count to equal
 the same workload compiled to JS.
 
+`make test` also changes cell data, offsets, width, a window write and bounds in
+separate scratch copies and requires each corresponding geometric law to reject
+the defect. These are five targeted proof controls, not a complete mutation audit.
+
 `make bench` requires clang 14+ and measures a million placement attempts per
 run, three runs, one CPU thread, GPU off. Its fixed seven-piece cycle uses varied
 rotations and legal columns 0..6 and resets after top-out. The measurement covers
@@ -115,7 +140,16 @@ evidence for survival. Run longer with:
 
 ```sh
 python3 scripts/bench.py --steps 10000000 --runs 5
+python3 scripts/bench.py --workload successors --steps 10000000 --runs 5
+python3 scripts/compare.py --steps 50000000 --blocks 3
 ```
+
+The successor workload evaluates all piece/rotation families and legal columns
+on synthetic normalized boards with varied heights and holes. It measures
+independent responses rather than an advancing policy. The comparison archives
+both source trees and their binaries, warms them, alternates baseline/candidate
+runs, checks native/JS outputs, and brackets them with identical-baseline
+controls. Every measurement and rejected candidate stays under `artifacts/`.
 
 The scoped GitHub workflow runs `make bootstrap` and `make test` on Linux. A local
 passing run does not imply the remote workflow or optional kernel gate ran.

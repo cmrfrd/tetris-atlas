@@ -36,9 +36,13 @@ type Outcome is Data:
   TopOut{}
   Played{state: State, lines: Nat}
 
-# Internal four-column shape, aligned to the TOP of a four-row window.
+# Internal shape: high four bits are cells, low two bits are the bottom offset.
 type Shape is Data:
   Shape{a: U32, b: U32, c: U32, d: U32, width: Nat}
+
+type Window4 is Data:
+  Window4{a: U32, b: U32, c: U32, d: U32}
+
 
 def rows() -> Nat:
   20n
@@ -73,7 +77,7 @@ def refill(mask: U32, exhausted: Bool) -> U32:
 def available(+mask: U32, piece: Piece) -> Bool:
   U32.is_ne(U32.and(refill(mask, U32.is_zero(mask)), piece_mask(piece)), 0)
 
-def draw_if(board: Board, +mask: U32, +piece: Piece, allowed: Bool) -> Maybe<&2, Turn>:
+def draw_if(board: Board, mask: U32, +piece: Piece, allowed: Bool) -> Maybe<&2, Turn>:
   match allowed:
     case False{}: None{}
     case True{}:
@@ -85,86 +89,80 @@ def draw(state: State, +piece: Piece) -> Maybe<&2, Turn>:
   +mask = refill(remaining, U32.is_zero(remaining))
   draw_if(board, mask, piece, available(mask, piece))
 
+# Geometry names; masks are already aligned for the drop, offsets occupy unused low bits.
+def col_1000() -> U32:
+  2147483651
+
+def col_1100() -> U32:
+  3221225474
+
+def col_0100() -> U32:
+  1073741826
+
+def col_1111() -> U32:
+  4026531840
+
+def col_0110() -> U32:
+  1610612737
+
+def col_1110() -> U32:
+  3758096385
+
+def col_0010() -> U32:
+  536870913
+
 def shape(piece: Piece, rotation: Rotation) -> Shape:
   match piece rotation:
-    case O{} R0{}:
-      Shape{12, 12, 0, 0, 2n}
-    case O{} R90{}:
-      Shape{12, 12, 0, 0, 2n}
-    case O{} R180{}:
-      Shape{12, 12, 0, 0, 2n}
-    case O{} R270{}:
-      Shape{12, 12, 0, 0, 2n}
+    case O{} _:
+      Shape{col_1100(), col_1100(), 0, 0, 2n}
     case I{} R0{}:
-      Shape{8, 8, 8, 8, 4n}
+      Shape{col_1000(), col_1000(), col_1000(), col_1000(), 4n}
     case I{} R90{}:
-      Shape{15, 0, 0, 0, 1n}
+      Shape{col_1111(), 0, 0, 0, 1n}
     case I{} R180{}:
-      Shape{8, 8, 8, 8, 4n}
+      Shape{col_1000(), col_1000(), col_1000(), col_1000(), 4n}
     case I{} R270{}:
-      Shape{15, 0, 0, 0, 1n}
+      Shape{col_1111(), 0, 0, 0, 1n}
     case S{} R0{}:
-      Shape{4, 12, 8, 0, 3n}
+      Shape{col_0100(), col_1100(), col_1000(), 0, 3n}
     case S{} R90{}:
-      Shape{12, 6, 0, 0, 2n}
+      Shape{col_1100(), col_0110(), 0, 0, 2n}
     case S{} R180{}:
-      Shape{4, 12, 8, 0, 3n}
+      Shape{col_0100(), col_1100(), col_1000(), 0, 3n}
     case S{} R270{}:
-      Shape{12, 6, 0, 0, 2n}
+      Shape{col_1100(), col_0110(), 0, 0, 2n}
     case Z{} R0{}:
-      Shape{8, 12, 4, 0, 3n}
+      Shape{col_1000(), col_1100(), col_0100(), 0, 3n}
     case Z{} R90{}:
-      Shape{6, 12, 0, 0, 2n}
+      Shape{col_0110(), col_1100(), 0, 0, 2n}
     case Z{} R180{}:
-      Shape{8, 12, 4, 0, 3n}
+      Shape{col_1000(), col_1100(), col_0100(), 0, 3n}
     case Z{} R270{}:
-      Shape{6, 12, 0, 0, 2n}
+      Shape{col_0110(), col_1100(), 0, 0, 2n}
     case T{} R0{}:
-      Shape{8, 12, 8, 0, 3n}
+      Shape{col_1000(), col_1100(), col_1000(), 0, 3n}
     case T{} R90{}:
-      Shape{4, 14, 0, 0, 2n}
+      Shape{col_0100(), col_1110(), 0, 0, 2n}
     case T{} R180{}:
-      Shape{4, 12, 4, 0, 3n}
+      Shape{col_0100(), col_1100(), col_0100(), 0, 3n}
     case T{} R270{}:
-      Shape{14, 4, 0, 0, 2n}
+      Shape{col_1110(), col_0100(), 0, 0, 2n}
     case L{} R0{}:
-      Shape{4, 4, 12, 0, 3n}
+      Shape{col_0100(), col_0100(), col_1100(), 0, 3n}
     case L{} R90{}:
-      Shape{14, 2, 0, 0, 2n}
+      Shape{col_1110(), col_0010(), 0, 0, 2n}
     case L{} R180{}:
-      Shape{12, 8, 8, 0, 3n}
+      Shape{col_1100(), col_1000(), col_1000(), 0, 3n}
     case L{} R270{}:
-      Shape{8, 14, 0, 0, 2n}
+      Shape{col_1000(), col_1110(), 0, 0, 2n}
     case J{} R0{}:
-      Shape{12, 4, 4, 0, 3n}
+      Shape{col_1100(), col_0100(), col_0100(), 0, 3n}
     case J{} R90{}:
-      Shape{2, 14, 0, 0, 2n}
+      Shape{col_0010(), col_1110(), 0, 0, 2n}
     case J{} R180{}:
-      Shape{8, 8, 12, 0, 3n}
+      Shape{col_1000(), col_1000(), col_1100(), 0, 3n}
     case J{} R270{}:
-      Shape{14, 8, 0, 0, 2n}
-
-def get(column: Nat, board: Board) -> U32:
-  match column board:
-    case 0n Board{a, b, c, d, e, f, g, h, i, j}: a
-    case 1n Board{a, b, c, d, e, f, g, h, i, j}: b
-    case 2n Board{a, b, c, d, e, f, g, h, i, j}: c
-    case 3n Board{a, b, c, d, e, f, g, h, i, j}: d
-    case 4n Board{a, b, c, d, e, f, g, h, i, j}: e
-    case 5n Board{a, b, c, d, e, f, g, h, i, j}: f
-    case 6n Board{a, b, c, d, e, f, g, h, i, j}: g
-    case 7n Board{a, b, c, d, e, f, g, h, i, j}: h
-    case 8n Board{a, b, c, d, e, f, g, h, i, j}: i
-    case 9n Board{a, b, c, d, e, f, g, h, i, j}: j
-    case _ _: 0
-
-def shape_col(column: Nat, shape: Shape) -> U32:
-  match column shape:
-    case 0n Shape{a, b, c, d, width}: a
-    case 1n Shape{a, b, c, d, width}: b
-    case 2n Shape{a, b, c, d, width}: c
-    case 3n Shape{a, b, c, d, width}: d
-    case _ _: 0
+      Shape{col_1110(), col_1000(), 0, 0, 2n}
 
 def height_if(bits: U32, zero: Bool) -> Nat:
   match zero:
@@ -174,50 +172,82 @@ def height_if(bits: U32, zero: Bool) -> Nat:
 def height(+bits: U32) -> Nat:
   height_if(bits, U32.is_zero(bits))
 
+def nibble(column: U32) -> U32:
+  U32.shrn(column, 28n)
+
+def packed_cells(column: U32) -> U32:
+  U32.and(column, 4026531840)
+
+def bottom(column: U32) -> Nat:
+  U32.to_nat(U32.and(column, 3))
+
 def distance_if(shape: U32, bits: U32, zero: Bool) -> Nat:
   match zero:
     case True{}: 32n
-    case False{}: Nat.sub(28n+U32.ctz(shape), height(bits))
+    case False{}: Nat.sub(28n+bottom(shape), height(bits))
 
 # Called only on live boards (each column height <= 20).
 def distance(+shape: U32, bits: U32) -> Nat:
   distance_if(shape, bits, U32.is_zero(shape))
 
-def landing(shape: Shape, +board: Board, +column: Nat) -> Nat:
-  Shape{a, b, c, d, width} = shape
-  Nat.min(Nat.min(distance(a, get(column, board)), distance(b, get(1n+column, board))),
-          Nat.min(distance(c, get(2n+column, board)), distance(d, get(3n+column, board))))
+def read_window(column: Nat, board: Board) -> Window4:
+  match column board:
+    case 0n Board{a, b, c, d, e, f, g, h, i, j}: Window4{a, b, c, d}
+    case 1n Board{a, b, c, d, e, f, g, h, i, j}: Window4{b, c, d, e}
+    case 2n Board{a, b, c, d, e, f, g, h, i, j}: Window4{c, d, e, f}
+    case 3n Board{a, b, c, d, e, f, g, h, i, j}: Window4{d, e, f, g}
+    case 4n Board{a, b, c, d, e, f, g, h, i, j}: Window4{e, f, g, h}
+    case 5n Board{a, b, c, d, e, f, g, h, i, j}: Window4{f, g, h, i}
+    case 6n Board{a, b, c, d, e, f, g, h, i, j}: Window4{g, h, i, j}
+    case 7n Board{a, b, c, d, e, f, g, h, i, j}: Window4{h, i, j, 0}
+    case 8n Board{a, b, c, d, e, f, g, h, i, j}: Window4{i, j, 0, 0}
+    case 9n Board{a, b, c, d, e, f, g, h, i, j}: Window4{j, 0, 0, 0}
+    case _ _: Window4{0, 0, 0, 0}
 
-def merge_col_if(column: Nat, x: Nat, shape: Shape, shift: Nat, bits: U32, before: Bool) -> U32:
-  match before:
-    case True{}: bits
-    case False{}:
-      U32.or(bits, U32.shrn(U32.shln(shape_col(Nat.sub(column, x), shape), 28n), shift))
+def place_window(window: Window4, shape: Shape) -> Window4:
+  match window shape:
+    case Window4{+a, +b, +c, +d} Shape{+p, +q, +r, +s, width}:
+      +shift = Nat.min(Nat.min(distance(p, a), distance(q, b)),
+                       Nat.min(distance(r, c), distance(s, d)))
+      Window4{U32.or(a, U32.shrn(packed_cells(p), shift)),
+             U32.or(b, U32.shrn(packed_cells(q), shift)),
+             U32.or(c, U32.shrn(packed_cells(r), shift)),
+             U32.or(d, U32.shrn(packed_cells(s), shift))}
 
-def merge_col(+column: Nat, +x: Nat, shape: Shape, shift: Nat, bits: U32) -> U32:
-  merge_col_if(column, x, shape, shift, bits, Nat.is_lt(column, x))
+# Width validation ensures clipped fields past the right wall are unoccupied.
+def put_window(column: Nat, board: Board, window: Window4) -> Board:
+  match column board window:
+    case 0n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{p, q, r, s, e, f, g, h, i, j}
+    case 1n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, p, q, r, s, f, g, h, i, j}
+    case 2n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, p, q, r, s, g, h, i, j}
+    case 3n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, p, q, r, s, h, i, j}
+    case 4n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, p, q, r, s, i, j}
+    case 5n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, e, p, q, r, s, j}
+    case 6n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, e, f, p, q, r, s}
+    case 7n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, e, f, g, p, q, r}
+    case 8n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, e, f, g, h, p, q}
+    case 9n Board{a, b, c, d, e, f, g, h, i, j} Window4{p, q, r, s}:
+      Board{a, b, c, d, e, f, g, h, i, p}
+    case _ b _: b
 
-def merge(board: Board, +shape: Shape, +x: Nat, +shift: Nat) -> Board:
-  Board{a, b, c, d, e, f, g, h, i, j} = board
-  Board{
-    merge_col(0n, x, shape, shift, a),
-    merge_col(1n, x, shape, shift, b),
-    merge_col(2n, x, shape, shift, c),
-    merge_col(3n, x, shape, shift, d),
-    merge_col(4n, x, shape, shift, e),
-    merge_col(5n, x, shape, shift, f),
-    merge_col(6n, x, shape, shift, g),
-    merge_col(7n, x, shape, shift, h),
-    merge_col(8n, x, shape, shift, i),
-    merge_col(9n, x, shape, shift, j)}
+def merge(+board: Board, shape: Shape, +column: Nat) -> Board:
+  put_window(column, board, place_window(read_window(column, board), shape))
 
 def full_rows(board: Board) -> U32:
   Board{a, b, c, d, e, f, g, h, i, j} = board
   U32.and(U32.and(U32.and(U32.and(U32.and(U32.and(U32.and(U32.and(U32.and(a, b), c), d), e), f), g), h), i), j)
 
-def collapse_col(bits: U32, +keep: U32) -> U32:
-  +col = bits
-  U32.or(U32.and(col, keep), U32.and(U32.shr(col), U32.not(keep)))
+def collapse_col(+bits: U32, +keep: U32) -> U32:
+  U32.or(U32.and(bits, keep), U32.and(U32.shr(bits), U32.not(keep)))
 
 def collapse(board: Board, +keep: U32) -> Board:
   Board{a, b, c, d, e, f, g, h, i, j} = board
@@ -247,11 +277,11 @@ def finish(remaining: U32, cleared: Board & Nat) -> Outcome:
   (+board, count) = cleared
   finish_if(board, remaining, count, is_lost(board))
 
-def play_if(+board: Board, remaining: U32, +shape: Shape, +column: Nat, valid: Bool) -> Outcome:
+def play_if(board: Board, remaining: U32, shape: Shape, column: Nat, valid: Bool) -> Outcome:
   match valid:
     case False{}: Invalid{}
     case True{}:
-      +placed = merge(board, shape, column, landing(shape, board, column))
+      +placed = merge(board, shape, column)
       +mask = full_rows(placed)
       finish(remaining, clear(4n, mask, placed, 0n, U32.is_zero(mask)))
 

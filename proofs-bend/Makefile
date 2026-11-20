@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test bench guide version verdict
+.PHONY: bootstrap check test bench compare guide version verdict
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -8,10 +8,14 @@ check:
 
 test: check
 	./scripts/check-negative.sh
+	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
 
 bench:
 	python3 ./scripts/bench.py
+
+compare:
+	python3 ./scripts/compare.py
 
 guide:
 	./scripts/bend guide
