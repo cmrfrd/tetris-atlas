@@ -54,3 +54,26 @@ def erase_row(board: G.Board, +row: Nat) -> G.Board:
   G.Board{erase_column(a, row), erase_column(b, row), erase_column(c, row),
     erase_column(d, row), erase_column(e, row), erase_column(f, row),
     erase_column(g, row), erase_column(h, row), erase_column(i, row), erase_column(j, row)}
+
+def weight(bit: Bool) -> Nat:
+  match bit:
+    case False{}: 0n
+    case True{}: 1n
+
+# Physical cell count. This deliberately does not assume correctness of Base's
+# optimized SWAR U32.popcount in order to reason about arbitrary columns.
+def count(n: Nat, word: Word(n)) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}: count(p, tail)
+        case WCon{True{}, tail}: 1n+count(p, tail)
+
+def column_count(column: U32) -> Nat:
+  U32{word} = column
+  count(32n, word)
+
+def total(board: G.Board) -> Nat:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = board
+  Nat.add(column_count(a), Nat.add(column_count(b), Nat.add(column_count(c), Nat.add(column_count(d), Nat.add(column_count(e), Nat.add(column_count(f), Nat.add(column_count(g), Nat.add(column_count(h), Nat.add(column_count(i), Nat.add(column_count(j), 0n))))))))))

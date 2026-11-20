@@ -223,3 +223,19 @@ law collapse_board_exact:
   for +board: Game.Board
   for +row: Nat
   {Game.collapse(board, U32.sub(U32.shln(1, row), 1)) == Cells.erase_row(board, row) : Game.Board}
+
+# Guarantees: a column splice loses exactly the cell at the selected row, if occupied, and no other cells.
+# Why it matters: cell accounting must hold on arbitrary columns, including empty rows and overflow.
+law collapse_column_count:
+  for +column: U32
+  for +row: Nat
+  {Nat.add(Cells.column_count(Game.collapse_col(column, U32.sub(U32.shln(1, row), 1))),
+    Cells.weight(Cells.cell(column, row))) == Cells.column_count(column) : Nat}
+
+# Guarantees: deleting a full physical row reduces the board's occupied-cell count by exactly ten.
+# Why it matters: this is the line-removal term in Tetris cell conservation.
+law collapse_full_row_count:
+  for +board: Game.Board
+  for +row: Nat
+  for full: {Cells.full_at(board, row) == True{} : Bool}
+  {Nat.add(Cells.total(Game.collapse(board, U32.sub(U32.shln(1, row), 1))), 10n) == Cells.total(board) : Nat}

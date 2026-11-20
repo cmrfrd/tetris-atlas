@@ -28,6 +28,7 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 | Every packed shape matches the independent coordinate catalog | Ordinary Bend checker: `Laws.shape_geometry`, all 28 piece/rotation cases; J labels explicitly mapped |
 | Full-row detection agrees with all ten occupied cells | Ordinary Bend checker: `Laws.full_rows_exact`, arbitrary boards and every `Nat` index; structural word-bit induction |
 | Single-row collapse matches structural deletion in every physical column | Ordinary Bend checker: `Laws.collapse_column_exact`, `Laws.collapse_board_exact`, arbitrary words/boards and indices, including identity beyond row 31 |
+| A column deletion loses exactly its selected bit; a full row loses ten cells | Ordinary Bend checker: `Laws.collapse_column_count`, `Laws.collapse_full_row_count`; physical structural count, full-row premise only for the ten-cell theorem |
 | Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
 | Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; not exact row-removal/count correctness |

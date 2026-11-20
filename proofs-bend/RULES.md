@@ -14,6 +14,11 @@ separate obligations. `collapse_column_exact` and `collapse_board_exact` establi
 single-row deletion independently of row selection, for every column/board and
 row index. The original 22-law snapshot below is retained as provenance.
 
+`collapse_column_count` and `collapse_full_row_count` additionally establish the
+exact cell cost of that deletion: zero/one for a column and ten for a full row.
+They use the structural physical count in `Cells`, independently of Base's SWAR
+popcount. Whole-play conservation still requires landing and complete clearing.
+
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
 piece controller or other modern Tetris features absent from that variant.

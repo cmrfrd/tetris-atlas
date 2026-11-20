@@ -1,0 +1,159 @@
+import Base
+import ../Tetris/Game.bend as G
+import ../Rules/Cells.bend as C
+import ./Arithmetic.bend as A
+import ./Collapse.bend as Collapse
+
+def count_pad(+n: Nat, +word: Word(n)) ->
+  {C.count(1n+n, Word.shr.pad(n, word)) == C.count(n, word) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}: count_pad(p, tail)
+        case WCon{True{}, tail}:
+          Equal.cong(Nat, Nat, value => 1n+value,
+            C.count(1n+p, Word.shr.pad(p, tail)), C.count(p, tail), count_pad(p, tail))
+
+def erase_count(+n: Nat, +word: Word(n), +row: Nat) ->
+  {Nat.add(C.count(n, C.erase(n, word, row)), C.weight(C.bit(n, word, row))) == C.count(n, word) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word row:
+        case WCon{False{}, tail} 0n:
+          %Equal.sym(Nat, C.count(1n+p, Word.shr.pad(p, tail)), C.count(p, tail), count_pad(p, tail)) :
+            {Nat.add(_, 0n) == C.count(p, tail) : Nat}
+          A.add_zero(C.count(p, tail))
+        case WCon{True{}, tail} 0n:
+          %Equal.sym(Nat, C.count(1n+p, Word.shr.pad(p, tail)), C.count(p, tail), count_pad(p, tail)) :
+            {Nat.add(_, 1n) == 1n+C.count(p, tail) : Nat}
+          %Equal.sym(Nat, Nat.add(C.count(p, tail), 1n), 1n+Nat.add(C.count(p, tail), 0n), A.add_succ(C.count(p, tail), 0n)) :
+            {_ == 1n+C.count(p, tail) : Nat}
+          Equal.cong(Nat, Nat, value => 1n+value,
+            Nat.add(C.count(p, tail), 0n), C.count(p, tail), A.add_zero(C.count(p, tail)))
+        case WCon{False{}, tail} 1n+r: erase_count(p, tail, r)
+        case WCon{True{}, tail} 1n+r:
+          Equal.cong(Nat, Nat, value => 1n+value,
+            Nat.add(C.count(p, C.erase(p, tail, r)), C.weight(C.bit(p, tail, r))),
+            C.count(p, tail), erase_count(p, tail, r))
+
+def column_count(+column: U32, +row: Nat) ->
+  {Nat.add(C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))), C.weight(C.cell(column, row))) == C.column_count(column) : Nat}:
+  match column:
+    case U32{+word}:
+      %Equal.sym(U32, G.collapse_col(U32{word}, U32.sub(U32.shln(1, row), 1)), C.erase_column(U32{word}, row), Collapse.column_exact(U32{word}, row)) :
+        {Nat.add(C.column_count(_), C.weight(C.cell(U32{word}, row))) == C.column_count(U32{word}) : Nat}
+      erase_count(32n, word, row)
+
+
+def column_full(+column: U32, +row: Nat, full: {C.cell(column, row) == True{} : Bool}) ->
+  {Nat.add(C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))), 1n) == C.column_count(column) : Nat}:
+  %full :
+    {Nat.add(C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))), C.weight(_)) == C.column_count(column) : Nat}
+  column_count(column, row)
+
+def column_full_succ(+column: U32, +row: Nat, full: {C.cell(column, row) == True{} : Bool}) ->
+  {1n+C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))) == C.column_count(column) : Nat}:
+  Equal.trans(Nat, 1n+C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))),
+    Nat.add(C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1))), 1n), C.column_count(column),
+    A.add_comm(1n, C.column_count(G.collapse_col(column, U32.sub(U32.shln(1, row), 1)))), column_full(column, row, full))
+
+def size(values: +List<Nat>) -> Nat:
+  match values:
+    case Nil{}: 0n
+    case Con{head, tail}: 1n+size(tail)
+
+def sum(values: +List<Nat>) -> Nat:
+  match values:
+    case Nil{}: 0n
+    case Con{head, tail}: Nat.add(head, sum(tail))
+
+def incremented_sum(values: +List<Nat>) -> Nat:
+  match values:
+    case Nil{}: 0n
+    case Con{head, tail}: Nat.add(1n+head, incremented_sum(tail))
+
+def incremented_sum_exact(+values: +List<Nat>) ->
+  {incremented_sum(values) == Nat.add(size(values), sum(values)) : Nat}:
+  match values:
+    case Nil{}: {==}
+    case Con{head, tail}:
+      Equal.trans(Nat, 1n+Nat.add(head, incremented_sum(tail)),
+        1n+Nat.add(head, Nat.add(size(tail), sum(tail))),
+        1n+Nat.add(size(tail), Nat.add(head, sum(tail))),
+        Equal.cong(Nat, Nat, value => 1n+Nat.add(head, value), incremented_sum(tail),
+          Nat.add(size(tail), sum(tail)), incremented_sum_exact(tail)),
+        Equal.cong(Nat, Nat, value => 1n+value, Nat.add(head, Nat.add(size(tail), sum(tail))),
+          Nat.add(size(tail), Nat.add(head, sum(tail))), A.add_swap(head, size(tail), sum(tail))))
+
+def sum_plus_count(+values: +List<Nat>) ->
+  {Nat.add(sum(values), size(values)) == incremented_sum(values) : Nat}:
+  Equal.trans(Nat, Nat.add(sum(values), size(values)), Nat.add(size(values), sum(values)), incremented_sum(values),
+    A.add_comm(sum(values), size(values)),
+    Equal.sym(Nat, incremented_sum(values), Nat.add(size(values), sum(values)), incremented_sum_exact(values)))
+
+def AllTrue(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool, f: Bool, g: Bool, h: Bool, i: Bool, j: Bool) -> Type:
+  {a == True{} : Bool} & {b == True{} : Bool} & {c == True{} : Bool} & {d == True{} : Bool} & {e == True{} : Bool} & {f == True{} : Bool} & {g == True{} : Bool} & {h == True{} : Bool} & {i == True{} : Bool} & {j == True{} : Bool}
+
+def all_true(+a: Bool, +b: Bool, +c: Bool, +d: Bool, +e: Bool, +f: Bool, +g: Bool, +h: Bool, +i: Bool, +j: Bool, full: {Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(a, b), c), d), e), f), g), h), i), j) == True{} : Bool}) -> AllTrue(a, b, c, d, e, f, g, h, i, j):
+  match a b c d e f g h i j:
+    case False{} b c d e f g h i j:
+      Empty.absurd(AllTrue(False{}, b, c, d, e, f, g, h, i, j), A.false_true(full))
+    case True{} False{} c d e f g h i j:
+      Empty.absurd(AllTrue(True{}, False{}, c, d, e, f, g, h, i, j), A.false_true(full))
+    case True{} True{} False{} d e f g h i j:
+      Empty.absurd(AllTrue(True{}, True{}, False{}, d, e, f, g, h, i, j), A.false_true(full))
+    case True{} True{} True{} False{} e f g h i j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, False{}, e, f, g, h, i, j), A.false_true(full))
+    case True{} True{} True{} True{} False{} f g h i j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, False{}, f, g, h, i, j), A.false_true(full))
+    case True{} True{} True{} True{} True{} False{} g h i j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, True{}, False{}, g, h, i, j), A.false_true(full))
+    case True{} True{} True{} True{} True{} True{} False{} h i j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, True{}, True{}, False{}, h, i, j), A.false_true(full))
+    case True{} True{} True{} True{} True{} True{} True{} False{} i j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, True{}, True{}, True{}, False{}, i, j), A.false_true(full))
+    case True{} True{} True{} True{} True{} True{} True{} True{} False{} j:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, False{}, j), A.false_true(full))
+    case True{} True{} True{} True{} True{} True{} True{} True{} True{} False{}:
+      Empty.absurd(AllTrue(True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, True{}, False{}), A.false_true(full))
+    case True{} True{} True{} True{} True{} True{} True{} True{} True{} True{}: ({==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def FullBits(board: G.Board, +row: Nat) -> Type:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = board
+  AllTrue(C.cell(a, row), C.cell(b, row), C.cell(c, row), C.cell(d, row), C.cell(e, row), C.cell(f, row), C.cell(g, row), C.cell(h, row), C.cell(i, row), C.cell(j, row))
+
+def board_from_bits(+board: G.Board, +row: Nat, bits: FullBits(board, row)) ->
+  {Nat.add(C.total(G.collapse(board, U32.sub(U32.shln(1, row), 1))), 10n) == C.total(board) : Nat}:
+  match board:
+    case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
+      match bits:
+        case (pa, pb, pc, pd, pe, pf, pg, ph, pi, pj):
+          %column_full_succ(a, row, pa) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(_, Nat.add(C.column_count(b), Nat.add(C.column_count(c), Nat.add(C.column_count(d), Nat.add(C.column_count(e), Nat.add(C.column_count(f), Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(b, row, pb) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(c), Nat.add(C.column_count(d), Nat.add(C.column_count(e), Nat.add(C.column_count(f), Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(c, row, pc) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(d), Nat.add(C.column_count(e), Nat.add(C.column_count(f), Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(d, row, pd) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(e), Nat.add(C.column_count(f), Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(e, row, pe) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(f), Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(f, row, pf) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(g), Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(g, row, pg) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(f, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(h), Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(h, row, ph) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(f, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(g, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(i), Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(i, row, pi) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(f, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(g, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(h, U32.sub(U32.shln(1, row), 1))), Nat.add(_, Nat.add(C.column_count(j), 0n)))))))))) : Nat}
+          %column_full_succ(j, row, pj) :
+            {Nat.add(C.total(G.collapse(G.Board{a, b, c, d, e, f, g, h, i, j}, U32.sub(U32.shln(1, row), 1))), 10n) == Nat.add(1n+C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(f, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(g, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(h, U32.sub(U32.shln(1, row), 1))), Nat.add(1n+C.column_count(G.collapse_col(i, U32.sub(U32.shln(1, row), 1))), Nat.add(_, 0n)))))))))) : Nat}
+          sum_plus_count([C.column_count(G.collapse_col(a, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(b, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(c, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(d, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(e, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(f, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(g, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(h, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(i, U32.sub(U32.shln(1, row), 1))), C.column_count(G.collapse_col(j, U32.sub(U32.shln(1, row), 1)))])
+
+def board_full(+board: G.Board, +row: Nat, full: {C.full_at(board, row) == True{} : Bool}) ->
+  {Nat.add(C.total(G.collapse(board, U32.sub(U32.shln(1, row), 1))), 10n) == C.total(board) : Nat}:
+  match board:
+    case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
+      board_from_bits(G.Board{a, b, c, d, e, f, g, h, i, j}, row, all_true(C.cell(a, row), C.cell(b, row), C.cell(c, row), C.cell(d, row), C.cell(e, row), C.cell(f, row), C.cell(g, row), C.cell(h, row), C.cell(i, row), C.cell(j, row), full))

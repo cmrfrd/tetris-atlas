@@ -51,6 +51,8 @@ timing descriptions need no change for this proof-only increment.
 
 ### Exact single-row deletion
 
+Committed as `a93fb384`.
+
 `collapse_column_exact` equates the actual bitwise splice using
 `(1 << row) - 1` to structural deletion of that row from any 32-bit column.
 `collapse_board_exact` lifts the result to all ten physical columns. Both laws
@@ -71,3 +73,29 @@ with the well-typed swap so a type error cannot masquerade as proof coverage.
 fourteen core mutations and the unchanged cell oracle. Runtime source/digest,
 toolchain and skipped optional gates remain unchanged. These additions are
 proof-only and do not replace the fixed ten-field runtime board with lists.
+
+### Exact cell cost of one deletion
+
+`collapse_column_count` proves that the actual splice loses exactly the original
+selected bit's weight (zero or one), for all columns and row indices.
+`collapse_full_row_count` proves that, given all ten physical cells are occupied,
+actual board collapse removes exactly ten occupied cells. These use a structural
+bit count, `Cells.count` / `column_count` / `total`, and do not assume Base's SWAR
+`U32.popcount` is correct on arbitrary words. The previous `Rules.board_cells`
+observation remains unchanged; no unproved equality between these two counters
+is asserted. `Cells.total` is a fixed sum of the ten physical columns.
+
+The proof follows structural deletion, proves top-zero padding adds no cells,
+and lifts each column's exact equation through natural-number addition. The
+full-row premise is decomposed into ten occupied-cell equations, so it cannot
+be satisfied by a missing cell. Blind review confirmed the domains/premise and
+the distinction between cell count and position. Forty host-computed boundary
+cases pass, including full overflow rows and out-of-range empty observations.
+All 27 public laws, fourteen existing core mutations, three original rejection
+controls and the unchanged JS oracle pass in `make test`. Existing collapse
+mutations reject through the shared collapse bridge; they are not represented
+as independent count-only mutation coverage. Runtime/toolchain are unchanged;
+the previously recorded optional and unrelated gates remain unrun.
+
+This is one-row conservation. Total clearing conservation, exact line counts,
+four-step adequacy, maximal landing and whole-play conservation remain open.

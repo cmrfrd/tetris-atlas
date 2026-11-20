@@ -7,6 +7,7 @@ import ./Proofs/Loss.bend as Loss
 import ./Proofs/Order.bend as Order
 import ./Proofs/Rows.bend as Rows
 import ./Proofs/Collapse.bend as Collapse
+import ./Proofs/Count.bend as Count
 
 def Laws.standard_dimensions():
   {==}
@@ -293,3 +294,9 @@ def Laws.collapse_column_exact(column, row):
 
 def Laws.collapse_board_exact(board, row):
   Collapse.board_exact(board, row)
+
+def Laws.collapse_column_count(column, row):
+  Count.column_count(column, row)
+
+def Laws.collapse_full_row_count(board, row, full):
+  Count.board_full(board, row, full)
