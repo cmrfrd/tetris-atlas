@@ -347,3 +347,12 @@ law live_landing_shift_bounds:
   for +column: Nat
   for live: {Game.is_lost(board) == False{} : Bool}
   Placement.ShiftBounds(Game.read_window(column, board), shape)
+
+# Guarantees: every canonical tetromino keeps all four sprite cells after the computed vertical translation.
+# Why it matters: the landing calculation must not silently clip piece cells through the floor; horizontal fit and overlap remain separate.
+law translated_piece_cells:
+  for +window: Game.Window4
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Cells.window_total(Placement.sprite_window(Game.shape(piece, rotation),
+    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}

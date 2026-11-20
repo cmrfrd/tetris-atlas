@@ -281,6 +281,8 @@ edits, proof gates and commits sequential. This changes execution guidance only.
 
 ### Exact common-shift mapping and bounds
 
+Committed as `67edd6dd`.
+
 `placement_uses_common_shift` connects actual `Game.place_window` to the old
 window OR a translated sprite. `landing_shift_upper` proves that its common
 shift is at most the same shape's empty-window shift, for all raw windows and
@@ -299,3 +301,33 @@ laws, twenty-six core mutations, four rejection controls and the unchanged JS
 oracle pass. Runtime/toolchain, direct game API and previously skipped gates
 remain unchanged. Documentation/setup and agent workflow need no further change
 for these proof-only helpers; command/check results are batched as requested.
+
+### Four cells survive canonical vertical translation
+
+`translated_piece_cells` proves that, for every input window and canonical
+piece/rotation, the translated sprite has exactly four occupied cells. It counts
+the sprite alone in all four window columns, not the merged board. No live-board
+premise is needed: the actual shift's empty-window upper bound suffices to avoid
+vertical clipping when combined with the canonical encoded geometry.
+
+Seven scalar geometric-column lemmas cover every shift up to each column's
+lowest cell, with out-of-range branches excluded by their explicit bounds. The
+canonical catalog cases compose these lemmas through the empty-window bound.
+Inactive columns are proved zero for every shift. Blind review confirmed that
+horizontal board clipping, overlap with old cells, maximality and successful
+play remain separate obligations. All 28 piece/rotation combinations pass six
+literal window cases each (168 total), including empty, live and overflow inputs.
+
+A metadata mutation that shifts the O sprite through the floor is rejected.
+The existing changed-cell control now targets the scalar physical-count lemma;
+the same defect remains rejected. The original independent geometry case proof
+moves unchanged to `Proofs/Geometry.bend`, and its original public law delegates
+there. Its shape-identity mutation now checks that bridge directly so a shared
+count lemma does not mask geometry-specific evidence. The same width defect is
+now checked against the independent geometry/width bridge too: an initial
+aggregate control correctly rejected it there before reaching the older width
+law, so the harness entry was updated to identify the actual intended rejection.
+No law is weakened.
+All 41 public laws, twenty-seven core mutations, four rejection controls and
+the unchanged JS oracle pass. Runtime source/digest, toolchain and previously
+skipped gates are unchanged. Horizontal fit and disjoint placement are next.

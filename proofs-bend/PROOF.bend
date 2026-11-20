@@ -17,6 +17,8 @@ import ./Proofs/Budget.bend as Budget
 import ./Proofs/Height.bend as Height
 import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
+import ./Proofs/Geometry.bend as GeometryProof
+import ./Proofs/Sprite.bend as Sprite
 
 def Laws.standard_dimensions():
   {==}
@@ -166,35 +168,7 @@ def Laws.right_wall(board, remaining, piece, rotation, extra):
     case Game.J{} Game.R270{}: {==}
 
 def Laws.shape_geometry(piece, rotation):
-  match piece rotation:
-    case Game.O{} Game.R0{}: {==}
-    case Game.O{} Game.R90{}: {==}
-    case Game.O{} Game.R180{}: {==}
-    case Game.O{} Game.R270{}: {==}
-    case Game.I{} Game.R0{}: {==}
-    case Game.I{} Game.R90{}: {==}
-    case Game.I{} Game.R180{}: {==}
-    case Game.I{} Game.R270{}: {==}
-    case Game.S{} Game.R0{}: {==}
-    case Game.S{} Game.R90{}: {==}
-    case Game.S{} Game.R180{}: {==}
-    case Game.S{} Game.R270{}: {==}
-    case Game.Z{} Game.R0{}: {==}
-    case Game.Z{} Game.R90{}: {==}
-    case Game.Z{} Game.R180{}: {==}
-    case Game.Z{} Game.R270{}: {==}
-    case Game.T{} Game.R0{}: {==}
-    case Game.T{} Game.R90{}: {==}
-    case Game.T{} Game.R180{}: {==}
-    case Game.T{} Game.R270{}: {==}
-    case Game.L{} Game.R0{}: {==}
-    case Game.L{} Game.R90{}: {==}
-    case Game.L{} Game.R180{}: {==}
-    case Game.L{} Game.R270{}: {==}
-    case Game.J{} Game.R0{}: {==}
-    case Game.J{} Game.R90{}: {==}
-    case Game.J{} Game.R180{}: {==}
-    case Game.J{} Game.R270{}: {==}
+  GeometryProof.exact(piece, rotation)
 
 def Laws.draw_effect(board, mask, piece):
   Bag.draw_effect(board, mask, piece)
@@ -337,3 +311,6 @@ def Laws.landing_shift_upper(window, shape):
 
 def Laws.live_landing_shift_bounds(board, shape, column, live):
   Shift.live_bounds(board, shape, column, live)
+
+def Laws.translated_piece_cells(window, piece, rotation):
+  Sprite.actual(window, piece, rotation)

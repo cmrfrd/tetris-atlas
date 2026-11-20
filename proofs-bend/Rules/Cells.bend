@@ -134,3 +134,7 @@ def height(n: Nat, word: Word(n)) -> Nat:
 def column_height(column: U32) -> Nat:
   U32{word} = column
   height(32n, word)
+
+def window_total(window: G.Window4) -> Nat:
+  G.Window4{a, b, c, d} = window
+  Nat.add(column_count(a), Nat.add(column_count(b), Nat.add(column_count(c), Nat.add(column_count(d), 0n))))

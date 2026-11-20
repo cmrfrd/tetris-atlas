@@ -10,6 +10,7 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("sprite-floor-offset", "  3221225474\n", "  3221225475\n", "count_window", "Proofs/Sprite.bend"),
     ("shift-choice", "+shift = Nat.min(Nat.min(distance(p, a), distance(q, b)),",
      "+shift = Nat.max(Nat.min(distance(p, a), distance(q, b)),", "mapped", "Proofs/Shift.bend"),
     ("distance-arithmetic", "Nat.sub(28n+bottom(shape), height(bits))", "Nat.add(28n+bottom(shape), height(bits))",
@@ -37,17 +38,17 @@ mutations = [
      "board_exact", "Proofs/Collapse.bend"),
     ("full-row", full_rows_body, full_rows_body.replace("U32.and(", "U32.or(", 1),
      "exact", "Proofs/Rows.bend"),
-    ("cells", "  3221225474\n", "  2147483650\n", "Laws.shape_cells", "PROOF.bend"),
+    ("cells", "  3221225474\n", "  2147483650\n", "cells_1100", "Proofs/Sprite.bend"),
     ("offset", "  2147483651\n", "  2147483650\n", "Laws.shape_offsets", "PROOF.bend"),
     ("width", "Shape{col_1100(), col_1100(), 0, 0, 2n}",
-     "Shape{col_1100(), col_1100(), 0, 0, 1n}", "Laws.shape_width", "PROOF.bend"),
+     "Shape{col_1100(), col_1100(), 0, 0, 1n}", "exact", "Proofs/Geometry.bend"),
     ("window", "Board{a, p, q, r, s, f, g, h, i, j}",
      "Board{a, p, q, r, s, g, f, h, i, j}", "round_trip", "Proofs/Window.bend"),
     ("bounds", "Nat.is_le(column, Nat.sub(10n, width))",
      "Nat.is_le(column, 10n)", "play_shape_model", "Proofs/Order.bend"),
     ("geometry", "case S{} R0{}:\n      Shape{col_0100(), col_1100(), col_1000(), 0, 3n}",
      "case S{} R0{}:\n      Shape{col_1000(), col_1100(), col_0100(), 0, 3n}",
-     "Laws.shape_geometry", "PROOF.bend"),
+     "exact", "Proofs/Geometry.bend"),
     ("consumption", "U32.and(mask, U32.not(piece_mask(piece)))", "mask",
      "draw_effect_if", "Proofs/Bag.bend"),
     ("absent", "draw_if(board, mask, piece, available(mask, piece))",

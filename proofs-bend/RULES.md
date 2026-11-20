@@ -37,8 +37,9 @@ maximal/nonoverlapping landing remain separate obligations.
 `live_column_heights` now derives the 20-row height bounds directly from the
 actual non-loss premise, with a reusable bridge for placement windows.
 The exact common-shift placement bridge and shift bounds are also established.
-They still need the catalog's geometry/offset facts and horizontal fit to prove
-all four cells survive translation and land without overlap.
+`translated_piece_cells` now establishes vertical preservation of four canonical
+sprite cells for every input window. Insertion into the ten-column board still
+needs horizontal fit, and four added cells still needs disjointness from old cells.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -93,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and twenty-six well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and twenty-seven well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -105,6 +106,8 @@ Height controls reject incorrect empty-column and highest-cell conventions.
 The loss controls also reject omission of the last physical column.
 Shift/distance controls reject the wrong minimum, wrong height arithmetic and
 incorrect treatment of inactive shape columns.
+The sprite-floor control rejects metadata that clips canonical cells; cell-count
+and independent-geometry controls target their reusable typed bridges.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.
