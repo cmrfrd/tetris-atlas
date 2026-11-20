@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and twenty-seven well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and twenty-eight well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -106,11 +106,17 @@ Height controls reject incorrect empty-column and highest-cell conventions.
 The loss controls also reject omission of the last physical column.
 Shift/distance controls reject the wrong minimum, wrong height arithmetic and
 incorrect treatment of inactive shape columns.
+A right-edge control rejects dropping a physical destination column.
 The sprite-floor control rejects metadata that clips canonical cells; cell-count
 and independent-geometry controls target their reusable typed bridges.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.
+
+`sparse_piece_cells` additionally proves that legal horizontal insertion of the
+canonical translated sprite retains all four physical cells, including at the
+right wall. Its arbitrary input window need not be live or reachable; it counts
+the sprite in an empty board, before merging or clearing.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:

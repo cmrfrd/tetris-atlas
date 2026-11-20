@@ -104,6 +104,14 @@ independently of the reported count. Hard-drop correctness, four-cell addition
 and successful-state preservation are next.
 The runtime remains byte-identical to `167ef832`.
 
+`sparse_piece_cells` establishes exact four-cell support after legal horizontal
+insertion for every canonical piece/rotation and every input window. The proof
+checks clipped window slots are zero and connects actual fixed-field writing to
+structural physical counting. It does not yet establish nonoverlap, four-cell
+addition to the old board or maximal landing. All 42 public laws/imports, 28 core
+mutations, four rejection controls and the unchanged JS oracle pass. Runtime
+source and previously unrun optional gates remain unchanged.
+
 ## Validation boundary
 
 Local ordinary proof checking, negative controls and the JS oracle suite passed

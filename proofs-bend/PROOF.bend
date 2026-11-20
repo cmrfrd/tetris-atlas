@@ -19,6 +19,7 @@ import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/Sprite.bend as Sprite
+import ./Proofs/Horizontal.bend as Horizontal
 
 def Laws.standard_dimensions():
   {==}
@@ -314,3 +315,6 @@ def Laws.live_landing_shift_bounds(board, shape, column, live):
 
 def Laws.translated_piece_cells(window, piece, rotation):
   Sprite.actual(window, piece, rotation)
+
+def Laws.sparse_piece_cells(window, piece, rotation, column, valid):
+  Horizontal.actual(window, piece, rotation, column, valid)

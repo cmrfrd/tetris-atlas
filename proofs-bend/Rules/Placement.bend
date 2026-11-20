@@ -51,3 +51,25 @@ def or_window(left: G.Window4, right: G.Window4) -> G.Window4:
 def ShiftBounds(+window: G.Window4, +shape: G.Shape) -> Type:
   {Nat.is_le(8n, landing_shift(window, shape)) == True{} : Bool} &
   {Nat.is_le(landing_shift(window, shape), empty_shift(shape)) == True{} : Bool}
+
+# Exact physical support required for writing all four window slots to the board.
+def FitsWindow(column: Nat, window: G.Window4) -> Type:
+  match column window:
+    case 0n G.Window4{a, b, c, d}: Unit
+    case 1n G.Window4{a, b, c, d}: Unit
+    case 2n G.Window4{a, b, c, d}: Unit
+    case 3n G.Window4{a, b, c, d}: Unit
+    case 4n G.Window4{a, b, c, d}: Unit
+    case 5n G.Window4{a, b, c, d}: Unit
+    case 6n G.Window4{a, b, c, d}: Unit
+    case 7n G.Window4{a, b, c, d}: {d == 0 : U32}
+    case 8n G.Window4{a, b, c, d}: {c == 0 : U32} & {d == 0 : U32}
+    case 9n G.Window4{a, b, c, d}: {b == 0 : U32} & {c == 0 : U32} & {d == 0 : U32}
+    case 10n+p G.Window4{a, b, c, d}: {a == 0 : U32} & {b == 0 : U32} & {c == 0 : U32} & {d == 0 : U32}
+
+def shape_width(shape: G.Shape) -> Nat:
+  G.Shape{a, b, c, d, width} = shape
+  width
+
+def sprite_board(shape: G.Shape, column: Nat, shift: Nat) -> G.Board:
+  G.put_window(column, G.empty(), sprite_window(shape, shift))

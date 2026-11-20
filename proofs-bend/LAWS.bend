@@ -356,3 +356,14 @@ law translated_piece_cells:
   for +rotation: Game.Rotation
   {Cells.window_total(Placement.sprite_window(Game.shape(piece, rotation),
     Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
+
+# Guarantees: a canonical piece at a legal horizontal column retains exactly four physical cells on the board after vertical translation.
+# Why it matters: right-edge window clipping must discard only inactive columns; this is sprite counting, before overlap or clearing.
+law sparse_piece_cells:
+  for +window: Game.Window4
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column,
+    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}

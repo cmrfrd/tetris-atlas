@@ -331,3 +331,23 @@ No law is weakened.
 All 41 public laws, twenty-seven core mutations, four rejection controls and
 the unchanged JS oracle pass. Runtime source/digest, toolchain and previously
 skipped gates are unchanged. Horizontal fit and disjoint placement are next.
+
+### Legal horizontal insertion preserves four cells
+
+`sparse_piece_cells` proves that the vertically translated canonical sprite,
+written at any legal starting column into an empty physical board, has exactly
+four occupied cells. `FitsWindow` explicitly identifies the slots clipped at
+columns seven through nine (and beyond); reusable count and canonical-width
+lemmas show those clipped slots are zero. The arbitrary input window supplies
+the actual landing shift. No live/normalized/reachable premise is needed.
+
+Blind review confirmed the legal-column premise is nonvacuous and that all 320
+stored bits are counted, including overflow. This is sprite support, not old-board
+nonoverlap, four-cell addition, loss safety or maximality. All 280 literal boundary
+cases pass (every piece/rotation, left/right extremes and five height patterns).
+A new mutation dropping the final physical destination column is rejected.
+All 42 public laws/imports, 28 runtime mutations, four rejection controls and the
+unchanged JS oracle pass. Runtime digest/toolchain are unchanged; no performance
+rerun or Cargo checks are needed for this isolated proof-only change. Previously
+unrun optional kernel/external-tool/remote gates remain unrun. README and agent
+instructions need no changes: setup, interface and workflow are unchanged.
