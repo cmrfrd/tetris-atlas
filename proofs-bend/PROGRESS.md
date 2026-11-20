@@ -571,3 +571,21 @@ unchanged JS oracle pass. No runtime/digest/toolchain/interface/workflow changes
 occurred. README/agent guides require no update for these arithmetic helpers.
 Optional kernel/external/remote gates remain unrun; isolated Rust/performance
 checks are not needed. The five-phase search must still find and verify a witness.
+
+### Exact state equality for finite certificate tables
+
+`state_equality_exact` proves both directions between the proof-only Boolean
+comparator and actual `Game.State` equality. Structural word comparison covers
+all 32 bits, fixed-field board comparison covers every column and state comparison
+includes the remaining bag mask. It applies to all raw states without validity,
+reachability or normalization assumptions. Reflection and reflexivity are proved
+by structural induction and fixed-field congruence, not trusted native equality.
+
+Blind review confirmed all 352 state bits participate, with zero and full bags
+remaining distinct. All 352 one-bit difference fixtures are rejected by the
+comparator as expected. This is a dependency for finite membership/lookup closure, not a policy or
+certificate itself. All 59 public laws/imports, 32 runtime mutations, six rejection
+controls and the unchanged JS oracle pass. No runtime/digest/toolchain/interface
+changes occurred. README identifies the comparator; agent workflow is unchanged.
+Optional kernel/external/remote gates remain unrun; no proof-only Rust or
+performance rerun is needed.

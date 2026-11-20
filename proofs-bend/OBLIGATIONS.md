@@ -135,7 +135,9 @@ successful new-game history, as a necessary reachability condition only.
 `same_board_bag_cycle_multiple_five` establishes the necessary five-bag count
 for a supplied successful same-board return of length `7*bags`. It does not
 assume/establish actual bag-boundary alignment or construct a return witness.
-All 58 public laws/imports, 32 core
+`state_equality_exact` supplies soundness and completeness of the structural
+whole-state comparator needed by finite certificate membership/lookup.
+All 59 public laws/imports, 32 core
 mutations, six rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

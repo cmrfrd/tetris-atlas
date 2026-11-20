@@ -165,6 +165,10 @@ with `7*bags` plays has `bags mod 5 = 0`. It assumes that return history and its
 length; it supplies neither a cycle witness nor a bag-boundary/repeatability
 contract. Zero-length histories qualify.
 
+`state_equality_exact` reflects proof-only Boolean equality into actual state
+equality and back, including all ten 32-bit columns and the bag mask, for raw
+as well as admitted states. This is finite-table infrastructure, not a policy.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 

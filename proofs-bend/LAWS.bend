@@ -8,6 +8,7 @@ import ./Rules/Clearing.bend as ClearingSpec
 import ./Rules/Placement.bend as Placement
 import ./Rules/History.bend as History
 import ./Rules/Arithmetic.bend as ArithmeticSpec
+import ./Rules/Equality.bend as EqualitySpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -511,3 +512,11 @@ law same_board_bag_cycle_multiple_five:
   for same: {Rules.state_board(end) == Rules.state_board(start) : Game.Board}
   for pieces: {History.plays(records) == Nat.mul(bags, 7n) : Nat}
   {ArithmeticSpec.mod_five(bags) == 0n : Nat}
+
+# Guarantees: the finite-certificate state comparator accepts exactly equal boards and remaining masks, across all stored bits.
+# Why it matters: finite membership and policy closure must not silently identify distinct physical or bag states.
+law state_equality_exact:
+  for +left: Game.State
+  for +right: Game.State
+  ({EqualitySpec.state_same(left, right) == True{} : Bool} -> {left == right : Game.State}) &
+  ({left == right : Game.State} -> {EqualitySpec.state_same(left, right) == True{} : Bool})

@@ -180,3 +180,7 @@ The same history rules also define successful game traces through actual
 `draw`/`play` outcomes. `Proofs/GameHistory.bend` derives final board validity and
 whole-history physical cell balance. A trace witness is required; the theorem
 does not supply an online survival policy.
+
+`Rules/Equality.bend` and `Proofs/Equality.bend` provide a structural whole-state
+comparator with both directions proved, for finite certificate table membership.
+It includes overflow bits and remaining bag membership.

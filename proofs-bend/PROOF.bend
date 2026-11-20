@@ -31,6 +31,7 @@ import ./Proofs/Conservation.bend as Conservation
 import ./Proofs/GameHistory.bend as GameHistory
 import ./Proofs/Parity.bend as Parity
 import ./Proofs/Cycles.bend as Cycles
+import ./Proofs/Equality.bend as EqualityProof
 
 def Laws.standard_dimensions():
   {==}
@@ -377,3 +378,6 @@ def Laws.new_game_cells_even(records, end, history):
 
 def Laws.same_board_bag_cycle_multiple_five(records, start, end, bags, initial, history, same, pieces):
   Cycles.actual(records, start, end, bags, initial, history, same, pieces)
+
+def Laws.state_equality_exact(left, right):
+  (checked => EqualityProof.state_sound(left, right, checked), same => EqualityProof.state_complete(left, right, same))
