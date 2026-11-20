@@ -3,6 +3,7 @@ import Base
 import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
 import ./Rules/State.bend as Rules
+import ./Rules/Cells.bend as Cells
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -201,3 +202,10 @@ law clear_before_loss:
   for +rotation: Game.Rotation
   for +column: Nat
   {Game.play(turn, rotation, column) == Rules.expected_play(turn, rotation, column) : Game.Outcome}
+
+# Guarantees: a full-row mask bit is set exactly when all ten physical cells are occupied.
+# Why it matters: clearing must identify complete rows, including overflow rows, without missing or inventing one.
+law full_rows_exact:
+  for board: Game.Board
+  for row: Nat
+  {Cells.cell(Game.full_rows(board), row) == Cells.full_at(board, row) : Bool}

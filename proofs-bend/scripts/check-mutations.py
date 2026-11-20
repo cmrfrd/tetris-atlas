@@ -8,7 +8,10 @@ import tempfile
 project = Path(__file__).resolve().parents[1]
 scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 source = (project / "Tetris" / "Game.bend").read_text()
+full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("full-row", full_rows_body, full_rows_body.replace("U32.and(", "U32.or(", 1),
+     "exact", "Proofs/Rows.bend"),
     ("cells", "  3221225474\n", "  2147483650\n", "Laws.shape_cells", "PROOF.bend"),
     ("offset", "  2147483651\n", "  2147483650\n", "Laws.shape_offsets", "PROOF.bend"),
     ("width", "Shape{col_1100(), col_1100(), 0, 0, 2n}",

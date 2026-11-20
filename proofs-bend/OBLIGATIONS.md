@@ -26,6 +26,7 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 | All O rotations produce the same complete placement outcome | Ordinary Bend checker: `Laws.o_rotation`, arbitrary board, remaining mask and column |
 | Every placement extending past the right wall is rejected | Ordinary Bend checker: `Laws.right_wall`, all pieces/rotations and every offset beyond the first invalid column |
 | Every packed shape matches the independent coordinate catalog | Ordinary Bend checker: `Laws.shape_geometry`, all 28 piece/rotation cases; J labels explicitly mapped |
+| Full-row detection agrees with all ten occupied cells | Ordinary Bend checker: `Laws.full_rows_exact`, arbitrary boards and every `Nat` index; structural word-bit induction |
 | Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
 | Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; not exact row-removal/count correctness |
@@ -81,6 +82,11 @@ before any certificate can rely on that representation contract.
    acceptance implies every required legal successor remains in the set (M2).
 5. Supply a concrete closed-set witness and safe empty-board membership/entry
    argument (M3). A conditional theorem assuming that witness is not the witness.
+
+The requested sequential implementation is recorded in `PROGRESS.md`.
+Full-row mask correctness is now established. Exact collapse/removal and the
+four-row fuel-adequacy proof are next; the existing line bound alone does not
+establish either. The runtime remains byte-identical to `167ef832`.
 
 ## Validation boundary
 

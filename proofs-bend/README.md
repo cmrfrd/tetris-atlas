@@ -49,11 +49,12 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | File | Purpose |
 |---|---|
 | `Tetris/Game.bend` | Small pure game core: native column words, bitmask bag and hard-drop transitions |
-| `LAWS.bend` | All 22 exact rule contracts, with their intended purpose |
+| `LAWS.bend` | All public rule contracts, with their intended purpose |
 | `PROOF.bend` | Bend2 proof terms discharging every law |
 | `Rules/` | Independent coordinate geometry and proof-facing state observations |
 | `Proofs/` | Reusable bit-vector, bag, clearing, loss and transition-order proofs |
 | `RULES.md` | Rule coverage, proof dependencies and remaining gaps |
+| `PROGRESS.md` | Sequential theorem development, commits, checks and open milestones |
 | `OBLIGATIONS.md` | Established claims, missing proofs and source correspondence |
 | `scripts/` | Pinned toolchain bootstrap, bounded checking and local commands |
 | `tests/game.mjs` | Independent cell-based empirical oracle and bag/trace tests |
@@ -110,7 +111,7 @@ terminal board marker; it provides no operation for post-loss play.
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
-It establishes the 22 statements in `LAWS.bend` under Bend's ordinary checker.
+It establishes the statements in `LAWS.bend` under Bend's ordinary checker.
 These cover configuration, coordinate shape correspondence, shape metadata,
 window round-trip, right-wall rejection, O-rotation equality, exact bag updates,
 no-full-row clear identity, the four-line bound, ceiling loss and clear-before-loss
@@ -118,6 +119,8 @@ ordering. Every opening piece/rotation also has a proved safe column-zero drop
 with four cells, zero lines and six bag members. See [RULES.md](RULES.md) for the
 quantifiers and shared primitives. Proof specifications stay outside the runtime
 module. Complete landing/clearing correctness and survival remain open.
+Full-row detection additionally agrees with the independent cell observation
+on arbitrary boards and indices; see `PROGRESS.md` for subsequent theorem steps.
 
 ```sh
 make verdict  # optional independent BendTT kernel recheck
@@ -136,9 +139,9 @@ and top-out. These are finite empirical checks, not Rust equivalence or survival
 proofs. The native benchmark also requires its checksum/top-out count to equal
 the same workload compiled to JS.
 
-`make test` also checks eleven isolated core mutations: cells, offsets, width,
+`make test` also checks isolated core mutations: cells, offsets, width,
 window write, bounds, shape identity, consumption, absent-piece rejection,
-spurious clearing, ceiling cutoff and skipping the clear-before-loss pipeline.
+spurious clearing, ceiling cutoff, full-row detection and skipping the clear-before-loss pipeline.
 Each entry passes before mutation and must then produce a relevant proof
 rejection. These targeted controls do not constitute a complete mutation audit.
 

@@ -6,6 +6,12 @@ This extension adds eleven laws to the existing eleven, with no runtime changes
 or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
+Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
+proves that the executable full-row mask agrees with a structural cell read and
+the conjunction of all ten cells, for every board and row index. This includes
+rows 20..31; indices >=32 read false. Row removal and placement remain separate
+obligations. The original 22-law snapshot below is retained as provenance.
+
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
 piece controller or other modern Tetris features absent from that variant.
@@ -34,8 +40,8 @@ The last pipeline shares `Game.shape`, `merge`, `full_rows` and `clear` as
 spatial primitives. Its classification uses the proved ceiling bridge, and its
 bounds and sequencing are explicit. It does **not** independently specify those
 spatial primitives or prove complete engine equivalence. Likewise, the no-full
-clear theorem assumes the implementation's full-row observation is zero; its
-agreement with a cell-by-cell definition remains open.
+clear theorem assumes the implementation's full-row observation is zero; the
+new `full_rows_exact` theorem supplies its agreement with physical cells.
 
 ## Proof dependencies
 
@@ -71,7 +77,7 @@ The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Collision-free, maximal hard-drop landing on arbitrary admitted boards.
-- Exact full-row detection, removal/collapse, line count or cell conservation
+- Exact row removal/collapse, line count or cell conservation
   for arbitrary placements; the four-cell conservation result is only the opening.
 - Preservation of normalized board/seven-bit-mask invariants across all turns,
   or an explicit whole-sequence exactly-once-per-bag theorem.

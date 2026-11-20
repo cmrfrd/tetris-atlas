@@ -5,6 +5,7 @@ import ./Proofs/Bag.bend as Bag
 import ./Proofs/Clearing.bend as Clearing
 import ./Proofs/Loss.bend as Loss
 import ./Proofs/Order.bend as Order
+import ./Proofs/Rows.bend as Rows
 
 def Laws.standard_dimensions():
   {==}
@@ -282,3 +283,6 @@ def Laws.loss_matches_ceiling(board):
 
 def Laws.clear_before_loss(turn, rotation, column):
   Order.play_model(turn, rotation, column)
+
+def Laws.full_rows_exact(board, row):
+  Rows.exact(board, row)
