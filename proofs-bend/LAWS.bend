@@ -376,3 +376,17 @@ law merge_union:
   for +column: Nat
   {Game.merge(board, shape, column) == Placement.or_board(board,
     Placement.sprite_board(shape, column, Placement.landing_shift(Game.read_window(column, board), shape))) : Game.Board}
+
+# Guarantees: the actual initial board is normalized and below the loss ceiling.
+# Why it matters: successful-state preservation must start from the real new-game board.
+law initial_board_valid:
+  Rules.BoardValid(Game.empty())
+
+# Guarantees: every successful play from a board without full rows leaves no full rows and no cells above row 19.
+# Why it matters: the executable four-step clear and loss classification preserve the board contract along successful histories.
+law successful_board_preserved:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for normalized: {Game.full_rows(Rules.turn_board(turn)) == 0 : U32}
+  Rules.BoardPreserved(Game.play(turn, rotation, column))

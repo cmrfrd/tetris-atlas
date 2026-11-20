@@ -370,3 +370,24 @@ primitives; no redundant runtime mutation was added. The byte-identical game,
 interface, toolchain, README and agent workflow remain unchanged. The optional
 kernel/external-tool/remote gates remain unrun, and no Rust/performance rerun is
 needed for this proof-only increment.
+
+### Successful moves preserve the physical board contract
+
+`initial_board_valid` checks the real empty board is normalized and not lost.
+`successful_board_preserved` combines exact four-step clearing with the actual
+post-clear loss test: a `Played` successor has no full rows and is not lost,
+provided the input board has no full rows. It needs no input live premise and
+covers all pieces, rotations, columns and raw remaining masks. Invalid and
+TopOut outcomes have no successful successor, so those branches assert no new
+board. Existing opening witnesses provide concrete successful cases.
+
+Blind review confirmed the success-conditional meaning: universal rejection
+would satisfy this postcondition, so the opening witnesses and future policy
+move-existence obligations remain distinct. This does not guarantee that a move
+succeeds, nor preserve bag masks yet. The
+existing insufficient-fuel, full-row, fuel/counter and ceiling mutation controls
+exercise its dependencies. All 45 public laws/imports, 28 core mutations, four
+negative controls and the unchanged JS oracle pass. Runtime source/digest,
+interface, toolchain and workflow are unchanged; README/agent guides need no
+edit. No isolated proof-only Cargo/performance rerun was needed. Optional
+kernel/external-tool/remote checks remain unrun.

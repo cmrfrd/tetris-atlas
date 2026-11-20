@@ -120,14 +120,18 @@ the sprite in an empty board, before merging or clearing. `merge_union` connects
 the actual merge to the old board OR that sparse sprite, for arbitrary boards,
 shapes and columns. Nonoverlap is still a separate obligation.
 
+`initial_board_valid` and `successful_board_preserved` establish normalization
+and no overflow for the initial board and every successful successor from a
+normalized input. This does not assert a successful move exists.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Collision-free, maximal hard-drop landing on arbitrary admitted boards.
 - Correct landing and whole-play cell conservation for arbitrary admitted
   placements; the four-cell placement conservation result is only the opening.
-- Preservation of normalized board/seven-bit-mask invariants across all turns,
-  or an explicit whole-sequence exactly-once-per-bag theorem.
+- Preservation of seven-bit bag masks across all turns, or an explicit
+  whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
 The BendTT recheck, additional external skill tools, remote CI and GPU/native

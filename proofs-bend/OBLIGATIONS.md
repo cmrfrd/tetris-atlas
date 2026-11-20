@@ -101,7 +101,8 @@ Full-row mask, collapse and complete clearing with sufficient fuel are now
 established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
 independently of the reported count. Hard-drop correctness, four-cell addition
-and successful-state preservation are next.
+are next; successful board normalization and no-loss preservation are now
+established, while bag-mask preservation remains open.
 The runtime remains byte-identical to `167ef832`.
 
 `sparse_piece_cells` establishes exact four-cell support after legal horizontal
@@ -110,7 +111,9 @@ checks clipped window slots are zero and connects actual fixed-field writing to
 structural physical counting. It does not yet establish nonoverlap, four-cell
 addition to the old board or maximal landing. `merge_union` also connects actual placement to whole-board OR with that sprite,
 for arbitrary raw boards, shapes and columns; it does not assume disjointness.
-All 43 public laws/imports, 28 core
+`initial_board_valid` and `successful_board_preserved` establish the initial and
+successful-successor board contract, with no existence-of-safe-move claim.
+All 45 public laws/imports, 28 core
 mutations, four rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

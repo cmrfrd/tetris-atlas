@@ -21,6 +21,7 @@ import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
+import ./Proofs/Preservation.bend as Preservation
 
 def Laws.standard_dimensions():
   {==}
@@ -322,3 +323,9 @@ def Laws.sparse_piece_cells(window, piece, rotation, column, valid):
 
 def Laws.merge_union(board, shape, column):
   Merge.actual(board, shape, column)
+
+def Laws.initial_board_valid():
+  ({==}, {==})
+
+def Laws.successful_board_preserved(turn, rotation, column, normalized):
+  Preservation.play(turn, rotation, column, normalized)

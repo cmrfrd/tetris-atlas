@@ -93,3 +93,17 @@ def expected_shape(board: G.Board, remaining: U32, shape: G.Shape, +column: Nat)
 def expected_play(turn: G.Turn, rotation: G.Rotation, column: Nat) -> G.Outcome:
   G.Turn{board, remaining, current} = turn
   expected_shape(board, remaining, G.shape(current, rotation), column)
+
+# Successful-state board contract; terminal/rejected outcomes carry no successor.
+def BoardValid(+board: G.Board) -> Type:
+  {G.full_rows(board) == 0 : U32} & {G.is_lost(board) == False{} : Bool}
+
+def BoardPreserved(outcome: G.Outcome) -> Type:
+  match outcome:
+    case G.Invalid{}: Unit
+    case G.TopOut{}: Unit
+    case G.Played{G.State{board, remaining}, lines}: BoardValid(board)
+
+def turn_board(turn: G.Turn) -> G.Board:
+  G.Turn{board, remaining, current} = turn
+  board
