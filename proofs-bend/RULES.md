@@ -28,6 +28,9 @@ filtering, exact line count, no residual full rows and cell conservation, given
 fuel at least the physical number of full rows. The remaining fuel obligation
 is to show that actual placements from normalized boards meet the four-step
 limit; the raw-board theorem does not assume that bound.
+`merge_changes_only_band` proves the needed placement frame: every bit outside
+the common shifted spawn band is preserved. A four-row full-mask count bound
+from a previously normalized board remains the next step.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -82,11 +85,13 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel control and seventeen well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel control and nineteen well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
 increments. Each isolated checker entry must pass before its mutation.
+The band controls additionally reject an incorrect packed mask and a misplaced
+column shift; the window round-trip control now targets its reusable helper.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.

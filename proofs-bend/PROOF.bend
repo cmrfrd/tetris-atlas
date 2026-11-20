@@ -11,6 +11,8 @@ import ./Proofs/Count.bend as Count
 import ./Proofs/Scan.bend as Scan
 import ./Proofs/Mask.bend as Mask
 import ./Proofs/FullClear.bend as FullClear
+import ./Proofs/Window.bend as Window
+import ./Proofs/Band.bend as Band
 
 def Laws.standard_dimensions():
   {==}
@@ -126,18 +128,7 @@ def Laws.shape_width(piece, rotation):
     case Game.J{} Game.R270{}: {==}
 
 def Laws.window_round_trip(column, board):
-  match column board:
-    case 0n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 1n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 2n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 3n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 4n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 5n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 6n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 7n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 8n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 9n Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
-    case 10n+p Game.Board{a, b, c, d, e, f, g, h, i, j}: {==}
+  Window.round_trip(column, board)
 
 def Laws.o_rotation(board, remaining, rotation, column):
   {==}
@@ -318,3 +309,6 @@ def Laws.clear_mask_synchronized(board, row):
 
 def Laws.clear_exact(fuel, board, enough):
   FullClear.exact(fuel, board, enough)
+
+def Laws.merge_changes_only_band(board, shape, column):
+  Band.merge_frame(board, shape, column)

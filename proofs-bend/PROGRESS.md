@@ -145,6 +145,8 @@ unchanged; proof-only list folds do not enter the fixed-size game kernel.
 
 ### Complete clearing with sufficient fuel
 
+Committed as `bf2cf639`.
+
 `clear_exact` proves that actual `Game.clear`, initialized with the real full-row
 mask and zero count, equals an independent stable row filter, leaves no full
 rows, reports exactly the initial number of full rows, and obeys
@@ -174,3 +176,29 @@ tetromino creates at most four full rows from a normalized board is next, along
 with maximal/nonoverlapping landing. Whole-play four-cell conservation remains
 open until those obligations are discharged. No runtime/toolchain change;
 previously skipped optional and unrelated gates remain unchanged.
+
+### Placement preserves cells outside a four-row band
+
+`merge_changes_only_band` proves that actual merge preserves every bit outside
+the common shifted spawn band, for every board, raw shape and column index.
+No live-board, shape-validity, width or normalization premise is used. The band
+is the high four-bit mask shifted by the actual common landing shift. This does
+not yet bound the count of new full rows or prove collision avoidance/addition
+of exactly four cells. The blind review confirmed that distinction, including
+clipped/out-of-bounds columns and arbitrary shape metadata.
+
+Generic word algebra proves the complement-band frame, and shifts preserve its
+mask relation. Fixed-window read/write masking commutes; the existing complete
+window round-trip proof moves to a reusable typed lemma in `Proofs/Window.bend`,
+with the original public law unchanged. The window mutation now checks that
+helper directly. The same round-trip control still rejects the same defect.
+Proof-only `mask_board` remains an explicit ten-field operation; no runtime list
+or abstraction is introduced.
+
+Twenty-one boundary/raw-shape cases compare the band and framed actual board
+with host-computed expected words. Core mutations changing packed AND to OR and
+shifting a placed column outside the band are rejected in the shared scalar and
+window lemmas. All 33 public laws, nineteen core mutations, four rejection
+controls and the unchanged cell oracle pass. Runtime source/digest, toolchain
+and previously skipped gates are unchanged. The normalized-board four-row count
+bound is the next dependency for actual-play fuel adequacy.

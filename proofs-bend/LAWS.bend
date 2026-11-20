@@ -5,6 +5,7 @@ import ./Rules/Geometry.bend as Geometry
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
+import ./Rules/Placement.bend as Placement
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -279,3 +280,12 @@ law clear_exact:
   for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)), fuel) == True{} : Bool}
   ClearingSpec.Complete(board, Game.full_rows(board), 0n,
     Game.clear(fuel, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))))
+
+# Guarantees: merging changes no cell outside the common shifted four-row spawn band.
+# Why it matters: a normalized board can only gain complete rows in that band, which will bound the clearing budget.
+law merge_changes_only_band:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  {Placement.mask_board(Game.merge(board, shape, column), U32.not(Placement.merge_band(board, shape, column))) ==
+    Placement.mask_board(board, U32.not(Placement.merge_band(board, shape, column))) : Game.Board}
