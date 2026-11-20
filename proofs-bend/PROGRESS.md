@@ -76,6 +76,8 @@ proof-only and do not replace the fixed ten-field runtime board with lists.
 
 ### Exact cell cost of one deletion
 
+Committed as `d30262f8`.
+
 `collapse_column_count` proves that the actual splice loses exactly the original
 selected bit's weight (zero or one), for all columns and row indices.
 `collapse_full_row_count` proves that, given all ten physical cells are occupied,
@@ -99,3 +101,22 @@ the previously recorded optional and unrelated gates remain unrun.
 
 This is one-row conservation. Total clearing conservation, exact line counts,
 four-step adequacy, maximal landing and whole-play conservation remain open.
+
+### Exact lowest-row scan
+
+`clear_row_index` proves that Base's actual `U32.ctz` equals a structural scan
+of all 32 bits, including result 32 for zero. `clear_row_selected` proves the
+selected bit is occupied for every nonzero mask. `clear_rows_below` proves all
+lower bits are absent. The proof establishes `~word & (word - 1)` as a low-one
+prefix by induction over subtraction carry and word width, then checks the
+SWAR popcount on the 33 possible prefix lengths. It does not assume general
+SWAR correctness or enumerate arbitrary masks.
+
+Blind review confirmed the exact domains, nonzero/below premises, and that the
+actual clearing-loop invariant is still a separate obligation. Ninety-eight
+literal controls cover zero, all ones, every one-bit mask and 64 seeded words.
+They pass. All 30 public laws, fourteen existing runtime mutations, the three
+original rejection controls and the unchanged JS oracle pass in `make test`.
+No mutation to the pinned compiler/Base checkout is made. These bit-scan facts
+alone do not assert that `Game.clear` maintains mask/board synchronization; that
+is the next proof. Runtime, toolchain and previously skipped gates are unchanged.

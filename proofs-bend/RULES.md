@@ -18,6 +18,9 @@ row index. The original 22-law snapshot below is retained as provenance.
 exact cell cost of that deletion: zero/one for a column and ten for a full row.
 They use the structural physical count in `Cells`, independently of Base's SWAR
 popcount. Whole-play conservation still requires landing and complete clearing.
+The actual `U32.ctz` now also agrees with the structural lowest-bit scan,
+including zero -> 32, an occupied selected bit for nonzero masks and no lower
+occupied bit. Clearing-loop synchronization and fuel adequacy remain open.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling

@@ -77,3 +77,22 @@ def column_count(column: U32) -> Nat:
 def total(board: G.Board) -> Nat:
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
   Nat.add(column_count(a), Nat.add(column_count(b), Nat.add(column_count(c), Nat.add(column_count(d), Nat.add(column_count(e), Nat.add(column_count(f), Nat.add(column_count(g), Nat.add(column_count(h), Nat.add(column_count(i), Nat.add(column_count(j), 0n))))))))))
+
+def clip(n: Nat, row: Nat) -> Nat:
+  match n row:
+    case 0n _: 0n
+    case 1n+p 0n: 0n
+    case 1n+p 1n+r: 1n+clip(p, r)
+
+# Index of the lowest occupied cell, or the word width if it is empty.
+def trail(n: Nat, word: Word(n)) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}: 1n+trail(p, tail)
+        case WCon{True{}, tail}: 0n
+
+def first_row(mask: U32) -> Nat:
+  U32{word} = mask
+  trail(32n, word)

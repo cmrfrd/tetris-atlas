@@ -239,3 +239,24 @@ law collapse_full_row_count:
   for +row: Nat
   for full: {Cells.full_at(board, row) == True{} : Bool}
   {Nat.add(Cells.total(Game.collapse(board, U32.sub(U32.shln(1, row), 1))), 10n) == Cells.total(board) : Nat}
+
+# Guarantees: the clearing primitive's trailing-zero count is the physical lowest occupied row, or 32 for an empty mask.
+# Why it matters: the optimized bit scan must agree with the independent cell model before it can choose a line to delete.
+law clear_row_index:
+  for +mask: U32
+  {U32.ctz(mask) == Cells.first_row(mask) : Nat}
+
+# Guarantees: the bit scan selects an occupied row whenever the mask is nonzero.
+# Why it matters: an iteration of clearing must not delete an empty row.
+law clear_row_selected:
+  for +mask: U32
+  for nonzero: {U32.is_zero(mask) == False{} : Bool}
+  {Cells.cell(mask, U32.ctz(mask)) == True{} : Bool}
+
+# Guarantees: every row below the selected clearing index is unoccupied in the mask.
+# Why it matters: clearing from the bottom must not skip a lower complete row.
+law clear_rows_below:
+  for +mask: U32
+  for +row: Nat
+  for below: {Nat.is_lt(row, U32.ctz(mask)) == True{} : Bool}
+  {Cells.cell(mask, row) == False{} : Bool}

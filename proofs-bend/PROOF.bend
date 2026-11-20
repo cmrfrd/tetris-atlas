@@ -8,6 +8,7 @@ import ./Proofs/Order.bend as Order
 import ./Proofs/Rows.bend as Rows
 import ./Proofs/Collapse.bend as Collapse
 import ./Proofs/Count.bend as Count
+import ./Proofs/Scan.bend as Scan
 
 def Laws.standard_dimensions():
   {==}
@@ -300,3 +301,12 @@ def Laws.collapse_column_count(column, row):
 
 def Laws.collapse_full_row_count(board, row, full):
   Count.board_full(board, row, full)
+
+def Laws.clear_row_index(mask):
+  Scan.exact(mask)
+
+def Laws.clear_row_selected(mask, nonzero):
+  Scan.selected(mask, nonzero)
+
+def Laws.clear_rows_below(mask, row, below):
+  Scan.below(mask, row, below)
