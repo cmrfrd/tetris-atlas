@@ -121,7 +121,10 @@ refill, using structural counting, for arbitrary raw masks.
 Whole-epoch count, the seven-draw bound and seven-draw exhaustion now lift actual
 accepted draw steps to bag-only histories. Per-piece exactly-once and full-game
 inter-epoch composition remain open.
-All 52 public laws/imports, 31 core
+`landing_sprite_disjoint` proves final canonical sprite nonoverlap on all live
+boards, independently of normalization or reachability. It permits clipping;
+maximality and descent-path clearance remain open.
+All 53 public laws/imports, 32 core
 mutations, five rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

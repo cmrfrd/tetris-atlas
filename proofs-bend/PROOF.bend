@@ -25,6 +25,7 @@ import ./Proofs/Preservation.bend as Preservation
 import ./Proofs/BagValid.bend as BagValid
 import ./Proofs/BagCount.bend as BagCount
 import ./Proofs/History.bend as History
+import ./Proofs/Collision.bend as Collision
 
 def Laws.standard_dimensions():
   {==}
@@ -353,3 +354,6 @@ def Laws.bag_epoch_bound(records, end, epoch):
 
 def Laws.seven_draws_exhaust_bag(records, end, epoch, seven):
   History.exhausted(records, end, epoch, seven)
+
+def Laws.landing_sprite_disjoint(board, piece, rotation, column, live):
+  Collision.actual(board, piece, rotation, column, live)

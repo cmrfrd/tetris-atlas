@@ -446,3 +446,14 @@ law seven_draws_exhaust_bag:
   for epoch: History.Epoch(127, records, end)
   for seven: {History.length(records) == 7n : Nat}
   {end == 0 : U32}
+
+# Guarantees: on every non-losing board, the actual translated canonical sprite is disjoint from all existing physical cells.
+# Why it matters: merging must add the entire sprite rather than hide occupied cells through overlap; maximality remains separate.
+law landing_sprite_disjoint:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column,
+    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))))

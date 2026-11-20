@@ -449,3 +449,29 @@ unchanged JS oracle pass. No runtime or toolchain changes occurred. README adds
 the proof-only history module; agent workflow requires no change. Optional
 kernel/external/remote checks remain unrun; isolated Rust/performance reruns are
 not needed. Exact per-piece whole-history accounting remains open.
+
+### Canonical landing sprites do not overlap live boards
+
+`landing_sprite_disjoint` proves ten physical AND-equals-zero facts between a
+non-losing board and the canonical sprite at its actual common shift. Generic
+height support confines old cells below column height; natural subtraction
+bounds put each sprite above it. Word separation then composes those supports.
+Canonical packed columns are checked at every possible shift; the minimum
+calculation supplies each active column's bound. Fixed-field window insertion
+lifts local disjointness to all ten board columns.
+
+Blind review confirmed this covers arbitrary live boards (not just reachable or
+normalized ones), including overflow storage, but permits clipped columns and
+out-of-range starts. It does not ensure four-cell retention, maximality, path
+clearance, loss safety or move success. Legal horizontal support is a separate
+established law. All 168 literal examples pass, including holes, live row 19,
+towers and clipped writes. A wrong bottom-offset mutation is rejected. The older single-cell offset fault
+now targets the reusable collision-distance bridge: the stronger imported helper
+rejected that same defect before the old root law during the first aggregate
+run. The original public offset-validity claim remains unchanged; only the
+isolated diagnostic entry moved.
+All 53 public laws/imports, 32 runtime mutations, five rejection controls and the
+unchanged JS oracle pass. No runtime, digest, toolchain, interface or agent-workflow
+change occurred. README structure remains applicable; no edit is needed. Optional
+kernel/external/remote gates remain unrun; isolated Cargo/performance checks are
+not needed for proof-only helpers. Exact four-cell addition is next.

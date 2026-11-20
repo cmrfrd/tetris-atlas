@@ -10,6 +10,7 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("collision-bottom", "  1073741826\n", "  1073741827\n", "col_0100", "Proofs/Collision.bend"),
     ("draw-extra-consumption", "Some{Turn{board, U32.and(mask, U32.not(piece_mask(piece))), piece}}",
      "Some{Turn{board, U32.and(U32.and(mask, U32.not(piece_mask(piece))), U32.not(1)), piece}}", "draw_if", "Proofs/BagCount.bend"),
     ("draw-high-bag-bit", "Some{Turn{board, U32.and(mask, U32.not(piece_mask(piece))), piece}}",
@@ -47,7 +48,7 @@ mutations = [
     ("full-row", full_rows_body, full_rows_body.replace("U32.and(", "U32.or(", 1),
      "exact", "Proofs/Rows.bend"),
     ("cells", "  3221225474\n", "  2147483650\n", "cells_1100", "Proofs/Sprite.bend"),
-    ("offset", "  2147483651\n", "  2147483650\n", "Laws.shape_offsets", "PROOF.bend"),
+    ("offset", "  2147483651\n", "  2147483650\n", "col_1000", "Proofs/Collision.bend"),
     ("width", "Shape{col_1100(), col_1100(), 0, 0, 2n}",
      "Shape{col_1100(), col_1100(), 0, 0, 1n}", "exact", "Proofs/Geometry.bend"),
     ("window", "Board{a, p, q, r, s, f, g, h, i, j}",

@@ -94,7 +94,7 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 ## Validation and remaining work
 
 `make test` checks all public laws and their import closure, the original false/open/
-unsafe rejection controls, the insufficient-fuel and repeated-bag-piece controls and thirty-one well-typed core defects. These include
+unsafe rejection controls, the insufficient-fuel and repeated-bag-piece controls and thirty-two well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
@@ -118,7 +118,9 @@ canonical translated sprite retains all four physical cells, including at the
 right wall. Its arbitrary input window need not be live or reachable; it counts
 the sprite in an empty board, before merging or clearing. `merge_union` connects
 the actual merge to the old board OR that sparse sprite, for arbitrary boards,
-shapes and columns. Nonoverlap is still a separate obligation.
+shapes and columns. Nonoverlap on live boards is established separately by `landing_sprite_disjoint`,
+including all ten stored columns. It permits clipping and does not assert
+maximality or path clearance. A bottom-offset mutation is rejected.
 
 `initial_board_valid` and `successful_board_preserved` establish normalization
 and no overflow for the initial board and every successful successor from a
@@ -143,7 +145,8 @@ Per-named-piece exactly-once and inter-epoch game histories remain open.
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
-- Collision-free, maximal hard-drop landing on arbitrary admitted boards.
+- Maximal hard-drop landing and a collision-free descent path on arbitrary
+  admitted boards. Final-sprite nonoverlap is established on all live boards.
 - Correct landing and whole-play cell conservation for arbitrary admitted
   placements; the four-cell placement conservation result is only the opening.
 - An explicit whole-sequence exactly-once-per-bag theorem.

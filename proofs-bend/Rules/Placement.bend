@@ -79,3 +79,16 @@ def or_board(left: G.Board, right: G.Board) -> G.Board:
   G.Board{p, q, r, s, t, u, v, w, x, y} = right
   G.Board{U32.or(a, p), U32.or(b, q), U32.or(c, r), U32.or(d, s), U32.or(e, t),
     U32.or(f, u), U32.or(g, v), U32.or(h, w), U32.or(i, x), U32.or(j, y)}
+
+def WindowDisjoint(left: G.Window4, right: G.Window4) -> Type:
+  G.Window4{a, b, c, d} = left
+  G.Window4{p, q, r, s} = right
+  {U32.and(a, p) == 0 : U32} & {U32.and(b, q) == 0 : U32} &
+  {U32.and(c, r) == 0 : U32} & {U32.and(d, s) == 0 : U32}
+
+def BoardDisjoint(left: G.Board, right: G.Board) -> Type:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = left
+  G.Board{p, q, r, s, t, u, v, w, x, y} = right
+  {U32.and(a, p) == 0 : U32} & {U32.and(b, q) == 0 : U32} & {U32.and(c, r) == 0 : U32} &
+  {U32.and(d, s) == 0 : U32} & {U32.and(e, t) == 0 : U32} & {U32.and(f, u) == 0 : U32} &
+  {U32.and(g, v) == 0 : U32} & {U32.and(h, w) == 0 : U32} & {U32.and(i, x) == 0 : U32} & {U32.and(j, y) == 0 : U32}
