@@ -38,12 +38,14 @@ import ./Proofs/Descent.bend as Descent
 import ./Proofs/Contact.bend as Contact
 import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
+import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Examples/Policy.bend as PolicyExamples
+import ./Examples/BagPartition.bend as BagPartitionExamples
 
 def Laws.standard_dimensions():
   {==}
@@ -453,3 +455,9 @@ def Laws.five_phase_seed_not_controllable():
 
 def Laws.fixed_order_unbounded_play(reverse, repetitions):
   FiveBagProof.full(reverse, repetitions)
+
+def Laws.continuous_bag_partition(records, end, run):
+  BagPartition.partition(records, end, run)
+
+def Laws.game_history_bag_partition(records, end, history):
+  BagPartition.actual(records, end, history)

@@ -106,7 +106,7 @@ The supported entry contract is states/turns produced by this interface from
 `init`; direct construction/deserialization must separately establish a live,
 normalized board and a valid seven-bit mask. Initial validity and full successful-game-history
 board/bag subset preservation are established; named-piece prefix/full-bag
-accounting is established. Continuous concatenation is proved; game-to-bag projection is proved; automatic epoch partition remains separate. `TopOut` abstracts the canonical
+accounting is established. Continuous concatenation, exact game-to-bag projection and automatic complete/partial epoch partition are proved. `TopOut` abstracts the canonical
 terminal board marker; it provides no operation for post-loss play.
 
 ## Evidence and trust
@@ -204,10 +204,16 @@ or a selected policy witness.
 `Rules/BagHistory.bend` and its proofs establish per-named-piece no-repeat in bag
 prefixes, derived seven-draw/exactly-once summaries for complete bags, and those
 summaries for finite batch lists. `Rules/BagRun.bend` and its proof connect those
-batches to continuous accepted draws through actual automatic refill. Partitioning
-arbitrary runs into full/partial epochs remains separate. `game_history_bag_trace`
-now projects actual board-evolving histories to those continuous accepted bag
-runs, using exact preservation of the remaining mask through placement.
+batches to continuous accepted draws through actual automatic refill.
+`game_history_bag_trace` projects actual board-evolving histories to those runs,
+using exact preservation of the remaining mask through placement.
+`Rules/BagPartition.bend` and its proofs automatically partition every accepted
+fresh-bag run, and hence every successful new-game history, into complete epochs
+and its final prefix. Exact ordered coverage prevents skipped/reordered draws.
+An exhausted endpoint has an empty next-bag prefix at effective mask 127; this
+normalization executes no draw. The partition alone is not a converse trace
+validator: its effective endpoint identifies masks zero and 127. Existing epoch
+laws give seven draws and each piece once for complete segments.
 
 `FIVE-BAG.md` describes two checked concrete 35-piece return traces, their
 five-phase boundary counts and the formal rejection of the resulting 70-state

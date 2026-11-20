@@ -14,6 +14,7 @@ import ./Rules/Predecessor.bend as Predecessor
 import ./Rules/Contact.bend as ContactSpec
 import ./Rules/BagHistory.bend as BagHistorySpec
 import ./Rules/BagRun.bend as BagRunSpec
+import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
 
 # Proof-facing predicates stay outside the runtime core.
@@ -705,3 +706,19 @@ law fixed_order_unbounded_play:
     FiveBagSpec.trace_policy(), Game.init(), FiveBagSpec.end_state(repetitions)) &
   {History.plays(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 35n) : Nat} &
   {History.cleared(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 14n) : Nat}
+
+# Guarantees: Every continuous accepted draw trace starting at a fresh mask decomposes in order into complete seven-piece epochs and one final unexhausted prefix, with automatic refill at exhaustion.
+# Why it matters: Complete-bag exactly-once facts now apply to arbitrary accepted traces, without supplying a bag partition as a premise; exhausted endpoints have an empty prefix viewed before refill.
+law continuous_bag_partition:
+  for +records: +List<History.BagDraw>
+  for +end: U32
+  for run: BagRunSpec.Run(records, 127, end)
+  BagPartitionSpec.BagPartition<records, end>
+
+# Guarantees: Every actual successful new-game history has an exact ordered partition of its projected draws into complete bags and a final prefix ending at the normalized pre-draw mask.
+# Why it matters: This attaches whole-sequence seven-bag accounting to the executable board-evolving game; it assumes successful play rather than guaranteeing a next successful move.
+law game_history_bag_partition:
+  for +records: +List<History.PlayRecord>
+  for +end: Game.State
+  for history: History.GameHistory(records, Game.init(), end)
+  BagPartitionSpec.BagPartition<BagRunSpec.project(records), Rules.state_bag(end)>

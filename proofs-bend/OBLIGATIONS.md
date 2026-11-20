@@ -47,7 +47,8 @@ is supplied.
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
 | Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Nine negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-three isolated core mutations and fourteen certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-three isolated core mutations and fifteen certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Any accepted fresh-bag trace and every successful new-game history split exactly in order into complete epochs and a final prefix | Ordinary Bend checker: `Laws.continuous_bag_partition`, `Laws.game_history_bag_partition`; complete segments inherit seven draws and exactly-once accounting; effective endpoint zero maps to 127 without a draw |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -62,7 +63,7 @@ fuel, and the four-step budget for normalized inputs. Canonical final-sprite
 nonoverlap, legal four-cell addition, successful board/bag subset preservation,
 whole-play/history conservation, parity and cycle counting are established.
 Named-piece no-repeat and complete-bag exactly-once accounting are established;
-continuous epoch concatenation is proved; game-to-bag trace projection is proved; automatic epoch partition remains separate. The
+continuous epoch concatenation, exact game-to-bag projection and automatic complete/partial partition are proved. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
 proof dependencies and limitations.
@@ -76,7 +77,7 @@ Source inspected: clean Tetris Atlas `main`,
 |---|---|---|
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
 | `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
-| `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
+| `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag accounting is proved in Bend; formal Rust phase correspondence remains open |
 | `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and exact Bend clearing after normalized-input merges proved. Final nonoverlap and whole-play/history conservation are proved; next-step contact is now established in Bend; the formal Rust bridge remains open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
@@ -84,98 +85,59 @@ The environment may choose any remaining piece, encompassing every bag ordering;
 there is no probabilistic argument. There is no hold or future-piece field.
 The core's internal constructors/helpers are not a validator for arbitrary
 external data. Initial board/bag validity and successful board/bag subset preservation are now
-established. Named-piece complete-bag accounting is proved; automatic epoch partition and formal Rust correspondence remain
-distinct obligations. The finite checker validates every listed node.
+established. Named-piece complete-bag accounting, exact continuous projection and
+automatic complete/partial partition are proved. Formal Rust correspondence remains open. The finite checker validates every listed node.
 
 ## Next useful work
 
 1. Integrate the established discrete descent path and local next-step contact
    with the full formal Rust correspondence. Canonical support, legal four-cell
    addition and exact clearing/conservation are established in Bend.
-2. Automatically partition continuous bag traces into complete epochs and a
-   final prefix. Exact game-to-bag projection, named-piece
-   full-bag/prefix accounting and continuous refill concatenation are proved. Seven-bit
-   preservation, full-bag length and exactly-once counts are established.
-3. Prove correspondence to the canonical Rust engine and extend native backend
+2. Prove correspondence to the canonical Rust engine and extend native backend
    differential coverage beyond the benchmark traces.
-4. Expand beyond the rejected 70-state five-bag return seed using the exact
+3. Expand beyond the rejected 70-state five-bag return seed using the exact
    existential controllable predecessor (see `FIVE-BAG.md`). Fixed-policy predecessor exactness, finite certificate checking and conditional
    closure/prefix safety are established, without a nonempty accepting witness.
-5. Supply a concrete closed-set witness and checked init membership or safe entry
+4. Supply a concrete closed-set witness and checked init membership or safe entry
    (M3). A conditional theorem assuming that witness is not the witness.
 
 The requested sequential implementation is recorded in `PROGRESS.md`.
-Full-row mask, collapse and complete clearing with sufficient fuel are now
-established, including stable compaction, exact counts and cell conservation.
-Four-row fuel adequacy after normalized-input merging is now established
-independently of the reported count. Concrete online-policy construction and automatic bag-epoch partition are next; successful board normalization and no-loss preservation are now
-established, and seven-bit bag subset preservation is also established. Named-piece prefix/full-bag counts are established; continuous concatenation is established, while continuous projection from board-evolving histories is established; automatic
-epoch partition remains separate.
-The runtime remains byte-identical to `167ef832`.
+The Bend results now establish exact complete clearing and four-step adequacy,
+canonical legal four-cell addition, discrete descent clearance and next-step
+contact, successful step/history conservation, parity, five-bag return counting,
+and actual successful-history board/bag validity. The cell count is structural;
+no unproved general equivalence with Base's SWAR popcount is assumed.
 
-`sparse_piece_cells` establishes exact four-cell support after legal horizontal
-insertion for every canonical piece/rotation and every input window. The proof
-checks clipped window slots are zero and connects actual fixed-field writing to
-structural physical counting. It does not yet establish nonoverlap, four-cell
-addition to the old board or maximal landing. `merge_union` also connects actual placement to whole-board OR with that sprite,
-for arbitrary raw boards, shapes and columns; it does not assume disjointness.
-`initial_board_valid` and `successful_board_preserved` establish the initial and
-successful-successor board contract, with no existence-of-safe-move claim.
-The initial and successful draw/play bags preserve their seven-bit subset range.
-This is not yet a whole-history bag theorem or an existence-of-safe-move claim.
-`draw_removes_one` establishes exact one-bit decrease for accepted draws after
-refill, using structural counting, for arbitrary raw masks.
-Whole-epoch count, the seven-draw bound and seven-draw exhaustion now lift actual
-accepted draw steps to bag-only histories. Per-piece exactly-once accounting
-is established; continuous concatenation is established; full-game bag-trace projection is proved; automatic partition remains separate.
-`landing_sprite_disjoint` proves final canonical sprite nonoverlap on all live
-boards, independently of normalization or reachability. It permits clipping;
-discrete path clearance and next-step local contact are established separately.
-`legal_merge_adds_four` now establishes exact four-cell pre-clear addition for
-arbitrary live boards and legal canonical placement, using the executable union.
-`successful_play_conserves_cells` now connects actual successful play to
-`cells_after + 10*lines = cells_before + 4`, from live normalized inputs.
-`game_history_conserves_cells` establishes whole successful draw/play history
-balance and derived successor validity, without promising successful extension.
-`new_game_cells_even` establishes even physical cell counts after any actual
-successful new-game history, as a necessary reachability condition only.
-`same_board_bag_cycle_multiple_five` establishes the necessary five-bag count
-for a supplied successful same-board return of length `7*bags`. It does not
-assume/establish actual bag-boundary alignment or construct a return witness.
-`state_equality_exact` supplies soundness and completeness of the structural
-whole-state comparator needed by finite certificate membership/lookup.
-Finite selected-policy predecessor exactness and certificate-to-closure/prefix
-soundness are now established, with initial membership an explicit premise of
-the new-game corollary. No actual nonempty accepted certificate is supplied.
-The fixed lookup uses only visible turns; illegal draw prefixes stop vacuously.
-Existential online predecessor exactness and all-40-action catalog coverage are
-now established. The checker preserves forall-current-piece/exists-response order
-and still needs a concrete closed family and a selected policy witness.
-Discrete descent-path nonoverlap and four-cell retention now cover every shift
-from staging through landing on live boards at legal columns.
-Canonical local blocking contact is now established at the immediately next
-downward step, completing the discrete clear-path/stop characterization.
-Named-piece prefix no-repeat and complete full-to-empty exactly-once accounting
-are established, including derived length seven, for arbitrary supplied batches.
-Complete batch histories now concatenate into actual continuous accepted draw
-runs through automatic zero-mask refill. The converse partition/extraction theorem
-is not claimed.
-Complete initial-state validity and valid-state preservation through actual
-successful board-evolving histories are now established, including bag range.
-This remains conditional on a successful trace, not extension/survival.
-Exact successful-play mask equality and projection of actual game histories
-to continuous accepted bag traces are now established. Automatic epoch partition
-is not claimed.
-Two concrete 35-piece/14-line empty-board returns are checked for fixed canonical/
-reverse orders. Their 70-state seed is formally rejected by existential online
-predecessor at init; neither an accepted Atlas nor M2/M3 follows.
-The same fixed visible-turn table now has a checked unbounded-repetition
-theorem for either of two fixed periodic streams, with 35n actual successful
-plays and 14n lines. It allows neither arbitrary order switching nor arbitrary
-bag permutations, and its all-order seed remains rejected.
-All 79 public laws/imports plus ten examples, 33 core mutations, fourteen certificate/spec
-mutations, nine rejection controls and the unchanged JS oracle pass. Runtime
-source and previously unrun optional gates remain unchanged.
+Bag steps consume precisely the requested piece once, preserve the other bits,
+and refill only at exhaustion. Successful placement preserves the entire mask.
+Every successful new-game history projects to an exact continuous accepted draw
+trace and automatically partitions into complete full-to-empty epochs and a
+final prefix. Existing epoch laws give length seven and every named piece once
+for full segments, with no repeats in prefixes. Ordered partition coverage
+permits no lost/reordered draw. Its final mask is the effective pre-draw mask:
+zero becomes 127 without another draw. The partition certificate alone is not
+a converse trace validator, because those two endpoints normalize identically;
+the exact actual-endpoint trace remains a premise. Neither existence of a
+partition nor validity of a supplied successful history guarantees extension.
+
+Whole-state equality, selected-policy predecessor exactness, existential
+controllable predecessor exactness, all-40-action coverage and finite closed
+certificate soundness are established. One fixed table protects all finite
+legal prefixes conditionally on acceptance and membership; unavailable prefixes
+terminate the Boolean runner as illegal inputs. No nonempty all-order accepting
+certificate or initial membership witness is supplied.
+
+Two actual 35-piece/14-line empty-board returns are checked for fixed canonical
+and reverse orders. One visible-turn table executes arbitrary repetitions of
+either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode stays
+fixed; arbitrary order switching/permutations are not covered. Their 70-state
+seed is formally rejected by existential predecessor at init. M2/M3 remain open.
+
+All 81 public laws/imports plus thirteen example laws, 33 core mutations,
+fifteen certificate/spec mutations, nine rejection controls and the unchanged
+JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
+unrun optional gates remain unrun. No Rust code/manifests changed and this
+increment is not a merge, so root Cargo/performance gates were not rerun.
 
 ## Validation boundary
 

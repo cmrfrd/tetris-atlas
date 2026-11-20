@@ -66,8 +66,10 @@ An unproved second model cannot certify the executable core. Treat constructors
 and helper defs as internal: admitted states are built through the documented
 interface, beginning at `init`. Initial validity and full successful-history
 board normalization/liveness and seven-bit bag subset preservation are established. Named-piece prefix/full-bag
-accounting and continuous epoch concatenation are established. Exact game-to-bag trace projection is proved; automatic bag-epoch partition
-and formal Rust correspondence remain open. Bend has clear-path and next-step
+accounting and continuous epoch concatenation are established. Exact game-to-bag trace projection and automatic complete/partial bag partition
+are proved. The partial endpoint uses the effective pre-draw mask (zero maps to
+127); the trace premise retains the actual endpoint. Formal Rust correspondence
+remains open. Bend has clear-path and next-step
 local-contact proofs for hard drop; a concrete accepting certificate is required.
 
 Throughput and the ability to prove facts about Tetris are joint requirements.

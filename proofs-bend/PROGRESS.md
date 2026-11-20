@@ -11,7 +11,7 @@ back-translation review against the already approved game semantics.
 
 1. Exact hard-drop/clearing and four-step fuel: **established in Bend** (clear path, next-step local contact, exact clearing).
 2. Step/history conservation and arithmetic: **established** (four-cell addition, ten-cell clears, parity and five-bag return constraint).
-3. Valid-state/seven-bag histories: **validity, named-piece epoch facts, refill concatenation and exact game projection established; automatic arbitrary-trace partition remains open**.
+3. Valid-state/seven-bag histories: **established in Bend**, including actual-history projection and automatic complete/partial bag partition.
 4. Online controllable predecessor and exactness: **established**, with all 40 candidate actions represented.
 5. Closed-policy soundness and arbitrary-prefix safety: **established conditionally on checker acceptance and membership**; no all-order accepting Atlas witness.
 6. Five-phase research: **two checked return traces and unbounded fixed-stream repetitions; the 70-state all-order seed is formally rejected**. A larger all-order family remains open.
@@ -859,3 +859,34 @@ README, current obligations and scoped agent guidance describe the exact fixed-
 stream scope and reusable certificate method. Optional kernel/external/remote
 checks remain unrun; no proof-only Rust/performance rerun is needed. No standard
 all-order M2/M3 certificate is claimed.
+
+### Automatic ordered partition of every successful new-game bag trace
+
+`continuous_bag_partition` constructs complete fresh-to-empty epochs and a final
+prefix for every finite accepted trace beginning at mask 127. The exact ordered
+cover equation preserves every draw. `game_history_bag_partition` applies it to
+the previously established actual-game projection. A structural accumulator
+carries the open epoch; exhaustion closes it, and the next draw uses the actual
+zero-mask refill. Affine continuations pass the remaining trace proof into only
+the selected branch. Runtime `Game.bend` is unchanged.
+
+The remainder ends at the effective pre-draw mask: zero normalizes to 127,
+represented by an empty next-bag prefix, without another draw. Blind statement
+review confirmed this one-way scope and noted that the partition alone cannot
+distinguish endpoint zero from 127; the exact trace premise excludes a mismatch.
+It asserts neither uniqueness, successful extension nor an Atlas. Existing
+full-epoch theorems establish seven draws and exactly-once named pieces; prefix
+laws establish no repeats. The empty trace is intentionally admitted.
+
+Three checked examples inspect the actual partition output for empty input,
+an exhausted full bag and a complete bag followed by a refilled two-draw prefix.
+An isolated well-typed mutation replacing the effective partial mask with 127
+is rejected by `refill_false`, after its unchanged positive entry passes. All
+81 public laws/imports and thirteen examples pass the full root closure within
+the unchanged 10-CPU/60-wall-second guard. `make test` passes with 33 core and
+fifteen spec/certificate mutations, nine rejection controls and the unchanged
+896-bag/32,599-placement/10,000-step JS oracle. Logs and statement review snapshots are retained under
+`artifacts/theorem-development/`. No extra prover/dependency or runtime change
+was introduced; optional BendTT/external skill tools, remote CI, GPU/native
+exhaustive checks and unrelated root Cargo/performance reruns remain unrun.
+The all-order closed-policy witness and formal Rust bridge remain open.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 79 public laws and ten checked examples, with no runtime
+work now supplies 81 public laws and thirteen checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -144,7 +144,7 @@ equals the starting count; a full epoch lasts at most seven draws and is empty
 after seven. A concrete full-epoch witness checks, and a repeat is rejected.
 Per-named-piece exactly-once is now established; continuous epoch concatenation is now proved, while extraction from
 board-evolving histories is now proved as exact continuous bag-trace projection.
-Automatic epoch partition remains separate.
+Automatic complete/partial epoch partition is established below.
 
 `legal_merge_adds_four` composes disjointness, executable union and legal sprite
 support: the pre-clear physical count increases by exactly four for every live
@@ -180,7 +180,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Fourteen certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Fifteen certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -226,6 +226,17 @@ Mode remains fixed for the whole run; arbitrary bag orders are not covered. The
 standard all-order Atlas goal remains open, and the seed family is still rejected.
 Wrong-policy, missing-repetition and unavailable-step mutations are rejected.
 
+`continuous_bag_partition` constructs an exact ordered decomposition of any
+accepted trace starting at mask 127 into full-to-empty epochs and a final prefix.
+`game_history_bag_partition` applies it to actual successful new-game histories.
+Existing epoch theorems give no repeats and length seven/exactly once for full
+segments. The final prefix ends at `effective(end)`: exhausted zero is viewed as
+an empty next-bag prefix at mask 127, without executing a draw. This one-way
+certificate does not replace the exact trace premise or assert uniqueness; by
+itself it identifies endpoints zero and 127. Three checked examples inspect the
+algorithm's actual output at empty, exhausted and refilled-partial endpoints.
+A well-typed mutation forgetting a partial mask is rejected by `refill_false`.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
@@ -233,9 +244,6 @@ trace steps. It remains finite empirical evidence. These additions do not prove:
   and next-step local-contact characterization of hard drop.
 - An all-order closed-family witness. Two fixed-order five-bag empty-board
   return witnesses and the necessary counting constraint are established.
-- Automatic complete/partial epoch partition of continuous bag runs. Exact
-  projection from game histories and continuous concatenation are proved.
-  Named-piece no-repeat/full-to-empty exactly-once counts are established.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
 The BendTT recheck, additional external skill tools, remote CI and GPU/native
