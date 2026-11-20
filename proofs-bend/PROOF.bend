@@ -37,6 +37,7 @@ import ./Proofs/Predecessor.bend as PredecessorProof
 import ./Proofs/Descent.bend as Descent
 import ./Proofs/Contact.bend as Contact
 import ./Proofs/BagHistory.bend as BagHistory
+import ./Proofs/BagRun.bend as BagRun
 import ./Examples/Policy.bend as PolicyExamples
 
 def Laws.standard_dimensions():
@@ -423,3 +424,6 @@ def Laws.full_bag_exactly_once(records, query, epoch):
 
 def Laws.all_bags_exactly_once(records, query, history):
   BagHistory.batches(records, query, history)
+
+def Laws.bag_batches_are_continuous(batches, history):
+  BagRun.continuous(batches, history)

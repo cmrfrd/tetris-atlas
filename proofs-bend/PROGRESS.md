@@ -728,3 +728,23 @@ pass. No runtime/digest/toolchain/interface changes occurred. README and scoped
 agent status distinguish named bag accounting from the pending concatenation
 bridge. Optional kernel/external/remote gates remain unrun; proof-only changes
 need no Rust/performance rerun.
+
+### Complete bag batches concatenate through actual automatic refill
+
+`bag_batches_are_continuous` proves that flattening supplied full-to-empty
+epochs yields a continuous accepted `Game.draw` trace. `BagRun.Run` permits
+incoming zero masks and links every recorded successor to the next actual draw.
+The empty batch list performs no draw and ends at 127; every nonempty list ends
+at zero, since refill happens only on the next draw. Generic epoch append and
+zero/fresh draw equality compose the boundary without a reset operation.
+
+Blind review confirmed the direction: supplied complete batches become a continuous
+run. It does not partition every arbitrary run, handle incomplete final bags in
+this theorem or extract bags from a board-evolving game trace. The independent
+14-draw forward/reverse witness checks across its actual exhausted boundary.
+All 72 public laws/imports plus six examples, 32 runtime mutations, ten spec/
+certificate mutations, eight rejection controls and the unchanged JS oracle pass.
+Existing refill/consumption controls cover its core dependencies. Runtime/digest/
+toolchain/interface are unchanged. README and scoped agent status distinguish
+established concatenation from remaining game-trace extraction. Optional kernel/
+external/remote gates remain unrun; no proof-only Rust/performance rerun is needed.

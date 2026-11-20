@@ -13,6 +13,7 @@ import ./Rules/Policy.bend as Policy
 import ./Rules/Predecessor.bend as Predecessor
 import ./Rules/Contact.bend as ContactSpec
 import ./Rules/BagHistory.bend as BagHistorySpec
+import ./Rules/BagRun.bend as BagRunSpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -642,3 +643,10 @@ law all_bags_exactly_once:
   for +query: Game.Piece
   for history: BagHistorySpec.Batches(records)
   BagHistorySpec.AllOnce(records, query)
+
+# Guarantees: concatenating supplied complete fresh epochs is an actual continuous accepted draw trace, using automatic refill at each zero mask.
+# Why it matters: batch exactly-once summaries must connect to executable exhausted-to-full transitions instead of resetting a second model by assumption.
+law bag_batches_are_continuous:
+  for +batches: +List<+List<History.BagDraw>>
+  for history: BagHistorySpec.Batches(batches)
+  BagRunSpec.Run(BagRunSpec.flatten(batches), 127, BagRunSpec.end_mask(batches))

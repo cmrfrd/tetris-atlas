@@ -62,7 +62,7 @@ fuel, and the four-step budget for normalized inputs. Canonical final-sprite
 nonoverlap, legal four-cell addition, successful board/bag subset preservation,
 whole-play/history conservation, parity and cycle counting are established.
 Named-piece no-repeat and complete-bag exactly-once accounting are established;
-continuous epoch concatenation/game-history extraction remain separate. The
+continuous epoch concatenation is proved; game-history extraction remains separate. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
 proof dependencies and limitations.
@@ -84,8 +84,7 @@ The environment may choose any remaining piece, encompassing every bag ordering;
 there is no probabilistic argument. There is no hold or future-piece field.
 The core's internal constructors/helpers are not a validator for arbitrary
 external data. Initial board/bag validity and successful board/bag subset preservation are now
-established. Named-piece complete-bag accounting is proved; continuous
-concatenation/game-history extraction and formal Rust correspondence remain
+established. Named-piece complete-bag accounting is proved; game-history extraction and formal Rust correspondence remain
 distinct obligations. The finite checker validates every listed node.
 
 ## Next useful work
@@ -93,8 +92,8 @@ distinct obligations. The finite checker validates every listed node.
 1. Integrate the established discrete descent path and local next-step contact
    with the full formal Rust correspondence. Canonical support, legal four-cell
    addition and exact clearing/conservation are established in Bend.
-2. Connect the established named-piece full-bag/prefix accounting to continuous
-   epoch concatenation and extraction from actual game histories. Seven-bit
+2. Extract bag epochs from actual board-evolving game histories. Named-piece
+   full-bag/prefix accounting and continuous refill concatenation are proved. Seven-bit
    preservation, full-bag length and exactly-once counts are established.
 3. Prove correspondence to the canonical Rust engine and extend native backend
    differential coverage beyond the benchmark traces.
@@ -108,10 +107,9 @@ The requested sequential implementation is recorded in `PROGRESS.md`.
 Full-row mask, collapse and complete clearing with sufficient fuel are now
 established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
-independently of the reported count. Concrete online-policy construction and epoch concatenation/game-history
-extraction are next; successful board normalization and no-loss preservation are now
-established, and seven-bit bag subset preservation is also established. Named-piece prefix/full-bag counts are established; continuous concatenation
-and extraction from board-evolving histories remain separate.
+independently of the reported count. Concrete online-policy construction and game-history extraction are next; successful board normalization and no-loss preservation are now
+established, and seven-bit bag subset preservation is also established. Named-piece prefix/full-bag counts are established; continuous concatenation is established, while extraction from board-evolving
+histories remains separate.
 The runtime remains byte-identical to `167ef832`.
 
 `sparse_piece_cells` establishes exact four-cell support after legal horizontal
@@ -128,7 +126,7 @@ This is not yet a whole-history bag theorem or an existence-of-safe-move claim.
 refill, using structural counting, for arbitrary raw masks.
 Whole-epoch count, the seven-draw bound and seven-draw exhaustion now lift actual
 accepted draw steps to bag-only histories. Per-piece exactly-once accounting
-is established; continuous/full-game inter-epoch composition remains separate.
+is established; continuous concatenation is established; full-game extraction remains separate.
 `landing_sprite_disjoint` proves final canonical sprite nonoverlap on all live
 boards, independently of normalization or reachability. It permits clipping;
 discrete path clearance and next-step local contact are established separately.
@@ -158,8 +156,10 @@ Canonical local blocking contact is now established at the immediately next
 downward step, completing the discrete clear-path/stop characterization.
 Named-piece prefix no-repeat and complete full-to-empty exactly-once accounting
 are established, including derived length seven, for arbitrary supplied batches.
-Batch freshness is explicit; continuous concatenation is not yet proved here.
-All 71 public laws/imports plus six examples, 32 core mutations, ten certificate/spec
+Complete batch histories now concatenate into actual continuous accepted draw
+runs through automatic zero-mask refill. The converse partition/extraction theorem
+is not claimed.
+All 72 public laws/imports plus six examples, 32 core mutations, ten certificate/spec
 mutations, eight rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

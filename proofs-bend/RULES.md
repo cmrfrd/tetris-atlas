@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 71 public laws and six checked examples, with no runtime
+work now supplies 72 public laws and six checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -142,8 +142,8 @@ no count postcondition; actual acceptance and membership are separate laws.
 accepted non-refilling draw steps to finite histories: draws plus remaining bits
 equals the starting count; a full epoch lasts at most seven draws and is empty
 after seven. A concrete full-epoch witness checks, and a repeat is rejected.
-Per-named-piece exactly-once is now established; continuous epoch concatenation
-and extraction from board-evolving histories remain separate.
+Per-named-piece exactly-once is now established; continuous epoch concatenation is now proved, while extraction from
+board-evolving histories remains separate.
 
 `legal_merge_adds_four` composes disjointness, executable union and legal sprite
 support: the pre-clear physical count increases by exactly four for every live
@@ -197,8 +197,8 @@ established separately by the direct local count/bit witnesses of
 
 Named-piece prefix accounting now forbids repetition, and every complete
 full-to-empty epoch has length seven with each queried tetromino once. A finite
-batch theorem applies to each supplied fresh epoch; it does not yet concatenate
-those resets into a continuous draw trace. Two differently ordered bag witnesses
+batch theorem applies to each supplied fresh epoch. `bag_batches_are_continuous`
+now concatenates them into actual draw calls with automatic zero-mask refill. Two differently ordered bag witnesses
 check, and a name-conflation mutation is rejected.
 
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
@@ -208,7 +208,7 @@ trace steps. It remains finite empirical evidence. These additions do not prove:
   and next-step local-contact characterization of hard drop.
 - A nonempty same-board cycle witness. The necessary five-bag counting
   constraint is established, alongside whole-game conservation and parity.
-- Continuous bag-epoch concatenation and extraction from game histories.
+- Bag-epoch extraction from game histories (continuous concatenation is proved).
   Named-piece no-repeat/full-to-empty exactly-once counts are established.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 
