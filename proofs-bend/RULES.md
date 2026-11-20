@@ -142,13 +142,19 @@ equals the starting count; a full epoch lasts at most seven draws and is empty
 after seven. A concrete full-epoch witness checks, and a repeat is rejected.
 Per-named-piece exactly-once and inter-epoch game histories remain open.
 
+`legal_merge_adds_four` composes disjointness, executable union and legal sprite
+support: the pre-clear physical count increases by exactly four for every live
+board and legal canonical placement. Overflow bits are included; this does not
+guarantee successful play.
+
 The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Maximal hard-drop landing and a collision-free descent path on arbitrary
   admitted boards. Final-sprite nonoverlap is established on all live boards.
-- Correct landing and whole-play cell conservation for arbitrary admitted
-  placements; the four-cell placement conservation result is only the opening.
+- Whole-play and whole-history cell conservation for arbitrary admitted
+  placements; four-cell addition before clearing now covers every live board
+  and legal canonical placement, not only the opening.
 - An explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.
 

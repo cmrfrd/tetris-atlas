@@ -475,3 +475,24 @@ unchanged JS oracle pass. No runtime, digest, toolchain, interface or agent-work
 change occurred. README structure remains applicable; no edit is needed. Optional
 kernel/external/remote gates remain unrun; isolated Cargo/performance checks are
 not needed for proof-only helpers. Exact four-cell addition is next.
+
+### Legal merging adds exactly four physical cells
+
+`legal_merge_adds_four` composes executable whole-board union, live-board
+nonoverlap and legal horizontal four-cell retention. Structural word induction
+proves disjoint union adds column counts; a proof-only sum lemma regroups all
+ten columns. The actual `Game.merge` therefore increases the physical stored
+count by exactly four for every canonical piece/rotation on any live board at
+any legal starting column. Normalization and reachability are not assumed.
+
+Blind review confirmed the live and horizontal premises are satisfiable and
+that normalization/reachability are not required. This is before clearing and
+includes overflow; it does not guarantee successful
+play or maximal landing. Existing catalog, clipping, collision, shift and window
+mutations exercise its dependencies, and the existing independent oracle covers
+32,599 placements. No redundant runtime mutation was added. All 54 public laws/
+imports, 32 runtime mutations, five rejection controls and the unchanged JS oracle
+pass. Runtime digest, toolchain, interface, README and agent instructions are
+unchanged. Optional kernel/external/remote gates remain unrun; proof-only helpers
+need no Rust or performance rerun. Whole-play and whole-history conservation are
+next.

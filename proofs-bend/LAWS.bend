@@ -457,3 +457,14 @@ law landing_sprite_disjoint:
   for live: {Game.is_lost(board) == False{} : Bool}
   Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column,
     Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))))
+
+# Guarantees: legal canonical placement on a non-losing board increases the physical stored-cell count by exactly four before clearing.
+# Why it matters: disjointness, floor-safe translation, horizontal fit and executable union must compose into actual cell addition.
+law legal_merge_adds_four:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Cells.total(Game.merge(board, Game.shape(piece, rotation), column)) == Nat.add(Cells.total(board), 4n) : Nat}

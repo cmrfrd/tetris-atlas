@@ -100,7 +100,7 @@ The requested sequential implementation is recorded in `PROGRESS.md`.
 Full-row mask, collapse and complete clearing with sufficient fuel are now
 established, including stable compaction, exact counts and cell conservation.
 Four-row fuel adequacy after normalized-input merging is now established
-independently of the reported count. Hard-drop correctness, four-cell addition
+independently of the reported count. Hard-drop maximality and whole-play/history conservation
 are next; successful board normalization and no-loss preservation are now
 established, and seven-bit bag subset preservation is also established. Explicit whole-history
 exactly-once-per-bag accounting remains open.
@@ -124,7 +124,9 @@ inter-epoch composition remain open.
 `landing_sprite_disjoint` proves final canonical sprite nonoverlap on all live
 boards, independently of normalization or reachability. It permits clipping;
 maximality and descent-path clearance remain open.
-All 53 public laws/imports, 32 core
+`legal_merge_adds_four` now establishes exact four-cell pre-clear addition for
+arbitrary live boards and legal canonical placement, using the executable union.
+All 54 public laws/imports, 32 core
 mutations, five rejection controls and the unchanged JS oracle pass. Runtime
 source and previously unrun optional gates remain unchanged.
 

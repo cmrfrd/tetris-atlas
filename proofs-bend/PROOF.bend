@@ -26,6 +26,7 @@ import ./Proofs/BagValid.bend as BagValid
 import ./Proofs/BagCount.bend as BagCount
 import ./Proofs/History.bend as History
 import ./Proofs/Collision.bend as Collision
+import ./Proofs/Addition.bend as Addition
 
 def Laws.standard_dimensions():
   {==}
@@ -357,3 +358,6 @@ def Laws.seven_draws_exhaust_bag(records, end, epoch, seven):
 
 def Laws.landing_sprite_disjoint(board, piece, rotation, column, live):
   Collision.actual(board, piece, rotation, column, live)
+
+def Laws.legal_merge_adds_four(board, piece, rotation, column, live, valid):
+  Addition.added_four(board, piece, rotation, column, live, valid)
