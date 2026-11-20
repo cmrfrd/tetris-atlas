@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+. "$(dirname -- "$0")/common.sh"
+
+require_bun
+require_compiler
+# Keep invocation independent of project .env, bunfig.toml and daily telemetry.
+export BEND_NO_TELEMETRY=1
+exec bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install "$TOOLCHAIN_DIR/bend2/main.ts" "$@"

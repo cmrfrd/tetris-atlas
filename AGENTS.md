@@ -52,6 +52,13 @@ Milestones:
 - **Formal proofs:** use Lean 4 and Lake. The proof project currently lives under `proofs/` on the
   `tetris-proofs` branch; use its dedicated worktree and pinned toolchain. Verify correspondence
   between the formal model and the canonical Rust engine.
+- **Bend2 initiative:** `proofs-bend/` on `feat/tetris-proofs-bend` is a separate, pure Bend2
+  proof project authorized for this branch. Follow [its guide](proofs-bend/AGENTS.md), pinned
+  toolchain and proof checks. Keep its model and proofs independent of Lean/Lake sources and
+  distinguish starter claims from engine correspondence and an Atlas survival certificate.
+  For every piece of work on this worktree or approach, update the relevant worktree docs in
+  the same change; document behavior, proof status, validation and remaining obligations before
+  calling the work complete. The scoped guide defines the documentation completion gate.
 - **Documentation:** this root guide holds shared project decisions and development requirements.
   Crate-specific documentation belongs with the relevant crate; reusable procedures live in
   `.agents/skills/` and are linked below.

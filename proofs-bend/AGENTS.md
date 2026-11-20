@@ -1,0 +1,95 @@
+# Bend2 Tetris proofs
+
+This directory is the Bend2 initiative. The user explicitly chose Bend2 here; the
+parent's Lean/Lake instructions apply to the existing Lean initiative. All game
+and proof sources here are `.bend`. Shell, Python and JavaScript run tools and
+empirical checks; they supply no proof terms.
+
+## Read first
+
+1. `README.md`, `OBLIGATIONS.md`, and the parent `AGENTS.md` for scope and semantics.
+2. `make guide` for this compiler's actual syntax; `./scripts/bend base` for Base.
+3. The [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
+   and its [proof reference](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/references/proofs.md).
+   This is the referenced community Bend2 skill, pinned for reproducibility.
+   Resolve syntax disagreements against the pinned compiler and guide. Read its
+   other references as needed; it does not override the user's instructions or
+   authorize adding dependencies or publishing anything.
+4. The parent's `.agents/skills/proof-building/SKILL.md` for proof work.
+
+The variant and canonical-engine decisions are already supplied by the user and
+parent guide. Do not request approval again for implementing those decisions.
+
+## Documentation is part of every piece of work
+
+For every implementation, proof, experiment, review or tooling change on this
+worktree/approach, inspect and correctly update the relevant worktree docs in
+the same change. Do this before declaring the task complete or committing it.
+An experiment or failed check still needs its result recorded; unfinished or
+resource-limited obligations must remain explicitly open.
+
+- Update `README.md` for changed setup, commands, interface, representation or
+  project structure. Keep its examples usable with the final implementation.
+- Update `OBLIGATIONS.md` for changed claims, hypotheses, proof dependencies,
+  source correspondence, established/open/refuted status, validation coverage,
+  skipped checks and the next unresolved obligation. Identify the checked source
+  revision or artifact digest when reporting evidence.
+- For performance work, retain inputs, source/toolchain identities, parameters,
+  raw results and rejected evidence under ignored `../artifacts/`. Update the
+  relevant maintained documentation with the conclusion and limitations; do not
+  commit generated reports or data without the user's instruction.
+- Update this guide and the root guide when workflow, scope, conventions or
+  required gates change. Update `toolchain.env`, commands and CI together when
+  the toolchain changes, and rerun affected checks.
+
+Completion gate: review the final diff against the relevant docs, remove stale
+claims/examples, and report what passed, failed, was skipped or remains open.
+If a reviewed document needs no edit, briefly record that assessment in the
+task handoff; avoid filler edits to unrelated docs. Documentation must describe
+the final delivered state, including corrections made after an earlier check.
+
+## Game core and performance
+
+Keep the fixed 20x10, hard-drop-only game in `Tetris/Game.bend`, behind the direct
+`init`, `draw`, `play` interface. No hold slot, preview, hidden future order or
+configurable rule framework. Use fixed column words and a seven-bit bag; retain
+overflow until after clearing. Preserve the canonical orientation catalog even
+where a label differs from geometric rotation (currently J's R90/R270).
+
+The policy receives a `Turn` with the current piece and remaining bag membership.
+It chooses rotation/column using only that information and history. Future draw
+choices belong to the environment, after the current response. Never let a
+certificate pick moves after inspecting later draws.
+
+Use the bitboard core directly in proofs, or prove a bridge to an abstract model.
+An unproved second model cannot certify the executable core. Treat constructors
+and helper defs as internal: admitted states are built through the documented
+interface, beginning at `init`. Preservation of that contract is still open.
+
+Measure changes with `make bench`; record toolchain, workload, raw times, checksums
+and source identity under ignored `../artifacts/`. A fast benchmark is evidence
+about that workload. It proves neither a universal speedup nor survival. Avoid
+parallel task overhead inside a single tiny game step; evaluate batching separate
+games or successor states if later workloads warrant it.
+
+## Proof gates
+
+- State guarantees and their purpose immediately above each `law`; do not weaken
+  laws or change the domain to get a passing check.
+- `LAWS.bend` contains only claims intended to be discharged; `PROOF.bend` fills
+  every law. Open research goals belong in `OBLIGATIONS.md`.
+- No holes, unchecked recursion, foreign implementations or floating point in
+  the proof dependency closure. Effects belong in separate runtime harnesses.
+- Run `make test` after relevant changes. `make check` uses the pinned Bend
+  checker under 10 CPU seconds and 60 wall seconds; it requires both exit zero
+  and the clean verdict banner. Resource exhaustion leaves an obligation open.
+- The skill's stronger proof gate is `make verdict`. It uses upstream BendTT's
+  kernel and needs a separate Lean 4.34.0 installation or a built `BENDTT` binary.
+  Never call a plain-check result a kernel-verified proof. Do not install an
+  additional prover or tool merely to make an optional gate pass.
+- The skill also calls for lawcheck, mutation checks and a bounded statechart
+  audit before certifying a state machine. Those extra tools are not bundled or
+  installed. Record missing/unrun gates explicitly; the starter is not certified.
+- Update `OBLIGATIONS.md` when claim coverage, trusted dependencies or checked
+  engine revision changes. Run all default root workspace gates before merging,
+  as required by the parent guide; report every skipped gate during isolated work.

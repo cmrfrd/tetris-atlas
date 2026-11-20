@@ -1,0 +1,121 @@
+# Tetris proofs in Bend2
+
+An independent Bend2 initiative based on Tetris Atlas `main` at
+`d3c22f6d6ae6425f4952063235b57966c46a1208`. The initial worktree is
+`../tetris-proofs-bend`, on `feat/tetris-proofs-bend`. Existing Lean proof work
+stays in its own worktrees; no Lean or Lake source is imported here.
+
+The target is 20 playable rows, 10 columns, hard drop only, no hold, no lookahead,
+and every legal ordering of each seven-piece bag. The ultimate goal remains a
+certified policy-closed set and guaranteed safe entry from a new game. This
+starter does not establish that result.
+
+## Start
+
+Requires Git, make, Python 3, and **Bun 1.3.9** on PATH. Bun is already present on
+the development machine; see [Bun installation](https://bun.sh/docs/installation)
+for another machine. The project does not change a global Bend installation.
+
+```sh
+cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-proofs-bend/proofs-bend
+make bootstrap   # download the exact compiler revision into ../artifacts/
+make guide       # language guide shipped with that revision
+make test        # proofs, rejection controls, compiled-JS differential checks
+make bench       # native CPU throughput baseline; also checks JS checksum
+```
+
+`toolchain.env` pins [Bend 2.0.40 source](https://github.com/bendlang/bend/tree/0e2f38f759cc830849e489307f3d256a7d148288)
+and Bun. Bootstrap is repeatable and does not overwrite an existing mismatched
+compiler checkout. Inspect mismatches before replacing the ignored toolchain.
+The runner verifies its revision and clean checkout, disables daily telemetry,
+and supplies explicit Bun configuration without loading project `.env` files.
+After bootstrap, normal proof/tests use local sources and no hub packages.
+
+All generated code, binaries, logs and measurements go under the repository's
+gitignored `artifacts/`. Nothing from the compiler checkout is committed.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Tetris/Game.bend` | Small pure game core: native column words, bitmask bag and hard-drop transitions |
+| `LAWS.bend` | Exact starter statements, with their intended purpose |
+| `PROOF.bend` | Bend2 proof terms, importing every starter law |
+| `OBLIGATIONS.md` | Established claims, missing proofs and source correspondence |
+| `scripts/` | Pinned toolchain bootstrap, bounded checking and local commands |
+| `tests/game.mjs` | Independent cell-based empirical oracle and bag/trace tests |
+| `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
+
+The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
+and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
+Future agents should read `AGENTS.md` before editing.
+
+## Direct game interface
+
+```bend
+import ./Tetris/Game.bend as Game
+
+# State before the environment reveals a piece:
+Game.init()                                   # -> State
+Game.draw(state, Game.T{})                     # -> Maybe<&2, Turn>
+Game.play(turn, Game.R90{}, 3n)                # -> Outcome
+```
+
+These are call illustrations inside a function, not a standalone program.
+`None` rejects a consumed piece; `Invalid` rejects an out-of-bounds placement.
+`Played{state, lines}` continues; `TopOut{}` ends play and carries no successor.
+The next draw is chosen only after a successful placement. An exhausted mask
+refills on that draw. This makes every bag ordering explicit without an RNG or
+future sequence inside the policy input. The same `Turn` can be reused to try
+another move after `Invalid` because the core is pure.
+
+Board columns are ten `U32` words. Bit zero is the floor; rows 20..31 retain
+overflow so completed lines clear **before** loss is checked. Four-column shapes
+and native bit operations compute the hard drop; line collapse is bounded to
+four rows. One step does no row/cell-list construction and creates no arrays.
+All four rotation labels are accepted, including symmetric aliases. J's odd
+rotation labels mirror the Rust catalog rather than reinterpreting its names.
+
+The supported entry contract is states/turns produced by this interface from
+`init`; direct construction/deserialization must separately establish a live,
+normalized board and a valid seven-bit mask. This scaffold does not yet prove
+that the interface preserves those invariants. `TopOut` abstracts the canonical
+terminal board marker; it provides no operation for post-loss play.
+
+## Evidence and trust
+
+`make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
+It establishes only the statements in `LAWS.bend` under Bend's ordinary checker:
+dimensions, piece count, empty-board non-loss, fresh-bag availability, and refill
+availability. A checked implementation type is not a proof of all its behavior.
+
+```sh
+make verdict  # optional independent BendTT kernel recheck
+```
+
+The stronger gate uses Bend's `--verdict`, whose kernel is implemented/proved
+upstream in Lean. It needs **Lean 4.34.0** or a prebuilt `BENDTT` executable;
+neither is a project source dependency, and bootstrap does not install them.
+Parsing and translation into that kernel remain trusted. A plain checker pass
+does not substitute for this gate. See [upstream's trust limits](https://github.com/bendlang/bend/tree/0e2f38f759cc830849e489307f3d256a7d148288#limitations).
+
+The initial checks cover 896 bag choices, 32,599 placements and 10,000 trace
+steps against a separate cell-based oracle on the compiled JS backend. They
+include bounds, aliases, holes, clears of one through four rows, overflow rescue
+and top-out. These are finite empirical checks, not Rust equivalence or survival
+proofs. The native benchmark also requires its checksum/top-out count to equal
+the same workload compiled to JS.
+
+`make bench` requires clang 14+ and measures a million placement attempts per
+run, three runs, one CPU thread, GPU off. Its fixed seven-piece cycle uses varied
+rotations and legal columns 0..6 and resets after top-out. The measurement covers
+process start through exit, including output, but excludes compilation. It is a
+reproducible initial baseline, not a representative policy/search benchmark or
+evidence for survival. Run longer with:
+
+```sh
+python3 scripts/bench.py --steps 10000000 --runs 5
+```
+
+The scoped GitHub workflow runs `make bootstrap` and `make test` on Linux. A local
+passing run does not imply the remote workflow or optional kernel gate ran.
