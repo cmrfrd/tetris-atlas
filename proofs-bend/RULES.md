@@ -9,8 +9,10 @@ This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun
 Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
 proves that the executable full-row mask agrees with a structural cell read and
 the conjunction of all ten cells, for every board and row index. This includes
-rows 20..31; indices >=32 read false. Row removal and placement remain separate
-obligations. The original 22-law snapshot below is retained as provenance.
+rows 20..31; indices >=32 read false. Iterated clearing and placement remain
+separate obligations. `collapse_column_exact` and `collapse_board_exact` establish
+single-row deletion independently of row selection, for every column/board and
+row index. The original 22-law snapshot below is retained as provenance.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling

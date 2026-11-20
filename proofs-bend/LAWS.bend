@@ -209,3 +209,17 @@ law full_rows_exact:
   for board: Game.Board
   for row: Nat
   {Cells.cell(Game.full_rows(board), row) == Cells.full_at(board, row) : Bool}
+
+# Guarantees: the bitwise column splice deletes the selected row, preserves lower cells and shifts higher cells down.
+# Why it matters: line clearing must move actual cells rather than just decrementing a score; indices >=32 are identity.
+law collapse_column_exact:
+  for +column: U32
+  for +row: Nat
+  {Game.collapse_col(column, U32.sub(U32.shln(1, row), 1)) == Cells.erase_column(column, row) : U32}
+
+# Guarantees: board collapse performs the same selected-row deletion in all ten physical columns.
+# Why it matters: clearing a line must not reorder columns or shift different rows in different columns.
+law collapse_board_exact:
+  for +board: Game.Board
+  for +row: Nat
+  {Game.collapse(board, U32.sub(U32.shln(1, row), 1)) == Cells.erase_row(board, row) : Game.Board}

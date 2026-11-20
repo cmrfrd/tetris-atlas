@@ -6,6 +6,7 @@ import ./Proofs/Clearing.bend as Clearing
 import ./Proofs/Loss.bend as Loss
 import ./Proofs/Order.bend as Order
 import ./Proofs/Rows.bend as Rows
+import ./Proofs/Collapse.bend as Collapse
 
 def Laws.standard_dimensions():
   {==}
@@ -286,3 +287,9 @@ def Laws.clear_before_loss(turn, rotation, column):
 
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
+
+def Laws.collapse_column_exact(column, row):
+  Collapse.column_exact(column, row)
+
+def Laws.collapse_board_exact(board, row):
+  Collapse.board_exact(board, row)

@@ -24,6 +24,8 @@ refuted or remains unresolved, retain the exact statement and evidence here.
 
 ### Full-row mask correspondence
 
+Committed as `2ecda333`.
+
 `Laws.full_rows_exact` proves, for every raw board and every row index, that the
 mask returned by `Game.full_rows` has a bit exactly when all ten physical cells
 are occupied. `Rules/Cells.bend` observes bits structurally without calling that
@@ -46,3 +48,26 @@ external lawcheck/falsify/statechart tools remain unavailable/unrun as documente
 in `OBLIGATIONS.md`; targeted controls do not replace those gates. Root/scoped
 agent guides and `PERFORMANCE.md` were reviewed; their workflow and historical
 timing descriptions need no change for this proof-only increment.
+
+### Exact single-row deletion
+
+`collapse_column_exact` equates the actual bitwise splice using
+`(1 << row) - 1` to structural deletion of that row from any 32-bit column.
+`collapse_board_exact` lifts the result to all ten physical columns. Both laws
+cover every natural row index; indices >=32 are identity. The independent
+structural model keeps lower cells, drops the selected cell, shifts higher
+cells down once, and pads the top with zero. No full-row/live-board premise is
+needed. The proof inducts over word width and deletion index, with a finite
+32-bit mask bridge; it does not enumerate boards.
+
+Blind statement review agreed, including its limits: this proves one deletion,
+not selection of full rows, fuel adequacy or line counts. Thirty-five boundary
+and seeded-word cases check the implementation and structural model separately
+against host-computed expected words, including rows 0/1/19/20/31/32/40.
+Mutations shifting by two and swapping physical columns are rejected. An initial
+column-copy mutation violated affinity before reaching the law; it was replaced
+with the well-typed swap so a type error cannot masquerade as proof coverage.
+`make test` passes with 25 public laws, three original rejection controls,
+fourteen core mutations and the unchanged cell oracle. Runtime source/digest,
+toolchain and skipped optional gates remain unchanged. These additions are
+proof-only and do not replace the fixed ten-field runtime board with lists.
