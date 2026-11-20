@@ -7,6 +7,11 @@ speed claim accompanies that proof-only extension; see `RULES.md` for current
 proof coverage. References to eleven laws below describe the experiment's
 original validation snapshot.
 
+Both extensions are now integrated into `feat/tetris-proofs-bend` in
+`tetris-proofs-bend`. Commit `0dd1be04` remains the comparison baseline. The
+kernel experiment worktree and its original measurement artifacts are retained;
+retiring the rule-proof worktree does not remove that evidence.
+
 The `perf/bend-kernel` candidate uses one direct read of a four-column window,
 places into those four values, and writes the window back with one dispatch.
 Shape masks are pre-aligned in the high four bits; their bottom offsets occupy

@@ -79,6 +79,7 @@ trace steps. It remains finite empirical evidence. These additions do not prove:
 
 The BendTT recheck, additional external skill tools, remote CI and GPU/native
 exhaustive checks remain unrun. No performance rerun was needed: runtime source
-is byte-identical to the measured kernel. No Rust source changed and no merge
-was performed, so root Cargo gates were not run. See `OBLIGATIONS.md` for the
-next mathematical obligations and `PERFORMANCE.md` for historical timing scope.
+is byte-identical to the measured kernel. No Rust source changed. The kernel and
+rule proofs are integrated in the original `tetris-proofs-bend` worktree; see
+`OBLIGATIONS.md` for integration checks and the next mathematical obligations,
+and `PERFORMANCE.md` for historical timing scope.

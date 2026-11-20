@@ -5,14 +5,14 @@ An independent Bend2 initiative based on Tetris Atlas `main` at
 `../tetris-proofs-bend`, on `feat/tetris-proofs-bend`. Existing Lean proof work
 stays in its own worktrees; no Lean or Lake source is imported here.
 
-Kernel refinements live on `perf/bend-kernel` in `tetris-atlas-bend-kernel`, based
-on the initial commit `0dd1be04`. The original Bend worktree remains intact as a
-baseline. See [PERFORMANCE.md](PERFORMANCE.md) for the comparison and rejected
-experiments.
-
-Rule proofs extend kernel commit `167ef832` on `feat/bend-rule-proofs` in
-`tetris-atlas-bend-rule-proofs`. They leave `Tetris/Game.bend` byte-for-byte
-unchanged. See [RULES.md](RULES.md) for the proof map and its limits.
+The kernel refinements (`167ef832`) and rule proofs (`4b7b0f6e`) are integrated
+into `feat/tetris-proofs-bend` in `tetris-proofs-bend`. The initial commit
+`0dd1be04` remains the benchmark baseline. The separate kernel experiment
+worktree remains available; the rule-proof worktree has been retired after
+preserving its ignored evidence under `artifacts/integrated-rule-proofs-4b7b0f6e/`.
+See [PERFORMANCE.md](PERFORMANCE.md) for the comparison and rejected experiments,
+and [RULES.md](RULES.md) for the proof map and its limits. The rule-proof extension
+leaves the measured game kernel byte-for-byte unchanged.
 
 The target is 20 playable rows, 10 columns, hard drop only, no hold, no lookahead,
 and every legal ordering of each seven-piece bag. The ultimate goal remains a
@@ -26,7 +26,7 @@ the development machine; see [Bun installation](https://bun.sh/docs/installation
 for another machine. The project does not change a global Bend installation.
 
 ```sh
-cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-atlas-bend-rule-proofs/proofs-bend
+cd /Users/cmrfrd/Desktop/repos/cmrfrd/tetris-proofs-bend/proofs-bend
 make bootstrap   # download the exact compiler revision into ../artifacts/
 make guide       # language guide shipped with that revision
 make test        # proofs, rejection controls, compiled-JS differential checks

@@ -98,8 +98,8 @@ complete Git diff whitespace check also passed.
 
 The refinement on `perf/bend-kernel` adds six geometric/transition laws while
 retaining all starter laws and the ten-word board. `PERFORMANCE.md` records the
-new paired measurements and rejected representations. The original worktree is
-unchanged. The performance experiment is empirical; its eleven accepted laws
+new paired measurements and rejected representations. During that experiment,
+the original worktree was unchanged. The performance experiment is empirical; its eleven accepted laws
 describe its original proof coverage.
 
 The rule-proof extension on `feat/bend-rule-proofs`, based at `167ef832`, adds
@@ -114,7 +114,32 @@ absent-piece control. Rejected attempts remain in ignored artifacts. Python
 syntax and Git whitespace checks pass. No performance rerun was performed for
 this proof-only change. `RULES.md` describes the exact new claims and open gaps.
 
-No Rust files/manifests changed and no merge is performed:
-root Cargo fmt, Clippy, workspace tests/doctests, rustdoc and Rust benches were
-not run for this isolated Bend-only initiative. Remote CI, the kernel recheck
-and the extra skill tools remain unrun. No survival milestone is claimed.
+At the isolated experiment/proof stage no Rust files/manifests changed and no
+merge was performed; root Cargo gates were not run at that stage. Remote CI,
+the kernel recheck and the extra skill tools remain unrun. No survival milestone
+is claimed.
+
+## Integration into the primary Bend worktree
+
+Kernel commit `167ef832` and rule-proof commit `4b7b0f6e` are consolidated into
+`feat/tetris-proofs-bend` in `tetris-proofs-bend`, with the same game digest above.
+The separate rule-proof worktree is retired; its branch history is retained.
+Its ignored evidence and integration logs are preserved under the primary
+worktree's `artifacts/integrated-rule-proofs-4b7b0f6e/`. The kernel experiment
+worktree and its timing evidence remain intact. Initial commit `0dd1be04` remains
+the benchmark baseline. No proof, runtime, toolchain or validation policy changed
+during consolidation; the scoped `AGENTS.md` remains applicable without edits.
+
+Pre-merge default workspace gates passed on the integrated Rust sources:
+`cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+`cargo test --workspace --no-fail-fast` (including doctests), and
+`RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps`.
+Clippy and rustdoc emitted permitted long-running constant-evaluation progress
+warnings for existing codec graphs; both exited successfully. No Rust source or
+manifest changed. Rust/Bend performance benchmarks were not rerun for this
+consolidation; the prior measurements remain the performance evidence. The
+optional BendTT, external skill-tool and remote-CI gates remain unrun.
+
+The consolidated Bend validation remains `make test`: 22 laws/imports, three
+negative controls, eleven mutations and the existing 896 bag cases, 32,599
+placements and 10,000 trace steps. No new mathematical claim is introduced.
