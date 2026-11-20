@@ -10,6 +10,7 @@ import ./Proofs/Collapse.bend as Collapse
 import ./Proofs/Count.bend as Count
 import ./Proofs/Scan.bend as Scan
 import ./Proofs/Mask.bend as Mask
+import ./Proofs/FullClear.bend as FullClear
 
 def Laws.standard_dimensions():
   {==}
@@ -314,3 +315,6 @@ def Laws.clear_rows_below(mask, row, below):
 
 def Laws.clear_mask_synchronized(board, row):
   Mask.synchronized(board, row)
+
+def Laws.clear_exact(fuel, board, enough):
+  FullClear.exact(fuel, board, enough)

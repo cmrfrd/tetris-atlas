@@ -20,10 +20,14 @@ They use the structural physical count in `Cells`, independently of Base's SWAR
 popcount. Whole-play conservation still requires landing and complete clearing.
 The actual `U32.ctz` now also agrees with the structural lowest-bit scan,
 including zero -> 32, an occupied selected bit for nonzero masks and no lower
-occupied bit. Clearing-loop synchronization and fuel adequacy remain open.
+occupied bit.
 One-step synchronization is now established by `clear_mask_synchronized`:
 the board's recomputed full-row mask agrees with the actual cached-mask splice.
-Repeated-loop exactness and fuel adequacy remain separate obligations.
+`clear_exact` now establishes repeated-loop exactness, including stable row
+filtering, exact line count, no residual full rows and cell conservation, given
+fuel at least the physical number of full rows. The remaining fuel obligation
+is to show that actual placements from normalized boards meet the four-step
+limit; the raw-board theorem does not assume that bound.
 
 The rules are the project's 20x10, hard-drop-only, seven-bag variant, with no
 hold or future-piece preview. These contracts do not model wall kicks, a falling
@@ -77,11 +81,12 @@ round-trip, O-rotation outcome equality and right-wall rejection.
 
 ## Validation and remaining work
 
-`make test` checks all 22 laws and their import closure, the original false/open/
-unsafe rejection controls, and eleven well-typed core defects. The latter add
+`make test` checks all public laws and their import closure, the original false/open/
+unsafe rejection controls, the insufficient-fuel control and seventeen well-typed core defects. These include
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
-original controls. Each isolated checker entry must pass before its mutation.
+original controls, plus wrong clear-row selection, cached-mask updates and line
+increments. Each isolated checker entry must pass before its mutation.
 The absent-piece control uses a concrete counterexample so rejection cannot be
 caused merely by a different normalization path in the generic bag helper.
 Scratch inputs and diagnostics stay in ignored `artifacts/`.
@@ -90,8 +95,8 @@ The unchanged JS cell oracle passes 896 bag cases, 32,599 placements and 10,000
 trace steps. It remains finite empirical evidence. These additions do not prove:
 
 - Collision-free, maximal hard-drop landing on arbitrary admitted boards.
-- Exact row removal/collapse, line count or cell conservation
-  for arbitrary placements; the four-cell conservation result is only the opening.
+- Fuel adequacy and whole-play cell conservation for arbitrary admitted
+  placements; the four-cell placement conservation result is only the opening.
 - Preservation of normalized board/seven-bit-mask invariants across all turns,
   or an explicit whole-sequence exactly-once-per-bag theorem.
 - Formal correspondence to the Rust engine, an Atlas closed set or survival.

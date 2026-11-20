@@ -125,6 +125,8 @@ is the next proof. Runtime, toolchain and previously skipped gates are unchanged
 
 ### Full-row mask synchronization through a deletion
 
+Committed as `114a22d7`.
+
 `clear_mask_synchronized` proves that recomputing full rows after board collapse
 equals applying the same collapse to the previous full-row mask. The law has
 no premises and covers all boards/row indices. The proof establishes structural
@@ -140,3 +142,35 @@ no new count-only or mask-only mutation claim beyond the shared bridge controls.
 The loop's initial synchronization, repeated preservation, exact count and
 sufficient-fuel obligations are next. Runtime/toolchain and skipped gates remain
 unchanged; proof-only list folds do not enter the fixed-size game kernel.
+
+### Complete clearing with sufficient fuel
+
+`clear_exact` proves that actual `Game.clear`, initialized with the real full-row
+mask and zero count, equals an independent stable row filter, leaves no full
+rows, reports exactly the initial number of full rows, and obeys
+`cells_after + 10 * removed_rows = cells_before`. The premise is that fuel is at
+least that structural full-row count. Arbitrary raw boards, all 32 stored rows,
+and arbitrary natural fuel are covered; no reachability/normalization premise
+is hidden. The internal induction also permits arbitrary initial counter offsets
+and carries explicit mask/board and zero-flag consistency proofs.
+
+The specification scans each original bit once, deleting marked rows and
+preserving the order of all remaining rows. It uses no `Game.clear`, `ctz` or
+splice helper. Filter/lowest-deletion compatibility, mask synchronization,
+selected-row occupancy and the exact ten-cell cost compose in the induction.
+Blind review confirmed all four postconditions and the fuel boundary.
+
+Seven boundary boards, including an empty board, nonadjacent overflow clears,
+five full rows and all 32 full rows, match independently computed expected boards
+and line counts. A false claim that four steps clear five existing full rows is
+rejected at its intended law and retained as a fourth checker control. Mutations
+selecting the wrong row, failing to update the cached mask and incrementing the
+line counter by two are rejected in the actual loop proof. All 32 public laws,
+seventeen core mutations, four rejection controls and the unchanged JS oracle
+pass. Shell/Python syntax and Git whitespace checks pass.
+
+This does not yet discharge `Game.play`'s four-step premise: proving that a
+tetromino creates at most four full rows from a normalized board is next, along
+with maximal/nonoverlapping landing. Whole-play four-cell conservation remains
+open until those obligations are discharged. No runtime/toolchain change;
+previously skipped optional and unrelated gates remain unchanged.

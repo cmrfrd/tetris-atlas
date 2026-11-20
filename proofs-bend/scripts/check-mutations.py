@@ -10,6 +10,12 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("clear-selection", "U32.shln(1, U32.ctz(mask))", "U32.shln(1, 1n+U32.ctz(mask))",
+     "complete", "Proofs/FullClear.bend"),
+    ("clear-cached-mask", "+next = collapse_col(mask, keep)", "+next = mask",
+     "complete", "Proofs/FullClear.bend"),
+    ("clear-counter", "collapse(board, keep), 1n+count", "collapse(board, keep), 2n+count",
+     "complete", "Proofs/FullClear.bend"),
     ("collapse-shift", "U32.and(U32.shr(bits), U32.not(keep))",
      "U32.and(U32.shr(U32.shr(bits)), U32.not(keep))", "column_exact", "Proofs/Collapse.bend"),
     ("collapse-columns", "collapse_col(i, keep), collapse_col(j, keep)",

@@ -31,6 +31,7 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 | A column deletion loses exactly its selected bit; a full row loses ten cells | Ordinary Bend checker: `Laws.collapse_column_count`, `Laws.collapse_full_row_count`; physical structural count, full-row premise only for the ten-cell theorem |
 | The actual trailing-zero scan equals the lowest occupied row, selects a set bit when nonzero, and skips no lower bit | Ordinary Bend checker: `Laws.clear_row_index`, `Laws.clear_row_selected`, `Laws.clear_rows_below`; arbitrary U32 masks, zero maps to 32 |
 | Updating board and cached full-row mask by the same deletion preserves their agreement | Ordinary Bend checker: `Laws.clear_mask_synchronized`, arbitrary boards and indices; no full-row or reachability premise |
+| With sufficient fuel, actual clearing exactly stably filters full rows, leaves none, counts them and conserves all other cells | Ordinary Bend checker: `Laws.clear_exact`, arbitrary raw boards/fuel with explicit physical-count <= fuel premise; `Game.play`'s four-step adequacy remains open |
 | Accepted draws preserve the board/current piece and consume exactly the requested bit | Ordinary Bend checker: `Laws.draw_effect`, `Laws.accept_present`, `Laws.other_piece_preserved`; arbitrary boards/masks, with nonempty/present premises for acceptance |
 | Absent pieces are rejected from nonempty bags; exhausted draws equal fresh draws | Ordinary Bend checker: `Laws.reject_absent`, `Laws.draw_refills` |
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; not exact row-removal/count correctness |
@@ -47,8 +48,9 @@ No policy, witness set, certificate checker or survival theorem is supplied yet.
 The checked source is this directory plus the compiler pinned in `toolchain.env`.
 Successful commands do not certify any module, predicate or transition absent
 from the stated laws. Coordinate catalog correspondence, bag step behavior and
-ceiling loss now have explicit proofs; hard-drop maximality, exact line clearing,
-general cell conservation and preservation of valid states remain open. The
+ceiling loss now have explicit proofs, as does exact clearing with sufficient
+fuel. Hard-drop maximality, placement fuel adequacy, whole-play cell conservation
+and preservation of valid states remain open. The
 pipeline theorem shares spatial primitives with the executable, so it is not
 complete independent engine verification. See `RULES.md` for exact quantifiers,
 proof dependencies and limitations.
@@ -63,7 +65,7 @@ Source inspected: clean Tetris Atlas `main`,
 | `crates/tetris-game/src/config.rs`, `StandardTetris` | Fixed 20x10 dimensions, seven constructors | Formal configuration correspondence |
 | `tetris.rs`, `TetrisPiece` and `tetris_piece_data` | Same O/I/S/Z/T/L/J order; geometry-named constants in `Game.shape` | Coordinate model correspondence, metadata and O symmetry proved. Formal bridge to Rust source, including its J labels, remains open |
 | `TetrisPieceBagState::{contains,remove,fill}` | Seven-bit membership mask, consumption at `draw`, refill when exhausted | Exact accepted/absent/refilled step behavior proved for arbitrary masks. Whole-sequence bag invariant and formal Rust phase correspondence remain open |
-| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling observation and clear-before-loss sequencing proved. Legal/maximal landing, exact clear/cell/count correspondence and Rust bridge remain open |
+| `TetrisBoard::{apply_piece_placement,clear_and_collapse_rows,is_lost}` | Column hard drop, bounded clear then overflow test | Ceiling, sequencing and Bend clearing exactness with sufficient fuel proved. Legal/maximal landing, four-step adequacy, whole-play conservation and formal Rust bridge remain open |
 | `TetrisGame::{draw_piece,apply_placement}` | Environment chooses the draw; policy receives `Turn`; `TopOut` stops play | Relate the pre-draw `State`/post-draw `Turn` phases to Rust's current-piece/RNG state |
 
 The environment may choose any remaining piece, encompassing every bag ordering;
@@ -78,8 +80,9 @@ before any certificate can rely on that representation contract.
    and absence of complete rows before a placement; prove initial validity.
 2. Lift the established bag step proofs to an explicit all-history bag theorem.
    Prove the board transition invariants, using coordinate geometry, shape facts
-   and window round-trip. Landing and clear lemmas must relate optimized word
-   operations to physical cells, including exact clear counts and conservation.
+   and window round-trip. Use the established exact clearing/counting lemmas;
+   landing and placement-bound lemmas must connect the remaining optimized word
+   operations to physical cells and supply whole-play conservation.
 3. Prove correspondence to the canonical engine, keeping model equations and
    machine-word arithmetic aligned. Extend native backend differential coverage.
 4. Define the online policy and finite certificate format; prove that checker
@@ -88,9 +91,11 @@ before any certificate can rely on that representation contract.
    argument (M3). A conditional theorem assuming that witness is not the witness.
 
 The requested sequential implementation is recorded in `PROGRESS.md`.
-Full-row mask and single-row collapse correctness are now established. Iterated
-clearing, exact counts and the four-row fuel-adequacy proof are next; the existing line bound alone does not
-establish either. The runtime remains byte-identical to `167ef832`.
+Full-row mask, collapse and complete clearing with sufficient fuel are now
+established, including stable compaction, exact counts and cell conservation.
+The four-row fuel-adequacy proof for actual placements and hard-drop correctness
+are next. The existing line bound alone does not establish fuel adequacy.
+The runtime remains byte-identical to `167ef832`.
 
 ## Validation boundary
 

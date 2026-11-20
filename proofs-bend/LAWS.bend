@@ -4,6 +4,7 @@ import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
+import ./Rules/Clearing.bend as ClearingSpec
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -268,3 +269,13 @@ law clear_mask_synchronized:
   for +row: Nat
   {Game.full_rows(Game.collapse(board, U32.sub(U32.shln(1, row), 1))) ==
     Game.collapse_col(Game.full_rows(board), U32.sub(U32.shln(1, row), 1)) : U32}
+
+# Guarantees: with fuel at least the physical number of full rows, actual clearing stably removes all and only those rows,
+#   leaves no full row, reports their exact count, and loses exactly ten cells per removed row.
+# Why it matters: this connects the optimized recursive clearing kernel to a complete independent row-filter specification.
+law clear_exact:
+  for +fuel: Nat
+  for +board: Game.Board
+  for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)), fuel) == True{} : Bool}
+  ClearingSpec.Complete(board, Game.full_rows(board), 0n,
+    Game.clear(fuel, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))))

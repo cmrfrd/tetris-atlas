@@ -96,3 +96,24 @@ def trail(n: Nat, word: Word(n)) -> Nat:
 def first_row(mask: U32) -> Nat:
   U32{word} = mask
   trail(32n, word)
+
+# Stable compaction: inspect every original row once, retaining unmasked cells.
+# No Game.clear, ctz or bitwise splice is used in this specification.
+def filter(+n: Nat, word: Word(n), mask: Word(n)) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match word mask:
+        case WCon{head, tail} WCon{False{}, rest}: WCon{head, filter(p, tail, rest)}
+        case WCon{head, tail} WCon{True{}, rest}: Word.shr.pad(p, filter(p, tail, rest))
+
+def filter_column(column: U32, mask: U32) -> U32:
+  U32{word} = column
+  U32{rows} = mask
+  U32{filter(32n, word, rows)}
+
+def filter_board(board: G.Board, +mask: U32) -> G.Board:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = board
+  G.Board{filter_column(a, mask), filter_column(b, mask), filter_column(c, mask),
+    filter_column(d, mask), filter_column(e, mask), filter_column(f, mask),
+    filter_column(g, mask), filter_column(h, mask), filter_column(i, mask), filter_column(j, mask)}
