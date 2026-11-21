@@ -136,3 +136,9 @@ gates and root Cargo/benchmark merge gates remain unrun. No game throughput
 improvement, hard whole-pipeline memory bound, new continuation, closed safe set
 or infinite-play consequence is claimed. Closure of the two-bag frontier and
 subsequent cell phases remains the active research obligation.
+
+[COMPACT-CLOSURE.md](COMPACT-CLOSURE.md) applies this auxiliary encoding to a
+separate open continuation worklist. It preserves the complete source frontier,
+rechecks compiled codec bytes against all newly replayed endpoint records, and
+retains every unresolved state. The production certificate/census formats remain
+unchanged; this use establishes neither closure nor a hard pipeline memory bound.

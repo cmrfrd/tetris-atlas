@@ -170,3 +170,8 @@ programs and 44-program checkpoint remain unchanged. This storage follow-up
 adds no continuation, closure or infinite-play claim. Full default/native gates
 pass at codec commit `191f148a`: 114 public laws / 25 examples / 34 core and 72
 spec mutants / 26 negatives; previously unrun optional/root gates remain unrun.
+
+[COMPACT-CLOSURE.md](COMPACT-CLOSURE.md) records a later separate continuation
+worklist preserving every state in this frontier: forty rechecked old programs
+plus thirty-nine new positives, one queried UNKNOWN and 63,213 new third-boundary
+states. These are partial continuations, not complete third-bag coverage or closure.

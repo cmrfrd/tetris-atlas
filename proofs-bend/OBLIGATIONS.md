@@ -823,3 +823,32 @@ optional/kernel/root merge gates remain unrun. README, strict entry and codec
 docs are updated; RULES and root/scoped/native guides need no further interface
 or workflow change. No game speedup, new continuation, safe-family closure or
 hard whole-pipeline memory bound follows. Infinite play remains open.
+
+
+## First checked continuations from the complete compact frontier
+
+`COMPACT-CLOSURE.md` records forty exact old-root hints rechecked against the
+current strict endpoint target and thirty-nine new native positives. Forty fresh
+roots span all five recorded cell counts, with incoming-incidence and high-deficit
+selection; 38 accept at 16m and one more after a preserved UNKNOWN/64m retry. One
+root remains UNKNOWN at both budgets. All 79 positives pass fresh canonical
+compiled Bend, strict actual replay, complete disk census and independent all-5040
+order enumeration (398,160 component cases). All 80,949 endpoint records also
+pass compiled codec wire checks. The separate compact worklist retains every
+879,134-state source-frontier row and adds 63,213 third-boundary states: 942,347
+total, 79 READY / 942,267 NEEDS / one UNKNOWN, with zero exclusions. Independent
+reconstruction checks exact initial/new state unions, every edge/program, statuses,
+provenance and every original query attempt in both SQL set directions. Three
+semantic SQL controls and two exact-root report controls reject; a compiled
+raw-state control distinguishes boundary/codec acceptance from half-target
+rejection. Its mistaken rank-zero draft is retained and corrected to a positive
+incoming rank, without changing checker contracts. Fresh four-worker pipelines
+observe 316.70 MiB maximum sampled summed process RSS; this is not a hard bound.
+Native integration passes again; public Game/proof/native sources and the passing
+114-law ordinary suite at `191f148a` remain unchanged. Optional kernel/external/
+GPU/root merge gates remain unrun. `artifacts/compact-closure/manifest.json` binds
+all new scripts, data, parameters, attempts, controls, logs and receipts. README,
+strict-entry, boundary-key and native research docs are updated; RULES and root/
+scoped guides need no interface/workflow change. This is an open partial
+continuation worklist, not complete third-bag coverage or a safe-family certificate.
+All later phases, full closure and infinite play remain open.

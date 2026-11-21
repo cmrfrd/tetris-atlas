@@ -151,6 +151,11 @@ production certificate formats keep their existing representation. An independen
 audited copy of the complete frontier uses 145.51 MiB instead of 442.11 MiB,
 preserving every state/program/edge and all associated fields.
 
+[COMPACT-CLOSURE.md](COMPACT-CLOSURE.md) records the first 79 freshly checked
+continuations from that frontier, including forty rechecked older programs.
+The separate compact worklist preserves all original states, adds 63,213 new
+endpoints and retains one queried UNKNOWN. It is still open and not certified safe.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

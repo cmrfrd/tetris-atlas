@@ -496,3 +496,11 @@ roots have current-contract continuations and an explicit canonical Bend Atlas
 entry check; the independent frontier has 879,134 states. This adapts finite
 entry to the current closure candidate, without changing earlier entries or
 certifying any subsequent frontier/closed family.
+
+[COMPACT-CLOSURE.md](COMPACT-CLOSURE.md) records subsequent continuation work on
+that exact frontier: forty old programs rechecked against the current target,
+thirty-nine new positives and one preserved queried UNKNOWN. A separately audited
+compact disk worklist retains every original state plus all 63,213 new endpoints.
+Production native/file formats stay unchanged. Observed four-worker process RSS,
+complete all-order component replays and exact reconstruction are reported
+separately from hard memory bounds and the still-open policy-closure obligation.
