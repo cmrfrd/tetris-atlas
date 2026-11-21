@@ -1383,3 +1383,31 @@ kernel/external, GPU/remote and unrelated Cargo/performance merge gates remain
 unrun. The complete entry is finite evidence, not a literal root theorem or safe-
 family closure. The later endpoint family and all five cell-count phases remain
 the next requirements for the active infinite-play objective.
+
+
+### Exact bounded-memory census of the later solid frontier
+
+After `52fea33d`, weighted traversal of the 1,133 selected continuation graphs
+streams 1,363,335 physical terminal records / 65,440,080 bytes while accounting
+for all 25,401,600 ordered bag pairs. Four workers use actual draw/play and exact
+successor references; each shard checks endpoint exhaustion, normalization,
+solidity, height six, phase-six cells and its complete 5,040 path weight.
+
+An exact SQLite merger reads 4,096 48-byte records at a time with an 8 MiB page
+cache, validates source/input digests and all eleven physical fields, and keeps
+an exact 44-byte state primary key. The completed census contains 226,027 states
+in 12,992,512 bytes; database/census SHA-256 and cell/height populations are in
+`SOLID-ENTRY.md`. Integrity and total path-weight checks pass before the partial
+database is renamed. Seven field/format controls reject. Maximum observed
+collector-process RSS is 73,416,704 bytes across 1,133 measurements; the merger
+uses 54,673,408 bytes RSS. These are component observations, not a pipeline cap.
+
+All sources, weighted streams, identities, raw resource logs, controls and the
+database remain ignored under `artifacts/solid-macro-refinement/second-frontier/`.
+No tracked game/producer/proof statement, pin or Rust source changed, so existing
+passed source/default/native gates are unchanged; new collector/merger checks
+pass. Optional kernel/external, GPU/remote and unrelated merge/performance checks
+remain unrun. README/NATIVE-RETURN/GRAPH-RETURN and root/scoped guides were reviewed;
+their entry/evidence/workflow boundaries require no additional change. The later
+family is a candidate frontier, not a certified closed safe set. All five phases
+and infinite play remain open.

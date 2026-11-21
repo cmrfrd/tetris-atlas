@@ -114,3 +114,56 @@ online return from it to a suitable previously certified family with positive
 progress. Keep all five bag cell-count phases. Fourteen placements leave occupied
 cells six modulo ten; this phase cannot be identified with the first-bag phase
 eight. A finite entry into an unclosed height-six family does not prove the goal.
+
+
+## Exact second-boundary census
+
+The checked composition now has an exact disk census of its later endpoints:
+**226,027 distinct complete states** after fourteen placements. All are normalized,
+exhausted, solid and height at most six. Their occupied-cell counts are six
+modulo ten, as required for this bag phase.
+
+| Occupied cells | Distinct states |
+|---:|---:|
+| 6 | 4,032 |
+| 16 | 74,451 |
+| 26 | 95,983 |
+| 36 | 47,272 |
+| 46 | 4,289 |
+
+The census accounts for all 25,401,600 ordered pairs by propagating exact path
+weights through each selected ranked graph. Four workers stream 1,363,335
+physical terminal records / 65,440,080 bytes, rather than retaining an expanded
+path list. Each 48-byte record contains all eleven actual state words plus its
+path weight. The collector replays the actual draw/play and referenced successor,
+checks exhaustion, full-row normalization, prefix columns, height and phase,
+and checks each program's 5,040 paths and incoming first-bag weight.
+
+The independent merger validates every record and input digest, then aggregates
+on an exact 44-byte state key in SQLite, retaining the bag word. It reads at most
+4,096 records / 196,608 bytes per input chunk with an 8 MiB SQLite page cache.
+Construction stays under a partial database name until counts and integrity
+checks pass. Truncation, wrong phase, wrong bag mask, nonprefix columns, height
+seven, uncleared full rows and zero weights reject. No approximate hash membership,
+height-only key or unproved quotient merges states.
+
+The final database is **12,992,512 bytes**, SHA-256
+`42e5c90d53ffc5702351e1b03c29f4e0be7c34393d9ab3b34f5661136325099e`.
+`second-frontier/census.json` has SHA-256
+`c499cb0a5f2189f968cd167e2902c1343c236202bf264ff5df25ec450841e73b`.
+The selected individual continuation graphs contain 3,328,025 stored rows /
+346,114,600 binary bytes in total; these reuse existing source files and have
+not been globally hash-consed. This is certificate storage, not working memory.
+
+The four-worker collection observed 23.59 seconds elapsed and a maximum of
+73,416,704 bytes RSS per shard process across 1,133 measurements. The separate
+SQLite merge observed 7.39 seconds wall / 6.51 CPU and 54,673,408 bytes RSS;
+SQLite version is 3.54.1. These are component observations, not a hard whole-
+pipeline RSS cap, an isolated speedup comparison or a formal memory theorem.
+Raw resource logs, sources, record hashes, streams, database and control results
+remain under `artifacts/solid-macro-refinement/second-frontier/`.
+
+This gives concrete starts for subsequent continuation/closure work. None of the
+226,027 later states has acquired a new survival guarantee merely by inclusion
+in the census. The family cannot be equated with the first boundary: it has a
+different cell-count phase. The all-order infinite-play goal remains open.
