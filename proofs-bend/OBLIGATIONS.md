@@ -62,6 +62,7 @@ is supplied.
 | Surface-family closure synthesis | 112 sampled later-state continuations pass actual/compiled-Bend replay. D=2 has a checked alternative first-bag entry. A preserved 65-query pilot and phase-fair continuation total 321 queries / 281 checked finite programs; current coverage is 215 READY / 76,098 outstanding states across all five phases. Independent edge/digest/exclusion and actual UNKNOWN controls pass. No closed safe set or synthesis-correctness theorem; `SURFACE-CLOSURE.md` |
 | Fresh H=18/D=2 shorter-first and positive-reuse candidate | Six probes / eleven attempts give one checked initial return and five depth-fourteen UNKNOWNs, with no exclusions. Fresh actual/compiled replay of 215 reachable bank positives plus the new initial program gives 216 READY / 76,378 open states. Independent source/endpoint/exact-edge audit passes all 129,430 edges and all five phases; not a closed safe set. Prior H=6 checkpoint remains unchanged; `SURFACE-CLOSURE.md` |
 | Phase-fair H=18 continuation on actual reachable obligations | 64 selected roots / 93 attempts give 35 freshly replayed/compiled-Bend-accepted seven-placement programs and 29 fourteen-placement UNKNOWNs. Continued checkpoint: 251 READY / 85,328 NEEDS / 29 UNKNOWN, zero exclusions. Independent audit covers all 85,608 states / 148,172 exact edges and preserves the prior checkpoint. Not safe-family closure; `SURFACE-CLOSURE.md` |
+| Bag-boundary bridge components from an actual UNKNOWN root | A checked SolidBoundary18 first leg has 648 non-F endpoints; all are queried once, yielding 228 freshly replayed/compiled-Bend-accepted one-bag components to F and 420 uncertified producer negatives. Two F/bridge-union first-leg queries give producer LOSE, so no composed return is claimed. A checked broader intermediate program supplies 406 hole candidates within the necessary potential bound. Main worklist unchanged; `SURFACE-CLOSURE.md` |
 | Exact later frontier of the checked two-bag solid entry | 226,027 complete exhausted/normalized solid height-six states; 1,363,335 weighted terminal records account for all 25,401,600 ordered pairs. Exact 44-byte SQLite keys, bounded chunks/page cache, source/table/digest checks, phase-six validation and seven field/format controls pass. This is a computational census, not continuation or closure; `SOLID-ENTRY.md` |
 | 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
 | Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
@@ -503,3 +504,24 @@ verifying the binary; it is not a game result.
 tracked Bend/game/native source or public law changed; prior full gates remain
 the last relevant source validation. M2/M3 and stronger-family/decoder/backend
 proofs remain open, with kernel/external-tool/GPU/root merge gates still unrun.
+
+
+## Intermediate bridge components and retained unsuccessful retargeting
+
+`SURFACE-CLOSURE.md` records 648 actual intermediate non-F solid roots, 228
+checked one-bag components and 420 uncertified producer negatives. Independent
+bank/source/receipt/endpoint checks pass. New private union targets with 22 and
+228 exact bridge roots typecheck and pass 8,412 finite full-state membership/
+target assertions, but both first-leg queries return producer LOSE. No final
+composed program is accepted; the original root remains UNKNOWN in the preserved
+251-READY / 85,357-open worklist. These outcomes do not refute the game goal.
+
+A broader accepted intermediate Boundary18 program yields 406 hole-containing
+endpoints, all unpruned by the existing seven-placement potential bound. Return
+to F remains unproved for them. The next first-leg union must admit such holes
+while final endpoints still satisfy F. The exact bridge research manifest is
+`artifacts/bounded-frontier/bridge-manifest.json`, SHA-256
+`b0e93adf40726d3b140b0396bfda726777102d1cb83d647f83bb3bf3147325f2`.
+No tracked Bend/game/native source or public law changed. Formal stronger-family,
+composition/decoder/backend and closed-family witnesses remain open; optional
+kernel/external-tool/GPU/root merge gates remain unrun.

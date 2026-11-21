@@ -323,3 +323,10 @@ program and every reused positive receive canonical compiled Bend replay and
 actual endpoint/family auditing. `SURFACE-CLOSURE.md` retains the smaller-height
 experiments, the five unresolved longer probes and the exact new checkpoint.
 None of these worklists is a certified safe set.
+
+
+The bridge follow-up has 228 separately checked one-bag components from actual
+intermediate solid boards. Retargeted first-leg searches did not produce a
+composed return. A broader checked intermediate program supplies 406 additional
+hole-containing candidates. `SURFACE-CLOSURE.md` records those limits and keeps
+the original unresolved states and main checkpoint intact.

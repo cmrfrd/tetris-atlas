@@ -319,18 +319,72 @@ independent-audit SHA-256 is
 failed/corrected sources, SHA-256
 `0fbdd06f97d01d4fc0c1d98e3f10122d32cd37a43960187bfe0b2806edc94925`.
 
+## Bag-boundary bridge component experiment
+
+The earliest unresolved selected root is `q0001-phase-8`, with exact board/bag
+words `[3,3,3,0,1,1,1,7,7,7,0]`. It remains UNKNOWN at fourteen. A separate
+canonical seven-placement SolidBoundary18 program from that root is accepted
+by compiled Bend and actual endpoint extraction. It reaches 1,353 complete
+intermediate states: 705 already satisfy the stronger candidate F, while 648
+are solid but exceed neighboring height difference two. This first leg alone
+does not establish a return to F.
+
+Four CPU workers query every one of those 648 non-F endpoints once for a
+seven-placement return to F, at 32m ticks/cache sixteen/one native thread/GPU off.
+The initial 64-root sample gives 22 positives; the remaining 584 give 206 more.
+All **228 positive components** pass canonical compiled Bend, full actual replay,
+duration-aware extraction/census and independent strong-family auditing. The
+other 420 give producer-only LOSE; none has an independent negative certificate
+or is promoted to a game-loss fact. The independent bank audit checks exact
+intermediate membership, complete query coverage, source/receipt/table hashes
+and every positive's endpoint family/phase, across 2,290,849,305 producer ticks.
+
+Two fresh private producer epochs search the first bag to either F or an exact
+checked bridge root: first 22 roots, then all 228. Full-word equality follows
+128-way hash bucketing; a hash hit alone is insufficient. Each new target gets
+a fresh native binary/cache lifetime, preserving the unchanged Game. Both
+queries return only producer LOSE (4,830,940 and 4,818,295 ticks); there is no
+accepting first leg to compose. These outcomes do not prove absence of other
+two-bag strategies or justify excluding the original UNKNOWN state.
+
+The private membership/target libraries pass 8,412 finite assertions across the
+1,353 original intermediate states and high-bit changes to every complete-state
+field. Those changes preserve the bucket bits and test exact comparison beyond
+the hash. Native typechecks and these controls are not universal search or
+membership theorems. All private target sources and reports are retained.
+
+A broader, separately replayed Boundary18 first-bag program permits holes at the
+intermediate boundary. It reaches 1,550 complete states: 1,144 solid and 406
+non-solid. Of these, 654 already satisfy F and 179 match the solid bridge bank.
+All 406 hole-containing endpoints pass the existing potential's necessary
+seven-placement bound: their physical potential is 1..23, below 4*7. This is
+computational evaluation of the proved predicate, not sufficient evidence that
+any endpoint can return to F. The program is an intermediate diagnostic only;
+no composed return or additional READY root is installed from it.
+
+The exact data and sources are bound by
+`artifacts/bounded-frontier/bridge-manifest.json`, SHA-256
+`b0e93adf40726d3b140b0396bfda726777102d1cb83d647f83bb3bf3147325f2`.
+The independent 648-root bank audit has SHA-256
+`38ef2e7e7a158136f88cf69dc579960bcac66c26e47bec6e5a1c0c810b9a5c46`;
+finite union-target audit SHA-256 is
+`a804e823e64fa6fe60aac34e09363bbd87d908db736dd4e0dab2871ef478bdfe`.
+The main continued worklist remains byte-identical, at 251 READY / 85,357 open
+states. These experiments add checked intermediate components, not closure.
+
 ## Next closure obligation
 
 Query the actual reachable unchecked frontier fairly across all five phases,
 trying shorter complete returns before longer bounds. Do not exclude UNKNOWN
 states or inherit negative cache facts when target/height/duration changes.
-A promising alternative for difficult longer queries is to split at a bag
-boundary: discover and check one-bag bridge programs from admitted intermediate
-states to the candidate, then search a first bag to either the candidate or a
-bridge root. Intermediate bridge boards may have holes or rougher surfaces;
-only final endpoints must meet the candidate. Compose and independently recheck
-the complete programs before counting a positive. This is a proposed search
-method, not an established two-bag return or a new theorem.
+The solid-only bridge bank did not yield an accepting first leg in the two
+retained attempts. Next test hole-containing intermediate roots and any new
+uncovered solid roots from the broader program, retaining failed evidence.
+A first-leg target that admits hole bridges must use the Boundary lane rather
+than retaining an unconditional solid-endpoint guard. Only final return
+endpoints must meet F. Compose and independently recheck complete programs,
+including actual root matches, all draws and positive rank descent, before
+counting a two-bag return. No such composed return is established here.
 
 The new worklist has no safe-set closure certificate. Literal/kernel witness,
 decoder/backend and formal stronger-family bridges remain open. Existing

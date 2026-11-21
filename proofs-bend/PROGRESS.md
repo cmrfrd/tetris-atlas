@@ -1593,3 +1593,23 @@ Independent audit passes all 64 roots / 93 attempts, 85,608 states / 148,172
 exact policy edges, source/receipt/endpoint and phase checks, and preservation
 of the earlier checkpoint. `SURFACE-CLOSURE.md` records source/database hashes.
 No tracked engine/proof/native code changed and no closed safe family follows.
+
+
+## Checked solid bridge bank and unresolved composition
+
+For actual unresolved `q0001-phase-8`, a canonical checked one-bag SolidBoundary18
+program yields 1,353 intermediate states, 648 outside the D=2 candidate. Four
+workers query all 648 once; 228 components pass actual/compiled-Bend and strong
+family checks, while 420 remain uncertified producer negatives. Independent
+coverage/source/receipt/phase audit passes. Two fresh target/cache epochs try a
+first bag to F or 22/228 exact bridge roots; both give producer LOSE, not a
+composed return or a game-loss theorem. Private membership/target controls pass
+8,412 assertions including every-field same-bucket high-bit defects.
+
+A broader replayed Boundary18 intermediate program has 1,550 complete endpoints,
+including 406 hole-containing boards. Their potential values 1..23 do not exceed
+the necessary seven-placement solid-return bound; no positive return follows
+without separate checking. `SURFACE-CLOSURE.md` records exact evidence and the
+next hole-bridge experiment, including use of the Boundary lane for intermediate
+holes. The main 251-root worklist/checkpoint remains unchanged. No public Bend
+law or tracked Game/native change, closed family or infinite-play claim follows.
