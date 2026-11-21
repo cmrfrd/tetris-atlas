@@ -1327,3 +1327,24 @@ unchanged from the passing 96-law/20-example default suite. Optional kernel,
 external skill tools, GPU/remote and unrelated root Cargo/performance merge gates
 remain unrun. Root/scoped guides and GRAPH-RETURN.md were reviewed; their existing
 workflow and decoder/backend boundaries need no change.
+
+
+### Restricted initial entry probe remains uncertified
+
+At `63d220ac`, an ignored producer snapshot strengthened solid leaves with exact
+corpus-v8 membership: hash bucket selection followed by all eleven word equality
+checks. Every first-bag response remained online. Actual init / depth seven /
+H=4 / power sixteen / one native CPU / GPU off / 32m ticks returned producer LOSE
+after 29,452,238 ticks and 8,225,360 placements. No positive program was accepted;
+this is not a negative certificate, impossibility proof or survival counterexample.
+
+Compiled membership controls match an independent exact set on 63,720 cases,
+including all original starts and every-field bit defects. Ordinary source
+checking passes after correcting a computed match scrutinee; rejected source and
+logs remain in `artifacts/potential-native/subset-entry/`. `POTENTIAL.md` records
+target/header/replay boundaries and the extra subset/composition audit a positive
+would require. Complete checked entry and later-family closure remain open.
+No tracked Bend source, game, proof statement, toolchain or Rust source changed;
+existing passed default/native gates still apply, optional kernel/external and
+unrelated merge gates remain unrun. Other maintained docs were reviewed: their
+1,344-root accepted coverage and open whole-frontier/closure status are unchanged.

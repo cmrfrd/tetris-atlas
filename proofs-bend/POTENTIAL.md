@@ -178,3 +178,36 @@ A producer LOSE is not an independently checked negative certificate, so those
 frontier continuation would still leave closure of the later endpoint family
 and all five cell-count phases open. No complete all-order two-bag solid entry,
 closed safe set or infinite-play result is claimed.
+
+
+## Entry restricted to checked continuation roots
+
+An isolated follow-up strengthened the native depth-zero solid target with
+membership in exactly the 1,344 accepted corpus-v8 starts. The copied producer
+kept actual init, the 20-row game, online branching, depth seven, H=4, power
+sixteen and a 32m-tick budget. Membership dispatches through 128 hash buckets
+(maximum 21 entries), then compares all eleven actual state words; a hash hit
+alone is not membership. The target/cache remain fixed for the query lifetime.
+No tracked producer, game or proof law changed in this follow-up.
+
+The producer returned LOSE after 29,452,238 ticks / 8,225,360 placement calls,
+with 4,284 emitted-row counters and 70,433 cache hits. The one-process observation
+was 13.13 seconds wall / 12.75 CPU. No positive program was emitted or accepted,
+so this experiment does not establish complete entry into checked continuations.
+This is not an independently checked negative certificate or an impossibility
+claim about other targets, depths, strategies or infinite play.
+
+Compiled membership controls agree with an independent exact-string set on
+63,720 cases: every original frontier state plus bit defects in every board/bag
+field. Source checking passed under the existing ordinary gate after replacing
+a rejected computed match scrutinee with a separate bucket function. Original
+failed source/logs, corrected sources, binary hashes and result/control manifests
+remain under `artifacts/potential-native/subset-entry/`. The copied producer's
+solid header would only certify the weaker ordinary solid target through existing
+replay; any future positive additionally needs an independent exact leaf/corpus
+membership and composition audit before claiming this stronger entry result.
+
+The next unresolved requirement is an online entry whose every endpoint has a
+checked continuation, followed by closure of its later endpoint family across
+all five bag cell-count phases. The accepted corpus remains 1,344 / 1,416 roots;
+no failed producer result was promoted to accepted evidence or a survival theorem.

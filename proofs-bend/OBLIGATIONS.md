@@ -343,3 +343,12 @@ covers 4,738 first-bag orders and 23,879,520 conditional two-bag pairs; 302 firs
 bag orders still reach uncertified continuations. `POTENTIAL.md` records hashes,
 parameters and storage. Producer-only negatives are not impossibility proofs;
 whole-frontier continuation, later-family closure and infinite play remain open.
+
+
+An isolated depth-seven/H=4 initial-entry search restricted terminal membership
+to the exact 1,344 checked corpus-v8 starts returned producer LOSE within 32m ticks.
+No positive program was accepted, and the negative is not an impossibility proof.
+Finite membership controls and corrected source checking pass; the initial
+computed-scrutinee rejection is retained. `POTENTIAL.md` records bounds, source
+identities and the additional exact subset/composition audit a future positive
+would require. Complete entry into checked continuations and closure remain open.
