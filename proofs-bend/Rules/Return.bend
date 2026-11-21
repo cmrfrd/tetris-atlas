@@ -2,12 +2,14 @@ import Base
 import ../Tetris/Game.bend as G
 import ./Policy.bend as P
 import ./Equality.bend as E
+import ./Solid.bend as S
 
-# Proof-only targets: a known Atlas, or a boundary-height candidate whose
-# closure must still be proved separately. No target changes the game rules.
+# Proof-only targets: a supplied state family or an exhausted height boundary,
+# optionally hole-free. Closure is separate; targets do not change game rules.
 type ReturnTarget is Data:
   Atlas{nodes: +List<G.State>}
   Boundary{height: Nat}
+  SolidBoundary{height: Nat}
 
 type ReturnTree is Data:
   Finish{}
@@ -26,10 +28,15 @@ def boundary(height: Nat, state: G.State) -> Bool:
   G.State{board, remaining} = state
   Bool.and(U32.is_zero(remaining), Nat.is_le(board_height(board), height))
 
+def state_board(state: G.State) -> G.Board:
+  G.State{board,remaining} = state
+  board
+
 def target(goal: ReturnTarget, +state: G.State) -> Bool:
   match goal:
     case Atlas{nodes}: P.member(state, nodes)
     case Boundary{height}: boundary(height, state)
+    case SolidBoundary{height}: Bool.and(boundary(height, state), S.columns(state_board(state)))
 
 def all(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool, f: Bool, g: Bool) -> Bool:
   Bool.and(a, Bool.and(b, Bool.and(c, Bool.and(d, Bool.and(e, Bool.and(f, g))))))

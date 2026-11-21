@@ -205,7 +205,7 @@ audits, remote CI, GPU and native exhaustive game coverage remain unrun.
 `research/NativeDag.bend` adds a separate safe pure Bend producer with a fixed
 capacity affine array. `--cache 0` disables memoization; powers 1..16 retain
 2^power direct-mapped entries. Each hit compares the complete eleven-word state
-and remaining depth. Height is constant during a fresh query. Collisions evict
+and remaining depth. Target kind and height are constant during a fresh query. Collisions evict
 entries, completed wins/losses may be reused, and fuel exhaustion never stores
 UNKNOWN as a loss. This producer remains unproved and outside the proof closure.
 
@@ -378,3 +378,14 @@ hole-free height-four endpoints. Only four sampled actual endpoints currently
 have audited hole-free height-six continuations; this is not full continuation
 coverage or a closed family. The tracked native interfaces and Game.bend remain
 unchanged. Fork sources, parameters, hashes and UNKNOWN evidence are retained.
+
+
+The DAG lane now supports `--target solid` as well as default `boundary`.
+`SOLID-BOUNDARY.md` gives the proved predicate, commands and acceptance boundary.
+Target kind is bound in live headers/reports; absent legacy kinds mean boundary,
+while unknown/null kinds fail. Native mode names `emit-solid`/`solve-solid` select
+the new target; legacy whole-tree native modes retain their original scope.
+Every query uses a fresh cache fixed to one kind/height. The tracked solid search
+reproduces the exact checked prototype graph, and native integration adds explicit
+kind binding, small solid decisions and full-bag solid acceptance. Native search
+correctness and file/host/backend correspondence remain unproved.

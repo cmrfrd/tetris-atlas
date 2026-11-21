@@ -1138,3 +1138,34 @@ increment. No proof/runtime/kernel/pin/Rust source changes or new public laws.
 The active goal remains open; next is an explicit proved solid target and
 refinement of its actual online closure obligations. Existing guides and rule
 coverage docs were reviewed and need no procedural/coverage edits here.
+
+
+### Explicit solid target, raw-column interpretation and native integration
+
+Two new ordinary Bend laws prove that the constant-size bitwise column test
+accepts exactly a low occupied prefix, for every raw U32, and that SolidBoundary
+combines all ten prefixes with the actual exhausted height predicate. The
+statement review checked the pinned Base increment/bit-order/zero semantics.
+Zero and all-one raw words are included; live/normalized state admission is
+separate. The unchanged generic return-tree and graph theorems cover the added
+target. Game.bend and its fixed ten-column representation are unchanged.
+
+The tracked DAG producer/controller now support explicit boundary/solid targets,
+with a fresh fixed-target cache and header/report binding. Serial/parallel replay
+and the compiled Bend adapter enforce the selected predicate. The tracked solid
+run reproduces exactly the prototype height-four graph bytes and work counts;
+two entry and five continuation graphs pass compiled checking directly as
+SolidBoundary instances. Large-instance decoding/backend and closure claims
+remain open. A diagnostic-order race in parallel rejection controls was fixed;
+only relevant guards with an actual rejecting exit count, never a timeout.
+
+Ordinary gates pass 86 laws / nineteen examples / 34 core and 33 spec mutations /
+twelve negative controls, plus 66,112 raw-word cases and all-column/target guards.
+Native gates pass 25 small decisions, explicit-solid production, target header
+binding and serial/parallel/Bend replay. Relevant docs/guide interfaces were
+updated; optional kernel/external/GPU/remote and root Cargo/performance merge
+gates remain unrun. The source-bound four-worker screen of all 1,416 endpoints
+finished with 590 solve-only WIN / 826 UNKNOWN, with no loss/error reports.
+Those positive solve counts are not accepted certificates; emitted-graph audits
+and the unresolved continuations are the next research obligations.
+No safe-family or infinite-play milestone is claimed.

@@ -262,5 +262,6 @@ discovery remain open.
 
 `SOLID-BOUNDARY.md` records a hole-free boundary-family search experiment:
 first-bag entry is independently replayed, while continuation coverage and
-closure remain open. The stronger target currently lives in an ignored research
-fork and host audit; it is not a new proved `ReturnTarget`.
+closure remain open. `SolidBoundary` now has a proved column/target interpretation and tracked native
+DAG support through `--target solid`. Live headers, serial/parallel replay and
+compiled Bend checks bind the explicit target. Safe-family closure remains open.

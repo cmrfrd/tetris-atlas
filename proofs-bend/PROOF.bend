@@ -41,6 +41,7 @@ import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
+import ./Proofs/Solid.bend as SolidProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -475,3 +476,10 @@ def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
 
 def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
   ReturnDagProof.sound(nodes, goal, root, state, depth, checked)
+
+
+def Laws.solid_column_exact(column):
+  SolidProof.column(column)
+
+def Laws.solid_boundary_exact(height, board, remaining):
+  SolidProof.boundary(height, board, remaining)

@@ -18,6 +18,7 @@ import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
+import ./Rules/Solid.bend as Solid
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -760,3 +761,19 @@ law return_graph_sound:
   for +depth: Nat
   for checked: {ReturnDag.accepts(nodes, goal, root, state, depth) == True{} : Bool}
   ReturnDag.Program(goal, state, depth)
+
+
+# Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
+# Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.
+law solid_column_exact:
+  for +column: U32
+  {Solid.column(column) == Solid.column_prefix(column) : Bool}
+
+# Guarantees: SolidBoundary membership is exactly an exhausted bag, a maximum-height bound, and contiguous floor prefixes in all ten raw columns.
+# Why it matters: Stronger search targets need a proved interpretation; valid-board admission and safe continuation remain separate checks.
+law solid_boundary_exact:
+  for +height: Nat
+  for +board: Game.Board
+  for +remaining: U32
+  {Return.target(Return.SolidBoundary{height},Game.State{board,remaining}) ==
+    Bool.and(Return.boundary(height,Game.State{board,remaining}),Solid.prefixes(board)) : Bool}

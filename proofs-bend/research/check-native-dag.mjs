@@ -1,7 +1,7 @@
 // Computational integration/rejection controls; this supplies no Bend proof terms.
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {readFileSync, writeFileSync, mkdirSync, openSync, closeSync} from "node:fs";
+import {readFileSync, writeFileSync, mkdirSync, openSync, closeSync, chmodSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {join, resolve} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
@@ -24,7 +24,10 @@ function command(args, name, rejection) {
   const result = spawnSync(args[0], args.slice(1).map(String), {encoding: "utf8", maxBuffer: 16 * 1024 * 1024, timeout: 30000});
   const log = (result.stdout ?? "") + (result.stderr ?? "");
   writeFileSync(join(scratch, name + ".log"), log);
-  if (rejection) assert.ok(result.status !== 0 && log.includes(rejection), `${name}: ${log}`);
+  if (rejection) {
+    const messages=Array.isArray(rejection)?rejection:[rejection];
+    assert.ok(!result.error && result.status !== null && result.status !== 0 && messages.some(m=>log.includes(m)), `${name}: ${log}`);
+  }
   else assert.equal(result.status, 0, `${name}: ${log}`);
   return result.stdout;
 }
@@ -40,6 +43,11 @@ for (const cache of [0,1,13]) {
     assert.equal(result.status, expected.status);
     assert.equal(result.work + result.left, 2000000);
   }
+}
+for(const [bag,depth,height,expected] of [[1,1,2,"WIN"],[4,1,3,"LOSE"],[8,1,3,"LOSE"],[3,2,4,"WIN"]]) {
+  const result=JSON.parse(command([native,13,"solve-solid",depth,height,2000000,bag,...Array(10).fill(0),
+    "+RTS","--threads",1,"--gpu","off"],"solid-decision-"+bag));
+  assert.equal(result.status,expected);decisions++;
 }
 for (const power of [-1,17]) command([native,power,"solve",1,2,100,1,...Array(10).fill(0),
   "+RTS","--threads",1,"--gpu","off"], `invalid-cache-${power}`, power < 0 ? "expected POWER" : "cache power");
@@ -62,6 +70,24 @@ const small = produce("two-pieces",["--start",JSON.stringify([...Array(10).fill(
 assert.equal(small.status,"WIN");
 const capped=JSON.parse(command([...bun,"--engine",engine,"--verify",join(scratch,"two-pieces/report.json"),"--workers",16],"verify-capped"));
 assert.equal(capped.workers,small.checked.rows);
+
+const solid=produce("solid-o",["--target","solid","--start",JSON.stringify([...Array(10).fill(0),1]),"--depth",1,"--height",2]);
+assert.equal(solid.status,"WIN");assert.equal(solid.target,"solid");assert.equal(solid.checked.target,"solid");
+const solidFull=produce("solid-full-bag",["--target","solid","--depth",7,"--height",4,"--work",64000000,"--cache",16]);
+assert.equal(solidFull.status,"WIN");assert.equal(solidFull.checked.logicalPaths,"5040");
+const solidReplay=JSON.parse(command([...bun,"--engine",engine,"--verify",join(scratch,"solid-full-bag/report.json"),"--workers",4],"solid-parallel"));
+assert.equal(solidReplay.target,"solid");
+command([...bun,"--native",native,"--engine",engine,"--out",join(scratch,"invalid-target"),"--target","holes"],"invalid-target","invalid --target");
+for(const [name,declared,requested] of [["wrong-target","boundary","solid"],["null-target",null,"boundary"],["unknown-target","holes","boundary"],["legacy-target","absent","boundary"]]) {
+  const stub=join(scratch,name+".py");
+  const assignment=declared==="absent"?"header.pop('target',None)":"header['target']="+(declared===null?"None":JSON.stringify(declared));
+  writeFileSync(stub,"#!/usr/bin/env python3\nimport json\nfrom pathlib import Path\nlines=Path("+JSON.stringify(join(scratch,"solid-o/producer.jsonl"))+").read_text().splitlines()\nheader=json.loads(lines[0]);"+assignment+";lines[0]=json.dumps(header)\nprint('\\n'.join(lines))\n");
+  chmodSync(stub,0o700);
+  command([...bun,"--native",stub,"--engine",engine,"--out",join(scratch,name+"-header"),"--target",requested,"--start",JSON.stringify([...Array(10).fill(0),1]),"--depth",1,"--height",2],name+"-header");
+  const result=JSON.parse(readFileSync(join(scratch,name+"-header/report.json"),"utf8"));
+  if(declared==="absent")assert.equal(result.status,"WIN");
+  else {assert.equal(result.status,"ERROR");assert.equal(result.fault,"graph header mismatch");assert.equal(result.table,null);}
+}
 
 // Bounded integration only: expand this small one-bag witness and use the existing
 // compiled pure Bend checker. The default graph verifier does not expand trees.
@@ -89,6 +115,7 @@ for(const [name,mutate,message] of [
   const report=structuredClone(good),file=join(scratch,name+".json");mutate(report);writeFileSync(file,JSON.stringify(report));
   command([...graphBun,engine,dagChecker,file],name,message);
 }
+command([...graphBun,engine,dagChecker,join(scratch,"solid-full-bag/report.json"),join(scratch,"solid-graph-bend-acceptance.json")],"compiled-solid-graph");
 const smallRaw=readFileSync(small.table.file), literalRows=[];
 for(let i=0;i<smallRaw.length/rowBytes;i++)literalRows.push(decodeRow(smallRaw.subarray(i*rowBytes,(i+1)*rowBytes),i+1));
 function accepts(rows,root=small.checked.root,depth=small.depth,height=small.height) {
@@ -116,7 +143,12 @@ function reject(name, source, mutate, message) {
   writeFileSync(file,result);report.table={file,bytes:result.length,sha256:hash(result)};
   writeFileSync(manifest,JSON.stringify(report));
   command([...bun,"--engine",engine,"--verify",manifest],name,message);
-  command([...bun,"--engine",engine,"--verify",manifest,"--workers",4],name+"-parallel",message);rejected++;
+  // Either the damaged row or an incoming edge can fail first in parallel.
+  // Require an actual rejecting exit and only the guards caused by this defect.
+  const parallelMessages=["bad-bag","wrong-rank"].includes(name)?[message,"graph successor/rank mismatch"]:message;
+  const repeats=Array.isArray(parallelMessages)?3:1;
+  for(let run=0;run<repeats;run++)command([...bun,"--engine",engine,"--verify",manifest,"--workers",4],name+"-parallel-"+run,parallelMessages);
+  rejected++;
 }
 const rootOffset=(small.checked.root-1)*rowBytes;
 const rootRow=decodeRow(readFileSync(small.table.file).subarray(rootOffset,rootOffset+rowBytes),small.checked.root);
@@ -148,5 +180,5 @@ try {
 for(const [name,extra] of [["work-limit",["--work",1]],["byte-limit",["--work",2000000,"--bytes",1024]]]) {
   const result=produce(name,extra);assert.equal(result.status,"UNKNOWN");assert.equal(result.table,null);
 }
-console.log(JSON.stringify({decisions,rejected,parallelWorkers:parallel.workers,cappedWorkers:capped.workers,partialCoverageRejected:true,compiledBend:true,compiledGraphBend:true,typedDefects:12,typedReportDefects:2,checked:good.checked,
+console.log(JSON.stringify({decisions,rejected,parallelWorkers:parallel.workers,cappedWorkers:capped.workers,partialCoverageRejected:true,compiledBend:true,compiledGraphBend:true,solidTarget:true,goalHeaderBound:true,typedDefects:12,typedReportDefects:2,checked:good.checked,
   scope:"Finite graph integration and compiled Bend acceptance; file-decoder/backend proofs and safe-family closure remain open."}));

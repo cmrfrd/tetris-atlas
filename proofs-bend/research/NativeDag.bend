@@ -1,4 +1,5 @@
 # Untrusted bounded producer. Positive graph references are checked independently.
+# A machine/cache belongs to one fixed target for its entire query lifetime.
 import Base
 import ../Tetris/Game.bend as G
 import ../Rules/Return.bend as R
@@ -57,31 +58,31 @@ def put(cells: Array<DagCell>, +state: G.State, +depth: Nat, won: Bool, child: N
 def leaf(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, +won: Bool) -> DagMachine:
   machine(DagDeliver{won, 0n}, stack, meta, put(cells, state, depth, won, 0n, power), power, 0n, 0n, 0n)
 
-def miss(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, height: Nat) -> DagMachine:
+def miss(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, goal: R.ReturnTarget) -> DagMachine:
   match depth:
-    case 0n: leaf(state, depth, stack, meta, cells, power, R.boundary(height, state))
+    case 0n: leaf(state, depth, stack, meta, cells, power, R.target(goal, state))
     case 1n+p: machine(DagDraw{state, depth, 0n, []}, Con{DagEnter{state, depth}, stack}, meta, cells, power, 0n, 0n, 0n)
 
-def hit(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat, height: Nat,
+def hit(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat, goal: R.ReturnTarget,
   won: Bool, child: Nat, same: Bool) -> DagMachine:
   match same:
     case True{}: machine(DagDeliver{won, child}, stack, meta, cells, power, 0n, 0n, 1n)
-    case False{}: miss(state, depth, stack, meta, cells, power, height)
+    case False{}: miss(state, depth, stack, meta, cells, power, goal)
 
-def probe(cell: DagCell, +state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat, height: Nat) -> DagMachine:
+def probe(cell: DagCell, +state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat, goal: R.ReturnTarget) -> DagMachine:
   match cell:
-    case DagEmpty{}: miss(state, depth, stack, meta, cells, power, height)
+    case DagEmpty{}: miss(state, depth, stack, meta, cells, power, goal)
     case DagCached{other, rank, won, child}:
-      hit(state, depth, stack, meta, cells, power, height, won, child, Bool.and(S.same(state, other), Nat.is_eq(depth, rank)))
+      hit(state, depth, stack, meta, cells, power, goal, won, child, Bool.and(S.same(state, other), Nat.is_eq(depth, rank)))
 
-def read(pair: Array<DagCell> & DagCell, state: G.State, depth: Nat, stack: +List<DagFrame>, meta: DagMeta, power: Nat, height: Nat) -> DagMachine:
+def read(pair: Array<DagCell> & DagCell, state: G.State, depth: Nat, stack: +List<DagFrame>, meta: DagMeta, power: Nat, goal: R.ReturnTarget) -> DagMachine:
   (cells, cell) = pair
-  probe(cell, state, depth, stack, meta, cells, power, height)
+  probe(cell, state, depth, stack, meta, cells, power, goal)
 
-def visit(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, height: Nat) -> DagMachine:
+def visit(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, goal: R.ReturnTarget) -> DagMachine:
   match power:
-    case 0n: miss(state, depth, stack, meta, cells, power, height)
-    case 1n+p: read(Array.get(DagCell, cells, hash(state, depth)), state, depth, stack, meta, power, height)
+    case 0n: miss(state, depth, stack, meta, cells, power, goal)
+    case 1n+p: read(Array.get(DagCell, cells, hash(state, depth)), state, depth, stack, meta, power, goal)
 
 def reverse(choices: +List<DagChoice>, acc: +List<DagChoice>) -> +List<DagChoice>:
   match choices:
@@ -118,9 +119,9 @@ def chosen(move: Nat, child: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: 
     case Con{DagAll{state, depth, index, choices}, tail}: machine(DagDraw{state, depth, index, Con{DagChoice{move, child}, choices}}, tail, meta, cells, power, 0n, 0n, 0n)
     case _: machine(DagHalted{S.SearchBad{},0n}, stack, meta, cells, power, 0n, 0n, 0n)
 
-def tick(value: DagMachine, height: Nat) -> DagMachine:
+def tick(value: DagMachine, goal: R.ReturnTarget) -> DagMachine:
   match value:
-    case DagMachine{DagCore{DagVisit{state, depth}, stack, meta}, cells, power}: visit(state, depth, stack, meta, cells, power, height)
+    case DagMachine{DagCore{DagVisit{state, depth}, stack, meta}, cells, power}: visit(state, depth, stack, meta, cells, power, goal)
     case DagMachine{DagCore{DagDraw{state, depth, index, choices}, stack, meta}, cells, power}: draw(state, depth, index, choices, stack, meta, cells, power)
     case DagMachine{DagCore{DagPrepare{turn, depth, 40n, candidates}, stack, meta}, cells, power}: machine(DagTry{candidates, depth}, stack, meta, cells, power, 0n, 0n, 0n)
     case DagMachine{DagCore{DagPrepare{+turn, depth, +move, candidates}, stack, meta}, cells, power}:
@@ -133,12 +134,12 @@ def tick(value: DagMachine, height: Nat) -> DagMachine:
     case DagMachine{DagCore{DagEmit{state,depth,choices},stack,meta},cells,power}: finish_emit(state,depth,stack,meta,cells,power)
     case _: value
 
-def run(fuel: Nat, value: DagMachine, +height: Nat) -> DagStop:
+def run(fuel: Nat, value: DagMachine, +goal: R.ReturnTarget) -> DagStop:
   match fuel value:
     case _ DagMachine{DagCore{DagEmit{state,depth,choices},stack,meta},cells,power}: DagStop{DagMachine{DagCore{DagEmit{state,depth,choices},stack,meta},cells,power},fuel}
     case _ DagMachine{DagCore{DagHalted{status,root},stack,meta},cells,power}: DagStop{DagMachine{DagCore{DagHalted{status,root},stack,meta},cells,power},fuel}
     case 0n _: DagStop{value,0n}
-    case 1n+p _: run(p,tick(value,height),height)
+    case 1n+p _: run(p,tick(value,goal),goal)
 
 def start(state: G.State, depth: Nat, +power: Nat) -> DagMachine:
   DagMachine{DagCore{DagVisit{state,depth},[],DagMeta{0n,0n,0n,0n}},[DagEmpty{} : DagCell^power],power}

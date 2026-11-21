@@ -47,7 +47,7 @@ is supplied.
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
 | Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Twelve negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and 29 certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and 33 certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Any accepted fresh-bag trace and every successful new-game history split exactly in order into complete epochs and a final prefix | Ordinary Bend checker: `Laws.continuous_bag_partition`, `Laws.game_history_bag_partition`; complete segments inherit seven draws and exactly-once accounting; effective endpoint zero maps to 127 without a draw |
 | Accepting a finite online return tree gives admitted states, successful actual transitions and targets at reached leaves | Ordinary Bend checker: `Laws.return_tree_sound`; target closure and a concrete all-order continuing witness are not premises or conclusions |
 | All 5,040 first-bag orders have a shared-prefix strategy ending exhausted at height <=3 | Computational acceptance by streamed host replay and compiled pure Bend return checker; 1,638 distinct endpoints, whose safety/closure remains unproved; not a literal certificate theorem |
@@ -56,7 +56,8 @@ is supplied.
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
 | Accepted typed postorder graphs yield a nonempty accepted online return tree with bounded structural depth from the exact requested root | Ordinary Bend checker: `Laws.return_graph_sound`; two literal partial-bag examples, plus three large compiled-Bend graph acceptances. Decoder/host/backend correspondence and native search correctness remain unproved; no closed safe family. See `GRAPH-RETURN.md` |
 | Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
-| Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Existing compiled Bend height target also accepts the graph. Solid-target interpretation, all-endpoint continuation and closure are unproved; `SOLID-BOUNDARY.md` |
+| Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Existing compiled Bend height target also accepts the graph. Solid-target interpretation is now proved; all-endpoint continuation and closure remain unproved; `SOLID-BOUNDARY.md` |
+| Fast hole-free column test exactly matches a structural floor-prefix predicate; SolidBoundary means all ten prefixes plus exhausted mask/height bound | Ordinary Bend checker: `solid_column_exact`, `solid_boundary_exact`; every raw U32/board/mask and natural height, including wrap/overflow. Actual valid-state admission remains separate |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -144,8 +145,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 84 public laws/imports plus nineteen example laws, 34 core mutations,
-29 certificate/spec mutations, twelve rejection controls and the unchanged
+All 86 public laws/imports plus nineteen example laws, 34 core mutations,
+33 certificate/spec mutations, twelve rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -267,8 +268,8 @@ Typed graph soundness is now an ordinary Bend theorem, with nonempty progress
 and an explicit structural depth bound. `GRAPH-RETURN.md` records exact
 quantifiers, separate blind reviews, two literal partial-bag examples, nine new
 proof mutations, two new negative controls and three full-bag computational
-checks. The current totals are 84 public laws / nineteen examples / 34 core and
-29 spec mutations / twelve negative controls. The optional adapter materializes
+checks. At that graph checkpoint the totals were 84 public laws / nineteen examples /
+34 core and 29 spec mutations / twelve negative controls. The optional adapter materializes
 one graph and validates typed scalar bounds; the default parallel verifier keeps
 bounded buffers. No literal large-certificate theorem, file/fast-host/backend
 proof, certified safe family, additional survival horizon or infinite-play
@@ -280,8 +281,21 @@ The isolated hole-free boundary experiment accepts first-bag entry and five
 sampled macrosteps (four from actual endpoints, one arbitrary valid profile).
 All thirty-two initial continuation screens exhausted 8m ticks; larger/relaxed
 retries accepted those five and leave others UNKNOWN. Height-three entry remains
-UNKNOWN at 512m. The stronger solid target is not yet in the typed ReturnTarget
-or covered by a new interpretation theorem. `SOLID-BOUNDARY.md` distinguishes
+UNKNOWN at 512m. At that isolated checkpoint the stronger target was not yet in ReturnTarget;
+the typed interpretation and production/replay integration are now established below. `SOLID-BOUNDARY.md` distinguishes
 solve-only results, replay/audit evidence and the unresolved full continuation/
 closure obligation. Tracked game/proof/runtime sources and validation counts
 are unchanged from `231c07d2`; no new survival milestone is claimed.
+
+
+The solid-target increment establishes two more ordinary Bend laws, for 86 public
+laws / nineteen examples / 34 core and 33 spec mutations / twelve negative
+controls. `SOLID-BOUNDARY.md` states exact raw domains, numerical wrap behavior,
+separate valid-state checks and 66,112 independent finite word cases. Explicit
+solid native production/replay and seven compiled Bend SolidBoundary graphs
+pass, including target-header mismatch rejection. File/fast-host/backend proofs
+and safe-family closure remain unresolved. A completed four-worker 1,416-endpoint bounded
+screen (590 solve-only WIN / 826 UNKNOWN) is recorded separately under `artifacts/solid-boundary-probe/`; solve-only
+results must not count as independently accepted programs. No Game.bend, pin or
+Rust changes; optional kernel/external/GPU/remote and unrelated merge/performance
+gates remain unrun.

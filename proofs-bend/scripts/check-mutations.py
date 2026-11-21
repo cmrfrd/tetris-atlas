@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('solid-wrong-increment', 'U32.inc(column)', 'U32.shl(column)', 'column', 'Proofs/Solid.bend', 'Rules/Solid.bend'),
+    ('solid-omit-tenth-column', 'Bool.and(column(i),column(j))', 'Bool.and(column(i),True{})', 'columns', 'Proofs/Solid.bend', 'Rules/Solid.bend'),
+    ('solid-target-forget-prefix', 'Bool.and(boundary(height, state), S.columns(state_board(state)))', 'boundary(height, state)', 'boundary', 'Proofs/Solid.bend', 'Rules/Return.bend'),
+    ('solid-target-forget-boundary', 'Bool.and(boundary(height, state), S.columns(state_board(state)))', 'S.columns(state_board(state))', 'boundary', 'Proofs/Solid.bend', 'Rules/Return.bend'),
     ('dag-accept-top-out', 'case G.TopOut{}: False{}', 'case G.TopOut{}: True{}', 'outcome', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
     ('dag-forget-successor', 'E.state_same(origin(node), state)', 'True{}', 'referenced', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
     ('dag-forget-rank', 'Nat.is_eq(rank(node), depth)', 'True{}', 'referenced', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),

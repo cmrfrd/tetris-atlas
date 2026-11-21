@@ -26,8 +26,10 @@ remaining bag and depth one smaller. Missing references, invalid moves and
 An exhausted mask reaches the next bag through actual `Game.draw` refill.
 
 Targets retain the existing meanings: exact full-state membership in a supplied
-`Atlas` list, or exhausted bag plus maximum board height for `Boundary`. Neither
-predicate means that a continuation is possible. The current-piece response is
+`Atlas` list, or exhausted bag plus maximum board height for `Boundary`. `SolidBoundary`
+additionally requires every column to be a contiguous occupied floor prefix.
+Its exact bitwise/structural interpretation is proved separately. None of these
+predicates means that a continuation is possible. The current-piece response is
 fixed before the child sees any future draw; separate future-order plans cannot
 satisfy the checker.
 
@@ -93,8 +95,8 @@ existing pinned Bun/compiler setup applies; no dependencies were added.
 
 ## Validation and next obligation
 
-The full ordinary suite passes with 84 public laws, nineteen examples, 34 core
-and 29 spec/certificate mutations. The updated negative suite rejects twelve
+The full ordinary suite passes with 86 public laws, nineteen examples, 34 core
+and 33 spec/certificate mutations. The updated negative suite rejects twelve
 controls, including an empty graph claiming progress and a response claiming
 zero depth. Nine new isolated mutations remove top-out, successor, rank, target,
 J, older-node checking, missing-reference or root state/depth obligations; each
@@ -108,3 +110,13 @@ byte-identical to `167ef832`. Optional BendTT/external audits, remote/GPU/native
 exhaustive checks and unrelated Rust/performance merge gates remain unrun.
 The next substantive search obligation is a closed family containing the real
 empty initial state or guaranteeing its entry; none has been supplied yet.
+
+
+`check-dag-bend.mjs` and the serial/parallel host verifier now use an explicit
+report target kind: boundary by default for older reports, or solid. Both original
+entry graphs and five continuation graphs pass directly under the proved
+`SolidBoundary` interpretation, as documented in `SOLID-BOUNDARY.md`. The generic
+graph theorem already quantifies over the target; its statement is unchanged.
+Native producer headers bind the requested kind, and an unknown/null kind or
+mismatched live header is rejected. Stronger-target derived manifests retain the
+original report digest; rechecking a changed target asserts a new claim.

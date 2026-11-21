@@ -10,6 +10,7 @@ test: check
 	./scripts/check-negative.sh
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
+	./scripts/check-solid.sh
 	./scripts/check-return.sh
 
 # Optional native producer integration; requires the native compiler toolchain.

@@ -13,12 +13,20 @@ export function decodeRow(record, id) {
 }
 
 export class GraphVerifier {
-  constructor(G, fd, {start, depth, height}, writing = true) {
-    if (!Number.isInteger(depth) || depth < 0 || depth > 70 || !Number.isInteger(height) || height < 0 || height > 20)
+  constructor(G, fd, {start, depth, height, target = "boundary"}, writing = true) {
+    if (!Number.isInteger(depth) || depth < 0 || depth > 70 || !Number.isInteger(height) || height < 0 || height > 20 ||
+        !["boundary", "solid"].includes(target))
       throw Error("invalid graph objective");
     this.G = G; this.fd = fd; this.start = wordsOf(stateFromWords(G, start));
-    this.depth = depth; this.height = height; this.writing = writing;
+    this.depth = depth; this.height = height; this.target = target; this.writing = writing;
     this.rows = 0; this.edges = 0; this.terminals = 0;
+  }
+
+  atTarget(state) {
+    return inTarget(state, this.height) && (this.target === "boundary" || fields.every(f => {
+      const x = state.board[f], height = x ? 32 - Math.clz32(x) : 0;
+      return x === 2 ** height - 1;
+    }));
   }
 
   read(id) {
@@ -47,7 +55,7 @@ export class GraphVerifier {
       if (result.$ !== "Played") throw Error("graph edge does not play");
       this.edges++;
       if (depth === 1) {
-        if (ref !== 0 || !inTarget(result.state, this.height)) throw Error("graph terminal misses target");
+        if (ref !== 0 || !this.atTarget(result.state)) throw Error("graph terminal misses target");
         stateFromWords(this.G, wordsOf(result.state)); this.terminals++;
       } else {
         if (ref === 0) throw Error("early graph terminal");
@@ -70,13 +78,13 @@ export class GraphVerifier {
 
   finish(root) {
     if (!this.depth) {
-      if (root !== 0 || !inTarget(stateFromWords(this.G, this.start), this.height)) throw Error("invalid empty graph root");
+      if (root !== 0 || !this.atTarget(stateFromWords(this.G, this.start))) throw Error("invalid empty graph root");
     } else {
       const row = this.read(root);
       if (row[1] !== this.depth || !same(row[2], this.start)) throw Error("graph root mismatch");
     }
     let left = this.start[10] ? this.start[10].toString(2).replaceAll("0", "").length : 7, paths = 1n;
     for (let i = 0; i < this.depth; i++) { paths *= BigInt(left); if (!--left) left = 7; }
-    return {rows: this.rows, edges: this.edges, terminalEdges: this.terminals, logicalPaths: paths.toString(), root};
+    return {rows: this.rows, edges: this.edges, terminalEdges: this.terminals, logicalPaths: paths.toString(), root, target: this.target};
   }
 }

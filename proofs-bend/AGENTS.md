@@ -157,3 +157,12 @@ and verify exported frontier words against actual replay rather than trusting
 a digest alone. Record component RSS separately from whole-pipeline memory.
 A larger finite entry result or candidate database is not a closed safe family;
 preserve all five bag-boundary cell phases and the active infinite-play goal.
+
+
+`SolidBoundary` and explicit DAG `--target solid` are documented in
+`SOLID-BOUNDARY.md`. A native cache belongs to one fixed target kind/height for
+its lifetime; use a fresh machine when either changes. Legacy graph reports
+without a target mean `boundary`; unknown/null targets are invalid. Keep the
+requested target bound in live producer headers/reports and replay the same
+predicate in host and compiled Bend checks. Neither a hole-free profile nor
+completed finite macrosteps imply safe-family closure.

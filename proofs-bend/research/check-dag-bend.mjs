@@ -30,7 +30,8 @@ if (import.meta.main) {
   if (statSync(reportFile).size > 1024*1024) throw Error("oversized graph report");
   const report = JSON.parse(readFileSync(reportFile,"utf8"));
   if (report.format !== "tetris-dag-report-v1" || report.status !== "WIN" || report.engineSha256 !== hash(engine) ||
-      !natural(report.depth,1,70) || !natural(report.height,0,20)) throw Error("invalid typed graph report");
+      !natural(report.depth,1,70) || !natural(report.height,0,20) ||
+      !["boundary","solid"].includes(report.target ?? "boundary") || report.target === null) throw Error("invalid typed graph report");
   const size = statSync(report.table.file).size;
   if (!size || size > 64*1024*1024 || size % rowBytes || !natural(report.checked.root,1,size/rowBytes))
     throw Error("typed graph size/root limit");
@@ -46,10 +47,11 @@ if (import.meta.main) {
     }
     checked=verifier.finish(report.checked.root);
   } finally {closeSync(fd);}
-  if (D.accepts(nodes,{$:"Boundary",height:report.height},report.checked.root,state,report.depth)!==true)
+  const target=report.target ?? "boundary";
+  if (D.accepts(nodes,{$:target==="solid"?"SolidBoundary":"Boundary",height:report.height},report.checked.root,state,report.depth)!==true)
     throw Error("pure Bend graph checker rejected");
   const evidence={format:"tetris-dag-bend-acceptance-v1",reportSha256:hash(reportFile),checkerSha256:hash(checker),engineSha256:hash(engine),
-    decoderSha256:hash(new URL(import.meta.url)),checked,pin,runtime:process.versions.bun,
+    decoderSha256:hash(new URL(import.meta.url)),target,checked,pin,runtime:process.versions.bun,
     scope:"Compiled Bend finite ranked-graph acceptance; no proved decoder/backend or closed safe family."};
   if(output)writeFileSync(output,JSON.stringify(evidence,null,2)+"\n");
   console.log(JSON.stringify(evidence));

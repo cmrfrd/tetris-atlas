@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 84 public laws and nineteen checked examples, with no runtime
+work now supplies 86 public laws and nineteen checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -291,7 +291,17 @@ exact requested root. It reuses actual draw/play and the existing return-tree
 checker, including complete successor state/bag and terminal target checks.
 `GRAPH-RETURN.md` gives the statement, proof construction, blind review, two
 literal partial-bag examples and large computational acceptances. Nine isolated
-graph-spec mutations are rejected; total coverage is now 34 core and 29 spec
+graph-spec mutations are rejected; total coverage is now 34 core and 33 spec
 mutations, plus twelve negative controls. Typed graph soundness is an ordinary
 Bend result; file/host/backend correspondence and a closed safe family remain
 open. This does not extend the established two-bag survival horizon.
+
+
+`solid_column_exact` proves the constant-time word test equals a structural low-
+ones/high-zeros predicate on every raw U32, including zero and wrapping all-ones.
+`solid_boundary_exact` lifts the exact interpretation through every column and
+the exhausted height boundary. Actual checker admission remains separate from
+target membership. `SOLID-BOUNDARY.md` records the blind statement/Base review,
+86-law ordinary gate, four new spec mutations (33 total), twelve negative controls,
+66,112 finite raw-word controls and explicit native/host/Bend target integration.
+No closed solid family, new survival horizon or canonical-kernel change follows.
