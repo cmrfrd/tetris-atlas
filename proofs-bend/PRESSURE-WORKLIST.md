@@ -50,7 +50,7 @@ their searches, in another separately preserved checkpoint.
 | First pass | 18 | 11,955 | 23 | 12,059 |
 | Recovered 64m resume | 22 | 14,522 | 19 | 14,626 |
 
-The current audited checkpoint is
+The audited pre-repair checkpoint is
 `artifacts/full-pressure-worklist/resume-64m-recovered/work.sqlite`, SHA-256
 `d1a1c51c2c5cf1924f4989e1e7af256d5ab08eced2f9f8b0b46a253168edb2db`.
 It has 14,563 states, 14,541 open obligations and no exclusions. Its database
@@ -130,3 +130,10 @@ Next work must address the reachable open obligations and policy choices that
 produce them. A final certificate still needs every required response, complete
 successor closure, nonempty progress, all bag phases and actual initial entry.
 Queue audits and finite READY programs do not establish those missing facts.
+
+
+The later [parent repair](PARENT-REPAIR.md) replaces the four expanded initial
+endpoint programs with checked lower-height/deficit returns and recomputes
+reachability in a separate checkpoint. This entire checkpoint remains preserved.
+The repairs detach deeper old branches; they do not establish closure or improve
+coverage of the other 1,939 initial endpoint obligations.

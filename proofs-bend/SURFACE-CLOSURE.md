@@ -447,3 +447,11 @@ independently replayed finite programs after bounded phase-fair search and
 preserved retries. Its broader family has 14,541 open obligations and no closure
 certificate. It remains separate from the unchanged original solid/smooth
 checkpoint; UNKNOWNs supply no exclusions or game-loss claims.
+
+
+[Checked parent repairs](PARENT-REPAIR.md) now lower the endpoints of four exact
+initial-frontier programs while preserving the pressure admission family. A
+separate audited checkpoint has 5,411 open obligations. The old nineteen UNKNOWN
+roots are detached only from the changed partial policy, with no losing-state
+exclusions. All prior solid/pressure checkpoints are preserved; complete entry
+and safe closure are still missing.

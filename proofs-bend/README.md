@@ -121,7 +121,9 @@ controller discovery must retain them. [FULL-PRESSURE.md](FULL-PRESSURE.md) reco
 two checked full-game finite returns under a proposed endpoint pressure target;
 no closed safe family has been found. [PRESSURE-WORKLIST.md](PRESSURE-WORKLIST.md)
 records the separately audited reachable queue, bounded parallel continuation
-queries and preserved retry checkpoints.
+queries and preserved retry checkpoints. [PARENT-REPAIR.md](PARENT-REPAIR.md)
+records four checked policy replacements and their independently recomputed
+open frontier.
 
 ## Evidence and trust
 

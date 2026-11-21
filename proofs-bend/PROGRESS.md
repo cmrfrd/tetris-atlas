@@ -1766,3 +1766,23 @@ queried UNKNOWN roots are near the pressure caps, motivating parent-policy
 repair rather than budget increases alone. `PRESSURE-WORKLIST.md` binds sources,
 checkpoints, validation and open claims. The native integration suite passes
 again; public proof/runtime sources and the original worklist are unchanged.
+
+
+## Checked lower-pressure parent replacements
+
+A fresh private deficit20/height8 target yields a checked empty entry and three
+parent repairs within 8m ticks; a fourth repair succeeds at 64m after 8m UNKNOWN.
+Only private Return.bend differs from public source. The original seed is kept
+for comparison; four exact first-bag parent programs are replaced. Their maximum
+endpoint heights fall from 11..14 to eight, with half-deficits at most twenty.
+Canonical compiled Bend, fresh strict/admission actual replay and complete
+censuses pass. Recomputed unchanged-family admission yields five READY / 5,411
+NEEDS states and 5,423 exact edges. Nineteen historical UNKNOWN roots are detached
+from this partial policy graph, with zero exclusions and unchanged old snapshots.
+Independent reconstruction/replay and updated-digest edge/state rejection controls
+pass, as do 16,407 target controls and a canonical-valid/pressure-invalid witness.
+The smaller represented frontier also reflects unexpanded replacement branches;
+no total-cost improvement or closure follows. `PARENT-REPAIR.md` records identities,
+controls, preserved UNKNOWN and missing full-entry/closure claims. Public source
+and existing passing ordinary/native gates remain applicable; optional gates
+remain unrun.

@@ -654,3 +654,20 @@ digests/counts. Only four of 1,943 original initial endpoints have continuations
 here; complete entry coverage, closure and survival remain open. No producer
 negative is promoted. Native gates pass again; public proofs/Game/native sources,
 original worklist and unrun optional/kernel/root-merge gates are unchanged.
+
+
+## Checked parent-policy repair
+
+`PARENT-REPAIR.md` replaces the four expanded first-bag endpoint policies with
+finite programs returning at height <=8 and half-deficit <=20. Canonical compiled
+Bend checking, strict all-row pressure audit and complete census pass; one root
+needs a preserved 64m retry after 8m UNKNOWN. Global admission remains the original
+height17/cells40/deficit48 family, checked again at every terminal. A fresh
+independent audit reconstructs the selected edge/state sets and root reachability:
+five selected programs, 5,411 open states and 5,423 exact edges. Nineteen former
+UNKNOWN roots are detached from this partial policy, not declared losing or
+blacklisted; every original checkpoint is retained. Smaller frontier counts
+reflect changed/unexpanded branches, not a proved reduction in total search cost.
+Only four initial endpoints have continuations; complete entry and closure remain
+open. Private controls pass; public sources/gates and unrun optional gates are
+unchanged. No new universal Bend law or kernel verdict is claimed.
