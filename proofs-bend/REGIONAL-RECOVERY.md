@@ -166,3 +166,15 @@ The later numeric proof increment raises the ordinary root to 105 public laws /
 controls. `make test` passes; this does not certify the exploratory local model
 or close its controller search. The separate policy-repair experiment is not a
 premise of the arithmetic laws.
+
+
+## Policy repair and a model obstruction
+
+The subsequent `REGIONAL-POLICY-SEARCH.md` replaces deep first-branch exploration
+with disk-backed policy repair and preserved checkpoints. All runs remain
+UNKNOWN. More importantly, the prefix-only clear rule appears to preserve the
+covered bottom hole forced by opening S. Finite merge controls and a real
+reachable non-prefix-clear history check against the canonical engine. The
+universal obstruction proof is pending; further search of this restriction
+should wait for that proof or a corrected regional contract. The scalar height
+budget theorems remain valid, independently of whether the strategy class works.

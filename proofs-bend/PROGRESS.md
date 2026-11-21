@@ -1695,3 +1695,17 @@ two omitted-premise controls and the full default suite pass. Totals are 105
 public laws / 24 examples / 34 core and 55 spec mutations / twenty negatives.
 `REGIONAL-BUDGET.md` records the argument and open refinement/closure obligations.
 Game, canonical native sources and the original worklist remain unchanged.
+
+
+## Disk-backed repair and the prefix-clear obstruction
+
+A two-worker SQLite/Bend-backed local policy search repairs 10,277 moves over
+22,700 initial expansions; preserved mode-one resumes add 5,582 expansions and
+4,909 repairs. All remain UNKNOWN. A source/structural audit preserves all
+checkpoint hashes. Inspection then identifies the likely floor-hole obstruction
+in the prefix-only model. Finite actual-merge controls preserve a marked `10`
+column, while ordinary Bend literal checks show a legal non-prefix repair and
+a reachable init-first-bag trace whose first clear is row one. The universal
+barrier proof remains open. `REGIONAL-POLICY-SEARCH.md` retains exact scopes,
+failures and the decision to resolve this obstruction before further restricted
+search. The numeric bounds are established at `79f400ee`; full survival is not.

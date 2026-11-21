@@ -594,3 +594,17 @@ controls and the full default gate pass: 105 public / 24 example laws, 34 core /
 55 spec mutants and twenty negative controls. Actual board/trace interpretations,
 regional closure, Game refinement and infinite survival remain open. No game,
 native source, kernel verdict or original worklist update follows.
+
+
+## Regional policy repair and floor-hole lead
+
+`REGIONAL-POLICY-SEARCH.md` records 22,700 initial and 5,582 resumed local
+expansions, with no exported closed candidate. Structural/source/checkpoint
+audits pass, preserving the original runs and global worklist. A suspected
+universal floor barrier makes prefix-only clears inadequate after an opening S;
+121,200 finite actual-merge controls and two standalone literal Game checks
+support investigating it. One literal GameHistory starts at actual init and
+first clears row one after the seventh placement. The universal barrier, local
+impossibility and any corrected full-game strategy are still open proof
+obligations. Numeric proofs/gates remain at `79f400ee`; no new kernel verdict,
+actual safe-family closure, game loss certificate or worklist exclusion follows.

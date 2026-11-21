@@ -354,3 +354,10 @@ synthesis remains UNKNOWN and the general embedding/closure proofs are open.
 [REGIONAL-BUDGET.md](REGIONAL-BUDGET.md) proves the proposed numeric local and
 raised-region height bounds in ordinary Bend. Actual regional closure and the
 Game embedding are still separate open obligations.
+
+
+[REGIONAL-POLICY-SEARCH.md](REGIONAL-POLICY-SEARCH.md) records the disk-backed
+repair attempts and a floor-hole obstruction in the prefix-only restriction.
+The local searches remain UNKNOWN. A reachable first-bag non-prefix clear is
+checked in ordinary Bend; the universal barrier/embedding and survival goals
+remain open.
