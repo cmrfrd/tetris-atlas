@@ -1637,3 +1637,16 @@ calls in a necessary-cut case. It completes the actual union query in 18,175,470
 ticks with producer LOSE; no composed program or safe-family closure is claimed.
 `RETURN-BUDGET.md` records the cap applicability boundary and remaining gates.
 Game, old solid-only cutoff and canonical NativeDag are unchanged.
+
+
+## Checked partial-bag hole-bridge composition
+
+A forced remaining O reaches one of the three checked hole bridges; joining its
+seven-placement component yields a 2,832-row all-order program to F. Actual and
+canonical compiled Bend acceptance pass. A separate 5,040-order / 40,320-placement
+replay and disk-backed census agree on 268 endpoints at duration eight; four
+malformed joins reject on both checker paths. The first collector rejected missing
+report counts, retained under attempt-01; the corrected full metadata passes.
+`RETURN-BUDGET.md` records hashes and scope. This start is not proved reachable
+from init, the actual unresolved root is not repaired, and the main worklist and
+public source remain unchanged. The infinite-play goal remains open.

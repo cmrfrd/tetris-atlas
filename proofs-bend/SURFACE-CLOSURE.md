@@ -394,7 +394,12 @@ A first-leg target that admits hole bridges must use the Boundary lane rather
 than retaining an unconditional solid-endpoint guard. Only final return
 endpoints must meet F. Compose and independently recheck complete programs,
 including actual root matches, all draws and positive rank descent, before
-counting a two-bag return. No such composed return is established here.
+counting a two-bag return. No such composed return is established for the
+actual unresolved root. A separate partial-bag fixture now passes composition:
+forced O followed by all 5,040 full-bag orders reaches F in eight placements.
+Actual replay, canonical compiled Bend acceptance, 268-endpoint census and four
+malformed-graph controls pass. Its start has no established new-game reachability;
+see `RETURN-BUDGET.md` for exact data and retained metadata failure evidence.
 
 The new worklist has no safe-set closure certificate. Literal/kernel witness,
 decoder/backend and formal stronger-family bridges remain open. The current

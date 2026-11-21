@@ -98,3 +98,42 @@ arithmetic correspondence; the bounded experimental parameters fit the runtime.
 The active goal remains a closed safe set with actual new-game membership or
 all-order online entry. This bound assists discovery without establishing that
 such a set has been found.
+
+
+## Checked hole-bridge composition fixture
+
+A subsequent finite fixture composes the forced O placement at R0/column five
+from `[2,7,7,7,0,0,0,3,0,0,1]` into the checked hole root
+`[2,7,7,7,0,3,3,3,0,0,0]`, then uses its existing seven-placement component
+`h0035`. The joined disk graph has 2,832 rows / 294,528 bytes. Every current-piece
+response is stored before the subsequent draw; the certificate covers the
+forced O and all 5,040 permutations of the next full bag. Actual complete-state
+replay and the canonical compiled pure Bend bounded graph checker accept it.
+
+Disk-mark endpoint extraction and the bounded-cache SQLite census give 268 exact
+state/duration pairs, all at eight placements and occupied-cell phase four.
+Every endpoint is exhausted, normalized, solid, height at most eighteen, and
+has adjacent heights differing by at most two (F). A separate exhaustive
+order replay checks all 40,320 placements and the same 268 endpoints. Four
+malformed compositions (zero bridge reference, wrong root state, omitted O
+response, wrong rank) reject both in actual replay and when passed directly
+to the compiled Bend predicate. No generic composition theorem or decoder/backend
+proof is added by these finite checks.
+
+The first collector invocation rejected incomplete composed-report metadata:
+the report supplied only a root ID, while the collector also requires replay
+counts to match its acceptance receipt. That failed attempt is retained under
+`artifacts/return-budget/composed-hole/attempt-01/`. The corrected report records
+full counts; all replay, compiled acceptance, extraction and independent controls
+pass without changing the canonical checker. The fixture does not establish
+new-game reachability of its partial-bag start, solve `q0001-phase-8`, change the
+main worklist, or prove F closed. Public source/default/native gate results from
+`dbbc46f7` still apply; this follow-up changes documentation only.
+
+Exact scripts, commands, tables, receipts and failure evidence remain in
+`artifacts/return-budget/composed-hole/`. The joined table SHA-256 is
+`1edac07cd5991f63884623f8ed9ab36a9ae8441cba74ead0fd1831cd732fb02c`,
+report SHA-256 is
+`50b48353a5e584e85d39a8391bd220fffb3032c0702634cd4abe64f9157944c8`,
+and compiled acceptance receipt SHA-256 is
+`983e5c1006b02621cb4087675740b06741bf9c37cb02e8853603eb2aa3cd7b43`.

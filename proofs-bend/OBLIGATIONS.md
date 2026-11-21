@@ -542,3 +542,16 @@ its previously exhausted query at 18,175,470 ticks with producer LOSE, not an
 accepting composed return or a game-loss certificate. Target-cap/fast-membership,
 producer and backend bridges remain unproved. Strong safe-family closure, M2/M3
 and optional kernel/external-tool/GPU/root merge gates remain open or unrun.
+
+
+## Finite hole-bridge composition control
+
+The partial-bag fixture in `RETURN-BUDGET.md` accepts a forced O then every
+ordering of a full bag, returning to F in eight placements. Its 2,832-row graph
+passes actual game and canonical compiled Bend replay; an independent 5,040-order
+replay checks 40,320 placements and all 268 endpoints. Four malformed joins reject
+on actual and direct compiled-Bend paths. The initial collector metadata rejection
+is retained and corrected. No generic composition proof, new-game reachability
+of the fixture start, repair of the actual UNKNOWN root or safe-family closure
+is claimed. Documentation-only follow-up: ordinary/default/native checks from
+`dbbc46f7` remain applicable; optional gates remain unrun.
