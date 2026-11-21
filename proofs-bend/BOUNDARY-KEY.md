@@ -85,6 +85,51 @@ exporter hashes in one-MiB chunks and streams the SQL rows into four raw shards.
 The wire checks are computational evidence for these exact records and this ABI,
 not a universal host decoder or backend correctness theorem.
 
+## Compact copy of the complete frontier
+
+After the formal codec commit `191f148a`, a separate SQLite copy replaces each
+44-byte key with ten column bytes. Tables retain the original rowid/index
+structure and all other fields. Construction checks the source and output of
+the compiled wire runs against every actual SQL state/program row, in the same
+four-way streaming order. Edge endpoints are narrowed only after checking bag
+zero and every high column byte. No state, program or edge is filtered.
+
+The copy retains all 879,134 states, 1,638 programs, 1,653,601 edges, program
+paths/digests, first-bag weights, placement durations and state statistics.
+The first-bag weights still sum to 5,040. Init's bag127 remains explicit in the
+original entry evidence; it is never replaced by an exhausted compact node.
+
+An independent inverse decoder expands each byte to a little-endian U32 and
+restores bag zero. SQL `EXCEPT` comparisons in both directions find no difference
+in any table, including every scalar field. Integrity, widths, positive weights,
+seven-placement durations and both edge endpoint joins also pass. Four SQL
+overlay controls reject a missing edge, missing state, wrong program weight and
+swapped unequal columns. They reach exact semantic comparison rather than
+failing an outer checksum; no large corrupt database copies are needed.
+
+| Observation | Original | Compact copy |
+|---|---:|---:|
+| Key payload bytes | 44 | 10 |
+| SQLite file bytes | 463,589,376 | 152,580,096 |
+| SQLite file MiB | 442.11 | 145.51 |
+
+This copy is **67.09% smaller**. Construction takes 21.79 observed seconds with
+45.70 MiB process peak RSS; the independent audit takes 29.19 seconds with
+66.56 MiB process peak RSS. Both commands have a separate 180-wall-second cap,
+eight-MiB SQLite caches per connection, streaming one-MiB hashes and file-backed
+SQL temporary storage. RSS is the macOS process observation, not a hard bound
+on the entire pipeline or the filesystem cache. The ordinary proof limits are
+unchanged. No baseline conversion timing or game transition speedup is claimed.
+
+The copy is `artifacts/boundary-key/compact-frontier.sqlite`, SHA-256
+`d979ca25e814b3faf76073fef3225d0a1f5b5d95275df20e90d307c2e7fd6691`.
+`compact.py`, `audit-compact.py`, both logs and build/audit receipts are retained
+beside it; `compact-delivery.json` binds their exact identities. The source
+database hash is unchanged after both commands. Existing 44-byte production
+censuses/checkpoints and their provenance remain authoritative and untouched.
+This is an audited alternative storage representation, not another survival
+witness or a production format migration.
+
 No production certificate, 44-byte census/checkpoint or native producer format is
 changed. Formal Rust correspondence, optional BendTT/external lawcheck/statechart
 gates and root Cargo/benchmark merge gates remain unrun. No game throughput

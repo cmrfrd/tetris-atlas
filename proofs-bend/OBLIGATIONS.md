@@ -801,3 +801,25 @@ formats/checkpoints are unchanged. Root/scoped guides and native documentation
 were reviewed and need no workflow edit for this auxiliary codec. Optional
 kernel/external/root merge gates remain unrun. Closed-family safety, subsequent
 phase coverage, hard whole-pipeline memory bounds and infinite play remain open.
+
+
+## Audited compact copy of the complete two-bag frontier
+
+After codec commit `191f148a`, `BOUNDARY-KEY.md` records a separate ten-byte-key
+SQLite copy of all 879,134 states, 1,638 programs and 1,653,601 exact edges.
+Every state/program row is tied to the compiled codec wire records. Independent
+SQL inverse comparison in both directions preserves all rows and scalar fields;
+key widths, database integrity, weights/durations and endpoint joins pass. Four
+semantic overlay controls reject missing edge/state, wrong weight and swapped
+columns. The copy is 152,580,096 bytes versus 463,589,376 (67.09% smaller).
+Construction/audit take 21.79/29.19 observed seconds with 45.70/66.56 MiB process
+peak RSS; eight-MiB connection caches, streaming hashes and file-backed temporary
+SQL storage are used. Each artifact command has a 180-wall-second cap, separate
+from unchanged ordinary proof limits. `artifacts/boundary-key/compact-delivery.json`
+binds source/copy, scripts, logs and receipts. Original source hash and all
+production formats/checkpoints remain unchanged. This documentation/artifact-only
+follow-up retains the passing 114-law ordinary and native gates at `191f148a`;
+optional/kernel/root merge gates remain unrun. README, strict entry and codec
+docs are updated; RULES and root/scoped/native guides need no further interface
+or workflow change. No game speedup, new continuation, safe-family closure or
+hard whole-pipeline memory bound follows. Infinite play remains open.

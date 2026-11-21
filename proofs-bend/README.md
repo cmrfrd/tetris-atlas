@@ -147,7 +147,9 @@ unchanged.
 exhausted height-eight states: ten column bytes instead of eleven full words.
 Six ordinary laws prove the accepted domain and both round trips. All recorded
 two-bag frontier states/program roots pass compiled wire checks. The game and
-production certificate formats keep their existing representation.
+production certificate formats keep their existing representation. An independently
+audited copy of the complete frontier uses 145.51 MiB instead of 442.11 MiB,
+preserving every state/program/edge and all associated fields.
 
 ## Evidence and trust
 

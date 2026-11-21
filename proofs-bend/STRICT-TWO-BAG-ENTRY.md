@@ -157,3 +157,16 @@ proved decoder/backend bridge, kernel verdict or formal Rust correspondence.
 The remaining survival obligation is to certify non-losing closure for a set
 containing this reachable frontier, or establish a different closed policy set
 with guaranteed online entry. No such closed set is established here.
+
+## Audited compact storage follow-up
+
+[BOUNDARY-KEY.md](BOUNDARY-KEY.md) records six later ordinary codec laws and a
+separate exact ten-byte-key copy of this complete frontier. All state/program
+keys pass compiled Bend wire checks, and independent bidirectional SQL inverse
+comparison preserves every row and field across all three tables. Four semantic
+corruption controls reject. The copy is 152,580,096 bytes (67.09% smaller);
+construction/audit process peaks are 45.70/66.56 MiB. The original database/hash,
+programs and 44-program checkpoint remain unchanged. This storage follow-up
+adds no continuation, closure or infinite-play claim. Full default/native gates
+pass at codec commit `191f148a`: 114 public laws / 25 examples / 34 core and 72
+spec mutants / 26 negatives; previously unrun optional/root gates remain unrun.
