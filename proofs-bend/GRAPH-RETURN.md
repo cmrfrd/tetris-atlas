@@ -120,3 +120,16 @@ graph theorem already quantifies over the target; its statement is unchanged.
 Native producer headers bind the requested kind, and an unknown/null kind or
 mismatched live header is rejected. Stronger-target derived manifests retain the
 original report digest; rechecking a changed target asserts a new claim.
+
+
+## Duration selection
+
+The default graph lane remains exact. An explicit bounded lane now uses the same
+104-byte rows with `termination: "bounded"` in generation/replay reports and live
+headers. Missing duration means exact; unknown/null modes reject. Only bounded
+mode permits a zero child reference above rank one, and its actual successor
+must still be admitted and satisfy the target. Positive references remain exact
+older successor/rank matches. The root always requires a real stored response.
+`BOUNDED-RETURN.md` records four ordinary Bend laws, producer/replay integration
+and the separately compiled checker. Bounded path counts are reported as null;
+no decoder/backend or safe-family closure proof follows from mode support.

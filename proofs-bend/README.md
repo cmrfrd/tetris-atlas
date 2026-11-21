@@ -299,5 +299,8 @@ that permits admitted target leaves before the budget is exhausted, while
 requiring a real response at the root. Four ordinary Bend laws establish finite
 soundness, inclusion of all exact-checker successes, empty rejection and exact
 terminal admission. Two literal partial-bag examples exercise early termination.
-The existing exact checker, native producer and file replay remain unchanged;
-adding a bounded producer lane and proving safe-family closure remain open.
+Exact duration remains the default. A separate `NativeBoundedDagMain.bend` binary
+and explicit `--termination bounded` generation/replay mode now check early
+targets with positive root progress. Serial, parallel and compiled Bend controls
+include mixed seven/fourteen-placement returns. Short-return search ordering,
+variable-duration frontier integration and safe-family closure remain open.

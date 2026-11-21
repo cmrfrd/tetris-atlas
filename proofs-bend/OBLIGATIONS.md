@@ -55,7 +55,7 @@ is supplied.
 | All 25,401,600 first-two-bag order pairs have a composed online strategy ending exhausted at height <=6 | Computational composition audit and compiled Bend acceptance of all selected finite programs; covers every one of the 1,638 first-bag endpoints, but supplies no safe continuation from the larger ending family |
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
 | Accepted typed postorder graphs yield a nonempty accepted online return tree with bounded structural depth from the exact requested root | Ordinary Bend checker: `Laws.return_graph_sound`; two literal partial-bag examples, plus three large compiled-Bend graph acceptances. Decoder/host/backend correspondence and native search correctness remain unproved; no closed safe family. See `GRAPH-RETURN.md` |
-| Bounded-duration typed return graphs | Four ordinary Bend laws establish nonempty finite-tree soundness at an upper depth bound, exact-to-bounded acceptance inclusion, empty rejection and terminal admission. Two literal early-return partial-bag examples and 7,786 compiled controls pass. No graph-linked unfolding/completeness/closure or native/file-mode theorem; `BOUNDED-RETURN.md` |
+| Bounded-duration typed return graphs | Four ordinary Bend laws establish nonempty finite-tree soundness at an upper depth bound, exact-to-bounded acceptance inclusion, empty rejection and terminal admission. Two literal early-return partial-bag examples and 7,786 compiled controls pass. Native/serial/parallel/compiled replay passes finite controls including mixed seven/fourteen placements. No graph-linked unfolding/completeness/closure or native/file-mode theorem; `BOUNDED-RETURN.md` |
 | Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
 | Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Compiled Bend accepts the graph directly with SolidBoundary. Solid-target interpretation is proved; all-endpoint continuation and closure remain unproved; `SOLID-BOUNDARY.md` |
 | Every ordered pair of bags from actual init has a checked online entry ending exhausted, solid and height at most six | New first-bag policy reaches 1,133 exact starts: 955 original and 178 separately replayed/compiled-Bend-accepted reflected continuations. Every first-bag leaf has a program; path coverage is 25,401,600 pairs. The initial graph also passes compiled Bend Atlas acceptance against exactly those starts. Computational certificate evidence only; later-family closure and literal/kernel/decoder/backend gates remain open; `SOLID-ENTRY.md` |
@@ -405,7 +405,31 @@ completeness and closure as absent conclusions. The new examples are partial bag
 The full `make test` suite passes, followed by a final clean root check after
 whitespace cleanup. Raw logs/source identities are retained in
 `artifacts/bounded-return-proof/manifest.json`. Optional kernel,
-external skill tools, backend/GPU and root Cargo merge gates remain unrun. No
-Rust/native producer or dependency changed. Native integration is not rerun for
-this isolated pure-checker increment. Next add explicit bounded native/file
-modes and replay generated positives; target-family closure and M2/M3 remain open.
+external skill tools, backend/GPU and root Cargo merge gates remain unrun. The original proof increment changed no Rust/native producer or dependency.
+The subsequent native/file integration is recorded below; target-family closure
+and M2/M3 remain open.
+
+
+## Bounded native and streamed replay
+
+`BOUNDED-RETURN.md` records the separate untrusted bounded producer, explicit
+mode metadata and matching serial/parallel/compiled checks. Exact defaults,
+Game.bend and both pure graph checkers remain unchanged. Early admitted target
+successes below the root bypass memo insertion; roots still require progress.
+Bounded path counts are null, preserving the distinction between finite return
+prefixes and full maximum-horizon draw sequences. Fixed-bag endpoint collection
+and feedback synthesis have not yet been adapted.
+
+Final native integration covers twelve bounded small decisions (cache 0/1/16),
+six checked positive programs including mixed seven/fourteen-placement branches,
+22 rejecting commands and five altered-header error reports; legacy exact
+manifests and all prior native/exact controls pass. A failed initial expectation
+is retained: the direct depth-fourteen height-six query exhausts 32m ticks and
+remains UNKNOWN. Height twenty is only a positive integration fixture. Ordinary
+gates remain 100 laws / 22 examples / 80 mutations / seventeen negative controls.
+Final source/log/artifact hashes are recorded in `artifacts/bounded-native/manifest.json`
+(SHA-256 `eed4d40c7d9d47e4c9ae05eb3a59bd8a2ff6aca27239c486966974f6c16785fa`).
+No producer-correctness, completeness, decoder/backend theorem or closed safe
+family is supplied. Optional kernel/external tools/GPU/root merge gates remain
+unrun. Next prefer shorter returns and independently audit variable-duration
+endpoints before applying this lane to the candidate worklist.

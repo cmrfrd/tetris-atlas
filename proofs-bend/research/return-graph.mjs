@@ -13,12 +13,12 @@ export function decodeRow(record, id) {
 }
 
 export class GraphVerifier {
-  constructor(G, fd, {start, depth, height, target = "boundary"}, writing = true) {
+  constructor(G, fd, {start, depth, height, target = "boundary", termination = "exact"}, writing = true) {
     if (!Number.isInteger(depth) || depth < 0 || depth > 70 || !Number.isInteger(height) || height < 0 || height > 20 ||
-        !["boundary", "solid"].includes(target))
+        !["boundary", "solid"].includes(target) || !["exact", "bounded"].includes(termination) || (termination === "bounded" && depth === 0))
       throw Error("invalid graph objective");
     this.G = G; this.fd = fd; this.start = wordsOf(stateFromWords(G, start));
-    this.depth = depth; this.height = height; this.target = target; this.writing = writing;
+    this.depth = depth; this.height = height; this.target = target; this.termination = termination; this.writing = writing;
     this.rows = 0; this.edges = 0; this.terminals = 0;
   }
 
@@ -54,7 +54,7 @@ export class GraphVerifier {
       const result = play(this.G, drawn.value, move);
       if (result.$ !== "Played") throw Error("graph edge does not play");
       this.edges++;
-      if (depth === 1) {
+      if (depth === 1 || (this.termination === "bounded" && ref === 0)) {
         if (ref !== 0 || !this.atTarget(result.state)) throw Error("graph terminal misses target");
         stateFromWords(this.G, wordsOf(result.state)); this.terminals++;
       } else {
@@ -85,6 +85,6 @@ export class GraphVerifier {
     }
     let left = this.start[10] ? this.start[10].toString(2).replaceAll("0", "").length : 7, paths = 1n;
     for (let i = 0; i < this.depth; i++) { paths *= BigInt(left); if (!--left) left = 7; }
-    return {rows: this.rows, edges: this.edges, terminalEdges: this.terminals, logicalPaths: paths.toString(), root, target: this.target};
+    return {rows: this.rows, edges: this.edges, terminalEdges: this.terminals, logicalPaths: this.termination === "exact" ? paths.toString() : null, root, target: this.target, termination: this.termination};
   }
 }

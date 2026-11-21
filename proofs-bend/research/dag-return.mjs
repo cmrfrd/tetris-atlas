@@ -11,7 +11,7 @@ for (let i = 0; i < args.length; i += 2) {
   if (!args[i].startsWith("--") || args[i+1] === undefined || options[args[i]] !== undefined) throw Error("use --name value pairs");
   options[args[i]] = args[i+1];
 }
-const allowed = ["--native","--engine","--out","--start","--depth","--height","--work","--cache","--bytes","--verify","--workers","--target"];
+const allowed = ["--native","--engine","--out","--start","--depth","--height","--work","--cache","--bytes","--verify","--workers","--target","--termination"];
 if (!options["--engine"] || Object.keys(options).some(k => !allowed.includes(k))) throw Error("--engine is required");
 const toolchain = readFileSync(new URL("../toolchain.env",import.meta.url),"utf8");
 if (process.versions.bun !== toolchain.match(/^BUN_VERSION=(.+)$/m)[1]) throw Error("use the pinned Bun runtime");
@@ -60,6 +60,8 @@ if (options["--verify"]) {
 } else {
   if(options["--workers"]!==undefined)throw Error("--workers applies to --verify only");
   if (!options["--native"] || !options["--out"]) throw Error("--native and --out are required");
+  const termination=options["--termination"]??"exact";
+  if(!["exact","bounded"].includes(termination))throw Error("invalid --termination");
   const target=options["--target"]??"boundary";
   if(!["boundary","solid"].includes(target))throw Error("invalid --target");
   const depth=integer("--depth",7,1,70),height=integer("--height",4,0,20),maxWork=integer("--work",2000000,1,0xffffffff),cachePower=integer("--cache",13,0,16);
@@ -67,9 +69,9 @@ if (options["--verify"]) {
   stateFromWords(G,start);
   const native=resolve(options["--native"]),out=resolve(options["--out"]);mkdirSync(out,{recursive:true});if(readdirSync(out).length)throw Error("use a fresh output directory");
   const tableFile=join(out,"nodes.partial"), traceFile=join(out,"producer.jsonl"),fd=openSync(tableFile,"w+"),trace=openSync(traceFile,"w");
-  const expected={start,depth,height,maxWork,cachePower,target}, verifier=new GraphVerifier(G,fd,expected),begin=performance.now();
+  const expected={start,depth,height,maxWork,cachePower,target,termination}, verifier=new GraphVerifier(G,fd,expected),begin=performance.now();
   let pending="",bytes=0,header=false,footer=null,fault=null,stderr="",checked=null;
-  const sources=sourceHashes(new URL("./NativeDagMain.bend",import.meta.url));
+  const sources=sourceHashes(new URL(termination==="bounded"?"./NativeBoundedDagMain.bend":"./NativeDagMain.bend",import.meta.url));
   const identities={engineSha256:await streamHash(engine),nativeSha256:await streamHash(native),sources,
     driverSha256:hash(new URL(import.meta.url)),verifierSha256:hash(new URL("./return-graph.mjs",import.meta.url)),
     gameAdapterSha256:hash(new URL("./return-search.mjs",import.meta.url)),
@@ -86,7 +88,7 @@ if (options["--verify"]) {
         let end;
         while((end=pending.indexOf("\n"))>=0){
           if(end>2048)throw Error("oversized graph row");const row=JSON.parse(pending.slice(0,end));pending=pending.slice(end+1);
-          if(!header){if(row.format!=="tetris-return-dag-v1"||JSON.stringify(row.start)!==JSON.stringify(start)||row.depth!==depth||row.height!==height||row.maxWork!==maxWork||row.cachePower!==cachePower||(row.target===undefined?"boundary":row.target)!==target)throw Error("graph header mismatch");header=true;}
+          if(!header){if(row.format!=="tetris-return-dag-v1"||JSON.stringify(row.start)!==JSON.stringify(start)||row.depth!==depth||row.height!==height||row.maxWork!==maxWork||row.cachePower!==cachePower||(row.target===undefined?"boundary":row.target)!==target||(row.termination===undefined?"exact":row.termination)!==termination)throw Error("graph header mismatch");header=true;}
           else if(footer)throw Error("extra graph data");
           else if(Array.isArray(row)){if((verifier.rows+1)*rowBytes>maxBytes)throw Error("graph byte budget");verifier.row(row);}
           else {

@@ -16,3 +16,9 @@ python3 "$PROJECT_DIR/scripts/check.py" "$PROJECT_DIR/research/NativeDagMain.ben
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/research/NativeDagMain.bend" -o "$scratch/native-dag"
 bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install \
     "$PROJECT_DIR/research/check-native-dag.mjs" "$scratch/native-dag" "$scratch/game.mjs" "$scratch/checker.mjs" "$scratch/dag-checks" "$scratch/graph-checker.mjs"
+
+python3 "$PROJECT_DIR/scripts/check.py" "$PROJECT_DIR/research/NativeBoundedDagMain.bend" --check-only
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/research/NativeBoundedDagMain.bend" -o "$scratch/native-bounded-dag"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Rules/BoundedReturnDag.bend" -o "$scratch/bounded-graph-checker.mjs"
+bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install \
+    "$PROJECT_DIR/research/check-native-bounded-dag.mjs" "$scratch/native-bounded-dag" "$scratch/game.mjs" "$scratch/bounded-graph-checker.mjs" "$scratch/graph-checker.mjs" "$scratch/bounded-dag-checks" "$scratch/dag-checks/full-bag/report.json"

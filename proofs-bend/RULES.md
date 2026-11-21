@@ -334,4 +334,6 @@ exact duration, completeness and target closure are not conclusions. Exact
 acceptance implies bounded acceptance on unchanged inputs, not conversely.
 Default gates now cover 100 laws / 22 examples / 34 core and 46 spec mutations /
 seventeen negative controls, plus 7,786 dedicated compiled finite controls.
-Native/file modes remain exact and Game.bend is unchanged.
+Exact duration remains the default; opt-in native/streamed/parallel bounded
+replay now uses the new checker. `BOUNDED-RETURN.md` records integration controls
+and limits. Game.bend is unchanged.

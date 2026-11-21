@@ -449,3 +449,23 @@ actual-transition and compiled Bend graph checks. `POTENTIAL.md` records exact
 parameters, identities, first-bag acceptance, paired completion/CPU/RSS evidence
 and the frozen frontier screen under `artifacts/potential-native/`. These search
 results do not discharge safe-family closure or the optional kernel/backend gates.
+
+
+## Explicit bounded-duration lane
+
+`BOUNDED-RETURN.md` documents `NativeBoundedDagMain.bend` and the opt-in
+`dag-return.mjs --termination bounded` mode. It may end below the root at an
+actual admitted target before the maximum depth, without caching zero-step
+winning roots. Exact mode remains the default and legacy missing mode metadata
+retains exact interpretation. Headers/reports bind duration, serial/parallel
+replay enforces it, and compiled replay requires the matching pure graph checker.
+The native integration suite includes partial bags, a full-bag early return and
+a checked mixed seven/fourteen-placement graph, plus mode/root/target/rank and
+resource controls. This does not certify a continuing family.
+
+Bounded reports have `logicalPaths: null`: the old exact-duration formula counts
+future draws after early returns and is inappropriate here. Existing fixed-bag
+frontier collectors are not yet adapted. A direct depth-fourteen/height-six
+32m-tick probe exhausted honestly; shorter-return ordering is the next search
+obligation, not a reason to exclude that initial state or weaken the target.
+The native source/cache lifetime fixes target kind, height and duration together.

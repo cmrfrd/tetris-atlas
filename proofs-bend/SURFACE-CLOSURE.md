@@ -198,7 +198,9 @@ preserving positive progress, actual successors, all legal draw choices and
 strict default behavior. This could check one- or two-bag return strategies
 without expanding successful first-bag returns through an unnecessary next bag.
 `BOUNDED-RETURN.md` now supplies that separate pure checker, four ordinary Bend
-laws and two literal early-return examples. The native producer and file replay
-still use exact duration; adding an explicit bounded lane and rechecking its
-programs is the next implementation obligation. Later-family closure and infinite
-play remain open.
+laws and two literal early-return examples. A separate native binary and explicit bounded file/replay mode are now
+integrated and tested with actual mixed seven/fourteen-placement programs. Exact
+duration remains the default. The naive depth-fourteen height-six probe exhausts
+32m ticks, so shorter-return search ordering and variable-duration endpoint
+collection are the next implementation obligations before feedback integration.
+Later-family closure and infinite play remain open.

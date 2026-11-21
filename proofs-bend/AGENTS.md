@@ -186,3 +186,15 @@ family/height must not inherit earlier producer-negative exclusions as facts.
 Recheck old positive programs against the new candidate before reuse. Prototype
 worklist labels and cycles are not a closed certificate; report the reachable
 unchecked frontier and all unrun proof/backend gates.
+
+
+Bounded-duration graph returns are documented in `BOUNDED-RETURN.md`. Keep exact
+mode as the default; missing duration metadata means exact, and unknown/null
+modes reject. Bind duration into live headers/reports and checker selection.
+Early admitted target leaves below the root must not be cached as reusable
+zero-step root programs. Fresh target/height/duration means a fresh machine.
+Bounded path lengths can differ: do not apply the exact-horizon path-count or
+endpoint collectors without adapting and checking their semantics. Native/host
+changes require `make test-native-return`; only independently actual-replayed and
+compiled-Bend-accepted positives count. Longer search horizons may exhaust their
+budgets even when a shorter strategy exists; UNKNOWN remains unresolved.

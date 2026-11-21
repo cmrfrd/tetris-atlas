@@ -31,13 +31,18 @@ if (import.meta.main) {
   const report = JSON.parse(readFileSync(reportFile,"utf8"));
   if (report.format !== "tetris-dag-report-v1" || report.status !== "WIN" || report.engineSha256 !== hash(engine) ||
       !natural(report.depth,1,70) || !natural(report.height,0,20) ||
-      !["boundary","solid"].includes(report.target ?? "boundary") || report.target === null) throw Error("invalid typed graph report");
+      !["boundary","solid"].includes(report.target ?? "boundary") || report.target === null || !["exact","bounded"].includes(report.termination===undefined?"exact":report.termination)) throw Error("invalid typed graph report");
   const size = statSync(report.table.file).size;
   if (!size || size > 64*1024*1024 || size % rowBytes || !natural(report.checked.root,1,size/rowBytes))
     throw Error("typed graph size/root limit");
   const raw = readFileSync(report.table.file);
   if (createHash("sha256").update(raw).digest("hex") !== report.table.sha256) throw Error("graph digest mismatch");
   const {default:G} = await import(pathToFileURL(engine).href), {default:D} = await import(pathToFileURL(checker).href);
+  const termination=report.termination===undefined?"exact":report.termination;
+  // Detect accidental checker-path substitution. Both libraries expose the same
+  // ABI; on this admitted terminal state their rank-two behavior distinguishes them.
+  if(D.continuation(2,0,{$:"State",board:G.empty(),remaining:0},{$:"Nil"},{$:"Boundary",height:0})!==(termination==="bounded"))
+    throw Error("graph checker duration mismatch");
   const state=stateFromWords(G,report.start), fd=openSync(report.table.file,"r"), verifier=new GraphVerifier(G,fd,report,false);
   let nodes={$:"Nil"},checked;
   try {
@@ -51,7 +56,7 @@ if (import.meta.main) {
   if (D.accepts(nodes,{$:target==="solid"?"SolidBoundary":"Boundary",height:report.height},report.checked.root,state,report.depth)!==true)
     throw Error("pure Bend graph checker rejected");
   const evidence={format:"tetris-dag-bend-acceptance-v1",reportSha256:hash(reportFile),checkerSha256:hash(checker),engineSha256:hash(engine),
-    decoderSha256:hash(new URL(import.meta.url)),target,checked,pin,runtime:process.versions.bun,
+    decoderSha256:hash(new URL(import.meta.url)),target,termination,checked,pin,runtime:process.versions.bun,
     scope:"Compiled Bend finite ranked-graph acceptance; no proved decoder/backend or closed safe family."};
   if(output)writeFileSync(output,JSON.stringify(evidence,null,2)+"\n");
   console.log(JSON.stringify(evidence));

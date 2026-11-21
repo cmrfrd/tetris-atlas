@@ -1498,3 +1498,29 @@ Optional kernel/external-tool/backend/GPU/root merge gates remain unrun. Native
 integration is unchanged and not rerun. Next implement explicit bounded native
 and file modes, ensuring early target successes cannot become zero-step root
 certificates; safe-family closure and the active infinite-play goal remain open.
+
+
+## Bounded native generation and parallel replay
+
+Added a separate native bounded machine/binary and opt-in `--termination bounded`
+to the streamed DAG driver. Internal admitted targets terminate without caching
+zero-step winning roots; root progress and exact defaults remain intact. Live
+headers, reports, serial/parallel replay and compiled-checker selection bind the
+duration. Missing metadata means exact; unknown/null modes reject. The row layout
+and Game.bend remain unchanged. Bounded logical path counts are null rather than
+misapplying the exact-horizon formula to early-return prefixes.
+
+Native integration passes twelve new decisions at cache 0/1/16, six positive
+programs checked serially/in parallel/in compiled Bend, 22 rejecting commands,
+five invalid-header reports, resource UNKNOWN and legacy exact controls. A
+constructed graph has actual terminal lengths seven and fourteen. An initial
+match-order error and a failed assumed height-six WIN are retained under
+`artifacts/bounded-native/`; the latter exhausts its 32m ticks and is UNKNOWN,
+not an exclusion or impossibility result. The height-twenty positive fixture
+exercises integration only. Prior native/exact controls continue to pass.
+`BOUNDED-RETURN.md` records commands, semantics, evidence and unrun gates.
+
+The next search problem is short-return ordering: naive extra depth can pursue
+longer branches before backtracking to a different first-bag move. Variable-
+duration endpoint/feedback integration and the closed safe-family/infinite-play
+goal remain open. No dependency, Rust source or proof claim changed.
