@@ -7,6 +7,10 @@ minus physical cells. The actual game remains twenty rows by ten columns, with
 all canonical placements and row clears. There is no mid-bag height restriction.
 This family is a proposed invariant, not an established safe set.
 
+The later [continuation follow-up](CONTINUATION-FOLLOWUP.md) adds three checked
+programs, records the current 34-program checkpoint and retains failed probes.
+The counts below describe the preserved earlier snapshot.
+
 ## Entry and reuse
 
 The tighter empty-board program from `PARENT-REPAIR.md` is now the selected entry.
@@ -75,9 +79,9 @@ five alternate-root probes and the alternate empty control. The merged queue's
 legacy `queries` field is 47 ledger entries: 45 baseline attempts plus two
 positive imports. The other alternate outcomes remain in their separate report.
 
-## Current audited checkpoint
+## Audited checkpoint before follow-up
 
-The current candidate is
+The pre-follow-up candidate is
 `artifacts/pressure-eight-closure/mixed-order/work.sqlite`, SHA-256
 `a8ea9d14c7e3277b623edee38858c2adc5802083b3f194427f49138ec3e5b2ed`.
 It has 26,012 complete states, 31 checked finite programs, 25,981 open

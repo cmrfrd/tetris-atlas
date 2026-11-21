@@ -125,7 +125,9 @@ queries and preserved retry checkpoints. [PARENT-REPAIR.md](PARENT-REPAIR.md)
 records four checked policy replacements and their independently recomputed
 open frontier. [UNIFORM-PRESSURE.md](UNIFORM-PRESSURE.md) follows the tighter
 entry through all five cell phases and records two additional returns found
-by alternative move ordering; its queue remains open.
+by alternative move ordering. [CONTINUATION-FOLLOWUP.md](CONTINUATION-FOLLOWUP.md)
+records three further returns and the current 34-program queue; closure remains
+open with 30,184 unresolved states.
 
 [NORMALIZED-CAPACITY.md](NORMALIZED-CAPACITY.md) proves the universal occupancy
 bound after full rows are removed: at most nine cells per row of height bound,

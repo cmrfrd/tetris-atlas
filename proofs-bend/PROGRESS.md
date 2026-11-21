@@ -1822,3 +1822,18 @@ mutants / 24 negatives. Native integration passes again. Development diagnostics
 and corrected mutant preflight remain retained. NORMALIZED-CAPACITY.md records
 claims, proof dependencies, necessary line-budget consequences and limits. No
 runtime, strategy, kernel verdict or infinite-play claim follows.
+
+
+## Three further checked continuations; clear-first probes exhausted
+
+`CONTINUATION-FOLLOWUP.md` records three new same-budget alternate-order returns
+and a preserved copied checkpoint: 34 READY / 30,174 NEEDS / 10 UNKNOWN, 30,552
+exact edges, zero exclusions. Fresh independent actual-game replay, exact state/
+edge reconstruction, provenance checks and updated-digest rejection controls
+pass. Only four of 1,943 initial endpoints are continued. Clear-first probes
+solve none of ten remaining queried roots at depth7/16m; their checked empty
+control is not installed. Three rows in earlier UNKNOWN emissions are unverified
+bridge leads only. No UNKNOWN becomes a negative game fact. The capacity
+increment's full ordinary/native gates pass; optional/kernel/root merge gates
+remain unrun. Complete continuation coverage, safe-family closure and infinite
+play remain open; public runtime and all older checkpoints are unchanged.
