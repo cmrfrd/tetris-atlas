@@ -172,3 +172,12 @@ pairs), all continuation retry budgets, the exact on-disk endpoint census and
 native producer memory. Neither the first-bag nor the two-bag result supplies
 an all-order closed family. `make test-native-return` is the separate native
 integration gate; `make test` also checks the legacy header-origin restriction.
+
+
+The later [uniform-family entry](STRICT-TWO-BAG-ENTRY.md) rechecks exact legacy
+origins and supplies fresh replacements for 131 continuations, establishing a
+complete two-bag entry into height8/half-deficit20 endpoints. All 1,638 selected
+roots have current-contract continuations and an explicit canonical Bend Atlas
+entry check; the independent frontier has 879,134 states. This adapts finite
+entry to the current closure candidate, without changing earlier entries or
+certifying any subsequent frontier/closed family.

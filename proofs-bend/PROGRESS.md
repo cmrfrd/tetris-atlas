@@ -1878,3 +1878,23 @@ proof/Game sources and the 108-law ordinary suite are unchanged. Optional/kernel
 root merge gates remain unrun. Only four of 1,943 initial endpoints are continued;
 zero current UNKNOWN labels does not resolve the unexpanded frontier. Full entry,
 policy closure, hard pipeline memory bounds and infinite play remain open.
+
+
+## Complete finite two-bag entry into the current endpoint contract
+
+`STRICT-TWO-BAG-ENTRY.md` records a separate checked initial policy covering all
+25,401,600 ordered bag pairs into the height8/half-deficit20 family. The converted
+height3 first entry reaches 1,638 exact roots; 1,507 old continuations are actually
+converted/replayed and 131 fresh strict searches all succeed at 16m. Canonical
+pure Bend accepts every component and the initial entry against the explicit
+Atlas of selected starts. Independent all-order component enumeration, exact
+root matching and complete SQLite state/edge reconstruction pass. The frontier
+has 879,134 phase-six states and 1,653,601 exact edges, with zero missing
+continuations. Four converter, four composition and two Atlas controls reject.
+Two private subset-target entry searches remain UNKNOWN at 64m; metadata-loader
+and premature-audit diagnostics are retained. Native integration passes again;
+public proof/Game sources and the 108-law ordinary suite are unchanged. Optional/
+kernel/root merge gates remain unrun. The prior 44-program worklist is unchanged
+and has no READY root in this new second frontier. Complete finite entry now
+meets this contract under the new policy; closed-family safety, subsequent phase
+coverage, hard pipeline memory bounds and infinite play remain open.

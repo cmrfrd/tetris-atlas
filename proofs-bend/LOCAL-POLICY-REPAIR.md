@@ -6,6 +6,11 @@ program roots, and seven new endpoint continuations also pass verification.
 The preceding checkpoint in [BRIDGE-RETURNS.md](BRIDGE-RETURNS.md) remains intact.
 Neither checkpoint is a certified closed safe set.
 
+A later [complete two-bag entry](STRICT-TWO-BAG-ENTRY.md) uses a separate initial
+policy and checked corpus to enter the same endpoint family. The 44-program
+policy and counts below remain preserved; its original initial continuation
+coverage is still partial.
+
 ## Repair actual responses, preserving the endpoint contract
 
 Read-only incoming-edge inspection shows that the seven previously queried

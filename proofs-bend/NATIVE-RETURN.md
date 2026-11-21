@@ -487,3 +487,12 @@ replayed before reuse; together with its initial program the phase-fair continua
 READY roots and 85,357 open states, across all five phases. No negative exclusion
 is inherited from H=6 and UNKNOWN stays unresolved. This is still an open
 candidate, not an infinite-play certificate.
+
+
+The later [uniform-family entry](STRICT-TWO-BAG-ENTRY.md) rechecks exact legacy
+origins and supplies fresh replacements for 131 continuations, establishing a
+complete two-bag entry into height8/half-deficit20 endpoints. All 1,638 selected
+roots have current-contract continuations and an explicit canonical Bend Atlas
+entry check; the independent frontier has 879,134 states. This adapts finite
+entry to the current closure candidate, without changing earlier entries or
+certifying any subsequent frontier/closed family.

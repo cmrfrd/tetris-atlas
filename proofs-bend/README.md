@@ -137,6 +137,12 @@ bound after full rows are removed: at most nine cells per row of height bound,
 including the sharp 72-cell and 180-cell cases at heights eight and twenty.
 This is a necessary budget; safe-family closure remains open.
 
+[STRICT-TWO-BAG-ENTRY.md](STRICT-TWO-BAG-ENTRY.md) records a separate complete
+entry into the current endpoint family: all 25,401,600 ordered bag pairs, with
+1,638 checked continuations and an explicit Bend Atlas entry check. Its 879,134
+second-boundary states still require closure; the 44-program checkpoint remains
+unchanged.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
