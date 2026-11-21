@@ -58,7 +58,7 @@ is supplied.
 | Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
 | Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Compiled Bend accepts the graph directly with SolidBoundary. Solid-target interpretation is proved; all-endpoint continuation and closure remain unproved; `SOLID-BOUNDARY.md` |
 | Every ordered pair of bags from actual init has a checked online entry ending exhausted, solid and height at most six | New first-bag policy reaches 1,133 exact starts: 955 original and 178 separately replayed/compiled-Bend-accepted reflected continuations. Every first-bag leaf has a program; path coverage is 25,401,600 pairs. The initial graph also passes compiled Bend Atlas acceptance against exactly those starts. Computational certificate evidence only; later-family closure and literal/kernel/decoder/backend gates remain open; `SOLID-ENTRY.md` |
-| Surface-family closure synthesis | 112 sampled later-state continuations pass actual/compiled-Bend replay. D=2 has a checked alternative first-bag entry. A 65-query exact-key feedback pilot repairs six initial programs but remains OPEN with 18,671 reachable obligations. Independent edge/digest/exclusion and actual UNKNOWN controls pass. No closed safe set or synthesis-correctness theorem; `SURFACE-CLOSURE.md` |
+| Surface-family closure synthesis | 112 sampled later-state continuations pass actual/compiled-Bend replay. D=2 has a checked alternative first-bag entry. A preserved 65-query pilot and phase-fair continuation total 321 queries / 281 checked finite programs; current coverage is 215 READY / 76,098 outstanding states across all five phases. Independent edge/digest/exclusion and actual UNKNOWN controls pass. No closed safe set or synthesis-correctness theorem; `SURFACE-CLOSURE.md` |
 | Exact later frontier of the checked two-bag solid entry | 226,027 complete exhausted/normalized solid height-six states; 1,363,335 weighted terminal records account for all 25,401,600 ordered pairs. Exact 44-byte SQLite keys, bounded chunks/page cache, source/table/digest checks, phase-six validation and seven field/format controls pass. This is a computational census, not continuation or closure; `SOLID-ENTRY.md` |
 | 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
 | Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
@@ -379,3 +379,13 @@ records the sampled third-bag positives, D=1/D=2 predicate probes, stronger entr
 audit, 65-query pilot, source hashes, controls and phase-scheduling limitation.
 The independently audited result remains OPEN; 50 reachable finite programs and
 18,671 outstanding macro states do not prove closure. UNKNOWN is not a loss.
+
+
+The phase-fair feedback continuation is independently audited OPEN. It preserves
+the original pilot, confirms exact edges/target epochs and all five cell phases,
+and leaves 76,098 reachable obligations. Four H=18 positive returns are separately
+checked; 27 broader-height producer negatives remain uncertified. The next
+checker/producer limitation is fixed-duration DAG return: early target Finish
+requires a new proved bounded-duration lane with positive progress. Existing
+exact checker/laws and all-order infinite-play requirements must be preserved.
+`SURFACE-CLOSURE.md` records source/artifact identities, counts and remaining gates.

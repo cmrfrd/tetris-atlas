@@ -1443,3 +1443,34 @@ optional kernel/external, GPU/remote and unrelated merge/performance checks rema
 unrun. Root/scoped guides and SOLID-ENTRY/GRAPH-RETURN were reviewed; the scoped
 guide now records target-epoch, conservative-exclusion and closure-audit rules.
 No closed safe family or infinite-play witness is claimed.
+
+
+### Phase-fair feedback resume and broader height evidence
+
+After 3d0ad9a1, the independently audited 65-query database is preserved while a
+separate copy resumes with 256 more queries. A phase-aware worklist interleaves
+0/2/4/6/8 and prioritizes initial repair; actual edge phases advance by eight
+modulo ten. Four workers retain fresh target/cache epochs, 32m ticks and power
+sixteen. The run totals 321 queries / 281 checked finite programs / forty producer
+negatives, with 71 conservative exclusions and 66 parent repairs. The current
+reachable graph has 215 READY / 76,098 NEEDS states, including READY programs in
+all five phases. A separate audit validates both ledgers, exact roots/edges,
+Bend/table/digest bindings and exclusion disjointness, and confirms OPEN.
+`SURFACE-CLOSURE.md` records the separate database and audit hashes.
+
+Retesting the 31 sampled H=6 negatives with D=2/H=18 gives four positive programs
+that pass actual replay, compiled Bend and the stronger endpoint audit; their
+attained endpoint maxima are 9/8/8/9. No lower-height exclusions are transferred.
+The other 27 producer negatives remain uncertified. This does not certify a
+broader closed family. Current fixed-depth DAG logic also forces a depth-fourteen
+program to continue past a successful seven-placement return; a separately
+proved bounded-duration lane with positive progress is the next useful extension.
+
+All experiment source/data remain under ignored artifacts. Tracked Game/native/
+proof source and toolchain pins are unchanged; current copied-source, concrete
+Bend, stronger-target, UNKNOWN and independent worklist audits pass. Existing
+ordinary/default/native gates are unchanged; optional kernel/external, GPU/remote
+and unrelated merge/performance gates remain unrun. The scoped guide now records
+phase-fair scheduling and preserving source-bound checkpoints across resumes.
+No closed safe family, bounded-duration implementation or infinite-play proof is
+claimed in this increment.

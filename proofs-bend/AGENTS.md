@@ -178,3 +178,11 @@ Reuse an earlier positive only after its actual leaves satisfy the current
 candidate; invalidate and repair parents of excluded endpoints. A CLOSED worklist
 label remains a candidate until independent exact-root, complete-edge, admission,
 progress and closure checks plus the relevant formal workflow have passed.
+
+For feedback resumes, preserve the prior database/ledger/source identities and
+use a separately identified checkpoint. Schedule all five occupied-cell phases;
+keep exact per-edge phase progression and initial-state repair visible. A changed
+family/height must not inherit earlier producer-negative exclusions as facts.
+Recheck old positive programs against the new candidate before reuse. Prototype
+worklist labels and cycles are not a closed certificate; report the reachable
+unchecked frontier and all unrun proof/backend gates.

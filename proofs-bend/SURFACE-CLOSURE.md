@@ -124,3 +124,78 @@ concrete Bend/replay/predicate/exclusion/UNKNOWN checks pass. Optional BendTT,
 external skill tools, GPU/remote and unrelated Cargo/performance merge gates
 remain unrun. Source/backend/decoder and synthesis-correctness theorems are not
 supplied by these experiments. The all-order infinite-play goal remains open.
+
+
+## Phase-fair continuation of the feedback trial
+
+The completed pilot was preserved byte-for-byte. A separate run copies its work
+database, binds the prior summary/audit/ledger digests, adds an exact cell-count
+phase column and resumes with 256 additional queries. The scheduler interleaves
+phases 8/6/4/2/0 among reachable NEEDS states and prioritizes actual-init repair.
+Every accepted macro edge is checked to advance occupied cells by eight modulo
+ten, preserving the phase information rather than identifying boundary families.
+The native worker/cap configuration remains four workers / 32m ticks / power
+sixteen / one native thread / GPU off. Every changed target gets a fresh producer
+and cache lifetime; all prior finite evidence remains available.
+
+The resumed run completes OPEN at 321 cumulative queries: **281 checked finite
+programs and forty producer negatives**, including the original 65-query run.
+It has 71 conservative trial exclusions and 66 parent-program repairs. The
+current reachable graph contains **215 READY and 76,098 NEEDS states**:
+
+| Cell phase | READY finite programs | Outstanding states |
+|---:|---:|---:|
+| 0 | 27 | 13,438 |
+| 2 | 35 | 13,069 |
+| 4 | 31 | 15,400 |
+| 6 | 44 | 23,306 |
+| 8 | 78 | 10,885 |
+
+An independent audit rebinds both query ledgers and all old/new program reports,
+Bend acceptances, tables, target epochs and exact edges. It confirms phase
+progression, READY states in all five phases, no reachable exclusion, no duplicate
+unchanged query and the outstanding frontier. There were no observed UNKNOWNs
+in these main runs; the separate actual one-tick control above establishes that
+case. READY remains a finite-program status, not a winning-region membership.
+
+The new 46,792,704-byte work database has SHA-256
+`fb5f12ea52ba49e414dc053c214a95409ce3875da8a335410d1679d111177263`.
+The resumed summary digest is
+`11f04e585d48743080c6d91f80dc24a741caddb9eaddec15104840fc5ff214b7`;
+independent-audit digest is
+`4c5886cc93ba1bf5a3ff61cda9dc388b1ec81924eed9ed6d5cdd8207cfc1d5f1`.
+Snapshots, code, query records and the separate database are retained under
+`artifacts/solid-closure-probe/feedback-phase-fair/`. The 430.77-second elapsed
+observation includes compilation, native search and replay; it is not an isolated
+performance comparison. The original pilot's database and identities are intact.
+
+## Broader height probe and next obligation
+
+For the candidate's ten columns, minimum height zero and neighboring difference
+at most two imply a maximum height of eighteen: at most nine adjacent steps lie
+between an empty column and any other column. This is a geometric bound, not a
+safe-move or closure theorem. A new H=18 probe keeps the actual 20-row mid-bag
+rules and uses fresh searches with no H=6 exclusions.
+
+All 31 producer-negative cases from the earlier D=2/H=6 sample were retested.
+The broader target gives four WIN and 27 producer LOSE. All four positives are
+separately emitted, actual-replayed, accepted by compiled Bend and checked
+against the stronger D=2/H=18 endpoint predicate. The selected programs' maximum
+reached endpoint heights are 9, 8, 8 and 9; these are attained bounds of these
+programs, not proved minimal requirements. The other 27 remain uncertified.
+Accepted-summary SHA-256 is
+`9ab4b9dbcec20257524c6318d3b6aec10ffcc7b852f0a2cac4037d2d11fd9745`;
+all cases remain under `artifacts/solid-closure-probe/height18/`.
+This does not establish a full H=18 family or resolve the closed-set goal.
+
+The current native DAG producer tests targets only at remaining depth zero,
+and the exact graph checker permits terminal references only at rank one.
+Thus a depth-fourteen query must continue past a valid seven-placement return.
+The existing tree semantics already allow Finish at an admitted target and the
+graph soundness guarantee is an upper depth bound with a nonempty root. A next
+formal increment should support explicit bounded-duration graph returns while
+preserving positive progress, actual successors, all legal draw choices and
+strict default behavior. This could check one- or two-bag return strategies
+without expanding successful first-bag returns through an unnecessary next bag.
+It is not implemented or proved by this experiment. Later-family closure and
+infinite play remain open.
