@@ -398,3 +398,15 @@ The unchanged original first-bag policy now has continuations for 4,738 of its
 bag orders still miss accepted continuations. These finite macrosteps do not
 establish safe-family closure at subsequent cell-count phases or infinite play.
 Earlier 590/617-root and storage figures remain historical checkpoints.
+
+
+## Complete finite solid entry with a revised initial policy
+
+The latest refinement in `SOLID-ENTRY.md` replaces the original initial policy
+with one reaching exactly 1,133 checked continuation starts. Its 955 original
+and 178 independently checked reflected next-bag programs cover every ordered
+pair of bags from actual init: 25,401,600 pairs, ending exhausted, solid and height
+at most six. Compiled Bend accepts the initial graph against exactly that Atlas
+family. The old 1,416-endpoint/72-missing coverage remains historical; the new
+policy does not require those missing continuations. Closure of the subsequent
+height-six endpoint family, all five phases and infinite play remain open.

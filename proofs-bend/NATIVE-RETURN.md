@@ -5,6 +5,12 @@ family**, starting from the empty 20x10 game. It is not achieved. This increment
 establishes a larger finite entry result and reduces the producer's working
 memory; it does not certify infinite play.
 
+The newer solid-target result in `SOLID-ENTRY.md` strengthens finite entry:
+a revised initial policy reaches 1,133 checked starts and covers every ordered
+two-bag pair, ending exhausted, hole-free and height at most six. Its initial
+Atlas and every required continuation pass compiled pure Bend checking. The
+earlier general-height result below retains its original source identities.
+
 ## Accepted finite entry
 
 The existing first-bag strategy covers all 5,040 orders and reaches 1,638 distinct

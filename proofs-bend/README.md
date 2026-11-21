@@ -64,6 +64,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |
 | `FAIR-RETURN.md` | Bounded current-piece sharding experiment, exact positive-task reuse and finite certificate evidence |
 | `POTENTIAL.md` | Proved missing-cell interpretation, hard-drop/history bounds and strict solid-return cutoff |
+| `SOLID-ENTRY.md` | Checked online entry for every ordered pair of bags to exhausted solid height six; closure remains open |
 
 The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
 and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
@@ -282,3 +283,11 @@ original 1,416 first-bag endpoints, leaving 72 unresolved. The fixed entry polic
 therefore covers 4,738 first-bag orders followed by every second-bag order, or
 23,879,520 conditional pairs. `POTENTIAL.md` binds exact evidence and limitations;
 whole-frontier continuation and safe-family closure remain open.
+
+
+The newer policy in `SOLID-ENTRY.md` closes the finite continuation gap: every
+one of its 1,133 first-bag endpoints has a checked next-bag program. It covers all
+25,401,600 ordered two-bag pairs to solid height six. Compiled pure Bend also
+accepts its initial graph against exactly those 1,133 continuation starts.
+This supersedes the partial entry-policy coverage above for new-game finite
+entry; the original corpus remains unchanged. Safe-family closure remains open.

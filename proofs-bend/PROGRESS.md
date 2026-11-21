@@ -1348,3 +1348,38 @@ No tracked Bend source, game, proof statement, toolchain or Rust source changed;
 existing passed default/native gates still apply, optional kernel/external and
 unrelated merge gates remain unrun. Other maintained docs were reviewed: their
 1,344-root accepted coverage and open whole-frontier/closure status are unchanged.
+
+
+### Complete checked two-bag solid entry via a mirrored target
+
+Following `afe29f1f`, 128-bucket/full-eleven-word target membership was enlarged
+to 2,533 original/reflected root hints. Actual init / depth seven / H=4 / power
+sixteen / 32m ticks / one native CPU / GPU off finds an online first-bag program
+in 11,495,948 ticks and 3,488,600 placement calls. Actual replay and compiled Bend
+accept all 5,040 orders. Its 1,133 distinct endpoints require 955 existing and
+178 reflected continuation programs. Every required reflection passes actual
+Game replay and compiled pure Bend, with catalog-based orientation mapping.
+
+The composition audit replays all programs and binds exact starts, target masks,
+path weights and report/table/Bend digests. It covers all 25,401,600 ordered pairs
+of bags, ending exhausted, solid and height at most six. Four composition defects
+reject. Two reflection defects reject in both replay paths. Removing 1,490 stored
+unreachable rows gives a rechecked 4,851-row / 504,504-byte initial graph. Compiled
+Bend accepts it against Atlas containing exactly the 1,133 exhausted continuation
+starts; missing-target and wrong-mask controls return false. `SOLID-ENTRY.md`
+records all hashes, scopes, commands/artifacts and retained rejected evidence.
+
+Broader-target probes of the original 72 unresolved roots give 21 producer WIN /
+51 producer LOSE at depth seven/H=20; seventeen WIN persist at H=7. These extra
+programs remain solve-only. Four depth-fourteen/H=6 samples exhaust 32m ticks and
+remain UNKNOWN. Uncertified negatives are not impossibility results. Rechecking
+the other unrestricted first-bag policy finds the same exact 1,416 endpoints;
+mirrored target enlargement is the effective finite-entry refinement.
+
+No tracked game/producer/proof statement, Rust, pin or dependency changed. The
+ordinary root closure and existing passed default/native gates are unchanged;
+new concrete source checks and compiled Bend acceptance/controls pass. Optional
+kernel/external, GPU/remote and unrelated Cargo/performance merge gates remain
+unrun. The complete entry is finite evidence, not a literal root theorem or safe-
+family closure. The later endpoint family and all five cell-count phases remain
+the next requirements for the active infinite-play objective.

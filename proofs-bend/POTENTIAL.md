@@ -211,3 +211,17 @@ The next unresolved requirement is an online entry whose every endpoint has a
 checked continuation, followed by closure of its later endpoint family across
 all five bag cell-count phases. The accepted corpus remains 1,344 / 1,416 roots;
 no failed producer result was promoted to accepted evidence or a survival theorem.
+
+
+## Complete finite entry after enlarging the target
+
+`SOLID-ENTRY.md` records the subsequent effective refinement. Adding reflected
+root hints permits a new initial online policy whose 1,133 exact endpoints all
+have checked continuations: 955 originals and 178 independently replayed and
+compiled-Bend-accepted reflections. The initial program additionally passes
+compiled pure Bend Atlas checking against exactly those 1,133 exhausted starts,
+after removing unreachable stored subgraphs and rechecking rewritten references.
+All 25,401,600 ordered two-bag pairs now end solid at height at most six.
+The source Game and proof statements remain unchanged. This closes the finite
+entry gap for the new policy; the old corpus-v8/72-root result above is retained
+for its original policy. Later-family closure and infinite play remain open.
