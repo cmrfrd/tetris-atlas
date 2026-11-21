@@ -364,3 +364,20 @@ Optional kernel/external/GPU/remote and unrelated Cargo/performance merge gates
 remain unrun. README, RULES and agent guides were reviewed; no setup, public law
 coverage or workflow change is needed. Experimental source changes are confined
 to ignored snapshots, and all failed/exhausted evidence is retained.
+
+
+## Fair current-piece sharding follow-up
+
+`FAIR-RETURN.md` records a source-frozen coordinator that tries alternative
+placements under local budgets and reuses exact positive child tasks. All 61
+new child programs and ten additional complete-root programs pass actual replay
+and compiled Bend checking, including two reflected roots. Current checked
+coverage is 617 / 1,416 endpoints, leaving 799 unresolved; under the original
+entry policy this covers 2,376 first-bag orders and 11,975,040 two-bag order pairs.
+The final exact rank-six bank has 4,183 tasks, but its remaining-root rescan settles
+no further complete root. Five damaged composed-root controls are rejected by
+both checkers. The note records parameters, corpus/index hashes, component
+resources, failed/exhausted evidence and the open potential/pruning obligations.
+Tracked runtime/proof sources and Game.bend are unchanged; no closed safe family
+or infinite-play result follows. Earlier proposed fair exploration now exists
+as an ignored experiment, not a change to the tracked native scheduler.

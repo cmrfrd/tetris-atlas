@@ -411,3 +411,14 @@ production heuristic changed. Exact 603-root restricted entry exhausts 64m ticks
 `SOLID-BOUNDARY.md` records the complete evidence and still-open closure problem.
 Local branch-budget exploration is a proposed next experiment, not an implemented
 search guarantee; interrupted branches must remain UNKNOWN rather than LOSE.
+
+
+`FAIR-RETURN.md` records the subsequent ignored current-piece sharding experiment.
+A coordinator caps alternative child queries, keeps UNKNOWN eligible and reuses
+exact positive tasks. Ten more complete/reflected roots and 61 child programs
+pass actual replay and compiled Bend checks; five broken-root controls reject.
+Current first-frontier coverage is 617 / 1,416, with 799 unresolved. The complete
+rank-six hint bank has 4,183 tasks. Component native probes use about 10.24 MB RSS;
+no aggregate/hard pipeline memory bound is claimed. The tracked native scheduler,
+CLI cap and Game.bend remain unchanged. Recursive fairness and a candidate
+solid-target cost bound remain open, alongside safe-family closure.

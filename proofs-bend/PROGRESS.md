@@ -1218,3 +1218,33 @@ source gates are retained from passing `d4b587b5` and were not rerun; artifact
 replay, compiled Bend checks and exact corpus/path audits pass. Optional and
 root merge gates remain unrun. Guides, README and RULES were reviewed and need
 no setup, law-coverage or workflow edits for this evidence increment.
+
+
+### Fair current-piece sharding and reuse of checked positive tasks
+
+At `9b8a6604`, an ignored coordinator extracted 4,000 exact positive rank-six
+tasks and scanned all 809 unresolved roots. Sixteen roots with the most known
+first-move children were selected. Four workers tried capped candidate queries,
+keeping UNKNOWN distinct from completed losses. Six complete roots and 59 child
+programs emerged; all emitted children and assembled roots pass actual replay
+and compiled Bend checks. Focused missing-response retries add two child/root
+programs, with one exhausted case remaining UNKNOWN. Two reflected programs add
+two more roots. Five damaged-root controls reject in both checkers.
+
+Exact coverage is now 617 / 1,416 frontier roots, with 799 unresolved; the fixed
+entry policy reaches certified next-bag responses for 2,376 first-bag orders,
+covering 11,975,040 ordered two-bag pairs. The complete positive-task index has
+4,183 exact rank-six tasks from 678 accepted source programs. Its remaining-root
+rescan finds no newly complete root. `FAIR-RETURN.md` records inputs, bounds,
+source/corpus/index hashes, component memory/time observations and failures.
+It also states an unproved solid-target potential: a seeded finite probe finds
+no counterexample in 983,040 successful placements / 4,096 full-row clears, while
+a non-hard-drop insertion breaks the proposed bound. Sampling proves no universal
+lemma. No potential-based pruning, recursive fairness, closed-family or infinite-
+play result is claimed.
+
+Only docs and ignored experiments changed. Game.bend, tracked proof/runtime
+sources, pins and Rust are unchanged. New artifact coverage/replay/compiled Bend
+checks and negative controls pass; ordinary/native source gates remain the
+passing `d4b587b5` gates and were not rerun. Optional and unrelated root merge
+gates remain unrun. Guides and RULES were reviewed; README links the new note.
