@@ -55,6 +55,7 @@ is supplied.
 | All 25,401,600 first-two-bag order pairs have a composed online strategy ending exhausted at height <=6 | Computational composition audit and compiled Bend acceptance of all selected finite programs; covers every one of the 1,638 first-bag endpoints, but supplies no safe continuation from the larger ending family |
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
 | Bounded exact-state memo and finite ranked return graphs | Native computational replay accepts complete one-bag graphs; full-bag fixture also passes compiled Bend tree checker after expansion. Host graph soundness/decoder and native search correctness are not Bend theorems; no closed safe family. See `NATIVE-RETURN.md` |
+| Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. The orchestration/graph soundness bridge is not a Bend theorem |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -246,3 +247,16 @@ positive/failed evidence and component resource logs. Graph-soundness/decoder
 formalization and safe-set closure remain open; no new public law or survival
 milestone is asserted. Game.bend, pins and prior optional/unrelated gates are
 unchanged. All ordinary/native gates are rerun for this increment.
+
+
+Parallel graph rechecking now uses up to sixteen small-heap CPU workers with
+bounded row buffers and disk child lookups. Only complete, digest-bound local
+coverage plus the requested root can yield acceptance. Native integration checks
+serial/parallel equality, binary defects on both paths, count bounds/capping and
+incomplete-coverage rejection. Whole-process RSS still includes runtime heaps;
+`NATIVE-RETURN.md` records the synthetic 556,100-row time/memory tradeoff and the
+retained failed worker-shutdown attempt. No new survival horizon, closed set,
+formal graph/decoder theorem, GPU or root merge validation is asserted. The full
+ordinary/native suites pass; kernel source and previously skipped gates are
+unchanged. Next: formalize local graph composition and refine a genuinely closed
+five-phase target family, rather than treating synthetic replay work as a witness.

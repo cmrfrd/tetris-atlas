@@ -251,5 +251,7 @@ The same native integration target covers the bounded memo/ranked graph lane in
 `research/NativeDag.bend` and `dag-return.mjs`. `NATIVE-RETURN.md` gives the
 single-query build/replay commands, cache/output limits, exact hard-state results
 and a retained fourteen-piece UNKNOWN probe. Graphs share exact continuations
-and verify through fixed-width disk records. A graph-soundness theorem in Bend,
-parallel local-row verification and closed safe-family discovery remain open.
+and verify through fixed-width disk records. Reverify with `--workers 4` for parallel local-row checking; workers use small
+heaps, and `bun --smol` also reduces coordinator/serial heap costs. The native
+guide records the measured time/memory tradeoff. A graph-soundness theorem in
+Bend and closed safe-family discovery remain open.

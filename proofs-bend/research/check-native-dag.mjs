@@ -6,6 +6,7 @@ import {createHash} from "node:crypto";
 import {join, resolve} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {GraphVerifier, decodeRow, rowBytes} from "./return-graph.mjs";
+import {checkParallel} from "./parallel-graph.mjs";
 import {ReturnSearch, pieces, rotations, play, stateFromWords} from "./return-search.mjs";
 
 const [native, engine, checker, destination] = process.argv.slice(2).map(path => resolve(path));
@@ -17,7 +18,7 @@ const driver = fileURLToPath(new URL("./dag-return.mjs", import.meta.url));
 const config = fileURLToPath(new URL("../scripts/bunfig.toml", import.meta.url));
 const hash = raw => createHash("sha256").update(raw).digest("hex");
 function command(args, name, rejection) {
-  const result = spawnSync(args[0], args.slice(1).map(String), {encoding: "utf8", maxBuffer: 16 * 1024 * 1024});
+  const result = spawnSync(args[0], args.slice(1).map(String), {encoding: "utf8", maxBuffer: 16 * 1024 * 1024, timeout: 30000});
   const log = (result.stdout ?? "") + (result.stderr ?? "");
   writeFileSync(join(scratch, name + ".log"), log);
   if (rejection) assert.ok(result.status !== 0 && log.includes(rejection), `${name}: ${log}`);
@@ -51,8 +52,13 @@ assert.equal(good.checked.logicalPaths,"5040");
 assert.ok(good.producer.hits > 0);
 assert.equal(good.table.bytes,good.checked.rows*rowBytes);
 command([...bun,"--engine",engine,"--verify",join(scratch,"full-bag/report.json")],"verify-good");
+const parallel=JSON.parse(command([...bun,"--engine",engine,"--verify",join(scratch,"full-bag/report.json"),"--workers",4],"verify-parallel"));
+assert.equal(parallel.workers,4);
+for(const name of ["rows","edges","terminalEdges","logicalPaths","root"])assert.equal(parallel[name],good.checked[name]);
 const small = produce("two-pieces",["--start",JSON.stringify([...Array(10).fill(0),3]),"--depth",2,"--height",4,"--work",2000000,"--cache",1]);
 assert.equal(small.status,"WIN");
+const capped=JSON.parse(command([...bun,"--engine",engine,"--verify",join(scratch,"two-pieces/report.json"),"--workers",16],"verify-capped"));
+assert.equal(capped.workers,small.checked.rows);
 
 // Bounded integration only: expand this small one-bag witness and use the existing
 // compiled pure Bend checker. The default graph verifier does not expand trees.
@@ -76,7 +82,8 @@ function reject(name, source, mutate, message) {
   const result=mutate(bytes,report) ?? bytes, file=join(scratch,name+".bin"), manifest=join(scratch,name+".json");
   writeFileSync(file,result);report.table={file,bytes:result.length,sha256:hash(result)};
   writeFileSync(manifest,JSON.stringify(report));
-  command([...bun,"--engine",engine,"--verify",manifest],name,message);rejected++;
+  command([...bun,"--engine",engine,"--verify",manifest],name,message);
+  command([...bun,"--engine",engine,"--verify",manifest,"--workers",4],name+"-parallel",message);rejected++;
 }
 const rootOffset=(small.checked.root-1)*rowBytes;
 const rootRow=decodeRow(readFileSync(small.table.file).subarray(rootOffset,rootOffset+rowBytes),small.checked.root);
@@ -100,8 +107,13 @@ try {
   for(const [index,value] of [[0,1.5],[1,1.5]]) {const altered=structuredClone(row);altered[index]=value;assert.throws(()=>v.row(altered));rejected++;}
   const altered=structuredClone(row);altered[3][altered[3].findIndex(m=>m>=0)]=0.5;assert.throws(()=>v.row(altered),/invalid graph move/);rejected++;
 } finally {closeSync(fd);}
+for(const workers of [0,17,1.5])command([...bun,"--engine",engine,"--verify",join(scratch,"full-bag/report.json"),"--workers",workers],"invalid-workers-"+workers,"invalid --workers");
+const partialFd=openSync(good.table.file,"r");
+try {
+  await assert.rejects(checkParallel(G,partialFd,good,good.checked.rows-1,4,engine),/graph digest mismatch/);
+} finally {closeSync(partialFd);}
 for(const [name,extra] of [["work-limit",["--work",1]],["byte-limit",["--work",2000000,"--bytes",1024]]]) {
   const result=produce(name,extra);assert.equal(result.status,"UNKNOWN");assert.equal(result.table,null);
 }
-console.log(JSON.stringify({decisions,rejected,compiledBend:true,checked:good.checked,
+console.log(JSON.stringify({decisions,rejected,parallelWorkers:parallel.workers,cappedWorkers:capped.workers,partialCoverageRejected:true,compiledBend:true,checked:good.checked,
   scope:"Finite graph integration and adversarial controls; graph soundness/decoder theorem and safe-family closure remain open."}));

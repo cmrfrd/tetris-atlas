@@ -5,12 +5,13 @@ import {resolve, join, relative} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {GraphVerifier, rowBytes, decodeRow} from "./return-graph.mjs";
 import {stateFromWords} from "./return-search.mjs";
+import {checkParallel} from "./parallel-graph.mjs";
 const args = process.argv.slice(2), options = {};
 for (let i = 0; i < args.length; i += 2) {
   if (!args[i].startsWith("--") || args[i+1] === undefined || options[args[i]] !== undefined) throw Error("use --name value pairs");
   options[args[i]] = args[i+1];
 }
-const allowed = ["--native","--engine","--out","--start","--depth","--height","--work","--cache","--bytes","--verify"];
+const allowed = ["--native","--engine","--out","--start","--depth","--height","--work","--cache","--bytes","--verify","--workers"];
 if (!options["--engine"] || Object.keys(options).some(k => !allowed.includes(k))) throw Error("--engine is required");
 const toolchain = readFileSync(new URL("../toolchain.env",import.meta.url),"utf8");
 if (process.versions.bun !== toolchain.match(/^BUN_VERSION=(.+)$/m)[1]) throw Error("use the pinned Bun runtime");
@@ -35,7 +36,8 @@ const integer = (name, fallback, min, max) => {
   return n;
 };
 if (options["--verify"]) {
-  if (Object.keys(options).some(k => !["--engine","--verify"].includes(k)) || statSync(options["--verify"]).size > 1024*1024) throw Error("invalid verification arguments");
+  if (Object.keys(options).some(k => !["--engine","--verify","--workers"].includes(k)) || statSync(options["--verify"]).size > 1024*1024) throw Error("invalid verification arguments");
+  const workers=integer("--workers",1,1,16);
   const report = JSON.parse(readFileSync(options["--verify"],"utf8"));
   if (report.format !== "tetris-dag-report-v1" || report.status !== "WIN" || report.engineSha256 !== hash(engine) ||
       !Number.isInteger(report.maxBytes) || report.maxBytes < 1024 || report.maxBytes > 256*1024*1024 ||
@@ -43,14 +45,20 @@ if (options["--verify"]) {
   const fd = openSync(report.table.file,"r"), verifier = new GraphVerifier(G,fd,report,false), h=createHash("sha256");
   let pending = Buffer.alloc(0), index=0;
   try {
-    for await (const chunk of createReadStream(report.table.file,{highWaterMark:rowBytes*512})) {
-      h.update(chunk); pending=Buffer.concat([pending,chunk]);
-      while(pending.length>=rowBytes) { verifier.row(decodeRow(pending.subarray(0,rowBytes),++index)); pending=pending.subarray(rowBytes); }
+    if (workers>1) {
+      const checked=await checkParallel(G,fd,report,statSync(report.table.file).size/rowBytes,workers,engine);
+      console.log(JSON.stringify({status:"WIN",...checked,scope:"Finite ranked return only; no safe-family closure."}));
+    } else {
+      for await (const chunk of createReadStream(report.table.file,{highWaterMark:rowBytes*512})) {
+        h.update(chunk); pending=Buffer.concat([pending,chunk]);
+        while(pending.length>=rowBytes) { verifier.row(decodeRow(pending.subarray(0,rowBytes),++index)); pending=pending.subarray(rowBytes); }
+      }
+      if (pending.length || h.digest("hex")!==report.table.sha256) throw Error("graph digest mismatch");
+      console.log(JSON.stringify({status:"WIN",...verifier.finish(report.checked.root),scope:"Finite ranked return only; no safe-family closure."}));
     }
-    if (pending.length || h.digest("hex")!==report.table.sha256) throw Error("graph digest mismatch");
-    console.log(JSON.stringify({status:"WIN",...verifier.finish(report.checked.root),scope:"Finite ranked return only; no safe-family closure."}));
   } finally {closeSync(fd);}
 } else {
+  if(options["--workers"]!==undefined)throw Error("--workers applies to --verify only");
   if (!options["--native"] || !options["--out"]) throw Error("--native and --out are required");
   const depth=integer("--depth",7,1,70),height=integer("--height",4,0,20),maxWork=integer("--work",2000000,1,0xffffffff),cachePower=integer("--cache",13,0,16);
   const maxBytes=integer("--bytes",64*1024*1024,1024,256*1024*1024),start=JSON.parse(options["--start"]??JSON.stringify(Array(10).fill(0).concat(127)));
@@ -62,7 +70,8 @@ if (options["--verify"]) {
   const sources=sourceHashes(new URL("./NativeDagMain.bend",import.meta.url));
   const identities={engineSha256:await streamHash(engine),nativeSha256:await streamHash(native),sources,
     driverSha256:hash(new URL(import.meta.url)),verifierSha256:hash(new URL("./return-graph.mjs",import.meta.url)),
-    gameAdapterSha256:hash(new URL("./return-search.mjs",import.meta.url))};
+    gameAdapterSha256:hash(new URL("./return-search.mjs",import.meta.url)),
+    parallelVerifierSha256:hash(new URL("./parallel-graph.mjs",import.meta.url))};
   await new Promise(done=>{
     const child=spawn(native,[cachePower,"emit",depth,height,maxWork,start[10],...start.slice(0,10),"+RTS","--threads","1","--gpu","off"].map(String),{stdio:["ignore","pipe","pipe"]});
     child.stdout.on("data",chunk=>{

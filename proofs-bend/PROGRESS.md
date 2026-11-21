@@ -1047,3 +1047,33 @@ kernel, pin, public law or Rust source changes. The ordinary and extended native
 gates pass; optional kernel/external/GPU/remote/root merge gates remain unrun.
 The active infinite-play goal remains open, with ranked-graph formalization,
 parallel local checking and safe-family refinement next.
+
+
+### Parallel local graph replay
+
+Reverification can now divide an immutable ranked graph into 1..16 contiguous
+CPU-worker ranges. All actual current-piece moves, complete successors and
+strictly decreasing references are recomputed locally. The coordinator requires
+all ranges, their ordered full coverage and digests, then checks the requested
+root. A passing range alone is not finite-return acceptance. Fixed row buffers
+and disk lookups avoid retaining the graph; runtime/GC heaps remain additional
+memory costs. Workers use the pinned runtime's small-heap option.
+
+The expanded native integration gate passes serial/four-worker equivalence,
+worker capping, all eleven binary rejection controls on both paths, three direct
+ABI controls, invalid counts and deliberately incomplete coverage. The full
+ordinary suite passes without changing its proof closure. An initial shutdown
+stall was corrected by tracking only live workers; its failed logs/source are
+retained. No passing verdict was emitted by the stalled attempt.
+
+A synthetic 556,100-row / 970,700-edge replay measured 2.10 seconds / 84.1 MiB
+for serial small-heap execution, 1.11 seconds / 146.5 MiB for four workers, and
+1.40 seconds / 212.1 MiB for eight. Four normal-heap workers measured 0.80 seconds
+/ 271.8 MiB. These are individual workload measurements, not universal speedups
+or hard memory caps. The synthetic table repeats an existing one-bag program;
+its finite horizon remains seven pieces. `NATIVE-RETURN.md` and ignored evidence
+record exact sources, commands, bytes, runtime/host identities and failed probes.
+No Game.bend, Rust, pin or public-law changes. Graph-soundness/decoder proofs and
+the all-order closed safe-family witness remain open; optional and root merge
+gates remain unrun. Agent guides were reviewed: their existing native replay,
+proof, documentation and artifact rules already cover this increment.

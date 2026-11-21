@@ -233,8 +233,9 @@ is 64 MiB each for the JSON trace and binary table, configurable to at most
 256 MiB; hitting fuel/output bounds leaves UNKNOWN and retains partial files.
 It is not a global resident-memory cap. Reports bind full transitive Bend source,
 compiled engine/binary, adapter/checker/driver, toolchain and runtime identities.
-Source hashes are captured before producer execution. Verification is CPU-only,
-serial within one file; no GPU or parallel local-row checker is claimed.
+Source hashes are captured before producer execution. Production replay is CPU-only and serial within one file; subsequent
+reverification can use parallel row ranges as described below. GPU behavior is
+not established.
 
 The recorded comparisons use 512m ticks, height six and cache power 16:
 
@@ -292,3 +293,69 @@ byte exhaustion remain UNKNOWN. During test development an unchanged zero word
 was initially used as the wrong-successor mutation; it correctly remained
 accepted. The test now actually changes that word, and is rejected. Graph
 soundness/decoder proofs, tighter symbolic families and safe closure remain open.
+
+
+## Parallel rechecking with bounded row buffers
+
+`dag-return.mjs --verify REPORT --engine GAME --workers N` now supports 1..16
+CPU workers, default one, capped by the table's row count. Independent workers
+check disjoint contiguous row ranges against the same read-only disk table.
+Each recomputes every available draw/move and exact successor/rank obligation,
+using a 512-record buffer (53,248 bytes) plus bounded positional child reads.
+A worker may reference an earlier row checked by a different worker. Its result
+is only a range result; the coordinator accepts after every assigned row passes,
+the ordered ranges cover the full table, range/full digests match, and the actual
+root matches the request. Backward references and decreasing ranks then support
+the same finite-return induction as serial replay. No dependency wait is needed
+between ranges, and no graph or expanded tree is retained in JS collections.
+
+The pinned runtime's worker heaps, module objects and garbage collector still
+cost memory beyond those buffers; there is no hard RSS cap. Parallel workers use
+Bun's small-heap setting, supported by the [worker documentation](https://bun.sh/docs/runtime/workers)
+and forwarded by the [pinned 1.3.9 adapter](https://github.com/oven-sh/bun/blob/bun-v1.3.9/src/js/node/worker_threads.ts).
+Use `bun --smol` for the coordinator/serial process too; setting that flag alone
+did not reduce worker heap costs in the retained probe. Certificates must remain
+unchanged during verification. Digest rereads detect ordinary file changes but
+do not make concurrent writers supported. Worker failure, missing response or
+incomplete coverage rejects; a partial positive range cannot count as WIN.
+
+Recheck an existing report with four workers:
+
+```sh
+bun --smol --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/dag-return.mjs --engine artifacts/parallel-return/game.mjs \
+  --verify artifacts/dag-return/my-run/report.json --workers 4
+```
+
+A throughput experiment repeats the same accepted one-bag graph 100 times as
+disconnected components, shifting references exactly. It has 556,100 rows,
+970,700 available edges and 57,834,400 binary bytes; its root still covers only
+5,040 one-bag paths. This is **synthetic verifier work**, not a new search,
+fourteen-piece proof, or longer survival result. On Apple M1 Pro / macOS, one
+post-gate run per worker count with small heaps gave:
+
+| Workers | Wall seconds | Whole verifier-process peak RSS (MiB) |
+|---:|---:|---:|
+| 1 | 2.10 | 84.1 |
+| 2 | 1.40 | 115.0 |
+| 4 | 1.11 | 146.5 |
+| 8 | 1.40 | 212.1 |
+
+The corresponding four-worker normal-heap probe measured 0.80 seconds / 271.8
+MiB. This shows a measured time/memory tradeoff on this workload, with no claim
+that more workers always help. Early loaded probes, the main-flag-only failed
+memory optimization, normal/small-heap sources, exact commands, input hashes,
+resource logs and host/toolchain identities remain under
+`artifacts/dag-return/replay-benchmark*` and the neighboring retained scripts.
+An initial shutdown attempt stalled when terminating already exited workers;
+tracking only live workers fixed it under the pin. The failed smoke/debug/sample
+logs and source are retained; they never produced an accepted parallel result.
+
+The native integration gate now compares full-graph serial/four-worker results,
+checks worker-count capping, reruns all eleven binary certificate rejection cases
+through the parallel path, rejects invalid worker counts, and rejects deliberately
+incomplete range coverage even when all included rows are individually valid.
+The three direct raw-ABI rejection cases remain in the serial API tests, for
+fourteen graph/ABI controls overall. Both ordinary and extended native gates pass.
+A mathematical argument for local ranked checks does not replace a Bend graph-
+soundness theorem, a decoder proof or safe-family closure; those remain open.
