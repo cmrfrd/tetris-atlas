@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('potential-wrong-increment', 'U32.inc(column)', 'U32.shl(column)', 'overhang', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
+    ('potential-omit-tenth-column', '[a,b,c,d,e,f,g,h,i,j]', '[a,b,c,d,e,f,g,h,i]', 'full_from_bits', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
+    ('potential-count-occupied', 'C.column_count(U32.and(mask, U32.not(column)))', 'C.column_count(U32.and(mask, column))', 'missing_erase_column', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
+    ('potential-zero-cost', 'cost(columns(board), marked(columns(board)))', '0n', 'full_row', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
     ('solid-wrong-increment', 'U32.inc(column)', 'U32.shl(column)', 'column', 'Proofs/Solid.bend', 'Rules/Solid.bend'),
     ('solid-omit-tenth-column', 'Bool.and(column(i),column(j))', 'Bool.and(column(i),True{})', 'columns', 'Proofs/Solid.bend', 'Rules/Solid.bend'),
     ('solid-target-forget-prefix', 'Bool.and(boundary(height, state), S.columns(state_board(state)))', 'boundary(height, state)', 'boundary', 'Proofs/Solid.bend', 'Rules/Return.bend'),

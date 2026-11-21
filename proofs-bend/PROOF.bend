@@ -42,6 +42,7 @@ import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
 import ./Proofs/Solid.bend as SolidProof
+import ./Proofs/Potential.bend as PotentialProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -483,3 +484,21 @@ def Laws.solid_column_exact(column):
 
 def Laws.solid_boundary_exact(height, board, remaining):
   SolidProof.boundary(height, board, remaining)
+
+def Laws.potential_overhang_exact(column):
+  PotentialProof.overhang(column)
+
+def Laws.potential_overhang_full_row(column, row, full):
+  PotentialProof.overhang_full_row(column, row, full)
+
+def Laws.potential_exact(board):
+  PotentialProof.exact(board)
+
+def Laws.potential_full_row(board, row, full):
+  PotentialProof.full_row(board, row, full)
+
+def Laws.potential_clear(fuel, board, count):
+  PotentialProof.clearing(fuel, board, count)
+
+def Laws.potential_solid_zero(board, solid):
+  PotentialProof.solid_zero(board, solid)

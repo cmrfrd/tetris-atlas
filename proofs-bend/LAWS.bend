@@ -19,6 +19,7 @@ import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/Solid.bend as Solid
+import ./Rules/Potential.bend as Potential
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -777,3 +778,48 @@ law solid_boundary_exact:
   for +remaining: U32
   {Return.target(Return.SolidBoundary{height},Game.State{board,remaining}) ==
     Bool.and(Return.boundary(height,Game.State{board,remaining}),Solid.prefixes(board)) : Bool}
+
+# Guarantees: The arithmetic overhang mask retains exactly the occupied cells above a column's first empty bit, for every raw U32.
+# Why it matters: A return-search cost must identify the intended rows, including increment wrap, rather than merely detect some non-prefix columns.
+law potential_overhang_exact:
+  for +column: U32
+  {Potential.overhang(column) == Potential.overhang_spec(column) : U32}
+
+# Guarantees: Removing an occupied row from a raw column commutes with extracting its overhang cells.
+# Why it matters: A full-row clear cannot change which surviving old cells lie above gaps; no playable-height assumption is needed for this scalar fact.
+law potential_overhang_full_row:
+  for +column: U32
+  for +row: Nat
+  for full: {Cells.cell(column,row) == True{} : Bool}
+  {Potential.overhang(Game.collapse_col(column,U32.sub(U32.shln(1,row),1))) ==
+    Game.collapse_col(Potential.overhang(column),U32.sub(U32.shln(1,row),1)) : U32}
+
+# Guarantees: The potential is exactly the physical number of empty cells at rows containing any structurally specified overhang, across all ten raw columns.
+# Why it matters: A zero or incomplete cost implementation must not satisfy only preservation and zero-on-target claims; the row-mask and counting interpretation are fixed separately.
+law potential_exact:
+  for +board: Game.Board
+  {Potential.value(board) == Potential.value_spec(board) : Nat}
+
+# Guarantees: Deleting a row that is occupied in all ten raw columns preserves the potential exactly.
+# Why it matters: The search cost cannot be discharged for free by a genuine full-row clear; deleting a nonfull row is deliberately outside the premise.
+law potential_full_row:
+  for +board: Game.Board
+  for +row: Nat
+  for full: {Cells.full_at(board,row) == True{} : Bool}
+  {Potential.value(Game.collapse(board,U32.sub(U32.shln(1,row),1))) == Potential.value(board) : Nat}
+
+# Guarantees: Actual clearing from the board's true full-row mask preserves potential for every fuel limit and initial line count, even if clearing stops early.
+# Why it matters: A later per-placement cost bound can reason through the real engine clear loop without assuming a complete clear or a supplied mask's correctness.
+law potential_clear:
+  for +fuel: Nat
+  for +board: Game.Board
+  for +count: Nat
+  {Potential.cleared_value(Game.clear(fuel,Game.full_rows(board),board,count,U32.is_zero(Game.full_rows(board)))) ==
+    Potential.value(board) : Nat}
+
+# Guarantees: Every raw board whose columns are contiguous floor prefixes has zero potential; no converse or validity claim is made.
+# Why it matters: Solid return targets are a zero-cost endpoint for the proposed necessary-work bound, while full-row boards still require separate admission checks.
+law potential_solid_zero:
+  for +board: Game.Board
+  for solid: {Solid.columns(board) == True{} : Bool}
+  {Potential.value(board) == 0n : Nat}

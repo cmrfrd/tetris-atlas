@@ -106,7 +106,27 @@ law response_has_zero_depth:
 def response_has_zero_depth():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound; do
+cat > "$scratch/potential-nonfull-row.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Potential.bend as P
+law nonfull_row_preserves_potential:
+  {P.value(G.collapse(G.Board{1,3,2,0,0,0,0,0,0,0},1)) == 8n : Nat}
+def nonfull_row_preserves_potential():
+  {==}
+BEND
+cat > "$scratch/potential-zero-converse.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Potential.bend as P
+import ../../proofs-bend/Rules/Solid.bend as S
+law zero_always_means_solid:
+  {P.value(G.Board{2,2,2,2,2,2,2,2,2,2}) == 0n : Nat} &
+  {S.columns(G.Board{2,2,2,2,2,2,2,2,2,2}) == True{} : Bool}
+def zero_always_means_solid():
+  ({==},{==})
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -119,6 +139,16 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = fuel ] && ! grep -q 'Location: insufficient_fuel' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: insufficient-fuel control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = potential-nonfull-row ] && ! grep -q 'Location: nonfull_row_preserves_potential' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: nonfull-row control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = potential-zero-converse ] && ! grep -q 'Location: zero_always_means_solid' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: zero-potential converse control did not reach its intended false claim." >&2
         exit 1
     fi
     if [ "$name" = bag-repeat ] && ! grep -q 'Location: repeated_bag_piece' "$scratch/$name.log"; then

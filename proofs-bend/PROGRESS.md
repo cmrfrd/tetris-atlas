@@ -1248,3 +1248,24 @@ sources, pins and Rust are unchanged. New artifact coverage/replay/compiled Bend
 checks and negative controls pass; ordinary/native source gates remain the
 passing `d4b587b5` gates and were not rerun. Optional and unrelated root merge
 gates remain unrun. Guides and RULES were reviewed; README links the new note.
+
+
+### Missing-cell potential: interpretation, row clearing and solid endpoint
+
+After `b54d6785`, six reviewed ordinary Bend laws establish the overhang mask's
+structural meaning, occupied-row commutation, exact physical deficit count across
+ten columns, full-row/actual-clear-loop invariance and zero on solid boards.
+`Rules/Potential.bend` uses structural counts; `Proofs/Potential.bend` contains
+safe structural proofs. The per-hard-drop and actual-history bounds remain open;
+reviewed drafts are retained outside LAWS.bend. No pruning or kernel change.
+
+`make test` passes 92 public laws / nineteen examples / 34 core and 37 spec mutants
+/ fourteen negative controls plus unchanged game/return suites. New compiled
+controls cover 66,593 columns, 8,192 commutations, 2,048 clears, all fields and raw
+counterexamples to dropping the full-row premise or asserting a zero converse.
+Development logs, failed checks and two blind reviews are retained under
+`artifacts/potential-proof/`. `POTENTIAL.md` records the remaining geometry/history
+and optimized-popcount obligations. README/RULES/OBLIGATIONS are updated; agent
+guides were reviewed and need no workflow change. Native, optional and unrelated
+root merge/performance gates remain unrun. Existing finite coverage stays 617
+roots / 799 unresolved, without safe-family closure or infinite play.
