@@ -1806,3 +1806,19 @@ closure remains missing. Native integration passes again; `UNIFORM-PRESSURE.md`
 records the exact scoring formulas, resource limits, unaccepted outcomes and
 source/checkpoint identities. Public game/proof/native sources and every old
 checkpoint are unchanged; no new kernel or infinite-play verdict is claimed.
+
+
+## Universal normalized occupancy bound
+
+`normalized_occupancy_capacity` now proves that every raw normalized ten-column
+board of actual maximum height at most h contains at most 9*h cells, including
+overflow rows through bit31. A proof-only word/list induction is connected to
+actual Game.full_rows, the optimized height and structural cell count. One
+literal law attains 72/180 at height8/20 without a reachability claim. Fresh
+blind review matches; 5,632 raw / 5,565 normalized controls and 704 constructed
+row patterns find no counterexample. Root/standalone checks and full make test
+pass with unchanged limits: 108 public / 25 examples / 34 core and 62 spec
+mutants / 24 negatives. Native integration passes again. Development diagnostics
+and corrected mutant preflight remain retained. NORMALIZED-CAPACITY.md records
+claims, proof dependencies, necessary line-budget consequences and limits. No
+runtime, strategy, kernel verdict or infinite-play claim follows.

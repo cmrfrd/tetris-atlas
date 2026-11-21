@@ -224,7 +224,25 @@ law complete_play_preserves_barrier:
 def complete_play_preserves_barrier():
   ({==},{==})
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear; do
+cat > "$scratch/capacity-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+law omit_normalization:
+  {Nat.is_le(C.total(G.Board{255,255,255,255,255,255,255,255,255,255}),72n) == True{} : Bool}
+def omit_normalization():
+  {==}
+BEND
+cat > "$scratch/capacity-without-height.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+law omit_height_bound:
+  {Nat.is_le(C.total(G.Board{511,511,511,511,511,511,511,511,511,0}),72n) == True{} : Bool}
+def omit_height_bound():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -298,6 +316,8 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         bounded-empty) expected=bounded_target_already_suffices ;;
         bounded-is-exact) expected=bounded_success_implies_exact ;;
         return-budget-without-cap) expected=omit_terminal_cap ;;
+        capacity-without-normalization) expected=omit_normalization ;;
+        capacity-without-height) expected=omit_height_bound ;;
         floor-without-prefix) expected=omit_prefix ;;
         floor-through-clear) expected=complete_play_preserves_barrier ;;
         regional-without-balance) expected=omit_piece_balance ;;

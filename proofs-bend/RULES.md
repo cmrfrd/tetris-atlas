@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 107 public laws and twenty-four checked examples, with no changes
+work now supplies 108 public laws and twenty-five checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -368,3 +368,14 @@ full-row mask to zero. This is a restriction on the rejected prefix-only model;
 complete canonical plays can clear other rows and remove the cover. No safe-set
 closure or full restricted-history impossibility theorem is supplied. Four new
 spec mutations and two negative controls pin the helper contracts and scope.
+
+
+## Normalized occupancy capacity
+
+`normalized_occupancy_capacity` proves at most `9*height` physical cells for
+every raw board with no full represented row and actual maximum height bounded
+by that natural height. `NORMALIZED-CAPACITY.md` records the exact executable
+bridges, row induction, sharp height8/20 examples, blind review and controls.
+Full ordinary/native gates pass; totals are 108 public / 25 example laws, 34
+core / 62 spec mutants and 24 negatives. The game is unchanged. This supplies
+a necessary cell/line budget, not reachability, safety or infinite play.

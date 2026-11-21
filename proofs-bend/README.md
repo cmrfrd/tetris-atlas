@@ -127,6 +127,11 @@ open frontier. [UNIFORM-PRESSURE.md](UNIFORM-PRESSURE.md) follows the tighter
 entry through all five cell phases and records two additional returns found
 by alternative move ordering; its queue remains open.
 
+[NORMALIZED-CAPACITY.md](NORMALIZED-CAPACITY.md) proves the universal occupancy
+bound after full rows are removed: at most nine cells per row of height bound,
+including the sharp 72-cell and 180-cell cases at heights eight and twenty.
+This is a necessary budget; safe-family closure remains open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

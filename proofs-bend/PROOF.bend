@@ -50,6 +50,8 @@ import ./Proofs/PotentialPruning.bend as PotentialPruning
 import ./Proofs/ReturnBudget.bend as ReturnBudgetProof
 import ./Proofs/RegionalBudget.bend as RegionalBudgetProof
 import ./Proofs/FloorBarrier.bend as FloorBarrierProof
+import ./Proofs/Capacity.bend as CapacityProof
+import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
@@ -560,3 +562,6 @@ def Laws.floor_barrier_merge(board, piece, rotation, column, index, live, blocke
 
 def Laws.floor_barrier_prefix(board, index, blocked, prefix):
   FloorBarrierProof.prefix(board,index,blocked,prefix)
+
+def Laws.normalized_occupancy_capacity(board, height, normalized, within):
+  CapacityProof.actual(board,height,normalized,within)

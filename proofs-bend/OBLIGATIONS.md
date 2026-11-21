@@ -157,8 +157,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 107 public laws/imports plus twenty-four example laws, 34 core mutations,
-59 certificate/spec mutations, twenty-two rejection controls and the unchanged
+All 108 public laws/imports plus twenty-five example laws, 34 core mutations,
+62 certificate/spec mutations, twenty-four rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -689,3 +689,16 @@ have continuations; complete entry/closure/survival remain open. No UNKNOWN is
 excluded or cached negative. The canonical native suite passes again; public
 sources, ordinary proof gates and unrun optional/kernel/root merge gates remain
 unchanged. A scoring success on two roots is not a universal performance theorem.
+
+
+## Normalized height capacity established
+
+`NORMALIZED-CAPACITY.md` records the ordinary universal `9*height` occupancy
+bound under actual full-row normalization and maximum-height hypotheses. The
+word-view count/full-mask/height bridges are checked against Game; one example
+law attains 72/180 at heights 8/20. Fresh blind review, pre-proof falsification,
+three new spec mutants, two omitted-premise negatives and full `make test` pass.
+Totals are 108 public / 25 examples / 34 core and 62 spec mutants / 24 negatives;
+the canonical native suite passes again too. The law is necessary only: it
+does not admit every lower-count board, produce a move, or close any family.
+Game and unrun optional/kernel/root merge gates are unchanged.

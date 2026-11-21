@@ -980,3 +980,12 @@ law floor_barrier_prefix:
   for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
   for prefix: FloorBarrier.Prefix(Game.full_rows(board))
   {Game.full_rows(board) == 0 : U32}
+
+# Guarantees: Every raw ten-column board with no complete row and actual maximum column height at most height contains at most nine times height physical cells.
+# Why it matters: Successful normalized endpoints at height eight can hold at most seventy-two cells, so return searches cannot budget for eighty occupied cells there.
+law normalized_occupancy_capacity:
+  for +board: Game.Board
+  for +height: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  for within: {Nat.is_le(Return.board_height(board),height) == True{} : Bool}
+  {Nat.is_le(Cells.total(board),Nat.mul(9n,height)) == True{} : Bool}

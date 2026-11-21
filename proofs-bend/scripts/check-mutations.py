@@ -9,7 +9,14 @@ project = Path(__file__).resolve().parents[1]
 scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
+capacity_prefix = """law normalized_occupancy_capacity:
+  for +board: Game.Board
+  for +height: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}"""
 mutations = [
+    ('capacity-eight-per-row', 'Nat.is_le(Cells.total(board),Nat.mul(9n,height))', 'Nat.is_le(Cells.total(board),Nat.mul(8n,height))', 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),
+    ('capacity-allow-full-rows', capacity_prefix, capacity_prefix.replace('Game.full_rows(board) == 0', 'Game.full_rows(board) == Game.full_rows(board)'), 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),
+    ('capacity-reverse-height', 'for within: {Nat.is_le(Return.board_height(board),height) == True{} : Bool}', 'for within: {Nat.is_le(height,Return.board_height(board)) == True{} : Bool}', 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),
     ('floor-observe-next-column', 'G.Board{a,b,c,d,e,f,g,h,i,j} 0n: a', 'G.Board{a,b,c,d,e,f,g,h,i,j} 0n: b', 'at_order', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
     ('floor-bottom-row-one', 'C.cell(column,0n) == False{}', 'C.cell(column,1n) == False{}', 'scalar', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
     ('floor-cover-row-two', 'C.cell(column,1n) == True{}', 'C.cell(column,2n) == True{}', 'scalar', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
