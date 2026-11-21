@@ -349,3 +349,8 @@ and safe-set closure remain open; no capped search negative is a game theorem.
 bridge-assisted searches, rejected producer/memory experiments and a possible
 two-region policy reduction. Finite actual-game controls pass; bounded local
 synthesis remains UNKNOWN and the general embedding/closure proofs are open.
+
+
+[REGIONAL-BUDGET.md](REGIONAL-BUDGET.md) proves the proposed numeric local and
+raised-region height bounds in ordinary Bend. Actual regional closure and the
+Game embedding are still separate open obligations.

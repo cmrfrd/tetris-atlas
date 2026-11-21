@@ -10,6 +10,11 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('regional-width-four', 'Nat.mul(height,5n)', 'Nat.mul(height,4n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
+    ('regional-cell-cap45', 'Nat.is_le(cells,40n)', 'Nat.is_le(cells,45n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
+    ('regional-deficit-cap49', 'Nat.is_le(deficit,48n)', 'Nat.is_le(deficit,49n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
+    ('regional-imbalance-five', 'Nat.is_le(played,Nat.add(other_played,4n))', 'Nat.is_le(played,Nat.add(other_played,5n))', 'raised', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
+    ('regional-area-five', 'Nat.add(Nat.mul(offset,5n),Nat.add(cells,Nat.mul(other_played,4n))) == Nat.add(Nat.mul(played,4n),other)', 'Nat.add(Nat.mul(offset,5n),Nat.add(cells,Nat.mul(other_played,5n))) == Nat.add(Nat.mul(played,5n),other)', 'raised', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
     ('return-budget-ignore-cap', 'Nat.add(cap,Nat.mul(depth,4n))', 'Nat.mul(depth,4n)', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
     ('return-budget-three', 'Nat.mul(depth,4n)', 'Nat.mul(depth,3n)', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
     ('return-budget-nonstrict', 'Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),P.value(board))', 'Nat.is_le(Nat.add(cap,Nat.mul(depth,4n)),P.value(board))', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),

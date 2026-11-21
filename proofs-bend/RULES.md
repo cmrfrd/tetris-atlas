@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 103 public laws and twenty-three checked examples, with no changes
+work now supplies 105 public laws and twenty-four checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -349,3 +349,12 @@ not sufficient, and does not establish a return strategy. Raw-board arithmetic
 and zero-cap compatibility are exact. Gates now cover 103 laws / 23 examples /
 34 core and 50 spec mutations / eighteen negative controls, plus 112,183 new
 compiled finite assertions. Game and the canonical native producer are unchanged.
+
+
+## Regional numeric contracts
+
+`REGIONAL-BUDGET.md` adds two ordinary Nat height implications for explicit
+local/raised budgets, plus one tight literal example law. These are arithmetic
+contracts; the Game embedding and regional controllers are not established.
+Full default checks pass with 105 public / 24 example laws, 34 core and 55 spec
+mutations, and twenty negative controls. Game and producer sources are unchanged.

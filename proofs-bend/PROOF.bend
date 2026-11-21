@@ -48,7 +48,9 @@ import ./Proofs/PotentialStep.bend as PotentialStep
 import ./Proofs/PotentialHistory.bend as PotentialHistory
 import ./Proofs/PotentialPruning.bend as PotentialPruning
 import ./Proofs/ReturnBudget.bend as ReturnBudgetProof
+import ./Proofs/RegionalBudget.bend as RegionalBudgetProof
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
+import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
@@ -545,3 +547,9 @@ def Laws.return_budget_exact(board, depth, cap):
 
 def Laws.return_budget_zero(board, depth):
   ReturnBudgetProof.zero(board, depth)
+
+def Laws.regional_local_height(height, cells, deficit, budget):
+  RegionalBudgetProof.local(height,cells,deficit,budget)
+
+def Laws.regional_raised_height(height, offset, cells, other, deficit, played, other_played, budget):
+  RegionalBudgetProof.raised(height,offset,cells,other,deficit,played,other_played,budget)

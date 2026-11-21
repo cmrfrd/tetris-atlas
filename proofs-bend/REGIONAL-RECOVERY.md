@@ -3,8 +3,8 @@
 The objective remains an all-order survival certificate from a new game. These
 finite probes found no complete recovery or closed regional controller. They
 retain rejected producer changes and introduce a possible compositional route
-through two five-column regions. Game.bend, public proofs and the authoritative
-worklist remain unchanged.
+through two five-column regions. Game.bend and the authoritative worklist remain
+unchanged; the later numeric proof increment is recorded below.
 
 ## Longer searches using the checked bridges
 
@@ -100,8 +100,10 @@ of the regions' completed base heights. The alternating assignment keeps
 `abs(nL-nR) <= 4`. Thus the right side is at most `48+40+16=104`, giving an
 integer global height at most twenty. The other region has offset zero and
 height at most seventeen; the case with the right base higher is symmetric.
-This calculation is a proposed proof route: the general arithmetic, conservation,
-embedding and finite-memory controller bridges are not newly discharged Bend laws.
+The arithmetic part is now established by the two ordinary laws in
+[REGIONAL-BUDGET.md](REGIONAL-BUDGET.md). Deriving the density/conservation,
+imbalance and offset hypotheses from actual regional/global executions, the
+Game embedding and finite-memory controller closure remain open.
 
 The finite assignment audit covers 20,160 bag/parity/start-balance contexts and
 161,280 prefixes. The scalar audit checks 16,226 admissible cases within height
@@ -142,9 +144,9 @@ The original full-game infinite-play objective remains intact.
 
 ## Validation and evidence
 
-The canonical `make test-native-return` suite passes again. No tracked proof or
-runtime source changes, so the ordinary/default results from `dbbc46f7` still
-apply: 103 public laws / 23 examples / 84 mutations / eighteen negative controls.
+The canonical `make test-native-return` suite passed for the unchanged native
+and game sources. The subsequent scalar proof increment passes `make test`
+with 105 public laws / 24 examples / 89 mutations / twenty negative controls.
 Optional BendTT, external skill tools, GPU and unrelated root Cargo/performance
 merge gates remain unrun. Guides and the native/frontier/return-budget docs were
 reviewed; their interfaces and workflows need no edits. A limited repeated
@@ -157,3 +159,10 @@ remain under ignored `artifacts/bounded-frontier/`: `recovery-with-bridges/`,
 `regional-recovery-manifest.json` binds the evidence and documentation. The main
 worklist remains byte-identical: 251 READY finite returns, 85,357 open states,
 zero exclusions. No safe-set closure or infinite-play theorem is established.
+
+
+The later numeric proof increment raises the ordinary root to 105 public laws /
+24 examples, 34 core and 55 certificate/spec mutations, and twenty negative
+controls. `make test` passes; this does not certify the exploratory local model
+or close its controller search. The separate policy-repair experiment is not a
+premise of the arithmetic laws.

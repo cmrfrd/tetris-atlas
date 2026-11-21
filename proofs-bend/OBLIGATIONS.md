@@ -157,8 +157,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 103 public laws/imports plus twenty-three example laws, 34 core mutations,
-50 certificate/spec mutations, eighteen rejection controls and the unchanged
+All 105 public laws/imports plus twenty-four example laws, 34 core mutations,
+55 certificate/spec mutations, twenty rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -577,8 +577,20 @@ rejected guard, larger-cache and terminal-cutoff candidates. A private Bend
 regional restriction passes finite direct and global-game controls; all 5,040
 first-bag greedy runs survive, while all 128 longer sampled greedy runs get
 stuck. Bounded local synthesis at two pressure budgets remains UNKNOWN for both
-regions/initial modes, with no closed candidate. The proposed numeric height
-budget has finite controls, not a new universal Bend law or embedding proof.
+regions/initial modes, with no closed candidate. Two later ordinary Bend laws
+establish the conditional numeric height budgets; the actual Game embedding
+and closed controller are still unproved. See `REGIONAL-BUDGET.md`.
 Independent regional closure, global refinement, bag/progress accounting and
-actual new-game survival remain open. Native gates pass; public proof sources,
-main worklist and skipped optional gates are unchanged.
+actual new-game survival remain open. Native gates retain their passing results;
+the game, main worklist and skipped optional gates are unchanged.
+
+
+## Proved regional scalar bounds
+
+`regional_local_height` and `regional_raised_height` establish the two universal
+Nat implications in `REGIONAL-BUDGET.md`. One literal example law inhabits and
+attains both bounds. Blind statement review, finite falsification, literal
+controls and the full default gate pass: 105 public / 24 example laws, 34 core /
+55 spec mutants and twenty negative controls. Actual board/trace interpretations,
+regional closure, Game refinement and infinite survival remain open. No game,
+native source, kernel verdict or original worklist update follows.

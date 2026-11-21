@@ -178,7 +178,29 @@ law omit_terminal_cap:
 def omit_terminal_cap():
   (({==},{==}),({==},{==}),{==})
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap; do
+cat > "$scratch/regional-without-balance.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/RegionalBudget.bend as R
+law omit_piece_balance:
+  R.LocalBudget(16n,32n,48n) &
+  {Nat.is_le(37n,40n) == True{} : Bool} &
+  {Nat.add(Nat.mul(5n,5n),Nat.add(32n,Nat.mul(0n,4n))) == Nat.add(Nat.mul(5n,4n),37n) : Nat} &
+  {Nat.is_le(Nat.add(16n,5n),20n) == True{} : Bool}
+def omit_piece_balance():
+  (({==},{==},{==}),{==},{==},{==})
+BEND
+cat > "$scratch/regional-without-conservation.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/RegionalBudget.bend as R
+law omit_base_conservation:
+  R.LocalBudget(17n,40n,45n) &
+  {Nat.is_le(40n,40n) == True{} : Bool} &
+  {Nat.is_le(0n,Nat.add(0n,4n)) == True{} : Bool} &
+  {Nat.is_le(Nat.add(17n,4n),20n) == True{} : Bool}
+def omit_base_conservation():
+  (({==},{==},{==}),{==},{==},{==})
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -252,6 +274,8 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         bounded-empty) expected=bounded_target_already_suffices ;;
         bounded-is-exact) expected=bounded_success_implies_exact ;;
         return-budget-without-cap) expected=omit_terminal_cap ;;
+        regional-without-balance) expected=omit_piece_balance ;;
+        regional-without-conservation) expected=omit_base_conservation ;;
         *) expected= ;;
     esac
     if [ -n "$expected" ] && ! grep -q "Location: $expected" "$scratch/$name.log"; then

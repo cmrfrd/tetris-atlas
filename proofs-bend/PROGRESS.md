@@ -1683,3 +1683,15 @@ synthesis tasks at each of two bounds remain UNKNOWN with no closed candidate.
 `REGIONAL-RECOVERY.md` binds parameters, failures, missing proof bridges and
 validation. Canonical native tests pass again; the main worklist and public
 Game/proof sources remain unchanged. Infinite play is still open.
+
+
+## Regional height budgets established in ordinary Bend
+
+Two universal laws now prove local height <=17 and raised height+offset <=20
+from the explicitly stated Nat budgets. A literal example law attains both
+bounds. Fresh blind review confirms the arithmetic scope and missing Game/trace
+interpretations. Finite falsification, 32 literal instances, five new mutations,
+two omitted-premise controls and the full default suite pass. Totals are 105
+public laws / 24 examples / 34 core and 55 spec mutations / twenty negatives.
+`REGIONAL-BUDGET.md` records the argument and open refinement/closure obligations.
+Game, canonical native sources and the original worklist remain unchanged.

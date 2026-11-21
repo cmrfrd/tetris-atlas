@@ -22,6 +22,7 @@ import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
 import ./Rules/ReturnBudget.bend as ReturnBudget
+import ./Rules/RegionalBudget.bend as RegionalBudget
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -934,3 +935,26 @@ law return_budget_zero:
   for +board: Game.Board
   for +depth: Nat
   {ReturnBudget.prunable(board,depth,0n) == Potential.prunable(board,depth) : Bool}
+
+
+# Guarantees: Every natural-number local height/cell/deficit tuple satisfying the density equation and caps 40/48 has height at most seventeen.
+# Why it matters: This establishes the numeric local bound; deriving that contract from a regional controller and embedding it in Game remain separate obligations.
+law regional_local_height:
+  for +height: Nat
+  for +cells: Nat
+  for +deficit: Nat
+  for budget: RegionalBudget.LocalBudget(height,cells,deficit)
+  {Nat.is_le(height,17n) == True{} : Bool}
+
+# Guarantees: Every natural-number raised-region tuple satisfying the explicit local budget, other-cell cap, piece-imbalance bound and conservation equation has height plus offset at most twenty.
+# Why it matters: The proposed two-region strategy needs this arithmetic bound, but this claim supplies neither a closed controller nor the actual Game refinement establishing its hypotheses.
+law regional_raised_height:
+  for +height: Nat
+  for +offset: Nat
+  for +cells: Nat
+  for +other: Nat
+  for +deficit: Nat
+  for +played: Nat
+  for +other_played: Nat
+  for budget: RegionalBudget.RaisedBudget(height,offset,cells,other,deficit,played,other_played)
+  {Nat.is_le(Nat.add(height,offset),20n) == True{} : Bool}

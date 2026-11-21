@@ -403,8 +403,9 @@ see `RETURN-BUDGET.md` for exact data and retained metadata failure evidence.
 
 The new worklist has no safe-set closure certificate. Literal/kernel witness,
 decoder/backend and formal stronger-family bridges remain open. The current
-103-law/23-example ordinary/default/native gates pass, with 84 mutation and
-eighteen negative controls. The new public endpoint-budget module is separate
+105-law/24-example ordinary/default gates pass, with 89 mutation and
+twenty negative controls; the unchanged native source retains its passing gates.
+The public arithmetic-budget modules are separate
 from the unchanged game and canonical native producer. Private experimental
 producer changes remain under ignored artifacts. Optional BendTT, extra skill tools, GPU and root merge gates
 remain unrun. The all-order infinite-play goal remains active.
