@@ -263,3 +263,104 @@ and unrelated Cargo/performance merge gates remain unrun. README, RULES and agen
 guides were reviewed; no setup, law coverage or workflow changed. Next is to
 resolve the 826 missing continuations and close the resulting successor family
 across all five bag-boundary cell phases, with actual new-game entry.
+
+
+## Continuation refinement after the 590-root checkpoint
+
+At `d8fe660f`, source-frozen experiments increased exact continuation coverage to
+**607 of the 1,416 first-bag endpoints**, leaving **809 unresolved**. All seventeen
+additional programs pass actual Game draw/play replay and the compiled pure Bend
+SolidBoundary graph checker, each for all 5,040 next-bag orders. Game.bend and
+all tracked proof/runtime sources are unchanged. This remains finite continuation
+evidence, without whole-frontier coverage or safe-family closure.
+
+### Placement ordering and bounded cache comparison
+
+Sixteen original UNKNOWN states were selected by evenly spaced ranks in the
+sorted 826-state list, including both ends. Six frozen producer variants changed
+only candidate scoring weights `(sum, holes, roughness, maximum height)`, retaining
+every actual move, exact keys, target and quantifier order. Four CPU workers ran
+one-thread/GPU-off queries, each with depth seven, height six, 32m ticks and cache
+power 16. The 96-query coverage and all per-query logs are retained under
+`artifacts/solid-proof/heuristic-portfolio/`.
+
+| Scoring weights | WIN / UNKNOWN out of 16 |
+|---|---:|
+| Baseline (10,120,3,7) | 0 / 16 |
+| More holes penalty (10,1000,3,7) | 1 / 15 |
+| More height penalty (10,120,3,80) | 1 / 15 |
+| More roughness penalty (10,120,30,7) | 0 / 16 |
+| Combined (10,1000,20,80) | 1 / 15 |
+| Flat score (1,1000,0,0) | 0 / 16 |
+
+The three winning queries represent two distinct roots, indices 102 and 1249.
+One program per root was emitted and independently accepted. No global heuristic
+change, dominance theorem or speedup is inferred from this small selected sample.
+The portfolio run digest is
+`c01694027b2b7e6848f30986ddf179e1c2c8e67a13fefdd76e926daea878b924`.
+
+An isolated cache fork raised only its local CLI/controller maximum from 16 to
+18; the tracked interface remains capped at 16. On the same sixteen starts with
+baseline ordering, cache power 18 still yielded 0 WIN / 16 UNKNOWN at 32m ticks.
+At 128m ticks, both powers 16 and 18 yielded the **same five WIN / eleven UNKNOWN
+roots**. All 48 additional queries completed. This does not show an extra accepted
+root from the larger cache on this sample, nor establish universal cache behavior.
+Three roots (0, 198, 938) were new relative to the checked corpus and were emitted
+with power 16, then accepted by actual replay and compiled Bend. Evidence, exact
+source/binary identities and rejected/exhausted queries are in `cache-probe/`;
+its run digest is
+`55a1820279e2564418891378473b5ff28f5cc02c750b84ddddcafb9243333aa7`.
+No controlled timing or process-memory comparison was performed for these probes.
+
+### Reflection as an untrusted program transformation
+
+Eleven unresolved first-frontier boards were exact horizontal reflections of
+already accepted roots. Reflecting boards, swapping S/Z and L/J bag bits and
+current-piece branches, and matching each reversed packed sprite against the
+actual canonical catalog produced eleven new finite programs. Every transformed
+row was independently replayed, including actual move columns, exact successors,
+rank references and targets. All eleven also passed compiled Bend checking.
+After adding the ordering/budget winners, the same procedure found one further
+frontier root, index 1326, and its program passed both checks. Thus reflection
+adds twelve roots in total, without assuming a general reflection theorem or
+changing the canonical J rotation labels. The transformation uses no future draw.
+
+`reflected-11/` and `reflected-extra-1/` retain source reports, catalog mappings,
+transformed tables, checks and hashes. The final `corpus-v4.json` audits exactly
+607 unique original-frontier indices and complete starts, rehashes every report,
+table and Bend acceptance, and binds the same compiled checker identity. Its
+SHA-256 is
+`30fc3abd17055a4f96ee853723390831e14bcbcc66683809355397abf5bece89`.
+Under the original fixed first-bag policy, these roots cover **2,344 of 5,040**
+first-bag orders, or 11,813,760 ordered two-bag pairs after their checked
+continuations. `entry-coverage-v4.json` recomputes exact incoming path weights.
+The 2,696 other first-bag orders still lead to uncertified continuations.
+Earlier sharing/size measurements concern the original 590-program corpus only.
+
+### Restricted entry attempt and next search obligation
+
+At the intermediate 603-root checkpoint, an isolated producer strengthened its
+terminal predicate to exact raw-state membership in those checked roots as well
+as the existing solid height-four condition. A generated literal match contains
+all 603 eleven-word states. From actual init, depth seven and cache power 16,
+64m ticks exhausted with **UNKNOWN**, 16,737,960 placements and 32 stored rows.
+This is solve-only evidence; no accepted entry program or all-order composition
+result follows. `restricted-entry-603/` retains the exact allowed-set digest,
+frozen source/binary, command parameters and result. Its weaker solid header
+would require a separate exact-membership check for any future positive result.
+
+These results favor trying fair bounded exploration of alternative placements,
+rather than assuming one long depth-first branch is necessary. Such a producer
+must propagate local UNKNOWN separately from LOSE and never cache an interrupted
+branch as a negative result. That change is not implemented here. The required
+end state remains an all-order closed family with actual init membership/entry
+across all five boundary cell phases; 607 finite continuations do not establish it.
+
+This increment changes maintained documentation and ignored experiments only.
+Artifact coverage/digests, actual transition replay and compiled Bend checks for
+all seventeen new programs passed. The ordinary/native source suites remain the
+passing `d4b587b5` gates and were not rerun because tracked sources did not change.
+Optional kernel/external/GPU/remote and unrelated Cargo/performance merge gates
+remain unrun. README, RULES and agent guides were reviewed; no setup, public law
+coverage or workflow change is needed. Experimental source changes are confined
+to ignored snapshots, and all failed/exhausted evidence is retained.

@@ -1190,3 +1190,31 @@ memory/time observations. This is documentation/evidence-only after the passing
 ordinary/native source gates at `d4b587b5`; they were not rerun. Game.bend and
 all tracked runtime/proof sources, pins and Rust are unchanged. Optional and root
 merge gates remain unrun. Next is the unresolved continuation/closure search.
+
+
+### Seventeen additional solid continuations and bounded search comparisons
+
+Source-frozen scoring, budget/cache and reflected-program experiments increase
+checked continuation coverage from 590 to 607 first-frontier roots; 809 remain
+unresolved. All seventeen additions pass actual Game replay and compiled Bend
+SolidBoundary checking for every next-bag order. Exact root/start/report/table/
+acceptance coverage is re-audited in `artifacts/solid-proof/corpus-v4.json`.
+They cover 2,344 of 5,040 first-bag orders under the original entry policy, giving
+11,813,760 conditional two-bag order pairs, without full continuation or closure.
+
+Six orderings on sixteen fixed UNKNOWN starts yield two distinct new roots at
+32m ticks. Raising baseline work to 128m yields three additional new roots;
+cache power 18 supplies the same winning set as power 16 on this sample.
+Twelve more roots come from reflected finite programs, all rechecked against the
+actual catalog and transitions; no general reflection theorem is assumed.
+An exact 603-root restricted-entry attempt exhausts 64m ticks with UNKNOWN.
+`SOLID-BOUNDARY.md` records source identities, parameters, complete status counts,
+digests and failures. The next search should explore placements more fairly,
+while keeping interrupted branches UNKNOWN and preserving the full closure goal.
+
+Only documentation and ignored experiments changed. Game.bend, all tracked
+proof/runtime code, toolchain pins and Rust remain unchanged. Ordinary/native
+source gates are retained from passing `d4b587b5` and were not rerun; artifact
+replay, compiled Bend checks and exact corpus/path audits pass. Optional and
+root merge gates remain unrun. Guides, README and RULES were reviewed and need
+no setup, law-coverage or workflow edits for this evidence increment.

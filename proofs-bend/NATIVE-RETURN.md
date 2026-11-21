@@ -400,3 +400,14 @@ multi-root graph passes streamed host replay. This prototype does not persist
 memo entries across native queries, and the merged instance has no compiled-Bend
 check or file/merger theorem. `SOLID-BOUNDARY.md` records exact root/order coverage,
 digests, component resources and the still-open all-order safe-family obligations.
+
+
+Subsequent source-frozen probes add seventeen checked continuations, bringing the
+first-frontier total to 607 / 1,416; 809 remain unresolved. Candidate-order variants,
+a higher finite work budget and independently replayed reflected programs supply
+the additions. An isolated power-18 cache supplies no extra winning root on the
+fixed sixteen-state comparison; the tracked CLI remains capped at 16 and no
+production heuristic changed. Exact 603-root restricted entry exhausts 64m ticks.
+`SOLID-BOUNDARY.md` records the complete evidence and still-open closure problem.
+Local branch-budget exploration is a proposed next experiment, not an implemented
+search guarantee; interrupted branches must remain UNKNOWN rather than LOSE.
