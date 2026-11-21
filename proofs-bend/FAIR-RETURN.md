@@ -136,13 +136,14 @@ used here; the earlier scope audit in SOLID-BOUNDARY.md remains unchanged.
 
 A useful next refinement is to avoid spending search on impossible solid targets.
 One candidate potential is `m = OR(column & inc(column))` across ten columns and
-`p = sum(popcount(m & ~column))`. A cutoff still needs the per-hard-drop and
-actual-history proofs before asserting
-that a solid target in d placements requires `p <= 4*d`. This bound is **unproved**
-and no pruning based on it is implemented here. `POTENTIAL.md` now establishes
-its exact physical interpretation, occupied/full-row behavior, actual clear-loop
-invariance and zero on solid boards. The next links are the successful-placement
-decrease of at most four and induction over actual histories.
+`p = sum(popcount(m & ~column))`. `POTENTIAL.md` now proves in ordinary Bend
+that an actual successful hard drop
+reduces the physical count by at most four, and an actual successful history
+reaching solid columns in at most d placements is never excluded by the strict
+cutoff `4*d < p`. Exact interpretation and full-row/clear invariance are proved
+as well. The native producer does not yet use this predicate; integration needs
+paired performance measurements and independent positive-program replay.
+
 
 A finite probe checks 983,040 successful placements from 4,096 seeded normalized
 eight-row bitboards and 4,096 forced-full-row collapse operations on raw 32-bit

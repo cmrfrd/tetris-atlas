@@ -1269,3 +1269,25 @@ and optimized-popcount obligations. README/RULES/OBLIGATIONS are updated; agent
 guides were reviewed and need no workflow change. Native, optional and unrelated
 root merge/performance gates remain unrun. Existing finite coverage stays 617
 roots / 799 unresolved, without safe-family closure or infinite play.
+
+
+### Actual hard-drop potential bound and strict solid-return cutoff
+
+Following `7bf080da`, ordinary Bend proof terms establish that actual successful
+hard drops from valid boards reduce the physical missing-cell potential by at
+most four. Overhang subset proofs use above-top landing geometry, then deficit
+count inequalities, the existing actual-merge/four-cell laws and clear invariance.
+Successful-history induction and depth monotonicity establish that a valid start
+with potential greater than four times remaining placements cannot reach solid
+columns within that depth. No all-order success or general losing-state claim
+follows. An actual one-I clearing history attains four and remains admitted at
+depth one. Independent blind reviews cover all four public statements and example.
+
+The unchanged ordinary root gate passes 96 public laws / twenty examples. The
+final default checks include 34 core / 41 spec mutations, fifteen negative controls
+and 61,440 compiled successful-placement comparisons. Development proof failures
+and review snapshots remain under `artifacts/potential-step-proof/`; no law or
+checker limit was weakened. `POTENTIAL.md` records semantics, dependencies and
+remaining gates. Native producer adoption and performance evaluation are next.
+Game.bend, the toolchain and the 617-root finite coverage are unchanged; kernel,
+external tools and unrelated merge checks remain unrun.

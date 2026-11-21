@@ -823,3 +823,43 @@ law potential_solid_zero:
   for +board: Game.Board
   for solid: {Solid.columns(board) == True{} : Bool}
   {Potential.value(board) == 0n : Nat}
+
+# Guarantees: From any normalized live starting board, an actual successful Game.play decreases potential by at most four; invalid and losing outcomes assert no bound.
+# Why it matters: A return-search cutoff needs the real hard-drop geometry as well as four-cell addition and clearing invariance; this law does not promise a safe move.
+law potential_play_bound:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: Rules.BoardValid(Rules.turn_board(turn))
+  Potential.PlayBound(Rules.turn_board(turn),Game.play(turn,rotation,column))
+
+# Guarantees: Every actual successful history from a valid board to solid columns has initial potential at most four times its number of placements.
+# Why it matters: Reaching a solid target in a finite placement horizon requires enough new cells; the theorem neither constructs a history nor proves an online survival strategy.
+law potential_history_bound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for valid: Rules.BoardValid(Rules.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for solid: {Solid.columns(Rules.state_board(end)) == True{} : Bool}
+  {Nat.is_le(Potential.value(Rules.state_board(start)),Nat.mul(History.plays(records),4n)) == True{} : Bool}
+
+# Guarantees: Every actual successful history from a valid board to solid columns within the placement-depth limit has prunable(start,depth) equal to false.
+# Why it matters: A true cutoff excludes this finite solid-return goal; it does not classify the board as losing in general or guarantee that an unpruned board has a return.
+law potential_pruning_sound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +depth: Nat
+  for valid: Rules.BoardValid(Rules.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for solid: {Solid.columns(Rules.state_board(end)) == True{} : Bool}
+  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
+  {Potential.prunable(Rules.state_board(start),depth) == False{} : Bool}
+
+# Guarantees: For every raw board and natural depth, pruning is exactly the strict comparison of four times depth against the independently specified physical potential.
+# Why it matters: An always-false filter or an off-by-one cutoff must not satisfy only the no-false-rejection theorem; equality at the placement budget remains unpruned.
+law potential_pruning_exact:
+  for +board: Game.Board
+  for +depth: Nat
+  {Potential.prunable(board,depth) == Nat.is_lt(Nat.mul(depth,4n),Potential.value_spec(board)) : Bool}

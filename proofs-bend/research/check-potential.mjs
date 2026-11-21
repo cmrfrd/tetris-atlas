@@ -4,7 +4,7 @@ const [potential,engine]=process.argv.slice(2);
 const {default:P}=await import(pathToFileURL(potential).href);
 const {default:G}=await import(pathToFileURL(engine).href);
 const fields=[..."abcdefghij"];
-let seed=0x06b2de17,columns=0,commutations=0,clears=0;
+let seed=0x06b2de17,columns=0,commutations=0,clears=0,placements=0;
 const next=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>=0;};
 function overhang(word) {
   let first=0,mask=0;
@@ -57,6 +57,8 @@ for(let i=0;i<256;i++) {
 const opening=G.play(G.draw(G.init(),{$:"S"}).value,{$:"R0"},0);
 assert.equal(opening.$,"Played");
 assert.equal(P.value(opening.state.board),8);
+assert.equal(P.prunable(opening.state.board,1),true);
+assert.equal(P.prunable(opening.state.board,2),false);
 assert.equal(P.cleared_value(G.clear(1,2,opening.state.board,0,false)),0);
 assert.equal(P.value(G.collapse(opening.state.board,1)),0);
 assert.equal(G.full_rows(opening.state.board),0);
@@ -64,7 +66,32 @@ const rawFull=Object.fromEntries(fields.map(f=>[f,2]));
 assert.equal(P.value(rawFull),0);
 assert.notEqual(G.full_rows(rawFull),0);
 assert.ok(fields.every(f=>P.overhang(rawFull[f])!==0));
+for(let i=0;i<256;i++) {
+  const state=G.init();
+  for(const f of fields)state.board[f]=next()&255;
+  if(G.full_rows(state.board)!==0){i--;continue;}
+  const before=P.value(state.board);
+  for(const depth of [0,1,2,6,7,20,70])assert.equal(P.prunable(state.board,depth),4*depth<value(state.board));
+  for(const piece of ["O","I","S","Z","T","L","J"]) {
+    const turn=G.draw(state,{$:piece}).value;
+    for(const rotation of ["R0","R90","R180","R270"])for(let column=0;column<10;column++) {
+      const result=G.play(turn,{$:rotation},column);
+      if(result.$!=="Played")continue;
+      assert.ok(before<=P.value(result.state.board)+4);
+      placements++;
+    }
+  }
+}
+const tight={...G.init(),board:{...G.init().board,...Object.fromEntries(fields.map((f,i)=>[f,[2,7,3,3,3,3,1,1,1,1][i]]))}};
+const tightDrop=G.play(G.draw(tight,{$:"I"}).value,{$:"R0"},6);
+assert.equal(tightDrop.$,"Played");
+assert.equal(tightDrop.lines,1);
+assert.equal(tightDrop.state.remaining,125);
+assert.equal(P.value(tight.board),4);
+assert.equal(P.value(tightDrop.state.board),0);
+assert.equal(P.prunable(tight.board,1),false);
 console.log(JSON.stringify({rawColumns:columns,occupiedRowCommutations:commutations,
   actualClearCases:clears,allTenFields:true,solidProfiles:256,
   nonfullRowAndWrongMaskControls:true,zeroDoesNotImplyRawSolidity:true,
-  scope:"Finite controls for proved interpretation/clear/zero laws only; no placement/history bound or pruning verdict."}));
+  successfulPlacementCases:placements,tightFourCellDrop:true,strictCutoff:true,
+  scope:"Finite controls for proved interpretation/clear/placement/pruning laws; no general survival or target-closure claim."}));

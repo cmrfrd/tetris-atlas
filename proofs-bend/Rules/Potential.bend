@@ -55,6 +55,9 @@ def deficits(+mask: U32, board: G.Board) -> G.Board:
 def value_spec(+board: G.Board) -> Nat:
   C.total(deficits(required_spec(board),board))
 
+def prunable(board: G.Board, depth: Nat) -> Bool:
+  Nat.is_lt(Nat.mul(depth,4n),value(board))
+
 def cleared_value(cleared: G.Board & Nat) -> Nat:
   (board, count) = cleared
   value(board)

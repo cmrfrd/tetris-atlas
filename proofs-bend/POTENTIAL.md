@@ -2,8 +2,8 @@
 
 The eventual goal is an all-order closed non-losing family with actual new-game
 membership or entry. This module develops a necessary-work bound intended to
-reduce finite search. No pruning cutoff, per-placement bound, finite-history
-bound or new survival certificate is established by this first increment.
+reduce finite search. The ordinary Bend checker now accepts the per-placement, finite-history and
+strict depth cutoff laws. A concrete closed survival family remains unresolved.
 
 ## Definition and scope
 
@@ -22,7 +22,9 @@ Zero and all-one columns have no overhang; increment wrap is included.
 `Rules/Potential.bend` supplies the bitwise mask, cost and an independent fixed-
 column interpretation. Counting uses the existing structural `Cells.column_count`
 and `Cells.total`, rather than assuming the optimized Base SWAR popcount correct.
-`Proofs/Potential.bend` supplies structural bit-vector proofs. Game.bend is unchanged.
+`Proofs/Potential.bend` supplies structural bit-vector proofs. The order, landing,
+count, step, history and pruning modules extend these to actual execution.
+Game.bend is unchanged.
 No optimized-popcount correspondence or throughput claim is made here.
 
 ## Established ordinary Bend laws
@@ -43,51 +45,76 @@ No optimized-popcount correspondence or throughput claim is made here.
   converse is asserted: ten identical columns equal to two have value zero but
   contain bottom gaps and a full row. Valid-state admission remains separate.
 
-The original seven draft claims and the additional exact-interpretation claim
-received separate blind back-translations of comment-stripped definitions before
-proof writing. Snapshots, exact Base, hashes and reviewer reports are retained in
-`artifacts/potential-proof/review/` and `review-exact/`. The play/history statements
-remain draft research obligations outside LAWS.bend until their proofs exist.
+- `potential_play_bound`: from a valid board, every actual successful hard drop
+  satisfies `value(before) <= value(after) + 4`. Invalid/TopOut outcomes impose
+  no bound and this theorem does not guarantee a successful move exists.
+- `potential_history_bound`: an actual successful GameHistory from a valid start
+  ending with solid columns satisfies `value(start) <= 4 * plays(records)`.
+  The start may be nonempty; no initial bag validity or exhausted endpoint is
+  required. Placements, rather than lines, bags or search ticks, are counted.
+- `potential_pruning_exact`: for every raw board and Nat depth, the executable
+  predicate equals the strict comparison `4 * depth < value_spec(board)`.
+- `potential_pruning_sound`: every actual successful history from a valid start
+  to solid columns in at most depth placements has `prunable(start,depth)==False`.
+  Equality is retained. This excludes a bounded solid return, not survival itself.
+
+`Examples/Potential.bend` checks a valid nonempty board with value four, an actual
+one-I hard drop clearing one line, a solid endpoint of value zero, and admission
+at depth one. Thus both the coefficient four and strict cutoff are attained.
+Reachability of this start from init and guaranteed availability of I are not
+claimed.
+
+The proof uses the actual landing geometry: each old column lies below a cut and
+its added sprite lies above that cut. Consequently old overhang marks persist
+through OR insertion; at most four marked deficits can disappear. Actual clear
+invariance then transfers this bound through finishing. History induction reuses
+proved successful-step validity. Nonoverlap/four-cell addition alone cannot
+supply this argument: inserting an I beneath the opening S reduces eight to zero.
+
+The original seven draft claims and exact interpretation received blind
+back-translations before proof writing. Additional strict-cutoff/exact-cutoff and
+literal-example statements received separate blind review. Comment-stripped
+snapshots, exact Base, hashes and reviewer reports remain under
+`artifacts/potential-proof/review*/` and
+`artifacts/potential-step-proof/review-prune/`. Public statements preserve those
+domains; no assumption was added to make them pass.
 
 ## Validation
 
-At the `b54d6785` baseline plus this increment, `make test` passes **92 public laws,
-nineteen example laws, 34 core and 37 spec mutations, fourteen negative controls**,
-the unchanged game oracle and finite return checks. New mutations break the
-increment, omit column ten, count occupied cells or return zero cost. Each has a
-passing original control and actual proof rejection; some failures occur in a
-shared helper rather than the final public law's section.
+At the `7bf080da` baseline plus this increment, the ordinary root check passes
+96 public laws and twenty example laws within the unchanged 10-CPU/60-wall gate.
+The final default suite additionally checks 34 core and 41 spec mutations and
+fifteen negative controls. New mutations replace four by three in the step or
+cutoff, prune equality, or disable the predicate. They must produce actual proof
+rejections, with passing originals; timeout/import failure is not a rejection.
+The new negative claim falsely applies the bound to an underhang insertion.
 
 `check-potential.sh` is included in make test. Its compiled checks cover 66,593 raw
 column cases, 8,192 occupied-row commutations, 2,048 actual clear/fuel cases, all ten
-physical fields and 256 raw prefix profiles. Separate controls demonstrate that
-clearing a nonfull row or using a false mask changes the value, and that raw zero
-value does not imply solidity. The two deliberately false Bend claims are rejected
-at their intended claim bodies. No timeout counts as a rejection.
+physical fields and 256 raw prefix profiles. It also checks 61,440 successful
+placements from 256 seeded normalized boards, strict depth comparisons and the
+actual tight one-move example. These finite checks supplement the universal proof
+terms. Earlier probes checked 4,183 accepted rank-six states without finding a
+counterexample. Raw outputs, sources and development failures remain under
+`artifacts/potential-proof/` and `artifacts/potential-step-proof/`.
 
-An earlier finite falsification pass checked 61,440 successful placements, 4,183
-already accepted rank-six states and the interpretation/row claims without finding
-a counterexample. This is evidence only; it does not discharge the pending step
-or history theorems. Logs, compiled files, input seeds, hashes and development
-failures are retained under `artifacts/potential-proof/`. Initial proof errors
-concerned reusable pair kinds and one missing reuse mark; both were corrected.
+Development rejections concerned match binder order, Bool normalization, a
+colliding definition name and reusable pair kinds; corrected sources pass the
+ordinary checker. No production law, domain or checker limit was weakened.
 
-No runtime, native producer, toolchain pin or Rust source changed. Native integration
-is unaffected and was not rerun. Optional BendTT kernel, external skill tools,
-GPU/remote and unrelated root Cargo/performance merge gates remain unrun. Root and
-scoped agent guides were reviewed; their existing proof/doc/worktree gates apply.
+No native producer, toolchain pin or Rust source changed in this proof increment.
+Native integration is unaffected and was not rerun. Optional BendTT kernel,
+external skill tools, GPU/remote and unrelated root Cargo/performance merge gates
+remain unrun. These are ordinary-checker results, not a BendTT kernel verdict.
+Root and scoped agent guides were reviewed; their existing gates still apply.
 
-## Remaining proof chain
+## Next search integration
 
-Prove that an actual successful placement from a live normalized board decreases
-value by at most four. Nonoverlap and four-cell addition alone are insufficient:
-a hypothetical horizontal I inserted beneath the overhang of the actual opening
-S reduces eight to zero. The proof must use the real hard-drop geometry.
-
-Then induct over actual successful GameHistory records, preserving board validity,
-to show that reaching a solid board in d placements requires initial value at most
-4*d. Placements, not lines or bags, supply d. A cutoff must preserve UNKNOWN on
-resource exhaustion and must not promote an unproved filter to a losing-state
-certificate. The Base optimized-popcount bridge also remains open. The 617 checked
-frontier continuations, 799 unresolved roots and the separate safe-family closure
-obligation are unchanged by these arithmetic/clearing laws.
+Use the proved physical-count predicate only for solid-return targets and with
+remaining placement depth, preserving UNKNOWN on resource exhaustion. Do not
+replace the actual solid target by value zero or claim a pruned state loses
+Tetris. Native cache lifetimes must still bind target kind and height. The Base
+optimized-popcount bridge remains open; the proved predicate does not use it.
+Measure pruning overhead against frozen native baselines and independently replay
+all new positive programs. The 617 checked frontier continuations, 799 unresolved
+roots and safe-family closure obligation remain unchanged by this proof increment.

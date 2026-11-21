@@ -43,6 +43,10 @@ import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
 import ./Proofs/Solid.bend as SolidProof
 import ./Proofs/Potential.bend as PotentialProof
+import ./Proofs/PotentialStep.bend as PotentialStep
+import ./Proofs/PotentialHistory.bend as PotentialHistory
+import ./Proofs/PotentialPruning.bend as PotentialPruning
+import ./Examples/Potential.bend as PotentialExamples
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -502,3 +506,15 @@ def Laws.potential_clear(fuel, board, count):
 
 def Laws.potential_solid_zero(board, solid):
   PotentialProof.solid_zero(board, solid)
+
+def Laws.potential_play_bound(turn, rotation, column, valid):
+  PotentialStep.play(turn, rotation, column, valid)
+
+def Laws.potential_history_bound(records, start, end, valid, history, solid):
+  PotentialHistory.solid_bound(records, start, end, valid, history, solid)
+
+def Laws.potential_pruning_sound(records, start, end, depth, valid, history, solid, within):
+  PotentialPruning.never_pruned(records, start, end, depth, valid, history, solid, within)
+
+def Laws.potential_pruning_exact(board, depth):
+  PotentialPruning.exact(board, depth)

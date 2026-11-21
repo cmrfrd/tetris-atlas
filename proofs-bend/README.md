@@ -63,7 +63,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
 | `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |
 | `FAIR-RETURN.md` | Bounded current-piece sharding experiment, exact positive-task reuse and finite certificate evidence |
-| `POTENTIAL.md` | Proved missing-cell interpretation and clearing invariance; pending hard-drop/history pruning bound |
+| `POTENTIAL.md` | Proved missing-cell interpretation, hard-drop/history bounds and strict solid-return cutoff |
 
 The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
 and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
@@ -269,7 +269,8 @@ DAG support through `--target solid`. Live headers, serial/parallel replay and
 compiled Bend checks bind the explicit target. Safe-family closure remains open.
 
 
-`POTENTIAL.md` develops a physical missing-cell cost for solid returns. Six ordinary
-Bend laws establish its exact interpretation, occupied/full-row behavior, actual
-clear-loop invariance and zero on solid boards. The per-placement and remaining-
-work bounds are still open; no search pruning or game-kernel change is enabled.
+`POTENTIAL.md` develops a physical missing-cell cost for solid returns. Ten ordinary
+Bend laws establish its exact interpretation, clearing invariance, a decrease of
+at most four per actual successful hard drop, a successful-history work bound and
+strict cutoff soundness. A checked one-move example attains four. Native adoption
+and safe-family closure remain separate obligations; Game.bend is unchanged.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 92 public laws and nineteen checked examples, with no runtime
+work now supplies 96 public laws and twenty checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -307,16 +307,14 @@ target membership. `SOLID-BOUNDARY.md` records the blind statement/Base review,
 No closed solid family, new survival horizon or canonical-kernel change follows.
 
 
-## Missing-cell potential foundation
+## Missing-cell potential and bounded solid returns
 
-Six new ordinary Bend laws in `POTENTIAL.md` establish the exact raw-column
-arithmetic/structural overhang correspondence, occupied-row commutation, all-ten-
-column physical deficit interpretation, full-row invariance, actual Game.clear
-invariance at any fuel/count, and solid-implies-zero. Four new spec mutants and
-two false-claim controls reject; total gates are 92 public laws / nineteen examples
-/ 34 core and 37 spec mutations / fourteen negative controls. The compiled potential
-suite covers 66,593 column cases, 8,192 commutations and 2,048 clear cases, including
-raw overflow, full rows, insufficient fuel, all ten fields and the false converse.
-The full default suite passes. Game.bend and native producers remain unchanged.
-The proposed per-placement/finite-history cost bound and fast-popcount bridge
-remain open; no pruning or survival guarantee follows from this foundation.
+Ten ordinary Bend laws in `POTENTIAL.md` establish exact raw-column overhang,
+physical deficit counting, full-row/actual-clear invariance and solid-implies-zero,
+plus actual successful-placement/history bounds and strict depth-cutoff soundness.
+An actual one-move example attains the coefficient four. The step proof uses
+above-top landing geometry; arbitrary nonoverlapping insertion is insufficient.
+Gates now cover 96 public laws / twenty examples / 34 core and 41 spec mutations /
+fifteen negative controls, plus compiled finite checks. Native pruning adoption,
+optimized Base popcount correspondence, optional kernel verdict and safe-family
+closure remain open. The game kernel and finite continuation coverage are unchanged.

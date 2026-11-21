@@ -126,7 +126,22 @@ law zero_always_means_solid:
 def zero_always_means_solid():
   ({==},{==})
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse; do
+cat > "$scratch/potential-inserted-below.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/State.bend as R
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/Potential.bend as P
+law arbitrary_four_cell_insertion_has_bound:
+  R.BoardValid(G.Board{1,3,2,0,0,0,0,0,0,0}) &
+  {C.total(G.Board{0,0,1,1,1,1,0,0,0,0}) == 4n : Nat} &
+  {P.value(G.Board{1,3,2,0,0,0,0,0,0,0}) == 8n : Nat} &
+  {P.value(G.Board{1,3,3,1,1,1,0,0,0,0}) == 0n : Nat} &
+  {Nat.is_le(P.value(G.Board{1,3,2,0,0,0,0,0,0,0}),Nat.add(P.value(G.Board{1,3,3,1,1,1,0,0,0,0}),4n)) == True{} : Bool}
+def arbitrary_four_cell_insertion_has_bound():
+  (({==},{==}),{==},{==},{==},{==})
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -149,6 +164,11 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = potential-zero-converse ] && ! grep -q 'Location: zero_always_means_solid' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: zero-potential converse control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = potential-inserted-below ] && ! grep -q 'Location: arbitrary_four_cell_insertion_has_bound' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: underhang-insertion control did not reach its intended false claim." >&2
         exit 1
     fi
     if [ "$name" = bag-repeat ] && ! grep -q 'Location: repeated_bag_piece' "$scratch/$name.log"; then

@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('potential-step-budget-three', 'Nat.add(value(after), 4n)', 'Nat.add(value(after), 3n)', 'finish_if', 'Proofs/PotentialStep.bend', 'Rules/Potential.bend'),
+    ('potential-cut-budget-three', 'Nat.mul(depth,4n)', 'Nat.mul(depth,3n)', 'tight_one_step', 'Examples/Potential.bend', 'Rules/Potential.bend'),
+    ('potential-cut-nonstrict', 'Nat.is_lt(Nat.mul(depth,4n),value(board))', 'Nat.is_le(Nat.mul(depth,4n),value(board))', 'tight_one_step', 'Examples/Potential.bend', 'Rules/Potential.bend'),
+    ('potential-cut-never', 'Nat.is_lt(Nat.mul(depth,4n),value(board))', 'False{}', 'exact', 'Proofs/PotentialPruning.bend', 'Rules/Potential.bend'),
     ('potential-wrong-increment', 'U32.inc(column)', 'U32.shl(column)', 'overhang', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
     ('potential-omit-tenth-column', '[a,b,c,d,e,f,g,h,i,j]', '[a,b,c,d,e,f,g,h,i]', 'full_from_bits', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
     ('potential-count-occupied', 'C.column_count(U32.and(mask, U32.not(column)))', 'C.column_count(U32.and(mask, column))', 'missing_erase_column', 'Proofs/Potential.bend', 'Rules/Potential.bend'),
