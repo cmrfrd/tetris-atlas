@@ -7,6 +7,10 @@ programs: each current-piece response precedes the next environment draw.
 They cover all orders of one bag at their respective roots. Neither a proposed
 endpoint family nor these finite returns establish a safe set or infinite play.
 
+The later [bridge-return investigation](BRIDGE-RETURNS.md) records the current
+37-program checkpoint, tested exact bridges and observed producer memory. Counts
+below describe the preserved earlier snapshot.
+
 ## Same-budget alternate ordering follow-up
 
 Ten of the thirteen pending UNKNOWN roots had not received the earlier flat
@@ -26,7 +30,7 @@ imported into a copy; earlier checkpoints and all UNKNOWN outcomes are retained.
 The merged legacy ledger has fifty entries, including three positive imports;
 separate reports preserve the seven other follow-up outcomes.
 
-## Current exact checkpoint
+## Exact checkpoint before bridge investigation
 
 `artifacts/pressure-eight-closure/flat-followup/checkpoint/work.sqlite` has SHA-256
 `5b3c9a4ae4316d14568dfd75698f9fefd4658bc651e814958ec62b4efc52b7b3`.

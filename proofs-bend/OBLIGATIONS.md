@@ -717,3 +717,23 @@ bridge leads only. No UNKNOWN becomes a negative game fact. The capacity
 increment's full ordinary/native gates pass; optional/kernel/root merge gates
 remain unrun. Complete continuation coverage, safe-family closure and infinite
 play remain open; public runtime and all older checkpoints are unchanged.
+
+
+## Extracted bridges, composition controls and three larger-work returns
+
+`BRIDGE-RETURNS.md` records three independently replayed seven-placement bridge
+programs extracted from partial emissions; original root requests remain UNKNOWN.
+A private exact-union target and concrete splice controls are validated, including
+three eight-placement bridge cases and one direct one-step case. Four altered
+certificates are rejected with updated table digests. Three larger-work root
+returns use no bridges but pass canonical Bend and original strict endpoint
+checks. A preserved copied checkpoint now has 37 READY / 33,693 NEEDS / seven
+UNKNOWN, 34,181 exact edges and zero exclusions. Independent complete graph
+reconstruction/replay and updated-digest edge/state/CLOSED rejection controls
+pass. Only four of 1,943 entry endpoints have continuations. A finite four-worker
+producer workload samples about 221 MiB simultaneous combined RSS; checking/
+census peaks and hard memory bounds remain unestablished. Structural-equality
+timeouts, all exhausted probes and setup/control diagnostics are retained.
+Canonical native integration passes again; public proof/Game sources and the
+108-law ordinary suite are unchanged. Optional/kernel/root merge gates remain
+unrun; complete continuation coverage, closure and infinite play remain open.
