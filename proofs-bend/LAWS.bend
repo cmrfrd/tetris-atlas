@@ -24,6 +24,7 @@ import ./Rules/Potential.bend as Potential
 import ./Rules/ReturnBudget.bend as ReturnBudget
 import ./Rules/RegionalBudget.bend as RegionalBudget
 import ./Rules/FloorBarrier.bend as FloorBarrier
+import ./Rules/BoundaryKey.bend as BoundaryKey
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -989,3 +990,54 @@ law normalized_occupancy_capacity:
   for normalized: {Game.full_rows(board) == 0 : U32}
   for within: {Nat.is_le(Return.board_height(board),height) == True{} : Bool}
   {Nat.is_le(Cells.total(board),Nat.mul(9n,height)) == True{} : Bool}
+
+# Guarantees: Narrowing and widening any raw U32 keeps exactly its low eight cell bits.
+# Why it matters: The artifact byte cannot shift the floor, retain overflow or alter a low cell.
+law boundary_key_byte_exact:
+  for +column: U32
+  {BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,255) : U32}
+
+# Guarantees: Encoding places the low byte of each actual column in its corresponding a through j key field, independent of the bag.
+# Why it matters: The wire adapter stores columns in physical order rather than an unproved permutation.
+law boundary_key_column_order:
+  for +a: U32
+  for +b: U32
+  for +c: U32
+  for +d: U32
+  for +e: U32
+  for +f: U32
+  for +g: U32
+  for +h: U32
+  for +i: U32
+  for +j: U32
+  for remaining: U32
+  {BoundaryKey.encode(Game.State{Game.Board{a,b,c,d,e,f,g,h,i,j},remaining}) ==
+    BoundaryKey.BoardKey{BoundaryKey.narrow_byte(a),BoundaryKey.narrow_byte(b),BoundaryKey.narrow_byte(c),
+      BoundaryKey.narrow_byte(d),BoundaryKey.narrow_byte(e),BoundaryKey.narrow_byte(f),
+      BoundaryKey.narrow_byte(g),BoundaryKey.narrow_byte(h),BoundaryKey.narrow_byte(i),BoundaryKey.narrow_byte(j)} : BoundaryKey.BoardKey}
+
+# Guarantees: Every raw key is recovered exactly by decoding it and encoding the resulting complete state.
+# Why it matters: No unused key bits or alternative encodings silently duplicate a represented boundary board.
+law boundary_key_reencode:
+  for +key: BoundaryKey.BoardKey
+  {BoundaryKey.encode(BoundaryKey.decode(key)) == key : BoundaryKey.BoardKey}
+
+# Guarantees: Every decoded key has an exhausted bag and actual maximum board height at most eight.
+# Why it matters: Compact keys describe the recorded boundary domain, without asserting normalization, reachability or safety.
+law boundary_key_range:
+  for +key: BoundaryKey.BoardKey
+  {Return.boundary(8n,BoundaryKey.decode(key)) == True{} : Bool}
+
+# Guarantees: Encoding and decoding preserves every raw complete state whose bag is zero and whose actual maximum height is at most eight.
+# Why it matters: Deduplication must preserve the exact board and bag at the researched frontier without truncation collisions.
+law boundary_key_round_trip:
+  for +state: Game.State
+  for exhausted: {Rules.state_bag(state) == 0 : U32}
+  for within: {Nat.is_le(Return.board_height(Rules.state_board(state)),8n) == True{} : Bool}
+  {BoundaryKey.decode(BoundaryKey.encode(state)) == state : Game.State}
+
+# Guarantees: For every raw state, packing rejects exactly an out-of-domain bag or height; every accepted key decodes to that exact state and satisfies the boundary domain.
+# Why it matters: The artifact interface cannot silently erase a nonzero bag or an occupied cell above row seven; it does not replace Game admission.
+law boundary_key_pack_exact:
+  for +state: Game.State
+  BoundaryKey.Packed(state,BoundaryKey.pack(state))

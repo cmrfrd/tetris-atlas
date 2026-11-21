@@ -143,6 +143,12 @@ entry into the current endpoint family: all 25,401,600 ordered bag pairs, with
 second-boundary states still require closure; the 44-program checkpoint remains
 unchanged.
 
+[BOUNDARY-KEY.md](BOUNDARY-KEY.md) establishes an exact auxiliary encoding for
+exhausted height-eight states: ten column bytes instead of eleven full words.
+Six ordinary laws prove the accepted domain and both round trips. All recorded
+two-bag frontier states/program roots pass compiled wire checks. The game and
+production certificate formats keep their existing representation.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

@@ -13,7 +13,20 @@ capacity_prefix = """law normalized_occupancy_capacity:
   for +board: Game.Board
   for +height: Nat
   for normalized: {Game.full_rows(board) == 0 : U32}"""
+key_round_prefix = """law boundary_key_round_trip:
+  for +state: Game.State
+  for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('key-byte-mask-511', 'BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,255)', 'BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,511)', 'boundary_key_byte_exact', 'PROOF.bend', 'LAWS.bend'),
+    ('key-column-order', 'BoundaryKey.BoardKey{BoundaryKey.narrow_byte(a),BoundaryKey.narrow_byte(b),', 'BoundaryKey.BoardKey{BoundaryKey.narrow_byte(b),BoundaryKey.narrow_byte(a),', 'boundary_key_column_order', 'PROOF.bend', 'LAWS.bend'),
+    ('key-reencode-zero', '{BoundaryKey.encode(BoundaryKey.decode(key)) == key : BoundaryKey.BoardKey}', '{BoundaryKey.encode(BoundaryKey.decode(key)) == BoundaryKey.encode(Game.init()) : BoundaryKey.BoardKey}', 'boundary_key_reencode', 'PROOF.bend', 'LAWS.bend'),
+    ('key-range-seven', '{Return.boundary(8n,BoundaryKey.decode(key)) == True{} : Bool}', '{Return.boundary(7n,BoundaryKey.decode(key)) == True{} : Bool}', 'boundary_key_range', 'PROOF.bend', 'LAWS.bend'),
+    ('key-height-nine', 'for within: {Nat.is_le(Return.board_height(Rules.state_board(state)),8n) == True{} : Bool}', 'for within: {Nat.is_le(Return.board_height(Rules.state_board(state)),9n) == True{} : Bool}', 'boundary_key_round_trip', 'PROOF.bend', 'LAWS.bend'),
+    ('key-pack-all', 'BoundaryKey.Packed(state,BoundaryKey.pack(state))', 'BoundaryKey.Packed(state,Some{BoundaryKey.encode(state)})', 'boundary_key_pack_exact', 'PROOF.bend', 'LAWS.bend'),
+    ('key-shift-byte', 'low(8n,24n,word)', 'low(8n,24n,Word.shr(32n,word))', 'byte_exact', 'Proofs/BoundaryKey.bend', 'Rules/BoundaryKey.bend'),
+    ('key-swap-core', 'BoardKey{narrow_byte(a),narrow_byte(b)', 'BoardKey{narrow_byte(b),narrow_byte(a)', 'board_round_bounds', 'Proofs/BoundaryKey.bend', 'Rules/BoundaryKey.bend'),
+    ('key-refill-core', 'widen_byte(j)},0}', 'widen_byte(j)},127}', 'round_trip', 'Proofs/BoundaryKey.bend', 'Rules/BoundaryKey.bend'),
+    ('key-omit-bag', key_round_prefix, key_round_prefix.replace('Rules.state_bag(state) == 0', 'Rules.state_bag(state) == Rules.state_bag(state)'), 'boundary_key_round_trip', 'PROOF.bend', 'LAWS.bend'),
     ('capacity-eight-per-row', 'Nat.is_le(Cells.total(board),Nat.mul(9n,height))', 'Nat.is_le(Cells.total(board),Nat.mul(8n,height))', 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),
     ('capacity-allow-full-rows', capacity_prefix, capacity_prefix.replace('Game.full_rows(board) == 0', 'Game.full_rows(board) == Game.full_rows(board)'), 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),
     ('capacity-reverse-height', 'for within: {Nat.is_le(Return.board_height(board),height) == True{} : Bool}', 'for within: {Nat.is_le(height,Return.board_height(board)) == True{} : Bool}', 'normalized_occupancy_capacity', 'PROOF.bend', 'LAWS.bend'),

@@ -157,8 +157,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 108 public laws/imports plus twenty-five example laws, 34 core mutations,
-62 certificate/spec mutations, twenty-four rejection controls and the unchanged
+All 114 public laws/imports plus twenty-five example laws, 34 core mutations,
+72 certificate/spec mutations, twenty-six rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -778,3 +778,26 @@ kernel/root merge gates remain unrun. The prior 44-program worklist is unchanged
 and has no READY root in this new second frontier. Complete finite entry now
 meets this contract under the new policy; closed-family safety, subsequent phase
 coverage, hard pipeline memory bounds and infinite play remain open.
+
+
+## Exact auxiliary boundary codec
+
+`BOUNDARY-KEY.md` records six ordinary Bend laws for exhausted height-eight
+complete states: exact low bits and fixed column order, both round trips, decoded
+range and exact accepting/rejecting pack interface. The logical payload is eighty
+bits; a host wire adapter uses ten bytes, with no Bend heap-size claim. A fresh
+blind statement reading matched before proof construction. Pre-proof scalar,
+state/key and three well-typed mutant controls pass; ten new gate mutations and
+two missing-premise negatives reject. Full default/native gates pass: 114 public
+/ 25 example laws / 34 core and 72 spec mutants / 26 negatives. Four-worker
+compiled wire replay checks all 879,134 frontier states and 1,638 program roots
+in 5.18 observed seconds. Source, log and receipt hashes are retained in
+`artifacts/boundary-key/proof-delivery.json`; helper drafts, wrong-directory
+unfilled-root check and the unselected whole-file-hash exporter are retained.
+The selected exporter streams rows and one-MiB hash chunks. This domain permits
+raw full rows and rejects actual init's bag127; it is not game admission or safe
+family membership. Game, native producers and existing 44-byte production
+formats/checkpoints are unchanged. Root/scoped guides and native documentation
+were reviewed and need no workflow edit for this auxiliary codec. Optional
+kernel/external/root merge gates remain unrun. Closed-family safety, subsequent
+phase coverage, hard whole-pipeline memory bounds and infinite play remain open.

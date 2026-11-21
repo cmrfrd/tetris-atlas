@@ -51,6 +51,7 @@ import ./Proofs/ReturnBudget.bend as ReturnBudgetProof
 import ./Proofs/RegionalBudget.bend as RegionalBudgetProof
 import ./Proofs/FloorBarrier.bend as FloorBarrierProof
 import ./Proofs/Capacity.bend as CapacityProof
+import ./Proofs/BoundaryKey.bend as BoundaryKeyProof
 import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
@@ -565,3 +566,22 @@ def Laws.floor_barrier_prefix(board, index, blocked, prefix):
 
 def Laws.normalized_occupancy_capacity(board, height, normalized, within):
   CapacityProof.actual(board,height,normalized,within)
+
+
+def Laws.boundary_key_byte_exact(column):
+  BoundaryKeyProof.byte_exact(column)
+
+def Laws.boundary_key_column_order(a,b,c,d,e,f,g,h,i,j,remaining):
+  {==}
+
+def Laws.boundary_key_reencode(key):
+  BoundaryKeyProof.reencode(key)
+
+def Laws.boundary_key_range(key):
+  BoundaryKeyProof.range(key)
+
+def Laws.boundary_key_round_trip(state,exhausted,within):
+  BoundaryKeyProof.round_trip(state,exhausted,within)
+
+def Laws.boundary_key_pack_exact(state):
+  BoundaryKeyProof.pack_exact(state)

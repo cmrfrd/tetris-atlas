@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 108 public laws and twenty-five checked examples, with no changes
+work now supplies 114 public laws and twenty-five checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -379,3 +379,14 @@ bridges, row induction, sharp height8/20 examples, blind review and controls.
 Full ordinary/native gates pass; totals are 108 public / 25 example laws, 34
 core / 62 spec mutants and 24 negatives. The game is unchanged. This supplies
 a necessary cell/line budget, not reachability, safety or infinite play.
+
+## Exact auxiliary boundary encoding
+
+`BOUNDARY-KEY.md` adds six ordinary laws establishing low-byte meaning, fixed
+column order, both round trips, exact decoded range and exact checked packing.
+The domain is raw complete states with bag zero and actual height at most eight;
+it does not assert normalized rows or safety. Game.init's bag127 is rejected.
+Full default/native checks pass with 114 public / 25 example laws, 34 core and
+72 spec mutations and 26 negatives. Compiled wire checks cover all 880,772
+recorded frontier states/program roots. The game and production formats are
+unchanged; wire compatibility remains finite computational evidence.

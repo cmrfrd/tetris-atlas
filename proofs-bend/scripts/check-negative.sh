@@ -242,7 +242,26 @@ law omit_height_bound:
 def omit_height_bound():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height; do
+cat > "$scratch/key-without-bag.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/BoundaryKey.bend as K
+law omit_codec_bag:
+  {K.decode(K.encode(G.init())) == G.init() : G.State}
+def omit_codec_bag():
+  {==}
+BEND
+cat > "$scratch/key-without-height.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/BoundaryKey.bend as K
+law omit_codec_height:
+  {K.decode(K.encode(G.State{G.Board{256,0,0,0,0,0,0,0,0,0},0})) ==
+    G.State{G.Board{256,0,0,0,0,0,0,0,0,0},0} : G.State}
+def omit_codec_height():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -318,6 +337,8 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         return-budget-without-cap) expected=omit_terminal_cap ;;
         capacity-without-normalization) expected=omit_normalization ;;
         capacity-without-height) expected=omit_height_bound ;;
+        key-without-bag) expected=omit_codec_bag ;;
+        key-without-height) expected=omit_codec_height ;;
         floor-without-prefix) expected=omit_prefix ;;
         floor-through-clear) expected=complete_play_preserves_barrier ;;
         regional-without-balance) expected=omit_piece_balance ;;
