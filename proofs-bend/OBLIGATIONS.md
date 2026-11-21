@@ -1077,3 +1077,50 @@ The selected 699-program checkpoint and complete 25,401,600-pair initial entry
 retain their exact digests. Required next work remains different earlier
 responses or another supported target, complete policy closure, and guaranteed
 entry from actual init. The infinite-play objective is not achieved.
+
+
+## Complete current-piece counterstrategy after the rightmost O opening
+
+`COUNTER-BANK.md` accepts conditional facts from every completed row in an
+unfinished stream, without promoting its UNKNOWN root. All 399,912 rows pass
+independent actual replay and byte/coverage binding. The extracted 11,813
+nonterminal facts use complete state/rank keys; partial-bag bits are preserved.
+
+Seventeen fresh component counterstrategies cover every distinct I-placement
+successor after an initial O at R0/column 8. Each covers all five remaining draws
+online, under the unchanged Game and exact 699-state target. Independent checks
+replay explicit prefixes, directly compare the inherited accepted rows and
+check every appended record, including unused records. New replay covers
+5,454,470 rows / 218,178,800 move cases. Changed inherited bytes still reject
+after rehashing; actual-prefix mismatch and unfinished-root promotion reject.
+
+A separate actual-Game check composes the seventeen roots at the legal I draw,
+covering all forty response codes: 34 played codes / seventeen successors, six
+invalid codes. The parent state is independently replayed from both actual
+init/full bag and empty/exhausted bag. Missing-successor, wrong-child-rank and
+wrong-opening-position controls reject. Established finite computational claim:
+this O opening cannot force a one-bag return to this exact target. Any such
+return policy must choose another O placement when O is first. This is not a
+losing-state classification, a refutation of later/larger-target returns, or a
+new Bend proof term. Other openings and infinite play remain unresolved.
+
+Two subsequent full-bag retries using 12,100 exact facts remain UNKNOWN at their
+budgets. No reflection quotient is assumed by the alternative score order.
+Maximum timed-command RSS is 214.34 MiB, and appended-row replay reaches 96.44
+MiB; neither is an aggregate or hard memory bound. The physical counter files
+total 2,597,630,488 bytes because accepted prefixes are stored repeatedly.
+Verification reuse saves work, not those bytes. Finite bounds, complete logs,
+proof files, controls and evidence identities are retained under
+`artifacts/compact-counter-bank/`; the new document records the manifest digest.
+
+Final audit rebinds all component/range/parent bytes and the immutable production
+database and two-bag entry. Native integration passes again. Public Game/proof/
+native sources and toolchain remain unchanged; the passing 114-law ordinary
+suite at `191f148a` still applies with unchanged limits. Optional kernel/external/
+GPU gates, root Cargo/merge checks, formal Rust correspondence and decoder/
+backend proofs remain open. Root/scoped guides, RULES, BoundaryKey, kernel
+PERFORMANCE, BANK-CLOSURE, EXACT-TARGET and ENTRY-REPAIR were assessed unchanged.
+The worklist remains 699 READY / 984,725 NEEDS with no state exclusions or query
+rewrites. Required next work remains an online return policy with different
+earlier choices or another supported target, complete safe-family closure and
+guaranteed entry. The infinite-play objective remains active and unachieved.

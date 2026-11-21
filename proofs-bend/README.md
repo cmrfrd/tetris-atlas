@@ -180,6 +180,12 @@ where earlier original responses must change, including the empty board's O/I
 prefix. Four full-bag searches with those hints remain UNKNOWN. Removing terminal
 memo entries corrects a measured memory spike; no closed set is established.
 
+[COUNTER-BANK.md](COUNTER-BANK.md) reuses independently checked rows from an
+unfinished search and resolves every I placement after the rightmost opening O.
+Their composed counterstrategy rules out that O response for a one-bag return
+to the fixed target. Other openings and the infinite-play goal remain open;
+two unrestricted retries stay UNKNOWN and the production worklist is unchanged.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

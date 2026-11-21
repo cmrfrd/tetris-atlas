@@ -145,3 +145,9 @@ responses or find another target with checked continuations, then establish
 complete policy closure and guaranteed entry. The selected 699-program graph
 still has uncovered exits, 984,725 states remain pending, and the preserved
 25,401,600-ordered-pair initial entry supplies no infinite-play theorem alone.
+
+[COUNTER-BANK.md](COUNTER-BANK.md) later checks every completed row in the
+unfinished stream as a conditional fact, while preserving its UNKNOWN root.
+Seventeen freshly checked I-response counterstrategies compose into a stronger
+constraint on the opening O placement. This adds no full-bag positive or closed
+safe set, and preserves the finite scope of the results above.

@@ -2206,3 +2206,59 @@ applies; ordinary proof limits are unchanged. Optional kernel/external/GPU/root
 merge gates remain unrun. The selected worklist remains 699 READY / 984,725
 NEEDS and the complete 25,401,600-pair initial entry is intact. Earlier-response
 search, complete safe-family closure and infinite play remain open.
+
+
+## Reused row facts resolve every I response after the opening O
+
+`COUNTER-BANK.md` independently checks all 399,912 completed rows from the prior
+unfinished stream: 15,996,480 actual move cases. Only conditional row facts are
+accepted; the original query/root remains UNKNOWN. Exact deduplication selects
+11,813 rank-two-or-higher facts, retaining all eleven state words and rank.
+No partial-bag state is narrowed through the exhausted-board codec.
+
+Fresh actual replay enumerates all forty I move codes after empty's O at
+R0/column 8: seventeen distinct played successors (34 codes) and six invalid
+codes. Four workers search each successor online for all five remaining draws.
+The accepted row prefix is copied with unchanged IDs, enabling exact reuse;
+each query retains finite memo/positive/counter/transition/time bounds. All
+seventeen producer negatives receive independent actual forced-prefix replay,
+direct inherited-byte comparison and complete appended-row replay. No producer
+verdict is treated as acceptance.
+
+The seventeen complete five-placement counterstrategies pass. Fresh replay
+covers 5,454,470 appended records / 218,178,800 move cases in 681 disjoint ranges,
+98.91 observed seconds. Inherited-row reuse avoids replaying the same accepted
+prefix seventeen more times. Preparation controls reject rehashed changed
+inherited bytes, a wrong actual I response and promotion of an unfinished root.
+A final actual I-draw check covers every move and composes the seventeen roots
+into a six-placement counterstrategy after the opening O. It independently
+matches that parent reached from actual init/full bag and empty/exhausted bag.
+Missing-successor, wrong-rank and wrong-opening-position controls reject.
+
+This proves only that an online one-bag return policy into the fixed 699-state
+target must avoid that O response when O is first. It does not classify empty
+losing, refute other openings or larger targets, or establish infinite play.
+The negatives are host computational certificates, not new Bend proof terms.
+Two unrestricted seven-piece retries, with 12,100 exact negative facts and two
+scoring orders, stay UNKNOWN at sixteen million transition calls each. Scoring
+reversal does not reflect states, piece identities or the target.
+
+The largest timed-command RSS is 214.34 MiB; appended-row replay reaches 96.44
+MiB. These are individual observations, not aggregate/hard bounds or controlled
+throughput evidence. Raw branch counter files total 2,597,630,488 bytes, including
+seventeen copies of the same 84,781,344-byte prefix. The 1,156,347,640 new bytes
+and substantial physical storage cost are retained explicitly. The composed
+parent references components and does not concatenate another giant table.
+
+Final audit rebinds every range, prefix, root, bank fact and parent response;
+production database and complete two-bag entry retain exact digests. Native
+integration passes again. The 1,654-file manifest is
+`artifacts/compact-counter-bank/manifest.json`, SHA-256
+`179e4c4298113f2d0ef5a23fa19c7e98578c9acc60100e90c9572c4afd9fb76a`.
+README, EARLIER-RETURN, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, RULES, BoundaryKey, kernel PERFORMANCE, BANK-CLOSURE, EXACT-TARGET and
+ENTRY-REPAIR need no edit: workflow, public contracts, target, entry, worklist
+and Game kernel are unchanged. The passing 114-law ordinary suite at `191f148a`
+still applies, with unchanged limits. Optional kernel/external/GPU gates and root
+Cargo/merge checks remain unrun. Further earlier-response/target discovery,
+certified complete closure and infinite play remain open.

@@ -549,3 +549,13 @@ as rejected evidence; interior-only memoization reaches 179.05 MiB on the same
 four starts/budgets. These are command observations, not aggregate/hard bounds
 or a throughput comparison. Native integration passes again; public sources,
 production entry/worklist and ordinary proof limits remain unchanged.
+
+[COUNTER-BANK.md](COUNTER-BANK.md) independently checks completed rows from an
+unfinished stream without accepting its root. Four workers then resolve all
+seventeen I-placement successors after O at R0/column 8. Identical accepted
+prefix rows are reused and every appended row is freshly replayed; a final
+actual I-draw check composes the seventeen counters. The result rules out that
+opening only for one-bag return to the fixed target. Both unrestricted retries
+remain UNKNOWN. Production entry/worklist and public sources stay unchanged;
+native integration passes again. The new doc records finite bounds, individual
+RSS observations and the substantial raw proof-file size.
