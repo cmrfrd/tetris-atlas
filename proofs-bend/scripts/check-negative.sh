@@ -78,7 +78,16 @@ law fixed_order_is_universal:
 def fixed_order_is_universal():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal; do
+cat > "$scratch/finish-refill.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+law finish_also_refills:
+  {R.check(R.Finish{}, R.Boundary{0n}, G.State{G.empty(), 0}) == R.check(R.Finish{}, R.Boundary{0n}, G.init()) : Bool}
+def finish_also_refills():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -116,6 +125,11 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = fixed-order-is-universal ] && ! grep -q 'Location: fixed_order_is_universal' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: false universal-cycle control did not reach its intended claim." >&2
+        exit 1
+    fi
+    if [ "$name" = finish-refill ] && ! grep -q 'Location: finish_also_refills' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: finish/refill control did not reach its intended false claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

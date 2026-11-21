@@ -732,3 +732,18 @@ law return_tree_sound:
   for +state: Game.State
   for checked: {Return.check(tree, goal, state) == True{} : Bool}
   Return.Meaning(tree, goal, state)
+
+# Guarantees: For any board and target, a nonempty Respond program has the same checker result from an exhausted mask as from a full bag, with identical edges and descendants.
+# Why it matters: A reusable return program must take its next draw through the actual refill transition. This equality does not assert acceptance, and does not apply to an immediately finishing program.
+law return_tree_refills:
+  for +board: Game.Board
+  for +goal: Return.ReturnTarget
+  for +o: Return.ReturnEdge
+  for +i: Return.ReturnEdge
+  for +s: Return.ReturnEdge
+  for +z: Return.ReturnEdge
+  for +t: Return.ReturnEdge
+  for +l: Return.ReturnEdge
+  for +j: Return.ReturnEdge
+  {Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 0}) ==
+   Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 127}) : Bool}

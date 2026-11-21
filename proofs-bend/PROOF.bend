@@ -466,3 +466,6 @@ def Laws.game_history_bag_partition(records, end, history):
 
 def Laws.return_tree_sound(tree, goal, state, checked):
   ReturnProof.sound(tree, goal, state, checked)
+
+def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
+  ReturnProof.refills(board, goal, o, i, s, z, t, l, j)

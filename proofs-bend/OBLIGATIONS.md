@@ -46,11 +46,12 @@ is supplied.
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; exact row-removal/count correctness is established by subsequent clearing laws |
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
-| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Nine negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-three isolated core mutations and twenty certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Ten negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and twenty certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Any accepted fresh-bag trace and every successful new-game history split exactly in order into complete epochs and a final prefix | Ordinary Bend checker: `Laws.continuous_bag_partition`, `Laws.game_history_bag_partition`; complete segments inherit seven draws and exactly-once accounting; effective endpoint zero maps to 127 without a draw |
 | Accepting a finite online return tree gives admitted states, successful actual transitions and targets at reached leaves | Ordinary Bend checker: `Laws.return_tree_sound`; target closure and a concrete all-order continuing witness are not premises or conclusions |
 | All 5,040 first-bag orders have a shared-prefix strategy ending exhausted at height <=3 | Computational acceptance by streamed host replay and compiled pure Bend return checker; 1,638 distinct endpoints, whose safety/closure remains unproved; not a literal certificate theorem |
+| Every nonempty return program checks identically from exhausted/full masks on the same board | Ordinary Bend checker: `Laws.return_tree_refills`; no acceptance premise/conclusion, and Finish roots intentionally excluded |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -138,8 +139,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 82 public laws/imports plus seventeen example laws, 33 core mutations,
-twenty certificate/spec mutations, nine rejection controls and the unchanged
+All 83 public laws/imports plus seventeen example laws, 34 core mutations,
+twenty certificate/spec mutations, ten rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.

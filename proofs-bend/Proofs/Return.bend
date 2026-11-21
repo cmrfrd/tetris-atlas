@@ -57,3 +57,11 @@ def sound(+tree: R.ReturnTree, +goal: R.ReturnTarget, +state: G.State,
        edge_sound(tt, goal, tm, tn, G.draw(state, G.T{}), et, later => sound(tt, goal, tn, later)),
        edge_sound(lt, goal, lm, ln, G.draw(state, G.L{}), el, later => sound(lt, goal, ln, later)),
        edge_sound(jt, goal, jm, jn, G.draw(state, G.J{}), ej, later => sound(jt, goal, jn, later)))
+
+def refills(+board: G.Board, +goal: R.ReturnTarget, +o: R.ReturnEdge, +i: R.ReturnEdge, +s: R.ReturnEdge,
+  +z: R.ReturnEdge, +t: R.ReturnEdge, +l: R.ReturnEdge, +j: R.ReturnEdge) ->
+  {R.check(R.Respond{o, i, s, z, t, l, j}, goal, G.State{board, 0}) == R.check(R.Respond{o, i, s, z, t, l, j}, goal, G.State{board, 127}) : Bool}:
+  match o i s z t l j:
+    case R.ReturnEdge{om, on, ot} R.ReturnEdge{im, inn, it} R.ReturnEdge{sm, sn, st} R.ReturnEdge{zm, zn, zt}
+         R.ReturnEdge{tm, tn, tt} R.ReturnEdge{lm, ln, lt} R.ReturnEdge{jm, jn, jt}:
+      {==}

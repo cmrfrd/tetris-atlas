@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 82 public laws and seventeen checked examples, with no runtime
+work now supplies 83 public laws and seventeen checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -264,3 +264,12 @@ omitted J and ignored targets. The streamed search/replay tests now run in
 `make test`, including an offline-versus-online choice trap and resource UNKNOWN.
 See `PARALLEL-RETURN.md` for the all-first-bag-order computational result, evidence
 boundary and still-open safe-family/infinite-play obligations.
+
+`return_tree_refills` proves that a nonempty Respond program has the same check
+result from masks zero and 127, for every raw board, target and seven stored
+edges. Board validity and successful acceptance are not assumed; both checks can
+reject. The target and descendants remain unchanged. The statement excludes a
+Finish root: a boundary target distinguishes an already exhausted state from
+init. A negative control rejects that false extension, and a well-typed mutation
+that skips the actual refill is rejected by the new proof. This is a reusable
+boundary bridge, not an accepting return witness or infinite-play theorem.

@@ -937,3 +937,22 @@ All logs, reports, statement snapshots and initial proof-layout failure are
 retained under ignored `artifacts/parallel-return/`. Next work is a certified
 continuation for the entry family and ranked/shared return graphs that avoid
 unfolding `5040^5` paths; the ultimate all-order goal stays active.
+
+### Nonempty return programs transport through actual bag refill
+
+`return_tree_refills` proves equality of checker results for the same Respond
+root, board, target and seven edges at masks zero and 127. It covers every raw
+board, not only reachable/live boards, and does not assume or conclude accepting
+checks. The proof uses the actual draw/refill behavior and equal root admission
+checks. It does not identify the two states or transport a Finish target test.
+
+A fresh context-free blind statement review confirmed this exact scope before
+writing the proof. The false extension to Finish is rejected at its intended
+claim, and an isolated well-typed core mutation returning zero instead of a
+fresh full mask fails the new `refills` proof. All 83 public laws/imports and
+seventeen examples pass within the unchanged checker guard; `make test` passes
+with 34 core mutations, twenty spec/certificate mutations, ten negative controls
+and the established game/parallel-return suites. Logs and the review snapshot
+are retained under `artifacts/native-return/`. Game.bend, toolchain pins and
+previously unrun optional gates remain unchanged. No accepting all-order return
+or infinite-play claim follows from this bridge; the active goal remains open.

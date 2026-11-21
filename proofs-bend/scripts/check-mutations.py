@@ -10,6 +10,7 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("return-skip-refill", "case True{}: 127", "case True{}: 0", "refills", "Proofs/Return.bend"),
     ("return-accept-top-out", "case G.TopOut{}: False{}", "case G.TopOut{}: True{}",
      "outcome_sound", "Proofs/Return.bend", "Rules/Return.bend"),
     ("return-forget-successor", "Bool.and(E.state_same(state, next), child)", "child",
