@@ -169,7 +169,7 @@ actual candidate-family queries. Never convert budget exhaustion into a negative
 or reuse a target/duration cache across changed objectives.
 `VARIABLE-FRONTIER.md` supplies disk-backed duration-aware endpoint collection.
 `SURFACE-CLOSURE.md` now records a shorter-first prototype, six candidate-family
-probes and a fresh H=18 worklist with 216 checked finite programs / 76,378 open
+probes and a fresh H=18 worklist with 251 checked finite programs / 85,357 open
 states. The native maximum-depth ordering itself is unchanged; further search
 and safe-family closure remain open.
 

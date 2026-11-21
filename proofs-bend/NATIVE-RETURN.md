@@ -483,7 +483,7 @@ remain open.
 
 `SURFACE-CLOSURE.md` records the retained shorter-first H=18/D=2 pilot and a fresh
 positive-reuse worklist. All 215 reachable old bank matches are independently
-replayed before reuse; together with its initial program there are 216 finite
-READY roots and 76,378 open states, across all five phases. No negative exclusion
+replayed before reuse; together with its initial program the phase-fair continuation now has 251 finite
+READY roots and 85,357 open states, across all five phases. No negative exclusion
 is inherited from H=6 and UNKNOWN stays unresolved. This is still an open
 candidate, not an infinite-play certificate.

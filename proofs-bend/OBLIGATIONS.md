@@ -61,6 +61,7 @@ is supplied.
 | Every ordered pair of bags from actual init has a checked online entry ending exhausted, solid and height at most six | New first-bag policy reaches 1,133 exact starts: 955 original and 178 separately replayed/compiled-Bend-accepted reflected continuations. Every first-bag leaf has a program; path coverage is 25,401,600 pairs. The initial graph also passes compiled Bend Atlas acceptance against exactly those starts. Computational certificate evidence only; later-family closure and literal/kernel/decoder/backend gates remain open; `SOLID-ENTRY.md` |
 | Surface-family closure synthesis | 112 sampled later-state continuations pass actual/compiled-Bend replay. D=2 has a checked alternative first-bag entry. A preserved 65-query pilot and phase-fair continuation total 321 queries / 281 checked finite programs; current coverage is 215 READY / 76,098 outstanding states across all five phases. Independent edge/digest/exclusion and actual UNKNOWN controls pass. No closed safe set or synthesis-correctness theorem; `SURFACE-CLOSURE.md` |
 | Fresh H=18/D=2 shorter-first and positive-reuse candidate | Six probes / eleven attempts give one checked initial return and five depth-fourteen UNKNOWNs, with no exclusions. Fresh actual/compiled replay of 215 reachable bank positives plus the new initial program gives 216 READY / 76,378 open states. Independent source/endpoint/exact-edge audit passes all 129,430 edges and all five phases; not a closed safe set. Prior H=6 checkpoint remains unchanged; `SURFACE-CLOSURE.md` |
+| Phase-fair H=18 continuation on actual reachable obligations | 64 selected roots / 93 attempts give 35 freshly replayed/compiled-Bend-accepted seven-placement programs and 29 fourteen-placement UNKNOWNs. Continued checkpoint: 251 READY / 85,328 NEEDS / 29 UNKNOWN, zero exclusions. Independent audit covers all 85,608 states / 148,172 exact edges and preserves the prior checkpoint. Not safe-family closure; `SURFACE-CLOSURE.md` |
 | Exact later frontier of the checked two-bag solid entry | 226,027 complete exhausted/normalized solid height-six states; 1,363,335 weighted terminal records account for all 25,401,600 ordered pairs. Exact 44-byte SQLite keys, bounded chunks/page cache, source/table/digest checks, phase-six validation and seven field/format controls pass. This is a computational census, not continuation or closure; `SOLID-ENTRY.md` |
 | 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
 | Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
@@ -485,3 +486,20 @@ collector gates. Next query the actual reachable unchecked frontier fairly and
 investigate separately checked bag-boundary bridge decomposition for difficult
 longer returns. CLOSED/M2/M3, formal stronger-family/decoder/backend bridges and
 optional kernel/external-tool/GPU/root merge gates remain open or unrun.
+
+
+## Phase-fair H=18 search continuation
+
+The preserved reuse checkpoint is continued in a new database, selecting 64
+actually reachable outstanding roots fairly across all five phases. Thirty-five
+checked finite returns are installed; 29 longer attempts remain UNKNOWN with no
+installed edges or exclusions. The new checkpoint has 251 READY / 85,328 NEEDS /
+29 UNKNOWN states. Independent selected-root, source/receipt, exact-edge and
+phase audits pass all 85,608 states / 148,172 edges. The first launch's missing
+binary was a retained harness failure before search, corrected by copying and
+verifying the binary; it is not a game result.
+
+`SURFACE-CLOSURE.md` binds the new database and exact evidence manifest. No
+tracked Bend/game/native source or public law changed; prior full gates remain
+the last relevant source validation. M2/M3 and stronger-family/decoder/backend
+proofs remain open, with kernel/external-tool/GPU/root merge gates still unrun.

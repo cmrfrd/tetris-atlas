@@ -243,7 +243,7 @@ as negative facts. Only revalidated positives are installed. All 215 reachable
 bank matches are processed; with the new initial program this gives 216 READY
 states. READY means an accepted finite return, not an established winning state.
 
-The resulting worklist is **OPEN**, with 76,378 outstanding states:
+The preserved positive-reuse checkpoint is **OPEN**, with 76,378 outstanding states:
 
 | Occupied-cell phase | READY | NEEDS |
 |---|---:|---:|
@@ -273,6 +273,51 @@ SHA-256 `6364c38bd8b70bf30ecbb88d8ed42def9cfd7b1cd23e5265dc17412a63665c2d`.
 The worklist and each census use an 8 MiB SQLite page cache; production endpoint
 collection uses disk marks. Concurrent processes and imported runtimes have
 separate memory costs; no measured whole-pipeline cap is asserted.
+
+## Phase-fair continuation on reachable states
+
+A new checkpoint copies and preserves the audited reuse worklist. Sixty-four
+snapshot-root-reachable NEEDS states are selected by exact-key SHA-256 rank,
+round-robin across phases 8/6/4/2/0 (13/13/13/13/12 roots). Four workers try
+seven first, then fourteen only when no checked shorter return was found, using
+32m ticks per attempt / 64m maximum per root, cache sixteen and one native
+thread/GPU off. The height-eighteen/difference-two candidate and Game are unchanged;
+all queries start fresh native caches and no denial set is introduced.
+
+Thirty-five roots give a checked seven-placement return. Twenty-nine give
+producer-only LOSE at seven and UNKNOWN at fourteen; they remain in the open
+frontier, never exclusions or game-loss facts. All 35 positives pass canonical
+compiled Bend, full actual replay, disk-backed endpoint collection/census and
+strong candidate-family auditing before installation. The continuation has
+251 finite READY roots and 85,357 outstanding states:
+
+| Cell phase | READY | NEEDS | UNKNOWN |
+|---|---:|---:|---:|
+| 0 | 36 | 14,846 | 4 |
+| 2 | 41 | 14,761 | 7 |
+| 4 | 37 | 17,190 | 7 |
+| 6 | 52 | 24,748 | 5 |
+| 8 | 85 | 13,783 | 6 |
+
+Independent audit passes the 64 selected roots / 93 native attempts, all 85,608
+current states / 148,172 exact policy edges, installed endpoint databases,
+source/receipt hashes and the phase/duration conditions. It verifies every
+selected root was an outstanding state of the preserved checkpoint, all UNKNOWN
+states have no installed program, and both checkpoints remain unchanged by audit.
+READY still means finite return evidence, not winning or safe-family closure.
+
+The first launch failed before search because the reused worker expected a
+binary in the new output directory. Its failed source/logs are retained; the
+corrected launch copies and verifies that binary before dispatch. No missing-file
+error is counted as UNKNOWN or as a query result. Sources, ledgers, reports and
+the corrected audit remain under `artifacts/bounded-frontier/fair-search/`.
+The continuation database is 42,536,960 bytes, SHA-256
+`afc0f4208d5068a33cc65e94e4bcc24520c12ebdc568a1fe4e4c4767f3b6bc91`;
+independent-audit SHA-256 is
+`54037745cebcbff04cdf6b863849e8347de00efdec9ea623999eaae6b51a3eee`.
+`artifacts/bounded-frontier/fair-search-manifest.json` binds the exact inputs and
+failed/corrected sources, SHA-256
+`0fbdd06f97d01d4fc0c1d98e3f10122d32cd37a43960187bfe0b2806edc94925`.
 
 ## Next closure obligation
 

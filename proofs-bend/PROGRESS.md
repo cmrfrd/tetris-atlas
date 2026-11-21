@@ -1574,3 +1574,22 @@ resolve the harness issue. No reachable known-bank root remains unprocessed.
 Bend law or closed safe-family witness is claimed. The next useful work is fair
 search on the actual reachable frontier and checked bag-boundary decomposition,
 not repeating probes outside this selected policy's reachable set.
+
+
+## Fair search of actual H=18 obligations
+
+A separate checkpoint preserves the 216-root reuse database and selects 64
+root-reachable NEEDS states, round-robin in phases 8/6/4/2/0 using per-phase
+exact-key SHA-256 order. Four workers try seven then fourteen with 32m ticks per
+attempt / 64m maximum per root, cache sixteen, one native thread/GPU off. The
+first dispatch missed the expected output-local binary; failed evidence is
+retained, and copying/hash-checking the binary fixes that pre-search harness
+error. No infrastructure failure is counted as a game result.
+
+All 35 positives at seven pass actual/compiled-Bend replay and strong endpoint
+checks. Twenty-nine roots remain UNKNOWN at fourteen and are never excluded.
+The continued OPEN worklist has 251 READY / 85,328 NEEDS / 29 UNKNOWN states.
+Independent audit passes all 64 roots / 93 attempts, 85,608 states / 148,172
+exact policy edges, source/receipt/endpoint and phase checks, and preservation
+of the earlier checkpoint. `SURFACE-CLOSURE.md` records source/database hashes.
+No tracked engine/proof/native code changed and no closed safe family follows.

@@ -107,7 +107,7 @@ Both `make test` and `make test-native-return` pass after the final source chang
 ## Next obligation
 
 `SURFACE-CLOSURE.md` now records shorter-first probes and integration into a
-fresh H=18 candidate worklist. It has 216 checked finite roots and 76,378 open
+fresh H=18 candidate worklist. It has 251 checked finite roots and 85,357 open
 states, with every reused positive freshly replayed and no inherited exclusions.
 Continue on the actual reachable unchecked frontier and retain unresolved cases. A parent may advance by one or two bags on different branches;
 its cell phase follows the actual placement count. Keep all five phases, exact

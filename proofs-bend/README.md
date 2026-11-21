@@ -316,8 +316,9 @@ independent small DFS oracle and rejection controls. These endpoint censuses do
 not establish continuing safety or closure.
 
 
-The fresh H=18/D=2 worklist now has 216 reachable checked finite-return roots and
-76,378 outstanding states, with no inherited negative exclusions. Its initial
+The H=18/D=2 worklist now has 251 reachable checked finite-return roots and
+85,357 outstanding states after a phase-fair 64-root continuation, with no
+inherited negative exclusions. Its initial
 program and every reused positive receive canonical compiled Bend replay and
 actual endpoint/family auditing. `SURFACE-CLOSURE.md` retains the smaller-height
 experiments, the five unresolved longer probes and the exact new checkpoint.
