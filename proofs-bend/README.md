@@ -167,6 +167,13 @@ closure analysis finds a 627-program cycle with uncovered exits and no closed
 subset under the selected choices. Further continuations or different moves
 are required for the infinite-play goal.
 
+[EXACT-TARGET.md](EXACT-TARGET.md) freezes those 699 roots as a stricter return
+target. Sixteen full-bag probes remain UNKNOWN. Two checked conditional suffixes
+produce complete alternative programs, while fourteen independently checked
+counterstrategies require earlier changes after specific original prefixes.
+The alternatives improve six supported order cases but remove no unsupported
+endpoint boards; the selected worklist and complete two-bag entry are unchanged.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

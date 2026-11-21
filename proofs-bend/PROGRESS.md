@@ -2107,3 +2107,50 @@ ordinary suite at `191f148a` remain unchanged. Optional kernel/external/GPU/root
 merge gates remain unrun. New continuations, different response choices or reuse
 beyond this root-only catalog are required; the observed cycle does not establish
 infinite play. Safe-family closure and all pending states remain open.
+
+
+## Fixed exact target: conditional returns and checked suffix obstructions
+
+`EXACT-TARGET.md` freezes the 699 complete READY roots as an exact candidate
+return target. Private pure Bend bucket lookup compares every state word; all
+22,368 membership differential cases pass, as do an actual native one-piece
+return, canonical explicit Atlas acceptance, endpoint/bag controls and matching
+disk census. The private native entry typechecks under the unchanged proof
+limits. Sixteen independent depth-seven queries, four workers / sixteen million
+ticks each, all exhaust at UNKNOWN: 256 million ticks / 66,951,493 transitions,
+10.84 observed seconds, no full-bag exact-target witness and no exclusions.
+
+After each original policy's fixed O,I,S,Z prefix, a separate exact three-piece
+host search produces two conditional positive DAGs and fourteen counter-DAGs.
+Both ten-row positives pass canonical compiled Bend explicit Atlas acceptance,
+independent all-row/all-six-order replay and matching disk census. The negative
+checker independently replays every player response under its selected legal
+environment draws: 565,071 rows / 666,960 move cases. Valid-leaf, omitted-response,
+forged-bag and false-refutation-of-winning-control checks pass. The negatives
+only rule out changing the final three placements after those particular fixed
+prefixes into this target; earlier choices and other targets remain open.
+
+Appending each checked suffix and four ancestor clones yields two complete
+one-bag alternatives, preserving all original rows byte-for-byte. Fresh
+canonical Bend, strict pressure, actual all-row replay, census and independent
+all-order checks accept both. Paired replay covers 10,080 cases; only seven
+O,I,S,Z-prefixed orders change, one already supported. Supported-order counts
+rise 140→144 and 2,434→2,436, but uncovered endpoint sets stay exactly 317 and
+655. These are checked alternatives, not installed production choices or closed
+programs; a better fraction of orders supplies no universal survival guarantee.
+
+The final audit rebinds receipts/target/program/census bytes and the unchanged
+699-program checkpoint and repaired complete two-bag entry. Native integration
+passes again. The maximum observed timed-command RSS is 148.08 MiB, not aggregate
+four-worker memory or a hard bound. The stopped membership-parser test and first
+boolean-only suffix run are retained alongside corrected/final evidence. The
+488-file manifest is `artifacts/compact-exact-return/manifest.json`, SHA-256
+`8c69de0f3fa2588b82270c868b6e45a95f5ad3d76e168aab3d80d37ce7192c18`.
+
+README, BANK-CLOSURE, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, ENTRY-REPAIR, RULES and BoundaryKey interfaces need no edit because the
+workflow, entry, public contracts and codec are unchanged. Public Game/proof/
+native sources and toolchain remain unchanged; the 114-law ordinary gate at
+`191f148a` still applies. Optional kernel/external/GPU/root merge gates are
+unrun. Further partial-state repairs or earlier response changes must eliminate
+all uncovered outcomes; safe-family closure and infinite play remain open.

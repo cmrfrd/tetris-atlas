@@ -159,3 +159,9 @@ this root-only catalog; the existing cycle cannot establish infinite play.
 New choices must still pass exact replay and complete closure/entry audits.
 The 984,725 pending states, a certified non-losing closed set and infinite play
 remain open.
+
+[EXACT-TARGET.md](EXACT-TARGET.md) records the next fixed-target experiment.
+Two complete checked alternatives redirect some order cases into these roots,
+but do not remove an uncovered endpoint. Fourteen fixed-prefix counterstrategies
+show where final-three-placement repair cannot suffice. The checkpoint and its
+fixed-choice closure result above remain unchanged.

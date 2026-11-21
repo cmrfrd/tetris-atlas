@@ -987,3 +987,45 @@ ordinary suite at `191f148a` remain unchanged. Optional kernel/external/GPU/root
 merge gates remain unrun. New continuations, different response choices or reuse
 beyond this root-only catalog are required; the observed cycle does not establish
 infinite play. Safe-family closure and all pending states remain open.
+
+
+## Exact-target return probes and conditional suffix repair
+
+`EXACT-TARGET.md` freezes the 699 READY complete states, including the empty
+exhausted board, as a candidate target. These are supported finite-return roots,
+not certified safe states. Sixteen seven-placement native queries all exhaust
+at UNKNOWN under fixed budgets; none is excluded or classified losing. The
+private pure Bend exact-membership module typechecks and passes finite
+differential checks plus actual native/canonical Atlas positive and budget/
+endpoint/bag controls. No universal theorem about that generated lookup is added.
+
+Established computational evidence: two three-placement conditional programs
+return to the exact target for all six remaining orders after particular fixed
+O,I,S,Z prefixes. Canonical compiled pure Bend explicit Atlas acceptance,
+independent all-row/all-order actual replay and disk census agree. Fourteen
+independently checked counter-DAGs rule out *any* last-three-placement repair
+after the other selected prefixes into this fixed target, covering every legal
+draw chosen by the counterstrategy and all forty player move codes. They are
+host exhaustive certificates, not new Bend proof terms or boundary-root losing
+proofs. Omitted-response, forged-bag and false-refutation controls reject.
+
+Two complete stitched alternatives also pass fresh canonical Bend, strict actual
+all-row pressure replay, disk census and all 5,040 orders each. Paired original/
+new replay preserves every original row, earlier response and nonselected order;
+six additional order cases end in the target. Nevertheless, neither unsupported
+endpoint set shrinks: 317 and 655 boards remain. This improvement cannot satisfy
+all-order closure. The alternatives remain separate, with no production worklist
+change. The 699-program checkpoint, historical UNKNOWN attempts and complete
+25,401,600-ordered-pair initial entry stay unchanged and digest-checked.
+
+The final audit and 488-file artifact manifest bind the delivered evidence under
+`artifacts/compact-exact-return/`. Native integration passes again. A timed suffix
+command reaches 148.08 MiB peak RSS; no aggregate or hard memory guarantee is
+claimed. Initial membership-parser failure and pre-certificate positive run are
+retained. No public Game/proof/native source, toolchain, dependency or ordinary
+proof-limit changes. The passing 114-law ordinary suite at `191f148a` still
+applies; optional kernel/external/GPU/root merge gates, decoder/backend proofs
+and formal Rust correspondence remain open. Root/scoped guides, ENTRY-REPAIR,
+RULES and BoundaryKey interfaces were assessed unchanged. Required next work:
+repair more partial states or change earlier responses, then certify complete
+policy closure and guaranteed entry. No infinite-play witness is established.

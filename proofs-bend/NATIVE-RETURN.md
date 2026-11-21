@@ -527,3 +527,14 @@ No native search or source change is needed for that propagation. The frozen
 catalog is exhausted on the current frontier, but the 627-program cyclic
 component has exits: all 699 selected programs have an uncovered endpoint.
 This exact fixed-choice closure result does not classify game states losing.
+
+[EXACT-TARGET.md](EXACT-TARGET.md) adds a private pure Bend target containing
+exactly those 699 complete states. Sixteen four-worker probes use 256 million
+ticks and remain UNKNOWN. Actual one-piece/canonical-Atlas controls pass. A
+separate exact suffix search and independent counter-DAG replay yield two
+checked conditional returns and fourteen fixed-prefix refutations. Both positive
+suffixes are stitched into fully rechecked one-bag alternatives. Paired replay
+improves six supported order cases, but removes no unsupported endpoint board.
+The selected worklist and two-bag entry stay unchanged. Native integration
+passes again; no tracked Game/native source, toolchain or ordinary proof limit
+changes, and no aggregate memory or closure guarantee follows.
