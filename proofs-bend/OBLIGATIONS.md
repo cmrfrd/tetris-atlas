@@ -671,3 +671,21 @@ reflect changed/unexpanded branches, not a proved reduction in total search cost
 Only four initial endpoints have continuations; complete entry and closure remain
 open. Private controls pass; public sources/gates and unrun optional gates are
 unchanged. No new universal Bend law or kernel verdict is claimed.
+
+
+## Uniform height-eight family and alternate ordering
+
+`UNIFORM-PRESSURE.md` fixes height8/cells40/deficit20 at all endpoints and starts
+from its checked empty-board entry, freshly reusing three admitted repairs. Forty
+phase-rotating queries accept twenty-five new finite programs; fifteen exhaust
+16m ticks. Five bounded fourteen-placement/64m retries remain UNKNOWN. A private
+score-only producer variant solves two of those five exact roots at the original
+seven-placement/16m budget; all positives receive canonical compiled Bend, strict
+actual-game replay and complete census checks. A preserved merged checkpoint
+has 31 READY / 25,968 NEEDS / 13 UNKNOWN, 26,313 exact edges and all five phases.
+Independent reconstruction and fresh replay pass, including missing-edge/state
+and false-CLOSED controls with updated hashes/counts. Only four initial endpoints
+have continuations; complete entry/closure/survival remain open. No UNKNOWN is
+excluded or cached negative. The canonical native suite passes again; public
+sources, ordinary proof gates and unrun optional/kernel/root merge gates remain
+unchanged. A scoring success on two roots is not a universal performance theorem.

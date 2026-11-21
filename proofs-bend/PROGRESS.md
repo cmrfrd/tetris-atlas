@@ -1786,3 +1786,23 @@ no total-cost improvement or closure follows. `PARENT-REPAIR.md` records identit
 controls, preserved UNKNOWN and missing full-entry/closure claims. Public source
 and existing passing ordinary/native gates remain applicable; optional gates
 remain unrun.
+
+
+## Uniform endpoint search and two ordering-assisted returns
+
+The tighter entry now seeds a fresh height8/deficit20 candidate with three
+replayed admitted repairs. Forty four-worker phase-fair queries at depth7/16m
+accept twenty-five new programs; fifteen remain UNKNOWN. One bounded depth14/64m
+retry per phase also exhausts its budget. A private NativeSearch scoring change,
+with the exact same target and depth7/16m budget, solves two of those five roots;
+three stay UNKNOWN. Its checked empty control is retained but does not replace
+the selected entry. Only the two new continuations are imported into a preserved
+copy. The merged checkpoint has 31 READY / 25,968 NEEDS / 13 UNKNOWN and 26,313
+exact edges. Independent exact state/edge reconstruction and fresh actual-game
+pressure replay pass for every READY program. Semantic controls reject omitted
+edges/states and forged CLOSED labels despite updated digests/counts. All five
+phases are represented, but only four initial endpoints have continuations and
+closure remains missing. Native integration passes again; `UNIFORM-PRESSURE.md`
+records the exact scoring formulas, resource limits, unaccepted outcomes and
+source/checkpoint identities. Public game/proof/native sources and every old
+checkpoint are unchanged; no new kernel or infinite-play verdict is claimed.

@@ -123,7 +123,9 @@ no closed safe family has been found. [PRESSURE-WORKLIST.md](PRESSURE-WORKLIST.m
 records the separately audited reachable queue, bounded parallel continuation
 queries and preserved retry checkpoints. [PARENT-REPAIR.md](PARENT-REPAIR.md)
 records four checked policy replacements and their independently recomputed
-open frontier.
+open frontier. [UNIFORM-PRESSURE.md](UNIFORM-PRESSURE.md) follows the tighter
+entry through all five cell phases and records two additional returns found
+by alternative move ordering; its queue remains open.
 
 ## Evidence and trust
 

@@ -455,3 +455,10 @@ separate audited checkpoint has 5,411 open obligations. The old nineteen UNKNOWN
 roots are detached only from the changed partial policy, with no losing-state
 exclusions. All prior solid/pressure checkpoints are preserved; complete entry
 and safe closure are still missing.
+
+
+A separate [uniform eight-row family](UNIFORM-PRESSURE.md) now has a checked
+entry and thirty-one independently replayed finite programs, with 25,981 open
+obligations. A score-only alternate producer solves two exact UNKNOWN roots
+without changing the target or their original budget. This supplies neither
+closure nor game-loss exclusions; all prior worklists remain preserved.

@@ -120,3 +120,9 @@ recomputed checkpoint. The original global worklist is also unchanged.
 Next, establish continuations for the actual replacement frontier while keeping
 all initial branches and all bag phases in scope. Safe-family closure, full safe
 entry and infinite play remain open; lower endpoint pressure alone proves none.
+
+
+The subsequent [uniform-family search](UNIFORM-PRESSURE.md) selects the tighter
+entry and rechecks admitted repairs before reuse. It preserves this entire
+checkpoint and all prior open results. Its bounded continuation and alternative
+ordering probes add finite programs, without a closed safe set.
