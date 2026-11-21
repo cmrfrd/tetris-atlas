@@ -54,6 +54,7 @@ is supplied.
 | Every nonempty return program checks identically from exhausted/full masks on the same board | Ordinary Bend checker: `Laws.return_tree_refills`; no acceptance premise/conclusion, and Finish roots intentionally excluded |
 | All 25,401,600 first-two-bag order pairs have a composed online strategy ending exhausted at height <=6 | Computational composition audit and compiled Bend acceptance of all selected finite programs; covers every one of the 1,638 first-bag endpoints, but supplies no safe continuation from the larger ending family |
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
+| Bounded exact-state memo and finite ranked return graphs | Native computational replay accepts complete one-bag graphs; full-bag fixture also passes compiled Bend tree checker after expansion. Host graph soundness/decoder and native search correctness are not Bend theorems; no closed safe family. See `NATIVE-RETURN.md` |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -232,3 +233,16 @@ The native producer's measured 1.7 MiB RSS and census builder's 36.4 MiB RSS are
 component measurements. Whole-pipeline memory and broader native exhaustive
 coverage are not asserted. Optional kernel/external/GPU/remote and root merge
 checks remain as previously recorded; Game.bend and the toolchain are unchanged.
+
+
+The ranked graph lane retains a bounded exact-state/depth cache, streams
+postorder successful nodes, and verifies successors using 104-byte disk records.
+Both former hardest seven-piece starts have accepted graphs with fewer producer
+ticks; a direct fourteen-piece / 512m-tick attempt remains UNKNOWN. Graphs can be
+larger than decision trees. New integration controls cover cache capacities,
+compiled Bend acceptance of a one-bag expansion, fourteen graph/ABI rejection
+cases, and work/output exhaustion. `artifacts/dag-return/` retains identities,
+positive/failed evidence and component resource logs. Graph-soundness/decoder
+formalization and safe-set closure remain open; no new public law or survival
+milestone is asserted. Game.bend, pins and prior optional/unrelated gates are
+unchanged. All ordinary/native gates are rerun for this increment.

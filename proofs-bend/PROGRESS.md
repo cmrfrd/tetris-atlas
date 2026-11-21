@@ -1016,3 +1016,34 @@ unrun. No all-order closed safe family or infinite-play result is claimed, and
 the active goal remains open. Next work must address the measured 801,149-state
 frontier and shared/ranked proof obligations rather than count a longer finite
 prefix as completion.
+
+
+### Bounded memo, shared ranked graphs and hard-state replay
+
+The new native graph producer uses a fixed-capacity exact state/depth cache and
+postorder node references. Repeated states share previously completed programs;
+failed/UNKNOWN partial work is never accepted as a positive certificate. The
+independent host verifier recomputes every available draw/move, checks exact
+successor/rank references and the actual root, and streams 104-byte disk rows.
+It does not retain or unfold the graph. The producer and decoder/checker are
+unproved; the one-bag integration fixture additionally passes compiled pure
+Bend Return.check after bounded test-only expansion.
+
+The two hardest known starts accept at 80,002,857 / 112,286,539 ticks with power
+16, compared with 220,954,680 / 261,159,758 without memoization. Each covers all
+5,040 next-bag orders. Producer RSS is about 9.6 MiB. The init/height-four graph
+accepts in 642,947 ticks / 5,561 nodes with about 2.7 MiB measured producer RSS,
+but is larger than the earlier text tree. A direct fourteen-piece / height-six
+query exhausts 512m ticks; its evidence is retained as UNKNOWN. These changes
+improve finite search/reuse, not the known survival horizon or safe-set claim.
+
+`make test-native-return` covers 21 small decisions with disabled/tiny/normal
+caches, a full-bag positive graph, compiled Bend replay, fourteen malformed
+graph/ABI controls, and work/byte UNKNOWN. `NATIVE-RETURN.md` records parameters,
+source/artifact identities, resource measurements and rejected evidence under
+`artifacts/dag-return/`. The ordinary suite still checks 83 laws / seventeen
+examples / 34 core and twenty spec mutations / ten negative controls. No runtime
+kernel, pin, public law or Rust source changes. The ordinary and extended native
+gates pass; optional kernel/external/GPU/remote/root merge gates remain unrun.
+The active infinite-play goal remains open, with ranked-graph formalization,
+parallel local checking and safe-family refinement next.

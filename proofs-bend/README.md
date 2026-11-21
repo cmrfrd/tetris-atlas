@@ -245,3 +245,11 @@ computational entry evidence; safe-set closure and infinite play remain open.
 Run `make test-native-return` for the optional native integration gate, which
 uses the existing clang-based backend. The native producer remains outside the
 proof closure and successful programs still require independent replay.
+
+
+The same native integration target covers the bounded memo/ranked graph lane in
+`research/NativeDag.bend` and `dag-return.mjs`. `NATIVE-RETURN.md` gives the
+single-query build/replay commands, cache/output limits, exact hard-state results
+and a retained fourteen-piece UNKNOWN probe. Graphs share exact continuations
+and verify through fixed-width disk records. A graph-soundness theorem in Bend,
+parallel local-row verification and closed safe-family discovery remain open.

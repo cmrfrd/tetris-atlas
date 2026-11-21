@@ -198,3 +198,97 @@ exhaustion, altered J moves, truncation, duplicate roots and forged frontiers.
 The ordinary proof/JS gate remains `make test`. Game.bend is byte-identical to
 `167ef832`; Rust/performance merging gates were not rerun. BendTT, external skill
 audits, remote CI, GPU and native exhaustive game coverage remain unrun.
+
+
+## Bounded memo and ranked graph lane
+
+`research/NativeDag.bend` adds a separate safe pure Bend producer with a fixed
+capacity affine array. `--cache 0` disables memoization; powers 1..16 retain
+2^power direct-mapped entries. Each hit compares the complete eleven-word state
+and remaining depth. Height is constant during a fresh query. Collisions evict
+entries, completed wins/losses may be reused, and fuel exhaustion never stores
+UNKNOWN as a loss. This producer remains unproved and outside the proof closure.
+
+The emitted `tetris-return-dag-v1` rows contain a state, positive remaining depth,
+seven current-piece moves and seven earlier node references. A successful state
+is emitted once per cache miss; later exact hits reuse its reference. The graph
+may also retain completed successful fragments from discarded alternatives.
+Search need not retain the graph in memory, only bounded candidates/frames,
+cache entries and increasing identifiers. It still explores AND/OR choices
+sequentially within one query; independent starting-state queries may run on
+separate CPU workers as in the existing native lane.
+
+`return-graph.mjs` independently checks every actual draw and placement. An
+unavailable piece requires the absent marker and zero reference. At depth one,
+every available edge must reach the exhausted height target; at greater depths,
+it must reference an earlier row with the exact complete successor and depth
+one smaller. The root must match the requested input and depth. Postorder plus
+strict rank decrease supports a finite-return induction without expanding a
+tree or permitting a response to inspect future draws. This is a host checker,
+not yet a Bend graph-soundness or file-decoder theorem.
+
+Each validated row occupies 104 bytes on disk; references use bounded positional
+reads. Hashing/reverification stream bounded chunks. The default per-query cap
+is 64 MiB each for the JSON trace and binary table, configurable to at most
+256 MiB; hitting fuel/output bounds leaves UNKNOWN and retains partial files.
+It is not a global resident-memory cap. Reports bind full transitive Bend source,
+compiled engine/binary, adapter/checker/driver, toolchain and runtime identities.
+Source hashes are captured before producer execution. Verification is CPU-only,
+serial within one file; no GPU or parallel local-row checker is claimed.
+
+The recorded comparisons use 512m ticks, height six and cache power 16:
+
+| Exact exhausted start (ten columns) | Prior no-memo ticks | Graph ticks | Cache hits | Stored rows |
+|---|---:|---:|---:|---:|
+| 3,1,5,7,1,3,1,2,7,3 | 220,954,680 | 80,002,857 | 36,378 | 3,326 |
+| 7,5,1,3,1,3,1,2,7,3 | 261,159,758 | 112,286,539 | 49,268 | 3,535 |
+
+Both graphs pass independent replay for all 5,040 next-bag orders. Their binary
+tables occupy 345,904 and 367,640 bytes. Measured solve-only producer runs took
+9.63 / 13.70 seconds wall, 9.57 / 13.60 seconds CPU, each peaking at 10,108,928
+bytes RSS (about 9.6 MiB). The independent workers overlap, so these are component
+observations rather than controlled paired timing comparisons or pipeline bounds.
+The lower-cache probe on the first hard start (power 13 / 8m ticks) was UNKNOWN.
+
+From init, a seven-piece height-four graph at power 13 / 2m ticks uses 642,947
+ticks, 436,800 search placements, 2,837 hits and 5,561 rows. Replay checks 9,707
+available edges / 2,743 terminal edges and covers all 5,040 orders. The solve-and-
+emit producer measured 0.56 seconds wall / 0.18 CPU and 2,834,432 bytes RSS.
+The JSON is 422,071 bytes and binary table 578,344 bytes: **larger** than the
+prior approximately 193 KiB decision tree. Shared state reuse improves these
+search counts; compression is not established by those counts. A direct
+14-piece height-six query at power 16 / 512m ticks remains UNKNOWN after
+168,482,880 search placements and 1,040,604 hits (72.25 seconds wall,
+10,141,696-byte producer RSS). It supplies no fourteen-piece witness or loss.
+Raw logs, checked reports/tables and failed probes remain in
+`artifacts/dag-return/`; the separately composed two-bag result is unchanged.
+
+Build and inspect a fresh single query from the worktree root:
+
+```sh
+./proofs-bend/scripts/bend proofs-bend/research/NativeDagMain.bend \
+  -o artifacts/dag-return/native-dag
+bun --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/dag-return.mjs --native artifacts/dag-return/native-dag \
+  --engine artifacts/parallel-return/game.mjs --out artifacts/dag-return/my-run \
+  --depth 7 --height 4 --work 2000000 --cache 13
+bun --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/dag-return.mjs --engine artifacts/parallel-return/game.mjs \
+  --verify artifacts/dag-return/my-run/report.json
+```
+
+`--start` accepts a JSON eleven-word admitted state, defaulting to init. Depths
+are 1..70, heights 0..20, and budgets 1..4,294,967,295. Compile the game first
+using the existing build command above if absent. This query wrapper is
+single-worker; explicit independent process jobs provide parallelism.
+
+`make test-native-return` now also typechecks/builds this producer, compares
+21 small decisions across disabled/tiny/normal caches against exact host search,
+checks a full-bag positive graph and two-piece graph, expands the one-bag fixture
+for compiled pure Bend `Return.check`, and rejects fourteen graph/ABI defects
+including self/forward references, premature terminals, wrong rank/successor,
+bad bag, omitted J, wrong root/target, truncation and fractional values. Work and
+byte exhaustion remain UNKNOWN. During test development an unchanged zero word
+was initially used as the wrong-successor mutation; it correctly remained
+accepted. The test now actually changes that word, and is rejected. Graph
+soundness/decoder proofs, tighter symbolic families and safe closure remain open.
