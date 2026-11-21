@@ -174,6 +174,12 @@ counterstrategies require earlier changes after specific original prefixes.
 The alternatives improve six supported order cases but remove no unsupported
 endpoint boards; the selected worklist and complete two-bag entry are unchanged.
 
+[EARLIER-RETURN.md](EARLIER-RETURN.md) extends one conditional return to all 24
+orders of the last four pieces. Sixteen streamed counterstrategies identify
+where earlier original responses must change, including the empty board's O/I
+prefix. Four full-bag searches with those hints remain UNKNOWN. Removing terminal
+memo entries corrects a measured memory spike; no closed set is established.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

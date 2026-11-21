@@ -2154,3 +2154,55 @@ native sources and toolchain remain unchanged; the 114-law ordinary gate at
 `191f148a` still applies. Optional kernel/external/GPU/root merge gates are
 unrun. Further partial-state repairs or earlier response changes must eliminate
 all uncovered outcomes; safe-family closure and infinite play remain open.
+
+
+## Earlier responses and streamed exact-target counterstrategies
+
+`EARLIER-RETURN.md` searches earlier choices into the unchanged exact 699-root
+target. A thirty-row conditional online program from empty after its original
+O,I,S responses returns for all 24 remaining Z/T/L/J orders to eight exact
+target states. Independent prefix replay, canonical compiled pure Bend explicit
+Atlas, all-row/all-order actual replay, target-removal/bag controls and matching
+disk census pass for two producer variants. This extends the prior three-piece
+conditional result, without supplying a complete one-bag or closed-family proof.
+
+Sixteen complete streamed counterstrategies are independently accepted: fifteen
+for four placements after selected original O,I,S prefixes, and one for five
+placements after empty's original O/I responses. The latter starts with columns
+`[0,0,0,0,1,1,1,1,3,3]`, mask 124, and adversarial Z. It requires changing at
+least one earlier O/I response if this exact target is retained, not exclusion
+of the boundary root or any game-loss claim. All forty player responses are
+covered at each chosen legal draw. The 345,027-row five-piece certificate is
+73,145,724 bytes; its exact identity and root/prefix are recorded in the new doc.
+
+The producer streams 212-byte records, retaining at most 32,768 memo entries and
+65,536 positive nodes; each query has sixteen million transition calls, one
+million counter records and sixty wall seconds. Four checker workers cover all
+647,667 accepted records / 25,906,680 actual move cases in 88 complete disjoint
+ranges, with at most 4,096 child headers per worker. Valid-row, false-marker,
+forged-bag, omitted-response and false-refutation-of-winning-control checks pass.
+Negative results are host exhaustive certificates, not new Bend proof terms.
+
+Four unrestricted seven-placement searches use these checked partial-state
+hints. All remain UNKNOWN. An initial terminal-memo version reaches 2.29 GiB
+timed-command RSS and is retained as rejected evidence. Interior-only memoization
+repeats the same four starts / sixteen-million-transition budgets at a maximum
+179.05 MiB command RSS; all four remain UNKNOWN after 64 million calls. Counter
+replay's observed maximum is 93.33 MiB. These are individual observations, not
+aggregate/hard memory bounds or a controlled throughput comparison. Earlier
+unhinted/fixed-prefix attempts and the unresolved partial counter stream remain
+preserved; incomplete streams are not accepted global counterstrategies.
+
+Final audit rebinds every accepted counter range to exact bytes and complete
+coverage, both positive variants, hints and unchanged production database/entry.
+Native integration passes again. The 515-file manifest is
+`artifacts/compact-earlier-return/manifest.json`, SHA-256
+`f1f8b5262dd9bb5eaececa83be9c3e847d879dc434ca6e69ea513ff4cf3b6708`.
+README, EXACT-TARGET, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, RULES, BoundaryKey, ENTRY-REPAIR and kernel PERFORMANCE need no edit:
+workflow, public contracts, codec, entry and Game kernel are unchanged. No new
+public law is added. The passing 114-law ordinary suite at `191f148a` still
+applies; ordinary proof limits are unchanged. Optional kernel/external/GPU/root
+merge gates remain unrun. The selected worklist remains 699 READY / 984,725
+NEEDS and the complete 25,401,600-pair initial entry is intact. Earlier-response
+search, complete safe-family closure and infinite play remain open.

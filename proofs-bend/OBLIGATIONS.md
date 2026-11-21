@@ -1029,3 +1029,51 @@ and formal Rust correspondence remain open. Root/scoped guides, ENTRY-REPAIR,
 RULES and BoundaryKey interfaces were assessed unchanged. Required next work:
 repair more partial states or change earlier responses, then certify complete
 policy closure and guaranteed entry. No infinite-play witness is established.
+
+
+## Earlier-response returns and complete streamed counterstrategies
+
+`EARLIER-RETURN.md` establishes a larger conditional finite return into the same
+exact target: after the original O,I,S responses from empty/exhausted bag, a
+thirty-row program covers all 24 orders of the remaining four pieces and reaches
+eight target states. Canonical compiled pure Bend explicit Atlas acceptance,
+independent prefix and all-row/all-order actual replay, endpoint/bag controls and
+matching disk census pass. Two producer variants are independently accepted for
+this result. No complete initial entry, full-bag return or safe-family claim is
+inferred from this particular reveal prefix.
+
+Independent host checks also accept sixteen complete counterstrategies: fifteen
+four-placement cases after original O,I,S prefixes, and the five-placement case
+after empty's original O/I responses. The latter's first counter-draw is Z; every
+legal continuation is forced to lose or exhaust outside this exact target.
+A full-bag return policy into this target must avoid that exact earlier response
+combination when O,I are drawn first. Other earlier choices, larger targets and
+survival elsewhere remain unresolved. These are finite computational negatives
+for conditional targets, not new Bend proof terms or losing-state classifications.
+
+Counter records stream to disk with older-node references and all forty response
+codes. Four independent replay workers check all 647,667 rows / 25,906,680 move
+cases, with exact root/prefix, full range coverage and segment/whole-file binding.
+Valid-row and false-marker/forged-bag/missing-response/false-winning-refutation
+controls pass. The final audit binds both positive variants, all counter ranges
+and hints to source bytes. New partial facts are not installed as production
+READY nodes; no admission exclusions or historical-query changes occur.
+
+The full-bag retry remains UNKNOWN at all four selected starts. Its terminal-
+memo implementation reaches 2.29 GiB command RSS and is rejected for resource
+behavior; the interior-only replacement repeats the same starts/budgets with
+179.05 MiB maximum command RSS. Counter replay reaches 93.33 MiB per command.
+No aggregate or hard memory bound is claimed. Per-query finite caps, raw results,
+rejected versions and incomplete streams are retained. An incomplete counter
+stream is never accepted as a global refutation. The 515-file evidence manifest
+is under `artifacts/compact-earlier-return/`; the new doc records its digest.
+
+Native integration passes again. Public Game/proof/native sources and toolchain
+are unchanged, so the passing 114-law ordinary suite at `191f148a` still applies
+with unchanged limits. Optional kernel/external/GPU/root merge gates, formal Rust
+correspondence and decoder/backend proofs remain open. Root/scoped guides,
+RULES, BoundaryKey, ENTRY-REPAIR and kernel PERFORMANCE were assessed unchanged.
+The selected 699-program checkpoint and complete 25,401,600-pair initial entry
+retain their exact digests. Required next work remains different earlier
+responses or another supported target, complete policy closure, and guaranteed
+entry from actual init. The infinite-play objective is not achieved.

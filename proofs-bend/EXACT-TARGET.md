@@ -136,3 +136,8 @@ closure needs every unsupported endpoint resolved or avoided, together with
 guaranteed entry from the actual empty/full-bag init state. The existing
 25,401,600-order-pair entry is preserved; no safe-family or infinite-play witness
 has yet been established.
+
+[EARLIER-RETURN.md](EARLIER-RETURN.md) removes one more fixed response in a
+checked four-placement return and independently checks stronger four/five-piece
+counterstrategies. Its full-bag retries remain UNKNOWN; the original worklist,
+entry and finite scope of the results above are preserved.

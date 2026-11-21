@@ -538,3 +538,14 @@ improves six supported order cases, but removes no unsupported endpoint board.
 The selected worklist and two-bag entry stay unchanged. Native integration
 passes again; no tracked Game/native source, toolchain or ordinary proof limit
 changes, and no aggregate memory or closure guarantee follows.
+
+[EARLIER-RETURN.md](EARLIER-RETURN.md) records a checked 24-order conditional
+return and sixteen streamed counterstrategies after selected original prefixes.
+The empty-board O/I prefix is refuted for return to the fixed exact target in
+the remaining five placements. Every counter row and all forty responses pass
+independent four-worker replay. Full-bag searches using those partial-state
+hints remain UNKNOWN. A terminal-memo implementation's 2.29 GiB peak is retained
+as rejected evidence; interior-only memoization reaches 179.05 MiB on the same
+four starts/budgets. These are command observations, not aggregate/hard bounds
+or a throughput comparison. Native integration passes again; public sources,
+production entry/worklist and ordinary proof limits remain unchanged.
