@@ -374,10 +374,11 @@ replay and bounded native producer interfaces are unchanged.
 
 `SOLID-BOUNDARY.md` records the next isolated stronger-target experiment. A
 forked producer and independent leaf audit accept first-bag entry into 1,416
-hole-free height-four endpoints. Only four sampled actual endpoints currently
-have audited hole-free height-six continuations; this is not full continuation
-coverage or a closed family. The tracked native interfaces and Game.bend remain
-unchanged. Fork sources, parameters, hashes and UNKNOWN evidence are retained.
+hole-free height-four endpoints. At that checkpoint only four sampled actual
+endpoints had audited hole-free height-six continuations; later typed integration and the expanded corpus are
+recorded below. This is not full continuation coverage or a closed family.
+Game.bend remained unchanged. Fork sources, parameters, hashes and UNKNOWN
+evidence are retained.
 
 
 The DAG lane now supports `--target solid` as well as default `boundary`.
@@ -389,3 +390,13 @@ Every query uses a fresh cache fixed to one kind/height. The tracked solid searc
 reproduces the exact checked prototype graph, and native integration adds explicit
 kind binding, small solid decisions and full-bag solid acceptance. Native search
 correctness and file/host/backend correspondence remain unproved.
+
+
+At `d4b587b5`, all 590 winning roots in the completed 1,416-state solid screen
+have emitted programs accepted by actual replay and compiled Bend SolidBoundary
+checking. The remaining 826 are UNKNOWN. A disk-backed exact state/depth merger
+roughly halves their stored graph corpus to 929,853 rows / 96,704,712 bytes; the combined
+multi-root graph passes streamed host replay. This prototype does not persist
+memo entries across native queries, and the merged instance has no compiled-Bend
+check or file/merger theorem. `SOLID-BOUNDARY.md` records exact root/order coverage,
+digests, component resources and the still-open all-order safe-family obligations.

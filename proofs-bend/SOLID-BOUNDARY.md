@@ -199,6 +199,67 @@ ticks per start. The untrusted producer reports **590 WIN and 826 UNKNOWN**, wit
 zero LOSE/error reports. Inputs are bound by the original starts-file digest;
 `all-h4-endpoints-to-h6-32m/run.json`, every per-start log, `results.jsonl` and
 `summary.json` are retained under `artifacts/solid-boundary-probe/`. Index/root
-coverage must be checked before auditing the winning programs. A solve-only WIN
-is not a checked certificate. The 826 exhausted cases are unresolved, and no
-full continuation or safe-family closure follows from this screen.
+coverage was checked exactly before auditing the winning programs. A solve-only
+WIN is not a checked certificate; the subsequent emission/replay results follow.
+The 826 exhausted cases are unresolved, and no full continuation or safe-family closure follows from this screen.
+
+
+## Accepted continuation corpus and exact sharing
+
+At source `d4b587b5`, all 590 screened winners were independently emitted with
+tracked `--target solid`, depth seven, height six, 32m ticks and cache power 16.
+Four workers used a frozen source/binary snapshot. Every program passed actual
+Game draw/play replay and the compiled pure Bend SolidBoundary graph check.
+The corpus audit checks unique indices against exactly the screened WIN set,
+exact complete starts, report/acceptance/table digests, target, rank and all
+5,040 next-bag paths. There are **590 accepted roots and 826 UNKNOWN roots**;
+no screen loss or error is promoted to a theorem. Evidence is retained in
+`artifacts/solid-proof/accepted-590/`, `screen-coverage-audit.json` and
+`corpus-audit.json`. The latter's SHA-256 is
+`8b9e2edc540b8ae3cbdc747c14df0bdaf233ed63d1439ee7f8372859e033a2f7`.
+
+The fixed first-bag entry policy reaches those 590 roots for **2,270 of 5,040**
+first-bag orders. Following the corresponding checked continuation covers
+11,440,800 ordered two-bag pairs. The other 2,770 first-bag orders reach the
+826 unresolved roots. `entry-coverage.json` records exact incoming path weights
+through shared nodes and verifies the original 1,416-state frontier. This is
+conditional finite coverage under one online entry policy, not a composed
+all-order solid two-bag result or safe-family closure. It does not replace the
+separate all-order height-only two-bag result.
+
+The 590 programs store 1,839,441 rows / 191,301,864 binary bytes and
+141,433,618 JSON trace bytes. An on-disk exact key census finds 929,853 distinct
+positive tasks, keyed by all eleven state words and remaining depth with the
+same fixed target. Depth counts 1..7 are 344,080, 323,339, 174,538, 64,816,
+18,490, 4,000 and 590. No approximate hashes or board-only equivalences are used.
+
+A subsequent ignored prototype merges tasks, selects one existing response per
+exact key, rewrites every child reference and binds all 590 requested roots in
+one manifest. It produces **929,853 rows / 96,704,712 bytes**, a 49.45% reduction
+in rows and binary size. Independent streamed host replay accepts every stored
+actual transition, target leaf and exact root: 1,894,216 edges, including
+344,080 terminal edges. The shared table SHA-256 is
+`3f5609da1f323c9d4aed715192e4edaa6ad7c63f24373a406558e2e0b4654444`.
+`shared-590/manifest.json` remains the untrusted producer declaration; separate
+`acceptance.json` binds the successfully replayed bytes and host sources. Scripts,
+source-corpus/report hashes, SQLite tables and resource logs are retained.
+
+The census used an 8 MiB SQLite page cache / 4,096-record chunks and measured
+12.77 seconds wall / 44,761,088 bytes process RSS. The merger measured
+16.41 seconds / 128,188,416 bytes RSS; its disk index is 60,567,552 bytes.
+Shared replay measured 3.84 seconds / 85,688,320 bytes RSS. These are individual
+component observations, not hard process/pipeline memory caps or a controlled
+speedup comparison. Exact graph sharing reduces certificate size here without
+changing Game.bend. It does not yet reuse solved tasks inside native search.
+The original 590 programs pass compiled Bend individually; the merged graph has
+host acceptance only, not a compiled-Bend merged-instance check, imported literal
+proof, merger theorem or decoder/backend correspondence theorem.
+
+This increment changes documentation/evidence only. Ordinary and native gates
+remain the passing `d4b587b5` source gates; no proof/runtime source changed and
+those suites were not rerun. Artifact digests, exact root/path coverage and the
+merged graph were checked as described above. Optional kernel/external/GPU/remote
+and unrelated Cargo/performance merge gates remain unrun. README, RULES and agent
+guides were reviewed; no setup, law coverage or workflow changed. Next is to
+resolve the 826 missing continuations and close the resulting successor family
+across all five bag-boundary cell phases, with actual new-game entry.

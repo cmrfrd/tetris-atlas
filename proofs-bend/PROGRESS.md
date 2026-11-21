@@ -1169,3 +1169,24 @@ finished with 590 solve-only WIN / 826 UNKNOWN, with no loss/error reports.
 Those positive solve counts are not accepted certificates; emitted-graph audits
 and the unresolved continuations are the next research obligations.
 No safe-family or infinite-play milestone is claimed.
+
+
+### Audited solid continuations and shared certificate corpus
+
+All 590 winners from the 1,416-endpoint screen now have emitted programs accepted
+by actual Game replay and the compiled Bend SolidBoundary checker at `d4b587b5`.
+Exact index/start/digest coverage was audited. Under the fixed first-bag entry
+policy, these roots cover 2,270 of 5,040 first-bag orders and all 5,040 next-bag
+orders for each, or 11,440,800 two-bag order pairs. The other 826 endpoint
+continuations remain UNKNOWN; full solid continuation and safe closure are open.
+
+Exact state/depth sharing reduces the 590-program corpus from 1,839,441 rows /
+191,301,864 bytes to 929,853 rows / 96,704,712 bytes. The remapped multi-root
+prototype passes independent streamed host transition/target/root replay.
+Original programs pass compiled Bend individually; the merged instance has host
+acceptance only. No merger, decoder/backend or infinite-play theorem is claimed.
+`SOLID-BOUNDARY.md` records artifact identities, bounds, coverage and component
+memory/time observations. This is documentation/evidence-only after the passing
+ordinary/native source gates at `d4b587b5`; they were not rerun. Game.bend and
+all tracked runtime/proof sources, pins and Rust are unchanged. Optional and root
+merge gates remain unrun. Next is the unresolved continuation/closure search.
