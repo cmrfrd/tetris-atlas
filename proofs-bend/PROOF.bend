@@ -47,6 +47,8 @@ import ./Proofs/Potential.bend as PotentialProof
 import ./Proofs/PotentialStep.bend as PotentialStep
 import ./Proofs/PotentialHistory.bend as PotentialHistory
 import ./Proofs/PotentialPruning.bend as PotentialPruning
+import ./Proofs/ReturnBudget.bend as ReturnBudgetProof
+import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
@@ -534,3 +536,12 @@ def Laws.bounded_terminal_exact(depth, state, older, goal):
   match depth:
     case 0n: {==}
     case 1n+p: {==}
+
+def Laws.return_budget_sound(records, start, end, depth, cap, valid, history, terminal, within):
+  ReturnBudgetProof.never_pruned(records, start, end, depth, cap, valid, history, terminal, within)
+
+def Laws.return_budget_exact(board, depth, cap):
+  ReturnBudgetProof.exact(board, depth, cap)
+
+def Laws.return_budget_zero(board, depth):
+  ReturnBudgetProof.zero(board, depth)

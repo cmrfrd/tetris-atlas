@@ -46,8 +46,8 @@ is supplied.
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; exact row-removal/count correctness is established by subsequent clearing laws |
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
-| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Seventeen negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and 46 certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Eighteen negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and 50 certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Any accepted fresh-bag trace and every successful new-game history split exactly in order into complete epochs and a final prefix | Ordinary Bend checker: `Laws.continuous_bag_partition`, `Laws.game_history_bag_partition`; complete segments inherit seven draws and exactly-once accounting; effective endpoint zero maps to 127 without a draw |
 | Accepting a finite online return tree gives admitted states, successful actual transitions and targets at reached leaves | Ordinary Bend checker: `Laws.return_tree_sound`; target closure and a concrete all-order continuing witness are not premises or conclusions |
 | All 5,040 first-bag orders have a shared-prefix strategy ending exhausted at height <=3 | Computational acceptance by streamed host replay and compiled pure Bend return checker; 1,638 distinct endpoints, whose safety/closure remains unproved; not a literal certificate theorem |
@@ -63,6 +63,7 @@ is supplied.
 | Fresh H=18/D=2 shorter-first and positive-reuse candidate | Six probes / eleven attempts give one checked initial return and five depth-fourteen UNKNOWNs, with no exclusions. Fresh actual/compiled replay of 215 reachable bank positives plus the new initial program gives 216 READY / 76,378 open states. Independent source/endpoint/exact-edge audit passes all 129,430 edges and all five phases; not a closed safe set. Prior H=6 checkpoint remains unchanged; `SURFACE-CLOSURE.md` |
 | Phase-fair H=18 continuation on actual reachable obligations | 64 selected roots / 93 attempts give 35 freshly replayed/compiled-Bend-accepted seven-placement programs and 29 fourteen-placement UNKNOWNs. Continued checkpoint: 251 READY / 85,328 NEEDS / 29 UNKNOWN, zero exclusions. Independent audit covers all 85,608 states / 148,172 exact edges and preserves the prior checkpoint. Not safe-family closure; `SURFACE-CLOSURE.md` |
 | Bag-boundary bridge components from an actual UNKNOWN root | A checked SolidBoundary18 first leg has 648 non-F endpoints; all are queried once, yielding 228 freshly replayed/compiled-Bend-accepted one-bag components to F and 420 uncertified producer negatives. Two F/bridge-union first-leg queries give producer LOSE, so no composed return is claimed. A checked broader intermediate program supplies 406 hole candidates within the necessary potential bound. Main worklist unchanged; `SURFACE-CLOSURE.md` |
+| Endpoint-potential cap budget | Three ordinary Bend laws establish no pruning of valid successful histories within depth/end-cap, exact physical strict comparison, and zero-cap compatibility. A real I placement attains start/end potentials 6/2. Default gates: 103 laws / 23 examples / 84 mutations / eighteen negative controls; no strategy or closure consequence. Private cap-three union applicability/producer remains outside the proof; `RETURN-BUDGET.md` |
 | Exact later frontier of the checked two-bag solid entry | 226,027 complete exhausted/normalized solid height-six states; 1,363,335 weighted terminal records account for all 25,401,600 ordered pairs. Exact 44-byte SQLite keys, bounded chunks/page cache, source/table/digest checks, phase-six validation and seven field/format controls pass. This is a computational census, not continuation or closure; `SOLID-ENTRY.md` |
 | 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
 | Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
@@ -156,8 +157,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 100 public laws/imports plus twenty-two example laws, 34 core mutations,
-46 certificate/spec mutations, seventeen rejection controls and the unchanged
+All 103 public laws/imports plus twenty-three example laws, 34 core mutations,
+50 certificate/spec mutations, eighteen rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -525,3 +526,19 @@ while final endpoints still satisfy F. The exact bridge research manifest is
 No tracked Bend/game/native source or public law changed. Formal stronger-family,
 composition/decoder/backend and closed-family witnesses remain open; optional
 kernel/external-tool/GPU/root merge gates remain unrun.
+
+
+## General endpoint-cap pruning
+
+`RETURN-BUDGET.md` records three new ordinary laws, one actual nonzero-endpoint
+example, blind statement review and finite falsification. The proof directly
+uses the existing general actual-history inequality and Nat order. Current
+full default/native gates pass: 103 laws / 23 examples / 34 core and 50 spec
+mutants / eighteen negative controls, with 112,183 new compiled assertions.
+Game.bend, old Potential.prunable and canonical NativeDag remain unchanged.
+The private F/231-bridge target has maximum potential three, supported by explicit
+component values and native/JS predicate controls. Cap-three pruning completes
+its previously exhausted query at 18,175,470 ticks with producer LOSE, not an
+accepting composed return or a game-loss certificate. Target-cap/fast-membership,
+producer and backend bridges remain unproved. Strong safe-family closure, M2/M3
+and optional kernel/external-tool/GPU/root merge gates remain open or unrun.

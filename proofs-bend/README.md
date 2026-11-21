@@ -330,3 +330,10 @@ intermediate solid boards. Retargeted first-leg searches did not produce a
 composed return. A broader checked intermediate program supplies 406 additional
 hole-containing candidates. `SURFACE-CLOSURE.md` records those limits and keeps
 the original unresolved states and main checkpoint intact.
+
+
+[RETURN-BUDGET.md](RETURN-BUDGET.md) extends the proved potential cutoff to
+nonzero terminal caps. Three new ordinary Bend laws preserve successful bounded
+histories, characterize the strict filter and recover the old zero-cap rule.
+A legal I example attains a nonzero endpoint budget. The fixed private bridge
+union uses cap three; arbitrary Boundary goals do not receive that cap.

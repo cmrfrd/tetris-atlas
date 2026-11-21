@@ -225,3 +225,16 @@ All 25,401,600 ordered two-bag pairs now end solid at height at most six.
 The source Game and proof statements remain unchanged. This closes the finite
 entry gap for the new policy; the old corpus-v8/72-root result above is retained
 for its original policy. Later-family closure and infinite play remain open.
+
+
+## Endpoint caps and hole-containing targets
+
+`RETURN-BUDGET.md` exposes the general history inequality as an endpoint-cap
+pruner: reject only when `cap + 4*depth < value(start)`. Three ordinary Bend laws
+establish conditional no-false-rejection, physical specification equality and
+zero-cap compatibility. An actual one-move example decreases potential six to
+two and pins the strict nonzero endpoint budget. A cap must bound every terminal
+board in the actual target; it is not an automatic property of Boundary goals.
+The private F/bridge union has cap three, checked for its explicit hole roots;
+its optimized search completes a producer-negative query that previously
+exhausted larger budgets. That result is not a new game-loss or closure theorem.

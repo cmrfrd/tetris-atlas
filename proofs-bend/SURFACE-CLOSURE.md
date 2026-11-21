@@ -378,8 +378,18 @@ Query the actual reachable unchecked frontier fairly across all five phases,
 trying shorter complete returns before longer bounds. Do not exclude UNKNOWN
 states or inherit negative cache facts when target/height/duration changes.
 The solid-only bridge bank did not yield an accepting first leg in the two
-retained attempts. Next test hole-containing intermediate roots and any new
-uncovered solid roots from the broader program, retaining failed evidence.
+retained attempts. The subsequent 406-root hole bank yields three independently
+checked seven-placement components to F, with 403 uncertified producer negatives.
+The union now has 231 exact bridge roots (228 solid and three with holes).
+Its Boundary target admits those holes and passes 5,872 compiled-JS and 592 native
+finite predicate controls. Searches from the actual unresolved root remain
+UNKNOWN at 32m and 128m ticks without the new cutoff. With the target-specific
+cap-three cutoff, the producer completes LOSE at 18,175,470 ticks; this is still
+not a certified negative or a composed return. See [RETURN-BUDGET.md](RETURN-BUDGET.md)
+for the new conditional pruning theorem, checked nonzero-cap example, exact
+parameters and validation limits. The authoritative worklist is unchanged.
+Next seek a checked first leg covering every draw and compose complete programs,
+retaining exhausted and negative producer evidence.
 A first-leg target that admits hole bridges must use the Boundary lane rather
 than retaining an unconditional solid-endpoint guard. Only final return
 endpoints must meet F. Compose and independently recheck complete programs,
@@ -387,8 +397,9 @@ including actual root matches, all draws and positive rank descent, before
 counting a two-bag return. No such composed return is established here.
 
 The new worklist has no safe-set closure certificate. Literal/kernel witness,
-decoder/backend and formal stronger-family bridges remain open. Existing
-100-law/22-example ordinary/default/native gates passed for the collector source
-increment; these subsequent prototypes/doc updates change no tracked Bend/game
-or native source. Optional BendTT, extra skill tools, GPU and root merge gates
+decoder/backend and formal stronger-family bridges remain open. The current
+103-law/23-example ordinary/default/native gates pass, with 84 mutation and
+eighteen negative controls. The new public endpoint-budget module is separate
+from the unchanged game and canonical native producer. Private experimental
+producer changes remain under ignored artifacts. Optional BendTT, extra skill tools, GPU and root merge gates
 remain unrun. The all-order infinite-play goal remains active.

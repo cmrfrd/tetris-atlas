@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 100 public laws and twenty-two checked examples, with no changes
+work now supplies 103 public laws and twenty-three checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -337,3 +337,15 @@ seventeen negative controls, plus 7,786 dedicated compiled finite controls.
 Exact duration remains the default; opt-in native/streamed/parallel bounded
 replay now uses the new checker. `BOUNDED-RETURN.md` records integration controls
 and limits. Game.bend is unchanged.
+
+
+## Nonzero endpoint budgets
+
+`RETURN-BUDGET.md` adds three ordinary laws for the strict cap-plus-four-depth
+potential filter, with an actual I placement retaining a hole at positive
+terminal potential. Soundness assumes an actual successful history, valid
+starting board, terminal potential bound and play-count bound; it is necessary,
+not sufficient, and does not establish a return strategy. Raw-board arithmetic
+and zero-cap compatibility are exact. Gates now cover 103 laws / 23 examples /
+34 core and 50 spec mutations / eighteen negative controls, plus 112,183 new
+compiled finite assertions. Game and the canonical native producer are unchanged.

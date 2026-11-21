@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('return-budget-ignore-cap', 'Nat.add(cap,Nat.mul(depth,4n))', 'Nat.mul(depth,4n)', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
+    ('return-budget-three', 'Nat.mul(depth,4n)', 'Nat.mul(depth,3n)', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
+    ('return-budget-nonstrict', 'Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),P.value(board))', 'Nat.is_le(Nat.add(cap,Nat.mul(depth,4n)),P.value(board))', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
+    ('return-budget-never', 'Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),P.value(board))', 'False{}', 'tight_nonzero_endpoint', 'Examples/ReturnBudget.bend', 'Rules/ReturnBudget.bend'),
     ('bounded-ignore-terminal-target', 'case 1n+p 0n: R.check(R.Finish{},goal,state)', 'case 1n+p 0n: True{}', 'continuation', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
     ('bounded-accept-top-out', 'case G.TopOut{}: False{}', 'case G.TopOut{}: True{}', 'outcome', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
     ('bounded-omit-J', 'edge(depth,j,older,goal,G.draw(state,G.J{}))', 'True{}', 'node', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),

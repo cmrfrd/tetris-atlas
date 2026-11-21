@@ -1613,3 +1613,27 @@ without separate checking. `SURFACE-CLOSURE.md` records exact evidence and the
 next hole-bridge experiment, including use of the Boundary lane for intermediate
 holes. The main 251-root worklist/checkpoint remains unchanged. No public Bend
 law or tracked Game/native change, closed family or infinite-play claim follows.
+
+
+## Endpoint-budget rule for hole bridge targets
+
+The 406 hole-containing intermediate roots give three freshly checked one-bag
+returns to F and 403 uncertified producer negatives. The Boundary union now has
+231 exact bridge roots, including those holes. Its target controls pass 5,872 JS
+and 592 native assertions, but naive 32m/128m searches remain UNKNOWN.
+
+The hole roots' potentials are only 3/2/3. A separate pure ReturnBudget rule
+therefore generalizes the solid cutoff to a supplied endpoint cap. After fresh
+blind statement review and finite falsification, three ordinary laws establish
+conditional no-false-rejection, exact strict comparison with physical potential,
+and zero-cap compatibility. A legal I placement decreases potential six to two,
+retains a hole and attains equality at depth one / cap two. Public scope does
+not assert history/strategy existence, bag validity or new-game reachability.
+
+Full default/native gates pass with 103 laws / 23 examples, 34 core and 50 spec
+mutations, eighteen negatives and 112,183 new compiled assertions. A private
+cap-three native copy preserves 21 paired small decisions and avoids placement
+calls in a necessary-cut case. It completes the actual union query in 18,175,470
+ticks with producer LOSE; no composed program or safe-family closure is claimed.
+`RETURN-BUDGET.md` records the cap applicability boundary and remaining gates.
+Game, old solid-only cutoff and canonical NativeDag are unchanged.

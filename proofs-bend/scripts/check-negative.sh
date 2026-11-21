@@ -165,7 +165,20 @@ law bounded_success_implies_exact:
 def bounded_success_implies_exact():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact; do
+cat > "$scratch/return-budget-without-cap.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Rules/History.bend as H
+import ../../proofs-bend/Rules/ReturnBudget.bend as B
+import ../../proofs-bend/Examples/ReturnBudget.bend as E
+law omit_terminal_cap:
+  S.BoardValid(S.state_board(E.start())) &
+  H.GameHistory(E.records(),E.start(),E.end()) &
+  {B.prunable(S.state_board(E.start()),1n,1n) == False{} : Bool}
+def omit_terminal_cap():
+  (({==},{==}),({==},{==}),{==})
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -238,6 +251,7 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     case "$name" in
         bounded-empty) expected=bounded_target_already_suffices ;;
         bounded-is-exact) expected=bounded_success_implies_exact ;;
+        return-budget-without-cap) expected=omit_terminal_cap ;;
         *) expected= ;;
     esac
     if [ -n "$expected" ] && ! grep -q "Location: $expected" "$scratch/$name.log"; then

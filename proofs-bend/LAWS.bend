@@ -21,6 +21,7 @@ import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
+import ./Rules/ReturnBudget.bend as ReturnBudget
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -904,3 +905,32 @@ law bounded_terminal_exact:
   for +older: +List<ReturnDag.DagNode>
   for +goal: Return.ReturnTarget
   {BoundedReturnDag.continuation(1n+depth,0n,state,older,goal) == Return.check(Return.Finish{},goal,state) : Bool}
+
+# Guarantees: Every successful history from a valid starting board, ending with potential at most cap and using at most depth placements, is not pruned by the endpoint-budget filter.
+# Why it matters: First-bag searches may finish at admitted hole-containing bridge roots; their allowed terminal potential cannot be silently replaced by zero.
+law return_budget_sound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +depth: Nat
+  for +cap: Nat
+  for valid: Rules.BoardValid(Rules.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for terminal: {Nat.is_le(Potential.value(Rules.state_board(end)),cap) == True{} : Bool}
+  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
+  {ReturnBudget.prunable(Rules.state_board(start),depth,cap) == False{} : Bool}
+
+# Guarantees: On every raw board and natural depth/cap, the filter is exactly cap plus four times depth strictly below the physical potential specification.
+# Why it matters: Equality remains unpruned, and an always-false filter must not satisfy only the no-false-rejection claim.
+law return_budget_exact:
+  for +board: Game.Board
+  for +depth: Nat
+  for +cap: Nat
+  {ReturnBudget.prunable(board,depth,cap) == Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),Potential.value_spec(board)) : Bool}
+
+# Guarantees: At terminal cap zero the new filter equals the existing solid-return potential cutoff on every raw board and depth.
+# Why it matters: The generalized interface preserves the earlier proved pruning contract.
+law return_budget_zero:
+  for +board: Game.Board
+  for +depth: Nat
+  {ReturnBudget.prunable(board,depth,0n) == Potential.prunable(board,depth) : Bool}

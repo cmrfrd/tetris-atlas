@@ -14,6 +14,7 @@ test: check
 	./scripts/check-potential.sh
 	./scripts/check-return.sh
 	./scripts/check-bounded-return.sh
+	./scripts/check-return-budget.sh
 
 # Optional native producer integration; requires the native compiler toolchain.
 test-native-return:
