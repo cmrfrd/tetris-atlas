@@ -197,5 +197,8 @@ formal increment should support explicit bounded-duration graph returns while
 preserving positive progress, actual successors, all legal draw choices and
 strict default behavior. This could check one- or two-bag return strategies
 without expanding successful first-bag returns through an unnecessary next bag.
-It is not implemented or proved by this experiment. Later-family closure and
-infinite play remain open.
+`BOUNDED-RETURN.md` now supplies that separate pure checker, four ordinary Bend
+laws and two literal early-return examples. The native producer and file replay
+still use exact duration; adding an explicit bounded lane and rechecking its
+programs is the next implementation obligation. Later-family closure and infinite
+play remain open.

@@ -41,6 +41,7 @@ import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
+import ./Proofs/BoundedReturnDag.bend as BoundedReturnDagProof
 import ./Proofs/Solid.bend as SolidProof
 import ./Proofs/Potential.bend as PotentialProof
 import ./Proofs/PotentialStep.bend as PotentialStep
@@ -56,6 +57,7 @@ import ./Examples/Policy.bend as PolicyExamples
 import ./Examples/BagPartition.bend as BagPartitionExamples
 import ./Examples/Return.bend as ReturnExamples
 import ./Examples/ReturnDag.bend as ReturnDagExamples
+import ./Examples/BoundedReturnDag.bend as BoundedReturnDagExamples
 
 def Laws.standard_dimensions():
   {==}
@@ -518,3 +520,17 @@ def Laws.potential_pruning_sound(records, start, end, depth, valid, history, sol
 
 def Laws.potential_pruning_exact(board, depth):
   PotentialPruning.exact(board, depth)
+
+def Laws.bounded_graph_sound(nodes, goal, root, state, depth, checked):
+  BoundedReturnDagProof.sound(nodes, goal, root, state, depth, checked)
+
+def Laws.bounded_graph_refines_exact(nodes, goal, root, state, depth, checked):
+  BoundedReturnDagProof.refines(nodes, goal, root, state, depth, checked)
+
+def Laws.bounded_graph_rejects_empty(goal, root, state, depth):
+  {==}
+
+def Laws.bounded_terminal_exact(depth, state, older, goal):
+  match depth:
+    case 0n: {==}
+    case 1n+p: {==}

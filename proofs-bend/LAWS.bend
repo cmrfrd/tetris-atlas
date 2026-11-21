@@ -18,6 +18,7 @@ import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
+import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
 
@@ -863,3 +864,43 @@ law potential_pruning_exact:
   for +board: Game.Board
   for +depth: Nat
   {Potential.prunable(board,depth) == Nat.is_lt(Nat.mul(depth,4n),Potential.value_spec(board)) : Bool}
+
+# Guarantees: Every accepted bounded graph yields a nonempty checked online return tree from the exact requested state, with structural depth at most the supplied bound.
+# Why it matters: Early admitted target leaves may save work; existence of a finite return still does not establish safe-family closure.
+law bounded_graph_sound:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+  ReturnDag.Program(goal,state,depth)
+
+# Guarantees: Every exact-checker success is accepted by the bounded checker with the same graph, target, root, state and depth.
+# Why it matters: The additional lane preserves all existing exact certificates; the converse is intentionally not claimed.
+law bounded_graph_refines_exact:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {ReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+  {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+
+# Guarantees: No empty node list is accepted, even if the requested state already satisfies the target.
+# Why it matters: A return certificate must make at least one successful response before terminating.
+law bounded_graph_rejects_empty:
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  {BoundedReturnDag.accepts([],goal,root,state,depth) == False{} : Bool}
+
+# Guarantees: A zero reference at every positive continuation rank equals the admitted Finish check at the actual successor.
+# Why it matters: Ending before the budget runs out still requires both state admission and the complete target predicate.
+law bounded_terminal_exact:
+  for +depth: Nat
+  for +state: Game.State
+  for +older: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  {BoundedReturnDag.continuation(1n+depth,0n,state,older,goal) == Return.check(Return.Finish{},goal,state) : Bool}

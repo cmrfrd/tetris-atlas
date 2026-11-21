@@ -1474,3 +1474,27 @@ and unrelated merge/performance gates remain unrun. The scoped guide now records
 phase-fair scheduling and preserving source-bound checkpoints across resumes.
 No closed safe family, bounded-duration implementation or infinite-play proof is
 claimed in this increment.
+
+
+## Bounded-duration graph proofs
+
+A separate `Rules/BoundedReturnDag.bend` shares exact graph data and root/rank
+primitives, allowing a terminal zero reference at any positive rank only when
+the actual successor is both admitted and in the target. The exact checker and
+Game.bend are byte-unchanged. Four new public laws establish a nonempty checked
+return tree with upper depth bound, inclusion of exact-checker successes, empty
+rejection and terminal Finish equality. Two literal boosted partial-bag graphs
+finish early and reject under exact checking. A fresh blind statement review
+preceded proof terms and confirmed finite, existential, positive-progress scope.
+
+The first root check required a natural-budget case split in the unchanged
+terminal law; the first full suite required correcting the expected diagnostic
+for a restrictive-reference mutant. Rejected evidence remains under
+`artifacts/bounded-return-proof/`. The dedicated compiled suite passes 7,786
+assertions, including all seven fresh-bag responses and actual top-out. Final
+default coverage is 100 laws / 22 examples / 34 core and 46 spec mutations /
+seventeen negative controls. `BOUNDED-RETURN.md` records scope and validation.
+Optional kernel/external-tool/backend/GPU/root merge gates remain unrun. Native
+integration is unchanged and not rerun. Next implement explicit bounded native
+and file modes, ensuring early target successes cannot become zero-step root
+certificates; safe-family closure and the active infinite-play goal remain open.

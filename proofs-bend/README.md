@@ -292,3 +292,12 @@ one of its 1,133 first-bag endpoints has a checked next-bag program. It covers a
 accepts its initial graph against exactly those 1,133 continuation starts.
 This supersedes the partial entry-policy coverage above for new-game finite
 entry; the original corpus remains unchanged. Safe-family closure remains open.
+
+
+[BOUNDED-RETURN.md](BOUNDED-RETURN.md) describes a separate pure graph checker
+that permits admitted target leaves before the budget is exhausted, while
+requiring a real response at the root. Four ordinary Bend laws establish finite
+soundness, inclusion of all exact-checker successes, empty rejection and exact
+terminal admission. Two literal partial-bag examples exercise early termination.
+The existing exact checker, native producer and file replay remain unchanged;
+adding a bounded producer lane and proving safe-family closure remain open.

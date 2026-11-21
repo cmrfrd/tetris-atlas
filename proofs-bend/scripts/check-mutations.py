@@ -10,6 +10,11 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('bounded-ignore-terminal-target', 'case 1n+p 0n: R.check(R.Finish{},goal,state)', 'case 1n+p 0n: True{}', 'continuation', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
+    ('bounded-accept-top-out', 'case G.TopOut{}: False{}', 'case G.TopOut{}: True{}', 'outcome', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
+    ('bounded-omit-J', 'edge(depth,j,older,goal,G.draw(state,G.J{}))', 'True{}', 'node', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
+    ('bounded-forget-root', 'D.root_matches(state,depth,D.lookup(root,nodes))', 'True{}', 'sound', 'Proofs/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
+    ('bounded-reject-reference', 'D.referenced(1n+p,state,D.lookup(1n+r,older))', 'False{}', 'two_piece_early', 'Examples/BoundedReturnDag.bend', 'Rules/BoundedReturnDag.bend'),
     ('potential-step-budget-three', 'Nat.add(value(after), 4n)', 'Nat.add(value(after), 3n)', 'finish_if', 'Proofs/PotentialStep.bend', 'Rules/Potential.bend'),
     ('potential-cut-budget-three', 'Nat.mul(depth,4n)', 'Nat.mul(depth,3n)', 'tight_one_step', 'Examples/Potential.bend', 'Rules/Potential.bend'),
     ('potential-cut-nonstrict', 'Nat.is_lt(Nat.mul(depth,4n),value(board))', 'Nat.is_le(Nat.mul(depth,4n),value(board))', 'tight_one_step', 'Examples/Potential.bend', 'Rules/Potential.bend'),

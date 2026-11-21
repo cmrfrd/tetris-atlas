@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 96 public laws and twenty checked examples, with no changes
+work now supplies 100 public laws and twenty-two checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -320,3 +320,18 @@ proved physical-count cutoff only to solid targets;
 its native integration and paired finite-search checks pass. Optimized Base
 popcount correspondence, optional kernel verdict and safe-family closure remain
 open. The game kernel is unchanged.
+
+
+## Bounded-duration return graphs
+
+`BOUNDED-RETURN.md` records four additional public laws and two literal examples.
+The separate checker allows terminal zero references at every positive rank,
+but only at actual admitted target successors. Positive references still name
+exact older states one rank smaller; every available draw needs a successful
+response. A root cannot terminate without moving. Soundness constructs an
+existential nonempty ReturnTree with an upper depth bound; graph-linked identity,
+exact duration, completeness and target closure are not conclusions. Exact
+acceptance implies bounded acceptance on unchanged inputs, not conversely.
+Default gates now cover 100 laws / 22 examples / 34 core and 46 spec mutations /
+seventeen negative controls, plus 7,786 dedicated compiled finite controls.
+Native/file modes remain exact and Game.bend is unchanged.

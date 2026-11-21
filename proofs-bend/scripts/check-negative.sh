@@ -141,7 +141,31 @@ law arbitrary_four_cell_insertion_has_bound:
 def arbitrary_four_cell_insertion_has_bound():
   (({==},{==}),{==},{==},{==},{==})
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below; do
+cat > "$scratch/bounded-empty.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Rules/BoundedReturnDag.bend as B
+law bounded_target_already_suffices:
+  {B.accepts([],R.Boundary{0n},0n,G.State{G.empty(),0},7n) == True{} : Bool}
+def bounded_target_already_suffices():
+  {==}
+BEND
+cat > "$scratch/bounded-is-exact.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Rules/ReturnDag.bend as D
+import ../../proofs-bend/Rules/BoundedReturnDag.bend as B
+import ../../proofs-bend/Examples/ReturnDag.bend as E
+import ../../proofs-bend/Examples/BoundedReturnDag.bend as F
+law bounded_success_implies_exact:
+  {B.accepts(F.boost(E.one_piece()),R.Boundary{2n},1n,G.State{G.empty(),1},2n) ==
+   D.accepts(F.boost(E.one_piece()),R.Boundary{2n},1n,G.State{G.empty(),1},2n) : Bool}
+def bounded_success_implies_exact():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -209,6 +233,16 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = graph-zero-bound ] && ! grep -q 'Location: response_has_zero_depth' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: zero-bound control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    case "$name" in
+        bounded-empty) expected=bounded_target_already_suffices ;;
+        bounded-is-exact) expected=bounded_success_implies_exact ;;
+        *) expected= ;;
+    esac
+    if [ -n "$expected" ] && ! grep -q "Location: $expected" "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: $name did not reach its intended false claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"
