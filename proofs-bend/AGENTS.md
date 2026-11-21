@@ -166,3 +166,15 @@ without a target mean `boundary`; unknown/null targets are invalid. Keep the
 requested target bound in live producer headers/reports and replay the same
 predicate in host and compiled Bend checks. Neither a hole-free profile nor
 completed finite macrosteps imply safe-family closure.
+
+
+Surface/macro-policy feedback research is documented in `SURFACE-CLOSURE.md`.
+Keep endpoint-family hypotheses separate from the unchanged mid-bag rules. A
+producer-only negative may be conservatively excluded for one explicitly recorded
+candidate experiment; never promote it to a game-loss or impossibility theorem.
+UNKNOWN stays open and is never excluded/cached negative. A changed target or
+exclusion set requires fresh native cache lifetimes and exact source identities.
+Reuse an earlier positive only after its actual leaves satisfy the current
+candidate; invalidate and repair parents of excluded endpoints. A CLOSED worklist
+label remains a candidate until independent exact-root, complete-edge, admission,
+progress and closure checks plus the relevant formal workflow have passed.

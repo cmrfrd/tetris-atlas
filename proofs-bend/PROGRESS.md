@@ -1411,3 +1411,35 @@ remain unrun. README/NATIVE-RETURN/GRAPH-RETURN and root/scoped guides were revi
 their entry/evidence/workflow boundaries require no additional change. The later
 family is a candidate frontier, not a certified closed safe set. All five phases
 and infinite play remain open.
+
+
+### Surface-family probes and a bounded feedback pilot
+
+After c21f949f, a deterministic eight-per-stratum sample of the 226,027-state
+second frontier yields 112 producer WIN / 24 producer LOSE. All 112 positive
+full-bag continuations pass actual replay and compiled Bend. This does not cover
+the whole frontier. D=1 normalized even prefix profiles (H<=6) number 9,731;
+58 stratified nonempty samples and initial entry give only producer negatives.
+D=2 has 730,423 profiles; its 59-state probe gives 28 solve-only WIN / 31 negatives.
+An actual initial H=4 entry to D=2 is separately checked for all 5,040 orders and
+1,094 endpoints. Predicate controls pass 876,252 cases; raw target satisfaction
+remains distinct from admission. `SURFACE-CLOSURE.md` records exact definitions.
+
+The SQLite feedback producer uses four workers, 32m ticks/query, exact 44-byte
+keys and fixed-target cache epochs. It conservatively excludes producer-negative
+states for this candidate and repairs parents, preserving all old evidence.
+The 65-query pilot gives 56 checked finite positives / nine producer negatives,
+40 trial exclusions and six initial repairs. Independent edge/digest audits
+confirm OPEN with 50 READY / 18,671 NEEDS reachable states, no reachable exclusion
+and no duplicate unchanged query. An actual one-tick control is stored UNKNOWN,
+not excluded, and keeps the trial open. The oldest-first worklist has reached
+READY states only in phases zero/eight; phase fairness is the next refinement.
+
+All experiment source, raw results, per-epoch snapshots, program audits and the
+work database remain ignored under `artifacts/solid-closure-probe/`. No tracked
+Bend/Rust source, pin or dependency changed; new copied-source/concrete Bend and
+control gates pass. Existing ordinary/default/native source gates are unchanged;
+optional kernel/external, GPU/remote and unrelated merge/performance checks remain
+unrun. Root/scoped guides and SOLID-ENTRY/GRAPH-RETURN were reviewed; the scoped
+guide now records target-epoch, conservative-exclusion and closure-audit rules.
+No closed safe family or infinite-play witness is claimed.

@@ -65,6 +65,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `FAIR-RETURN.md` | Bounded current-piece sharding experiment, exact positive-task reuse and finite certificate evidence |
 | `POTENTIAL.md` | Proved missing-cell interpretation, hard-drop/history bounds and strict solid-return cutoff |
 | `SOLID-ENTRY.md` | Checked online entry for every ordered pair of bags to exhausted solid height six; closure remains open |
+| `SURFACE-CLOSURE.md` | Candidate endpoint predicates, sampled continuations and bounded feedback toward macro-policy closure |
 
 The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
 and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
