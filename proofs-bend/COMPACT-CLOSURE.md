@@ -1,11 +1,16 @@
 # First continuations from the compact two-bag frontier
 
-Seventy-nine exact states in the complete two-bag frontier now have freshly
-checked online continuations into the current endpoint family. Forty reuse
-older programs after fresh target conversion/checking; thirty-nine are new
+The initial checkpoint below contains freshly checked online continuations for
+79 exact states in the complete two-bag frontier, into the current endpoint
+family. Forty reuse older programs after fresh target conversion/checking; thirty-nine are new
 native search positives. One selected root remains UNKNOWN. The complete
 879,134-state initial frontier is retained without exclusions. This is an open
 worklist, not a certified closed safe set or complete third-bag strategy.
+
+The later follow-up at the end of this document retains every original state
+and adds 31 checked continuations from the third boundary: **110 READY programs**.
+The selected hard root remains UNKNOWN, with four separately checked conditional
+child programs. Neither checkpoint is closed.
 
 ## Exact roots, target and online choices
 
@@ -141,3 +146,91 @@ replay/audits. Universal file-decoder/backend and formal Rust correspondence
 remain open. Subsequent continuation coverage, the other cell phases and
 non-losing policy closure remain unestablished. A certified closed set with
 guaranteed entry is still required for the infinite-play goal.
+
+## Follow-up: next-phase reuse and conditional hard-root responses
+
+Read-only exact-root screening against the current pending states finds 31
+older positive hints, all in cell phase four. All 31 pass the same fresh
+retargeting, canonical compiled Bend, strict actual replay, complete disk census
+and independent all-5,040-order checks as above. Their 156,240 component order
+cases add 20,219 exact edges and 13,102 distinct phase-two endpoint states.
+These are conditional continuations from particular reached states, not complete
+third/fourth-bag coverage.
+
+The separate checkpoint is
+`artifacts/compact-closure-followup/checkpoint/work.sqlite`, SHA-256
+`0ec0f8bdf7869f91972374038f6f5dd7215801394cb237a086ab94485636cb51`.
+It retains every earlier state, edge, initial-frontier marker and query attempt;
+only the 31 checked pending states become READY, and all new states are NEEDS.
+Its 62,070,784 bytes contain 955,449 states and 101,168 edges, with zero exclusions:
+
+| Cell phase | READY | NEEDS | UNKNOWN |
+|---|---:|---:|---:|
+| 6 | 79 | 879,054 | 1 |
+| 4 | 31 | 63,182 | 0 |
+| 2 | 0 | 13,102 | 0 |
+
+Total: **110 READY / 955,338 NEEDS / one UNKNOWN**. The earlier checkpoint and
+the complete two-bag entry remain unchanged. Later phases zero and eight still
+require continuation work when reached, alongside pending states in every
+represented phase.
+
+The hard root is queried separately by its seven current-piece obligations.
+Actual successful first placements are deduplicated by complete successor state
+and ordered by the existing host score. Four workers try candidate slices of
+100k / 500k / 2m / 8m, with at most 64m actual native ticks per piece, fresh
+power-sixteen caches, target height eight and six remaining placements. All
+nonpositive outcomes remain unproved, and UNKNOWN candidates remain eligible
+at later slices. No full permutation chooses the current move.
+
+The 319 native queries use 253,388,415 ticks and 11.84 observed seconds. I, S, T
+and L have positive children; O, Z and J remain UNKNOWN at their 64m caps.
+Three separate probes of the best scored placement for O/Z/J, each with thirteen
+remaining placements and 64m ticks, also exhaust: 192m ticks / 7.70 seconds.
+These are bounded search results, not impossibility or losing-state certificates.
+The original unsharded 16m/64m results remain intact too.
+
+All four positive children are emitted and freshly checked by canonical compiled
+Bend, strict all-row replay, complete census and independent actual enumeration
+of all 720 remaining-piece orders each (2,880 cases). A separate actual Game
+draw/play check matches each chosen current-piece response to its exact child
+start; substituting another piece's valid child is rejected. Omitting an available
+J draw in a scratch copy of the child enumerator fails the 720-case check.
+These are **four conditional responses, not a complete seven-choice root**.
+Their task keys retain all eleven U32 words and six-piece bag membership. They
+are not narrowed to the exhausted-bag codec or installed as boundary READY nodes.
+
+The incremental independent audit reconstructs the exact 31 promotions, all new
+edges/states, every original row/attempt and the unchanged UNKNOWN in both SQL
+set directions. It verifies query budgets/candidates, derived origins and the
+four conditional task records. Compiled codec wire checks cover all 20,219 new
+complete endpoint records. Semantic controls reject an omitted old state,
+omitted new edge and an unsupported READY claim for the partial hard-root result.
+The first audit stopped because its SQL compound expression parsed the union
+outside the intended set difference. Its source/log are preserved. Parenthesizing
+both sets fixes the audit; the full stronger bidirectional comparison and controls
+pass. No checkpoint or claim was weakened to obtain the pass.
+
+Next-phase reuse takes 6.93 observed seconds; child emission/validation takes
+0.48 seconds. Checkpoint construction/audit take 2.57/8.97 seconds with
+53.36/83.41 MiB process peak RSS, eight-MiB connection caches, streaming hashes
+and file-backed SQL temporary storage. Wire checking takes 0.47 seconds. There
+is no new aggregate/hard pipeline memory measurement or game-speedup claim.
+
+Actual all-order inspection also locates the hard board in exactly two of the
+5,040 next-bag histories of one selected second-bag parent. That parent has
+first-bag weight two, so this particular board occurs in four initial ordered
+bag pairs under the current strategy. One final Z-response node has sixteen
+target-valid alternative move codes representing eight distinct states. This is
+a concrete repair opportunity, not an emitted or checked replacement policy. Most other frontier states remain
+unqueried; these four histories do not bound the remaining closure obligations.
+
+`artifacts/compact-closure-followup/manifest.json` binds all inputs, parameters,
+programs, attempts, conditional tasks, controls, diagnostics and audits. Native
+integration passes again. Public proof/Game/native sources and the pinned
+toolchain remain unchanged; the 114-law ordinary suite at `191f148a` still
+applies. Optional kernel/external/GPU/root merge gates remain unrun. Root/scoped
+guides and RULES need no workflow or interface changes. The required next work
+is checked policy repair or further reachable continuations, preserving actual
+entry and every bag phase, until independent non-losing closure is established.
+Neither the larger worklist nor the partial responses establish infinite play.

@@ -504,3 +504,11 @@ compact disk worklist retains every original state plus all 63,213 new endpoints
 Production native/file formats stay unchanged. Observed four-worker process RSS,
 complete all-order component replays and exact reconstruction are reported
 separately from hard memory bounds and the still-open policy-closure obligation.
+
+Its later follow-up rechecks 31 next-phase programs (110 READY total) and emits
+four conditional six-piece children from a selected hard root. The other three
+current-piece obligations stay UNKNOWN after separate shorter/longer probes;
+partial-bag tasks retain all eleven words and are not boundary READY nodes.
+Exact incremental reconstruction preserves every earlier state/attempt and the
+unresolved root. `COMPACT-CLOSURE.md` records parameters, diagnostics and the
+specific incoming Z-response opportunity for a future checked policy repair.

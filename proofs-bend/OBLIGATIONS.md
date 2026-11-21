@@ -852,3 +852,42 @@ strict-entry, boundary-key and native research docs are updated; RULES and root/
 scoped guides need no interface/workflow change. This is an open partial
 continuation worklist, not complete third-bag coverage or a safe-family certificate.
 All later phases, full closure and infinite play remain open.
+
+
+## Next-phase continuations and conditional hard-root responses
+
+The follow-up in `COMPACT-CLOSURE.md` rechecks 31 exact old-root hints in cell
+phase four. All pass current strict-target canonical compiled Bend, actual replay,
+complete census and independent all-5,040-order enumeration (156,240 cases). The
+new checkpoint preserves every prior state/edge/attempt, promotes exactly 31
+pending roots and adds 20,219 edges / 13,102 phase-two endpoint states. It has
+955,449 states: 110 READY / 955,338 NEEDS / one UNKNOWN, with zero exclusions.
+Compiled codec checks cover every new complete endpoint record. Independent
+incremental reconstruction, query-budget/provenance checks and semantic omitted-
+state/edge/unsupported-READY controls pass. Its first SQL audit grouped UNION
+outside the intended EXCEPT set; preserved source/log show the diagnostic. Both
+sets are parenthesized before the complete successful rerun; data/claims stay
+unchanged. Native integration passes again.
+
+The hard root's 319 outer fair-placement queries use 253,388,415 native ticks:
+I/S/T/L supply emitted, canonical-Bend/strict/census/720-order-checked conditional
+children (2,880 cases); O/Z/J remain UNKNOWN at 64m each. Three separate thirteen-
+placement best-candidate probes also exhaust 64m each. Four partial-bag tasks
+retain exact eleven-word keys, stay separate from boundary READY nodes, and do
+not settle the root. Actual draw/play origin checks reject a wrong-piece child;
+an omitted-J enumerator mutant fails exact coverage. All historical UNKNOWNs
+remain intact. The particular root is traced to one final Z response in four
+initial bag pairs; sixteen target-valid alternative move codes represent eight
+states, but no replacement policy is yet emitted/checked. Other pending states
+remain unqueried; this is not a bound on all missing continuations.
+
+`artifacts/compact-closure-followup/manifest.json` binds all exact inputs, source/
+checkpoint identities, parameters, programs, partial tasks, queries, controls,
+diagnostics and audits. Build/audit process peaks are 53.36/83.41 MiB, with no
+new aggregate/hard pipeline memory bound or game speedup claim. README, compact-
+closure, native research and strict-entry docs are updated; BoundaryKey, RULES
+and root/scoped guides need no interface/workflow changes. Public Game/proof/
+native sources and the 114-law ordinary suite at `191f148a` remain unchanged;
+optional kernel/external/GPU/root merge gates remain unrun. Required next work
+is checked incoming-policy repair or further reachable continuations across the
+remaining phases. Full closed-family safety and infinite play remain open.

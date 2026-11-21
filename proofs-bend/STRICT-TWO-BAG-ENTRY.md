@@ -175,3 +175,6 @@ spec mutants / 26 negatives; previously unrun optional/root gates remain unrun.
 worklist preserving every state in this frontier: forty rechecked old programs
 plus thirty-nine new positives, one queried UNKNOWN and 63,213 new third-boundary
 states. These are partial continuations, not complete third-bag coverage or closure.
+The follow-up adds 31 next-phase programs (110 READY total) while retaining the
+queried UNKNOWN and all earlier states. Four checked conditional responses for
+that root supply no complete root policy; the same document records the bounds.

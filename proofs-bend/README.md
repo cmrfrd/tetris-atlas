@@ -153,8 +153,10 @@ preserving every state/program/edge and all associated fields.
 
 [COMPACT-CLOSURE.md](COMPACT-CLOSURE.md) records the first 79 freshly checked
 continuations from that frontier, including forty rechecked older programs.
-The separate compact worklist preserves all original states, adds 63,213 new
-endpoints and retains one queried UNKNOWN. It is still open and not certified safe.
+The first compact worklist preserves all original states and adds 63,213 new
+endpoints. A later checkpoint adds 31 next-phase continuations, bringing it to
+110 READY programs while retaining one queried UNKNOWN. Four conditional child
+programs for that root remain separate; the worklist is open and not certified safe.
 
 ## Evidence and trust
 
