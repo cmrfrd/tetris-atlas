@@ -2011,3 +2011,55 @@ native sources and the 114-law ordinary suite at `191f148a` remain unchanged;
 optional kernel/external/GPU/root merge gates remain unrun. Required next work
 is checked incoming-policy repair or further reachable continuations across the
 remaining phases. Full closed-family safety and infinite play remain open.
+
+
+## Checked incoming-policy repair preserves complete finite entry
+
+`ENTRY-REPAIR.md` records an append-only O-then-Z response repair of the one
+second-bag parent reaching the current queried UNKNOWN. Eight last-Z alternatives
+all remain UNKNOWN at 16m; 32 of 84 new two-response endpoint candidates receive
+fresh 16m queries, six accept and 26 exhaust. All positives pass canonical compiled
+Bend, strict actual replay, complete census and independent all-order checks.
+Selection prefers an already represented parent endpoint. The chosen continuation
+has 1,305 endpoints, with 1,296 new successor states; unselected/exhausted evidence
+is retained. The repaired parent appends eight rows to 4,624 unchanged original
+rows. Independent paired all-5,040-order replay changes exactly IJTLSOZ/JITLSOZ
+(four weighted initial pairs), preserves every other move sequence and all three
+READY children, and removes only the old queried endpoint from its endpoint set.
+
+Fresh canonical Bend initial Atlas acceptance and removed-target/wrong-bag
+controls pass, with three concurrent sixty-wall-second runtime caps. Independent
+full reconstruction rebinds all 1,638 component source/receipt/census identities
+and exact endpoint sets, reuses unchanged replay evidence for 1,637 components,
+and checks the entire entry union in both SQL directions. All 25,401,600 ordered
+bag pairs remain covered; the separate frontier now has 879,133 states / 1,653,600
+edges. Every continuation start and actual init remain unchanged. The new worklist
+retains all 110 old programs/attempts, adds the chosen continuation and has 956,744
+states: 111 READY / 956,633 NEEDS / zero current UNKNOWN labels, with 102,473 edges.
+The old UNKNOWN is detached only by the actual policy change, not proved losing
+or filtered at admission; its historical attempts and partial programs remain.
+Disk reachability from the new complete entry covers every represented state.
+Zero UNKNOWN labels does not establish closure, and the old root stays unresolved.
+
+A freshly canonical/strict-valid stale parent fails the stronger repair comparison;
+omitted-state/edge/unsupported-closed controls reject too. Every new endpoint
+passes compiled codec wire reconstruction. A first Atlas runner stops before
+checks because select.py shadows Python's standard module; source/log are retained,
+the helper is renamed choose-candidate.py, selection bytes remain unchanged and
+the subsequent cases pass. Native integration passes again. Construction/audit
+process peaks are 58.81/107.44 MiB; no aggregate/hard pipeline bound or speedup is
+claimed. `artifacts/compact-entry-repair/manifest.json` binds all exact sources,
+queries, selections, databases, receipts, controls, diagnostics and audits.
+README, entry/closure/native research docs and this ledger are updated; root/
+scoped guides, RULES and BoundaryKey interfaces need no workflow change. Public
+Game/proof/native sources, pin and the 114-law ordinary suite at `191f148a` remain
+unchanged. Optional kernel/external/GPU/root merge gates remain unrun. Later
+phases, all pending continuations, certified non-losing closure and infinite play
+remain open.
+
+The final audit additionally rebinds all 111 selected macro-program witnesses,
+matches their exact endpoint/edge unions and derives the entire state union from
+their censuses, beyond the prior-database preservation checks. The stronger final
+host audit takes 65.96 seconds; this is distinct from per-component subprocess
+caps and the unchanged ordinary proof gate. Earlier successful audit source/log
+are retained, and the delivery manifest binds the final stronger result.

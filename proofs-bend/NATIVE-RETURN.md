@@ -512,3 +512,11 @@ partial-bag tasks retain all eleven words and are not boundary READY nodes.
 Exact incremental reconstruction preserves every earlier state/attempt and the
 unresolved root. `COMPACT-CLOSURE.md` records parameters, diagnostics and the
 specific incoming Z-response opportunity for a future checked policy repair.
+
+[ENTRY-REPAIR.md](ENTRY-REPAIR.md) implements that opportunity with a checked
+O-then-Z tail change and a fresh continuation from an already represented endpoint.
+Only two component histories/four initial ordered pairs change. Complete entry
+and disk reachability audits preserve all 110 old programs and historical queries;
+the new worklist has 111 READY / 956,633 NEEDS. The former UNKNOWN is detached
+through policy reachability, with no admission exclusion or losing-state claim.
+This still supplies no safe-family closure or infinite-play witness.

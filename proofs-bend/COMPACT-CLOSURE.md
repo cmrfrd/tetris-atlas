@@ -12,6 +12,11 @@ and adds 31 checked continuations from the third boundary: **110 READY programs*
 The selected hard root remains UNKNOWN, with four separately checked conditional
 child programs. Neither checkpoint is closed.
 
+[ENTRY-REPAIR.md](ENTRY-REPAIR.md) records the subsequent checked initial-policy
+repair: the queried board is detached by actual changed responses, all earlier
+programs/attempts remain, and the new worklist has 111 READY / 956,633 NEEDS.
+Zero current UNKNOWN labels does not establish closure or settle the old board.
+
 ## Exact roots, target and online choices
 
 The source is the independently audited ten-byte-key copy in

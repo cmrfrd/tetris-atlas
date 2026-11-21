@@ -7,6 +7,11 @@ half-deficit-twenty family used by the current closure research. It covers
 The resulting 879,134-board frontier is not certified closed. Infinite play and
 M2/M3 remain open.
 
+A later [checked repair](ENTRY-REPAIR.md) changes four initial ordered-pair
+histories while preserving all-order entry and its target. Its separate frontier
+has 879,133 states and 1,653,600 edges; the original policy/artifacts below remain
+unchanged. Neither frontier is a closed safe set.
+
 Earlier finite entries remain valid under their original targets. This result
 connects a complete entry to the current endpoint contract: exhausted bag,
 actual maximum height at most eight, and each fixed five-column half with at

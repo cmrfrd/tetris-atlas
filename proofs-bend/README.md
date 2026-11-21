@@ -156,7 +156,10 @@ continuations from that frontier, including forty rechecked older programs.
 The first compact worklist preserves all original states and adds 63,213 new
 endpoints. A later checkpoint adds 31 next-phase continuations, bringing it to
 110 READY programs while retaining one queried UNKNOWN. Four conditional child
-programs for that root remain separate; the worklist is open and not certified safe.
+programs for that root remain separate. [ENTRY-REPAIR.md](ENTRY-REPAIR.md) records
+a later checked initial-policy repair that detaches that board and adds its
+replacement endpoint's continuation: 111 READY / 956,633 NEEDS. The worklist
+remains open and is not certified safe.
 
 ## Evidence and trust
 
