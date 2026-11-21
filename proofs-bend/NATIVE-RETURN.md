@@ -464,10 +464,12 @@ a checked mixed seven/fourteen-placement graph, plus mode/root/target/rank and
 resource controls. This does not certify a continuing family.
 
 Bounded reports have `logicalPaths: null`: the old exact-duration formula counts
-future draws after early returns and is inappropriate here. `VARIABLE-FRONTIER.md` now supplies a separate duration-aware disk-backed
-extractor/census; the older fixed-bag collector remains unchanged. A direct depth-fourteen/height-six
-32m-tick probe exhausted honestly; shorter-return ordering is the next search
-obligation, not a reason to exclude that initial state or weaken the target.
+future draws after early returns and is inappropriate here.
+`VARIABLE-FRONTIER.md` supplies a separate duration-aware disk-backed extractor;
+the older fixed-bag collector remains unchanged. A direct depth-fourteen/height-
+six 32m-tick probe exhausted honestly. A depth-seven query with the same other
+parameters produces a checked return; this supports trying shorter returns first
+without excluding the initial state or weakening the target.
 The native source/cache lifetime fixes target kind, height and duration together.
 
 
@@ -477,3 +479,11 @@ rejections, including unreachable-row and updated-digest field defects. Actual
 complete endpoints and durations are retained on disk; physical terminal edges
 are not expanded bag-order counts. Candidate-worklist integration and closure
 remain open.
+
+
+`SURFACE-CLOSURE.md` records the retained shorter-first H=18/D=2 pilot and a fresh
+positive-reuse worklist. All 215 reachable old bank matches are independently
+replayed before reuse; together with its initial program there are 216 finite
+READY roots and 76,378 open states, across all five phases. No negative exclusion
+is inherited from H=6 and UNKNOWN stays unresolved. This is still an open
+candidate, not an infinite-play certificate.

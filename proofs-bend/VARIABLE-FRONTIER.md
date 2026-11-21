@@ -106,9 +106,10 @@ Both `make test` and `make test-native-return` pass after the final source chang
 
 ## Next obligation
 
-Use shorter-return search attempts before expensive longer-horizon queries,
-then feed each selected positive's actual duration-aware endpoints into the
-candidate worklist. A parent may advance by one or two bags on different branches;
+`SURFACE-CLOSURE.md` now records shorter-first probes and integration into a
+fresh H=18 candidate worklist. It has 216 checked finite roots and 76,378 open
+states, with every reused positive freshly replayed and no inherited exclusions.
+Continue on the actual reachable unchecked frontier and retain unresolved cases. A parent may advance by one or two bags on different branches;
 its cell phase follows the actual placement count. Keep all five phases, exact
 state identity, fresh target/duration cache lifetimes, UNKNOWN obligations and
 independent positive replay. A finite endpoint census has no closure guarantee.

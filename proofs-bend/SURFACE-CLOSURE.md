@@ -188,21 +188,108 @@ Accepted-summary SHA-256 is
 all cases remain under `artifacts/solid-closure-probe/height18/`.
 This does not establish a full H=18 family or resolve the closed-set goal.
 
-The current native DAG producer tests targets only at remaining depth zero,
-and the exact graph checker permits terminal references only at rank one.
-Thus a depth-fourteen query must continue past a valid seven-placement return.
-The existing tree semantics already allow Finish at an admitted target and the
-graph soundness guarantee is an upper depth bound with a nonempty root. A next
-formal increment should support explicit bounded-duration graph returns while
-preserving positive progress, actual successors, all legal draw choices and
-strict default behavior. This could check one- or two-bag return strategies
-without expanding successful first-bag returns through an unnecessary next bag.
-`BOUNDED-RETURN.md` now supplies that separate pure checker, four ordinary Bend
-laws and two literal early-return examples. A separate native binary and explicit bounded file/replay mode are now
-integrated and tested with actual mixed seven/fourteen-placement programs. Exact
-duration remains the default. The naive depth-fourteen height-six probe exhausts
-32m ticks, so `VARIABLE-FRONTIER.md` now supplies actual disk-backed duration-aware endpoint
-collection with independent finite controls. Shorter-return search ordering and
-feeding these endpoints into the worklist remain the next implementation
-obligations.
-Later-family closure and infinite play remain open.
+The exact native lane tests targets at remaining depth zero and permits terminal
+references only at rank one. `BOUNDED-RETURN.md` adds a separate checked bounded
+lane with positive root progress; exact duration remains the default.
+`VARIABLE-FRONTIER.md` adds duration-aware actual endpoint collection using disk
+marks and SQLite. The following prototypes use that lane without changing Game.
+
+## Shorter-return probes
+
+A direct actual-empty-board bounded query at depth fourteen / height six used
+32m ticks and returned UNKNOWN. With the same native binary, engine, start,
+target, cache power sixteen and 32m allowance, depth seven returns WIN in
+483,637 ticks / 385,680 placement calls. Canonical compiled Bend acceptance,
+actual streamed endpoint extraction and SQLite census pass: 2,712 reachable
+physical terminal edges, 1,943 complete states. These are not draw-order counts.
+The shorter successful program is already within a fourteen-placement maximum;
+no rank relabeling or weaker target is needed. This is one search-ordering
+observation, not a universal throughput or completeness claim.
+
+An ignored shorter-first coordinator then tries depths seven/fourteen, with
+32m ticks per attempt (at most 64m per root), cache sixteen, four CPU workers,
+one native thread/GPU off. It tests actual init plus one prior producer-negative
+H=18/D=2 sample in each of the five cell phases. The candidate family remains
+exhausted, normalized, even, solid profiles of height at most eighteen and
+neighboring difference at most two. Intermediate play uses the unchanged 20-row
+game. A private untrusted producer enforces the stronger endpoint predicate;
+canonical compiled Bend checks SolidBoundary and a separate actual-endpoint
+audit checks the full candidate predicate. No new formal family theorem follows.
+
+Actual init accepts at depth seven, yielding 2,171 physical terminal edges and
+1,160 complete endpoints, all phase eight. Its attained maximum endpoint height
+is eight, not a proved minimum. The other five starts give producer LOSE at
+seven and UNKNOWN at fourteen. They remain unresolved and create no exclusions.
+An independent source/ledger/endpoint audit passes all six roots / eleven
+attempts / 179,288,485 producer ticks. All data and source identities remain under
+`artifacts/bounded-frontier/short-first/`. The old H=6 checkpoint is unchanged;
+its exclusions are not facts for this broader candidate.
+
+## Fresh H=18 positive-reuse worklist
+
+The new initial program seeds a fresh SQLite worklist, with exact 44-byte complete
+state keys and `(parent, child, placements)` edges. Each endpoint is installed
+from its duration-aware database; cell phase follows actual placement count.
+There are no inherited exclusions. A deterministic bank chooses a small existing
+positive program for each of 221 distinct starts, drawing from the retained H=6
+feedback positives and four separately checked H=18 programs. A bank entry is
+only a hint until replayed against the actual current family.
+
+The coordinator selects only bank roots currently reachable from actual init.
+Four workers freshly recheck each selected original graph in canonical compiled
+Bend, replay every row, extract reachable endpoints, deduplicate on disk and audit
+all leaves against H=18/D=2. Previously used H=6 denial predicates are not imported
+as negative facts. Only revalidated positives are installed. All 215 reachable
+bank matches are processed; with the new initial program this gives 216 READY
+states. READY means an accepted finite return, not an established winning state.
+
+The resulting worklist is **OPEN**, with 76,378 outstanding states:
+
+| Occupied-cell phase | READY | NEEDS |
+|---|---:|---:|
+| 0 | 28 | 13,438 |
+| 2 | 35 | 13,067 |
+| 4 | 31 | 15,400 |
+| 6 | 44 | 23,307 |
+| 8 | 78 | 11,166 |
+
+An independent audit passes all 76,594 states / 129,430 exact policy edges,
+checks installed endpoint databases in both directions with sorted streaming
+comparison, source/receipt/table digests, admission/phase and root reachability.
+No reachable bank match remains unprocessed. None of the five earlier UNKNOWN
+probe starts is reachable under this selected initial/worklist policy, so they
+are diagnostics rather than the next mandatory roots. The first audit attempt
+hit a read-only SQLite ATTACH/DETACH lock; the corrected audit uses independent
+read-only cursors and retains that failed harness evidence. The work database
+is unchanged by the audit.
+
+The 37,167,104-byte database is
+`artifacts/bounded-frontier/reuse-worklist/work.sqlite`, SHA-256
+`0ee5778c57c860b838f4699a3cb0e84d4ce7c6df9e5ed4bad52c0cd002c5a39a`.
+Independent-audit SHA-256 is
+`755f3068b8654607171a927f38fbf9983a6273312913c2800666cc8d42c5156a`.
+The research manifest is `artifacts/bounded-frontier/research-manifest.json`,
+SHA-256 `6364c38bd8b70bf30ecbb88d8ed42def9cfd7b1cd23e5265dc17412a63665c2d`.
+The worklist and each census use an 8 MiB SQLite page cache; production endpoint
+collection uses disk marks. Concurrent processes and imported runtimes have
+separate memory costs; no measured whole-pipeline cap is asserted.
+
+## Next closure obligation
+
+Query the actual reachable unchecked frontier fairly across all five phases,
+trying shorter complete returns before longer bounds. Do not exclude UNKNOWN
+states or inherit negative cache facts when target/height/duration changes.
+A promising alternative for difficult longer queries is to split at a bag
+boundary: discover and check one-bag bridge programs from admitted intermediate
+states to the candidate, then search a first bag to either the candidate or a
+bridge root. Intermediate bridge boards may have holes or rougher surfaces;
+only final endpoints must meet the candidate. Compose and independently recheck
+the complete programs before counting a positive. This is a proposed search
+method, not an established two-bag return or a new theorem.
+
+The new worklist has no safe-set closure certificate. Literal/kernel witness,
+decoder/backend and formal stronger-family bridges remain open. Existing
+100-law/22-example ordinary/default/native gates passed for the collector source
+increment; these subsequent prototypes/doc updates change no tracked Bend/game
+or native source. Optional BendTT, extra skill tools, GPU and root merge gates
+remain unrun. The all-order infinite-play goal remains active.

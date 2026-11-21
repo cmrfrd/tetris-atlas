@@ -60,6 +60,7 @@ is supplied.
 | Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Compiled Bend accepts the graph directly with SolidBoundary. Solid-target interpretation is proved; all-endpoint continuation and closure remain unproved; `SOLID-BOUNDARY.md` |
 | Every ordered pair of bags from actual init has a checked online entry ending exhausted, solid and height at most six | New first-bag policy reaches 1,133 exact starts: 955 original and 178 separately replayed/compiled-Bend-accepted reflected continuations. Every first-bag leaf has a program; path coverage is 25,401,600 pairs. The initial graph also passes compiled Bend Atlas acceptance against exactly those starts. Computational certificate evidence only; later-family closure and literal/kernel/decoder/backend gates remain open; `SOLID-ENTRY.md` |
 | Surface-family closure synthesis | 112 sampled later-state continuations pass actual/compiled-Bend replay. D=2 has a checked alternative first-bag entry. A preserved 65-query pilot and phase-fair continuation total 321 queries / 281 checked finite programs; current coverage is 215 READY / 76,098 outstanding states across all five phases. Independent edge/digest/exclusion and actual UNKNOWN controls pass. No closed safe set or synthesis-correctness theorem; `SURFACE-CLOSURE.md` |
+| Fresh H=18/D=2 shorter-first and positive-reuse candidate | Six probes / eleven attempts give one checked initial return and five depth-fourteen UNKNOWNs, with no exclusions. Fresh actual/compiled replay of 215 reachable bank positives plus the new initial program gives 216 READY / 76,378 open states. Independent source/endpoint/exact-edge audit passes all 129,430 edges and all five phases; not a closed safe set. Prior H=6 checkpoint remains unchanged; `SURFACE-CLOSURE.md` |
 | Exact later frontier of the checked two-bag solid entry | 226,027 complete exhausted/normalized solid height-six states; 1,363,335 weighted terminal records account for all 25,401,600 ordered pairs. Exact 44-byte SQLite keys, bounded chunks/page cache, source/table/digest checks, phase-six validation and seven field/format controls pass. This is a computational census, not continuation or closure; `SOLID-ENTRY.md` |
 | 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
 | Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
@@ -457,3 +458,30 @@ claimed. Final default/native gate logs and source/artifact hashes remain under
 changed. Next integrate shorter-return selection and the actual endpoints into
 the candidate worklist. M2/M3 and optional kernel/backend/root merge gates remain
 open or unrun as previously documented.
+
+
+## Shorter-first probes and fresh H=18 worklist
+
+`SURFACE-CLOSURE.md` records the actual same-binary height-six observation:
+depth-seven WIN within 483,637 ticks versus direct depth-fourteen UNKNOWN at 32m,
+with the same engine/start/target/cache/work allowance. Both positive checking
+and duration-aware extraction/census pass. This is a search-ordering example,
+not a universal speedup or a new safe-family theorem.
+
+The H=18/D=2 pilot accepts actual init at seven, with 1,160 complete endpoints,
+attained height at most eight, and leaves five sampled roots unresolved at
+fourteen. A fresh disk-backed candidate integrates 215 newly revalidated old
+positive programs, retaining all actual endpoint edges and cell phases. It has
+216 finite READY roots / 76,378 open states and zero inherited exclusions.
+The independent audit checks all 76,594 states / 129,430 exact edges, and the
+prior H=6 checkpoint remains byte-identical. The initial audit's SQLite lock
+was a harness issue; corrected sorted streaming comparisons pass.
+
+Research sources/artifacts and the exact checkpoint are bound by
+`artifacts/bounded-frontier/research-manifest.json`, SHA-256
+`6364c38bd8b70bf30ecbb88d8ed42def9cfd7b1cd23e5265dc17412a63665c2d`.
+No tracked Bend, game, native source or proof claim changed after the passing
+collector gates. Next query the actual reachable unchecked frontier fairly and
+investigate separately checked bag-boundary bridge decomposition for difficult
+longer returns. CLOSED/M2/M3, formal stronger-family/decoder/backend bridges and
+optional kernel/external-tool/GPU/root merge gates remain open or unrun.

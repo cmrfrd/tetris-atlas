@@ -1546,3 +1546,31 @@ cell phases eight/six. `VARIABLE-FRONTIER.md` records exact scope and commands;
 raw sources/receipts/logs remain under `artifacts/bounded-frontier/`.
 No new law, Game/native producer change or safe-family result follows. The next
 step is shorter-return selection and duration-aware candidate-worklist edges.
+
+
+## Shorter-first search and fresh H=18 positive reuse
+
+The same native binary/engine/start/height-six target/cache/budget succeeds at
+depth seven in 483,637 ticks while the earlier direct fourteen query exhausts
+32m ticks. Fresh compiled Bend checking, actual endpoint collection and census
+accept the shorter program (1,943 complete endpoints). This supports shorter
+attempts before expensive bounds on this fixture, without weakening the target.
+
+An ignored four-worker H=18/D=2 prototype tries seven/fourteen with 32m ticks per
+attempt / 64m maximum per root. Actual init accepts at seven: 2,171 physical
+terminal edges / 1,160 complete states, attained height at most eight. Five prior
+producer-negative samples, one per cell phase, remain UNKNOWN at fourteen;
+none is excluded. Independent six-root/eleven-attempt source/endpoint audit
+passes, and the old H=6 checkpoint is preserved.
+
+A fresh exact-key H=18 worklist then replays 215 reachable positive bank roots
+before installing their endpoints; no old negative exclusions are inherited.
+With the new initial program it has 216 finite READY roots / 76,378 outstanding
+states across all five phases. Independent sorted edge/database/receipt/phase
+checks pass all 76,594 states / 129,430 edges. A first SQLite ATTACH/DETACH lock
+in the read-only audit is retained; separate read-only streaming comparisons
+resolve the harness issue. No reachable known-bank root remains unprocessed.
+`SURFACE-CLOSURE.md` records counts, exact digests and next obligations. No new
+Bend law or closed safe-family witness is claimed. The next useful work is fair
+search on the actual reachable frontier and checked bag-boundary decomposition,
+not repeating probes outside this selected policy's reachable set.

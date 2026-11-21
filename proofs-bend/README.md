@@ -302,8 +302,9 @@ terminal admission. Two literal partial-bag examples exercise early termination.
 Exact duration remains the default. A separate `NativeBoundedDagMain.bend` binary
 and explicit `--termination bounded` generation/replay mode now check early
 targets with positive root progress. Serial, parallel and compiled Bend controls
-include mixed seven/fourteen-placement returns. Short-return search ordering,
-variable-duration frontier integration and safe-family closure remain open.
+include mixed seven/fourteen-placement returns. `SURFACE-CLOSURE.md` records a
+shorter-first prototype and fresh duration-aware H=18 worklist; further search
+and safe-family closure remain open.
 
 
 [VARIABLE-FRONTIER.md](VARIABLE-FRONTIER.md) documents disk-backed extraction of
@@ -313,3 +314,11 @@ replace an in-memory graph/visited set; SQLite deduplicates complete states and
 durations with an 8 MiB page cache. The native integration gate includes an
 independent small DFS oracle and rejection controls. These endpoint censuses do
 not establish continuing safety or closure.
+
+
+The fresh H=18/D=2 worklist now has 216 reachable checked finite-return roots and
+76,378 outstanding states, with no inherited negative exclusions. Its initial
+program and every reused positive receive canonical compiled Bend replay and
+actual endpoint/family auditing. `SURFACE-CLOSURE.md` retains the smaller-height
+experiments, the five unresolved longer probes and the exact new checkpoint.
+None of these worklists is a certified safe set.
