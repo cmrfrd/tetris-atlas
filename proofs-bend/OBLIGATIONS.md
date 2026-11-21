@@ -555,3 +555,16 @@ is retained and corrected. No generic composition proof, new-game reachability
 of the fixture start, repair of the actual UNKNOWN root or safe-family closure
 is claimed. Documentation-only follow-up: ordinary/default/native checks from
 `dbbc46f7` remain applicable; optional gates remain unrun.
+
+
+## Actual-root recovery continuation
+
+`ROOT-RECOVERY.md` records sixteen more actual-replayed/compiled-Bend-accepted
+one-bag F components, bringing the separate bridge bank to 247 roots. Independent
+input, receipt, endpoint and target audits pass. Both enlarged first-leg searches
+are producer-negative only; 545 direct thirteen-placement queries are UNKNOWN.
+No actual-root return or policy closure is claimed. The observer supplies hints,
+not certified losses; its finite paired/root footer checks pass. The canonical
+native gate passes again, public proof sources stay unchanged, and optional
+kernel/external/GPU/root merge gates stay unrun. The 251-READY / 85,357-open
+checkpoint remains byte-identical and keeps every UNKNOWN obligation open.

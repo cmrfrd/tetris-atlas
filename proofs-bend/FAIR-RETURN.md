@@ -171,3 +171,13 @@ identity. This refinement changes NativeDag's solid-target cache-miss behavior;
 the frozen sharding experiments above retain their original source identities.
 The 4,183-task bank and shared-590 size measurements above remain checkpoint-
 specific. Whole-frontier continuation and closed-family survival remain unproved.
+
+
+## Thirteen-placement recovery sharding
+
+The later `ROOT-RECOVERY.md` experiment applies outer placement fairness to the
+actual H18/D2 unresolved root. All 545 capped thirteen-placement child queries
+remain UNKNOWN despite 896m total ticks. No positive child or complete parent
+results, and the old six-placement bank does not certify those tasks. Exact
+candidate/budget audits and component RSS measurements are retained; recursive
+fairness, phase-aware modular continuation and safe-family closure remain open.

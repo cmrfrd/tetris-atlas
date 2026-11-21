@@ -337,3 +337,9 @@ nonzero terminal caps. Three new ordinary Bend laws preserve successful bounded
 histories, characterize the strict filter and recover the old zero-cap rule.
 A legal I example attains a nonzero endpoint budget. The fixed private bridge
 union uses cap three; arbitrary Boundary goals do not receive that cap.
+
+
+[ROOT-RECOVERY.md](ROOT-RECOVERY.md) records sixteen further checked one-bag
+bridge components, the 247-root target, capped current-piece sharding, disk-backed
+endpoint hints and measured native component RSS. The actual unresolved root
+and safe-set closure remain open; no capped search negative is a game theorem.

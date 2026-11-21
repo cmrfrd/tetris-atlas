@@ -408,3 +408,20 @@ eighteen negative controls. The new public endpoint-budget module is separate
 from the unchanged game and canonical native producer. Private experimental
 producer changes remain under ignored artifacts. Optional BendTT, extra skill tools, GPU and root merge gates
 remain unrun. The all-order infinite-play goal remains active.
+
+
+## Subsequent actual-root recovery experiments
+
+`ROOT-RECOVERY.md` adds six checked components from twenty-nine previously
+unqueried solid inputs, then ten from 128 newly observed endpoint hints. The
+bank has 247 exact roots, with maximum potential three. Both enlarged first-leg
+targets (237 and 247 roots) complete producer-negative queries, with no actual-root
+return certificate. Direct current-piece sharding produces 545 UNKNOWNs at
+896m total ticks and leaves all seven obligations open. The isolated terminal
+observer matches baseline footers; hints are not certified negatives or an
+exhaustive reachable set. Independent bank, selection, transcript and target
+controls pass, as does the canonical native suite. Two component RSS probes are
+about 10.3 MB; aggregate pipeline memory is not thereby bounded. The main
+251-READY / 85,357-open checkpoint remains unchanged, with zero exclusions.
+All current bridge inputs have phase six; modular recovery must account for the
+next phase four rather than recursively reusing the same exact-state bank.

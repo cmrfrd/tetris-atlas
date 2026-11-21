@@ -1650,3 +1650,20 @@ report counts, retained under attempt-01; the corrected full metadata passes.
 `RETURN-BUDGET.md` records hashes and scope. This start is not proved reachable
 from init, the actual unresolved root is not repaired, and the main worklist and
 public source remain unchanged. The infinite-play goal remains open.
+
+
+## Actual-root recovery: bridge growth and capped parallel search
+
+Twenty-nine new solid intermediate inputs yield six checked F returns; 128
+novel low-potential observed endpoints yield ten more. The separate bank now
+has 247 exact roots (243 solid, four with holes), maximum potential three.
+Actual/canonical compiled replay, full endpoint audits and target controls pass.
+The enlarged first-leg queries still produce no accepting actual-root program.
+Direct current-piece sharding ends with 545 UNKNOWNs / 896m ticks, not a loss
+proof. A disk-backed terminal observer matches the baseline footer and retains
+2,457,370 hints; these are discovery data, not an exhaustive reachability result.
+Component RSS probes are about 10.3 MB; no total-pipeline cap is inferred.
+`ROOT-RECOVERY.md` retains all parameters, corrected audit display metadata,
+source identities, unrun gates and next phase-aware obligations. Canonical native
+tests pass again. The authoritative worklist, public proofs and game stay
+unchanged; the infinite-play objective remains open.
