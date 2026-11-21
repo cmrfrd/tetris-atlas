@@ -174,7 +174,17 @@ The subsequent `REGIONAL-POLICY-SEARCH.md` replaces deep first-branch exploratio
 with disk-backed policy repair and preserved checkpoints. All runs remain
 UNKNOWN. More importantly, the prefix-only clear rule appears to preserve the
 covered bottom hole forced by opening S. Finite merge controls and a real
-reachable non-prefix-clear history check against the canonical engine. The
-universal obstruction proof is pending; further search of this restriction
-should wait for that proof or a corrected regional contract. The scalar height
-budget theorems remain valid, independently of whether the strategy class works.
+reachable non-prefix-clear history check against the canonical engine. The two
+local barrier implications are now proved in `FLOOR-BARRIER.md`; the complete restricted-
+history impossibility theorem is still pending. Further prefix-only searches
+are rejected as a direction. The scalar height budget theorems remain valid, independently of whether the strategy class works.
+
+
+## Canonical row clears retained
+
+The local floor-barrier implications are now ordinary Bend laws in
+`FLOOR-BARRIER.md`; further prefix-only controller search is rejected as a
+direction. `FULL-PRESSURE.md` records a replacement full-game endpoint experiment
+with two checked finite returns. It retains all canonical row clears and no
+regional piece assignment. The pressure family is a target only: its initial
+endpoint continuations and closed policy are still missing.

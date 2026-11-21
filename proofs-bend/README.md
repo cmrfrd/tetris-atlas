@@ -117,7 +117,9 @@ terminal board marker; it provides no operation for post-loss play.
 The ordinary laws in [FLOOR-BARRIER.md](FLOOR-BARRIER.md) explain why the
 experimental prefix-only row-clear restriction cannot repair a covered floor
 hole. Actual Tetris permits the non-prefix clears needed for recovery. Future
-controller discovery must retain them; no closed safe family has been found.
+controller discovery must retain them. [FULL-PRESSURE.md](FULL-PRESSURE.md) records
+two checked full-game finite returns under a proposed endpoint pressure target;
+no closed safe family has been found.
 
 ## Evidence and trust
 

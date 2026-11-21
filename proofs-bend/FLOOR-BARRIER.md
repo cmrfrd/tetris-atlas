@@ -73,6 +73,7 @@ These local laws do not yet formalize the whole restricted-history cell-growth
 bound, regional impossibility, or an all-opening S/Z quantifier. They justify
 ending further prefix-only controller searches. Discovery must retain all
 canonical row clears or supply a proved abstraction that handles them. A
-replacement pressure family is only a proposed target until it has an actual
+replacement pressure family now has two checked finite programs recorded in
+`FULL-PRESSURE.md`, but remains a proposed safe set until it has an actual
 closed online policy, independently checked transitions and safe entry from
 empty. The full finite-memory parallel infinite-play objective remains open.

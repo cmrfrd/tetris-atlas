@@ -624,3 +624,17 @@ a replacement closed policy, its actual Game refinement and safe new-game entry
 remain open. The prefix-only search should not be continued. All canonical row
 clears remain legal; Game/native sources and original worklist are unchanged.
 Optional kernel/external-skill/GPU/root merge gates remain unrun.
+
+
+## Full-game pressure discovery
+
+`FULL-PRESSURE.md` records two compiled computationally accepted seven-placement
+online returns, from actual init and the explicit q1 board, covering each
+next-bag order. Their terminal pressure contracts are independently audited in
+addition to canonical Boundary(17) checking. All canonical clears are retained.
+The private initial policy has 1,943 distinct endpoints without complete
+continuation certificates; q1 is absent from that census, so the other program
+does not close it. Family closure, all five cell phases and complete safe entry
+remain open. These programs do not resolve the stronger solid/smooth recovery
+query. Public proofs/Game/native sources and the original worklist are unchanged;
+prior root/native gates remain applicable and optional unrun gates stay unrun.

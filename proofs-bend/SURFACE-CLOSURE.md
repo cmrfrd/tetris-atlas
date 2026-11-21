@@ -433,3 +433,10 @@ fourteen-placement bridge reuse and rejected producer tuning. It also tests a
 two-region policy restriction against actual global play. Finite controls pass,
 but both bounded local synthesis passes remain UNKNOWN and no regional closure
 or general embedding proof is established. The main checkpoint is unchanged.
+
+
+A separate full-game [pressure probe](FULL-PRESSURE.md) now accepts finite
+returns from init and q1 to a broader endpoint predicate, with actual non-prefix
+clears. This changes neither the solid/smooth target nor its unresolved queries.
+The private pressure reports are independently audited and are not entered into
+this original worklist. Their broader family also lacks a closure certificate.

@@ -1727,3 +1727,22 @@ prefix-only controller searches are rejected as a direction; full restricted-
 history impossibility and a replacement closed online strategy remain open.
 Game, native sources and existing worklist are unchanged; optional kernel,
 external-skill, GPU and root merge gates remain unrun.
+
+
+## Full-game pressure probes accepted
+
+A private Boundary(17) endpoint experiment adds physical half-board cell/deficit
+caps 40/48 while retaining every canonical draw, placement and row clear. Only
+private Return.bend differs; all public Game/native/checker sources are unchanged.
+Two concurrent fresh-cache seven-placement tasks from init and q1 produce
+programs with 5,514/4,386 rows. Canonical compiled Bend acceptance, full actual
+replay and an independent pressure audit of every terminal pass. They include
+632/637 non-prefix clear edges. Disk extraction/census gives 1,943/1,550 distinct
+endpoints; a SQLite recurrence counts all 5,040 next-bag paths in each program.
+q1 is absent from the new initial frontier, so the two programs do not compose
+into a complete two-bag entry. The new endpoint family is not known safe.
+`FULL-PRESSURE.md` records exact inputs, caps, controls, failures and missing
+closure. Its 16,399 predicate assertions pass; the original checkpoint hash
+is unchanged. Initial pressure endpoints have no complete continuation result.
+The earlier full root suite remains applicable after this docs-only follow-up;
+no new optional kernel/native/GPU/root merge gate is claimed.
