@@ -462,3 +462,12 @@ entry and thirty-one independently replayed finite programs, with 25,981 open
 obligations. A score-only alternate producer solves two exact UNKNOWN roots
 without changing the target or their original budget. This supplies neither
 closure nor game-loss exclusions; all prior worklists remain preserved.
+
+
+Later [local online repairs](LOCAL-POLICY-REPAIR.md) retain the separately evolved
+uniform-family candidate's 37 checked roots and add seven continuations. Its
+current checkpoint has 44 READY / 43,794 NEEDS, with exact all-order component
+replays and no exclusions. Changed parent responses detach seven queried UNKNOWN
+boards while preserving all established continuation roots. The unexpanded
+frontier, complete initial continuation coverage and closure remain open; the
+original solid/smooth worklist and all prior snapshots remain unchanged.

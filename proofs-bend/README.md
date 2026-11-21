@@ -128,7 +128,9 @@ entry through all five cell phases and records two additional returns found
 by alternative move ordering. [CONTINUATION-FOLLOWUP.md](CONTINUATION-FOLLOWUP.md)
 records three further returns. [BRIDGE-RETURNS.md](BRIDGE-RETURNS.md) records
 extracted bridge programs, composition controls, observed four-worker memory and
-the current 37-program queue; closure remains open with 33,700 unresolved states.
+its preserved 37-program queue. [LOCAL-POLICY-REPAIR.md](LOCAL-POLICY-REPAIR.md)
+records local response repairs retaining all those roots and seven checked new
+continuations: the current queue has 44 programs and 43,794 unexpanded obligations.
 
 [NORMALIZED-CAPACITY.md](NORMALIZED-CAPACITY.md) proves the universal occupancy
 bound after full rows are removed: at most nine cells per row of height bound,

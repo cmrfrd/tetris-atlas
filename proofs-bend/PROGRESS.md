@@ -1857,3 +1857,24 @@ timeouts, all exhausted probes and setup/control diagnostics are retained.
 Canonical native integration passes again; public proof/Game sources and the
 108-law ordinary suite are unchanged. Optional/kernel/root merge gates remain
 unrun; complete continuation coverage, closure and infinite play remain open.
+
+
+## Local response repair retains prior roots and checks seven new continuations
+
+`LOCAL-POLICY-REPAIR.md` records six checked local policy replacements: nine
+response edits replace seven exact endpoints without changing parent endpoint
+counts or losing known continuation children. Independent paired enumeration
+changes only thirty affected component bag orders among 30,240. All seven new
+endpoints have checked continuations (five at 16m, two after preserved UNKNOWNs
+and separate 64m retries). Six larger full-parent alternatives are retained but
+not selected. The fresh checkpoint has 44 READY / 43,794 NEEDS, 44,319 exact edges,
+all 37 previous READY roots and zero exclusions. Old UNKNOWN keys are detached
+by actual policy changes, never classified losing or filtered at admission.
+Fresh independent all-order replay of all 44 components (221,760 order cases),
+exact census/edge/state reconstruction and init reachability pass. A fresh
+canonical-valid stale policy fails the stronger repair claim; updated-digest
+edge/state/CLOSED controls reject too. Native integration passes again; public
+proof/Game sources and the 108-law ordinary suite are unchanged. Optional/kernel/
+root merge gates remain unrun. Only four of 1,943 initial endpoints are continued;
+zero current UNKNOWN labels does not resolve the unexpanded frontier. Full entry,
+policy closure, hard pipeline memory bounds and infinite play remain open.

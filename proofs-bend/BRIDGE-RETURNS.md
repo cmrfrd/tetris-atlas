@@ -7,6 +7,10 @@ snapshot in [CONTINUATION-FOLLOWUP.md](CONTINUATION-FOLLOWUP.md) remains intact.
 The endpoint family is still a proposed invariant: complete continuation
 coverage, safe-family closure and survival from actual init remain open.
 
+The later [local policy repair](LOCAL-POLICY-REPAIR.md) retains all 37 checked
+roots and records the current 44-program candidate. Counts below describe the
+preserved earlier snapshot.
+
 ## Complete subprograms inside UNKNOWN emissions
 
 The five earlier depth-fourteen UNKNOWN searches emitted locally complete
@@ -81,7 +85,7 @@ about the file transformer. The three unused spliced versions of the new root
 returns also pass host row replay, but are not promoted as extra programs or
 claimed to provide fourteen-placement coverage.
 
-## Current independently audited checkpoint
+## Independently audited checkpoint before local repair
 
 `artifacts/pressure-bridge/checkpoint/work.sqlite`, SHA-256
 `f8f9b863a8fb9eba5d0a6562f8bb92044bc846b6de41ac5c6ab49dd059308b16`,
