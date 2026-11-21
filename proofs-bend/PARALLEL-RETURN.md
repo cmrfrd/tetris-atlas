@@ -3,7 +3,7 @@
 The active objective remains: from the actual empty 20x10 game, handle **every
 ordering of every bag** online and return to a set with a certified survival
 strategy, using bounded retained memory and parallel computation. This objective
-is **not yet achieved**. The first-bag result below is progress toward it.
+is **not yet achieved**. The finite entry results below are progress toward it.
 
 ## Required quantifiers and certificate
 
@@ -58,9 +58,9 @@ formally proved. Independent host replay and Bend evaluation cross-check them.
 The three-row certificate occupies 193,679 bytes across seven shards. Replay
 needs at most 16 pending states on this run. Its 5,040 leaves contain 1,638
 distinct boundary boards: 322 with eight cells and 1,316 with eighteen. These
-boards are **candidate entry endpoints**, not a proved safe set. The root goal
-still requires a closed continuation for all endpoints, or a different online
-return construction. UNKNOWN is not a counterexample or impossibility result.
+boards are **candidate entry endpoints**, not a proved safe set. All 1,638 endpoints now have one-bag continuations to a larger height-six
+family; see `NATIVE-RETURN.md`. Closing a family under continued play remains
+open, so the root goal is unchanged. UNKNOWN is not a counterexample or impossibility result.
 
 Raw reports, JSONL decisions, source/engine/controller hashes, toolchain pins,
 logs and compiled Bend acceptance reports are retained under ignored
@@ -83,8 +83,9 @@ A measured four-worker, zero-memo four-row run peaked at 293,060,608 bytes RSS
 (about 279.5 MiB), including Bun, compiled engine, transient allocations and GC.
 A single `--smol` trial peaked at 290,979,840 bytes; this does not establish a
 clear reduction, and the default mode is retained. Raw resource logs and exact
-configurations are in `resource-comparison.json`. Native search remains a useful
-next path to reduce host overhead; no native-search memory result is claimed.
+configurations are in `resource-comparison.json`. The native lane now has a
+measured no-memo producer at about 1.7 MiB RSS for a complete first bag; this
+is only that producer process, not the whole pipeline. See `NATIVE-RETURN.md`.
 
 The producer recomputes evicted winning choices when emitting a certificate.
 Emission and discovery share the worker's work budget. Output is capped at
@@ -152,7 +153,8 @@ required continuations, all seven current pieces and target membership.
 
 ## Next obligations toward the unchanged goal
 
-1. Find a family containing the actual entry endpoints and certify that every
+1. Refine the 801,149-state two-bag candidate frontier, and find a family
+   containing actual entry endpoints for which every
    permitted bag order has an online return into that same family. Refining the
    entry policy and family together may be necessary; the current endpoints
    have no safe-continuation theorem.
@@ -164,3 +166,9 @@ required continuations, all seven current pieces and target membership.
    Generic soundness, a finite height bound and successful sampled games cannot
    replace these obligations. Formal Rust correspondence and optional BendTT/
    external-skill/native-exhaustive gates also remain open.
+
+`NATIVE-RETURN.md` records the accepted two-bag composition (25,401,600 order
+pairs), all continuation retry budgets, the exact on-disk endpoint census and
+native producer memory. Neither the first-bag nor the two-bag result supplies
+an all-order closed family. `make test-native-return` is the separate native
+integration gate; `make test` also checks the legacy header-origin restriction.

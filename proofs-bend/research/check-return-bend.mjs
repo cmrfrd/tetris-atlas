@@ -10,8 +10,11 @@ const [engine, checker, reportFile, output] = process.argv.slice(2);
 const {default: G} = await import(pathToFileURL(engine).href);
 const {default: B} = await import(pathToFileURL(checker).href);
 const hash = file => createHash("sha256").update(readFileSync(file)).digest("hex");
+if (statSync(reportFile).size > 32 * 1024 * 1024) throw Error("oversized report");
 const report = JSON.parse(readFileSync(reportFile, "utf8"));
 if (report.status !== "WIN" || report.engineSha256 !== hash(engine) ||
+    !Number.isInteger(report.depth) || report.depth < 7 || report.depth > 70 || report.depth % 7 ||
+    !Number.isInteger(report.height) || report.height < 0 || report.height > 20 ||
     report.results.length !== 7 || new Set(report.results.map(r => r.firstPiece)).size !== 7 ||
     !pieces.every(p => report.results.some(r => r.firstPiece === p && r.status === "WIN"))) throw Error("incomplete report");
 const result = {checkerSha256: hash(checker), reportSha256: hash(reportFile), depth: report.depth, height: report.height, shards: []};
@@ -22,7 +25,8 @@ for (const shard of report.results) {
   const lines = readFileSync(shard.certificate.file, "utf8").trimEnd().split("\n");
   const header = JSON.parse(lines.shift());
   if (header.firstPiece !== shard.firstPiece || header.firstMove !== shard.firstMove ||
-      header.depth !== report.depth || header.height !== report.height || header.engineSha256 !== report.engineSha256)
+      !Number.isInteger(header.firstMove) || header.firstMove < 0 || header.firstMove >= 40 ||
+      header.depth !== report.depth || header.height !== report.height || header.engineSha256 !== report.engineSha256 || Object.hasOwn(header, "start"))
     throw Error("header mismatch");
   let cursor = 0, nodes = 0;
   function tree(state, depth) {

@@ -956,3 +956,63 @@ and the established game/parallel-return suites. Logs and the review snapshot
 are retained under `artifacts/native-return/`. Game.bend, toolchain pins and
 previously unrun optional gates remain unchanged. No accepting all-order return
 or infinite-play claim follows from this bridge; the active goal remains open.
+
+### Native bounded producers, complete two-bag entry and on-disk endpoint census
+
+The native lane adds safe pure Bend search and runtime emission modules outside
+the proof closure. A fuelled explicit AND/OR stack retains at most forty action
+candidates per active depth; it has no memo and recomputes successful subproblems
+when streaming decisions. It calls the unchanged actual game and is an untrusted
+producer, not a newly proved solver. Native input validation, positive replay
+and the already proved return checker remain distinct evidence layers.
+
+One complete first-bag height-four producer emitted 8,660 rows / 5,040 leaves
+with 5,079,589 machine ticks and 3,580,040 search placement calls. Its measured
+single-worker footprint was 1,753,088 bytes RSS, 1.46 seconds wall / 1.21 CPU.
+The initial structural equality prototype emitted identical bytes in 184.24
+seconds; direct comparison of all eleven words, confined to this producer,
+removed that cost. The canonical game and proof-facing equality are unchanged.
+These are component/workload observations, not universal throughput claims.
+
+All 1,638 exact first-bag endpoints were then searched on four CPU workers.
+At height <=6, budgets of 8m ticks accepted 1,475; retries of the remaining 163
+at 32m accepted 147; retries of the remaining sixteen at 128m accepted fourteen;
+the final two accepted at 512m. Smaller-target probes are retained: all starts
+at height four / 2m stayed UNKNOWN, while the first 64 at 8m yielded six accepted
+height-four and 47 accepted height-five programs. Native ticks differ from JS
+work units. Partial programs never counted as accepted returns.
+
+The composition audit replays the original complete first bag from init,
+rechecks source-bound native programs and every exported leaf, prefers tighter
+accepted continuations, and finds no missing endpoint. It therefore accepts
+finite online entry for all 25,401,600 ordered pairs of bags, ending exhausted
+at height <=6. Every selected finite program also passes compiled pure Bend
+Return.check; these large instances remain computational evidence, not literal
+root proof terms or a formally proved decoder. Native first-bag replay uses
+at most 22 pending states; repeated boundary states share their continuation.
+
+The 8,255,520 selected leaf records yield 801,149 exact candidate states in a
+44,314,624-byte SQLite table. The constructor streams 4,096 records at a time
+with an 8 MiB page cache; a measured run used 38,191,104 bytes RSS. All masks are
+zero, rows normalized and cell counts six modulo ten. The frontier is not
+certified safe. Its growth makes a ranked/shared graph and joint family/policy
+refinement preferable to blindly materializing another bag's billions of rows.
+
+`make test-native-return` passes source checking, eight model cases / native
+small-game decisions, full-word comparison defects, two CPU producers / 5,040
+orders each, pure Bend replay, raw input bounds, work/certificate/leaf-byte
+UNKNOWN, omitted J, truncation, duplicate roots and forged leaf rejection.
+The optional-start replay API extension also tightened legacy decoding: a
+legacy certificate cannot inject a starting state. A leaf finalization bug was
+corrected before acceptance; pending leaves are written before closing the
+export. Failed/error/UNKNOWN evidence and baseline sources remain retained.
+
+`NATIVE-RETURN.md`, the entry manifest, all retry reports, compiled Bend acceptance,
+review snapshots, frontier databases and raw resource logs identify the checked
+artifacts. The ordinary gate still has 83 public laws, seventeen examples,
+34 core/twenty spec mutations and ten negative controls. Game.bend and toolchain
+pins are unchanged; previously unrun optional and unrelated merge gates remain
+unrun. No all-order closed safe family or infinite-play result is claimed, and
+the active goal remains open. Next work must address the measured 801,149-state
+frontier and shared/ranked proof obligations rather than count a longer finite
+prefix as completion.

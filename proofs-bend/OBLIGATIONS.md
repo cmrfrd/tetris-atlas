@@ -52,6 +52,8 @@ is supplied.
 | Accepting a finite online return tree gives admitted states, successful actual transitions and targets at reached leaves | Ordinary Bend checker: `Laws.return_tree_sound`; target closure and a concrete all-order continuing witness are not premises or conclusions |
 | All 5,040 first-bag orders have a shared-prefix strategy ending exhausted at height <=3 | Computational acceptance by streamed host replay and compiled pure Bend return checker; 1,638 distinct endpoints, whose safety/closure remains unproved; not a literal certificate theorem |
 | Every nonempty return program checks identically from exhausted/full masks on the same board | Ordinary Bend checker: `Laws.return_tree_refills`; no acceptance premise/conclusion, and Finish roots intentionally excluded |
+| All 25,401,600 first-two-bag order pairs have a composed online strategy ending exhausted at height <=6 | Computational composition audit and compiled Bend acceptance of all selected finite programs; covers every one of the 1,638 first-bag endpoints, but supplies no safe continuation from the larger ending family |
+| Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -98,10 +100,10 @@ automatic complete/partial partition are proved. Formal Rust correspondence rema
    addition and exact clearing/conservation are established in Bend.
 2. Prove correspondence to the canonical Rust engine and extend native backend
    differential coverage beyond the benchmark traces.
-3. Certify continuations from the new first-bag entry family and share bounded
-   return obligations in a ranked DAG; see `PARALLEL-RETURN.md`. All first-bag
-   orders reach a height-three candidate family computationally, but no closed
-   continuation is established. Expand beyond the rejected 70-state five-bag return seed using the exact
+3. Find a closed continuation for the 801,149-state two-bag candidate family
+   or refine entry/family together; share repeated return obligations in a
+   ranked DAG before unfolding another bag. See `NATIVE-RETURN.md`. Finite
+   first-bag-to-second-bag continuations are now accepted, but closure is not. Expand beyond the rejected 70-state five-bag return seed using the exact
    existential controllable predecessor (see `FIVE-BAG.md`). Fixed-policy predecessor exactness, finite certificate checking and conditional
    closure/prefix safety are established, without a nonempty accepting witness.
 4. Supply a concrete closed-set witness and checked init membership or safe entry
@@ -217,3 +219,16 @@ optional BendTT, external skill-tool and remote-CI gates remain unrun.
 The consolidated Bend validation remains `make test`: 22 laws/imports, three
 negative controls, eleven mutations and the existing 896 bag cases, 32,599
 placements and 10,000 trace steps. No new mathematical claim is introduced.
+
+The native return extension is described in `NATIVE-RETURN.md`. It reuses the
+unchanged actual Game.bend, bounded explicit search frames and CPU processes.
+Native source checking and integration controls passed; generic checker/refill
+proofs remain the formal bridge, while search correctness, file decoders and
+compiler-backend correspondence are not formally proved. All selected programs
+have independent streamed and compiled Bend acceptance evidence. The composed
+entry covers every first-two-bag order pair, with no missing first-bag endpoint,
+and yields a larger candidate frontier rather than a safe-set certificate.
+The native producer's measured 1.7 MiB RSS and census builder's 36.4 MiB RSS are
+component measurements. Whole-pipeline memory and broader native exhaustive
+coverage are not asserted. Optional kernel/external/GPU/remote and root merge
+checks remain as previously recorded; Game.bend and the toolchain are unchanged.

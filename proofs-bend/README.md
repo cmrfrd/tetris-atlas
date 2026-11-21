@@ -236,3 +236,12 @@ compiled Bend acceptance evidence. Its endpoint family is not yet certified
 safe, and the concrete large certificate is not a literal root proof theorem.
 `make research-return RETURN_OUT=../artifacts/parallel-return/my-run` reproduces
 it in a fresh output directory. The all-order infinite-play goal remains open.
+
+The native lane now composes that entry with accepted continuations from every
+one of its 1,638 endpoints, covering all 25,401,600 two-bag order pairs and ending
+at height <=6. `NATIVE-RETURN.md` records its approximately 1.7 MiB single-producer
+RSS measurement and 801,149-state on-disk candidate frontier. This is finite
+computational entry evidence; safe-set closure and infinite play remain open.
+Run `make test-native-return` for the optional native integration gate, which
+uses the existing clang-based backend. The native producer remains outside the
+proof closure and successful programs still require independent replay.

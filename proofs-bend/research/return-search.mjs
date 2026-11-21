@@ -29,6 +29,16 @@ export function inTarget(state, height) {
   return state.remaining === 0 && metrics(state).height <= height;
 }
 
+export function stateFromWords(G, words) {
+  if (!Array.isArray(words) || words.length !== 11 ||
+      words.some(x => !Number.isInteger(x) || x < 0 || x > 0xffffffff) || words[10] > 127)
+    throw Error("invalid state words");
+  const initial = G.init(), board = {...initial.board};
+  fields.forEach((f, i) => { board[f] = words[i]; });
+  if (G.full_rows(board) !== 0 || G.is_lost(board)) throw Error("state is not admitted");
+  return {...initial, board, remaining: words[10]};
+}
+
 export function play(G, turn, move) {
   return G.play(turn, {$: rotations[Math.floor(move / 10)]}, move % 10);
 }
@@ -124,12 +134,21 @@ export function emitStrategy(search, state, depth, write) {
 
 // An explicit DFS stack checks all next-piece obligations, with no memo or leaf set.
 export class StrategyReplay {
-  constructor(G, {depth, height, firstPiece, firstMove}) {
-    if (!Number.isSafeInteger(depth) || depth < 1 || !Number.isInteger(height) || height < 0 || height > 20 ||
-        !pieces.includes(firstPiece) || !Number.isInteger(firstMove) || firstMove < 0 || firstMove >= 40)
+  constructor(G, {depth, height, firstPiece, firstMove, start, onLeaf}) {
+    if (!Number.isSafeInteger(depth) || depth < 0 || depth > 70 || !Number.isInteger(height) || height < 0 || height > 20 ||
+        (onLeaf !== undefined && typeof onLeaf !== "function"))
       throw Error("invalid replay header");
-    this.G = G; this.height = height; this.rows = 0; this.leaves = 0; this.peakPending = 1;
-    const turn = G.draw(G.init(), {$: firstPiece});
+    this.G = G; this.height = height; this.rows = 0; this.leaves = 0; this.peakPending = 1; this.onLeaf = onLeaf;
+    const state = start === undefined ? G.init() : stateFromWords(G, [...fields.map(f => start.board[f]), start.remaining]);
+    if (firstPiece === undefined) {
+      if (firstMove !== undefined) throw Error("move without a first piece");
+      this.pending = [{state, depth}];
+      return;
+    }
+    if (!depth || !pieces.includes(firstPiece) || !Number.isInteger(firstMove) || firstMove < 0 || firstMove >= 40)
+      throw Error("invalid first-piece replay header");
+    const turn = G.draw(state, {$: firstPiece});
+    if (turn.$ !== "Some") throw Error("unavailable first piece");
     const outcome = play(G, turn.value, firstMove);
     if (outcome.$ !== "Played") throw Error("root move did not play");
     this.pending = [{state: outcome.state, depth: depth - 1}];
@@ -141,6 +160,7 @@ export class StrategyReplay {
       if (frame.depth) return frame;
       if (!inTarget(frame.state, this.height)) throw Error("certificate misses target");
       this.leaves++;
+      if (this.onLeaf) this.onLeaf(frame.state);
     }
     return null;
   }

@@ -273,3 +273,13 @@ Finish root: a boundary target distinguishes an already exhausted state from
 init. A negative control rejects that false extension, and a well-typed mutation
 that skips the actual refill is rejected by the new proof. This is a reusable
 boundary bridge, not an accepting return witness or infinite-play theorem.
+
+The untrusted native producer uses actual Game.draw/play and emits finite online
+programs for independent replay. The two-bag composition now covers all
+25,401,600 bag-order pairs, after checking a continuation for each of the 1,638
+first-bag endpoints. Every selected program also passes the compiled pure Bend
+checker. This is computational acceptance with an unproved decoder/backend
+bridge, not a new literal theorem or safe-family closure. The exact endpoint
+census has 801,149 boards; `NATIVE-RETURN.md` records its phase, size, resource
+bounds and open continuation obligations. Legacy entry certificates now reject
+an injected origin, and native leaf exports are compared to actual replay.

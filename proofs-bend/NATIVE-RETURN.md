@@ -1,0 +1,200 @@
+# Native return search and two-bag entry
+
+The active goal is still an all-order online return to a **certified safe
+family**, starting from the empty 20x10 game. It is not achieved. This increment
+establishes a larger finite entry result and reduces the producer's working
+memory; it does not certify infinite play.
+
+## Accepted finite entry
+
+The existing first-bag strategy covers all 5,040 orders and reaches 1,638 distinct
+exhausted-board states at height <=3. Every one of those states now has an
+independently replayed seven-piece online continuation ending exhausted at
+height <=6. The composed strategy therefore covers **25,401,600 ordered pairs
+of bags** from the actual empty game.
+
+At the boundary, choose the continuation using only the actual board and mask.
+Its moves branch on each current piece before the next draw is known. No future
+permutation is supplied. The height bound is an **endpoint condition**;
+intermediate play uses the unchanged canonical 20-row game.
+
+`compose-return-entry.mjs` replays the complete first-bag strategy, collects its
+exact complete-state endpoints, rechecks all supplied continuation certificates
+and their exported leaves, and verifies that none of those endpoints is missing
+a continuation. It prefers a smaller endpoint height when several accepted
+programs cover the same start. Its manifest is
+`artifacts/native-return/two-bag-entry.json`, with status `ACCEPTED_FINITE_ENTRY`,
+zero missing states and coverage `25401600`. This status is a finite entry
+status, never an Atlas/closure verdict.
+
+The searches retained these outcomes:
+
+| Target / starts | Machine-tick budget per start | Accepted | UNKNOWN |
+|---|---:|---:|---:|
+| Height <=4, all 1,638 starts | 2,000,000 | 0 | 1,638 |
+| Height <=4, first 64 starts | 8,000,000 | 6 | 58 |
+| Height <=5, first 64 starts | 8,000,000 | 47 | 17 |
+| Height <=6, all 1,638 starts | 8,000,000 | 1,475 | 163 |
+| Height <=6, retry those 163 | 32,000,000 | 147 | 16 |
+| Height <=6, retry those 16 | 128,000,000 | 14 | 2 |
+| Height <=6, retry those 2 | 512,000,000 | 2 | 0 |
+
+All accepted programs were checked by streamed replay and the compiled pure
+Bend `Return.check`. Generic return-checker soundness and the nonempty refill
+bridge are ordinary Bend theorems. The generated large programs, JSON decoders,
+composition manifest and compiler backends are not a literal two-bag theorem
+in `PROOF.bend` or a BendTT kernel result. This remains computational certificate
+acceptance under the documented toolchain/decoder boundary.
+
+## The next frontier is large
+
+The selected continuations yield 8,255,520 physical endpoint records, with
+**801,149 distinct complete states**. All have exhausted masks. Their cell counts
+are 6 modulo 10, as required after fourteen placements:
+
+| Cells | Unique boards |
+|---|---:|
+| 6 | 4,286 |
+| 16 | 126,633 |
+| 26 | 323,000 |
+| 36 | 267,948 |
+| 46 | 79,282 |
+
+The candidate census is an exact on-disk SQLite table keyed by all eleven words
+(44 bytes), without hash-only identity or an unproved packed-board quotient.
+The database occupies 44,314,624 bytes. `return-frontier.py` streams 4,096 leaf
+records at a time, uses an 8 MiB SQLite page cache, checks source digests,
+normalization, height, bag exhaustion and the cell residue, and leaves incomplete
+construction under a `.partial` name. Its input manifest is bounded and held in
+memory; it does not retain the full leaf set or full unique-board set there.
+One measured construction used 38,191,104 bytes RSS (about 36.4 MiB).
+
+The database is a **candidate endpoint census**, not a safe-set certificate.
+Safety after arrival remains unproved. Expanding every next bag as another tree
+would require billions of decision rows. This measured growth makes shared
+state/rank obligations and joint policy/family refinement the next useful work.
+
+At bag boundaries, occupied cells shift by eight modulo ten per bag. A same-board
+return therefore needs a number of bags divisible by five. A one-bag closed
+construction must use five cell-count phases; it cannot silently identify the
+first-bag and second-bag endpoint families.
+
+## Native producer and memory
+
+`research/NativeSearch.bend` is a safe pure Bend **untrusted producer**. A fuelled
+machine implements depth-first AND/OR search with explicit continuation frames.
+It enumerates all forty rotation/column candidates through actual `Game.play`,
+discards invalid/top-out outcomes, merges only identical complete successors,
+and orders candidates by the existing height/holes/roughness score. It has no
+memo table. A completed producer decision is not a new formal correctness theorem
+about the search algorithm; accepted positive output must still pass replay.
+
+`NativeEmit.bend` emits one decision row at a time and recomputes successful
+subproblems. This retains `O(40*depth)` candidate/frame storage instead of an
+entire strategy tree. Work includes machine ticks and leaf checks; these units
+are not the JS controller's work units. Work exhaustion is UNKNOWN. Recomputing
+successful subproblems explains many of the larger retry budgets and motivates
+a shared, ranked DAG producer.
+
+One complete first-bag height-four native run, with no memo and one CPU worker,
+emitted 8,660 decision rows and checked 5,040 leaves. It used 5,079,589 ticks and
+3,580,040 search placement calls. The observed macOS run took 1.46 seconds wall /
+1.21 seconds CPU and peaked at **1,753,088 bytes RSS** (about 1.7 MiB). This is
+the producer process only: the controller, replay, input manifests and optional
+materialized Bend cross-check have their own runtime costs. No hard whole-pipeline
+RSS cap or universal throughput claim is asserted.
+
+An initial producer used the proof-facing structural equality in its hot
+candidate loop. It emitted the same certificate in 184.24 seconds. Replacing
+that call, only inside the untrusted producer, with equality of all eleven native
+words removed this cost. The canonical game and proof-facing equality are
+unchanged. Baseline source/binary, identical outputs, raw resource logs and the
+rejected implementation remain under `artifacts/native-return/`.
+
+`native-return.mjs` runs independent starting-state jobs in CPU processes with
+`+RTS --threads 1 --gpu off`; up to four run by default. The shared JS verifier
+recomputes every actual successor, checks all seven current-piece slots, exact
+root words, target leaves, footer counts and bag-order coverage. The whole-root
+first-bag replay uses at most 22 pending states. It streams bounded JSON lines
+and optional 44-byte leaf records, and never needs a whole tree or leaf set.
+The optional compiled Bend cross-check materializes one finite tree at a time.
+
+The runtime wrapper rejects unadmitted/overflowing raw input, non-boundary masks,
+bad indices, altered/truncated programs, missing pieces and forged leaf exports.
+Certificate and leaf output are bounded separately by the supplied per-job byte
+cap; overflow kills that owned producer, yields UNKNOWN, and retains partial
+files. Input families are bounded to 65,536 unique states / 8 MiB, with offset/count
+selection. Reports retain exact input/source/binary/engine hashes and unresolved
+cases. These are bounds on this lane, not a complete disk-backed global solver.
+
+A compatibility bug found while extending replay was fixed before delivery:
+legacy first-piece certificates explicitly start at init and reject an injected
+`start` field. Native whole-root certificates use their separate checked format.
+A regression control updates the digest and confirms legacy origin substitution
+is rejected. Both Bend cross-check adapters validate natural-number bounds before
+calling the typed core; fractional moves/heights are rejected. A leaf-export
+finalization bug was also corrected: pending final
+leaves are checked and written before their file is closed. The failure and
+corrected evidence are retained; partial/error outputs were never accepted.
+
+## Build, test and reproduce
+
+The existing native compiler prerequisites apply (clang 14+ for ordinary CPU
+builds). No new package or prover is installed. From the worktree root:
+
+```sh
+make -C proofs-bend test-native-return
+mkdir -p artifacts/native-return
+./proofs-bend/scripts/bend proofs-bend/research/NativeMain.bend \
+  -o artifacts/native-return/native
+./proofs-bend/scripts/bend proofs-bend/Tetris/Game.bend \
+  -o artifacts/native-return/game.mjs
+bun --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/native-return.mjs --native artifacts/native-return/native \
+  --engine artifacts/native-return/game.mjs --out artifacts/native-return/my-run \
+  --depth 7 --height 4 --work 8000000 --workers 4 --leaves 1
+```
+
+The default input is one new game, so only one producer is needed. For actual
+parallel continuation work add `--starts FILE`: a JSON array of eleven-word
+states (ten columns followed by mask zero or 127). Use a fresh output directory.
+`--offset` / `--count` select a recorded range. Runtime budgets fit 1..4,294,967,295
+ticks; wrapper horizons are whole bags from 7 to 70 pieces and heights 0..20.
+
+Recheck a batch with `native-return.mjs --engine GAME --verify REPORT`. This binds
+roots to the original input file and verifies exported leaf words against actual
+replay, not just their digest. To re-evaluate in pure Bend, compile
+`Rules/Return.bend` to JS and invoke `check-native-bend.mjs GAME CHECKER REPORT OUT`.
+To compose stages invoke `compose-return-entry.mjs GAME FIRST_REPORT OUT NATIVE_REPORT...`.
+Then `python3 proofs-bend/research/return-frontier.py MANIFEST NEW.sqlite` rebuilds
+the candidate census. All generated files stay under ignored `artifacts/`.
+
+For the complete two-bag experiment, first reproduce `make research-return` and
+its `check-return-bend.mjs` acceptance report, following `PARALLEL-RETURN.md`.
+Derive the boundary input file with standard Python, preserving its order:
+
+```python
+import json
+from pathlib import Path
+accepted = json.loads(Path("FIRST_RUN/bend-acceptance.json").read_text())
+Path("starts.json").write_text(json.dumps([board + [0] for board in accepted["boundaryBoards"]]))
+```
+
+Use the **same compiled game** as that first run for every continuation/audit.
+Run all starts at height six / 8m ticks. Write a new starts file from
+`[row["start"] for row in report["results"] if row["status"] == "UNKNOWN"]`,
+then retry just that file at 32m, 128m and 512m as needed, using fresh output
+directories. The recorded tighter probes additionally use the original starts
+with `--count 64 --height 4` and `--height 5`, both at 8m. Supply all resulting
+reports to the composition auditor; it binds each exact start, rechecks all
+accepted evidence and refuses to call incomplete coverage accepted. The measured
+census includes those tighter selected programs. Failed/UNKNOWN cases are never
+deleted or relabeled as losses.
+
+`make test-native-return` covers safe-source checking, model/native small-game
+agreement, full-word comparison defects, two real CPU producers and all 5,040
+orders per start, compiled Bend replay, input bounds, work/certificate/leaf-byte
+exhaustion, altered J moves, truncation, duplicate roots and forged frontiers.
+The ordinary proof/JS gate remains `make test`. Game.bend is byte-identical to
+`167ef832`; Rust/performance merging gates were not rerun. BendTT, external skill
+audits, remote CI, GPU and native exhaustive game coverage remain unrun.

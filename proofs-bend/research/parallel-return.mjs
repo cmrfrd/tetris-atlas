@@ -41,9 +41,10 @@ async function verify(G, file, expected, maxBytes) {
     const row = JSON.parse(line);
     if (!replay) {
       if (row.format !== "tetris-online-return-v1" || row.depth !== expected.depth || row.height !== expected.height ||
-          row.firstPiece !== expected.firstPiece || row.firstMove !== expected.firstMove || row.engineSha256 !== expected.engineSha256)
+          row.firstPiece !== expected.firstPiece || row.firstMove !== expected.firstMove || row.engineSha256 !== expected.engineSha256 ||
+          Object.hasOwn(row, "start"))
         throw Error("certificate header mismatch");
-      replay = new StrategyReplay(G, row);
+      replay = new StrategyReplay(G, {depth: expected.depth, height: expected.height, firstPiece: expected.firstPiece, firstMove: expected.firstMove});
     } else replay.row(row);
   }
   if (!replay) throw Error("empty certificate");

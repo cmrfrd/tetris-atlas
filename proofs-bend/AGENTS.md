@@ -146,3 +146,14 @@ generic ordinary-checker soundness, literal checked witnesses and compiled Bend/
 host computational acceptance. Stream decision certificates by default; the
 optional Bend cross-check materializes a shard. Retain search/replay parameters,
 hashes and rejected/exhausted evidence, and update relevant docs in every change.
+
+The native lane is documented in `NATIVE-RETURN.md`. For changes to Native*
+producers, native streaming replay or frontier tools, run `make test-native-return`
+as well as affected ordinary gates. Native source typechecking is not a
+search-correctness theorem: only independently replayed positive programs may
+count as accepted. Work units differ from the JS producer. Keep native and
+legacy certificate formats separate, decode legacy origins explicitly at init,
+and verify exported frontier words against actual replay rather than trusting
+a digest alone. Record component RSS separately from whole-pipeline memory.
+A larger finite entry result or candidate database is not a closed safe family;
+preserve all five bag-boundary cell phases and the active infinite-play goal.

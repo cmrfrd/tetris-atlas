@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -11,6 +11,10 @@ test: check
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
 	./scripts/check-return.sh
+
+# Optional native producer integration; requires the native compiler toolchain.
+test-native-return:
+	./scripts/check-native-return.sh
 
 bench:
 	python3 ./scripts/bench.py
