@@ -1291,3 +1291,39 @@ checker limit was weakened. `POTENTIAL.md` records semantics, dependencies and
 remaining gates. Native producer adoption and performance evaluation are next.
 Game.bend, the toolchain and the 617-root finite coverage are unchanged; kernel,
 external tools and unrelated merge checks remain unrun.
+
+
+### Native adoption and 727 further checked solid continuations
+
+After `28b3c9f9`, NativeDag uses the proved physical-count cutoff only at positive-
+depth SolidBoundary cache misses. Actual depth-zero targets, other target kinds,
+cache bounds/lifetime and UNKNOWN on resource exhaustion are retained. The native
+suite passes, including twelve new target/equality/cut/exhaustion cases across
+cache powers 0/1/16. All 5,040 first-bag orders pass actual/parallel/compiled Bend
+solid graph checks using 1,316,556 ticks and 633,280 placement calls.
+
+A four-worker paired A-B-B-A comparison on sixteen frozen difficult starts
+(depth seven, H=6, power sixteen, 32m-tick caps) leaves every baseline query UNKNOWN;
+each candidate repeat completes fourteen WIN and two producer LOSE. Summed process
+wall/CPU fall from 124.52/123.27 seconds to 25.43/24.08; maximum producer RSS is
+10,256,384/10,272,768 bytes. Different completed work prevents interpreting this
+as a kernel throughput multiplier. All fourteen positive sample programs pass
+actual replay and compiled Bend graph checking.
+
+The full fixed 1,416-root screen completes with 1,344 WIN / 72 producer LOSE in
+130.38 seconds. All 727 newly positive roots are separately emitted and accepted
+by actual replay and compiled pure Bend, each covering 5,040 next-bag orders.
+Corpus-v8 records 1,344 accepted / 72 unresolved roots, 3,938,340 stored rows /
+409,587,360 binary bytes. Exact original-entry path weights cover 4,738 first-bag
+orders and 23,879,520 conditional ordered two-bag pairs; 302 first-bag orders still
+reach uncertified continuations. `POTENTIAL.md` records source/artifact hashes,
+parameters, scopes and remaining gates; full evidence remains ignored under
+`artifacts/potential-native/` and `artifacts/solid-proof/corpus-v8.json`.
+
+The 72 negative producer decisions have no independent negative certificates.
+Later-family closure and infinite play remain open across all five cell phases.
+Game.bend and the pinned compiler remain unchanged. The root proof closure is
+unchanged from the passing 96-law/20-example default suite. Optional kernel,
+external skill tools, GPU/remote and unrelated root Cargo/performance merge gates
+remain unrun. Root/scoped guides and GRAPH-RETURN.md were reviewed; their existing
+workflow and decoder/backend boundaries need no change.

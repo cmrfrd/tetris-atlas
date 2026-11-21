@@ -3,8 +3,8 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 96 public laws and twenty checked examples, with no runtime
-changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
+work now supplies 96 public laws and twenty checked examples, with no changes
+to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
 Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
@@ -315,6 +315,8 @@ plus actual successful-placement/history bounds and strict depth-cutoff soundnes
 An actual one-move example attains the coefficient four. The step proof uses
 above-top landing geometry; arbitrary nonoverlapping insertion is insufficient.
 Gates now cover 96 public laws / twenty examples / 34 core and 41 spec mutations /
-fifteen negative controls, plus compiled finite checks. Native pruning adoption,
-optimized Base popcount correspondence, optional kernel verdict and safe-family
-closure remain open. The game kernel and finite continuation coverage are unchanged.
+fifteen negative controls, plus compiled finite checks. NativeDag now applies the
+proved physical-count cutoff only to solid targets;
+its native integration and paired finite-search checks pass. Optimized Base
+popcount correspondence, optional kernel verdict and safe-family closure remain
+open. The game kernel is unchanged.

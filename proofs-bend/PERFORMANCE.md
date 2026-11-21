@@ -137,3 +137,23 @@ For future work, prefer larger effects that hold on both workloads and exceed
 the identical-binary variation. Do not pack the board or fuse away proof-facing
 operations solely to reduce source length. Any such change needs correctness
 evidence, useful geometric lemmas and an honest performance comparison.
+
+
+## Proved solid-return pruning
+
+The NativeDag search refinement following `28b3c9f9` is measured separately from
+the unchanged game kernel. `POTENTIAL.md` records the exact proved cutoff, fixed
+sixteen difficult starts, four workers, A-B-B-A repeats, depth seven, height six,
+cache power sixteen and 32m-tick caps. The baseline exhausts all sixteen queries;
+the candidate completes fourteen positives and two producer negatives in both
+repeats. Summed process wall time falls from 124.52 to 25.43 seconds, with nearly
+unchanged maximum producer RSS (10,256,384 / 10,272,768 bytes). The positive
+programs pass actual replay and compiled pure Bend graph checking.
+
+This compares capped finite search completion, not equal-work transitions/second
+or universal kernel speed. Native work units now include a physical potential
+check at positive-depth solid-target cache misses. Negative producer results
+remain uncertified. Frozen sources/binaries, exact starts, all repeats, resource
+logs and acceptance reports remain under `artifacts/potential-native/`. No game
+operation, toolchain pin or Rust source changed; the existing game microbenchmark
+and root Cargo merge gates were not rerun for this search-only refinement.

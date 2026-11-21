@@ -102,19 +102,79 @@ Development rejections concerned match binder order, Bool normalization, a
 colliding definition name and reusable pair kinds; corrected sources pass the
 ordinary checker. No production law, domain or checker limit was weakened.
 
-No native producer, toolchain pin or Rust source changed in this proof increment.
-Native integration is unaffected and was not rerun. Optional BendTT kernel,
+No native producer, toolchain pin or Rust source changed in the proof commit
+`28b3c9f9`. The subsequent native adoption is recorded below. Optional BendTT kernel,
 external skill tools, GPU/remote and unrelated root Cargo/performance merge gates
 remain unrun. These are ordinary-checker results, not a BendTT kernel verdict.
 Root and scoped agent guides were reviewed; their existing gates still apply.
 
-## Next search integration
+## Native search adoption
 
-Use the proved physical-count predicate only for solid-return targets and with
-remaining placement depth, preserving UNKNOWN on resource exhaustion. Do not
-replace the actual solid target by value zero or claim a pruned state loses
-Tetris. Native cache lifetimes must still bind target kind and height. The Base
-optimized-popcount bridge remains open; the proved predicate does not use it.
-Measure pruning overhead against frozen native baselines and independently replay
-all new positive programs. The 617 checked frontier continuations, 799 unresolved
-roots and safe-family closure obligation remain unchanged by this proof increment.
+After the proof commit, NativeDag applies the physical-count predicate on positive-
+depth cache misses for SolidBoundary only. A true cut produces a completed false
+leaf for this finite target; the actual depth-zero target and other target kinds
+retain their behavior. Remaining placements supply depth, never machine ticks.
+UNKNOWN handling, cache size/key/target lifetime and admission checks are retained.
+The producer itself remains untrusted; every accepted positive graph needs actual
+replay and compiled Bend checking. No general losing-state theorem is exported.
+
+`make test-native-return` passes with twelve additional controls at cache powers
+0, 1 and 16: an opening-S cutoff without placement enumeration, one-tick UNKNOWN,
+ordinary-boundary acceptance on the same board, and the tight I equality case.
+The full solid first-bag graph covers all 5,040 orders and passes streamed,
+parallel and compiled pure Bend replay: 1,316,556 ticks / 633,280 placements /
+5,136 rows / 534,144 bytes. Its table SHA-256 is
+`4a5ff28a73c0f8b310f126d6fbf9e866f75f0ed4c4b3cf2cd419b1b67aa25042`.
+This is a different policy from the frozen 1,416-endpoint policy used below.
+
+A four-worker paired A-B-B-A comparison on sixteen previously difficult starts
+uses depth seven, SolidBoundary height six, cache power sixteen and a 32m-tick
+cap per query. Both repeats of the baseline leave all sixteen UNKNOWN; both
+repeats of the candidate find fourteen WIN and two producer LOSE. Summed process
+wall time is 124.52 versus 25.43 seconds; summed CPU is 123.27 versus 24.08 seconds.
+Maximum component RSS is 10,256,384 versus 10,272,768 bytes. Candidate work is
+59,857,000 ticks / 22,413,440 placements versus the capped baseline's
+1,024,000,000 ticks / 271,861,208 placements. These compare completion under caps,
+not equal-work kernel throughput or a whole-pipeline memory bound. All fourteen
+positive sample programs pass actual replay and compiled Bend graph checking.
+Two producer negatives have no independently checked negative certificate.
+
+Frozen sources, binary hashes, raw resource logs, exact inputs, positive graphs
+and reports are retained under `artifacts/potential-native/`. Baseline SHA-256:
+`115e8db47ee33b3dbd161cc8b97671d785b173038e1bb34eeda115abae748d14`;
+candidate: `10d4f822681b38a5ac22a9df190d471745f103695bb1a07f009f0ad3d6a290f7`.
+The Base optimized-popcount bridge remains open; this filter uses proved
+structural physical counting. All-order safe-family closure remains unresolved.
+
+
+
+## Expanded accepted frontier
+
+The same frozen 1,416 first-bag endpoints were screened with four CPU workers,
+one native thread each / GPU off, depth seven, solid height six, cache power
+sixteen and 32m ticks per start. The completed 130.38-second producer screen has
+1,344 WIN and 72 LOSE, with no UNKNOWN/error and no negative contradiction of
+any of the 617 previously accepted roots. This is an untrusted solve-only screen.
+
+All **727 newly positive programs** were then emitted and independently accepted
+by actual successor replay and compiled pure Bend SolidBoundary graph checking,
+each covering all 5,040 next-bag orders. The separate four-worker acceptance run
+took 142.63 seconds. Source/report/table/acceptance hashes and exact starts are
+rechecked in `extend-corpus.py`. The resulting `artifacts/solid-proof/corpus-v8.json`
+has **1,344 accepted roots / 72 unresolved** and SHA-256
+`c471093aef1d982e6ca1c9d9974372d694018ef17fd38e5d5131aa1741f60ae9`.
+The combined individual programs store 3,938,340 rows / 409,587,360 binary bytes;
+this is certificate storage, not retained producer memory or a shared-DAG size.
+
+Exact path weights through the unchanged original entry program give **4,738 of
+5,040 first-bag orders**, followed by every second-bag ordering, or **23,879,520
+conditional ordered two-bag pairs**. The other 302 first-bag orders reach the
+72 uncertified continuations. `entry-coverage-v8.json` binds these counts to the
+original entry table and new corpus digest. The new native first-bag policy above
+is not substituted into this coverage calculation.
+
+A producer LOSE is not an independently checked negative certificate, so those
+72 states remain unresolved in accepted evidence. Even accepting every first-
+frontier continuation would still leave closure of the later endpoint family
+and all five cell-count phases open. No complete all-order two-bag solid entry,
+closed safe set or infinite-play result is claimed.

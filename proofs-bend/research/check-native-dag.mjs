@@ -49,6 +49,22 @@ for(const [bag,depth,height,expected] of [[1,1,2,"WIN"],[4,1,3,"LOSE"],[8,1,3,"L
     "+RTS","--threads",1,"--gpu","off"],"solid-decision-"+bag));
   assert.equal(result.status,expected);decisions++;
 }
+// A valid opening S needs at least two placements to become solid. The cutoff
+// applies only to solid targets; the tight legal I example must remain admitted.
+for(const cache of [0,1,16]) {
+  for(const [name,mode,words,budget,status] of [
+    ["potential-cut","solve-solid",[1,3,2,0,0,0,0,0,0,0,1],2000000,"LOSE"],
+    ["potential-cap","solve-solid",[1,3,2,0,0,0,0,0,0,0,1],1,"UNKNOWN"],
+    ["potential-boundary","solve",[1,3,2,0,0,0,0,0,0,0,1],2000000,"WIN"],
+    ["potential-equality","solve-solid",[2,7,3,3,3,3,1,1,1,1,2],2000000,"WIN"],
+  ]) {
+    const result=JSON.parse(command([native,cache,mode,1,3,budget,words[10],...words.slice(0,10),
+      "+RTS","--threads",1,"--gpu","off"],name+"-"+cache));
+    assert.equal(result.status,status);assert.equal(result.work+result.left,budget);
+    if(name==="potential-cut")assert.equal(result.transitions,0);
+    decisions++;
+  }
+}
 for (const power of [-1,17]) command([native,power,"solve",1,2,100,1,...Array(10).fill(0),
   "+RTS","--threads",1,"--gpu","off"], `invalid-cache-${power}`, power < 0 ? "expected POWER" : "cache power");
 

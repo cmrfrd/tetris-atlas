@@ -57,9 +57,9 @@ is supplied.
 | Accepted typed postorder graphs yield a nonempty accepted online return tree with bounded structural depth from the exact requested root | Ordinary Bend checker: `Laws.return_graph_sound`; two literal partial-bag examples, plus three large compiled-Bend graph acceptances. Decoder/host/backend correspondence and native search correctness remain unproved; no closed safe family. See `GRAPH-RETURN.md` |
 | Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
 | Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Compiled Bend accepts the graph directly with SolidBoundary. Solid-target interpretation is proved; all-endpoint continuation and closure remain unproved; `SOLID-BOUNDARY.md` |
-| 617 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | Exact starts/digests and emitted programs pass actual-transition replay and compiled Bend SolidBoundary checks; ten added by fair sharding/reflection after `9b8a6604`. 799 remain unresolved. Covers 2,376 first-bag orders under the fixed entry policy, not all-order solid continuation or closure; `SOLID-BOUNDARY.md`, `FAIR-RETURN.md` |
-| Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. Recursive fairness, assembler/decoder/backend proofs and solid-target pruning bound remain open; `FAIR-RETURN.md` |
-| Solid-target missing-cell potential | Six ordinary Bend laws establish arithmetic/structural overhang, occupied-row commutation, exact physical deficit count in all ten columns, full-row/actual-clear invariance and solid-implies-zero. Four further laws establish actual successful-placement/history bounds, exact strict cutoff and no pruning of successful solid histories within depth. Native adoption and Base SWAR correspondence remain open. Nonoverlap/four-cell addition alone are insufficient; `POTENTIAL.md` |
+| 1,344 of the 1,416 solid first-bag endpoints have all-order solid height-six continuations | After `28b3c9f9`, proved-cutoff search adds 727 actual-replayed and compiled-Bend-accepted programs. Exact starts/digests are bound by corpus-v8. 72 remain unresolved despite producer-only LOSE reports. Covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs under the fixed entry policy, not whole-frontier continuation or closure; `POTENTIAL.md` |
+| Bounded current-piece sharding and positive-task reuse | Ignored coordinator: 61 new rank-six child programs and ten composed/reflected root programs pass actual replay and compiled Bend checks; five composed-root defects reject on both paths. A complete exact bank of 4,183 rank-six tasks supplies hints only. The solid-target pruning bound is now established; recursive fairness and assembler/decoder/backend proofs remain open; `FAIR-RETURN.md` |
+| Solid-target missing-cell potential | Six ordinary Bend laws establish arithmetic/structural overhang, occupied-row commutation, exact physical deficit count in all ten columns, full-row/actual-clear invariance and solid-implies-zero. Four further laws establish actual successful-placement/history bounds, exact strict cutoff and no pruning of successful solid histories within depth. NativeDag uses the proved physical-count cutoff only for solid targets; paired measurements and positive replay pass. Base SWAR correspondence remains open. Nonoverlap/four-cell addition alone are insufficient; `POTENTIAL.md` |
 | Exact sharing of the 590 continuation programs | Ignored disk-backed prototype reduces 1,839,441 rows to 929,853; all rewritten actual transitions/target leaves and 590 exact roots pass streamed host replay. Original programs pass compiled Bend individually; merged graph has host acceptance only. Merger/decoder/backend theorems remain open |
 | Fast hole-free column test exactly matches a structural floor-prefix predicate; SolidBoundary means all ten prefixes plus exhausted mask/height bound | Ordinary Bend checker: `solid_column_exact`, `solid_boundary_exact`; every raw U32/board/mask and natural height, including wrap/overflow. Actual valid-state admission remains separate |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
@@ -323,3 +323,23 @@ The root now has 96 laws and twenty examples; the default gates also exercise
 34 core / 41 spec mutations and fifteen negative controls. Native adoption is
 next; 617 accepted roots / 799 unresolved and the closure goal are unchanged.
 Optional kernel/external and unrelated merge gates remain unrun.
+
+
+NativeDag now applies the proved physical-count predicate at positive-depth
+solid-target cache misses. Other targets and depth-zero checks are retained;
+resource exhaustion remains UNKNOWN. `make test-native-return` passes, including
+twelve cutoff/target/equality/exhaustion controls across cache powers 0/1/16,
+serial/parallel replay and compiled Bend acceptance. The ordinary proof closure
+is unchanged from `28b3c9f9`. `POTENTIAL.md` and `PERFORMANCE.md` record the paired
+sixteen-start comparison and all fourteen independently accepted sample programs.
+Producer negatives are not negative certificates. Optional kernel/external and
+unrelated root merge gates remain unrun; no Game.bend or toolchain change.
+
+
+The completed proved-cutoff frontier experiment adds 727 independently replayed
+and compiled-Bend-accepted programs. Corpus-v8 binds 1,344 accepted / 72 unresolved
+roots by exact starts/report/table/acceptance digests. The fixed original entry
+covers 4,738 first-bag orders and 23,879,520 conditional two-bag pairs; 302 first-
+bag orders still reach uncertified continuations. `POTENTIAL.md` records hashes,
+parameters and storage. Producer-only negatives are not impossibility proofs;
+whole-frontier continuation, later-family closure and infinite play remain open.

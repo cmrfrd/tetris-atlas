@@ -381,3 +381,20 @@ resources, failed/exhausted evidence and the open potential/pruning obligations.
 Tracked runtime/proof sources and Game.bend are unchanged; no closed safe family
 or infinite-play result follows. Earlier proposed fair exploration now exists
 as an ignored experiment, not a change to the tracked native scheduler.
+
+
+## Proved-cutoff follow-up
+
+After `28b3c9f9`, the missing-cell placement/history bound is proved in ordinary
+Bend and NativeDag applies its strict physical-count cutoff to solid targets.
+The fixed 1,416-endpoint / depth-seven / H=6 / cache-power-16 / 32m-tick screen
+now reports 1,344 WIN and 72 producer LOSE. All 727 new positive programs pass
+actual-transition replay and compiled Bend graph checking. Corpus-v8 therefore
+has **1,344 accepted / 72 unresolved** roots; its exact digest and full evidence
+are in `POTENTIAL.md`. Uncertified producer negatives remain unresolved.
+
+The unchanged original first-bag policy now has continuations for 4,738 of its
+5,040 orders, or 23,879,520 conditional ordered two-bag pairs. The other 302 first-
+bag orders still miss accepted continuations. These finite macrosteps do not
+establish safe-family closure at subsequent cell-count phases or infinite play.
+Earlier 590/617-root and storage figures remain historical checkpoints.

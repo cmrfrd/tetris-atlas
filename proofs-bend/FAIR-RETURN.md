@@ -83,8 +83,9 @@ Bend checking. No reflection theorem is assumed. An initial relocated transforme
 had incorrect relative imports and failed before creating output; its source and
 diagnostic were retained, imports corrected, and no failed run counted as accepted.
 
-The ten additions are indices 314, 386, 411, 490, 503, 548, 557, 967, 1075 and
-1084. Exact index/start/report/table/Bend-acceptance coverage now totals **617 of
+At this checkpoint, the ten additions are indices 314, 386, 411, 490, 503, 548,
+557, 967, 1075 and 1084. Exact index/start/report/table/Bend-acceptance coverage
+totals **617 of
 1,416 first-frontier roots; 799 remain unresolved**. `corpus-v7.json` has SHA-256
 `fb5d3b6d415cb0fa4eb09bc3fa9c8f073b82639c0cafbfff8e3647ed3a3cf270`.
 Under the original first-bag policy, these roots cover 2,376 of 5,040 first-bag
@@ -141,8 +142,10 @@ that an actual successful hard drop
 reduces the physical count by at most four, and an actual successful history
 reaching solid columns in at most d placements is never excluded by the strict
 cutoff `4*d < p`. Exact interpretation and full-row/clear invariance are proved
-as well. The native producer does not yet use this predicate; integration needs
-paired performance measurements and independent positive-program replay.
+as well. NativeDag now applies this physical-count predicate only to solid
+targets. Its native integration, paired A-B-B-A comparison and all fourteen
+positive sample replays pass; see `POTENTIAL.md`. Resource exhaustion remains
+UNKNOWN and negative producer decisions are not certified impossibility results.
 
 
 A finite probe checks 983,040 successful placements from 4,096 seeded normalized
@@ -157,3 +160,14 @@ the proposed step bound. Any heuristic experiment must keep skipped cases
 distinct from certified losses. Recursive fair sharding and reuse at smaller
 ranks are also open. None substitutes for the required all-order closed family and actual init entry across all five
 bag-boundary cell phases.
+
+
+The subsequent proved-cutoff experiment is recorded in `POTENTIAL.md`: 727 further
+programs pass actual replay and compiled Bend graph checking, bringing accepted
+coverage to 1,344 / 1,416 roots with 72 unresolved. The original first-bag policy
+covers 4,738 first-bag orders / 23,879,520 conditional two-bag pairs. Corpus-v8
+preserves the earlier programs and binds every new start/report/table/acceptance
+identity. This refinement changes NativeDag's solid-target cache-miss behavior;
+the frozen sharding experiments above retain their original source identities.
+The 4,183-task bank and shared-590 size measurements above remain checkpoint-
+specific. Whole-frontier continuation and closed-family survival remain unproved.

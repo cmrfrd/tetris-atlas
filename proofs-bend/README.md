@@ -272,5 +272,13 @@ compiled Bend checks bind the explicit target. Safe-family closure remains open.
 `POTENTIAL.md` develops a physical missing-cell cost for solid returns. Ten ordinary
 Bend laws establish its exact interpretation, clearing invariance, a decrease of
 at most four per actual successful hard drop, a successful-history work bound and
-strict cutoff soundness. A checked one-move example attains four. Native adoption
-and safe-family closure remain separate obligations; Game.bend is unchanged.
+strict cutoff soundness. A checked one-move example attains four. NativeDag now
+uses this proved cutoff only for solid targets; paired search measurements and
+independent positive replay are recorded there. Safe-family closure remains open;
+Game.bend is unchanged.
+
+The proved-cutoff experiment expands checked solid continuations to 1,344 of the
+original 1,416 first-bag endpoints, leaving 72 unresolved. The fixed entry policy
+therefore covers 4,738 first-bag orders followed by every second-bag order, or
+23,879,520 conditional pairs. `POTENTIAL.md` binds exact evidence and limitations;
+whole-frontier continuation and safe-family closure remain open.

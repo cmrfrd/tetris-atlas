@@ -3,6 +3,7 @@
 import Base
 import ../Tetris/Game.bend as G
 import ../Rules/Return.bend as R
+import ../Rules/Potential.bend as P
 import ./NativeSearch.bend as S
 
 type DagChoice is Data:
@@ -58,10 +59,22 @@ def put(cells: Array<DagCell>, +state: G.State, +depth: Nat, won: Bool, child: N
 def leaf(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, +won: Bool) -> DagMachine:
   machine(DagDeliver{won, 0n}, stack, meta, put(cells, state, depth, won, 0n, power), power, 0n, 0n, 0n)
 
+# Only excludes solid returns within the remaining placement depth. The strict
+# physical-count predicate is proved in PotentialPruning; exhaustion stays UNKNOWN.
+def cut(goal: R.ReturnTarget, state: G.State, depth: Nat) -> Bool:
+  match goal:
+    case R.SolidBoundary{height}: P.prunable(R.state_board(state),depth)
+    case _: False{}
+
+def expand(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, pruned: Bool) -> DagMachine:
+  match pruned:
+    case True{}: leaf(state, depth, stack, meta, cells, power, False{})
+    case False{}: machine(DagDraw{state, depth, 0n, []}, Con{DagEnter{state, depth}, stack}, meta, cells, power, 0n, 0n, 0n)
+
 def miss(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, +power: Nat, goal: R.ReturnTarget) -> DagMachine:
   match depth:
     case 0n: leaf(state, depth, stack, meta, cells, power, R.target(goal, state))
-    case 1n+p: machine(DagDraw{state, depth, 0n, []}, Con{DagEnter{state, depth}, stack}, meta, cells, power, 0n, 0n, 0n)
+    case 1n+p: expand(state,depth,stack,meta,cells,power,cut(goal,state,depth))
 
 def hit(+state: G.State, +depth: Nat, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat, goal: R.ReturnTarget,
   won: Bool, child: Nat, same: Bool) -> DagMachine:

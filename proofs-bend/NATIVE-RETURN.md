@@ -422,3 +422,24 @@ rank-six hint bank has 4,183 tasks. Component native probes use about 10.24 MB R
 no aggregate/hard pipeline memory bound is claimed. The tracked native scheduler,
 CLI cap and Game.bend remain unchanged. Recursive fairness and a candidate
 solid-target cost bound remain open, alongside safe-family closure.
+
+
+## Proved solid-target cutoff
+
+After `28b3c9f9`, NativeDag checks `Rules/Potential.prunable` at positive-depth
+cache misses for SolidBoundary only. The ordinary theorem establishes that an
+actual successful history from a valid board to solid columns in at most d
+placements cannot have potential greater than 4*d. Equality remains eligible;
+the actual depth-zero target is retained. The filter uses structural physical
+counts, not an assumed Base SWAR bridge. It does not change Game.bend, input
+admission, cache size/key/lifetime, output bounds or UNKNOWN on budget exhaustion.
+A completed false leaf is a bounded producer result, not a negative certificate
+or a claim that general Tetris survival is impossible.
+
+`make test-native-return` passes with twelve new controls across powers 0/1/16:
+cut without successor enumeration, one-tick UNKNOWN, unchanged ordinary target,
+and an actual one-I equality witness. Positive programs still pass independent
+actual-transition and compiled Bend graph checks. `POTENTIAL.md` records exact
+parameters, identities, first-bag acceptance, paired completion/CPU/RSS evidence
+and the frozen frontier screen under `artifacts/potential-native/`. These search
+results do not discharge safe-family closure or the optional kernel/backend gates.
