@@ -943,3 +943,47 @@ their censuses, beyond the prior-database preservation checks. The stronger fina
 host audit takes 65.96 seconds; this is distinct from per-component subprocess
 caps and the unchanged ordinary proof gate. Earlier successful audit source/log
 are retained, and the delivery manifest binds the final stronger result.
+
+
+## Frozen-bank propagation through all bag phases, with exact closure analysis
+
+`BANK-CLOSURE.md` records a frozen 1,910-root / 1,975-hint catalog from accepted
+metadata and eleven earlier checkpoints. Four validators add 588 exact reachable
+programs, each freshly canonical-Bend/strict/all-order/census checked. Three
+waves install 35 phase-two, 27 phase-zero and 526 phase-eight roots, completing
+representation of every cell phase alongside the earlier 111 programs. The new
+component replays cover 2,963,520 order cases. Iteration reaches a fixed point
+only for this frozen catalog: independent audit finds no matching pending root,
+not game-policy closure. The repaired complete two-bag entry stays unchanged.
+
+The separate checkpoint has 985,424 states: 699 READY / 984,725 NEEDS, 614,635
+exact edges, zero admission exclusions and every prior state/program/attempt.
+Independent full reconstruction rebinds all 699 source/receipt/census identities,
+reconstructs wave-by-wave promotions, complete state/edge unions, actual phase/
+geometry statistics and root reachability from the fixed entry in six rounds.
+All 512,750 new root/endpoint frames pass compiled codec checks and exact
+source-to-wire binding. Omitted-state/edge/unsupported-closed controls reject.
+Native integration passes again.
+
+SQL greatest-fixed-point and independent Python reverse propagation agree that
+the largest closed subset for these selected macro-program choices is empty.
+Every one of the 699 roots has an exact immediate NEEDS endpoint witness; all
+witnesses are independently checked against actual censuses. SCC analysis finds
+a 627-root cycle among 73 components, but its uncovered exits prevent universal
+closure. Both graph implementations pass abstract positive closed-region and
+cycle-with-exit controls. Analysis only changes temporary tables; no game state
+is labelled losing or excluded, and other choices/strategies remain open.
+
+Fresh reuse takes 99.18 observed seconds, compiled wire checks 3.44 and final
+independent audit 46.81 seconds / 116.70 MiB process peak RSS. No new aggregate/
+hard pipeline memory bound or controlled speedup is claimed. Configured limits
+are preserved and no stop is hit. Earlier pre-wire/full-audit and pre-SQL-fixture
+graph-analysis source/logs are retained beside the final stronger checks. Exact
+inputs, receipts, settings, witnesses, controls and resources are bound by
+`artifacts/compact-bank-closure/manifest.json`. README, entry-repair and native
+research docs are updated; root/scoped guides, RULES and BoundaryKey interfaces
+need no workflow edit. Public Game/proof/native sources, toolchain and the 114-law
+ordinary suite at `191f148a` remain unchanged. Optional kernel/external/GPU/root
+merge gates remain unrun. New continuations, different response choices or reuse
+beyond this root-only catalog are required; the observed cycle does not establish
+infinite play. Safe-family closure and all pending states remain open.

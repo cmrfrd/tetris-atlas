@@ -8,6 +8,10 @@ Its separate continuation worklist has **111 checked finite programs** and
 956,633 unexpanded states. There is still no certified closed safe set or
 infinite-play witness.
 
+[BANK-CLOSURE.md](BANK-CLOSURE.md) records the next reuse checkpoint: 699 checked
+programs across all five phases, preserving this entry and all earlier programs.
+Its selected cyclic region still has uncovered exits and supplies no closed set.
+
 ## Keep the target and actual game fixed
 
 The starting evidence is [STRICT-TWO-BAG-ENTRY.md](STRICT-TWO-BAG-ENTRY.md) and

@@ -161,6 +161,12 @@ a later checked initial-policy repair that detaches that board and adds its
 replacement endpoint's continuation: 111 READY / 956,633 NEEDS. The worklist
 remains open and is not certified safe.
 
+[BANK-CLOSURE.md](BANK-CLOSURE.md) follows exact frozen-bank reuse through all
+five bag phases: 699 checked programs / 984,725 pending states. Independent
+closure analysis finds a 627-program cycle with uncovered exits and no closed
+subset under the selected choices. Further continuations or different moves
+are required for the infinite-play goal.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

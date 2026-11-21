@@ -520,3 +520,10 @@ and disk reachability audits preserve all 110 old programs and historical querie
 the new worklist has 111 READY / 956,633 NEEDS. The former UNKNOWN is detached
 through policy reachability, with no admission exclusion or losing-state claim.
 This still supplies no safe-family closure or infinite-play witness.
+
+[BANK-CLOSURE.md](BANK-CLOSURE.md) reuses 588 more exact reachable roots with
+fresh canonical/strict/all-order checks, for 699 programs over all five phases.
+No native search or source change is needed for that propagation. The frozen
+catalog is exhausted on the current frontier, but the 627-program cyclic
+component has exits: all 699 selected programs have an uncovered endpoint.
+This exact fixed-choice closure result does not classify game states losing.
