@@ -304,3 +304,12 @@ and explicit `--termination bounded` generation/replay mode now check early
 targets with positive root progress. Serial, parallel and compiled Bend controls
 include mixed seven/fourteen-placement returns. Short-return search ordering,
 variable-duration frontier integration and safe-family closure remain open.
+
+
+[VARIABLE-FRONTIER.md](VARIABLE-FRONTIER.md) documents disk-backed extraction of
+actual reachable endpoints from exact or variable-duration graphs, after matching
+compiled-Bend acceptance and full streamed actual replay. One-byte disk marks
+replace an in-memory graph/visited set; SQLite deduplicates complete states and
+durations with an 8 MiB page cache. The native integration gate includes an
+independent small DFS oracle and rejection controls. These endpoint censuses do
+not establish continuing safety or closure.

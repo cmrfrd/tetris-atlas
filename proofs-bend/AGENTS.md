@@ -198,3 +198,13 @@ endpoint collectors without adapting and checking their semantics. Native/host
 changes require `make test-native-return`; only independently actual-replayed and
 compiled-Bend-accepted positives count. Longer search horizons may exhaust their
 budgets even when a shorter strategy exists; UNKNOWN remains unresolved.
+
+
+`VARIABLE-FRONTIER.md` documents duration-aware endpoint extraction. Require a
+matching compiled-Bend receipt plus full actual row replay, and collect only the
+requested root's reachable terminal edges. Stored unreachable nodes must still
+pass replay. Keep exact 44-byte state keys and actual placement duration; never
+interpret physical terminal-edge records as draw-order counts. Production
+collection uses disk marks/SQLite, not an expanded tree or in-memory endpoint
+set. Preserve recorded source/digest provenance and partial failure outputs;
+census membership is not a safe-family or closure proof.

@@ -166,8 +166,9 @@ Naive maximum-depth search can explore a second bag on failed first-bag branches
 before trying another first-bag placement. Prefer shorter complete returns,
 retain mixed one/two-bag strategies when needed, and measure the effect on the
 actual candidate-family queries. Never convert budget exhaustion into a negative
-or reuse a target/duration cache across changed objectives. Variable-duration
-endpoint collection and safe-family worklist integration also remain open.
+or reuse a target/duration cache across changed objectives. `VARIABLE-FRONTIER.md` now supplies disk-backed duration-aware endpoint
+collection and finite independent controls. Shorter-return ordering and
+safe-family worklist integration remain open.
 
 The active goal remains an independently checked closed family containing the
 actual empty-board initial state, or guaranteed online entry into it. Neither

@@ -464,8 +464,16 @@ a checked mixed seven/fourteen-placement graph, plus mode/root/target/rank and
 resource controls. This does not certify a continuing family.
 
 Bounded reports have `logicalPaths: null`: the old exact-duration formula counts
-future draws after early returns and is inappropriate here. Existing fixed-bag
-frontier collectors are not yet adapted. A direct depth-fourteen/height-six
+future draws after early returns and is inappropriate here. `VARIABLE-FRONTIER.md` now supplies a separate duration-aware disk-backed
+extractor/census; the older fixed-bag collector remains unchanged. A direct depth-fourteen/height-six
 32m-tick probe exhausted honestly; shorter-return ordering is the next search
 obligation, not a reason to exclude that initial state or weaken the target.
 The native source/cache lifetime fixes target kind, height and duration together.
+
+
+The native integration gate also checks variable-duration frontier extraction
+against an independent small DFS oracle: seven programs / 31 commands / nine
+rejections, including unreachable-row and updated-digest field defects. Actual
+complete endpoints and durations are retained on disk; physical terminal edges
+are not expanded bag-order counts. Candidate-worklist integration and closure
+remain open.

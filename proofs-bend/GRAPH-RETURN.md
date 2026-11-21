@@ -133,3 +133,11 @@ older successor/rank matches. The root always requires a real stored response.
 `BOUNDED-RETURN.md` records four ordinary Bend laws, producer/replay integration
 and the separately compiled checker. Bounded path counts are reported as null;
 no decoder/backend or safe-family closure proof follows from mode support.
+
+
+`VARIABLE-FRONTIER.md` adds full-replay endpoint extraction after a matching
+compiled acceptance. A backwards disk-mark pass selects every requested-root
+reachable edge, writing actual 44-byte successor states plus placement duration.
+SQLite deduplication preserves state-duration pairs and distinct complete states.
+Seven small fixtures agree with an independent DFS oracle; integrity and semantic
+rejections pass. This supplies no graph/decoder theorem or safe-family closure.

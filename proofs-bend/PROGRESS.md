@@ -1524,3 +1524,25 @@ The next search problem is short-return ordering: naive extra depth can pursue
 longer branches before backtracking to a different first-bag move. Variable-
 duration endpoint/feedback integration and the closed safe-family/infinite-play
 goal remain open. No dependency, Rust source or proof claim changed.
+
+
+## Duration-aware disk-backed endpoint collection
+
+Added `dag-frontier.mjs` actual replay/reachability extraction and Python SQLite
+census for exact/bounded graphs, requiring a matching compiled-Bend receipt.
+All stored rows pass replay; a backwards one-byte-per-node disk marker visits
+every root-reachable child and writes actual state/duration terminal records.
+No graph array, expanded tree, endpoint set or order weights are held in the
+production path. Exact state/duration deduplication uses 4,096-record chunks,
+streaming digests and an 8 MiB SQLite page cache. These are component settings,
+not a whole-pipeline RSS theorem or cap.
+
+Seven small fixtures match an independent DFS oracle. Thirty-one commands cover
+nine rejections, including a valid unreachable row excluded from the census,
+an invalid unreachable row rejected after renewed hashes, stale receipts,
+reused paths and altered phase/bag/ceiling/truncation. The mixed fixture yields
+4,041 physical edges / 2,783 complete states, at durations seven/fourteen and
+cell phases eight/six. `VARIABLE-FRONTIER.md` records exact scope and commands;
+raw sources/receipts/logs remain under `artifacts/bounded-frontier/`.
+No new law, Game/native producer change or safe-family result follows. The next
+step is shorter-return selection and duration-aware candidate-worklist edges.

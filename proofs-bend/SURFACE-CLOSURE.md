@@ -201,6 +201,8 @@ without expanding successful first-bag returns through an unnecessary next bag.
 laws and two literal early-return examples. A separate native binary and explicit bounded file/replay mode are now
 integrated and tested with actual mixed seven/fourteen-placement programs. Exact
 duration remains the default. The naive depth-fourteen height-six probe exhausts
-32m ticks, so shorter-return search ordering and variable-duration endpoint
-collection are the next implementation obligations before feedback integration.
+32m ticks, so `VARIABLE-FRONTIER.md` now supplies actual disk-backed duration-aware endpoint
+collection with independent finite controls. Shorter-return search ordering and
+feeding these endpoints into the worklist remain the next implementation
+obligations.
 Later-family closure and infinite play remain open.

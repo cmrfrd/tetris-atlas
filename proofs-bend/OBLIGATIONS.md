@@ -417,8 +417,8 @@ mode metadata and matching serial/parallel/compiled checks. Exact defaults,
 Game.bend and both pure graph checkers remain unchanged. Early admitted target
 successes below the root bypass memo insertion; roots still require progress.
 Bounded path counts are null, preserving the distinction between finite return
-prefixes and full maximum-horizon draw sequences. Fixed-bag endpoint collection
-and feedback synthesis have not yet been adapted.
+prefixes and full maximum-horizon draw sequences. A separate duration-aware extractor/census is now available below; feedback
+synthesis has not yet been adapted.
 
 Final native integration covers twelve bounded small decisions (cache 0/1/16),
 six checked positive programs including mixed seven/fourteen-placement branches,
@@ -433,3 +433,27 @@ No producer-correctness, completeness, decoder/backend theorem or closed safe
 family is supplied. Optional kernel/external tools/GPU/root merge gates remain
 unrun. Next prefer shorter returns and independently audit variable-duration
 endpoints before applying this lane to the candidate worklist.
+
+
+## Variable-duration endpoint census
+
+`VARIABLE-FRONTIER.md` records the disk-backed actual-endpoint extractor and
+SQLite state/duration census. It requires a matching compiled-Bend acceptance,
+replays every stored row, then visits all root-reachable references by a
+backwards disk-mark pass. All physical reachable terminal edges are recomputed;
+unreachable valid rows do not enter the frontier. Exact 44-byte state identity,
+positive legal completion duration and actual cell phase are retained. The
+producer, receipt/decoder chain, extractor and database stages remain unproved.
+
+Seven finite fixtures agree with an independent small in-memory DFS oracle.
+The script runs 31 commands / nine rejections, including semantic defects with
+updated hashes and an invalid unreachable row. The mixed test graph yields
+4,041 physical terminal records and 2,783 complete states at durations seven and
+fourteen (cell phases eight/six). This is not draw-order multiplicity or a closed
+safe family. Buffer settings are 53,248-byte row reads, one-byte disk marks and
+4,096-record census batches with an 8 MiB SQLite page cache; no total RSS cap is
+claimed. Final default/native gate logs and source/artifact hashes remain under
+`artifacts/bounded-frontier/`. No Bend law, game, native producer or dependency
+changed. Next integrate shorter-return selection and the actual endpoints into
+the candidate worklist. M2/M3 and optional kernel/backend/root merge gates remain
+open or unrun as previously documented.
