@@ -568,3 +568,17 @@ not certified losses; its finite paired/root footer checks pass. The canonical
 native gate passes again, public proof sources stay unchanged, and optional
 kernel/external/GPU/root merge gates stay unrun. The 251-READY / 85,357-open
 checkpoint remains byte-identical and keeps every UNKNOWN obligation open.
+
+
+## Regional recovery exploration
+
+`REGIONAL-RECOVERY.md` records longer bridge-assisted recovery UNKNOWNs and
+rejected guard, larger-cache and terminal-cutoff candidates. A private Bend
+regional restriction passes finite direct and global-game controls; all 5,040
+first-bag greedy runs survive, while all 128 longer sampled greedy runs get
+stuck. Bounded local synthesis at two pressure budgets remains UNKNOWN for both
+regions/initial modes, with no closed candidate. The proposed numeric height
+budget has finite controls, not a new universal Bend law or embedding proof.
+Independent regional closure, global refinement, bag/progress accounting and
+actual new-game survival remain open. Native gates pass; public proof sources,
+main worklist and skipped optional gates are unchanged.

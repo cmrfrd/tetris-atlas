@@ -425,3 +425,10 @@ about 10.3 MB; aggregate pipeline memory is not thereby bounded. The main
 251-READY / 85,357-open checkpoint remains unchanged, with zero exclusions.
 All current bridge inputs have phase six; modular recovery must account for the
 next phase four rather than recursively reusing the same exact-state bank.
+
+
+The later [regional exploration](REGIONAL-RECOVERY.md) retains unsuccessful
+fourteen-placement bridge reuse and rejected producer tuning. It also tests a
+two-region policy restriction against actual global play. Finite controls pass,
+but both bounded local synthesis passes remain UNKNOWN and no regional closure
+or general embedding proof is established. The main checkpoint is unchanged.

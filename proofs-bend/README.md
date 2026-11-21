@@ -343,3 +343,9 @@ union uses cap three; arbitrary Boundary goals do not receive that cap.
 bridge components, the 247-root target, capped current-piece sharding, disk-backed
 endpoint hints and measured native component RSS. The actual unresolved root
 and safe-set closure remain open; no capped search negative is a game theorem.
+
+
+[REGIONAL-RECOVERY.md](REGIONAL-RECOVERY.md) retains the unsuccessful longer
+bridge-assisted searches, rejected producer/memory experiments and a possible
+two-region policy reduction. Finite actual-game controls pass; bounded local
+synthesis remains UNKNOWN and the general embedding/closure proofs are open.

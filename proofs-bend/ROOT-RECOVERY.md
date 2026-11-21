@@ -129,3 +129,15 @@ Evidence is under ignored `artifacts/bounded-frontier/`: `bridge/solid-extra-ban
 `bridge/union-hole-237/` and `bridge/union-hole-247/` queries. The final
 `root-recovery-manifest.json` binds exact sources, scripts, receipts, audits and
 logs, including the rejected or exhausted evidence.
+
+
+## Subsequent longer and regional probes
+
+`REGIONAL-RECOVERY.md` tests the existing bridge bank inside a fourteen-placement
+search and records continued UNKNOWNs, a wall-limited attempt, and rejected
+guard/cache/terminal-cutoff changes. The smaller native memo remains the baseline.
+A pure Bend regional restriction matches finite actual global replay, including
+all first-bag orders, but greedy controllers fail longer samples and bounded
+synthesis exports no closed local policy. Proposed pressure/offset bounds,
+canonical clearing/refinement and safe-set closure remain unproved. The main
+checkpoint and public sources are unchanged; canonical native tests pass again.

@@ -1667,3 +1667,19 @@ Component RSS probes are about 10.3 MB; no total-pipeline cap is inferred.
 source identities, unrun gates and next phase-aware obligations. Canonical native
 tests pass again. The authoritative worklist, public proofs and game stay
 unchanged; the infinite-play objective remains open.
+
+
+## Longer recovery and a regional strategy restriction
+
+Fourteen-placement searches with bridge reuse remain UNKNOWN; one controller
+wall timeout is retained and its process cleanup audited. Larger caches use
+about 136 MB versus 10 MB without a useful observed gain, explicit target guards
+show no material benefit, and the combined terminal-cutoff candidate is slower.
+None is promoted. A private pure Bend five-column restriction and actual global
+replay cover all 5,040 first-bag orders, but the greedy controller fails every
+longer sampled run. Pressure/offset and bag-assignment controls support exploring
+a compositional proof; no universal embedding law is claimed. Four local
+synthesis tasks at each of two bounds remain UNKNOWN with no closed candidate.
+`REGIONAL-RECOVERY.md` binds parameters, failures, missing proof bridges and
+validation. Canonical native tests pass again; the main worklist and public
+Game/proof sources remain unchanged. Infinite play is still open.
