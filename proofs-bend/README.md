@@ -258,3 +258,9 @@ guide records the measured time/memory tradeoff. `GRAPH-RETURN.md` records the
 ordinary Bend graph-soundness theorem and optional
 compiled Bend graph replay. File/backend correspondence and closed safe-family
 discovery remain open.
+
+
+`SOLID-BOUNDARY.md` records a hole-free boundary-family search experiment:
+first-bag entry is independently replayed, while continuation coverage and
+closure remain open. The stronger target currently lives in an ignored research
+fork and host audit; it is not a new proved `ReturnTarget`.

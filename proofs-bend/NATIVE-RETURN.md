@@ -370,3 +370,11 @@ Nine direct typed-graph semantic defects, three raw-value defects and structural
 bound controls pass. `research/check-dag-bend.mjs` is the optional materializing
 adapter; use its command and limits in `GRAPH-RETURN.md`. Default streamed host
 replay and bounded native producer interfaces are unchanged.
+
+
+`SOLID-BOUNDARY.md` records the next isolated stronger-target experiment. A
+forked producer and independent leaf audit accept first-bag entry into 1,416
+hole-free height-four endpoints. Only four sampled actual endpoints currently
+have audited hole-free height-six continuations; this is not full continuation
+coverage or a closed family. The tracked native interfaces and Game.bend remain
+unchanged. Fork sources, parameters, hashes and UNKNOWN evidence are retained.

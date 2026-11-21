@@ -1111,3 +1111,30 @@ remote and unrelated root merge/performance gates remain unrun. Guides were
 reviewed; existing proof/replay/doc requirements cover this increment. The
 active goal remains open: the next search must supply a genuinely closed safe
 family and actual new-game membership/entry, not just more finite prefixes.
+
+
+### Isolated hole-free boundary-family search
+
+After `231c07d2`, a source-bound native fork strengthened only its leaf target to
+an exhausted height bound plus contiguous occupied prefixes in all ten columns.
+Game.bend and tracked producers are unchanged. Independent graph/actual-move and
+solid-leaf audits accept first-bag entry at height four into 1,416 exact states,
+and a height-six variant into 1,507. The height-four graph also passes compiled
+pure Bend checking of the ordinary height target. The stronger target itself
+remains a host-audited property, not a new typed predicate/theorem.
+
+A height-three attempt exhausts 512m ticks. Thirty-two deterministic continuation
+screens exhaust 8m each. Larger height-four and relaxed height-six retries yield
+five solve winners; all five then pass independent emitted-graph/solid-leaf
+audits, each for all 5,040 next-bag orders. Four are actual first-bag endpoints;
+this falls short of continuation coverage for the full 1,416-state family.
+
+`SOLID-BOUNDARY.md` records exact sources, budgets, status tables, board/count
+censuses, artifact hashes and component resource measurements under ignored
+`artifacts/solid-boundary-probe/`. It also records a corrected audit API mistake
+that rejected before acceptance. Fork source checking/build and replay/audits
+pass; existing ordinary/native gates are retained from the unchanged formal
+increment. No proof/runtime/kernel/pin/Rust source changes or new public laws.
+The active goal remains open; next is an explicit proved solid target and
+refinement of its actual online closure obligations. Existing guides and rule
+coverage docs were reviewed and need no procedural/coverage edits here.

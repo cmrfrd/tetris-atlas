@@ -56,6 +56,7 @@ is supplied.
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
 | Accepted typed postorder graphs yield a nonempty accepted online return tree with bounded structural depth from the exact requested root | Ordinary Bend checker: `Laws.return_graph_sound`; two literal partial-bag examples, plus three large compiled-Bend graph acceptances. Decoder/host/backend correspondence and native search correctness remain unproved; no closed safe family. See `GRAPH-RETURN.md` |
 | Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
+| Every first-bag order has a checked online strategy ending hole-free at height <=4 | Isolated fork plus independent actual-transition/solid-leaf audit: 1,416 endpoints. Existing compiled Bend height target also accepts the graph. Solid-target interpretation, all-endpoint continuation and closure are unproved; `SOLID-BOUNDARY.md` |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -273,3 +274,14 @@ bounded buffers. No literal large-certificate theorem, file/fast-host/backend
 proof, certified safe family, additional survival horizon or infinite-play
 milestone is asserted. Game.bend and the toolchain remain unchanged; root Cargo,
 performance merge, optional kernel/external/GPU/remote gates remain unrun.
+
+
+The isolated hole-free boundary experiment accepts first-bag entry and five
+sampled macrosteps (four from actual endpoints, one arbitrary valid profile).
+All thirty-two initial continuation screens exhausted 8m ticks; larger/relaxed
+retries accepted those five and leave others UNKNOWN. Height-three entry remains
+UNKNOWN at 512m. The stronger solid target is not yet in the typed ReturnTarget
+or covered by a new interpretation theorem. `SOLID-BOUNDARY.md` distinguishes
+solve-only results, replay/audit evidence and the unresolved full continuation/
+closure obligation. Tracked game/proof/runtime sources and validation counts
+are unchanged from `231c07d2`; no new survival milestone is claimed.
