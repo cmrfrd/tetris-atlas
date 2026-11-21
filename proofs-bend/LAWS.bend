@@ -23,6 +23,7 @@ import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
 import ./Rules/ReturnBudget.bend as ReturnBudget
 import ./Rules/RegionalBudget.bend as RegionalBudget
+import ./Rules/FloorBarrier.bend as FloorBarrier
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -958,3 +959,24 @@ law regional_raised_height:
   for +other_played: Nat
   for budget: RegionalBudget.RaisedBudget(height,offset,cells,other,deficit,played,other_played)
   {Nat.is_le(Nat.add(height,offset),20n) == True{} : Bool}
+
+# Guarantees: On every live board, every catalog piece/rotation and drop column preserve a selected column's empty bottom cell and occupied next cell during the actual pre-clear merge.
+# Why it matters: Hard drops cannot fill underneath this cover; this concerns merge before row clearing, not the complete play transition.
+law floor_barrier_merge:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +index: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
+  FloorBarrier.Blocked(FloorBarrier.at(Game.merge(board,Game.shape(piece,rotation),column),index))
+
+# Guarantees: On every raw board with a selected column's low bits equal to binary ten, a bottom-prefix full-row mask must be zero.
+# Why it matters: Together with merge preservation, this identifies the obstruction in the experimental prefix-only restriction; canonical Tetris permits other row masks.
+law floor_barrier_prefix:
+  for +board: Game.Board
+  for +index: Nat
+  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
+  for prefix: FloorBarrier.Prefix(Game.full_rows(board))
+  {Game.full_rows(board) == 0 : U32}

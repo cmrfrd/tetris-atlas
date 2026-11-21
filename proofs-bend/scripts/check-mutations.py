@@ -10,6 +10,10 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('floor-observe-next-column', 'G.Board{a,b,c,d,e,f,g,h,i,j} 0n: a', 'G.Board{a,b,c,d,e,f,g,h,i,j} 0n: b', 'at_order', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
+    ('floor-bottom-row-one', 'C.cell(column,0n) == False{}', 'C.cell(column,1n) == False{}', 'scalar', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
+    ('floor-cover-row-two', 'C.cell(column,1n) == True{}', 'C.cell(column,2n) == True{}', 'scalar', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
+    ('floor-prefix-decrement', 'U32.inc(mask)', 'U32.sub(mask,1)', 'prefix_zero', 'Proofs/FloorBarrier.bend', 'Rules/FloorBarrier.bend'),
     ('regional-width-four', 'Nat.mul(height,5n)', 'Nat.mul(height,4n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
     ('regional-cell-cap45', 'Nat.is_le(cells,40n)', 'Nat.is_le(cells,45n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),
     ('regional-deficit-cap49', 'Nat.is_le(deficit,48n)', 'Nat.is_le(deficit,49n)', 'local', 'Proofs/RegionalBudget.bend', 'Rules/RegionalBudget.bend'),

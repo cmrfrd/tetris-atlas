@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 105 public laws and twenty-four checked examples, with no changes
+work now supplies 107 public laws and twenty-four checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -358,3 +358,13 @@ local/raised budgets, plus one tight literal example law. These are arithmetic
 contracts; the Game embedding and regional controllers are not established.
 Full default checks pass with 105 public / 24 example laws, 34 core and 55 spec
 mutations, and twenty negative controls. Game and producer sources are unchanged.
+
+
+## Floor-hole obstruction
+
+`FLOOR-BARRIER.md` adds two ordinary universal laws: live actual pre-clear merge
+preserves a column with low bits `10`, and a blocked column forces any prefix
+full-row mask to zero. This is a restriction on the rejected prefix-only model;
+complete canonical plays can clear other rows and remove the cover. No safe-set
+closure or full restricted-history impossibility theorem is supplied. Four new
+spec mutations and two negative controls pin the helper contracts and scope.

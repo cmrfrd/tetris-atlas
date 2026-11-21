@@ -1709,3 +1709,21 @@ a reachable init-first-bag trace whose first clear is row one. The universal
 barrier proof remains open. `REGIONAL-POLICY-SEARCH.md` retains exact scopes,
 failures and the decision to resolve this obstruction before further restricted
 search. The numeric bounds are established at `79f400ee`; full survival is not.
+
+
+## Actual merge floor barrier established
+
+Two universal ordinary Bend laws now prove that live actual pre-clear merge
+preserves low column bits `10`, and that such a barrier forces a prefix full-row
+mask to zero. Frozen blind review matches the exact scopes; complete plays can
+still remove the cover by non-prefix clears. Pre-proof controls cover 235,200
+actual merges and 10,000 raw masks, with 9,772 prefix-premise hits. Four
+supplemental literal laws check inhabited and boundary cases. Four new spec
+mutations and two stronger-claim negatives are rejected; an initial mutant-name
+error and scalar constructor diagnostic remain retained. Full `make test` passes:
+107 public / 24 example laws, 34 core / 59 spec mutants and 22 negatives.
+`FLOOR-BARRIER.md` records proof dependencies, evidence and limits. Further
+prefix-only controller searches are rejected as a direction; full restricted-
+history impossibility and a replacement closed online strategy remain open.
+Game, native sources and existing worklist are unchanged; optional kernel,
+external-skill, GPU and root merge gates remain unrun.

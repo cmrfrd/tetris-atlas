@@ -75,9 +75,10 @@ The proposed general obstruction is:
    Such a model cannot supply an infinite regional controller against S-first
    inputs, regardless of the search algorithm or initial I-assignment parity.
 
-The universal barrier and resulting regional impossibility argument have not
-yet been discharged as Bend laws. They are the next proof obligation, rather
-than a new standard-Tetris impossibility claim. Finite controls check 121,200
+The local merge-preservation and zero-prefix-mask implications are now ordinary
+Bend laws in `FLOOR-BARRIER.md`. The whole restricted-history growth bound and
+resulting regional impossibility argument remain unformalized. Neither is a
+standard-Tetris impossibility claim. Finite controls check 121,200
 actual pre-clear merges on 505 normalized seeded twenty-row boards with a
 marked `10` column and find no barrier change. The rule restricting clears,
 rather than a failure of canonical Tetris, is the suspected obstruction.
@@ -102,8 +103,8 @@ The first trace-extraction attempt used the copied audit's directory instead
 of its recorded component database directory; that failure and corrected source
 are retained. Neither the checker nor the existing policy was modified.
 
-Further prefix-only controller search is not justified until the barrier lemma
-is resolved. Any replacement regional contract must handle actual non-prefix
+The checked local barrier implications justify ending further prefix-only
+controller search. Any replacement regional contract must handle actual non-prefix
 clears correctly, or discovery should return to the full canonical game.
 The scalar budget laws remain valid independently of this restriction.
 

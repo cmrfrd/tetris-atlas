@@ -157,8 +157,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 105 public laws/imports plus twenty-four example laws, 34 core mutations,
-55 certificate/spec mutations, twenty rejection controls and the unchanged
+All 107 public laws/imports plus twenty-four example laws, 34 core mutations,
+59 certificate/spec mutations, twenty-two rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -604,7 +604,23 @@ audits pass, preserving the original runs and global worklist. A suspected
 universal floor barrier makes prefix-only clears inadequate after an opening S;
 121,200 finite actual-merge controls and two standalone literal Game checks
 support investigating it. One literal GameHistory starts at actual init and
-first clears row one after the seventh placement. The universal barrier, local
-impossibility and any corrected full-game strategy are still open proof
-obligations. Numeric proofs/gates remain at `79f400ee`; no new kernel verdict,
+first clears row one after the seventh placement. The two local barrier
+implications are now established as ordinary Bend laws in `FLOOR-BARRIER.md`.
+The complete restricted-history impossibility theorem and any corrected
+full-game strategy remain open proof obligations. Numeric proofs are at
+`79f400ee`; no new kernel verdict,
 actual safe-family closure, game loss certificate or worklist exclusion follows.
+
+
+## Actual merge floor barrier
+
+`floor_barrier_merge` and `floor_barrier_prefix` establish the exact local
+claims in `FLOOR-BARRIER.md` using the existing executable merge and full-row
+refinement proofs. Fresh blind review matches the intended scope; finite
+falsification and supplemental inhabited/edge literal checks pass. Four new
+spec mutations and two negative controls address helper changes and stronger
+false readings. Full-history regional impossibility, an all-opening S/Z law,
+a replacement closed policy, its actual Game refinement and safe new-game entry
+remain open. The prefix-only search should not be continued. All canonical row
+clears remain legal; Game/native sources and original worklist are unchanged.
+Optional kernel/external-skill/GPU/root merge gates remain unrun.

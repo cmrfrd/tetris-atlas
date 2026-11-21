@@ -49,6 +49,7 @@ import ./Proofs/PotentialHistory.bend as PotentialHistory
 import ./Proofs/PotentialPruning.bend as PotentialPruning
 import ./Proofs/ReturnBudget.bend as ReturnBudgetProof
 import ./Proofs/RegionalBudget.bend as RegionalBudgetProof
+import ./Proofs/FloorBarrier.bend as FloorBarrierProof
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
@@ -553,3 +554,9 @@ def Laws.regional_local_height(height, cells, deficit, budget):
 
 def Laws.regional_raised_height(height, offset, cells, other, deficit, played, other_played, budget):
   RegionalBudgetProof.raised(height,offset,cells,other,deficit,played,other_played,budget)
+
+def Laws.floor_barrier_merge(board, piece, rotation, column, index, live, blocked):
+  FloorBarrierProof.merge(board,piece,rotation,column,index,live,blocked)
+
+def Laws.floor_barrier_prefix(board, index, blocked, prefix):
+  FloorBarrierProof.prefix(board,index,blocked,prefix)

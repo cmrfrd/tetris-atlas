@@ -114,6 +114,11 @@ board/bag subset preservation are established; named-piece prefix/full-bag
 accounting is established. Continuous concatenation, exact game-to-bag projection and automatic complete/partial epoch partition are proved. `TopOut` abstracts the canonical
 terminal board marker; it provides no operation for post-loss play.
 
+The ordinary laws in [FLOOR-BARRIER.md](FLOOR-BARRIER.md) explain why the
+experimental prefix-only row-clear restriction cannot repair a covered floor
+hole. Actual Tetris permits the non-prefix clears needed for recovery. Future
+controller discovery must retain them; no closed safe family has been found.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
