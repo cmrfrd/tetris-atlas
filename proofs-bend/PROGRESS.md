@@ -2309,3 +2309,51 @@ worklist are unchanged. The passing 114-law ordinary suite at `191f148a` still
 applies with unchanged limits. Optional kernel/external/GPU gates, root Cargo/
 merge checks, formal Rust correspondence and decoder/backend proofs remain
 open. Complete safe-family closure and infinite play remain unproved.
+
+## Complete first-bag obstruction and lossless streamed certificates
+
+`FIRST-BAG-OBSTRUCTION.md` completes all seven middle O openings. Each has
+seventeen distinct I successor tasks; all 119 rank-five counterstrategies pass
+fresh actual-prefix/root and complete row replay. Four workers check 41,010,958
+new records / 1,640,438,320 move cases in 5,120 ranges. Seven actual I-parent
+checks and the actual first-O check compose all nine positions: 36 played
+rotation aliases and four invalid codes. Missing/rank/position/target controls
+reject. Both actual init/full bag and empty/exhausted bag are checked.
+
+The resulting host certificate refutes guaranteed first-bag entry into the
+exact 699-state target from empty. For any online policy, O,I can be completed
+legally to lose or end outside that target. The remaining environment draws
+can depend on placements. This is not a game-loss, longer-horizon or infinite-
+play impossibility theorem and supplies no new Bend proof term/kernel verdict.
+The target, worklist and complete two-bag entry remain unchanged.
+
+The source batch takes 743.10 observed seconds, with 117 complete reports and
+two UNKNOWN timeouts. The two completed emitted roots are separately recovered
+as untrusted candidates and accepted only after full replay. Original UNKNOWN
+records remain intact. The first validation attempt times out in component-86
+checksum preparation before semantic replay; it is preserved. The corrected
+Python streaming checksum controller and unchanged semantic range reader pass
+all 119 components in 582.71 seconds. Ordinary proof limits remain ten CPU /
+sixty wall seconds; producer/component limits are unchanged.
+
+All 8,694,323,096 raw suffix bytes are retained losslessly in 481,185,519 bytes
+of gzip archives. Twenty temporary archives are restored exactly before replay;
+final archival takes 91.88 seconds, and another exact-path materialization
+control passes. Final audit independently decompresses every archive and
+rebinds all semantic ranges, complete roots/openings and unchanged database
+identities. It passes in 15.05 observed seconds. Maximum observed individual
+producer RSS is 268.84 MiB; replay reaches 99.30 MiB, without a pipeline/hard
+memory-bound claim. This is storage accounting, not controlled throughput data.
+
+README, COUNTER-BANK, SHARED-COUNTER, NATIVE-RETURN and obligations are updated.
+Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/
+closure docs need no change. Game/public proof/native sources and pins are
+unchanged from `81509237`; fresh native integration passes. Prior 114-law
+ordinary evidence at `191f148a` applies to unchanged sources, without a rerun.
+Optional kernel/external/GPU gates, root Cargo/merge checks, formal Rust
+correspondence and decoder/backend proofs remain open. Future discovery needs
+a changed target or entry horizon, fresh negative-fact namespaces and complete
+safe-family closure plus guaranteed entry. Infinite play remains unproved.
+
+The 11,448-file manifest is `artifacts/compact-middle-counter/manifest.json`,
+SHA-256 `bddf1ac80ef92b8ad30ff1b6172e233e20a68bc6337bc3fd2d3979ed3408738f`.

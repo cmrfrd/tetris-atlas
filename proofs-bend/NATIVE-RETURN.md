@@ -564,8 +564,21 @@ RSS observations and the substantial raw proof-file size.
 one accepted prefix, preserving logical IDs and complete states. Seventeen
 left-edge O/I component counters and the parent check pass independently.
 Both tested edge O responses are now refuted for the fixed one-bag target;
-middle placements and other targets/horizons remain open. Equivalent storage
+middle placements remain open at that checkpoint. Equivalent storage
 with one shared prefix saves 1,356,501,504 bytes versus seventeen copies. This
 batch does not hit imported facts; an explicit valid control exercises prefix
 references. Full-bag retries remain UNKNOWN. Native integration passes again;
 public sources, selected worklist, entry and ordinary limits remain unchanged.
+
+[FIRST-BAG-OBSTRUCTION.md](FIRST-BAG-OBSTRUCTION.md) completes all middle O
+responses with 119 independently replayed counters and actual I/O parent
+composition. Guaranteed first-bag entry to the exact 699-state target is
+refuted; other targets/horizons and infinite play remain open. All 41,010,958
+new rows / 1,640,438,320 move cases pass complete range replay. Two source
+timeouts remain UNKNOWN in their original records; separately recovered
+complete emissions pass full checking. A preparation timeout is retained and
+the corrected checksum/controller path passes without changing semantic replay
+or proof limits. Exact raw certificates are retained losslessly in gzip with
+verified restoration and final byte/range audit. Native integration passes
+again; public Game/proof/native sources and production entry/worklist stay
+unchanged. A changed target must start a fresh negative-fact namespace.

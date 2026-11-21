@@ -7,7 +7,9 @@ every I placement for this target. The new result uses actual left-edge
 transitions; no reflection of the board, pieces or target is assumed.
 
 Both tested edge responses must therefore be avoided by any one-bag return
-policy into this exact target when O is first. Middle placements, other targets,
+policy into this exact target when O is first. This checkpoint leaves middle
+placements open; [FIRST-BAG-OBSTRUCTION.md](FIRST-BAG-OBSTRUCTION.md) subsequently
+checks all of them and refutes the whole first-bag target claim. Other targets,
 longer returns and infinite play remain open. The target contains supported
 finite-return roots, not certified safe states. Both unrestricted full-bag
 retries remain **UNKNOWN**.
@@ -129,7 +131,7 @@ with unchanged ten-CPU/sixty-wall proof limits. Optional BendTT kernel, external
 lawcheck/statechart and GPU gates remain unrun. Root Cargo/merge checks, formal
 Rust correspondence and decoder/backend proofs also remain open.
 
-Further discovery must find an online return with other earlier choices or a
+With the subsequent complete opening obstruction, further discovery must use a
 different supported target/horizon, then establish complete safe-family closure
 and guaranteed entry. The worklist remains 699 READY / 984,725 NEEDS and the
 preserved initial entry covers all 25,401,600 ordered bag pairs. Infinite play

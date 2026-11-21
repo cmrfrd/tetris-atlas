@@ -133,9 +133,9 @@ external lawcheck/statechart and GPU gates remain unrun. Root Cargo/merge checks
 are also unrun.
 Formal Rust correspondence and decoder/backend obligations remain open.
 
-The next policy search must choose a different initial O response for this
-one-bag target, or find another supported target/return horizon. A certified
-closed safe family and guaranteed entry are still required for infinite play.
+At this checkpoint, other initial O responses or a different target/horizon
+remain candidates. A certified closed safe family and guaranteed entry are
+still required for infinite play.
 The selected worklist remains 699 READY / 984,725 NEEDS; the preserved entry
 still covers all 25,401,600 ordered initial bag pairs.
 
@@ -143,3 +143,8 @@ still covers all 25,401,600 ordered initial bag pairs.
 independently and replaces repeated copied prefixes with one shared file and
 separate append files. It records the exact storage saving, new reader controls
 and unresolved full-bag retries. The historical evidence above is preserved.
+
+[FIRST-BAG-OBSTRUCTION.md](FIRST-BAG-OBSTRUCTION.md) subsequently covers all
+remaining O responses and refutes guaranteed first-bag entry into the exact
+699-state target. A new target or later entry horizon is required; the earlier
+UNKNOWN attempt records remain unchanged.

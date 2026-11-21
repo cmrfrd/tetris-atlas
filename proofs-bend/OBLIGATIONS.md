@@ -18,6 +18,7 @@ is supplied.
 
 | Claim | Status and evidence |
 |---|---|
+| Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
 | Dimensions are 20x10 and declared piece count is seven | Ordinary Bend checker: `Laws.standard_dimensions`, `Laws.standard_piece_count` |
 | Empty board is not lost | Ordinary Bend checker: `Laws.empty_not_lost` |
 | All seven piece constructors are available in a fresh bag | Ordinary Bend checker: `Laws.full_contains`, by complete case analysis |
@@ -1139,8 +1140,9 @@ and wrong-opening controls reject.
 
 Established computational claim: both tested edge O responses are unavailable
 to an online policy guaranteeing one-bag return into this particular target.
-This neither classifies empty losing nor resolves middle openings, other
-targets/horizons or infinite play. Two subsequent full-bag retries using 12,101
+At this checkpoint, middle openings remain unresolved. This does not classify
+empty losing or resolve other targets/horizons or infinite play. Two subsequent
+full-bag retries using 12,101
 exact facts remain UNKNOWN. These are host counterstrategy checks using the
 compiled pure Bend Game, not new Bend proof terms or kernel verdicts.
 
@@ -1165,3 +1167,48 @@ applies with unchanged limits. Optional kernel/external/GPU gates, root Cargo/
 merge checks, formal Rust correspondence and decoder/backend proofs remain
 open. An actual complete return/closure witness and guaranteed entry are still
 required; the infinite-play objective remains unachieved.
+
+## Complete first-bag obstruction for the exact continuation target
+
+`FIRST-BAG-OBSTRUCTION.md` completes the seven middle opening columns. All
+seventeen distinct I successors per middle O placement have accepted rank-five
+counterstrategies. Independent replay checks every appended record: 41,010,958
+rows / 1,640,438,320 move cases in 5,120 complete ranges. Actual I-parent
+composition covers all forty codes per opening. Combining the seven parents
+with the earlier two edges covers all nine O placements, including all 36
+played aliases and four invalid codes from actual init. Exhausted-empty and
+actual full-bag starts agree. O then I are legal first draws; each later
+environment choice follows the current player response, without lookahead.
+
+Established computational negative: for every online policy there is a legal
+first bag beginning O,I that loses or ends outside the exact 699-state target,
+SHA-256 `74023b9214abfe66d0d965c9ddaa2cd6c4bb0917a5291e1056dd44d4daa0b487`.
+This does not refute later entry, larger targets, another closed family or
+infinite play. The 699 states themselves remain uncertified safe. Earlier
+full-query UNKNOWN reports are preserved; this separate complete certificate
+settles their bounded target claim without rewriting their attempt statuses.
+
+Of 119 source tasks, 117 report complete candidates and two time out at UNKNOWN.
+Both timeout emissions contain completed roots, receive explicitly derived
+untrusted reports and pass the same full independent replay. No producer verdict
+is silently upgraded. Recovery framing/start/rank controls and preparation/
+composition missing-response, wrong-rank/position/target controls pass/reject as
+expected. The first checksum preparation attempt times out at component 86;
+source/logs are preserved. The corrected Python physical-hash controller and
+unchanged actual semantic reader pass, with sixty-wall component limits intact.
+
+Shared logical IDs and complete state words are unchanged. All 8,694,323,096
+raw suffix bytes are retained in 481,185,519 bytes of lossless archives, with
+verified decompressed hashes and exact-path restoration. Final audit rebinds
+every range/root to those bytes, all controls and the unchanged databases.
+Native integration passes again. Private evidence and a complete manifest live
+under `artifacts/compact-middle-counter/`; the maintained doc records identities.
+
+Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/
+closure docs need no edits: no workflow, public law, codec, kernel or production
+policy changes. Passing ordinary 114-law evidence at `191f148a` applies to
+unchanged public sources; it is not rerun. Optional kernel/external/GPU gates,
+root Cargo/merge checks, formal Rust correspondence and decoder/backend proofs
+remain open. The full infinite-play objective remains active. Further entry
+search must change target or horizon; a changed target cannot inherit old
+negative facts without a fresh proof for that namespace.

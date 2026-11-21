@@ -188,8 +188,15 @@ two unrestricted retries stay UNKNOWN and the production worklist is unchanged.
 
 [SHARED-COUNTER.md](SHARED-COUNTER.md) independently checks the other edge O
 opening and stores each branch's new records beside one shared accepted prefix.
-Both edge responses are ruled out only for the fixed one-bag target; middle
-placements and infinite play remain open. Two full-bag retries stay UNKNOWN.
+Both edge responses are ruled out for the fixed one-bag target. The historical
+full-bag retries retain their UNKNOWN reports.
+
+[FIRST-BAG-OBSTRUCTION.md](FIRST-BAG-OBSTRUCTION.md) completes all seven middle
+O positions: 119 component counters pass 1.64 billion actual move checks.
+Composition covers all nine O placements and refutes guaranteed first-bag entry
+to this exact 699-state target. Other targets, later entry and infinite play
+remain open. Lossless certificate archives have verified raw-path restoration;
+the selected worklist and complete two-bag entry are unchanged.
 
 ## Evidence and trust
 
