@@ -46,16 +46,16 @@ is supplied.
 | No-full-row clear is identity; successful play reports at most four lines | Ordinary Bend checker: `Laws.clear_no_full` (premise on `Game.full_rows`), `Laws.play_line_bound`; exact row-removal/count correctness is established by subsequent clearing laws |
 | Every opening piece/rotation has a safe column-zero drop, four cells, zero lines and six bag members | Ordinary Bend checker: `Laws.opening_drop`, explicit state witnesses; one turn only |
 | Loss is exactly any occupied bit in rows 20..31, and play classifies after clearing | Ordinary Bend checker: `Laws.loss_matches_ceiling`, `Laws.clear_before_loss`; pipeline shares the game's merge/full-row/clear primitives |
-| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Ten negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
-| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and twenty certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
+| Reject false/open/unsafe claims, insufficient fuel, repeated pieces, forged histories and false closure | Twelve negative controls in `make test`; inputs and diagnostics retained in `artifacts/` |
+| Reject broken geometry, bag updates, clearing and loss behavior as well as existing geometric defects | Thirty-four isolated core mutations and 29 certificate/spec mutations, each with a passing pre-mutation control, rejected by relevant proof contracts in `make test`; details in `RULES.md` |
 | Any accepted fresh-bag trace and every successful new-game history split exactly in order into complete epochs and a final prefix | Ordinary Bend checker: `Laws.continuous_bag_partition`, `Laws.game_history_bag_partition`; complete segments inherit seven draws and exactly-once accounting; effective endpoint zero maps to 127 without a draw |
 | Accepting a finite online return tree gives admitted states, successful actual transitions and targets at reached leaves | Ordinary Bend checker: `Laws.return_tree_sound`; target closure and a concrete all-order continuing witness are not premises or conclusions |
 | All 5,040 first-bag orders have a shared-prefix strategy ending exhausted at height <=3 | Computational acceptance by streamed host replay and compiled pure Bend return checker; 1,638 distinct endpoints, whose safety/closure remains unproved; not a literal certificate theorem |
 | Every nonempty return program checks identically from exhausted/full masks on the same board | Ordinary Bend checker: `Laws.return_tree_refills`; no acceptance premise/conclusion, and Finish roots intentionally excluded |
 | All 25,401,600 first-two-bag order pairs have a composed online strategy ending exhausted at height <=6 | Computational composition audit and compiled Bend acceptance of all selected finite programs; covers every one of the 1,638 first-bag endpoints, but supplies no safe continuation from the larger ending family |
 | Exact two-bag candidate frontier has 801,149 complete states | On-disk full-word census of 8,255,520 audited physical leaf records; 44,314,624-byte SQLite table, no closure claim |
-| Bounded exact-state memo and finite ranked return graphs | Native computational replay accepts complete one-bag graphs; full-bag fixture also passes compiled Bend tree checker after expansion. Host graph soundness/decoder and native search correctness are not Bend theorems; no closed safe family. See `NATIVE-RETURN.md` |
-| Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. The orchestration/graph soundness bridge is not a Bend theorem |
+| Accepted typed postorder graphs yield a nonempty accepted online return tree with bounded structural depth from the exact requested root | Ordinary Bend checker: `Laws.return_graph_sound`; two literal partial-bag examples, plus three large compiled-Bend graph acceptances. Decoder/host/backend correspondence and native search correctness remain unproved; no closed safe family. See `GRAPH-RETURN.md` |
+| Parallel rechecking of complete ranked graph files | Host workers check disjoint row ranges; coordinator requires complete coverage, matching digests and requested root. Serial/parallel positive and binary rejection controls pass. Typed reference-graph soundness is proved; fast host orchestration correspondence is not |
 | Packed game behavior on tested cases | Finite JS-backend comparison against an independent cell oracle: 896 bag cases, 32,599 placements, 10,000 trace steps |
 | Native and JS behavior on benchmark trace | Empirical checksum and top-out-count comparison in `make bench` |
 | Kernel recheck | Unrun: upstream requires Lean 4.34.0 or prebuilt `BENDTT`; neither available at setup |
@@ -143,8 +143,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 83 public laws/imports plus seventeen example laws, 34 core mutations,
-twenty certificate/spec mutations, ten rejection controls and the unchanged
+All 84 public laws/imports plus nineteen example laws, 34 core mutations,
+29 certificate/spec mutations, twelve rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.
@@ -260,3 +260,16 @@ formal graph/decoder theorem, GPU or root merge validation is asserted. The full
 ordinary/native suites pass; kernel source and previously skipped gates are
 unchanged. Next: formalize local graph composition and refine a genuinely closed
 five-phase target family, rather than treating synthetic replay work as a witness.
+
+
+Typed graph soundness is now an ordinary Bend theorem, with nonempty progress
+and an explicit structural depth bound. `GRAPH-RETURN.md` records exact
+quantifiers, separate blind reviews, two literal partial-bag examples, nine new
+proof mutations, two new negative controls and three full-bag computational
+checks. The current totals are 84 public laws / nineteen examples / 34 core and
+29 spec mutations / twelve negative controls. The optional adapter materializes
+one graph and validates typed scalar bounds; the default parallel verifier keeps
+bounded buffers. No literal large-certificate theorem, file/fast-host/backend
+proof, certified safe family, additional survival horizon or infinite-play
+milestone is asserted. Game.bend and the toolchain remain unchanged; root Cargo,
+performance merge, optional kernel/external/GPU/remote gates remain unrun.

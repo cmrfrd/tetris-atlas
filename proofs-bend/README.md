@@ -61,6 +61,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
 | `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
+| `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |
 
 The project follows the community [bend-ldd agent skill](https://github.com/nohzafk/bend-ldd/blob/ebff5fa1f732ef82cb453335de40d3837f4c57d1/SKILL.md)
 and the [pinned upstream guide](https://github.com/bendlang/bend/blob/0e2f38f759cc830849e489307f3d256a7d148288/guide/GUIDE.md).
@@ -253,5 +254,7 @@ single-query build/replay commands, cache/output limits, exact hard-state result
 and a retained fourteen-piece UNKNOWN probe. Graphs share exact continuations
 and verify through fixed-width disk records. Reverify with `--workers 4` for parallel local-row checking; workers use small
 heaps, and `bun --smol` also reduces coordinator/serial heap costs. The native
-guide records the measured time/memory tradeoff. A graph-soundness theorem in
-Bend and closed safe-family discovery remain open.
+guide records the measured time/memory tradeoff. `GRAPH-RETURN.md` records the
+ordinary Bend graph-soundness theorem and optional
+compiled Bend graph replay. File/backend correspondence and closed safe-family
+discovery remain open.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 83 public laws and seventeen checked examples, with no runtime
+work now supplies 84 public laws and nineteen checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -180,7 +180,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Twenty certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Twenty-nine certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -283,3 +283,15 @@ bridge, not a new literal theorem or safe-family closure. The exact endpoint
 census has 801,149 boards; `NATIVE-RETURN.md` records its phase, size, resource
 bounds and open continuation obligations. Legacy entry certificates now reject
 an injected origin, and native leaf exports are compared to actual replay.
+
+
+`return_graph_sound` constructs a nonempty accepted online return tree, with a
+structural response-depth bound, from any accepted typed postorder graph and
+exact requested root. It reuses actual draw/play and the existing return-tree
+checker, including complete successor state/bag and terminal target checks.
+`GRAPH-RETURN.md` gives the statement, proof construction, blind review, two
+literal partial-bag examples and large computational acceptances. Nine isolated
+graph-spec mutations are rejected; total coverage is now 34 core and 29 spec
+mutations, plus twelve negative controls. Typed graph soundness is an ordinary
+Bend result; file/host/backend correspondence and a closed safe family remain
+open. This does not extend the established two-bag survival horizon.

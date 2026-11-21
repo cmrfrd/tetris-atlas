@@ -1077,3 +1077,37 @@ No Game.bend, Rust, pin or public-law changes. Graph-soundness/decoder proofs an
 the all-order closed safe-family witness remain open; optional and root merge
 gates remain unrun. Agent guides were reviewed: their existing native replay,
 proof, documentation and artifact rules already cover this increment.
+
+
+### Ordinary Bend soundness for finite ranked return graphs
+
+`return_graph_sound` constructs a nonempty checked ReturnTree with structural
+response depth at most the requested bound from any accepted typed postorder
+graph and exact root. All current-piece branches use actual draw/play, exact
+complete successors and earlier-node references. The existing return-tree
+soundness theorem gives the actual finite-play interpretation. Targets still
+need independent closure and initial-entry arguments before infinite play.
+
+The statement was blind-reviewed, strengthened to include an explicit depth
+bound, and reviewed again before proof writing. Two separately reviewed literal
+examples cover an O-only partial bag and both O/I remaining orders; they are not
+full-bag or shared-descendant claims. The generic proof checks inside the full
+unchanged 10-CPU/60-wall-second root gate. `GRAPH-RETURN.md` documents the proof,
+its upper-bound/existential-tree scope and retained review/development evidence.
+
+The compiled pure Bend graph checker also accepts the 5,561-node init graph and
+3,326/3,535-node hard-state graphs, each covering 5,040 next-bag orders. The
+materializing adapter validates scalar bounds before crossing the typed ABI,
+rechecks the binary graph and binds original reports/checker hashes. These large
+instances remain computational acceptance; decoding, fast disk/parallel lookup
+and backend correspondence are not proved by the typed graph theorem.
+
+`make test` passes 84 public laws / nineteen examples / 34 core and 29 spec
+mutations; the separately rerun updated negative suite rejects twelve controls.
+`make test-native-return` passes the existing suites plus direct compiled graph
+acceptance, nine semantic and three raw-value defects and structural bound
+controls. Game.bend, pins and Rust are unchanged. Optional kernel/external/GPU/
+remote and unrelated root merge/performance gates remain unrun. Guides were
+reviewed; existing proof/replay/doc requirements cover this increment. The
+active goal remains open: the next search must supply a genuinely closed safe
+family and actual new-game membership/entry, not just more finite prefixes.

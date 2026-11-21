@@ -40,6 +40,7 @@ import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
+import ./Proofs/ReturnDag.bend as ReturnDagProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -48,6 +49,7 @@ import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Examples/Policy.bend as PolicyExamples
 import ./Examples/BagPartition.bend as BagPartitionExamples
 import ./Examples/Return.bend as ReturnExamples
+import ./Examples/ReturnDag.bend as ReturnDagExamples
 
 def Laws.standard_dimensions():
   {==}
@@ -469,3 +471,7 @@ def Laws.return_tree_sound(tree, goal, state, checked):
 
 def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
   ReturnProof.refills(board, goal, o, i, s, z, t, l, j)
+
+
+def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
+  ReturnDagProof.sound(nodes, goal, root, state, depth, checked)

@@ -87,7 +87,26 @@ law finish_also_refills:
 def finish_also_refills():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill; do
+cat > "$scratch/empty-graph.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Rules/ReturnDag.bend as D
+law empty_graph_progresses:
+  {D.accepts([],R.Boundary{0n},0n,G.State{G.empty(),0},0n) == True{} : Bool}
+def empty_graph_progresses():
+  {==}
+BEND
+cat > "$scratch/graph-zero-bound.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/ReturnDag.bend as D
+import ../../proofs-bend/Examples/Return.bend as E
+law response_has_zero_depth:
+  {D.bounded(E.opening_tree(),0n) == True{} : Bool}
+def response_has_zero_depth():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -130,6 +149,16 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
     if [ "$name" = finish-refill ] && ! grep -q 'Location: finish_also_refills' "$scratch/$name.log"; then
         cat "$scratch/$name.log" >&2
         echo "ERROR: finish/refill control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = empty-graph ] && ! grep -q 'Location: empty_graph_progresses' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: empty-graph control did not reach its intended false claim." >&2
+        exit 1
+    fi
+    if [ "$name" = graph-zero-bound ] && ! grep -q 'Location: response_has_zero_depth' "$scratch/$name.log"; then
+        cat "$scratch/$name.log" >&2
+        echo "ERROR: zero-bound control did not reach its intended false claim." >&2
         exit 1
     fi
     echo "Rejected negative control: $name"

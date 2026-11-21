@@ -7,13 +7,16 @@ import {join, resolve} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {GraphVerifier, decodeRow, rowBytes} from "./return-graph.mjs";
 import {checkParallel} from "./parallel-graph.mjs";
+import {typedNode} from "./check-dag-bend.mjs";
 import {ReturnSearch, pieces, rotations, play, stateFromWords} from "./return-search.mjs";
 
-const [native, engine, checker, destination] = process.argv.slice(2).map(path => resolve(path));
+if(process.argv.length!==7)throw Error("expected native engine tree-checker scratch graph-checker paths");
+const [native, engine, checker, destination, dagChecker] = process.argv.slice(2).map(path => resolve(path));
 const scratch = destination;
 mkdirSync(scratch, {recursive: true});
 const {default: G} = await import(pathToFileURL(engine).href);
 const {default: B} = await import(pathToFileURL(checker).href);
+const {default: D} = await import(pathToFileURL(dagChecker).href);
 const driver = fileURLToPath(new URL("./dag-return.mjs", import.meta.url));
 const config = fileURLToPath(new URL("../scripts/bunfig.toml", import.meta.url));
 const hash = raw => createHash("sha256").update(raw).digest("hex");
@@ -76,6 +79,36 @@ function build(id) {
   return node;
 }
 assert.equal(B.check(build(good.checked.root),{$:"Boundary",height:good.height},stateFromWords(G,good.start)),true);
+
+const graphBun=[process.execPath,"--no-env-file","--config="+config,"--no-install",fileURLToPath(new URL("./check-dag-bend.mjs",import.meta.url))];
+command([...graphBun,engine,dagChecker,join(scratch,"full-bag/report.json"),join(scratch,"graph-bend-acceptance.json")],"compiled-graph-bend");
+for(const [name,mutate,message] of [
+  ["fractional-graph-height",r=>{r.height=0.5;},"invalid typed graph report"],
+  ["fractional-graph-root",r=>{r.checked.root=0.5;},"typed graph size/root limit"],
+]) {
+  const report=structuredClone(good),file=join(scratch,name+".json");mutate(report);writeFileSync(file,JSON.stringify(report));
+  command([...graphBun,engine,dagChecker,file],name,message);
+}
+const smallRaw=readFileSync(small.table.file), literalRows=[];
+for(let i=0;i<smallRaw.length/rowBytes;i++)literalRows.push(decodeRow(smallRaw.subarray(i*rowBytes,(i+1)*rowBytes),i+1));
+function accepts(rows,root=small.checked.root,depth=small.depth,height=small.height) {
+  let list={$:"Nil"};for(const row of rows)list={$:"Con",head:typedNode(G,row),tail:list};
+  return D.accepts(list,{$:"Boundary",height},root,stateFromWords(G,small.start),depth);
+}
+assert.equal(accepts(literalRows),true);
+for(const mutate of [
+  rows=>{rows.at(-1)[1]=1;},
+  rows=>{rows[0][1]=2;},
+  rows=>{rows[0][2][0]^=1;},
+  rows=>{rows.at(-1)[4][0]=0;},
+  rows=>{rows.at(-1)[3][0]=-1;},
+  rows=>{rows.pop();},
+]) {const rows=structuredClone(literalRows);mutate(rows);assert.equal(accepts(rows),false);}
+assert.equal(accepts(literalRows,1),false);assert.equal(accepts(literalRows,small.checked.root,1),false);assert.equal(accepts(literalRows,small.checked.root,small.depth,0),false);
+for(const value of [0.5,41,0x100000000]) {const rows=structuredClone(literalRows);rows[0][3][1]=value;assert.throws(()=>typedNode(G,rows[0]),/invalid typed graph metadata/);}
+const oneResponse={$:"Respond"};for(const key of keys)oneResponse[key]={$:"ReturnEdge",move:{$:"AtlasMove",rotation:{$:"R0"},column:0},next:G.init(),child:{$:"Finish"}};
+assert.equal(D.bounded({$:"Finish"},0),true);assert.equal(D.bounded(oneResponse,0),false);assert.equal(D.bounded(oneResponse,1),true);
+
 let rejected=0;
 function reject(name, source, mutate, message) {
   const report=structuredClone(source), bytes=Buffer.from(readFileSync(source.table.file));
@@ -115,5 +148,5 @@ try {
 for(const [name,extra] of [["work-limit",["--work",1]],["byte-limit",["--work",2000000,"--bytes",1024]]]) {
   const result=produce(name,extra);assert.equal(result.status,"UNKNOWN");assert.equal(result.table,null);
 }
-console.log(JSON.stringify({decisions,rejected,parallelWorkers:parallel.workers,cappedWorkers:capped.workers,partialCoverageRejected:true,compiledBend:true,checked:good.checked,
-  scope:"Finite graph integration and adversarial controls; graph soundness/decoder theorem and safe-family closure remain open."}));
+console.log(JSON.stringify({decisions,rejected,parallelWorkers:parallel.workers,cappedWorkers:capped.workers,partialCoverageRejected:true,compiledBend:true,compiledGraphBend:true,typedDefects:12,typedReportDefects:2,checked:good.checked,
+  scope:"Finite graph integration and compiled Bend acceptance; file-decoder/backend proofs and safe-family closure remain open."}));

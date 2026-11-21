@@ -224,8 +224,9 @@ every available edge must reach the exhausted height target; at greater depths,
 it must reference an earlier row with the exact complete successor and depth
 one smaller. The root must match the requested input and depth. Postorder plus
 strict rank decrease supports a finite-return induction without expanding a
-tree or permitting a response to inspect future draws. This is a host checker,
-not yet a Bend graph-soundness or file-decoder theorem.
+tree or permitting a response to inspect future draws. The host checker remains unproved. The corresponding typed reference checker
+now has an ordinary Bend soundness theorem; `GRAPH-RETURN.md` states its exact
+scope and the remaining file/host/backend correspondence gap.
 
 Each validated row occupies 104 bytes on disk; references use bounded positional
 reads. Hashing/reverification stream bounded chunks. The default per-query cap
@@ -291,8 +292,8 @@ including self/forward references, premature terminals, wrong rank/successor,
 bad bag, omitted J, wrong root/target, truncation and fractional values. Work and
 byte exhaustion remain UNKNOWN. During test development an unchanged zero word
 was initially used as the wrong-successor mutation; it correctly remained
-accepted. The test now actually changes that word, and is rejected. Graph
-soundness/decoder proofs, tighter symbolic families and safe closure remain open.
+accepted. The test now actually changes that word, and is rejected. Typed graph soundness is now established as described in `GRAPH-RETURN.md`;
+file/host/backend correspondence, tighter families and safe closure remain open.
 
 
 ## Parallel rechecking with bounded row buffers
@@ -357,5 +358,15 @@ through the parallel path, rejects invalid worker counts, and rejects deliberate
 incomplete range coverage even when all included rows are individually valid.
 The three direct raw-ABI rejection cases remain in the serial API tests, for
 fourteen graph/ABI controls overall. Both ordinary and extended native gates pass.
-A mathematical argument for local ranked checks does not replace a Bend graph-
-soundness theorem, a decoder proof or safe-family closure; those remain open.
+`GRAPH-RETURN.md` now supplies an ordinary Bend theorem for the typed graph
+core and compiled Bend checks of three large graphs. That theorem does not prove
+the file decoder, fast parallel orchestration/backend correspondence or safe-
+family closure; those gaps remain open.
+
+
+The native integration target additionally compiles `Rules/ReturnDag.bend` and
+checks a complete graph directly in that core, without unfolding it into a tree.
+Nine direct typed-graph semantic defects, three raw-value defects and structural
+bound controls pass. `research/check-dag-bend.mjs` is the optional materializing
+adapter; use its command and limits in `GRAPH-RETURN.md`. Default streamed host
+replay and bounded native producer interfaces are unchanged.

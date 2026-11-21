@@ -17,6 +17,7 @@ import ./Rules/BagRun.bend as BagRunSpec
 import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
+import ./Rules/ReturnDag.bend as ReturnDag
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -747,3 +748,15 @@ law return_tree_refills:
   for +j: Return.ReturnEdge
   {Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 0}) ==
    Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 127}) : Bool}
+
+
+# Guarantees: Every accepted postorder graph supplies a nonempty checked online return tree from the exact requested state, with structural response depth at most the supplied bound.
+# Why it matters: Shared finite certificates must justify real online play and finite progress before their target can be used in a continuing strategy; target closure is still separate.
+law return_graph_sound:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {ReturnDag.accepts(nodes, goal, root, state, depth) == True{} : Bool}
+  ReturnDag.Program(goal, state, depth)

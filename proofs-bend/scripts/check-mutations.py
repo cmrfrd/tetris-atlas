@@ -10,6 +10,15 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ('dag-accept-top-out', 'case G.TopOut{}: False{}', 'case G.TopOut{}: True{}', 'outcome', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-forget-successor', 'E.state_same(origin(node), state)', 'True{}', 'referenced', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-forget-rank', 'Nat.is_eq(rank(node), depth)', 'True{}', 'referenced', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-ignore-target', 'case 1n 0n: R.check(R.Finish{}, goal, state)', 'case 1n 0n: P.node_valid(state)', 'continuation', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-omit-J', 'edge(depth, j, older, goal, G.draw(state, G.J{}))', 'True{}', 'node', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-skip-older', 'Bool.and(local(head, older, goal), check(older, goal))', 'local(head, older, goal)', 'programs', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-accept-missing-reference', 'case None{}: False{}\n    case Some{+node}: Bool.and(Nat.is_eq(rank(node), depth), E.state_same(origin(node), state))', 'case None{}: True{}\n    case Some{+node}: Bool.and(Nat.is_eq(rank(node), depth), E.state_same(origin(node), state))', 'referenced', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-forget-root-state', 'E.state_same(state, origin(node))', 'True{}', 'root', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
+    ('dag-forget-root-depth', 'Nat.is_eq(depth, rank(node))', 'True{}', 'root', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
     ("return-skip-refill", "case True{}: 127", "case True{}: 0", "refills", "Proofs/Return.bend"),
     ("return-accept-top-out", "case G.TopOut{}: False{}", "case G.TopOut{}: True{}",
      "outcome_sound", "Proofs/Return.bend", "Rules/Return.bend"),
