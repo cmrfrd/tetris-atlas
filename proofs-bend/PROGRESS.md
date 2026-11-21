@@ -1746,3 +1746,23 @@ closure. Its 16,399 predicate assertions pass; the original checkpoint hash
 is unchanged. Initial pressure endpoints have no complete continuation result.
 The earlier full root suite remains applicable after this docs-only follow-up;
 no new optional kernel/native/GPU/root merge gate is claimed.
+
+
+## Audited reachable pressure queue and preserved retries
+
+A fresh bounded disk queue imports only the checked empty-board seed. Forty
+phase-rotating four-worker queries at eight million ticks accept seventeen
+continuations; twenty-three remain resource UNKNOWN. Ten preserved same-target
+64m retries find four more after correcting a relocated replay-wrapper import;
+saved producer outputs are reused, not searched again. Six retries exhaust
+64m. The final separately preserved checkpoint has 22 READY / 14,522 NEEDS /
+19 UNKNOWN, 14,626 exact edges and all five cell phases. Independent reconstruction
+and fresh actual-game pressure replay of every READY component pass. Relevant
+controls reject pressure-invalid terminals and omitted edges/states despite
+updated hashes/counts. The first alias/import failures remain retained; none
+counts as a game result. Only four original initial endpoints are continued;
+no complete initial two-bag or closed-family result follows. All remaining
+queried UNKNOWN roots are near the pressure caps, motivating parent-policy
+repair rather than budget increases alone. `PRESSURE-WORKLIST.md` binds sources,
+checkpoints, validation and open claims. The native integration suite passes
+again; public proof/runtime sources and the original worklist are unchanged.

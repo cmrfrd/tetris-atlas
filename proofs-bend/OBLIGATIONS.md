@@ -633,8 +633,24 @@ online returns, from actual init and the explicit q1 board, covering each
 next-bag order. Their terminal pressure contracts are independently audited in
 addition to canonical Boundary(17) checking. All canonical clears are retained.
 The private initial policy has 1,943 distinct endpoints without complete
-continuation certificates; q1 is absent from that census, so the other program
+continuation coverage; q1 is absent from that census, so the other program
 does not close it. Family closure, all five cell phases and complete safe entry
 remain open. These programs do not resolve the stronger solid/smooth recovery
 query. Public proofs/Game/native sources and the original worklist are unchanged;
 prior root/native gates remain applicable and optional unrun gates stay unrun.
+
+
+## Reachable pressure worklist
+
+`PRESSURE-WORKLIST.md` adds a separately audited queue rooted at init. Forty
+queries at eight million ticks accept seventeen new finite programs; ten preserved
+sixty-four-million-tick retries yield four more after replay-wrapper recovery.
+The current checkpoint has 22 READY / 14,522 NEEDS / 19 UNKNOWN states and 14,626
+exact edges, covering all five cell phases. Every state is root-reachable, every
+READY edge set equals its bound census, and every positive has canonical compiled
+Bend acceptance plus fresh actual-game pressure replay. Three relevant controls
+reject an out-of-pressure terminal and omitted queue edges/states with updated
+digests/counts. Only four of 1,943 original initial endpoints have continuations
+here; complete entry coverage, closure and survival remain open. No producer
+negative is promoted. Native gates pass again; public proofs/Game/native sources,
+original worklist and unrun optional/kernel/root-merge gates are unchanged.

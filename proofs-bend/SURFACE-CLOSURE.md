@@ -440,3 +440,10 @@ returns from init and q1 to a broader endpoint predicate, with actual non-prefix
 clears. This changes neither the solid/smooth target nor its unresolved queries.
 The private pressure reports are independently audited and are not entered into
 this original worklist. Their broader family also lacks a closure certificate.
+
+
+The init-rooted [pressure worklist](PRESSURE-WORKLIST.md) now contains twenty-two
+independently replayed finite programs after bounded phase-fair search and
+preserved retries. Its broader family has 14,541 open obligations and no closure
+certificate. It remains separate from the unchanged original solid/smooth
+checkpoint; UNKNOWNs supply no exclusions or game-loss claims.

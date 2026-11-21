@@ -119,7 +119,9 @@ experimental prefix-only row-clear restriction cannot repair a covered floor
 hole. Actual Tetris permits the non-prefix clears needed for recovery. Future
 controller discovery must retain them. [FULL-PRESSURE.md](FULL-PRESSURE.md) records
 two checked full-game finite returns under a proposed endpoint pressure target;
-no closed safe family has been found.
+no closed safe family has been found. [PRESSURE-WORKLIST.md](PRESSURE-WORKLIST.md)
+records the separately audited reachable queue, bounded parallel continuation
+queries and preserved retry checkpoints.
 
 ## Evidence and trust
 

@@ -81,16 +81,19 @@ The ordinary root suite passes at proof commit `363d45d6` (107 public laws,
 24 examples, 34 core / 59 spec mutations and 22 negatives). This follow-up changes
 only maintained docs and ignored experimental artifacts. Canonical native sources
 and checker bytes are unchanged; their earlier native gate remains applicable.
-No fresh full native suite, BendTT verdict, external lawcheck/statechart, GPU or
-root Cargo/merge gate is claimed. No dependency or toolchain was added.
+At that initial increment no fresh full native suite, BendTT verdict, external
+lawcheck/statechart, GPU or root Cargo/merge gate was run. The follow-up in
+`PRESSURE-WORKLIST.md` reruns the native gate. No dependency or toolchain was added.
 Root/scoped agent guides, RULES.md and NATIVE-RETURN.md were reviewed; their workflows, public claims and interfaces
 need no change.
 
 Next, construct checked continuations for the actual initial endpoint obligations,
 repair policies when necessary, and retain all unresolved states as OPEN/UNKNOWN.
-The 1,943 initial endpoints currently have no complete continuation certificate
-in this pressure experiment. A certificate must close every reachable successor
-and all five bag-boundary cell phases, with nonempty progress. It must then bind
+The follow-up in `PRESSURE-WORKLIST.md` checks continuations for four of these
+1,943 initial endpoints and follows deeper reachable obligations through every
+cell phase. Complete initial-endpoint continuation coverage is still missing.
+A certificate must close every reachable successor and all five bag-boundary
+cell phases, with nonempty progress. It must then bind
 that closed family to the actual initial online entry. Two bounded returns,
 conditional scalar bounds and membership in this family do not discharge those
 obligations or establish infinite play.
