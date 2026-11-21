@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test bench compare guide version verdict research-cycle
+.PHONY: bootstrap check test bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -10,6 +10,7 @@ test: check
 	./scripts/check-negative.sh
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
+	./scripts/check-return.sh
 
 bench:
 	python3 ./scripts/bench.py
@@ -32,3 +33,10 @@ research-cycle:
 	mkdir -p ../artifacts/five-bag-search
 	./scripts/bend Tetris/Game.bend -o ../artifacts/five-bag-search/game.mjs
 	bun --no-env-file --config=scripts/bunfig.toml --no-install research/five-bag-search.mjs ../artifacts/five-bag-search/game.mjs 5000 ../artifacts/five-bag-search/repro.json > ../artifacts/five-bag-search/repro.log
+
+# Bounded online search; use a new output path to retain earlier evidence.
+RETURN_OUT ?= ../artifacts/parallel-return/repro
+research-return:
+	mkdir -p ../artifacts/parallel-return
+	./scripts/bend Tetris/Game.bend -o ../artifacts/parallel-return/game.mjs
+	bun --no-env-file --config=scripts/bunfig.toml --no-install research/parallel-return.mjs --engine ../artifacts/parallel-return/game.mjs --out "$(RETURN_OUT)" --depth 7 --height 3 --workers 4 --cache 8192 --work 10000000

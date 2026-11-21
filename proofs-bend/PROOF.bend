@@ -39,6 +39,7 @@ import ./Proofs/Contact.bend as Contact
 import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
+import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -46,6 +47,7 @@ import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Examples/Policy.bend as PolicyExamples
 import ./Examples/BagPartition.bend as BagPartitionExamples
+import ./Examples/Return.bend as ReturnExamples
 
 def Laws.standard_dimensions():
   {==}
@@ -461,3 +463,6 @@ def Laws.continuous_bag_partition(records, end, run):
 
 def Laws.game_history_bag_partition(records, end, history):
   BagPartition.actual(records, end, history)
+
+def Laws.return_tree_sound(tree, goal, state, checked):
+  ReturnProof.sound(tree, goal, state, checked)

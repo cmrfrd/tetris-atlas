@@ -228,3 +228,11 @@ advances throughout. The chosen order remains fixed; arbitrary permutations and
 switching between orders are outside this theorem. Reusable `AtlasCycle` proof
 data and generic induction keep the full closure within the existing checker
 budget. The standard all-order survival certificate remains open.
+
+`PARALLEL-RETURN.md` describes the bounded-memory parallel online return search
+and its pure Bend checker/soundness theorem. The first-bag three-row result
+covers all 5,040 orders with shared-prefix choices and has both streamed and
+compiled Bend acceptance evidence. Its endpoint family is not yet certified
+safe, and the concrete large certificate is not a literal root proof theorem.
+`make research-return RETURN_OUT=../artifacts/parallel-return/my-run` reproduces
+it in a fresh output directory. The all-order infinite-play goal remains open.

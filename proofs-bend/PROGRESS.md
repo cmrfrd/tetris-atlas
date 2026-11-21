@@ -890,3 +890,50 @@ fifteen spec/certificate mutations, nine rejection controls and the unchanged
 was introduced; optional BendTT/external skill tools, remote CI, GPU/native
 exhaustive checks and unrelated root Cargo/performance reruns remain unrun.
 The all-order closed-policy witness and formal Rust bridge remain open.
+
+### Bounded-memory parallel online return search and checker soundness
+
+The active objective remains an all-order safe return from the actual empty
+board, with finite/low retained memory and high parallel computation. No safe
+family or infinite-play witness has been substituted by the first-bag result.
+`PARALLEL-RETURN.md` records the precise AND/OR quantifiers and open obligations.
+
+The host producer now searches exact actual-game successors depth first, with
+bounded exact-key memo storage and zero-memo recomputation supported. CPU workers
+split the seven opening draws. Each chosen move is fixed before all future-draw
+obligations are explored. Decision-only certificates stream to bounded files;
+the default verifier recomputes every successor/leaf with a small DFS stack.
+Work/output exhaustion is UNKNOWN. Complete bounded LOSE is distinct from global
+unwinnability. New output directories retain prior evidence.
+
+A first-bag height-three return was found for all 5,040 legal orders: four CPU
+workers, 8,192 memo entries/worker and 10,000,000 work units/worker. Streamed replay
+checks 8,659 internal decision rows; seven shards occupy 193,679 bytes and require
+at most 16 pending states during replay. There are 1,638 distinct endpoints
+(322 eight-cell and 1,316 eighteen-cell boards), not a proved safe family.
+A height-four return also succeeds with no memo. A four-worker run used about
+279.5 MiB total RSS despite zero memo; runtime/GC overhead remains material.
+One `--smol` trial did not establish a clear reduction; its rejected evidence is
+retained and the default mode is unchanged. The height-two first-bag and
+35-piece empty-return probes remain UNKNOWN at their recorded budgets.
+
+The pure Bend `Return.check` independently accepts the generated three-row
+shards. Generic `return_tree_sound` is proved in the ordinary checker after blind
+back-translation confirmed all seven choices, actual complete-state successors,
+admission, target semantics, finite history memory and lack of a closure claim.
+The generated large certificate has computational acceptance evidence only; it
+is not a literal root proof theorem, a proved JSON decoder or a BendTT result.
+
+`make test` passes with 82 public laws/imports, seventeen example laws, 33 core
+and twenty spec/certificate mutations, nine original rejection controls and the
+unchanged game oracle. Added controls exercise an online-choice trap that
+clairvoyant plans pass, exact bounded LOSE, cache/no-cache agreement, work/output
+UNKNOWN, all 5,040 first-bag paths without memo, truncated/missing/invalid/extra
+rows, duplicate initial pieces, two real worker threads and compiled Bend replay.
+The complete import closure remains within the unchanged 10-CPU/60-wall-second
+guard. Runtime Game.bend and toolchain pins are unchanged; Rust/performance,
+optional BendTT/external-skill/remote/GPU/native-exhaustive gates remain unrun.
+All logs, reports, statement snapshots and initial proof-layout failure are
+retained under ignored `artifacts/parallel-return/`. Next work is a certified
+continuation for the entry family and ranked/shared return graphs that avoid
+unfolding `5040^5` paths; the ultimate all-order goal stays active.

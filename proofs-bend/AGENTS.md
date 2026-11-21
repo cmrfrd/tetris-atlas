@@ -135,3 +135,14 @@ at every step. Its reusable data certificates contain checked period execution
 and nonempty evidence. Reuse generic period proofs when concrete type expansion
 hits the fixed checker budget; preserve all claims and resource limits. Profiling
 copies of the compiler are evidence tools only: final gates use the unchanged pin.
+
+Read `PARALLEL-RETURN.md` before bounded online return work. Keep the environment/
+player quantifiers alternating at every piece. Parallelize independent current-
+piece obligations; a separate plan for each full permutation permits lookahead.
+Use exact state keys, bounded memo eviction/recomputation and UNKNOWN on resource
+exhaustion. Recheck actual successors and all seven choices. A boundary height
+bound or supplied `Atlas` target is not certified safe without closure. Distinguish
+generic ordinary-checker soundness, literal checked witnesses and compiled Bend/
+host computational acceptance. Stream decision certificates by default; the
+optional Bend cross-check materializes a shard. Retain search/replay parameters,
+hashes and rejected/exhausted evidence, and update relevant docs in every change.

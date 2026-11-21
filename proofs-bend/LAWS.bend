@@ -16,6 +16,7 @@ import ./Rules/BagHistory.bend as BagHistorySpec
 import ./Rules/BagRun.bend as BagRunSpec
 import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
+import ./Rules/Return.bend as Return
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -722,3 +723,12 @@ law game_history_bag_partition:
   for +end: Game.State
   for history: History.GameHistory(records, Game.init(), end)
   BagPartitionSpec.BagPartition<BagRunSpec.project(records), Rules.state_bag(end)>
+
+# Guarantees: Accepting a finite return tree gives admitted states, successful actual responses for every legal next piece, and a target at every reached leaf.
+# Why it matters: Parallel producers must supply one online branching strategy; separate plans chosen with knowledge of future bag orders cannot satisfy this contract. Target closure is a separate obligation.
+law return_tree_sound:
+  for +tree: Return.ReturnTree
+  for +goal: Return.ReturnTarget
+  for +state: Game.State
+  for checked: {Return.check(tree, goal, state) == True{} : Bool}
+  Return.Meaning(tree, goal, state)

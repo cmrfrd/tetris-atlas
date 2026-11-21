@@ -10,6 +10,16 @@ scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 mutations = [
+    ("return-accept-top-out", "case G.TopOut{}: False{}", "case G.TopOut{}: True{}",
+     "outcome_sound", "Proofs/Return.bend", "Rules/Return.bend"),
+    ("return-forget-successor", "Bool.and(E.state_same(state, next), child)", "child",
+     "outcome_sound", "Proofs/Return.bend", "Rules/Return.bend"),
+    ("return-forget-continuation", "Bool.and(E.state_same(state, next), child)", "E.state_same(state, next)",
+     "outcome_sound", "Proofs/Return.bend", "Rules/Return.bend"),
+    ("return-omit-J", "edge(jm, jn, G.draw(state, G.J{}), check(jt, goal, jn))", "True{}",
+     "sound", "Proofs/Return.bend", "Rules/Return.bend"),
+    ("return-ignore-target", "case Finish{}: Bool.and(P.node_valid(state), target(goal, state))", "case Finish{}: P.node_valid(state)",
+     "sound", "Proofs/Return.bend", "Rules/Return.bend"),
     ("partition-forget-partial-mask", "G.refill(mask, U32.is_zero(mask))", "127",
      "refill_false", "Proofs/BagPartition.bend", "Rules/BagPartition.bend"),
     ("five-bag-wrong-policy", "P.AtlasRule{G.Turn{G.Board{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 126, G.O{}}, P.AtlasMove{G.R0{}, 0n}}", "P.AtlasRule{G.Turn{G.Board{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 126, G.O{}}, P.AtlasMove{G.R0{}, 1n}}",

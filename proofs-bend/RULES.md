@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 81 public laws and thirteen checked examples, with no runtime
+work now supplies 82 public laws and seventeen checked examples, with no runtime
 changes or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -180,7 +180,7 @@ the set. One fixed table protects every finite legal prefix. The new-game
 corollary explicitly requires checked init membership; no concrete closed set
 is supplied. Illegal draw prefixes return true without playing the remainder.
 Examples distinguish local opening success, failed global closure, malformed
-bag rejection and empty-set initial nonmembership. Fifteen certificate/spec mutation
+bag rejection and empty-set initial nonmembership. Twenty certificate/spec mutation
 controls protect invalid-result rejection, membership, all seven pieces and bags.
 
 The existential controllable predecessor is also exact: after each available
@@ -252,3 +252,15 @@ is byte-identical to the measured kernel. No Rust source changed. The kernel and
 rule proofs are integrated in the original `tetris-proofs-bend` worktree; see
 `OBLIGATIONS.md` for integration checks and the next mathematical obligations,
 and `PERFORMANCE.md` for historical timing scope.
+
+`return_tree_sound` establishes the meaning of an accepted finite online return
+program: admitted states, actual successful piece-specific transitions with exact
+complete successors, and targets at every reached leaf. The branch fixes its
+move before the future draw is selected, and may retain finite history memory.
+Targets are an exact supplied list or an exhausted-bag height predicate; neither
+asserts closure. Four examples check opening membership and exhausted-boundary
+semantics. Five mutations reject top-outs, forgotten successors/continuations,
+omitted J and ignored targets. The streamed search/replay tests now run in
+`make test`, including an offline-versus-online choice trap and resource UNKNOWN.
+See `PARALLEL-RETURN.md` for the all-first-bag-order computational result, evidence
+boundary and still-open safe-family/infinite-play obligations.
