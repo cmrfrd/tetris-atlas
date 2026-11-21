@@ -559,3 +559,13 @@ opening only for one-bag return to the fixed target. Both unrestricted retries
 remain UNKNOWN. Production entry/worklist and public sources stay unchanged;
 native integration passes again. The new doc records finite bounds, individual
 RSS observations and the substantial raw proof-file size.
+
+[SHARED-COUNTER.md](SHARED-COUNTER.md) stores new branch records separately from
+one accepted prefix, preserving logical IDs and complete states. Seventeen
+left-edge O/I component counters and the parent check pass independently.
+Both tested edge O responses are now refuted for the fixed one-bag target;
+middle placements and other targets/horizons remain open. Equivalent storage
+with one shared prefix saves 1,356,501,504 bytes versus seventeen copies. This
+batch does not hit imported facts; an explicit valid control exercises prefix
+references. Full-bag retries remain UNKNOWN. Native integration passes again;
+public sources, selected worklist, entry and ordinary limits remain unchanged.

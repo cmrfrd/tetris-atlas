@@ -2262,3 +2262,50 @@ and Game kernel are unchanged. The passing 114-law ordinary suite at `191f148a`
 still applies, with unchanged limits. Optional kernel/external/GPU gates and root
 Cargo/merge checks remain unrun. Further earlier-response/target discovery,
 certified complete closure and infinite play remain open.
+
+
+## Shared counter layout and independently checked left-edge opening
+
+`SHARED-COUNTER.md` stores a branch's new 212-byte records separately from the
+accepted prefix while preserving logical IDs and complete state/rank keys.
+Preparation binds both physical files, their namespace and the exact root;
+replay resolves older references across either file. No board/bag bit packing,
+reflection quotient, Game rule or public API changes. A valid imported-reference
+control passes; self-reference, missing response, false winning-refutation,
+wrong opening, unfinished-root and wrong-prefix-identity controls reject.
+
+Four workers search all seventeen distinct I successors after O at R0/column
+0. All seventeen complete five-placement counters pass independent actual
+prefix/root binding and every-new-row replay: 5,858,506 records / 234,340,240
+move cases in 731 complete ranges. Search takes 125.80 observed seconds and
+replay 127.27; these are not controlled performance comparisons. There are no
+production imported-fact hits or prefix references in this left-edge batch.
+The valid prefix-reference fixture separately exercises the shared reader.
+
+Actual I-draw composition covers all forty responses, and actual init/full bag
+and empty/exhausted bag reach the same parent. Missing-component/rank/position
+controls reject. Together with the separately checked column-8 result, both
+tested edge O responses cannot guarantee a one-bag return to this fixed target.
+Middle placements, larger targets, later returns and infinite play remain open;
+these are host computational negatives, not new Bend proof terms or game-loss
+classifications. Two unrestricted seven-placement retries use 12,101 exact
+facts and remain UNKNOWN; the flat retry uses both opening facts.
+
+Append files total 1,242,003,272 bytes. Counting the shared prefix once gives
+1,326,784,616 bytes versus 2,683,286,120 for the same new records with seventeen
+prefix copies: 1,356,501,504 bytes saved. Historical files are preserved.
+Maximum timed-command RSS is 243.02 MiB; replay reaches 99.17 MiB. Neither is
+an aggregate or hard bound. A first syntax-aborted launch and source/logs are
+retained; corrected syntax, reader controls, final audit and native integration
+pass. The earlier audit is retained beside the final audit that additionally
+rebinds the prior edge fact and target namespace.
+
+The 1,726-file manifest is `artifacts/compact-shared-counter/manifest.json`,
+SHA-256 `733d81a3d2fc86bf54090cb4da072a1b307d85c90fa1461fd1e8685ff50867dc`.
+README, COUNTER-BANK, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/closure docs
+need no edit: public contracts, codec, kernel, target, entry and selected
+worklist are unchanged. The passing 114-law ordinary suite at `191f148a` still
+applies with unchanged limits. Optional kernel/external/GPU gates, root Cargo/
+merge checks, formal Rust correspondence and decoder/backend proofs remain
+open. Complete safe-family closure and infinite play remain unproved.

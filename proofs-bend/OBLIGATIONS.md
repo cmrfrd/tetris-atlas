@@ -1124,3 +1124,44 @@ The worklist remains 699 READY / 984,725 NEEDS with no state exclusions or query
 rewrites. Required next work remains an online return policy with different
 earlier choices or another supported target, complete safe-family closure and
 guaranteed entry. The infinite-play objective remains active and unachieved.
+
+
+## Shared physical counter prefix and second edge constraint
+
+`SHARED-COUNTER.md` establishes the column-0 counterpart through fresh actual
+transitions, not reflection. All seventeen I successors after O at R0/column 0
+have independently accepted five-placement counterstrategies into the unchanged
+exact target. All 5,858,506 appended rows / 234,340,240 move cases pass, with
+complete range coverage, prefix/file identity and root/state binding. Actual
+I-draw composition covers all forty responses and matches the parent reached
+from actual init/full bag and empty/exhausted bag. Missing-component, wrong-rank
+and wrong-opening controls reject.
+
+Established computational claim: both tested edge O responses are unavailable
+to an online policy guaranteeing one-bag return into this particular target.
+This neither classifies empty losing nor resolves middle openings, other
+targets/horizons or infinite play. Two subsequent full-bag retries using 12,101
+exact facts remain UNKNOWN. These are host counterstrategy checks using the
+compiled pure Bend Game, not new Bend proof terms or kernel verdicts.
+
+One accepted prefix file plus per-branch append files preserve all logical
+IDs and full state bits. At equivalent new records, standalone storage is
+1,326,784,616 bytes versus 2,683,286,120 with seventeen prefix copies. This batch
+does not hit imported facts or reference prefix rows; an explicit valid control
+exercises references into the shared file. Self-reference, omitted-response,
+false-winning-refutation, wrong-prefix and unfinished-root controls reject.
+Finite search/reader bounds and raw observations are recorded; maximum command
+RSS is 243.02 MiB and replay 99.17 MiB, without aggregate/hard-bound claims.
+
+The syntax-aborted first launch and first successful audit are preserved beside
+the corrected run and stronger final audit. Native integration and final
+source/byte/coverage audit pass. The 1,726-file evidence manifest is under
+`artifacts/compact-shared-counter/`; the new doc records its digest. Production
+database and complete two-bag entry retain exact digests, with no state exclusions
+or query rewrites. Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE
+and earlier entry/closure docs were assessed unchanged. Public sources and
+toolchain are unchanged; the passing 114-law ordinary gate at `191f148a` still
+applies with unchanged limits. Optional kernel/external/GPU gates, root Cargo/
+merge checks, formal Rust correspondence and decoder/backend proofs remain
+open. An actual complete return/closure witness and guaranteed entry are still
+required; the infinite-play objective remains unachieved.

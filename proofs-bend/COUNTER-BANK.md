@@ -138,3 +138,8 @@ one-bag target, or find another supported target/return horizon. A certified
 closed safe family and guaranteed entry are still required for infinite play.
 The selected worklist remains 699 READY / 984,725 NEEDS; the preserved entry
 still covers all 25,401,600 ordered initial bag pairs.
+
+[SHARED-COUNTER.md](SHARED-COUNTER.md) later checks the left-edge O opening
+independently and replaces repeated copied prefixes with one shared file and
+separate append files. It records the exact storage saving, new reader controls
+and unresolved full-bag retries. The historical evidence above is preserved.

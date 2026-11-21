@@ -186,6 +186,11 @@ Their composed counterstrategy rules out that O response for a one-bag return
 to the fixed target. Other openings and the infinite-play goal remain open;
 two unrestricted retries stay UNKNOWN and the production worklist is unchanged.
 
+[SHARED-COUNTER.md](SHARED-COUNTER.md) independently checks the other edge O
+opening and stores each branch's new records beside one shared accepted prefix.
+Both edge responses are ruled out only for the fixed one-bag target; middle
+placements and infinite play remain open. Two full-bag retries stay UNKNOWN.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
