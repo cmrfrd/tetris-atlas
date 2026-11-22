@@ -315,8 +315,17 @@ programs; infinite play and hard memory remain unproved.
 
 [ENTRY-PREFIX.md](ENTRY-PREFIX.md) records a completely replayed three-placement
 prefix with 1,026,261 states and six freshly accepted partial-bag components.
-Three recovered O/S/Z responses each cover all 720 remaining orders. The full
-seven-choice entry root remains UNKNOWN; the checkpoint stays at 725 programs.
+Three recovered O/S/Z responses each cover all 720 remaining orders. At that
+stage the full seven-choice entry root remains UNKNOWN and the checkpoint stays
+at 725 programs.
+
+[ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) then establishes that full return by
+checking L/J responses and partitioning the remaining T choice across distinct
+first placements. The composed 3,390-row program passes all 5,040 orders and
+complete actual/SQL/canonical/strict/census checks. Its separate checkpoint has
+**726 READY / 984,698 NEEDS**, 960 new endpoint edges and no new states. The
+selected closed subset remains empty; 1,838 new intermediate states require
+fresh alternative coverage before a larger-corpus closure claim.
 
 ## Evidence and trust
 

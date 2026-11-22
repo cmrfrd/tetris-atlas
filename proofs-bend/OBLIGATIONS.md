@@ -16,7 +16,18 @@ is supplied.
 
 ## Current claims
 
-[SUFFIX-BANK.md](SUFFIX-BANK.md) contains the latest separate checkpoint:
+[ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) contains the latest separate checkpoint:
+**726 READY / 984,698 NEEDS**, with one more complete seven-piece return and
+960 new endpoint edges, zero new states and empty selected closure. Every one
+of its 5,040 orders passes full actual/SQL/canonical acceptance and both full
+controls plus Boundary/strict/census checks. Actual first actions are separately
+checked. All prior state metadata, programs, edges, attempts and initial entry
+remain; earlier capped attempts stay UNKNOWN. The accepted table adds 1,838
+intermediate states beyond the excluded U3 union B, which therefore needs fresh
+all-move checking before any exclusion transfers. Safe closure, guaranteed
+entry, backend and hard-memory proofs remain open.
+
+[SUFFIX-BANK.md](SUFFIX-BANK.md) records the preceding separate checkpoint:
 **725 READY / 984,699 NEEDS**, seven new complete online seven-piece returns,
 9,105 new endpoint edges and zero new worklist states. Each root passes full
 5,040-order actual replay, exact SQL inclusion, canonical compiled Bend leaf-Atlas

@@ -4,6 +4,8 @@ A separate checkpoint now has **725 READY / 984,699 NEEDS**, adding seven
 fully checked online seven-piece returns, 9,105 endpoint edges and zero new
 worklist states. Nineteen older programs have an exit to a newly supported
 root. Its selected closed subset remains empty; infinite play is still open.
+The later [entry-response stage](ENTRY-RESPONSES.md) preserves this source and
+installs one further full return in a separate 726-program checkpoint.
 
 This follows [BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md). The new accepted
 programs introduce 8,432 nonboundary states outside the previously excluded

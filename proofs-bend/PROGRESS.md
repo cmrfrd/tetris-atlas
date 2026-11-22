@@ -3322,3 +3322,52 @@ RULES and Game performance docs need no edit. Existing component and ordinary
 limits remain unchanged; kernel/external/GPU/root workspace/merge and formal
 Rust/host/file/backend/hard-memory gates remain open or unrun. The infinite-play
 goal remains active and unachieved.
+
+
+## Checked missing responses and one complete initial-entry return
+
+The previous turn made progress by accepting six partial-bag programs. This
+continuation reuses them in a new complete root-reachable hint index: 1,491,028
+full states / 731 sources, 1,151 added facts. Independent complete source-row/
+reachability/union checking and all-member plus 10,000-case differential filter
+checking pass (22 false positives, exact SQL on possible hits). A separate
+current-piece producer reproduces known certificate bytes and keeps one-call/
+one-row exhaustion UNKNOWN. Three workers find L/J responses in 11,096,161 /
+13,294,159 calls; T remains UNKNOWN at sixteen million. Six O/I/S/Z/L/J responses
+pass full actual first-action, all-row/all-720-order, SQL/canonical acceptance
+and both complete rejection controls.
+
+A second index has 1,491,595 facts / 737 sources, adding 567 facts. Complete
+structural/filter checks again pass (23 false positives). Fixed actual T first
+placements give 34 distinct successful successors. Three workers try nine
+placements with unchanged per-query limits: seven exhaust sixteen million calls;
+codes 26/27 succeed after 1,260,729 / 6,207,323 calls. Both receive complete fresh
+720-order/SQL/canonical/first-action acceptance and both full controls. The other
+25 placements are explicitly unattempted after accepted responses are found.
+Known-certificate, work/data-cap and invalid-move controls pass. Every old UNKNOWN
+is retained separately from later certificates settling the finite claim.
+
+Composition picks T code 26 and the other six checked responses. The 3,390-row
+program covers all 5,040 full-bag orders; fresh complete actual replay, exact SQL
+inclusion of 960 distinct leaves, canonical compiled Bend acceptance and both
+full controls pass. Standard Boundary acceptance, strict enumeration and matching
+disk census pass too. Separate monotone installation reaches 726 READY / 984,698
+NEEDS and 651,291 edges, adding 960 edges, one program/attempt and zero states.
+All former metadata/programs/edges/attempts/initial entry remain. Twelve old
+selected programs reach this root; the earlier 718-program inventory's eleven
+incoming count is corrected for the actual 725-program source. All 726 selected
+roots still have exit witnesses, so selected closure remains empty.
+
+The new table adds 1,839 states outside old U3, including its bag-zero root
+already in B and 1,838 further intermediate states. Prior whole-corpus/union
+exclusions do not transfer to this extension. Final independent source/receipt/
+endpoint/preservation/closure audit and both file-by-file stage manifests pass;
+ENTRY-RESPONSES.md binds their identities. Largest completed measured RSS is
+170.61 MiB; aggregate/hard memory remains unproved. All search/ordinary limits
+remain unchanged and at most three Game workers are used. There are no
+unexpected failed checks in this increment; resource-limited branches remain
+UNKNOWN. Game, laws/proofs, native adapters and pins are unchanged from c1adddb6;
+prior ordinary 114-law/default/native evidence applies without rerun. Root guide,
+RULES, SQLite and performance docs need no edit. No dependency is added or
+kernel/external/GPU/root workspace/merge gate run. The full infinite-play,
+guaranteed-entry, formal backend and hard-memory objective remains unachieved.

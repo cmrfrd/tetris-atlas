@@ -4,14 +4,18 @@ Six additional partial-bag programs now pass complete independent actual replay,
 exact SQL endpoint inclusion, canonical compiled Bend leaf-Atlas acceptance and
 both full rejection controls. None supplies a new seven-choice boundary root or
 safe set. The checkpoint remains **725 READY / 984,699 NEEDS** with empty selected
-closure. Infinite play from actual init is still open.
+closure. Infinite play from actual init is still open. This is the preceding
+stage: [ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) subsequently checks the missing
+responses and installs a separately accepted full return in a 726-program copy.
 
 ## Critical initial-entry board and complete three-placement prefix
 
 The selected exhausted-bag board is the full eleven-word state
 `[1,0,0,1,7,7,3,3,3,3,0]`, key `01000001070703030303`. It is NEEDS in the
 725-program checkpoint, belongs to its checked two-bag initial-entry frontier,
-and has eleven incoming selected parent edges. This motivates the query;
+and has twelve incoming selected parent edges in that checkpoint. The earlier
+718-program selection inventory recorded eleven; the fresh 725-program audit
+corrects the count. This motivates the query;
 relevance does not establish a safe policy or permit future-piece information.
 
 A complete breadth-first prefix enumerates every enabled current piece and all

@@ -354,3 +354,12 @@ row/order, exact SQL leaf inclusion, canonical acceptance and both full controls
 check its actual first action separately. Preserve original capped attempts and
 source spool prefixes. Partial-bag successes are not READY boundary roots or safe
 sets; recheck the full seven-choice root before any checkpoint installation.
+
+For checked per-piece search and fixed-first-placement partitioning, follow
+`ENTRY-RESPONSES.md`. Bind each frozen hint extension to its accepted components
+and independently check complete source-row/index/filter coverage. Fixed first
+moves partition an existential response search; exhausted and unattempted
+branches do not establish losing facts. Preserve each branch's own budgets and
+UNKNOWN output. Require actual first-action and full suffix controls, then fresh
+complete seven-choice acceptance and standard census before monotone installation.
+A new table's states do not inherit an old whole-corpus exclusion unchecked.
