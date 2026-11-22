@@ -23,9 +23,21 @@ is supplied.
 acceptance and both rejection controls, plus Boundary/strict/census checks.
 An original rejected suffix and its separate checked terminal repair are retained.
 All 725 selected programs still have unresolved exits. Their new tables supply
-8,432 intermediate states outside the formerly excluded union; fresh all-move
-closure of that enlarged family is open. A prototype worker peaks near 1.19 GiB;
-bounded disk storage for generated plans is needed before scaling the search.
+8,432 intermediate states outside the formerly excluded union. The fresh
+expanded-corpus check below remains negative; the larger union with all external
+boundary candidates still needs its corresponding new interface check.
+
+[DISK-SUFFIX.md](DISK-SUFFIX.md) enforces a combined generated/imported disk-row
+cap and passes abstract reference/rank/cap controls plus actual known-root full
+checks. Fixed requests reproduce exact Game-call counts and certificate bytes.
+Disk-only RSS can still be high; collection checkpoints improve tested peaks
+but establish no hard memory or universal throughput guarantee. Seven refined
+retries remain UNKNOWN. A full fresh 1,659,944-state expansion/replay checks
+145,941,840 moves and 3,090,175 alternatives. Separate raw-import/rank witnesses
+exclude every nonempty closed subset of that exact corpus, including actual init
+at ID 719. This is compiled-Game/host evidence, not unrestricted loss, a new
+literal/kernel theorem or a survival certificate. The 725-program checkpoint,
+initial entry, Game and public proofs remain unchanged.
 
 [POOLED-CLOSURE.md](POOLED-CLOSURE.md) independently checks 118,600,280 Game
 move evaluations over 1,540,429 exact states and all 2,947,362 within-corpus

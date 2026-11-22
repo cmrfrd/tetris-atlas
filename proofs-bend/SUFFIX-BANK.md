@@ -116,9 +116,11 @@ The old whole-corpus exclusion cannot be transferred to newly introduced states.
 The accepted table union adds 8,439 complete states outside old U: seven bag-zero
 roots already in B and **8,432 further intermediate states**. By available-piece
 arity, the new counts are 33 at six, 153 at five, 576 at four, 1,571 at three,
-2,955 at two and 3,144 at one. A next U extension would have 1,659,944 states;
-its union with B would have 2,645,799. Both require fresh complete move-set replay
-and closure, not reuse of the old negative result.
+2,955 at two and 3,144 at one. The subsequent 1,659,944-state U extension receives
+fresh complete move-set replay and empty-closure checking in
+[DISK-SUFFIX.md](DISK-SUFFIX.md). Its larger union with B would have 2,645,799
+states and still needs a corresponding fresh interface check; the older union
+exclusion does not transfer.
 
 ## Evidence and memory limits
 
@@ -140,6 +142,12 @@ those logical caps established a process bound. Replace retained nested plans
 with bounded disk records/IDs and cap all generated plus imported positive data
 before broader parallel use. The seven checked certificates remain valid
 independently of producer memory use.
+
+The follow-up in [DISK-SUFFIX.md](DISK-SUFFIX.md) implements the stored-row cap.
+Disk records alone do not control the observed RSS, and a control with the old
+producer plus explicit collection is also small. The earlier peak therefore
+cannot be attributed solely to retained nested plans. The follow-up preserves
+all measurements and distinguishes bounded data from process-memory claims.
 
 Launch-order, unavailable-timeout-command, initial move-order, shared-output-path
 and rejected-target failures remain visible. Existing final outputs are never

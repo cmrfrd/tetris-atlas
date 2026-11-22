@@ -13,6 +13,8 @@ Tetris loss, a new literal Bend proof term, a kernel verdict, or an infinite-pla
 certificate. Its source checkpoint stays at **718 READY / 984,706 NEEDS**.
 The subsequent separately installed 725-program checkpoint is documented in
 [SUFFIX-BANK.md](SUFFIX-BANK.md).
+The expanded U-only closure is checked in [DISK-SUFFIX.md](DISK-SUFFIX.md);
+the old boundary-union exclusion here is not a result for that larger union.
 
 ## Classification without expanding another million states
 

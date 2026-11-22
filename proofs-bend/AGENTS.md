@@ -329,7 +329,17 @@ physical table can contain unused rows whose leaves miss the current target;
 an exact row/state/rank index is still an untrusted search hint. Require fresh
 complete root acceptance before installation, and retain rejected originals and
 separate repairs. Bound live generated/imported positive data, not merely memo
-entries or final emitted rows: nested retained plans exceeded one GiB in the
-prototype. Use bounded disk records/IDs before scaling that search. New accepted
+entries or final emitted rows: a prototype worker exceeded one GiB, and later
+controls show substantial runtime-collection sensitivity. New accepted
 intermediate states require fresh all-move closure; prior corpus exclusions do
 not transfer automatically.
+
+For bounded suffix-plan IO, follow `DISK-SUFFIX.md` and run
+`make test-disk-suffix-plans` after changing its store or reference encoding.
+Count all generated plus imported rows, including unused provisional successes.
+Tagged spool references are not certificate IDs: require root projection and
+the normal full actual/SQL/canonical acceptance pipeline. Row/work exhaustion
+and interrupted output remain UNKNOWN. Explicit disk caps do not bound runtime
+RSS; retain collection controls and adverse measurements rather than attributing
+a memory improvement solely to a representation change. Root-reachable hint
+indices still require full independent candidate acceptance.

@@ -9,6 +9,11 @@ It is a compiled-Bend/host computation, not a new literal or kernel proof.
 A fresh 1,651,505-state enrichment also has empty closure after full independent
 move-set and ranked-witness checks.
 
+The later 1,659,944-state extension in [DISK-SUFFIX.md](DISK-SUFFIX.md) adds the
+seven accepted suffix-program tables. Fresh replay of all 145,941,840 moves and
+a separate import/rank audit also find no nonempty closed subset. Its result
+is scoped to that exact expanded corpus; no old negative is transferred.
+
 This does not make these Tetris states losing. A successful strategy must leave
 this particular corpus. Infinite play and entry into a certified safe set remain
 open. Its source checkpoint stays byte-identical at **718 READY / 984,706 NEEDS**.

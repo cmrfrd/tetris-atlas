@@ -299,9 +299,16 @@ intermediate states are required; boundary-only enlargement cannot suffice.
 and 9,105 endpoint edges in a separate **725 READY / 984,699 NEEDS** checkpoint.
 One rejected suffix is repaired and freshly checked; all prior evidence remains.
 The selected closed subset is still empty. The accepted programs introduce
-8,432 intermediate states beyond the old boundary union. The prototype search
-peaks near 1.19 GiB in one worker and needs bounded disk plan storage before
-broader parallel use; its logical memo cap is not a process-memory bound.
+8,432 intermediate states beyond the old boundary union. Its original prototype
+peaks near 1.19 GiB; a logical memo cap is not a process-memory bound.
+
+[DISK-SUFFIX.md](DISK-SUFFIX.md) supplies capped disk plan records and tests
+unchanged certificates/call counts. Disk storage alone still has a high memory
+peak; explicit collection checkpoints improve the tested observations. Seven
+root-reachable-bank retries remain UNKNOWN. Fresh complete all-move replay and
+rank checking exclude every nonempty closed subset of the expanded 1,659,944-state
+corpus. The checkpoint stays at 725 programs; infinite play and hard memory
+remain unproved. `make test-disk-suffix-plans` checks the storage protocol.
 
 ## Evidence and trust
 

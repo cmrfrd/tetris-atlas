@@ -3181,3 +3181,74 @@ new dependency is added. Prior ordinary 114-law/default and native regression
 evidence applies without rerun. Kernel/external/GPU/root workspace/merge gates,
 formal correspondence/backend bridges, hard memory and infinite play remain
 open or unrun. The active goal is not complete.
+
+## Bounded disk plans, collection controls and expanded-corpus replay
+
+The previous goal turn is concrete progress: seven accepted continuations and
+the 725-program checkpoint remain authoritative. This increment addresses the
+prototype's resource behavior and rechecks the expanded state family.
+
+`research/disk-suffix-plans.mjs` stores provisional positives as 104-byte disk
+rows, with numeric memo references. Generated plus imported data is capped at
+65,536 rows, counting successes unused by the eventual root. Tagged source
+references are projected to ordinary postorder IDs, with full-state/rank
+deduplication, source hashes and decreasing ranks. Each output is at most
+6.5 MiB. Exhaustion stays UNKNOWN. `make test-disk-suffix-plans` passes abstract
+encoding/reference/rank/cap/output-preservation controls; these are not Game laws.
+
+Final actual known-root checks pass in 76 calls / 4,535 rows with byte-identical
+certificate, complete replay/SQL/canonical acceptance and both rejection controls.
+One-row/one-call caps return UNKNOWN. Compared successful requests preserve their
+exact Game-call counts and certificate bytes. A final guarded-store comparison
+reproduces the 3,049-row certificate in 4,420,764 calls.
+
+The first memory explanation was incomplete. Disk-only storage still reaches
+1,675.41 MiB on one comparison; scheduled `Bun.gc(true)` calls every 65,536 Game
+steps give about 174–182 MiB on the tested disk requests. The older nested-plan
+producer with the same collection schedule measures 168.59 MiB on the matching
+request; the final guarded disk store measures 170.50 MiB. These unpaired
+observations do not attribute the improvement solely to storage, establish a
+hard process bound or prove a throughput speedup. The disk row cap is a separate
+structural improvement, and all adverse variants are retained.
+
+A new root-reachable index covers 1,489,877 states from all 725 accepted roots,
+excluding the offending unused source row. Independent complete source-row/
+reachability/union checking passes, as does every-member prefilter validation
+and 10,000 differential cases (22 false positives, exact SQL on possible hits).
+The index remains an untrusted hint source. Its known-root control passes fully.
+Three workers retry seven remaining roots: five use sixteen million calls,
+two hit fifty wall seconds. All seven remain UNKNOWN; 80m completed calls and
+at least 30,474,240 partial calls are retained. Completed-worker RSS measures
+164.72–172.45 MiB; killed workers have no completed RSS footer. No new root or
+checkpoint change occurs.
+
+The separate expanded corpus retains all old IDs and adds exactly 8,439 accepted
+table states, for 1,659,944 states. Four workers enumerate 145,941,840 actual Game
+moves / 3,090,175 alternatives across 811 chunks. Three independent workers
+replay every move; fresh disk closure and a separate complete raw-import/rank
+witness audit pass with no nonempty closed subset. Actual init remains ID 719.
+This is finite compiled-Game/host exclusion of this exact corpus, not unrestricted
+loss or a new literal/kernel theorem. The larger union with all boundary
+candidates still needs a fresh interface check; old union exclusions do not
+transfer. Expansion RSS is 76.45–118.13 MiB; replay is 64.25–175.02 MiB.
+
+Final storage/corpus/index/pilot audits pass. A stopped unindexed-scan audit and
+a refused reused log path are retained, with separately completed replacements.
+`DISK-SUFFIX.md`, README, OBLIGATIONS, source-result cross-references and the
+scoped guide describe the final state. Root guidance, RULES, SQLite/native
+adapters and Game performance docs need no behavioral edit. Game/laws/proofs/
+native sources/pins are unchanged; prior ordinary 114-law/default and native
+regression evidence applies without rerun. Ordinary ten-CPU/sixty-wall limits
+and worker fifty-wall caps stay fixed. No dependency is installed. Kernel,
+external/GPU/root workspace/merge gates and formal codec/backend/hard-memory
+bridges remain open or unrun. Safe closure and guaranteed entry remain the
+unachieved full objective.
+
+All four retained manifests validate: `disk-suffix` has 171 files / 4,025,258
+bytes, SHA `245d2c69d07b401b62e4056f2939f7b308c76db554a628622b78043821e2706e`;
+`rooted-suffix-bank` has 23 / 97,862,623, SHA
+`65bb35435a93e4519f5731f399c1aef5069a7da93c47afd1adb51b63fe0f9723`;
+`rooted-suffix-search` has 61 / 1,358,857, SHA
+`41e04d11cfef61698b6a26682bbf673b9950647e66a004178f6d5d9dae4e90d5`;
+`pooled-closure-suffix` has 2,511 / 484,316,923, SHA
+`896fc90a667000725976c8d81c283ca1b796f8498a0e558ecb2579e44e2548e2`.
