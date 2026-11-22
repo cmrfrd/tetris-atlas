@@ -120,6 +120,11 @@ and compressed text size are distinct measurements.
 
 ## Concrete witness research
 
+Keep at most four actual Game workers in total across concurrent discovery,
+replay, controls and experiments; count overlapping cohorts together. SQL/host
+coordination also uses memory and CPU. Worker/data/cache caps and observed
+command RSS do not establish a hard or aggregate process-memory bound.
+
 Read `FIVE-BAG.md` for the checked five-bag return seeds and rejected closure.
 Keep offline search controllers outside the proof closure and generated reports
 under ignored artifacts. Record exact orders, bounds, score parameters and source/
@@ -363,3 +368,11 @@ branches do not establish losing facts. Preserve each branch's own budgets and
 UNKNOWN output. Require actual first-action and full suffix controls, then fresh
 complete seven-choice acceptance and standard census before monotone installation.
 A new table's states do not inherit an old whole-corpus exclusion unchecked.
+
+For the post-entry complete corpus and boundary-union exclusion, follow
+`ENTRY-CLOSURE.md`. Include every identified accepted table in the frozen union,
+check the exact source set and retained IDs, and reinstate previous removals.
+A partial closure queue, even with actual init still active, is not a nonempty
+closed certificate. Finish propagation and complete independent move replay
+before the separate ranked exclusion audit. First-unsupported-piece priorities
+remain relative to the checked corpus and cannot be promoted to game-loss facts.

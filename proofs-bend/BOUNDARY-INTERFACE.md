@@ -241,3 +241,17 @@ ten-CPU/sixty-wall ordinary limits and eight-MiB SQL caches are unchanged.
 Kernel, external/GPU/root workspace/merge gates are unrun. The checkpoint stays
 725 READY; safe closure, guaranteed entry, backend bridges and hard memory
 remain open.
+
+
+## Latest post-entry corpus
+
+[ENTRY-CLOSURE.md](ENTRY-CLOSURE.md) adds all fifteen freshly accepted tables,
+including the alternate T response and earlier prefix suffixes. Its full corpus
+has 1,662,252 states. A fresh complete six-piece projection contains 115,967
+states. The new 241-shard scan/replay checks all 986,580 B roots: exactly 726
+pass, matching its complete bag-zero interface. First unsupported O/I/S counts
+are 985,179 / 669 / 6. Full SQL partition/projection/rank composition checks
+exclude every nonempty closed subset of the exact 2,648,106-state union. The
+726-program checkpoint is unchanged. Earlier U3 reports above keep their original
+identities and scope; no old exclusion is inherited by a new family unchecked.
+The new six S priorities remain corpus-relative hints, not losing-game facts.

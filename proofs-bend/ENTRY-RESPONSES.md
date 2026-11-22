@@ -144,8 +144,13 @@ backend soundness or a survival theorem. No new dependency is installed; kernel,
 external/GPU/root workspace/merge gates remain unrun. Root guidance, RULES,
 SQLite and Game performance docs need no behavioral edit for this experiment.
 
-Next, expand the exact intermediate corpus using the new accepted states and
-recheck all alternatives, or use these newly checked suffixes to repair further
+The subsequent [ENTRY-CLOSURE.md](ENTRY-CLOSURE.md) completes this expansion
+using all fifteen newly accepted component/full-root tables. Fresh complete
+replay and ranked checking exclude every nonempty closed subset of the resulting
+1,662,252-state corpus and its 2,648,106-state union with B. The old exclusion
+was not transferred unchecked. This checkpoint is unchanged.
+
+Further work can use these newly checked suffixes to repair further
 pending roots in a separately frozen experiment. A nonempty certified closed
 policy plus guaranteed entry from actual empty init, and the formal backend and
 hard-memory obligations, remain necessary for the full objective.

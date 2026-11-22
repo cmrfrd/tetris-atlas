@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[ENTRY-CLOSURE.md](ENTRY-CLOSURE.md) supplies fresh complete alternative coverage
+for all fifteen recent accepted tables added to the old corpus: 1,662,252 states,
+146,128,560 actual Game calls and 3,094,595 distinct alternatives. Independent
+complete replay and a separate raw-import/available-piece/earlier-rank audit
+exclude every nonempty closed subset of this exact corpus. Full first-response
+replay of all 986,580 B candidates and exact six-piece projection checking also
+exclude every nonempty closed subset of its 2,648,106-state union with B. Only
+726 boundaries pass, exactly its existing bag-zero roots. These are finite
+compiled-Game/host exclusions, not unrestricted loss, new literal/kernel proof
+terms or infinite-play certificates. The checkpoint stays 726 READY / 984,698
+NEEDS; full safe closure, guaranteed entry, backend and hard memory remain open.
+
 [ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) contains the latest separate checkpoint:
 **726 READY / 984,698 NEEDS**, with one more complete seven-piece return and
 960 new endpoint edges, zero new states and empty selected closure. Every one
@@ -23,8 +35,9 @@ of its 5,040 orders passes full actual/SQL/canonical acceptance and both full
 controls plus Boundary/strict/census checks. Actual first actions are separately
 checked. All prior state metadata, programs, edges, attempts and initial entry
 remain; earlier capped attempts stay UNKNOWN. The accepted table adds 1,838
-intermediate states beyond the excluded U3 union B, which therefore needs fresh
-all-move checking before any exclusion transfers. Safe closure, guaranteed
+intermediate states beyond the formerly excluded U3 union B. Those states,
+alongside the other freshly accepted components, receive the complete new checks
+above. Future extensions still need fresh coverage. Safe closure, guaranteed
 entry, backend and hard-memory proofs remain open.
 
 [SUFFIX-BANK.md](SUFFIX-BANK.md) records the preceding separate checkpoint:

@@ -3371,3 +3371,55 @@ prior ordinary 114-law/default/native evidence applies without rerun. Root guide
 RULES, SQLite and performance docs need no edit. No dependency is added or
 kernel/external/GPU/root workspace/merge gate run. The full infinite-play,
 guaranteed-entry, formal backend and hard-memory objective remains unachieved.
+
+
+## Complete post-entry corpus and frozen-boundary union exclusion
+
+The previous turn made progress by accepting a full 5,040-order entry-board
+return in a separate 726-program checkpoint. This increment adds all fifteen
+recently accepted component/full-root tables to U3, retaining every old ID and
+reinstating old removals. Independent exact source-table union/census checking
+passes: 2,308 added full states from 10,088 physical rows, for 1,662,252 states
+and 740 sources. Actual empty init with bag 127 stays ID 719.
+
+Four workers completely enumerate 146,128,560 actual Game moves and 3,094,595
+within-corpus alternatives across 812 chunks. Three independent workers replay
+every state, available current piece and all forty moves, requiring exact edge
+sets/minimum move codes. Complete coverage passes. The first forty-second disk
+closure slice ends PARTIAL_UNKNOWN with 40,849 active states and init retained;
+its capped continuation finishes with every state removed. The provisional
+queue is never treated as a winning certificate. Separate complete raw-import,
+available-adversary-piece and earlier-rank checking passes, excluding every
+nonempty closed subset of this exact corpus, not unrestricted Tetris survival.
+
+A complete independently checked six-piece projection contains 115,967 states.
+One scanner worker and one independent replayer cover every frozen B root in
+241 shards, with 39,443,295 / 39,439,923 Game calls. Exactly 726 positive roots
+match the full corpus's bag-zero interface. The six remaining first-S failures
+are retained as corpus-relative search priorities, with actual O/I first-response
+hints and current checkpoint/coverage identities. None is an entry-frontier root;
+these hints are not complete suffixes or losing-game proofs.
+
+Complete SQL-export/partition/projection and composed-rank checks exclude every
+nonempty closed subset of the 2,648,106-state union with B. Earlier exclusions
+were not transferred. The independent final source/receipt/coverage/union audit
+and both streaming file manifests pass; ENTRY-CLOSURE.md binds their identities.
+The 726-program checkpoint, its selected closure, target B and complete initial
+entry remain unchanged. No worklist record or attempt is changed, and no game
+state is marked losing.
+
+Expansion command RSS is 76.28–82.02 MiB; full independent replay 65.27–173.94;
+boundary scan 60.94–102.19; boundary replay 55.09–61.36. Three full-corpus replay
+workers overlap one scanner/replayer; the combined Game count stays at most four.
+Host SQL preparation/closure also runs; no aggregate/hard-memory or throughput
+claim follows. Per-worker fifty-wall, closure forty-second slices and ordinary
+ten-CPU/sixty-wall limits remain unchanged. Partial snapshots/logs are retained.
+
+Game, public laws/proofs, maintained producers/checkers, native adapters and pins
+are unchanged from 2612841e. Prior ordinary 114-law/default/native and actual-Game
+fixture/corruption evidence applies without rerun; fresh full production replay
+supplies this increment's new evidence. There is no new literal/kernel verdict
+or formal Rust/host/file/codec/backend theorem. Root guidance, RULES, SQLite and
+Game performance docs need no edit. No dependency is added; kernel/external/GPU/
+root workspace/merge gates remain unrun. Safe closure and guaranteed entry from
+actual empty init remain open; the full goal stays active and unachieved.

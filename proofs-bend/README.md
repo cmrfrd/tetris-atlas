@@ -324,8 +324,12 @@ checking L/J responses and partitioning the remaining T choice across distinct
 first placements. The composed 3,390-row program passes all 5,040 orders and
 complete actual/SQL/canonical/strict/census checks. Its separate checkpoint has
 **726 READY / 984,698 NEEDS**, 960 new endpoint edges and no new states. The
-selected closed subset remains empty; 1,838 new intermediate states require
-fresh alternative coverage before a larger-corpus closure claim.
+selected closed subset remains empty. The subsequent
+[ENTRY-CLOSURE.md](ENTRY-CLOSURE.md) independently checks all fifteen recent
+accepted tables: 1,662,252 states, 146,128,560 complete move evaluations and
+3,094,595 alternatives. No nonempty closed subset exists in that corpus or its
+2,648,106-state union with B. The 726-program checkpoint remains unchanged;
+any winning policy must include states outside this exact family.
 
 ## Evidence and trust
 
