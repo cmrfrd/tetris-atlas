@@ -16,6 +16,13 @@ is supplied.
 
 ## Current claims
 
+The SQLite integration in [SQLITE.md](SQLITE.md) is native runtime evidence only:
+736 finite prepared membership queries and typed-value/transaction examples pass
+on the pinned compiler. Foreign effects and system SQLite stay outside proof
+closures; upstream bundled `PROOF.bend` fails the current foreign-dependency gate.
+Pure/effect separation, JS/Wasm compatibility, backend soundness and throughput
+comparisons remain unresolved. The existing accepted search backend is unchanged.
+
 The latest all-phase checkpoint is described in [ALL-PHASES.md](ALL-PHASES.md):
 717 READY / 984,707 NEEDS, zero new states, and empty selected closure. Three
 new full-root returns pass complete 5,040-order actual/SQL/canonical compiled

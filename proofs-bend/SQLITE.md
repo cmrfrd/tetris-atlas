@@ -1,0 +1,116 @@
+# Vendored SQLite for native Bend research
+
+The requested [bend-over SQLite package](https://github.com/subtleGradient/bend-over/tree/907817337700fd1b85c8afbede625b6fe1ed001a/packages/sqlite)
+is copied locally under `vendor/bend-over-sqlite/`: version **0.1.0.1**, revision
+`907817337700fd1b85c8afbede625b6fe1ed001a`. Its MIT-0 license and bundled
+third-party notices/license texts are retained. The adjacent
+`vendor/bend-over-sqlite.upstream.json` lists all eighteen original files,
+upstream byte hashes, original toolchain and local modifications. No submodule,
+Hub import, npm installation or compiler upgrade is needed for the native lane.
+
+## Compatibility with the pinned compiler
+
+Upstream targets Bend 2.0.29 and Bun 1.4.2. This project retains Bend 2.0.40 and
+Bun 1.3.9. Two narrowly scoped compatibility changes are recorded by file/hash:
+
+- Rename the SQL `Text` constructor to **`SqlText`** in the Bend source and its
+  C/JS effect IDs. Current Base already defines the event constructor `Text`.
+- Remove the obsolete third zero argument from nineteen C `io_eff` registrations;
+  the pinned compiler accepts two arguments.
+
+Other upstream files remain byte-identical. Upstream README examples referring
+to `S.Text` need `S.SqlText` locally; its relative repository/tooling links refer
+to the original upstream layout. Follow this document for project commands.
+
+Initial unmodified checks fail on the constructor collision; after the rename,
+the C compiler reports the effect-registration mismatch. Those logs are retained
+under ignored `artifacts/sqlite-vendor/`. Initial local harness drafts also expose
+and correct match-binder order, the IO/result boundary and pair-list quantity.
+The subsequent native checks pass without changing the compiler or proof limits.
+
+Upstream `PROOF.bend` is **not accepted by our ordinary checker**: its imported
+`sqlite.bend` bundles 53 definitions depending on foreign effects. The current
+checker rejects that dependency closure even though its diagnostic says no law
+uses those effectful definitions. No unsafe/foreign exception is enabled, and no
+upstream law is promoted to a project theorem. Separating upstream pure values
+and effect wrappers, then rechecking their laws, remains future work.
+
+## Direct native exact-target interface
+
+`research/SqliteTarget.bend` is a runtime IO module exposing:
+
+| Operation | Result |
+|---|---|
+| `open(path)` | Read-only connection plus one prepared exact lookup, or an error |
+| `contains(target, state)` | The returned target handle plus membership or an error |
+| `close(target)` | Finalize the statement and dispose the connection |
+
+The SQL schema is `states(key BLOB PRIMARY KEY)` with complete ten-byte keys.
+The adapter checks **bag zero and all ten full U32 columns <=255 before making
+the key**. It never truncates high bits or aliases a live/full bag to an exhausted
+bag. Out-of-domain values return false. In-domain candidates execute the bound
+`SELECT 1 FROM states WHERE key=?1`; SQL/open/bind/step failures remain errors.
+
+One affine target owns its connection and statement. Each lookup resets and
+rebinds that statement, retaining no membership cache or collected result set.
+Opening configures an eight-MiB SQLite page cache, disk temporary storage, zero
+mmap and query-only mode. This bounds those configured resources, not total
+process memory or database size. Independent workers need independent targets.
+Prefer prepared `step` over the library's collecting `query` for large scans;
+do not import/export entire database images merely to perform membership tests.
+
+Existing discovery and independent Python membership checks keep their current
+backends and frozen identities. This adapter enables native Bend research access;
+it has not been substituted into the accepted certificate pipeline. No search
+speedup or worker-scaling improvement is claimed without an equal-workload
+comparison and independent certificate rechecks.
+
+## Checked runtime coverage and limitations
+
+Run the self-contained optional native check with a fresh output path:
+
+```sh
+make test-sqlite SQLITE_OUT=../artifacts/sqlite-check-new
+```
+
+To compare finite queries against an existing external target from the repository
+root, without changing it:
+
+```sh
+python3 proofs-bend/research/check-sqlite.py artifacts/sqlite-check-new \
+  --target artifacts/external-exact-return/target.sqlite
+```
+
+The final recorded run `artifacts/sqlite-vendor/check-06/report.json` passes:
+
+- All vendored file identities and the exact local patch identities.
+- 168 fixture queries with repeated reset/rebind, present/absent keys, every
+  column's overflow guard, U32 maximum and nonzero/full-bag rejection.
+- 568 finite queries against the unchanged frozen 986,580-state SQL database,
+  independently compared with Python SQLite. This does not enumerate that family.
+- The original transaction/counter example, returning `Counter: 1`.
+- Insert statistics, signed 64-bit minimum, renamed text values and blob round
+  trips through bound native queries and scoped transaction/disposal.
+- Missing-database and missing-schema controls fail explicitly, without creating
+  the missing database or changing the schema fixture.
+
+Each compile/run helper has a sixty-wall-second cap. This is executable native
+compatibility evidence, not a law, kernel verdict, SQLite soundness theorem,
+universal codec proof or survival certificate. SQLite C effects and the system
+SQLite library remain trusted runtime dependencies outside every project proof
+closure. Game, rule semantics and public law statements are unchanged.
+
+The full project `make test` suite and the new `make test-sqlite` target pass.
+Their logs and the final native report are retained under `artifacts/sqlite-vendor/`.
+The 95-file manifest (2,271,722 bytes) is `artifacts/sqlite-vendor/manifest.json`,
+SHA-256 `7aa771e242006390042ede871ab8cbebbb57a6f1e6f015dccc1da356ea48ebc1`.
+The broad whitespace check flags the original Emscripten license's trailing
+space/final blank line. That license remains byte-identical; the remaining
+staged files pass the whitespace check.
+
+The copied JS host uses SQLite Wasm, with an additional pinned upstream npm
+dependency. Its Bun lane rejects persistent filesystem paths. Wasm assets and
+browser tooling are not installed or run here; the JS effect-name change alone
+does not establish JS/backend compatibility. Native Linux and alternate SQLite
+libraries also remain untested. Optional kernel/external/GPU/root Cargo/merge
+gates are not run for this isolated integration.

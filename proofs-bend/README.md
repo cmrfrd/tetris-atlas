@@ -264,6 +264,12 @@ selected programs still have unresolved exits; certified safe closure remains op
 
 ## Evidence and trust
 
+[SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned
+source/license, two Bend 2.0.40 compatibility patches and tested native prepared
+lookup adapter. The IO module stays outside every proof closure; existing search
+and certificate backends retain their frozen identities. Native runtime checks
+pass; upstream bundled foreign-effect proof checking and JS/Wasm remain unresolved.
+
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
 It establishes the statements in `LAWS.bend` under Bend's ordinary checker.
 These cover configuration, coordinate shape correspondence, shape metadata,

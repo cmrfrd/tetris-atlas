@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -19,6 +19,11 @@ test: check
 # Optional native producer integration; requires the native compiler toolchain.
 test-native-return:
 	./scripts/check-native-return.sh
+
+# Optional native SQLite compatibility checks. Use a fresh artifact path.
+SQLITE_OUT ?= ../artifacts/sqlite-check
+test-sqlite:
+	python3 ./research/check-sqlite.py "$(SQLITE_OUT)"
 
 bench:
 	python3 ./scripts/bench.py

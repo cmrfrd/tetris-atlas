@@ -259,3 +259,13 @@ and require full seven-choice root acceptance before installation. Report the
 phase distribution of new positives and the exact selected-closure audit rather
 than inferring closure from a larger program count. Bind unchanged membership
 optimizations to their earlier complete validation and comparison receipts.
+
+For native SQLite IO, read `SQLITE.md` and the pinned vendor manifest. Keep
+foreign effects outside every proof closure; do not bypass ordinary checker
+rejections. Preserve upstream file hashes and document local patches. Use native
+read-only prepared statements for external disk targets, full-word guards before
+key construction, and explicit returned errors. Run `make test-sqlite` after
+adapter/vendor changes; compare workloads and recheck certificates before replacing
+an accepted backend. The vendored JS/Wasm lane has separate uninstalled dependencies
+and does not support filesystem database paths in Bun. Do not import whole database
+images for point lookups or claim a throughput/hard-memory improvement from vendoring.

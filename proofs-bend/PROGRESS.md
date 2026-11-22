@@ -2773,3 +2773,38 @@ are still required for the active infinite-play objective.
 
 The 2,390-file retained manifest is `artifacts/external-all-phases/manifest.json`,
 SHA-256 `e2a172ce211d71b2645eeb24d7c4a20372dba0ffc4ca766f71c8dc28eccc465b`.
+
+## Local SQLite dependency and native exact-target adapter
+
+`SQLITE.md` records the requested local copy of bend-over's SQLite package,
+version 0.1.0.1 at `907817337700fd1b85c8afbede625b6fe1ed001a`. All eighteen
+upstream files and license notices are retained with source hashes. The local
+port renames the SQL Text constructor to SqlText and removes obsolete third
+arguments from nineteen C effect registrations, retaining Bend 2.0.40 / Bun
+1.3.9. Initial compiler errors and local harness repairs remain in artifacts.
+
+`research/SqliteTarget.bend` owns a native read-only connection and one prepared
+exact-key lookup. Bag-zero/full-column guards precede key construction; each
+lookup resets and rebinds the existing statement and returns its affine handle
+plus membership or an explicit error. SQLite uses an eight-MiB page cache,
+disk temporary storage, zero mmap and query-only mode. No whole database image
+is imported, and no membership cache or collected scan is retained.
+
+The final native harness passes 168 repeated fixture queries, 568 finite
+Python-compared queries against the unchanged external target, the upstream
+transaction/counter example, insert statistics and 64-bit/text/blob bound
+round trips. Missing database/schema controls reject without changing files.
+The new optional `make test-sqlite` entry runs the self-contained fixture checks.
+
+The upstream proof entry remains rejected by the current ordinary checker:
+its module contains 53 definitions depending on foreign effects. No gate is
+bypassed and none of its laws is promoted. Pure/effect separation remains open.
+Existing Game/public proofs and pins are unchanged; SQLite IO stays outside
+every project proof closure. JS/Wasm, Linux, alternate SQLite libraries,
+runtime/backend soundness and throughput comparisons remain unverified.
+Existing search/certificate backends retain their frozen identities; this
+integration supplies native Bend access without a speedup or survival claim.
+Full project `make test` and optional `make test-sqlite` pass; ordinary limits
+remain ten CPU / sixty wall seconds. Optional kernel/external/GPU/root Cargo/
+merge gates remain unrun. Source identities, failed drafts and final logs are
+retained under ignored `artifacts/sqlite-vendor/`.
