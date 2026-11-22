@@ -130,3 +130,13 @@ browser tooling are not installed or run here; the JS effect-name change alone
 does not establish JS/backend compatibility. Native Linux and alternate SQLite
 libraries also remain untested. Optional kernel/external/GPU/root Cargo/merge
 gates are not run for this isolated integration.
+
+The latest recheck on `83f495bb` passes in
+`artifacts/sqlite-vendor/recheck-83f495bb/report.json` (SHA-256
+`7bf9c3d29956c628dc3ef1e2327f858414453230e345d7a58146ab30c34fc359`). It again verifies the eighteen local vendor
+files, 168 fixture and 568 external queries, transactions, typed values and
+explicit missing-file/schema errors. The frozen target keeps its original
+`c8357b30…` digest. This confirms that the requested package is already present
+and usable by native Bend; no recopy, dependency upgrade or backend replacement
+was needed. The ordinary proof suite and alternate backends were not repeated
+for this documentation-only recheck; no new throughput or memory claim follows.
