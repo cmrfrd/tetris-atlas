@@ -646,3 +646,10 @@ canonical compiled Bend checker. The separate worklist reaches 710 READY /
 984,714 NEEDS; twenty revisited searches remain UNKNOWN, and exact selected
 closure is still empty. Full host/decoder/backend and hard-memory bridges
 remain open; no new native or kernel gate is claimed.
+
+[CURRENT-PIECE.md](CURRENT-PIECE.md) captures eighteen responses from immutable
+host timeout suffixes. All pass full actual/SQL/canonical checks and controls;
+fresh search supplies the missing J cases for three boards. All three complete
+root programs also pass fresh canonical/Boundary/strict/census checks. A
+separate checkpoint has 713 programs, zero new states and empty selected closure.
+No native source or proof limit changes; original UNKNOWN attempts remain intact.

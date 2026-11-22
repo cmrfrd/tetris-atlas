@@ -142,3 +142,9 @@ The older bank and its evidence above remain unchanged.
 unchanged accepted prefix. A subsequent whole-root return passes all checks.
 Seventy candidate rank-six rows identified in earlier timeout files remain
 unaccepted; they require complete independent checks before any future reuse.
+
+[CURRENT-PIECE.md](CURRENT-PIECE.md) subsequently checks eighteen of the seventy
+raw candidates, including their actual first placement, complete descendant
+replay, SQL inclusion and canonical acceptance with controls. Three small
+per-board banks then support fully checked new seven-choice root strategies.
+The other 52 raw candidates remain unaccepted; earlier UNKNOWNs stay intact.

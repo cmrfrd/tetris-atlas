@@ -180,3 +180,8 @@ checkpoint and the selected-closure results above remain intact.
 without raising the import cap and adds one more full continuation in a separate
 copy: 710 READY / 984,714 NEEDS, with zero new states. Exact selected closure
 remains empty; this frozen checkpoint and its witnesses remain unchanged.
+
+[CURRENT-PIECE.md](CURRENT-PIECE.md) later accepts eighteen captured first-piece
+responses and three full seven-piece returns. Its separate checkpoint reaches
+713 READY / 984,711 NEEDS with 4,420 new edges and no new states. The selected
+closed subset remains empty; all earlier checkpoints stay immutable.

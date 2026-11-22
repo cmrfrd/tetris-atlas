@@ -2640,3 +2640,45 @@ backend/completeness bridges remain open.
 
 The retained 497-file manifest is `artifacts/external-bank-fold/manifest.json`,
 SHA-256 `4bb16ed48a2c5a05c0658bec402590dcc5abf9858f5678fab40450fce217e648`.
+
+## Three full returns from checked current-piece response reuse
+
+`CURRENT-PIECE.md` captures eighteen complete rank-six subgraphs from the three
+earlier UNKNOWN roots with O/I/S/Z/T/L candidates. Every source request, prefix,
+suffix and original ID is bound. All eighteen specified first placements and
+720-order continuations pass independent actual replay, full-word SQL inclusion,
+full canonical compiled Bend acceptance and both full rejection controls.
+Exact copy/offset checks cover every imported row; separate all-bank replay
+checks 12,672 rows / 22,004 edges and rejects wrong first moves and forged bags.
+
+Three per-board banks stay at 3,903 / 4,494 / 4,275 rows, below the existing
+8,192-row import cap. Fresh concurrent full-root search finds the missing J
+cases in 15.55–31.77 observed seconds. The 14,171 final certificate rows each
+receive complete actual/SQL/canonical leaf-Atlas acceptance and both rejection
+controls; every root covers all 5,040 orders. Standard Boundary acceptance,
+strict-target enumeration and matching disk census also pass. Timing is
+unpaired and supplies no universal or causal speedup claim.
+
+An isolated monotone copy adds three programs / 4,420 exact parent/endpoint
+edges / zero states: 713 READY / 984,711 NEEDS and 635,308 edges. All old
+metadata/programs/edges/attempts and initial entry remain; three accepted
+attempts are appended. Fourteen older programs reach newly supported roots.
+Every selected program still has an unsupported exit, so exact witnesses
+eliminate all 713 in one round. Complete all-phase closure and guaranteed
+entry into a certified safe family remain open. Original UNKNOWN attempts
+stay unchanged; the other 52 raw inventoried components remain unaccepted.
+
+Captured-component validation takes 26.16 seconds, discovery 32.01, full-root
+validation 180.88, standard continuation checks 2.23, installation 12.35 and
+final audit 8.61. Largest completed timed-command RSS is 134.58 MiB; concurrent
+aggregate/hard bounds remain unproved. The initial scratch-directory guard
+error/source is retained beside the corrected no-overwrite preparation.
+Relevant docs/agent guidance are updated. Root guidance, RULES, BoundaryKey
+and kernel PERFORMANCE need no edit. Public Game/proof/native sources and pins
+are unchanged from `e8b0a54b`; prior ordinary 114-law/native evidence applies
+without rerun. Limits remain ten CPU / sixty wall seconds. Optional kernel/
+external/GPU/root merge gates and formal Rust/host/decoder/backend/completeness
+bridges remain open. No new literal Bend theorem or kernel verdict is claimed.
+
+The 452-file retained manifest is `artifacts/external-current-piece/manifest.json`,
+SHA-256 `e788f3cd4c876f527dd4a604b170f6a9bf9adba1f4402eaadc774bf1c2fc48c6`.

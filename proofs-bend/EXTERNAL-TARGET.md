@@ -161,3 +161,8 @@ installation evidence. The target and historical results above remain fixed.
 within the original import cap. One more pending root obtains a fully checked
 return into this same frozen target; a separate checkpoint has 710 programs.
 Target membership still does not imply safe-family closure.
+
+[CURRENT-PIECE.md](CURRENT-PIECE.md) reuses this same frozen target for eighteen
+checked captured responses and three new complete root strategies. Exact leaf
+inclusion and full canonical acceptance pass; the separate 713-program worklist
+still has no nonempty selected closed subset.

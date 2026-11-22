@@ -89,9 +89,10 @@ certified safe family remain necessary for infinite play.
 Inspection of the earlier 21 timeout suffixes identifies 70 rank-six candidate
 rows matching actual first-step successors. Three roots have candidates for
 O, I, S, Z, T and L, leaving J unrepresented: `00010001010101010101`,
-`01010001010101010001`, and `01010101010001010100`. These raw components remain
-**unaccepted**. Complete transitive replay, exact SQL leaf inclusion, canonical
-compiled Bend acceptance and rejection controls are required before reuse.
+`01010001010101010001`, and `01010101010001010100`. At this checkpoint these
+raw components are **unaccepted**. Complete transitive replay, exact SQL leaf
+inclusion, canonical compiled Bend acceptance and rejection controls are
+required before reuse.
 Once checked, they could let later searches focus on missing current-piece
 responses. Seven-choice coverage and safe-family closure remain required.
 
@@ -121,3 +122,8 @@ a complete matching rank-seven query root.
 The 497-file retained manifest, 118,601,030 bytes, is
 `artifacts/external-bank-fold/manifest.json`, SHA-256
 `4bb16ed48a2c5a05c0658bec402590dcc5abf9858f5678fab40450fce217e648`.
+
+[CURRENT-PIECE.md](CURRENT-PIECE.md) subsequently checks eighteen of those raw
+responses, then finds the missing J cases and accepts three complete root
+programs in a separate 713-program checkpoint. The other 52 inventoried raw
+components remain unaccepted; the historical UNKNOWN attempts stay unchanged.

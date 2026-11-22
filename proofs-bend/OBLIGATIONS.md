@@ -18,6 +18,7 @@ is supplied.
 
 | Claim | Status and evidence |
 |---|---|
+| Captured current-piece responses and three full seven-choice returns | Eighteen six-piece captures pass complete actual/SQL/canonical compiled Bend checks and controls; each covers 720 remaining orders. Per-board banks stay below 8,192 imported rows. Three fresh full-root programs pass all 5,040 orders and full rejection/Boundary/strict/census checks. Separate checkpoint: 713 READY / 984,711 NEEDS, 4,420 new edges, zero new states. Earlier UNKNOWN attempts remain intact; 52 other raw candidates remain unaccepted and selected closure is empty. `CURRENT-PIECE.md` |
 | Selected component bank within unchanged limits and a further continuation | 6,952 rows / 6,841 facts, every added row covered by 21 fresh canonical compiled Bend projections with complete replay/SQL inclusion and full rejection controls. One revisited root gains a 5,040-order / 1,289-endpoint program; separate worklist becomes 710 READY / 984,714 NEEDS, with zero new states. Twenty searches remain UNKNOWN; selected closure is empty. Seventy earlier raw rank-six candidates remain unaccepted. `BANK-FOLD.md` |
 | Exact external-memory candidate and a fresh pending-root continuation | Frozen 986,580-state SQL target, complete membership/inclusion controls and one new 5,040-order program with 1,427 existing endpoints. Complete compiled leaf-Atlas acceptance and independent full-word SQL inclusion pass; isolated worklist becomes 700 READY / 984,724 NEEDS, with zero new states. Nine other pending queries stay UNKNOWN; selected closure remains empty. `EXTERNAL-TARGET.md` |
 | Regional exact positive reuse and nine further continuations | All 3,924 imported rows / 3,813 facts reconstructed and freshly replayed. Nine pending roots pass complete canonical compiled leaf-Atlas acceptance and both full rejection controls, independent all-order replay/SQL inclusion, standard Boundary/strict-target/census checks. Separate checkpoint: 709 READY / 984,715 NEEDS, 13,537 new edges, zero new states. Twenty-one pending queries remain UNKNOWN; selected closure is empty. Membership cache passes finite checks but is rejected on fixed-workload ABBA timing. `PHASE-REUSE.md` |
@@ -1453,3 +1454,36 @@ is 178.06 MiB; killed and aggregate/hard memory remain unmeasured. Public
 Game/proof/native sources and pins are unchanged from `d962f8b9`; prior ordinary
 114-law/native evidence applies without rerun. Optional kernel/external/GPU/root
 merge gates and Rust/host/decoder/backend/completeness bridges remain open.
+
+## Checked captured responses and complete current-piece coverage
+
+`CURRENT-PIECE.md` independently accepts eighteen specified first responses
+from three immutable UNKNOWN attempts. Each has a complete six-piece strategy
+covering all 720 remaining orders, actual all-row/all-order replay, independent
+SQL leaf inclusion, full canonical compiled Bend acceptance and both complete
+rejection controls. Exact source-prefix/suffix reconstruction and every copied
+reference are checked. Separate replay covers all 12,672 imported rows and
+eighteen actual first placements; invalid-first-move and forged-bag controls
+reject. The three banks contain 3,903 / 4,494 / 4,275 rows, below existing caps.
+
+Fresh search finds J responses and produces three new full seven-choice
+programs. Each independently passes all 5,040 orders, full canonical leaf-Atlas
+acceptance and both rejection controls, SQL inclusion, standard Boundary
+acceptance, strict-target enumeration and matching disk census. The 4,420
+parent/endpoint edges all lead to existing states. A separate monotone copy
+reaches 713 READY / 984,711 NEEDS, 635,308 edges, zero new states. All old state
+metadata/programs/edges/attempts and entry remain; three checked attempts are
+appended. Fourteen older programs reach newly supported roots, but witnesses
+eliminate all 713 selected programs in one closure round. Infinite play and
+complete safe-family closure across all phases remain open.
+
+The earlier attempts keep their UNKNOWN status, distinguished from the later
+certificates settling these finite claims. Fifty-two other raw inventoried
+components remain unaccepted. Fresh candidate checks do not establish a new
+literal/kernel or host/file/backend theorem. Peak completed command RSS is
+134.58 MiB; aggregate/hard memory remains unmeasured. The retained directory-
+guard failure is corrected without overwriting prepared data. Final audit and
+manifest pass. Public Game/proof/native sources and pins are unchanged from
+`e8b0a54b`; prior ordinary 114-law/native evidence applies without rerun.
+Optional kernel/external/GPU/root merge gates and formal Rust/host/decoder/
+backend/completeness bridges remain open, with unchanged ordinary limits.

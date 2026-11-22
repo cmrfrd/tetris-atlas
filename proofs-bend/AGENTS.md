@@ -234,3 +234,11 @@ matches do not settle adversarial branches. Bind the actual source prefix and
 suffix, preserve official UNKNOWN attempts, and independently check complete
 root-reachable projections plus exact leaf inclusion before reusing any captured
 positive. Require coverage of every imported row; keep original row caps.
+
+For per-board current-piece response reuse, follow `CURRENT-PIECE.md`. Check
+the actual first placement as well as every transitive component row; bind each
+bank to its source receipts and preserve reference relocation exactly. A bank
+of six responses leaves the seventh choice open. Recheck the complete root
+strategy with all available pieces before installation, even when components
+were already accepted. Keep earlier attempt statuses separate from later
+certificates that settle a finite claim.

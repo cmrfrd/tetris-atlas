@@ -242,6 +242,13 @@ existing endpoints. The separate worklist reaches 710 READY / 984,714 NEEDS;
 twenty other searches stay UNKNOWN and selected closure remains empty. Raw
 first-piece components identified in earlier timeouts remain unaccepted.
 
+[CURRENT-PIECE.md](CURRENT-PIECE.md) independently accepts eighteen captured
+first-piece responses and builds three small per-board banks. Fresh search
+finds J responses; all three complete 5,040-order strategies pass full checks.
+The separate checkpoint reaches 713 READY / 984,711 NEEDS with 4,420 new edges
+and zero new states. Earlier UNKNOWN attempts remain intact. Fifty-two other
+raw components remain unaccepted; selected closure and infinite play are open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
