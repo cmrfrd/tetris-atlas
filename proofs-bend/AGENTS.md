@@ -260,6 +260,10 @@ phase distribution of new positives and the exact selected-closure audit rather
 than inferring closure from a larger program count. Bind unchanged membership
 optimizations to their earlier complete validation and comparison receipts.
 
+`RESPONSE-RECOVERY.md` records seven subsequently checked captures and five
+UNKNOWN retries. Keep captured-subgame acceptance separate from full-root
+acceptance; a retry with no accepted root must leave its checkpoint unchanged.
+
 For native SQLite IO, read `SQLITE.md` and the pinned vendor manifest. Keep
 foreign effects outside every proof closure; do not bypass ordinary checker
 rejections. Preserve upstream file hashes and document local patches. Use native

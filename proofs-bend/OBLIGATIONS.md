@@ -28,8 +28,10 @@ The latest all-phase checkpoint is described in [ALL-PHASES.md](ALL-PHASES.md):
 new full-root returns pass complete 5,040-order actual/SQL/canonical compiled
 Bend checks and both rejection controls, plus Boundary/strict/census checks.
 Seventeen capped queries remain UNKNOWN. The 129 imported subgames are freshly
-accepted; seven emitted rank-six candidates remain unaccepted. This advances
-finite continuation coverage without certifying any safe family.
+accepted. [RESPONSE-RECOVERY.md](RESPONSE-RECOVERY.md) subsequently accepts the
+seven captured rank-six responses with complete 720-order checks and controls;
+all five new full-root retries remain UNKNOWN. The checkpoint stays unchanged.
+This advances finite subgame coverage without certifying any safe family.
 
 | Claim | Status and evidence |
 |---|---|

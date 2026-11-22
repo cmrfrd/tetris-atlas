@@ -262,6 +262,11 @@ new complete 5,040-order returns; seventeen remain UNKNOWN. A separate checkpoin
 reaches 717 READY / 984,707 NEEDS with 3,821 new edges and no new states. All
 selected programs still have unresolved exits; certified safe closure remains open.
 
+[RESPONSE-RECOVERY.md](RESPONSE-RECOVERY.md) accepts seven captured current-piece
+responses, each covering all 720 remaining orders. Their five full-root retries
+still exhaust the unchanged budgets. The checked checkpoint remains at 717
+programs; both original and new UNKNOWN attempts are preserved.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned

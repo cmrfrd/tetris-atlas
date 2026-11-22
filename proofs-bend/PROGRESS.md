@@ -2808,3 +2808,34 @@ Full project `make test` and optional `make test-sqlite` pass; ordinary limits
 remain ten CPU / sixty wall seconds. Optional kernel/external/GPU/root Cargo/
 merge gates remain unrun. Source identities, failed drafts and final logs are
 retained under ignored `artifacts/sqlite-vendor/`.
+
+## Seven recovered responses, without new full-root acceptance
+
+`RESPONSE-RECOVERY.md` reconstructs seven completed rank-six projections from
+five immutable all-phase capped queries. Actual first placements and all 720
+remaining orders pass fresh complete replay, independent SQL inclusion,
+canonical compiled Bend acceptance and full removed-leaf/wrong-bag controls.
+An illegal O first response rejects before export. The 5,240 accepted rows
+extend five seed banks while preserving their original prefixes byte-for-byte.
+Separate Game replay checks all 8,865 combined rows and seven first responses;
+reference relocation and exact rank/full-state facts are independently audited.
+
+Four workers retry the five roots at the unchanged 32m-call/sixty-wall limits
+and original imported/memo/positive/output bounds. The five queries all reach
+their call caps and remain UNKNOWN; the 46.13-second driver includes zero-call
+known-subgame and one-call-cap controls. No state is losing or excluded and no
+full-root program is installed. The 717 READY / 984,707 NEEDS checkpoint remains
+byte-identical, with empty selected closure. The external target and complete
+initial entry retain their hashes. Original UNKNOWN attempts remain unchanged.
+
+Component checks take 8.84 seconds and the independent final audit 0.89.
+Peak completed timed command RSS is 335.64 MiB; hard/aggregate bounds remain
+unproved. Existing Game/proofs/native producer sources and pins are unchanged.
+The independently developed native SQLite adapter is not used in these frozen
+searches. Full closure, guaranteed safe entry and formal correspondence/backend
+obligations remain open; ordinary proof limits are unchanged and optional
+kernel/external/GPU/root Cargo/merge gates remain unrun.
+
+The 205-file retained manifest is
+`artifacts/external-response-recovery/manifest.json`, SHA-256
+`3a56e0da653431310950c6afacc4b763d7887634659512c4f6a7d98752888f08`.

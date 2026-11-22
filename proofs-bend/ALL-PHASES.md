@@ -6,6 +6,10 @@ with no new states. Its selected closed subset remains empty. The candidate
 is not a certified safe set, and infinite play remains open. This continues
 [PHASE-SIX.md](PHASE-SIX.md).
 
+The subsequent [RESPONSE-RECOVERY.md](RESPONSE-RECOVERY.md) independently accepts
+the seven emitted rank-six candidates below. All five fresh full-root retries
+remain UNKNOWN, leaving this checkpoint unchanged.
+
 ## Freeze the full dependency cohort
 
 From the immutable 714-program checkpoint, select the four NEEDS boards with
