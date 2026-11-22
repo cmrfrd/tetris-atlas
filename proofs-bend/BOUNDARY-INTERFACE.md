@@ -10,7 +10,9 @@ cannot repair closure.
 This is finite compiled-Game/host evidence, composed with the earlier complete
 exclusion in [POOLED-CLOSURE.md](POOLED-CLOSURE.md). It is not unrestricted
 Tetris loss, a new literal Bend proof term, a kernel verdict, or an infinite-play
-certificate. The main checkpoint stays at **718 READY / 984,706 NEEDS**.
+certificate. Its source checkpoint stays at **718 READY / 984,706 NEEDS**.
+The subsequent separately installed 725-program checkpoint is documented in
+[SUFFIX-BANK.md](SUFFIX-BANK.md).
 
 ## Classification without expanding another million states
 
@@ -136,8 +138,10 @@ root control passes full actual/SQL/canonical checks and both full rejection
 controls in 4,535 rows / 76 Game calls. The initial move order times out even on
 that control; output-path and launch-order errors are retained and corrected.
 A revised bounded cohort finds seven untrusted full-root candidates and leaves
-seven UNKNOWN after 154,175,644 Game calls. The new candidates require separate
-complete validation and checkpoint installation; none is presumed safe.
+seven UNKNOWN after 154,175,644 Game calls. Subsequent complete validation,
+including a separate repair of one rejected candidate, and monotone installation
+are recorded in [SUFFIX-BANK.md](SUFFIX-BANK.md). None is presumed safe merely
+because it returns to B.
 
 ## Checks and trust boundary
 

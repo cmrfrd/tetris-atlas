@@ -286,7 +286,7 @@ UNKNOWN; no new root is installed and the 718-program checkpoint is unchanged.
 complete Game replay. Its greatest closed subset is empty, so changing the old
 selected moves within that corpus cannot establish survival. A fresh complete
 1,651,505-state expansion also has empty closure, with matching move-set and
-ranked-witness checks. The main checkpoint remains unchanged.
+ranked-witness checks. That experiment retains its 718-program source checkpoint.
 
 [BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md) checks all 986,580 candidate
 boundaries against the latter intermediate pool. Only its existing 718 boundary
@@ -294,6 +294,14 @@ roots pass. Complete independent first-response replay and the old rank witness
 exclude every nonempty closed subset of their 2,637,367-state union. Further
 intermediate states are required; boundary-only enlargement cannot suffice.
 `make test-boundary-interface` runs finite actual-Game and corruption controls.
+
+[SUFFIX-BANK.md](SUFFIX-BANK.md) adds seven fully checked 5,040-order returns
+and 9,105 endpoint edges in a separate **725 READY / 984,699 NEEDS** checkpoint.
+One rejected suffix is repaired and freshly checked; all prior evidence remains.
+The selected closed subset is still empty. The accepted programs introduce
+8,432 intermediate states beyond the old boundary union. The prototype search
+peaks near 1.19 GiB in one worker and needs bounded disk plan storage before
+broader parallel use; its logical memo cap is not a process-memory bound.
 
 ## Evidence and trust
 

@@ -16,6 +16,17 @@ is supplied.
 
 ## Current claims
 
+[SUFFIX-BANK.md](SUFFIX-BANK.md) contains the latest separate checkpoint:
+**725 READY / 984,699 NEEDS**, seven new complete online seven-piece returns,
+9,105 new endpoint edges and zero new worklist states. Each root passes full
+5,040-order actual replay, exact SQL inclusion, canonical compiled Bend leaf-Atlas
+acceptance and both rejection controls, plus Boundary/strict/census checks.
+An original rejected suffix and its separate checked terminal repair are retained.
+All 725 selected programs still have unresolved exits. Their new tables supply
+8,432 intermediate states outside the formerly excluded union; fresh all-move
+closure of that enlarged family is open. A prototype worker peaks near 1.19 GiB;
+bounded disk storage for generated plans is needed before scaling the search.
+
 [POOLED-CLOSURE.md](POOLED-CLOSURE.md) independently checks 118,600,280 Game
 move evaluations over 1,540,429 exact states and all 2,947,362 within-corpus
 alternatives. A separate earlier-rank audit verifies that **no nonempty closed
@@ -35,10 +46,11 @@ Full SQL-export/partition checks compose this with its previous rank witness:
 the 2,637,367-state union also contains no nonempty closed subset. This reuses
 the independently checked old exclusion and supplies no new literal/kernel
 proof term. Intermediate states beyond that union are necessary. Restricted
-two-/three-placement suffix probes and capped full-bank searches add no
-accepted root; their failures remain UNKNOWN in unrestricted Game.
+two-/three-placement suffix probes and initial raw-SQL full-bank searches add no
+accepted root. Later revised search and independent acceptance produce the seven
+continuations above; earlier failures remain UNKNOWN in unrestricted Game.
 
-The latest checkpoint is in [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md): **718
+The earlier native checkpoint in [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md) has **718
 READY / 984,706 NEEDS**, zero new states and empty selected closure. The native
 filter passes all 986,580 members, differential/full-word/false-positive controls
 and fixed-work/identical-row comparisons. One new full 5,040-order return into
@@ -53,8 +65,8 @@ captured intermediate subgames pass full actual/SQL/canonical compiled Bend
 acceptance and controls. A checked composition of existing programs covers all
 25,401,600 ordered bag pairs in 3,976 rows, with seven-/fourteen-step durations
 and 968 exact leaves. It starts from an existing nonempty state and adds no new
-root. Five actual fourteen-step searches remain UNKNOWN. The checkpoint and
-empty selected closure above are unchanged; safe-family closure and guaranteed
+root. Five actual fourteen-step searches remain UNKNOWN. Its 718-program source
+checkpoint and empty selected closure are unchanged; safe-family closure and guaranteed
 entry from empty remain open. New runtime controls supply no universal producer,
 decoder, compiler/kernel or hard-memory theorem.
 

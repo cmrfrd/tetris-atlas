@@ -3129,3 +3129,55 @@ Root guide, RULES, SQLite adapter and kernel performance docs need no behavioral
 edit. Public Game/laws/proofs/native sources/pins are unchanged; prior ordinary
 114-law/default checks apply without rerun. Kernel/external/GPU/root workspace/
 merge gates remain unrun. The full survival goal remains active.
+
+## Seven accepted suffix-bank continuations
+
+The complete fourteen-root revised probe makes 154,175,644 Game calls and finds
+seven candidates; seven reach sixteen million calls and remain UNKNOWN. The
+four-MiB full-state prefilter passes every one of 1,539,710 indexed members and
+10,000 finite differential cases with 21 false positives; all possible hits still
+use exact SQL. The known-root control passes full checks in 76 calls / 4,535 rows.
+Move ordering, terminal prefiltering and ring eviction change together, so no
+causal throughput multiplier is claimed.
+
+Independent SQL inclusion rejects one original candidate: a reused unused
+physical row from an old root table has a terminal leaf outside B. The bank
+was only an untrusted hint index; no rejected root is promoted. A separate
+actual forty-move terminal repair changes one move word, retains every state/
+rank/reference, and passes completely fresh validation. The original rejection
+and all earlier UNKNOWNs remain. Six untouched candidates pass too.
+
+All seven roots pass full actual all-row/all-5,040-order replay, independent
+complete SQL inclusion, canonical compiled Bend exact-leaf-Atlas acceptance and
+both full removed-leaf/wrong-bag controls. Exact standard Boundary acceptance,
+strict-target enumeration and matching disk frontier census pass. The delivered
+tables contain 25,864 rows and 9,105 distinct parent/endpoint edges.
+
+Monotone separate installation yields 725 READY / 984,699 NEEDS, 985,424 states,
+650,331 edges and zero new worklist states. Seven accepted attempts are appended;
+all old metadata/programs/edges/attempts and initial entry remain unchanged.
+Nineteen older programs now have an exit to a newly supported root. The checkpoint
+SHA is `31032cf0595fef3b603fcd0be423c13c9c9c7c226b551b0ce69aa71900cbd894`.
+Fresh selected closure and independent exact exit/rank witnesses eliminate all
+725 programs; this is not an exclusion of other programs or new all-move states.
+
+The seven tables add 8,439 complete states outside old U: seven boundary roots
+already in B and 8,432 intermediate states outside the previously excluded
+union. A next U extension would have 1,659,944 states. Its all-move coverage and
+closure must be freshly checked; old corpus negatives do not transfer.
+
+The producer has a material memory limitation: nested retained positive plans
+exceed the nominal memo/final-row caps, with one measured peak of 1,213.97 MiB.
+Some prototype setup hash helpers also load whole database files. The search is
+not established low-memory and must use bounded disk positive records/IDs before
+broader parallel use. Accepted certificates remain independently valid. This
+and source-row provenance are added to the scoped agent guide. `SUFFIX-BANK.md`,
+README, OBLIGATIONS and historical checkpoint references describe the final state.
+
+The final independent monotonicity/receipt/endpoint/closure audit and four stage
+manifests pass. Original tables, targets and complete initial entry retain their
+hashes. Game, public laws/proofs, native sources and pins remain unchanged; no
+new dependency is added. Prior ordinary 114-law/default and native regression
+evidence applies without rerun. Kernel/external/GPU/root workspace/merge gates,
+formal correspondence/backend bridges, hard memory and infinite play remain
+open or unrun. The active goal is not complete.

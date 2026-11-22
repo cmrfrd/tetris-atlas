@@ -323,3 +323,13 @@ old rank witness; bind that dependency and verify the entire boundary SQL export
 Its scope is the exact union only. All restricted suffix-search failures and
 timeouts remain UNKNOWN; do not promote partial responses or change checkpoints
 without complete fresh actual/SQL/canonical acceptance and existing controls.
+
+For whole-state suffix-bank reuse, follow `SUFFIX-BANK.md`. An accepted root's
+physical table can contain unused rows whose leaves miss the current target;
+an exact row/state/rank index is still an untrusted search hint. Require fresh
+complete root acceptance before installation, and retain rejected originals and
+separate repairs. Bound live generated/imported positive data, not merely memo
+entries or final emitted rows: nested retained plans exceeded one GiB in the
+prototype. Use bounded disk records/IDs before scaling that search. New accepted
+intermediate states require fresh all-move closure; prior corpus exclusions do
+not transfer automatically.

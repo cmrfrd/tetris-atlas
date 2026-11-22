@@ -11,7 +11,7 @@ move-set and ranked-witness checks.
 
 This does not make these Tetris states losing. A successful strategy must leave
 this particular corpus. Infinite play and entry into a certified safe set remain
-open. The main checkpoint stays byte-identical at **718 READY / 984,706 NEEDS**.
+open. Its source checkpoint stays byte-identical at **718 READY / 984,706 NEEDS**.
 
 [BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md) extends this finite exclusion to
 the union with all 986,580 frozen boundary candidates, without materializing
