@@ -2884,3 +2884,49 @@ the corrected binder does not alter claims or budgets.
 
 The 286-file retained manifest is `artifacts/sqlite-dag/manifest.json`, SHA-256
 `509ee76f188a95433e9edc8888dc49a321148472e83cb39ac7322249c6c48cea`.
+
+
+## Native conservative filter and a full-root continuation
+
+`NATIVE-PREFILTER.md` records the pure native four-position hash, fixed 2 MiB
+U32 array, 8 KiB chunk loader and separate exact-SQL filtered runner. Full bag/
+column guards precede hashing; every possible hit still uses SQL. Complete
+native checks pass for all 986,580 stored members, 10,000 differential inputs,
+29 actual false positives rejected by SQL, 138 target/guard cases, corruption/
+wrong-target/short-data/malformed-record controls, and six complete filtered
+fixture graphs with full canonical rejection controls. No new law is claimed.
+
+Sequential same-binary raw/filtered/filtered/raw runs preserve two million work
+units, all 595,960 Game calls, 500 hits and the complete 1,079-row prefix. The
+accepted 931-row initial-O subgame reconstructs byte-identically. Median time
+falls 9.974486 to 0.490588 seconds: 20.3317x on this workload. SQL queries fall
+349,085 to 1,302. Full roots remain UNKNOWN; these are finite parity/timing checks.
+
+A separate four-worker cohort freezes one highest-incoming pending root per
+phase from the 717-program checkpoint, using 64m native work / fifty-wall limits
+and unchanged memo/row/output/proof caps. Four phases exhaust work as UNKNOWN.
+Phase-eight root `01000000010303010100` finds a complete candidate after 589,522
+work units / 326,520 Game calls. Its truthful host projection removes seven
+unreachable rows, keeping 3,489. Fresh full actual replay, exact SQL inclusion,
+canonical compiled leaf-Atlas acceptance and both full controls pass: all
+5,040 next-bag orders / 977 distinct leaves. Standard exact Boundary acceptance,
+strict-target enumeration and matching disk census also pass.
+
+A monotone separate checkpoint reaches 718 READY / 984,706 NEEDS, 641,226 edges
+and zero new states. Only the new root changes, adding 977 edges and one checked
+attempt; all prior geometry/programs/edges/attempts, target and initial entry
+remain. Eleven older programs gain a supported exit. Phase eight is 544 READY /
+10,677 NEEDS; exact witnesses still remove all 718 programs in one round. No
+state is excluded; earlier UNKNOWNs remain unchanged. Infinite play stays open.
+
+Raw runtime command RSS is 60.08-60.63 MiB, filtered 63.19-63.25 MiB; the stage's
+largest timed command is a 594.59 MiB native compilation. No aggregate/hard
+bound follows. Full project/native/SQL-DAG/member gates, filtered fixtures and
+independent final audit pass. Footer binder-order and audit syntax errors are
+retained; corrections alter no rules, inputs or proof limits. Game/public
+proofs and pins remain unchanged from `2f77b2c0`. Optional kernel/external/GPU/
+root Cargo/merge gates and formal Rust/host/file/decoder/backend/completeness,
+safe closure and guaranteed entry into it remain unresolved.
+
+The 350-file retained manifest is `artifacts/native-prefilter/manifest.json`,
+SHA-256 `a0286f4c650d8dc914c22c2549348b587e33e6a7077fd1b786b7b09611dfb189`.

@@ -16,21 +16,30 @@ is supplied.
 
 ## Current claims
 
+The latest checkpoint is in [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md): **718
+READY / 984,706 NEEDS**, zero new states and empty selected closure. The native
+filter passes all 986,580 members, differential/full-word/false-positive controls
+and fixed-work/identical-row comparisons. One new full 5,040-order return into
+977 existing states passes fresh actual/SQL/canonical checks and controls plus
+standard exact/strict/census checks. Four other phase queries remain UNKNOWN.
+The fixed-work speedup is 20.33x; universal speed, hard memory and infinite play
+remain unproved.
+
 The experimental native SQL DAG runner in [SQLITE-DAG.md](SQLITE-DAG.md) has six
 fully replayed/SQL-included/compiled-leaf-Atlas-accepted fixture graphs and full
 rejection controls. Its first actual empty-board/full-bag query remains UNKNOWN
 after two million native work units, with 595,960 Game calls. A captured initial
 O response separately passes all 720 remaining orders / 331 exact leaves, full
-actual/SQL/canonical checks and controls. No new full-root program is installed;
-checkpoint/closure remain unchanged. Producer/runtime/file/backend
-soundness and controlled performance comparisons remain unresolved.
+actual/SQL/canonical checks and controls. At that raw stage no full-root program
+was installed; its baseline checkpoint/closure stay unchanged. Producer/runtime/
+file/backend soundness and controlled comparisons with JS remain unresolved.
 
 The SQLite integration in [SQLITE.md](SQLITE.md) is native runtime evidence only:
 736 finite prepared membership queries and typed-value/transaction examples pass
 on the pinned compiler. Foreign effects and system SQLite stay outside proof
 closures; upstream bundled `PROOF.bend` fails the current foreign-dependency gate.
-Pure/effect separation, JS/Wasm compatibility, backend soundness and throughput
-comparisons remain unresolved. The existing accepted search backend is unchanged.
+Pure/effect separation, JS/Wasm compatibility, backend soundness and package-
+backend throughput comparisons remain unresolved. The older search backend is unchanged.
 
 The latest all-phase checkpoint is described in [ALL-PHASES.md](ALL-PHASES.md):
 717 READY / 984,707 NEEDS, zero new states, and empty selected closure. Three

@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -28,6 +28,12 @@ test-sqlite:
 SQLITE_DAG_OUT ?= ../artifacts/sqlite-dag-check
 test-sqlite-dag:
 	python3 ./research/check-sqlite-dag.py "$(SQLITE_DAG_OUT)"
+
+MEMBERSHIP_OUT ?= ../artifacts/membership-bits-check
+MEMBERSHIP_DB ?= ../artifacts/external-exact-return/target.sqlite
+MEMBERSHIP_FILTER ?= ../artifacts/external-phase-six/filter.json
+test-membership-bits:
+	python3 ./research/check-membership-bits.py "$(MEMBERSHIP_OUT)" --database "$(MEMBERSHIP_DB)" --descriptor "$(MEMBERSHIP_FILTER)"
 
 bench:
 	python3 ./scripts/bench.py

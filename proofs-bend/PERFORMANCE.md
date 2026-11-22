@@ -193,3 +193,27 @@ or a speed/memory improvement claim. Frequent SQL/IO is a profiling lead, not
 an isolated attribution. Existing accepted search/verification sources remain
 fixed. Next compare a conservative bitset against this frozen raw baseline,
 requiring exact SQL on possible hits and identical-work/certificate evidence.
+
+
+## Native fixed-bitset acceleration with preserved rows
+
+`NATIVE-PREFILTER.md` uses the unchanged 2 MiB data with a pure native Bend hash,
+fixed-size U32 array and 8 KiB chunk loader. Every possible hit still needs SQL.
+All 986,580 stored members, 10,000 differential cases, 29 SQL-rejected false
+positives, full-word guards and corruption/size controls pass. Game stays unchanged.
+
+Sequential same-instrumented-binary ABBA at two million native work units emits
+identical 1,079-row prefixes and makes 595,960 Game calls per run. Raw times are
+9.882099 / 10.066872 seconds; filtered times 0.500801 / 0.480376. Median ratio
+is 20.3317x on this workload. SQL calls fall 349,085 to 1,302. The previously
+accepted 931-row subgame reconstructs identically; the full root stays UNKNOWN.
+Raw command RSS is 60.08-60.63 MiB; filtered 63.19-63.25 MiB. This is not a
+universal/native-versus-JS speedup or process/aggregate memory theorem.
+
+A four-worker, one-root-per-phase batch uses fresh 64m native-work / fifty-wall
+budgets and unchanged row/output/proof limits. It makes 67,976,057 Game calls
+in 13.62 driver seconds and yields one subsequently fully checked root. These
+are discovery parameters/results, not a worker-scaling comparison. The maximum
+timed RSS in all retained stage commands is 594.59 MiB for a regression's native
+compilation, separate from runtime search measurements. All evidence remains
+under ignored `artifacts/native-prefilter/`.

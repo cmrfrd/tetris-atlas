@@ -7,6 +7,11 @@ The first empty-board full-bag pilot remains **UNKNOWN**, and the accepted
 checkpoint remains at 717 programs with no selected closed subset. Infinite play
 is still unproved.
 
+The subsequent [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md) adds a separately
+measured conservative native bitset, preserving exact SQL and the raw runner.
+It accepts one further full-root return in a larger five-phase experiment;
+its separate checkpoint reaches 718 programs with selected closure still empty.
+
 ## Interface and choice order
 
 `research/SqliteDag.bend` reuses the existing `NativeDag` machine, stopping before

@@ -267,6 +267,13 @@ responses, each covering all 720 remaining orders. Their five full-root retries
 still exhaust the unchanged budgets. The checked checkpoint remains at 717
 programs; both original and new UNKNOWN attempts are preserved.
 
+[NATIVE-PREFILTER.md](NATIVE-PREFILTER.md) checks every member of the frozen
+SQL family through a native two-MiB bitset and preserves exact SQL on hits.
+Same-binary ABBA is 20.33x faster on a fixed work/identical-row workload. A larger
+five-phase batch yields one fully checked 5,040-order return / 977 existing
+leaves. The separate checkpoint reaches 718 READY / 984,706 NEEDS with zero new
+states; its selected closed subset remains empty.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned

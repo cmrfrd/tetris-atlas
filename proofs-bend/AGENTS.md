@@ -281,3 +281,12 @@ Native work units differ from JS Game calls. Bind C/JS effects as well as Bend
 sources, retain raw UNKNOWN/partial output, and require independent exact SQL/
 leaf-Atlas checks before installing any positive. Fixture positives and a
 typechecked pure overlay are not a search-correctness or survival theorem.
+
+For native bitset acceleration, follow `NATIVE-PREFILTER.md` and run the complete
+`make test-membership-bits` gate against the identified database/descriptor pair.
+Bind data, descriptor, loader and hash identities; preserve full-word guards
+before hashing and exact SQL on every possible hit. Recheck differential/false-
+positive controls and retained complete certificates/row prefixes before making
+a performance decision. Keep raw mode available. Native work budgets are
+experiment parameters; ordinary proof limits stay unchanged. Source/codec/backend
+claims require their own proofs, and fixed payload size is not a process bound.
