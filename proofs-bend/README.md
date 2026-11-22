@@ -219,6 +219,14 @@ controls; original whole-query UNKNOWNs stay unchanged. Two bounded phase-zero
 discovery waves reuse the known empty-root program but find no new full-root
 return. Captured subgames are admitted only after complete independent checks.
 
+[EXTERNAL-TARGET.md](EXTERNAL-TARGET.md) freezes a larger exact 986,580-state
+candidate on disk, with eight-MiB SQLite page caches and guarded boundary keys.
+One previously pending root gains a checked all-5,040-order return, reaching
+1,427 already represented endpoints. The separate later-continuation worklist
+advances to 700 READY / 984,724 NEEDS with zero new states. Exact small leaf
+Atlas acceptance plus independent SQL inclusion avoids materializing the full
+target in RAM; complete closure and infinite play remain open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

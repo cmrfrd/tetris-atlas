@@ -2495,3 +2495,58 @@ and guaranteed entry remain necessary for infinite play.
 
 The 776-file manifest is `artifacts/union-positive-bank/manifest.json`, SHA-256
 `ae224147a457ea48055e5b7728ece25538c81fb2dd142f3d83957dcbe4076b71`.
+
+## External exact target and one continuation without new states
+
+`EXTERNAL-TARGET.md` freezes the union of all 985,424 discovered states and
+1,638 initial continuation roots as a 986,580-state exact SQL family. Read-only
+Bun SQLite uses eight-MiB page caches, no mmap and complete word/bag bounds
+before boundary-key construction. Exact SQL set equality, all 986,580 stored
+member lookups, ten negative controls, write rejection and all-old-target
+inclusion pass. The first SQL comparison grouping failure is retained beside
+the corrected build. Initial entry into the old target plus exact inclusion
+supplies entry into this candidate, whose safety remains unproved.
+
+The four-worker pilot includes ten pending roots across all five phases and
+three controls. One phase-eight root completes in 43.18 observed seconds /
+3,294,240 Game transitions / 2,000,961 SQL queries, without imported-positive
+hits. Nine pending jobs stay UNKNOWN with exit -9 at their sixty-wall caps;
+their final transition counts are unavailable. No whole-root completion is
+found in their retained partial streams, which remain unaccepted. Known-empty
+reuse, a genuine one-piece return and one-transition UNKNOWN controls pass.
+
+The new program has 3,924 root-reachable rows, 6,921 selected edges, 1,913
+physical terminal edges and 5,040 logical next-bag orders. Independent actual
+replay, Python SQL membership of every leaf and complete canonical compiled
+Bend acceptance into the exact 1,427-leaf Atlas pass. Full removed-leaf and
+wrong-bag controls reject. No million-entry Atlas list is materialized. The
+positive/control validation takes 91.31 seconds with unchanged component caps.
+Standard compiled Boundary acceptance, strict-target enumeration and matching
+disk census also pass; producer provenance remains explicitly host-derived.
+
+An isolated copy promotes only key `00010101010100010101` to READY. Its 1,427
+children were all represented already: 985,424 states, 700 READY / 984,724
+NEEDS and 616,062 edges, with zero new states. All old states/geometry/entry
+flags/programs/edges/attempts and complete two-bag entry remain intact; one new
+checked attempt is appended. Every selected program still has an unresolved
+exit, so the selected 700-program closed subset is empty. This neither excludes
+states nor refutes other responses or infinite play.
+
+Build takes 20.49 seconds, full-member lookup/inclusion 1.01, installation 8.58
+and final audit 12.87. The earlier passing audit is retained beside the final
+metadata/request/engine/count rebinding. Largest completed timed-command RSS
+is 106.91 MiB;
+killed jobs have no completed RSS report. No aggregate/hard-bound or controlled
+speedup claim is made. Fresh native integration passes in 47.85 seconds.
+
+README, BANK-CLOSURE, POSITIVE-BANK, NATIVE-RETURN, obligations and scoped agent
+guidance are updated. Root guidance, RULES, BoundaryKey and kernel PERFORMANCE
+need no edit. Public Game/proof/native sources and pins are unchanged from
+`59374db0`; prior ordinary 114-law evidence applies without rerun. Limits stay
+ten CPU / sixty wall seconds. Optional kernel/external/GPU/root merge gates,
+Rust correspondence, host-codec/SQL orchestration, decoder/backend and search-
+completeness proofs remain open. Full closure and guaranteed safe entry are
+still required for the active infinite-play objective.
+
+The 152-file manifest is `artifacts/external-exact-return/manifest.json`, SHA-256
+`4dde4c08f87d68bcb2251944f09c25248f4e903cd1972200f86b4661a73146a1`.

@@ -165,3 +165,8 @@ Two complete checked alternatives redirect some order cases into these roots,
 but do not remove an uncovered endpoint. Fourteen fixed-prefix counterstrategies
 show where final-three-placement repair cannot suffice. The checkpoint and its
 fixed-choice closure result above remain unchanged.
+
+[EXTERNAL-TARGET.md](EXTERNAL-TARGET.md) later adds a fresh checked continuation
+in a separate copy: 700 READY / 984,724 NEEDS, 1,427 new edges and no new states.
+Its exact file-backed target and leaf-inclusion checks preserve this frozen
+checkpoint and initial entry. The selected closed subset remains empty.

@@ -208,3 +208,16 @@ interpret physical terminal-edge records as draw-order counts. Production
 collection uses disk marks/SQLite, not an expanded tree or in-memory endpoint
 set. Preserve recorded source/digest provenance and partial failure outputs;
 census membership is not a safe-family or closure proof.
+
+Exact external-memory targets are documented in `EXTERNAL-TARGET.md`. Freeze
+their source/target identities and guard exhausted bag plus full column bounds
+before constructing compact boundary keys. Transfer old positives only after
+checking complete old-target inclusion; do not transfer target-specific
+negatives without a separately checked sound transfer. Independently replay all
+actual leaves, check every full-word leaf in the exact SQL family, and retain
+canonical compiled Bend acceptance against
+the small exact leaf Atlas and its controls. This finite inclusion is not a
+kernel or host-codec/backend theorem. Keep host-export provenance truthful:
+record actual producer dependencies and retain explicit strict-target/Boundary/
+membership/leaf-Atlas validation receipts. Install accepted continuations
+only in a separately identified checkpoint and recheck complete closure/entry.

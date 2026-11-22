@@ -617,3 +617,16 @@ state/rank facts; both mask-zero and mask-127 empty facts remain represented.
 Actual all-bank replay and semantic mutations pass. Two phase-zero waves find
 no new full-root program; second-wave emitted rows remain unaccepted. Fresh
 native integration passes again; public sources and proof limits are unchanged.
+
+[EXTERNAL-TARGET.md](EXTERNAL-TARGET.md) uses Bun's built-in read-only SQLite
+for a frozen exact 986,580-state family, with eight-MiB page caches and no mmap.
+It verifies old-target inclusion before positive reuse. One pending phase-eight
+root passes independent actual all-order replay, Python SQL leaf membership,
+complete canonical compiled Bend acceptance into its exact 1,427-leaf Atlas
+and both full rejection controls. Standard Boundary acceptance, strict-target
+enumeration and matching disk census also pass. A separate checkpoint has
+700 READY / 984,724 NEEDS with no state growth; nine other pending queries stay
+UNKNOWN at their wall caps. This host-derived report separates producer and
+validation dependencies; use its explicit strict-target/membership/leaf-Atlas
+receipts when continuing the new checkpoint. Fresh native integration passes;
+the selected closed subset is still empty and infinite play remains open.

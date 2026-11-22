@@ -124,3 +124,9 @@ The final audit passes in 1.16 observed seconds; fresh native integration takes
 283,131,904 bytes (270.02 MiB), not aggregate four-worker RSS or a hard bound.
 The 776-file manifest is SHA-256
 `ae224147a457ea48055e5b7728ece25538c81fb2dd142f3d83957dcbe4076b71`.
+
+[EXTERNAL-TARGET.md](EXTERNAL-TARGET.md) subsequently checks complete inclusion
+of this bank's target in a larger frozen SQL family before transferring any
+positive facts. It finds one fresh full continuation for a pending phase-eight
+root and installs it in an isolated 700-program worklist. The winning query has
+zero imported-fact hits; the old bank and all original UNKNOWNs are unchanged.

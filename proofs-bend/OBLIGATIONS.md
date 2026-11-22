@@ -18,6 +18,7 @@ is supplied.
 
 | Claim | Status and evidence |
 |---|---|
+| Exact external-memory candidate and a fresh pending-root continuation | Frozen 986,580-state SQL target, complete membership/inclusion controls and one new 5,040-order program with 1,427 existing endpoints. Complete compiled leaf-Atlas acceptance and independent full-word SQL inclusion pass; isolated worklist becomes 700 READY / 984,724 NEEDS, with zero new states. Nine other pending queries stay UNKNOWN; selected closure remains empty. `EXTERNAL-TARGET.md` |
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
 | First-bag entry into the union of 1,638 initial continuation starts and 699 later roots | Fresh compiled Bend acceptance for the exact 1,855-state union and two rejecting controls. All 2,337 source records represent 1,855 distinct table/root policies, each with an endpoint outside the union. Largest closed subset under these choices is zero; different programs/targets remain open. `ENTRY-ROOT-UNION.md` |
 | Empty/exhausted seven-piece continuation into the exact 1,855-root union | Explicit append-only refill-root certificate passes complete compiled Bend graph/Atlas acceptance and independent all-row/all-order/disk checks: 5,040 orders / 1,638 endpoints. Adding this option gives closure elimination 1,855 to 1 to 0; no safe family. Sixteen native probes remain UNKNOWN. `UNION-RETURNS.md` |
@@ -1330,3 +1331,46 @@ completeness proofs remain open. Root/scoped guides, RULES, BoundaryKey, kernel
 PERFORMANCE and earlier entry/closure docs were assessed unchanged. Complete
 closure across all five phases and guaranteed entry are still required; the
 infinite-play objective remains active and unachieved.
+
+## External exact target and monotone continuation coverage
+
+`EXTERNAL-TARGET.md` freezes all discovered states plus initial continuation
+starts as 986,580 exact exhausted/height-eight states. The read-only SQL lookup
+uses an eight-MiB page cache, no mmap and complete bag/word guards before ten-
+byte key construction. Exact SQL set equality, all stored-member lookups, ten
+negative controls and write rejection pass. The initial set-comparison grouping
+failure is preserved beside the corrected build. Old/new target identities
+remain separate, and complete old-target inclusion is verified before reuse.
+Earlier compiled actual-init entry into the old target therefore supplies
+finite entry into this candidate, not into a certified safe family.
+
+A four-worker pilot queries two pending roots in each phase. One phase-eight
+root yields a 3,924-row online program after 3,294,240 Game transitions. Actual
+all-row/all-order replay covers 5,040 orders and 1,427 exact leaves. Independent
+Python SQL membership and complete canonical compiled Bend acceptance against
+that exact small leaf Atlas pass; full removed-leaf/wrong-bag controls reject.
+No million-entry Atlas list is constructed. Standard Boundary acceptance,
+strict-target enumeration and complete disk census agree on the same leaves.
+Nine pending queries stay UNKNOWN at the wall cap with no final transition
+counts; their retained partial data is not promoted. Controls verify known
+empty reuse, a genuine one-piece return and one-transition UNKNOWN progress.
+
+The accepted program has truthful host-export provenance and explicit external,
+Boundary and strict-target receipts. A separate source-bound checkpoint promotes
+only its root: 700 READY / 984,724 NEEDS, 616,062 edges and zero new states.
+All old states/geometry/entry flags/programs/edges/attempts and complete two-bag
+entry remain intact; one new checked attempt is appended. Concrete witnesses
+show every selected program still has an unresolved exit, leaving no nonempty
+closed subset under those choices. No state is classified losing or excluded.
+
+Final independent audit reconstructs target equality, entry inclusion,
+certificate bytes, exact leaf/census membership, monotone checkpoint deltas and
+closure witnesses. Evidence/manifest are under `artifacts/external-exact-return/`.
+Scoped agent guidance records this external-target validation/provenance path;
+root guidance, RULES, BoundaryKey and kernel PERFORMANCE need no edit. Public
+Game/proof/native sources and pins are unchanged from `59374db0`; fresh native
+integration passes and prior ordinary 114-law evidence applies without rerun.
+Limits stay ten CPU / sixty wall seconds. Optional kernel/external/GPU/root
+merge gates, Rust correspondence, host-codec/SQL orchestration, decoder/backend
+and search-completeness proofs remain open. Complete closure and guaranteed
+safe entry are still required for the active infinite-play objective.
