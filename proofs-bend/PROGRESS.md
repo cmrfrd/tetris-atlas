@@ -2443,3 +2443,55 @@ open. New continuations and complete closure are still needed for infinite play.
 
 The 253-file manifest is `artifacts/union-exact-return/manifest.json`, SHA-256
 `094f30c85068139c005f3d7fdb53759573f20d17dde1b5e70a97d9e7c2613cc2`.
+
+## Checked positive-subgame bank and retained incomplete computation
+
+`POSITIVE-BANK.md` builds exact state/rank reuse without importing negative
+facts. Two native UNKNOWNs retain 367 completed rows; separate rank-two and
+rank-five component reports pass complete compiled canonical Atlas acceptance,
+actual replay and both full rejection controls. Whole reports/root-zero/absent-
+table fields remain unchanged. The checked empty program plus those components
+give 5,677 physical rows / 5,339 distinct facts. Full/exhausted masks stay
+separate. These are conditional subgames, not initial reachability or safety.
+
+Four-worker discovery tests all 27 phase-zero later roots, two unhinted low-cell
+comparisons and a one-transition cap control. In 124.22 observed seconds /
+448,000,001 transitions, only the already checked empty root is reused; 29
+attempts remain UNKNOWN. Terminal states are not memoized. Limits retain
+32,768 FIFO memo entries, at most 8,192 imported rows/facts, 65,536 total
+positive rows, 16m transitions, eight-MiB JSON and sixty wall seconds per query.
+
+After the batch is terminal, four separately identified repetitions capture
+positive records instead of dropping completed work on UNKNOWN. Statistics/
+outcomes agree with their source queries. The 1,517 captured rows have complete
+coverage by 52 maximal projections, all passing full compiled canonical Atlas,
+actual all-row/all-order replay and both full rejection controls. These give
+1,534 projected rows / 1,370 conditional order cases. Capture takes 16.84
+seconds; four-worker projection validation takes 16.02, without checker-limit
+changes or component timeouts.
+
+Only then does the bank grow to 7,194 physical rows / 5,617 distinct facts:
+278 new unique facts beyond the first bank, 307 beyond the old empty program.
+Independent source/byte/ID-relocation checks and actual replay cover every
+physical row and fact. Valid input passes; self-reference, wrong fact bag,
+omitted fresh-mask fact and a legal placement outside the target reject.
+The extended 27-query wave takes 168.04 seconds / 416m transitions, reusing
+only known empty and leaving 26 UNKNOWNs. Its 236 emitted rows remain
+unaccepted; neither wave supplies a new full boundary-root program.
+
+Final audit passes in 1.16 seconds; its earlier successful pre-gate version is
+retained. Fresh native integration passes in 41.29 seconds. Maximum observed
+individual command RSS is 270.02 MiB, with no aggregate/hard-bound or controlled
+speedup claim. Original source databases/worklist/entry, all attempt statuses,
+Game/public proof/native sources and pins are unchanged from `5667d4cf`.
+
+README, UNION-RETURNS, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/closure docs
+need no edits. Ordinary 114-law evidence applies without rerun; proof limits
+stay ten CPU / sixty wall seconds. Optional kernel/external/GPU/root merge
+gates, Rust correspondence, decoder/backend, bank/relocation and search-
+completeness proofs remain open. All five phase obligations, complete closure
+and guaranteed entry remain necessary for infinite play.
+
+The 776-file manifest is `artifacts/union-positive-bank/manifest.json`, SHA-256
+`ae224147a457ea48055e5b7728ece25538c81fb2dd142f3d83957dcbe4076b71`.

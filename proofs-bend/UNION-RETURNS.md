@@ -110,3 +110,8 @@ positive Atlas call; no aggregate/hard memory bound or controlled performance
 comparison is claimed. Native integration takes 64.37 seconds for the entire
 suite, without changing any component proof limit. The 253-file manifest is
 SHA-256 `094f30c85068139c005f3d7fdb53759573f20d17dde1b5e70a97d9e7c2613cc2`.
+
+[POSITIVE-BANK.md](POSITIVE-BANK.md) subsequently checks the 367 completed
+native rows as partial subgames and preserves additional positive work from
+bounded host searches. It builds 5,617 exact positive facts, without promoting
+any original UNKNOWN whole root or adding a new full boundary-root program.

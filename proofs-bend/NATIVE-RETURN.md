@@ -605,3 +605,15 @@ unchanged canonical local checking at an actually reached terminal node, with
 its original full older context. The large full-policy negative calls remain
 unclaimed. Source limits are unchanged, fresh native integration passes, and
 the recorded closed subset is still empty after adding the new return option.
+
+[POSITIVE-BANK.md](POSITIVE-BANK.md) recovers two completed partial components
+from native `nodes.partial` files while their official whole reports stay
+UNKNOWN with no winning table. Full canonical Atlas/rejection checks accept
+all 367 stored rows. A bounded host bank combines these with the checked empty
+program, then captures completed positive records from four terminal queries.
+All 1,517 captured rows receive complete coverage by 52 independently checked
+partial projections. The bank has 7,194 physical rows / 5,617 distinct exact
+state/rank facts; both mask-zero and mask-127 empty facts remain represented.
+Actual all-bank replay and semantic mutations pass. Two phase-zero waves find
+no new full-root program; second-wave emitted rows remain unaccepted. Fresh
+native integration passes again; public sources and proof limits are unchanged.

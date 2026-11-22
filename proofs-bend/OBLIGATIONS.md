@@ -21,6 +21,7 @@ is supplied.
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
 | First-bag entry into the union of 1,638 initial continuation starts and 699 later roots | Fresh compiled Bend acceptance for the exact 1,855-state union and two rejecting controls. All 2,337 source records represent 1,855 distinct table/root policies, each with an endpoint outside the union. Largest closed subset under these choices is zero; different programs/targets remain open. `ENTRY-ROOT-UNION.md` |
 | Empty/exhausted seven-piece continuation into the exact 1,855-root union | Explicit append-only refill-root certificate passes complete compiled Bend graph/Atlas acceptance and independent all-row/all-order/disk checks: 5,040 orders / 1,638 endpoints. Adding this option gives closure elimination 1,855 to 1 to 0; no safe family. Sixteen native probes remain UNKNOWN. `UNION-RETURNS.md` |
+| Exact checked positive-subgame reuse for the 1,855-state target | 5,617 distinct state/rank facts from accepted source tables; two native partial components and 52 captured projections pass full compiled Atlas acceptance and both full rejection controls. Complete coverage/relocation and every bank row/fact are independently checked. Two phase-zero waves add no full-root return; no bank/backend theorem or safe family. `POSITIVE-BANK.md` |
 | Dimensions are 20x10 and declared piece count is seven | Ordinary Bend checker: `Laws.standard_dimensions`, `Laws.standard_piece_count` |
 | Empty board is not lost | Ordinary Bend checker: `Laws.empty_not_lost` |
 | All seven piece constructors are available in a fresh bag | Ordinary Bend checker: `Laws.full_contains`, by complete case analysis |
@@ -1288,3 +1289,44 @@ Rust correspondence and file-decoder/backend/search-completeness obligations
 remain open. Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and
 earlier entry/closure docs were assessed unchanged. New supported continuations
 and complete closure remain necessary for the active infinite-play objective.
+
+## Exact positive facts and preserved partial computation
+
+`POSITIVE-BANK.md` admits positive subgames only after complete canonical
+compiled Bend Atlas acceptance and independent actual all-row/all-order checks.
+Two native UNKNOWN streams retain 367 completed rows; separate rank-two/rank-
+five component reports pass full acceptance and both rejection controls. The
+original whole roots, report statuses and absent winning-table fields remain
+unchanged. The first bank has 5,677 physical rows / 5,339 complete state/rank
+facts, including the checked empty-root program. No negative facts transfer.
+
+Bounded four-worker host discovery schedules the 27 phase-zero roots, where
+the bank's observed cell phases can apply. Two unhinted comparisons and a
+one-transition control complete the first 30-query wave: only known empty
+reuse, 29 UNKNOWNs, 448,000,001 transitions. A separate positive-emitting
+version repeats four terminal queries for a new capture purpose; search
+statistics/outcomes agree, and 1,517 complete rows are retained. Fifty-two
+maximal projections cover all those rows and pass full compiled canonical
+Atlas acceptance, actual replay and both complete rejection controls.
+
+The expanded bank has 7,194 physical rows / 5,617 distinct facts. Independent
+source/byte/coverage binding and actual all-bank replay check every fact and
+reference; full/exhausted masks remain distinct. An accepted control plus
+self-reference, wrong-fact-bag, missing-full-mask-fact and legal-outside-target
+mutations pass/reject as expected. The second 27-query wave again reuses only
+known empty and leaves 26 UNKNOWNs after 416m transitions. Its 236 emitted rows
+remain unaccepted. Partial-state certificates are not new full-root guarantees.
+
+Final audit rebinds the full component calls, original UNKNOWNs, complete
+capture coverage, relocated words/references, both banks, finite query bounds,
+semantic controls and unchanged source/database identities. Private evidence
+and its manifest are under `artifacts/union-positive-bank/`. The initial audit
+is retained beside the final version that additionally binds fresh native
+integration. Public Game/proof/native sources/pins are unchanged from
+`5667d4cf`; ordinary 114-law evidence applies without rerun and ten-CPU /
+sixty-wall proof limits stay unchanged. Optional kernel/external/GPU/root merge
+gates, Rust correspondence, decoder/backend, bank/relocation and search-
+completeness proofs remain open. Root/scoped guides, RULES, BoundaryKey, kernel
+PERFORMANCE and earlier entry/closure docs were assessed unchanged. Complete
+closure across all five phases and guaranteed entry are still required; the
+infinite-play objective remains active and unachieved.

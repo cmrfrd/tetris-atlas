@@ -212,6 +212,13 @@ Sixteen fresh native searches remain UNKNOWN; no losing states are inferred.
 The added option survives one closure-elimination round, then fails: complete
 safe-family closure and infinite play remain open.
 
+[POSITIVE-BANK.md](POSITIVE-BANK.md) builds a bounded bank of 5,617 exact
+positive state/rank facts from complete compiled-Bend-accepted source tables.
+Fifty-four partial-component certificates pass full Atlas checks and rejection
+controls; original whole-query UNKNOWNs stay unchanged. Two bounded phase-zero
+discovery waves reuse the known empty-root program but find no new full-root
+return. Captured subgames are admitted only after complete independent checks.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
