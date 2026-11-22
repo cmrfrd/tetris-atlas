@@ -198,6 +198,13 @@ to this exact 699-state target. Other targets, later entry and infinite play
 remain open. Lossless certificate archives have verified raw-path restoration;
 the selected worklist and complete two-bag entry are unchanged.
 
+[ENTRY-ROOT-UNION.md](ENTRY-ROOT-UNION.md) checks a larger 1,855-root target
+containing every first-bag continuation start. The existing online entry passes
+fresh compiled Bend acceptance for it. All 2,337 records from the two selected
+banks represent 1,855 distinct table/root policies, and every policy still has
+an endpoint outside the union. Existing-program closure remains empty; new
+responses or continuations are required.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

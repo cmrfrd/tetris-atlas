@@ -19,6 +19,7 @@ is supplied.
 | Claim | Status and evidence |
 |---|---|
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
+| First-bag entry into the union of 1,638 initial continuation starts and 699 later roots | Fresh compiled Bend acceptance for the exact 1,855-state union and two rejecting controls. All 2,337 source records represent 1,855 distinct table/root policies, each with an endpoint outside the union. Largest closed subset under these choices is zero; different programs/targets remain open. `ENTRY-ROOT-UNION.md` |
 | Dimensions are 20x10 and declared piece count is seven | Ordinary Bend checker: `Laws.standard_dimensions`, `Laws.standard_piece_count` |
 | Empty board is not lost | Ordinary Bend checker: `Laws.empty_not_lost` |
 | All seven piece constructors are available in a fresh bag | Ordinary Bend checker: `Laws.full_contains`, by complete case analysis |
@@ -1212,3 +1213,37 @@ root Cargo/merge checks, formal Rust correspondence and decoder/backend proofs
 remain open. The full infinite-play objective remains active. Further entry
 search must change target or horizon; a changed target cannot inherit old
 negative facts without a fresh proof for that namespace.
+
+## Larger attainable union still requires new continuation policies
+
+`ENTRY-ROOT-UNION.md` checks the exact union of the 1,638 first-bag continuation
+starts and 699 later READY roots. Their 482-root overlap gives 1,855 states.
+Fresh actual all-row entry replay and canonical compiled Bend Atlas acceptance
+cover all 5,040 first-bag orders from actual init into this union. Removing an
+actually reached target and changing exhausted bag values to 127 reject.
+This changes the target, without reusing negative facts from the smaller one.
+
+All 2,337 recorded programs from the two named banks are rebound to source
+reports/tables, compiled receipts, strict audits, censuses and independent
+all-order endpoint receipts. Exact endpoint sets match both source databases.
+The overlap consists of duplicate table/root policies, leaving 1,855 distinct
+policies. Their source-record edge count is 2,268,235 with duplicate options
+counted. Each policy has an endpoint outside the entire union, at least 174.
+SQL greatest-fixed-point elimination permits choosing any recorded program per
+root, yet eliminates every root immediately. Python endpoint subtraction and
+2,337 concrete exit witnesses agree; abstract alternative-choice, cycle-exit,
+missing-program and empty-endpoint controls pass.
+
+This is a finite obstruction for the recorded programs, not arbitrary moves
+from those states. Entry is available for this larger target, but closure and
+infinite play remain open. No source worklist or admission rule changes.
+The original metadata-ledger lookup failure is retained beside the corrected
+explicit ledger binding. Private artifacts and final audit/manifest are under
+`artifacts/entry-root-union/`. No new Bend law, term or kernel verdict is claimed.
+Public sources/pins and production entry/worklist are unchanged from `2dc70a84`;
+the prior native/ordinary checks apply without rerunning. Optional kernel,
+external, GPU, root merge, Rust correspondence and decoder/backend gates remain
+open. Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier
+entry/closure docs were assessed unchanged. Next work needs new response
+programs or checked continuations for the external endpoints, followed by
+complete closure and guaranteed-entry certification.

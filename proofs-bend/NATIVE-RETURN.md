@@ -582,3 +582,12 @@ or proof limits. Exact raw certificates are retained losslessly in gzip with
 verified restoration and final byte/range audit. Native integration passes
 again; public Game/proof/native sources and production entry/worklist stay
 unchanged. A changed target must start a fresh negative-fact namespace.
+
+[ENTRY-ROOT-UNION.md](ENTRY-ROOT-UNION.md) rebinds both selected program banks
+and their exact endpoints, then freshly accepts actual first-bag entry into
+their 1,855-root union using the canonical compiled Bend checker. Removing a
+reached target and forging bag values reject. The 2,337 bank records describe
+1,855 distinct table/root policies; every one has an endpoint outside the union,
+so its largest closed subset under these choices is empty. This read-only
+analysis changes no native/public source, production database or ordinary proof
+limit; initial membership in this larger family does not establish safety.

@@ -2357,3 +2357,44 @@ safe-family closure plus guaranteed entry. Infinite play remains unproved.
 
 The 11,448-file manifest is `artifacts/compact-middle-counter/manifest.json`,
 SHA-256 `bddf1ac80ef92b8ad30ff1b6172e233e20a68bc6337bc3fd2d3979ed3408738f`.
+
+## Attainable entry-root union and exact recorded-policy exits
+
+`ENTRY-ROOT-UNION.md` checks the union of all 1,638 initial continuation starts
+and the 699 later READY roots: 482 overlap, giving 1,855 exact exhausted-bag
+states. Unlike the smaller target, this union has fresh actual all-row entry
+replay and canonical compiled Bend Atlas acceptance from actual init for all
+5,040 first-bag orders. Removing a reached target or changing its bag rejects;
+three runtime workers finish in 44.12 observed seconds under unchanged
+sixty-wall component caps. The smaller target's obstruction remains intact.
+
+Both source ledgers/databases are read-only. Full identity and endpoint rebinding
+checks 2,337 metadata records, representing 1,855 distinct table/root policies:
+the 482 overlapping roots duplicate underlying policies. Recorded edge count
+is 2,268,235, or 1,819,760 over distinct policies. Every recorded program has
+an endpoint outside the entire union, at least 174 per program. SQL closure
+elimination allows choosing any recorded option but removes all roots in one
+round. Python endpoint subtraction and 2,337 concrete exit witnesses agree;
+abstract alternative-choice, cycle-exit, missing/empty-program controls pass.
+This is not a negative about other move choices or Tetris survival.
+
+The initial analysis stops on a missing program-object endpoint field; the
+corrected version explicitly obtains and binds it from the source ledgers.
+The failed source/log remain preserved. Corrected analysis takes 20.48 seconds /
+80.33 MiB process RSS. All existing semantic receipts are rebound; no fresh
+continuation transition replay is claimed. The final independent audit passes
+in 17.19 seconds and explicitly counts duplicate policies and distinct edges;
+its earlier passing version is preserved. No negative facts from the old
+target are reused and no production state is relabeled or excluded.
+
+README, FIRST-BAG-OBSTRUCTION, NATIVE-RETURN and obligations are updated.
+Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/
+closure docs need no change. Public sources/pins and original databases are
+unchanged from `2dc70a84`. The preceding native gate and unchanged ordinary
+114-law evidence apply, without reruns. Optional kernel/external/GPU gates,
+root merge checks, formal Rust correspondence and decoder/backend proofs stay
+open. New responses or checked external-state continuations are needed before
+closure; an actual infinite-play witness remains open.
+
+The 25-file manifest is `artifacts/entry-root-union/manifest.json`, SHA-256
+`67fcd795263af7430d3ca05947adc1e0493959aca28f25ce7c594c5d5a12ccb2`.

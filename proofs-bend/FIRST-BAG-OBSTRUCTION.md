@@ -141,3 +141,8 @@ A changed target needs a fresh negative-fact namespace; old counterstrategy
 facts cannot be reused as negatives for a larger target. Earlier positives may
 be reused only after their actual leaves satisfy the new target. The complete
 infinite-play objective remains open.
+
+[ENTRY-ROOT-UNION.md](ENTRY-ROOT-UNION.md) next checks a larger 1,855-state
+target containing every existing first-bag continuation start. Actual entry
+passes compiled Bend, but all recorded continuation policies still have exits;
+the larger family is not certified safe either.
