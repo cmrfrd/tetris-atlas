@@ -2550,3 +2550,48 @@ still required for the active infinite-play objective.
 
 The 152-file manifest is `artifacts/external-exact-return/manifest.json`, SHA-256
 `4dde4c08f87d68bcb2251944f09c25248f4e903cd1972200f86b4661a73146a1`.
+
+
+## Nine checked phase-eight continuations from exact subgame reuse
+
+`PHASE-REUSE.md` records a separate bounded bank from the last accepted program:
+3,924 physical rows / 3,813 exact rank/full-state facts, all reconstructed and
+freshly actual-replayed. The unchanged external target remains 986,580 exact
+states. A four-worker regional pilot queries all thirty represented pending
+eight-cell bottom-row roots: nine complete programs, 21 wall-cap UNKNOWNs.
+Known-root zero-transition reuse and one-transition UNKNOWN controls pass.
+
+Every complete candidate passes independent all-row/all-5,040-order replay,
+full-word Python SQL membership, full canonical compiled Bend leaf-Atlas
+acceptance and both complete rejection controls. Standard Boundary acceptance,
+strict-target enumeration and matching disk census also pass. The nine tables
+contain 38,343 rows; actual imported-fact hits range from fifteen to 130.
+These are finite online strategies into a candidate family, not a safe Atlas.
+
+The separate monotone checkpoint advances to 709 READY / 984,715 NEEDS and
+629,599 edges: nine programs, 13,537 new parent/endpoint edges, zero new states.
+All old state metadata/programs/edges/attempts and initial entry are preserved;
+nine checked attempts are appended. Eighteen old programs reach new supported
+roots, but exact witnesses still eliminate all 709 selected programs in one
+closure round. The 21 UNKNOWNs stay unresolved and unexcluded. Full all-phase
+closure and guaranteed safe entry remain open.
+
+The optional 8,192-entry membership cache passes all 986,580 member checks and
+finite guard/false-hit/eviction controls. Four ABBA runs each reproduce the
+accepted certificate and 3,294,240 Game calls. The uncached/cached median ratio
+is 0.8982, so the cache is disabled. One rejected cached run reports 2.27 GiB
+RSS despite its entry cap. Completed selected regional searches peak at 127.53
+MiB individually; no killed-job or aggregate/hard memory bound is inferred.
+Discovery takes 423.09 seconds, full leaf-Atlas validation 427.30, standard
+continuation checks 5.97, installation 12.33 and final audit 13.01. Resource
+analysis separately binds every completed RSS observation. No causal memory-
+leak diagnosis or positive-reuse speedup is claimed.
+
+README, obligations, external-target/bank/native guides and scoped agent
+workflow are updated; root guidance, RULES, BoundaryKey and kernel PERFORMANCE
+need no edit. Public Game/proof/native sources and pins are unchanged from
+`20b5b0c1`; prior ordinary 114-law and native evidence applies without rerun.
+Ordinary limits stay ten CPU / sixty wall seconds. Optional kernel/external/GPU/
+root merge gates and Rust/host/decoder/backend/completeness bridges remain open.
+The 461-file retained manifest is `artifacts/external-phase-reuse/manifest.json`,
+SHA-256 `a8f4ca4564fbbc49f77a12006f5762cb3b3893b651a476b5c88441c1805738f8`.

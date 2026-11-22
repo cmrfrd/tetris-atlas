@@ -630,3 +630,12 @@ UNKNOWN at their wall caps. This host-derived report separates producer and
 validation dependencies; use its explicit strict-target/membership/leaf-Atlas
 receipts when continuing the new checkpoint. Fresh native integration passes;
 the selected closed subset is still empty and infinite play remains open.
+
+[PHASE-REUSE.md](PHASE-REUSE.md) continues the host external-target experiment
+with exact phase-eight subgame reuse. Nine further full programs pass canonical
+compiled Bend Atlas acceptance, independent replay/inclusion and standard
+Boundary/strict/census checks. An isolated worklist advances to 709 READY /
+984,715 NEEDS without state growth; selected closure remains empty. No native
+source changes or new native gate run are involved. The optional membership
+cache is rejected on timing, with one cached run also reporting 2.27 GiB RSS;
+selected regional searches keep it disabled. Entry caps are not hard RAM bounds.

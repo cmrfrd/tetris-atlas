@@ -221,3 +221,10 @@ kernel or host-codec/backend theorem. Keep host-export provenance truthful:
 record actual producer dependencies and retain explicit strict-target/Boundary/
 membership/leaf-Atlas validation receipts. Install accepted continuations
 only in a separately identified checkpoint and recheck complete closure/entry.
+
+For checked positive-subgame banks, follow `PHASE-REUSE.md`: bind the accepted
+source table/program and exact target, reconstruct every imported row and exact
+rank/full-state fact, and retain immutable prefix identities. Bound imported
+plus newly emitted rows together. A cached false target-membership result is
+not a losing-game fact. Promote lookup optimizations only after equal-certificate
+comparisons; preserve slower candidates and their evidence.

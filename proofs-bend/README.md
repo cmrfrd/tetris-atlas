@@ -227,6 +227,14 @@ advances to 700 READY / 984,724 NEEDS with zero new states. Exact small leaf
 Atlas acceptance plus independent SQL inclusion avoids materializing the full
 target in RAM; complete closure and infinite play remain open.
 
+[PHASE-REUSE.md](PHASE-REUSE.md) replays 3,813 exact positive subgame facts and
+adds nine checked seven-piece continuations from nearby pending boards. All
+5,040 orders per root pass full compiled leaf-Atlas acceptance, independent
+membership/replay and rejection controls. A separate checkpoint has 709 READY /
+984,715 NEEDS, with zero new states; 21 timed-out queries remain unresolved and
+selected closure remains empty. An 8,192-entry membership cache preserves the
+accepted certificate but is slower in ABBA comparison, so it stays disabled.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

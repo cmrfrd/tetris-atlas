@@ -170,3 +170,8 @@ fixed-choice closure result above remain unchanged.
 in a separate copy: 700 READY / 984,724 NEEDS, 1,427 new edges and no new states.
 Its exact file-backed target and leaf-inclusion checks preserve this frozen
 checkpoint and initial entry. The selected closed subset remains empty.
+
+[PHASE-REUSE.md](PHASE-REUSE.md) subsequently adds nine fully checked programs
+in another monotone copy: 709 READY / 984,715 NEEDS, 13,537 new edges and zero
+new states. All 709 selected programs still have unresolved exits; the original
+checkpoint and the selected-closure results above remain intact.

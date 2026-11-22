@@ -19,6 +19,7 @@ is supplied.
 | Claim | Status and evidence |
 |---|---|
 | Exact external-memory candidate and a fresh pending-root continuation | Frozen 986,580-state SQL target, complete membership/inclusion controls and one new 5,040-order program with 1,427 existing endpoints. Complete compiled leaf-Atlas acceptance and independent full-word SQL inclusion pass; isolated worklist becomes 700 READY / 984,724 NEEDS, with zero new states. Nine other pending queries stay UNKNOWN; selected closure remains empty. `EXTERNAL-TARGET.md` |
+| Regional exact positive reuse and nine further continuations | All 3,924 imported rows / 3,813 facts reconstructed and freshly replayed. Nine pending roots pass complete canonical compiled leaf-Atlas acceptance and both full rejection controls, independent all-order replay/SQL inclusion, standard Boundary/strict-target/census checks. Separate checkpoint: 709 READY / 984,715 NEEDS, 13,537 new edges, zero new states. Twenty-one pending queries remain UNKNOWN; selected closure is empty. Membership cache passes finite checks but is rejected on fixed-workload ABBA timing. `PHASE-REUSE.md` |
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
 | First-bag entry into the union of 1,638 initial continuation starts and 699 later roots | Fresh compiled Bend acceptance for the exact 1,855-state union and two rejecting controls. All 2,337 source records represent 1,855 distinct table/root policies, each with an endpoint outside the union. Largest closed subset under these choices is zero; different programs/targets remain open. `ENTRY-ROOT-UNION.md` |
 | Empty/exhausted seven-piece continuation into the exact 1,855-root union | Explicit append-only refill-root certificate passes complete compiled Bend graph/Atlas acceptance and independent all-row/all-order/disk checks: 5,040 orders / 1,638 endpoints. Adding this option gives closure elimination 1,855 to 1 to 0; no safe family. Sixteen native probes remain UNKNOWN. `UNION-RETURNS.md` |
@@ -1374,3 +1375,48 @@ Limits stay ten CPU / sixty wall seconds. Optional kernel/external/GPU/root
 merge gates, Rust correspondence, host-codec/SQL orchestration, decoder/backend
 and search-completeness proofs remain open. Complete closure and guaranteed
 safe entry are still required for the active infinite-play objective.
+
+
+## Phase-eight subgame reuse and nine additional continuations
+
+`PHASE-REUSE.md` reuses exact checked subgames from the previous phase-eight
+program against the unchanged 986,580-state SQL target. Every imported row is
+reconstructed and freshly actual-replayed: 3,924 rows / 3,813 distinct exact
+rank/full-state facts. Thirty represented pending bottom-row roots are queried
+with four workers, bounded memo/positive structures and the existing sixty-wall
+query cap. Nine finish; 21 remain UNKNOWN without final transition/RSS counts.
+This regional experiment is not an all-phase or search-completeness result.
+
+All nine complete programs pass full canonical compiled Bend acceptance into
+their exact leaf Atlas and both full rejection controls, independent all-row/
+all-order Game replay and full-word Python SQL inclusion. Standard Boundary
+acceptance, strict-target enumeration and disk census also pass. Each program
+covers 5,040 orders; total stored rows are 38,343. Positive reuse is observed,
+but no paired speedup for reuse is established.
+
+An isolated monotone checkpoint has 709 READY / 984,715 NEEDS, 629,599 edges
+and zero new states. Its SHA-256 is
+`b93e71d1b369e66e8344ae409f76ab7576370c7e9ffa37437007aaa22ff81b4f`.
+The nine roots add 13,537 exact parent/endpoint edges; every child was already
+represented. All old state metadata, programs, edges and attempts remain;
+nine checked attempts are appended. Eighteen old programs reach newly supported
+roots, but every selected program still has an unsupported exit. Exact closure
+witnesses eliminate all 709 in one round, so no safe family is established.
+The old checkpoint, frozen target and complete initial entry remain unchanged.
+
+A bounded 8,192-entry membership cache passes complete stored-member and finite
+negative/eviction/alias controls. Fixed-workload ABBA produces identical accepted
+certificates but the cached median is slower; regional searches disable it.
+One cached run reports 2.27 GiB peak RSS despite its entry cap. Completed
+uncached regional searches peak at 127.53 MiB individually; killed jobs and
+aggregate concurrent memory remain unmeasured. No hard pipeline memory theorem
+or causal leak diagnosis is claimed.
+
+Independent delivery and resource audits pass; the retained 461-file manifest
+is described in `PHASE-REUSE.md`. Public Game/proof/native sources and pins are
+unchanged from `20b5b0c1`, so prior ordinary 114-law/native evidence applies
+without rerun. Limits remain ten CPU / sixty wall seconds. Optional kernel,
+external-skill, GPU and root Cargo/merge gates remain unrun. Formal Rust,
+host-codec/SQL, decoder/backend and search-completeness bridges remain open.
+Further work needs new continuations or response choices across all five phases,
+complete closure and guaranteed safe entry for the infinite-play objective.

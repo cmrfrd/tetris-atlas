@@ -151,3 +151,8 @@ rebinds every known-root metadata choice, request bytes, canonical engine/
 checker identities and actual checkpoint row counts.
 The 152-file manifest is SHA-256
 `4dde4c08f87d68bcb2251944f09c25248f4e903cd1972200f86b4661a73146a1`.
+
+[PHASE-REUSE.md](PHASE-REUSE.md) continues from this immutable checkpoint,
+reusing exact checked subgames from the new program. It records the rejected
+bounded membership cache, regional searches and their separate validation and
+installation evidence. The target and historical results above remain fixed.

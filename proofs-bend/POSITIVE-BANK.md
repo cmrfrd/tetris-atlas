@@ -130,3 +130,9 @@ of this bank's target in a larger frozen SQL family before transferring any
 positive facts. It finds one fresh full continuation for a pending phase-eight
 root and installs it in an isolated 700-program worklist. The winning query has
 zero imported-fact hits; the old bank and all original UNKNOWNs are unchanged.
+
+[PHASE-REUSE.md](PHASE-REUSE.md) builds a separate 3,813-fact bank from that new
+accepted phase-eight program. Fresh all-row replay and exact source/fact
+reconstruction pass. Nine nearby pending roots produce fully checked new
+continuations with actual imported-fact hits; 21 other searches remain UNKNOWN.
+The older bank and its evidence above remain unchanged.
