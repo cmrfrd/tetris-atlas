@@ -205,6 +205,13 @@ banks represent 1,855 distinct table/root policies, and every policy still has
 an endpoint outside the union. Existing-program closure remains empty; new
 responses or continuations are required.
 
+[UNION-RETURNS.md](UNION-RETURNS.md) supplies an explicit exhausted-empty
+seven-piece return into that larger target by a checked refill-root conversion
+of the initial entry. All 5,040 orders reach its 1,638 continuation starts.
+Sixteen fresh native searches remain UNKNOWN; no losing states are inferred.
+The added option survives one closure-elimination round, then fails: complete
+safe-family closure and infinite play remain open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

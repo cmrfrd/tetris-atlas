@@ -20,6 +20,7 @@ is supplied.
 |---|---|
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
 | First-bag entry into the union of 1,638 initial continuation starts and 699 later roots | Fresh compiled Bend acceptance for the exact 1,855-state union and two rejecting controls. All 2,337 source records represent 1,855 distinct table/root policies, each with an endpoint outside the union. Largest closed subset under these choices is zero; different programs/targets remain open. `ENTRY-ROOT-UNION.md` |
+| Empty/exhausted seven-piece continuation into the exact 1,855-root union | Explicit append-only refill-root certificate passes complete compiled Bend graph/Atlas acceptance and independent all-row/all-order/disk checks: 5,040 orders / 1,638 endpoints. Adding this option gives closure elimination 1,855 to 1 to 0; no safe family. Sixteen native probes remain UNKNOWN. `UNION-RETURNS.md` |
 | Dimensions are 20x10 and declared piece count is seven | Ordinary Bend checker: `Laws.standard_dimensions`, `Laws.standard_piece_count` |
 | Empty board is not lost | Ordinary Bend checker: `Laws.empty_not_lost` |
 | All seven piece constructors are available in a fresh bag | Ordinary Bend checker: `Laws.full_contains`, by complete case analysis |
@@ -1247,3 +1248,43 @@ open. Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier
 entry/closure docs were assessed unchanged. Next work needs new response
 programs or checked continuations for the external endpoints, followed by
 complete closure and guaranteed-entry certification.
+
+## Checked exhausted-empty return, without closure
+
+`UNION-RETURNS.md` converts the previously accepted actual init/full-bag entry
+to an empty/exhausted boundary program. All old records remain byte-identical;
+one new root changes only bag 127 to zero, keeping moves and references. Actual
+draws agree for all seven pieces. Complete compiled canonical graph/explicit
+Atlas acceptance and independent actual all-row/all-order replay pass, and disk
+census matches all 1,638 endpoints for all 5,040 orders. The report identifies
+an untrusted host derivation, followed by checking; no new Bend term is claimed.
+
+A fresh private native target namespace agrees with the exact union set on
+59,360 cases. One-piece positive/full rejection and one-tick UNKNOWN controls
+pass. All sixteen new seven-placement native queries exhaust their 16m-tick
+budgets at UNKNOWN, totaling 66,972,061 actual transitions. Their 367 emitted
+rows remain unaccepted, and even the separately settled empty-root query keeps
+its original UNKNOWN attempt status. No old negative facts transfer targets.
+
+The first combined Atlas validation times out. Separating complete Atlas calls
+retains a passing full positive receipt, but its full endpoint-removal call
+times out too. Final controls check an actual reachable rank-one node against
+the full original older context: unchanged compiled canonical local checking
+accepts the original target and rejects removing its endpoint or forging target
+bags. A failed local conjunct invalidates full graph checking; full negative
+Atlas verdicts for the large certificate are not claimed. Both failed attempts
+and the complete positive receipt are preserved with exact source identities.
+
+Independent final audit checks all identities, endpoint/census equality and
+old-bank preservation. Every old option still escapes the union; the new empty
+option reaches 1,638 nonempty phase-eight roots. Exact elimination gives
+1,855 to 1 to 0, leaving no closed subset under these recorded choices.
+The maintained doc records the ignored artifact manifest and resource scope.
+No production program, admission rule, worklist or initial two-bag policy is
+changed. Fresh native integration passes; public sources/pins and prior ordinary
+114-law evidence are unchanged from `7bd87e14`. Ordinary proof limits remain
+ten CPU / sixty wall seconds. Optional kernel/external/GPU/root merge gates,
+Rust correspondence and file-decoder/backend/search-completeness obligations
+remain open. Root/scoped guides, RULES, BoundaryKey, kernel PERFORMANCE and
+earlier entry/closure docs were assessed unchanged. New supported continuations
+and complete closure remain necessary for the active infinite-play objective.

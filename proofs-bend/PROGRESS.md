@@ -2398,3 +2398,48 @@ closure; an actual infinite-play witness remains open.
 
 The 25-file manifest is `artifacts/entry-root-union/manifest.json`, SHA-256
 `67fcd795263af7430d3ca05947adc1e0493959aca28f25ce7c594c5d5a12ccb2`.
+
+## Checked refill continuation and fresh union-target searches
+
+`UNION-RETURNS.md` adds an explicit seven-placement empty/exhausted return into
+the exact 1,855-state union. It retains the actual init entry's original graph
+bytes and appends one root with bag zero instead of 127. All seven actual
+draws agree; canonical compiled Bend graph/explicit Atlas acceptance and
+independent all-row/all-order replay pass. Complete root-reachable disk census
+matches 1,638 target endpoints across all 5,040 next-bag orders. This supplies
+one target-relative finite program, not a safe family or longer global horizon.
+
+A fresh private native target module and cache lifetime import no old negative
+facts. Compiled membership agrees on 59,360 finite cases; one-piece positive/
+full rejection and one-tick UNKNOWN controls pass. Sixteen four-worker native
+queries, selected by outside-endpoint count and low-cell phase coverage, all
+exhaust 16m ticks. Totals are 256m ticks / 66,972,061 actual transitions in 15.12
+observed seconds. All attempts stay UNKNOWN, even the separately checked empty
+root. Their 367 emitted partial rows remain unaccepted facts.
+
+The first combined Atlas command times out. Separating complete calls preserves
+a passing full positive Atlas receipt (58.09 seconds), but the full removal
+call times out. Sources/logs for both failures remain. Final controls use the
+unchanged compiled canonical local check at an actual reachable rank-one node
+with its full older context: original target accepts, removal/wrong-bag reject.
+These are failed necessary conjuncts of full graph checking, not claimed full
+large-policy negative verdicts. The small fixture passes all three full Atlas
+calls. Retained positive bytes are rebound and disk census independently agrees.
+
+Old recorded options still escape the entire union. The new option at empty
+survives one closure round, then loses its 1,638 nonempty phase-eight children:
+exact elimination is 1,855 to 1 to 0. Production policy/worklist/entry and all
+old attempt records are unchanged. Final audit passes in 0.91 seconds; maximum
+observed individual command RSS is 144.17 MiB, without aggregate/hard-bound or
+speedup claims. Fresh native integration passes in 64.37 seconds for the suite.
+
+README, ENTRY-ROOT-UNION, NATIVE-RETURN and obligations are updated. Root/scoped
+guides, RULES, BoundaryKey, kernel PERFORMANCE and earlier entry/closure docs
+need no edits. Public sources/pins are unchanged from `7bd87e14`; previous
+ordinary 114-law evidence applies without rerun, and proof limits remain ten
+CPU / sixty wall seconds. Optional kernel/external/GPU/root merge gates, formal
+Rust correspondence, file-decoder/backend proofs and search completeness remain
+open. New continuations and complete closure are still needed for infinite play.
+
+The 253-file manifest is `artifacts/union-exact-return/manifest.json`, SHA-256
+`094f30c85068139c005f3d7fdb53759573f20d17dde1b5e70a97d9e7c2613cc2`.

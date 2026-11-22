@@ -591,3 +591,17 @@ reached target and forging bag values reject. The 2,337 bank records describe
 so its largest closed subset under these choices is empty. This read-only
 analysis changes no native/public source, production database or ordinary proof
 limit; initial membership in this larger family does not establish safety.
+
+[UNION-RETURNS.md](UNION-RETURNS.md) uses a fresh private 1,855-state target
+module/binary/cache namespace, full-state hash buckets and 59,360 differential
+membership cases. Sixteen four-worker native queries exhaust 256m work ticks /
+66,972,061 actual transitions at UNKNOWN. A one-piece positive and one-tick
+UNKNOWN control pass. Independently, an append-only refill-root conversion
+supplies a complete seven-piece empty/exhausted program into the union, checked
+by canonical compiled Bend graph/Atlas acceptance, actual replay and disk census.
+The full positive Atlas receipt passes before later rejection calls time out;
+both failed coordination attempts are retained. Final rejection controls use
+unchanged canonical local checking at an actually reached terminal node, with
+its original full older context. The large full-policy negative calls remain
+unclaimed. Source limits are unchanged, fresh native integration passes, and
+the recorded closed subset is still empty after adding the new return option.

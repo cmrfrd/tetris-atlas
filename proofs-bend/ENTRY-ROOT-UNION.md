@@ -103,3 +103,9 @@ the outside endpoints. Membership of the empty game's first-bag endpoints is
 available for this union; certified closure is still missing. The existing
 25,401,600-pair entry and 699 READY / 984,725 NEEDS worklist remain intact.
 Infinite play remains unproved.
+
+[UNION-RETURNS.md](UNION-RETURNS.md) adds a separately checked empty/exhausted
+return option by converting the actual initial entry's root. It reaches only
+members of this union for all next-bag orders, but the enlarged recorded graph
+still eliminates to empty in two rounds. Sixteen fresh exact-target discovery
+queries stay UNKNOWN. Original banks, receipts and exit witnesses remain intact.
