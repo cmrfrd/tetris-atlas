@@ -3252,3 +3252,73 @@ bytes, SHA `245d2c69d07b401b62e4056f2939f7b308c76db554a628622b78043821e2706e`;
 `41e04d11cfef61698b6a26682bbf673b9950647e66a004178f6d5d9dae4e90d5`;
 `pooled-closure-suffix` has 2,511 / 484,316,923, SHA
 `896fc90a667000725976c8d81c283ca1b796f8498a0e558ecb2579e44e2548e2`.
+
+
+## Expanded boundary union and complete six-piece projection
+
+The previous larger-union obligation is now settled for the exact finite
+candidate U3 union B. A frozen complete six-piece projection contains 115,961
+full states, independently checked in both directions against all 1,659,944 U3
+states. Four workers classify every one of the 986,580 boundary roots in 241
+chunks / 39,443,281 Game calls. Three independent workers replay every shard
+in 39,439,958 calls. Exactly 725 boundaries pass, equal to U3's complete bag-zero
+interface; failed O/I/S counts are 985,179 / 669 / 7.
+
+The maintained union checker binds full U3's prior action/exclusion/rank receipts
+and independently validates the projection before composing ranks. It verifies
+the entire boundary SQL export and partition. All 2,645,799 union states admit
+no nonempty closed subset. This finite compiled-Game/host result excludes
+confinement to this family, not unrestricted Tetris survival. Fresh components
+outside it require another independently checked extension.
+
+The maintained boundary-interface gate passes direct and projected tiny cases,
+all previous mutations and three new rehashed projection corruptions. Full
+coverage and union receipt identities are recorded in BOUNDARY-INTERFACE.md.
+Game/laws/proofs/native code/pins remain unchanged; prior ordinary 114-law/default
+and native evidence applies without rerun. Fifty-wall component, four-worker,
+ten-CPU/sixty-wall ordinary limits are unchanged. No kernel/external/GPU/root
+workspace or merge gate is run. The 725-program checkpoint and entry are intact;
+actual safe closure, guaranteed entry, backend and hard-memory obligations remain
+open. The full goal remains active.
+
+
+## Complete entry prefix and six accepted partial-bag components
+
+The unresolved initial-entry root `01000001070703030303` receives a complete
+three-placement breadth-first prefix: 1,026,261 exact states, 1,677,270 distinct
+alternatives and 3,087,960 Game calls. Independent direct-constructor replay
+checks every move, edge set, incoming reachability and the complete rank-four
+frontier. The first unindexed incoming-edge check times out at fifty wall
+seconds; the marked replacement passes without increasing limits.
+
+Three workers finish the 1,010,854-state frontier scan in 40,435,190 calls.
+Its untrusted fold proposes 53 rank-four, 9 rank-five and 1 rank-six program,
+but no root. Only two rank-four and one rank-five start are absent from the old
+hint bank; fresh complete positive acceptance checks each projected suffix.
+The initial fold syntax failure remains preserved. Negative scan/fold outcomes
+are not independently established exclusions or unrestricted losing facts.
+
+An immutable earlier UNKNOWN root spool yields three more complete six-piece
+components for current O/S/Z. Independent actual first-action/source-row replay
+passes, including invalid-action and forged-bag controls. All six projections
+pass every actual row and all 720/24/120 remaining orders as applicable, complete
+exact SQL leaf admission, canonical compiled Bend leaf-Atlas acceptance and both
+full rejection controls. Their rows/leaves, source identities and receipt hashes
+are recorded in ENTRY-PREFIX.md. No full seven-choice root is accepted, and the
+725-program checkpoint/target/initial entry remain unchanged. Final cross-receipt
+audit passes. Further T/L/J responses and a fresh combined-root check remain.
+
+The requested local SQLite package was already integrated at `6c8026b0`.
+A fresh native check on `83f495bb` again passes all eighteen vendor identities,
+168 fixture and 568 exact-target queries, transactions/typed values and missing-
+file/schema controls. Its receipt and limitations are recorded in SQLITE.md;
+no dependency/backend change or new throughput/memory claim is made.
+
+All new search/replay scripts and data are retained under ignored artifacts.
+The maintained checker/control changes are confined to projected boundary union
+validation. Game, public laws/proofs, native adapters and pins are unchanged;
+prior ordinary 114-law/default/native evidence applies without rerun. Root guide,
+RULES and Game performance docs need no edit. Existing component and ordinary
+limits remain unchanged; kernel/external/GPU/root workspace/merge and formal
+Rust/host/file/backend/hard-memory gates remain open or unrun. The infinite-play
+goal remains active and unachieved.

@@ -307,8 +307,16 @@ unchanged certificates/call counts. Disk storage alone still has a high memory
 peak; explicit collection checkpoints improve the tested observations. Seven
 root-reachable-bank retries remain UNKNOWN. Fresh complete all-move replay and
 rank checking exclude every nonempty closed subset of the expanded 1,659,944-state
-corpus. The checkpoint stays at 725 programs; infinite play and hard memory
-remain unproved. `make test-disk-suffix-plans` checks the storage protocol.
+corpus. A fresh complete projected interface check also excludes every nonempty
+closed subset of its 2,645,799-state union with the external boundary pool; see
+[BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md). The checkpoint stays at 725
+programs; infinite play and hard memory remain unproved.
+`make test-disk-suffix-plans` checks the storage protocol.
+
+[ENTRY-PREFIX.md](ENTRY-PREFIX.md) records a completely replayed three-placement
+prefix with 1,026,261 states and six freshly accepted partial-bag components.
+Three recovered O/S/Z responses each cover all 720 remaining orders. The full
+seven-choice entry root remains UNKNOWN; the checkpoint stays at 725 programs.
 
 ## Evidence and trust
 

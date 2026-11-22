@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import sqlite3
 import struct
 import subprocess
@@ -168,10 +169,62 @@ bad_input = tiny / "wrong-target.json"
 write(bad_input, bad_cfg)
 run(["python3", union, bad_input, summary, tiny / "verified/report.json", tiny / "exclusion.json",
      tiny / "wrong-target-union.json"], "changed-target", False)
+
+# A fresh-bag placement always has six pieces remaining. Check that projecting
+# to exactly those full states preserves the interface and its union witness.
+projected = tiny / "six.sqlite"
+db = sqlite3.connect(projected)
+db.execute("CREATE TABLE nodes(id INTEGER PRIMARY KEY,state BLOB UNIQUE,origin INTEGER UNIQUE)")
+for origin, words in enumerate(rows, 1):
+    if words[10].bit_count() == 6:
+        db.execute("INSERT INTO nodes(state,origin) VALUES (?,?)", (struct.pack("<11I", *words), origin))
+db.commit()
+db.close()
+projection = {"status": "FROZEN_UNCERTIFIED_STATE_UNIVERSE", "projection": "all-exact-six-piece-states-v1",
+              "nodes": 7, "database": str(projected), "databaseSha256": sha(projected),
+              "sourceUniverse": str(tiny / "universe.json"), "sourceUniverseSha256": sha(tiny / "universe.json"),
+              "sourceDatabaseSha256": u["databaseSha256"]}
+projection_file = tiny / "six.json"
+write(projection_file, projection)
+projected_cfg = {**cfg, "universe": str(projection_file), "universeSha256": sha(projection_file)}
+projected_input = tiny / "projected-input.json"
+write(projected_input, projected_cfg)
+run([*bun, producer, projected_input, engine, tiny / "projected-emitted", 0, 1, 1], "projected-produce")
+projected_receipt = tiny / "projected-emitted/part-0000.json"
+projected_scan = {**scan, "records": [{"chunk": 0, "receipt": str(projected_receipt),
+                                      "receiptSha256": sha(projected_receipt)}]}
+projected_summary = tiny / "projected-summary.json"
+write(projected_summary, projected_scan)
+run(["python3", verifier, projected_input, engine, projected_summary, tiny / "projected-verified",
+     "--workers", 1], "projected-replay")
+projected_args = ["python3", union, projected_input, projected_summary,
+                  tiny / "projected-verified/report.json", tiny / "exclusion.json"]
+run([*projected_args, tiny / "projected-union.json"], "projected-union")
+assert read(tiny / "projected-union.json")["unionStates"] == len(rows) + 1
+assert read(tiny / "projected-union.json")["projection"]["sixPieceStates"] == 7
+for name in ["omit", "wrong-origin", "extra-mask"]:
+    bad_db = tiny / ("projection-" + name + ".sqlite")
+    shutil.copy2(projected, bad_db)
+    db = sqlite3.connect(bad_db)
+    if name == "omit":
+        db.execute("DELETE FROM nodes WHERE id=1")
+    elif name == "wrong-origin":
+        db.execute("UPDATE nodes SET origin=100 WHERE id=1")
+    else:
+        db.execute("INSERT INTO nodes(state,origin) VALUES (?,1)", (struct.pack("<11I", *rows[0]),))
+    db.commit()
+    count = db.execute("SELECT count(*) FROM nodes").fetchone()[0]
+    db.close()
+    bad_projection = tiny / ("projection-" + name + ".json")
+    write(bad_projection, {**projection, "database": str(bad_db), "databaseSha256": sha(bad_db), "nodes": count})
+    bad_input = tiny / ("projection-" + name + "-input.json")
+    write(bad_input, {**projected_cfg, "universe": str(bad_projection), "universeSha256": sha(bad_projection)})
+    run(["python3", union, bad_input, projected_summary, tiny / "projected-verified/report.json",
+         tiny / "exclusion.json", tiny / ("projection-" + name + "-union.json")], "projection-" + name, False)
 report = {"status": "PASS", "sourceSha256": sha(__file__), "producerSha256": sha(producer),
           "checkerSha256": sha(checker), "verifierSha256": sha(verifier), "unionCheckerSha256": sha(union),
           "engineSha256": sha(engine), "roots": len(keys), "positive": 1, "negative": 1,
-          "mutationsRejected": 7, "commands": commands,
-          "scope": "Finite actual-Game interface and ten-state union exclusion controls. The odd-cell fixture is not asserted reachable; no safe-family or infinite-play theorem."}
+          "mutationsRejected": 10, "commands": commands,
+          "scope": "Finite actual-Game direct/projected interface and ten-state union exclusion controls. The odd-cell fixture is not asserted reachable; no safe-family or infinite-play theorem."}
 write(out / "report.json", report)
 print(json.dumps(report))

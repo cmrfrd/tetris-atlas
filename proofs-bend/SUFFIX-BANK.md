@@ -118,9 +118,10 @@ roots already in B and **8,432 further intermediate states**. By available-piece
 arity, the new counts are 33 at six, 153 at five, 576 at four, 1,571 at three,
 2,955 at two and 3,144 at one. The subsequent 1,659,944-state U extension receives
 fresh complete move-set replay and empty-closure checking in
-[DISK-SUFFIX.md](DISK-SUFFIX.md). Its larger union with B would have 2,645,799
-states and still needs a corresponding fresh interface check; the older union
-exclusion does not transfer.
+[DISK-SUFFIX.md](DISK-SUFFIX.md). Its 2,645,799-state union with B is now separately
+checked in [BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md), using a complete
+six-piece projection and fresh full interface replay. No nonempty closed subset
+exists in that exact union; this does not exclude larger families.
 
 ## Evidence and memory limits
 

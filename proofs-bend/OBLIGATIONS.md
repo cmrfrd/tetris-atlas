@@ -24,8 +24,10 @@ acceptance and both rejection controls, plus Boundary/strict/census checks.
 An original rejected suffix and its separate checked terminal repair are retained.
 All 725 selected programs still have unresolved exits. Their new tables supply
 8,432 intermediate states outside the formerly excluded union. The fresh
-expanded-corpus check below remains negative; the larger union with all external
-boundary candidates still needs its corresponding new interface check.
+expanded-corpus check below remains negative. Fresh complete first-response
+replay and exact six-piece projection checking now also exclude every nonempty
+closed subset of its 2,645,799-state union with all external boundary candidates;
+see [BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md). This finite family must grow.
 
 [DISK-SUFFIX.md](DISK-SUFFIX.md) enforces a combined generated/imported disk-row
 cap and passes abstract reference/rank/cap controls plus actual known-root full
@@ -38,6 +40,17 @@ exclude every nonempty closed subset of that exact corpus, including actual init
 at ID 719. This is compiled-Game/host evidence, not unrestricted loss, a new
 literal/kernel theorem or a survival certificate. The 725-program checkpoint,
 initial entry, Game and public proofs remain unchanged.
+
+[ENTRY-PREFIX.md](ENTRY-PREFIX.md) independently checks a complete three-placement
+prefix of one unresolved initial-entry board: 1,026,261 states, 1,677,270 edges
+and 3,087,960 actual Game calls. Its untrusted frontier fold yields no full root.
+Six selected partial-bag projections pass full fresh actual/SQL/canonical checks
+and both full controls: recovered O/S/Z responses each cover all 720 remaining
+orders, plus two rank-four and one rank-five program. Actual first placements
+and forged-move/bag controls also pass. The original capped query stays UNKNOWN;
+no root is installed. Further current-piece responses, a complete rechecked
+root and safe closure remain open. New component states require fresh corpus
+coverage before prior finite exclusions can apply.
 
 [POOLED-CLOSURE.md](POOLED-CLOSURE.md) independently checks 118,600,280 Game
 move evaluations over 1,540,429 exact states and all 2,947,362 within-corpus

@@ -128,10 +128,12 @@ as new negative facts. The result also covers different move selections and
 history-dependent strategies confined to this exact family.
 
 This forces leaving this candidate family; it is not loss in unrestricted
-Tetris. The larger union with all 986,580 external boundary candidates has not
-received the corresponding fresh interface check. The older boundary-union
-exclusion does not automatically transfer to it. Neither result supplies a new
-literal Bend proof term or kernel verdict.
+Tetris. A subsequent fresh interface check in
+[BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md) also excludes every nonempty
+closed subset of the 2,645,799-state union with all 986,580 external boundary
+candidates. That result uses new complete replay and an independently complete
+six-piece projection; it does not transfer the older exclusion unchecked. Neither
+result supplies a new literal Bend proof term or kernel verdict.
 
 Expansion command RSS is 76.45–118.13 MiB; independent replay is 64.25–175.02 MiB.
 SQLite uses eight-MiB caches, no mmap and disk temporary storage. Chunks remain

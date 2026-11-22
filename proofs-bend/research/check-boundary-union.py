@@ -28,12 +28,50 @@ def read(path):
 
 assert not args.output.exists(), "use a fresh output path"
 cfg, scan, checked, excluded = [read(p) for p in [args.input, args.summary, args.coverage, args.exclusion]]
-universe = read(cfg["universe"])
+interface_universe = read(cfg["universe"])
+universe_file = cfg["universe"]
+projection_evidence = None
+if "projection" in interface_universe:
+    projection = interface_universe
+    assert projection["projection"] == "all-exact-six-piece-states-v1"
+    assert projection["status"] == "FROZEN_UNCERTIFIED_STATE_UNIVERSE"
+    assert type(projection["nodes"]) is int and 1 <= projection["nodes"] <= 2000000
+    assert sha(projection["database"]) == projection["databaseSha256"]
+    universe_file = projection["sourceUniverse"]
+    assert sha(universe_file) == projection["sourceUniverseSha256"]
+    full = read(universe_file)
+    assert full["status"] == "FROZEN_UNCERTIFIED_STATE_UNIVERSE"
+    assert type(full["nodes"]) is int and 1 <= full["nodes"] <= 2000000
+    assert sha(full["database"]) == projection["sourceDatabaseSha256"] == full["databaseSha256"]
+    projected_db = sqlite3.connect(Path(projection["database"]).resolve().as_uri() + "?mode=ro", uri=True)
+    full_db = sqlite3.connect(Path(full["database"]).resolve().as_uri() + "?mode=ro", uri=True)
+    for connection in [projected_db, full_db]:
+        connection.executescript("PRAGMA cache_size=-8192;PRAGMA mmap_size=0;PRAGMA temp_store=FILE;")
+    expected = 0
+    for origin, state in full_db.execute("SELECT id,state FROM nodes ORDER BY id"):
+        assert len(state) == 44
+        bag = struct.unpack_from("<I", state, 40)[0]
+        assert bag <= 127
+        if bag.bit_count() != 6:
+            continue
+        assert projected_db.execute("SELECT state FROM nodes WHERE origin=?", (origin,)).fetchone() == (state,)
+        expected += 1
+    assert expected == projection["nodes"]
+    assert projected_db.execute("SELECT count(*),min(id),max(id),count(DISTINCT origin) FROM nodes").fetchone() == (expected, 1, expected, expected)
+    for state, origin in projected_db.execute("SELECT state,origin FROM nodes"):
+        assert len(state) == 44 and struct.unpack_from("<I", state, 40)[0].bit_count() == 6
+        assert full_db.execute("SELECT state FROM nodes WHERE id=?", (origin,)).fetchone() == (state,)
+    projected_db.close()
+    full_db.close()
+    projection_evidence = {"projectionSha256": sha(cfg["universe"]),
+                           "sourceUniverseSha256": sha(universe_file), "sixPieceStates": expected}
+universe = read(universe_file)
 assert cfg["format"] == "boundary-interface-input-v1"
 assert 1 <= cfg["roots"] <= 1600000 and cfg["bytes"] == cfg["roots"] * 10
 assert universe["status"] == "FROZEN_UNCERTIFIED_STATE_UNIVERSE"
 assert sha(cfg["file"]) == cfg["sha256"] and Path(cfg["file"]).stat().st_size == cfg["bytes"]
-assert sha(cfg["universe"]) == cfg["universeSha256"] == excluded["universeSha256"]
+assert sha(cfg["universe"]) == cfg["universeSha256"]
+assert sha(universe_file) == excluded["universeSha256"]
 assert sha(universe["database"]) == universe["databaseSha256"]
 assert sha(cfg["targetDatabase"]) == cfg["targetDatabaseSha256"]
 assert scan["status"] == "COMPLETE_UNTRUSTED_INTERFACE"
@@ -124,12 +162,14 @@ nodes.close()
 # Old U children have smaller shifted rank; any new-boundary child has rank 1.
 result = {"status": "PASS_COMPOSED_FINITE_BOUNDARY_UNION_EXCLUSION", "sourceSha256": sha(__file__),
           "inputSha256": sha(args.input), "scanSha256": sha(args.summary), "coverageSha256": sha(args.coverage),
-          "priorExclusionSha256": sha(args.exclusion), "priorUniverseSha256": cfg["universeSha256"],
+          "priorExclusionSha256": sha(args.exclusion), "priorUniverseSha256": sha(universe_file),
           "priorStates": universe["nodes"], "boundaryStates": count, "overlapStates": positives,
           "unionStates": universe["nodes"] + count - positives, "addedBoundaryStates": count - positives,
           "allPositiveBoundariesAlreadyInUniverse": True, "allOldBoundariesPass": True,
           "rankAssignment": {"newBoundaryRank": 1, "oldRankShift": 1}, "closedSubset": 0,
           "scope": "Host composition of prior complete compiled-Game exclusion and complete first-response coverage. No nonempty closed subset of this exact union. Forced exit is not unrestricted Tetris loss; no literal/kernel or backend theorem."}
+if projection_evidence is not None:
+    result["projection"] = projection_evidence
 args.output.parent.mkdir(parents=True, exist_ok=True)
 with args.output.open("x") as stream:
     stream.write(json.dumps(result, indent=2) + "\n")

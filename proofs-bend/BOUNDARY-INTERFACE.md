@@ -13,8 +13,11 @@ Tetris loss, a new literal Bend proof term, a kernel verdict, or an infinite-pla
 certificate. Its source checkpoint stays at **718 READY / 984,706 NEEDS**.
 The subsequent separately installed 725-program checkpoint is documented in
 [SUFFIX-BANK.md](SUFFIX-BANK.md).
-The expanded U-only closure is checked in [DISK-SUFFIX.md](DISK-SUFFIX.md);
-the old boundary-union exclusion here is not a result for that larger union.
+A fresh interface check now also covers the expanded corpus from
+[DISK-SUFFIX.md](DISK-SUFFIX.md): **1,659,944 U states plus B**, with 725
+overlapping boundaries, gives **2,645,799 states and no nonempty closed subset**.
+The earlier counts below remain their original historical experiment. The
+new projection and independent complete replay are described at the end.
 
 ## Classification without expanding another million states
 
@@ -179,3 +182,62 @@ bounds. A tiny finite control gate briefly overlaps a four-worker search cohort;
 the search-cohort limit is not a measured aggregate process bound.
 Public laws/proofs are unchanged, so prior ordinary 114-law/default evidence
 applies without rerun. Native producer regressions are unchanged and not repeated.
+
+## Fresh expanded-corpus union through an exact six-piece projection
+
+The full eleven-word successor of a fresh-bag placement has six remaining
+pieces. The new interface lookup therefore uses every such state of expanded
+U3, rather than querying its irrelevant bag phases. This changes lookup IO,
+not Game or the admitted transition relation. The projection contains 115,961
+states with dense local IDs and an `origin` ID in the full corpus.
+
+`check-boundary-union.py` accepts the descriptor kind
+`all-exact-six-piece-states-v1`. It independently streams the full source corpus,
+checks that every six-piece state appears unchanged, then checks the reverse
+mapping, unique origins, dense IDs and all descriptor/database hashes. Old
+exclusion dependencies, bag-zero partition and rank witnesses still refer to
+full U3. An incomplete projection cannot justify a negative interface result.
+The maintained `test-boundary-interface` gate now exercises a complete projected
+case and independently rehashed omitted-state, wrong-origin and extra-mask
+controls, in addition to the previous direct-mode controls.
+
+Four scanner workers classify all 986,580 B roots in 241 chunks, using
+39,443,281 actual Game calls. Three independent replay workers make 39,439,958
+calls. Exactly 725 roots support every current piece, equal to U3's complete
+bag-zero interface; first unsupported-piece counts are O 985,179, I 669 and S 7.
+The complete SQL export/partition and composed rank checks pass. Adding 985,855
+new bag-zero boundaries to U3 still cannot provide a nonempty closed policy.
+This result concerns only U3 union B; newly accepted intermediate components
+require fresh coverage before any exclusion transfers to them.
+
+From the worktree root, the retained union check is reproducible with a fresh
+output path:
+
+```sh
+python3 proofs-bend/research/check-boundary-union.py \
+  artifacts/boundary-suffix/inputs.json \
+  artifacts/boundary-suffix/scan/summary.json \
+  artifacts/boundary-suffix/checked/report.json \
+  artifacts/pooled-closure-suffix/exclusion.json artifacts/fresh-expanded-union.json
+```
+
+The input descriptor SHA is
+`9f404757efb1e4e1f4922ee5608c875b3cd47d3b544917f4a246eba57a31b339`;
+complete independent coverage is
+`5bc74456b39ad8fd404d9f8a6ac1edfc23b7938a8888608db601e8243d4a6a01`;
+composed exclusion is
+`24dc120c242fe05a0ce7029029eea7bb4e978f273afcd83a34a6ca041208be5f`.
+The union checker SHA is
+`1e852084615b32fccdbbfdfda6693284686f8ce8e3365819ef40417b8553ff5c`.
+The final maintained gate passes all ten mutations; its receipt is
+`artifacts/boundary-suffix/delivery-controls/report.json`, SHA
+`ada99781dd25238b53a010cb9a7c664dac49804fb77efed8072f1f9e4a72203d`.
+The original direct/projected scratch controls are preserved separately.
+
+Game, public laws/proofs, native adapters and pins are unchanged. Prior ordinary
+114-law/default and native checks apply without rerun; no new literal/kernel
+claim follows. Existing fifty-wall-second runtime limits, four-Game-worker cap,
+ten-CPU/sixty-wall ordinary limits and eight-MiB SQL caches are unchanged.
+Kernel, external/GPU/root workspace/merge gates are unrun. The checkpoint stays
+725 READY; safe closure, guaranteed entry, backend bridges and hard memory
+remain open.

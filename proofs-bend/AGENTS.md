@@ -320,7 +320,10 @@ certificate. Check every rejected piece against all forty actual Game moves;
 keep the actual nonzero remaining bag, exact full-state lookup and complete,
 nonoverlapping shard coverage. A composed exclusion reuses a separately checked
 old rank witness; bind that dependency and verify the entire boundary SQL export.
-Its scope is the exact union only. All restricted suffix-search failures and
+Its scope is the exact union only. A six-piece projection must be complete in
+both directions against its full source corpus, with exact origin/state and
+source hash checks; compose old ranks and bag-zero partitions using that full
+corpus, not its projection. All restricted suffix-search failures and
 timeouts remain UNKNOWN; do not promote partial responses or change checkpoints
 without complete fresh actual/SQL/canonical acceptance and existing controls.
 
@@ -343,3 +346,11 @@ and interrupted output remain UNKNOWN. Explicit disk caps do not bound runtime
 RSS; retain collection controls and adverse measurements rather than attributing
 a memory improvement solely to a representation change. Root-reachable hint
 indices still require full independent candidate acceptance.
+
+For complete entry-prefix expansion and partial-bag recovery, follow
+`ENTRY-PREFIX.md`. Check complete prefix alternatives independently, and keep
+unreplayed frontier negatives UNKNOWN. A recovered component needs every actual
+row/order, exact SQL leaf inclusion, canonical acceptance and both full controls;
+check its actual first action separately. Preserve original capped attempts and
+source spool prefixes. Partial-bag successes are not READY boundary roots or safe
+sets; recheck the full seven-choice root before any checkpoint installation.
