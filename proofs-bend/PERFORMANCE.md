@@ -157,3 +157,22 @@ remain uncertified. Frozen sources/binaries, exact starts, all repeats, resource
 logs and acceptance reports remain under `artifacts/potential-native/`. No game
 operation, toolchain pin or Rust source changed; the existing game microbenchmark
 and root Cargo merge gates were not rerun for this search-only refinement.
+
+## Exact external-target membership
+
+[PHASE-SIX.md](PHASE-SIX.md) measures a fixed 2 MiB negative prefilter before
+the unchanged exact SQL membership lookup. Fresh sequential ABBA, with hints
+disabled, performs the same 3,294,240 Game calls and reproduces the identical
+previously accepted certificate in every run. Median full search time changes
+from 21.053 to 2.795 seconds, a 7.53x improvement on that workload. Membership
+SQL lookups fall from 1,999,106 to 9,140. Every possible filter hit still uses
+SQL; all 986,580 stored members pass, finite guard/false-positive/corruption
+controls pass, and an independent Python reconstruction matches all filter bits.
+
+The game kernel and toolchain are unchanged. This is an equal-certificate
+host-search comparison, not a universal Game/native/Rust throughput result.
+The largest completed process in the subsequent phase-six experiments reports
+228.73 MiB RSS; a 2 MiB filter does not bound the entire process or concurrent
+pipeline. Frozen inputs, modules, all raw ABBA runs and proof receipts are under
+`artifacts/external-phase-six/`. Prior unchanged kernel/ordinary/native evidence
+applies without rerun; optional kernel and root Cargo merge gates remain unrun.

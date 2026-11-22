@@ -166,3 +166,8 @@ Target membership still does not imply safe-family closure.
 checked captured responses and three new complete root strategies. Exact leaf
 inclusion and full canonical acceptance pass; the separate 713-program worklist
 still has no nonempty selected closed subset.
+
+[PHASE-SIX.md](PHASE-SIX.md) independently reconstructs a fixed-size negative
+prefilter for this exact target; possible hits still require SQL. A measured
+equal-certificate improvement and checked response recovery support one further
+full continuation. The target stays frozen and uncertified safe.

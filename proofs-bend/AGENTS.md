@@ -242,3 +242,11 @@ of six responses leaves the seventh choice open. Recheck the complete root
 strategy with all available pieces before installation, even when components
 were already accepted. Keep earlier attempt statuses separate from later
 certificates that settle a finite claim.
+
+For high-dependency phase-six work and static membership filtering, follow
+`PHASE-SIX.md`. A prefilter may reject candidates, but every possible hit still
+requires exact SQL. Check every stored member, retain false-positive/guard/
+corruption controls, and bind the fixed data/module/target identities. Preserve
+equal-certificate comparisons before selecting an optimization. Freeze a new
+feedback experiment when changing an untrusted search-call cap; preserve earlier
+UNKNOWNs and keep ordinary proof-checker limits unchanged.

@@ -249,6 +249,13 @@ The separate checkpoint reaches 713 READY / 984,711 NEEDS with 4,420 new edges
 and zero new states. Earlier UNKNOWN attempts remain intact. Fifty-two other
 raw components remain unaccepted; selected closure and infinite play are open.
 
+[PHASE-SIX.md](PHASE-SIX.md) addresses high-incoming phase-six dependencies.
+Twenty-five source subgames and three captured responses pass fresh full checks;
+one new complete return supports an exit used by 132 older programs. The separate
+checkpoint reaches 714 READY / 984,710 NEEDS with no state growth. A fixed 2 MiB
+negative prefilter preserves exact SQL acceptance and is 7.53x faster on a fixed
+equal-certificate ABBA workload. Selected closure and infinite play remain open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

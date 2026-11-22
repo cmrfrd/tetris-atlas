@@ -185,3 +185,8 @@ remains empty; this frozen checkpoint and its witnesses remain unchanged.
 responses and three full seven-piece returns. Its separate checkpoint reaches
 713 READY / 984,711 NEEDS with 4,420 new edges and no new states. The selected
 closed subset remains empty; all earlier checkpoints stay immutable.
+
+[PHASE-SIX.md](PHASE-SIX.md) subsequently checks one high-incoming phase-six
+return used by 132 older programs. A separate checkpoint reaches 714 READY /
+984,710 NEEDS, with 1,120 new edges and no new states. Exact selected closure
+remains empty; different responses and full safe-family closure remain open.

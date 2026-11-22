@@ -2682,3 +2682,49 @@ bridges remain open. No new literal Bend theorem or kernel verdict is claimed.
 
 The 452-file retained manifest is `artifacts/external-current-piece/manifest.json`,
 SHA-256 `e788f3cd4c876f527dd4a604b170f6a9bf9adba1f4402eaadc774bf1c2fc48c6`.
+
+## Phase-six dependency return and fixed-size exact-membership filtering
+
+`PHASE-SIX.md` selects the four phase-six pending roots with highest incoming
+counts, 136/132/132/130. Scanning eighty source tables reads 287,134 rows while
+retaining 3,655 rank-five/six headers; selection caches two tables. Twenty-five
+matched root-reachable subgames pass fresh actual/SQL/canonical leaf-Atlas
+acceptance and both full rejection controls. Complete copied-row and actual
+relevance replay passes; these are hints rather than settled root obligations.
+
+A fixed 2 MiB negative prefilter still requires SQL for every possible hit.
+Every stored member and finite false-positive/guard/corruption controls pass;
+Python independently reconstructs identical filter bytes. Fresh sequential
+ABBA preserves all 3,294,240 Game calls and the accepted certificate bytes.
+Median time changes 21.053 to 2.795 seconds, with SQL lookups 1,999,106 to
+9,140: 7.53x on this workload, without a Game-kernel or toolchain change.
+
+All four initial searches complete sixteen million calls and remain UNKNOWN.
+Three emitted O/I/S responses from one cap result are captured and fully
+rechecked across all 720 remaining orders before reuse. A separate feedback
+query allows 32m calls with unchanged wall/memory-entry/proof-checker caps, but
+finishes after 13,122,360 calls in 10.14 observed seconds. Its 4,514-row complete
+root strategy passes all 5,040 orders / 1,120 leaves, full canonical/rejection
+checks, independent SQL inclusion and standard Boundary/strict/census checks.
+
+A monotone separate copy advances to 714 READY / 984,710 NEEDS and 636,428
+edges, with 1,120 new parent/endpoint edges and no new states. All old metadata/
+programs/edges/attempts and entry remain; one accepted attempt is appended.
+It supports an exit used by 132 older programs, yet exact witnesses still
+eliminate all 714 selected programs in one round. Initial UNKNOWN records stay
+unchanged. Full all-phase closure and guaranteed safe entry remain open.
+
+Seed checks take 7.89 seconds, initial queries 14.26, captured checks 3.80,
+feedback discovery 10.43, full-root validation 59.60, standard continuation
+checks 0.93, installation 12.21 and final audit 12.49. Peak completed process
+RSS is 228.73 MiB; aggregate/hard bounds remain unproved. The initial select.py
+module-shadowing failure/source is retained; renaming preserves selected bytes
+and source digest. Documentation/agent guidance and scoped PERFORMANCE are
+updated. Root guidance, RULES and BoundaryKey need no edit. Public Game/proof/
+native sources and pins are unchanged from `d4cf18cd`; prior ordinary 114-law/
+native evidence applies without rerun. Ordinary limits stay ten CPU / sixty
+wall seconds. Optional kernel/external/GPU/root merge gates and formal Rust/
+host/file/decoder/backend/completeness bridges remain open.
+
+The 663-file retained manifest is `artifacts/external-phase-six/manifest.json`,
+SHA-256 `e6e2faa1e6de82d3ccd9816fb71d645a71e1108ec51e4d53aab275d9ebacc371`.

@@ -148,3 +148,9 @@ raw candidates, including their actual first placement, complete descendant
 replay, SQL inclusion and canonical acceptance with controls. Three small
 per-board banks then support fully checked new seven-choice root strategies.
 The other 52 raw candidates remain unaccepted; earlier UNKNOWNs stay intact.
+
+[PHASE-SIX.md](PHASE-SIX.md) scans eighty old phase-six source tables while
+retaining only rank-five/six headers. Twenty-five selected projections pass
+fresh exact-target checks. Three further O/I/S responses captured from a capped
+query also pass full checks; a fresh whole-root return is independently accepted.
+No old negative cache transfers, and all original cap results stay UNKNOWN.

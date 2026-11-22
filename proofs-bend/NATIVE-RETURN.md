@@ -653,3 +653,10 @@ fresh search supplies the missing J cases for three boards. All three complete
 root programs also pass fresh canonical/Boundary/strict/census checks. A
 separate checkpoint has 713 programs, zero new states and empty selected closure.
 No native source or proof limit changes; original UNKNOWN attempts remain intact.
+
+[PHASE-SIX.md](PHASE-SIX.md) rechecks selected subgames from eighty old native
+phase-six source tables against the frozen exact SQL target. Its new producer
+is a host search with a measured static membership prefilter. Fresh compiled
+Bend/actual/SQL checks accept three captured responses and one full root. The
+separate worklist reaches 714 programs; no new native execution or kernel gate
+is claimed, and exact selected closure remains empty.

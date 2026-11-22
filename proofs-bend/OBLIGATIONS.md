@@ -18,6 +18,7 @@ is supplied.
 
 | Claim | Status and evidence |
 |---|---|
+| High-incoming phase-six return and fixed-size membership acceleration | 25 selected subgames and three captured responses pass fresh complete actual/SQL/canonical compiled Bend checks and controls. One new full 5,040-order return reaches 1,120 existing endpoints and supports 132 older parents; separate worklist is 714 READY / 984,710 NEEDS with zero new states and empty selected closure. A 2 MiB prefilter reconstructs independently and preserves exact SQL hits; identical-certificate ABBA is 7.53x faster on its fixed workload. Initial capped UNKNOWNs stay intact; no hard-memory or universal speedup theorem. `PHASE-SIX.md` |
 | Captured current-piece responses and three full seven-choice returns | Eighteen six-piece captures pass complete actual/SQL/canonical compiled Bend checks and controls; each covers 720 remaining orders. Per-board banks stay below 8,192 imported rows. Three fresh full-root programs pass all 5,040 orders and full rejection/Boundary/strict/census checks. Separate checkpoint: 713 READY / 984,711 NEEDS, 4,420 new edges, zero new states. Earlier UNKNOWN attempts remain intact; 52 other raw candidates remain unaccepted and selected closure is empty. `CURRENT-PIECE.md` |
 | Selected component bank within unchanged limits and a further continuation | 6,952 rows / 6,841 facts, every added row covered by 21 fresh canonical compiled Bend projections with complete replay/SQL inclusion and full rejection controls. One revisited root gains a 5,040-order / 1,289-endpoint program; separate worklist becomes 710 READY / 984,714 NEEDS, with zero new states. Twenty searches remain UNKNOWN; selected closure is empty. Seventy earlier raw rank-six candidates remain unaccepted. `BANK-FOLD.md` |
 | Exact external-memory candidate and a fresh pending-root continuation | Frozen 986,580-state SQL target, complete membership/inclusion controls and one new 5,040-order program with 1,427 existing endpoints. Complete compiled leaf-Atlas acceptance and independent full-word SQL inclusion pass; isolated worklist becomes 700 READY / 984,724 NEEDS, with zero new states. Nine other pending queries stay UNKNOWN; selected closure remains empty. `EXTERNAL-TARGET.md` |
@@ -1487,3 +1488,44 @@ manifest pass. Public Game/proof/native sources and pins are unchanged from
 `e8b0a54b`; prior ordinary 114-law/native evidence applies without rerun.
 Optional kernel/external/GPU/root merge gates and formal Rust/host/decoder/
 backend/completeness bridges remain open, with unchanged ordinary limits.
+
+## High-incoming phase-six obligations and exact membership acceleration
+
+`PHASE-SIX.md` freezes four phase-six NEEDS roots with 136/132/132/130 incoming
+selected programs. Eighty old source tables are scanned one at a time; selection
+retains 3,655 headers and caches two tables. Twenty-five root-reachable subgame
+projections pass fresh complete actual replay, independent SQL inclusion, full
+canonical compiled Bend leaf-Atlas acceptance and both full rejection controls.
+All copied bank rows/references and relevance witnesses are checked. Relevance
+paths do not supply a policy with future information.
+
+A fixed 2 MiB prefilter is built from the exact frozen SQL family. Every possible
+hit still uses SQL. All 986,580 stored members, 10,000 finite differential cases
+with 24 SQL-rejected false positives, seven invalid-input guards and corrupted-
+file rejection pass. Independent Python reconstruction matches every bit.
+Equal-certificate ABBA makes the same 3,294,240 Game calls per run and changes
+median full search time from 21.053 to 2.795 seconds. This is one workload's
+7.53x improvement, not a universal or kernel speedup theorem.
+
+The four initial sixteen-million-call queries remain UNKNOWN with complete
+counters. Three emitted O/I/S responses from one query pass full fresh 720-order
+checks before reuse. A separate 32m-call-budget feedback experiment, with all
+wall/retained-entry/proof-checker limits unchanged, finds a full return after
+13,122,360 calls. Its 4,514 rows / 5,040 orders / 1,120 distinct leaves pass full
+actual/SQL/canonical acceptance, both full controls, standard Boundary/strict
+enumeration and matching census. The new phase-six root supports 132 old parents.
+
+An isolated copy reaches 714 READY / 984,710 NEEDS and 636,428 edges, adding
+1,120 parent/endpoint edges and zero states. All old metadata/programs/edges/
+attempts and initial entry remain; one checked attempt is appended. Exact
+witnesses eliminate all 714 selected programs in one round. The initial UNKNOWN
+attempt is preserved separately from the later certificate; no state is excluded.
+Full all-phase closure and guaranteed safe entry remain open.
+
+The helper-module import failure is retained and corrected without altering
+selected inputs. Final audit and manifest pass; maximum completed command RSS
+is 228.73 MiB, with aggregate/hard memory unproved. Public Game/proof/native
+sources and pins are unchanged from `d4cf18cd`; prior ordinary 114-law/native
+evidence applies without rerun. Ordinary ten-CPU/sixty-wall limits remain.
+Optional kernel/external/GPU/root merge gates and formal Rust/host/file/decoder/
+backend/completeness bridges remain open.

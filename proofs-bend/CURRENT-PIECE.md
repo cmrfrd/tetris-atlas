@@ -122,3 +122,9 @@ responses can be checked before reuse; they do not replace complete closure.
 The 452-file retained manifest, 112,921,068 bytes, is
 `artifacts/external-current-piece/manifest.json`, SHA-256
 `e788f3cd4c876f527dd4a604b170f6a9bf9adba1f4402eaadc774bf1c2fc48c6`.
+
+[PHASE-SIX.md](PHASE-SIX.md) extends checked response recovery to high-incoming
+phase-six dependencies. A static prefilter preserves exact SQL acceptance and
+speeds one equal-certificate workload; checked O/I/S captures then support a
+new full return in a separate 714-program checkpoint. These earlier source
+checkpoints and UNKNOWN attempts remain unchanged.
