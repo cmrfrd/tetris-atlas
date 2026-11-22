@@ -112,6 +112,18 @@ The broad whitespace check flags the original Emscripten license's trailing
 space/final blank line. That license remains byte-identical; the remaining
 staged files pass the whitespace check.
 
+A fresh recheck on worktree revision `12b0c1ae` also passes, using
+`python3 proofs-bend/research/check-sqlite.py artifacts/sqlite-vendor/recheck-current --target artifacts/external-exact-return/target.sqlite`
+from the repository root. It verifies all eighteen vendor files and repeats the
+168 fixture queries, 568 external queries, transaction/typed-value checks and
+explicit missing-file/schema failures. The external database retains SHA-256
+`c8357b306b3fe6c313d6747b311333370e8131b7aa854269c6f2fcf9f76de2d2`.
+The new `recheck-current/report.json` has SHA-256
+`2998d01354e1fd1fb96dac2b450c08e98cba01a689182b560e346436c3d8cd1d`.
+No vendor, adapter, Game, proof or toolchain changes were needed. Default proof,
+kernel and root workspace gates were not repeated for this documentation-only
+revalidation; the runtime evidence retains the limitations above.
+
 The copied JS host uses SQLite Wasm, with an additional pinned upstream npm
 dependency. Its Bun lane rejects persistent filesystem paths. Wasm assets and
 browser tooling are not installed or run here; the JS effect-name change alone

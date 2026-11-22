@@ -3072,3 +3072,22 @@ Retained manifests: `ready-directed` has 199 files / 5,801,510 bytes, SHA
 `6ad58ac4785dd6d3e75f6a95fe1300c675d187e99ea67c02725f932def05aa02`;
 `pooled-closure-next` has 2,500 files / 481,924,671 bytes, SHA
 `8f81a1124d1e77004440d2ab7c925faa2b1078c2f971714b90fe449e63d82602`.
+
+## SQLite vendor revalidation
+
+The requested bend-over package is already vendored by commit `6c8026b0`, with
+its MIT-0 license, eighteen-file provenance manifest and pinned-compiler patches.
+A fresh native check against revision `12b0c1ae` passes all file identities,
+168 fixture queries, 568 independently expected external queries, typed values,
+transactions and missing-database/schema controls. The frozen external target
+is unchanged. `SQLITE.md` records the command and new report digest under
+`artifacts/sqlite-vendor/recheck-current/`.
+
+The native adapter already uses the package for prepared disk membership;
+no code replacement or additional dependency is necessary. This revalidation
+does not establish a throughput improvement or an infinite-play witness.
+README, OBLIGATIONS and the scoped guide already describe the applicable
+interface and trust boundary and need no change. No Game, proof, adapter,
+vendor or pin changed, so default proof/kernel/root workspace gates were not
+repeated. The independent boundary-interface research continues separately;
+the survival goal remains open.
