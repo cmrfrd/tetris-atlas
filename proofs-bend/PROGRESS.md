@@ -2988,3 +2988,87 @@ decoder/compiler/backend/completeness bridges remain unrun or unresolved.
 The retained stage manifest has 888 files / 9,180,112 bytes:
 `artifacts/native-sql-bounded/manifest.json`, SHA
 `557793c2e9a8abaef402df6a7a8ff9e5724f5aca7ff79feaa8e847318beb667e`.
+
+## Complete all-move closure checks of two finite state corpora
+
+`POOLED-CLOSURE.md` adds maintained expansion, independent all-move replay,
+disk-backed closure and separate import/rank exclusion tools. Exact 44-byte keys
+retain all ten U32 columns and the bag; actual init's bag 127 remains explicit.
+At every node, all available current pieces and all forty move codes are checked
+before choosing responses. Future draws never choose an earlier move.
+
+An initial READY-directed experiment builds a separate 718-state SQL target and
+checks all stored members/differential cases through the actual native filter.
+Five phase-ranked roots at seven/fourteen placements all exhaust 64m work.
+A private 709-solid-state target is checked against compiled Potential and
+SolidBoundary, then uses the existing proved potential cutoff. Tight-I,
+strict-cut and root-progress controls pass; its pure overlay passes ordinary
+checking. Five short producer searches finish negative and five longer searches
+exhaust. All twenty results remain UNKNOWN; no negative producer theorem or
+main-state exclusion is inferred. Original targets/caches/checkpoints are intact.
+
+The 718 selected program tables contain 2,173,039 physical rows. Their exact
+state union, roots and actual init give 1,540,429 states. Four workers enumerate
+118,600,280 actual Game moves into 2,947,362 unique in-corpus alternatives across
+753 chunks. Independent delivered constructor-loop replay repeats every case
+and matches every successor set. The delivered producer also reproduces the
+four real pilot binary shards byte-identically. A fresh delivered closure pass
+eliminates every state, rather than merely rejecting the old selected moves.
+
+A separate checker matches every imported edge against the immutable replayed
+shards. For each state it checks an available adversarial piece and that every
+retained response has an earlier removed child. All state IDs are covered and
+ranks are well-founded. This independently excludes **every nonempty closed
+subset of this exact corpus**, including strategies that change earlier selected
+moves or use history. It forces leaving the candidate family during continuing
+non-losing play; it is not a losing-state certificate for unrestricted Tetris.
+
+The next family retains every old state/ID and adds all legal first responses
+from the 718 READY roots: 201,040 Game evaluations / 111,076 new six-piece states.
+Its 1,651,505 states receive a fresh 807-chunk expansion: 145,258,520 moves and
+3,072,802 alternatives. Independent full replay, delivered closure and the
+separate import/rank witness checker also pass with empty closure. Old removals
+are not transferred. Both results are finite compiled-Bend/host evidence;
+neither supplies an infinite-play policy or new literal/kernel proof term.
+
+The main 985,424-state checkpoint remains byte-identical at 718 READY /
+984,706 NEEDS and 641,226 edges, SHA
+`69e2a963197bf66b3375dc077d94e4eae5439f6264a84c46c92150a2155ccf1b`.
+The complete initial entry, original attempts and all geometry remain unchanged.
+Next work must introduce further states, for example by testing the boundary
+interface against the wider candidate worklist and filling missing intermediate
+responses; merely changing moves inside either checked corpus cannot suffice.
+
+The new finite gate covers seven actual Game states / 1,400 moves, four
+action/range/size mutations, two exclusion-certificate mutations, preservation
+of completed output, a real tiny Game exclusion and four abstract graph/resume
+cases. Synthetic graph edges are not Tetris witnesses. Fresh native exact/
+bounded/frontier regression and both all-member gates pass. The Uint8Array/
+Buffer pilot error is retained and corrected. Game/public laws/proofs and pins
+are unchanged from `fb883b50`; prior ordinary 114-law/default evidence applies
+without rerun. Ordinary limits remain ten CPU / sixty wall seconds. Kernel,
+external lawcheck/statechart, GPU and root Cargo/merge gates remain unrun.
+
+Expansion command RSS is 75.38–81.11 MiB in the first corpus and 76.39–81.09 MiB
+in the second. Delivered replay ranges are 63.69–76.88 and 64.00–172.13 MiB;
+delivered closure uses 67.92 / 70.08 MiB. SQLite caches are eight MiB, chunks
+contain at most 2,048 states/eight MiB of edges, and records/queues stay on disk.
+These are component measurements, not hard or aggregate process-memory bounds.
+The large replay peak is retained as a lead, without selecting an optimization.
+
+Evidence is under `artifacts/ready-directed/`, `artifacts/pooled-closure/` and
+`artifacts/pooled-closure-next/`. The current finite-corpus audit passes.
+`README`, `OBLIGATIONS`, the scoped agent guide, SQL-bounded cross-reference and
+new corpus documentation are updated. Root guidance, `RULES`, `SQLITE`, codec
+docs and kernel `PERFORMANCE` retain their applicable rules/results and need no
+behavioral edit. The external source-assumption audit in `POOLED-CLOSURE.md`
+imports no code and does not relax hold/preview/bag rules. Formal Rust/host/file/
+decoder/compiler bridges, a hard memory bound, a nonempty safe family and
+guaranteed entry from empty remain open; the goal stays active.
+
+Retained manifests: `ready-directed` has 199 files / 5,801,510 bytes, SHA
+`802d3f883dd8fb357a9a5674924465591f6e6ee55d3a9c48075f72f0e9217c38`;
+`pooled-closure` has 3,381 files / 713,405,260 bytes, SHA
+`6ad58ac4785dd6d3e75f6a95fe1300c675d187e99ea67c02725f932def05aa02`;
+`pooled-closure-next` has 2,500 files / 481,924,671 bytes, SHA
+`8f81a1124d1e77004440d2ab7c925faa2b1078c2f971714b90fe449e63d82602`.

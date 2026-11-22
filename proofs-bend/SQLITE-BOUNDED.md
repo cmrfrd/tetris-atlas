@@ -161,3 +161,7 @@ The mixed report has SHA
 The 888-file retained manifest (9,180,112 bytes) is
 `artifacts/native-sql-bounded/manifest.json`, SHA
 `557793c2e9a8abaef402df6a7a8ff9e5724f5aca7ff79feaa8e847318beb667e`.
+
+[POOLED-CLOSURE.md](POOLED-CLOSURE.md) subsequently checks all move alternatives
+in the old program-state corpus, finds no closed subset there, and freezes an
+expanded candidate. Its new experiments preserve this checkpoint and evidence.

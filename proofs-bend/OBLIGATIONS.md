@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[POOLED-CLOSURE.md](POOLED-CLOSURE.md) independently checks 118,600,280 Game
+move evaluations over 1,540,429 exact states and all 2,947,362 within-corpus
+alternatives. A separate earlier-rank audit verifies that **no nonempty closed
+subset exists inside this particular corpus**, even with different selected
+moves. This is finite compiled-Game/host evidence, not loss in unrestricted
+Tetris or a new literal/kernel theorem. The main checkpoint is unchanged.
+A fresh candidate adds all first responses from READY roots: 1,651,505 states,
+145,258,520 complete move evaluations and 3,072,802 alternatives. Its independent
+coverage/import/rank checks also exclude every nonempty closed subset. These
+families need further states; actual safe closure and guaranteed entry from
+empty remain unresolved.
+
 The latest checkpoint is in [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md): **718
 READY / 984,706 NEEDS**, zero new states and empty selected closure. The native
 filter passes all 986,580 members, differential/full-word/false-positive controls

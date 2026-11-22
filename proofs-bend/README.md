@@ -281,6 +281,13 @@ A composition of existing programs covers 25,401,600 ordered bag pairs with
 3,976 rows using duration counts. Five fourteen-step root searches remain
 UNKNOWN; no new root is installed and the 718-program checkpoint is unchanged.
 
+[POOLED-CLOSURE.md](POOLED-CLOSURE.md) checks all legal move alternatives in a
+1,540,429-state corpus using four workers, disk-backed counts and independent
+complete Game replay. Its greatest closed subset is empty, so changing the old
+selected moves within that corpus cannot establish survival. A fresh complete
+1,651,505-state expansion also has empty closure, with matching move-set and
+ranked-witness checks. The main checkpoint remains unchanged.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned

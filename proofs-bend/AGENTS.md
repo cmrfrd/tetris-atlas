@@ -299,3 +299,16 @@ explicitly in reports/checkers. Recheck complete leaf membership and canonical
 Atlas acceptance with both full controls; use duration counts and the existing
 disk `(state,duration)` census for mixed-length programs. A captured subgame or
 composition of existing programs does not settle its UNKNOWN source root.
+
+For finite whole-state closure search, follow `POOLED-CLOSURE.md` and run
+`make test-state-universe` after producer/checker/closure changes. Keep all eleven
+words, explicit actual-init bag 127 and complete current-piece/move coverage.
+One chunk or an import/propagation checkpoint is not a completed universe.
+Require independently matching all-move sets and an actual closure check before
+accepting a nonempty candidate. For an empty claim, run the separate exclusion
+checker against the complete coverage receipt, raw/imported edges and every
+available-piece/earlier-rank witness. An empty result and its witnesses
+exclude only closed policies confined to that exact checked corpus, never
+unrestricted Tetris states. Fresh universe extensions reinstate all states;
+preserve former removals as separate evidence. Bind source/universe/action
+identities on capped resumptions and retain partial output under fresh names.
