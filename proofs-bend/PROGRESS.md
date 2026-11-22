@@ -3091,3 +3091,41 @@ interface and trust boundary and need no change. No Game, proof, adapter,
 vendor or pin changed, so default proof/kernel/root workspace gates were not
 repeated. The independent boundary-interface research continues separately;
 the survival goal remains open.
+
+## Complete boundary-interface saturation
+
+The previous SQLite turn completed runtime revalidation; the survival work
+resumes from unchanged checkpoint `69e2a963...`. The complete frozen 986,580-root
+interface scan uses 39,443,150 Game calls. Delivered independent replay checks
+all 241 chunks / 39,440,203 calls and finds 718 positives, exactly the old READY
+set and the 1,651,505-state universe's entire exhausted-bag interface. First
+unsupported-piece counts are O 985,179 / I 669 / S 14.
+
+The new union checker independently compares every root export with SQL and
+checks the complete interface partition and old exclusion receipt identities.
+New boundary states receive rank 1; old ranks shift by one. The full
+2,637,367-state union has no nonempty closed subset, as a finite host composition
+of complete compiled-Game evidence. Boundary-only enlargement cannot repair
+closure. Unrestricted loss, literal/kernel/backend proof and infinite survival
+are not claimed. Game, init, the 718-program checkpoint and initial two-bag entry
+retain their full hashes; no attempt is reclassified or state excluded.
+
+Five maintained research tools and `make test-boundary-interface` cover scan,
+independent shard replay, complete coverage and composed exclusion. Fresh finite
+controls, seven corruption/coverage/target mutations and output preservation pass;
+the full delivered replay and composition pass too. `BOUNDARY-INTERFACE.md`
+records source identities, commands, caps, proof argument and manifest. Measured
+scan/replay RSS is 52.73–105.72 MiB, composition 47.86 MiB; no aggregate or hard
+memory guarantee is inferred. The finite audit and 1,131-file manifest pass.
+
+Restricted two-/three-placement suffix probes of the fourteen S-missing roots
+yield no complete return. Full raw-SQL suffix-bank attempts time out and remain
+UNKNOWN. A separately retained filter/move-order/ring-memo experiment produces
+seven complete candidates after full known-root controls; independent acceptance
+is pending in this increment. Launch-order, missing-timeout-command, initial
+move-order and output-path failures are retained. None changes the checkpoint.
+README, OBLIGATIONS, pooled-closure cross-reference and scoped guide are updated.
+Root guide, RULES, SQLite adapter and kernel performance docs need no behavioral
+edit. Public Game/laws/proofs/native sources/pins are unchanged; prior ordinary
+114-law/default checks apply without rerun. Kernel/external/GPU/root workspace/
+merge gates remain unrun. The full survival goal remains active.

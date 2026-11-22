@@ -28,6 +28,16 @@ coverage/import/rank checks also exclude every nonempty closed subset. These
 families need further states; actual safe closure and guaranteed entry from
 empty remain unresolved.
 
+[BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md) independently replays 39,440,203
+first-response moves/witnesses across all 986,580 frozen boundary candidates.
+Exactly 718 pass, equal to the current corpus's exhausted-bag interface.
+Full SQL-export/partition checks compose this with its previous rank witness:
+the 2,637,367-state union also contains no nonempty closed subset. This reuses
+the independently checked old exclusion and supplies no new literal/kernel
+proof term. Intermediate states beyond that union are necessary. Restricted
+two-/three-placement suffix probes and capped full-bank searches add no
+accepted root; their failures remain UNKNOWN in unrestricted Game.
+
 The latest checkpoint is in [NATIVE-PREFILTER.md](NATIVE-PREFILTER.md): **718
 READY / 984,706 NEEDS**, zero new states and empty selected closure. The native
 filter passes all 986,580 members, differential/full-word/false-positive controls

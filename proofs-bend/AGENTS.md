@@ -312,3 +312,14 @@ exclude only closed policies confined to that exact checked corpus, never
 unrestricted Tetris states. Fresh universe extensions reinstate all states;
 preserve former removals as separate evidence. Bind source/universe/action
 identities on capped resumptions and retain partial output under fresh names.
+
+For boundary-interface saturation, follow `BOUNDARY-INTERFACE.md` and run
+`make test-boundary-interface` after changing its producer, replay or union
+checker. Positive membership in an intermediate corpus is not a safe response
+certificate. Check every rejected piece against all forty actual Game moves;
+keep the actual nonzero remaining bag, exact full-state lookup and complete,
+nonoverlapping shard coverage. A composed exclusion reuses a separately checked
+old rank witness; bind that dependency and verify the entire boundary SQL export.
+Its scope is the exact union only. All restricted suffix-search failures and
+timeouts remain UNKNOWN; do not promote partial responses or change checkpoints
+without complete fresh actual/SQL/canonical acceptance and existing controls.

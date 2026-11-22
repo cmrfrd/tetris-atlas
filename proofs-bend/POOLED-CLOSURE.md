@@ -13,6 +13,11 @@ This does not make these Tetris states losing. A successful strategy must leave
 this particular corpus. Infinite play and entry into a certified safe set remain
 open. The main checkpoint stays byte-identical at **718 READY / 984,706 NEEDS**.
 
+[BOUNDARY-INTERFACE.md](BOUNDARY-INTERFACE.md) extends this finite exclusion to
+the union with all 986,580 frozen boundary candidates, without materializing
+another million intermediate nodes. That 2,637,367-state union also has no
+nonempty closed subset; new intermediate states are required.
+
 ## Exact state universe and online quantifiers
 
 The frozen universe unions every stored state from the 718 selected seven-piece

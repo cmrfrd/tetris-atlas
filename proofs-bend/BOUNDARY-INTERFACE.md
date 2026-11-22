@@ -1,0 +1,175 @@
+# Boundary saturation and missing intermediate states
+
+Adding every board in the frozen 986,580-member boundary candidate to the
+1,651,505-state corpus still leaves **no nonempty closed subset of that exact
+2,637,367-state union**. The independently checked first-response interface has
+718 positive roots, exactly the old corpus's bag-zero interface. A survival
+strategy needs further intermediate states; enlarging only this boundary pool
+cannot repair closure.
+
+This is finite compiled-Game/host evidence, composed with the earlier complete
+exclusion in [POOLED-CLOSURE.md](POOLED-CLOSURE.md). It is not unrestricted
+Tetris loss, a new literal Bend proof term, a kernel verdict, or an infinite-play
+certificate. The main checkpoint stays at **718 READY / 984,706 NEEDS**.
+
+## Classification without expanding another million states
+
+Let U be the previously checked 1,651,505-state universe, including actual init
+with bag 127. Let B be the frozen exhausted-bag, height-eight SQL family of
+986,580 boards. This bound restricts the candidate, not the twenty-row Game.
+Each boundary's fresh draw permits all seven pieces. For every piece, search
+all forty rotation/column codes until finding a legal complete successor in U.
+If all seven have witnesses, the boundary passes the interface test. Otherwise
+retain the first piece with no response in U and enumerate all forty moves for
+that piece. A passing interface does not establish a complete return or safety.
+
+`research/classify-boundary-interface.mjs` performs this untrusted scan.
+`check-boundary-interface.mjs` independently constructs actual Game values,
+replays each positive move, checks the full eleven-word child against its U ID,
+and regenerates all forty moves of a rejected piece. Every successful fresh-bag
+placement in those cases has exactly the expected six-piece, nonzero mask.
+Invalid/top-out placements provide no response. No later draw selects the
+current move.
+
+The 241 chunks contain at most 4,096 roots and eight MiB of binary data each.
+A 104-byte record stores eleven state words, the first failed piece (7 means
+all pass), seven move codes and seven child IDs. Unused slots are 40/0. The
+scanner supports up to 32 chunks per invocation; the actual cohort uses 16
+chunks per worker and four workers, with fifty-wall-second component limits.
+Each SQLite connection uses an eight-MiB cache, no mmap and disk temporary
+storage. These settings and record caps are not a total process-memory bound.
+
+`verify-boundary-interface.py` checks complete, nonoverlapping chunk coverage,
+receipt identities, ranges, aggregate counts and independent replay. It uses
+at most four workers and fifty wall seconds per component. Missing/repeated
+chunks reject; interrupted verification remains PARTIAL_UNKNOWN. Existing
+output directories and completed producer files cannot be overwritten.
+
+From the repository root, one producer slice and a complete replay are:
+
+```sh
+bun --smol --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/classify-boundary-interface.mjs \
+  artifacts/boundary-interface/inputs.json path/to/pinned-game.mjs \
+  artifacts/fresh-interface/worker-0 0 16 4
+
+python3 proofs-bend/research/verify-boundary-interface.py \
+  artifacts/boundary-interface/inputs.json path/to/pinned-game.mjs \
+  artifacts/boundary-interface/scan/summary.json artifacts/fresh-interface-check
+```
+
+The producer arguments end with first chunk, count and stride. Other lanes
+start at 1/2/3, then 64/65/66/67 in the next wave. A single slice is incomplete.
+The input descriptor binds the sorted ten-byte root file, root count/bytes,
+U descriptor and target SQL identity. U retains exact 44-byte states and dense
+IDs. The complete summary contains every receipt and its digest, root/positive
+counts, failure histogram and COMPLETE_UNTRUSTED_INTERFACE status. Completed
+metadata alone cannot replace the independent replay.
+
+## Complete result and composed rank witness
+
+The producer makes 39,443,150 actual Game calls. Complete independent replay
+makes 39,440,203 calls: earlier positive pieces need only their selected move,
+whereas a failed piece requires all forty codes. Both classify all 986,580 roots:
+
+| First unsupported current piece | Roots |
+|---|---:|
+| O | 985,179 |
+| I | 669 |
+| S | 14 |
+| Z, T, L, J | 0 |
+| All seven supported | 718 |
+
+The positive key set equals the 718 READY keys and all bag-zero states of U.
+`check-boundary-union.py` checks that partition, every source SQL key against
+the root export, all classification ranges/receipts, and identities of the old
+complete action-coverage/closure/exclusion reports. It reuses the separately
+checked old rank witness rather than re-enumerating U's 145,258,520 moves.
+
+The composed witness assigns rank 1 to each new member of B outside U, with
+its rejected piece as the adversarial choice. That piece has no successful
+successor in U. Its successful successors have six pieces left, so cannot be
+new bag-zero members of B either. For states already in U, use their old rank
+plus one and the old adversarial piece. Old in-U children have smaller shifted
+ranks; any child newly admitted from B has rank 1. Thus every legal retained
+response decreases a well-founded finite rank. No nonempty closed subset of
+U union B exists. This permits history-dependent move choices too; confinement
+to this finite family, rather than one fixed selected policy, is what fails.
+
+To check this composition against the retained complete replay:
+
+```sh
+python3 proofs-bend/research/check-boundary-union.py \
+  artifacts/boundary-interface/inputs.json \
+  artifacts/boundary-interface/scan/summary.json \
+  artifacts/boundary-interface/delivery-checked/report.json \
+  artifacts/pooled-closure-next/exclusion.json artifacts/fresh-union.json
+```
+
+## Constructive suffix probes
+
+The fourteen roots first missing S are still NEEDS. One belongs to the checked
+initial-entry frontier; together they are endpoints of 44 selected parent/child
+edges (a parent can occur more than once across roots). They are search priorities,
+not proved losing states or interchangeable with a safe boundary.
+
+An exact disk bank indexes 23,613 distinct rank-five states from all 718 accepted
+source tables. A two-placement online predecessor probe of those fourteen
+roots makes 81,277 Game calls and finds no complete seven-choice root. Extending
+the bank to ranks four through six yields 117,108 exact facts; a three-placement
+probe makes 806,994 calls and also finds no complete root. Partial response hints
+are not promoted, and neither result transfers a negative claim to unrestricted
+Game.
+
+A further bank contains 1,539,710 exact states at ranks one through six,
+referencing 2,172,321 physical source rows. Four workers attempt each full
+seven-piece return with sixteen-million Game-call and fifty-wall-second caps,
+32,768 memo entries and 65,536 emitted rows. All fourteen raw-SQL attempts hit
+the wall limit before a final report. They remain UNKNOWN; retained empty logs
+supply no completed Game-call count. No root or checkpoint is changed.
+
+The optional prefilter and revised move-order experiments are retained separately
+under `artifacts/filtered-suffix-bridge/`. A four-MiB full-state prefilter passes
+independent coverage of all 1,539,710 bank members and 10,000 finite differential
+cases (21 false positives); possible hits still require exact SQL. A known-empty
+root control passes full actual/SQL/canonical checks and both full rejection
+controls in 4,535 rows / 76 Game calls. The initial move order times out even on
+that control; output-path and launch-order errors are retained and corrected.
+A revised bounded cohort finds seven untrusted full-root candidates and leaves
+seven UNKNOWN after 154,175,644 Game calls. The new candidates require separate
+complete validation and checkpoint installation; none is presumed safe.
+
+## Checks and trust boundary
+
+`make test-boundary-interface BOUNDARY_INTERFACE_OUT=../artifacts/fresh-controls`
+is self-contained. It builds the pinned Game, classifies two small boundaries,
+rechecks an actual nine-state old corpus, and checks its ten-state boundary union.
+The odd-cell negative fixture is not claimed reachable. False-negative,
+wrong-successor, wrong-mask, short-file, missing-chunk, duplicate-chunk and
+changed-target controls reject even with updated data digests. Completed
+producer output is preserved. These are finite runtime controls, not new laws.
+
+The delivered oracle replays every production shard. Game SHA-256 remains
+`ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`;
+compiled Game is `b1c0fbcfeea9985b67091efa47296fe76f98022d72742b74521595ac3a702d07`.
+B has SQL SHA `c8357b306b3fe6c313d6747b311333370e8131b7aa854269c6f2fcf9f76de2d2`;
+U has SQL SHA `0fe728d395ae6442335c0e5c9cfa58b2911045c7603395342d5ffa644cc047a5`.
+No Game, public law/proof, producer-native source or pin changes are made.
+Ordinary limits remain ten CPU / sixty wall seconds. Formal Rust, host/file/
+decoder/compiler/backend bridges, a hard memory bound, kernel/external/GPU/root
+workspace/merge gates and the actual safe-family-plus-entry obligation remain
+open or unrun. The infinite-play goal is active.
+
+The finite gate and full 241-shard delivered replay pass. Coverage report SHA is
+`e7a428001a2af65b4982ca2ddc1570ecd19ea729e34c9e7bba50aa810c07a943`;
+composed exclusion report SHA is
+`194a8a706153536b9a04b2a8d28bb03ae195d6310addc16549d204c723a404fb`.
+The finite audit passes. The boundary-stage manifest retains 1,131 files /
+114,406,379 bytes, SHA
+`4e8aacab1dd02e802a7507d64a96119a9caf55b7c818a6210f95b117e1bf8207`.
+Measured scanner/replay command RSS is 52.73–105.72 MiB; the timed composed
+check uses 47.86 MiB. These are component measurements, not aggregate or hard
+bounds. A tiny finite control gate briefly overlaps a four-worker search cohort;
+the search-cohort limit is not a measured aggregate process bound.
+Public laws/proofs are unchanged, so prior ordinary 114-law/default evidence
+applies without rerun. Native producer regressions are unchanged and not repeated.
