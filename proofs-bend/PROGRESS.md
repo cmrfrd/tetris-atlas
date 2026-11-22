@@ -2595,3 +2595,48 @@ Ordinary limits stay ten CPU / sixty wall seconds. Optional kernel/external/GPU/
 root merge gates and Rust/host/decoder/backend/completeness bridges remain open.
 The 461-file retained manifest is `artifacts/external-phase-reuse/manifest.json`,
 SHA-256 `a8f4ca4564fbbc49f77a12006f5762cb3b3893b651a476b5c88441c1805738f8`.
+
+## Checked component selection under the existing cap
+
+`BANK-FOLD.md` analyzes ten accepted source tables: 42,267 physical rows /
+39,294 exact state/rank facts; prefix-preserving structural sharing gives
+39,407 rows, still too many for the unchanged 8,192 import cap. No accepted
+rank-six fact matches the 21 unresolved roots' actual first-step states. A
+1,209,600-call second-step enumeration finds 26 matching rank-five states.
+Greedy selection adds 21 components / 3,028 rows, giving a 6,952-row /
+6,841-fact bank. All added rows have exact structural checks and complete
+coverage by fresh actual/SQL/canonical compiled Bend projections with both
+full rejection controls. Five-piece projections each cover all 120 orders.
+
+The four-worker revisit finds one complete root and twenty wall-cap UNKNOWNs.
+The new exhausted bottom-row board has holes at zero-based columns six/eight.
+Its 4,763-row certificate passes all 5,040 orders and 1,289 distinct leaves,
+full canonical leaf-Atlas acceptance/rejection controls, independent SQL
+inclusion, standard Boundary acceptance, strict-target enumeration and census.
+The successful query uses 10,785,240 Game calls and 125 imported-fact hits;
+unpaired scheduling does not establish a causal reuse speedup.
+
+An isolated monotone copy reaches 710 READY / 984,714 NEEDS, 630,888 edges
+and zero new states. All old metadata/programs/edges/attempts and entry remain;
+one checked attempt is appended. Two old programs reach the new supported
+root, but exact witnesses eliminate all 710 selected programs in one round.
+Further all-phase closure and guaranteed safe entry remain required.
+
+Earlier timeout inventory finds 70 raw rank-six candidates, including three
+boards with six candidate piece responses and J missing. They remain
+unaccepted; independent component checking is the next useful step toward
+current-piece work reuse. All original UNKNOWN attempts stay intact.
+
+Component checks take 6.76 seconds, discovery 357.97, full-root validation
+70.74, standard continuation checks 0.80, installation 12.08 and final audit
+8.72. Maximum completed command RSS is 178.06 MiB; aggregate/killed/hard memory
+remain unmeasured. Three premature follow-on dependency failures are retained;
+the successful ordered rerun changes no claim or limit. Relevant docs/agent
+guidance are updated. Root guidance, RULES, BoundaryKey and kernel PERFORMANCE
+need no edit. Public Game/proof/native sources and pins are unchanged from
+`d962f8b9`; prior ordinary 114-law/native evidence applies without rerun.
+Optional kernel/external/GPU/root merge gates and formal Rust/host/decoder/
+backend/completeness bridges remain open.
+
+The retained 497-file manifest is `artifacts/external-bank-fold/manifest.json`,
+SHA-256 `4bb16ed48a2c5a05c0658bec402590dcc5abf9858f5678fab40450fce217e648`.

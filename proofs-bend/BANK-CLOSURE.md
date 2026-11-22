@@ -175,3 +175,8 @@ checkpoint and initial entry. The selected closed subset remains empty.
 in another monotone copy: 709 READY / 984,715 NEEDS, 13,537 new edges and zero
 new states. All 709 selected programs still have unresolved exits; the original
 checkpoint and the selected-closure results above remain intact.
+
+[BANK-FOLD.md](BANK-FOLD.md) subsequently selects checked partial components
+without raising the import cap and adds one more full continuation in a separate
+copy: 710 READY / 984,714 NEEDS, with zero new states. Exact selected closure
+remains empty; this frozen checkpoint and its witnesses remain unchanged.

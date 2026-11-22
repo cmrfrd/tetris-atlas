@@ -228,3 +228,9 @@ rank/full-state fact, and retain immutable prefix identities. Bound imported
 plus newly emitted rows together. A cached false target-membership result is
 not a losing-game fact. Promote lookup optimizations only after equal-certificate
 comparisons; preserve slower candidates and their evidence.
+
+For component selection and timeout recovery, follow `BANK-FOLD.md`. Relevance
+matches do not settle adversarial branches. Bind the actual source prefix and
+suffix, preserve official UNKNOWN attempts, and independently check complete
+root-reachable projections plus exact leaf inclusion before reusing any captured
+positive. Require coverage of every imported row; keep original row caps.

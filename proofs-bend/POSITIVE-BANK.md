@@ -136,3 +136,9 @@ accepted phase-eight program. Fresh all-row replay and exact source/fact
 reconstruction pass. Nine nearby pending roots produce fully checked new
 continuations with actual imported-fact hits; 21 other searches remain UNKNOWN.
 The older bank and its evidence above remain unchanged.
+
+[BANK-FOLD.md](BANK-FOLD.md) independently checks every added row of a separate
+6,952-row / 6,841-fact bank through 21 complete partial projections and the
+unchanged accepted prefix. A subsequent whole-root return passes all checks.
+Seventy candidate rank-six rows identified in earlier timeout files remain
+unaccepted; they require complete independent checks before any future reuse.

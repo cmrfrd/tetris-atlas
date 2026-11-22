@@ -235,6 +235,13 @@ membership/replay and rejection controls. A separate checkpoint has 709 READY /
 selected closure remains empty. An 8,192-entry membership cache preserves the
 accepted certificate but is slower in ABBA comparison, so it stays disabled.
 
+[BANK-FOLD.md](BANK-FOLD.md) selects 21 further checked five-piece components
+within the existing 8,192-row import cap. The bank grows to 6,841 exact facts;
+one revisited root gains a fully checked 5,040-order continuation with 1,289
+existing endpoints. The separate worklist reaches 710 READY / 984,714 NEEDS;
+twenty other searches stay UNKNOWN and selected closure remains empty. Raw
+first-piece components identified in earlier timeouts remain unaccepted.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

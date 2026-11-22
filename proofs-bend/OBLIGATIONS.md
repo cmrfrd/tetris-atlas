@@ -18,6 +18,7 @@ is supplied.
 
 | Claim | Status and evidence |
 |---|---|
+| Selected component bank within unchanged limits and a further continuation | 6,952 rows / 6,841 facts, every added row covered by 21 fresh canonical compiled Bend projections with complete replay/SQL inclusion and full rejection controls. One revisited root gains a 5,040-order / 1,289-endpoint program; separate worklist becomes 710 READY / 984,714 NEEDS, with zero new states. Twenty searches remain UNKNOWN; selected closure is empty. Seventy earlier raw rank-six candidates remain unaccepted. `BANK-FOLD.md` |
 | Exact external-memory candidate and a fresh pending-root continuation | Frozen 986,580-state SQL target, complete membership/inclusion controls and one new 5,040-order program with 1,427 existing endpoints. Complete compiled leaf-Atlas acceptance and independent full-word SQL inclusion pass; isolated worklist becomes 700 READY / 984,724 NEEDS, with zero new states. Nine other pending queries stay UNKNOWN; selected closure remains empty. `EXTERNAL-TARGET.md` |
 | Regional exact positive reuse and nine further continuations | All 3,924 imported rows / 3,813 facts reconstructed and freshly replayed. Nine pending roots pass complete canonical compiled leaf-Atlas acceptance and both full rejection controls, independent all-order replay/SQL inclusion, standard Boundary/strict-target/census checks. Separate checkpoint: 709 READY / 984,715 NEEDS, 13,537 new edges, zero new states. Twenty-one pending queries remain UNKNOWN; selected closure is empty. Membership cache passes finite checks but is rejected on fixed-workload ABBA timing. `PHASE-REUSE.md` |
 | Guaranteed first-bag entry from empty into the exact 699-state continuation target | Refuted by complete host counterstrategy replay against compiled Bend Game: all nine O placements, followed by I and checked adaptive remaining draws. The seven middle positions add 119 accepted components / 1,640,438,320 actual move cases. No game-loss, later-entry or infinite-play impossibility claim; `FIRST-BAG-OBSTRUCTION.md` |
@@ -1420,3 +1421,35 @@ external-skill, GPU and root Cargo/merge gates remain unrun. Formal Rust,
 host-codec/SQL, decoder/backend and search-completeness bridges remain open.
 Further work needs new continuations or response choices across all five phases,
 complete closure and guaranteed safe entry for the infinite-play objective.
+
+## Bounded structural component selection and a further return
+
+`BANK-FOLD.md` preserves the 8,192 imported-row cap while expanding to 6,952
+rows / 6,841 exact state/rank facts. All added rows have exact finite structural
+equivalence checks against accepted sources and complete coverage by 21 freshly
+actual-replayed, independently SQL-checked, canonical compiled Bend accepted
+five-piece projections, each with both full rejection controls. First-step
+rank-six relevance is absent in the complete source tables; the selected deeper
+contexts are heuristic candidates, not settled adversarial obligations.
+
+One revisited bottom-row root, holes six/eight, passes complete 5,040-order
+replay and canonical leaf-Atlas/rejection checks, SQL inclusion, standard
+Boundary acceptance, strict-target enumeration and matching census. Its 1,289
+endpoints are already represented. Separate checkpoint: 710 READY / 984,714
+NEEDS, 630,888 edges, zero new states. All old state metadata/programs/edges/
+attempts and entry are preserved; one accepted attempt is appended. Twenty
+new searches remain UNKNOWN. Exact witnesses eliminate all 710 selected
+programs in one closure round; no safe family is established.
+
+Seventy earlier raw rank-six candidates match actual first-step states; three
+roots have six candidate current-piece responses, missing J. These remain
+unaccepted until complete replay, SQL inclusion, canonical acceptance and
+controls pass. Their original whole-query UNKNOWNs remain unchanged.
+
+Final audit passes, including component coverage, source/receipt identities,
+checkpoint preservation and closure. Premature follow-on dependency errors are
+retained beside the ordered successful rerun. Completed winning-producer RSS
+is 178.06 MiB; killed and aggregate/hard memory remain unmeasured. Public
+Game/proof/native sources and pins are unchanged from `d962f8b9`; prior ordinary
+114-law/native evidence applies without rerun. Optional kernel/external/GPU/root
+merge gates and Rust/host/decoder/backend/completeness bridges remain open.

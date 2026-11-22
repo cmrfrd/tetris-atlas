@@ -639,3 +639,10 @@ Boundary/strict/census checks. An isolated worklist advances to 709 READY /
 source changes or new native gate run are involved. The optional membership
 cache is rejected on timing, with one cached run also reporting 2.27 GiB RSS;
 selected regional searches keep it disabled. Entry caps are not hard RAM bounds.
+
+[BANK-FOLD.md](BANK-FOLD.md) keeps all native sources unchanged while checking
+21 selected partial components and a further whole-root return through the
+canonical compiled Bend checker. The separate worklist reaches 710 READY /
+984,714 NEEDS; twenty revisited searches remain UNKNOWN, and exact selected
+closure is still empty. Full host/decoder/backend and hard-memory bridges
+remain open; no new native or kernel gate is claimed.

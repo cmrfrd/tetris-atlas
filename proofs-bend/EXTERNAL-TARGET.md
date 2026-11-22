@@ -156,3 +156,8 @@ The 152-file manifest is SHA-256
 reusing exact checked subgames from the new program. It records the rejected
 bounded membership cache, regional searches and their separate validation and
 installation evidence. The target and historical results above remain fixed.
+
+[BANK-FOLD.md](BANK-FOLD.md) further selects 21 checked partial components
+within the original import cap. One more pending root obtains a fully checked
+return into this same frozen target; a separate checkpoint has 710 programs.
+Target membership still does not imply safe-family closure.

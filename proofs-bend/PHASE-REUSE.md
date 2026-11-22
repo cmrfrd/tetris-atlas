@@ -150,3 +150,8 @@ the cache is disabled in all regional searches.
 The retained 461-file manifest, 128,057,389 bytes, is
 `artifacts/external-phase-reuse/manifest.json`, SHA-256
 `a8f4ca4564fbbc49f77a12006f5762cb3b3893b651a476b5c88441c1805738f8`.
+
+[BANK-FOLD.md](BANK-FOLD.md) continues from this immutable checkpoint. It
+selects 21 additional checked partial components within the same import cap,
+then adds one fully checked root in a separate 710-program checkpoint. The
+historical results and UNKNOWN attempt records above remain unchanged.
