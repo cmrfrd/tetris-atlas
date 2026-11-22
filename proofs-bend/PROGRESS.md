@@ -2930,3 +2930,61 @@ safe closure and guaranteed entry into it remain unresolved.
 
 The 350-file retained manifest is `artifacts/native-prefilter/manifest.json`,
 SHA-256 `a0286f4c650d8dc914c22c2549348b587e33e6a7077fd1b786b7b09611dfb189`.
+
+## Positive bounded-duration native SQL returns
+
+`SQLITE-BOUNDED.md` adds a separate native SQL duration mode. Only non-root
+visits may finish early; early target leaves are not memoized as zero-move
+winning programs. A missed intermediate bag boundary continues searching.
+The exact runners, twenty-row Game, public laws/proofs and pins stay unchanged.
+Eight fixture graphs pass full actual/SQL/canonical compiled leaf-Atlas checks
+and both full controls, including caches 0/1/16 and all-positive filters.
+Additional controls cover root progress, continuation after a miss, corrupted/
+wrong-target descriptors, modes, limits, database errors and a forged legal
+Boundary move rejected by independent SQL despite its recomputed table hash.
+
+Five frozen highest-incoming NEEDS roots from the 718-program checkpoint use
+four workers, horizon fourteen, fresh 64m native work per query, cache thirteen
+and fifty wall seconds. All exhaust work and remain UNKNOWN: 83,723,632 actual
+Game calls, 38,796 SQL lookups and 414 emitted rows. Driver time is 27.38 seconds
+under concurrent regression work; it establishes no scaling or speed comparison.
+Four captured intermediate subgames pass fresh complete actual/SQL/canonical
+checks and controls, standard bounded Boundary acceptance and matching disk
+census: respectively 21/26/154/1 rows, actual durations 4/4/5/1, and 2/4/25/1
+distinct leaves. Their original complete roots remain UNKNOWN.
+
+A separate host composition control reuses two existing selected programs.
+It starts from a nonempty state and accepts no new root. Its 3,976 reachable
+rows have 5,034 seven-step terminal prefixes and 30,240 fourteen-step paths:
+5,034 * 5,040 + 30,240 = 25,401,600 ordered bag pairs. Postorder BigInt duration
+counts establish this finite coverage without expanding all paths. All 968
+leaves pass independent exact SQL inclusion, full canonical compiled leaf-Atlas
+acceptance and both full controls. Standard bounded acceptance and disk census
+agree on 475 seven-step / 1,281 fourteen-step physical terminal edges. This is
+compiled finite acceptance, not a literal/kernel or new backend theorem.
+
+The checkpoint remains byte-identical at 718 READY / 984,706 NEEDS, 641,226
+edges and zero selected closure. No state, attempt, edge or program is inserted.
+Earlier UNKNOWNs and the complete initial entry remain intact. Infinite play,
+safe closure across every bag phase and guaranteed entry into it remain open.
+
+Full project `make test`, native integration, exact SQL regression, new bounded
+SQL integration and pure-overlay ordinary checking pass. Ordinary limits stay
+ten CPU / sixty wall seconds. The unchanged complete filter evidence is reused
+with matching source/data/target identities. Timed cohort command RSS is
+49.58–58.14 MiB; retained native compilation reaches 651.09 MiB. No aggregate/
+hard-memory or universal speed bound follows. Initial name/reusability compile
+errors and a guarded receipt-refresh output-name collision are retained and
+corrected; earlier source/receipt versions remain available. Final validation
+uses streaming database hashing in 64-KiB chunks.
+
+Evidence is under `artifacts/native-sql-bounded/`. `README`, `OBLIGATIONS`, the
+scoped agent guide and SQL-DAG documentation are updated. Root guidance,
+`RULES`, `SQLITE`, `NATIVE-PREFILTER` and kernel `PERFORMANCE` need no behavioral
+edit: their rules, vendor patches and measured conclusions remain unchanged.
+Optional kernel/external/GPU/root Cargo/merge gates and formal Rust/host/file/
+decoder/compiler/backend/completeness bridges remain unrun or unresolved.
+
+The retained stage manifest has 888 files / 9,180,112 bytes:
+`artifacts/native-sql-bounded/manifest.json`, SHA
+`557793c2e9a8abaef402df6a7a8ff9e5724f5aca7ff79feaa8e847318beb667e`.

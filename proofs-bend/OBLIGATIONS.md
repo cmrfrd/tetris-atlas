@@ -25,6 +25,17 @@ standard exact/strict/census checks. Four other phase queries remain UNKNOWN.
 The fixed-work speedup is 20.33x; universal speed, hard memory and infinite play
 remain unproved.
 
+[SQLITE-BOUNDED.md](SQLITE-BOUNDED.md) adds native early SQL returns with positive
+root progress and no zero-move memoized wins. Eight fixture graphs and four
+captured intermediate subgames pass full actual/SQL/canonical compiled Bend
+acceptance and controls. A checked composition of existing programs covers all
+25,401,600 ordered bag pairs in 3,976 rows, with seven-/fourteen-step durations
+and 968 exact leaves. It starts from an existing nonempty state and adds no new
+root. Five actual fourteen-step searches remain UNKNOWN. The checkpoint and
+empty selected closure above are unchanged; safe-family closure and guaranteed
+entry from empty remain open. New runtime controls supply no universal producer,
+decoder, compiler/kernel or hard-memory theorem.
+
 The experimental native SQL DAG runner in [SQLITE-DAG.md](SQLITE-DAG.md) has six
 fully replayed/SQL-included/compiled-leaf-Atlas-accepted fixture graphs and full
 rejection controls. Its first actual empty-board/full-bag query remains UNKNOWN

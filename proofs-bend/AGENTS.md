@@ -290,3 +290,12 @@ positive controls and retained complete certificates/row prefixes before making
 a performance decision. Keep raw mode available. Native work budgets are
 experiment parameters; ordinary proof limits stay unchanged. Source/codec/backend
 claims require their own proofs, and fixed payload size is not a process bound.
+
+For native early SQL returns, follow `SQLITE-BOUNDED.md` and run
+`make test-sqlite-bounded-dag` plus the existing native/exact-SQL regressions.
+Require positive root progress, keep early leaves out of the zero-move winning
+memo, and resume after a missed intermediate boundary. Bind bounded duration
+explicitly in reports/checkers. Recheck complete leaf membership and canonical
+Atlas acceptance with both full controls; use duration counts and the existing
+disk `(state,duration)` census for mixed-length programs. A captured subgame or
+composition of existing programs does not settle its UNKNOWN source root.

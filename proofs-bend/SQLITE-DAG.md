@@ -12,6 +12,9 @@ measured conservative native bitset, preserving exact SQL and the raw runner.
 It accepts one further full-root return in a larger five-phase experiment;
 its separate checkpoint reaches 718 programs with selected closure still empty.
 
+[SQLITE-BOUNDED.md](SQLITE-BOUNDED.md) subsequently adds a separate runner that
+permits positive early returns. This exact-duration runner remains unchanged.
+
 ## Interface and choice order
 
 `research/SqliteDag.bend` reuses the existing `NativeDag` machine, stopping before

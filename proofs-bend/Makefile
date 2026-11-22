@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -28,6 +28,10 @@ test-sqlite:
 SQLITE_DAG_OUT ?= ../artifacts/sqlite-dag-check
 test-sqlite-dag:
 	python3 ./research/check-sqlite-dag.py "$(SQLITE_DAG_OUT)"
+
+SQLITE_BOUNDED_OUT ?= ../artifacts/sqlite-bounded-dag-check
+test-sqlite-bounded-dag:
+	python3 ./research/check-sqlite-bounded-dag.py "$(SQLITE_BOUNDED_OUT)"
 
 MEMBERSHIP_OUT ?= ../artifacts/membership-bits-check
 MEMBERSHIP_DB ?= ../artifacts/external-exact-return/target.sqlite

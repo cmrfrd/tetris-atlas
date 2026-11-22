@@ -274,6 +274,13 @@ five-phase batch yields one fully checked 5,040-order return / 977 existing
 leaves. The separate checkpoint reaches 718 READY / 984,706 NEEDS with zero new
 states; its selected closed subset remains empty.
 
+[SQLITE-BOUNDED.md](SQLITE-BOUNDED.md) adds a separate native SQL runner for
+positive returns before a fixed horizon. Eight fixture graphs and four captured
+intermediate subgames pass full actual/SQL/compiled-Bend checks and controls.
+A composition of existing programs covers 25,401,600 ordered bag pairs with
+3,976 rows using duration counts. Five fourteen-step root searches remain
+UNKNOWN; no new root is installed and the 718-program checkpoint is unchanged.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned
