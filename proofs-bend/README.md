@@ -256,6 +256,12 @@ checkpoint reaches 714 READY / 984,710 NEEDS with no state growth. A fixed 2 MiB
 negative prefilter preserves exact SQL acceptance and is 7.53x faster on a fixed
 equal-certificate ABBA workload. Selected closure and infinite play remain open.
 
+[ALL-PHASES.md](ALL-PHASES.md) scans all 714 accepted source programs and freshly
+checks 129 matching subgames. Four bounded searches per cell phase yield three
+new complete 5,040-order returns; seventeen remain UNKNOWN. A separate checkpoint
+reaches 717 READY / 984,707 NEEDS with 3,821 new edges and no new states. All
+selected programs still have unresolved exits; certified safe closure remains open.
+
 ## Evidence and trust
 
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.

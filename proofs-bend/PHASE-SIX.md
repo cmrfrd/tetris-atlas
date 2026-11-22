@@ -6,6 +6,10 @@ return into the unchanged external candidate. It supports an exit used by
 NEEDS**, adding no states. The selected closed subset remains empty;
 infinite play is still unproved. This continues [CURRENT-PIECE.md](CURRENT-PIECE.md).
 
+The subsequent [ALL-PHASES.md](ALL-PHASES.md) batch reuses this immutable
+checkpoint and measured membership backend, extending coverage to four pending
+roots per phase. Its separate checkpoint reaches 717 accepted programs.
+
 ## Select dependencies beyond the phase-eight pilot
 
 The four phase-six NEEDS roots with most incoming selected programs are frozen

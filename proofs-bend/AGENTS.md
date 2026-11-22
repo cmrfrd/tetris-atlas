@@ -250,3 +250,12 @@ corruption controls, and bind the fixed data/module/target identities. Preserve
 equal-certificate comparisons before selecting an optimization. Freeze a new
 feedback experiment when changing an untrusted search-call cap; preserve earlier
 UNKNOWNs and keep ordinary proof-checker limits unchanged.
+
+For all-phase dependency batches, follow `ALL-PHASES.md`. Freeze phase quotas,
+rank ties and the complete source checkpoint. A relevance path may depend on a
+future piece and is only a search hint. Recheck each selected projection before
+importing it; empty banks accept no root. Preserve all phase-specific UNKNOWNs,
+and require full seven-choice root acceptance before installation. Report the
+phase distribution of new positives and the exact selected-closure audit rather
+than inferring closure from a larger program count. Bind unchanged membership
+optimizations to their earlier complete validation and comparison receipts.

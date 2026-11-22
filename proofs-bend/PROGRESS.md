@@ -2728,3 +2728,48 @@ host/file/decoder/backend/completeness bridges remain open.
 
 The 663-file retained manifest is `artifacts/external-phase-six/manifest.json`,
 SHA-256 `e6e2faa1e6de82d3ccd9816fb71d645a71e1108ec51e4d53aab275d9ebacc371`.
+
+## All-phase dependency pilot with checked source projections
+
+`ALL-PHASES.md` freezes four high-incoming pending roots per occupied-cell
+phase from the 714-program checkpoint. Scanning all 714 source tables reads
+2,157,569 rows and retains 30,909 rank-five/six headers; selection caches at
+most two source tables. All 129 selected projections pass fresh complete
+actual replay, exact SQL inclusion, canonical compiled Bend leaf-Atlas
+acceptance and full removed-leaf/wrong-bag rejection controls. Separate Game
+replay checks every imported row and all 219 relevance paths, with illegal
+first-move controls. Fifteen of twenty per-board banks are nonempty; maximum
+imported rows are 5,943. Relevance paths alone do not establish an online policy.
+
+Four discovery workers use 32m Game calls / sixty wall seconds per query,
+with all retained-entry/output bounds unchanged. The byte-identical static
+filter/exact SQL backend retains its earlier complete receipts and fixed-
+workload comparison; no new speedup claim is made. The twenty queries make
+564,375,320 Game calls in 132.91 driver seconds. Three phase-eight roots
+produce complete strategies and seventeen capped searches remain UNKNOWN.
+Seven emitted rank-six candidates are retained but have not been accepted.
+
+All three complete roots pass fresh full actual/SQL/canonical checks and both
+full controls, each covering 5,040 next-bag orders. Standard Boundary checks,
+strict-target enumeration and matching disk census also pass. Certificates
+have 3,443 / 4,373 / 4,165 rows and 1,052 / 1,420 / 1,349 exact leaves.
+A separate monotone checkpoint reaches 717 READY / 984,707 NEEDS, 640,249
+edges and zero new states. Three new programs add 3,821 edges and support
+exits used by twenty older programs. All prior metadata/programs/edges/
+attempts and the complete initial entry remain; three accepted attempts
+are appended. Exact witnesses still eliminate all 717 selected programs
+in one round. No state is excluded and all earlier UNKNOWNs stay unchanged.
+
+Seed checks take 37.23 seconds, full-root validation 111.58, standard
+continuation checks 1.96, installation 11.30 and final audit 19.99. Maximum
+completed timed command RSS is 354.11 MiB; hard process/aggregate memory
+bounds remain unproved. Each helper keeps its sixty-wall cap; ordinary
+limits remain ten CPU / sixty wall seconds. Public Game/proof/native
+sources and pins are unchanged from `82827b2d`; prior ordinary 114-law/
+native evidence applies without rerun. Optional kernel/external/GPU/root
+Cargo/merge gates and formal Rust/host/file/decoder/backend/completeness
+bridges remain open. Full safe-family closure and guaranteed safe entry
+are still required for the active infinite-play objective.
+
+The 2,390-file retained manifest is `artifacts/external-all-phases/manifest.json`,
+SHA-256 `e2a172ce211d71b2645eeb24d7c4a20372dba0ffc4ca766f71c8dc28eccc465b`.

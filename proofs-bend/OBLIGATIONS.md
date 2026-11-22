@@ -16,6 +16,14 @@ is supplied.
 
 ## Current claims
 
+The latest all-phase checkpoint is described in [ALL-PHASES.md](ALL-PHASES.md):
+717 READY / 984,707 NEEDS, zero new states, and empty selected closure. Three
+new full-root returns pass complete 5,040-order actual/SQL/canonical compiled
+Bend checks and both rejection controls, plus Boundary/strict/census checks.
+Seventeen capped queries remain UNKNOWN. The 129 imported subgames are freshly
+accepted; seven emitted rank-six candidates remain unaccepted. This advances
+finite continuation coverage without certifying any safe family.
+
 | Claim | Status and evidence |
 |---|---|
 | High-incoming phase-six return and fixed-size membership acceleration | 25 selected subgames and three captured responses pass fresh complete actual/SQL/canonical compiled Bend checks and controls. One new full 5,040-order return reaches 1,120 existing endpoints and supports 132 older parents; separate worklist is 714 READY / 984,710 NEEDS with zero new states and empty selected closure. A 2 MiB prefilter reconstructs independently and preserves exact SQL hits; identical-certificate ABBA is 7.53x faster on its fixed workload. Initial capped UNKNOWNs stay intact; no hard-memory or universal speedup theorem. `PHASE-SIX.md` |
