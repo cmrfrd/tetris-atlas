@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -24,6 +24,10 @@ test-native-return:
 SQLITE_OUT ?= ../artifacts/sqlite-check
 test-sqlite:
 	python3 ./research/check-sqlite.py "$(SQLITE_OUT)"
+
+SQLITE_DAG_OUT ?= ../artifacts/sqlite-dag-check
+test-sqlite-dag:
+	python3 ./research/check-sqlite-dag.py "$(SQLITE_DAG_OUT)"
 
 bench:
 	python3 ./scripts/bench.py

@@ -37,6 +37,10 @@ and effect wrappers, then rechecking their laws, remains future work.
 
 ## Direct native exact-target interface
 
+[SQLITE-DAG.md](SQLITE-DAG.md) now connects this adapter to a separate native
+exact-duration DAG runner. Its first full-bag pilot remains UNKNOWN; existing
+accepted backends and the 717-program checkpoint are unchanged.
+
 `research/SqliteTarget.bend` is a runtime IO module exposing:
 
 | Operation | Result |

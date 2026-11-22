@@ -273,3 +273,11 @@ adapter/vendor changes; compare workloads and recheck certificates before replac
 an accepted backend. The vendored JS/Wasm lane has separate uninstalled dependencies
 and does not support filesystem database paths in Bun. Do not import whole database
 images for point lookups or claim a throughput/hard-memory improvement from vendoring.
+
+For the experimental SQL DAG runner, follow `SQLITE-DAG.md` and run
+`make test-sqlite-dag` plus `make test-native-return` after producer/controller
+changes. Its leaf pause uses exact duration and a fixed SQL family/cache lifetime.
+Native work units differ from JS Game calls. Bind C/JS effects as well as Bend
+sources, retain raw UNKNOWN/partial output, and require independent exact SQL/
+leaf-Atlas checks before installing any positive. Fixture positives and a
+typechecked pure overlay are not a search-correctness or survival theorem.

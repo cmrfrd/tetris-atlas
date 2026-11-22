@@ -176,3 +176,20 @@ The largest completed process in the subsequent phase-six experiments reports
 pipeline. Frozen inputs, modules, all raw ABBA runs and proof receipts are under
 `artifacts/external-phase-six/`. Prior unchanged kernel/ordinary/native evidence
 applies without rerun; optional kernel and root Cargo merge gates remain unrun.
+
+
+## Experimental native SQL DAG baseline
+
+`SQLITE-DAG.md` introduces a separate exact-SQL native producer. The first empty-
+board/full-bag pilot uses two million native machine-work units, cache power 13,
+one runtime thread, GPU off and a forty-five-second cap against the unchanged
+986,580-state family. It remains UNKNOWN after 595,960 actual Game calls,
+1,079 candidate rows and 500 cache hits, in 12.268 observed seconds. The timed
+command reports 55.36 MiB maximum RSS; aggregate/hard memory is unproved.
+
+This exploratory timing overlaps native regression checks. Work units, heuristic
+and memo policy differ from JS; it is not an equal-workload backend comparison
+or a speed/memory improvement claim. Frequent SQL/IO is a profiling lead, not
+an isolated attribution. Existing accepted search/verification sources remain
+fixed. Next compare a conservative bitset against this frozen raw baseline,
+requiring exact SQL on possible hits and identical-work/certificate evidence.

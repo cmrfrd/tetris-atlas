@@ -275,6 +275,12 @@ lookup adapter. The IO module stays outside every proof closure; existing search
 and certificate backends retain their frozen identities. Native runtime checks
 pass; upstream bundled foreign-effect proof checking and JS/Wasm remain unresolved.
 
+[SQLITE-DAG.md](SQLITE-DAG.md) adds an experimental native exact-SQL return
+runner. Six fixture graphs pass complete actual/SQL/compiled-Bend checks and
+controls; caps, producer negatives and IO errors remain UNKNOWN. An empty-board
+full-bag pilot exhausts two million native work units without a complete root.
+The accepted worklist remains unchanged; native and JS work units differ.
+
 `make check` checks the entire import closure and demands `ALL PROOFS CHECK`.
 It establishes the statements in `LAWS.bend` under Bend's ordinary checker.
 These cover configuration, coordinate shape correspondence, shape metadata,

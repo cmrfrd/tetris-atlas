@@ -2839,3 +2839,48 @@ kernel/external/GPU/root Cargo/merge gates remain unrun.
 The 205-file retained manifest is
 `artifacts/external-response-recovery/manifest.json`, SHA-256
 `3a56e0da653431310950c6afacc4b763d7887634659512c4f6a7d98752888f08`.
+
+
+## Native exact-SQL DAG discovery baseline
+
+`SQLITE-DAG.md` connects the vendored native SQLite adapter to a separate DAG
+runner. A pure overlay pauses at depth-zero visits; the runtime asks the fixed
+read-only SQL family, resumes the existing machine and streams postorder rows.
+Other environment/player choice transitions are unchanged. This runner uses
+exact duration, preserves target/cache lifetime and leaves legacy native/JS
+backends unchanged. Its state validation, fixed memo, 65,536-row, eight-MiB
+trace/table, 2,048-byte line and sixty-wall limits are explicit. Producer
+negatives, caps and IO errors remain UNKNOWN, never installable losing facts.
+
+Six one-/two-piece fixture positives at cache powers 0/1/13 pass complete actual
+all-row/all-order replay, independent SQL membership and canonical compiled
+leaf-Atlas acceptance with full removed-leaf/wrong-bag controls. Empty/wrong-
+current-piece families, work/byte/wall caps, missing-schema errors and invalid
+CLI/state domains pass their rejection/UNKNOWN controls. Both direct harness
+and new `make test-sqlite-dag` pass, each running 34 commands and fourteen
+attempts. Existing full native exact/bounded/frontier integration also passes.
+The pure overlay passes ordinary checking; no new search-correctness law or
+foreign-effect proof exception is claimed.
+
+The initial real empty-board/full-bag pilot exhausts two million native work
+units: 595,960 Game calls, 1,079 candidate rows and 500 cache hits, in 12.268
+observed seconds. The full 80,114-byte trace / 112,216-byte partial table remains
+unaccepted as a root. Its single rank-six response after initial O at column
+eight is projected truthfully and freshly accepted: 931 rows, all 720 remaining
+orders, 331 exact leaves, full actual/SQL/canonical checks and both full controls.
+The original UNKNOWN stays unchanged; component checks take 3.29 seconds.
+Max timed command RSS is 55.36 MiB. Concurrent native regressions and different native/JS work,
+heuristic and memo policies preclude a speed/memory comparison. A conservative
+prefilter before exact SQL is the next measured candidate.
+
+No continuation is installed. The frozen SQL family, complete initial entry
+and 717-program checkpoint remain unchanged; selected closure is still empty.
+Existing Game/public proof/native producer sources and toolchain pins are
+unchanged. Optional kernel/external/GPU/root Cargo/merge gates, formal Rust/
+host/file/decoder/backend/completeness and full safe entry/closure remain open.
+Full project `make test`, full native integration, optional SQL DAG integration
+and the pure overlay source check pass. Initial compile-error evidence remains;
+the corrected binder does not alter claims or budgets.
+
+The 286-file retained manifest is `artifacts/sqlite-dag/manifest.json`, SHA-256
+`509ee76f188a95433e9edc8888dc49a321148472e83cb39ac7322249c6c48cea`.

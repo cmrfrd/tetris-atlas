@@ -16,6 +16,15 @@ is supplied.
 
 ## Current claims
 
+The experimental native SQL DAG runner in [SQLITE-DAG.md](SQLITE-DAG.md) has six
+fully replayed/SQL-included/compiled-leaf-Atlas-accepted fixture graphs and full
+rejection controls. Its first actual empty-board/full-bag query remains UNKNOWN
+after two million native work units, with 595,960 Game calls. A captured initial
+O response separately passes all 720 remaining orders / 331 exact leaves, full
+actual/SQL/canonical checks and controls. No new full-root program is installed;
+checkpoint/closure remain unchanged. Producer/runtime/file/backend
+soundness and controlled performance comparisons remain unresolved.
+
 The SQLite integration in [SQLITE.md](SQLITE.md) is native runtime evidence only:
 736 finite prepared membership queries and typed-value/transaction examples pass
 on the pinned compiler. Foreign effects and system SQLite stay outside proof
