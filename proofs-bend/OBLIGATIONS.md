@@ -16,6 +16,10 @@ is supplied.
 
 ## Current claims
 
+[FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) admits 49 complete
+four-piece continuations into K′ and improves 59 recorded policies.
+Whole-bag return and safe closure remain open.
+
 [FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md) checks 225 three-piece
 continuations into K′ and 10,085 exact three-draw obstructions. Every
 recorded phase-eight opening has an adversarial prefix even with arbitrary

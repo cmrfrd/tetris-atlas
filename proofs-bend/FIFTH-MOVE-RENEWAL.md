@@ -109,3 +109,7 @@ revision that passed the full Bend suite. The new finite acceptance,
 paired replays and counter checks ran on those sources. The full
 default suite, optional BendTT and native/SQLite gates, and root
 Rust gates were skipped for this research computation.
+
+
+[FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) reuses the checked
+prefixes to search for changes at the fourth placement.

@@ -4245,3 +4245,12 @@ The direct checks verify 10,085 distinct three-draw obstructions,
 with actual four-placement origins for all 11,970 recorded openings.
 This rules out a return within one bag if the first four moves of
 those policies stay fixed. Earlier choices and safe closure remain open.
+
+
+## Counter-guided fourth-move repairs
+
+[FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) finds 49 exact
+four-piece continuations among 10,094 prefix states. Replaying all
+orders of 59 revised policies checks 3,516 additional returns into
+K′ over the latest previous variants. Full one-bag renewal in this
+cohort, safe closure and universal entry remain open.

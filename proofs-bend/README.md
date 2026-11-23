@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) checks 49 four-piece
+continuations and measures their effect on whole-bag coverage.
+
 [FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md) checks three-piece suffixes
 and admits 225 continuations into K′. The paired whole-bag checks preserve
 earlier moves and increase coverage for 221 recorded policies.

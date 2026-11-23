@@ -897,3 +897,10 @@ replay the named sixth draw and every final reply into the exact target.
 Bind all reused obstructions to their actual prefix states. If a
 repair changes the fifth decision, recheck every whole-bag order
 and preserve already covered orders and earlier decisions.
+
+
+For fourth-placement changes, follow
+[FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md). Bind the shortened
+history to its checked origin and require all 24 remaining orders.
+Keep exact SQL comparison on filter hits. Compare superseding programs
+order by order with the latest checked variants.
