@@ -20,7 +20,9 @@ is supplied.
 fifth- and sixth-bag order from one reached fourth-bag root.
 The covered prefix and complete handoff account for
 33,253,598,209,305,600 six-bag orders from empty. The expanded
-4,372-option menu has empty closure. Universal coverage remains open.
+4,372-option menu has empty closure. The next 32 checked
+seventh-bag programs extend finite coverage and also give an
+empty closure on the 4,404-option menu. Universal coverage remains open.
 
 [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) verifies that neither
 two- nor twelve-cell starts can guarantee one-bag return to the 53

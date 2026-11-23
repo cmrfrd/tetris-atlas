@@ -4328,3 +4328,8 @@ fifth-bag output from 914 to 549 exact boards and checks a full
 next bag at every output. The independently checked histograms
 compose to 734,275 sixth-bag endpoints. The expanded recorded
 menu has empty closure. Guaranteed entry and infinite play remain open.
+
+The 32 highest-weight uncovered sixth-bag endpoints all pass full
+seventh-bag checks. The reusable and new programs cover
+929,417,490,673,044 six-bag prefixes for the next bag. The 4,404-option
+menu still eliminates to empty.

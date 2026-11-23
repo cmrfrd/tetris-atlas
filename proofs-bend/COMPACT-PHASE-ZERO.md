@@ -68,6 +68,22 @@ round and 0 after two. This applies to the recorded options.
 Universal third-bag coverage, guaranteed safe entry and safe closure
 remain open.
 
+## Extend seventh-bag coverage
+
+Rank uncovered sixth-bag endpoints by their exact incoming order
+counts. Freeze the first 32 with a state-key tie break. Compiled
+Bend, the pressure check and independent replay of all 5,040
+orders accepted each root. The new programs cover another
+289,527,649,469,508 six-bag prefixes. With the reused bank,
+929,417,490,673,044 six-bag prefixes have a checked full next bag,
+giving **4,684,264,152,992,141,760 covered seven-bag orders**.
+
+Every selected sixth-bag program still has an uncovered exit.
+The one with the fewest distinct uncovered exits has 472 such
+boards across 4,578 of its 5,040 orders. Adding the 32 new starts
+and their checked programs gives 4,404 options over 3,444 starts.
+That menu again shrinks to 2 starts, then 0.
+
 ## Reproduce the checks
 
 Receipts and scripts are local under `artifacts/compact-phase-zero/`.
@@ -75,6 +91,8 @@ Receipts and scripts are local under `artifacts/compact-phase-zero/`.
 selected program, checks the weighted joins and writes the new
 target database. `check-closure.py` streams the exact endpoint
 receipts and checks the greatest fixed point of the recorded menu.
+The seventh-bag run uses `run-seventh.py` and `audit-seventh.py`.
+The closure rerun uses `check-seventh-closure.py`.
 The sixth-frontier database SHA-256 is
 `1e66262646606ba01d146a30eedc5da8e6b8d5c342203c4bfcb84033f1516335`.
 
