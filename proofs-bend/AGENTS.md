@@ -395,3 +395,12 @@ requires fresh caches, target-specific imported suffix eligibility and full leaf
 membership/acceptance controls. Preserve new policy alternatives separately from
 old selected programs and require explicit closure plus initial entry; READY
 labels and membership in the old target do not establish either.
+
+For target-specific selected suffixes, follow [C-SUFFIX.md](C-SUFFIX.md). Recheck
+actual terminal membership against the new target and complete eligibility/index
+equality; distinguish finite stored-program rejection from unrestricted search.
+A checked hint index still requires full fresh candidate acceptance. Bind any
+new target prefilter to its own descriptor/database, retain complete member and
+invalid/corrupt/forced-hit controls, and compare equal bounded search/spool
+outputs before using it. Preserve killed partial searches as UNKNOWN and record
+last progress as a lower bound, not final work or a certificate.

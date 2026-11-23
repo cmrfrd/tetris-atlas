@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[C-SUFFIX.md](C-SUFFIX.md) records the latest target-specific finite checks:
+783 immutable source tables, 3,953,840 independently replayed selected edges,
+16,004 eligible physical suffix rows and 7,840 distinct full-state hints. No
+complete source root returns into the stricter 730-board C candidate. The new
+complete index check and valid/missing-fact controls pass; C-specific membership
+filter member/guard/corruption/forced-hit controls and equal-spool comparison
+pass. Seven full-budget empty-boundary attempts finish 112 million Game calls, all
+UNKNOWN with zero complete responses; seven smaller attempts also stay UNKNOWN.
+The first raw-SQL attempts hit their wall caps and retain partial evidence.
+These results do not certify safe closure or entry.
+Original sources, checkpoint and capped attempts remain unchanged.
+
 [ALTERNATE-RESPONSES.md](ALTERNATE-RESPONSES.md) contains the latest separate
 checkpoint: **730 READY / 984,694 NEEDS**, two more complete 5,040-order returns,
 2,102 endpoint edges and zero new worklist states, with empty selected closure.

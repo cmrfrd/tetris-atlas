@@ -346,6 +346,10 @@ the stricter supported-root candidate in [READY-TARGET.md](READY-TARGET.md): all
 730 keys are independently checked against their source and B, and native Bend
 SQLite compatibility passes. Returns into that candidate, safe closure and entry
 from actual init remain open; old B certificates need fresh checks for it.
+[C-SUFFIX.md](C-SUFFIX.md) independently checks the new target-specific suffix
+index across 783 source tables, retaining 7,840 exact states. No complete stored
+root qualifies; new bounded searches and membership-filter controls are recorded
+there. The 730-program checkpoint and original attempts remain unchanged.
 
 ## Evidence and trust
 

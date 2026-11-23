@@ -1,8 +1,9 @@
 # Strict supported-root target for closure-directed research
 
 The current 730 READY bag-zero boundaries are frozen as a new **candidate**
-target. Returning to this set would keep a complete macrostep within supported
-roots, which tests closure more directly. There is no checked return into this
+target. [C-SUFFIX.md](C-SUFFIX.md) records target-specific suffix checking and
+fresh bounded response searches. Returning to this set would keep a complete
+macrostep within supported roots, which tests closure more directly. There is no checked return into this
 target yet, and the source selected-policy closed subset is empty. READY means
 an accepted finite return into the older B family, not infinite survival.
 
@@ -52,8 +53,9 @@ errors. Foreign IO stays outside every pure proof closure. No dependency,
 compiler or adapter change is required.
 
 Future discovery must use a fresh machine/cache lifetime bound to this target.
-A suffix whose leaves were checked only in B is not an accepted suffix for this
-smaller set. Derive target-specific eligibility and independently replay actual
+The separate C suffix census and index check now pass; no complete source root
+returns into C. A suffix whose leaves were checked only in B is not an accepted
+suffix for this smaller set. Derive target-specific eligibility and independently replay actual
 terminal states before import; keep every new full candidate under complete
 actual/SQL/canonical checks and both full controls. Do not transfer old producer
 negatives or UNKNOWNs as facts for either target.
