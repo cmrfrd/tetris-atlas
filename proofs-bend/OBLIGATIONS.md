@@ -16,6 +16,22 @@ is supplied.
 
 ## Current claims
 
+[HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) establishes four more ordinary Bend
+laws: exact successful pre-clear merge height; both endpoint height bounds over
+actual successful histories; and parent/temporary bounds from both capped
+endpoints. History laws require a valid packed start and actual connected
+records. The temporary remaining count includes the current drop. A literal example checks
+fourteen arithmetic values for a seven-drop height-four-to-eight configuration.
+The comparison-based minimum has a checked equality to the reference `Nat.min`.
+Clean blind review, exact binding, typed canaries and the final audit pass.
+Final `make test` passes: 132 general / 32 example laws, 34 core / 99
+specification-certificate mutations, 32 negatives and existing finite
+integrations. Exact source identities are recorded in the linked document.
+Applying these necessary envelopes in a fresh producer with complete inverse/
+action/join coverage remains open. No history or strategy
+existence, all-seven continuation, safe closure or universal initial entry is
+established. Game, banks, targets and selected checkpoints remain unchanged.
+
 [HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) adds six ordinary Bend laws:
 occupied-row OR height equals the search's maximum column height; prefix-word
 height equals physical count; an actual full-row collapse from a packed board
@@ -31,10 +47,10 @@ logs are retained; statements, proof terms and limits are unchanged. Final
 `make test` passes: 128 general / 31 example laws, 34 core / 93 specification-
 certificate mutations, 30 negatives and existing finite integrations. The linked
 document records exact identities and optional kernel/external/native/root gates.
-History accumulation, finite-horizon envelopes, complete inverse/move coverage,
-safe closure and universal
-initial entry remain open. Runtime code, all targets/banks and checkpoints are
-unchanged.
+`HEIGHT-ENVELOPES.md` subsequently establishes history accumulation and the
+necessary finite-horizon formulas. Complete inverse/move coverage, safe closure
+and universal initial entry remain open. Runtime code, all targets/banks and
+checkpoints are unchanged.
 
 [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) establishes collective occupied-row
 coverage through canonical hard drop, actual successful play, and every finite
@@ -45,9 +61,9 @@ column holes and temporary pre-clear overflow are allowed. Clean blind review,
 exact statement binding, a typed actual-S history canary, and finite raw-board
 falsification pass. A right-clipped Z is a concrete counterexample if horizontal
 fit is omitted. `HEIGHT-TRANSITIONS.md` now supplies local height-change proofs;
-history accumulation/envelopes, inverse completeness, move availability, safe
-closure and universal initial entry remain open. All runtime
-sources, target/bank and checkpoint data are unchanged. Final `make test` passes:
+`HEIGHT-ENVELOPES.md` supplies history accumulation/envelopes; inverse
+completeness, move availability, safe closure and universal initial entry remain
+open. All runtime sources, target/bank and checkpoint data are unchanged. Final `make test` passes:
 122 general / 31 example laws, 34 core / 88 specification-certificate mutations,
 27 negatives and all existing finite integrations. Source identities and the
 unrun optional kernel/external/native/root gates are in the linked document.

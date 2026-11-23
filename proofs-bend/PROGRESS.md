@@ -23,6 +23,27 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Height envelopes along actual successful histories
+
+[HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) adds four general ordinary Bend laws
+and one arithmetic example. Exact successful merged height equals successor
+height plus actual lines. Either endpoint of an actual successful history lies
+within four rows per placement of the other. Parent and current temporary merge
+heights obey both capped-endpoint bounds and the 20/24-row ceilings. The temporary
+remaining count includes the current placement. These are necessary bounds on
+supplied histories, with valid packed start, rather than existence guarantees.
+
+Comparison-based minimum is proved equal to `Nat.min`; Game is unchanged.
+Fresh blind statement/helper review, exact binding, typed empty/one-drop/four-
+clear canaries and finite compiled falsification pass. Final `make test` passes
+in 511.026 seconds: 132 general / 32 example laws, 34 core / 99
+specification-certificate mutations, 32 negatives and existing finite integrations.
+The final audit passes; exact identities are in the linked document. Six new
+mutations and two negative controls protect the comparison, packed premise and counts.
+No producer/bank/checkpoint changes or throughput claim are made. Complete
+inverse/action/join coverage, all-seven continuation, safe closure and universal
+initial entry remain open. Optional kernel/external/native/root gates are unrun.
+
 ### Exact local height transitions
 
 [HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) adds six general ordinary Bend laws
@@ -43,8 +64,9 @@ retained and no claim or checker limit is weakened. Final `make test` passes in
 458.533 seconds: 128 general / 31 example laws, 34 core / 93 specification-
 certificate mutations, 30 negatives and existing finite integrations. Final audit
 and typed canaries pass; optional kernel/external/native/root gates remain unrun.
-Accumulated history/envelope bounds, inverse completeness, safe closure and infinite
-play remain open; current data and producers are unchanged.
+`HEIGHT-ENVELOPES.md` subsequently establishes accumulated history/envelope
+bounds. Inverse completeness, safe closure and infinite play remain open; current
+data and producers are unchanged.
 
 ### Collective row coverage along actual histories
 
@@ -65,8 +87,9 @@ horizontal fit, canonical span and the actual history origin. Final `make test`
 passes in 381.793 seconds: 122 general / 31 example laws, 34 core / 88 specification-
 certificate mutations, 27 negatives and existing finite integrations. Final audit
 and typed history canary pass; optional kernel/external/native/root gates remain
-unrun. Height envelopes, inverse completeness, move availability, safe closure
-and infinite play remain open.
+unrun. `HEIGHT-ENVELOPES.md` subsequently establishes the history envelopes;
+inverse completeness, move availability, safe closure and infinite play remain
+open.
 
 
 ### Collective occupied rows through clearing
@@ -82,8 +105,9 @@ Fresh blind statement review, exact binding, 696 literal instances, five boundar
 assertions and a planted missing-column falsifier control pass. The default suite
 includes four additional semantic mutations. This is the clearing half of a
 proposed invariant. The following `OCCUPIED-HISTORY.md` increment discharges
-hard-drop preservation and actual-init history induction; justified search-height
-envelopes, safe closure and infinite play remain open.
+hard-drop preservation and actual-init history induction. `HEIGHT-ENVELOPES.md`
+subsequently establishes necessary search-height envelopes; their application,
+safe closure and infinite play remain open.
 Final `make test` passes in 346.515 seconds: 119 general / 31 example laws,
 34 core / 85 specification-certificate mutations, 26 negatives and existing
 finite integrations. Source-bound evidence is in the linked document; optional

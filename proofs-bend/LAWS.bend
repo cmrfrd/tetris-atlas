@@ -26,6 +26,7 @@ import ./Rules/RegionalBudget.bend as RegionalBudget
 import ./Rules/FloorBarrier.bend as FloorBarrier
 import ./Rules/BoundaryKey.bend as BoundaryKey
 import ./Rules/Occupancy.bend as Occupancy
+import ./Rules/HeightEnvelope.bend as HeightEnvelope
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1178,3 +1179,72 @@ law successful_height_bounds:
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
   {Nat.is_le(Return.board_height(board),Nat.add(Return.board_height(Rules.state_board(next)),lines)) == True{} : Bool} &
   {Nat.is_le(Nat.add(Return.board_height(Rules.state_board(next)),lines),Nat.add(Return.board_height(board),4n)) == True{} : Bool}
+
+# Guarantees: successful play from a live packed board has pre-clear merged height equal to successor height plus actual reported lines.
+# Why it matters: temporary-height bounds must refer to the actual merged board, rather than an unrelated or guessed line count.
+law successful_merge_height:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  {Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)) == Nat.add(Return.board_height(Rules.state_board(next)),lines) : Nat}
+
+# Guarantees: in any actual successful history from a valid packed start, either endpoint height is at most the other plus four per placement.
+# Why it matters: fixed-memory horizon bounds must accumulate through actual draws, including bag refill.
+law history_height_bounds:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for valid: Rules.StateValid(start)
+  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for history: History.GameHistory(records,start,end)
+  {Nat.is_le(Return.board_height(Rules.state_board(end)),Nat.add(Return.board_height(Rules.state_board(start)),Nat.mul(4n,History.plays(records)))) == True{} : Bool} &
+  {Nat.is_le(Return.board_height(Rules.state_board(start)),Nat.add(Return.board_height(Rules.state_board(end)),Nat.mul(4n,History.plays(records)))) == True{} : Bool}
+
+# Guarantees: a middle state on two actual successful history segments from a valid packed start obeys the 20-row and both endpoint-cap envelopes.
+# Why it matters: excluding a parent above the bound must preserve every history with the supplied endpoint caps and actual segment lengths.
+law history_parent_envelope:
+  for +prefix: +List<History.PlayRecord>
+  for +suffix: +List<History.PlayRecord>
+  for +start: Game.State
+  for +middle: Game.State
+  for +end: Game.State
+  for +start_cap: Nat
+  for +end_cap: Nat
+  for valid: Rules.StateValid(start)
+  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for first: History.GameHistory(prefix,start,middle)
+  for last: History.GameHistory(suffix,middle,end)
+  for start_bound: {Nat.is_le(Return.board_height(Rules.state_board(start)),start_cap) == True{} : Bool}
+  for end_bound: {Nat.is_le(Return.board_height(Rules.state_board(end)),end_cap) == True{} : Bool}
+  {Nat.is_le(Return.board_height(Rules.state_board(middle)),HeightEnvelope.parent(start_cap,end_cap,History.plays(prefix),History.plays(suffix))) == True{} : Bool}
+
+# Guarantees: the actual current merged board on a successful capped-endpoint history obeys the 24-row and both directional envelopes; remaining includes the current placement.
+# Why it matters: inverse search must not discard a valid transient board by omitting the current drop from either horizon count.
+law history_temporary_envelope:
+  for +prefix: +List<History.PlayRecord>
+  for +suffix: +List<History.PlayRecord>
+  for +start: Game.State
+  for +middle: Game.State
+  for +next: Game.State
+  for +end: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +lines: Nat
+  for +start_cap: Nat
+  for +end_cap: Nat
+  for valid: Rules.StateValid(start)
+  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for first: History.GameHistory(prefix,start,middle)
+  for accepted: {Rules.play_draw(Game.draw(middle,piece),rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  for last: History.GameHistory(suffix,next,end)
+  for start_bound: {Nat.is_le(Return.board_height(Rules.state_board(start)),start_cap) == True{} : Bool}
+  for end_bound: {Nat.is_le(Return.board_height(Rules.state_board(end)),end_cap) == True{} : Bool}
+  {Nat.is_le(Return.board_height(Game.merge(Rules.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}

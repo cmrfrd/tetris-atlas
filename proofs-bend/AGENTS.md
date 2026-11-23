@@ -669,5 +669,11 @@ producer change. `HEIGHT-TRANSITIONS.md` establishes exact height/line balance
 for actual clearing initialized from a packed board, including insufficient fuel,
 and the canonical fitting-merge and successful-play height bounds. Keep correct
 mask/done initialization, collective packedness and reported lines explicit.
-Finite-horizon accumulation and complete height/inverse windows remain open;
-do not apply the conjectured envelope or infer completeness from local bounds.
+`HEIGHT-ENVELOPES.md` establishes accumulation along actual successful histories
+and the endpoint-cap parent/temporary formulas. Bind used/remaining counts to
+actual history segments and keep the current drop in the temporary remaining
+count. The seven-drop height-four-to-eight table is arithmetic, not a strategy.
+Use a new identified experiment before applying these necessary bounds to a
+producer; preserve earlier banks/UNKNOWNs and check complete inverse/action/join
+coverage separately. These theorems do not make the retained bank inverse-complete
+or prove safe closure or universal initial entry.

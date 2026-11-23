@@ -312,7 +312,38 @@ law omit_height_lines:
 def omit_height_lines():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines; do
+cat > "$scratch/merge-height-without-packed.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def before() -> G.Board:
+  G.Board{32,32,32,32,96,96,96,96,96,96}
+def actual_two_clear() -> {G.play(G.Turn{before(),125,G.I{}},G.R0{},0n) == G.Played{G.State{G.empty(),125},2n} : G.Outcome}:
+  {==}
+def missing_packed() -> {O.packed(before()) == False{} : Bool}:
+  {==}
+law omit_merge_height_packed:
+  {R.board_height(G.merge(before(),G.shape(G.I{},G.R0{}),0n)) == Nat.add(R.board_height(G.empty()),2n) : Nat}
+def omit_merge_height_packed():
+  {==}
+BEND
+cat > "$scratch/history-height-three.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Rules/History.bend as H
+import ../../proofs-bend/Rules/Return.bend as R
+def after() -> G.State:
+  G.State{G.Board{0,0,0,0,0,0,0,0,0,15},125}
+def actual_history() -> H.GameHistory([H.PlayRecord{G.I{},G.R90{},9n,after(),0n}],G.init(),after()):
+  ({==},{==})
+law omit_history_fourth_row:
+  {Nat.is_le(R.board_height(S.state_board(after())),Nat.mul(3n,1n)) == True{} : Bool}
+def omit_history_fourth_row():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -383,6 +414,8 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         exit 1
     fi
     case "$name" in
+        merge-height-without-packed) expected=omit_merge_height_packed ;;
+        history-height-three) expected=omit_history_fourth_row ;;
         height-without-packed) expected=omit_height_packed ;;
         height-growth-three) expected=omit_fourth_row ;;
         height-ignore-lines) expected=omit_height_lines ;;

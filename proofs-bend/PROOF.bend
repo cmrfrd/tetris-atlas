@@ -55,7 +55,9 @@ import ./Proofs/BoundaryKey.bend as BoundaryKeyProof
 import ./Proofs/Occupancy.bend as OccupancyProof
 import ./Proofs/OccupancyDrop.bend as OccupancyDrop
 import ./Proofs/BoardHeight.bend as BoardHeight
+import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Examples/Capacity.bend as CapacityExamples
+import ./Examples/HeightEnvelope.bend as HeightEnvelopeExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
@@ -631,3 +633,15 @@ def Laws.hard_drop_height_bounds(board,piece,rotation,column,live,fits):
 
 def Laws.successful_height_bounds(board,remaining,piece,rotation,column,next,lines,live,packed,accepted):
   BoardHeight.successful(board,remaining,piece,rotation,column,next,lines,packed,accepted)
+
+def Laws.successful_merge_height(board,remaining,piece,rotation,column,next,lines,live,packed,accepted):
+  HeightEnvelopeProof.successful_merge(board,remaining,piece,rotation,column,next,lines,packed,accepted)
+
+def Laws.history_height_bounds(records,start,end,valid,packed,history):
+  HeightEnvelopeProof.history_bounds(records,start,end,valid,packed,history)
+
+def Laws.history_parent_envelope(prefix,suffix,start,middle,end,start_cap,end_cap,valid,packed,first,last,start_bound,end_bound):
+  HeightEnvelopeProof.parent(prefix,suffix,start,middle,end,start_cap,end_cap,valid,packed,first,last,start_bound,end_bound)
+
+def Laws.history_temporary_envelope(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound):
+  HeightEnvelopeProof.temporary(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound)

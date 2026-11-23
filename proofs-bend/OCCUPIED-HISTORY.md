@@ -119,8 +119,9 @@ the whole packed carrier, not survival from init or a suitable smaller family.
 
 [HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) subsequently establishes exact
 height change under clearing and canonical merge/successful-play height bounds.
-The next obligations are accumulating those bounds along histories, justified
-finite-horizon envelopes, and complete inverse/move coverage. No narrower height
+[HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) establishes their history accumulation
+and finite-horizon formulas. Applying them in a separately audited complete
+inverse/move search remains open. No narrower height
 cap is established by this history increment. No new all-seven response,
 nonempty closed safe family, initial-entry certificate or infinite-play result
 is supplied.

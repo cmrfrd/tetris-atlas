@@ -121,10 +121,12 @@ Game remains
 the frozen C target, selected checkpoint and T24/J literal witness identities
 also remain unchanged.
 
-The next obligations are accumulating bounds along actual histories, deriving
-and checking two-sided finite-horizon envelopes, and establishing complete
-inverse/move coverage under those envelopes. The previously conjectured seven-
-drop envelopes remain unproved and unused here. No existing bank is filtered,
+[HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) subsequently establishes accumulated
+actual-history bounds, exact successful merge height and the two-sided finite-
+horizon envelopes, including the seven-drop arithmetic table. The next work is
+an origin/count-bound search experiment and complete inverse/move coverage under
+those necessary bounds. No producer or bank is changed by this local increment.
+No existing bank is filtered,
 no producer-negative fact is promoted, and no safe family or infinite-play
 certificate is supplied.
 
