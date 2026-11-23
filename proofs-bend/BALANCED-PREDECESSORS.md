@@ -101,9 +101,12 @@ Partition remaining mask-112 work by exact parent keys and bounded child-source
 ranges, then AND-join offers across ranges within each parent partition. Keep
 all per-command caps, including the join's own retained-offer bound. A hash may
 route a disk partition but must never replace exact complete-state membership.
-Recheck every completed program before propagating again. This is a proposed
-next experiment, not implemented or accepted here. Broader targets, intermediate
-heights and safe-set closure remain separate directions; no search restriction
+Recheck every completed program before propagating again.
+[BUCKETED-PREDECESSORS.md](BUCKETED-PREDECESSORS.md) subsequently implements and
+independently checks this finite experiment, adding 93,576 states for a
+1,409,068-state frontier while actual-first coverage remains unchanged.
+Broader targets, intermediate heights and safe-set closure remain separate
+directions; no search restriction
 is added to the twenty-row canonical game.
 
 All offline sources, controls, reports, raw tables, independent audits, selected

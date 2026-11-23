@@ -3692,3 +3692,22 @@ acceptance. Work/row UNKNOWN and forged-source rejection controls pass. All
 public proof/Game/tool sources and selected checkpoint remain unchanged. Next
 is bounded partition/join of the still-capped mask-112 offers; complete entry
 and safe closure remain open.
+
+## Complete retained mask-112 bucket/window joins
+
+[BUCKETED-PREDECESSORS.md](BUCKETED-PREDECESSORS.md) reproduces the unpartitioned
+control, then finishes all sixteen bounded windows and eight bounded joins.
+All 103,350 complete groups are accepted in 104 shards; independent ordinal/
+routing/join/source/root audits preserve all old capped offers. The core adds
+84,873 distinct states, followed by 8,703 in the uncapped affected-mask cone.
+All 116 new source tables / 912,424 physical rows / 965 complete range receipts
+and exact union/negative checks pass; seven protocol/semantic controls pass.
+The final frontier has 1,409,068 states. All resource caps are unchanged.
+
+The fresh actual-first census still accepts only T24/T27. A full finite phase
+audit confirms every represented state targets cell phase eight at this bag's
+end; the following complete bag shifts to phase six by existing conservation.
+Thus current-bag hint growth does not certify continuation from those leaves.
+Next is complete exact-index integration plus canonical entry and concrete
+boundary-continuation queries, with all-seven assembly and closure still open.
+Game, public proofs/tools, C and selected checkpoint remain unchanged.

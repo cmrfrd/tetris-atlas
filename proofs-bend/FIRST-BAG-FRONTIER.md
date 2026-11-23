@@ -10,6 +10,9 @@ of complete capped offers, taking the represented union to 1,285,191 states.
 [BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) later raises it to 1,315,492
 through interleaved scheduling and affected-mask propagation; initial coverage
 is still only T24/T27.
+[BUCKETED-PREDECESSORS.md](BUCKETED-PREDECESSORS.md) subsequently completes the
+frozen mask-112 scan under bounded partitions and reaches 1,409,068 represented
+states. This remains a phase-eight current-bag hint family, not safe closure.
 
 Of all 280 actual first piece/action combinations, only **T24 and T27** match
 this checked frontier. The newly recovered T24 program is fully accepted and

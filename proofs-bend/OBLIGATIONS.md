@@ -16,6 +16,19 @@ is supplied.
 
 ## Current claims
 
+[BUCKETED-PREDECESSORS.md](BUCKETED-PREDECESSORS.md) completes the frozen mask-112
+child scan with sixteen bounded bucket/window commands and eight bounded joins.
+All 103,350 complete groups pass full acceptance in 104 shards. Routing/window/
+source/request/join audits preserve every old capped offer; exact unions and
+negative disjointness pass. Propagation adds another 8,703 states, for 93,576
+new states and a 1,409,068-state represented frontier. All 116 new positive
+source tables / 912,424 physical rows pass complete checks and seven controls.
+Actual-first coverage remains T24/T27. The entire large frontier has endpoint
+cell phase eight; a following full bag ends at phase six, so this family alone
+cannot certify the next one-bag continuation. Integrate with the general hint
+index and prioritize actual entry plus boundary continuation/closure, keeping
+current canonical Game and all resource caps. No safe set is certified.
+
 [BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) fixes a producer scheduling
 bias: the old mask-112 scan hits its offer cap before producing any T offers.
 Balanced old/new-child pilots and dependency-directed propagation pass complete

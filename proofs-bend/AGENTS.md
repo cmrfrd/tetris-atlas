@@ -607,3 +607,14 @@ reuse. A four-cell conditional state need not be a legal first tetromino: requir
 an actual-init all-action census and full origin-bound response acceptance. Any
 future offer partitions/joins must retain their own caps and full exact keys;
 routing hashes cannot substitute for membership or certify completeness.
+
+For complete retained bucket/window joins, follow `BUCKETED-PREDECESSORS.md`.
+Freeze per-piece child ordinals, route only by the full parent state, and keep
+exact SQL keys. Independently check window/bucket coverage, source-row bounds,
+both join directions, selected duplicate policies and complete root bindings.
+Keep the join's input/retained-offer caps as well as each copy's combined row
+cap. Capped/missing windows stay UNKNOWN; test rebound routing and broken
+available responses. Audit exact source unions before propagation and preserve
+older programs. Check endpoint cell phase before applying hints to another bag;
+phase-eight current-bag sources do not certify phase-six continuation. Concrete
+boundary queries require their own origins and complete seven-choice acceptance.
