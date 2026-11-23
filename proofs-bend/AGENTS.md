@@ -385,3 +385,13 @@ and reserve terminal reference zero for an admitted target. Check equal known
 certificate bytes, actual first moves, full actual/SQL/canonical controls and
 resource-limit UNKNOWNs before using a producer variant. Unpaired observations
 or equal provisional spools do not prove universal speed or bounded memory.
+
+For alternate first placements and strict supported-root target preparation,
+follow `ALTERNATE-RESPONSES.md` and `READY-TARGET.md`. Skip queued alternatives
+only after a response passes complete suffix/first-action checks; skipped and
+capped moves are not losing facts. Preserve the source checkpoint and distinguish
+exhausted empty-boundary membership from actual init with bag 127. A stricter target
+requires fresh caches, target-specific imported suffix eligibility and full leaf
+membership/acceptance controls. Preserve new policy alternatives separately from
+old selected programs and require explicit closure plus initial entry; READY
+labels and membership in the old target do not establish either.

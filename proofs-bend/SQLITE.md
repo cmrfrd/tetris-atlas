@@ -140,3 +140,15 @@ explicit missing-file/schema errors. The frozen target keeps its original
 and usable by native Bend; no recopy, dependency upgrade or backend replacement
 was needed. The ordinary proof suite and alternate backends were not repeated
 for this documentation-only recheck; no new throughput or memory claim follows.
+
+
+The stricter 730-state supported-root candidate in [READY-TARGET.md](READY-TARGET.md)
+also passes the unchanged native gate: eighteen vendor identities, 168 fixture
+and 568 finite target queries, transaction/typed-value/reset/rebind checks and
+explicit missing-file/schema controls. Its target remains SHA
+`c42611222eb76a4985bdbc0d5b4e4dc088b117f0eafdb5986802f090c1d7efba`;
+`artifacts/ready-target-730/native-check/report.json` has SHA
+`422335bcf94dc98b5d06760ad1066eecef44053ef591d023cfdfad0a2c5d42ed`.
+No adapter/vendor or toolchain change is made. This is finite native compatibility
+for new data, with separate complete host source-set checks; it does not certify
+target safety, enumerate all native target queries or prove the foreign backend.

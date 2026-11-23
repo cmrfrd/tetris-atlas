@@ -181,3 +181,10 @@ remains the full objective, alongside the formal backend and hard-memory gaps.
 | `s-response-search` | 128 / 98,937,407 | `88b4c348bcee64c9a4f7c67d72491687c9d46d156ca36e8dc18cbb14a348c11a` |
 | `s-root-returns` | 592 / 206,070,683 | `d3e815784221af9acaea6c8ca4e61f33ab98345ffc5c712d998ef9814fcbd2c2` |
 | `s-memory-control` | 70 / 396,063 | `528e51939aba41ebdaa5875f185c421e3f381146af2baebc3c3a46673514deca` |
+
+
+The subsequent [alternate-placement work](ALTERNATE-RESPONSES.md) settles Z/T for
+the first incomplete board and I for the third, producing two separately checked
+full returns in a 730-program checkpoint. The earlier attempts here stay UNKNOWN;
+remaining Z/T/J and sixth-S obligations are still open. It also freezes a stricter
+supported-root candidate for target-specific closure research.

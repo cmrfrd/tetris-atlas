@@ -16,12 +16,31 @@ is supplied.
 
 ## Current claims
 
-[S-RESPONSES.md](S-RESPONSES.md) contains the latest separate checkpoint:
+[ALTERNATE-RESPONSES.md](ALTERNATE-RESPONSES.md) contains the latest separate
+checkpoint: **730 READY / 984,694 NEEDS**, two more complete 5,040-order returns,
+2,102 endpoint edges and zero new worklist states, with empty selected closure.
+Seven no-terminal-memo retries stay UNKNOWN at sixteen million calls; alternate
+first placements then settle three choices with complete 720-order/first-action/
+SQL/canonical acceptance and both full controls. Only freshly rechecked complete
+roots pass Boundary/strict/census checks and are installed. Prior checkpoints,
+programs, edges, attempts and initial entry remain. The accepted extension has
+5,950 intermediate states beyond U4 union B; no old exclusion transfers to it.
+
+[READY-TARGET.md](READY-TARGET.md) freezes all 730 supported bag-zero roots as a
+stricter uncertified target. Complete source equality, B inclusion and key export
+checks pass, as does a fresh finite native Bend SQLite adapter check. No return
+into this target or closure is established. Its exhausted empty board is included;
+actual init with bag 127 is not, so an entry/refill bridge remains open. New target
+means fresh caches and target-specific suffix acceptance. Infinite play, formal
+backend correspondence and hard memory remain unproved.
+
+[S-RESPONSES.md](S-RESPONSES.md) records the preceding separate checkpoint:
 **728 READY / 984,696 NEEDS**, two new fully checked 5,040-order returns and
 2,197 endpoint edges, with zero new worklist states and empty selected closure.
 Five S components and 29 subsequent per-piece components receive full fresh actual/SQL/
 canonical/first-action acceptance and both full controls; only complete roots
-are installed. Six later-piece choices and the sixth S root remain UNKNOWN.
+are installed. The earlier six later-piece attempts and sixth S query retain
+UNKNOWN status; three later-piece choices are subsequently settled above.
 A source run reaches 3.06 GiB despite nominal data/GC caps. Two bounded controls
 measure 142/120 MiB on that same sixteen-million-call case; the GC-only variant
 matches counters/spool, and the no-terminal-memo variant reproduces two complete
@@ -40,7 +59,7 @@ exclude every nonempty closed subset of its 2,648,106-state union with B. Only
 726 boundaries pass, exactly its existing bag-zero roots. These are finite
 compiled-Game/host exclusions, not unrestricted loss, new literal/kernel proof
 terms or infinite-play certificates. Its 726-program source checkpoint remains
-unchanged; the later 728-program extension above requires fresh coverage before
+unchanged; the later program extensions above require fresh coverage before
 any exclusion can transfer. Full safe closure, guaranteed entry, backend and
 hard memory remain open.
 

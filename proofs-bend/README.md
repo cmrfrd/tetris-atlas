@@ -339,6 +339,14 @@ measure much smaller RSS on that case with equal provisional spools, and known
 positive certificates pass fresh checks. These are finite observations, with
 hard memory, safe closure and infinite play still open.
 
+[ALTERNATE-RESPONSES.md](ALTERNATE-RESPONSES.md) adds two more complete checked
+returns after alternate first placements, reaching **730 READY / 984,694 NEEDS**
+and 2,102 new endpoint edges. Selected closure remains empty. It also prepares
+the stricter supported-root candidate in [READY-TARGET.md](READY-TARGET.md): all
+730 keys are independently checked against their source and B, and native Bend
+SQLite compatibility passes. Returns into that candidate, safe closure and entry
+from actual init remain open; old B certificates need fresh checks for it.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned

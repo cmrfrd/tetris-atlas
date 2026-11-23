@@ -3480,3 +3480,60 @@ without rerun. No dependency is added. Existing work/wall/ordinary proof limits
 and the combined four-Game-worker ceiling remain. Kernel/external/GPU/root
 workspace/merge gates, formal Rust/host/file/codec/backend, safe closure,
 guaranteed entry and hard memory remain open or unrun. The full goal is active.
+
+
+## Alternate placements and strict supported-root target
+
+The previous turn made progress with two full returns and adverse memory
+controls. A fresh index adds 29 accepted current responses, two complete roots
+and two positive controls: 1,497,058 full facts / 778 sources, 3,735 new facts.
+Complete independent source-row/reachability/union and every-member/filter checks
+pass (23 false positives in 10,000 differential cases, exact SQL on possible hits).
+Seven no-terminal-memo retries each exhaust sixteen million Game calls; all
+112m calls complete within unchanged per-query limits and remain UNKNOWN.
+Completed RSS is 143.19–241.64 MiB, not a hard/aggregate bound or universal speedup.
+
+Seven actual first-move partitions use 280 calls and identify exact successor
+aliases. Three worker slots explore alternate ranks 1/2/3, with fixed first
+placements and unchanged budgets, while fully checking positives before skipping
+later queued alternatives. Fifteen queries run; twelve exhaust work, and three
+accepted responses settle root-0 Z/T (codes 4/24) and root-2 I (code 6). They use
+2,931,497 / 545,022 / 10,185,769 calls and 377 / 488 / 499 rows. Each passes actual
+first action, every row/all 720 orders, exact SQL/canonical acceptance and both
+full controls. Six queued alternatives are unattempted after acceptance, never
+classified losing. All older attempts keep their statuses.
+
+Composition with earlier accepted components yields 3,414 / 3,200-row full
+programs. Both pass fresh all-5,040-order actual replay, exact SQL membership of
+1,126 / 976 endpoints, canonical compiled Bend acceptance and both full controls,
+plus Boundary/strict/census equality. Separate monotone installation reaches
+730 READY / 984,694 NEEDS and 655,590 edges, adding two accepted attempts, 2,102
+endpoint edges and zero states. All prior metadata/programs/edges/attempts/initial
+entry remain. Five old selected programs reach new roots, but fixed-policy
+closure remains empty with complete exit witnesses. Across all 43 recent
+accepted tables, exact comparison finds 5,954 states beyond U4, including four
+bag-zero roots already in B and 5,950 further intermediate states; the increment
+beyond the previous accepted extension is 1,084. No old exclusion transfers.
+
+The newly frozen strict supported-root target contains exactly the 730 source
+READY bag-zero boundaries. Separate forward/reverse SQL equality, complete B
+inclusion, ordered key export and integrity/identity checks pass. Exhausted
+empty-board membership is true; actual init with bag 127 is not admitted. The
+unchanged native Bend SQLite gate passes eighteen vendor identities, 168 fixture
+and 568 finite new-target queries plus typed/transaction/reset/error controls.
+No return into this target, closed safe set or initial-entry bridge is supplied.
+This prepares closure-directed research with fresh target-specific suffix checks,
+not reuse of old B positives/negatives as facts. ALTERNATE-RESPONSES.md and
+READY-TARGET.md record exact identities and remaining obligations.
+
+Final source/receipt/endpoint/preservation/strict-target audit and all four
+streaming manifests pass. Alternate query RSS is 125.84–266.91 MiB. Combined Game
+workers never exceed four, all query/canonical/ordinary limits stay unchanged,
+and all resource-exhausted branches remain UNKNOWN. Game, public laws/proofs,
+maintained native adapters/checkers and pins are unchanged from 4bf4c6f7; prior
+ordinary 114-law/default/native and actual-Game corruption evidence applies
+without rerun. The fresh native target check is separate finite evidence.
+Root guidance, RULES and Game performance docs need no behavioral edit. No
+dependency is added or kernel/external/GPU/root workspace/merge gate run. Formal
+Rust/host/file/codec/backend, hard memory, certified safe closure and guaranteed
+entry remain open. The full goal is still active and unachieved.
