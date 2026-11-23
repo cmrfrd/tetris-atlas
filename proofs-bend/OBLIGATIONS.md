@@ -45,6 +45,23 @@ unchanged; formal soundness/backend and hard total-memory guarantees remain open
 The optional obstruction gate and complete default `make test` suite pass; no
 new kernel verdict is obtained.
 
+[OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) checks a complete finite
+first-bag C-return obstruction after actual I3: O is the next adversarial draw,
+then S except after O5, where Z is chosen. Ten branch nodes and 153 independently
+replayed components cover all forty responses with exact rank-decreasing states.
+The stored components have 3,097,865 row occurrences / 656,747,380 bytes; complete
+replay uses 123,915,956 Game calls including branch/origin checks. Every component
+retains existing caps, with a new one-GiB combined certificate input bound.
+Two verifier workers overlap the default suite within the four-worker total.
+The full forest, fifteen semantic rejection controls, existing flat-obstruction
+gate and full default suite pass. Original UNKNOWNs and the failed first
+decomposition remain retained; this new certificate settles only the finite
+I3 opening claim. Other initial I placements, later horizons and safe-family
+closure remain open. C, banks, Game, public laws and selected checkpoint are
+unchanged. Host rank induction is reviewed, with formal Bend/kernel checker
+soundness, correspondence and hard total-memory guarantees still open. Native,
+kernel/external/GPU/root Cargo/merge gates are not rerun.
+
 [C-I3-RESPONSES.md](C-I3-RESPONSES.md) checks complete 120-order policies after
 I3/S1, I3/T27 and I3/Z6, three recovered C4, fourteen C3 and one C2 subgame.
 All have actual-init prefix binding, full row/order/SQL/canonical acceptance

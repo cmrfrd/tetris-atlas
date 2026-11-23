@@ -157,6 +157,15 @@ lookups, rejects the hot-path candidate and adds a whole-root batch planner.
 Its focused semantic gate also checks planner context/origin binding and output
 preservation; no new Game or formal checker law is introduced.
 
+[OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) subsequently adds checked
+composition beyond the flat certificate row cap. Its ten branch nodes and 153
+freshly rechecked components rule out a guaranteed first-bag C return after I3
+for every response to the next adversarial O draw. S is selected next except
+after O5, where Z is selected. Existing flat limits, the negative index and
+planner remain unchanged. Formal soundness and longer-horizon/safe-entry claims
+remain open; run the separate `make test-return-obstruction-forest` gate for
+the new protocol's controls.
+
 ## Resources, decisions and remaining obligations
 
 Delivered producer/verifier command peak RSS is 83.72/62.36 MiB for the four-piece

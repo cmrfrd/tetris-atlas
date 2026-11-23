@@ -394,6 +394,13 @@ negative-certificate lane. It checks exact current-bag C-return obstructions aft
 L7/Z18/T24 and L7/J0, plus a separate 49,744-state negative index disjoint from the
 positive bank. These finite exclusions leave other placements, later return and
 infinite play open. Run `make test-return-obstruction` for its semantic controls.
+[OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) adds a disk-backed composition
+checker for larger finite obstructions. It independently replays each bounded
+component before checking all branch responses and rank-decreasing links;
+component receipts alone cannot substitute for verification. Run
+`make test-return-obstruction-forest` for the new semantic controls.
+Its 153-component checked witness rules out a guaranteed first-bag C return
+after I3, without ruling out other I placements, later entry or infinite play.
 [NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) rejects inner-loop negative lookups after
 fixed 63-query ABBA checks and retains a whole-root batch planner instead. It
 avoids 1,879,208 calls for the prechecked L7/J0 request while the other 62 jobs

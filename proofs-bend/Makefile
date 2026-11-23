@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-return-obstruction test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -49,6 +49,10 @@ test-disk-suffix-plans:
 OBSTRUCTION_OUT ?= ../artifacts/return-obstruction-check
 test-return-obstruction:
 	python3 ./research/check-return-obstruction.py "$(OBSTRUCTION_OUT)"
+
+OBSTRUCTION_FOREST_OUT ?= ../artifacts/return-obstruction-forest-check
+test-return-obstruction-forest:
+	python3 ./research/check-return-obstruction-forest-fixtures.py "$(OBSTRUCTION_FOREST_OUT)"
 
 MEMBERSHIP_OUT ?= ../artifacts/membership-bits-check
 MEMBERSHIP_DB ?= ../artifacts/external-exact-return/target.sqlite

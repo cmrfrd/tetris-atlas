@@ -509,3 +509,14 @@ fixed-cohort parameters, raw timings, unknown/capped outcomes and all full
 positive controls; compare equal certificate bytes and retain rejected evidence.
 A single offline cohort's timing is not a speedup, and a skipped prechecked root
 is not a new negative certificate or safe policy.
+
+For compositional negative witnesses, follow
+[OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) and run
+`make test-return-obstruction-forest` after wrapper, branch checker or protocol
+changes. Only the full wrapper replays every flat component afresh; the internal
+branch stage and supplied receipts alone cannot establish acceptance. Require
+all forty responses, exact complete successors, strict bag-rank decrease and
+complete root reachability. Each component retains the existing limits; the
+forest's combined certificate input is capped at one GiB. Respect four total
+Game workers across overlapping cohorts. Keep failed proposed decompositions
+and source UNKNOWNs separate from later fully checked finite obstructions.

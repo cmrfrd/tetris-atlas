@@ -13,8 +13,11 @@ The source revision for this experiment is `72a16579`.
 
 Move numbers are `rotation * 10 + column`, using the unchanged Game catalog.
 Each policy responds to the current piece before future draws.
-O, L and J second-piece cases after I3 remain UNKNOWN. An accepted conditional
-subgame supplies no move for those unresolved adversarial choices.
+The original batches leave O, L and J second-piece cases after I3 UNKNOWN.
+[OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) subsequently checks a finite
+obstruction for the O case across all placements, ruling out a guaranteed
+first-bag C return using I3. The earlier UNKNOWN reports remain unchanged;
+these three accepted conditional policies remain valid for their own prefixes.
 
 ## Frozen inputs and searches
 
@@ -140,7 +143,8 @@ isolated experiments and documentation. The separate SQLite native compatibility
 recheck is documented in [SQLITE.md](SQLITE.md). `RULES.md` and `PERFORMANCE.md`
 need no edit: no semantics or validated optimization changes here.
 
-Next obtain an independent finite obstruction before excluding any I3 branch,
-or search a different opening/return horizon. Complete all-initial-piece entry,
+The subsequent forest supplies an independent finite obstruction for I3 under
+this target and horizon. Next use another opening or a longer return horizon.
+Complete all-initial-piece entry,
 nonempty safe-family closure, formal Rust/host/codec/backend correspondence,
 hard total-memory bounds and infinite play remain open.
