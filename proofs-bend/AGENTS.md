@@ -887,3 +887,13 @@ compiled Bend. Keep full-word state and rank checks on every lookup,
 charge imported rows against the existing cap, and rerun tail
 counters after any target enlargement. A previous counter that
 disappears needs new exact replay before it can support exclusion.
+
+
+For counter-guided fifth-move repairs, follow
+[FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md). Freeze exact four-drop
+histories and verify every continuation against the complete remaining
+bag. For an obstruction, enumerate every fifth move and independently
+replay the named sixth draw and every final reply into the exact target.
+Bind all reused obstructions to their actual prefix states. If a
+repair changes the fifth decision, recheck every whole-bag order
+and preserve already covered orders and earlier decisions.

@@ -4233,3 +4233,15 @@ The rescues give 71 complete two-piece programs rechecked in compiled
 exact Bend. Fresh alternate counter prefixes cover all 105 affected
 cases. The fixed return portfolio again has empty closure. A closed
 safe family and guaranteed entry from empty remain open.
+
+
+## Counter-guided fifth-move repairs
+
+[FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md) verifies 225 six-order
+continuations into K′ and repairs 221 recorded policies, including
+119 reachable from the hybrid first bag. Paired full-order replay
+checks 6,104 additional returns into K′ across the revised policies.
+The direct checks verify 10,085 distinct three-draw obstructions,
+with actual four-placement origins for all 11,970 recorded openings.
+This rules out a return within one bag if the first four moves of
+those policies stay fixed. Earlier choices and safe closure remain open.

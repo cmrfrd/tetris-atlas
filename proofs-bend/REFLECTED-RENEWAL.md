@@ -87,6 +87,10 @@ one-bag return into K′ for those 1,710 programs. The adversarial
 prefixes identify where an earlier decision needs revision. A
 different online policy or longer horizon remains open.
 
+[FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md) changes the fifth move
+where a complete three-draw continuation is possible and verifies exact
+obstructions under the frozen first four decisions.
+
 ## Evidence and bounds
 
 The new data are under `artifacts/reflected-renewal/`. The target

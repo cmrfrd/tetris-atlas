@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[FIFTH-MOVE-RENEWAL.md](FIFTH-MOVE-RENEWAL.md) checks 225 three-piece
+continuations into K′ and 10,085 exact three-draw obstructions. Every
+recorded phase-eight opening has an adversarial prefix even with arbitrary
+last-three responses. Earlier choices and safe closure remain open.
+
 [REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md) widens K to 2,026 starts,
 each with a finite broad-family continuation. Compiled Bend verifies
 71 newly supported two-piece tails. Direct counter replay still covers
