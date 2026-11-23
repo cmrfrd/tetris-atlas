@@ -152,3 +152,14 @@ explicit missing-file/schema controls. Its target remains SHA
 No adapter/vendor or toolchain change is made. This is finite native compatibility
 for new data, with separate complete host source-set checks; it does not certify
 target safety, enumerate all native target queries or prove the foreign backend.
+
+The first-T milestone recheck also passes using the unchanged native adapter:
+`python3 proofs-bend/research/check-sqlite.py artifacts/sqlite-vendor/recheck-first-t --target artifacts/ready-target-730/target.sqlite`.
+It verifies all eighteen vendor identities, repeats 168 fixture and 568 external
+queries plus transaction/typed-value and missing-file/schema controls, and leaves
+the C database unchanged at `c4261122…`. The report SHA-256 is
+`d779b327b76146fe5ade271deebb44a77562bf7784f86497c2111b57211ad368`.
+The requested library is already vendored and usable; no recopy or toolchain
+change is needed. This rerun establishes finite native compatibility, with no
+new throughput or total-memory guarantee. JS/Wasm and kernel/default/root
+workspace checks are not repeated for this documentation-only revalidation.

@@ -112,7 +112,9 @@ Observed C4 query maximum RSS is 68.95–90.83 MiB for the first batch and
 These data bounds/observations are not hard or aggregate process-memory proofs.
 
 Game, public Bend laws/proofs, pins and native SQLite/vendor are unchanged.
-Ordinary 114-law/default and native regressions are not repeated; kernel,
+The unchanged native adapter passes a fresh 168-fixture/568-C-query compatibility
+recheck and its transaction/typed-value/error controls; see [SQLITE.md](SQLITE.md).
+Ordinary 114-law/default and other native regressions are not repeated; kernel,
 external/GPU/root workspace/merge and formal Rust/host/codec/backend/hard-memory
 gates remain open or unrun. The full initial-entry and infinite-play goals remain
 unachieved.

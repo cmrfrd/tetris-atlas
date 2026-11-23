@@ -16,6 +16,13 @@ is supplied.
 
 ## Current claims
 
+The requested bend-over SQLite package remains locally vendored at revision
+`907817337700fd1b85c8afbede625b6fe1ed001a`, with its original notices and recorded
+compatibility patches. [SQLITE.md](SQLITE.md) records a fresh passing native gate:
+18 file identities, 168 fixture and 568 finite C-target queries, transaction and
+error controls. The target is unchanged. Foreign effects stay outside proof
+closures; this does not prove SQLite soundness, a speedup or bounded total RSS.
+
 [C-FIRST-T.md](C-FIRST-T.md) establishes the finite first-T response into the
 unchanged C candidate: actual init draws T, move 27 is committed, and all 720
 remaining orders pass complete actual row/order replay, exact C inclusion,
