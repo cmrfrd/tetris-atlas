@@ -811,3 +811,21 @@ The 40-action/24-shift/2-bag/16-entry carrier bounds candidate occurrences, not
 aggregate memory or execution cost. Host iteration/import correspondence and old
 restricted producers remain separate; UNKNOWN remains UNKNOWN. Keep the full
 safe-closure and actual-init entry objective intact.
+
+
+For streamed complete-carrier jobs, follow [INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md).
+Use `research/InverseApi.bend` with `inverse-carrier.mjs` and `scan-inverse.mjs`;
+run `make test-inverse-carrier` after changing that bridge (also part of the
+default suite). Each command shares work/wall/row limits across at most 64
+queries, visits explicit action/shift/bag intervals, retains at most sixteen
+candidate states per bucket, and emits fixed 60-byte full-state occurrences.
+Keep fresh paths, exact source/API/input/output identities and the fifty-second
+external Game limit. At most four actual Game processes overlap, including
+fixture workers and default integration checks. Complete intervals do not prove
+a safe policy; caps/missing receipts stay UNKNOWN. Every prospective Program
+source still requires normal all-row/all-choice/target/canonical acceptance.
+Host/backend correspondence, safe closure and actual-init entry remain open.
+The four-worker fixture belongs in the serial `test` recipe after its earlier
+prerequisite guards; do not add it as a parallel prerequisite. This keeps its
+four processes from overlapping those guards under `make -j`. Separate research
+cohorts still require explicit global worker accounting.

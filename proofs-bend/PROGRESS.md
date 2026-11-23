@@ -4122,3 +4122,27 @@ correspondence, nonempty certified safe closure and universal actual-init entry
 remain open. Prior restricted-producer UNKNOWNs are unchanged. The three
 maintenance increments already completed remain the proof/tooling foundation;
 this increment resumes the active inverse/safe-set research objective.
+
+
+## Bounded complete-carrier host traversal
+
+[INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) adds a pure research API wrapper and
+bounded streaming host traversal over the existing forty-action/twenty-four-shift/
+two-bag carrier. Independent scalar and separate Game controls compare exact
+finite streams; four actual worker partitions reproduce serial bytes. Durable
+exports retain full U32 state words, and caps preserve UNKNOWN. No new public
+law, engine or prior bank changes. Full default checks and the focused final target pass, retaining all 198
+declarations, 192 mutants, 58 negatives and sixteen prior tooling groups, plus
+39 new traversal controls. The old blank-diagnostic gate failure is retained
+separately from its correct focused rejection and fresh successful full rerun.
+All pure proof sources and Game remain unchanged; final source/evidence audit
+binds the delivered bytes.
+All 9,331 R board/current-piece queries complete and replay: 17,915,520 slots,
+101,553,272 candidates and 1,371,962 edge occurrences. Of these, 531,668 are
+collectively packed; 840,294 are globally gapped and excluded from actual-init
+histories by the existing invariant. A checked external Bend height 20-to-empty
+counterexample pins the missing packed-row premise in a rejected post-scan
+bound. These are raw conditional occurrences, with no new Program-bank
+admission, safe closure or universal initial-entry claim.
+Safe closure and universal actual-init entry remain open; prospective parent
+programs require complete independent admission before reuse.

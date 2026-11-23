@@ -57,6 +57,12 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) supplies a bounded streaming host
+reference over the proved carrier, with actual Bend generation/admission/replay,
+small disjoint worker ranges and exact full-word output. `make test` includes
+its scalar/backend/export/cap controls. This adds computational tooling, with no
+new public law or safe-set claim; host/backend correspondence remains unproved.
+
 [INVERSE-STATE.md](INVERSE-STATE.md) extends geometric coverage to full states:
 two possible previous bag masks, at most sixteen states per bucket, and an exact
 actual draw/play gate. Five universal laws establish bag coverage, replay

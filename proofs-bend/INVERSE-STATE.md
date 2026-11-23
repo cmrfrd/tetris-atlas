@@ -116,9 +116,11 @@ Rust gates are skipped because their sources and dependency closures are
 unchanged. Root guide, kernel PERFORMANCE and SQLite docs need no edit. No
 installation, root-main merge or push is performed.
 
-Host iteration, exact key import and source admission/replay correspondence
-remain unproved. Existing restricted inverse producers and retained banks are
-unchanged, so previous UNKNOWNs do not become LOSS. Canonical Rust correspondence,
+[INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) subsequently supplies bounded
+streamed host iteration with finite scalar/export/actual-replay controls.
+Universal host iteration, exact key import and source admission/replay
+correspondence remain unproved. Existing restricted inverse producers and
+retained banks are unchanged, so previous UNKNOWNs do not become LOSS. Canonical Rust correspondence,
 a nonempty certified safe closed family and guaranteed entry from the actual
 empty-board state remain open. This supplies a complete pure reference carrier
 and exact edge gate for the next bounded producer work; it does not establish

@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) connects the complete pure carrier
+to bounded streamed host jobs. Independent scalar restoration and separate
+canonical Game replay check full finite ranges and durable exports, including
+four actual parallel partitions and malformed/capped/corrupted controls.
+The ordinary corpus remains 198 law declarations. This is computational host/
+backend evidence, not a universal decoder/traversal theorem. No positive Program
+bank admission, nonempty safe closure or universal actual-init entry is supplied.
+Full default checks and the focused final target pass, retaining all 198
+declarations, 192 mutants, 58 negatives and sixteen prior tooling groups, plus
+39 new traversal controls. The old blank-diagnostic gate failure is retained
+separately from its correct focused rejection and fresh successful full rerun.
+All pure proof sources and Game remain unchanged; final source/evidence audit
+binds the delivered bytes.
+
 [INVERSE-STATE.md](INVERSE-STATE.md) supplies complete pure full-state candidate
 coverage and an exact admission/draw/play gate. The two prior bags include
 zero-refill; buckets retain at most sixteen states. The new soundness/completeness
