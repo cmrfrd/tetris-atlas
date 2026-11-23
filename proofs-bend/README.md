@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[EARLY-RENEWAL.md](EARLY-RENEWAL.md) checks third-move alternatives across
+all 930 verified first-bag endpoints. It verifies 572 additional returns.
+
 [FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) checks 49 four-piece
 continuations and measures their effect on whole-bag coverage.
 

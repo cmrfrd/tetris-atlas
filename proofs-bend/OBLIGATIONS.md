@@ -16,6 +16,10 @@ is supplied.
 
 ## Current claims
 
+[EARLY-RENEWAL.md](EARLY-RENEWAL.md) verifies conditional third-move
+repairs on the actual first-bag frontier. The two fresh first-draw
+cohorts give no complete response, and safe closure remains open.
+
 [FOURTH-MOVE-RENEWAL.md](FOURTH-MOVE-RENEWAL.md) admits 49 complete
 four-piece continuations into K′ and improves 59 recorded policies.
 Whole-bag return and safe closure remain open.

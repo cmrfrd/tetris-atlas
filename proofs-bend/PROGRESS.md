@@ -4254,3 +4254,12 @@ four-piece continuations among 10,094 prefix states. Replaying all
 orders of 59 revised policies checks 3,516 additional returns into
 K′ over the latest previous variants. Full one-bag renewal in this
 cohort, safe closure and universal entry remain open.
+
+
+## Third-move replies on the actual first-bag frontier
+
+[EARLY-RENEWAL.md](EARLY-RENEWAL.md) checks 39,060 two-draw prefixes across
+all 930 actual first-bag endpoints. The 45 revised whole-bag policies
+verify 572 additional returns into K′. Both 70-query first-draw cohorts
+remain unresolved for unrestricted play. Safe closure and universal
+entry remain open.

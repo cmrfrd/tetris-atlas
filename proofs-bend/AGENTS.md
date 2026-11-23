@@ -904,3 +904,9 @@ For fourth-placement changes, follow
 history to its checked origin and require all 24 remaining orders.
 Keep exact SQL comparison on filter hits. Compare superseding programs
 order by order with the latest checked variants.
+
+
+For early renewal repairs, follow [EARLY-RENEWAL.md](EARLY-RENEWAL.md).
+Freeze the complete prefix domain for the tested entry policy, preserve
+the earlier moves, and replay every order using a replacement into the
+exact target. Compare against the latest checked baseline at each root.

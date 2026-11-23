@@ -73,3 +73,7 @@ Game and proof sources. The full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped for this
 isolated research change. Certified safe closure and guaranteed
 entry from empty remain open.
+
+
+[EARLY-RENEWAL.md](EARLY-RENEWAL.md) reuses these four-piece programs
+to check third-move changes across the actual first-bag frontier.
