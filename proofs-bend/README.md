@@ -352,7 +352,11 @@ root qualifies; new bounded searches and membership-filter controls are recorded
 there. [C-FIRST.md](C-FIRST.md) then records 21 alternate first placements,
 84 million capped transitions, a checked obstruction for the fixed four-piece
 hint cut and 197 actually replayed prefix states for further suffix work.
-No complete empty-boundary response into C is found; the checkpoint is unchanged.
+[C-PREFIX.md](C-PREFIX.md) then checks 99 complete four-piece continuations,
+including 88 new root hints. The independently checked bank grows to 8,537 states
+across 882 source tables, covering 34 of 35 four-piece bag masks. New initial
+responses stay UNKNOWN; safe closure and universal entry remain open. The
+boundary checkpoint is unchanged.
 
 ## Evidence and trust
 

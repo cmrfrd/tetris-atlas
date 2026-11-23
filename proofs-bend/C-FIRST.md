@@ -92,3 +92,8 @@ Ordinary 114-law/default and native regressions are not repeated. Kernel,
 external/GPU/root workspace/merge, formal Rust/host/codec/backend and hard-memory
 gates remain open or unrun. No certified closed family, universal safe-entry
 policy or infinite-play milestone is supplied.
+
+[C-PREFIX.md](C-PREFIX.md) completes these 197 attempts, accepting 99 complete
+four-piece continuations and retaining 98 UNKNOWNs. It checks a separate 882-table
+bank and retries initial responses, which remain UNKNOWN. The original requests,
+mask audit and checkpoint here remain unchanged.

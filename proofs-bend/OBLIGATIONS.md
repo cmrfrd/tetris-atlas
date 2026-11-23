@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[C-PREFIX.md](C-PREFIX.md) completes all 197 reachable-prefix requests: 99
+four-piece continuations pass actual-init prefix binding, all 24 future orders,
+exact C membership, canonical compiled Bend acceptance and both full controls.
+Eighty-eight roots are new hints, including 44 missing-mask requests. The other
+98 remain UNKNOWN; none hit the cap. A separate 882-table/8,537-fact bank passes
+complete independent eligibility/index checking over 3,958,257 selected edges.
+Only mask 58 lacks four-piece hints. Fresh seven-choice initial-response attempts
+stay UNKNOWN after 28 million calls. Accepted tables contain 417 states outside
+fixed U4, possibly overlapping other extensions; old exclusions do not transfer.
+No boundary checkpoint, target, Game or proof changes are made. Safe closure,
+universal entry and formal backend/hard-memory guarantees remain unresolved.
+
 [C-FIRST.md](C-FIRST.md) adds 21 fixed-first-placement attempts, all UNKNOWN at
 four million calls each. A known four-piece suffix passes fresh actual/SQL/
 canonical acceptance and both full controls; it is a partial-bag control, not

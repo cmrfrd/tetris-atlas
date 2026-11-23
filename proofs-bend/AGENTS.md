@@ -412,3 +412,12 @@ A missing-mask obstruction is scoped to its frozen suffix cut and horizon;
 it cannot reject later entry or unrestricted Tetris. Keep actual-init prefix
 reachability separate from universal safe entry and policy closure, and bind
 new requests to their source policy, complete-state witnesses and target bank.
+
+For complete suffix searches from the actual-init prefixes, follow
+[C-PREFIX.md](C-PREFIX.md). Bind every root to its original online prefix and
+validate all remaining orders against C before importing positives. An uncapped
+producer failure is still UNKNOWN without an independent losing certificate.
+Extend banks separately, check complete source/eligibility/index equality, and
+keep partial-bag root counts separate from READY boundary programs. New states
+require fresh all-move corpus coverage; alternative reachable prefixes still
+need compatible earlier choices and full online root acceptance before entry.
