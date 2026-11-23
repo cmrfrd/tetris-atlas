@@ -947,3 +947,9 @@ For small-board exact renewal, follow [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.m
 Bind the target and the monotone occupied-cell budget to every layer.
 Differentiate completed layers from capped or omitted dependencies, and
 replay any first-piece branch graft as a full bag.
+
+
+For compact bag handoffs, follow [COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md).
+Bind every exact leaf to its checked continuation and validate the
+weighted endpoint histogram before expanding a frontier. Require
+complete alternatives in each round of the closure check.

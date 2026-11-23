@@ -4319,3 +4319,12 @@ both small-board budgets. The rank-seven layers for the 53 destinations
 are empty. Of the 63 reached roots with a checked first-draw response,
 62 receive complete fifth-bag programs into the broader family.
 Safe closure and guaranteed entry remain open.
+
+
+## Compact fifth-to-sixth-bag handoff
+
+[COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md) reduces the selected
+fifth-bag output from 914 to 549 exact boards and checks a full
+next bag at every output. The independently checked histograms
+compose to 734,275 sixth-bag endpoints. The expanded recorded
+menu has empty closure. Guaranteed entry and infinite play remain open.

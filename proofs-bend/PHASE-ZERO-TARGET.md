@@ -96,3 +96,8 @@ Fresh finite checks pass. The maintained Game and proof
 sources and build gates are unchanged. The full Bend suite,
 optional BendTT and native/SQLite gates, and root Rust gates
 were skipped.
+
+
+[COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md) follows the broader
+height-three target and checks a full continuation at every leaf
+of a folded fifth-bag policy.

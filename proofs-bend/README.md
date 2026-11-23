@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md) checks a compact
+fifth-to-sixth-bag handoff through 549 exact boards and composes the
+result with the covered prefix from empty.
+
 [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) exhausts one-bag return to
 the 53 phase-zero boards from two- and twelve-cell starts and checks
 62 additional full fifth-bag programs into the broader pressure family.

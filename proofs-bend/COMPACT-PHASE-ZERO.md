@@ -1,0 +1,91 @@
+# A compact fifth-to-sixth-bag continuation
+
+One exhausted two-cell board reached after bag four has an online policy
+through two more complete bags. All 5,040 fifth-bag orders land in 549
+phase-zero boards, each with a checked full sixth-bag program. The
+earlier checked policy reaches the selected fourth-bag board on
+1,309,114,316 ordered quadruples from empty. This gives
+**33,253,598,209,305,600 covered six-bag orders from empty**.
+
+## Build and check the handoff
+
+The [53-board exact target](PHASE-ZERO-TARGET.md) has no winning
+full-bag root with two occupied cells. A broader search took the 28
+reflection representatives of all 55 exact two-cell roots on the
+[checked fourth frontier](FIVE-PHASE-RETURN.md). With an exhausted
+height-two pressure target, all 28 searches returned UNKNOWN. At
+height three, 25 direct programs and 22 distinct mirrors passed
+compiled Bend and independent all-order replay. Three searches
+remained UNKNOWN. The height bounds apply at the bag boundary. The
+moves use the full 20 playable rows.
+
+For eight programs with the fewest uncovered leaves, try sharing
+exact endpoints over the last one or two moves. Prefer any legal
+option into the 53 checked starts, then greedily share remaining
+destinations across obligations. At each decision the program
+uses the current piece and the remaining bag mask. Each of the
+16 alternatives passed compiled Bend and independent replay.
+The selected two-move fold reduces 914 distinct destinations to
+549. Its start has column words `[0,0,3,0,0,0,0,0,0,0]` and an
+exhausted bag. The greedy construction supplies an upper bound on
+the number of destinations needed by this policy.
+
+All 546 previously uncovered destinations passed full next-bag
+checks into the exhausted height-eight pressure target. Three
+destinations reuse already checked programs. The compiled Bend
+exact-target check accepts the folded fifth-bag program against
+the complete 549-board handoff set. Removing a reached leaf or
+changing the terminal bag state makes it reject.
+
+## Count complete continuations and check closure
+
+Replay all 5,040 orders independently per sixth-bag root and match
+each endpoint histogram against the policy DAG. This takes
+2,766,960 local order replays and 40,801,131 compiled Game draw and
+play calls. Multiply the sixth-bag counts by the corresponding
+fifth-bag leaf counts, then by the incoming four-bag count.
+The disk-backed join checks both directions of the exact endpoint
+histogram. This avoids enumerating the Cartesian product of
+orders from empty.
+
+| Quantity | Count |
+|---|---:|
+| Fifth/sixth bag-order pairs from the selected root | 25,401,600 |
+| Exact exhausted phase-eight endpoints | 734,275 |
+| Sixth-bag root-to-endpoint edges | 939,420 |
+| Endpoints with a previously checked seventh-bag program | 1,106 |
+| Covered six-bag prefixes reaching those endpoints | 639,889,841,203,536 |
+
+Every selected sixth-bag program reaches at least one phase-eight
+board outside the old continuation bank. The expanded target has
+3,350 boards, of which 599 are phase zero. For the closure check,
+include all sources of the 62 programs from the earlier phase-zero
+experiment and the selected folded fifth-bag program. The resulting
+menu has 4,372 distinct options over 3,412 starts. A root survives
+a round only if at least one complete checked program ends entirely
+in the current set. The exact iteration leaves 2 starts after one
+round and 0 after two. This applies to the recorded options.
+Universal third-bag coverage, guaranteed safe entry and safe closure
+remain open.
+
+## Reproduce the checks
+
+Receipts and scripts are local under `artifacts/compact-phase-zero/`.
+`audit.py` binds the compiled acceptance and endpoint receipts to the
+selected program, checks the weighted joins and writes the new
+target database. `check-closure.py` streams the exact endpoint
+receipts and checks the greatest fixed point of the recorded menu.
+The sixth-frontier database SHA-256 is
+`1e66262646606ba01d146a30eedc5da8e6b8d5c342203c4bfcb84033f1516335`.
+
+Discovery uses at most four concurrent Game jobs, 16 million charged
+operations per producer, a 16-bit memo table index, an 8 MiB output
+cap and a 50-second per-command wall limit. The sixth-bag continuation
+checks took about 140 seconds. Independent sixth-bag histograms took
+about 8 seconds. The closure check took about 10 seconds and peaked
+at about 28 MiB RSS. SQLite composition uses an 8 MiB page cache
+with memory mapping disabled and temporary storage on disk.
+
+The maintained Bend sources and build gates are unchanged. The full
+Bend suite, optional BendTT and native/SQLite gates, and root Rust
+gates were skipped in this research pass.

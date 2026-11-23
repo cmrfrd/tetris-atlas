@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md) verifies every
+fifth- and sixth-bag order from one reached fourth-bag root.
+The covered prefix and complete handoff account for
+33,253,598,209,305,600 six-bag orders from empty. The expanded
+4,372-option menu has empty closure. Universal coverage remains open.
+
 [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) verifies that neither
 two- nor twelve-cell starts can guarantee one-bag return to the 53
 checked phase-zero boards. The 62 new full fifth-bag programs
