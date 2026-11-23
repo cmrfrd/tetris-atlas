@@ -16,13 +16,28 @@ is supplied.
 
 ## Current claims
 
+[MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) completes the remaining nine
+retained mixed masks through 190 audited windows and 144 audited bucket joins.
+All 54 new conditional roots pass actual origin/line binding and full actual/
+SQL/canonical acceptance. All 54 also have ordinary Bend literal Program
+witnesses, checked in 34 entries with unchanged ten-CPU/sixty-wall limits after
+blind review and exact source binding. Their targets are explicit local leaf
+families; R inclusion is a separate finite SQL check. Eight starts are globally
+gapped and excluded from actual-init histories; conditional facts are preserved.
+The bank reaches 2,431,638 facts / 1,819 sources. The complete 287-query boundary
+sweep still finds only the known J response. All retained 21-mask construction
+is complete, while inverse completeness, all-seven safe closure and universal
+initial entry remain open. Public model/proofs, old targets and checkpoint are
+unchanged. The linked document records all controls, identities and unrun gates.
+
 [REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests a separate 1,333-board
 candidate R containing C and its reflections. All 84 reflected rank-one/two
 sources pass fresh complete actual/SQL/canonical acceptance; exact source unions
 add 359,448 facts while preserving prior entries. A twelve-mask retained-offer
 census identifies fifty new mixed parents; their 106 physical rows pass fresh
-acceptance and add exactly fifty more facts. Nine higher-input masks remain
-unattempted. No general reflection or inverse-completeness theorem is assumed;
+acceptance and add exactly fifty more facts. `MIXED-WINDOW-JOINS.md` subsequently
+completes the nine higher-input masks. No general reflection or inverse-
+completeness theorem is assumed;
 old target-specific negatives do not transfer. The linked document records
 both complete 287-query boundary cohorts and their passing final audit. Each
 finishes without cutoffs and finds only the existing independently accepted J

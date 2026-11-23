@@ -23,6 +23,26 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Bounded mixed windows and direct ordinary Bend witnesses
+
+[MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) closes retained-input coverage
+for the nine remaining two-piece masks: 190 independently audited windows route
+9,942,912 records into 144 bounded joins. Every input/retained cap holds and
+independent full-tuple/group reconstruction passes. Fifty-four new parents pass
+actual child/line binding plus full all-row actual/SQL/compiled-Bend acceptance
+in 34 sources / 159 physical rows. All old index choices are preserved.
+
+All 54 also have ordinary pure Bend literal Program witnesses, checked under
+the unchanged per-entry limits after blind statement review and exact binding.
+Ordinary mutations reject a missing available response, wrong target bag and
+wrong root rank. These are conditional finite existence facts, without initial
+reachability or safe-closure claims. Eight raw starts are collectively gapped.
+The bank has 2,431,638 facts / 1,819 sources; a full 287-query T24-boundary sweep
+still accepts only J12 and has no resource cutoff. Final audits and controls
+pass; public sources/targets/checkpoint are unchanged. The next gap is inverse/
+action completeness or unrestricted obstruction evidence, not further unchanged-
+cut counts. The full infinite-play goal remains open.
+
 ### Separate reflection target and mixed two-piece responses
 
 [REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests R = C union mirror(C), with
@@ -35,10 +55,10 @@ UNKNOWN for unrestricted R return.
 
 Twelve retained-offer masks fit the unchanged input cap and yield fifty new
 mixed parent groups. All fifty pass fresh acceptance in 106 physical rows.
-The new old-first bank has 2,431,584 facts / 1,785 sources. Nine masks need bounded
-windows and remain unattempted. The subsequent 287-query sweep also finishes
-without cutoffs and finds only
-the existing J response. Final source/census/cohort audits, origin/720-order
+The new old-first bank has 2,431,584 facts / 1,785 sources.
+`MIXED-WINDOW-JOINS.md` subsequently completes the nine masks needing bounded
+windows. The subsequent 287-query sweep also finishes without cutoffs and
+finds only the existing J response. Final source/census/cohort audits, origin/720-order
 acceptance and rebound response controls pass. The linked document records
 exact digests and unrun gates. No checkpoint is installed, old negative facts are not reused, and no safe closure,
 universal initial entry, general reflection or inverse-completeness claim is

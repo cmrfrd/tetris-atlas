@@ -689,3 +689,19 @@ joins separately from whole-program reflection, keep input-offer and combined
 positive-row caps, and require fresh acceptance before admitting a new group.
 Keep actual-origin all-piece boundary coverage and safe closure distinct from
 conditional source counts or finished fixed-cut searches.
+
+For complete mixed windows, follow `MIXED-WINDOW-JOINS.md`. Freeze actual raw
+source identities and ordered input ranges. Bound each window before routing;
+check both lanes, every full-state bucket and complete window/source coverage.
+Bucket joins keep both input and retained caps and require independent exact
+duplicate-priority/full-tuple/new-group audits before copying. Charge every
+copied or unused row; check actual parent/child/line provenance as well as full
+canonical acceptance. A routing hash never replaces a full-state SQL key.
+Ordinary literal Program witnesses establish conditional local leaf-family
+existence, not host-decoder equality or shared memoryless closure. Bind reviewed
+statements/data to exact accepted rows, retain semantic negative controls and
+per-entry proof limits, and keep external target membership separate. Preserve
+gapped raw positive facts while excluding them from an actual-init reachable
+carrier. Once retained inputs are exhausted, address inverse/action completeness,
+unrestricted obstructions or a separately identified target/horizon rather than
+promoting fixed-cut UNKNOWNs or conditional state counts to survival claims.

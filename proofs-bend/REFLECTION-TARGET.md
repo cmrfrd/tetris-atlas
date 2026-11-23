@@ -58,9 +58,10 @@ fits the 262,144-input-offer cap. It finds fifty new mixed parent groups:
 | S/L, Z/J | 4 each |
 | Z/L, S/J | 2 each |
 
-The O/I, O/S and O/Z scans add none. Nine masks remain unattempted: O/T, I/T,
-O/L, I/L, T/L, O/J, I/J, T/J and L/J. They need separately bounded input windows
-or buckets; source caps and input limits are not completeness or negative claims.
+The O/I, O/S and O/Z scans add none. This increment leaves nine masks
+unattempted: O/T, I/T, O/L, I/L, T/L, O/J, I/J, T/J and L/J.
+[MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) subsequently completes them with
+bounded inputs. Source caps and input limits are not negative claims.
 
 All fifty new parents are collectively packed, at heights two through five.
 Their programs use 106 physical rows, including 56 rank-one dependencies. Fresh
@@ -148,8 +149,10 @@ gates remain unrun/open. No dependency, compiler or accepted backend changes.
 Root, RULES, PERFORMANCE and SQLITE guides were reviewed; their contracts and
 measurements are unchanged.
 
-The next concrete work is bounded mixed-offer windows for the nine unattempted
-masks, followed by complete fresh source/candidate acceptance and actual-origin
-boundary tests. Neither a larger conditional bank nor a finished fixed-cut
+[MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) subsequently completes the nine
+remaining masks under bounded input windows, with fresh complete source and
+actual-origin boundary acceptance. It adds 54 more states and ordinary Bend
+literal witnesses, without new complete boundary support. Neither a larger
+conditional bank nor a finished fixed-cut
 search establishes complete inverse coverage, all-seven continuation, safe
 closure or guaranteed initial entry. The full infinite-play goal remains open.

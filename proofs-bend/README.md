@@ -45,6 +45,11 @@ remains unchanged.
 closure and universal initial entry remain open; the old target/checkpoint stay
 unchanged.
 
+[MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) completes the retained mixed
+joins for all 21 masks, adds 54 more conditional states and checks their literal
+program witnesses directly with the ordinary Bend checker. Safe closure and
+universal initial entry remain open.
+
 ## Start
 
 Requires Git, make, Python 3, and **Bun 1.3.9** on PATH. Bun is already present on
