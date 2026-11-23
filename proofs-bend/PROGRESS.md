@@ -3631,3 +3631,23 @@ union adds 137 distinct facts for 122,838/967; no negative overlap. All 245
 phase-two continuation queries remain UNKNOWN. The final audit passes; model,
 C target and selected checkpoint remain unchanged. No code or default proof
 gate changes; first-bag entry and safe closure stay open.
+
+## Mask frontier and literal T24 program
+
+[FIRST-BAG-FRONTIER.md](FIRST-BAG-FRONTIER.md) records 204 fully checked sources,
+1,104,934 distinct computed roots and 1,105,557 represented states with carried
+dependencies. All 419 prior T27 states are present and no C-negative fact
+overlaps. The old rank-three carry's transient ninth FD is retained as a
+deviation; a corrected eight-FD stress control and all higher carries pass.
+The inverse height/cell restrictions and every producer cap remain explicit.
+
+Only actual T24/T27 openings match the frontier. [T24-RETURN.md](T24-RETURN.md)
+adds an actual opening law and a compositional existential online Program law,
+covering all 720 residual orders into 41 literal C states. Clean blind review,
+full actual/SQL/exact checks, both full leaf controls, legal forged-opening
+rejection and exact public-source binding pass. Original and reordered ground
+proofs pass near the CPU limit; reordering has no measured gain. The compositional
+public proof passes at 8.67 user plus 0.30 system seconds under unchanged limits.
+The full default suite passes: 115 general/29 example laws, 34 core/78
+specification mutations and 26 negatives, in 317.08 observed wall seconds.
+Game, generic proofs, target and checkpoint remain fixed; all-seven initial entry, safe closure and infinite play stay open.

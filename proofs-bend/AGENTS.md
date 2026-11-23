@@ -570,3 +570,15 @@ For harvesting complete groups from capped offers, follow
 compact only complete programs, independently accept every physical row and
 rebuild the exact old-first union. Do not count raw offers as positive facts or
 transfer UNKNOWNs into negatives. Check cell phase before repeating entry cuts.
+
+For mask-sharded predecessors and literal initial returns, follow
+`FIRST-BAG-FRONTIER.md` and `T24-RETURN.md`. Count exact roots separately from
+physical/dependency rows and the general bank. Carry missing known positives
+with fresh full checks; a cap-induced miss is UNKNOWN. Evict source handles
+before hashing/opening so transient descriptors also respect the eight-FD cap.
+Record parent and temporary merged-height restrictions separately from Game.
+Large literal compositional proofs may have a separate default ordinary entry;
+retain the same ten-CPU/sixty-wall per-entry limits and semantic claims. Require
+clean blind statement review, exact literal/data binding and wrong-origin,
+target-leaf and available-response rejection controls. Finite first-bag programs
+need complete all-seven initial coverage and target closure before survival.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 114 public laws and twenty-five checked examples, with no changes
+work now supplies 115 public laws and twenty-nine checked examples, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -408,3 +408,15 @@ Full default/native checks pass with 114 public / 25 example laws, 34 core and
 72 spec mutations and 26 negatives. Compiled wire checks cover all 880,772
 recorded frontier states/program roots. The game and production formats are
 unchanged; wire compatibility remains finite computational evidence.
+
+## Literal online first-bag witness
+
+`Examples/T24Return.bend` supplies an actual T/R180/column-four prefix law and
+a compositional `D.Program` existence law into 41 exact exhausted states,
+covering all 720 remaining first-bag orders. `T24-RETURN.md` distinguishes this
+finite online result from safe-set closure, other initial pieces, a kernel
+verdict and Rust correspondence. It has its own ordinary `make check` entry
+with unchanged limits and three focused mutation controls. The J example and
+generic all-row ReturnDag theorem remain unchanged. The complete default suite
+passes for the final 115/29-law state, with 34 core/78 specification mutations
+and 26 negative controls.

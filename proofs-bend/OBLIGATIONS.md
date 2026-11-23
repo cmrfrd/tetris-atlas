@@ -16,6 +16,22 @@ is supplied.
 
 ## Current claims
 
+[T24-RETURN.md](T24-RETURN.md) adds two literal ordinary Bend laws: an actual
+T/R180/column-four zero-line history from init, and existence of one nonempty
+checked online tree of depth at most six into 41 exact C states. All 720 legal
+residual orders are covered, with full actual/SQL/exact acceptance and origin,
+leaf and available-response controls. This is a finite T-first theorem, not
+safe closure, a second bag or coverage of the other six initial pieces.
+[FIRST-BAG-FRONTIER.md](FIRST-BAG-FRONTIER.md) accounts for 1,104,934 computed
+conditional roots in the restricted mask frontier; its census includes every
+old T27 row and zero overlap with the frozen C-negative bank. Only T24/T27
+match actual first drops. Caps, empty outputs and missing-mask skips remain
+UNKNOWN. The general 122,838-fact/967-source bank is separate. C and the selected
+boundary checkpoint are unchanged. The final default suite passes with
+115 general/29 example laws, 34 core/78
+specification mutations and 26 negatives; optional kernel/backend/external/root
+checks remain unrun.
+
 [CLEARING-PREDECESSORS.md](CLEARING-PREDECESSORS.md) verifies two bounded
 clearing sources, of 6,081 and 50,162 rows, and the J source, giving an exact
 old-first union of 122,701 facts in 966 sources with zero negative-bank overlap.

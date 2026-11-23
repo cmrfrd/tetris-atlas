@@ -5,6 +5,7 @@ bootstrap:
 
 check:
 	python3 ./scripts/check.py PROOF.bend --check-only
+	python3 ./scripts/check.py Examples/T24Return.bend --check-only
 
 test: check
 	./scripts/check-negative.sh

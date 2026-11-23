@@ -19,6 +19,13 @@ and every legal ordering of each seven-piece bag. The ultimate goal remains a
 certified policy-closed set and guaranteed safe entry from a new game. This
 starter does not establish that result.
 
+[T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
+actual T24 opening and one online return program covering all 720 residual
+first-bag orders into 41 exact C states. `make check` checks that large fixture
+as a separate bounded entry. [FIRST-BAG-FRONTIER.md](FIRST-BAG-FRONTIER.md) records
+the checked mask frontier and its restrictions. The other six initial pieces
+and safe closure remain open; the existing T27 response is preserved.
+
 ## Start
 
 Requires Git, make, Python 3, and **Bun 1.3.9** on PATH. Bun is already present on
@@ -61,6 +68,9 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
 | `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
+| `Examples/T24Return.bend` | Literal actual T opening and compositional finite online return proof |
+| `T24-RETURN.md` | Exact finite claim, proof structure, acceptance and controls |
+| `FIRST-BAG-FRONTIER.md` | Mask-sharded conditional frontier, carry controls and remaining entry gap |
 | `PARTIAL-OFFER-HARVEST.md` | Complete capped offers independently accepted and unioned; entry/closure remain open |
 | `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |
 | `FAIR-RETURN.md` | Bounded current-piece sharding experiment, exact positive-task reuse and finite certificate evidence |
