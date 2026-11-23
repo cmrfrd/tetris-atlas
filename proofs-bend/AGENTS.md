@@ -439,3 +439,11 @@ sample is not complete branch coverage. Skip queued alternatives only after full
 candidate acceptance, and check new banks independently before matched feedback.
 A resolved parent/draw response leaves other draws and earlier compatible choices
 open; require complete root acceptance plus safe closure before survival claims.
+
+For five-piece parent composition, follow [C-PARENT-FIVE.md](C-PARENT-FIVE.md).
+Bind all selected child tables/rows/moves and any fresh dependencies beyond the
+base bank. Infer prefix length and remaining depth from the actual bag; do not
+hardcode three drops/four remaining in origin checks. Recheck the complete
+composed root over every remaining order and both full controls, plus a rebound
+forged-prefix control. Preserve earlier UNKNOWN source roots and use the final
+provenance-bound bank descriptor; conditional T/O coverage is not universal entry.

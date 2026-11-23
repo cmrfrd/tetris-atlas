@@ -16,6 +16,19 @@ is supplied.
 
 ## Current claims
 
+[C-PARENT-FIVE.md](C-PARENT-FIVE.md) accepts two next-draw and five further
+four-piece responses, each with full 24-order/SQL/canonical controls, then checks
+two complete five-piece continuations after actual T/O prefixes. Each passes
+all 120 future orders, exact C inclusion, full canonical controls and actual
+prefix binding; a rebound forged-prefix control rejects. Explicit composition
+dependencies and final provenance are rechecked. The final 901-table/8,746-fact
+bank passes complete checking over 3,959,214 selected edges. All seven restricted
+initial responses remain UNKNOWN after 68,478 calls; no full root or boundary
+checkpoint is promoted. New states do not inherit previous corpus exclusions.
+Game, public proofs, target and the 730-program checkpoint remain unchanged.
+Safe closure, universal entry and formal backend/hard-memory obligations remain
+open.
+
 [C-FEEDBACK.md](C-FEEDBACK.md) retains 1,761 distinct concrete missing-prefix
 requests in 111 parent/draw groups under bounded SQL capture. Equal baseline
 search/counter/spool controls, complete retained capture/group checks and a

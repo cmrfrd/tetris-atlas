@@ -86,12 +86,12 @@ unsupported draw at that same parent. There are 1,625 retained and 136 new reque
 states. This is direct finite feedback from accepted continuations; none of the
 newly exposed responses is accepted yet.
 
-`artifacts/c-capture-feedback/advanced-groups.json` freezes those eight partially
-covered parents and all 136 retained next candidates; 131 have not previously
-been requested. The next step is to prioritize these next draws and try further
-candidate placements until a complete continuation is accepted or the bounded
-request remains UNKNOWN. A parent still needs responses for every permitted
-current piece, followed by full online root acceptance and C policy closure.
+[C-PARENT-FIVE.md](C-PARENT-FIVE.md) follows the eight advanced groups, accepts
+two next-draw continuations and five further responses, then composes two
+complete five-piece roots after actual T/O prefixes. Each passes all 120 future
+orders and full controls. The bank reaches 901 tables / 8,746 facts; initial
+responses and safe closure remain open. Original captures, attempts and banks
+here remain unchanged.
 
 ## Resource and proof limits
 

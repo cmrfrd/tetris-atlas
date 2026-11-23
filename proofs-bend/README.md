@@ -367,6 +367,11 @@ captured missing responses and a separately checked 892-table/8,677-state bank.
 Exactly those eight parent/draw groups advance to other unsupported draws at the
 same parents. Initial-entry searches remain UNKNOWN; the boundary checkpoint
 and infinite-play obligations remain unchanged.
+[C-PARENT-FIVE.md](C-PARENT-FIVE.md) then checks two complete five-piece
+continuations after T/O prefixes, each against all 120 remaining orders. The
+final independently checked bank reaches 901 tables / 8,746 facts. Initial
+responses remain UNKNOWN; these conditional continuations do not establish safe
+closure or infinite play.
 
 ## Evidence and trust
 
