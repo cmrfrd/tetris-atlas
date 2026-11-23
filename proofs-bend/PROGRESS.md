@@ -3588,3 +3588,37 @@ are 115 public / 27 example laws, 34 core / 75 spec mutants and 26 negatives.
 Game, generic proof implementations, native/vendor/adapter sources and pins
 are unchanged; kernel/external/GPU/native integration/root Cargo/merge gates
 are not run. Full initial entry, target closure and infinite play remain open.
+
+## Clearing sources fill a phase gap without closing entry
+
+`CLEARING-PREDECESSORS.md` records bounded inverse clearing, actual forward
+replay and all-current-piece disk joins. Empty-only seeds yield 6,081 rows,
+including 212 rank-four phase-four roots. All 27 phase-zero C seeds yield
+50,162 complete lower-rank rows before a rank-three offer cap; the remaining
+work stays UNKNOWN. Parent height eight and 28-cell restrictions are explicit
+search choices. Independent actual/SQL/per-root exact canonical/index checks
+and both full leaf controls pass on both sources. With J's one new root, the
+exact union has 122,701 facts in 966 sources and no overlap with 49,744 checked
+negatives. Data/work/source/import caps remain unchanged.
+
+The expanded bank admits all five phases optimistically at cut four, removing
+the previous bank's counting obstruction. It supplies no geometric or safe
+closure guarantee. All 245 phase-two current-piece queries at cut four and
+245 at cut three stay uncapped UNKNOWN, with zero provisional positive rows;
+the cohorts use 2,378,440 and 38,784,409 search calls. A fresh initial cut-two
+regression retains identical T27 bytes, all 720 orders/65 leaves and six
+UNKNOWNs. Full origin/SQL/canonical controls and an additional all-row exact T
+check pass. J's reused component saves 176 calls without establishing a speedup.
+
+The full default suite passes in 275.44 observed seconds, including the new
+literal proofs and three J defects, with unchanged ordinary limits. The final
+audit binds sources, exact union, complete cohorts, proof/review identities,
+literal-data equality and unchanged C/checkpoint. Game/generic proofs/native/
+vendor/adapter sources and pins are unchanged. Native/kernel/external/GPU/root
+Cargo/merge gates are not run. Complete initial entry, certified safe closure,
+hard aggregate memory and infinite play remain open; the full goal is active.
+
+A final bound-data inventory finds 172 complete three-piece AND groups in the
+capped 262,144-offer table. These are unmaterialized/unaccepted candidates,
+excluded from the bank and all positive claims. Next is bounded materialization
+and full independent checking of these groups before increasing generation.

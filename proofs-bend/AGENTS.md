@@ -553,3 +553,14 @@ new statements before proving them, and include the module in the ordinary
 proof entry. Check defective responses, leaves and origins. Keep concrete
 actual-prefix reachability distinct from guaranteed entry for all draw orders;
 a literal finite return does not establish target continuation or closure.
+
+For clearing inverse experiments, follow `CLEARING-PREDECESSORS.md`. Full-row
+insertion and piece subtraction only propose candidates: require actual forward
+replay with exact lines and complete successor, then all-current-piece joins.
+Height/cell/seed restrictions and incomplete offers are search choices, never
+negative Tetris theorems. Emit only completed positive nodes, preserve capped
+offers separately, and independently check every row before an exact bank
+union. Re-evaluate phase exclusions against the new bank identity. Inspect raw
+positive spools after UNKNOWN cohorts, but require actual-prefix/full acceptance
+before recovery. Keep entry, phase coverage, geometric connectivity and safe
+closure as separate obligations.

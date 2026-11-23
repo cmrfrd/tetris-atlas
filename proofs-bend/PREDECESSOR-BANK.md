@@ -7,6 +7,12 @@ exact SQL target inclusion and complete per-root compiled Bend acceptance with
 both leaf controls. These are conditional current-bag return policies, not
 initial reachability, a safe C family or an infinite-play certificate.
 
+The subsequent [clearing expansion](CLEARING-PREDECESSORS.md) raises the bank to
+122,701 facts and removes this checkpoint's rank-four phase-count obstruction.
+Its additional boundary and initial searches still establish no safe closure
+or complete initial entry. The counts and exclusions below describe this
+earlier fixed bank.
+
 ## Backward generation and quantifiers
 
 The untrusted producer starts from the same 730 exhausted C boards. It subtracts

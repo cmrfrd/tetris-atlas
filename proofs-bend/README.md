@@ -413,6 +413,14 @@ new winning initial piece or runtime speedup is claimed.
 
 ## Evidence and trust
 
+[CLEARING-PREDECESSORS.md](CLEARING-PREDECESSORS.md) expands the checked
+conditional bank to 122,701 states in 966 sources using bounded row-clearing
+predecessors and the literal J witness. It adds the missing rank-four cell
+phase, but 490 phase-two boundary queries remain UNKNOWN with no provisional
+positive rows. The initial regression retains identical T27 bytes and six
+UNKNOWNs. Full initial entry and safe closure remain open; no backend or memory
+performance promotion follows.
+
 [PREDECESSOR-BANK.md](PREDECESSOR-BANK.md) adds complete verification of
 multi-root suffix sources and `return_graph_all_rows`, checked by the ordinary
 Bend checker. A 63,003-row backward-generated source expands the composite

@@ -93,3 +93,7 @@ external/GPU and root Cargo/merge gates are not run. No production performance
 change or hard memory bound is claimed. Root guidance and `PERFORMANCE.md`
 need no edit for this proof-only witness. Full initial-piece coverage and safe
 target closure remain the next survival obligations.
+
+[CLEARING-PREDECESSORS.md](CLEARING-PREDECESSORS.md) records the separate
+clearing-source expansion and fresh initial/boundary regressions; it retains
+the source initial J UNKNOWN.

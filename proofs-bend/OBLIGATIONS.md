@@ -16,6 +16,28 @@ is supplied.
 
 ## Current claims
 
+[CLEARING-PREDECESSORS.md](CLEARING-PREDECESSORS.md) verifies two bounded
+clearing sources, of 6,081 and 50,162 rows, and the J source, giving an exact
+old-first union of 122,701 facts in 966 sources with zero negative-bank overlap.
+Every new source row passes actual/per-root canonical exact/SQL/index checks
+with both full controls. Empty-seeded generation hits no cap under height-eight/
+28-cell restrictions; phase-zero-seeded generation hits the rank-three offer
+cap and retains only complete lower-rank programs. No inverse completeness or
+new root reachability follows. Its 212 new rank-four phase-four states remove
+the old hint bank's phase-count exclusion; no closed policy follows. All 35
+phase-two C roots remain UNKNOWN for all seven pieces at cuts four and three,
+with no caps or provisional positives. The initial cut-two regression accepts
+identical T27 bytes and six uncapped UNKNOWNs; an extra full public exact replay
+checks all T rows. C and the selected boundary checkpoint remain unchanged.
+The full default suite passes with the literal J proofs. Native/kernel/external/
+GPU/root Cargo/merge gates are not run; Game/generic proofs/native/vendor/
+adapter sources and pins stay fixed. A final inventory finds 172 complete
+three-piece groups inside capped offers, still unmaterialized/unaccepted and
+excluded from bank counts. Check these next before further generation. Later
+directions are reachable-prefix guidance, phase-eight first-bag targets with
+necessary cell bounds, and complete boundary continuations. Safe closure, full
+initial entry and infinite play remain open.
+
 [J-RETURN.md](J-RETURN.md) establishes two literal example laws: the actual
 four-drop J4/O1/I10/S7 history from init, and exact eight-row ReturnDag acceptance
 for all six remaining Z/T/L orders into three literal exhausted boards. Separate
@@ -46,12 +68,12 @@ union; the old index deliberately excluded rank seven, and all 730 underlying
 rank-seven roots are independently found ineligible for C. No initial response
 is added by cut-four/three/two regressions: identical T27 plus six uncapped
 UNKNOWNs. Its raw J rank-three row is subsequently accepted in `J-RETURN.md`.
-Fixed seven-placement rank-four hint closure also fails the exact bank's host
-phase audit; this is
-restricted to that hint lane and is not a Tetris impossibility theorem.
+Fixed seven-placement rank-four hint closure fails the old bank's host phase
+audit; the expanded clearing bank above removes that particular counting
+obstruction. Neither result is a Tetris impossibility or closure theorem.
 The same C, selected checkpoint, Game, native/vendor/adapter sources and pins
-remain fixed. Next are full acceptance of the raw component and row-clearing
-predecessors; initial entry, safe-family closure, inverse completeness, formal
+remain fixed. The raw component and first row-clearing sources are subsequently
+checked above; initial entry, safe-family closure, inverse completeness, formal
 host/backend correspondence, hard aggregate memory and infinite play remain
 open. Native/kernel/external/GPU/root Cargo/merge gates are not run this stage.
 
