@@ -597,3 +597,13 @@ groups does not propagate a newer rank-two bank. Charge dependencies and partial
 imports to each command's row cap, independently check every physical row and
 reconstruct the exact distinct-state union before reuse. Recheck complete actual
 origins/orders for new initial responses and keep closure separate.
+
+For balanced source scheduling, follow `BALANCED-PREDECESSORS.md`. Keep
+current-piece joins complete before accepting a parent; source-order cap misses
+are UNKNOWN. Freeze child catalogs and audit exact source-root/lane accounting
+for uncapped commands. Propagate only affected mask supersets while preserving
+older accepted programs, and independently reconstruct each source union before
+reuse. A four-cell conditional state need not be a legal first tetromino: require
+an actual-init all-action census and full origin-bound response acceptance. Any
+future offer partitions/joins must retain their own caps and full exact keys;
+routing hashes cannot substitute for membership or certify completeness.

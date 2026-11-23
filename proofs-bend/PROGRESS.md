@@ -3674,3 +3674,21 @@ shard is 5,360 rows. No discovery cap increases; row-one UNKNOWN and forged-
 database controls pass. Higher-rank propagation and initial response checks
 remain next; safe closure and infinite play stay open. Game, target, selected
 checkpoint, general bank and all public proof/tool sources remain unchanged.
+
+## Balanced predecessor scheduling and affected-mask propagation
+
+[BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) reproduces the original
+mask-112 source-order table/counters/SQL offers, including zero T offers before
+the cap. Interleaved scans accept 10,838/13,115 parent programs from old/expanded
+child banks. Four/six/four higher-rank masks are propagated under unchanged
+caps and fresh full acceptance; the independent unions add 30,301 distinct
+states for 1,315,492 represented states, with no negative overlap. Fourteen
+higher-rank commands are uncapped and every retained complete group is emitted.
+
+The actual 280-first-drop census still matches only T24/T27; new S/Z-mask raw
+parents do not match those actual first pieces. Seven actual selected O/I/S/Z
+prefixes match accepted conditional roots, pending projected origin-bound
+acceptance. Work/row UNKNOWN and forged-source rejection controls pass. All
+public proof/Game/tool sources and selected checkpoint remain unchanged. Next
+is bounded partition/join of the still-capped mask-112 offers; complete entry
+and safe closure remain open.

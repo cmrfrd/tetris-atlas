@@ -7,6 +7,9 @@ this frontier, not additions to the separate 122,838-fact general bank. No globa
 union with that bank or unrestricted reachability claim is made.
 [TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) records subsequent checked recovery
 of complete capped offers, taking the represented union to 1,285,191 states.
+[BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) later raises it to 1,315,492
+through interleaved scheduling and affected-mask propagation; initial coverage
+is still only T24/T27.
 
 Of all 280 actual first piece/action combinations, only **T24 and T27** match
 this checked frontier. The newly recovered T24 program is fully accepted and

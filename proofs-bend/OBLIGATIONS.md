@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) fixes a producer scheduling
+bias: the old mask-112 scan hits its offer cap before producing any T offers.
+Balanced old/new-child pilots and dependency-directed propagation pass complete
+all-row replay/SQL/per-root exact acceptance and controls, adding 30,301 distinct
+conditional states for a 1,315,492-state represented frontier. All fourteen
+higher-rank commands are uncapped; exact child-source and retained-group counts
+are independently checked. The fresh 280-call actual-first-drop census still
+matches only T24/T27. Seven selected four-drop prefixes are guidance pending
+separate projected origin-bound acceptance. Complete remaining offer ranges,
+additional initial responses and safe closure remain open. Game, C, selected
+checkpoint and the separate general bank are unchanged.
+
 [TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) checks all 179,734 complete retained
 rank-two/three groups in 180 separately bounded shards. Full fresh actual/SQL/
 per-root exact acceptance and both full controls pass for all 504,742 physical

@@ -81,6 +81,11 @@ and require full actual-origin and exact all-order checks for any new initial
 response. Existing T24/T27 proofs are preserved; the other six first pieces and
 all target continuation/closure obligations remain open.
 
+[BALANCED-PREDECESSORS.md](BALANCED-PREDECESSORS.md) subsequently interleaves
+piece/source scans and propagates an affected-mask cone, adding 30,301 checked
+states for 1,315,492 represented states. Actual-first coverage remains T24/T27;
+that increment does not complete the remaining source scans or closure.
+
 Local materializer/controller/auditor sources, 180 requests and source-binding
 records, all complete receipts, controls and logs are retained in that directory.
 Independent audit SHA-256 is
