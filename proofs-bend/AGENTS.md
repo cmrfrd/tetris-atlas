@@ -847,3 +847,11 @@ replay both legal draws, and independently admit every new source. Report
 the complete queried domain and the independent carrier differential before
 interpreting any fixed-cut result. Preserve explicit first-piece coverage
 and check continuation at exact exhausted endpoints.
+
+
+For hybrid two-bag entry, follow
+[HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md). Select opening components
+only on the observed first draw. Bind the complete first boundary atlas to
+the exact checked continuation starts. Recheck any replacement program,
+compare both directions of the frontier and edge differences, and keep
+detached UNKNOWN outcomes as historical queries.

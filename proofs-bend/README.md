@@ -57,6 +57,11 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) composes the four checked
+R openings with the original O, S and Z programs. It preserves complete
+two-bag entry into the broader family and reduces the frontier to 574,209
+exact boards.
+
 [RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) records an accelerated bounded
 reverse scan and the resulting two-piece programs and opening searches.
 

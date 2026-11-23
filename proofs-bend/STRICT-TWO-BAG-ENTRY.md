@@ -12,6 +12,10 @@ histories while preserving all-order entry and its target. Its separate frontier
 has 879,133 states and 1,653,600 edges; the original policy/artifacts below remain
 unchanged. Neither frontier is a closed safe set.
 
+[HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) records a separate,
+smaller complete policy for the same endpoint family. Its repaired
+frontier contains 574,209 distinct boards.
+
 Earlier finite entries remain valid under their original targets. This result
 connects a complete entry to the current endpoint contract: exhausted bag,
 actual maximum height at most eight, and each fixed five-column half with at

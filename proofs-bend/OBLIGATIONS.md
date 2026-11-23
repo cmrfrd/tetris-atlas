@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) preserves all
+25,401,600 ordered bag pairs from actual init while reducing the exact
+two-bag frontier to 574,209 boards. It includes a freshly checked local
+repair and 84 exact matches to checked third-bag programs. Closure of
+the endpoint family remains open.
+
 [RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) adds 358,722 independently
 admitted two-piece programs in the first-bag cell domain. From actual init,
 I, T, L and J each have a checked online response into R for all 720

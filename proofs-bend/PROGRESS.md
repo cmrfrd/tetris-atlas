@@ -4170,3 +4170,16 @@ orders. The independently reconstructed union has 177 exact endpoints.
 O, S and Z remain UNKNOWN. The phase-eight rank-two join adds no new
 states beyond the prior index in its searched domain. Continuing safe
 closure and universal entry remain open.
+
+
+## Smaller hybrid two-bag frontier
+
+[HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) combines I/T/L/J from
+the exact R lane with the original O/S/Z responses. All 930 first-bag
+endpoints have checked programs into the original strict family, including
+33 fresh components. Independently checked composition and a local
+reflection repair reduce the second-bag frontier to 574,209 boards for
+all 25,401,600 ordered pairs. 84 reachable roots have checked third-bag
+returns. The direct held-bank census and priority R probes give partial
+responses only. A nonempty closed safe family and eventual universal
+entry into it remain open.
