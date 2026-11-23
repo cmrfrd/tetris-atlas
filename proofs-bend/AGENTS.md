@@ -564,3 +564,9 @@ union. Re-evaluate phase exclusions against the new bank identity. Inspect raw
 positive spools after UNKNOWN cohorts, but require actual-prefix/full acceptance
 before recovery. Keep entry, phase coverage, geometric connectivity and safe
 closure as separate obligations.
+
+For harvesting complete groups from capped offers, follow
+`PARTIAL-OFFER-HARVEST.md`. Reconstruct every parent/response/child binding,
+compact only complete programs, independently accept every physical row and
+rebuild the exact old-first union. Do not count raw offers as positive facts or
+transfer UNKNOWNs into negatives. Check cell phase before repeating entry cuts.

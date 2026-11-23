@@ -31,9 +31,12 @@ identical T27 bytes and six uncapped UNKNOWNs; an extra full public exact replay
 checks all T rows. C and the selected boundary checkpoint remain unchanged.
 The full default suite passes with the literal J proofs. Native/kernel/external/
 GPU/root Cargo/merge gates are not run; Game/generic proofs/native/vendor/
-adapter sources and pins stay fixed. A final inventory finds 172 complete
-three-piece groups inside capped offers, still unmaterialized/unaccepted and
-excluded from bank counts. Check these next before further generation. Later
+adapter sources and pins stay fixed.
+[PARTIAL-OFFER-HARVEST.md](PARTIAL-OFFER-HARVEST.md) subsequently checks all 172
+complete three-piece groups retained by the cap, adding 137 distinct facts for
+122,838 facts in 967 sources with zero negative overlap. The repeated 245-query
+phase-two cohort stays entirely UNKNOWN. These new rank-three states have the
+wrong cell phase for the empty-board first-bag rank-three cut. Later
 directions are reachable-prefix guidance, phase-eight first-bag targets with
 necessary cell bounds, and complete boundary continuations. Safe closure, full
 initial entry and infinite play remain open.

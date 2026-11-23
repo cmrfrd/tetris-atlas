@@ -1,6 +1,6 @@
 # Clearing predecessors and the remaining entry gap
 
-The checked conditional hint bank now contains **122,701 distinct complete
+This stage produced **122,701 distinct complete
 states in 966 sources**. This adds the literal J suffix in [J-RETURN.md](J-RETURN.md)
 and two independently checked clearing sources to the preceding 69,847-state
 bank. It removes that bank's rank-four cell-phase obstruction, but the new
@@ -41,11 +41,11 @@ rank five does not exclude a Tetris strategy, other inverse choices, larger
 parents, different seeds or a longer horizon. No inverse completeness or
 initial reachability of these rows is claimed.
 
-A final read-only inventory finds **172 complete three-piece offer groups**
-inside the capped source's retained 262,144 offers. They are not emitted or
-accepted programs and are excluded from the bank totals. The next immediate
-step is bounded materialization of these already complete groups, followed by
-full independent acceptance; it does not require raising the offer cap.
+A final read-only inventory found **172 complete three-piece offer groups**
+inside the capped source's retained 262,144 offers. They were excluded from
+this stage's totals. [PARTIAL-OFFER-HARVEST.md](PARTIAL-OFFER-HARVEST.md) records
+the subsequent independent acceptance of all 172, adding 137 distinct facts
+for a 122,838-state/967-source bank without raising the offer cap.
 
 ## Acceptance and exact bank union
 

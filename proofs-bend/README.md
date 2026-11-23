@@ -61,6 +61,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
 | `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
+| `PARTIAL-OFFER-HARVEST.md` | Complete capped offers independently accepted and unioned; entry/closure remain open |
 | `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |
 | `FAIR-RETURN.md` | Bounded current-piece sharding experiment, exact positive-task reuse and finite certificate evidence |
 | `POTENTIAL.md` | Proved missing-cell interpretation, hard-drop/history bounds and strict solid-return cutoff |

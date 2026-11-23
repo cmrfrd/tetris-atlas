@@ -3619,6 +3619,15 @@ Cargo/merge gates are not run. Complete initial entry, certified safe closure,
 hard aggregate memory and infinite play remain open; the full goal is active.
 
 A final bound-data inventory finds 172 complete three-piece AND groups in the
-capped 262,144-offer table. These are unmaterialized/unaccepted candidates,
-excluded from the bank and all positive claims. Next is bounded materialization
-and full independent checking of these groups before increasing generation.
+capped 262,144-offer table. At that stage these were unmaterialized/unaccepted candidates, excluded from
+the bank. The subsequent harvest below completes materialization and checking
+without increasing generation caps.
+
+## Complete capped-offer harvest
+
+[PARTIAL-OFFER-HARVEST.md](PARTIAL-OFFER-HARVEST.md) accepts 172 complete parents
+plus 441 dependencies with fresh all-row checks and exact offer bindings. The
+union adds 137 distinct facts for 122,838/967; no negative overlap. All 245
+phase-two continuation queries remain UNKNOWN. The final audit passes; model,
+C target and selected checkpoint remain unchanged. No code or default proof
+gate changes; first-bag entry and safe closure stay open.
