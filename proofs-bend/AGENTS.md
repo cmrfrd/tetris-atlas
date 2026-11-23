@@ -376,3 +376,12 @@ A partial closure queue, even with actual init still active, is not a nonempty
 closed certificate. Finish propagation and complete independent move replay
 before the separate ranked exclusion audit. First-unsupported-piece priorities
 remain relative to the checked corpus and cannot be promoted to game-loss facts.
+
+For first-S response repair, all-choice composition and terminal-memo memory
+controls, follow `S-RESPONSES.md`. Retain adverse RSS and partial killed-worker
+prefixes; scheduled collection and entry caps are not memory guarantees. If
+terminal results are not memoized, explicitly skip false rank-zero candidates
+and reserve terminal reference zero for an admitted target. Check equal known
+certificate bytes, actual first moves, full actual/SQL/canonical controls and
+resource-limit UNKNOWNs before using a producer variant. Unpaired observations
+or equal provisional spools do not prove universal speed or bounded memory.

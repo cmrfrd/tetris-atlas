@@ -3423,3 +3423,60 @@ or formal Rust/host/file/codec/backend theorem. Root guidance, RULES, SQLite and
 Game performance docs need no edit. No dependency is added; kernel/external/GPU/
 root workspace/merge gates remain unrun. Safe closure and guaranteed entry from
 actual empty init remain open; the full goal stays active and unachieved.
+
+
+## Five S responses, two full returns and adverse-memory controls
+
+The previous turn made progress by completing U4 and its frozen-boundary union
+exclusion. This increment targets the six independently checked first-S gaps.
+A separately identified root-reachable index has 1,492,185 full states / 740
+sources, adding 590 facts. Complete source/reachability/union and every-member
+filter checks pass, with 23 false positives among 10,000 differential cases.
+Three workers find five complete S responses; one hits sixteen million calls.
+All five pass actual first-action controls, every row/all 720 remaining orders,
+exact SQL admission, canonical compiled Bend acceptance and both full controls.
+They contain 3,118 rows; the six queries total 22,917,965 calls.
+
+A second checked index adds those components, reaching 1,493,323 facts / 745
+sources. Thirty-five per-piece queries for five roots yield 29 freshly accepted
+six-piece components. Six choices remain UNKNOWN: five work caps and one fifty-
+wall-second Z query. The latter's last progress retains at least 15,859,712 calls
+and 138 complete provisional rows, with no trailing bytes. Its missing final
+report/RSS footer is not reconstructed as a completed run. All originals remain.
+
+Two roots have every current-piece response. Their composed 3,367 / 3,227-row
+programs each pass fresh complete all-5,040-order actual replay, exact SQL leaf
+inclusion, full canonical compiled Bend acceptance and both complete controls,
+plus standard Boundary/strict/census equality. Separate monotone installation
+reaches 728 READY / 984,696 NEEDS, 653,488 edges, two new accepted attempts and
+zero new states. It adds 1,131 + 1,066 endpoint edges and preserves all old state
+metadata/programs/edges/attempts/initial entry. Two old selected programs reach
+the new roots, but all 728 still have exit witnesses and selected closure is zero.
+All 38 accepted component/full/control tables add 4,870 states outside U4,
+including two bag-zero roots already in B and 4,868 new intermediate states.
+No old whole-corpus exclusion is transferred to this extension.
+
+The original capped sixth-S query reaches 3,133.95 MiB RSS despite collection
+every 65,536 calls, only 26 disk rows and 32,768 memo entries. Its 13,522,516 memo
+evictions are retained adverse evidence. A no-terminal-memo variant explicitly
+skips false rank-zero candidates and checks terminal membership directly. At
+sixteen million calls it measures 142.33 MiB / 15.403 observed seconds, with the
+same provisional spool and 367,217 evictions. A separate GC-only 4,096-interval
+full control measures 120.33 MiB / 32.515 seconds and matches every recorded
+search counter and spool. Both remain UNKNOWN; the smaller 8m control is retained.
+These unpaired observations have different concurrent work, not universal speed
+or hard-memory guarantees. The no-terminal-memo variant also reproduces a known
+certificate in two calls and the 578-row S certificate in exactly 18,363 calls,
+with byte-identical tables and full fresh actual/SQL/canonical/first-action
+acceptance and controls. One-call/one-row UNKNOWN controls pass.
+
+Final component/root/preservation/memory audits and all three streaming file
+manifests pass; S-RESPONSES.md binds their identities and every unresolved choice.
+The full-choice cohort's completed command maximum is 225.83 MiB, with one
+killed worker's peak unmeasured. No adverse result is hidden. Game, public laws/
+proofs, maintained native adapters/checkers and pins are unchanged from 1482da85;
+prior ordinary 114-law/default/native and actual-Game corruption evidence applies
+without rerun. No dependency is added. Existing work/wall/ordinary proof limits
+and the combined four-Game-worker ceiling remain. Kernel/external/GPU/root
+workspace/merge gates, formal Rust/host/file/codec/backend, safe closure,
+guaranteed entry and hard memory remain open or unrun. The full goal is active.

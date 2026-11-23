@@ -176,3 +176,9 @@ Both retained stage manifests are checked file-by-file with streaming hashes:
 |---|---:|---|
 | `pooled-closure-entry` | 2,518 / 484,986,442 | `b19a2103a949db9ccd056971785142df21ced3a73986bdca30a47edd4cd33807` |
 | `boundary-entry` | 762 / 118,855,618 | `c6ec1d0f228dd6aee2900be8a8b79581cc418a88fdb2eeaf3c3b6620c4ef4cfa` |
+
+
+The subsequent [S-response experiment](S-RESPONSES.md) preserves this corpus,
+its exclusion and its source checkpoint, while checking two new complete returns
+in a separate 728-program copy. Its new intermediate states are outside this
+checked family; the exclusion above is not applied to that extension.

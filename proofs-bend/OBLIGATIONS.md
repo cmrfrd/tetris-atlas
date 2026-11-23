@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[S-RESPONSES.md](S-RESPONSES.md) contains the latest separate checkpoint:
+**728 READY / 984,696 NEEDS**, two new fully checked 5,040-order returns and
+2,197 endpoint edges, with zero new worklist states and empty selected closure.
+Five S components and 29 subsequent per-piece components receive full fresh actual/SQL/
+canonical/first-action acceptance and both full controls; only complete roots
+are installed. Six later-piece choices and the sixth S root remain UNKNOWN.
+A source run reaches 3.06 GiB despite nominal data/GC caps. Two bounded controls
+measure 142/120 MiB on that same sixteen-million-call case; the GC-only variant
+matches counters/spool, and the no-terminal-memo variant reproduces two complete
+known certificates with fresh acceptance. No hard memory or universal speedup
+claim follows. The new accepted tables add 4,868 intermediate states beyond the
+last excluded U4 union B; prior exclusions do not transfer to that extension.
+Safe closure, guaranteed entry and formal backend/hard-memory gaps remain open.
+
 [ENTRY-CLOSURE.md](ENTRY-CLOSURE.md) supplies fresh complete alternative coverage
 for all fifteen recent accepted tables added to the old corpus: 1,662,252 states,
 146,128,560 actual Game calls and 3,094,595 distinct alternatives. Independent
@@ -25,10 +39,12 @@ replay of all 986,580 B candidates and exact six-piece projection checking also
 exclude every nonempty closed subset of its 2,648,106-state union with B. Only
 726 boundaries pass, exactly its existing bag-zero roots. These are finite
 compiled-Game/host exclusions, not unrestricted loss, new literal/kernel proof
-terms or infinite-play certificates. The checkpoint stays 726 READY / 984,698
-NEEDS; full safe closure, guaranteed entry, backend and hard memory remain open.
+terms or infinite-play certificates. Its 726-program source checkpoint remains
+unchanged; the later 728-program extension above requires fresh coverage before
+any exclusion can transfer. Full safe closure, guaranteed entry, backend and
+hard memory remain open.
 
-[ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) contains the latest separate checkpoint:
+[ENTRY-RESPONSES.md](ENTRY-RESPONSES.md) records the earlier entry-board checkpoint:
 **726 READY / 984,698 NEEDS**, with one more complete seven-piece return and
 960 new endpoint edges, zero new states and empty selected closure. Every one
 of its 5,040 orders passes full actual/SQL/canonical acceptance and both full

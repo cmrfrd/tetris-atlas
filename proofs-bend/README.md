@@ -331,6 +331,14 @@ accepted tables: 1,662,252 states, 146,128,560 complete move evaluations and
 2,648,106-state union with B. The 726-program checkpoint remains unchanged;
 any winning policy must include states outside this exact family.
 
+[S-RESPONSES.md](S-RESPONSES.md) then checks five missing S responses and two
+complete full-bag programs in a separate **728 READY / 984,696 NEEDS** checkpoint.
+It adds 2,197 endpoint edges and no states; selected closure remains empty.
+A 3.06-GiB adverse producer run is retained. Bounded terminal-memo/GC controls
+measure much smaller RSS on that case with equal provisional spools, and known
+positive certificates pass fresh checks. These are finite observations, with
+hard memory, safe closure and infinite play still open.
+
 ## Evidence and trust
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned
