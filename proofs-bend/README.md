@@ -57,6 +57,12 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) documents bounded routing, full
+admission of one-piece inverse programs and the exact old-first bank union.
+Run `make test-inverse-programs` for the producer controls. The expanded bank
+reproduced the verified T-first opening. Six opening draws and safe
+continuation remain open.
+
 [INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) supplies a bounded streaming host
 reference over the proved carrier, with actual Bend generation/admission/replay,
 small disjoint worker ranges and exact full-word output. `make test` includes

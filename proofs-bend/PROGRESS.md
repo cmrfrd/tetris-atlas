@@ -4146,3 +4146,16 @@ bound. These are raw conditional occurrences, with no new Program-bank
 admission, safe closure or universal initial-entry claim.
 Safe closure and universal actual-init entry remain open; prospective parent
 programs require complete independent admission before reuse.
+
+## Complete inverse one-piece program admission
+
+[INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) records 1,179,937 checked rank-one
+roots from the complete finite R carrier run. An independently checked union
+adds 1,016,865 exact states, including 241,659 packed states. All old index
+references remain usable. Seven representative one-step existential programs
+also pass ordinary Bend checking. The reproducible actual-init T response
+checks all 720 remaining orders into 41 R boards. Six first responses remain
+UNKNOWN, including all four capped O-first shards. The full default Bend
+suite passes with 16 added producer controls. The separate O/I pilot admits
+195 rank-two parents, including 63 absent from the composite bank. A nonempty
+safe family and universal actual-init entry remain open.

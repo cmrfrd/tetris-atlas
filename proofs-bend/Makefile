@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-inverse-carrier test-proof-cases test-proof-entries test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-inverse-programs test-inverse-carrier test-proof-cases test-proof-entries test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -8,6 +8,7 @@ check:
 
 test: check test-proof-cases test-proof-entries
 	python3 ./research/check-inverse-carrier.py
+	python3 ./research/check-inverse-programs.py
 	./scripts/check-negative.sh
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
@@ -16,6 +17,9 @@ test: check test-proof-cases test-proof-entries
 	./scripts/check-return.sh
 	./scripts/check-bounded-return.sh
 	./scripts/check-return-budget.sh
+
+test-inverse-programs:
+	python3 ./research/check-inverse-programs.py
 
 test-inverse-carrier:
 	python3 ./research/check-inverse-carrier.py

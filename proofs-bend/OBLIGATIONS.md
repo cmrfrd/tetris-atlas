@@ -16,13 +16,22 @@ is supplied.
 
 ## Current claims
 
+[INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) checks all 1,179,937 rank-one
+programs from complete finite R carrier jobs through the existing exact
+admission. Independently audited union adds 1,016,865 full-state facts.
+Seven ordinary Bend proofs cover literal one-move returns. The expanded bank
+reproduces the existing T-first response for all 720 continuations into R.
+The other first draws remain UNKNOWN within the performed searches. A
+64-seed O/I rank-two pilot adds 63 independently admitted parent facts in
+a separate source. Continuing closure and universal actual-init entry remain open.
+
 [INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) connects the complete pure carrier
 to bounded streamed host jobs. Independent scalar restoration and separate
 canonical Game replay check full finite ranges and durable exports, including
 four actual parallel partitions and malformed/capped/corrupted controls.
 The ordinary corpus remains 198 law declarations. This is computational host/
-backend evidence, not a universal decoder/traversal theorem. No positive Program
-bank admission, nonempty safe closure or universal actual-init entry is supplied.
+backend evidence, with the universal decoder/traversal theorem still open.
+Program admission is a separate step documented above.
 Full default checks and the focused final target pass, retaining all 198
 declarations, 192 mutants, 58 negatives and sixteen prior tooling groups, plus
 39 new traversal controls. The old blank-diagnostic gate failure is retained

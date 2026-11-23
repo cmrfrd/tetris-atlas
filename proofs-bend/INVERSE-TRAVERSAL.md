@@ -188,3 +188,6 @@ lawcheck/statechart tooling remain unrun; no new Bend state-machine core is
 introduced. Native/SQLite/root Rust gates are skipped because their source and
 dependency closures are unchanged. No installation, root-main merge or push is
 performed. The root guide, kernel PERFORMANCE and SQLite docs need no edit.
+
+For the subsequent exact-state composition and admission, see
+[INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md).

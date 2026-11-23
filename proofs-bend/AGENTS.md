@@ -829,3 +829,13 @@ The four-worker fixture belongs in the serial `test` recipe after its earlier
 prerequisite guards; do not add it as a parallel prerequisite. This keeps its
 four processes from overlapping those guards under `make -j`. Separate research
 cohorts still require explicit global worker accounting.
+
+For one-piece inverse program production, follow
+[INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md). Use all ten column words and the
+full bag word for routing and grouping. Keep deterministic complete-choice
+rows, raw occurrence and source receipts, and prior index references. Run
+`make test-inverse-programs` when changing the producer. Candidate source
+reports require the standard full exact admission before index inclusion.
+For higher ranks require a legal response for every piece available at the
+same exact parent state. Search work limits and candidate membership have
+separate meanings from exhaustive negatives and closure.
