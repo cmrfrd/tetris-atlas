@@ -1,5 +1,16 @@
 # Vendored SQLite for native Bend research
 
+Current-worktree revalidation at `72a16579` passes in
+`artifacts/sqlite-vendor/recheck-72a16579/report.json`: all eighteen vendor
+identities, 168 fixture queries, 568 finite queries against the unchanged
+730-state target, transactions, typed values and missing-file/schema controls.
+The package is already local and usable through `research/SqliteTarget.bend`;
+no recopy, dependency installation or backend replacement is necessary.
+This recheck does not establish a throughput improvement or target safety.
+Default proof, kernel, JS/Wasm and root Cargo gates were not repeated because
+the vendor, adapter and proof sources are unchanged.
+Report SHA-256: `e651133480b8afc4bb119b7bf255d38089961a52f718e3d24095d69a8c61aaf9`.
+
 The requested [bend-over SQLite package](https://github.com/subtleGradient/bend-over/tree/907817337700fd1b85c8afbede625b6fe1ed001a/packages/sqlite)
 is copied locally under `vendor/bend-over-sqlite/`: version **0.1.0.1**, revision
 `907817337700fd1b85c8afbede625b6fe1ed001a`. Its MIT-0 license and bundled
