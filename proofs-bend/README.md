@@ -70,6 +70,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
 | `Examples/T24Return.bend` | Literal actual T opening and compositional finite online return proof |
 | `T24-RETURN.md` | Exact finite claim, proof structure, acceptance and controls |
+| `MERGED-HEIGHT.md` | Rejected temporary-height expansion and complete capped-offer recovery priority |
 | `FIRST-BAG-FRONTIER.md` | Mask-sharded conditional frontier, carry controls and remaining entry gap |
 | `PARTIAL-OFFER-HARVEST.md` | Complete capped offers independently accepted and unioned; entry/closure remain open |
 | `GRAPH-RETURN.md` | Typed finite graph checker, soundness theorem and large-instance checking boundary |

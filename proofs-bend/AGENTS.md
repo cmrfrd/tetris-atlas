@@ -582,3 +582,10 @@ retain the same ten-CPU/sixty-wall per-entry limits and semantic claims. Require
 clean blind statement review, exact literal/data binding and wrong-origin,
 target-leaf and available-response rejection controls. Finite first-bag programs
 need complete all-seven initial coverage and target closure before survival.
+
+For the rejected temporary-height refinement and next capped-group recovery,
+follow `MERGED-HEIGHT.md`. Compare unchanged lower-rank inputs and complete raw
+offer relations, not only final row counts. Exact table-byte equality reuses
+only its previously accepted data, not a new producer soundness theorem. Count
+unmaterialized complete groups as candidates until bounded dependency copying
+and fresh full all-row acceptance succeed. Preserve caps and rejected variants.

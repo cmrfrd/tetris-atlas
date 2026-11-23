@@ -110,8 +110,10 @@ producer SHA is `f1605fa33f798be15ce1ac58c744b94d843d2549f67b02e9633893e2bd6fe9d
 The prototypes remain offline, outside the proof dependency closure; no public
 producer or verifier API changes are delivered here.
 
-A useful next refinement is to allow temporary merged height up to twelve while
-keeping parents at height eight and all existing resource caps. Actual forward
-replay must still decide admission. Broader predecessors may help the other six
-initial draws; neither that possibility nor the large conditional census proves
-initial entry or C closure. Complete boundary continuation remains essential.
+[MERGED-HEIGHT.md](MERGED-HEIGHT.md) tests temporary height twelve against the
+frozen lower-rank inputs. Every retained table and full raw offer relation is
+unchanged; this restriction does not explain the misses in that cohort. Its
+inventory finds 179,734 complete capped offer groups still unmaterialized.
+Recover and independently accept those groups in bounded shards next. These
+raw groups and the large conditional census do not prove initial entry or C
+closure. Complete boundary continuation remains essential.

@@ -16,6 +16,14 @@ is supplied.
 
 ## Current claims
 
+[MERGED-HEIGHT.md](MERGED-HEIGHT.md) rejects a temporary-height expansion as a
+coverage improvement for the frozen mask frontier: all 114 positive tables,
+five empty outputs and full raw offer relations are unchanged. A real Game
+control exercises the broader geometry separately. A bound-data inventory finds
+179,734 complete capped rank-two/three groups still unmaterialized; these are
+not accepted new facts. Materialize and independently check them in bounded
+shards next. Model, C target, selected checkpoint and all proof code are unchanged.
+
 [T24-RETURN.md](T24-RETURN.md) adds two literal ordinary Bend laws: an actual
 T/R180/column-four zero-line history from init, and existence of one nonempty
 checked online tree of depth at most six into 41 exact C states. All 720 legal

@@ -3651,3 +3651,14 @@ public proof passes at 8.67 user plus 0.30 system seconds under unchanged limits
 The full default suite passes: 115 general/29 example laws, 34 core/78
 specification mutations and 26 negatives, in 317.08 observed wall seconds.
 Game, generic proofs, target and checkpoint remain fixed; all-seven initial entry, safe closure and infinite play stay open.
+
+## Temporary merged-height expansion
+
+[MERGED-HEIGHT.md](MERGED-HEIGHT.md) records mode-eight reproductions and the
+mode-twelve frozen-child cohort: 119 complete commands, 114 identical positive
+tables, five identical empty outputs and the same missing-mask UNKNOWN. Full
+SQL comparisons agree on every offer and policy field. The 65,536-entry table
+control and one actual height-nine merge/clear pass. No extra fact or speedup is
+claimed. The raw capped-group inventory identifies 179,734 complete groups for
+bounded recovery; they remain unaccepted. No public code or proof changes;
+all-seven entry and safe closure stay open.
