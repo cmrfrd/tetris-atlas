@@ -546,3 +546,10 @@ cohorts. Record phase restrictions as restrictions of the exact hint lane;
 uncapped missed-hint searches remain UNKNOWN. A raw generated component needs
 actual-prefix and full acceptance controls before bank inclusion. Preserve
 failed drafts and externally capped final reproductions separately.
+
+`J-RETURN.md` records literal promotion of a small recovered witness. Bind typed
+Bend rows, leaves and prefix records to their accepted captured bytes, review
+new statements before proving them, and include the module in the ordinary
+proof entry. Check defective responses, leaves and origins. Keep concrete
+actual-prefix reachability distinct from guaranteed entry for all draw orders;
+a literal finite return does not establish target continuation or closure.

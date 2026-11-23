@@ -1,6 +1,6 @@
 # Checked conditional predecessor policies
 
-The exact C hint bank now has **69,847 distinct complete states in 963 sources**,
+At this checkpoint the exact C hint bank has **69,847 distinct complete states in 963 sources**,
 up from 9,259 in 962 sources. A new 63,003-row source contributes 60,588 new
 facts, with 2,415 overlaps. Every new row passes independent actual Game replay,
 exact SQL target inclusion and complete per-root compiled Bend acceptance with
@@ -122,9 +122,10 @@ an inherited “rank-four” scope string; their actual per-query `prefixCutRank
 inputs and producer source bind the distinct cuts above. No larger-budget or
 different-cut result replaces earlier UNKNOWN evidence.
 
-The rank-two J run has one raw newly generated rank-three row. It has **not**
-been accepted or added to the bank: actual four-drop origin recovery and full
-six-order/SQL/canonical controls remain necessary. Its parent remains UNKNOWN.
+At this checkpoint the rank-two J run has one raw newly generated rank-three
+row, excluded pending actual four-drop origin recovery and complete acceptance.
+The subsequent [J witness](J-RETURN.md) supplies those controls and literal
+prefix/suffix proofs. Its parent remains UNKNOWN.
 
 An exact bank inventory also exposes a restriction of the rank-four hint lane.
 There are no rank-four phase-four states. Accounting for every reusable rank

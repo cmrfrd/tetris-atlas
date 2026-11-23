@@ -16,6 +16,21 @@ is supplied.
 
 ## Current claims
 
+[J-RETURN.md](J-RETURN.md) establishes two literal example laws: the actual
+four-drop J4/O1/I10/S7 history from init, and exact eight-row ReturnDag acceptance
+for all six remaining Z/T/L orders into three literal exhausted boards. Separate
+blind reviews precede the proofs. Independent origin/all-order/SQL/exact-canonical
+checks, both full leaf controls, rebound forged-prefix rejection and literal/
+binary/leaf/prefix equality pass. This accepts the previously raw J rank-three
+component; it adds one distinct conditional root and does not settle the source
+initial J UNKNOWN. Ordinary proof checking covers the literal witness without
+a host binary decoder; it supplies no kernel verdict, safe target continuation,
+arbitrary initial entry or Rust correspondence. Default coverage now includes
+115 public plus 27 example laws, 34 core/75 spec mutations and 26 negatives.
+Three new J controls replace one redundant older-row mutation; the existing
+`dag-skip-older` protection remains. Game/generic proofs/native/vendor/adapter
+sources and pins are unchanged. Full initial entry and safe closure remain open.
+
 [PREDECESSOR-BANK.md](PREDECESSOR-BANK.md) checks all 63,003 conditional roots
 of a new no-clear backward source, adding 60,588 distinct facts to the old bank
 for 69,847 total in 963 sources. Complete actual replay, per-root compiled Bend
@@ -30,8 +45,9 @@ init reachability. Old/new source kinds are checked separately before exact
 union; the old index deliberately excluded rank seven, and all 730 underlying
 rank-seven roots are independently found ineligible for C. No initial response
 is added by cut-four/three/two regressions: identical T27 plus six uncapped
-UNKNOWNs. One raw J rank-three row remains unaccepted. Fixed seven-placement
-rank-four hint closure also fails the exact bank's host phase audit; this is
+UNKNOWNs. Its raw J rank-three row is subsequently accepted in `J-RETURN.md`.
+Fixed seven-placement rank-four hint closure also fails the exact bank's host
+phase audit; this is
 restricted to that hint lane and is not a Tetris impossibility theorem.
 The same C, selected checkpoint, Game, native/vendor/adapter sources and pins
 remain fixed. Next are full acceptance of the raw component and row-clearing
@@ -553,8 +569,8 @@ either fixed stream, with exact 35n-piece/14n-line progress. The chosen mode sta
 fixed; arbitrary order switching/permutations are not covered. Their 70-state
 seed is formally rejected by existential predecessor at init. M2/M3 remain open.
 
-All 115 public laws/imports plus twenty-five example laws, 34 core mutations,
-73 certificate/spec mutations, twenty-six rejection controls and the unchanged
+All 115 public laws/imports plus twenty-seven example laws, 34 core mutations,
+75 certificate/spec mutations, twenty-six rejection controls and the unchanged
 JS oracle pass. The runtime remains byte-identical to `167ef832`; the previously
 unrun optional gates remain unrun. No Rust code/manifests changed and this
 increment is not a merge, so root Cargo/performance gates were not rerun.

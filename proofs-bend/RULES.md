@@ -306,6 +306,14 @@ forgets older-row checking pass. [PREDECESSOR-BANK.md](PREDECESSOR-BANK.md)
 records the separate large-file computational checks and unproved host/backend
 bridges; runtime Game and graph definitions are unchanged.
 
+`Examples/JReturn.bend` supplies a literal eight-node exact-Atlas acceptance
+instance for all six Z/T/L suffix orders and a separate four-record actual
+`GameHistory` from init through J4/O1/I10/S7 to that root. The prefix records
+each complete successor, actual bag consumption and zero reported lines; suffix
+acceptance makes no explicit line-count claim. `J-RETURN.md` records blind
+statement reviews, independent acceptance and literal-data equality. This is a
+concrete partial-bag witness, not all J-first orders or safe target closure.
+
 
 `solid_column_exact` proves the constant-time word test equals a structural low-
 ones/high-zeros predicate on every raw U32, including zero and wrapping all-ones.

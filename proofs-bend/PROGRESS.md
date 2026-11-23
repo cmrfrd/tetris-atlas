@@ -3566,3 +3566,25 @@ fixed-seven-piece policies confined to the current rank-four hint lane only;
 deeper and variable-duration lanes remain open. Next are component acceptance
 and row-clearing predecessors. C and the selected boundary checkpoint remain
 unchanged, and infinite play from empty is still unachieved.
+
+## A literal captured J suffix and its actual opening
+
+`J-RETURN.md` accepts the previously raw J rank-three component after actual
+J4/O1/I10/S7. Its eight rows cover all six Z/T/L orders and three exact C leaves;
+origin, all-order replay, exact SQL, canonical exact acceptance, both leaf
+controls and a rebound forged-prefix control pass. A bounded rerun reproduces
+the original spool and 3,760,976 calls while recovering its actual four-drop
+prefix. Seven dependency states were already known; this adds one conditional
+root, without settling the initial J UNKNOWN.
+
+Two separately blind-reviewed literal example laws now ordinary-check the
+actual four-record `GameHistory` from init and exact ReturnDag acceptance into
+the three explicit exhausted boards. Typed literal rows/leaves/prefix records
+match the captured data. The module joins the main proof entry. Three new J
+mutation controls cover the first suffix response, a target leaf and the first
+prefix drop. An older-row test added in the previous stage duplicated
+`dag-skip-older`; the duplicate is removed while its protection remains. Totals
+are 115 public / 27 example laws, 34 core / 75 spec mutants and 26 negatives.
+Game, generic proof implementations, native/vendor/adapter sources and pins
+are unchanged; kernel/external/GPU/native integration/root Cargo/merge gates
+are not run. Full initial entry, target closure and infinite play remain open.

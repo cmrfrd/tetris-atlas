@@ -65,6 +65,7 @@ import ./Examples/Policy.bend as PolicyExamples
 import ./Examples/BagPartition.bend as BagPartitionExamples
 import ./Examples/Return.bend as ReturnExamples
 import ./Examples/ReturnDag.bend as ReturnDagExamples
+import ./Examples/JReturn.bend as JReturnExamples
 import ./Examples/BoundedReturnDag.bend as BoundedReturnDagExamples
 
 def Laws.standard_dimensions():

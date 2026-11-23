@@ -419,7 +419,9 @@ Bend checker. A 63,003-row backward-generated source expands the composite
 conditional bank to 69,847 exact states. Three initial regressions retain T27
 and six UNKNOWNs; C closure and full empty-board entry remain open. Run
 `make test-suffix-root-bank` in this directory for the self-contained semantic
-controls. Raw J rank-three output remains unaccepted and excluded from the bank.
+controls. The J rank-three capture is subsequently accepted and ordinary-proved
+as literal prefix/suffix data in [J-RETURN.md](J-RETURN.md); it does not settle
+the initial J response.
 
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned
 source/license, two Bend 2.0.40 compatibility patches and tested native prepared
