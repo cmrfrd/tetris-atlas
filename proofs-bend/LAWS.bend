@@ -1084,3 +1084,38 @@ law packed_rows_clear:
   for done: Bool
   for packed: {Occupancy.packed(board) == True{} : Bool}
   {Occupancy.packed(Occupancy.result(Game.clear(fuel,mask,board,count,done))) == True{} : Bool}
+
+# Guarantees: a horizontally fitting canonical hard drop from a live board preserves collective row coverage, given it on entry.
+# Why it matters: temporary overflow and individual column holes must not invalidate a reachable-board invariant.
+law packed_rows_merge:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for fits: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}
+  {Occupancy.packed(Game.merge(board,Game.shape(piece,rotation),column)) == True{} : Bool}
+
+# Guarantees: every successful canonical play from a live collectively packed board returns a collectively packed successor.
+# Why it matters: the invariant must compose actual placement, clearing and success classification without assuming future move availability.
+law packed_rows_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  {Occupancy.packed(Rules.state_board(next)) == True{} : Bool}
+
+# Guarantees: every finite actual successful draw/play history starting at init ends with collective prefix-one row coverage.
+# Why it matters: this excludes globally gapped raw boards from reachable states while leaving safe continuation and survival open.
+law packed_rows_history:
+  for +records: +List<History.PlayRecord>
+  for +end: Game.State
+  for history: History.GameHistory(records,Game.init(),end)
+  {Occupancy.packed(Rules.state_board(end)) == True{} : Bool}

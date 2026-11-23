@@ -31,9 +31,10 @@ for one next-bag J response from one T24 terminal board, with all 720 residual
 orders reaching a single exhausted board. Other next pieces and closure remain
 unresolved.
 
-[OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) establishes exact collective occupied-row
-tracking and its preservation by actual clearing. Canonical hard-drop preservation
-and the successful-history invariant remain open; search bounds are unchanged.
+[OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) and [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md)
+establish exact collective row coverage through hard drop, clearing and every
+finite actual successful history from init. Height envelopes and safe continuation
+remain open; current search data and bounds are unchanged.
 
 ## Start
 
@@ -69,7 +70,8 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `PROOF.bend` | Bend2 proof terms discharging every law |
 | `Rules/` | Independent coordinate geometry and proof-facing state observations |
 | `Proofs/` | Reusable bit-vector, bag, geometry, clearing and transition proofs |
-| `OCCUPIED-ROWS.md` | Exact collective row coverage and clearing-preservation laws; placement/history remain open |
+| `OCCUPIED-ROWS.md` | Exact collective row coverage and clearing-preservation laws |
+| `OCCUPIED-HISTORY.md` | Hard-drop/play preservation and collective row coverage along actual successful histories |
 | `RULES.md` | Rule coverage, proof dependencies and remaining gaps |
 | `PROGRESS.md` | Sequential theorem development, commits, checks and open milestones |
 | `OBLIGATIONS.md` | Established claims, missing proofs and source correspondence |

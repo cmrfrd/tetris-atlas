@@ -23,6 +23,29 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Collective row coverage along actual histories
+
+[OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) adds three general ordinary Bend laws:
+canonical merge preserves collective prefix coverage with live/packed/fit inputs;
+every successful play from live/packed inputs returns a packed board; every
+finite actual successful history from actual init ends packed. The proof derives
+the landing overlap from complete-board height bounds, checks canonical row
+intervals and horizontal support, composes actual clearing, and inducts through
+actual draws and connected play records. Game and all old certificate/search
+data are unchanged.
+
+Blind statement review and exact binding pass. Finite falsification covers
+286,720 plays on 1,024 raw live packed boards, including 293 with full rows;
+a typed S-history canary preserves collective coverage while allowing individual
+holes. A clipped-Z negative and three additional default mutations protect
+horizontal fit, canonical span and the actual history origin. Final `make test`
+passes in 381.793 seconds: 122 general / 31 example laws, 34 core / 88 specification-
+certificate mutations, 27 negatives and existing finite integrations. Final audit
+and typed history canary pass; optional kernel/external/native/root gates remain
+unrun. Height envelopes, inverse completeness, move availability, safe closure
+and infinite play remain open.
+
+
 ### Collective occupied rows through clearing
 
 [OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) records four new general ordinary Bend laws
@@ -35,8 +58,9 @@ and the existing collapse bridge supply the proofs; Game is unchanged.
 Fresh blind statement review, exact binding, 696 literal instances, five boundary
 assertions and a planted missing-column falsifier control pass. The default suite
 includes four additional semantic mutations. This is the clearing half of a
-proposed invariant; hard-drop preservation, actual-init history induction,
-justified search-height envelopes, safe closure and infinite play remain open.
+proposed invariant. The following `OCCUPIED-HISTORY.md` increment discharges
+hard-drop preservation and actual-init history induction; justified search-height
+envelopes, safe closure and infinite play remain open.
 Final `make test` passes in 346.515 seconds: 119 general / 31 example laws,
 34 core / 85 specification-certificate mutations, 26 negatives and existing
 finite integrations. Source-bound evidence is in the linked document; optional

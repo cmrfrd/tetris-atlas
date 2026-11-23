@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 119 public laws and thirty-one checked example laws, with no changes
+work now supplies 122 public laws and thirty-one checked example laws, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -49,9 +49,10 @@ piece controller or other modern Tetris features absent from that variant.
 
 [OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) adds exact collective occupied-row tracking
 and preservation through arbitrary row collapse and actual clearing, conditional
-on prefix-one collective coverage. Individual holes remain allowed. Placement
-preservation and the actual-init history invariant remain open; these laws do
-not justify changing search restrictions yet.
+on prefix-one collective coverage. [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md)
+adds canonical merge/play preservation and the invariant for every finite actual
+successful history from init. Individual holes remain allowed; height envelopes,
+inverse completeness and safe continuation remain open. Search data is unchanged.
 
 ## New laws
 

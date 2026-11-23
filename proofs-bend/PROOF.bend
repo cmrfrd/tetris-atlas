@@ -53,6 +53,7 @@ import ./Proofs/FloorBarrier.bend as FloorBarrierProof
 import ./Proofs/Capacity.bend as CapacityProof
 import ./Proofs/BoundaryKey.bend as BoundaryKeyProof
 import ./Proofs/Occupancy.bend as OccupancyProof
+import ./Proofs/OccupancyDrop.bend as OccupancyDrop
 import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
@@ -602,3 +603,12 @@ def Laws.packed_rows_collapse(board,row,packed):
 
 def Laws.packed_rows_clear(fuel,mask,board,count,done,packed):
   OccupancyProof.packed_clear(fuel,mask,board,count,done,packed)
+
+def Laws.packed_rows_merge(board,piece,rotation,column,live,packed,fits):
+  OccupancyDrop.packed_merge(board,piece,rotation,column,packed,fits)
+
+def Laws.packed_rows_play(board,remaining,piece,rotation,column,next,lines,live,packed,accepted):
+  OccupancyDrop.successful(board,remaining,piece,rotation,column,next,lines,packed,accepted)
+
+def Laws.packed_rows_history(records,end,history):
+  OccupancyDrop.preserve(records,Game.init(),end,{==},history)

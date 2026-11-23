@@ -16,15 +16,35 @@ is supplied.
 
 ## Current claims
 
+[OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) establishes collective occupied-row
+coverage through canonical hard drop, actual successful play, and every finite
+actual successful draw/play history from init. The merge/play public laws use
+live collectively packed inputs; horizontal fit is required for merge, and
+successful play is an explicit premise for the successor claim. Individual
+column holes and temporary pre-clear overflow are allowed. Clean blind review,
+exact statement binding, a typed actual-S history canary, and finite raw-board
+falsification pass. A right-clipped Z is a concrete counterexample if horizontal
+fit is omitted. Height-change/envelope proofs, inverse completeness, move
+availability, safe closure and universal initial entry remain open. All runtime
+sources, target/bank and checkpoint data are unchanged. Final `make test` passes:
+122 general / 31 example laws, 34 core / 88 specification-certificate mutations,
+27 negatives and all existing finite integrations. Source identities and the
+unrun optional kernel/external/native/root gates are in the linked document.
+A normalized packed height-twenty raw board with nine full columns and one empty
+column has no successful O response across the full forty-action catalog:
+compiled replay and 41 ordinary literal assertions pass. This refutes closure of
+the whole packed carrier, not survival from init or a suitable smaller family;
+actual-init reachability of this example is not asserted.
+
 [OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) adds four ordinary Bend laws: exact all-ten-
 column occupied-row observation, commutation with row collapse, and preservation
 of collective prefix-one row coverage by collapse and the actual clear loop.
 Raw overflow and every Nat row are covered; preservation has an explicit
 collective-coverage premise and permits individual column holes. Clean blind
 review, exact statement binding, 696 literal instances and five boundary cases
-pass. Placement preservation and actual-init history induction remain open;
-no search restriction, inverse-completeness claim, safe closure or entry witness
-is established. Game and all existing certificate/index identities are unchanged.
+pass. This earlier clearing increment left placement/history preservation open;
+`OCCUPIED-HISTORY.md` now discharges them. No narrower search-height cap,
+inverse-completeness claim, safe closure or entry witness is established. Game and all existing certificate/index identities are unchanged.
 A read-only census finds 325,418 of the 2,072,086 known conditional states lack
 collective coverage; none is removed. Full default validation is recorded in
 the linked increment document. Final `make test` passes: 119 general / 31 example

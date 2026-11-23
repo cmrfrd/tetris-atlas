@@ -1,9 +1,10 @@
 # Collective row coverage
 
 Four ordinary Bend laws establish the clearing half of a proposed reachable-board
-invariant. They do not establish that every reachable board satisfies it yet.
-This is intended to support justified height bounds for complete, finite-memory
-searches; no search restriction or certificate has been changed here.
+invariant. The subsequent [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) increment
+establishes canonical placement preservation and coverage along every actual
+successful history from init. This clearing increment is intended to support
+justified height bounds for complete, finite-memory searches; no search restriction or certificate has been changed here.
 
 `Rules/Occupancy.bend` defines `rows(board)` as the OR of all ten full U32 columns.
 Bit zero is the floor; overflow rows 20–31 are retained. `at(board,row)` independently
@@ -102,12 +103,12 @@ universal proof, a replay of reachable histories, or a survival strategy. The
 unchanged compiled engine digest and seed 719231 are in
 `artifacts/row-coverage/drop-falsification.json`.
 
-The remaining chain is **open**: canonical hard drop must preserve collective
-coverage; then successful-history induction must connect it to actual init.
-Height changes under clearing and placement, and completeness of any proposed
-inverse windows, need their own precise proofs. Do not assume this property for
-arbitrary raw search states or discard a state based on it yet. No new accepted
-initial response, closed safe set, or infinite-play result follows here.
+[OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) subsequently discharges canonical
+hard-drop/play preservation and actual-init history induction. Exact height
+changes and completeness of proposed finite-horizon/inverse windows remain
+**open**. This clearing increment alone did not justify pruning; the history
+extension supplies the necessary reachable-board invariant. No narrower height
+cap, safe family or infinite-play result follows from collective coverage.
 
 The optional BendTT kernel verdict, external lawcheck/bend-falsify/statechart,
 native/SQLite/GPU lanes, Rust correspondence and root workspace/merge gates are

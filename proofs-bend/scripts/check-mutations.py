@@ -17,6 +17,9 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('packed-drop-height-three', 'case G.T{} G.R0{}: span_2(shift,upper)', 'case G.T{} G.R0{}: span_3(shift,upper)', 'canonical_span', 'Proofs/OccupancyDrop.bend', 'Proofs/OccupancyDrop.bend'),
+    ('packed-drop-without-fit', 'for fits: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}', 'for fits: {column == column : Nat}', 'packed_rows_merge', 'PROOF.bend', 'LAWS.bend'),
+    ('packed-history-without-init', 'for history: History.GameHistory(records,Game.init(),end)', 'for history: History.GameHistory(records,end,end)', 'packed_rows_history', 'PROOF.bend', 'LAWS.bend'),
     ('occupied-omit-j', '),i),j)', '),i),0)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
     ('occupied-observe-next-row', 'C.cell(j,row)', 'C.cell(j,1n+row)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
     ('occupied-collapse-next-row', 'Game.collapse_col(Occupancy.rows(board),U32.sub(U32.shln(1,row),1)) : U32}', 'Game.collapse_col(Occupancy.rows(board),U32.sub(U32.shln(1,1n+row),1)) : U32}', 'occupied_rows_collapse', 'PROOF.bend', 'LAWS.bend'),

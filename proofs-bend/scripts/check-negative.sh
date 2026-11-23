@@ -261,7 +261,18 @@ law omit_codec_height:
 def omit_codec_height():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height; do
+cat > "$scratch/packed-without-fit.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def clipped_z_is_gapped() -> {O.packed(G.merge(G.empty(),G.shape(G.Z{},G.R0{}),9n)) == False{} : Bool}:
+  {==}
+law omit_packed_fit:
+  {O.packed(G.merge(G.empty(),G.shape(G.Z{},G.R0{}),9n)) == True{} : Bool}
+def omit_packed_fit():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -332,6 +343,7 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         exit 1
     fi
     case "$name" in
+        packed-without-fit) expected=omit_packed_fit ;;
         bounded-empty) expected=bounded_target_already_suffices ;;
         bounded-is-exact) expected=bounded_success_implies_exact ;;
         return-budget-without-cap) expected=omit_terminal_cap ;;
