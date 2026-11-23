@@ -78,11 +78,50 @@ orders accepted each root. The new programs cover another
 929,417,490,673,044 six-bag prefixes have a checked full next bag,
 giving **4,684,264,152,992,141,760 covered seven-bag orders**.
 
-Every selected sixth-bag program still has an uncovered exit.
+With the 32 additions, every original sixth-bag program still has
+an uncovered exit.
 The one with the fewest distinct uncovered exits has 472 such
 boards across 4,578 of its 5,040 orders. Adding the 32 new starts
 and their checked programs gives 4,404 options over 3,444 starts.
 That menu again shrinks to 2 starts, then 0.
+
+## Complete a sixth-to-seventh-bag handoff
+
+Take the eight original sixth-bag programs with the fewest unchecked
+destinations. Hold their first five moves fixed and test replacement
+tails at terminal heights four, five, six and eight. The search
+retains up to 128 endpoints per draw obligation, preferring checked
+continuation starts and then lower height. Eleven alternatives pass
+compiled Bend, pressure checking and all-order replay. Eighteen
+have an obligation with no offer at the requested height. Three
+reach the retained-offer cap. The search fixes the first five moves
+throughout, so these limitations leave other strategies open.
+
+The selected height-six replacement starts on the exhausted board
+with columns `[0,0,0,0,3,3,7,1,1,1]`. Independent paired replay
+matches the original first five moves for all 5,040 orders. The
+new tail reduces 490 destinations to 351 and raises orders
+reaching a previously checked seventh-bag start from 462 to 740.
+All 304 missing starts then pass full seventh-bag checking.
+Another 47 reuse checked programs. The compiled Bend exact-target
+check accepts the replacement against the 351-board catalog and
+rejects removal of a reached leaf and a wrong terminal bag.
+
+The checked fifth-bag policy reaches this board on ten local fifth-bag
+orders. With the earlier prefix weight, the sixth- and seventh-bag
+pair covers **332,535,982,093,056,000 seven-bag orders** from these
+13,091,143,160 five-bag prefixes. Use the replacement at that
+one exhausted board and keep the earlier policy elsewhere. This
+adds 59,931,253,386,480 six-bag prefixes with a full seventh-bag
+continuation for a total of **4,986,317,670,060,000,960 seven-bag
+orders** on the checked frontier. The expanded menu of 4,709
+programs over 3,748 starts eliminates to 3 starts and then to 0.
+
+The tail search took 16.4 seconds and peaked at 625 MiB per observed
+command. The 304 continuation checks took 71.8 seconds with four
+workers and peaked at 80 MiB per observed command. The closure
+rerun took about 11 seconds and peaked at 30 MiB. These are
+per-command measurements.
 
 ## Reproduce the checks
 
@@ -92,7 +131,10 @@ selected program, checks the weighted joins and writes the new
 target database. `check-closure.py` streams the exact endpoint
 receipts and checks the greatest fixed point of the recorded menu.
 The seventh-bag run uses `run-seventh.py` and `audit-seventh.py`.
-The closure rerun uses `check-seventh-closure.py`.
+The complete handoff uses `fold-sixth.py`, `compare-sixth-fold.mjs`,
+`complete-seventh.py`, `seal-seventh.py` and `check-seventh-entry.mjs`.
+The closure reruns use `check-seventh-closure.py` and
+`check-seventh-full-closure.py`.
 The sixth-frontier database SHA-256 is
 `1e66262646606ba01d146a30eedc5da8e6b8d5c342203c4bfcb84033f1516335`.
 

@@ -4333,3 +4333,8 @@ The 32 highest-weight uncovered sixth-bag endpoints all pass full
 seventh-bag checks. The reusable and new programs cover
 929,417,490,673,044 six-bag prefixes for the next bag. The 4,404-option
 menu still eliminates to empty.
+
+The selected sixth-bag replacement reduces the seventh-bag handoff
+from 490 to 351 boards. All 304 previously uncovered starts pass.
+One reached fifth-bag board now supports every sixth- and seventh-bag
+order. The 4,709-option menu eliminates to empty.
