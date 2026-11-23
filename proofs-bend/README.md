@@ -57,13 +57,20 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[INVERSE-STATE.md](INVERSE-STATE.md) extends geometric coverage to full states:
+two possible previous bag masks, at most sixteen states per bucket, and an exact
+actual draw/play gate. Five universal laws establish bag coverage, replay
+soundness/completeness, the bucket bound and full-state predecessor coverage.
+The corpus now has 158 public, 38 example and two helper laws. Host traversal,
+safe closure and universal empty-board entry remain open; Game is unchanged.
+
 [INVERSE-GRID.md](INVERSE-GRID.md) proves complete factored geometric
 board-predecessor coverage: forty actions, twenty-four live shifts, and at most
 sixteen parent entries per bucket, with no unknown-parent input to generation.
 Every successful live normalized predecessor is represented. Candidate legality,
-host traversal/replay correspondence, bag inversion, safe closure and empty-board
-entry remain separate. The corpus now has 153 public, 37 example and two helper
-laws; the game kernel is unchanged.
+host traversal correspondence, safe closure and empty-board entry remain separate.
+This geometric snapshot has 153 public, 37 example and two helper laws;
+INVERSE-STATE subsequently adds the pure complete-state and replay bridge.
 
 [SUBMASKS.md](SUBMASKS.md) proves sound and complete finite clear-mask
 coverage for fixed placement metadata, exact general output size and at most
@@ -77,20 +84,21 @@ exact parent board after a disjoint overlay or live canonical merge, and after
 actual clearing or specified successful play from a live normalized parent.
 Reconstruction inserts retained full
 rows before removing the actual sprite. That snapshot has 143 public, 35 example
-and two helper laws. Metadata enumeration, safe closure and initial entry remain
-open; the game kernel is unchanged.
+and two helper laws. INVERSE-STATE subsequently supplies pure full-state
+candidate coverage; host correspondence, safe closure and initial entry remain
+open. The game kernel is unchanged.
 
 [ROW-SUPPORT.md](ROW-SUPPORT.md) adds four general laws restricting newly
 completed rows to the actual landed sprite and bounding reported clears by its
 distinct row count. A horizontal I example distinguishes this from the broader
 four-row band. That snapshot has 139 public, 34 example and two helper laws;
 the game kernel remains unchanged.
-Complete inverse enumeration and safe continuation remain open.
+Host inverse traversal correspondence and safe continuation remain open.
 
 [ROW-RESTORE.md](ROW-RESTORE.md) proves exact reconstruction after deleting
 full rows, including actual clearing with sufficient fuel and raw overflow.
 The separate `Rules/RowRestore.bend` module is proof-facing. Host insertion and
-complete inverse enumeration remain open.
+host inverse traversal correspondence remain open.
 
 [REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests a separately identified
 1,333-board target and fifty newly checked mixed two-piece responses. Safe

@@ -82,8 +82,9 @@ geometric/host predecessor enumeration or safe-set obligations.
 coverage for actual successful plays from live normalized parents. The factored
 carrier uses forty actions, twenty-four shifts and at most sixteen boards per
 bucket, generated without the parent. It includes false positives; exact Game
-replay/admission, host correspondence, complete-state inversion and safe closure
-are still separate obligations.
+replay/admission and complete-state inversion are subsequently covered in
+[INVERSE-STATE.md](INVERSE-STATE.md); host correspondence and safe closure remain
+separate obligations.
 
 ## New laws
 
@@ -502,3 +503,25 @@ claims and their semantic controls. The suite now
 has 143 mutants and 49 positive entries. Source shrinks, gzip grows slightly,
 and no checking-time speedup is established. This completes the three requested
 maintenance increments with final validation passed; survival remains open.
+
+
+## Complete-state inverse coverage and exact replay
+
+[INVERSE-STATE.md](INVERSE-STATE.md) adds five public laws without changing Game
+or any old proof body. `inverse_draw_bag_covered` covers both previous masks,
+including zero-refill, for arbitrary raw successful draws. `inverse_replay_sound`
+and `inverse_replay_complete` characterize acceptance using parent validity and
+actual draw/play with exact ten-column/full-bag successor equality.
+`inverse_state_bucket_bound` bounds each raw supplied-bag bucket by sixteen.
+`inverse_state_predecessor_covered` combines action/shift, bag and exact parent
+membership with replay acceptance for every valid actual successful predecessor.
+Buckets remain unfiltered. The factored arithmetic ceiling is 30,720 candidate
+occurrences; this is neither a distinct-state count nor a hard memory bound.
+Eleven scoped mutants and five closed negatives pin the new boundaries, with
+all previous controls retained. The final default suite passes: 198 law declarations across 132 pure files, 192
+mutants (34 Game / 158 specification), 55 fresh positive entries, 58 negative
+controls, sixteen tooling-control groups and all existing finite integrations.
+The independent source/review/evidence audit preserves every old claim, proof
+body and mutation row.
+Host traversal correspondence, Rust correspondence, safe closure and guaranteed
+actual-init entry remain open. Optional kernel/external tools remain unrun.

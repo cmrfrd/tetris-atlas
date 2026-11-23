@@ -99,6 +99,8 @@ SQLite docs need no edits. No installation, root-main merge or push is performed
 Mask coverage is now established for fixed placement metadata.
 [INVERSE-GRID.md](INVERSE-GRID.md) subsequently combines action/shift coverage
 with parent reconstruction into a complete factored geometric candidate carrier.
-The host bridge and legal predecessor filtering remain separate obligations.
+[INVERSE-STATE.md](INVERSE-STATE.md) adds full-state bag coverage and an exact
+pure predecessor admission/replay filter. Host traversal correspondence remains
+a separate obligation.
 A nonempty certified safe closed family and guaranteed entry from the actual
 empty board remain unproved.

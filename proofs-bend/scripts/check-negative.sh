@@ -561,7 +561,52 @@ law omit_grid_accepted_child:
   I.Covered(G.empty(),G.I{},old(),P.AtlasMove{G.R0{},0n},27n)
 def omit_grid_accepted_child(): (Inl{{==}},Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}}}}}}}}}}}}},Inl{{==}})
 BEND
-for name in grid-action-without-success grid-shift-without-live grid-without-normalization grid-bucket-fifteen grid-without-acceptance submask-unsupported submask-forget-zero submask-without-normalization submask-fifteen parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/inverse-state-wrong-bag.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseState.bend as I
+import ../../proofs-bend/Rules/Policy.bend as P
+law omit_inverse_child_bag:
+  {I.accept(G.State{G.Board{3,3,0,0,0,0,0,0,0,0},125},G.init(),G.O{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
+def omit_inverse_child_bag(): {==}
+BEND
+cat > "$scratch/inverse-state-unavailable.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseState.bend as I
+import ../../proofs-bend/Rules/Policy.bend as P
+law omit_inverse_draw:
+  {I.accept(G.State{G.Board{3,3,0,0,0,0,0,0,0,0},2},G.State{G.empty(),2},G.O{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
+def omit_inverse_draw(): {==}
+BEND
+cat > "$scratch/inverse-state-lost-parent.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseState.bend as I
+import ../../proofs-bend/Rules/Policy.bend as P
+law omit_inverse_admission:
+  {I.accept(G.State{G.empty(),0},G.State{G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648},2},G.I{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
+def omit_inverse_admission(): {==}
+BEND
+cat > "$scratch/inverse-state-fifteen.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseState.bend as I
+import ../../proofs-bend/Rules/Policy.bend as P
+law omit_inverse_sixteenth:
+  {Nat.is_le(List.length(&2,G.State,I.bucket(G.State{G.empty(),0},2,G.I{},P.AtlasMove{G.R90{},0n},28n)),15n) == True{} : Bool}
+def omit_inverse_sixteenth(): {==}
+BEND
+cat > "$scratch/inverse-state-no-refill.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseState.bend as I
+import ../../proofs-bend/Rules/Policy.bend as P
+law omit_inverse_refill:
+  I.BagMember(0,[127])
+def omit_inverse_refill(): Inl{{==}}
+BEND
+for name in inverse-state-wrong-bag inverse-state-unavailable inverse-state-lost-parent inverse-state-fifteen inverse-state-no-refill grid-action-without-success grid-shift-without-live grid-without-normalization grid-bucket-fifteen grid-without-acceptance submask-unsupported submask-forget-zero submask-without-normalization submask-fifteen parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -632,6 +677,11 @@ for name in grid-action-without-success grid-shift-without-live grid-without-nor
         exit 1
     fi
     case "$name" in
+        inverse-state-wrong-bag) expected=omit_inverse_child_bag ;;
+        inverse-state-unavailable) expected=omit_inverse_draw ;;
+        inverse-state-lost-parent) expected=omit_inverse_admission ;;
+        inverse-state-fifteen) expected=omit_inverse_sixteenth ;;
+        inverse-state-no-refill) expected=omit_inverse_refill ;;
         grid-action-without-success) expected=omit_grid_success ;;
         grid-shift-without-live) expected=omit_grid_live ;;
         grid-without-normalization) expected=omit_grid_normalization ;;

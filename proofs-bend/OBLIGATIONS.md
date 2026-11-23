@@ -16,13 +16,27 @@ is supplied.
 
 ## Current claims
 
+[INVERSE-STATE.md](INVERSE-STATE.md) supplies complete pure full-state candidate
+coverage and an exact admission/draw/play gate. The two prior bags include
+zero-refill; buckets retain at most sixteen states. The new soundness/completeness
+and coverage laws use actual Game, exact ten-column/full-bag equality and valid
+parents. The factored carrier has at most 30,720 candidate occurrences per fixed
+child/piece, with no flat allocation. Host traversal/import/replay correspondence,
+nonempty safe closure and universal actual-init entry remain open. Game and old
+proof bodies are unchanged. The final default suite passes: 198 law declarations across 132 pure files, 192
+mutants (34 Game / 158 specification), 55 fresh positive entries, 58 negative
+controls, sixteen tooling-control groups and all existing finite integrations.
+The independent source/review/evidence audit preserves every old claim, proof
+body and mutation row.
+
 [INVERSE-GRID.md](INVERSE-GRID.md) establishes complete geometric board
 candidate coverage, combining actual action and live-shift catalog membership,
 a static-mask bridge, per-bucket bounds and exact parent membership after a
 specified successful play from a live normalized parent. Generation takes no
 unknown parent input. The carrier is factored into 40 actions / 24 shifts / at most 16 boards;
-false positives need actual Game admission/replay. Bag/draw inversion and host
-traversal correspondence remain open. Existing restricted-producer UNKNOWNs
+false positives need actual Game admission/replay. INVERSE-STATE subsequently
+supplies pure bag/draw coverage and the replay gate; host traversal correspondence
+remains open. Existing restricted-producer UNKNOWNs
 are unchanged. The final default suite and independent audit pass: 192 law
 declarations, 181 mutants, 54 fresh positive entries, 53 negatives, sixteen
 tooling-control groups and all finite integrations. Exact scope/evidence is in

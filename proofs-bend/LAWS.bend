@@ -1,5 +1,6 @@
 # Checked rule contracts. Open research obligations live in OBLIGATIONS.md.
 import Base
+import ./Rules/InverseState.bend as InverseState
 import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
 import ./Rules/State.bend as Rules
@@ -1468,3 +1469,58 @@ law geometric_predecessor_covered:
   for normalized: {Game.full_rows(board) == 0 : U32}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
   Inverse.Covered(Rules.state_board(next),piece,board,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation)))
+
+# Guarantees: every successful draw restores its exact previous bag from zero or the child mask with the piece bit restored.
+# Why it matters: inverse traversal must retain both exhausted-bag refill and nonempty-bag cases.
+law inverse_draw_bag_covered:
+  for +before: U32
+  for +piece: Game.Piece
+  for +after: U32
+  for drawn: {Game.draw(Game.State{Game.empty(),before},piece) == Some{Game.Turn{Game.empty(),after,piece}} : Maybe<&2,Game.Turn>}
+  InverseState.BagMember(before,InverseState.bags(after,piece))
+
+# Guarantees: an accepted inverse edge has a valid parent and an exact actual draw/play result equal to the whole child state.
+# Why it matters: an inverse search must reject invalid parents and incorrect board or bag successors.
+law inverse_replay_sound:
+  for +child: Game.State
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +move: Policy.AtlasMove
+  for checked: {InverseState.accept(child,parent,piece,move) == True{} : Bool}
+  InverseState.Edge(child,parent,piece,move)
+
+# Guarantees: every actual successful draw/play edge from a valid parent passes the replay gate.
+# Why it matters: a sound inverse filter must also retain every admitted actual predecessor.
+law inverse_replay_complete:
+  for +child: Game.State
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +move: Policy.AtlasMove
+  for +lines: Nat
+  for valid: Rules.StateValid(parent)
+  for accepted: {InverseState.replay(parent,piece,move) == Game.Played{child,lines} : Game.Outcome}
+  {InverseState.accept(child,parent,piece,move) == True{} : Bool}
+
+# Guarantees: every raw child, supplied previous bag and static placement bucket contains at most sixteen states.
+# Why it matters: complete-state traversal can retain one bounded bucket at a time.
+law inverse_state_bucket_bound:
+  for +child: Game.State
+  for +before: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +shift: Nat
+  {Nat.is_le(List.length(&2,Game.State,InverseState.bucket(child,before,piece,Policy.AtlasMove{rotation,column},shift)),16n) == True{} : Bool}
+
+# Guarantees: every actual successful draw/play from a valid parent occurs in the action, shift, bag and exact-state carrier and passes replay.
+# Why it matters: complete inverse reference traversal must contain every admitted predecessor without knowing it in advance.
+law inverse_state_predecessor_covered:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +child: Game.State
+  for +lines: Nat
+  for valid: Rules.StateValid(parent)
+  for accepted: {InverseState.replay(parent,piece,Policy.AtlasMove{rotation,column}) == Game.Played{child,lines} : Game.Outcome}
+  InverseState.Covered(child,piece,parent,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,Rules.state_board(parent)),Game.shape(piece,rotation)))

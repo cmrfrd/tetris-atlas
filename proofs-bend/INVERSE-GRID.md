@@ -105,8 +105,10 @@ root-main merge or push is performed.
 
 The existing mixed-window/taller inverse producers and retained banks are not
 changed. Their restricted ranges do not automatically coincide with this full
-carrier, and no previous UNKNOWN becomes LOSS. Host traversal/admission/replay
-correspondence and complete-state bag handling still need their own evidence.
+carrier, and no previous UNKNOWN becomes LOSS.
+[INVERSE-STATE.md](INVERSE-STATE.md) subsequently supplies pure complete-state
+bag coverage and an exact admission/draw/play gate. Host traversal/import/replay
+correspondence still needs its own evidence.
 Canonical Rust correspondence is not established by this Bend extension.
 A nonempty certified safe closed family and guaranteed entry from the actual
 empty-board initial state remain open. Geometric coverage supplies a complete

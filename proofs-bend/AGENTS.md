@@ -793,7 +793,21 @@ returns at most sixteen entries. The full 15,360-slot bound concerns candidate
 occurrences, not distinct/legal/reachable boards or aggregate memory. Actual
 successful predecessors from live normalized parents are covered; keep every
 premise. Admit and replay candidates through actual Game before calling them
-legal predecessors. Bag/draw handling and host traversal correspondence remain
-separate. Do not relabel old restricted-producer UNKNOWNs as LOSS merely because
-the new carrier is complete. Preserve ten mutants and five negatives. Keep the
+legal predecessors. INVERSE-STATE subsequently supplies pure bag/draw coverage
+and an exact replay gate; host traversal correspondence remains separate. Do
+not relabel old restricted-producer UNKNOWNs as LOSS merely because the new
+carrier is complete. Preserve ten mutants and five negatives. Keep the
 full safe-closure and actual-init entry goal intact.
+
+
+For full-state inverse work, follow [INVERSE-STATE.md](INVERSE-STATE.md).
+`Rules/InverseState.bags` retains both zero-refill and restored-piece-bit masks;
+`bucket` attaches the supplied previous bag to at most sixteen geometric parents.
+`accept` validates the parent then executes actual draw/play and exact whole-state
+matching. Keep the complete bag word and ten full U32 columns. Unfiltered buckets
+are not legal/reachable predecessors: apply the gate and use the bag list. Preserve
+valid-parent and actual-success premises, eleven mutants and five closed negatives.
+The 40-action/24-shift/2-bag/16-entry carrier bounds candidate occurrences, not
+aggregate memory or execution cost. Host iteration/import correspondence and old
+restricted producers remain separate; UNKNOWN remains UNKNOWN. Keep the full
+safe-closure and actual-init entry objective intact.

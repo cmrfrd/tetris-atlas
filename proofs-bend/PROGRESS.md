@@ -4099,3 +4099,26 @@ remain unchanged. This
 does not retroactively complete restricted producers or turn UNKNOWN into LOSS.
 Host traversal/admission/replay and bag inversion, nonempty safe closure and
 universal actual-init entry remain open.
+
+
+## Complete-state inverse carrier and exact draw/play gate
+
+[INVERSE-STATE.md](INVERSE-STATE.md) adds five universal ordinary Bend laws for
+the two previous bag masks, replay soundness/completeness, the sixteen-state
+bucket bound and complete valid actual-predecessor coverage. Generation needs no
+unknown parent and can be processed in small independent buckets. The pure gate
+checks admission and actual draw/play, including exact full successor bag.
+Fresh stripped review matches before proofs. Finite compiled controls cover
+10,896 draws, 45,840 replays and 2,000 exact recoveries; twelve final typed canaries
+pass. Eleven mutants and five negatives extend the retained controls. Draft
+proof/control/canary diagnostics are retained and documented; no premise or cap
+changes. The final default suite passes: 198 law declarations across 132 pure files, 192
+mutants (34 Game / 158 specification), 55 fresh positive entries, 58 negative
+controls, sixteen tooling-control groups and all existing finite integrations.
+The independent source/review/evidence audit preserves every old claim, proof
+body and mutation row.
+Game and all old pure proof bodies remain unchanged. Host traversal/import/replay
+correspondence, nonempty certified safe closure and universal actual-init entry
+remain open. Prior restricted-producer UNKNOWNs are unchanged. The three
+maintenance increments already completed remain the proof/tooling foundation;
+this increment resumes the active inverse/safe-set research objective.

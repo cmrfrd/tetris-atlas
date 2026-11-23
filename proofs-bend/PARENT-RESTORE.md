@@ -105,6 +105,7 @@ remain unchanged.
 [SUBMASKS.md](SUBMASKS.md) subsequently establishes complete mask coverage
 for fixed placement metadata and the sixteen-candidate bound.
 [INVERSE-GRID.md](INVERSE-GRID.md) then supplies complete action/shift/geometric
-candidate coverage. Host correspondence, candidate admission/replay and bag
-inversion remain open. These bridges do not establish a nonempty safe closed
+candidate coverage. [INVERSE-STATE.md](INVERSE-STATE.md) subsequently supplies
+pure bag inversion and exact candidate admission/replay. Host correspondence
+remains open. These bridges do not establish a nonempty safe closed
 family or universal safe entry from the actual empty-board initial state.

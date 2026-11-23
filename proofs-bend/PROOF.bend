@@ -1,4 +1,5 @@
 import Base
+import ./Proofs/InverseState.bend as InverseStateProof
 import ./Rules/Policy.bend as Policy
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
@@ -703,3 +704,19 @@ def Laws.inverse_parent_bucket_bound(child,piece,rotation,column,shift):
 
 def Laws.geometric_predecessor_covered(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted):
   InverseGridProof.covered(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted)
+
+# ---- Complete-state inverse carrier and exact replay ----
+def Laws.inverse_draw_bag_covered(before,piece,after,drawn):
+  InverseStateProof.bag_cover(before,piece,after,drawn)
+
+def Laws.inverse_replay_sound(child,parent,piece,move,checked):
+  InverseStateProof.accept_sound(child,parent,piece,move,checked)
+
+def Laws.inverse_replay_complete(child,parent,piece,move,lines,valid,accepted):
+  InverseStateProof.accept_complete(child,parent,piece,move,lines,valid,accepted)
+
+def Laws.inverse_state_bucket_bound(child,before,piece,rotation,column,shift):
+  InverseStateProof.bucket_bound(child,before,piece,Policy.AtlasMove{rotation,column},shift)
+
+def Laws.inverse_state_predecessor_covered(parent,piece,rotation,column,child,lines,valid,accepted):
+  InverseStateProof.covered(parent,piece,rotation,column,child,lines,valid,accepted)
