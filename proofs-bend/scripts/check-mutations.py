@@ -17,6 +17,7 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('graph-forget-older-rows', 'Bool.and(local(head, older, goal), check(older, goal))', 'local(head, older, goal)', 'programs', 'Proofs/ReturnDag.bend', 'Rules/ReturnDag.bend'),
     ('key-byte-mask-511', 'BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,255)', 'BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,511)', 'boundary_key_byte_exact', 'PROOF.bend', 'LAWS.bend'),
     ('key-column-order', 'BoundaryKey.BoardKey{BoundaryKey.narrow_byte(a),BoundaryKey.narrow_byte(b),', 'BoundaryKey.BoardKey{BoundaryKey.narrow_byte(b),BoundaryKey.narrow_byte(a),', 'boundary_key_column_order', 'PROOF.bend', 'LAWS.bend'),
     ('key-reencode-zero', '{BoundaryKey.encode(BoundaryKey.decode(key)) == key : BoundaryKey.BoardKey}', '{BoundaryKey.encode(BoundaryKey.decode(key)) == BoundaryKey.encode(Game.init()) : BoundaryKey.BoardKey}', 'boundary_key_reencode', 'PROOF.bend', 'LAWS.bend'),

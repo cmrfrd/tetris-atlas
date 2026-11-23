@@ -530,3 +530,19 @@ preserve source hashes, eight-FD bounds and postorder relocation. A rank-lifting
 storage test is not a universal theorem or actual play of another bag. Recheck
 origins and full bounded/SQL/canonical acceptance for every positive. Never
 transfer an exact-current-bag obstruction into a longer-horizon rejection.
+
+For conditional multi-root sources, follow
+[PREDECESSOR-BANK.md](PREDECESSOR-BANK.md) and run
+`make test-suffix-root-bank` after verifier/protocol changes. Every stored row
+must pass complete actual replay and per-root canonical acceptance with both
+leaf controls, independent SQL inclusion and exact raw-byte index reconstruction.
+Only the full wrapper establishes complete range coverage. Dispatch the new
+source kind separately from legacy single-root eligibility checks; require an
+independently reconstructed union before using a composite bank. Source
+admission and all-row finite soundness do not prove actual-init reachability,
+inverse completeness, target closure or survival. Keep per-command work/wall
+and combined positive-row caps, plus four total Game workers across overlapping
+cohorts. Record phase restrictions as restrictions of the exact hint lane;
+uncapped missed-hint searches remain UNKNOWN. A raw generated component needs
+actual-prefix and full acceptance controls before bank inclusion. Preserve
+failed drafts and externally capped final reproductions separately.

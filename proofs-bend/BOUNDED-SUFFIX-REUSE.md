@@ -122,9 +122,12 @@ The native runner is not replaced by this prototype.
 
 An exact inventory of the fixed positive bank finds counts by remaining rank
 one through six of 4,132 / 3,932 / 1,017 / 163 / 14 / 1, and **zero rank-seven
-facts**. This is a guidance gap at the next bag boundary, not a proof that no
-full-bag return exists. A target-directed predecessor expansion or a different
-candidate is a better next experiment than repeatedly raising these depth-first
+facts**. The legacy index explicitly excludes rank seven, so that index count
+alone cannot decide eligibility of full-bag source roots. The subsequent
+[source audit](PREDECESSOR-BANK.md) checks all 730 rank-seven source roots and
+finds none eligible for C. This is a guidance gap at the next bag boundary,
+not a proof that no full-bag return exists. A target-directed predecessor
+expansion or a different candidate is a better next experiment than repeatedly raising these depth-first
 budgets. Any newly generated predecessor policy needs full actual successor,
 admission, exact-target and canonical checks before bank inclusion.
 

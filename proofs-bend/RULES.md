@@ -296,6 +296,16 @@ mutations, plus twelve negative controls. Typed graph soundness is an ordinary
 Bend result; file/host/backend correspondence and a closed safe family remain
 open. This does not extend the established two-bag survival horizon.
 
+`return_graph_all_rows` exposes the constructive all-listed-row form: checking
+the entire typed list supplies a separate nonempty finite checked ReturnTree
+with structural depth at most each row's rank, including disconnected rows.
+An empty list yields Unit and no root. It does not establish initial
+reachability, one global memoryless policy, exact graph unfolding or target
+closure. Blind statement review, the ordinary 115-law suite and a mutation that
+forgets older-row checking pass. [PREDECESSOR-BANK.md](PREDECESSOR-BANK.md)
+records the separate large-file computational checks and unproved host/backend
+bridges; runtime Game and graph definitions are unchanged.
+
 
 `solid_column_exact` proves the constant-time word test equals a structural low-
 ones/high-zeros predicate on every raw U32, including zero and wrapping all-ones.

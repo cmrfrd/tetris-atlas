@@ -3537,3 +3537,32 @@ Root guidance, RULES and Game performance docs need no behavioral edit. No
 dependency is added or kernel/external/GPU/root workspace/merge gate run. Formal
 Rust/host/file/codec/backend, hard memory, certified safe closure and guaranteed
 entry remain open. The full goal is still active and unachieved.
+
+## Multi-root conditional predecessor bank
+
+`PREDECESSOR-BANK.md` records a no-clear backward AND-join source with 63,003
+separately checked conditional roots and 60,588 new distinct facts. The exact
+composite bank reaches 69,847 states in 963 sources, with zero overlap with the
+49,744 checked same-target negatives. Complete fresh actual/per-root canonical/
+SQL/index checks pass in 62 three-worker ranges; the old bank is independently
+rechecked in the fourth worker. A fresh externally capped producer reproduction
+matches certificate bytes. Initial pilots without the wall wrapper remain
+separate. Source admission is not initial reachability or inverse completeness.
+
+`return_graph_all_rows` exposes the existing all-row constructive graph proof.
+Blind statement review, the new older-row-omission mutation rejection, the full
+115-law default suite and optional semantic bank gate pass. Empty lists assert
+no root; neither the law nor the large compiled acceptance proves safe closure
+or the host/decoder/backend bridge. Game, native/vendor/adapter sources and pins
+are unchanged. No kernel/external/GPU/native integration/root Cargo/merge gate
+is run, and no production optimization is promoted.
+
+Cut-four/three/two initial regressions reproduce identical T27 bytes and six
+uncapped UNKNOWNs. One raw J rank-three row still needs actual-prefix and full
+acceptance before bank inclusion. A complete source audit distinguishes the
+legacy index's deliberate rank-seven omission from all 730 underlying
+rank-seven roots being ineligible for C. A host cell-phase audit excludes closed
+fixed-seven-piece policies confined to the current rank-four hint lane only;
+deeper and variable-duration lanes remain open. Next are component acceptance
+and row-clearing predecessors. C and the selected boundary checkpoint remain
+unchanged, and infinite play from empty is still unachieved.

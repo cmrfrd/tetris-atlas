@@ -413,6 +413,14 @@ new winning initial piece or runtime speedup is claimed.
 
 ## Evidence and trust
 
+[PREDECESSOR-BANK.md](PREDECESSOR-BANK.md) adds complete verification of
+multi-root suffix sources and `return_graph_all_rows`, checked by the ordinary
+Bend checker. A 63,003-row backward-generated source expands the composite
+conditional bank to 69,847 exact states. Three initial regressions retain T27
+and six UNKNOWNs; C closure and full empty-board entry remain open. Run
+`make test-suffix-root-bank` in this directory for the self-contained semantic
+controls. Raw J rank-three output remains unaccepted and excluded from the bank.
+
 [SQLITE.md](SQLITE.md) documents the locally vendored SQLite package, its pinned
 source/license, two Bend 2.0.40 compatibility patches and tested native prepared
 lookup adapter. The IO module stays outside every proof closure; existing search

@@ -768,6 +768,14 @@ law return_graph_sound:
   for checked: {ReturnDag.accepts(nodes, goal, root, state, depth) == True{} : Bool}
   ReturnDag.Program(goal, state, depth)
 
+# Guarantees: Checking a postorder graph supplies a separate nonempty finite return program for every listed row, including rows unreachable from another selected root. An empty list supplies Unit and no root.
+# Why it matters: A suffix bank may expose many independent roots; checking only one root must not leave the other stored policies unjustified. Initial reachability and target closure remain separate.
+law return_graph_all_rows:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnDag.check(nodes, goal) == True{} : Bool}
+  ReturnDag.Programs(nodes, goal)
+
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.

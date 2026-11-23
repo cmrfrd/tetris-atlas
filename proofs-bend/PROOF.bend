@@ -492,6 +492,9 @@ def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
 def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
   ReturnDagProof.sound(nodes, goal, root, state, depth, checked)
 
+def Laws.return_graph_all_rows(nodes, goal, checked):
+  ReturnDagProof.programs(nodes, goal, checked)
+
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)
