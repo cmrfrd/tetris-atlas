@@ -141,3 +141,9 @@ evidence must address the unrestricted gap: independently checked obstructions,
 inverse-completeness/height reasoning, a separately identified strategy or target
 family, or longer-horizon entry. The full safe-set and empty-init goal remains
 active; conditional state counts do not establish it.
+
+[REFLECTION-TARGET.md](REFLECTION-TARGET.md) subsequently tests a separately
+identified union of C and its reflections, with freshly accepted reflected and
+mixed-piece sources. It preserves this original target, bank, checkpoint and
+all UNKNOWNs. Those larger-target results do not turn the current fixed-cut
+misses into unrestricted negatives or certify either target as safe.

@@ -677,3 +677,15 @@ Use a new identified experiment before applying these necessary bounds to a
 producer; preserve earlier banks/UNKNOWNs and check complete inverse/action/join
 coverage separately. These theorems do not make the retained bank inverse-complete
 or prove safe closure or universal initial entry.
+
+For reflection-target experiments, follow `REFLECTION-TARGET.md`. Reverse full
+columns and swap S/Z and L/J piece identities and bag bits together, respecting
+actual canonical rotation labels. No general reflection theorem is assumed:
+require fresh complete actual/SQL/canonical acceptance of every transformed row.
+A larger target requires exact old-target inclusion before positive reuse;
+old target-specific negatives do not transfer. Preserve old source IDs and bind
+new filters to their own immutable indices. Count complete mixed-piece AND
+joins separately from whole-program reflection, keep input-offer and combined
+positive-row caps, and require fresh acceptance before admitting a new group.
+Keep actual-origin all-piece boundary coverage and safe closure distinct from
+conditional source counts or finished fixed-cut searches.

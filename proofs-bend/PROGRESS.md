@@ -23,6 +23,27 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Separate reflection target and mixed two-piece responses
+
+[REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests R = C union mirror(C), with
+1,333 exhausted boards and a fresh target/cache lifetime. Every transformed
+physical row in 84 reflected sources receives fresh actual Game, exact SQL and
+per-root canonical compiled Bend acceptance, including both full controls.
+Exact raw/receipt unions add 359,448 facts. The first 287-query boundary sweep
+finishes without cutoffs and reproduces only the known J response; misses remain
+UNKNOWN for unrestricted R return.
+
+Twelve retained-offer masks fit the unchanged input cap and yield fifty new
+mixed parent groups. All fifty pass fresh acceptance in 106 physical rows.
+The new old-first bank has 2,431,584 facts / 1,785 sources. Nine masks need bounded
+windows and remain unattempted. The subsequent 287-query sweep also finishes
+without cutoffs and finds only
+the existing J response. Final source/census/cohort audits, origin/720-order
+acceptance and rebound response controls pass. The linked document records
+exact digests and unrun gates. No checkpoint is installed, old negative facts are not reused, and no safe closure,
+universal initial entry, general reflection or inverse-completeness claim is
+made. Public Game/proof/toolchain/vendor sources remain unchanged.
+
 ### Height envelopes along actual successful histories
 
 [HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) adds four general ordinary Bend laws

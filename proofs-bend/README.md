@@ -37,8 +37,13 @@ finite actual successful history from init. [HEIGHT-TRANSITIONS.md](HEIGHT-TRANS
 adds exact clearing-height arithmetic and the four-row hard-drop growth bound.
 [HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) proves the directional history bounds
 and parent/temporary envelopes, with a seven-drop arithmetic table. Applying them
-to complete search and proving safe continuation remain open; producers, search
-data and configured bounds are unchanged.
+to complete search and proving safe continuation remain open. The game kernel
+remains unchanged.
+
+[REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests a separately identified
+1,333-board target and fifty newly checked mixed two-piece responses. Safe
+closure and universal initial entry remain open; the old target/checkpoint stay
+unchanged.
 
 ## Start
 

@@ -127,9 +127,12 @@ the C target, selected checkpoint and T24/J literal witnesses are unchanged.
 All eighteen vendored SQLite file identities also pass, including recorded
 compatibility patches; unchanged runtime receipts in `SQLITE.md` are reused.
 
-The next work is a separately identified search experiment using these proved
-necessary envelopes with exact origin/count/endpoint binding. Preserve all prior
-banks and UNKNOWNs. Require complete inverse proposal/window/action coverage,
+[REFLECTION-TARGET.md](REFLECTION-TARGET.md) subsequently tests a separately
+identified height-eight endpoint family from the actual height-four T24 starts.
+Its retained one/two-piece source limits match the necessary twelve/sixteen-row
+bounds. This does not establish inverse completeness or apply a new runtime
+pruner. Prior banks and UNKNOWNs remain preserved. Require complete inverse
+proposal/window/action coverage,
 complete current-piece joins and fresh independent certificate acceptance before
 any completeness or negative claim. The existing retained input coverage is not
 made inverse-complete by these theorems. All-seven responses, continuing safe

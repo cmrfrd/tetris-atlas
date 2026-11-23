@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests a separate 1,333-board
+candidate R containing C and its reflections. All 84 reflected rank-one/two
+sources pass fresh complete actual/SQL/canonical acceptance; exact source unions
+add 359,448 facts while preserving prior entries. A twelve-mask retained-offer
+census identifies fifty new mixed parents; their 106 physical rows pass fresh
+acceptance and add exactly fifty more facts. Nine higher-input masks remain
+unattempted. No general reflection or inverse-completeness theorem is assumed;
+old target-specific negatives do not transfer. The linked document records
+both complete 287-query boundary cohorts and their passing final audit. Each
+finishes without cutoffs and finds only the existing independently accepted J
+response. All-piece safe closure and guaranteed initial entry remain open.
+Game, ordinary proofs,
+the old C target and the selected checkpoint are unchanged.
+
 [HEIGHT-ENVELOPES.md](HEIGHT-ENVELOPES.md) establishes four more ordinary Bend
 laws: exact successful pre-clear merge height; both endpoint height bounds over
 actual successful histories; and parent/temporary bounds from both capped
