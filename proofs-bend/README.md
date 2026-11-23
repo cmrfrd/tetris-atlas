@@ -26,6 +26,11 @@ as a separate bounded entry. [FIRST-BAG-FRONTIER.md](FIRST-BAG-FRONTIER.md) reco
 the checked mask frontier and its restrictions. The other six initial pieces
 and safe closure remain open; the existing T27 response is preserved.
 
+[PHASE-SIX-CONTINUATION.md](PHASE-SIX-CONTINUATION.md) adds literal Bend proofs
+for one next-bag J response from one T24 terminal board, with all 720 residual
+orders reaching a single exhausted board. Other next pieces and closure remain
+unresolved.
+
 ## Start
 
 Requires Git, make, Python 3, and **Bun 1.3.9** on PATH. Bun is already present on
@@ -68,6 +73,8 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `bench/Main.bend` | Runtime-only native/JS benchmark; outside the proof imports |
 | `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
+| `Examples/T24LeafJReturn.bend` | Literal J response and all-720-order return from one exhausted T24 terminal board |
+| `PHASE-SIX-CONTINUATION.md` | Exact next-bag branch, phase-compatible discovery, acceptance and remaining closure gaps |
 | `Examples/T24Return.bend` | Literal actual T opening and compositional finite online return proof |
 | `T24-RETURN.md` | Exact finite claim, proof structure, acceptance and controls |
 | `FRONTIER-HINT-INDEX.md` | Exact merged program index, origin-checked T24 reuse and capped boundary queries |

@@ -17,6 +17,9 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('t24-leaf-j-prefix', 'H.PlayRecord{G.J{},G.R90{},2n,', 'H.PlayRecord{G.J{},G.R90{},3n,', 't24_leaf_j_response', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
+    ('t24-leaf-j-target-bag', '[G.State{G.Board{0,0,0,3,1,3,3,3,7,15},0}]', '[G.State{G.Board{0,0,0,3,1,3,3,3,7,15},127}]', 'leaf_1', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
+    ('t24-leaf-j-o-response', '62,G.O{}},5n,target(),5n,', '62,G.O{}},6n,target(),5n,', 'program_63', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
     ('t24-prefix-first-drop', 'H.PlayRecord{G.T{},G.R180{},4n,', 'H.PlayRecord{G.T{},G.R180{},5n,', 't24_prefix_reaches', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
     ('t24-target-leaf', '[G.State{G.Board{0,0,0,0,3,7,7,7,15,7},0},', '[G.State{G.Board{0,0,0,0,2,7,7,7,15,7},0},', 'leaf_1', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
     ('t24-first-o-response', '110,G.O{}},7n,target(),5n,', '110,G.O{}},8n,target(),5n,', 'program_362', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),

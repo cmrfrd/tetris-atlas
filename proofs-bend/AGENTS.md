@@ -628,3 +628,12 @@ Reusing identical T24 bytes does not add a new initial response. Keep source
 eviction before hash/open operations, including transient descriptors. Boundary
 misses at a fixed suffix cut stay UNKNOWN; any positive needs its own concrete
 boundary origin and full current-piece acceptance before seven-choice assembly.
+
+For later-bag literal continuations, follow `PHASE-SIX-CONTINUATION.md` and the
+default `Examples/T24LeafJReturn.bend` entry. Choose endpoint phases and cell
+bounds from the actual prior boundary; the eighteen-cell seed bound covers the
+current T24 leaves, not all states. Preserve compatible old positives omitted by
+capped scans with fresh complete acceptance. Bind literal proofs to frozen
+reviewed statements and every accepted source edge. A specific boundary/J
+program with one exact terminal board remains conditional: require all seven
+current pieces and continuing target closure before claiming a safe set.

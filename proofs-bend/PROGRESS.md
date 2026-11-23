@@ -3740,3 +3740,44 @@ Public Game/proof/checker/vendor/toolchain sources, C and the selected checkpoin
 remain unchanged. Broader default/kernel/backend/root/merge gates are not rerun.
 Next work must address missing complete responses and other-phase continuation;
 larger conditional counts alone do not establish safe closure or infinite play.
+
+## Literal phase-six J continuation from a T24 terminal board
+
+[PHASE-SIX-CONTINUATION.md](PHASE-SIX-CONTINUATION.md) supplies two literal Bend
+claims in `Examples/T24LeafJReturn.bend`. From exhausted columns
+`[0,0,0,0,3,7,7,7,15,7]`, actual next J at R90/column 2 clears zero rows and
+reaches the exact mask-63 state. A nonempty online program covers all 720
+remaining orders and reaches one exhausted sixteen-cell board. The literal
+proof uses 63 compositional programs / 192 edges, independently bound to the
+fully accepted projected certificate. Clean context-free statement review
+confirms the scope before proof generation; a context-inheriting review is
+stopped and not counted. The initial ordinary check passes under the unchanged
+ten-CPU/sixty-wall limits. It is not a kernel verdict.
+
+The separate phase-six lane seeds all 82 matching C boards with an eighteen-cell
+initial-boundary bound, covering both eight/eighteen-cell T24 leaf cases.
+All 141 retained tables / 1,097,734 physical rows / 1,151 complete range receipts
+pass fresh all-row actual/SQL/per-root compiled checks. Missing old compatible
+positives are preserved with fresh checks. Exact source unions produce 415,956
+phase-six states, adding 380,098 eligible facts to the unchanged old hint index
+for 1,881,713 total states. Twenty-seven offer-capped scans remain incomplete;
+the absent mask-125 source leaves rank seven UNKNOWN. A 155,400-call actual
+boundary census finds only two rank-six response pairs, one at the stated T24
+leaf, and no all-seven boundary. Complete concrete-boundary origin and all
+residual-order acceptance are supplied for that J component only.
+
+Compatibility, work/row UNKNOWN, wrong legal origin, broken available-response
+and exact-index controls pass. The public runtime Game, generic proofs, C,
+selected checkpoint, toolchain and SQLite implementation remain unchanged.
+Other first draws at this boundary, other initial pieces, full continuing
+closure and infinite play remain open. Optional kernel/external/backend/GPU,
+root Cargo and merge gates are not rerun for this isolated proof/data change.
+
+Final `make test` passes in 331.25 observed seconds, including the separate new
+ordinary entry, all 34 core / 81 specification-certificate mutations, 26 negative
+controls and unchanged finite runtime/integration checks. The three new controls
+reject at the intended prefix, shared leaf and program proof sites after valid
+baselines pass. Public source reproduction and exact literal/source/task/origin
+audits pass. There are now 115 general and 31 example law declarations. Root
+agent guidance, RULES and kernel PERFORMANCE were reviewed; their semantics and
+historical measurements need no change for this literal proof addition.

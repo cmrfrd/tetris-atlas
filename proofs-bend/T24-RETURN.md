@@ -1,5 +1,11 @@
 # Literal T24 online first-bag return
 
+[PHASE-SIX-CONTINUATION.md](PHASE-SIX-CONTINUATION.md) subsequently proves one
+specific next-bag branch from the literal eighteen-cell terminal board
+`[0,0,0,0,3,7,7,7,15,7]`: current J followed by all 720 residual orders reaches
+one exhausted phase-six board. It supplies no all-seven next-bag policy or
+closure guarantee for this target family.
+
 `Examples/T24Return.bend` establishes two closed laws in the ordinary pinned
 Bend checker:
 

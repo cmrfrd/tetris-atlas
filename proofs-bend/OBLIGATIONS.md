@@ -16,6 +16,23 @@ is supplied.
 
 ## Current claims
 
+[PHASE-SIX-CONTINUATION.md](PHASE-SIX-CONTINUATION.md) adds two literal ordinary
+Bend claims for one exhausted T24 terminal board. Its actual next draw J with
+R90/column 2 reaches the exact mask-63 successor with zero lines; a nonempty
+six-response online program covers all 720 residual orders and reaches one
+literal exhausted sixteen-cell board. Clean blind statement review, complete
+concrete-boundary origin/replay/SQL/compiled checks and exact literal binding
+pass. This is a conditional one-current-piece continuation, not all-seven
+boundary coverage or safe closure. The independent phase-six source union adds
+380,098 eligible facts to the merged index, now 1,881,713 states; all 141 tables
+and 1,151 complete range receipts pass. Twenty-seven offer-capped commands and
+the missing mask-125/rank-seven case stay UNKNOWN. Native/kernel/external/root
+gates are not rerun. Final `make test` passes: 115 general / 31 example laws,
+34 core / 81 specification-certificate mutations and 26 negative controls.
+The target-bag mutation fails in its shared leaf helper, as documented; it is
+not an isolated law-section rejection. This is ordinary checking, not a kernel
+verdict or a formal Rust/host/decoder/backend correspondence theorem.
+
 [FRONTIER-HINT-INDEX.md](FRONTIER-HINT-INDEX.md) integrates all 514 accepted
 frontier sources with the preserved 967-source general bank: 1,501,615 exact
 eligible states. Independently rebuilt raw and receipt indexes agree on every
