@@ -923,3 +923,9 @@ For weighted third-bag coverage, follow [WEIGHTED-THIRD.md](WEIGHTED-THIRD.md).
 Freeze exact incoming counts, verify every reflected continuation, and
 check final-move changes against both complete destinations. Rebuild
 the weighted frontier and preserve all covered pairs.
+
+
+When composing checked horizons, follow [WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md).
+Bind exact incoming weights to accepted programs and compare a graph
+tally with independent replay before multiplying their counts.
+Count a full next bag only at roots with an accepted continuation.

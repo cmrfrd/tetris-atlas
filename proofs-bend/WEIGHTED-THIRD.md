@@ -74,3 +74,7 @@ The maintained Game, proof sources and build gates match the prior
 fully checked revision. Fresh finite checks passed. The full Bend
 suite, optional BendTT and native/SQLite gates, and root Rust
 gates were skipped for this research change.
+
+
+[WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) composes these checked
+third-bag programs and extends finite fourth-bag coverage.

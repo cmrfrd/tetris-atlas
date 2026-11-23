@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) composes the covered third-bag
+frontier and verifies fourth-bag continuation for 920,328,548 triples.
+
 [WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) verifies third-bag continuation
 for 2,323,376 ordered pairs from actual init.
 

@@ -4282,3 +4282,12 @@ roots and 1,331 final-move redirects. The complete two-bag policy
 still covers all 25,401,600 ordered pairs. Checked third-bag coverage
 rises from 752,028 to 2,323,376 pairs across 424 exact roots. Certified
 safe closure and guaranteed safe entry remain open.
+
+
+## Weighted fourth-bag continuation
+
+[WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) composes all 424 checked
+third-bag programs and binds every endpoint count to independent
+replay. The 253 new fourth-bag programs and 1,879 third-bag final
+move redirects establish fourth-bag coverage for 920,328,548 triples.
+Universal coverage and a closed safe family remain open.

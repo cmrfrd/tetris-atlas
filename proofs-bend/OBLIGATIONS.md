@@ -16,6 +16,10 @@ is supplied.
 
 ## Current claims
 
+[WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) verifies fourth-bag continuation
+for 920,328,548 of the 11,709,815,040 covered three-bag orders. Universal
+third-bag continuation, safe closure and guaranteed entry remain open.
+
 [WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) preserves all 25,401,600 ordered
 pairs and checks full third-bag continuation for 2,323,376 of them.
 Full third-bag coverage, safe closure and guaranteed safe entry remain open.
