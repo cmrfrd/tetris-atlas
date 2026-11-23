@@ -4273,3 +4273,12 @@ target. The J branch replacement preserves all 25,401,600 ordered
 pairs and reaches 487,861 boards. Reusing checked roots and installing
 the branch raises third-bag coverage to 752,028 ordered pairs.
 Safe closure and universal safe entry remain open.
+
+
+## Weighted third-bag coverage
+
+[WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) verifies 252 new continuation
+roots and 1,331 final-move redirects. The complete two-bag policy
+still covers all 25,401,600 ordered pairs. Checked third-bag coverage
+rises from 752,028 to 2,323,376 pairs across 424 exact roots. Certified
+safe closure and guaranteed safe entry remain open.

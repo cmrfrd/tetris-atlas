@@ -16,6 +16,10 @@ is supplied.
 
 ## Current claims
 
+[WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) preserves all 25,401,600 ordered
+pairs and checks full third-bag continuation for 2,323,376 of them.
+Full third-bag coverage, safe closure and guaranteed safe entry remain open.
+
 [BRIDGED-RENEWAL.md](BRIDGED-RENEWAL.md) keeps all 25,401,600 ordered
 pairs from actual init, reaches 487,861 second-bag boards, and checks
 third-bag continuation for 752,028 ordered pairs. Safe closure and

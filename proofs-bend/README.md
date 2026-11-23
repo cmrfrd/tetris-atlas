@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) verifies third-bag continuation
+for 2,323,376 ordered pairs from actual init.
+
 [BRIDGED-RENEWAL.md](BRIDGED-RENEWAL.md) reuses the phase-six suffix bank
 in the verified two-bag policy. It preserves all ordered pairs and raises
 checked third-bag coverage to 752,028 pairs.

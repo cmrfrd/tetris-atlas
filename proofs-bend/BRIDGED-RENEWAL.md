@@ -93,3 +93,7 @@ command RSS was 155,009,024 bytes. Fresh finite checks passed.
 The full Bend suite, optional BendTT and native/SQLite gates, and
 root Rust gates were skipped for this isolated work on unchanged
 maintained Game and proof sources.
+
+
+[WEIGHTED-THIRD.md](WEIGHTED-THIRD.md) expands the checked third-bag
+programs and redirects final moves using this weighted frontier.

@@ -917,3 +917,9 @@ Bind imported suffixes to the exact target phase and independently
 check every new continuation. When replacing a selected first-draw
 branch, replay the complete component and recompute the weighted
 frontier while preserving all other programs and edges.
+
+
+For weighted third-bag coverage, follow [WEIGHTED-THIRD.md](WEIGHTED-THIRD.md).
+Freeze exact incoming counts, verify every reflected continuation, and
+check final-move changes against both complete destinations. Rebuild
+the weighted frontier and preserve all covered pairs.
