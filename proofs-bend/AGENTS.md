@@ -910,3 +910,10 @@ For early renewal repairs, follow [EARLY-RENEWAL.md](EARLY-RENEWAL.md).
 Freeze the complete prefix domain for the tested entry policy, preserve
 the earlier moves, and replay every order using a replacement into the
 exact target. Compare against the latest checked baseline at each root.
+
+
+For phase-six bank reuse, follow [BRIDGED-RENEWAL.md](BRIDGED-RENEWAL.md).
+Bind imported suffixes to the exact target phase and independently
+check every new continuation. When replacing a selected first-draw
+branch, replay the complete component and recompute the weighted
+frontier while preserving all other programs and edges.

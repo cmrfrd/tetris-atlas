@@ -4263,3 +4263,13 @@ all 930 actual first-bag endpoints. The 45 revised whole-bag policies
 verify 572 additional returns into K′. Both 70-query first-draw cohorts
 remain unresolved for unrestricted play. Safe closure and universal
 entry remain open.
+
+
+## Phase-six bridge into the verified two-bag policy
+
+[BRIDGED-RENEWAL.md](BRIDGED-RENEWAL.md) verifies four new phase-six
+continuation roots and binds the older upper-rank bank to the enlarged
+target. The J branch replacement preserves all 25,401,600 ordered
+pairs and reaches 487,861 boards. Reusing checked roots and installing
+the branch raises third-bag coverage to 752,028 ordered pairs.
+Safe closure and universal safe entry remain open.

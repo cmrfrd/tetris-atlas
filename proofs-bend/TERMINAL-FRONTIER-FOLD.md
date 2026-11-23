@@ -107,3 +107,7 @@ covers those same sources. This turn runs the finite Game, Bend,
 byte-audit, endpoint and weighted-continuation checks described above.
 Optional BendTT, native/SQLite and root Rust gates were not rerun for
 this isolated documentation and computation turn.
+
+
+[BRIDGED-RENEWAL.md](BRIDGED-RENEWAL.md) installs a separately checked
+J branch and extends the weighted third-bag coverage audit.
