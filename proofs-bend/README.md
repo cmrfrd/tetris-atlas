@@ -57,11 +57,20 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[INVERSE-GRID.md](INVERSE-GRID.md) proves complete factored geometric
+board-predecessor coverage: forty actions, twenty-four live shifts, and at most
+sixteen parent entries per bucket, with no unknown-parent input to generation.
+Every successful live normalized predecessor is represented. Candidate legality,
+host traversal/replay correspondence, bag inversion, safe closure and empty-board
+entry remain separate. The corpus now has 153 public, 37 example and two helper
+laws; the game kernel is unchanged.
+
 [SUBMASKS.md](SUBMASKS.md) proves sound and complete finite clear-mask
 coverage for fixed placement metadata, exact general output size and at most
 sixteen game candidates. The actual clear mask is retained on normalized inputs.
-The corpus now has 148 public, 36 example and two helper laws. Full geometric
-predecessor enumeration, safe closure and empty-board entry remain open.
+That snapshot has 148 public, 36 example and two helper laws. INVERSE-GRID
+subsequently closes geometric candidate coverage; host correspondence, safe
+closure and empty-board entry remain open.
 
 [PARENT-RESTORE.md](PARENT-RESTORE.md) adds four general laws recovering the
 exact parent board after a disjoint overlay or live canonical merge, and after

@@ -4080,3 +4080,22 @@ and four literal negatives pin the boundaries. The final `make test` passes in
 negatives, sixteen tooling-control groups and all finite integrations. Independent
 source/review/evidence audit passes. Full geometric/host inverse coverage, a
 nonempty safe closed family and universal actual-init entry remain open.
+
+
+## Complete factored geometric predecessor carrier
+
+[INVERSE-GRID.md](INVERSE-GRID.md) adds five universal ordinary Bend laws:
+actual successful-action catalog membership, live canonical shift membership,
+static/actual mask-list equality, the sixteen-parent bucket bound and complete
+geometric board-predecessor coverage under live/normalized/successful premises.
+The parent-independent carrier has forty actions and twenty-four shifts and
+can be visited one bucket at a time. Fresh blind review agrees before proofs;
+finite controls cover 8,064 buckets, 446,880 raw plays and 6,330 exact recoveries. Ten
+mutants and five negative controls pin the boundaries. Final `make test` passes
+in 518.353129 seconds: 192 law declarations, 181 mutants, 54 positive entries,
+53 negatives, sixteen tooling-control groups and all finite integrations. The
+independent source/review/evidence audit passes. Game and old proof bodies
+remain unchanged. This
+does not retroactively complete restricted producers or turn UNKNOWN into LOSS.
+Host traversal/admission/replay and bag inversion, nonempty safe closure and
+universal actual-init entry remain open.

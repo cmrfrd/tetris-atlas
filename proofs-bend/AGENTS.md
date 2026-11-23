@@ -784,3 +784,16 @@ normalized parent, while the size bound requires no validity premise. Preserve
 original row coordinates, zero/high-bit cases, ten mutants and four negatives.
 Fixed-metadata mask coverage does not establish complete geometric/host inverse
 enumeration, candidate legality, safe closure or initial entry.
+
+
+For complete geometric board-predecessor coverage, follow
+[INVERSE-GRID.md](INVERSE-GRID.md). Traverse all forty actions and shifts 8–31;
+`Rules/InverseGrid.parents(child,piece,move,shift)` is parent-independent and
+returns at most sixteen entries. The full 15,360-slot bound concerns candidate
+occurrences, not distinct/legal/reachable boards or aggregate memory. Actual
+successful predecessors from live normalized parents are covered; keep every
+premise. Admit and replay candidates through actual Game before calling them
+legal predecessors. Bag/draw handling and host traversal correspondence remain
+separate. Do not relabel old restricted-producer UNKNOWNs as LOSS merely because
+the new carrier is complete. Preserve ten mutants and five negatives. Keep the
+full safe-closure and actual-init entry goal intact.

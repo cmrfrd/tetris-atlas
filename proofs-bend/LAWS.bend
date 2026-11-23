@@ -31,6 +31,7 @@ import ./Rules/RowRestore.bend as RowRestore
 import ./Rules/RowSupport.bend as RowSupport
 import ./Rules/ParentRestore.bend as ParentRestore
 import ./Rules/Submasks.bend as Submasks
+import ./Rules/InverseGrid.bend as Inverse
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1409,3 +1410,61 @@ law actual_clear_mask_candidates_bound:
   for +rotation: Game.Rotation
   for +column: Nat
   {Nat.is_le(List.length(&2,U32,Submasks.actual(board,Game.shape(piece,rotation),column)),16n) == True{} : Bool}
+
+# Guarantees: any specified actual successful play uses a rotation and column in the forty-action catalog.
+# Why it matters: finite inverse action traversal must include every accepted move.
+law successful_action_in_catalog:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  Predecessor.ActionMember(Policy.AtlasMove{rotation,column},Inverse.actions())
+
+# Guarantees: every live canonical landing shift occurs in the explicit eight-through-thirty-one grid.
+# Why it matters: inverse vertical placement traversal must include the actual live drop.
+law live_landing_shift_in_grid:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Inverse.ShiftMember(Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation)),Inverse.shifts())
+
+# Guarantees: the parent-independent mask list at the actual landing shift equals the established actual mask list.
+# Why it matters: static shift buckets must agree with actual placement metadata including list contents.
+law inverse_mask_grid_bridge:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  {Inverse.masks(piece,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation))) ==
+    Submasks.actual(board,Game.shape(piece,rotation),column) : +List<U32>}
+
+# Guarantees: every child and static piece/move/shift bucket produces at most sixteen parent entries.
+# Why it matters: inverse work can be scheduled one small bucket at a time.
+law inverse_parent_bucket_bound:
+  for +child: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +shift: Nat
+  {Nat.is_le(List.length(&2,Game.Board,Inverse.parents(child,piece,Policy.AtlasMove{rotation,column},shift)),16n) == True{} : Bool}
+
+# Guarantees: every actual successful move from a live normalized parent has its action, shift and exact parent represented in the factored grid.
+# Why it matters: complete geometric board-predecessor coverage must precede exhaustive inverse claims.
+law geometric_predecessor_covered:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  Inverse.Covered(Rules.state_board(next),piece,board,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation)))

@@ -96,7 +96,9 @@ machine is added. Root Rust/native/SQLite gates are skipped because their source
 and dependency closures are unchanged. Root guide, kernel PERFORMANCE and
 SQLite docs need no edits. No installation, root-main merge or push is performed.
 
-Mask coverage is now established for fixed placement metadata. Shape/position/
-shift enumeration, the host bridge and legal predecessor filtering remain
-separate obligations. A nonempty certified safe closed family and guaranteed
-entry from the actual empty board remain unproved.
+Mask coverage is now established for fixed placement metadata.
+[INVERSE-GRID.md](INVERSE-GRID.md) subsequently combines action/shift coverage
+with parent reconstruction into a complete factored geometric candidate carrier.
+The host bridge and legal predecessor filtering remain separate obligations.
+A nonempty certified safe closed family and guaranteed entry from the actual
+empty board remain unproved.

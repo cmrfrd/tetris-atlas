@@ -1,4 +1,5 @@
 import Base
+import ./InverseGrid.bend as InverseGridExamples
 import ./Submasks.bend as SubmasksExamples
 import ./ParentRestore.bend as ParentRestoreExamples
 import ./RowSupport.bend as RowSupportExamples

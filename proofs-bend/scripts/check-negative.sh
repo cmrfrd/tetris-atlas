@@ -502,7 +502,66 @@ law omit_sixteenth_mask:
   {Nat.is_le(List.length(&2,U32,S.actual(G.empty(),G.shape(G.I{},G.R90{}),0n)),15n) == True{} : Bool}
 def omit_sixteenth_mask(): {==}
 BEND
-for name in submask-unsupported submask-forget-zero submask-without-normalization submask-fifteen parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/grid-action-without-success.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseGrid.bend as I
+import ../../proofs-bend/Rules/Predecessor.bend as Pre
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/Placement.bend as Placement
+law omit_grid_success:
+  Pre.ActionMember(P.AtlasMove{G.R0{},10n},I.actions())
+def omit_grid_success(): Inl{{==}}
+BEND
+cat > "$scratch/grid-shift-without-live.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseGrid.bend as I
+import ../../proofs-bend/Rules/Predecessor.bend as Pre
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/Placement.bend as Placement
+def high() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
+law omit_grid_live:
+  I.ShiftMember(Placement.landing_shift(G.read_window(0n,high()),G.shape(G.I{},G.R0{})),I.shifts())
+def omit_grid_live(): Inl{{==}}
+BEND
+cat > "$scratch/grid-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseGrid.bend as I
+import ../../proofs-bend/Rules/Predecessor.bend as Pre
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/Placement.bend as Placement
+def old() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
+def child() -> G.Board: G.Board{7,7,1,1,1,1,1,1,1,1}
+law omit_grid_normalization:
+  I.Covered(child(),G.O{},old(),P.AtlasMove{G.R0{},0n},25n)
+def omit_grid_normalization(): (Inl{{==}},Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}}}}}}}}}}},Inl{{==}})
+BEND
+cat > "$scratch/grid-bucket-fifteen.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseGrid.bend as I
+import ../../proofs-bend/Rules/Predecessor.bend as Pre
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/Placement.bend as Placement
+law omit_grid_sixteenth:
+  {Nat.is_le(List.length(&2,G.Board,I.parents(G.empty(),G.I{},P.AtlasMove{G.R90{},0n},28n)),15n) == True{} : Bool}
+def omit_grid_sixteenth(): {==}
+BEND
+cat > "$scratch/grid-without-acceptance.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/InverseGrid.bend as I
+import ../../proofs-bend/Rules/Predecessor.bend as Pre
+import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Rules/Placement.bend as Placement
+def old() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
+law omit_grid_accepted_child:
+  I.Covered(G.empty(),G.I{},old(),P.AtlasMove{G.R0{},0n},27n)
+def omit_grid_accepted_child(): (Inl{{==}},Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}}}}}}}}}}}}}},Inl{{==}})
+BEND
+for name in grid-action-without-success grid-shift-without-live grid-without-normalization grid-bucket-fifteen grid-without-acceptance submask-unsupported submask-forget-zero submask-without-normalization submask-fifteen parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -573,6 +632,11 @@ for name in submask-unsupported submask-forget-zero submask-without-normalizatio
         exit 1
     fi
     case "$name" in
+        grid-action-without-success) expected=omit_grid_success ;;
+        grid-shift-without-live) expected=omit_grid_live ;;
+        grid-without-normalization) expected=omit_grid_normalization ;;
+        grid-bucket-fifteen) expected=omit_grid_sixteenth ;;
+        grid-without-acceptance) expected=omit_grid_accepted_child ;;
         submask-unsupported) expected=omit_submask_inclusion ;;
         submask-forget-zero) expected=omit_submask_zero ;;
         submask-without-normalization) expected=omit_submask_normalization ;;

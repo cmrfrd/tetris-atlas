@@ -84,6 +84,7 @@ audit-draft issue affected the passing proof gate.
 These facts justify restricting an actual clear's candidate mask to the landed
 sprite rows. [PARENT-RESTORE.md](PARENT-RESTORE.md) later composes row insertion
 with actual sprite removal, and [SUBMASKS.md](SUBMASKS.md) establishes complete
-fixed-metadata mask coverage. Host insertion and shape/position/shift coverage
-still need their own correspondence theorems. No safe closed family or universal
-entry from the actual empty board is established here.
+fixed-metadata mask coverage. [INVERSE-GRID.md](INVERSE-GRID.md) adds complete
+geometric action/shift/candidate coverage. Host insertion/traversal and legal
+replay still need their own correspondence evidence. No safe closed family or
+universal entry from the actual empty board is established here.

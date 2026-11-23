@@ -1,4 +1,5 @@
 import Base
+import ./Rules/Policy.bend as Policy
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
 import ./Proofs/Bag.bend as Bag
@@ -60,6 +61,7 @@ import ./Proofs/RowRestore.bend as RowRestoreProof
 import ./Proofs/RowSupport.bend as RowSupportProof
 import ./Proofs/ParentRestore.bend as ParentRestoreProof
 import ./Proofs/Submasks.bend as SubmasksProof
+import ./Proofs/InverseGrid.bend as InverseGridProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -685,3 +687,19 @@ def Laws.actual_clear_mask_enumerated(board,piece,rotation,column,normalized):
   SubmasksProof.actual_complete(board,Game.shape(piece,rotation),column,normalized)
 def Laws.actual_clear_mask_candidates_bound(board,piece,rotation,column):
   SubmasksProof.actual_bound(board,Game.shape(piece,rotation),column)
+
+# ---- Complete factored geometric predecessor carrier ----
+def Laws.successful_action_in_catalog(board,remaining,piece,rotation,column,next,lines,accepted):
+  InverseGridProof.successful_catalog(board,remaining,piece,rotation,column,next,lines,accepted)
+
+def Laws.live_landing_shift_in_grid(board,piece,rotation,column,live):
+  InverseGridProof.live_shift(board,piece,rotation,column,live)
+
+def Laws.inverse_mask_grid_bridge(board,piece,rotation,column):
+  InverseGridProof.mask_bridge(board,piece,rotation,column)
+
+def Laws.inverse_parent_bucket_bound(child,piece,rotation,column,shift):
+  InverseGridProof.bucket_bound(child,piece,Policy.AtlasMove{rotation,column},shift)
+
+def Laws.geometric_predecessor_covered(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted):
+  InverseGridProof.covered(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted)

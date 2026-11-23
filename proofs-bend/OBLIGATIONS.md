@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[INVERSE-GRID.md](INVERSE-GRID.md) establishes complete geometric board
+candidate coverage, combining actual action and live-shift catalog membership,
+a static-mask bridge, per-bucket bounds and exact parent membership after a
+specified successful play from a live normalized parent. Generation takes no
+unknown parent input. The carrier is factored into 40 actions / 24 shifts / at most 16 boards;
+false positives need actual Game admission/replay. Bag/draw inversion and host
+traversal correspondence remain open. Existing restricted-producer UNKNOWNs
+are unchanged. The final default suite and independent audit pass: 192 law
+declarations, 181 mutants, 54 fresh positive entries, 53 negatives, sixteen
+tooling-control groups and all finite integrations. Exact scope/evidence is in
+that guide. No nonempty safe closed family or universal actual-init entry is
+supplied.
+
+
 [SUBMASKS.md](SUBMASKS.md) closes finite clear-mask coverage for fixed placement
 metadata. Five universal ordinary laws establish sound/complete general submask
 membership, exact output count, actual normalized-merge mask inclusion and the
@@ -25,8 +39,9 @@ and shared proof bodies are unchanged. The final default gate and independent
 audit pass: 186 declarations, 171 mutants, 53 positive entries, 48 negatives,
 sixteen tooling-control groups and all finite integrations. Exact evidence is
 in that guide.
-Full shift/action/host predecessor coverage, safe closure and universal empty-board
-entry remain open.
+INVERSE-GRID subsequently supplies shift/action/geometric candidate coverage.
+Host predecessor correspondence, safe closure and universal empty-board entry
+remain open.
 
 
 [PARENT-RESTORE.md](PARENT-RESTORE.md) establishes conditional exact board
