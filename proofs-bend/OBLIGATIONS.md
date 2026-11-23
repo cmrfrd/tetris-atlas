@@ -16,7 +16,17 @@ is supplied.
 
 ## Current claims
 
-[C-SUFFIX.md](C-SUFFIX.md) records the latest target-specific finite checks:
+[C-FIRST.md](C-FIRST.md) adds 21 fixed-first-placement attempts, all UNKNOWN at
+four million calls each. A known four-piece suffix passes fresh actual/SQL/
+canonical acceptance and both full controls; it is a partial-bag control, not
+new complete entry. Separate complete mask-layer checking excludes guaranteed
+entry into the frozen rank-four hint cut at that fixed horizon, with no broader
+game-loss claim. Complete three-drop prefix replay gives 197 actually reachable
+requests across all 35 masks, including 108 with missing rank-four bank masks.
+These requests guide the next suffix expansion; safe closure and universal entry
+remain open. Game, laws, target, old bank and checkpoint are unchanged.
+
+[C-SUFFIX.md](C-SUFFIX.md) records the preceding target-specific finite checks:
 783 immutable source tables, 3,953,840 independently replayed selected edges,
 16,004 eligible physical suffix rows and 7,840 distinct full-state hints. No
 complete source root returns into the stricter 730-board C candidate. The new

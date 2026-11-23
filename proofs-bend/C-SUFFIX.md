@@ -95,8 +95,8 @@ memory gates remain open or unrun. Original selected programs and the
 730-program checkpoint are preserved. Actual init has bag 127; membership of
 the exhausted empty boundary in C still requires an actual-init/refill bridge.
 
-Next, seek a complete response into C using new first placements or a different
-bounded entry horizon, preserving the existing target and UNKNOWN results. Any
-changed target needs fresh eligibility and caches. A complete return alone still
-leaves available-piece closure over a nonempty candidate and actual-init entry
-to be established.
+[C-FIRST.md](C-FIRST.md) records the subsequent fixed-first-placement attempts,
+checked mask-cut obstruction and complete actual-init replay of the old policy's
+three-drop prefix. It supplies 197 concrete next suffix requests, prioritizing
+108 states with missing four-piece masks. Safe closure and universal entry remain
+open; a changed target would require fresh eligibility and caches.

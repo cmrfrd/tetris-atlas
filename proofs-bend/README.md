@@ -349,7 +349,10 @@ from actual init remain open; old B certificates need fresh checks for it.
 [C-SUFFIX.md](C-SUFFIX.md) independently checks the new target-specific suffix
 index across 783 source tables, retaining 7,840 exact states. No complete stored
 root qualifies; new bounded searches and membership-filter controls are recorded
-there. The 730-program checkpoint and original attempts remain unchanged.
+there. [C-FIRST.md](C-FIRST.md) then records 21 alternate first placements,
+84 million capped transitions, a checked obstruction for the fixed four-piece
+hint cut and 197 actually replayed prefix states for further suffix work.
+No complete empty-boundary response into C is found; the checkpoint is unchanged.
 
 ## Evidence and trust
 

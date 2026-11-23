@@ -404,3 +404,11 @@ new target prefilter to its own descriptor/database, retain complete member and
 invalid/corrupt/forced-hit controls, and compare equal bounded search/spool
 outputs before using it. Preserve killed partial searches as UNKNOWN and record
 last progress as a lower bound, not final work or a certificate.
+
+For C-specific first-placement alternatives and mask cuts, follow
+[C-FIRST.md](C-FIRST.md). Infer a partial-bag suffix's rank from its actual mask
+and retain a known-positive full acceptance plus work/row UNKNOWN controls.
+A missing-mask obstruction is scoped to its frozen suffix cut and horizon;
+it cannot reject later entry or unrestricted Tetris. Keep actual-init prefix
+reachability separate from universal safe entry and policy closure, and bind
+new requests to their source policy, complete-state witnesses and target bank.
