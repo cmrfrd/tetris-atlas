@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[TERMINAL-FRONTIER-FOLD.md](TERMINAL-FRONTIER-FOLD.md) preserves all
+25,401,600 ordered pairs from actual init and reduces the exact frontier
+to 487,963 boards. There are 109 checked third-bag roots, representing
+562,829 ordered pairs. Full third-bag coverage and safe closure remain
+open.
+
 [HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) preserves all
 25,401,600 ordered bag pairs from actual init while reducing the exact
 two-bag frontier to 574,209 boards. It includes a freshly checked local

@@ -4183,3 +4183,15 @@ all 25,401,600 ordered pairs. 84 reachable roots have checked third-bag
 returns. The direct held-bank census and priority R probes give partial
 responses only. A nonempty closed safe family and eventual universal
 entry into it remain open.
+
+
+## Shared final placements
+
+[TERMINAL-FRONTIER-FOLD.md](TERMINAL-FRONTIER-FOLD.md) checks all forty
+moves for 953,016 exact final-placement states. All 930 revised
+second-bag programs pass compiled Bend and independent full-order replay.
+The policy still covers all 25,401,600 ordered pairs and reaches 487,963
+distinct boards. The prior 84 checked third-bag roots remain reachable
+and 25 more pass finite continuation checks. Weighted coverage is
+562,829 ordered pairs with a checked third-bag program. Nonempty safe
+closure and guaranteed entry into it remain open.

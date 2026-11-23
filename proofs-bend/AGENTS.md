@@ -855,3 +855,11 @@ only on the observed first draw. Bind the complete first boundary atlas to
 the exact checked continuation starts. Recheck any replacement program,
 compare both directions of the frontier and edge differences, and keep
 detached UNKNOWN outcomes as historical queries.
+
+
+For terminal move sharing, follow
+[TERMINAL-FRONTIER-FOLD.md](TERMINAL-FRONTIER-FOLD.md). Freeze the complete
+reachable requests, preserve all preceding actions and moves outside the
+chosen rows, and recheck every changed graph. Measure both the exact
+distinct frontier and the ordered-pair coverage of checked continuations.
+Keep unresolved roots distinct from game-loss or safe-closure conclusions.

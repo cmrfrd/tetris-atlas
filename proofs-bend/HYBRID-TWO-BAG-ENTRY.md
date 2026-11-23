@@ -6,6 +6,10 @@ actual empty init. It reaches **574,209 exact second-bag boards**, about
 height-eight and half-deficit-twenty family. The hybrid is a separate
 certificate. Its endpoint family still needs a closure proof.
 
+The subsequent [terminal fold](TERMINAL-FRONTIER-FOLD.md) preserves
+this entry's first-bag policy and selected continuation starts. Its revised
+final moves reduce the separate second-bag frontier to 487,963 boards.
+
 ## Select the first response and compose exact continuations
 
 The [original entry](STRICT-TWO-BAG-ENTRY.md) supplies the first-bag programs

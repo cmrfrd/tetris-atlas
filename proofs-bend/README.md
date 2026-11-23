@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[TERMINAL-FRONTIER-FOLD.md](TERMINAL-FRONTIER-FOLD.md) shares verified final
+moves across exact states. The policy keeps complete two-bag coverage and
+reaches a smaller frontier of 487,963 boards.
+
 [HYBRID-TWO-BAG-ENTRY.md](HYBRID-TWO-BAG-ENTRY.md) composes the four checked
 R openings with the original O, S and Z programs. It preserves complete
 two-bag entry into the broader family and reduces the frontier to 574,209
