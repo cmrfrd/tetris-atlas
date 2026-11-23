@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) verifies 2,500,013,243,586
+covered five-bag orders ending at exhausted empty. The selected 3,763
+program options have empty closure. Universal entry into a safe
+family remains open.
+
 [WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) verifies fourth-bag continuation
 for 920,328,548 of the 11,709,815,040 covered three-bag orders. Universal
 third-bag continuation, safe closure and guaranteed entry remain open.

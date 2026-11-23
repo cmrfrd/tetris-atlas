@@ -4291,3 +4291,12 @@ third-bag programs and binds every endpoint count to independent
 replay. The 253 new fourth-bag programs and 1,879 third-bag final
 move redirects establish fourth-bag coverage for 920,328,548 triples.
 Universal coverage and a closed safe family remain open.
+
+
+## Five-phase returns and closure check
+
+[FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) composes 284 fourth-bag
+programs and checks 246 fifth-bag continuations. Paired replay
+verifies 2,500,013,243,586 covered five-bag orders ending at empty.
+The 2,804-root candidate and 3,763-option menu eliminate to
+empty in two rounds. Safe closure and guaranteed safe entry remain open.

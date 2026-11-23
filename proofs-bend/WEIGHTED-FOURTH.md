@@ -89,3 +89,7 @@ Fresh finite checks pass on the unchanged maintained Game and
 proof sources. The full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped for this
 research computation.
+
+
+[FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) composes these checked
+fourth-bag programs and verifies selected returns to phase zero.

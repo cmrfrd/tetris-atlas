@@ -929,3 +929,8 @@ When composing checked horizons, follow [WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md)
 Bind exact incoming weights to accepted programs and compare a graph
 tally with independent replay before multiplying their counts.
 Count a full next bag only at roots with an accepted continuation.
+
+
+For five-phase renewal, follow [FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md).
+Check exact exhausted terminal words, preserve earlier covered orders,
+and compute closure over complete checked program alternatives.

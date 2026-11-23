@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) verifies returns to exhausted
+empty among covered five-bag orders and checks the recorded menu for closure.
+
 [WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) composes the covered third-bag
 frontier and verifies fourth-bag continuation for 920,328,548 triples.
 
