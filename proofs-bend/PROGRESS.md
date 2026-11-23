@@ -4300,3 +4300,13 @@ programs and checks 246 fifth-bag continuations. Paired replay
 verifies 2,500,013,243,586 covered five-bag orders ending at empty.
 The 2,804-root candidate and 3,763-option menu eliminate to
 empty in two rounds. Safe closure and guaranteed safe entry remain open.
+
+
+## Exact empty-board return obstruction
+
+[EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) checks all 127 remaining
+masks by two independent backward computations. All six- and
+seven-piece winning layers for the empty target are empty.
+The 240 positive rank-five states pass compiled Bend. Checked S/Z
+prefixes reach those states from 75 actual fourth-bag endpoints.
+A safe family with nonempty boards and guaranteed entry remain open.

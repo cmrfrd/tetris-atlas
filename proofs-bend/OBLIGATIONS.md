@@ -16,6 +16,10 @@ is supplied.
 
 ## Current claims
 
+[EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) checks the complete empty
+return layers. None of the six-piece or seven-piece states can force
+an empty finish. A safe set containing nonempty boards remains open.
+
 [FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) verifies 2,500,013,243,586
 covered five-bag orders ending at exhausted empty. The selected 3,763
 program options have empty closure. Universal entry into a safe

@@ -934,3 +934,10 @@ Count a full next bag only at roots with an accepted continuation.
 For five-phase renewal, follow [FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md).
 Check exact exhausted terminal words, preserve earlier covered orders,
 and compute closure over complete checked program alternatives.
+
+
+For exact empty-board search, follow [EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md).
+Use the complete packed-row carrier and exact child layers. Require an
+independent inverse enumeration for exclusions and compiled Bend
+acceptance for positive witnesses. Keep empty-board impossibility
+separate from general survival.

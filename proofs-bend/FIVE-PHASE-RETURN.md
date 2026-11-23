@@ -93,3 +93,8 @@ on disk.
 Fresh finite checks pass. The maintained Game and proof sources
 are unchanged, so the full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped.
+
+
+[EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) exhausts the empty
+target across full-height states and explains the limitation of
+using exhausted empty as the sole renewal destination.
