@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[BOUNDARY-RESPONSE-REPAIR.md](BOUNDARY-RESPONSE-REPAIR.md) tests all missing
+current pieces at the concrete T24/J boundary with several suffix cuts,
+full-current-bag search and fixed first placements. Six responses remain
+UNKNOWN; only the same J12 program is accepted. A separately checked height-
+twelve last-move bank adds 10,871 eligible facts, including valid temporary
+height-nine clears omitted by height-eight discovery. The exact merged bank
+has 1,892,584 states; zero negative overlap and all 35 source range receipts
+pass. Full member-filter coverage and semantic/SQL fallback controls pass.
+The 70 query/control runs do not prove inverse completeness, any unrestricted
+negative, all-seven boundary coverage, safe closure or initial entry. Public
+code is unchanged; broader gates are reused/skipped as documented.
+
 [PHASE-SIX-CONTINUATION.md](PHASE-SIX-CONTINUATION.md) adds two literal ordinary
 Bend claims for one exhausted T24 terminal board. Its actual next draw J with
 R90/column 2 reaches the exact mask-63 successor with zero lines; a nonempty

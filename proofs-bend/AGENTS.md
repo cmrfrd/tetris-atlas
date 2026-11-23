@@ -637,3 +637,12 @@ capped scans with fresh complete acceptance. Bind literal proofs to frozen
 reviewed statements and every accepted source edge. A specific boundary/J
 program with one exact terminal board remains conditional: require all seven
 current pieces and continuing target closure before claiming a safe set.
+
+For boundary retries and late-clear hints, follow `BOUNDARY-RESPONSE-REPAIR.md`.
+Distinguish fixed suffix cuts, full-current-bag searches, fixed first moves and
+resource UNKNOWNs. Keep discovery plus export replay inside the same command
+cap. Taller conditional sources need complete fresh acceptance and full U32
+keys; neither their generation nor cut exhaustion proves inverse completeness.
+Bind filter lifetimes to the exact index identity, independently cover every
+member and retain exact SQL after possible hits. Test rebound zero and forced-
+positive filters. Query component RSS is not an aggregate memory guarantee.

@@ -3781,3 +3781,30 @@ baselines pass. Public source reproduction and exact literal/source/task/origin
 audits pass. There are now 115 general and 31 example law declarations. Root
 agent guidance, RULES and kernel PERFORMANCE were reviewed; their semantics and
 historical measurements need no change for this literal proof addition.
+
+## Boundary retries, taller late clears and finite hint filtering
+
+[BOUNDARY-RESPONSE-REPAIR.md](BOUNDARY-RESPONSE-REPAIR.md) attempts the six missing
+responses at the same T24/J boundary. Fixed cuts, no-cut current-bag queries and
+fixed-first scheduling preserve the known J12 bytes; other pieces stay UNKNOWN.
+Seventy response/control queries use 311,761,754 discovery Game calls under the
+unchanged per-command caps. Work/time/cut misses are not unrestricted negatives.
+
+The height-twelve rank-one pilot produces 35,124 freshly accepted programs in
+35 complete ranges, adding 10,872 states beyond the old rank-one family.
+Four have height-eight parents but actual temporary height-nine placements and
+three-line clears. A full finite expansion-table audit and actual canaries pass.
+The exact old-first union adds 10,871 eligible facts, reaching 1,892,584 states
+and 1,623 sources, with zero checked negative overlap.
+
+An independently audited four-MiB filter covers every indexed state. Equal-input
+controls preserve Game work/results/certificate bytes while reducing exact SQL
+hint lookups from 1,491 to 10. Filtered one-piece-cut retries reach the work cap
+instead of the earlier time cap, but produce no new complete response. All seven
+resource/semantic/filter controls and fresh complete J acceptance pass. The final
+source/query/counter audit passes; no inverse-completeness or speedup theorem is
+claimed. Public Game/proof/checker/vendor/toolchain code, C and the selected
+checkpoint remain unchanged; the prior default pass is reused and optional/root
+gates are not rerun. Complete initial entry and a certified closed set remain
+open. Root guide, RULES, kernel PERFORMANCE and SQLite implementation docs need
+no edit for this separate data/discovery increment.
