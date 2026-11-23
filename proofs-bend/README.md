@@ -70,6 +70,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
 | `Examples/T24Return.bend` | Literal actual T opening and compositional finite online return proof |
 | `T24-RETURN.md` | Exact finite claim, proof structure, acceptance and controls |
+| `FRONTIER-HINT-INDEX.md` | Exact merged program index, origin-checked T24 reuse and capped boundary queries |
 | `BUCKETED-PREDECESSORS.md` | Bounded exact bucket/window joins, checked propagation and the missing closure phase |
 | `BALANCED-PREDECESSORS.md` | Interleaved piece/source scans, checked propagation and unchanged actual-entry gap |
 | `TAIL-PREDECESSORS.md` | All complete capped frontier groups checked in bounded shards; 179,634 added states |

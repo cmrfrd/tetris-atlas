@@ -3711,3 +3711,32 @@ Thus current-bag hint growth does not certify continuation from those leaves.
 Next is complete exact-index integration plus canonical entry and concrete
 boundary-continuation queries, with all-seven assembly and closure still open.
 Game, public proofs/tools, C and selected checkpoint remain unchanged.
+
+## Exact frontier hint integration and bounded entry queries
+
+[FRONTIER-HINT-INDEX.md](FRONTIER-HINT-INDEX.md) makes the accepted frontier
+usable by prefix search. The old 122,838 eligible facts and 967 source IDs are
+preserved; 514 fully accepted sources produce a 1,501,615-state exact hint index.
+Receipt-index imports and an independent raw-row construction agree in both
+directions, the 1,409,068-state frontier census matches exactly, and negative
+overlap is zero. The bounded catalog remains 1,104,192 bytes. A rebound wrong
+source/row index is rejected. The artifact-local storage derivative preserves
+projection bytes and the eight-source-FD cap in a 24-source stress control.
+
+All 371 actual-game queries finish without work/row/wall exhaustion: three empty
+entry cuts and two complete 25-boundary/seven-piece cohorts. They use 45,466,166
+discovery Game calls across separately capped commands. Every entry cut finds
+the same T24 bytes and leaves the other six pieces UNKNOWN; all 350 boundary
+responses are UNKNOWN. Fresh complete actual-init/all-order/SQL/compiled Bend
+acceptance and both leaf controls pass for T24. Work-one/row-one controls emit
+no accepted root, including the retained unused row. The final source/input/work
+audit passes after correcting a draft host-schema assumption; its failure log
+is preserved. No initial coverage or safe closure is added.
+
+The requested SQLite package remains locally vendored and passes all eighteen
+current file identities. Its native adapter and prior finite native runtime
+receipts are unchanged; there is no backend replacement or measured speedup.
+Public Game/proof/checker/vendor/toolchain sources, C and the selected checkpoint
+remain unchanged. Broader default/kernel/backend/root/merge gates are not rerun.
+Next work must address missing complete responses and other-phase continuation;
+larger conditional counts alone do not establish safe closure or infinite play.

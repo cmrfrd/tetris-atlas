@@ -1,6 +1,15 @@
 # Vendored SQLite for native Bend research
 
-Current-worktree revalidation at `72a16579` passes in
+At worktree revision `f17aeaf3`, all eighteen files still match the pinned vendor
+manifest, including the recorded local compatibility patches. This fresh file
+identity check is `artifacts/c-frontier-entry-and-closure/vendor-identities.json`.
+The package requested by the user is already local; no recopy or dependency
+change is needed. Native runtime receipts below are reused for the unchanged
+adapter/vendor. The [merged hint index](FRONTIER-HINT-INDEX.md) is separate host
+research storage; its larger fact count does not establish native throughput,
+total-memory bounds, a backend replacement or target safety.
+
+Native revalidation at recorded revision `72a16579` passes in
 `artifacts/sqlite-vendor/recheck-72a16579/report.json`: all eighteen vendor
 identities, 168 fixture queries, 568 finite queries against the unchanged
 730-state target, transactions, typed values and missing-file/schema controls.

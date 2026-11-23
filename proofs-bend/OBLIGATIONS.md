@@ -16,6 +16,23 @@ is supplied.
 
 ## Current claims
 
+[FRONTIER-HINT-INDEX.md](FRONTIER-HINT-INDEX.md) integrates all 514 accepted
+frontier sources with the preserved 967-source general bank: 1,501,615 exact
+eligible states. Independently rebuilt raw and receipt indexes agree on every
+state/source/row; the frontier census matches in both directions and negative
+overlap is zero. A rebound wrong-reference index is rejected. Capped actual-game
+entry queries reproduce T24, with fresh full actual-init/all-order/SQL/compiled
+acceptance and both leaf controls. Six other initial pieces remain UNKNOWN;
+all 350 phase-compatible boundary queries at two suffix cuts are UNKNOWN.
+All 371 queries finish without exhausting work/row/wall caps; fixed-cut misses remain
+UNKNOWN for unrestricted return. Work/row and transient source-FD controls pass.
+The artifact storage derivative respects eight source FDs; the public helper's
+transient-open ordering remains unchanged and is not used by these queries.
+Vendor identities still match the local pinned bend-over SQLite package; native
+runtime code is unchanged. Default/kernel/backend/root gates are not repeated
+for this data/documentation increment. Entry, closure and infinite play remain
+open; full program counts are not survival certificates.
+
 [BUCKETED-PREDECESSORS.md](BUCKETED-PREDECESSORS.md) completes the frozen mask-112
 child scan with sixteen bounded bucket/window commands and eight bounded joins.
 All 103,350 complete groups pass full acceptance in 104 shards. Routing/window/

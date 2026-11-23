@@ -618,3 +618,13 @@ available responses. Audit exact source unions before propagation and preserve
 older programs. Check endpoint cell phase before applying hints to another bag;
 phase-eight current-bag sources do not certify phase-six continuation. Concrete
 boundary queries require their own origins and complete seven-choice acceptance.
+
+For merged search hints, follow `FRONTIER-HINT-INDEX.md`. Preserve legacy row
+eligibility and source identifiers. New all-root sources may contribute every
+physical row only after complete independent acceptance. Reconstruct the raw
+state/source/row union independently of receipt-index imports, check both SQL
+directions and the prior frontier census, and reject rebound wrong references.
+Reusing identical T24 bytes does not add a new initial response. Keep source
+eviction before hash/open operations, including transient descriptors. Boundary
+misses at a fixed suffix cut stay UNKNOWN; any positive needs its own concrete
+boundary origin and full current-piece acceptance before seven-choice assembly.
