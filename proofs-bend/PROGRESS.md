@@ -4195,3 +4195,14 @@ distinct boards. The prior 84 checked third-bag roots remain reachable
 and 25 more pass finite continuation checks. Weighted coverage is
 562,829 ordered pairs with a checked third-bag program. Nonempty safe
 closure and guaranteed entry into it remain open.
+
+
+## Five-phase renewal suffix reuse
+
+[RENEWAL-SUFFIX.md](RENEWAL-SUFFIX.md) freezes 1,922 broad-family continuation
+roots and admits 531,370 one-piece programs into that exact target. All 40
+local replacements pass paired full-order replay and improve coverage.
+The complete exhausted-empty return joins this portfolio. Every endpoint
+of that return is in phase eight, and 21 fresh phase-eight response
+queries reach their limits. The exact frozen portfolio has empty closure.
+The full safe-family and universal entry obligations remain open.

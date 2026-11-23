@@ -863,3 +863,10 @@ reachable requests, preserve all preceding actions and moves outside the
 chosen rows, and recheck every changed graph. Measure both the exact
 distinct frontier and the ordered-pair coverage of checked continuations.
 Keep unresolved roots distinct from game-loss or safe-closure conclusions.
+
+
+For indexed renewal suffix repair, follow
+[RENEWAL-SUFFIX.md](RENEWAL-SUFFIX.md). Bind one exact target and all availability
+phases to each bank. Keep whole-order replay of selected repairs and retain all
+fallbacks and UNKNOWNs. Scope any closure exclusion to the checked option menu
+and tie each retained exit to an exact replayed endpoint.

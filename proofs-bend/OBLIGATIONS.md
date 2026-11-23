@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[RENEWAL-SUFFIX.md](RENEWAL-SUFFIX.md) verifies 531,370 singleton
+programs into the 1,922-board candidate K. Forty suffix repairs improve
+order coverage and the exhausted empty root returns to K for all 5,040
+orders. The checked options have empty closure and the 21 fresh
+phase-eight response searches remain UNKNOWN.
+
 [TERMINAL-FRONTIER-FOLD.md](TERMINAL-FRONTIER-FOLD.md) preserves all
 25,401,600 ordered pairs from actual init and reduces the exact frontier
 to 487,963 boards. There are 109 checked third-bag roots, representing
