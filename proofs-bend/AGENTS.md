@@ -870,3 +870,11 @@ For indexed renewal suffix repair, follow
 phases to each bank. Keep whole-order replay of selected repairs and retain all
 fallbacks and UNKNOWNs. Scope any closure exclusion to the checked option menu
 and tie each retained exit to an exact replayed endpoint.
+
+
+For phase-eight pair indexing and counterstrategy checks, follow
+[PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md). Keep the exact cell
+domain and target receipt bound to the pair bank. Verify fixed-prefix
+counters with all actual replies independently of inverse-table misses.
+Preserve the precise distinction between a fixed-prefix exclusion and
+a general game-loss claim.

@@ -57,6 +57,9 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) verifies the phase-eight
+two-piece bank and identifies exact prefixes that need earlier changes.
+
 [RENEWAL-SUFFIX.md](RENEWAL-SUFFIX.md) builds a checked singleton bank
 into a five-phase target and tests actual renewal choices. The exhausted
 empty board has a full checked return, and phase-eight renewal remains

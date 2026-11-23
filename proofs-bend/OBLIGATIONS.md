@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) adds 459,209 verified
+two-piece programs into K. Direct Game replay checks counterstrategies
+for all seven openings of every one of 1,710 frozen phase-eight programs
+with their first five moves fixed. Earlier changes and safe closure
+remain open.
+
 [RENEWAL-SUFFIX.md](RENEWAL-SUFFIX.md) verifies 531,370 singleton
 programs into the 1,922-board candidate K. Forty suffix repairs improve
 order coverage and the exhausted empty root returns to K for all 5,040

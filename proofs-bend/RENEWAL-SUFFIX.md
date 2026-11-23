@@ -8,6 +8,9 @@ starts from the [hybrid](HYBRID-TWO-BAG-ENTRY.md) and
 counts are 27, 35, 31, 119 and 1,710. All 930 endpoints of the checked hybrid
 first-bag policy belong to K. K is a candidate for renewal.
 
+[PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) extends the exact bank by
+one rank and independently checks where final-two repair cannot suffice.
+
 ## Exact last-placement bank
 
 The accelerated inverse producer runs 13,454 queries, every K board paired

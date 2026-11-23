@@ -4206,3 +4206,15 @@ The complete exhausted-empty return joins this portfolio. Every endpoint
 of that return is in phase eight, and 21 fresh phase-eight response
 queries reach their limits. The exact frozen portfolio has empty closure.
 The full safe-family and universal entry obligations remain open.
+
+
+## Exact phase-eight two-piece bank and fixed-prefix counters
+
+[PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) checks all 21 pair masks
+over the frozen phase-eight domain and adds 459,209 two-piece programs
+into K. All 70 fresh current-piece queries finish within their bounds
+and remain UNKNOWN for unrestricted play. Independent actual replay
+checks 11,970 adversarial prefixes covering each opening of the 1,710
+recorded phase-eight programs. Their first five decisions cannot be
+kept if the player must reach K for all orders within that bag. Earlier
+policy changes, closed safety and guaranteed safe entry remain open.
