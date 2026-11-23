@@ -1,5 +1,11 @@
 # Native SQL returns with positive bounded duration
 
+[BOUNDED-SUFFIX-REUSE.md](BOUNDED-SUFFIX-REUSE.md) subsequently tests the stricter
+C target at four actual openings with thirteen placements left. All native and
+bank-assisted queries remain UNKNOWN. Its separate capped host store reuses a
+checked C2 policy with extra budget under fresh actual/SQL/canonical checks;
+the native runner, source identities and accepted checkpoints are unchanged.
+
 The separate native SQL runner can now stop at an admitted exhausted-bag
 boundary before its horizon. Five fourteen-placement searches remain **UNKNOWN**.
 Four captured intermediate subgames pass full checks, and a composition control

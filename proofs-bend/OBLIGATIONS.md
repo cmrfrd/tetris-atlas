@@ -45,6 +45,22 @@ unchanged; formal soundness/backend and hard total-memory guarantees remain open
 The optional obstruction gate and complete default `make test` suite pass; no
 new kernel verdict is obtained.
 
+[BOUNDED-SUFFIX-REUSE.md](BOUNDED-SUFFIX-REUSE.md) adds untrusted disk storage
+for rank-adjusted positive suffix reuse, with offset-specific identities and
+one shared cap covering copied, unused and partial rows. Abstract cap/reference/
+identity/FD controls pass. An existing actual-prefix C2 policy, lifted to budget
+nine, passes fresh complete Game/SQL/canonical bounded checks and both leaf
+controls; it still plays only two moves. Too-short, one-call, one-row, forged-
+origin and exact-checker substitution controls pass. Four native and four
+bank-assisted two-bag opening searches stay UNKNOWN; L7's 52 rows are all copied
+existing policies. No new source, entry or checkpoint is accepted. The bank has
+zero rank-seven facts, an inventory gap rather than an impossibility theorem.
+The old exact-store gate and full default suite pass. Ordinary proofs, Game,
+native/adapter sources, pins, C and checkpoints are unchanged; native/kernel/
+external/GPU/root Cargo/merge gates are not rerun. Universal lifting correctness,
+formal host/backend bridges, hard memory, certified closure and infinite play
+remain open.
+
 [OBSTRUCTION-FOREST.md](OBSTRUCTION-FOREST.md) checks a complete finite
 first-bag C-return obstruction after actual I3: O is the next adversarial draw,
 then S except after O5, where Z is chosen. Ten branch nodes and 153 independently

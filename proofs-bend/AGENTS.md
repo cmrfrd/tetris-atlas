@@ -520,3 +520,13 @@ complete root reachability. Each component retains the existing limits; the
 forest's combined certificate input is capped at one GiB. Respect four total
 Game workers across overlapping cohorts. Keep failed proposed decompositions
 and source UNKNOWNs separate from later fully checked finite obstructions.
+
+For bounded suffix imports, follow
+[BOUNDED-SUFFIX-REUSE.md](BOUNDED-SUFFIX-REUSE.md) and run
+`make test-bounded-suffix-plans` after store changes, plus affected actual/
+canonical checks. Include extra budget in import identity and remaining horizon
+in search memo identity. Charge copied/partial/unused rows to the same cap;
+preserve source hashes, eight-FD bounds and postorder relocation. A rank-lifting
+storage test is not a universal theorem or actual play of another bag. Recheck
+origins and full bounded/SQL/canonical acceptance for every positive. Never
+transfer an exact-current-bag obstruction into a longer-horizon rejection.

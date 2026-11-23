@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -44,6 +44,10 @@ test-boundary-interface:
 DISK_PLANS_OUT ?= ../artifacts/disk-plan-check
 test-disk-suffix-plans:
 	bun --smol --no-env-file --config=scripts/bunfig.toml --no-install ./research/check-disk-suffix-plans.mjs "$(DISK_PLANS_OUT)"
+
+BOUNDED_PLANS_OUT ?= ../artifacts/bounded-suffix-plan-check
+test-bounded-suffix-plans:
+	bun --smol --no-env-file --config=scripts/bunfig.toml --no-install ./research/check-bounded-suffix-plans.mjs "$(BOUNDED_PLANS_OUT)"
 
 # Optional finite negative-certificate controls, using the actual compiled Game.
 OBSTRUCTION_OUT ?= ../artifacts/return-obstruction-check

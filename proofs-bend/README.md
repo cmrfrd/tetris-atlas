@@ -401,6 +401,10 @@ component receipts alone cannot substitute for verification. Run
 `make test-return-obstruction-forest` for the new semantic controls.
 Its 153-component checked witness rules out a guaranteed first-bag C return
 after I3, without ruling out other I placements, later entry or infinite play.
+[BOUNDED-SUFFIX-REUSE.md](BOUNDED-SUFFIX-REUSE.md) adds a capped store for
+importing checked short policies with extra horizon budget. An existing C2
+policy passes fresh actual/SQL/canonical bounded checks; eight two-bag opening
+queries stay UNKNOWN. No new entry or safe-family certificate is obtained.
 [NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) rejects inner-loop negative lookups after
 fixed 63-query ABBA checks and retains a whole-root batch planner instead. It
 avoids 1,879,208 calls for the prechecked L7/J0 request while the other 62 jobs
