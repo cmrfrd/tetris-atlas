@@ -101,6 +101,10 @@ would still leave certification of a nonempty policy-closed subset and guarantee
 entry into it. Neither C membership nor this first-T response establishes safety
 for subsequent bags.
 
+[C-I-RESPONSES.md](C-I-RESPONSES.md) subsequently adds checked I-prefix
+continuations and a 924-source / 8,941-fact bank. Its fresh regression retains
+this identical T certificate; the other six initial cases and closure remain open.
+
 ## Limits and gates
 
 At most four Game workers run total, including acceptance in the same worker

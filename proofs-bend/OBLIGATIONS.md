@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[C-I-RESPONSES.md](C-I-RESPONSES.md) checks ten additional C4 continuations
+and two full C5 policies after actual I6/S4 and I6/T23 prefixes, covering all 120
+remaining orders each with prefix/SQL/canonical and both full leaf controls.
+A rebound forged prefix rejects. The new bank has 924 sources / 8,941 facts and
+passes complete independent selected-policy eligibility/index checking over
+3,961,215 edges. Fresh known/resource controls and all seven initial cases retain
+the identical accepted T response and six UNKNOWNs; no complete I or all-seven
+root is installed. The C5 graphs contain 56 states outside fixed U4, with possible
+overlap in other extensions; prior exclusions do not transfer unchecked. C,
+Game and selected boundary checkpoint are unchanged. Safe closure, full initial
+entry, formal backend/kernel and hard total-memory guarantees remain open.
+
 The requested bend-over SQLite package remains locally vendored at revision
 `907817337700fd1b85c8afbede625b6fe1ed001a`, with its original notices and recorded
 compatibility patches. [SQLITE.md](SQLITE.md) records a fresh passing native gate:

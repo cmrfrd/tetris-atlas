@@ -377,6 +377,10 @@ into C: T27 followed by an online strategy for all 720 remaining bag orders. Its
 419-row certificate passes complete actual/SQL/canonical acceptance and controls;
 a fresh search reproduces identical bytes. The checked bank reaches 912 sources /
 8,810 facts. The other six initial pieces and C policy closure remain open.
+[C-I-RESPONSES.md](C-I-RESPONSES.md) adds ten checked C4 continuations and two
+complete 120-order policies after I6/S4 and I6/T23. The independently checked
+bank reaches 924 sources / 8,941 facts. A fresh initial regression retains the
+same complete T response; a complete I response and safe closure remain open.
 
 ## Evidence and trust
 

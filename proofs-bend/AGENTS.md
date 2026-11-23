@@ -456,3 +456,13 @@ forged legal first-action and an available-branch mutation control. Preserve
 older UNKNOWN attempts when a later certificate settles one finite case. One
 accepted initial piece is not all-seven coverage or safe target closure; use
 fresh bank/cache lifetimes and complete bank checks before subgame reuse.
+
+For global opening profiles and conditional I continuations, follow
+[C-I-RESPONSES.md](C-I-RESPONSES.md). Bind every ranking to its exact frozen bank;
+producer support counts are discovery hints, never losing certificates. Freeze
+parent/draw alternatives before searches, preserve uncapped UNKNOWNs, and skip
+queued alternatives only after full acceptance. Compose earlier choices only
+when all current-piece interfaces are compatible. Recheck actual prefixes,
+all remaining orders and full controls, then independently check any new bank.
+A conditional five-piece policy is not a complete initial-piece response, and
+neither response nor target membership establishes safe policy closure.
