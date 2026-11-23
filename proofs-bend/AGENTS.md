@@ -466,3 +466,14 @@ when all current-piece interfaces are compatible. Recheck actual prefixes,
 all remaining orders and full controls, then independently check any new bank.
 A conditional five-piece policy is not a complete initial-piece response, and
 neither response nor target membership establishes safe policy closure.
+
+For whole five-piece parent searches and spool recovery, follow
+[C-L-RESPONSES.md](C-L-RESPONSES.md). Bind request ranks to actual bag masks and
+freeze complete alternative sets and work limits. Keep four Game workers total,
+including acceptance. Recover only separately projected positive components,
+binding source spool/report/root and external catalog identities. A recovered
+rank-three root needs an actual four-drop prefix, all six future orders, exact
+SQL and full canonical controls, plus a rebound forged-prefix control. Preserve
+empty scans and source UNKNOWN/capped attempts. Recheck whole parents and initial
+cases after bank changes; equal certificates do not establish a speedup or safe
+closure. Retain adverse full-checker RSS alongside query measurements.

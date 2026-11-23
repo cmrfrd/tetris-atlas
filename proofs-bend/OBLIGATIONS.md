@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[C-L-RESPONSES.md](C-L-RESPONSES.md) checks seven new C4 policies, three complete
+120-order C5 continuations after L7/I0, L7/S5 and L7/T24, and seven recovered
+six-order C3 components with actual four-drop prefixes. Full actual/SQL/canonical
+controls and rebound forged-prefix controls pass. Their source C5 UNKNOWNs remain
+unchanged; a whole-parent retry retains three equal certificates, 60 UNKNOWNs and
+nine work caps. The checked bank reaches 941 sources / 9,085 facts over 3,962,219
+selected edges. The initial regression retains the identical T certificate and
+six UNKNOWNs. C, Game and selected boundary checkpoint are unchanged. The new
+C5 graphs contain 116 states outside fixed U4, possibly overlapping other later
+extensions; old exclusions do not transfer unchecked. Full L/all-seven entry,
+safe closure, formal kernel/backend and hard total-memory guarantees remain open.
+The final complete bank check records 195.52 MiB peak RSS; no speed or memory
+improvement is promoted.
+
 [C-I-RESPONSES.md](C-I-RESPONSES.md) checks ten additional C4 continuations
 and two full C5 policies after actual I6/S4 and I6/T23 prefixes, covering all 120
 remaining orders each with prefix/SQL/canonical and both full leaf controls.

@@ -108,6 +108,11 @@ still needs full fresh acceptance.
 Even complete entry into C would leave certification of a nonempty policy-closed
 subset and guaranteed entry into that subset before infinite play follows.
 
+[C-L-RESPONSES.md](C-L-RESPONSES.md) subsequently checks L-prefix policies and
+positive spool components, extending the bank to 941 sources / 9,085 facts.
+Its fresh initial regression retains the same T response; full I/L coverage and
+safe closure remain unresolved.
+
 ## Resource and validation limits
 
 C4 query maximum RSS ranges are 74.77–113.59 MiB for the first batch and

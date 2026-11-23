@@ -381,6 +381,10 @@ a fresh search reproduces identical bytes. The checked bank reaches 912 sources 
 complete 120-order policies after I6/S4 and I6/T23. The independently checked
 bank reaches 924 sources / 8,941 facts. A fresh initial regression retains the
 same complete T response; a complete I response and safe closure remain open.
+[C-L-RESPONSES.md](C-L-RESPONSES.md) checks three full 120-order policies after
+L7/I0, L7/S5 and L7/T24, seven further C4 policies and seven recovered six-order
+C3 components. The checked bank reaches 941 sources / 9,085 facts. Full initial
+L coverage and safe closure remain open; the same complete T response is retained.
 
 ## Evidence and trust
 
