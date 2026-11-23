@@ -16,6 +16,22 @@ is supplied.
 
 ## Current claims
 
+[RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) establishes two finite compiled-
+Game/host current-bag C-return obstructions after actual L7/Z18/T24 and L7/J0
+prefixes. A separate verifier checks every one of forty responses to an available
+adversarial draw at every node, exact older successors and all terminal SQL
+nonmembership obligations. Postorder soundness is reviewed, not a new Bend/kernel
+theorem. Delivered 2,764-/46,980-row certificates reproduce prototype bytes;
+semantic target/response/state/rank/prefix/guard/resource controls pass. A complete
+negative index has 49,744 states and zero overlap with 9,085 positive facts. These
+negatives apply only to the same C and current-bag horizon; earlier UNKNOWN
+attempts remain preserved and later horizons/other placements remain open. No
+whole initial-piece exclusion, certified safe set, full entry or infinite-play
+claim follows. Game, public proofs, target, positive bank and checkpoint are
+unchanged; formal soundness/backend and hard total-memory guarantees remain open.
+The optional obstruction gate and complete default `make test` suite pass; no
+new kernel verdict is obtained.
+
 [C-L-RESPONSES.md](C-L-RESPONSES.md) checks seven new C4 policies, three complete
 120-order C5 continuations after L7/I0, L7/S5 and L7/T24, and seven recovered
 six-order C3 components with actual four-drop prefixes. Full actual/SQL/canonical

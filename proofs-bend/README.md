@@ -385,6 +385,11 @@ same complete T response; a complete I response and safe closure remain open.
 L7/I0, L7/S5 and L7/T24, seven further C4 policies and seven recovered six-order
 C3 components. The checked bank reaches 941 sources / 9,085 facts. Full initial
 L coverage and safe closure remain open; the same complete T response is retained.
+[RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) adds an independent all-forty-move
+negative-certificate lane. It checks exact current-bag C-return obstructions after
+L7/Z18/T24 and L7/J0, plus a separate 49,744-state negative index disjoint from the
+positive bank. These finite exclusions leave other placements, later return and
+infinite play open. Run `make test-return-obstruction` for its semantic controls.
 
 ## Evidence and trust
 

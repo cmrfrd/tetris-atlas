@@ -477,3 +477,15 @@ SQL and full canonical controls, plus a rebound forged-prefix control. Preserve
 empty scans and source UNKNOWN/capped attempts. Recheck whole parents and initial
 cases after bank changes; equal certificates do not establish a speedup or safe
 closure. Retain adverse full-checker RSS alongside query measurements.
+
+For finite current-bag return obstructions, follow
+[RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) and run
+`make test-return-obstruction` after producer/verifier/protocol changes. A negative
+node selects an available adversarial piece and must cover all forty responses,
+with exact older rank-decreasing successors or actual terminal nonmembership.
+Keep invalid moves distinct from top-out; never omit a legal response. Require
+actual prefixes, full-word guards, exact target/source/certificate binding and
+semantic rebound controls. Producer failure, caps and missing hints remain
+UNKNOWN. Negative indices are valid only for the same exact target and current-
+bag horizon; they cannot reject later entry or a larger target. Preserve old
+UNKNOWNs and separate reviewed host induction from formal Bend/kernel soundness.

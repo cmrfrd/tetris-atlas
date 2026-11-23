@@ -124,6 +124,11 @@ stated finite target/horizon before excluding it. Repeating a fixed hint cut
 cannot turn UNKNOWN into game loss. Full initial entry and certification of a
 nonempty policy-closed family with guaranteed entry remain separate obligations.
 
+[RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) subsequently checks finite
+current-bag C-return obstructions for L7/Z18/T24 and L7/J0, and builds a separately
+checked negative index. Those later certificates leave the original UNKNOWN
+attempts, positive bank and open longer-horizon/initial-policy claims unchanged.
+
 ## Resource observations and skipped gates
 
 Maximum query RSS ranges are 78.33–105.25 MiB for the first C4 batch,
