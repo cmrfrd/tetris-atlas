@@ -123,6 +123,38 @@ workers and peaked at 80 MiB per observed command. The closure
 rerun took about 11 seconds and peaked at 30 MiB. These are
 per-command measurements.
 
+## Measure the tail cache and check eighth-bag continuations
+
+Repeat the selected sixth-bag fold in alternating 8,192, 128,
+128 and 8,192 entry cache runs on the same frozen input. All four
+produce byte-identical policy tables. One smaller-cache result
+also passes a fresh compiled Bend check. The smaller cache needs
+2,049,720 placements per run versus 1,956,880 with the larger
+cache. Peak RSS is 397–424 MiB versus 457–655 MiB. The four runs
+take 3.03–3.32 seconds and establish the memory result for this
+input. A broader throughput comparison remains open.
+
+Independently replay all 5,040 seventh-bag orders from each of
+the 351 exact handoff boards. Match every per-board histogram
+against the DAG counts. The replay uses 26,085,969 compiled Game
+calls across four workers, with a peak of 87 MiB per observed
+command. A separate paired replay checks the incoming sixth-bag
+multiplicities. The disk-backed join gives 386,005 distinct
+seventh-bag endpoints and 507,215 root-to-endpoint edges. Its
+weights sum to 5,040 squared. It reuses full eighth-bag programs
+at 380 exact endpoints.
+
+Search the 32 highest-weight uncovered endpoints against an
+exhausted height-four pressure target. Twenty-five programs pass
+compiled Bend, independent replay of every order and the
+pressure check. Seven capped searches remain UNKNOWN. The
+additional programs cover 2,699,760,271,600,480 seven-bag
+prefixes. With the reused programs, this gives
+**103,333,577,054,571,360,000 covered eight-bag orders** within
+the selected sixth-to-seventh-bag bridge. The expanded menu of
+4,734 checked programs over 3,773 roots shrinks to 3 and then 0.
+Guaranteed entry and safe closure remain open.
+
 ## Reproduce the checks
 
 Receipts and scripts are local under `artifacts/compact-phase-zero/`.
@@ -133,10 +165,16 @@ receipts and checks the greatest fixed point of the recorded menu.
 The seventh-bag run uses `run-seventh.py` and `audit-seventh.py`.
 The complete handoff uses `fold-sixth.py`, `compare-sixth-fold.mjs`,
 `complete-seventh.py`, `seal-seventh.py` and `check-seventh-entry.mjs`.
-The closure reruns use `check-seventh-closure.py` and
-`check-seventh-full-closure.py`.
+The closure reruns use `check-seventh-closure.py`,
+`check-seventh-full-closure.py` and `check-eighth-closure.py`.
+The memory comparison uses `compare-fold-cache.py`. The eighth
+bag uses `prepare-seventh-tally.py`, `tally-seventh.py`,
+`compare-sixth-histogram.mjs`, `compose-seventh.py`,
+`run-eighth.py` and `audit-eighth.py`.
 The sixth-frontier database SHA-256 is
 `1e66262646606ba01d146a30eedc5da8e6b8d5c342203c4bfcb84033f1516335`.
+The seventh-frontier database SHA-256 is
+`f0a9c13141735e580d664c3d1e40e70d478ffabe091e6fd6bc75bf4678d21c73`.
 
 Discovery uses at most four concurrent Game jobs, 16 million charged
 operations per producer, a 16-bit memo table index, an 8 MiB output

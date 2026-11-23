@@ -4338,3 +4338,9 @@ The selected sixth-bag replacement reduces the seventh-bag handoff
 from 490 to 351 boards. All 304 previously uncovered starts pass.
 One reached fifth-bag board now supports every sixth- and seventh-bag
 order. The 4,709-option menu eliminates to empty.
+
+Independent replay and a disk-backed join check 386,005 exact
+seventh-bag endpoints. Twenty-five new full eighth-bag programs
+increase finite coverage on this frontier. The 4,734-program
+menu still eliminates to empty. A 128-entry tail cache preserves
+the selected fold bytes and reduces peak RSS on the frozen input.

@@ -21,8 +21,9 @@ fifth- and sixth-bag order from one reached fourth-bag root.
 The covered prefix and complete handoff account for
 33,253,598,209,305,600 six-bag orders from empty. The expanded
 4,372-option menu has empty closure. The new sixth-to-seventh-bag
-handoff has checked continuations at all 351 leaves. The final
-4,709-option menu has empty closure. Universal coverage remains open.
+handoff has checked continuations at all 351 leaves. Exact replay
+and 25 new eighth-bag programs extend finite coverage. The final
+4,734-option menu has empty closure. Universal coverage remains open.
 
 [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) verifies that neither
 two- nor twelve-cell starts can guarantee one-bag return to the 53
