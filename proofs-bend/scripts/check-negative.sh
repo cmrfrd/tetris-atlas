@@ -415,7 +415,62 @@ law omit_sprite_clear_normalization:
   {Nat.is_le(S.lines(G.clear(4n,G.full_rows(merged()),merged(),0n,U32.is_zero(G.full_rows(merged())))),C.column_count(O.rows(R.sprite(parent(),G.shape(G.O{},G.R0{}),0n)))) == True{} : Bool}
 def omit_sprite_clear_normalization(): {==}
 BEND
-for name in sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/parent-overlapping-overlay.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/ParentRestore.bend as R
+import ../../proofs-bend/Rules/RowSupport.bend as Support
+import ../../proofs-bend/Rules/Occupancy.bend as O
+law omit_parent_disjointness:
+  {R.erase(G.Board{1,0,0,0,0,0,0,0,0,0},G.Board{1,0,0,0,0,0,0,0,0,0}) == G.Board{1,0,0,0,0,0,0,0,0,0} : G.Board}
+def omit_parent_disjointness(): {==}
+BEND
+cat > "$scratch/parent-merge-without-live.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/ParentRestore.bend as R
+import ../../proofs-bend/Rules/RowSupport.bend as Support
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
+law omit_parent_merge_live:
+  {R.erase(G.merge(parent(),G.shape(G.I{},G.R0{}),0n),Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
+def omit_parent_merge_live(): {==}
+BEND
+cat > "$scratch/parent-play-without-live.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/ParentRestore.bend as R
+import ../../proofs-bend/Rules/RowSupport.bend as Support
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
+law omit_parent_play_live:
+  {R.restore(G.empty(),2147483648,Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
+def omit_parent_play_live(): {==}
+BEND
+cat > "$scratch/parent-clear-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/ParentRestore.bend as R
+import ../../proofs-bend/Rules/RowSupport.bend as Support
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
+def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
+law omit_parent_clear_normalization:
+  {R.restore(O.result(G.clear(4n,G.full_rows(merged()),merged(),0n,U32.is_zero(G.full_rows(merged())))),G.full_rows(merged()),Support.sprite(parent(),G.shape(G.O{},G.R0{}),0n)) == parent() : G.Board}
+def omit_parent_clear_normalization(): {==}
+BEND
+cat > "$scratch/parent-play-without-acceptance.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/ParentRestore.bend as R
+import ../../proofs-bend/Rules/RowSupport.bend as Support
+import ../../proofs-bend/Rules/Occupancy.bend as O
+def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
+law omit_parent_accepted_result:
+  {R.restore(G.empty(),16,Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
+def omit_parent_accepted_result(): {==}
+BEND
+for name in parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -486,6 +541,11 @@ for name in sprite-without-normalization sprite-without-full-row sprite-clear-wi
         exit 1
     fi
     case "$name" in
+        parent-overlapping-overlay) expected=omit_parent_disjointness ;;
+        parent-merge-without-live) expected=omit_parent_merge_live ;;
+        parent-play-without-live) expected=omit_parent_play_live ;;
+        parent-clear-without-normalization) expected=omit_parent_clear_normalization ;;
+        parent-play-without-acceptance) expected=omit_parent_accepted_result ;;
         sprite-without-normalization) expected=omit_sprite_normalization ;;
         sprite-without-full-row) expected=omit_sprite_full_row ;;
         sprite-clear-without-normalization) expected=omit_sprite_clear_normalization ;;

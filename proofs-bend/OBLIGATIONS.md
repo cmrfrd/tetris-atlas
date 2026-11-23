@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[PARENT-RESTORE.md](PARENT-RESTORE.md) establishes conditional exact board
+recovery after disjoint overlay, live canonical merge, live normalized actual
+clearing and a specified actual successful play. Retained original mask/sprite
+metadata is still required; neither bag inversion nor metadata enumeration is
+proved. Four general laws and one literal are added without changing Game or
+old theorem premises. Final default gate and independent source/statement audit
+pass: 180 law declarations, 161 mutants, 51 positive entries, 44 negatives,
+sixteen tooling-control groups and all finite integrations. Exact scope and
+evidence bindings are in that guide.
+Complete inverse enumeration, nonempty safe closure and universal actual-init
+entry remain open.
+
 [ROW-SUPPORT.md](ROW-SUPPORT.md) closes the actual-sprite row-support lemma:
 new merged full rows on normalized inputs must touch the landed sprite, both
 as a mask and an independent row observation; the actual clear count is bounded

@@ -762,3 +762,14 @@ OR-overlay frame requires none. Preserve all Nat columns/raw primitive clipping
 semantics and arbitrary-row observation. Do not infer legal play, init reachability,
 complete inverse enumeration or safe closure from support inclusion alone. Retain
 the eight focused mutants and three literal negatives when changing this bridge.
+
+
+For inverse parent geometry, follow [PARENT-RESTORE.md](PARENT-RESTORE.md).
+`Rules/ParentRestore.restore` inserts original-coordinate full rows before erasing
+retained sprite cells. Generic OR reversal needs corresponding-column disjointness;
+actual merge needs a live parent; actual clear/play recovery also needs parent
+normalization. A raw `Played` result does not imply parent liveness. Recover only
+the board; keep bag/draw provenance separate. Metadata inference and enumeration
+coverage remain separate obligations. Preserve the ten mutants and five literal
+negatives; do not promote a correct reconstruction function to inverse completeness
+or safe closure without the additional coverage/certificate evidence.

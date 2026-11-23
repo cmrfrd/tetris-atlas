@@ -57,10 +57,18 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[PARENT-RESTORE.md](PARENT-RESTORE.md) adds four general laws recovering the
+exact parent board after a disjoint overlay or live canonical merge, and after
+actual clearing or specified successful play from a live normalized parent.
+Reconstruction inserts retained full
+rows before removing the actual sprite. The corpus now has 143 public, 35 example
+and two helper laws. Metadata enumeration, safe closure and initial entry remain
+open; the game kernel is unchanged.
+
 [ROW-SUPPORT.md](ROW-SUPPORT.md) adds four general laws restricting newly
 completed rows to the actual landed sprite and bounding reported clears by its
 distinct row count. A horizontal I example distinguishes this from the broader
-four-row band. The corpus now has 139 public, 34 example and two helper laws;
+four-row band. That snapshot has 139 public, 34 example and two helper laws;
 the game kernel remains unchanged.
 Complete inverse enumeration and safe continuation remain open.
 

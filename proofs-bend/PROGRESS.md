@@ -4047,3 +4047,20 @@ and every existing finite integration. Source/statement/mutation preservation
 and review bindings pass the independent audit in ROW-SUPPORT.
 This resumes inverse-completeness work; it does not establish safe closure or
 universal entry from the empty board.
+
+
+## Exact parent recovery after actual placement and clearing
+
+[PARENT-RESTORE.md](PARENT-RESTORE.md) adds four general ordinary Bend laws:
+disjoint overlay removal, actual live-merge removal, live normalized actual-clear
+recovery and recovery from a specified actual successful play. The pure helper
+inserts retained original full rows before erasing actual sprite cells. Runtime
+Game, old statements and shared proof bodies remain unchanged. Fresh blind
+translation agrees before proof construction; finite tests and typed canaries
+include a normalized already-lost parent that nevertheless returns Played,
+showing why liveness is explicit. Ten mutants and five literal negatives pin
+the scope. Final `make test` passes in 430.312046 seconds with 180 law
+declarations, 161 mutants, 51 fresh positives, 44 negatives, sixteen tooling
+control groups and all finite integrations. Source/statement preservation,
+review bindings and exact evidence audit pass. Metadata inference/enumeration,
+safe closure and universal actual-init entry remain open.

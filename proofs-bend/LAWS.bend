@@ -29,6 +29,7 @@ import ./Rules/Occupancy.bend as Occupancy
 import ./Rules/HeightEnvelope.bend as HeightEnvelope
 import ./Rules/RowRestore.bend as RowRestore
 import ./Rules/RowSupport.bend as RowSupport
+import ./Rules/ParentRestore.bend as ParentRestore
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1318,3 +1319,51 @@ law clear_sprite_row_bound:
     Game.merge(board,Game.shape(piece,rotation),column),0n,
     U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
     Cells.column_count(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == True{} : Bool}
+
+# Guarantees: erasing a disjoint sprite from a raw cellwise OR overlay recovers the exact original board.
+# Why it matters: inverse placement must remove only added cells while preserving every old cell.
+law erase_disjoint_overlay:
+  for +board: Game.Board
+  for +sprite: Game.Board
+  for disjoint: Placement.BoardDisjoint(board,sprite)
+  {ParentRestore.erase(Placement.or_board(board,sprite),sprite) == board : Game.Board}
+
+# Guarantees: erasing the actual landed sprite after a canonical merge recovers every live parent board.
+# Why it matters: the inverse merge bridge must account for actual landing and raw window clipping.
+law erase_actual_merge:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  {ParentRestore.erase(Game.merge(board,Game.shape(piece,rotation),column),
+    RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+
+# Guarantees: on a live normalized parent, restoring the actual four-fuel clear using its original full mask and landed sprite recovers that parent.
+# Why it matters: inverse search must insert deleted full rows before removing the placed piece.
+law restore_parent_after_clear:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  {ParentRestore.restore(Occupancy.result(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+    Game.merge(board,Game.shape(piece,rotation),column),0n,U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
+    Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+
+# Guarantees: an actual successful play from a live normalized parent can be reversed to that board using its original merged full mask and sprite.
+# Why it matters: actual Played successor boards must agree with the conditional inverse geometry.
+law restore_parent_after_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  {ParentRestore.restore(Rules.state_board(next),Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+    RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}

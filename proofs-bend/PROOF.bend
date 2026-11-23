@@ -58,6 +58,7 @@ import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/RowRestore.bend as RowRestoreProof
 import ./Proofs/RowSupport.bend as RowSupportProof
+import ./Proofs/ParentRestore.bend as ParentRestoreProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -658,3 +659,16 @@ def Laws.merge_full_row_touched(board,piece,rotation,column,row,normalized,full)
 
 def Laws.clear_sprite_row_bound(board,piece,rotation,column,normalized):
   RowSupportProof.clear_bound(board,Game.shape(piece,rotation),column,normalized)
+
+# ---- Exact parent recovery ----
+def Laws.erase_disjoint_overlay(board,sprite,disjoint):
+  ParentRestoreProof.overlay(board,sprite,disjoint)
+
+def Laws.erase_actual_merge(board,piece,rotation,column,live):
+  ParentRestoreProof.merge(board,piece,rotation,column,live)
+
+def Laws.restore_parent_after_clear(board,piece,rotation,column,live,normalized):
+  ParentRestoreProof.cleared(board,piece,rotation,column,live,normalized)
+
+def Laws.restore_parent_after_play(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted):
+  ParentRestoreProof.successful(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted)

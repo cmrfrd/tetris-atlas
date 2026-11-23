@@ -1,4 +1,5 @@
 import Base
+import ./ParentRestore.bend as ParentRestoreExamples
 import ./RowSupport.bend as RowSupportExamples
 import ./Capacity.bend as CapacityExamples
 import ./HeightEnvelope.bend as HeightEnvelopeExamples
