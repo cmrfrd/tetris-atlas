@@ -57,6 +57,7 @@ import ./Proofs/OccupancyDrop.bend as OccupancyDrop
 import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/RowRestore.bend as RowRestoreProof
+import ./Proofs/RowSupport.bend as RowSupportProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -644,3 +645,16 @@ def Laws.history_parent_envelope(prefix,suffix,start,middle,end,start_cap,end_ca
 
 def Laws.history_temporary_envelope(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound):
   HeightEnvelopeProof.temporary(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound)
+
+# ---- Actual sprite row support ----
+def Laws.overlay_full_rows_frame(board,sprite):
+  RowSupportProof.overlay_frame(board,sprite)
+
+def Laws.merge_rows_touch_sprite(board,piece,rotation,column,normalized):
+  RowSupportProof.supported(board,Game.shape(piece,rotation),column,normalized)
+
+def Laws.merge_full_row_touched(board,piece,rotation,column,row,normalized,full):
+  RowSupportProof.touched(board,Game.shape(piece,rotation),column,row,normalized,full)
+
+def Laws.clear_sprite_row_bound(board,piece,rotation,column,normalized):
+  RowSupportProof.clear_bound(board,Game.shape(piece,rotation),column,normalized)

@@ -28,6 +28,7 @@ import ./Rules/BoundaryKey.bend as BoundaryKey
 import ./Rules/Occupancy.bend as Occupancy
 import ./Rules/HeightEnvelope.bend as HeightEnvelope
 import ./Rules/RowRestore.bend as RowRestore
+import ./Rules/RowSupport.bend as RowSupport
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1273,3 +1274,47 @@ law history_temporary_envelope:
   for start_bound: {Nat.is_le(Return.board_height(Rules.state_board(start)),start_cap) == True{} : Bool}
   for end_bound: {Nat.is_le(Return.board_height(Rules.state_board(end)),end_cap) == True{} : Bool}
   {Nat.is_le(Return.board_height(Game.merge(Rules.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}
+
+# Guarantees: cellwise OR cannot change full-row status outside the overlay's actual occupied rows.
+# Why it matters: the inverse support argument must preserve untouched rows even on raw overflow boards.
+law overlay_full_rows_frame:
+  for +board: Game.Board
+  for +sprite: Game.Board
+  {U32.and(Game.full_rows(Placement.or_board(board,sprite)),U32.not(Occupancy.rows(sprite))) ==
+    U32.and(Game.full_rows(board),U32.not(Occupancy.rows(sprite))) : U32}
+
+# Guarantees: on a board without full rows, every merged full row lies in the landed sprite's actual occupied-row mask.
+# Why it matters: inverse clear masks can be restricted to actual sprite rows rather than a four-row envelope.
+law merge_rows_touch_sprite:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  {U32.and(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+    U32.not(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == 0 : U32}
+
+# Guarantees: every full pre-clear merged row on a normalized board contains a cell from the actual landed sprite.
+# Why it matters: the mask inclusion also agrees with independent per-cell row observations.
+law merge_full_row_touched:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +row: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  for full: {Cells.full_at(Game.merge(board,Game.shape(piece,rotation),column),row) == True{} : Bool}
+  {Occupancy.at(RowSupport.sprite(board,Game.shape(piece,rotation),column),row) == True{} : Bool}
+
+# Guarantees: correctly initialized four-fuel clearing after a normalized merge reports no more lines than the sprite occupies distinct rows.
+# Why it matters: orientation-sensitive bounds count rows before compaction rather than tetromino cells.
+law clear_sprite_row_bound:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +normalized: {Game.full_rows(board) == 0 : U32}
+  {Nat.is_le(Rules.lines(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+    Game.merge(board,Game.shape(piece,rotation),column),0n,
+    U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
+    Cells.column_count(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == True{} : Bool}

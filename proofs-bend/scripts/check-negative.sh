@@ -379,7 +379,43 @@ law omit_restore_child_capacity:
   {C.filter_column(R.column(2147483648,1),1) == 2147483648 : U32}
 def omit_restore_child_capacity(): {==}
 BEND
-for name in restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/sprite-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Rules/RowSupport.bend as R
+import ../../proofs-bend/Rules/State.bend as S
+def parent() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,1}
+law omit_sprite_normalization:
+  {U32.and(G.full_rows(G.merge(parent(),G.shape(G.O{},G.R0{}),0n)),U32.not(O.rows(R.sprite(parent(),G.shape(G.O{},G.R0{}),0n)))) == 0 : U32}
+def omit_sprite_normalization(): {==}
+BEND
+cat > "$scratch/sprite-without-full-row.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Rules/RowSupport.bend as R
+import ../../proofs-bend/Rules/State.bend as S
+law omit_sprite_full_row:
+  {O.at(R.sprite(G.empty(),G.shape(G.O{},G.R0{}),0n),2n) == True{} : Bool}
+def omit_sprite_full_row(): {==}
+BEND
+cat > "$scratch/sprite-clear-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Rules/RowSupport.bend as R
+import ../../proofs-bend/Rules/State.bend as S
+def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
+def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
+law omit_sprite_clear_normalization:
+  {Nat.is_le(S.lines(G.clear(4n,G.full_rows(merged()),merged(),0n,U32.is_zero(G.full_rows(merged())))),C.column_count(O.rows(R.sprite(parent(),G.shape(G.O{},G.R0{}),0n)))) == True{} : Bool}
+def omit_sprite_clear_normalization(): {==}
+BEND
+for name in sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -450,6 +486,9 @@ for name in restore-column-without-covered restore-board-without-covered restore
         exit 1
     fi
     case "$name" in
+        sprite-without-normalization) expected=omit_sprite_normalization ;;
+        sprite-without-full-row) expected=omit_sprite_full_row ;;
+        sprite-clear-without-normalization) expected=omit_sprite_clear_normalization ;;
         restore-column-without-covered) expected=omit_restore_covered ;;
         restore-board-without-covered) expected=omit_restore_full_row ;;
         restore-clear-without-fuel) expected=omit_restore_fuel ;;

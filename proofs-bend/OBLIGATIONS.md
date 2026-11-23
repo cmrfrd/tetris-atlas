@@ -16,6 +16,18 @@ is supplied.
 
 ## Current claims
 
+[ROW-SUPPORT.md](ROW-SUPPORT.md) closes the actual-sprite row-support lemma:
+new merged full rows on normalized inputs must touch the landed sprite, both
+as a mask and an independent row observation; the actual clear count is bounded
+by distinct sprite rows. The generic overlay frame needs no premise. This is
+four additional universal ordinary Bend laws and one literal example, with
+raw 32-bit/overflow coverage and unchanged Game. Host insertion, geometric/action
+coverage, complete inverse enumeration, safe closure and universal initial entry
+remain open. The full default suite and independent audit pass: 175 law
+declarations, 151 mutants, 50 positives, 39 negatives and sixteen tooling-control
+groups, with all existing finite integrations. Exact scope/evidence is in
+ROW-SUPPORT.
+
 [PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) is the third requested
 maintenance increment. Two reviewed Base-congruence lemmas replace 110 repeated
 prefixes in twenty proof modules, preserving all original statements, operands

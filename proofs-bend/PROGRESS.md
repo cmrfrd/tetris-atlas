@@ -4030,3 +4030,20 @@ remain unchanged. The prior default-suite pass is reused; optional/default/root
 gates are not rerun for this data/documentation increment. Root guide, RULES,
 kernel PERFORMANCE and SQLite implementation docs need no edit. A nonempty
 certified closed family and guaranteed entry from actual init remain open.
+
+
+## Actual sprite support after the three maintenance passes
+
+[ROW-SUPPORT.md](ROW-SUPPORT.md) adds four general Bend lemmas: assumption-free
+OR overlay framing, normalized actual-merge full-mask inclusion in actual sprite
+occupancy, its independent per-row formulation, and the corresponding actual
+four-fuel reported-line bound. One accepted horizontal I example shows one-row
+support inside a strictly larger four-row band. Runtime Game remains unchanged.
+Fresh blind translation agrees; finite overlays/merges, typed overflow canaries
+and eight focused mutants pass. Three literal omitted-premise negatives are
+registered. Final `make test` passes in 392.352496 seconds, with 175 declarations,
+151 mutants, 50 positive entries, 39 negatives, sixteen tooling-control groups
+and every existing finite integration. Source/statement/mutation preservation
+and review bindings pass the independent audit in ROW-SUPPORT.
+This resumes inverse-completeness work; it does not establish safe closure or
+universal entry from the empty board.

@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 135 public laws and thirty-three checked example laws, with no changes
+work now supplies 139 public laws and thirty-four checked example laws, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -58,6 +58,12 @@ actual-history accumulation, exact successful merge height and the two-sided
 parent/temporary envelopes. Individual holes remain allowed; applying the bounds
 with complete inverse coverage and safe continuation remain open. Search data
 and producers are unchanged.
+
+[ROW-SUPPORT.md](ROW-SUPPORT.md) tightens the spawn-band bound to actual
+landed-sprite rows: assumption-free generic OR framing, normalized merged-mask
+inclusion, independent full-row/occupancy observation and the corresponding
+reported-clear count bound. All 32 stored bits and raw clipping behavior remain
+covered. These necessary inverse-search conditions do not establish completeness.
 
 ## New laws
 

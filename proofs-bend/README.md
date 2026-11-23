@@ -41,10 +41,10 @@ to complete search and proving safe continuation remain open. The game kernel
 remains unchanged.
 
 [PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) shares 110 repeated
-word-equality proof prefixes through two internal Bend lemmas. Public laws and
-examples retain their exact statements; the corpus has 135 public, 33 example
-and two helper laws. Source shrinks by 2,747 bytes; gzip grows slightly and no
-checker speedup is established. The registered mutation suite has 143 cases.
+word-equality proof prefixes through two internal Bend lemmas. That maintenance
+snapshot preserves 135 public, 33 example and two helper laws. Source shrinks by
+2,747 bytes; gzip grows slightly and no checker speedup is established. Its 143
+registered mutation cases remain; ROW-SUPPORT adds eight.
 
 [PROOF-IMPORTS.md](PROOF-IMPORTS.md) isolates twelve example modules from
 the general proof entry while retaining all 135 public and 33 example laws.
@@ -56,6 +56,13 @@ The optional `make verdict` uses the same entries and remains unrun.
 per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
+
+[ROW-SUPPORT.md](ROW-SUPPORT.md) adds four general laws restricting newly
+completed rows to the actual landed sprite and bounding reported clears by its
+distinct row count. A horizontal I example distinguishes this from the broader
+four-row band. The corpus now has 139 public, 34 example and two helper laws;
+the game kernel remains unchanged.
+Complete inverse enumeration and safe continuation remain open.
 
 [ROW-RESTORE.md](ROW-RESTORE.md) proves exact reconstruction after deleting
 full rows, including actual clearing with sufficient fuel and raw overflow.

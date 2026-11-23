@@ -752,3 +752,13 @@ mutants and their scoped failures. Smaller source is not automatically smaller
 gzip output or faster checking. The requested three maintenance turns are
 complete with their final gates passed; resume the active inverse-completeness
 and safe-set/initial-entry work rather than extending maintenance indefinitely.
+
+
+For inverse clear-mask support, use [ROW-SUPPORT.md](ROW-SUPPORT.md) and
+`Rules/RowSupport.sprite`: actual occupied rows in original pre-clear coordinates,
+including overflow, rather than the coarser four-row band. Normalization is
+required for new-full-row inclusion and the sprite-row line bound; the generic
+OR-overlay frame requires none. Preserve all Nat columns/raw primitive clipping
+semantics and arbitrary-row observation. Do not infer legal play, init reachability,
+complete inverse enumeration or safe closure from support inclusion alone. Retain
+the eight focused mutants and three literal negatives when changing this bridge.
