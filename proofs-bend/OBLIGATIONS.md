@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[C-FIRST-T.md](C-FIRST-T.md) establishes the finite first-T response into the
+unchanged C candidate: actual init draws T, move 27 is committed, and all 720
+remaining orders pass complete actual row/order replay, exact C inclusion,
+canonical compiled Bend acceptance and both full leaf controls. A forged legal
+first move and removal of an available policy branch reject. The certificate has
+419 rows / 65 C endpoints; a fresh search reproduces identical bytes. The final
+912-table/8,810-fact bank passes complete checking over 3,960,406 selected edges.
+All six other initial pieces remain UNKNOWN, so no seven-choice initial root
+or boundary checkpoint is installed. The 201 certificate states outside fixed
+U4 may overlap later extensions; old exclusions do not transfer. Game, public
+proofs, target and the 730-program checkpoint remain unchanged. Full initial
+entry, C closure, formal backend/kernel and hard-memory gates remain unresolved;
+infinite play is not established.
+
 [C-PARENT-FIVE.md](C-PARENT-FIVE.md) accepts two next-draw and five further
 four-piece responses, each with full 24-order/SQL/canonical controls, then checks
 two complete five-piece continuations after actual T/O prefixes. Each passes

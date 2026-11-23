@@ -372,6 +372,11 @@ continuations after T/O prefixes, each against all 120 remaining orders. The
 final independently checked bank reaches 901 tables / 8,746 facts. Initial
 responses remain UNKNOWN; these conditional continuations do not establish safe
 closure or infinite play.
+[C-FIRST-T.md](C-FIRST-T.md) now checks the first complete initial-piece response
+into C: T27 followed by an online strategy for all 720 remaining bag orders. Its
+419-row certificate passes complete actual/SQL/canonical acceptance and controls;
+a fresh search reproduces identical bytes. The checked bank reaches 912 sources /
+8,810 facts. The other six initial pieces and C policy closure remain open.
 
 ## Evidence and trust
 

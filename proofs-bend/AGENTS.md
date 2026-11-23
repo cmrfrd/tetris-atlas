@@ -447,3 +447,12 @@ hardcode three drops/four remaining in origin checks. Recheck the complete
 composed root over every remaining order and both full controls, plus a rebound
 forged-prefix control. Preserve earlier UNKNOWN source roots and use the final
 provenance-bound bank descriptor; conditional T/O coverage is not universal entry.
+
+For a complete initial-piece response, follow [C-FIRST-T.md](C-FIRST-T.md). Fix
+the first action before later draws, compose every available second-piece parent
+with exact source/row/move identities, and recheck the full remaining-order graph
+plus actual-init first action, SQL inclusion and both leaf controls. Include a
+forged legal first-action and an available-branch mutation control. Preserve
+older UNKNOWN attempts when a later certificate settles one finite case. One
+accepted initial piece is not all-seven coverage or safe target closure; use
+fresh bank/cache lifetimes and complete bank checks before subgame reuse.

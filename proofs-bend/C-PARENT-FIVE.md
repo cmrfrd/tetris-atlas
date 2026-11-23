@@ -85,12 +85,10 @@ with byte-identical certificate tables; the corrected final catalog is separatel
 rechecked against the same exact SQL facts. Work/row UNKNOWN controls and the
 known partial positive pass. No full initial root is composed or installed.
 
-In particular, the T/O continuations do not supply responses to every possible
-second draw after T, nor every possible initial piece. Next expand compatible
-five-piece parents for other second draws, prioritizing the first unsupported
-branch of the T response. Complete initial entry into C and certified closure of
-a nonempty reachable C subset remain separate obligations for infinite play.
-The old 730-program boundary checkpoint and selected policy remain unchanged.
+[C-FIRST-T.md](C-FIRST-T.md) completes compatible parents for every second draw
+after T27 and checks a complete first-T response against all 720 remaining orders.
+The other six initial pieces and safe closure remain open. The original parent
+proofs, results and 730-program boundary checkpoint here remain unchanged.
 
 ## Resources and open gates
 
