@@ -57,11 +57,15 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) records an accelerated bounded
+reverse scan and the resulting two-piece programs and opening searches.
+
 [INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) documents bounded routing, full
 admission of one-piece inverse programs and the exact old-first bank union.
-Run `make test-inverse-programs` for the producer controls. The expanded bank
-reproduced the verified T-first opening. Six opening draws and safe
-continuation remain open.
+Run `make test-inverse-programs` for the producer controls. The initial
+rank-one expansion reproduced the verified T-first opening. The later
+rank-two expansion adds I, L and J. O, S and Z and safe continuation remain
+open for R.
 
 [INVERSE-TRAVERSAL.md](INVERSE-TRAVERSAL.md) supplies a bounded streaming host
 reference over the proved carrier, with actual Bend generation/admission/replay,

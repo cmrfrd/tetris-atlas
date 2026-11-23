@@ -839,3 +839,11 @@ reports require the standard full exact admission before index inclusion.
 For higher ranks require a legal response for every piece available at the
 same exact parent state. Search work limits and candidate membership have
 separate meanings from exhaustive negatives and closure.
+
+
+For packed two-piece search, follow [RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md).
+Bind cell filters to the actual starting board domain. Group by full state,
+replay both legal draws, and independently admit every new source. Report
+the complete queried domain and the independent carrier differential before
+interpreting any fixed-cut result. Preserve explicit first-piece coverage
+and check continuation at exact exhausted endpoints.

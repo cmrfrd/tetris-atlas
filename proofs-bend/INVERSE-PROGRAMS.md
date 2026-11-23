@@ -101,6 +101,9 @@ single-call, single-row and stale-prefilter controls also pass.
 
 ## Rank-two sizing
 
+[RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) reports the subsequent accelerated
+cohort in the empty-game and T24-endpoint cell domains.
+
 A parent with two pieces remaining must supply a successful response to both
 draws. It is enough to enumerate predecessors for one draw, then test the
 other draw's forty move codes against the full one-piece index. For

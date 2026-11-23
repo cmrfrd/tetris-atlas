@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) adds 358,722 independently
+admitted two-piece programs in the first-bag cell domain. From actual init,
+I, T, L and J each have a checked online response into R for all 720
+remaining orders. O, S and Z are unresolved. R closure and entry into a safe
+family remain open.
+
 [INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) checks all 1,179,937 rank-one
 programs from complete finite R carrier jobs through the existing exact
 admission. Independently audited union adds 1,016,865 full-state facts.

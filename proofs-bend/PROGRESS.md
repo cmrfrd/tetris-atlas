@@ -4159,3 +4159,14 @@ UNKNOWN, including all four capped O-first shards. The full default Bend
 suite passes with 16 added producer controls. The separate O/I pilot admits
 195 rank-two parents, including 63 absent from the composite bank. A nonempty
 safe family and universal actual-init entry remain open.
+
+
+## Accelerated packed two-piece search
+
+[RANK-TWO-SEARCH.md](RANK-TWO-SEARCH.md) records 282,392 completed reverse
+queries and 358,722 newly admitted rank-two programs. The empty-board
+response now covers I, T, L and J into R for all 2,880 corresponding
+orders. The independently reconstructed union has 177 exact endpoints.
+O, S and Z remain UNKNOWN. The phase-eight rank-two join adds no new
+states beyond the prior index in its searched domain. Continuing safe
+closure and universal entry remain open.
