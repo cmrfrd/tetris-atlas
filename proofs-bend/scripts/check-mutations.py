@@ -17,6 +17,10 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('occupied-omit-j', '),i),j)', '),i),0)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
+    ('occupied-observe-next-row', 'C.cell(j,row)', 'C.cell(j,1n+row)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
+    ('occupied-collapse-next-row', 'Game.collapse_col(Occupancy.rows(board),U32.sub(U32.shln(1,row),1)) : U32}', 'Game.collapse_col(Occupancy.rows(board),U32.sub(U32.shln(1,1n+row),1)) : U32}', 'occupied_rows_collapse', 'PROOF.bend', 'LAWS.bend'),
+    ('packed-result-invent-gap', '(board,count) = cleared\n  board', '(board,count) = cleared\n  G.Board{2,0,0,0,0,0,0,0,0,0}', 'packed_clear', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
     ('t24-leaf-j-prefix', 'H.PlayRecord{G.J{},G.R90{},2n,', 'H.PlayRecord{G.J{},G.R90{},3n,', 't24_leaf_j_response', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
     ('t24-leaf-j-target-bag', '[G.State{G.Board{0,0,0,3,1,3,3,3,7,15},0}]', '[G.State{G.Board{0,0,0,3,1,3,3,3,7,15},127}]', 'leaf_1', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
     ('t24-leaf-j-o-response', '62,G.O{}},5n,target(),5n,', '62,G.O{}},6n,target(),5n,', 'program_63', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),

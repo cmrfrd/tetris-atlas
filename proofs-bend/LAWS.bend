@@ -25,6 +25,7 @@ import ./Rules/ReturnBudget.bend as ReturnBudget
 import ./Rules/RegionalBudget.bend as RegionalBudget
 import ./Rules/FloorBarrier.bend as FloorBarrier
 import ./Rules/BoundaryKey.bend as BoundaryKey
+import ./Rules/Occupancy.bend as Occupancy
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1049,3 +1050,37 @@ law boundary_key_round_trip:
 law boundary_key_pack_exact:
   for +state: Game.State
   BoundaryKey.Packed(state,BoundaryKey.pack(state))
+
+# Guarantees: the occupied-row mask marks exactly the rows with a cell in any of the ten columns, including overflow.
+# Why it matters: height reasoning must observe every column and every physical row.
+law occupied_rows_exact:
+  for +board: Game.Board
+  for +row: Nat
+  {Cells.cell(Occupancy.rows(board),row) == Occupancy.at(board,row) : Bool}
+
+# Guarantees: deleting any physical row commutes with taking the occupied-row mask; indices >=32 are identity.
+# Why it matters: clearing must transform collective row coverage in the same way as the actual board.
+law occupied_rows_collapse:
+  for +board: Game.Board
+  for +row: Nat
+  {Occupancy.rows(Game.collapse(board,U32.sub(U32.shln(1,row),1))) ==
+    Game.collapse_col(Occupancy.rows(board),U32.sub(U32.shln(1,row),1)) : U32}
+
+# Guarantees: if every row below the highest cell is occupied somewhere, deleting any row preserves that property.
+# Why it matters: a height envelope based on collective coverage must survive each clearing splice; individual holes are allowed.
+law packed_rows_collapse:
+  for +board: Game.Board
+  for +row: Nat
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  {Occupancy.packed(Game.collapse(board,U32.sub(U32.shln(1,row),1))) == True{} : Bool}
+
+# Guarantees: actual clearing preserves collective packed-row coverage, given it on entry, for all clearing parameters.
+# Why it matters: this establishes the clearing half of a proposed reachable-board invariant; it does not establish placement preservation.
+law packed_rows_clear:
+  for fuel: Nat
+  for mask: U32
+  for +board: Game.Board
+  for count: Nat
+  for done: Bool
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  {Occupancy.packed(Occupancy.result(Game.clear(fuel,mask,board,count,done))) == True{} : Bool}

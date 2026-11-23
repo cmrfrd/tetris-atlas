@@ -23,6 +23,26 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Collective occupied rows through clearing
+
+[OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) records four new general ordinary Bend laws
+and their full domain. The OR of all ten columns exactly observes whether a row
+contains any cell; common row deletion commutes with that OR. Given collective
+prefix-one coverage, arbitrary row deletion and actual clearing preserve it.
+Individual columns may contain holes. Structural bit/deletion/prefix induction
+and the existing collapse bridge supply the proofs; Game is unchanged.
+
+Fresh blind statement review, exact binding, 696 literal instances, five boundary
+assertions and a planted missing-column falsifier control pass. The default suite
+includes four additional semantic mutations. This is the clearing half of a
+proposed invariant; hard-drop preservation, actual-init history induction,
+justified search-height envelopes, safe closure and infinite play remain open.
+Final `make test` passes in 346.515 seconds: 119 general / 31 example laws,
+34 core / 85 specification-certificate mutations, 26 negatives and existing
+finite integrations. Source-bound evidence is in the linked document; optional
+kernel/external/native/root gates remain unrun. A finite next-placement check
+finds no counterexample in 286,720 actual plays, without discharging that law.
+
 ### Full-row mask correspondence
 
 Committed as `2ecda333`.

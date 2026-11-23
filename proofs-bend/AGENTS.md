@@ -656,3 +656,10 @@ old eligible program and raw offer. Exact coverage of retained inputs and known
 positive facts is not inverse completeness; finished fixed-cut misses stay
 UNKNOWN. Test all actual prior-program terminal states before claiming its
 next-bag continuation, and require all seven current pieces plus target closure.
+
+For collective row coverage, follow `OCCUPIED-ROWS.md`. The occupied-row OR and
+its preservation through actual clearing are proved, given collective prefix
+coverage on entry. This permits individual column holes and covers raw overflow;
+it is not a per-column solidity or liveness invariant. Canonical hard-drop
+preservation and actual-init history induction remain open. Do not filter search
+states or claim complete height/inverse windows from the clearing laws alone.

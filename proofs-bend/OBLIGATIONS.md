@@ -16,6 +16,22 @@ is supplied.
 
 ## Current claims
 
+[OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) adds four ordinary Bend laws: exact all-ten-
+column occupied-row observation, commutation with row collapse, and preservation
+of collective prefix-one row coverage by collapse and the actual clear loop.
+Raw overflow and every Nat row are covered; preservation has an explicit
+collective-coverage premise and permits individual column holes. Clean blind
+review, exact statement binding, 696 literal instances and five boundary cases
+pass. Placement preservation and actual-init history induction remain open;
+no search restriction, inverse-completeness claim, safe closure or entry witness
+is established. Game and all existing certificate/index identities are unchanged.
+A read-only census finds 325,418 of the 2,072,086 known conditional states lack
+collective coverage; none is removed. Full default validation is recorded in
+the linked increment document. Final `make test` passes: 119 general / 31 example
+laws, 34 core / 85 specification-certificate mutations and 26 negatives, plus
+all existing finite integration checks. Optional kernel/external/native/root
+and correspondence gates remain unrun/open as documented.
+
 [TALL-TWO-PIECE.md](TALL-TWO-PIECE.md) avoids seven taller two-piece offer-cap
 cutoffs with 56 independently bounded full-parent buckets. All finish within
 their limits; exact routing/source/group/root audits preserve 1,835,008 earlier offers.

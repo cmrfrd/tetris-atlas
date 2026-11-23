@@ -52,6 +52,7 @@ import ./Proofs/RegionalBudget.bend as RegionalBudgetProof
 import ./Proofs/FloorBarrier.bend as FloorBarrierProof
 import ./Proofs/Capacity.bend as CapacityProof
 import ./Proofs/BoundaryKey.bend as BoundaryKeyProof
+import ./Proofs/Occupancy.bend as OccupancyProof
 import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
@@ -589,3 +590,15 @@ def Laws.boundary_key_round_trip(state,exhausted,within):
 
 def Laws.boundary_key_pack_exact(state):
   BoundaryKeyProof.pack_exact(state)
+
+def Laws.occupied_rows_exact(board,row):
+  OccupancyProof.exact(board,row)
+
+def Laws.occupied_rows_collapse(board,row):
+  OccupancyProof.collapsed(board,row)
+
+def Laws.packed_rows_collapse(board,row,packed):
+  OccupancyProof.packed_collapse(board,row,packed)
+
+def Laws.packed_rows_clear(fuel,mask,board,count,done,packed):
+  OccupancyProof.packed_clear(fuel,mask,board,count,done,packed)
