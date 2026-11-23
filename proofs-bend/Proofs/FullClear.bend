@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Clearing.bend as R
@@ -27,14 +28,14 @@ def count_zero_word(+n: Nat, +word: Word(n), proof: {C.count(n, word) == 0n : Na
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, tail, Word.zero(p), count_zero_word(p, tail, proof))
+          WordEq.cons(p,False{}, tail, Word.zero(p), count_zero_word(p, tail, proof))
         case WCon{True{}, tail}:
           Empty.absurd({WCon{True{}, tail} == Word.zero(1n+p) : Word(1n+p)}, succ_zero(C.count(p, tail), proof))
 
 def count_zero(+mask: U32, proof: {C.column_count(mask) == 0n : Nat}) -> {mask == 0 : U32}:
   match mask:
     case U32{word}:
-      Equal.cong(Word(32n), U32, result => U32{result}, word, Word.zero(32n), count_zero_word(32n, word, proof))
+      WordEq.u32( word, Word.zero(32n), count_zero_word(32n, word, proof))
 
 def nonzero_false(+n: Nat, +word: Word(n), proof: {B.nonzero(n, word) == False{} : Bool}) ->
   {word == Word.zero(n) : Word(n)}:
@@ -45,7 +46,7 @@ def nonzero_false(+n: Nat, +word: Word(n), proof: {B.nonzero(n, word) == False{}
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, tail, Word.zero(p), nonzero_false(p, tail, proof))
+          WordEq.cons(p,False{}, tail, Word.zero(p), nonzero_false(p, tail, proof))
         case WCon{True{}, tail}:
           Empty.absurd({WCon{True{}, tail} == Word.zero(1n+p) : Word(1n+p)}, A.false_true(Equal.sym(Bool, True{}, False{}, proof)))
 
@@ -58,7 +59,7 @@ def zero_bool(+word: Word(32n), proof: {U32.is_zero(U32{word}) == True{} : Bool}
 def zero_true(+mask: U32, proof: {U32.is_zero(mask) == True{} : Bool}) -> {mask == 0 : U32}:
   match mask:
     case U32{+word}:
-      Equal.cong(Word(32n), U32, result => U32{result}, word, Word.zero(32n), nonzero_false(32n, word, zero_bool(word, proof)))
+      WordEq.u32( word, Word.zero(32n), nonzero_false(32n, word, zero_bool(word, proof)))
 
 def budget_next(+next_count: Nat, +old_count: Nat, +fuel: Nat,
   count_step: {1n+next_count == old_count : Nat},

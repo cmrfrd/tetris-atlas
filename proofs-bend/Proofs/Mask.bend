@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ./Collapse.bend as Collapse
@@ -10,7 +11,7 @@ def pad_and(+n: Nat, +a: Word(n), +b: Word(n)) ->
     case 1n+p:
       match a b:
         case WCon{ah, at} WCon{bh, bt}:
-          Equal.cong(Word(1n+p), Word(2n+p), result => WCon{Bool.and(ah, bh), result},
+          WordEq.cons(1n+p,Bool.and(ah,bh),
             Word.shr.pad(p, Word.and(p, at, bt)), Word.and(1n+p, Word.shr.pad(p, at), Word.shr.pad(p, bt)), pad_and(p, at, bt))
 
 def erase_and(+n: Nat, +a: Word(n), +b: Word(n), +row: Nat) ->
@@ -21,14 +22,14 @@ def erase_and(+n: Nat, +a: Word(n), +b: Word(n), +row: Nat) ->
       match a b row:
         case WCon{ah, at} WCon{bh, bt} 0n: pad_and(p, at, bt)
         case WCon{ah, at} WCon{bh, bt} 1n+r:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{Bool.and(ah, bh), result},
+          WordEq.cons(p,Bool.and(ah,bh),
             C.erase(p, Word.and(p, at, bt), r), Word.and(p, C.erase(p, at, r), C.erase(p, bt, r)), erase_and(p, at, bt, r))
 
 def erase_column_and(+a: U32, +b: U32, +row: Nat) ->
   {C.erase_column(U32.and(a, b), row) == U32.and(C.erase_column(a, row), C.erase_column(b, row)) : U32}:
   match a b:
     case U32{aw} U32{bw}:
-      Equal.cong(Word(32n), U32, result => U32{result},
+      WordEq.u32(
         C.erase(32n, Word.and(32n, aw, bw), row), Word.and(32n, C.erase(32n, aw, row), C.erase(32n, bw, row)), erase_and(32n, aw, bw, row))
 
 def collapse_and(+a: U32, +b: U32, +row: Nat) ->

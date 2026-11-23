@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Potential.bend as P
@@ -20,16 +21,16 @@ def overhang_bits(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,tail,tail),tail,Solid.and_self(p,tail))
         case WCon{True{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,tail,Word.inc(p,tail)),P.overhang_bits(p,tail),overhang_bits(p,tail))
 
 def overhang(+column: U32) -> {P.overhang(column) == P.overhang_spec(column) : U32}:
   match column:
     case U32{word}:
-      Equal.cong(Word(32n),U32,value => U32{value},Word.and(32n,word,Word.inc(32n,word)),
+      WordEq.u32(Word.and(32n,word,Word.inc(32n,word)),
         P.overhang_bits(32n,word),overhang_bits(32n,word))
 
 def overhang_pad(+n: Nat, +word: Word(n)) ->
@@ -42,7 +43,7 @@ def overhang_pad(+n: Nat, +word: Word(n)) ->
       match word:
         case WCon{False{},tail}: {==}
         case WCon{True{},+tail}:
-          Equal.cong(Word(1n+p),Word(2n+p),value => WCon{False{},value},
+          WordEq.cons(1n+p,False{},
             P.overhang_bits(1n+p,Word.shr.pad(p,tail)),Word.shr.pad(p,P.overhang_bits(p,tail)),overhang_pad(p,tail))
 
 def overhang_erase(+n: Nat, +word: Word(n), +row: Nat, full: {C.bit(n,word,row) == True{} : Bool}) ->
@@ -56,14 +57,14 @@ def overhang_erase(+n: Nat, +word: Word(n), +row: Nat, full: {C.bit(n,word,row) 
         case WCon{True{},tail} 0n: overhang_pad(p,tail)
         case WCon{False{},tail} 1n+r: {==}
         case WCon{True{},+tail} 1n+r:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             P.overhang_bits(p,C.erase(p,tail,r)),C.erase(p,P.overhang_bits(p,tail),r),overhang_erase(p,tail,r,full))
 
 def overhang_erase_column(+column: U32, +row: Nat, full: {C.cell(column,row) == True{} : Bool}) ->
   {P.overhang_spec(C.erase_column(column,row)) == C.erase_column(P.overhang_spec(column),row) : U32}:
   match column:
     case U32{word}:
-      Equal.cong(Word(32n),U32,value => U32{value},P.overhang_bits(32n,C.erase(32n,word,row)),
+      WordEq.u32(P.overhang_bits(32n,C.erase(32n,word,row)),
         C.erase(32n,P.overhang_bits(32n,word),row),overhang_erase(32n,word,row,full))
 
 def overhang_full_row(+column: U32, +row: Nat, full: {C.cell(column,row) == True{} : Bool}) ->
@@ -135,14 +136,14 @@ def erase_or(+n: Nat, +left: Word(n), +right: Word(n), +row: Nat) ->
       match left right row:
         case WCon{lh,lt} WCon{rh,rt} 0n: Bits.pad_or(p,lt,rt)
         case WCon{lh,+lt} WCon{rh,+rt} 1n+r:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{Bool.or(lh,rh),value},
+          WordEq.cons(p,Bool.or(lh,rh),
             C.erase(p,Word.or(p,lt,rt),r),Word.or(p,C.erase(p,lt,r),C.erase(p,rt,r)),erase_or(p,lt,rt,r))
 
 def erase_column_or(+left: U32, +right: U32, +row: Nat) ->
   {C.erase_column(U32.or(left,right),row) == U32.or(C.erase_column(left,row),C.erase_column(right,row)) : U32}:
   match left right:
     case U32{lw} U32{rw}:
-      Equal.cong(Word(32n),U32,value => U32{value},C.erase(32n,Word.or(32n,lw,rw),row),
+      WordEq.u32(C.erase(32n,Word.or(32n,lw,rw),row),
         Word.or(32n,C.erase(32n,lw,row),C.erase(32n,rw,row)),erase_or(32n,lw,rw,row))
 
 def collapse_or(+left: U32, +right: U32, +row: Nat) ->

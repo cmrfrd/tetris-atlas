@@ -23,6 +23,22 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Proof maintenance 3: shared word-constructor congruence
+
+[PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) adds two internal reusable
+Bend lemmas and folds 110 matching prefixes across twenty proof modules. Exact
+expansion restores the original terms; every existing statement, induction and
+witness remains. Net source reduction is 2,747 bytes, with a 252-byte gzip
+increase and no established checking-time speedup. Fresh blind statement review,
+seven typed canaries, three false-equation controls and three focused mutations
+pass. The final full gate and independent expansion/claim/mutation audit pass:
+170 declarations, 143 mutants, 49 positive baselines, 36 negatives and sixteen
+tooling controls plus finite integrations. All 54 latest literal Program claims
+also pass a fresh 34-entry recheck with their four semantic controls. All prior 140
+mutants remain alongside three new helper mutants. This is the final requested
+maintenance pass before returning to inverse completeness and the full safe-set/
+initial-entry objective.
+
 ### Proof maintenance 2: smaller main entry and complete coverage
 
 [PROOF-IMPORTS.md](PROOF-IMPORTS.md) moves twelve unused example imports to

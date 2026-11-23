@@ -462,3 +462,17 @@ protect coverage. The full final suite and independent source/body/claim-union
 audit pass, retaining all 140 mutants and 36 negatives plus sixteen tooling
 control groups.
 No runtime or Tetris semantics change follows from reorganizing proof loading.
+
+
+## Shared constructor proof terms
+
+`PROOF-CONSTRUCTORS.md` adds two local congruence laws, preserving all 135 public
+and 33 example statements. Eighty word-prefix and thirty U32-wrap congruences
+use the new lemmas, with exact expansion to their original proof expressions.
+The game remains unchanged. Seven typed canaries and three new helper-contract
+mutants pass/reject as expected. The full final gate and independent expansion/
+claim/mutation audit pass, as do fresh checks of all 54 latest finite Program
+claims and their semantic controls. The suite now
+has 143 mutants and 49 positive entries. Source shrinks, gzip grows slightly,
+and no checking-time speedup is established. This completes the three requested
+maintenance increments with final validation passed; survival remains open.

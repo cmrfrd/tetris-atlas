@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ./Collapse.bend as Collapse
@@ -12,7 +13,7 @@ def zero(+n: Nat, +word: Word(n)) -> {C.filter(n, word, Word.zero(n)) == word : 
     case 1n+p:
       match word:
         case WCon{head, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{head, result}, C.filter(p, tail, Word.zero(p)), tail, zero(p, tail))
+          WordEq.cons(p,head, C.filter(p, tail, Word.zero(p)), tail, zero(p, tail))
 
 def pad(+n: Nat, +word: Word(n), +mask: Word(n)) ->
   {C.filter(1n+n, Word.shr.pad(n, word), Word.shr.pad(n, mask)) == Word.shr.pad(n, C.filter(n, word, mask)) : Word(1n+n)}:
@@ -21,7 +22,7 @@ def pad(+n: Nat, +word: Word(n), +mask: Word(n)) ->
     case 1n+p:
       match word mask:
         case WCon{head, tail} WCon{False{}, rest}:
-          Equal.cong(Word(1n+p), Word(2n+p), result => WCon{head, result},
+          WordEq.cons(1n+p,head,
             C.filter(1n+p, Word.shr.pad(p, tail), Word.shr.pad(p, rest)), Word.shr.pad(p, C.filter(p, tail, rest)), pad(p, tail, rest))
         case WCon{head, tail} WCon{True{}, rest}:
           Equal.cong(Word(1n+p), Word(2n+p), result => Word.shr.pad(1n+p, result),
@@ -37,13 +38,13 @@ def step(+n: Nat, +word: Word(n), +mask: Word(n)) ->
           Equal.sym(Word(1n+p), C.filter(1n+p, Word.shr.pad(p, tail), Word.shr.pad(p, rest)),
             Word.shr.pad(p, C.filter(p, tail, rest)), pad(p, tail, rest))
         case WCon{head, tail} WCon{False{}, rest}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{head, result}, C.filter(p, tail, rest),
+          WordEq.cons(p,head, C.filter(p, tail, rest),
             C.filter(p, C.erase(p, tail, C.trail(p, rest)), C.erase(p, rest, C.trail(p, rest))), step(p, tail, rest))
 
 def column_zero(+column: U32) -> {C.filter_column(column, 0) == column : U32}:
   match column:
     case U32{word}:
-      Equal.cong(Word(32n), U32, result => U32{result}, C.filter(32n, word, Word.zero(32n)), word, zero(32n, word))
+      WordEq.u32( C.filter(32n, word, Word.zero(32n)), word, zero(32n, word))
 
 def column_step(+column: U32, +mask: U32) ->
   {C.filter_column(column, mask) ==
@@ -59,7 +60,7 @@ def column_step(+column: U32, +mask: U32) ->
         {C.filter_column(U32{word}, U32{rows}) == C.filter_column(C.erase_column(U32{word}, U32.ctz(U32{rows})), _) : U32}
       %Equal.sym(Nat, U32.ctz(U32{rows}), C.trail(32n, rows), Scan.exact(U32{rows})) :
         {C.filter_column(U32{word}, U32{rows}) == C.filter_column(C.erase_column(U32{word}, _), C.erase_column(U32{rows}, _)) : U32}
-      Equal.cong(Word(32n), U32, result => U32{result}, C.filter(32n, word, rows),
+      WordEq.u32( C.filter(32n, word, rows),
         C.filter(32n, C.erase(32n, word, C.trail(32n, rows)), C.erase(32n, rows, C.trail(32n, rows))), step(32n, word, rows))
 
 def board_zero(+board: G.Board) -> {C.filter_board(board, 0) == board : G.Board}:

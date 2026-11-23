@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Placement.bend as P
@@ -12,7 +13,7 @@ import ./Limits.bend as Limits
 def and_zero(+old: U32) -> {U32.and(old, 0) == 0 : U32}:
   match old:
     case U32{word}:
-      Equal.cong(Word(32n), U32, result => U32{result}, Word.and(32n, word, Word.zero(32n)), Word.zero(32n), BagCount.and_zero(32n, word))
+      WordEq.u32( Word.and(32n, word, Word.zero(32n)), Word.zero(32n), BagCount.and_zero(32n, word))
 
 def zero(+old: U32, +shift: Nat) -> {U32.and(old, U32.shrn(0, shift)) == 0 : U32}:
   %Equal.sym(U32, U32.shrn(0, shift), 0, Sprite.zero_shift(shift)) : {U32.and(old, _) == 0 : U32}

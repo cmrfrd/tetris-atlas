@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/State.bend as R
@@ -12,9 +13,9 @@ def and_ones(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.not(n, Word.zer
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
         case WCon{True{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
+          WordEq.cons(p,True{}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
 
 def and_zero(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.zero(n)) == Word.zero(n) : Word(n)}:
   match n:
@@ -22,9 +23,9 @@ def and_zero(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.zero(n)) == Wor
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero(p, tail))
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero(p, tail))
         case WCon{True{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero(p, tail))
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero(p, tail))
 
 def remove_one(+piece: G.Piece, +mask: U32,
   present: {U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0) == True{} : Bool}) ->

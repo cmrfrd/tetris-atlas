@@ -40,6 +40,12 @@ and parent/temporary envelopes, with a seven-drop arithmetic table. Applying the
 to complete search and proving safe continuation remain open. The game kernel
 remains unchanged.
 
+[PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) shares 110 repeated
+word-equality proof prefixes through two internal Bend lemmas. Public laws and
+examples retain their exact statements; the corpus has 135 public, 33 example
+and two helper laws. Source shrinks by 2,747 bytes; gzip grows slightly and no
+checker speedup is established. The registered mutation suite has 143 cases.
+
 [PROOF-IMPORTS.md](PROOF-IMPORTS.md) isolates twelve example modules from
 the general proof entry while retaining all 135 public and 33 example laws.
 `make check` uses the shared complete entry list and rejects orphan formal

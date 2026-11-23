@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Placement.bend as Placement
 import ./PotentialLanding.bend as Landing
@@ -129,7 +130,7 @@ def union_words(+n: Nat, +a: Word(n), +b: Word(n), +c: Word(n), +d: Word(n),
               Equal.cong(Word(1n+p),Bool,value => C.bit(1n+p,value,0n),Word.and(1n+p,WCon{ah,at},Word.not(1n+p,WCon{bh,bt})),Word.zero(1n+p),ab),
               Equal.cong(Word(1n+p),Bool,value => C.bit(1n+p,value,0n),Word.and(1n+p,WCon{ch,ct},Word.not(1n+p,WCon{dh,dt})),Word.zero(1n+p),cd))) :
             {WCon{_,Word.and(p,Word.or(p,at,ct),Word.not(p,Word.or(p,bt,dt)))} == Word.zero(1n+p) : Word(1n+p)}
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,Word.or(p,at,ct),Word.not(p,Word.or(p,bt,dt))),Word.zero(p),
             union_words(p,at,bt,ct,dt,
               Equal.cong(Word(1n+p),Word(p),value => Subset.tail(p,value),Word.and(1n+p,WCon{ah,at},Word.not(1n+p,WCon{bh,bt})),Word.zero(1n+p),ab),
@@ -140,7 +141,7 @@ def union_columns(+a: U32, +b: U32, +c: U32, +d: U32,
   {U32.and(U32.or(a,c),U32.not(U32.or(b,d))) == 0 : U32}:
   match a b c d:
     case U32{+aw} U32{+bw} U32{+cw} U32{+dw}:
-      Equal.cong(Word(32n),U32,value => U32{value},
+      WordEq.u32(
         Word.and(32n,Word.or(32n,aw,cw),Word.not(32n,Word.or(32n,bw,dw))),Word.zero(32n),
         union_words(32n,aw,bw,cw,dw,
           Equal.cong(U32,Word(32n),value => Subset.bits(value),U32.and(U32{aw},U32.not(U32{bw})),0,ab),

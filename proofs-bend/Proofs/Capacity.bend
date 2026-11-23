@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Return.bend as R
@@ -193,10 +194,10 @@ def and_ones(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{},+rest}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,rest,Word.not(p,Word.zero(p))),rest,and_ones(p,rest))
         case WCon{True{},+rest}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},
+          WordEq.cons(p,True{},
             Word.and(p,rest,Word.not(p,Word.zero(p))),rest,and_ones(p,rest))
 
 def fold(+n: Nat, columns: +List<Word(n)>, acc: Word(n)) -> Word(n):

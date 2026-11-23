@@ -740,3 +740,15 @@ Import coverage is not proof validity: all entries still need real Bend checks,
 and `make test-proof-entries` must retain its false-literal control. Preserve
 all laws, premises and proof bodies when reorganizing imports, and independently
 audit the complete before/after checked source/claim union.
+
+
+For repeated word-constructor congruences, use the contracts documented in
+`PROOF-CONSTRUCTORS.md`: `WordEq.cons` retains the shared head and equal-tail
+evidence; `WordEq.u32` wraps equal exactly-32-bit payloads. Keep erased
+arguments and non-erased evidence consistent with Base. Mechanical folding
+must reconstruct the original proof expressions and preserve all existing
+statements, premises and witness arguments. Retain the three helper-contract
+mutants and their scoped failures. Smaller source is not automatically smaller
+gzip output or faster checking. The requested three maintenance turns are
+complete with their final gates passed; resume the active inverse-completeness
+and safe-set/initial-entry work rather than extending maintenance indefinitely.

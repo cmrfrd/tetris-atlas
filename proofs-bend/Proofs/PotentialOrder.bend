@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Rules/Cells.bend as C
 import ../Rules/Potential.bend as P
 import ./Potential.bend as Potential
@@ -15,14 +16,14 @@ def reflexive(+n: Nat, +word: Word(n)) -> Included(n,word,word):
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},Word.and(p,tail,Word.not(p,tail)),Word.zero(p),reflexive(p,tail))
+          WordEq.cons(p,False{},Word.and(p,tail,Word.not(p,tail)),Word.zero(p),reflexive(p,tail))
         case WCon{True{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},Word.and(p,tail,Word.not(p,tail)),Word.zero(p),reflexive(p,tail))
+          WordEq.cons(p,False{},Word.and(p,tail,Word.not(p,tail)),Word.zero(p),reflexive(p,tail))
 
 def column_refl(+word: U32) -> {U32.and(word,U32.not(word)) == 0 : U32}:
   match word:
     case U32{bits}:
-      Equal.cong(Word(32n),U32,value => U32{value},Word.and(32n,bits,Word.not(32n,bits)),Word.zero(32n),reflexive(32n,bits))
+      WordEq.u32(Word.and(32n,bits,Word.not(32n,bits)),Word.zero(32n),reflexive(32n,bits))
 
 def and_not_zero(+n: Nat, +word: Word(n)) ->
   {Word.and(n,word,Word.not(n,Word.zero(n))) == word : Word(n)}:
@@ -33,10 +34,10 @@ def and_not_zero(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,tail,Word.not(p,Word.zero(p))),tail,and_not_zero(p,tail))
         case WCon{True{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},
+          WordEq.cons(p,True{},
             Word.and(p,tail,Word.not(p,Word.zero(p))),tail,and_not_zero(p,tail))
 
 def zero_overhang(+n: Nat) -> {P.overhang_bits(n,Word.zero(n)) == Word.zero(n) : Word(n)}:
@@ -58,10 +59,10 @@ def or_includes(+n: Nat, +left: Word(n), +right: Word(n)) -> Included(n,left,Wor
     case 1n+p:
       match left right:
         case WCon{False{},+lt} WCon{rh,+rt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,lt,Word.not(p,Word.or(p,lt,rt))),Word.zero(p),or_includes(p,lt,rt))
         case WCon{True{},+lt} WCon{rh,+rt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,lt,Word.not(p,Word.or(p,lt,rt))),Word.zero(p),or_includes(p,lt,rt))
 
 def ordered(+n: Nat, +old: Word(n), +sprite: Word(n), +cut: Nat,
@@ -83,10 +84,10 @@ def ordered(+n: Nat, +old: Word(n), +sprite: Word(n), +cut: Nat,
               Equal.cong(Word(1n+p),Bool,value => C.bit(1n+p,value,0n),
                 Word.and(1n+p,WCon{True{},st},C.low_mask(1n+p,1n+k)),Word.zero(1n+p),above))))
         case WCon{False{},+ot} WCon{False{},+st} 1n+k:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,ot,Word.not(p,Word.or(p,ot,st))),Word.zero(p),or_includes(p,ot,st))
         case WCon{True{},+ot} WCon{False{},+st} 1n+k:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,P.overhang_bits(p,ot),Word.not(p,P.overhang_bits(p,Word.or(p,ot,st)))),Word.zero(p),
             ordered(p,ot,st,k,
               Equal.cong(Word(1n+p),Word(p),value => Subset.tail(p,value),
@@ -100,7 +101,7 @@ def column_spec(+old: U32, +sprite: U32, +cut: Nat,
   {U32.and(P.overhang_spec(old),U32.not(P.overhang_spec(U32.or(old,sprite)))) == 0 : U32}:
   match old sprite:
     case U32{+ow} U32{+sw}:
-      Equal.cong(Word(32n),U32,value => U32{value},
+      WordEq.u32(
         Word.and(32n,P.overhang_bits(32n,ow),Word.not(32n,P.overhang_bits(32n,Word.or(32n,ow,sw)))),Word.zero(32n),
         ordered(32n,ow,sw,cut,
           Equal.cong(U32,Word(32n),value => Subset.bits(value),U32.and(U32{ow},U32.not(U32{C.low_mask(32n,cut)})),0,below),

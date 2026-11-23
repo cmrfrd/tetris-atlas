@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Solid.bend as S
 import ../Rules/Return.bend as R
@@ -12,9 +13,9 @@ def and_self(+n: Nat, +word: Word(n)) -> {Word.and(n,word,word) == word : Word(n
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},Word.and(p,tail,tail),tail,and_self(p,tail))
+          WordEq.cons(p,False{},Word.and(p,tail,tail),tail,and_self(p,tail))
         case WCon{True{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},Word.and(p,tail,tail),tail,and_self(p,tail))
+          WordEq.cons(p,True{},Word.and(p,tail,tail),tail,and_self(p,tail))
 
 def zero_test(+n: Nat, word: Word(n)) -> Bool:
   Cmp.is_eq(Word.cmp(n,word,Word.zero(n)))

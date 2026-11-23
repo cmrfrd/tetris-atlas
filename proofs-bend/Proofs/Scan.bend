@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Rules/Cells.bend as C
 import ./Bits.bend as B
 import ./Arithmetic.bend as A
@@ -28,10 +29,10 @@ def sub_zero(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.adc(p, tail, Word.zero(p), True{}, True{}), tail, sub_zero(p, tail))
         case WCon{True{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result},
+          WordEq.cons(p,True{},
             Word.adc(p, tail, Word.zero(p), True{}, True{}), tail, sub_zero(p, tail))
 
 def not_self(+n: Nat, +word: Word(n)) -> {Word.and(n, Word.not(n, word), word) == Word.zero(n) : Word(n)}:
@@ -40,10 +41,10 @@ def not_self(+n: Nat, +word: Word(n)) -> {Word.and(n, Word.not(n, word), word) =
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, Word.not(p, tail), tail), Word.zero(p), not_self(p, tail))
         case WCon{True{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, Word.not(p, tail), tail), Word.zero(p), not_self(p, tail))
 
 def dec_prefix(+n: Nat, +word: Word(n)) ->
@@ -53,12 +54,12 @@ def dec_prefix(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result},
+          WordEq.cons(p,True{},
             Word.and(p, Word.not(p, tail), dec(p, tail)), C.low_mask(p, C.trail(p, tail)), dec_prefix(p, tail))
         case WCon{True{}, tail}:
           %Equal.sym(Word(p), Word.adc(p, tail, Word.zero(p), True{}, True{}), tail, sub_zero(p, tail)) :
             {WCon{False{}, Word.and(p, Word.not(p, tail), _)} == Word.zero(1n+p) : Word(1n+p)}
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, Word.not(p, tail), tail), Word.zero(p), not_self(p, tail))
 
 def word_prefix(+n: Nat, +word: Word(n)) ->
@@ -71,7 +72,7 @@ def mask_prefix(+mask: U32) ->
   {U32.and(U32.not(mask), U32.sub(mask, 1)) == U32{C.low_mask(32n, C.first_row(mask))} : U32}:
   match mask:
     case U32{word}:
-      Equal.cong(Word(32n), U32, result => U32{result},
+      WordEq.u32(
         Word.and(32n, Word.not(32n, word), Word.sub(32n, word, one(32n))),
         C.low_mask(32n, C.trail(32n, word)), word_prefix(32n, word))
 

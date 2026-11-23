@@ -20,6 +20,9 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('word-cons-without-tail-equality', 'for e: {a == b : Word(n)}', 'for e: {a == a : Word(n)}', 'cons', 'Proofs/WordEquality.bend', 'Proofs/WordEquality.bend'),
+    ('word-cons-different-head', '{WCon{head,a} == WCon{head,b} : Word(1n+n)}', '{WCon{head,a} == WCon{Bool.not(head),b} : Word(1n+n)}', 'cons', 'Proofs/WordEquality.bend', 'Proofs/WordEquality.bend'),
+    ('word-u32-without-equality', 'for e: {a == b : Word(32n)}', 'for e: {a == a : Word(32n)}', 'u32', 'Proofs/WordEquality.bend', 'Proofs/WordEquality.bend'),
     ('restore-trim-zeroes-low-bit', 'WCon{head,trim(p,tail)}', 'WCon{False{},trim(p,tail)}', 'trim_pad', 'Proofs/RowRestore.bend', 'Rules/RowRestore.bend'),
     ('restore-fills-zero', 'WCon{True{},restore(p,rest,trim(p,whole))}', 'WCon{False{},restore(p,rest,trim(p,whole))}', 'word', 'Proofs/RowRestore.bend', 'Rules/RowRestore.bend'),
     ('restore-consumes-child-bit', 'trim(p,whole)', 'Word.shr(p,trim(p,whole))', 'word', 'Proofs/RowRestore.bend', 'Rules/RowRestore.bend'),

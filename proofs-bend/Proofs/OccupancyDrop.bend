@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Solid.bend as S
@@ -150,13 +151,13 @@ def or_comm(+n: Nat, +a: Word(n), +b: Word(n)) -> {Word.or(n,a,b) == Word.or(n,b
     case 1n+p:
       match a b:
         case WCon{False{},at} WCon{False{},bt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
+          WordEq.cons(p,False{},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
         case WCon{False{},at} WCon{True{},bt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
+          WordEq.cons(p,True{},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
         case WCon{True{},at} WCon{False{},bt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
+          WordEq.cons(p,True{},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
         case WCon{True{},at} WCon{True{},bt}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
+          WordEq.cons(p,True{},Word.or(p,at,bt),Word.or(p,bt,at),or_comm(p,at,bt))
 
 def column_height_left(+a: U32, +b: U32) -> {Nat.is_le(G.height(a),G.height(U32.or(a,b))) == True{} : Bool}:
   match a b:
@@ -289,14 +290,14 @@ def word_shuffle(+n: Nat, +a: Word(n), +b: Word(n), +c: Word(n), +d: Word(n)) ->
         case WCon{ah,at} WCon{bh,bt} WCon{ch,ct} WCon{dh,dt}:
           %Equal.sym(Bool,Bool.or(Bool.or(ah,bh),Bool.or(ch,dh)),Bool.or(Bool.or(ah,ch),Bool.or(bh,dh)),Bits.or_shuffle(ah,bh,ch,dh)) :
             {WCon{_,Word.or(p,Word.or(p,at,bt),Word.or(p,ct,dt))} == Word.or(1n+p,Word.or(1n+p,WCon{ah,at},WCon{ch,ct}),Word.or(1n+p,WCon{bh,bt},WCon{dh,dt})) : Word(1n+p)}
-          Equal.cong(Word(p),Word(1n+p),value => WCon{Bool.or(Bool.or(ah,ch),Bool.or(bh,dh)),value},
+          WordEq.cons(p,Bool.or(Bool.or(ah,ch),Bool.or(bh,dh)),
             Word.or(p,Word.or(p,at,bt),Word.or(p,ct,dt)),Word.or(p,Word.or(p,at,ct),Word.or(p,bt,dt)),word_shuffle(p,at,bt,ct,dt))
 
 def column_shuffle(+a: U32, +b: U32, +c: U32, +d: U32) ->
   {U32.or(U32.or(a,b),U32.or(c,d)) == U32.or(U32.or(a,c),U32.or(b,d)) : U32}:
   match a b c d:
     case U32{aw} U32{bw} U32{cw} U32{dw}:
-      Equal.cong(Word(32n),U32,value => U32{value},Word.or(32n,Word.or(32n,aw,bw),Word.or(32n,cw,dw)),Word.or(32n,Word.or(32n,aw,cw),Word.or(32n,bw,dw)),word_shuffle(32n,aw,bw,cw,dw))
+      WordEq.u32(Word.or(32n,Word.or(32n,aw,bw),Word.or(32n,cw,dw)),Word.or(32n,Word.or(32n,aw,cw),Word.or(32n,bw,dw)),word_shuffle(32n,aw,bw,cw,dw))
 
 type ColumnPair is Data:
   ColumnPair{left: U32, right: U32}
@@ -356,7 +357,7 @@ def zero_left(+column: U32) -> {U32.or(0,column) == column : U32}:
   match column:
     case U32{+word}:
       Equal.trans(U32,U32.or(0,U32{word}),U32.or(U32{word},0),U32{word},
-        Equal.cong(Word(32n),U32,value => U32{value},Word.or(32n,Word.zero(32n),word),Word.or(32n,word,Word.zero(32n)),or_comm(32n,Word.zero(32n),word)),Merge.column_zero(U32{word}))
+        WordEq.u32(Word.or(32n,Word.zero(32n),word),Word.or(32n,word,Word.zero(32n)),or_comm(32n,Word.zero(32n),word)),Merge.column_zero(U32{word}))
 
 def or_cong(+a: U32, +aa: U32, +b: U32, +bb: U32, left: {a == aa : U32}, right: {b == bb : U32}) ->
   {U32.or(a,b) == U32.or(aa,bb) : U32}:

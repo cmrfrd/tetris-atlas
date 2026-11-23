@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Equality.bend as E
 import ./Arithmetic.bend as A
@@ -21,9 +22,9 @@ def word_sound(+n: Nat, +left: Word(n), +right: Word(n), same: {E.word_same(n, l
     case 1n+p:
       match left right:
         case WCon{False{}, a} WCon{False{}, b}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, a, b, word_sound(p, a, b, same))
+          WordEq.cons(p,False{}, a, b, word_sound(p, a, b, same))
         case WCon{True{}, a} WCon{True{}, b}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result}, a, b, word_sound(p, a, b, same))
+          WordEq.cons(p,True{}, a, b, word_sound(p, a, b, same))
         case WCon{False{}, a} WCon{True{}, b}:
           Empty.absurd({WCon{False{}, a} == WCon{True{}, b} : Word(1n+p)}, A.false_true(same))
         case WCon{True{}, a} WCon{False{}, b}:
@@ -40,7 +41,7 @@ def word_refl(+n: Nat, +word: Word(n)) -> {E.word_same(n, word, word) == True{} 
 def column_sound(+left: U32, +right: U32, same: {E.column_same(left, right) == True{} : Bool}) -> {left == right : U32}:
   match left right:
     case U32{a} U32{b}:
-      Equal.cong(Word(32n), U32, result => U32{result}, a, b, word_sound(32n, a, b, same))
+      WordEq.u32( a, b, word_sound(32n, a, b, same))
 
 def column_refl(+value: U32) -> {E.column_same(value, value) == True{} : Bool}:
   match value:

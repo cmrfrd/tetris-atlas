@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Occupancy.bend as O
@@ -19,7 +20,7 @@ def trim_pad(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{head,tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{head,value},
+          WordEq.cons(p,head,
             R.trim(p,Word.shr.pad(p,tail)),tail,trim_pad(p,tail))
 
 def word(+n: Nat, +original: Word(n), +removed: Word(n),
@@ -32,14 +33,14 @@ def word(+n: Nat, +original: Word(n), +removed: Word(n),
     case 1n+p:
       match original removed:
         case WCon{head,tail} WCon{False{},rest}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{head,value},
+          WordEq.cons(p,head,
             R.restore(p,rest,C.filter(p,tail,rest)),tail,
             word(p,tail,rest,Equal.cong(Word(1n+p),Word(p),value => Subset.tail(p,value),
               Word.and(1n+p,WCon{head,tail},WCon{False{},rest}),WCon{False{},rest},covered)))
         case WCon{True{},tail} WCon{True{},rest}:
           %Equal.sym(Word(p),R.trim(p,Word.shr.pad(p,C.filter(p,tail,rest))),C.filter(p,tail,rest),trim_pad(p,C.filter(p,tail,rest))) :
             {WCon{True{},R.restore(p,rest,_)} == WCon{True{},tail} : Word(1n+p)}
-          Equal.cong(Word(p),Word(1n+p),value => WCon{True{},value},
+          WordEq.cons(p,True{},
             R.restore(p,rest,C.filter(p,tail,rest)),tail,
             word(p,tail,rest,Equal.cong(Word(1n+p),Word(p),value => Subset.tail(p,value),
               Word.and(1n+p,WCon{True{},tail},WCon{True{},rest}),WCon{True{},rest},covered)))
@@ -53,7 +54,7 @@ def column(+original: U32, +removed: U32,
   {R.column(C.filter_column(original,removed),removed) == original : U32}:
   match original removed:
     case U32{a} U32{b}:
-      Equal.cong(Word(32n),U32,value => U32{value},R.restore(32n,b,C.filter(32n,a,b)),a,
+      WordEq.u32(R.restore(32n,b,C.filter(32n,a,b)),a,
         word(32n,a,b,Equal.cong(U32,Word(32n),value => Subset.bits(value),U32.and(U32{a},U32{b}),U32{b},covered)))
 
 # Lift both tail inclusions, keeping computed pairs as helper parameters.
@@ -66,10 +67,10 @@ def cons_parts(+n: Nat, +ah: Bool, +bh: Bool, +mh: Bool,
   {Word.and(1n+n,WCon{bh,bt},WCon{mh,mt}) == WCon{mh,mt} : Word(1n+n)}:
   (left,right) = tails
   (Equal.trans(Word(1n+n),WCon{Bool.and(ah,mh),Word.and(n,at,mt)},WCon{Bool.and(ah,mh),mt},WCon{mh,mt},
-    Equal.cong(Word(n),Word(1n+n),value => WCon{Bool.and(ah,mh),value},Word.and(n,at,mt),mt,left),
+    WordEq.cons(n,Bool.and(ah,mh),Word.and(n,at,mt),mt,left),
     Equal.cong(Bool,Word(1n+n),value => WCon{value,mt},Bool.and(ah,mh),mh,left_head)),
    Equal.trans(Word(1n+n),WCon{Bool.and(bh,mh),Word.and(n,bt,mt)},WCon{Bool.and(bh,mh),mt},WCon{mh,mt},
-    Equal.cong(Word(n),Word(1n+n),value => WCon{Bool.and(bh,mh),value},Word.and(n,bt,mt),mt,right),
+    WordEq.cons(n,Bool.and(bh,mh),Word.and(n,bt,mt),mt,right),
     Equal.cong(Bool,Word(1n+n),value => WCon{value,mt},Bool.and(bh,mh),mh,right_head)))
 
 # A selected bit of an intersection is selected in both operands.
@@ -119,8 +120,8 @@ def u32_parts(+aw: Word(32n), +bw: Word(32n), +mw: Word(32n),
   tails: {Word.and(32n,aw,mw) == mw : Word(32n)} & {Word.and(32n,bw,mw) == mw : Word(32n)}) ->
   {U32.and(U32{aw},U32{mw}) == U32{mw} : U32} & {U32.and(U32{bw},U32{mw}) == U32{mw} : U32}:
   (left,right) = tails
-  (Equal.cong(Word(32n),U32,value => U32{value},Word.and(32n,aw,mw),mw,left),
-   Equal.cong(Word(32n),U32,value => U32{value},Word.and(32n,bw,mw),mw,right))
+  (WordEq.u32(Word.and(32n,aw,mw),mw,left),
+   WordEq.u32(Word.and(32n,bw,mw),mw,right))
 
 def parts(+a: U32, +b: U32, +mask: U32,
   covered: {U32.and(U32.and(a,b),mask) == mask : U32}) ->
@@ -186,7 +187,7 @@ def board(+original: G.Board, +removed: U32,
 def self(+column: U32) -> {U32.and(column,column) == column : U32}:
   match column:
     case U32{bits}:
-      Equal.cong(Word(32n),U32,value => U32{value},Word.and(32n,bits,bits),bits,Solid.and_self(32n,bits))
+      WordEq.u32(Word.and(32n,bits,bits),bits,Solid.and_self(32n,bits))
 
 def clear_lift(+original: G.Board, cleared: G.Board & Nat,
   exact: ClearingSpec.Complete(original,G.full_rows(original),0n,cleared)) ->

@@ -16,6 +16,21 @@ is supplied.
 
 ## Current claims
 
+[PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) is the third requested
+maintenance increment. Two reviewed Base-congruence lemmas replace 110 repeated
+prefixes in twenty proof modules, preserving all original statements, operands
+and evidence. Source text shrinks by 2,747 bytes; gzip grows by 252 bytes and
+checking time has no established improvement. Seven typed canaries, three
+false-equation controls and three focused contract mutants pass/reject as
+expected. The full final gate and independent source/expansion audit pass:
+170 declarations, 143 mutants, 49 positive baselines, 36 negatives, sixteen
+tooling controls and all finite integrations. All 54 latest literal Program
+claims and four semantic controls are freshly rechecked against the new library
+in 34 proof entries; their prior bytes and conditional scope are unchanged. The corpus has 135 public / 33 example / two helper laws, and the
+suite has 143 mutants / 49 positive entries. After this final maintenance
+increment, resume inverse-completeness work; safe closure and universal initial
+entry remain open.
+
 [PROOF-IMPORTS.md](PROOF-IMPORTS.md) is requested maintenance turn two.
 Twelve unused example imports move to a separately checked aggregator; all
 laws, hypotheses and proof bodies remain unchanged. The shared ordinary/kernel

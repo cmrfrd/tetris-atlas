@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Placement.bend as P
 import ./Window.bend as Window
@@ -12,14 +13,14 @@ def or_zero(+n: Nat, +word: Word(n)) -> {Word.or(n, word, Word.zero(n)) == word 
     case 1n+p:
       match word:
         case WCon{False{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result}, Word.or(p, tail, Word.zero(p)), tail, or_zero(p, tail))
+          WordEq.cons(p,False{}, Word.or(p, tail, Word.zero(p)), tail, or_zero(p, tail))
         case WCon{True{}, tail}:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{True{}, result}, Word.or(p, tail, Word.zero(p)), tail, or_zero(p, tail))
+          WordEq.cons(p,True{}, Word.or(p, tail, Word.zero(p)), tail, or_zero(p, tail))
 
 def column_zero(+column: U32) -> {U32.or(column, 0) == column : U32}:
   match column:
     case U32{word}:
-      Equal.cong(Word(32n), U32, result => U32{result}, Word.or(32n, word, Word.zero(32n)), word, or_zero(32n, word))
+      WordEq.u32( Word.or(32n, word, Word.zero(32n)), word, or_zero(32n, word))
 
 def board_zero(+board: G.Board) -> {P.or_board(board, G.empty()) == board : G.Board}:
   match board:

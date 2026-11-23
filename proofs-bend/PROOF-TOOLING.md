@@ -11,11 +11,13 @@ available if another useful abstraction is justified by the evidence.
 
 This is the maintenance-one record. Subsequent entry isolation is documented in
 [PROOF-IMPORTS.md](PROOF-IMPORTS.md). The measurements and hashes below identify
-the original increment; the current snapshot includes the added aggregator.
+the original increment. [PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) adds
+two helper laws and three contract mutants later; the current suite has 143
+mutants and 49 positive entries.
 
-`make test` still checks every one of the 140 isolated mutants. There are
+The maintenance-one `make test` checked all 140 isolated mutants. There were
 48 distinct unmodified entry files. Previously each mutation ran an identical
-positive check again, for 280 checker invocations. The default now checks
+positive check again, for 280 checker invocations. That increment checks
 48 positive baselines and all 140 mutants: 188 invocations, saving 92 repeated
 positive checks. Every run starts with an empty baseline map. No positive
 verdict is imported from a previous run or from an on-disk cache.
@@ -26,9 +28,10 @@ mutation table and absent-piece control. The change is host-side tooling;
 ordinary Bend remains the checker.
 
 1. Freeze the project's pure Bend files plus the generated `Control.bend` as
-   exact bytes (115 source files at maintenance one, 116 after entry isolation).
+   exact bytes (115 files at maintenance one, 116 after entry isolation, and
+   117 after constructor folding).
    Validate local source paths and require every non-Base import
-   to resolve inside this snapshot. Preflight all 140 selectors before proofs.
+   to resolve inside this snapshot. Preflight every registered selector before proofs.
 2. For each new entry, write and verify a separate complete unmodified tree.
    Run the same limited `check.py`, require exit zero and an exact
    `ALL PROOFS CHECK` line, and retain its positive log and digest.
@@ -70,7 +73,8 @@ make test
 
 Run these from `proofs-bend/`. The explicit comparison mode checks a fresh
 positive for each mutant, still using frozen independent trees and strict
-locations. It performs 140 positive and 140 negative checks. The default mode
+locations. At maintenance one it performed 140 positives and 140 negatives; the current
+143-mutant suite performs 143 of each in that comparison mode. The default mode
 has no filtering option: it always covers the complete mutation table.
 
 `check-proof-cases.py` supplies eight control groups. It rejects changed,

@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 
@@ -61,7 +62,7 @@ def erase_step(+n: Nat, +head: Bool, +tail: Word(n), +row: Nat,
     case 1n+p:
       match tail:
         case WCon{next, rest}:
-          Equal.cong(Word(1n+p), Word(2n+p), value => WCon{head, value},
+          WordEq.cons(1n+p,head,
             select(1n+p, C.low_mask(1n+p, row), WCon{next, rest}, Word.shr(1n+p, WCon{next, rest})),
             C.erase(1n+p, WCon{next, rest}, row), ih)
 
@@ -134,7 +135,7 @@ def column_exact(+column: U32, +row: Nat) ->
     case U32{+word}:
       %Equal.sym(U32, U32.sub(U32.shln(1, row), 1), U32{C.low_mask(32n, row)}, mask_exact(row)) :
         {G.collapse_col(U32{word}, _) == C.erase_column(U32{word}, row) : U32}
-      Equal.cong(Word(32n), U32, result => U32{result},
+      WordEq.u32(
         mix(32n, word, Word.shr(32n, word), C.low_mask(32n, row)), C.erase(32n, word, row), word_exact(32n, word, row))
 
 def board_exact(board: G.Board, +row: Nat) ->

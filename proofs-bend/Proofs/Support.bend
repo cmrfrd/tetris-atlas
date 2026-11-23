@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Rules/Cells.bend as C
 import ./Arithmetic.bend as A
 import ./Height.bend as Height
@@ -37,22 +38,22 @@ def word(+n: Nat, +bits: Word(n), +limit: Nat,
         case WCon{False{}, tail} 0n:
           %low_zero(p) :
             {WCon{False{}, Word.and(p, tail, Word.not(p, _))} == WCon{False{}, Word.zero(p)} : Word(1n+p)}
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, tail, Word.not(p, C.low_mask(p, 0n))), Word.zero(p), word(p, tail, 0n, false_zero(C.height(p, tail), bound)))
         case WCon{True{}, tail} 0n:
           Empty.absurd({Word.and(1n+p, WCon{True{}, tail}, Word.not(1n+p, C.low_mask(1n+p, 0n))) == Word.zero(1n+p) : Word(1n+p)}, true_zero(C.height(p, tail), bound))
         case WCon{False{}, tail} 1n+k:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, tail, Word.not(p, C.low_mask(p, k))), Word.zero(p), word(p, tail, k, tail_bound(False{}, C.height(p, tail), k, bound)))
         case WCon{True{}, tail} 1n+k:
-          Equal.cong(Word(p), Word(1n+p), result => WCon{False{}, result},
+          WordEq.cons(p,False{},
             Word.and(p, tail, Word.not(p, C.low_mask(p, k))), Word.zero(p), word(p, tail, k, tail_bound(True{}, C.height(p, tail), k, bound)))
 
 def column(+bits: U32, +limit: Nat, bound: {Nat.is_le(G.height(bits), limit) == True{} : Bool}) ->
   {U32.and(bits, U32.not(U32{C.low_mask(32n, limit)})) == 0 : U32}:
   match bits:
     case U32{data}:
-      Equal.cong(Word(32n), U32, result => U32{result},
+      WordEq.u32(
         Word.and(32n, data, Word.not(32n, C.low_mask(32n, limit))), Word.zero(32n),
         word(32n, data, limit, A.le_left(G.height(U32{data}), C.column_height(U32{data}), limit, Height.exact(U32{data}), bound)))
 

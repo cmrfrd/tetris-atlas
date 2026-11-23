@@ -1,4 +1,5 @@
 import Base
+import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/BoundaryKey.bend as K
 import ../Rules/Cells.bend as C
@@ -19,10 +20,10 @@ def and_zero(+n: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,tail,Word.zero(p)),Word.zero(p),and_zero(p,tail))
         case WCon{True{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},
+          WordEq.cons(p,False{},
             Word.and(p,tail,Word.zero(p)),Word.zero(p),and_zero(p,tail))
 
 def low_pad(+n: Nat, +m: Nat, +word: Word(n)) ->
@@ -34,7 +35,7 @@ def low_pad(+n: Nat, +m: Nat, +word: Word(n)) ->
     case 1n+p:
       match word:
         case WCon{+head,+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{head,value},
+          WordEq.cons(p,head,
             K.low(p,m,K.pad(p,m,tail)),tail,low_pad(p,m,tail))
 
 def mask(+n: Nat, +m: Nat) -> Word(Nat.add(n,m)):
@@ -58,7 +59,7 @@ def byte_exact(+column: U32) ->
   {K.widen_byte(K.narrow_byte(column)) == U32.and(column,255) : U32}:
   match column:
     case U32{+word}:
-      Equal.cong(Word(32n),U32,value => U32{value},K.pad(8n,24n,K.low(8n,24n,word)),
+      WordEq.u32(K.pad(8n,24n,K.low(8n,24n,word)),
         Word.and(32n,word,mask(8n,24n)),masked(8n,24n,word))
 
 def zero_height(+n: Nat, +word: Word(n),
@@ -70,7 +71,7 @@ def zero_height(+n: Nat, +word: Word(n),
     case 1n+p:
       match word:
         case WCon{False{},+tail}:
-          Equal.cong(Word(p),Word(1n+p),value => WCon{False{},value},tail,Word.zero(p),
+          WordEq.cons(p,False{},tail,Word.zero(p),
             zero_height(p,tail,Support.false_zero(C.height(p,tail),bound)))
         case WCon{True{},+tail}:
           Empty.absurd({WCon{True{},tail} == Word.zero(1n+p) : Word(1n+p)},Support.true_zero(C.height(p,tail),bound))
@@ -132,7 +133,7 @@ def max_bound(+a: Nat, +b: Nat, +limit: Nat,
 def column_round(+word: Word(32n),
   bound: {Nat.is_le(C.height(32n,word),8n) == True{} : Bool}) ->
   {K.widen_byte(K.narrow_byte(U32{word})) == U32{word} : U32}:
-  Equal.cong(Word(32n),U32,value => U32{value},K.pad(8n,24n,K.low(8n,24n,word)),word,pad_low(8n,24n,word,bound))
+  WordEq.u32(K.pad(8n,24n,K.low(8n,24n,word)),word,pad_low(8n,24n,word,bound))
 
 def board_round_bounds(+board: G.Board,
   bounds: Capacity.Bounds(32n,Capacity.bits(board),8n)) ->

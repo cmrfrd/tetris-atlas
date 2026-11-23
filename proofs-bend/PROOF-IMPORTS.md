@@ -1,5 +1,10 @@
 # Isolating literal proof checks from the general entry
 
+This is the maintenance-two record at `13c4e892`. Subsequent constructor
+folding is recorded in [PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md). The
+source counts, declaration counts, bodies, timings and identities below refer
+to this increment; the later corpus adds two helper laws and one source file.
+
 Maintenance turn two moves twelve unreferenced example imports from
 `PROOF.bend` into `Examples/ALL.bend`. Every existing law, hypothesis and proof
 body is unchanged. The Game and all search/certificate data remain unchanged.
