@@ -478,6 +478,14 @@ empty scans and source UNKNOWN/capped attempts. Recheck whole parents and initia
 cases after bank changes; equal certificates do not establish a speedup or safe
 closure. Retain adverse full-checker RSS alongside query measurements.
 
+[C-I3-RESPONSES.md](C-I3-RESPONSES.md) extends this workflow through rank-two
+recovery. Bind a rank-two root to an actual five-drop prefix and check both
+remaining orders. Keep separate larger-budget attempts within the existing
+sixteen-million-call/fifty-wall-second discovery ceiling; uncapped UNKNOWNs
+are not negative certificates. A post-search planner check must not be described
+as having scheduled the original batch. Use the final checked bank's own
+identities and fresh positive/negative disjointness receipt when reusing it.
+
 For finite current-bag return obstructions, follow
 [RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) and run
 `make test-return-obstruction` after producer/verifier/protocol changes. A negative

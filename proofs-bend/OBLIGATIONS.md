@@ -45,6 +45,21 @@ unchanged; formal soundness/backend and hard total-memory guarantees remain open
 The optional obstruction gate and complete default `make test` suite pass; no
 new kernel verdict is obtained.
 
+[C-I3-RESPONSES.md](C-I3-RESPONSES.md) checks complete 120-order policies after
+I3/S1, I3/T27 and I3/Z6, three recovered C4, fourteen C3 and one C2 subgame.
+All have actual-init prefix binding, full row/order/SQL/canonical acceptance
+and both full leaf controls. C3/C2 forged-prefix controls reject. The checked
+bank reaches 962 tables / 9,259 facts over 3,963,087 selected edges, with no
+overlap with the 49,744 checked negatives. Both 145-parent batches retain
+78 UNKNOWNs and 64 skips; a separate sixteen-million-call retry of ten caps
+adds no C5 policy. All original UNKNOWNs remain. The fresh initial regression
+reproduces identical T certificate bytes and six UNKNOWNs. Game, C, pins and
+the selected boundary checkpoint are unchanged. No new public law or literal/
+kernel proof is delivered; full initial entry, C closure, correspondence and
+hard memory bounds remain open. Default/native/kernel/root merge gates were
+not repeated for this isolated experiment; the separate native SQLite gate
+passes as recorded in `SQLITE.md`.
+
 [C-L-RESPONSES.md](C-L-RESPONSES.md) checks seven new C4 policies, three complete
 120-order C5 continuations after L7/I0, L7/S5 and L7/T24, and seven recovered
 six-order C3 components with actual four-drop prefixes. Full actual/SQL/canonical
