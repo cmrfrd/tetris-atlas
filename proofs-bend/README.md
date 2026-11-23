@@ -57,6 +57,11 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md) adds 104 checked phase-six
+starts and tests two-piece programs through the existing exact index.
+The widened target recovers 71 tails. Fixed first-five decisions still
+admit a checked adversarial prefix for every recorded phase-eight opening.
+
 [PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) verifies the phase-eight
 two-piece bank and identifies exact prefixes that need earlier changes.
 

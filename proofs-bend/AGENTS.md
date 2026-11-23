@@ -878,3 +878,12 @@ domain and target receipt bound to the pair bank. Verify fixed-prefix
 counters with all actual replies independently of inverse-table misses.
 Preserve the precise distinction between a fixed-prefix exclusion and
 a general game-loss claim.
+
+
+For reflected phase-six continuation work, follow
+[REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md). Independently check each
+enlarged-target continuation and any lazily projected candidate in
+compiled Bend. Keep full-word state and rank checks on every lookup,
+charge imported rows against the existing cap, and rerun tail
+counters after any target enlargement. A previous counter that
+disappears needs new exact replay before it can support exclusion.

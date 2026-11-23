@@ -4218,3 +4218,18 @@ checks 11,970 adversarial prefixes covering each opening of the 1,710
 recorded phase-eight programs. Their first five decisions cannot be
 kept if the player must reach K for all orders within that bag. Earlier
 policy changes, closed safety and guaranteed safe entry remain open.
+
+
+## Reflection extends phase-six destinations
+
+[REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md) verifies 104 new broad-family
+continuations over 524,160 next-bag orders. This raises phase-six
+destinations from 119 to 223 and the whole candidate to 2,026 exact
+states. Lazy reflected projection passes all 21 pair-mask controls
+and needs no copied index. The 70 matched and 21 mixed first-piece
+queries provide no complete response. Of the fixed-prefix counter
+cases, 11,865 survive against the widened target and 105 are rescued.
+The rescues give 71 complete two-piece programs rechecked in compiled
+exact Bend. Fresh alternate counter prefixes cover all 105 affected
+cases. The fixed return portfolio again has empty closure. A closed
+safe family and guaranteed entry from empty remain open.

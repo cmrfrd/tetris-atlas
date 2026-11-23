@@ -16,6 +16,13 @@ is supplied.
 
 ## Current claims
 
+[REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md) widens K to 2,026 starts,
+each with a finite broad-family continuation. Compiled Bend verifies
+71 newly supported two-piece tails. Direct counter replay still covers
+all 11,970 frozen phase-eight openings into the widened target. Its
+frozen option portfolio has empty closure, and earlier alternatives
+and universal safe entry remain open.
+
 [PHASE-EIGHT-RANK-TWO.md](PHASE-EIGHT-RANK-TWO.md) adds 459,209 verified
 two-piece programs into K. Direct Game replay checks counterstrategies
 for all seven openings of every one of 1,710 frozen phase-eight programs

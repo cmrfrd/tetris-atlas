@@ -99,6 +99,9 @@ counter, a forged tail rejects, and a work cap stays UNKNOWN. Counter
 replay takes 7.80 observed seconds with four workers. The largest
 counter command RSS observed is 76,595,200 bytes.
 
+[REFLECTED-RENEWAL.md](REFLECTED-RENEWAL.md) tests a wider phase-six
+target and rechecks the fixed-prefix exclusions against that target.
+
 ## Evidence
 
 Artifacts are under `artifacts/renewal-rank-two/`. The combined bank is
