@@ -589,3 +589,11 @@ offer relations, not only final row counts. Exact table-byte equality reuses
 only its previously accepted data, not a new producer soundness theorem. Count
 unmaterialized complete groups as candidates until bounded dependency copying
 and fresh full all-row acceptance succeed. Preserve caps and rejected variants.
+
+For complete capped frontier-group reuse, follow `TAIL-PREDECESSORS.md`. Audit
+the exact SQL difference from emitted roots and complete shard coverage in both
+directions. Preserve original child-catalog identities; recovering rank-three
+groups does not propagate a newer rank-two bank. Charge dependencies and partial
+imports to each command's row cap, independently check every physical row and
+reconstruct the exact distinct-state union before reuse. Recheck complete actual
+origins/orders for new initial responses and keep closure separate.

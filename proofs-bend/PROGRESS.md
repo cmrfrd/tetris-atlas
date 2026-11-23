@@ -3662,3 +3662,15 @@ control and one actual height-nine merge/clear pass. No extra fact or speedup is
 claimed. The raw capped-group inventory identifies 179,734 complete groups for
 bounded recovery; they remain unaccepted. No public code or proof changes;
 all-seven entry and safe closure stay open.
+
+## Complete frontier tail recovery
+
+[TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) accepts all 179,734 completed raw
+groups in 180 shards, with 504,742 freshly checked physical rows and full
+actual/SQL/per-root exact/leaf controls. The independent source/coverage/union
+audit adds exactly 179,634 states for a 1,285,191-state represented frontier,
+with 100 previously known states and zero negative-bank overlap. The largest
+shard is 5,360 rows. No discovery cap increases; row-one UNKNOWN and forged-
+database controls pass. Higher-rank propagation and initial response checks
+remain next; safe closure and infinite play stay open. Game, target, selected
+checkpoint, general bank and all public proof/tool sources remain unchanged.

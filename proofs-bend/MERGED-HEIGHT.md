@@ -59,6 +59,10 @@ separate bounded shards before increasing inverse height or work limits. Each
 shard must bind every source edge, charge all dependencies to the positive-row
 cap and pass the full independent all-row actual/SQL/exact/leaf controls.
 
+[TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) subsequently completes that bounded
+recovery with fresh all-row checks and exact union accounting. The inventory
+above describes the unaccepted candidates at the end of this height experiment.
+
 ## Evidence and unchanged obligations
 
 Ignored `artifacts/c-merged-height/` retains both producer variants, wrappers,

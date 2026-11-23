@@ -1,10 +1,12 @@
 # Mask-sharded finite first-bag predecessors
 
-The backward construction now retains **1,104,934 distinct computed roots**
+The original mask stage constructs **1,104,934 distinct computed roots**
 returning to the same candidate C within the current bag. A separate exact-state
 census including carried dependencies has 1,105,557 states. These figures describe
 this frontier, not additions to the separate 122,838-fact general bank. No global
 union with that bank or unrestricted reachability claim is made.
+[TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) records subsequent checked recovery
+of complete capped offers, taking the represented union to 1,285,191 states.
 
 Of all 280 actual first piece/action combinations, only **T24 and T27** match
 this checked frontier. The newly recovered T24 program is fully accepted and
@@ -114,6 +116,7 @@ producer or verifier API changes are delivered here.
 frozen lower-rank inputs. Every retained table and full raw offer relation is
 unchanged; this restriction does not explain the misses in that cohort. Its
 inventory finds 179,734 complete capped offer groups still unmaterialized.
-Recover and independently accept those groups in bounded shards next. These
-raw groups and the large conditional census do not prove initial entry or C
-closure. Complete boundary continuation remains essential.
+[TAIL-PREDECESSORS.md](TAIL-PREDECESSORS.md) subsequently checks them in bounded
+shards and adds 179,634 states for 1,285,191 represented states. Propagation of
+those additions to higher ranks remains open. These conditional counts do not
+prove initial entry or C closure. Complete boundary continuation is essential.
