@@ -357,6 +357,11 @@ including 88 new root hints. The independently checked bank grows to 8,537 state
 across 882 source tables, covering 34 of 35 four-piece bag masks. New initial
 responses stay UNKNOWN; safe closure and universal entry remain open. The
 boundary checkpoint is unchanged.
+[C-MASK58.md](C-MASK58.md) then checks all 12,784 O/S/J three-drop endpoints and
+two new I/Z/T/L continuations. The independently checked bank reaches 884 tables
+and 8,565 facts with all 35 four-piece masks. A restricted online initial-prefix
+test still stays UNKNOWN; mask support is not a closed policy or initial-entry
+certificate.
 
 ## Evidence and trust
 

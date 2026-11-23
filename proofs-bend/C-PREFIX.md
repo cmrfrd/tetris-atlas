@@ -81,13 +81,11 @@ fixture and invalid-move/forged-bag controls; those fixtures contain no suffix
 strategy. Its new six-piece acceptance path is not exercised by this batch.
 The old 730-program checkpoint, selected policy, entry and attempts are preserved.
 
-Next, enumerate alternative actual three-drop prefixes consuming O, S and J,
-which leave mask 58, and seek complete four-piece returns from those states.
-After any accepted expansion, recheck the fixed bank before composition. A
-collection of individually reachable prefixes may use incompatible earlier
-choices; only a complete online root graph can establish all-order initial
-entry. C additionally needs a certified nonempty policy-closed subset and entry
-into that subset to establish infinite play.
+[C-MASK58.md](C-MASK58.md) completes the special O/S/J prefix enumeration,
+finds two fully checked mask-58 continuations and expands the bank to all 35
+four-piece masks. Initial responses remain UNKNOWN in a restricted prefix test;
+board-specific missing responses and safe closure remain unresolved. Original
+sources, results and the checkpoint here stay unchanged.
 
 ## Evidence and gates
 

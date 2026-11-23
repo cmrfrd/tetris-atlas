@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[C-MASK58.md](C-MASK58.md) supplies complete independent checking of all 12,784
+O/S/J three-drop endpoints and a restricted bridge exclusion against the old
+8,537-fact bank, with semantic missing-successor/false-miss controls. A 64-state
+sample then yields two fully accepted four-piece I/Z/T/L continuations, with all
+24 future orders and both full canonical controls; the other 62 remain UNKNOWN.
+A separate 884-table/8,565-fact bank passes complete eligibility/index checking
+over 3,958,341 selected edges and now has all 35 four-piece masks. The old bridge
+exclusion does not transfer to it. Restricted initial-prefix attempts stay
+UNKNOWN after 68,057 calls; no full initial root is accepted. Twenty-seven
+accepted states lie outside fixed U4, possibly overlapping later extensions, so
+prior corpus exclusions do not transfer. Game, public proofs, target and the
+730-program checkpoint remain unchanged. Safe closure, universal entry and the
+formal backend/hard-memory obligations remain open.
+
 [C-PREFIX.md](C-PREFIX.md) completes all 197 reachable-prefix requests: 99
 four-piece continuations pass actual-init prefix binding, all 24 future orders,
 exact C membership, canonical compiled Bend acceptance and both full controls.

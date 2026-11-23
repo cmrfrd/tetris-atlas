@@ -421,3 +421,11 @@ Extend banks separately, check complete source/eligibility/index equality, and
 keep partial-bag root counts separate from READY boundary programs. New states
 require fresh all-move corpus coverage; alternative reachable prefixes still
 need compatible earlier choices and full online root acceptance before entry.
+
+For complete small prefix frontiers and missing-mask repair, follow
+[C-MASK58.md](C-MASK58.md). Check both finite frontier directions and retain a
+semantic missing-successor control. A fixed-bank bridge exclusion needs every
+move for an available rejecting piece at every frontier state, plus full state
+coverage and a false-miss control. Its negatives do not transfer to an enlarged
+bank. All mask support remains necessary only; board-specific responses and
+compatible earlier choices still require full online root acceptance and closure.
