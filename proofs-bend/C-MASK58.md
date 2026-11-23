@@ -84,14 +84,11 @@ These uncapped producer failures are not an independently checked cut exclusion
 and do not reject other C-return programs. Observed query times are 0.09–0.13
 seconds and command maximum RSS is 65.78–75.59 MiB.
 
-Next, capture the first unsupported third-piece branches of this restricted
-prefix search, retain their actual two-/three-drop witnesses and solve complete
-four-piece continuations from those boards. Feed only fully accepted positives
-into a separately checked bank. This focuses expansion on board-level missing
-responses; repeating only mask coverage cannot close the prefix policy. Earlier
-placements must remain compatible across future draws before any initial-entry
-claim. C still additionally needs certified policy closure and guaranteed entry
-into that closed subset for the original infinite-play goal.
+[C-FEEDBACK.md](C-FEEDBACK.md) now captures and checks those board-specific
+missing responses, accepts eight new four-piece continuations, checks a separate
+892-table bank and verifies that those eight branches advance to new draws at
+the same parents. No full initial response or safe closure is established. The
+original mask/frontier results, banks and checkpoint here remain unchanged.
 
 ## Limits, evidence and open gates
 

@@ -16,6 +16,21 @@ is supplied.
 
 ## Current claims
 
+[C-FEEDBACK.md](C-FEEDBACK.md) retains 1,761 distinct concrete missing-prefix
+requests in 111 parent/draw groups under bounded SQL capture. Equal baseline
+search/counter/spool controls, complete retained capture/group checks and a
+rebound forged-parent control pass. At most two candidates per group yield eight
+complete four-piece continuations with all 24 future orders, C SQL inclusion,
+canonical acceptance and both full controls. Of 215 selected requests, 209 run,
+201 stay UNKNOWN and six are skipped after acceptance. A separate 892-table /
+8,677-fact bank passes complete checking over 3,958,653 selected edges. New
+prefix attempts stay UNKNOWN; exactly the eight accepted groups shift to other
+draws at their same parents, producing 136 new requests. Accepted tables contain
+110 states outside fixed U4, possibly overlapping prior extensions; no old
+exclusion transfers. Target, Game, public proofs and the 730-program checkpoint
+remain unchanged. Safe closure, universal entry and backend/hard-memory remain
+open.
+
 [C-MASK58.md](C-MASK58.md) supplies complete independent checking of all 12,784
 O/S/J three-drop endpoints and a restricted bridge exclusion against the old
 8,537-fact bank, with semantic missing-successor/false-miss controls. A 64-state

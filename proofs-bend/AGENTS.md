@@ -429,3 +429,13 @@ move for an available rejecting piece at every frontier state, plus full state
 coverage and a false-miss control. Its negatives do not transfer to an enlarged
 bank. All mask support remains necessary only; board-specific responses and
 compatible earlier choices still require full online root acceptance and closure.
+
+For board-specific prefix feedback, follow [C-FEEDBACK.md](C-FEEDBACK.md). Capture
+full parent/child states and actual prefix witnesses under explicit row caps;
+keep dropped offers distinct from omitted-state counts. Check equal baseline
+choices/counters/spool bytes, every retained binding and all moves for each
+represented unsupported draw, with a rebound forged-parent control. A capture
+sample is not complete branch coverage. Skip queued alternatives only after full
+candidate acceptance, and check new banks independently before matched feedback.
+A resolved parent/draw response leaves other draws and earlier compatible choices
+open; require complete root acceptance plus safe closure before survival claims.

@@ -362,6 +362,11 @@ two new I/Z/T/L continuations. The independently checked bank reaches 884 tables
 and 8,565 facts with all 35 four-piece masks. A restricted online initial-prefix
 test still stays UNKNOWN; mask support is not a closed policy or initial-entry
 certificate.
+[C-FEEDBACK.md](C-FEEDBACK.md) adds eight complete checked continuations from
+captured missing responses and a separately checked 892-table/8,677-state bank.
+Exactly those eight parent/draw groups advance to other unsupported draws at the
+same parents. Initial-entry searches remain UNKNOWN; the boundary checkpoint
+and infinite-play obligations remain unchanged.
 
 ## Evidence and trust
 
