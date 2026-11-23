@@ -773,3 +773,14 @@ the board; keep bag/draw provenance separate. Metadata inference and enumeration
 coverage remain separate obligations. Preserve the ten mutants and five literal
 negatives; do not promote a correct reconstruction function to inverse completeness
 or safe closure without the additional coverage/certificate evidence.
+
+
+For finite clear masks, use [SUBMASKS.md](SUBMASKS.md). The bounded game entry
+is `Rules/Submasks.actual`, which intersects the placement band with actual
+sprite rows before enumerating at most sixteen masks. The general `masks`
+helper is exponential on dense arbitrary support; do not use it on unvalidated
+imported data. Membership completeness for the actual full-row mask requires a
+normalized parent, while the size bound requires no validity premise. Preserve
+original row coordinates, zero/high-bit cases, ten mutants and four negatives.
+Fixed-metadata mask coverage does not establish complete geometric/host inverse
+enumeration, candidate legality, safe closure or initial entry.

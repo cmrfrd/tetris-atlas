@@ -59,6 +59,7 @@ import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/RowRestore.bend as RowRestoreProof
 import ./Proofs/RowSupport.bend as RowSupportProof
 import ./Proofs/ParentRestore.bend as ParentRestoreProof
+import ./Proofs/Submasks.bend as SubmasksProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
@@ -672,3 +673,15 @@ def Laws.restore_parent_after_clear(board,piece,rotation,column,live,normalized)
 
 def Laws.restore_parent_after_play(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted):
   ParentRestoreProof.successful(board,remaining,piece,rotation,column,next,lines,live,normalized,accepted)
+
+# ---- Complete bounded clear-mask enumeration ----
+def Laws.submask_enumeration_complete(allowed,mask,included):
+  SubmasksProof.complete(allowed,mask,included)
+def Laws.submask_enumeration_sound(allowed,mask,member):
+  SubmasksProof.sound(allowed,mask,member)
+def Laws.submask_enumeration_size(allowed):
+  SubmasksProof.size(allowed)
+def Laws.actual_clear_mask_enumerated(board,piece,rotation,column,normalized):
+  SubmasksProof.actual_complete(board,Game.shape(piece,rotation),column,normalized)
+def Laws.actual_clear_mask_candidates_bound(board,piece,rotation,column):
+  SubmasksProof.actual_bound(board,Game.shape(piece,rotation),column)

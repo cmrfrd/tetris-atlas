@@ -102,7 +102,8 @@ are unchanged. No installation, root-main merge or push is performed. The root
 guide, kernel PERFORMANCE and SQLite documentation need no edit: routing, runtime and backends
 remain unchanged.
 
-The next obligations are finite mask/shape/position enumeration and its host
-correspondence. The new recovery bridge and earlier actual sprite-support lemma
-are necessary components. A nonempty safe closed family and universal safe entry
-from the actual empty-board initial state remain unproved.
+[SUBMASKS.md](SUBMASKS.md) subsequently establishes complete mask coverage
+for fixed placement metadata and the sixteen-candidate bound. Shape/position/
+shift enumeration and host correspondence remain open. These recovery and
+support bridges do not establish a nonempty safe closed family or universal
+safe entry from the actual empty-board initial state.

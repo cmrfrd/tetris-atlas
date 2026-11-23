@@ -57,11 +57,17 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[SUBMASKS.md](SUBMASKS.md) proves sound and complete finite clear-mask
+coverage for fixed placement metadata, exact general output size and at most
+sixteen game candidates. The actual clear mask is retained on normalized inputs.
+The corpus now has 148 public, 36 example and two helper laws. Full geometric
+predecessor enumeration, safe closure and empty-board entry remain open.
+
 [PARENT-RESTORE.md](PARENT-RESTORE.md) adds four general laws recovering the
 exact parent board after a disjoint overlay or live canonical merge, and after
 actual clearing or specified successful play from a live normalized parent.
 Reconstruction inserts retained full
-rows before removing the actual sprite. The corpus now has 143 public, 35 example
+rows before removing the actual sprite. That snapshot has 143 public, 35 example
 and two helper laws. Metadata enumeration, safe closure and initial entry remain
 open; the game kernel is unchanged.
 

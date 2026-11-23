@@ -82,6 +82,8 @@ explicitly changed project guides. Vendor sources remain unchanged. Neither
 audit-draft issue affected the passing proof gate.
 
 These facts justify restricting an actual clear's candidate mask to the landed
-sprite rows. Host row insertion, shape/position coverage and complete inverse
-enumeration still need their own correspondence theorems. No safe closed family
-or universal entry from the actual empty board is established here.
+sprite rows. [PARENT-RESTORE.md](PARENT-RESTORE.md) later composes row insertion
+with actual sprite removal, and [SUBMASKS.md](SUBMASKS.md) establishes complete
+fixed-metadata mask coverage. Host insertion and shape/position/shift coverage
+still need their own correspondence theorems. No safe closed family or universal
+entry from the actual empty board is established here.

@@ -16,6 +16,19 @@ is supplied.
 
 ## Current claims
 
+[SUBMASKS.md](SUBMASKS.md) closes finite clear-mask coverage for fixed placement
+metadata. Five universal ordinary laws establish sound/complete general submask
+membership, exact output count, actual normalized-merge mask inclusion and the
+unconditional sixteen-entry bound for the game-facing list. Arbitrary dense
+supports can still make the internal general helper exponential. Game, old laws
+and shared proof bodies are unchanged. The final default gate and independent
+audit pass: 186 declarations, 171 mutants, 53 positive entries, 48 negatives,
+sixteen tooling-control groups and all finite integrations. Exact evidence is
+in that guide.
+Full shift/action/host predecessor coverage, safe closure and universal empty-board
+entry remain open.
+
+
 [PARENT-RESTORE.md](PARENT-RESTORE.md) establishes conditional exact board
 recovery after disjoint overlay, live canonical merge, live normalized actual
 clearing and a specified actual successful play. Retained original mask/sprite

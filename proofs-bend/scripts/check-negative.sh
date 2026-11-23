@@ -470,7 +470,39 @@ law omit_parent_accepted_result:
   {R.restore(G.empty(),16,Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
 def omit_parent_accepted_result(): {==}
 BEND
-for name in parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/submask-unsupported.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Submasks.bend as S
+law omit_submask_inclusion:
+  S.Member(2,S.masks(1))
+def omit_submask_inclusion(): Inr{Inl{{==}}}
+BEND
+cat > "$scratch/submask-forget-zero.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Submasks.bend as S
+law omit_submask_zero:
+  {S.masks(0) == [] : +List<U32>}
+def omit_submask_zero(): {==}
+BEND
+cat > "$scratch/submask-without-normalization.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Submasks.bend as S
+law omit_submask_normalization:
+  S.Member(1,S.actual(G.Board{1,1,1,1,1,1,1,1,1,1},G.shape(G.O{},G.R0{}),0n))
+def omit_submask_normalization(): Inl{{==}}
+BEND
+cat > "$scratch/submask-fifteen.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Submasks.bend as S
+law omit_sixteenth_mask:
+  {Nat.is_le(List.length(&2,U32,S.actual(G.empty(),G.shape(G.I{},G.R90{}),0n)),15n) == True{} : Bool}
+def omit_sixteenth_mask(): {==}
+BEND
+for name in submask-unsupported submask-forget-zero submask-without-normalization submask-fifteen parent-overlapping-overlay parent-merge-without-live parent-play-without-live parent-clear-without-normalization parent-play-without-acceptance sprite-without-normalization sprite-without-full-row sprite-clear-without-normalization restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -541,6 +573,10 @@ for name in parent-overlapping-overlay parent-merge-without-live parent-play-wit
         exit 1
     fi
     case "$name" in
+        submask-unsupported) expected=omit_submask_inclusion ;;
+        submask-forget-zero) expected=omit_submask_zero ;;
+        submask-without-normalization) expected=omit_submask_normalization ;;
+        submask-fifteen) expected=omit_sixteenth_mask ;;
         parent-overlapping-overlay) expected=omit_parent_disjointness ;;
         parent-merge-without-live) expected=omit_parent_merge_live ;;
         parent-play-without-live) expected=omit_parent_play_live ;;

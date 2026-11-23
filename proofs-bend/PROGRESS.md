@@ -4064,3 +4064,19 @@ declarations, 161 mutants, 51 fresh positives, 44 negatives, sixteen tooling
 control groups and all finite integrations. Source/statement preservation,
 review bindings and exact evidence audit pass. Metadata inference/enumeration,
 safe closure and universal actual-init entry remain open.
+
+
+## Complete finite clear masks for fixed placement metadata
+
+[SUBMASKS.md](SUBMASKS.md) adds five general ordinary Bend laws for sound and
+complete submask membership, exact general length, actual normalized clear-mask
+coverage and at most sixteen game candidates. The game entry intersects actual
+sprite rows and the placement band before enumerating. Empty/high-bit masks and
+raw clipping remain covered. Fresh blind review precedes proof construction;
+finite controls cover every support with at most four bits across all 32 rows,
+and typed canaries include the tight vertical-I sixteen-mask case. Ten mutants
+and four literal negatives pin the boundaries. The final `make test` passes in
+470.149847 seconds: 186 declarations, 171 mutants, 53 positive entries, 48
+negatives, sixteen tooling-control groups and all finite integrations. Independent
+source/review/evidence audit passes. Full geometric/host inverse coverage, a
+nonempty safe closed family and universal actual-init entry remain open.

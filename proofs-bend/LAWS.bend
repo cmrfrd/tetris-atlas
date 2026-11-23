@@ -30,6 +30,7 @@ import ./Rules/HeightEnvelope.bend as HeightEnvelope
 import ./Rules/RowRestore.bend as RowRestore
 import ./Rules/RowSupport.bend as RowSupport
 import ./Rules/ParentRestore.bend as ParentRestore
+import ./Rules/Submasks.bend as Submasks
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -1367,3 +1368,44 @@ law restore_parent_after_play:
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
   {ParentRestore.restore(Rules.state_board(next),Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
     RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+
+# Guarantees: every mask using only allowed row bits occurs in the structural enumeration.
+# Why it matters: finite inverse masks must not omit a supported clear pattern.
+law submask_enumeration_complete:
+  for +allowed: U32
+  for +mask: U32
+  for included: {U32.and(mask,U32.not(allowed)) == 0 : U32}
+  Submasks.Member(mask,Submasks.masks(allowed))
+
+# Guarantees: every structural member uses only allowed row bits.
+# Why it matters: enumeration must not invent rows outside its supplied support.
+law submask_enumeration_sound:
+  for +allowed: U32
+  for +mask: U32
+  for member: Submasks.Member(mask,Submasks.masks(allowed))
+  {U32.and(mask,U32.not(allowed)) == 0 : U32}
+
+# Guarantees: the general enumeration has exactly two to the structural set-bit count entries.
+# Why it matters: output size must be explicit before a general enumerator is used in bounded search.
+law submask_enumeration_size:
+  for +allowed: U32
+  {List.length(&2,U32,Submasks.masks(allowed)) == Nat.pow(2n,Cells.column_count(allowed)) : Nat}
+
+# Guarantees: on a normalized board the actual merged full-row mask occurs in the sprite/band intersection enumeration.
+# Why it matters: the finite candidate carrier must retain the actual clear mask in original coordinates.
+law actual_clear_mask_enumerated:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for normalized: {Game.full_rows(board) == 0 : U32}
+  Submasks.Member(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),Submasks.actual(board,Game.shape(piece,rotation),column))
+
+# Guarantees: the actual placement-mask list has at most sixteen entries on every raw board and Nat column.
+# Why it matters: inverse mask work per fixed placement must have a board-independent bound.
+law actual_clear_mask_candidates_bound:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  {Nat.is_le(List.length(&2,U32,Submasks.actual(board,Game.shape(piece,rotation),column)),16n) == True{} : Bool}

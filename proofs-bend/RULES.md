@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 143 public laws and thirty-five checked example laws, with no changes
+work now supplies 148 public laws and thirty-six checked example laws, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -71,6 +71,12 @@ with normalization, actual four-fuel clearing and a specified successful play.
 The original mask/sprite must be retained; coverage of their enumeration and
 complete-state/bag inversion do not follow. Raw successful play alone does not
 supply parent liveness.
+
+[SUBMASKS.md](SUBMASKS.md) proves exact general submask membership and length,
+actual normalized clear-mask coverage, and at most sixteen game candidates after
+intersecting the actual sprite with the four-row band. All 32 original row bits
+remain represented. This closes fixed-metadata mask enumeration, not the full
+geometric/host predecessor enumeration or safe-set obligations.
 
 ## New laws
 
