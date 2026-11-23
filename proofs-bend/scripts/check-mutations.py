@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Require checked rule contracts to reject isolated, well-typed core defects."""
 from pathlib import Path
-import shutil
-import subprocess
-import tempfile
+import argparse
+from proof_cases import run_mutations
+
+options = argparse.ArgumentParser(description=__doc__)
+options.add_argument("--positive-per-mutation", action="store_true",
+                     help="repeat the positive check for every mutant (comparison mode)")
+args = options.parse_args()
 
 project = Path(__file__).resolve().parents[1]
-scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 source = (project / "Tetris" / "Game.bend").read_text()
 full_rows_body = source.split("def full_rows(board: Board) -> U32:\n", 1)[1].splitlines()[1]
 capacity_prefix = """law normalized_occupancy_capacity:
@@ -213,44 +216,4 @@ def absent_piece_rejected():
 """
 
 
-def check(case, entry):
-    return subprocess.run(["python3", str(project / "scripts" / "check.py"),
-                           str(case / entry), "--check-only"],
-                          capture_output=True, text=True, check=False)
-
-
-# Resolve every selector before running a proof, so a shared premise introduced
-# by a later law cannot waste a partially completed suite or silently retarget it.
-target_sources = {}
-for name, old, new, law, entry, *changed_file in mutations:
-    relative = changed_file[0] if changed_file else "Tetris/Game.bend"
-    if relative not in target_sources:
-        target_sources[relative] = (project / relative).read_text()
-    if target_sources[relative].count(old) != 1:
-        raise RuntimeError(f"Mutation {name} needs one matching site; update it for the final core.")
-
-for name, old, new, law, entry, *changed_file in mutations:
-    relative = changed_file[0] if changed_file else "Tetris/Game.bend"
-    target_source = target_sources[relative]
-    case = scratch / name
-    (case / "Tetris").mkdir(parents=True)
-    game = case / "Tetris" / "Game.bend"
-    game.write_text(source)
-    for file in ("LAWS.bend", "PROOF.bend"):
-        shutil.copyfile(project / file, case / file)
-    for directory in ("Rules", "Proofs", "Examples"):
-        shutil.copytree(project / directory, case / directory)
-    (case / "Control.bend").write_text(absent_control)
-    # Check the same entry before mutation: missing imports or a broken harness
-    # must not masquerade as rejection of the defect.
-    got = check(case, entry)
-    if got.returncode != 0 or "ALL PROOFS CHECK" not in got.stdout + got.stderr:
-        raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}{got.stderr}")
-    (case / relative).write_text(target_source.replace(old, new, 1))
-    got = check(case, entry)
-    text = got.stdout + got.stderr
-    (case / "rejection.log").write_text(text)
-    if got.returncode == 0 or "SOME PROOFS FAIL" not in text or law not in text:
-        raise RuntimeError(f"Mutation {name} was not rejected by {law}:\n{text}")
-    kind = "certificate" if changed_file else "core"
-    print(f"Rejected {kind} mutation {name}: {law}")
+run_mutations(project, mutations, {"Control.bend": absent_control.encode()}, args.positive_per_mutation)

@@ -716,3 +716,15 @@ completeness. Prove the host insertion bridge and mask/action/window coverage
 separately before treating an inverse miss as exhaustive. Keep Game runtime and
 existing banks unchanged unless a separately identified experiment revalidates
 the relevant producers, certificates and resource caps.
+
+
+For proof-workflow maintenance, follow `PROOF-TOOLING.md`. The mutation gate
+freezes complete source bytes, checks a fresh positive once per distinct entry
+per run, and gives every mutant an independently verified source copy. Reuse
+only an unchanged in-run baseline, preserve exact failure locations and retain
+every registered mutant check. `--positive-per-mutation` is the explicit comparison
+mode. `make test-proof-cases` guards snapshots, verdicts, baseline failures and
+cross-run freshness, and is included in the default suite. Source/checker drift
+invalidates the run. Keep ordinary checker limits unchanged; proof compression
+must preserve public laws and their hypotheses. This authorized two–three-turn
+maintenance interval does not replace the active safe-set/initial-entry goal.

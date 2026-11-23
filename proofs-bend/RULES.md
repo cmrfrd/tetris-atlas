@@ -112,7 +112,10 @@ unsafe rejection controls, the insufficient-fuel, repeated-bag-piece, forged-his
 wrong geometry, missing consumption, an illegal repeat draw, spurious clearing,
 a row-19 loss cutoff and omission of the clear-before-loss pipeline to the five
 original controls, plus wrong clear-row selection, cached-mask updates and line
-increments. Each isolated checker entry must pass before its mutation.
+increments. Each distinct entry must pass on the run's frozen unmodified
+sources before any matching mutation. Every independent case is checked against
+those exact bytes; every mutant still receives its own proof check. See
+`PROOF-TOOLING.md` for baseline reuse and the repeated-positive comparison mode.
 The band controls additionally reject an incorrect packed mask and a misplaced
 column shift; the window round-trip control now targets its reusable helper.
 A play-fuel mutation additionally pins the actual pipeline to four steps.

@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-proof-cases test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -8,7 +8,7 @@ check:
 	python3 ./scripts/check.py Examples/T24Return.bend --check-only
 	python3 ./scripts/check.py Examples/T24LeafJReturn.bend --check-only
 
-test: check
+test: check test-proof-cases
 	./scripts/check-negative.sh
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
@@ -17,6 +17,9 @@ test: check
 	./scripts/check-return.sh
 	./scripts/check-bounded-return.sh
 	./scripts/check-return-budget.sh
+
+test-proof-cases:
+	python3 ./scripts/check-proof-cases.py
 
 # Optional native producer integration; requires the native compiler toolchain.
 test-native-return:

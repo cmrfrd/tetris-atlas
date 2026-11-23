@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Exercise snapshot guards and baseline reuse with real bounded Bend checks."""
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from proof_cases import accepted, rejected, require_case, source_files, write_case
+
+project = Path(__file__).resolve().parents[1]
+scratch = Path(tempfile.mkdtemp(prefix="bend-proof-cases-", dir=project.parent / "artifacts"))
+fixture = scratch / "project"
+(fixture / "scripts").mkdir(parents=True)
+(fixture / "Tetris").mkdir()
+(scratch / "artifacts").mkdir()
+(fixture / "Tetris/Game.bend").write_text("import Base\ndef identity(x: Nat) -> Nat:\n  x\n")
+(fixture / "LAWS.bend").write_text("""import Base
+import ./Tetris/Game.bend as G
+law identity_exact:
+  for +x: Nat
+  {G.identity(x) == x : Nat}
+""")
+(fixture / "PROOF.bend").write_text("""import Base
+import ./LAWS.bend as Laws
+def Laws.identity_exact(x): {==}
+""")
+# Delegate to the real project's unchanged limited checker; this adapter never
+# substitutes a verdict or removes its CPU/wall limit.
+(fixture / "scripts/check.py").write_text(
+    "import subprocess,sys\nraise SystemExit(subprocess.call("
+    + repr([sys.executable, str(project / "scripts/check.py")]) + "+sys.argv[1:]))\n")
+for name in ("scripts/bend", "scripts/common.sh", "scripts/proof_cases.py", "toolchain.env"):
+    shutil.copyfile(project / name, fixture / name)
+(fixture / "scripts/check-mutations.py").write_text("""from pathlib import Path
+import argparse
+from proof_cases import run_mutations
+p=argparse.ArgumentParser()
+p.add_argument('--positive-per-mutation',action='store_true')
+a=p.parse_args()
+run_mutations(Path(__file__).resolve().parents[1],[
+ ('zero','def identity(x: Nat) -> Nat:\\n  x','def identity(x: Nat) -> Nat:\\n  0n','identity_exact','PROOF.bend'),
+ ('increment','def identity(x: Nat) -> Nat:\\n  x','def identity(x: Nat) -> Nat:\\n  1n+x','identity_exact','PROOF.bend')],{},a.positive_per_mutation)
+""")
+files = source_files(fixture, {})
+case = scratch / "snapshot"
+write_case(case, files)
+checks = []
+for kind in ("changed", "missing", "extra"):
+    victim = case / ("Unexpected.bend" if kind == "extra" else "LAWS.bend")
+    if kind == "missing":
+        victim.unlink()
+    else:
+        victim.write_text("import Base\n")
+    try:
+        require_case(case, files)
+    except RuntimeError as error:
+        assert "snapshot mismatch" in str(error)
+        checks.append(kind + " source rejected")
+    else:
+        raise AssertionError(kind)
+    if kind == "extra":
+        victim.unlink()
+    else:
+        victim.write_bytes(files["LAWS.bend"])
+
+bad_import = files["PROOF.bend"] + b'import ../outside.bend as Outside\n'
+(fixture / "PROOF.bend").write_bytes(bad_import)
+try:
+    source_files(fixture, {})
+except RuntimeError as error:
+    assert "outside the frozen" in str(error)
+    checks.append("outside import rejected")
+else:
+    raise AssertionError("outside import")
+(fixture / "PROOF.bend").write_bytes(files["PROOF.bend"])
+
+for result in (subprocess.CompletedProcess([], 0, "prefix ALL PROOFS CHECK\n"),
+               subprocess.CompletedProcess([], 1, "ALL PROOFS CHECK\n")):
+    assert not accepted(result)
+checks.append("malformed positive verdicts rejected")
+for result in (subprocess.CompletedProcess([], 0, "SOME PROOFS FAIL\nLocation: Laws.identity_exact\n"),
+               subprocess.CompletedProcess([], 1, "SOME PROOFS FAIL\nLocation: wrong_function\n"),
+               subprocess.CompletedProcess([], 1, "Location: Laws.identity_exact\n")):
+    assert not rejected(result, "Laws.identity_exact")
+checks.append("wrong exit/banner/location rejections refused")
+
+reports = []
+for mode in ([], ["--positive-per-mutation"], []):
+    got = subprocess.run([sys.executable, str(fixture / "scripts/check-mutations.py"), *mode],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    path = max((scratch / "artifacts").glob("bend-mutations-*/report.json"), key=lambda p: p.stat().st_mtime_ns)
+    (scratch / f"run-{len(reports)}.log").write_text(got.stdout)
+    report = json.loads(path.read_text())
+    assert got.returncode == 0, got.stdout
+    assert report["status"] == "PASS_ALL_ISOLATED_MUTATIONS"
+    assert len(report["baselines"]) == (2 if mode else 1)
+    assert len(report["mutations"]) == 2
+    reports.append({"report": str(path), "positiveChecks": len(report["baselines"]), "mutations": 2})
+checks.append("cached and repeated-positive modes agree; next run checks a fresh positive")
+
+# An invalid unmodified baseline must stop before any mutant can borrow it.
+(fixture / "PROOF.bend").write_text("import Base\nimport ./LAWS.bend as Laws\ndef Laws.identity_exact(x): 0n\n")
+got = subprocess.run([sys.executable, str(fixture / "scripts/check-mutations.py")],
+                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+(scratch / "invalid-baseline.log").write_text(got.stdout)
+path = max((scratch / "artifacts").glob("bend-mutations-*/report.json"), key=lambda p: p.stat().st_mtime_ns)
+report = json.loads(path.read_text())
+assert got.returncode != 0 and report["status"] == "FAILED"
+assert not report["baselines"] and not report["mutations"] and "Positive control" in report["error"]
+checks.append("invalid baseline stops before mutations")
+result = {"status": "PASS_PROOF_CASE_CONTROLS", "checks": checks, "runs": reports,
+          "invalidBaselineReport": str(path)}
+(scratch / "report.json").write_text(json.dumps(result, indent=2) + "\n")
+print(json.dumps({"status": result["status"], "controls": len(checks), "report": str(scratch / 'report.json')}))

@@ -16,6 +16,17 @@ is supplied.
 
 ## Current claims
 
+[PROOF-TOOLING.md](PROOF-TOOLING.md) is maintenance turn one of the user's
+requested two–three-turn proof/tooling refinement interval. It preserves every
+Bend source and all 140 mutants while sharing only exact, freshly checked
+unmodified baselines within a run. Eight guard/control groups and the full
+final default gate pass: 135 general / 33 example laws, 48 fresh positives, all
+140 mutants, 36 negatives and existing finite integrations. The linked document binds sources, receipts and the audit,
+and records unrun kernel/external/native/root gates. The complete source
+snapshot and mutation data agree with the prior suite, and exact failure locations are now enforced.
+No new Tetris or survival claim follows. The next maintenance turn targets
+repeated proof structure before resuming inverse-completeness work.
+
 [ROW-RESTORE.md](ROW-RESTORE.md) adds three universal ordinary Bend laws:
 reconstruct a filtered raw column when all selected bits are occupied;
 reconstruct all ten board columns when selected rows are full; and reconstruct

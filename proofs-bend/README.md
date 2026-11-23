@@ -40,6 +40,11 @@ and parent/temporary envelopes, with a seven-drop arithmetic table. Applying the
 to complete search and proving safe continuation remain open. The game kernel
 remains unchanged.
 
+[PROOF-TOOLING.md](PROOF-TOOLING.md) describes frozen proof controls and
+per-run baseline reuse: all 140 mutants remain, while identical positive
+checks run once for each of 48 entries. `make test-proof-cases` exercises the
+snapshot/verdict guards. The full default gate includes those controls.
+
 [ROW-RESTORE.md](ROW-RESTORE.md) proves exact reconstruction after deleting
 full rows, including actual clearing with sufficient fuel and raw overflow.
 The separate `Rules/RowRestore.bend` module is proof-facing. Host insertion and

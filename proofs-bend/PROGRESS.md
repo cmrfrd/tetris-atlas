@@ -23,6 +23,19 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Proof maintenance 1: frozen mutation baselines
+
+[PROOF-TOOLING.md](PROOF-TOOLING.md) replaces 140 repeated positive checks
+with 48 fresh per-entry baselines, retaining all 140 independent mutations.
+Exact frozen copies, strict verdict/function checks, source-drift detection,
+retained receipts and an explicit per-mutation-positive comparison mode guard
+reuse. Eight focused controls and the full final default suite pass. Observed
+total time is 351.900299 seconds against the prior 580.524299-second record; the exact
+reduction is 92 checker invocations, without a controlled speedup claim. All
+Bend sources, table entries, game rules and limits are unchanged. This is the
+first requested maintenance turn; proof abstractions/compression follow while
+the full safe-set and initial-entry goal remains open.
+
 ### Exact full-row reconstruction
 
 [ROW-RESTORE.md](ROW-RESTORE.md) establishes three universal ordinary Bend
