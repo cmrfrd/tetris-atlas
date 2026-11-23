@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 132 public laws and thirty-two checked example laws, with no changes
+work now supplies 135 public laws and thirty-three checked example laws, with no changes
 to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
 This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
 
@@ -432,3 +432,17 @@ with unchanged limits and three focused mutation controls. The J example and
 generic all-row ReturnDag theorem remain unchanged. The complete default suite
 passes for the final 115/29-law state, with 34 core/78 specification mutations
 and 26 negative controls.
+
+## Exact reconstruction of deleted full rows
+
+`ROW-RESTORE.md` adds `restore_filtered_column`, `restore_filtered_board` and
+`restore_actual_clear`. Selected original bits must be occupied; selected board
+rows must be full. Actual clearing needs canonical initialization and enough
+fuel. The proofs cover every raw 32-bit column/board, including holes and
+overflow, by structural induction plus the established actual-clear/filter
+bridge. Restoration uses the retained original mask and may discard high child
+bits. A literal example checks row 31, all/empty masks and column order.
+The full default gate passes: 135 public / 33 example laws, 34 Game / 106 spec
+mutations and 36 negatives plus existing finite integrations. This does not
+establish inverse enumeration completeness, legal predecessor existence or
+survival. Game, banks, targets and checkpoints are unchanged.

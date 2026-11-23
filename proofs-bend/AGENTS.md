@@ -705,3 +705,14 @@ gapped raw positive facts while excluding them from an actual-init reachable
 carrier. Once retained inputs are exhausted, address inverse/action completeness,
 unrestricted obstructions or a separately identified target/horizon rather than
 promoting fixed-cut UNKNOWNs or conditional state counts to survival claims.
+
+
+For full-row reconstruction, follow `ROW-RESTORE.md`. Restoration inserts known
+full rows using the original coordinate mask; require selected occupied bits /
+full rows and sufficient actual-clear fuel with correct initialization. The raw
+32-bit laws include overflow and need no packed/live premise. They do not give
+a left inverse on arbitrary children, unknown-mask recovery or inverse search
+completeness. Prove the host insertion bridge and mask/action/window coverage
+separately before treating an inverse miss as exhaustive. Keep Game runtime and
+existing banks unchanged unless a separately identified experiment revalidates
+the relevant producers, certificates and resource caps.

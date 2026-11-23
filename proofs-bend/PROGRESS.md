@@ -23,6 +23,20 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Exact full-row reconstruction
+
+[ROW-RESTORE.md](ROW-RESTORE.md) establishes three universal ordinary Bend
+reconstruction laws for raw columns, arbitrary subsets of full board rows and
+actual correctly initialized clearing with sufficient fuel. Pure definitions,
+structural proofs and a boundary example remain outside the unchanged Game.
+Blind review, exact binding, coordinate falsification, typed canaries and seven
+focused mutations pass. The final default suite passes: 135 general / 33
+example laws, 140 mutations and 36 negatives plus finite integrations. The
+linked document records source/audit identities and unrun gates. This closes the
+row-reconstruction lemma only. Host insertion correspondence and inverse
+mask/action/window completeness remain open, as do safe closure and universal
+entry. Search banks, targets and checkpoint remain unchanged.
+
 ### Bounded mixed windows and direct ordinary Bend witnesses
 
 [MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) closes retained-input coverage

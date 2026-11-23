@@ -40,6 +40,11 @@ and parent/temporary envelopes, with a seven-drop arithmetic table. Applying the
 to complete search and proving safe continuation remain open. The game kernel
 remains unchanged.
 
+[ROW-RESTORE.md](ROW-RESTORE.md) proves exact reconstruction after deleting
+full rows, including actual clearing with sufficient fuel and raw overflow.
+The separate `Rules/RowRestore.bend` module is proof-facing. Host insertion and
+complete inverse enumeration remain open.
+
 [REFLECTION-TARGET.md](REFLECTION-TARGET.md) tests a separately identified
 1,333-board target and fifty newly checked mixed two-piece responses. Safe
 closure and universal initial entry remain open; the old target/checkpoint stay

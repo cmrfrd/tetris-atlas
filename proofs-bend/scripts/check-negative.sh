@@ -343,7 +343,43 @@ law omit_history_fourth_row:
 def omit_history_fourth_row():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
+cat > "$scratch/restore-column-without-covered.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/RowRestore.bend as R
+law omit_restore_covered:
+  {R.column(C.filter_column(0,1),1) == 0 : U32}
+def omit_restore_covered(): {==}
+BEND
+cat > "$scratch/restore-board-without-covered.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/RowRestore.bend as R
+def partial() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,0}
+law omit_restore_full_row:
+  {R.board(C.filter_board(partial(),1),1) == partial() : G.Board}
+def omit_restore_full_row(): {==}
+BEND
+cat > "$scratch/restore-clear-without-fuel.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Rules/RowRestore.bend as R
+def full() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,1}
+law omit_restore_fuel:
+  {R.board(O.result(G.clear(0n,1,full(),0n,False{})),1) == full() : G.Board}
+def omit_restore_fuel(): {==}
+BEND
+cat > "$scratch/restore-arbitrary-child.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Rules/RowRestore.bend as R
+law omit_restore_child_capacity:
+  {C.filter_column(R.column(2147483648,1),1) == 2147483648 : U32}
+def omit_restore_child_capacity(): {==}
+BEND
+for name in restore-column-without-covered restore-board-without-covered restore-clear-without-fuel restore-arbitrary-child false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines merge-height-without-packed history-height-three; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -414,6 +450,10 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         exit 1
     fi
     case "$name" in
+        restore-column-without-covered) expected=omit_restore_covered ;;
+        restore-board-without-covered) expected=omit_restore_full_row ;;
+        restore-clear-without-fuel) expected=omit_restore_fuel ;;
+        restore-arbitrary-child) expected=omit_restore_child_capacity ;;
         merge-height-without-packed) expected=omit_merge_height_packed ;;
         history-height-three) expected=omit_history_fourth_row ;;
         height-without-packed) expected=omit_height_packed ;;

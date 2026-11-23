@@ -27,6 +27,7 @@ import ./Rules/FloorBarrier.bend as FloorBarrier
 import ./Rules/BoundaryKey.bend as BoundaryKey
 import ./Rules/Occupancy.bend as Occupancy
 import ./Rules/HeightEnvelope.bend as HeightEnvelope
+import ./Rules/RowRestore.bend as RowRestore
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -301,6 +302,30 @@ law clear_exact:
   for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)), fuel) == True{} : Bool}
   ClearingSpec.Complete(board, Game.full_rows(board), 0n,
     Game.clear(fuel, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))))
+
+# Guarantees: filtering selected one bits from any raw U32 column and restoring ones in those original row positions recovers it exactly.
+# Why it matters: inverse row reconstruction must retain every original cell, including overflow and column holes.
+law restore_filtered_column:
+  for +column: U32
+  for +removed: U32
+  for covered: {U32.and(column,removed) == removed : U32}
+  {RowRestore.column(Cells.filter_column(column,removed),removed) == column : U32}
+
+# Guarantees: deleting any subset of a raw board's full rows and restoring them recovers all ten original columns.
+# Why it matters: an inverse candidate may reconstruct an entire predecessor without assuming packedness or liveness.
+law restore_filtered_board:
+  for +board: Game.Board
+  for +removed: U32
+  for covered: {U32.and(Game.full_rows(board),removed) == removed : U32}
+  {RowRestore.board(Cells.filter_board(board,removed),removed) == board : Game.Board}
+
+# Guarantees: actual clearing with enough fuel and its canonical initial mask/done/count can be reversed using the original full-row mask.
+# Why it matters: inverse row reconstruction must describe the executable clearing operation, not just a separate filter.
+law restore_actual_clear:
+  for +fuel: Nat
+  for +board: Game.Board
+  for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)),fuel) == True{} : Bool}
+  {RowRestore.board(Occupancy.result(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board)))),Game.full_rows(board)) == board : Game.Board}
 
 # Guarantees: merging changes no cell outside the common shifted four-row spawn band.
 # Why it matters: a normalized board can only gain complete rows in that band, which will bound the clearing budget.

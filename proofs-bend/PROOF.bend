@@ -56,8 +56,10 @@ import ./Proofs/Occupancy.bend as OccupancyProof
 import ./Proofs/OccupancyDrop.bend as OccupancyDrop
 import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
+import ./Proofs/RowRestore.bend as RowRestoreProof
 import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/HeightEnvelope.bend as HeightEnvelopeExamples
+import ./Examples/RowRestore.bend as RowRestoreExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
 import ./Examples/Potential.bend as PotentialExamples
@@ -340,6 +342,15 @@ def Laws.clear_mask_synchronized(board, row):
 
 def Laws.clear_exact(fuel, board, enough):
   FullClear.exact(fuel, board, enough)
+
+def Laws.restore_filtered_column(column,removed,covered):
+  RowRestoreProof.column(column,removed,covered)
+
+def Laws.restore_filtered_board(board,removed,covered):
+  RowRestoreProof.board(board,removed,covered)
+
+def Laws.restore_actual_clear(fuel,board,enough):
+  RowRestoreProof.actual_clear(fuel,board,enough)
 
 def Laws.merge_changes_only_band(board, shape, column):
   Band.merge_frame(board, shape, column)

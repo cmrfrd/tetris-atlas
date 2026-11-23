@@ -16,6 +16,21 @@ is supplied.
 
 ## Current claims
 
+[ROW-RESTORE.md](ROW-RESTORE.md) adds three universal ordinary Bend laws:
+reconstruct a filtered raw column when all selected bits are occupied;
+reconstruct all ten board columns when selected rows are full; and reconstruct
+actual correctly initialized clearing when fuel covers the full-row count.
+Holes and overflow are included, with no packed/live/reachable premise. Blind
+review and exact binding, independent finite coordinates, typed canaries and
+seven targeted mutations pass. Final `make test` passes: 135 general / 33
+example laws, 34 Game / 106 specification-certificate mutations, 36 negatives
+and existing finite integrations. The linked document records exact source/
+audit identities and unrun optional kernel/external/native/root gates. This is
+reconstruction with a retained mask, not arbitrary-child invertibility or
+inverse enumeration completeness. Host sparse-insertion correspondence, mask/
+action/window completeness, safe closure and universal initial entry stay open.
+Game, search banks, targets and checkpoint are unchanged.
+
 [MIXED-WINDOW-JOINS.md](MIXED-WINDOW-JOINS.md) completes the remaining nine
 retained mixed masks through 190 audited windows and 144 audited bucket joins.
 All 54 new conditional roots pass actual origin/line binding and full actual/
