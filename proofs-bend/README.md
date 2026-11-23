@@ -33,8 +33,10 @@ unresolved.
 
 [OCCUPIED-ROWS.md](OCCUPIED-ROWS.md) and [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md)
 establish exact collective row coverage through hard drop, clearing and every
-finite actual successful history from init. Height envelopes and safe continuation
-remain open; current search data and bounds are unchanged.
+finite actual successful history from init. [HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md)
+adds exact clearing-height arithmetic and the four-row hard-drop growth bound.
+Finite-horizon envelopes and safe continuation remain open; current search data
+and bounds are unchanged.
 
 ## Start
 
@@ -71,6 +73,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `Rules/` | Independent coordinate geometry and proof-facing state observations |
 | `Proofs/` | Reusable bit-vector, bag, geometry, clearing and transition proofs |
 | `OCCUPIED-ROWS.md` | Exact collective row coverage and clearing-preservation laws |
+| `HEIGHT-TRANSITIONS.md` | Search-height correspondence, exact clearing changes and canonical hard-drop/success bounds |
 | `OCCUPIED-HISTORY.md` | Hard-drop/play preservation and collective row coverage along actual successful histories |
 | `RULES.md` | Rule coverage, proof dependencies and remaining gaps |
 | `PROGRESS.md` | Sequential theorem development, commits, checks and open milestones |

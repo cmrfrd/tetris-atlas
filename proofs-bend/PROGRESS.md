@@ -23,6 +23,29 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Exact local height transitions
+
+[HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) adds six general ordinary Bend laws
+connecting collective OR height to maximum column height, prefix height to count,
+full-row collapse to an exact one-height decrease, and actual correctly initialized
+clear to exact height/line balance for every fuel. Fitting canonical merge preserves
+old height and grows by at most four. A successful live/packed play has successor
+height plus reported lines between old height and four more. Game is unchanged.
+
+Fresh blind review and exact binding pass. Finite compiled controls cover 4,096
+clear cases, 143,360 plays and 122,880 fitting merges. Typed canaries cover all
+33 prefix words, overflow row 31, partial/complete clearing and an exact actual
+four-line clear. Five new mutations protect premises and bound arithmetic; three
+negative fixtures cover floating rows, a tight vertical I and ignored lines. The
+first two suites' ambiguous full-row and existing fit selectors are scoped to
+their original laws, with full-table preflight before proofs. Both failures are
+retained and no claim or checker limit is weakened. Final `make test` passes in
+458.533 seconds: 128 general / 31 example laws, 34 core / 93 specification-
+certificate mutations, 30 negatives and existing finite integrations. Final audit
+and typed canaries pass; optional kernel/external/native/root gates remain unrun.
+Accumulated history/envelope bounds, inverse completeness, safe closure and infinite
+play remain open; current data and producers are unchanged.
+
 ### Collective row coverage along actual histories
 
 [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) adds three general ordinary Bend laws:

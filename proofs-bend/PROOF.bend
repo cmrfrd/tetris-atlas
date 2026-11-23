@@ -54,6 +54,7 @@ import ./Proofs/Capacity.bend as CapacityProof
 import ./Proofs/BoundaryKey.bend as BoundaryKeyProof
 import ./Proofs/Occupancy.bend as OccupancyProof
 import ./Proofs/OccupancyDrop.bend as OccupancyDrop
+import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Examples/Capacity.bend as CapacityExamples
 import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
 import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
@@ -612,3 +613,21 @@ def Laws.packed_rows_play(board,remaining,piece,rotation,column,next,lines,live,
 
 def Laws.packed_rows_history(records,end,history):
   OccupancyDrop.preserve(records,Game.init(),end,{==},history)
+
+def Laws.occupied_height_exact(board):
+  BoardHeight.exact(board)
+
+def Laws.packed_height_count(column,packed):
+  BoardHeight.packed_count(column,packed)
+
+def Laws.packed_full_row_height(board,row,packed,full):
+  BoardHeight.collapse_height(board,row,packed,full)
+
+def Laws.packed_clear_height(fuel,board,packed):
+  BoardHeight.clear_actual(fuel,board,packed)
+
+def Laws.hard_drop_height_bounds(board,piece,rotation,column,live,fits):
+  BoardHeight.merge_bounds(board,piece,rotation,column,fits)
+
+def Laws.successful_height_bounds(board,remaining,piece,rotation,column,next,lines,live,packed,accepted):
+  BoardHeight.successful(board,remaining,piece,rotation,column,next,lines,packed,accepted)

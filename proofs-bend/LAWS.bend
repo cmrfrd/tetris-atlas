@@ -1119,3 +1119,62 @@ law packed_rows_history:
   for +end: Game.State
   for history: History.GameHistory(records,Game.init(),end)
   {Occupancy.packed(Rules.state_board(end)) == True{} : Bool}
+
+# Guarantees: the maximum column height equals the height of their complete occupied-row OR, including overflow.
+# Why it matters: search height bounds and collective-row proofs must measure the same physical board.
+law occupied_height_exact:
+  for +board: Game.Board
+  {Game.height(Occupancy.rows(board)) == Return.board_height(board) : Nat}
+
+# Guarantees: a raw prefix-one word has height equal to its structural set-bit count, including zero and all ones.
+# Why it matters: deleting an occupied level must lower collective height by one on a packed board.
+law packed_height_count:
+  for +column: U32
+  for packed: {Solid.column_prefix(column) == True{} : Bool}
+  {Game.height(column) == Cells.column_count(column) : Nat}
+
+# Guarantees: deleting any actual full row from a collectively packed board lowers height by exactly one.
+# Why it matters: globally gapped raw boards must not silently justify a one-row height-change bound.
+law packed_full_row_height:
+  for +board: Game.Board
+  for +row: Nat
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for full: {Cells.full_at(board,row) == True{} : Bool}
+  {1n+Return.board_height(Game.collapse(board,U32.sub(U32.shln(1,row),1))) == Return.board_height(board) : Nat}
+
+# Guarantees: actual clear initialized from a packed board and its correct full-row mask satisfies after-height plus reported-lines equals before-height, for every fuel.
+# Why it matters: finite-horizon bounds need exact height arithmetic even when fuel stops clearing early.
+law packed_clear_height:
+  for +fuel: Nat
+  for +board: Game.Board
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  {Nat.add(Return.board_height(Occupancy.result(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board))))),
+    Rules.lines(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board))))) == Return.board_height(board) : Nat}
+
+# Guarantees: a fitting canonical hard drop from a live board keeps height between its old height and four more, before clearing.
+# Why it matters: temporary overflow must be included in complete search envelopes.
+law hard_drop_height_bounds:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for fits: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}
+  {Nat.is_le(Return.board_height(board),Return.board_height(Game.merge(board,Game.shape(piece,rotation),column))) == True{} : Bool} &
+  {Nat.is_le(Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)),Nat.add(Return.board_height(board),4n)) == True{} : Bool}
+
+# Guarantees: for successful play from a live packed board, successor-height plus actual reported-lines lies between old-height and four more.
+# Why it matters: height bounds must compose placement and clearing without assuming that a safe response exists.
+law successful_height_bounds:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  {Nat.is_le(Return.board_height(board),Nat.add(Return.board_height(Rules.state_board(next)),lines)) == True{} : Bool} &
+  {Nat.is_le(Nat.add(Return.board_height(Rules.state_board(next)),lines),Nat.add(Return.board_height(board),4n)) == True{} : Bool}

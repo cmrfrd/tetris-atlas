@@ -17,8 +17,13 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('height-count-without-prefix', 'for packed: {Solid.column_prefix(column) == True{} : Bool}', 'for packed: {column == column : U32}', 'packed_height_count', 'PROOF.bend', 'LAWS.bend'),
+    ('height-collapse-without-full-row', 'law packed_full_row_height:\n  for +board: Game.Board\n  for +row: Nat\n  for packed: {Occupancy.packed(board) == True{} : Bool}\n  for full: {Cells.full_at(board,row) == True{} : Bool}', 'law packed_full_row_height:\n  for +board: Game.Board\n  for +row: Nat\n  for packed: {Occupancy.packed(board) == True{} : Bool}\n  for full: {Cells.full_at(board,row) == Cells.full_at(board,row) : Bool}', 'packed_full_row_height', 'PROOF.bend', 'LAWS.bend'),
+    ('height-clear-without-packed', 'law packed_clear_height:\n  for +fuel: Nat\n  for +board: Game.Board\n  for packed: {Occupancy.packed(board) == True{} : Bool}', 'law packed_clear_height:\n  for +fuel: Nat\n  for +board: Game.Board\n  for packed: {board == board : Game.Board}', 'packed_clear_height', 'PROOF.bend', 'LAWS.bend'),
+    ('height-growth-three', 'Nat.is_le(Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)),Nat.add(Return.board_height(board),4n))', 'Nat.is_le(Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)),Nat.add(Return.board_height(board),3n))', 'hard_drop_height_bounds', 'PROOF.bend', 'LAWS.bend'),
+    ('height-success-without-lines', 'Nat.is_le(Return.board_height(board),Nat.add(Return.board_height(Rules.state_board(next)),lines))', 'Nat.is_le(Return.board_height(board),Return.board_height(Rules.state_board(next)))', 'successful_height_bounds', 'PROOF.bend', 'LAWS.bend'),
     ('packed-drop-height-three', 'case G.T{} G.R0{}: span_2(shift,upper)', 'case G.T{} G.R0{}: span_3(shift,upper)', 'canonical_span', 'Proofs/OccupancyDrop.bend', 'Proofs/OccupancyDrop.bend'),
-    ('packed-drop-without-fit', 'for fits: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}', 'for fits: {column == column : Nat}', 'packed_rows_merge', 'PROOF.bend', 'LAWS.bend'),
+    ('packed-drop-without-fit', 'for packed: {Occupancy.packed(board) == True{} : Bool}\n  for fits: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}', 'for packed: {Occupancy.packed(board) == True{} : Bool}\n  for fits: {column == column : Nat}', 'packed_rows_merge', 'PROOF.bend', 'LAWS.bend'),
     ('packed-history-without-init', 'for history: History.GameHistory(records,Game.init(),end)', 'for history: History.GameHistory(records,end,end)', 'packed_rows_history', 'PROOF.bend', 'LAWS.bend'),
     ('occupied-omit-j', '),i),j)', '),i),0)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
     ('occupied-observe-next-row', 'C.cell(j,row)', 'C.cell(j,1n+row)', 'exact', 'Proofs/Occupancy.bend', 'Rules/Occupancy.bend'),
@@ -201,11 +206,19 @@ def check(case, entry):
                           capture_output=True, text=True, check=False)
 
 
+# Resolve every selector before running a proof, so a shared premise introduced
+# by a later law cannot waste a partially completed suite or silently retarget it.
+target_sources = {}
 for name, old, new, law, entry, *changed_file in mutations:
     relative = changed_file[0] if changed_file else "Tetris/Game.bend"
-    target_source = (project / relative).read_text()
-    if target_source.count(old) != 1:
+    if relative not in target_sources:
+        target_sources[relative] = (project / relative).read_text()
+    if target_sources[relative].count(old) != 1:
         raise RuntimeError(f"Mutation {name} needs one matching site; update it for the final core.")
+
+for name, old, new, law, entry, *changed_file in mutations:
+    relative = changed_file[0] if changed_file else "Tetris/Game.bend"
+    target_source = target_sources[relative]
     case = scratch / name
     (case / "Tetris").mkdir(parents=True)
     game = case / "Tetris" / "Game.bend"

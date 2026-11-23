@@ -104,9 +104,10 @@ unchanged compiled engine digest and seed 719231 are in
 `artifacts/row-coverage/drop-falsification.json`.
 
 [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) subsequently discharges canonical
-hard-drop/play preservation and actual-init history induction. Exact height
-changes and completeness of proposed finite-horizon/inverse windows remain
-**open**. This clearing increment alone did not justify pruning; the history
+hard-drop/play preservation and actual-init history induction.
+[HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) adds exact clearing-height changes
+and local canonical placement bounds. Accumulation and completeness of proposed
+finite-horizon/inverse windows remain **open**. This clearing increment alone did not justify pruning; the history
 extension supplies the necessary reachable-board invariant. No narrower height
 cap, safe family or infinite-play result follows from collective coverage.
 

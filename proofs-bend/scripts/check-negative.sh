@@ -272,7 +272,47 @@ law omit_packed_fit:
 def omit_packed_fit():
   {==}
 BEND
-for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit; do
+cat > "$scratch/height-without-packed.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Rules/State.bend as S
+def floating() -> G.Board:
+  G.Board{32,32,32,32,32,32,32,32,32,32}
+law omit_height_packed:
+  {Nat.add(R.board_height(O.result(G.clear(4n,32,floating(),0n,False{}))),S.lines(G.clear(4n,32,floating(),0n,False{}))) == R.board_height(floating()) : Nat}
+def omit_height_packed():
+  {==}
+BEND
+cat > "$scratch/height-growth-three.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+law omit_fourth_row:
+  {Nat.is_le(R.board_height(G.merge(G.empty(),G.shape(G.I{},G.R90{}),9n)),3n) == True{} : Bool}
+def omit_fourth_row():
+  {==}
+BEND
+cat > "$scratch/height-ignore-lines.bend" <<'BEND'
+import Base
+import ../../proofs-bend/Tetris/Game.bend as G
+import ../../proofs-bend/Rules/Return.bend as R
+def response() -> G.Outcome:
+  G.play(G.Turn{G.Board{15,15,15,15,15,15,15,15,15,0},125,G.I{}},G.R90{},9n)
+def actual_four_clear() -> {response() == G.Played{G.State{G.empty(),125},4n} : G.Outcome}:
+  {==}
+def no_height_drop(outcome: G.Outcome) -> Bool:
+  match outcome:
+    case G.Played{G.State{board,remaining},lines}: Nat.is_le(4n,R.board_height(board))
+    case G.Invalid{}: False{}
+    case G.TopOut{}: False{}
+law omit_height_lines:
+  {no_height_drop(response()) == True{} : Bool}
+def omit_height_lines():
+  {==}
+BEND
+for name in false open unsafe fuel bag-repeat forged-history not-closed-policy early-contact fixed-order-is-universal finish-refill empty-graph graph-zero-bound potential-nonfull-row potential-zero-converse potential-inserted-below bounded-empty bounded-is-exact return-budget-without-cap regional-without-balance regional-without-conservation floor-without-prefix floor-through-clear capacity-without-normalization capacity-without-height key-without-bag key-without-height packed-without-fit height-without-packed height-growth-three height-ignore-lines; do
     if python3 "$PROJECT_DIR/scripts/check.py" "$scratch/$name.bend" --check-only > "$scratch/$name.log" 2>&1; then
         echo "ERROR: checker accepted negative control $name ($scratch)." >&2
         exit 1
@@ -343,6 +383,9 @@ for name in false open unsafe fuel bag-repeat forged-history not-closed-policy e
         exit 1
     fi
     case "$name" in
+        height-without-packed) expected=omit_height_packed ;;
+        height-growth-three) expected=omit_fourth_row ;;
+        height-ignore-lines) expected=omit_height_lines ;;
         packed-without-fit) expected=omit_packed_fit ;;
         bounded-empty) expected=bounded_target_already_suffices ;;
         bounded-is-exact) expected=bounded_success_implies_exact ;;

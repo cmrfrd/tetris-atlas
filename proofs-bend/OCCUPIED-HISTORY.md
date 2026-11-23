@@ -117,9 +117,11 @@ general laws or default example declarations. Reachability of that raw board
 from init is not asserted. It refutes closure of
 the whole packed carrier, not survival from init or a suitable smaller family.
 
-The next obligations are exact height change under clearing, canonical growth
-bounds, justified finite-horizon height envelopes, and complete inverse/move
-coverage. No narrower height cap is established here. No new all-seven response,
+[HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) subsequently establishes exact
+height change under clearing and canonical merge/successful-play height bounds.
+The next obligations are accumulating those bounds along histories, justified
+finite-horizon envelopes, and complete inverse/move coverage. No narrower height
+cap is established by this history increment. No new all-seven response,
 nonempty closed safe family, initial-entry certificate or infinite-play result
 is supplied.
 

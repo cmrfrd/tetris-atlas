@@ -665,5 +665,9 @@ establishes canonical hard-drop/play preservation and actual-init successful
 history induction. Globally gapped boards are excluded only from an actual-init
 reachable carrier; their raw conditional programs remain valid facts. Preserve
 old banks and require separate exact audits/acceptance for any filtered index or
-producer change. Exact height changes and complete height/inverse windows remain
-open; do not infer a narrower height cap from collective coverage alone.
+producer change. `HEIGHT-TRANSITIONS.md` establishes exact height/line balance
+for actual clearing initialized from a packed board, including insufficient fuel,
+and the canonical fitting-merge and successful-play height bounds. Keep correct
+mask/done initialization, collective packedness and reported lines explicit.
+Finite-horizon accumulation and complete height/inverse windows remain open;
+do not apply the conjectured envelope or infer completeness from local bounds.

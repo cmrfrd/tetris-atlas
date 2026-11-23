@@ -16,6 +16,26 @@ is supplied.
 
 ## Current claims
 
+[HEIGHT-TRANSITIONS.md](HEIGHT-TRANSITIONS.md) adds six ordinary Bend laws:
+occupied-row OR height equals the search's maximum column height; prefix-word
+height equals physical count; an actual full-row collapse from a packed board
+lowers height by one; actual correctly initialized clear balances after-height
+plus reported lines against before-height for every fuel; fitting canonical
+merge lies between old-height and old-height+4; and successful play from a live
+packed board has clearing-adjusted successor height in that interval. The clear
+law includes incomplete fuel and raw overflow, without claiming normalization.
+Blind review, exact statement binding, finite compiled controls and typed prefix/
+overflow/partial-clear/four-clear canaries pass. Two ambiguous mutation selectors
+are scoped uniquely, and all selectors are preflighted before proofs. Both failed
+logs are retained; statements, proof terms and limits are unchanged. Final
+`make test` passes: 128 general / 31 example laws, 34 core / 93 specification-
+certificate mutations, 30 negatives and existing finite integrations. The linked
+document records exact identities and optional kernel/external/native/root gates.
+History accumulation, finite-horizon envelopes, complete inverse/move coverage,
+safe closure and universal
+initial entry remain open. Runtime code, all targets/banks and checkpoints are
+unchanged.
+
 [OCCUPIED-HISTORY.md](OCCUPIED-HISTORY.md) establishes collective occupied-row
 coverage through canonical hard drop, actual successful play, and every finite
 actual successful draw/play history from init. The merge/play public laws use
@@ -24,8 +44,9 @@ successful play is an explicit premise for the successor claim. Individual
 column holes and temporary pre-clear overflow are allowed. Clean blind review,
 exact statement binding, a typed actual-S history canary, and finite raw-board
 falsification pass. A right-clipped Z is a concrete counterexample if horizontal
-fit is omitted. Height-change/envelope proofs, inverse completeness, move
-availability, safe closure and universal initial entry remain open. All runtime
+fit is omitted. `HEIGHT-TRANSITIONS.md` now supplies local height-change proofs;
+history accumulation/envelopes, inverse completeness, move availability, safe
+closure and universal initial entry remain open. All runtime
 sources, target/bank and checkpoint data are unchanged. Final `make test` passes:
 122 general / 31 example laws, 34 core / 88 specification-certificate mutations,
 27 negatives and all existing finite integrations. Source identities and the
