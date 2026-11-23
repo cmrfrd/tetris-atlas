@@ -941,3 +941,9 @@ Use the complete packed-row carrier and exact child layers. Require an
 independent inverse enumeration for exclusions and compiled Bend
 acceptance for positive witnesses. Keep empty-board impossibility
 separate from general survival.
+
+
+For small-board exact renewal, follow [PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md).
+Bind the target and the monotone occupied-cell budget to every layer.
+Differentiate completed layers from capped or omitted dependencies, and
+replay any first-piece branch graft as a full bag.

@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) exhausts one-bag return to
+the 53 phase-zero boards from two- and twelve-cell starts and checks
+62 additional full fifth-bag programs into the broader pressure family.
+
 [EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) exhausts the exact empty-board
 return game. No reachable board can force an empty finish over a full bag.
 

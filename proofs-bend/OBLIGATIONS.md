@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) verifies that neither
+two- nor twelve-cell starts can guarantee one-bag return to the 53
+checked phase-zero boards. The 62 new full fifth-bag programs
+increase finite coverage. Safe closure and guaranteed entry remain open.
+
 [EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) checks the complete empty
 return layers. None of the six-piece or seven-piece states can force
 an empty finish. A safe set containing nonempty boards remains open.

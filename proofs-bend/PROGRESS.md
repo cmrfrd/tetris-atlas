@@ -4310,3 +4310,12 @@ seven-piece winning layers for the empty target are empty.
 The 240 positive rank-five states pass compiled Bend. Checked S/Z
 prefixes reach those states from 75 actual fourth-bag endpoints.
 A safe family with nonempty boards and guaranteed entry remain open.
+
+
+## Exact small-board phase-zero return and new fifth-bag programs
+
+[PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) checks all 127 masks for
+both small-board budgets. The rank-seven layers for the 53 destinations
+are empty. Of the 63 reached roots with a checked first-draw response,
+62 receive complete fifth-bag programs into the broader family.
+Safe closure and guaranteed entry remain open.

@@ -104,3 +104,7 @@ checks and the delivery audit are under
 Fresh finite checks passed. The maintained Game and proof
 sources are unchanged. The full Bend suite, optional BendTT
 and native/SQLite gates, and root Rust gates were skipped.
+
+
+[PHASE-ZERO-TARGET.md](PHASE-ZERO-TARGET.md) extends this recurrence
+to the 53 checked phase-zero destinations and exact small-board budgets.
