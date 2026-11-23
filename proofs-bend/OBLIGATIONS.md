@@ -16,6 +16,20 @@ is supplied.
 
 ## Current claims
 
+[TALL-TWO-PIECE.md](TALL-TWO-PIECE.md) avoids seven taller two-piece offer-cap
+cutoffs with 56 independently bounded full-parent buckets. All finish within
+their limits; exact routing/source/group/root audits preserve 1,835,008 earlier offers.
+The complete retained two-piece family has 376,539 known positive roots. All
+84 tables / 943 full ranges pass fresh checks, adding 179,502 eligible facts
+for a 2,072,086-state index. All 41 T24 terminal boards are queried for every
+current piece: 287 completed fixed-cut searches find only the previous J12
+response. None has all-seven continuation coverage. Resource/edge/routing/filter
+controls and fresh complete J acceptance pass; two host-audit draft errors are
+corrected with failures retained. This is finite data/compiled acceptance,
+not inverse completeness, an unrestricted C-return obstruction, initial entry
+or certified safe closure. Public code is unchanged and broader gates are
+reused/skipped as documented. The next work must address that remaining gap.
+
 [BOUNDARY-RESPONSE-REPAIR.md](BOUNDARY-RESPONSE-REPAIR.md) tests all missing
 current pieces at the concrete T24/J boundary with several suffix cuts,
 full-current-bag search and fixed first placements. Six responses remain

@@ -646,3 +646,13 @@ keys; neither their generation nor cut exhaustion proves inverse completeness.
 Bind filter lifetimes to the exact index identity, independently cover every
 member and retain exact SQL after possible hits. Test rebound zero and forced-
 positive filters. Query component RSS is not an aggregate memory guarantee.
+
+For taller mask propagation, follow `TALL-TWO-PIECE.md`. Use sparse exact
+row insertion and controls over the actual child-word/removal-mask domain.
+Keep source, parent and temporary-height limits separate from the twenty-row
+Game. Parent buckets require full-key routing, complete current-piece joins,
+frozen input accounting and both-direction root/group audits. Preserve every
+old eligible program and raw offer. Exact coverage of retained inputs and known
+positive facts is not inverse completeness; finished fixed-cut misses stay
+UNKNOWN. Test all actual prior-program terminal states before claiming its
+next-bag continuation, and require all seven current pieces plus target closure.

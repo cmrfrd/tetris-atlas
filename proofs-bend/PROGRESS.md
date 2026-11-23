@@ -3808,3 +3808,34 @@ checkpoint remain unchanged; the prior default pass is reused and optional/root
 gates are not rerun. Complete initial entry and a certified closed set remain
 open. Root guide, RULES, kernel PERFORMANCE and SQLite implementation docs need
 no edit for this separate data/discovery increment.
+
+## Complete retained taller two-piece input and all T24 boundaries
+
+[TALL-TWO-PIECE.md](TALL-TWO-PIECE.md) extends accepted late-clear hints to the
+two-piece layer using sparse row insertion. Finite insertion controls and exact
+height-eight compatibility pass. Seven offer-capped pilots are completed in
+56 bounded full-parent buckets; all finish within their limits. Independent input/routing/
+source/group/root audits preserve all 1,835,008 old offers. The complete retained
+family has 376,539 distinct roots; its raw union matches all known indexed
+positives under the phase/cell/height predicates. This is not inverse completeness.
+
+All 84 retained tables / 926,815 physical rows / 943 complete ranges pass fresh
+actual/SQL/per-root compiled checks and leaf controls. Exact old-first unions
+add 179,502 eligible states, reaching 2,072,086 facts and 1,700 sources with zero
+checked negative overlap. Two draft host-audit mistakes are corrected against
+actual piece-specific mask counts and independently counted source/index sets;
+their logs/databases remain preserved. No witness or Game contract changes.
+
+All 41 accepted T24 terminal boards are tested for all seven next pieces. The
+287 queries use 766,777,172 Game calls without resource exhaustion, finding only
+the same J12 response. Its complete concrete-origin/720-order/SQL/compiled
+acceptance and both controls pass afresh. No boundary gets all-seven coverage;
+missing fixed-cut responses stay UNKNOWN. Filter/resource/available-edge/routing
+controls pass. These results guide the next strategy/target/completeness work,
+rather than supporting another unchanged fixed-cut expansion as a survival claim.
+
+Public Game/proof/checker/vendor/toolchain sources, C and the selected checkpoint
+remain unchanged. The prior default-suite pass is reused; optional/default/root
+gates are not rerun for this data/documentation increment. Root guide, RULES,
+kernel PERFORMANCE and SQLite implementation docs need no edit. A nonempty
+certified closed family and guaranteed entry from actual init remain open.

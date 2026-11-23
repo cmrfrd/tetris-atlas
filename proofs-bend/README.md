@@ -74,6 +74,7 @@ gitignored `artifacts/`. Nothing from the compiler checkout is committed.
 | `bench/Successors.bend` | Synthetic successor workload on varied normalized boards |
 | `PERFORMANCE.md` | Measured changes, controls, tradeoffs and rejected variants |
 | `Examples/T24LeafJReturn.bend` | Literal J response and all-720-order return from one exhausted T24 terminal board |
+| `TALL-TWO-PIECE.md` | Complete retained two-piece construction and all 41 T24 boundary-response queries |
 | `BOUNDARY-RESPONSE-REPAIR.md` | Missing-response retries, checked taller late clears and exact SQL filtering |
 | `PHASE-SIX-CONTINUATION.md` | Exact next-bag branch, phase-compatible discovery, acceptance and remaining closure gaps |
 | `Examples/T24Return.bend` | Literal actual T opening and compositional finite online return proof |
