@@ -151,8 +151,28 @@ for name, limit, fixture, reason in [('work-cap', {'work':1}, f['flat'], 'WORK_L
 before = sha(read(one)['certificate']['file'])
 run([*bun, producer, one_req, engine, out / 'one'], 'preserve-completed-output', 'EEXIST')
 assert sha(read(one)['certificate']['file']) == before
+# Reuse is restricted to a prior whole root with the identical actual origin.
+planner = project / 'research/plan-return-obstruction.py'
+sources = write(out / 'plan-sources.json', dict(format='checked-whole-root-obstruction-sources-v1',
+    sources=[dict(request=str(one_req), report=str(one), receipt=str(out / 'one-checked/report.json'))]))
+changed_prefix = read(one_req)['prefix']
+changed_prefix[0]['move'] = 1
+jobs = write(out / 'plan-jobs.json', dict(format='current-bag-obstruction-batch-v1',
+    horizon='current-bag-exact', engineSha256=sha(engine), targetDescriptor=str(empty),
+    targetDescriptorSha256=sha(empty), roots=[dict(id=42, start=f['flat']['start'], prefix=f['flat']['prefix']),
+        dict(id=43, start=f['flat']['start'], prefix=changed_prefix)]))
+plan = out / 'plan.json'
+run(['python3', planner, jobs, sources, plan], 'plan-known-root')
+assert read(plan)['run'] == [43] and [x['id'] for x in read(plan)['skipped']] == [42]
+for name, changes, message in [('plan-later-horizon', dict(horizon='bounded-refill'), 'EXACT_CURRENT_BAG_ONLY'),
+    ('plan-changed-target', dict(targetDescriptor=str(hit), targetDescriptorSha256=sha(hit)), 'TARGET_IDENTITY_MISMATCH')]:
+    request = write(out / (name + '-request.json'), {**read(jobs), **changes})
+    run(['python3', planner, request, sources, out / (name + '.json')], name, message)
+plan_before = sha(plan)
+run(['python3', planner, jobs, sources, plan], 'plan-preserve-output', 'FRESH_OUTPUT_REQUIRED')
+assert sha(plan) == plan_before
 result = dict(status='PASS_RETURN_OBSTRUCTION_SEMANTIC_CONTROLS', sourceSha256=sha(__file__),
-    producerSha256=sha(producer), verifierSha256=sha(verifier), engineSha256=sha(engine),
+    producerSha256=sha(producer), verifierSha256=sha(verifier), plannerSha256=sha(planner), engineSha256=sha(engine),
     commands=commands, scope='Actual-Game positive obstruction fixtures and semantic rejection/resource/guard controls. '
     'Reviewed finite host checker; not a kernel/Bend soundness or foreign-backend theorem, survival or hard RSS bound.')
 write(out / 'report.json', result)

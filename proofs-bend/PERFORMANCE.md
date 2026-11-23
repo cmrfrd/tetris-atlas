@@ -217,3 +217,10 @@ are discovery parameters/results, not a worker-scaling comparison. The maximum
 timed RSS in all retained stage commands is 594.59 MiB for a regression's native
 compilation, separate from runtime search measurements. All evidence remains
 under ignored `artifacts/native-prefilter/`.
+
+## Whole-root negative reuse in bounded witness search
+
+[NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) records a fixed 63-query ABBA experiment.
+The inner-loop negative lookup is rejected; offline planning avoids a prechecked
+root's work with unchanged search workers. This is separate from Game transition
+throughput above, and no runtime speedup or hard memory bound is promoted.

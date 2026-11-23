@@ -152,6 +152,11 @@ candidate targets. No search fast path is integrated or performance improvement
 promoted here. New positives still require full actual/SQL/canonical acceptance;
 new negative claims need complete independent obstruction acceptance.
 
+[NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) subsequently tests raw/filtered search
+lookups, rejects the hot-path candidate and adds a whole-root batch planner.
+Its focused semantic gate also checks planner context/origin binding and output
+preservation; no new Game or formal checker law is introduced.
+
 ## Resources, decisions and remaining obligations
 
 Delivered producer/verifier command peak RSS is 83.72/62.36 MiB for the four-piece

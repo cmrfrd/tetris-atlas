@@ -16,6 +16,19 @@ is supplied.
 
 ## Current claims
 
+[NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) preserves the same three accepted L7 C5
+policies and all full controls in a fixed 63-query ABBA comparison. The filtered
+negative lookup saves 1,891,208 calls but is 1.27% slower on cohort means with
+higher observed peak RSS; it is rejected for this workload. The public whole-root
+batch planner instead skips the already checked same-origin L7/J0 root. The other
+62 baseline jobs reproduce statuses/work/spools/certificates, avoiding exactly
+1,879,208 calls without changing the transition loop. Its timing is unpaired,
+not a promoted speedup. Fresh prefix checks bind 14 request and two global-parent
+occurrences to 11 existing negative states; no new whole-opening exclusion or
+positive policy follows. The extended obstruction gate passes, banks/target/Game/
+checkpoint stay fixed, and formal soundness, safe closure and initial entry remain
+open. The default suite is not repeated for this isolated planner-only change.
+
 [RETURN-OBSTRUCTION.md](RETURN-OBSTRUCTION.md) establishes two finite compiled-
 Game/host current-bag C-return obstructions after actual L7/Z18/T24 and L7/J0
 prefixes. A separate verifier checks every one of forty responses to an available

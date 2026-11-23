@@ -489,3 +489,15 @@ semantic rebound controls. Producer failure, caps and missing hints remain
 UNKNOWN. Negative indices are valid only for the same exact target and current-
 bag horizon; they cannot reject later entry or a larger target. Preserve old
 UNKNOWNs and separate reviewed host induction from formal Bend/kernel soundness.
+
+For negative-fact reuse and batch scheduling, follow
+[NEGATIVE-REUSE.md](NEGATIVE-REUSE.md). The inner-loop lookup prototype was not
+promoted: fewer Game calls did not give a stable runtime benefit. The public
+whole-root planner requires prior independent receipts and an identical complete
+origin, exact target and current-bag horizon. Different prefixes remain queued;
+internal-row/different-history reuse needs fresh origin/certificate checks.
+Extend `make test-return-obstruction` for planner/protocol changes. Preserve
+fixed-cohort parameters, raw timings, unknown/capped outcomes and all full
+positive controls; compare equal certificate bytes and retain rejected evidence.
+A single offline cohort's timing is not a speedup, and a skipped prechecked root
+is not a new negative certificate or safe policy.

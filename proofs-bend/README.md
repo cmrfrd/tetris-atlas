@@ -390,6 +390,11 @@ negative-certificate lane. It checks exact current-bag C-return obstructions aft
 L7/Z18/T24 and L7/J0, plus a separate 49,744-state negative index disjoint from the
 positive bank. These finite exclusions leave other placements, later return and
 infinite play open. Run `make test-return-obstruction` for its semantic controls.
+[NEGATIVE-REUSE.md](NEGATIVE-REUSE.md) rejects inner-loop negative lookups after
+fixed 63-query ABBA checks and retains a whole-root batch planner instead. It
+avoids 1,879,208 calls for the prechecked L7/J0 request while the other 62 jobs
+reproduce baseline outputs. The extended optional obstruction gate passes; no
+new winning initial piece or runtime speedup is claimed.
 
 ## Evidence and trust
 
