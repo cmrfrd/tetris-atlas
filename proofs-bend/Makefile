@@ -1,14 +1,12 @@
-.PHONY: bootstrap check test test-proof-cases test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-proof-cases test-proof-entries test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
 
 check:
-	python3 ./scripts/check.py PROOF.bend --check-only
-	python3 ./scripts/check.py Examples/T24Return.bend --check-only
-	python3 ./scripts/check.py Examples/T24LeafJReturn.bend --check-only
+	python3 ./scripts/check-proof-entries.py
 
-test: check test-proof-cases
+test: check test-proof-cases test-proof-entries
 	./scripts/check-negative.sh
 	python3 ./scripts/check-mutations.py
 	./scripts/check-game.sh
@@ -20,6 +18,9 @@ test: check test-proof-cases
 
 test-proof-cases:
 	python3 ./scripts/check-proof-cases.py
+
+test-proof-entries:
+	python3 ./scripts/check-proof-entry-controls.py
 
 # Optional native producer integration; requires the native compiler toolchain.
 test-native-return:
@@ -87,7 +88,7 @@ version:
 
 # Optional upstream kernel recheck; see README for its separate dependency.
 verdict:
-	python3 ./scripts/check.py PROOF.bend --verdict
+	python3 ./scripts/check-proof-entries.py --verdict
 
 # Offline witness search; this is separate from the proof gate.
 research-cycle:

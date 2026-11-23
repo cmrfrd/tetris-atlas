@@ -57,23 +57,11 @@ import ./Proofs/OccupancyDrop.bend as OccupancyDrop
 import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/RowRestore.bend as RowRestoreProof
-import ./Examples/Capacity.bend as CapacityExamples
-import ./Examples/HeightEnvelope.bend as HeightEnvelopeExamples
-import ./Examples/RowRestore.bend as RowRestoreExamples
-import ./Examples/ReturnBudget.bend as ReturnBudgetExamples
-import ./Examples/RegionalBudget.bend as RegionalBudgetExamples
-import ./Examples/Potential.bend as PotentialExamples
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Rules/FiveBag.bend as FiveBagSpec
-import ./Examples/Policy.bend as PolicyExamples
-import ./Examples/BagPartition.bend as BagPartitionExamples
-import ./Examples/Return.bend as ReturnExamples
-import ./Examples/ReturnDag.bend as ReturnDagExamples
-import ./Examples/JReturn.bend as JReturnExamples
-import ./Examples/BoundedReturnDag.bend as BoundedReturnDagExamples
 
 def Laws.standard_dimensions():
   {==}

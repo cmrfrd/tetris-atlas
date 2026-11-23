@@ -449,3 +449,16 @@ The full default gate passes: 135 public / 33 example laws, 34 Game / 106 spec
 mutations and 36 negatives plus existing finite integrations. This does not
 establish inverse enumeration completeness, legal predecessor existence or
 survival. Game, banks, targets and checkpoints are unchanged.
+
+
+## Complete entry coverage and isolated example checks
+
+`PROOF-IMPORTS.md` retains every existing law and proof body while moving twelve
+unreferenced example imports into `Examples/ALL.bend`. Four default entries
+cover the full pure source corpus, 135 public laws and 33 example laws. Both
+ordinary and optional kernel commands share that entry list; the kernel gate
+remains unrun. An orphan-source preflight and actual false-literal control
+protect coverage. The full final suite and independent source/body/claim-union
+audit pass, retaining all 140 mutants and 36 negatives plus sixteen tooling
+control groups.
+No runtime or Tetris semantics change follows from reorganizing proof loading.

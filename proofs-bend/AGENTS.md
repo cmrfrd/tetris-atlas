@@ -728,3 +728,15 @@ cross-run freshness, and is included in the default suite. Source/checker drift
 invalidates the run. Keep ordinary checker limits unchanged; proof compression
 must preserve public laws and their hypotheses. This authorized two–three-turn
 maintenance interval does not replace the active safe-set/initial-entry goal.
+
+
+For proof-entry loading, follow `PROOF-IMPORTS.md`. Keep the shared entry list
+in `scripts/proof_entries.py` complete for both ordinary and optional kernel
+gates. Every source in the pure formal corpus must be reachable; add small
+literal examples to `Examples/ALL.bend` and keep oversized fixtures separately
+bounded when needed. Do not reimport unused example checks into `PROOF.bend`.
+Keep the FiveBag witness dependency until its actual uses are accounted for.
+Import coverage is not proof validity: all entries still need real Bend checks,
+and `make test-proof-entries` must retain its false-literal control. Preserve
+all laws, premises and proof bodies when reorganizing imports, and independently
+audit the complete before/after checked source/claim union.

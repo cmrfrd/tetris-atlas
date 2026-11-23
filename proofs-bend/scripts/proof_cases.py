@@ -8,6 +8,14 @@ import tempfile
 import time
 
 
+def imports(name, data):
+    for line in data.decode().splitlines():
+        if line.lstrip().startswith("import "):
+            target = line.split()[1]
+            if target != "Base":
+                yield posixpath.normpath(str(Path(name).parent / target))
+
+
 def source_files(project, extra_files):
     names = [Path("Tetris/Game.bend"), Path("LAWS.bend"), Path("PROOF.bend")]
     for directory in ("Rules", "Proofs", "Examples"):
@@ -20,14 +28,9 @@ def source_files(project, extra_files):
     for name, data in files.items():
         if Path(name).is_absolute() or ".." in Path(name).parts or not name.endswith(".bend"):
             raise RuntimeError(f"Proof source needs a local Bend path: {name}")
-        for line in data.decode().splitlines():
-            if line.lstrip().startswith("import "):
-                target = line.split()[1]
-                if target == "Base":
-                    continue
-                imported = posixpath.normpath(str(Path(name).parent / target))
-                if imported not in files:
-                    raise RuntimeError(f"Import outside the frozen proof sources: {name}: {target}")
+        for imported in imports(name, data):
+            if imported not in files:
+                raise RuntimeError(f"Import outside the frozen proof sources: {name}: {imported}")
     return files
 
 

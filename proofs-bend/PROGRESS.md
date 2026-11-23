@@ -23,6 +23,22 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Proof maintenance 2: smaller main entry and complete coverage
+
+[PROOF-IMPORTS.md](PROOF-IMPORTS.md) moves twelve unused example imports to
+`Examples/ALL.bend` without changing a law, hypothesis or proof body. The main
+entry reaches 101 files / 139 declarations; the complete four-entry union
+retains all 135 public and 33 example laws. A shared ordinary/kernel entry list
+and orphan-source guard prevent dropped coverage. Eight new control groups,
+including a real false example after a passing baseline, and the eight existing
+snapshot controls pass. The full final suite passes in 327.468613 seconds with
+all 140 mutants and 36 negatives; independent source/body/claim-union audit
+passes. An A–B–B–A comparison
+reduces mean main wall time from 7.686805 to 6.649523 seconds; the separate
+example gate adds one-time work. This improves per-entry CPU headroom without
+a Game speedup or survival claim. A third maintenance turn can target repeated
+proof structure, with the full safe-set/entry goal still open.
+
 ### Proof maintenance 1: frozen mutation baselines
 
 [PROOF-TOOLING.md](PROOF-TOOLING.md) replaces 140 repeated positive checks

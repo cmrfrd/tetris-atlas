@@ -9,6 +9,10 @@ available if another useful abstraction is justified by the evidence.
 
 ## Ordinary mutation gate
 
+This is the maintenance-one record. Subsequent entry isolation is documented in
+[PROOF-IMPORTS.md](PROOF-IMPORTS.md). The measurements and hashes below identify
+the original increment; the current snapshot includes the added aggregator.
+
 `make test` still checks every one of the 140 isolated mutants. There are
 48 distinct unmodified entry files. Previously each mutation ran an identical
 positive check again, for 280 checker invocations. The default now checks
@@ -21,8 +25,9 @@ and mutation execution. `./scripts/check-mutations.py` retains the unchanged
 mutation table and absent-piece control. The change is host-side tooling;
 ordinary Bend remains the checker.
 
-1. Freeze the project's 115 Bend files plus the generated `Control.bend` as
-   exact bytes. Validate local source paths and require every non-Base import
+1. Freeze the project's pure Bend files plus the generated `Control.bend` as
+   exact bytes (115 source files at maintenance one, 116 after entry isolation).
+   Validate local source paths and require every non-Base import
    to resolve inside this snapshot. Preflight all 140 selectors before proofs.
 2. For each new entry, write and verify a separate complete unmodified tree.
    Run the same limited `check.py`, require exit zero and an exact
@@ -86,7 +91,7 @@ ignored. No dependency is added.
 
 The eight focused control groups pass. The 140-row mutation data, selectors,
 expected names, prefix definitions and absent-piece fixture are unchanged.
-The current complete frozen source tree agrees exactly with the prior
+The maintenance-one complete frozen source tree agrees exactly with the prior
 row-restoration suite, accounting for that retained case's one recorded defect.
 The final full default suite passes: 135 general laws, 33 example laws,
 48 fresh positive baselines, all 140 isolated mutants, 36 negatives, eight

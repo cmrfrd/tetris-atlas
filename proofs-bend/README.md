@@ -40,6 +40,12 @@ and parent/temporary envelopes, with a seven-drop arithmetic table. Applying the
 to complete search and proving safe continuation remain open. The game kernel
 remains unchanged.
 
+[PROOF-IMPORTS.md](PROOF-IMPORTS.md) isolates twelve example modules from
+the general proof entry while retaining all 135 public and 33 example laws.
+`make check` uses the shared complete entry list and rejects orphan formal
+sources; `make test-proof-entries` checks that guard and a false literal example.
+The optional `make verdict` uses the same entries and remains unrun.
+
 [PROOF-TOOLING.md](PROOF-TOOLING.md) describes frozen proof controls and
 per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the

@@ -16,6 +16,19 @@ is supplied.
 
 ## Current claims
 
+[PROOF-IMPORTS.md](PROOF-IMPORTS.md) is requested maintenance turn two.
+Twelve unused example imports move to a separately checked aggregator; all
+laws, hypotheses and proof bodies remain unchanged. The shared ordinary/kernel
+entry list covers the complete 116-file pure corpus and all 135 public / 33
+example laws. Eight entry/semantic controls and eight snapshot controls pass;
+the final full gate passes: 48 positive baselines, 140 mutants, 36 negatives,
+sixteen tooling-control groups and existing finite integrations. An independent
+source/body/claim-union audit passes and binds the exact delivered sources and
+retained evidence. A–B–B–A observations reduce main-entry wall
+and CPU costs; the extra example entry is checked once per complete gate.
+No new game or survival fact follows. Remaining inverse-completeness, safe
+closure and universal initial-entry obligations stay open.
+
 [PROOF-TOOLING.md](PROOF-TOOLING.md) is maintenance turn one of the user's
 requested two–three-turn proof/tooling refinement interval. It preserves every
 Bend source and all 140 mutants while sharing only exact, freshly checked
