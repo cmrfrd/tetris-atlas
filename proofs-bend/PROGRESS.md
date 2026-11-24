@@ -5079,3 +5079,10 @@ I/J/L prefix counterstrategies then exclude a guaranteed
 handoff into the other 43 from all 126 phase-six predecessors.
 Any closed family reached from empty needs a phase-four
 board outside the 45.
+
+## Exclude full-height entry into the four return starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+exhausts 22,646 first-prefix candidates and verifies that every
+phase-two start fails the target. The next check excludes all
+phase-zero starts through 90 cells for the 4,490-board family.

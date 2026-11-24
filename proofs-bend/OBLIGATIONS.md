@@ -282,6 +282,12 @@ Thus no even-state bag-closed family can keep its phase-four
 slice within the original 45, with arbitrary placements allowed.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+excludes a guaranteed one-bag handoff into the four 130-cell
+return starts from every normalized phase-two board. It also
+rules out phase-zero starts through 90 cells for the expanded
+4,490-board phase-eight target. Higher tiers remain open.
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The folded check verifies every available-piece edge and also

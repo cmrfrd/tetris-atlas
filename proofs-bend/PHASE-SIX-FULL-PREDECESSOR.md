@@ -490,6 +490,11 @@ per observed command. The largest replay worker peaks at
 `artifacts/phase-six-to-other-43/delivery.json`, SHA-256
 `aac77e36d380bdcb41ba120c22329bc05f6089168161e441856b7426f3da13da`.
 
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+excludes the same four phase-zero starts as a full-height
+phase-two target and checks the first range for alternative
+phase-zero returns into the 4,490-board family.
+
 ## Evidence and limits
 
 Four Game workers ran concurrently. The retry took 5.24 seconds

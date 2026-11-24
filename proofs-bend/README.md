@@ -181,6 +181,10 @@ completes the 126-board phase-six predecessor of the 45-board target.
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks 321
 four-bag phase-eight starts and the occupancy gap on renewal.
 
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks full-height entry into the four return starts and checks
+low-cell alternatives into the expanded phase-eight family.
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) checks seven- and
 nine-action bag policies directly in Bend with no DAG table lookup.
 
