@@ -272,6 +272,38 @@ at 163.9 MiB peak RSS, and uses no Game workers.
 Evidence is indexed by `artifacts/phase-four-64-suffix/delivery.json`,
 SHA-256 `b47c9340a1ac529f1aea6a71883502ac067d74a7867b6239108f2abce0d992d0`.
 
+## Index the recovered carriers without string keys
+
+The T/L/J suffix has mask 112. Its three immediate child
+carriers were all omitted by the live row cap. The disk
+merge restores all three. The subsequent split can hold
+two complete children for membership checks while
+streaming a partition of the third.
+
+`research/packed-board-index.mjs` indexes the ten canonical
+column words directly. The hash selects candidate slots,
+and a full ten-word equality check decides membership. The
+loader checks the digest, file length, duplicates and the
+600,000-row per-carrier ceiling.
+
+A paired string/packed/packed/string experiment
+loads all 903,702 boards across the three restored children.
+Every stored board and its corresponding high-bit mutation
+are checked, for 1,807,404 probes per arm. Both lookups
+give the expected verdict on every probe. The packed
+commands both take 0.54 seconds and peak at 228.6–256.6 MiB
+RSS. The string commands take 1.60–1.63 seconds and peak
+at 475.2–648.9 MiB RSS. Empty, forged digest, truncated,
+duplicate and size-cap controls also pass.
+
+The measurements cover host lookup during the live reverse
+run. Full compiled Bend partition replay with the packed
+lookup remains pending. The existing search and its proof
+receipts retain the original lookup.
+
+Lookup evidence is indexed by `artifacts/phase-zero-120-cap-repair/index-delivery.json`,
+SHA-256 `29aeaf6525200a8c89b58cb4c04490a8b73701ecc49623798c06aab49023448b`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

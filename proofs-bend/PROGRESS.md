@@ -5136,3 +5136,11 @@ binds the recovered rank-two carriers to 554 independently
 verified partitions and to the earlier occupancy tiers.
 A sorted disk merge restores the five carriers without
 increasing the live search's row cap.
+
+## Index the restored suffix carriers with packed column words
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+records matching answers on 1,807,404 probes per run across
+the three restored children of the T/L/J suffix. The packed
+lookup uses at most 257 MiB of peak process RSS, compared
+with 475–649 MiB for the string baseline. Compiled Bend partition replay is pending.
