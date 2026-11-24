@@ -274,6 +274,14 @@ Closure across 35,999 stored options is empty. The 54-cell
 anchor's obstruction remains complete by cell conservation.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+The 158-cell tier yields no new qualifying phase-eight boards,
+completing the two anchors' full return range. The other 43
+phase-four boards are unreachable by a guaranteed bag from
+every one of their enclosing target's 126 phase-six predecessors.
+Thus no even-state bag-closed family can keep its phase-four
+slice within the original 45, with arbitrary placements allowed.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The folded check verifies every available-piece edge and also

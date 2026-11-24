@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors through 148 cells are checked below.
+The expanded target's predecessors through 158 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -409,8 +409,8 @@ still covers its whole return target.
 The augmented catalog checks 35,999 stored options and
 prunes to 4,770, 4,687, 4,546, 56 and zero boards. This
 classifies the stored options across all five bag-boundary
-phases. The unrestricted 74-cell handoff into the expanded
-target is a separate check.
+phases. The next section checks the 74-cell handoff into the
+expanded target with arbitrary legal placements.
 
 The reverse pass takes 102.39 seconds at 164.7 MiB peak RSS
 per observed command. The largest observed forward command
@@ -418,6 +418,77 @@ peaks at 489.4 MiB. At most four Game workers run concurrently
 and aggregate RSS is unmeasured. The local evidence index is
 `artifacts/phase-eight-shell-148/delivery.json`, SHA-256
 `59315640310bb893532ff9aa39b3e0bcbcc9a37ac14824506ba25a810a86b62d`.
+
+## Exclude renewal through either anchor at its full return bound
+
+The 74-cell anchor has 554 row-compatible destinations in the
+4,490-board family. The raw inverse hits a cap on a rank-two
+layer. Recover all 31 masks for the suffix after I then L
+with 98 independently checked partitions. Its exact five-piece
+layer contains 69 boards. Two inversions give 4,381 possible
+phase-zero starts. The L-then-I and three-draw screens exclude
+1,723 and 2,610 boards respectively, with independent replay
+checking every assigned obstruction. Forward search classifies
+44 of the last 48 as losses and emits four winning policies.
+Their exact starts still equal the previous four. The prior
+empty phase-two suffix into that set at the 102-cell bound
+therefore excludes the return from this anchor.
+
+At 158 cells the reverse pass checks 197 partitions. Its
+first-I preimage contains 24,128 possible starts, all excluded
+by verified two-draw screens. The 4,490-board family is now
+the exact predecessor set of the 126 phase-six boards through
+158 occupied cells. Three bags add at most 84 cells, so the
+54- and 74-cell anchors cannot exceed 138 and 158 respectively.
+The exclusion therefore covers every phase-eight destination
+either anchor could reach in three bags that can guarantee
+its next bag into the 126.
+
+The 158-cell pass takes 22.23 seconds at 146.8 MiB peak RSS per
+observed command. Its evidence and the 148-cell anchor replay
+are indexed by `artifacts/phase-eight-shell-158/delivery.json`,
+SHA-256
+`bdfd8771252a620c30cc80eb43ad32ec376638b4011721ce4696b68f804ea2b9`.
+
+## Exclude closure with phase four in the original 45-board set
+
+A policy that avoids both anchors must send its phase-six
+states into the other 43 phase-four boards. At budget 174,
+the two inverse enumerators verify all 15 nonempty submasks
+of O, S, Z and T and find 400 winning boards for that suffix.
+For each of the 126 phase-six starts, a counterstrategy draws
+only I, J and L until that prefix is exhausted. It can choose
+their order based on the preceding placements. Every legal
+placement sequence under this counterstrategy loses or misses
+the exact suffix layer.
+
+An independent streamed checker replays all 126 refutation
+graphs, covering 1,922,016 rows and 2,626,520 placement attempts.
+Each of four shards rejects three controls that remove a legal
+move, admit a terminal board in the suffix layer, or challenge
+with a piece outside the prefix.
+
+In any nonempty bag-closed family with even occupied-cell count,
+successive bags visit every even phase. If its phase-four
+slice lies in the 45, its phase-six slice lies in the exact
+126-board predecessor set. Its phase-eight slice must then
+lie in the predecessor of those 126. Neither anchor can be in
+such a family, since each would need a guaranteed three-bag
+return to that phase-eight slice. Removing both anchors leaves
+the 43, which no board in the full phase-six slice can reach
+with a guaranteed bag. This contradiction allows arbitrary
+legal placements at all five phases.
+
+Thus any strategy that plays forever from empty needs to visit
+a phase-four board outside the original 45 on some legal draw
+history. Guaranteed entry to another closed family and infinite
+play remain open.
+
+The 15-layer reverse pass takes 17.52 seconds at 90.3 MiB peak RSS
+per observed command. The largest replay worker peaks at
+154.9 MiB. The four-worker evidence is indexed by
+`artifacts/phase-six-to-other-43/delivery.json`, SHA-256
+`aac77e36d380bdcb41ba120c22329bc05f6089168161e441856b7426f3da13da`.
 
 ## Evidence and limits
 

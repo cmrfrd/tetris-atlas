@@ -5069,3 +5069,13 @@ still applies. The 54-cell route still fails after I then O.
 checks 1,594 more phase-eight starts and completes that tier.
 All new policies lead to the 74-cell anchor, and the 54-cell
 obstruction still covers its full three-bag return range.
+
+## Exclude closure within the original 45 phase-four boards
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+completes the 158-cell tier with zero winners and rules out
+all three-bag returns from the two anchors. The independent
+I/J/L prefix counterstrategies then exclude a guaranteed
+handoff into the other 43 from all 126 phase-six predecessors.
+Any closed family reached from empty needs a phase-four
+board outside the 45.
