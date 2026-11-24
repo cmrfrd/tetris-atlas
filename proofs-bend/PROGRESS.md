@@ -5175,3 +5175,11 @@ for every packed orientation. `checkerboard_translation`
 derives the color change from the parity of the offset.
 The ordinary gate passes all four entries. Swapping the
 color counts in an isolated mutation fails the T R0 case.
+
+## Exclude four more 64-cell starts by parity after I/L/J
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+exhausts the O/S/Z/T carrier for four starts. Their eleven
+geometric matches require an odd new dark-cell count, while
+the seventeen drops with zero clears include exactly two
+T pieces. Forty 64-cell starts remain.

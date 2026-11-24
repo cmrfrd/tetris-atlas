@@ -398,6 +398,31 @@ original 45.
 Evidence is indexed by `artifacts/phase-four-64-rank-four/delivery.json`,
 SHA-256 `30fccb767da506ec9702877e43689fca67532a037e2490a266c1244e0471da6e`.
 
+## Exclude four more starts by checkerboard parity after I/L/J
+
+Six additional four-piece carriers pass the partition
+audit. They leave all 44 remaining 64-cell starts
+geometrically possible. A stronger check on the O/S/Z/T
+carrier excludes four of those starts.
+
+After two full bags and I, L and J, there have been 17
+drops and exactly two T pieces. With zero clears the
+68 added cells must contain 32, 34 or 36 dark cells.
+Across all 9,601 boards for the suffix, the only 11
+geometric matches for the four starts require zero
+clears and have 33 or 35 new dark cells. An independent
+checker exhausts the carrier for each start and confirms
+both the clear counts and the checkerboard counts.
+
+This leaves 40 starts at 64 cells. The broader phase-four
+catalog has 435 candidates, including 424 outside the
+original 45. With the additional restriction to the 126
+phase-six boards, 231 remain, including 220 outside the
+original 45.
+
+Evidence is indexed by `artifacts/phase-four-64-rank-four-followup/delivery.json`,
+SHA-256 `cdbf561c5a02b33dfa94665dbcba9b9dbc5ca63b95e7c3dbce0920c9185788fa`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
