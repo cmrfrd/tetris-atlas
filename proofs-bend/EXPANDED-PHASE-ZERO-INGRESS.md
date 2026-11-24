@@ -199,6 +199,43 @@ Their reports are retained with the exact search evidence.
 Evidence is indexed by `artifacts/phase-zero-expanded-low-110/delivery.json`,
 SHA-256 `cb4bbaad7b6f78130b28326b05a8b6e4eba464cb646fb92c3a7ddb5d02e312a6`.
 
+## Narrow ingress from the existing phase-six family
+
+A closure that uses the checked 4,490 phase-eight boards,
+the 126 known phase-six predecessors and cataloged phase-four
+boards has 472 eligible phase-four starts after the 110-cell
+exclusion and the earlier hard-drop screen. Of those, 455
+are outside the original 45.
+
+Compare each of the 126 phase-six boards with every eligible
+phase-four board using the one-bag cell budget. Check that
+all surviving source cells can match the endpoint and that
+an original cell above a hole cannot block a required fill.
+One host implementation enumerates feasible original-row
+deletion orders and compares the resulting fixed column
+bits. The other walks the source rows top-down and tracks
+the columns blocked by the surviving rows. Both agree on
+all 59,472 pairs. The two implementations retain 13,248
+pairs involving every phase-six source and only 258
+phase-four targets, of which 242 are outside the old 45.
+
+This narrows the joint target to 258 for an exact next-bag
+check from the 126. Restricting the phase-six slice to those
+126 is a hypothesis of this reduction. Phase-six boards
+outside that family could give other routes into the catalog.
+The host screen runs in 12.37 seconds at 45.4 MiB peak RSS.
+
+For the independent 120-cell handoff search, an additional
+64-cell screen checks two-bag packing into the slots that
+could lead to each endpoint. It also charges one omitted
+slot per row that would otherwise fill before the first
+clear. Two implementations agree on all 13,362 pairs.
+The screen leaves all those pairs open, so the return
+search retains them.
+
+Evidence is indexed by `artifacts/phase-six-to-expanded-four/delivery.json`,
+SHA-256 `1c8faa8e78e7229e5d4cba3feadedfc56c7af5fecc2560cc1bb50f27f0c4bc85`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

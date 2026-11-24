@@ -5120,3 +5120,11 @@ that none of those starts could follow any of the 22
 remaining 54-cell phase-four boards after two bags. The
 cataloged phase-four search now has 455 candidates outside
 the original 45 for return to the expanded family.
+
+## Narrow the expanded phase-four ingress from the 126
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks all 59,472 phase-six to phase-four pairs in the scoped
+carrier. Hard-drop obstructions leave 258 possible targets
+out of 472, including 242 outside the original 45. The
+smaller carrier is ready for exact prefix replay.

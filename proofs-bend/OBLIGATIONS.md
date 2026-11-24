@@ -292,7 +292,12 @@ at least one of 455 phase-four boards outside the original 45,
 after checking retained rows and same-column hard-drop
 obstructions and excluding starts through 54 cells. The
 120-cell phase-zero tier is the next open handoff. It is
-required by any return from a 64-cell phase-four start.
+required by any return from a 64-cell phase-four start. If
+the phase-six slice is also restricted to the 126 known
+predecessors, only 258 cataloged phase-four targets remain
+geometrically eligible, including 242 outside the original
+45. Exact next-bag reachability of this reduced target
+remains open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
