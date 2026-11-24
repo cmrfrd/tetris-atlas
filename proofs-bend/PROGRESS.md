@@ -4473,3 +4473,13 @@ adversarial continuation against guaranteed entry to the exact
 14-board set at any positive bag boundary. All 315 layers agree
 with a separate five-bag calculation when restricted to its
 budgets. A larger safe set and infinite play remain open.
+
+
+## Check reached I-first continuations through bag five
+
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds two reached
+predecessors of a 36-board phase-two target. The checked
+suffixes use 19 target boards with complete fifth-bag
+programs. The full fourth-bag policies and the I-first
+handoffs compose to 417,359,174,400 conditional five-bag
+orders from empty. Safe closure remains open.

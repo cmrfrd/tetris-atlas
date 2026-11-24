@@ -16,6 +16,13 @@ is supplied.
 
 ## Current claims
 
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds two actual
+phase-four I-first replies to a 36-board phase-two target.
+Their compiled policies use only 19 target boards and give
+417,359,174,400 conditional five-bag orders from empty.
+Other fourth-bag first draws and safe renewal remain open
+for this target.
+
 [MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks twelve
 phase-two returns to four phase-zero boards. Widening to
 twenty-two cells leaves the same exact predecessor set. An I

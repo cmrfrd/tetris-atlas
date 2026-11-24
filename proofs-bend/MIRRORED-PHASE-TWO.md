@@ -133,3 +133,8 @@ work cap and peaked at 236 MiB per command.
 Focused checks passed. The maintained Bend sources and build
 gates are unchanged. The full Bend suite, optional BendTT
 and native/SQLite gates, and root Rust gates were skipped.
+
+
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks I-first replies
+into a separate 36-board target and verifies the reached
+routes through bag five.
