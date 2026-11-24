@@ -76,8 +76,8 @@ one-bag renewal within that set.
 
 [PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies complete
 handoffs at phases four and six, checks closure of the expanded
-8,077-option menu, and rules out guaranteed one-bag return
-to the 14-board first-round set.
+8,077-option menu, and rules out guaranteed return to the
+14-board first-round set at any bag horizon.
 
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies nine complete
 third-bag handoffs and documents the bounded opening-tail

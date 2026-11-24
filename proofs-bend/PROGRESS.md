@@ -4462,3 +4462,14 @@ closure of the expanded 8,077-option menu with a 38 MiB streaming
 audit. Two inverse enumerators and an independent first-draw
 replay exclude a one-bag return into the 14-board first-round
 set. Larger families and multi-bag renewal remain open.
+
+
+## Exclude return to the 14-board set at any horizon
+
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies empty
+six-piece winning layers after I across all five phases at
+full 20-row capacity. Choosing I first in each bag gives an
+adversarial continuation against guaranteed entry to the exact
+14-board set at any positive bag boundary. All 315 layers agree
+with a separate five-bag calculation when restricted to its
+budgets. A larger safe set and infinite play remain open.

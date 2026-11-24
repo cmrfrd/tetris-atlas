@@ -44,10 +44,11 @@ longer renewals remain open.
 two-bag continuations from one reached phase-four and one reached
 phase-six start. The expanded 8,077-option menu retains 14
 starts after one pruning round and has empty closure. Exact
-inverse enumeration rules out any nonempty subset of those
-14 as a closed family at every bag boundary, even with
-arbitrary placement choices. Larger families, multi-bag return,
-universal entry and infinite play remain open.
+inverse enumeration at full board capacity gives an I-first
+obstruction at every phase. Repeating it rules out guaranteed
+entry to the 14 boards at any positive bag boundary from
+empty and guaranteed return to them at any horizon. Larger
+families and infinite play remain open.
 
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
 and third-bag continuation after 751 first-bag orders.

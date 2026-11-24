@@ -159,3 +159,74 @@ The inverse audit has SHA-256
 `e02e0ef42241144f4f1b39f285d17ce9805e3ce1ff7a507757cad680bc4ac2a1`.
 `delivery.json` binds both to the first-draw replay and Game
 artifact, and confirms the same exact 14-board target throughout.
+
+## Test returns over several bags
+
+Use the same 14-board target and allow arbitrary intermediate
+boards. An adversary can start every bag with I. For each start
+phase, compute the exact six-piece winning layer at mask 125,
+with terminal boards from the phase that follows a complete
+bag. A successful I placement would have to enter that layer
+to guarantee a target finish. Only nonempty submasks of 125
+are needed for this check.
+
+For the first pass, bound play from any of the 14 boards
+through five bags. For target phase `q` at bag `k`, the initial
+phase is `(q - 8*k) mod 10`. The last bag's cell budget is at
+most the largest initial board of that phase plus `28*k`, before
+subtracting any clears. Taking the maximum over `k = 1..5` gives
+budgets 158, 150, 142, 154 and 146 for last-bag start phases
+zero, two, four, six and eight, respectively. All five
+six-piece winning layers are empty. The 315 positive-rank
+layers complete, with 269 dual enumerations and 46 empty-child
+steps.
+
+The second pass removes the horizon bound. The Bend
+[capacity law](NORMALIZED-CAPACITY.md) gives at most 180
+occupied cells on a live normalized board. Round 180 down to
+the largest count in each start phase and add 28. After the
+I placement, `cells + 4 * remaining` is at most that same
+budget, and every subsequent clear decreases it.
+
+| Last-bag start phase | Target phase | Full-height budget | Winning states after I |
+|---:|---:|---:|---:|
+| 0 | 8 | 208 | 0 |
+| 2 | 0 | 200 | 0 |
+| 4 | 2 | 202 | 0 |
+| 6 | 4 | 204 | 0 |
+| 8 | 6 | 206 | 0 |
+
+The full-height audit again verifies 269 layers by dual
+enumeration and 46 by empty-child induction. Restricting each
+layer to the earlier five-bag budget reproduces its exact set. The row-grid checker rejects a control
+with one winning state removed from an otherwise valid
+rank-one layer and the digest updated to match.
+
+This rules out guaranteed entry to the 14 boards at any
+**positive** bag boundary from empty. It also rules out
+guaranteed return to them from any reachable bag boundary,
+regardless of the return horizon. To see this, choose I at
+the start of each bag. If the player survives that placement,
+its successor lies outside the exact winning layer, so the
+remaining draws can be chosen to make the player lose or
+finish outside the target. Repeat at each subsequent
+boundary. For any fixed online player policy the resulting
+draws form a legal 7-bag sequence. This argument permits the
+player to change its placements, intermediate targets and
+intended return time. Larger safe sets remain open.
+
+Both runs used four workers. The five-bag pass took 72.0
+seconds and peaked at 142 MiB per observed command. The
+full-height pass took 76.4 seconds and peaked at 140 MiB.
+These are command peaks. The focused checks ran at revision
+`928b4069` and passed. This is an exact finite computation
+over compiled Bend Game followed by a recurrence argument
+outside the ordinary Bend proof corpus. The full Bend,
+optional and Rust suites were skipped for this
+documentation-only change.
+
+The two runs are under `artifacts/five-bag-closure-core/`
+and `artifacts/full-height-closure-core/`. The full-height
+`delivery.json` binds the layers to the same target and
+compiled game and has SHA-256
+`bad1c118271d261b2c53d636c7873d1dce273d5451b3cd02c238d1203b7a4267`.
