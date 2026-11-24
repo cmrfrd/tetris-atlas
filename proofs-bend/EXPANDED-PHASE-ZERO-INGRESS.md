@@ -1572,3 +1572,15 @@ for one observed command. The audit at
 `artifacts/phase-zero-expanded-130-prefix/sz-retry/audit.json`
 has SHA-256
 `29a9e448cfb7642c6ccbb42b914633a0aab38a666fde63b26fc0019fed31285b`.
+
+## Check a pilot for the three unresolved opening pieces
+
+The 130-cell receipts now contain 87 starts whose only unresolved
+opening pieces are S, Z and T. Take the 12 closest starts to the
+18 checked originals used as move-order examples. Each prioritizes
+T, Z and S and has the same eight-million-probe budget per opening.
+Four input shards pass preflight. The pilot waits for the 154-board
+inverse recovery to release the four Game worker slots. Its plan at
+`artifacts/phase-zero-expanded-130-prefix/szt-pilot/plan.json`
+has SHA-256
+`c4a6cdc6ac25223f49a6e0a86fe97128adc0126e75f6b722dbaf60bc41027b57`.

@@ -994,3 +994,41 @@ test remains separate unless the larger target receives a
 complete exclusion. The enlarged target at
 `artifacts/phase-two-154-target/target.json` has SHA-256
 `b1aacb10cd77deeed19eb343e1cf554d3bf525b0f0b33d0ba860f099c2310579`.
+
+## Recover the eight outstanding masks
+
+The reflected catalog with 46 checked handoffs contains 64,687
+physical starts. Pruning leaves 4,770, 4,702, 4,567, 77 and zero
+reflection classes. Physical-board elimination agrees on the empty
+fixed point. The 154 physical boards in the last nonempty round
+match the frozen inverse target exactly. The receipt at
+`artifacts/closure-after-sz/summary.json` has SHA-256
+`59f40dc9fa9cf71292bdd03e4a4313439582db5a680424d109901de3bf64bf6d`.
+
+The first inverse pass audited 23 masks. T/J hit the 16-million-work
+cap, blocking its seven supersets in the suffix lattice. The recovery
+binds the same 154 input boards and reuses the 23 complete layers after
+checking the dependency, state-table and independent audit digests.
+It raises the work cap to 48 million for the eight outstanding masks
+and retains the existing parent and output row caps. The T/J recovery
+produces 24,860 boards, and the row-grid recheck independently agrees.
+All 31 masks now have two agreeing enumerations. The five-piece
+suffix layer after I then L has 36 boards. The two necessary
+fixed-prefix preimages have 1,283 and 34,913 boards. The forward
+screen and its reordered replay exclude all 34,913 candidates:
+19,783 by L then I and 15,130 by legal three-draw prefixes. The
+checks use 49,027,101 forward and 21,326,480 replay probes.
+
+No normalized phase-two state at playable height guarantees a
+one-bag handoff into the 154-board target. Any recurring
+bag-boundary set has to visit phase two and then phase zero, so
+its phase-zero slice must include a board outside this target.
+The waiting 128-board run was retired after auditing target
+inclusion. The result leaves larger or different safe sets open.
+
+The preflight at `artifacts/phase-two-154-recovery/preflight.json` has SHA-256
+`686b695011899ae48c8c24f582694adc1424f5d9f8c44cf3d6c50ed042e9964f`.
+
+The completed obstruction audit at
+`artifacts/phase-two-154-recovery/delivery-audit.json` has SHA-256
+`99d70374c5987f45b31efe6acd0b85776bbaefc563d070157fc49fe688d06cff`.

@@ -3227,3 +3227,17 @@ mask. Complete coverage remains open. The full and optional
 Bend suites were skipped. Guaranteed recurring play from empty
 remains open.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#enlarge-the-target-after-the-z-s-retries).
+
+## Check the full final layer and recover T/J
+
+The catalog admits all 46 physical handoffs and still prunes to
+empty. The 154-board inverse target equals its last nonempty round.
+The checked T/J recovery reuses exact audited inputs and agrees in
+both enumerators. All 31 suffix masks pass, and both move orders
+exclude all 34,913 candidates. Any certified recurring set needs
+a phase-zero board outside the current 154-board target. The
+smaller queued check is covered by inclusion. A further 12-start
+S/Z/T pilot passed input preflight and is draining existing shards
+before it runs. The full and optional Bend suites were
+skipped. A closed bank and guaranteed entry from empty remain open.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-eight-outstanding-masks).
