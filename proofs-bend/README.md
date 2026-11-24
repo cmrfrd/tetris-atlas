@@ -75,8 +75,8 @@ closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks two reached
-I-first routes through bags four and five using a common
-19-board handoff.
+routes through every order of bags four and five using a
+common 19-board handoff.
 
 [PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies complete
 handoffs at phases four and six, checks closure of the expanded

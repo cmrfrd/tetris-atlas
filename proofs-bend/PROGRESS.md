@@ -4483,3 +4483,14 @@ suffixes use 19 target boards with complete fifth-bag
 programs. The full fourth-bag policies and the I-first
 handoffs compose to 417,359,174,400 conditional five-bag
 orders from empty. Safe closure remains open.
+
+
+## Complete both reached fourth-to-fifth handoffs
+
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks all 127 masks
+for the same 36-board target, finding eight exact winners.
+Two are reached after 115,013 three-bag prefixes. Their
+compiled policies use 19 fifth-bag starts and cover every
+order of bags four and five. A separate checked forward fold
+completes the first start with a larger 401-board frontier.
+Universal entry and safe renewal remain open.

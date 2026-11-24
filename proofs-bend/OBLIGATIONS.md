@@ -16,12 +16,12 @@ is supplied.
 
 ## Current claims
 
-[REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds two actual
-phase-four I-first replies to a 36-board phase-two target.
-Their compiled policies use only 19 target boards and give
-417,359,174,400 conditional five-bag orders from empty.
-Other fourth-bag first draws and safe renewal remain open
-for this target.
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds eight exact
+phase-four winners for the 36-board phase-two target
+within budget 42. The two reached winners use 19 target
+boards and cover every fourth- and fifth-bag order after
+115,013 three-bag prefixes, giving 2,921,514,220,800 checked
+five-bag orders. Universal entry and safe renewal remain open.
 
 [MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks twelve
 phase-two returns to four phase-zero boards. Widening to
