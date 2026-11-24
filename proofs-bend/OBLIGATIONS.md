@@ -3531,3 +3531,21 @@ Submasks. Proof-facing list folds remain outside the fixed-size Game runtime.
 Focused ordinary checks of BoardHeight (including occupancy/drop), Reflection,
 BagPartition and InverseState (including Submasks) pass. Example aggregator
 imports are intentionally retained: they provide proof-gate coverage.
+
+
+Further bag-history consolidation factors the 42 unequal-piece transition
+branches through one preservation proof, with a checked bridge from the native
+piece comparison to disequality. All 49 piece pairs and the original transition
+type remain. The module and aggregate PROOF entry pass ordinary checking; fresh
+controls reject merged piece names at `transition` and the uncovered-row
+restoration at its expected law. This saves another 57 Bend lines. No checker
+speedup is established by the isolated timing.
+
+Full-suite attempts before this increment exposed resource-sensitive aggregate
+checks: one main-entry check and a later row-restoration mutant exited without
+a verdict. The same mutant also exhausted the fixed budget on untouched
+`06a358ec`; an isolated final-source check produced its expected rejection.
+A residual mutation cohort failed its fresh positive baseline, so it supplies
+no new passing controls. These failed runs remain under
+`artifacts/proof-slim-first/`; none is counted as a rejection or full-suite pass.
+The original 10-CPU/60-wall limits and checker remain unchanged.

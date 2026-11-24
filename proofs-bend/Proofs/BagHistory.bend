@@ -60,142 +60,85 @@ def selected_absent(+start: U32, +piece: G.Piece, +end: U32, after: {end == U32.
     Equal.cong(U32, Bool, value => B.presence(value, piece), end, U32.and(start, U32.not(G.piece_mask(piece))), after),
     Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(piece))), G.piece_mask(piece)), 0, Bits.u32_cleared_zero(start, G.piece_mask(piece))))
 
+def same_refl(piece: G.Piece) -> {B.same_piece(piece, piece) == True{} : Bool}:
+  match piece:
+    case G.O{}: {==}
+    case G.I{}: {==}
+    case G.S{}: {==}
+    case G.Z{}: {==}
+    case G.T{}: {==}
+    case G.L{}: {==}
+    case G.J{}: {==}
+
+def different(+piece: G.Piece, +query: G.Piece, no: {B.same_piece(piece, query) == False{} : Bool}) ->
+  {piece != query : G.Piece}:
+  equal => A.false_true(Equal.trans(Bool, False{}, B.same_piece(piece, query), True{},
+    Equal.sym(Bool, B.same_piece(piece, query), False{}, no),
+    Equal.trans(Bool, B.same_piece(piece, query), B.same_piece(query, query), True{},
+      Equal.cong(G.Piece, Bool, value => B.same_piece(value, query), piece, query, equal), same_refl(query))))
+
+# One preservation argument handles every unequal pair of named pieces.
+def other_transition(+start: U32, +end: U32, +piece: G.Piece, +query: G.Piece,
+  after: {end == U32.and(start, U32.not(G.piece_mask(piece))) : U32},
+  no: {B.same_piece(piece, query) == False{} : Bool}) -> {B.presence(end, query) == B.presence(start, query) : Bool}:
+  Equal.trans(Bool, B.presence(end, query), B.presence(U32.and(start, U32.not(G.piece_mask(piece))), query), B.presence(start, query),
+    Equal.cong(U32, Bool, value => B.presence(value, query), end, U32.and(start, U32.not(G.piece_mask(piece))), after),
+    Equal.cong(U32, Bool, value => U32.is_ne(value, 0),
+      U32.and(U32.and(start, U32.not(G.piece_mask(piece))), G.piece_mask(query)), U32.and(start, G.piece_mask(query)),
+      Bag.other_bits(start, piece, query, different(piece, query, no))))
+
 def transition(+start: U32, +end: U32, +piece: G.Piece, +query: G.Piece,
   before: {B.presence(start, piece) == True{} : Bool}, after: {end == U32.and(start, U32.not(G.piece_mask(piece))) : U32}) ->
   B.BitStep(B.same_piece(piece, query), B.presence(start, query), B.presence(end, query)):
   match piece query:
     case G.O{} G.O{}: (before, selected_absent(start, G.O{}, end, after))
-    case G.O{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.O{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.O{}, G.I{}, equal)))))
-    case G.O{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.O{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.O{}, G.S{}, equal)))))
-    case G.O{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.O{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.O{}, G.Z{}, equal)))))
-    case G.O{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.O{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.O{}, G.T{}, equal)))))
-    case G.O{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.O{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.O{}, G.L{}, equal)))))
-    case G.O{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.O{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.O{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.O{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.O{}, G.J{}, equal)))))
-    case G.I{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.I{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.I{}, G.O{}, equal)))))
+    case G.O{} G.I{}: other_transition(start, end, G.O{}, G.I{}, after, {==})
+    case G.O{} G.S{}: other_transition(start, end, G.O{}, G.S{}, after, {==})
+    case G.O{} G.Z{}: other_transition(start, end, G.O{}, G.Z{}, after, {==})
+    case G.O{} G.T{}: other_transition(start, end, G.O{}, G.T{}, after, {==})
+    case G.O{} G.L{}: other_transition(start, end, G.O{}, G.L{}, after, {==})
+    case G.O{} G.J{}: other_transition(start, end, G.O{}, G.J{}, after, {==})
+    case G.I{} G.O{}: other_transition(start, end, G.I{}, G.O{}, after, {==})
     case G.I{} G.I{}: (before, selected_absent(start, G.I{}, end, after))
-    case G.I{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.I{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.I{}, G.S{}, equal)))))
-    case G.I{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.I{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.I{}, G.Z{}, equal)))))
-    case G.I{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.I{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.I{}, G.T{}, equal)))))
-    case G.I{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.I{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.I{}, G.L{}, equal)))))
-    case G.I{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.I{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.I{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.I{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.I{}, G.J{}, equal)))))
-    case G.S{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.S{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.S{}, G.O{}, equal)))))
-    case G.S{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.S{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.S{}, G.I{}, equal)))))
+    case G.I{} G.S{}: other_transition(start, end, G.I{}, G.S{}, after, {==})
+    case G.I{} G.Z{}: other_transition(start, end, G.I{}, G.Z{}, after, {==})
+    case G.I{} G.T{}: other_transition(start, end, G.I{}, G.T{}, after, {==})
+    case G.I{} G.L{}: other_transition(start, end, G.I{}, G.L{}, after, {==})
+    case G.I{} G.J{}: other_transition(start, end, G.I{}, G.J{}, after, {==})
+    case G.S{} G.O{}: other_transition(start, end, G.S{}, G.O{}, after, {==})
+    case G.S{} G.I{}: other_transition(start, end, G.S{}, G.I{}, after, {==})
     case G.S{} G.S{}: (before, selected_absent(start, G.S{}, end, after))
-    case G.S{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.S{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.S{}, G.Z{}, equal)))))
-    case G.S{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.S{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.S{}, G.T{}, equal)))))
-    case G.S{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.S{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.S{}, G.L{}, equal)))))
-    case G.S{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.S{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.S{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.S{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.S{}, G.J{}, equal)))))
-    case G.Z{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.Z{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.Z{}, G.O{}, equal)))))
-    case G.Z{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.Z{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.Z{}, G.I{}, equal)))))
-    case G.Z{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.Z{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.Z{}, G.S{}, equal)))))
+    case G.S{} G.Z{}: other_transition(start, end, G.S{}, G.Z{}, after, {==})
+    case G.S{} G.T{}: other_transition(start, end, G.S{}, G.T{}, after, {==})
+    case G.S{} G.L{}: other_transition(start, end, G.S{}, G.L{}, after, {==})
+    case G.S{} G.J{}: other_transition(start, end, G.S{}, G.J{}, after, {==})
+    case G.Z{} G.O{}: other_transition(start, end, G.Z{}, G.O{}, after, {==})
+    case G.Z{} G.I{}: other_transition(start, end, G.Z{}, G.I{}, after, {==})
+    case G.Z{} G.S{}: other_transition(start, end, G.Z{}, G.S{}, after, {==})
     case G.Z{} G.Z{}: (before, selected_absent(start, G.Z{}, end, after))
-    case G.Z{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.Z{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.Z{}, G.T{}, equal)))))
-    case G.Z{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.Z{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.Z{}, G.L{}, equal)))))
-    case G.Z{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.Z{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.Z{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.Z{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.Z{}, G.J{}, equal)))))
-    case G.T{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.T{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.T{}, G.O{}, equal)))))
-    case G.T{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.T{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.T{}, G.I{}, equal)))))
-    case G.T{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.T{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.T{}, G.S{}, equal)))))
-    case G.T{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.T{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.T{}, G.Z{}, equal)))))
+    case G.Z{} G.T{}: other_transition(start, end, G.Z{}, G.T{}, after, {==})
+    case G.Z{} G.L{}: other_transition(start, end, G.Z{}, G.L{}, after, {==})
+    case G.Z{} G.J{}: other_transition(start, end, G.Z{}, G.J{}, after, {==})
+    case G.T{} G.O{}: other_transition(start, end, G.T{}, G.O{}, after, {==})
+    case G.T{} G.I{}: other_transition(start, end, G.T{}, G.I{}, after, {==})
+    case G.T{} G.S{}: other_transition(start, end, G.T{}, G.S{}, after, {==})
+    case G.T{} G.Z{}: other_transition(start, end, G.T{}, G.Z{}, after, {==})
     case G.T{} G.T{}: (before, selected_absent(start, G.T{}, end, after))
-    case G.T{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.T{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.T{}, G.L{}, equal)))))
-    case G.T{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.T{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.T{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.T{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.T{}, G.J{}, equal)))))
-    case G.L{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.L{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.L{}, G.O{}, equal)))))
-    case G.L{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.L{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.L{}, G.I{}, equal)))))
-    case G.L{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.L{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.L{}, G.S{}, equal)))))
-    case G.L{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.L{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.L{}, G.Z{}, equal)))))
-    case G.L{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.L{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.L{}, G.T{}, equal)))))
+    case G.T{} G.L{}: other_transition(start, end, G.T{}, G.L{}, after, {==})
+    case G.T{} G.J{}: other_transition(start, end, G.T{}, G.J{}, after, {==})
+    case G.L{} G.O{}: other_transition(start, end, G.L{}, G.O{}, after, {==})
+    case G.L{} G.I{}: other_transition(start, end, G.L{}, G.I{}, after, {==})
+    case G.L{} G.S{}: other_transition(start, end, G.L{}, G.S{}, after, {==})
+    case G.L{} G.Z{}: other_transition(start, end, G.L{}, G.Z{}, after, {==})
+    case G.L{} G.T{}: other_transition(start, end, G.L{}, G.T{}, after, {==})
     case G.L{} G.L{}: (before, selected_absent(start, G.L{}, end, after))
-    case G.L{} G.J{}: Equal.trans(Bool, B.presence(end, G.J{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.J{}), B.presence(start, G.J{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.J{}), end, U32.and(start, U32.not(G.piece_mask(G.L{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.L{}))), G.piece_mask(G.J{})), U32.and(start, G.piece_mask(G.J{})), Bag.other_bits(start, G.L{}, G.J{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.J{}), G.L{}, G.J{}, equal)))))
-    case G.J{} G.O{}: Equal.trans(Bool, B.presence(end, G.O{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.O{}), B.presence(start, G.O{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.O{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.O{})), U32.and(start, G.piece_mask(G.O{})), Bag.other_bits(start, G.J{}, G.O{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.O{}), G.J{}, G.O{}, equal)))))
-    case G.J{} G.I{}: Equal.trans(Bool, B.presence(end, G.I{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.I{}), B.presence(start, G.I{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.I{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.I{})), U32.and(start, G.piece_mask(G.I{})), Bag.other_bits(start, G.J{}, G.I{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.I{}), G.J{}, G.I{}, equal)))))
-    case G.J{} G.S{}: Equal.trans(Bool, B.presence(end, G.S{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.S{}), B.presence(start, G.S{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.S{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.S{})), U32.and(start, G.piece_mask(G.S{})), Bag.other_bits(start, G.J{}, G.S{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.S{}), G.J{}, G.S{}, equal)))))
-    case G.J{} G.Z{}: Equal.trans(Bool, B.presence(end, G.Z{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.Z{}), B.presence(start, G.Z{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.Z{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.Z{})), U32.and(start, G.piece_mask(G.Z{})), Bag.other_bits(start, G.J{}, G.Z{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.Z{}), G.J{}, G.Z{}, equal)))))
-    case G.J{} G.T{}: Equal.trans(Bool, B.presence(end, G.T{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.T{}), B.presence(start, G.T{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.T{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.T{})), U32.and(start, G.piece_mask(G.T{})), Bag.other_bits(start, G.J{}, G.T{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.T{}), G.J{}, G.T{}, equal)))))
-    case G.J{} G.L{}: Equal.trans(Bool, B.presence(end, G.L{}), B.presence(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.L{}), B.presence(start, G.L{}),
-        Equal.cong(U32, Bool, value => B.presence(value, G.L{}), end, U32.and(start, U32.not(G.piece_mask(G.J{}))), after),
-        Equal.cong(U32, Bool, value => U32.is_ne(value, 0), U32.and(U32.and(start, U32.not(G.piece_mask(G.J{}))), G.piece_mask(G.L{})), U32.and(start, G.piece_mask(G.L{})), Bag.other_bits(start, G.J{}, G.L{}, equal => A.false_true(Equal.cong(G.Piece, Bool, value => B.same_piece(value, G.L{}), G.J{}, G.L{}, equal)))))
+    case G.L{} G.J{}: other_transition(start, end, G.L{}, G.J{}, after, {==})
+    case G.J{} G.O{}: other_transition(start, end, G.J{}, G.O{}, after, {==})
+    case G.J{} G.I{}: other_transition(start, end, G.J{}, G.I{}, after, {==})
+    case G.J{} G.S{}: other_transition(start, end, G.J{}, G.S{}, after, {==})
+    case G.J{} G.Z{}: other_transition(start, end, G.J{}, G.Z{}, after, {==})
+    case G.J{} G.T{}: other_transition(start, end, G.J{}, G.T{}, after, {==})
+    case G.J{} G.L{}: other_transition(start, end, G.J{}, G.L{}, after, {==})
     case G.J{} G.J{}: (before, selected_absent(start, G.J{}, end, after))
 
 def aggregate(+hit: Bool, +before: Bool, +after: Bool, +count: Nat, +end: Bool,
