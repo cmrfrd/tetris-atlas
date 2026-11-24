@@ -76,3 +76,6 @@ and peak at 217.0 MiB per observed command. The delivery receipt under
 SHA-256 `a0d7c07d4b88c3ae094dbf7e7651eef3bc9176612e9cc844f2dd96d6f477d0d7`.
 Focused checks passed. Full Bend, optional and root Rust suites were
 skipped for these documentation changes.
+
+[REACHED-PHASE-TWO-SIXTH.md](REACHED-PHASE-TWO-SIXTH.md) checks
+a sixth bag after every reached fifth-bag destination.

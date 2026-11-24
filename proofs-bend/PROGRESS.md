@@ -4640,3 +4640,12 @@ finds five new S-, Z- and T-first replies on the audited opening.
 The completed fourth-bag policies cover all orders from their
 five roots. The full-capacity phase-four layer remains the same
 two boards after widening the phase-two target to 22.
+
+
+## Complete the reached phase-two routes through bag six
+
+[REACHED-PHASE-TWO-SIXTH.md](REACHED-PHASE-TWO-SIXTH.md) checks
+585 new phase-zero continuations. Both fifth-bag policies
+end entirely at starts with a checked next bag. The larger
+menu retains two additional starts after the first pruning
+round and has the same empty fixed point.

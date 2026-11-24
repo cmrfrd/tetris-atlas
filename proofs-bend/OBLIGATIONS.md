@@ -52,6 +52,11 @@ full fourth-bag policies add checked fifth-bag continuation
 on selected first draws. Guaranteed entry and closure
 remain open.
 
+[REACHED-PHASE-TWO-SIXTH.md](REACHED-PHASE-TWO-SIXTH.md) checks
+585 new sixth-bag starts. The two reached phase-two boards
+survive the first pruning round, and the same seven survive
+the second. The expanded catalog has empty closure.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

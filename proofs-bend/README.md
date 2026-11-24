@@ -90,6 +90,9 @@ checks six more phase-zero destinations and their I-first ingress.
 [REACHED-PHASE-TWO-EXPANSION.md](REACHED-PHASE-TWO-EXPANSION.md)
 checks four more phase-two targets and five reached fourth-bag replies.
 
+[REACHED-PHASE-TWO-SIXTH.md](REACHED-PHASE-TWO-SIXTH.md) checks
+complete sixth-bag continuation on the five reached branches.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 
