@@ -138,3 +138,12 @@ def min_mono(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
   min_lower(Nat.min(a, b), c, d,
     le_trans(Nat.min(a, b), a, c, min_le_l(a, b), ac),
     le_trans(Nat.min(a, b), b, d, min_le_r(a, b), bd))
+
+# Equal bounds determine a natural number exactly.
+def le_antisymm(+a: Nat, +b: Nat,
+  ab: {Nat.is_le(a, b) == True{} : Bool}, ba: {Nat.is_le(b, a) == True{} : Bool}) -> {a == b : Nat}:
+  match a b:
+    case 0n 0n: {==}
+    case 0n 1n+p: Empty.absurd({0n == 1n+p : Nat}, false_true(ba))
+    case 1n+p 0n: Empty.absurd({1n+p == 0n : Nat}, false_true(ab))
+    case 1n+p 1n+q: Equal.cong(Nat, Nat, value => 1n+value, p, q, le_antisymm(p, q, ab, ba))

@@ -3500,3 +3500,17 @@ all ones. `Proofs/Bits.and_ones` now serves bag count, capacity and potential
 order. The right-zero identity also lives in Bits, removing Collision's
 unrelated dependency on bag accounting. All four consumer modules pass focused
 ordinary checking; the identities and public laws retain their original types.
+
+
+Bag accounting compression replaces the 254-case `remove_one` enumeration with
+`Count.remove_single_column`. Its original type is unchanged and still ranges
+over every U32 mask, including unrestricted high bits. Shared structural lemmas
+prove intersection count bounds, nonzero count positivity, complementary-mask
+partition, and singleton removal for arbitrary word widths; arithmetic
+antisymmetry joins the bounds. Seven literal cases check the actual piece masks.
+This change removes 672 net Bend lines across the three affected modules.
+All 163 pure Bend files pass the four default proof entries under the unchanged
+ordinary limits. The existing draw-extra-consumption mutation still rejects at
+`draw_if` after a fresh positive baseline. Evidence: `bag-general.log`,
+`bag-proof-entries.log` and `bag-mutation.log` in `artifacts/proof-slim-first/`.
+These are ordinary checks; the optional BendTT kernel gate remains unrun.

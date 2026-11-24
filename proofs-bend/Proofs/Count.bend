@@ -1,4 +1,5 @@
 import Base
+import ./Bits.bend as Bits
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ./Arithmetic.bend as A
@@ -192,3 +193,73 @@ def board_full(+board: G.Board, +row: Nat, full: {C.full_at(board, row) == True{
   match board:
     case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
       board_from_bits(G.Board{a, b, c, d, e, f, g, h, i, j}, row, all_true(C.cell(a, row), C.cell(b, row), C.cell(c, row), C.cell(d, row), C.cell(e, row), C.cell(f, row), C.cell(g, row), C.cell(h, row), C.cell(i, row), C.cell(j, row), full))
+
+# Selecting bits cannot exceed the number of bits in the selector.
+def and_le(+n: Nat, +word: Word(n), +mask: Word(n)) ->
+  {Nat.is_le(C.count(n, Word.and(n, word, mask)), C.count(n, mask)) == True{} : Bool}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word mask:
+        case WCon{False{}, tail} WCon{False{}, rest}: and_le(p, tail, rest)
+        case WCon{True{}, tail} WCon{False{}, rest}: and_le(p, tail, rest)
+        case WCon{False{}, +tail} WCon{True{}, +rest}:
+          A.le_step(C.count(p, Word.and(p, tail, rest)), C.count(p, rest), and_le(p, tail, rest))
+        case WCon{True{}, tail} WCon{True{}, rest}: and_le(p, tail, rest)
+
+def nonzero_count(+n: Nat, +word: Word(n), present: {Bits.nonzero(n, word) == True{} : Bool}) ->
+  {Nat.is_le(1n, C.count(n, word)) == True{} : Bool}:
+  match n:
+    case 0n: Empty.absurd({False{} == True{} : Bool}, A.false_true(present))
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}: nonzero_count(p, tail, present)
+        case WCon{True{}, tail}: A.zero_le(C.count(p, tail))
+
+# A mask and its complement partition the occupied bits of any word.
+def partition(+n: Nat, +word: Word(n), +mask: Word(n)) ->
+  {Nat.add(C.count(n, Word.and(n, word, mask)), C.count(n, Word.and(n, word, Word.not(n, mask)))) == C.count(n, word) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word mask:
+        case WCon{False{}, tail} WCon{False{}, rest}: partition(p, tail, rest)
+        case WCon{False{}, tail} WCon{True{}, rest}: partition(p, tail, rest)
+        case WCon{True{}, +tail} WCon{False{}, +rest}:
+          %Equal.sym(Nat,
+            Nat.add(C.count(p, Word.and(p, tail, rest)), 1n+C.count(p, Word.and(p, tail, Word.not(p, rest)))),
+            1n+Nat.add(C.count(p, Word.and(p, tail, rest)), C.count(p, Word.and(p, tail, Word.not(p, rest)))),
+            A.add_succ(C.count(p, Word.and(p, tail, rest)), C.count(p, Word.and(p, tail, Word.not(p, rest))))) :
+            {_ == 1n+C.count(p, tail) : Nat}
+          Equal.cong(Nat, Nat, value => 1n+value,
+            Nat.add(C.count(p, Word.and(p, tail, rest)), C.count(p, Word.and(p, tail, Word.not(p, rest)))),
+            C.count(p, tail), partition(p, tail, rest))
+        case WCon{True{}, +tail} WCon{True{}, +rest}:
+          Equal.cong(Nat, Nat, value => 1n+value,
+            Nat.add(C.count(p, Word.and(p, tail, rest)), C.count(p, Word.and(p, tail, Word.not(p, rest)))),
+            C.count(p, tail), partition(p, tail, rest))
+
+def and_single_bound(+n: Nat, +word: Word(n), +mask: Word(n), single: {C.count(n, mask) == 1n : Nat}) ->
+  {Nat.is_le(C.count(n, Word.and(n, word, mask)), 1n) == True{} : Bool}:
+  %single : {Nat.is_le(C.count(n, Word.and(n, word, mask)), _) == True{} : Bool}
+  and_le(n, word, mask)
+
+# Removing a present singleton clears exactly one bit, at any word width.
+def remove_single(+n: Nat, +word: Word(n), +mask: Word(n), single: {C.count(n, mask) == 1n : Nat},
+  present: {Bits.nonzero(n, Word.and(n, word, mask)) == True{} : Bool}) ->
+  {1n+C.count(n, Word.and(n, word, Word.not(n, mask))) == C.count(n, word) : Nat}:
+  %A.le_antisymm(C.count(n, Word.and(n, word, mask)), 1n,
+    and_single_bound(n, word, mask, single), nonzero_count(n, Word.and(n, word, mask), present)) :
+    {Nat.add(_, C.count(n, Word.and(n, word, Word.not(n, mask)))) == C.count(n, word) : Nat}
+  partition(n, word, mask)
+
+def remove_single_column(+word: U32, +mask: U32, single: {C.column_count(mask) == 1n : Nat},
+  present: {U32.is_ne(U32.and(word, mask), 0) == True{} : Bool}) ->
+  {1n+C.column_count(U32.and(word, U32.not(mask))) == C.column_count(word) : Nat}:
+  match word mask:
+    case U32{+bits} U32{+selected}:
+      remove_single(32n, bits, selected, single,
+        Equal.trans(Bool, Bits.nonzero(32n, Word.and(32n, bits, selected)),
+          U32.is_ne(U32{Word.and(32n, bits, selected)}, 0), True{},
+          Equal.sym(Bool, U32.is_ne(U32{Word.and(32n, bits, selected)}, 0),
+            Bits.nonzero(32n, Word.and(32n, bits, selected)), Bits.u32_nonzero(Word.and(32n, bits, selected))), present))
