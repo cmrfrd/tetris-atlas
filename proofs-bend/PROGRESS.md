@@ -5152,3 +5152,11 @@ audits eleven complete rank-three upper carriers. After
 I/T/L/J in the third bag, the O/S/Z carrier has no
 geometrically compatible board for 23 of 77 source
 boards. The survivor set for this occupancy shrinks to 54.
+
+## Exclude two more 64-cell starts by checkerboard parity
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+exhausts the O/S/Z carrier for both starts. Each of their
+thirteen geometric matches requires zero clears through
+eighteen drops and an even dark-cell count. Three T pieces
+force an odd count. The 64-cell survivor set shrinks to 52.

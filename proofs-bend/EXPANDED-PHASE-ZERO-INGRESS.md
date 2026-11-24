@@ -342,6 +342,36 @@ during the live inversion.
 Evidence is indexed by `artifacts/phase-four-64-rank-three/delivery.json`,
 SHA-256 `5236e292d20b65ad2a2d3417077991ca971cc770aa085143c17bbac806afb37d`.
 
+## Exclude two more starts by the colors of their added cells
+
+Four more audited rank-three carriers leave the remaining
+54 starts geometrically possible. In the 21,723-board O/S/Z
+carrier, those 54 starts have 11,637 compatible pairs.
+Checking room for the first fourteen pieces above the
+initial column tops leaves those pairs unchanged.
+
+Two starts can only match boards with 136 cells. Each has
+exactly 13 such matches. A 64-cell start reaches 136 cells
+after eighteen drops only with zero clears. The new cells
+then retain their checkerboard colors. The first two bags
+and the I/T/L/J prefix contain three T pieces. Each T
+contributes one or three dark cells, and the other
+fifteen pieces contribute two each. The possible dark
+counts are 33, 35, 37 and 39. All 26 matches require 36.
+The canonical orientations were checked directly for
+those color counts and for cell connectivity.
+
+An independent row search exhausts all 21,723 boards for
+each of the two starts and confirms the exact match set.
+This leaves 52 starts at 64 cells. The broader phase-four
+catalog has 447 candidates, including 434 outside the
+original 45. With the additional restriction to the
+126 phase-six boards, 239 remain, including 226 outside
+the original 45.
+
+Evidence is indexed by `artifacts/phase-four-64-rank-three-followup/delivery.json`,
+SHA-256 `3ecb61da9149c8324712a3bdc9897759ab76cb8c2b1701baf08c8d86d845c56d`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and
