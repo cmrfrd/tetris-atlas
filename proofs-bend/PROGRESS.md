@@ -4435,3 +4435,12 @@ prefixes and increases complete third-bag handoff from 411 to 459
 first-bag orders. The rebuilt policy covers 4,676,672 two-bag
 prefixes through every third-bag order. The maintained 16-node
 search reproduces all decisions with lower per-command peak RSS.
+
+
+## Select complete handoffs by their first-bag opportunities
+
+[SHARED-THIRD.md](SHARED-THIRD.md) verifies 748 new third-bag
+programs and reroutes the first-bag tail without reducing
+earlier coverage. The revised opening supports every second-
+and third-bag order after 644 first-bag orders. It has complete
+third-bag continuation after 5,518,884 two-bag prefixes.

@@ -133,6 +133,56 @@ The new receipts and reconstruction scripts are under
 is `c15187b7f3c5abf08ac3e5cbbc7e1e6bcd5a6d9e10feb306328d592bb68799a0`.
 Safe closure and universal third-bag coverage remain open.
 
+## Choose three more handoffs by opening traffic
+
+Replay the current opening and enumerate all 40 final placements at
+each rank-one node ending outside the complete handoff set. Retain
+the exact board keys already in the second-bag catalog. Count
+opportunities by the number of first-bag orders reaching the node.
+The scan takes 79,579 placement calls and covers all 5,040 orders.
+
+Shortlist six incomplete handoffs by opportunity count per
+unchecked second-bag endpoint. Fold the second-bag tails and
+choose two with the best marginal opportunity per newly required
+program. Also choose the handoff with the greatest gain over its
+current first-bag traffic. That last handoff has 28 first-bag
+orders under the current policy and 60 attainable by changing
+only the final move of the affected orders.
+
+| Current first-bag orders | Attainable by the final move | Original second-bag endpoints | Folded endpoints | Unchecked endpoints |
+|---:|---:|---:|---:|---:|
+| 64 | 64 | 624 | 343 | 287 |
+| 32 | 32 | 325 | 199 | 157 |
+| 28 | 60 | 1,041 | 568 | 305 |
+
+The three unchecked sets share one board. All 748 distinct new
+programs pass compiled Bend, pressure checks and independent
+replay of all 5,040 orders. Compiled Bend accepts each folded
+second-bag program against its exact continuation catalog.
+The seven complete handoffs now cover 583 first-bag orders before
+any opening redirection.
+
+A final-move-only policy can reach these handoffs on 615 orders.
+Rerunning the maintained last-three-move search across 42 slices
+redirects 61 orders, for **644 first-bag orders** with guaranteed
+second- and third-bag continuation. Paired replay confirms the
+first four moves and preserves earlier coverage. Compiled Bend
+accepts the resulting 639-board first-bag atlas and rejects
+the removed-leaf and wrong-bag controls. All 25,401,600 two-bag
+orders survive. The weighted census gives **5,518,884 two-bag
+prefixes** with a complete third-bag continuation, covering
+27,815,175,360 triples. Among first-bag orders, two beginning with
+O have complete continuations and none beginning with Z do.
+
+The inputs and receipts are under `artifacts/opportunity-opening/`.
+The two continuation batches take 104.6 and 74.1 seconds with
+four workers. They peak at 83 MiB per observed command. The
+first-bag redirection peaks at 228 MiB per observed command.
+The rebuilt frontier digest is
+`74a5cff5d3f7f4a32a1626abfd18cf334a79b689cb4f5d4b9d3058dd817f3fe6`.
+The focused checks pass. The full suite was skipped for this
+documentation-only change. Guaranteed safe entry and closure remain open.
+
 ## Resource use and receipts
 
 The raw table bytes for the 1,010 new programs total 386,629,984.
