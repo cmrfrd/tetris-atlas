@@ -3455,3 +3455,13 @@ L-then-I exclusions for a single incremental preimage and
 membership join. Reclassification requires the verified
 400-target suffix addition. Larger-target conclusions remain
 open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#preserve-fixed-prefix-exclusions-for-the-larger-target).
+
+## Confirm both inverse carrier audits
+
+The 400-target incremental carrier has 940,486 fixed-prefix
+roots, including 163,258 additions over the prior scope.
+The 102-target phase-four carrier has 354,781 fixed-prefix
+roots. Both need full-bag classification. Default Bend tests
+for the incremental laws passed. The independent BendTT gate
+remains unavailable. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#audit-both-pending-inverse-carriers).

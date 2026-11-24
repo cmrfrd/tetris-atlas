@@ -1371,3 +1371,29 @@ a dependency.
 The counter receipt at
 `artifacts/phase-two-400-seed/prior-counters/receipt.json`
 has SHA-256 `6ae87319e08455da06a061aded61cfbbcc6055d3868929607ee17c9c230dc59d`.
+
+### Audit both pending inverse carriers
+
+The 400-target incremental run completes all 33 layers
+and checks 131 inverse partitions. The exact I-then-L
+carrier contains 940,486 boards. Its difference from the
+390-target carrier is 163,258 boards, and independent
+disk assembly checks that every old row is retained.
+The 400-target full-bag classification remains open.
+The audit at
+`artifacts/phase-two-400-seed/incremental/audit.json`
+has SHA-256 `95f2ac1b84f60d184eb8776eb2a705175d07a49b91416f81a9dfad4fbe383fbc`.
+
+Phase-four ingress into the 102 verified phase-two starts
+completes all 31 exact suffix masks and both fixed-prefix
+layers, with 77 independently checked partitions. The
+final I-then-L carrier contains 354,781 phase-four boards.
+Each still needs online full-bag classification. The audit
+at `artifacts/phase-four-to-102/audit.json` has SHA-256
+`72e730a053749b1582830399fca2b4e72e578cb4f4462afb6634bbf9d361e885`. The two completed carriers supply
+finite necessary-condition screens for their targets.
+Renewal and entry from empty remain open.
+
+The default Bend suite for the incremental laws now
+passes, including 222 mutation checks. BendTT remained
+unavailable.
