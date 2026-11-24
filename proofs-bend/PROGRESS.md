@@ -23,6 +23,68 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Paused-goal library compression, second pass
+
+The infinite-play goal remains paused. This pass starts at `1d8c35d0` and
+retains the original public laws, proof wiring and game implementation byte for
+byte. Four focused cleanups were checked before integration:
+
+1. `548df677`: separate catalog contact implications from the generic limiting-
+   column selector. One four-way selector replaces 25 copies; the catalog lemma
+   works at any shift bounded by 31, and `at_window` keeps its exact statement.
+2. `0e3cadcf`: share the fixed-board list view in `Rules/Cells` and the pair type,
+   projections and paired-board construction in `Rules/ColumnPairs`. Occupancy
+   and potential proofs now use the same definitions. The runtime still stores
+   ten fixed columns.
+3. `ac9bdfdb`: replace expanded OR-with-zero chains in sparse row placement with
+   general zero-padding and zero-start fold lemmas. All eleven column cases,
+   including the three partial right-wall windows and off-board case, retain
+   their exact hypotheses. Remove the obsolete local OR congruence helper.
+4. `d051e630`: remove four unused imports from BoardHeight, Capacity,
+   OccupancyDrop and ReflectionPolicy. Example aggregator imports are retained
+   because they provide check coverage.
+
+Across 186 non-vendored Bend files, source decreases by **26,076 bytes**.
+Line count increases by six because named, readable lemmas replace long single-
+line terms; sorted-concatenation gzip decreases by 822 bytes. The new shared
+module adds one file. These are source-size measurements, not runtime speedup
+claims. `LAWS.bend`, `PROOF.bend`, `Tetris/Game.bend`, the checker and pin are
+unchanged. Six new mutation controls protect selection, column projections,
+column order and the right-wall premise. All 222 previous controls remain;
+`08d1a3e6` retargets two selectors to the moved definitions without changing the
+defects or expected rejection locations.
+
+**The complete `make test` gate passes on source revision `08d1a3e6`.**
+The four entries cover all 164 pure Bend files; 58 negative controls and all
+228 isolated mutations pass with 70 fresh positive baselines. Tooling/index/
+inverse controls and all six finite game/return integration suites pass. This
+closes the first pass's missing aggregate-control results for the final source
+without raising the limits. It does not establish a general checking speedup.
+The first full run stopped at stale selectors after its earlier checks passed;
+that failure and the subsequent selector repair remain recorded.
+
+The final source/receipt audit checks current source and checker hashes against
+the mutation snapshot, every positive/rejection log, and all mutant hashes.
+Its SHA-256 is
+`e0b4738910c0a972b03c23cb5cc2c27b562a935e4e107d7490802371ceb80b99`;
+see `artifacts/proof-slim-second/final-validation-audit.json` and
+`full-test-final.log`. Plain Bend checking is not optional BendTT kernel checking.
+
+A diagnostic compiler copy helped identify repeated contact work; its results
+are not proof evidence. A candidate replacing predecessor helpers with Base
+subtraction failed definitional reduction and was completely reverted. Failed
+attempts and source hashes are retained under `artifacts/proof-slim-second/`.
+The original ten-CPU/sixty-wall limits remain unchanged. Optional BendTT/kernel,
+external lawcheck/statechart, native/SQLite and root Rust gates are unrun for
+this isolated pure-proof pass. No root-main merge or push was performed.
+
+State-list membership, predecessor sharing across layers and catalog-property
+factoring remain review candidates. They have not been declared dead or removed.
+README now locates the shared views and fold/contact lemmas. RULES, PERFORMANCE,
+AGENTS, setup and compiler-pin docs need no edits: semantics, native performance
+claims and development gates have not changed. The unrelated OBLIGATIONS rewrite
+remains intact.
+
 ### Paused-goal library compression, first pass
 
 The infinite-play goal remains paused. A structural scan of all 185

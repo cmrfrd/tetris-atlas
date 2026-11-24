@@ -929,6 +929,13 @@ works at arbitrary word widths; the bag proof checks each actual piece mask
 and retains the original unrestricted U32 domain. Arithmetic cancellation and
 bit identities live in the shared Arithmetic and Bits proof modules.
 
+Proof-facing column views are shared by occupancy and potential arguments:
+`Rules/Cells.columns` extracts the fixed board, and `Rules/ColumnPairs` supplies
+paired columns and their projections. `Proofs/Contact` separates local catalog
+contact evidence from limiting-column selection. `Proofs/OccupancyDrop` proves
+zero-padding folds once and reuses them for sparse row placement, including the
+right-wall fit conditions. These helpers do not change the runtime board.
+
 The same history rules also define successful game traces through actual
 `draw`/`play` outcomes. `Proofs/GameHistory.bend` derives final board validity and
 whole-history physical cell balance. A trace witness is required; the theorem

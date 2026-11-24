@@ -3641,3 +3641,32 @@ proof failures are unchanged, and both reject in fresh isolated checks.
 All 228 selectors now resolve uniquely (222 existing plus six new controls).
 The first run is retained as `artifacts/proof-slim-second/full-test.log`; it is
 not reported as a full-suite pass. A complete rerun follows the selector repair.
+
+Final second-pass compression handoff — checked source `08d1a3e6`.
+Four focused cleanups share limiting-column selection, board/column-pair views
+and zero-padding fold proofs, and remove four unused imports. Relative to
+`1d8c35d0`, the 186 non-vendored Bend files contain 26,076 fewer bytes, six more
+readable lines, and 822 fewer bytes in the sorted fixed-timestamp gzip stream.
+Public LAWS/PROOF, Game, checker and toolchain pin remain byte-identical. The
+original 222 mutation controls remain, with two moved selectors and six new
+controls. No theorem domain or premise was weakened.
+
+**The complete `make test` gate now passes.** All four entries cover 164 pure
+Bend files; all 58 negative controls and 228 isolated mutations pass, supported
+by 70 fresh positive baselines. Both eight-control proof-tooling suites, compact
+index controls, 29 inverse-carrier and 16 inverse-program controls pass. All six
+finite game/solid/potential/return/bounded-return/return-budget suites pass.
+This resolves the previous first-pass aggregate-control gap for the final source
+under the unchanged 10 CPU / 60 wall limits; no general speedup is asserted.
+
+The final source/receipt audit verifies current source/checker hashes and all
+positive, rejection and mutant receipts. Its SHA-256 is
+`e0b4738910c0a972b03c23cb5cc2c27b562a935e4e107d7490802371ceb80b99`.
+Evidence, rejected attempts and the earlier selector failure are retained under
+`artifacts/proof-slim-second/`. README documents the shared abstractions and
+PROGRESS records each change. RULES, PERFORMANCE, AGENTS, setup and pin docs were
+reviewed and need no semantic or workflow updates. Optional BendTT/kernel and
+external lawcheck/statechart checks remain unrun; native/SQLite and root Rust
+gates were skipped for unchanged sources in this isolated pass. No root-main
+merge or push was performed. The unrelated OBLIGATIONS rewrite is preserved,
+and the infinite-play research goal remains paused.
