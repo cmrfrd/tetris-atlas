@@ -344,9 +344,12 @@ exclude 11 of those 12 starts. One 84-cell start still has
 five possible 130-cell handoffs and requires exactly one clear
 on the branch reaching a novel handoff. At 94 cells, the
 scoped final-bag checks at 130 and verified reverse upper
-sets at 140 and 150 exclude 90 of 107 starts. Seventeen
-still have possible routes. Both population tiers, the global
-130-cell verdict and policy closure remain open.
+sets at 140 and 150 exclude 90 of 107 starts. The full
+150-cell branch is excluded for this scope. Separate
+opening budgets and a two-bag mixed draw check leave two
+94-cell starts with possible routes through 130 or 140.
+These starts, the last 84-cell start, the global 130-cell
+verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

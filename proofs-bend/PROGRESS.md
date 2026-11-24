@@ -5344,3 +5344,12 @@ and 150-cell budget inversions. The 130-cell final-bag search
 reproduces 27,046 exclusions and leaves 511 destinations.
 Joining all three branches excludes 90 of 107 starts at
 94 cells and leaves 17 open.
+
+## Exclude the 150-cell branch and leave two 94-cell starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks the I/L/J opening, the whole final bag and the
+two-bag mixed draw obligation. The 150-cell branch closes
+for the 94-cell catalog. Fifteen of the last 17 starts are
+excluded. The remaining two have 93 possible 130-cell
+destinations and 73 at 140 cells between them.

@@ -1085,6 +1085,54 @@ verified slices.
 Evidence is indexed by `artifacts/phase-four-94/scoped-three-tier-delivery.json`,
 SHA-256 `b048ed95c38be01572f9aeea03b5312ff21a6e610bd00ea56dfaf203e71f4363`.
 
+## Exclude the 150-cell branch and narrow the 94-cell tier to two starts
+
+The opening check restricts the environment to I/L/J in the
+first three draws. At each draw it requires a placement that
+preserves a reply to every remaining legal ordering of the
+trio. The four-piece destination layer is a verified upper
+bound. The check uses separate enumeration orders and treats
+capped branches as open. It excludes 162,961 of 220,832
+140-cell candidates and 2,013 of 2,253 150-cell candidates.
+
+Checking the rest of the bag against exact membership in the
+1,097-board union rules out all 240 remaining 150-cell
+candidates and 57,498 of the 57,871 remaining at 140. Both
+move orders reproduce those exclusions at a 30,000-placement
+budget per root. A known positive policy is independently
+replayed across 5,040 orders and the checker rejects its
+three corrupted versions. No new policy passes. Three more
+sources lose their last route. Observed peak worker RSS is
+221.0 MiB for the opening check and 153.0 MiB for the
+final-bag check.
+
+Restarting the budget at 40,000 placements for each possible
+opening draw excludes 418 of the 511 open 130-cell handoffs
+and 300 of the 373 open 140-cell handoffs. Both enumeration
+orders reproduce the exclusions. This removes four more
+sources and leaves ten to check for two-bag reachability.
+
+For the first two bags, the mixed draw check requires a legal
+reply for each first-bag draw and allows any second-bag draw.
+It tracks both the one-clear 140-cell branch and the two-clear
+130-cell branch on the same state. The independent row and
+column geometry implementations project the live board
+through the remaining clears. The controls exercise zero,
+one and two clears, blocked clears, universal draw failure and
+work caps. Both enumerations reproduce eight source
+exclusions in 29 opening queries, capped at 250,000 placement
+probes per query. The largest mixed worker peaks at 85.4 MiB.
+
+Two 94-cell starts remain. Their combined upper contains 93
+possible 130-cell destinations and 73 at 140 cells. Together
+with the last 84-cell start, the broader catalog and the
+126-predecessor phase-six restriction each leave three starts.
+All three are outside the original 45. The global 130-cell
+replay resumes from 3,486 verified slices.
+
+Evidence is indexed by `artifacts/phase-four-94/higher-final-delivery.json`,
+SHA-256 `d72d75554966007838f802a485e56709d6f9c442d3482865f047a33a34414b80`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
