@@ -1,14 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as R
-import ../Tetris/Cells.bend as C
-
-def Complete(+original: G.Board, +mask: U32, +offset: Nat, cleared: G.Board & Nat) -> Type:
-  (board, count) = cleared
-  {G.full_rows(board) == 0 : U32} &
-  {board == C.filter_board(original, mask) : G.Board} &
-  {count == Nat.add(offset, C.column_count(mask)) : Nat} &
-  {Nat.add(C.total(board), Nat.mul(C.column_count(mask), 10n)) == C.total(original) : Nat}
 
 def no_full_clear(+board: G.Board, no_full: {G.full_rows(board) == 0 : U32}) ->
   {G.clear(4n, G.full_rows(board), board, 0n, U32.is_zero(G.full_rows(board))) == (board, 0n) : G.Board & Nat}:

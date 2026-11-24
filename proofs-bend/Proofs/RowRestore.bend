@@ -4,7 +4,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
 import ../Tetris/Occupancy.bend as O
 import ../Tetris/RowRestore.bend as R
-import ./Clearing.bend as ClearingSpec
 import ./Subset.bend as Subset
 import ./Arithmetic.bend as A
 import ./FullClear.bend as FullClear
@@ -190,7 +189,7 @@ def self(+column: U32) -> {U32.and(column,column) == column : U32}:
       WordEq.u32(Word.and(32n,bits,bits),bits,Solid.and_self(32n,bits))
 
 def clear_lift(+original: G.Board, cleared: G.Board & Nat,
-  exact: ClearingSpec.Complete(original,G.full_rows(original),0n,cleared)) ->
+  exact: FullClear.Complete(original,G.full_rows(original),0n,cleared)) ->
   {R.board(O.result(cleared),G.full_rows(original)) == original : G.Board}:
   match cleared:
     case (+child,count):

@@ -3,17 +3,17 @@
   "paths_relative_to": "repository-root",
   "research_state": "paused",
   "historical_docs_revision": "5130cbdd",
-  "verification_note": "Manifest bytes checked against their recorded SHA-256 during documentation consolidation. Historical computations were not rerun. Detailed input, engine, target, checker and dependency identities remain in the bound receipts; a receipt alone is not its certificate. Ignored artifact payloads may be unavailable in other clones.",
+  "verification_note": "Manifest bytes checked against their recorded SHA-256 after Rules removal and shared-helper consolidation. The maintenance suite was rerun; historical research computations were not. Detailed input, engine, target, checker and dependency identities remain in the bound receipts; a receipt alone is not its certificate. Ignored artifact payloads may be unavailable in other clones.",
   "claims": {
     "proof-suite": {
       "obligation": "MAINTENANCE",
       "evidence_class": "ordinary-checker-validation",
       "outcome": "passed",
-      "scope": "Full ordinary make test on proof source 08d1a3e6: four entries, 164 pure sources, 58 negatives, 228 mutations with 70 positive baselines, tooling controls and six finite integrations.",
-      "limits": "This is not BendTT kernel checking. Final audit binds source/checker and receipt hashes; documentation comment changes are checked separately.",
+      "scope": "Full ordinary make test after Rules removal and shared list-helper consolidation: four entries, 157 pure sources, 58 negatives, 230 mutations with 70 positive baselines, tooling controls and six finite integrations. Native return, SQLite, SQLite DAG and bounded SQLite DAG suites also passed.",
+      "limits": "Not BendTT kernel checking or root Rust merge validation. The receipt binds actual checked source bytes, command logs and the mutation report. Historical research certificates were not rerun.",
       "receipt": {
-        "path": "artifacts/proof-slim-second/final-validation-audit.json",
-        "sha256": "e0b4738910c0a972b03c23cb5cc2c27b562a935e4e107d7490802371ceb80b99"
+        "path": "artifacts/rules-removal/final/validation.json",
+        "sha256": "d5ea4dd2f5cf044f21bae7a5bbf750347c615639a35cfd0d1059ca2879e6c645"
       }
     },
     "closure-latest": {

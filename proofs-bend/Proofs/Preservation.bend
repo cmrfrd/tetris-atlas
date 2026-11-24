@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as R
-import ./Clearing.bend as C
+import ./FullClear.bend as FullClear
 import ./Budget.bend as Budget
 
 def finish_if(+board: G.Board, remaining: U32, count: Nat, lost: Bool,
@@ -12,7 +12,7 @@ def finish_if(+board: G.Board, remaining: U32, count: Nat, lost: Bool,
     case False{}: (normalized, aligned)
 
 def finish(+original: G.Board, +mask: U32, +offset: Nat, remaining: U32, cleared: G.Board & Nat,
-  complete: C.Complete(original, mask, offset, cleared)) -> R.BoardPreserved(G.finish(remaining, cleared)):
+  complete: FullClear.Complete(original, mask, offset, cleared)) -> R.BoardPreserved(G.finish(remaining, cleared)):
   match cleared:
     case (+board, count):
       (clean, same, counted, cells) = complete

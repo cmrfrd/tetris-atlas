@@ -4,6 +4,7 @@ import ../Tetris/Cells.bend as C
 import ../Tetris/State.bend as R
 import ../Tetris/Placement.bend as P
 import ./Clearing.bend as Clearing
+import ./FullClear.bend as FullClear
 import ./Addition.bend as Addition
 import ./Budget.bend as Budget
 
@@ -24,7 +25,7 @@ def balance(+before: G.Board, +placed: G.Board, +board: G.Board, +mask: U32, +co
   Equal.trans(Nat, Nat.add(C.total(board), Nat.mul(C.column_count(mask), 10n)), C.total(placed), Nat.add(C.total(before), 4n), removed, added)
 
 def finish(+before: G.Board, +placed: G.Board, +mask: U32, remaining: U32, cleared: G.Board & Nat,
-  complete: Clearing.Complete(placed, mask, 0n, cleared),
+  complete: FullClear.Complete(placed, mask, 0n, cleared),
   added: {C.total(placed) == Nat.add(C.total(before), 4n) : Nat}) -> R.PlayBalance(before, G.finish(remaining, cleared)):
   match cleared:
     case (+board, +count):

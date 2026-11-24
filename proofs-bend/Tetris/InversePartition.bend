@@ -3,9 +3,7 @@ import ./Game.bend as Game
 import ./Policy.bend as Policy
 
 def append(left: +List<Game.State>, +right: +List<Game.State>) -> +List<Game.State>:
-  match left:
-    case Nil{}: right
-    case Con{head, tail}: Con{head, append(tail, right)}
+  List.append(&2, Game.State, left, right)
 
 def Into(+nodes: +List<Game.State>, outcome: Game.Outcome) -> Data:
   match outcome:

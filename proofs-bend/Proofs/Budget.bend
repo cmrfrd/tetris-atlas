@@ -2,7 +2,6 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
-import ./Clearing.bend as R
 import ./Arithmetic.bend as A
 import ./Algebra.bend as Algebra
 import ./Subset.bend as Subset
@@ -108,6 +107,6 @@ def bound(+board: G.Board, +shape: G.Shape, +column: Nat, normalized: {G.full_ro
     band_count(P.landing_shift(G.read_window(column, board), shape)))
 
 def clear_exact(+board: G.Board, +shape: G.Shape, +column: Nat, normalized: {G.full_rows(board) == 0 : U32}) ->
-  R.Complete(G.merge(board, shape, column), G.full_rows(G.merge(board, shape, column)), 0n,
+  FullClear.Complete(G.merge(board, shape, column), G.full_rows(G.merge(board, shape, column)), 0n,
     G.clear(4n, G.full_rows(G.merge(board, shape, column)), G.merge(board, shape, column), 0n, U32.is_zero(G.full_rows(G.merge(board, shape, column))))):
   FullClear.exact(4n, G.merge(board, shape, column), bound(board, shape, column, normalized))

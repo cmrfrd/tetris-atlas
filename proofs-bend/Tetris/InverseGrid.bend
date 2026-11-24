@@ -1,4 +1,5 @@
 import Base
+import ./Equality.bend as E
 import ./Game.bend as G
 import ./Policy.bend as Policy
 import ./Predecessor.bend as Predecessor
@@ -31,14 +32,10 @@ def parents(child: G.Board,+piece: G.Piece,+move: Policy.AtlasMove,+shift: Nat) 
   restore_all(child,sprite(piece,move,shift),masks(piece,move,shift))
 
 def ShiftMember(+shift: Nat,values: +List<Nat>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{shift == head : Nat},ShiftMember(shift,tail)>
+  E.Member(Nat, shift, values)
 
 def BoardMember(+board: G.Board,values: +List<G.Board>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{board == head : G.Board},BoardMember(board,tail)>
+  E.Member(G.Board, board, values)
 
 # This carrier includes unfiltered candidates; actual Game.play must check legality.
 def Covered(+child: G.Board,+piece: G.Piece,parent: G.Board,+move: Policy.AtlasMove,+shift: Nat) -> Type:

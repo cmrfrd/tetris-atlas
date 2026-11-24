@@ -62,6 +62,13 @@ predicates live beside their subject's arguments in `Proofs/`. Independent
 observations remain separate from optimized game operations, so correspondence
 claims do not merely compare an implementation with itself. The kernel imports
 only Base. There is no parallel `Rules/` tree.
+The complete-clearing postcondition lives with its proof in `Proofs/FullClear.bend`;
+basic clear bounds remain in `Proofs/Clearing.bend`.
+
+`Tetris/Equality.Member` is the shared exact list-membership predicate. Policy,
+inverse and submask modules specialize it to their element types, preserving
+head equality and tail witnesses. Their append helpers use Base's `List.append`
+instead of maintaining separate recursive implementations.
 
 ### Literal witnesses
 

@@ -2,7 +2,6 @@ import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
-import ./Clearing.bend as R
 import ./Arithmetic.bend as A
 import ./Bits.bend as B
 import ./Count.bend as Count
@@ -10,6 +9,13 @@ import ./Scan.bend as Scan
 import ./Rows.bend as Rows
 import ./Mask.bend as Mask
 import ./Filter.bend as Filter
+
+def Complete(+original: G.Board, +mask: U32, +offset: Nat, cleared: G.Board & Nat) -> Type:
+  (board, count) = cleared
+  {G.full_rows(board) == 0 : U32} &
+  {board == C.filter_board(original, mask) : G.Board} &
+  {count == Nat.add(offset, C.column_count(mask)) : Nat} &
+  {Nat.add(C.total(board), Nat.mul(C.column_count(mask), 10n)) == C.total(original) : Nat}
 
 def succ_zero(+n: Nat, eq: {1n+n == 0n : Nat}) -> Empty:
   A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 1n+n, 0n, eq))
@@ -82,8 +88,8 @@ def chosen_full(+board: G.Board, +mask: U32,
   Scan.selected(mask, zero)
 
 def base(+board: G.Board, +mask: U32, +offset: Nat,
-  +mask_zero: {mask == 0 : U32}, sync: {G.full_rows(board) == mask : U32}) -> R.Complete(board, mask, offset, (board, offset)):
-  %Equal.sym(U32, mask, 0, mask_zero) : R.Complete(board, _, offset, (board, offset))
+  +mask_zero: {mask == 0 : U32}, sync: {G.full_rows(board) == mask : U32}) -> Complete(board, mask, offset, (board, offset)):
+  %Equal.sym(U32, mask, 0, mask_zero) : Complete(board, _, offset, (board, offset))
   (Equal.trans(U32, G.full_rows(board), mask, 0, sync, mask_zero),
    Equal.sym(G.Board, C.filter_board(board, 0), board, Filter.board_zero(board)),
    Equal.sym(Nat, Nat.add(offset, 0n), offset, A.add_zero(offset)), A.add_zero(C.total(board)))
@@ -100,11 +106,11 @@ def cells_lift(+remaining: Nat, +rows: Nat, +next: Nat, +original: Nat,
       Equal.trans(Nat, Nat.add(10n, next), Nat.add(next, 10n), original, A.add_comm(10n, next), step)))
 
 def lift(+original: G.Board, +mask: U32, +offset: Nat, cleared: G.Board & Nat,
-  child: R.Complete(G.collapse(original, U32.sub(U32.shln(1, U32.ctz(mask)), 1)),
+  child: Complete(G.collapse(original, U32.sub(U32.shln(1, U32.ctz(mask)), 1)),
     G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), 1n+offset, cleared),
   count_step: {1n+C.column_count(G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1))) == C.column_count(mask) : Nat},
   cells_step: {Nat.add(C.total(G.collapse(original, U32.sub(U32.shln(1, U32.ctz(mask)), 1))), 10n) == C.total(original) : Nat}) ->
-  R.Complete(original, mask, offset, cleared):
+  Complete(original, mask, offset, cleared):
   match cleared:
     case (+board, +count):
       match child:
@@ -128,7 +134,7 @@ def lift(+original: G.Board, +mask: U32, +offset: Nat, cleared: G.Board & Nat,
 def complete(+fuel: Nat, +mask: U32, +board: G.Board, +offset: Nat, done: Bool,
   +zero: {U32.is_zero(mask) == done : Bool}, +sync: {G.full_rows(board) == mask : U32},
   enough: {Nat.is_le(C.column_count(mask), fuel) == True{} : Bool}) ->
-  R.Complete(board, mask, offset, G.clear(fuel, mask, board, offset, done)):
+  Complete(board, mask, offset, G.clear(fuel, mask, board, offset, done)):
   match fuel done:
     case 0n _:
       base(board, mask, offset, count_zero(mask, le_zero(C.column_count(mask), enough)), sync)
@@ -147,5 +153,5 @@ def complete(+fuel: Nat, +mask: U32, +board: G.Board, +offset: Nat, done: Bool,
 
 def exact(+fuel: Nat, +board: G.Board,
   enough: {Nat.is_le(C.column_count(G.full_rows(board)), fuel) == True{} : Bool}) ->
-  R.Complete(board, G.full_rows(board), 0n, G.clear(fuel, G.full_rows(board), board, 0n, U32.is_zero(G.full_rows(board)))):
+  Complete(board, G.full_rows(board), 0n, G.clear(fuel, G.full_rows(board), board, 0n, U32.is_zero(G.full_rows(board)))):
   complete(fuel, G.full_rows(board), board, 0n, U32.is_zero(G.full_rows(board)), {==}, {==}, enough)

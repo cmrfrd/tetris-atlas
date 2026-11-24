@@ -4,7 +4,7 @@ import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
 import ../Tetris/Occupancy.bend as O
 import ../Tetris/RowSupport.bend as R
-import ./Clearing.bend as ClearingSpec
+import ./FullClear.bend as FullClear
 import ../Tetris/State.bend as State
 import ./WordEquality.bend as WordEq
 import ./Arithmetic.bend as Arithmetic
@@ -164,7 +164,7 @@ def touched(+board: G.Board,+shape: G.Shape,+column: Nat,+row: Nat,
       Equal.trans(Bool,C.cell(G.full_rows(merged),row),C.full_at(merged,row),True{},Rows.exact(merged,row),full)))
 
 def clear_lift(+original: G.Board,+sprite: G.Board,cleared: G.Board & Nat,
-  exact: ClearingSpec.Complete(original,G.full_rows(original),0n,cleared),
+  exact: FullClear.Complete(original,G.full_rows(original),0n,cleared),
   bound: {Nat.is_le(C.column_count(G.full_rows(original)),C.column_count(O.rows(sprite))) == True{} : Bool}) ->
   {Nat.is_le(State.lines(cleared),C.column_count(O.rows(sprite))) == True{} : Bool}:
   match cleared:

@@ -1,6 +1,13 @@
 import Base
 import ./Game.bend as G
 
+# Exact list membership: a head equality or a witness in the tail.
+# Shared by policy states, inverse candidates, actions and submasks.
+def Member(-A: Data, +value: A, values: +List<A>) -> Data:
+  match values:
+    case Nil{}: Empty
+    case Con{head, tail}: Either<&2, &2, {value == head : A}, Member(A, value, tail)>
+
 def column_same(left: U32, right: U32) -> Bool:
   U32.is_eq(left, right)
 

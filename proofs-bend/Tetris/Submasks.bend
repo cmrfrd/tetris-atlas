@@ -1,4 +1,5 @@
 import Base
+import ./Equality.bend as E
 import ./Game.bend as G
 import ./Placement.bend as P
 import ./Occupancy.bend as O
@@ -41,11 +42,7 @@ def actual(board: G.Board,shape: G.Shape,column: Nat) -> +List<U32>:
 
 # Proof-facing membership preserves actual list equality, without a second equality test.
 def WordMember(+n: Nat,+value: Word(n),values: +List<Word(n)>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{value == head : Word(n)},WordMember(n,value,tail)>
+  E.Member(Word(n), value, values)
 
 def Member(+value: U32,values: +List<U32>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{value == head : U32},Member(value,tail)>
+  E.Member(U32, value, values)

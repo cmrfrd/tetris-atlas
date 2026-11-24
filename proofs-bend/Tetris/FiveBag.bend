@@ -227,9 +227,7 @@ def records(reverse: Bool) -> +List<H.PlayRecord>:
     case True{}: reverse_records()
 
 def append_records(records: +List<H.PlayRecord>, +suffix: +List<H.PlayRecord>) -> +List<H.PlayRecord>:
-  match records:
-    case Nil{}: suffix
-    case Con{head, tail}: Con{head, append_records(tail, suffix)}
+  List.append(&2, H.PlayRecord, records, suffix)
 
 def repeat_records(n: Nat, +records: +List<H.PlayRecord>) -> +List<H.PlayRecord>:
   match n:

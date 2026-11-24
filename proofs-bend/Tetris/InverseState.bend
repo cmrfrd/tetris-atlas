@@ -36,14 +36,10 @@ def bucket(+child: G.State,before: U32,piece: G.Piece,move: P.AtlasMove,shift: N
   lift(before,Grid.parents(State.state_board(child),piece,move,shift))
 
 def BagMember(+before: U32,values: +List<U32>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{before == head : U32},BagMember(before,tail)>
+  E.Member(U32, before, values)
 
 def Member(+parent: G.State,values: +List<G.State>) -> Data:
-  match values:
-    case Nil{}: Empty
-    case Con{head,tail}: Either<&2,&2,{parent == head : G.State},Member(parent,tail)>
+  E.Member(G.State, parent, values)
 
 def Edge(+child: G.State,+parent: G.State,+piece: G.Piece,+move: P.AtlasMove) -> Type:
   State.StateValid(parent) & Exists(Nat,lines => {replay(parent,piece,move) == G.Played{child,lines} : G.Outcome})

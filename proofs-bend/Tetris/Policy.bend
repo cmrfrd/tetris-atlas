@@ -97,9 +97,7 @@ def Local(+policy: +List<AtlasRule>, +nodes: +List<G.State>, +state: G.State) ->
   GoodDraw(policy, nodes, G.draw(state, G.J{}))
 
 def Member(+state: G.State, nodes: +List<G.State>) -> Data:
-  match nodes:
-    case Nil{}: Empty
-    case Con{head, tail}: Either<&2, &2, {state == head : G.State}, Member(state, tail)>
+  E.Member(G.State, state, nodes)
 
 def advance_draw(+policy: +List<AtlasRule>, drawn: Maybe<&2, G.Turn>) -> Maybe<&2, G.Outcome>:
   match drawn:

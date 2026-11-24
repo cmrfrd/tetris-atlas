@@ -44,29 +44,26 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-- Layout maintenance removes `Rules/`: 36 domain modules moved to `Tetris/`,
-  seven definition modules merged into existing `Proofs/` subjects, and duplicate
-  imports removed. All four proof entries pass over 157 pure files; the 16
-  source-snapshot/entry controls and eight targeted mutations pass. Public law
-  statements are unchanged after resolving import names; `Game.bend` is unchanged.
-  Full-suite validation follows the remaining shared-helper consolidation.
-- `proof-suite`: full `make test` passed on proof source revision `08d1a3e6`.
-  Four entries covered 164 pure Bend files; 58 negative controls and 228 mutation
-  controls passed with 70 fresh positive baselines. Tooling/index/inverse controls
-  and all six finite integrations passed. Limits remained 10 CPU / 60 wall seconds.
-- That pass closed the first slimming pass's missing aggregate-control results.
-  No general checking-speed or game-throughput gain was established.
-- Documentation consolidation passes all four ordinary proof entries, local
-  link/anchor and command checks, and all eleven registry receipt-identity checks.
-  Only two proof-file documentation comments changed; every executable/proof
-  statement and all payloads are preserved. Audit: `artifacts/docs-consolidation/audit.json`.
-  The full test suite was not repeated for this documentation-only change.
+- `Rules/` is removed: 36 domain modules moved into `Tetris/`, seven definition
+  modules merged into existing proof subjects, and duplicate imports removed.
+  Eight membership recursions now share one exact predicate; three append helpers
+  use Base. Public law statements retain their domains; `Game.bend` is unchanged.
+- `proof-suite`: final full `make test` passed over four entries and 157 pure
+  Bend files, with 58 negative controls, 230 mutations, 70 fresh positive baselines,
+  tooling/index/inverse controls and all six finite integrations. Limits remain
+  10 CPU / 60 wall seconds. No throughput improvement is claimed.
+- Native return and all three SQLite suites passed. Documentation checks cover
+  50 local links/anchors and all eleven registry receipt identities; the six
+  maintained Markdown files remain the complete documentation surface.
+- The initial clear-selection control reached an earlier lemma after colocation.
+  Moving the unchanged postcondition beside its `FullClear` proof restored the
+  original expected diagnostic; the full final suite passed after that correction.
 - Optional BendTT/kernel and external lawcheck/statechart gates remain unrun.
-  Native/SQLite and root Rust suites were not rerun for documentation work.
+  Root Rust merge gates were not run for this isolated Bend maintenance.
 
-The registry's historical manifest hashes have been checked against local bytes.
-This verifies the referenced identities, not a fresh replay of all historical
-searches. Machine-specific artifact locations may be absent in another clone.
+The registry binds the final source and log identities in
+`artifacts/rules-removal/final/validation.json`. Historical research receipt bytes
+were checked, but their searches were not replayed. Research remains paused.
 
 ## Reporting progress
 

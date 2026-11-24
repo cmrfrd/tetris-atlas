@@ -1,4 +1,5 @@
 import Base
+import ./Equality.bend as E
 import ./Game.bend as G
 import ./Policy.bend as P
 
@@ -91,6 +92,4 @@ def Meaning(+nodes: +List<G.State>, +state: G.State) -> Type:
   DrawHasMove(nodes, G.draw(state, G.J{}))
 
 def ActionMember(+move: P.AtlasMove, moves: +List<P.AtlasMove>) -> Data:
-  match moves:
-    case Nil{}: Empty
-    case Con{head, tail}: Either<&2, &2, {move == head : P.AtlasMove}, ActionMember(move, tail)>
+  E.Member(P.AtlasMove, move, moves)

@@ -10,7 +10,7 @@ import ./Tetris/PolicyShards.bend as PolicyShards
 import ./Tetris/PolicyEntry.bend as PolicyEntry
 import ./Tetris/State.bend as State
 import ./Tetris/Cells.bend as Cells
-import ./Proofs/Clearing.bend as ClearingSpec
+import ./Proofs/FullClear.bend as FullClear
 import ./Tetris/Placement.bend as Placement
 import ./Tetris/History.bend as History
 import ./Proofs/Arithmetic.bend as ArithmeticSpec
@@ -577,7 +577,7 @@ law clear_exact:
   for +fuel: Nat
   for +board: Game.Board
   for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)), fuel) == True{} : Bool}
-  ClearingSpec.Complete(board, Game.full_rows(board), 0n,
+  FullClear.Complete(board, Game.full_rows(board), 0n,
     Game.clear(fuel, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))))
 
 # Guarantees: filtering selected one bits from any raw U32 column and restoring ones in those original row positions recovers it exactly.
@@ -630,7 +630,7 @@ law placement_clearing_exact:
   for +shape: Game.Shape
   for +column: Nat
   for normalized: {Game.full_rows(board) == 0 : U32}
-  ClearingSpec.Complete(Game.merge(board, shape, column), Game.full_rows(Game.merge(board, shape, column)), 0n,
+  FullClear.Complete(Game.merge(board, shape, column), Game.full_rows(Game.merge(board, shape, column)), 0n,
     Game.clear(4n, Game.full_rows(Game.merge(board, shape, column)), Game.merge(board, shape, column), 0n,
       U32.is_zero(Game.full_rows(Game.merge(board, shape, column)))))
 

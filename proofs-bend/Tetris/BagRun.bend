@@ -4,9 +4,7 @@ import ./History.bend as H
 import ./State.bend as S
 
 def append(records: +List<H.BagDraw>, +suffix: +List<H.BagDraw>) -> +List<H.BagDraw>:
-  match records:
-    case Nil{}: suffix
-    case Con{head, tail}: Con{head, append(tail, suffix)}
+  List.append(&2, H.BagDraw, records, suffix)
 
 def flatten(batches: +List<+List<H.BagDraw>>) -> +List<H.BagDraw>:
   match batches:

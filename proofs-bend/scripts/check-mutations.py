@@ -20,6 +20,8 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {State.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('membership-allows-empty', 'case Nil{}: Empty', 'case Nil{}: Unit', 'member_sound', 'Proofs/Policy.bend', 'Tetris/Equality.bend'),
+    ('membership-ignores-head', '{value == head : A}', '{value == value : A}', 'member_choose', 'Proofs/Policy.bend', 'Tetris/Equality.bend'),
     ('sparse-rows-ignore-right-wall', 'def sparse_rows(+column: Nat, +window: G.Window4, fits: P.FitsWindow(column,window))', 'def sparse_rows(+column: Nat, +window: G.Window4, fits: P.FitsWindow(0n,window))', 'sparse_rows', 'Proofs/OccupancyDrop.bend', 'Proofs/OccupancyDrop.bend'),
     ('column-pairs-wrong-left', 'Con{left,lefts(tail)}', 'Con{right,lefts(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Tetris/ColumnPairs.bend'),
     ('column-pairs-intersect-unions', 'Con{U32.or(left,right),unions(tail)}', 'Con{U32.and(left,right),unions(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Tetris/ColumnPairs.bend'),
@@ -28,7 +30,7 @@ mutations = [
     ('contact-catalog-wrong-o-column', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha))', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha))', 'catalog_contacts', 'Proofs/Contact.bend', 'Proofs/Contact.bend'),
     ('representative-turn-vertical-into-horizontal', 'case G.R270{}: G.R90{}', 'case G.R270{}: G.R0{}', 'representative_shape', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
     ('representative-fold-T', 'case G.Z{}: half_turn_representative(rotation)', 'case G.Z{}: half_turn_representative(rotation)\n    case G.T{}: half_turn_representative(rotation)', 'representative_shape', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
-    ('inverse-partition-drop-right', 'case Nil{}: right', 'case Nil{}: Nil{}', 'split_member', 'Proofs/InversePartition.bend', 'Tetris/InversePartition.bend'),
+    ('inverse-partition-drop-right', 'List.append(&2, Game.State, left, right)', 'List.append(&2, Game.State, left, [])', 'split_member', 'Proofs/InversePartition.bend', 'Tetris/InversePartition.bend'),
     ('inverse-partition-drop-later', 'case Con{first, later}: append(first, merged(later))', 'case Con{first, later}: first', 'split_chunks', 'Proofs/InversePartition.bend', 'Tetris/InversePartition.bend'),
     ('row-address-discard-older', 'case 1n+p Con{row, older}: at(p, older)', 'case 1n+p Con{row, older}: at(p, [])', 'positional', 'Proofs/ReturnRowAddress.bend', 'Tetris/ReturnRowAddress.bend'),
     ('row-address-discard-match', 'case 0n Con{row, older}: Some{Cursor.Cursor{row, older}}', 'case 0n Con{row, older}: None{}', 'positional', 'Proofs/ReturnRowAddress.bend', 'Tetris/ReturnRowAddress.bend'),
