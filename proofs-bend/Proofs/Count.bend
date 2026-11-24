@@ -15,6 +15,41 @@ def count_pad(+n: Nat, +word: Word(n)) ->
           Equal.cong(Nat, Nat, value => 1n+value,
             C.count(1n+p, Word.shr.pad(p, tail)), C.count(p, tail), count_pad(p, tail))
 
+def filter_count(+n: Nat, +word: Word(n), +mask: Word(n)) ->
+  {Nat.add(C.count(n, C.filter(n, word, mask)), C.count(n, Word.and(n, word, mask))) == C.count(n, word) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word mask:
+        case WCon{False{}, tail} WCon{False{}, rest}:
+          filter_count(p, tail, rest)
+        case WCon{True{}, +tail} WCon{False{}, +rest}:
+          Equal.cong(Nat, Nat, value => 1n+value,
+            Nat.add(C.count(p, C.filter(p, tail, rest)), C.count(p, Word.and(p, tail, rest))),
+            C.count(p, tail), filter_count(p, tail, rest))
+        case WCon{False{}, +tail} WCon{True{}, +rest}:
+          +kept = C.filter(p, tail, rest)
+          %Equal.sym(Nat, C.count(1n+p, Word.shr.pad(p, kept)), C.count(p, kept), count_pad(p, kept)) :
+            {Nat.add(_, C.count(p, Word.and(p, tail, rest))) == C.count(p, tail) : Nat}
+          filter_count(p, tail, rest)
+        case WCon{True{}, +tail} WCon{True{}, +rest}:
+          +kept = C.filter(p, tail, rest)
+          +removed = C.count(p, Word.and(p, tail, rest))
+          %Equal.sym(Nat, C.count(1n+p, Word.shr.pad(p, kept)), C.count(p, kept), count_pad(p, kept)) :
+            {Nat.add(_, 1n+removed) == 1n+C.count(p, tail) : Nat}
+          %Equal.sym(Nat, Nat.add(C.count(p, kept), 1n+removed),
+            1n+Nat.add(C.count(p, kept), removed), A.add_succ(C.count(p, kept), removed)) :
+            {_ == 1n+C.count(p, tail) : Nat}
+          Equal.cong(Nat, Nat, value => 1n+value, Nat.add(C.count(p, kept), removed),
+            C.count(p, tail), filter_count(p, tail, rest))
+
+def filter_column_count(+column: U32, +mask: U32) ->
+  {Nat.add(C.column_count(C.filter_column(column, mask)),
+    C.column_count(U32.and(column, mask))) == C.column_count(column) : Nat}:
+  match column mask:
+    case U32{word} U32{rows}:
+      filter_count(32n, word, rows)
+
 def erase_count(+n: Nat, +word: Word(n), +row: Nat) ->
   {Nat.add(C.count(n, C.erase(n, word, row)), C.weight(C.bit(n, word, row))) == C.count(n, word) : Nat}:
   match n:

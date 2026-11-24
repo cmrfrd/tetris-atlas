@@ -350,6 +350,9 @@ def Laws.collapse_board_exact(board, row):
 def Laws.collapse_column_count(column, row):
   Count.column_count(column, row)
 
+def Laws.filter_column_count(column, mask):
+  Count.filter_column_count(column, mask)
+
 def Laws.collapse_full_row_count(board, row, full):
   Count.board_full(board, row, full)
 

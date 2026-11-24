@@ -5218,3 +5218,11 @@ checks the new 120-cell board jointly with the four
 130-cell handoffs. The I/L suffix layer stays identical.
 Fresh third-draw replays exclude all remaining 9,751
 phase-two starts, covering the full playable height.
+
+## Prove the population balance for column compaction
+
+`filter_column_count` proves that stable compaction removes
+exactly the occupied bits selected by a row mask. The law
+covers every column and mask. The ordinary gate passes
+all four entries. Replacing the intersection with a union
+in an isolated negative control fails at this law.
