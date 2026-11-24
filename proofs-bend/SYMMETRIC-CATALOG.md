@@ -369,3 +369,41 @@ has SHA-256 `5822d0a8815341e9626b8bb29e3141390cf6d40b43f5b052abe4e96f8bc2ef3c`.
 These storage measurements cover the checked tables. A search
 using the packed tables and its worker throughput and memory
 remain to be verified.
+
+## Verify the packed lookup during actual-game search
+
+`research/reflected-board-index.mjs` loads verified representatives
+on demand, sharing a single exact index across paired masks.
+For a self-reflecting mask it picks the smaller 40-byte
+little-endian board key. The lookup compares all ten words after
+choosing the orientation.
+
+The runtime audit finds all 1,769,102 physical layer rows through
+the packed lookup. It checks one deliberately absent board per
+row and verifies every seven-bit mask mapping. A manifest with
+an inconsistent mask pairing is rejected.
+
+A four-worker A–B–B–A comparison runs the same 1,024 110-cell
+roots and repeats the same 9,061,717 compiled Game probes.
+In the packed run only the verified 138-budget suffix tables
+use reflection. The lower-pressure tables and exact target
+stay the same. Every verdict, query and recheck agrees.
+
+| Measure | Physical indexes | Reflected indexes |
+| --- | ---: | ---: |
+| Median cohort time | 2.88 s | 2.78 s |
+| Median largest worker RSS peak | 394.7 MiB | 280.7 MiB |
+| Median largest worker footprint peak | 369.9 MiB | 246.7 MiB |
+| Entries loaded across four separate workers | 8,418,816 | 4,892,196 |
+
+These are per-worker memory peaks. Aggregate memory and
+throughput outside the sample were unmeasured. The 130-cell
+scan uses the separate unreflected target and its original
+indexes.
+
+The runtime audit and benchmark are indexed in
+`artifacts/phase-zero-reflected-low-110/quotient/` at
+`runtime-coverage.json` (SHA-256
+`00d1f753422fc1602880e03b0a37b2992fce3a730516b516a3890a69620a6ad6`)
+and `benchmark/summary.json` (SHA-256
+`5c4b6abac08c75646ddf23ddbb0854479905e0b4f9abcfa77db1cebd7e3d1070`).
