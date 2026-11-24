@@ -3191,3 +3191,14 @@ pass and the deeper retry is queued behind the current Game workers.
 See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#prioritize-the-four-single-draw-gaps).
 The full and optional proof suites were skipped for this documentation
 change. A certified recurring bank and guaranteed entry remain open.
+
+## Check the complete final-round target from phase two
+
+The final pruning layer now has a digest-bound physical target
+with 128 boards from all 64 reflection classes. A queued full-height
+search covers the union of both earlier handoff families. Seed
+binding and three input controls pass. The inverse and forward
+enumerations remain pending. The full and optional Bend suites
+were skipped for this documentation change. A recurring set and
+guaranteed entry from empty remain open.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#search-for-entry-into-all-final-round-boards).

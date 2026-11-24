@@ -946,3 +946,27 @@ The host calculation took 65.4 seconds and peaked at 85.9 MiB RSS.
 Its receipt at `artifacts/augmented-handoff-closure/summary.json`
 has SHA-256
 `386af3b5bf837ddf72edd0ceeb7bea9a8fa29734e1802f41ac334b58a652ebc2`.
+
+## Search for entry into all final-round boards
+
+The last nonempty pruning round contains the original 56 reflection
+classes plus the classes of all twenty checked phase-zero handoffs.
+Two handoff classes were already present. The original classes
+remain by monotonicity under catalog extension, and the union has
+exactly the 64 classes recorded in that round. Both orientations
+give 128 physical phase-zero targets.
+
+Freeze the 128-board union for a full-budget inverse check from
+phase two. The existing 56-board and 20-board exclusions were for
+separate targets. The union lets an online policy select among all
+128 destinations after each draw. The new search checks the 31
+nonempty masks after I then L by both enumerators at budget 200,
+then extends the fixed prefix and tests the resulting starts for
+counterprefixes if the suffix check completes. A capped or omitted
+mask leaves the full exclusion open.
+
+Input checks confirm the exact seed words and reject an omitted
+board, a changed ordering, and a corrupted word. The calculation is
+queued after the existing Game workers. The target under
+`artifacts/phase-two-final-64-orbits/target.json` has SHA-256
+`2e89edfe1ffb3d8d16210150bf196b8cbd7dad14f04f7f475074aab42371a6a7`.
