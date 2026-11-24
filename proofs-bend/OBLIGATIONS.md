@@ -3251,3 +3251,16 @@ the updated catalog closure calculation are queued. The observed
 memory peak is per worker. The full and optional Bend suites
 were skipped. A recurring set and entry from empty remain open.
 See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#check-a-pilot-for-the-three-unresolved-opening-pieces).
+
+## Partition the 302-board inverse target
+
+All 81 reflected S/Z/T policies pass independent compiled Game
+acceptance and all-order replay. The enlarged catalog still prunes
+to empty and its last layer has 302 physical phase-zero boards.
+The four-worker inverse driver partitions one drawable piece's
+destination layer, retains the exact other layers and audits the
+disk union. Input controls pass and the six-part T/J reference
+reproduces all 24,860 monolithic rows. The full 302-board search,
+closure outside this menu and entry from empty remain open.
+The full and optional Bend suites were skipped. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#partition-the-larger-full-height-inverse-check).

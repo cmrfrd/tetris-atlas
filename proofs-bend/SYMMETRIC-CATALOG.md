@@ -1038,8 +1038,41 @@ The completed obstruction audit at
 The 81 new originals have 81 distinct reflected starts. The
 resulting 162 boards are disjoint from the earlier 46 handoff
 roots, and 14 already occur in the 154-board final layer. The
-combined target would therefore contain 302 physical boards once
-the new reflected policies pass independent acceptance. A
-four-worker reflection run is queued at the next drained
-checkpoint. Catalog closure and any wider entry exclusion are
-pending.
+combined target contains 302 physical boards. All 81 reflections
+pass independent compiled acceptance, weighted endpoint comparison,
+and replay of all 5,040 orders. The resulting catalog has 64,835
+physical starts and prunes to 4,844, 4,776, 4,641, 151 and zero
+reflection classes. Its last nonempty round is exactly the
+302-board target. The catalog receipt at
+`artifacts/closure-after-szt/summary.json` has SHA-256
+`8590b5b7067c9da2c87a5ed00951071c7f536e863e8096cec72ea969fe736f5b`.
+
+## Partition the larger full-height inverse check
+
+For each remaining-piece mask, select one drawable piece
+and partition its verified destination layer into contiguous
+ranges of at most 1,024 rows. A partition computes the exact
+parents with a successful selected-piece response into that
+range and a successful response into the complete respective
+layer for every other drawable piece. Taking the set union
+covers every possible selected-piece successor. The row-grid
+checker independently enumerates each range from its own
+geometry and checks the exact parent set. The two fixed draws
+can use the same partition machinery with only the stipulated
+draw in each preimage.
+
+The driver joins the ranges using a disk-backed set with a
+4 MiB SQLite page cache and at most 131,072 merged rows per
+layer. Each range is checked against the source bytes, and
+other piece layers are bound whole. Missing, duplicate and
+out-of-order ranges reject. A capped range leaves the mask
+open. These are work, row and cache bounds. Worker and aggregate
+RSS for the new search are unmeasured.
+
+The 154-target T/J control runs in six partitions and exactly
+reproduces all 24,860 monolithic rows. The 302-target check is
+running at a drained four-worker checkpoint. The input control
+and reference receipts under `artifacts/phase-two-302-partitioned/`
+have SHA-256 digests
+`165df3a13a537dff4acc65786b1045d90fca66a6538dd4830a40e644d49f3700`
+and `e7a5aa85304e92fd6f0513ec55969bc59d2c029a3b94036b5645f20ce758deb7`.
