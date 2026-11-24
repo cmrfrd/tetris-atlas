@@ -3446,3 +3446,12 @@ behind phase-four ingress. Both remaining tail layers and
 forward policy checking stay open. The change is confined
 to host research tooling and its documentation. See
 [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#prepare-split-membership-for-the-140-cell-tail).
+
+## Bind fixed-prefix counters for the 400-target extension
+
+The host rebind checks all 95 old screen receipts and packs
+one prefix code per original ordinal. It identifies 500,009
+L-then-I exclusions for a single incremental preimage and
+membership join. Reclassification requires the verified
+400-target suffix addition. Larger-target conclusions remain
+open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#preserve-fixed-prefix-exclusions-for-the-larger-target).

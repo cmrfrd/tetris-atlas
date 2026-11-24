@@ -1348,3 +1348,26 @@ control checks the mixed-child rule for two draws and
 two choices each. A Bend mutation that drops the other
 draws is rejected. The complete 400-target search and
 forward classification remain open.
+
+### Preserve fixed-prefix exclusions for the larger target
+
+The 390-target receipts bind a counterprefix for each
+excluded ordinal. A two-byte stream now preserves the
+prefix code or the unresolved marker for each of the
+777,228 rows. It covers all 95 shards and occupies
+1,554,456 bytes. The rebind confirms 500,009 counters
+of L then I and 276,943 three-draw counters.
+
+For the L-then-I group, invert the newly admitted
+mask-93 suffix boards through I and then L. A prior
+counter can be invalidated only if its root lies in
+this new fixed-prefix preimage. One streamed disk
+join therefore identifies the old two-draw exclusions
+that still hold. Each new inverse range requires the
+independent checker. No old exclusion has been carried
+forward yet. The incremental carrier audit remains
+a dependency.
+
+The counter receipt at
+`artifacts/phase-two-400-seed/prior-counters/receipt.json`
+has SHA-256 `6ae87319e08455da06a061aded61cfbbcc6055d3868929607ee17c9c230dc59d`.
