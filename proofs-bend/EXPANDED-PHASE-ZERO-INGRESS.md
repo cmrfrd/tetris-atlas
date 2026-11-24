@@ -1428,3 +1428,28 @@ are `summary.json` (SHA-256
 `d5b4926d819869d130b662ec04fd30c4a55aa099fd94004939c70224b26c10c4`)
 and `reconciled.json` (SHA-256
 `3ea9be6194a257e283d1e55ffd2294120a7cdc024d5081e5c38b66dbebd687ea`).
+
+## Prioritize the remaining full-bag searches
+
+Recover the exact 256 unresolved starts from the reconciled sweep. Bind each
+to its audited carrier ordinal and read its latest full-bag draw results
+from the checked request receipts. The strongest previous attempt solved
+three opening draws on 20 starts and two on 92 starts. The other 144 had
+no successful opening in their latest attempt. A successful opening here
+is a partial search result for that draw.
+
+The deeper retry uses the same exact 4,490-board target and certified upper
+tables, with up to 2,000,000 placement probes per opening draw and a
+12-second wall limit per search. It starts with the 20 most promising
+boards and tries unresolved draws first. It rechecks exclusions in the
+reverse placement order, and each complete positive requires compiled Bend
+acceptance plus replay of all 5,040 orders. The four-worker run is queued
+behind the reflected 120-cell computation.
+
+Input controls verified coverage of all 256 starts across 32 requests and
+rejected an incorrect input digest. The preflight manifest is
+`artifacts/phase-zero-expanded-130-prefix/deep-retry/preflight.json`
+with SHA-256
+`66be47c8e156f45612f4ff97de2d464e64e7b232c855ff7d63654262db774e69`.
+The preflight exercised the request loader. The actual deeper searches
+and any resulting new phase-zero handoffs remain pending.

@@ -2971,3 +2971,14 @@ mutations that skip coverage or local checks were rejected. The full suite
 and optional BendTT check were skipped for this change. The distributed
 checker still needs a concrete accepting policy and a verified artifact
 reader to apply these laws to generated shards.
+
+## Deeper retry of the unresolved 130-cell starts
+
+The recovered full-bag receipts bind all 256 open starts to exact carrier
+words and opening schedules. Among them, 20 have three successful opening
+draws in the last receipt, 92 have two and 144 have none. The input audit
+covers 32 disjoint requests and rejects a stale plan digest. The queued
+four-worker retry keeps the exact target and gives each opening up to two
+million placement probes. Its Game queries and compiled Bend acceptance
+are pending. See
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md).
