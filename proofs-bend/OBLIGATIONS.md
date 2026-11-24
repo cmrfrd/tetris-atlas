@@ -3202,3 +3202,14 @@ enumerations remain pending. The full and optional Bend suites
 were skipped for this documentation change. A recurring set and
 guaranteed entry from empty remain open.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#search-for-entry-into-all-final-round-boards).
+
+## Certify the four prioritized Z-first routes
+
+The bounded retry completes four previously unknown 130-cell
+handoffs. Each passes compiled Bend, independent Game replay
+on all 5,040 orders and all three acceptance controls. The
+120-cell sweep resumes after the checkpoint. Four independent
+reflection checks are pending before these routes enter an
+enlarged target. The full and optional Bend suites were skipped.
+Guaranteed recurring play from empty remains open.
+See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#verify-all-four-complete-policies).

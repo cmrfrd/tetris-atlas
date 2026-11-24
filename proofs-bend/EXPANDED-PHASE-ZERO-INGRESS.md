@@ -1515,8 +1515,37 @@ reconstructs all six other branches before submitting a complete
 certificate to compiled Bend and all-order replay.
 
 The four input checks pass and the corrupted request digest
-is rejected. The four-worker retry is queued after the running
-120-cell sweep and the shared-table replay. Its input plan at
+is rejected. The four-worker retry ran at a drained checkpoint
+of the 120-cell sweep. Its input plan at
 `artifacts/phase-zero-expanded-130-prefix/z-first-retry/plan.json`
 has SHA-256
 `994d9d7d3b2cf36b5cbc56965fc2b0c3114be95e680b677a89a80c1d2d9bdd10`.
+
+### Verify all four complete policies
+
+The checkpoint paused new work and let each in-flight shard
+finish. The priority retry tried three Z placements taken from
+nearby verified boards first. The distance counted changed
+cells between exact boards. All 40 actions remained eligible.
+
+All four starts answered Z first within 3.58 to 4.02 million
+placement probes, then reconstructed answers for every other
+opening piece. Compiled Bend acceptance and independent Game
+replay covered all 5,040 bag orders for each policy. The
+removed-target, wrong-bag and missing-response controls reject
+for all four. The policies have 697 rows and reach 11 distinct
+boards in the 4,490-board target. The complete 130-cell prefix
+survivor census now has 1,303,244 exclusions, 13 certified
+handoffs and 188 unresolved starts.
+
+The four-worker retry and certificate checks took 4.73 seconds
+at up to 609.3 MiB RSS per observed command. Dispatch then
+resumed the 120-cell sweep. The new roots and their reflections
+would add eight physical boards outside the frozen 128-board
+target. Independent reflection checks are scheduled at another
+drained checkpoint. Entry into a larger target remains open.
+
+The audit at
+`artifacts/phase-zero-expanded-130-prefix/z-first-retry/priority-audit.json`
+has SHA-256
+`a8f732d37eb6e3fea869952b99d436e5b4473c0508dbf23497a2e6c660179060`.
