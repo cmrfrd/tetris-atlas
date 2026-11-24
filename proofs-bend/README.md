@@ -141,6 +141,9 @@ finite phase-zero handoffs and verifies six second-round survivors.
 [PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) checks two
 eighth-bag handoffs and extends the avoidance result to 101 boards.
 
+[PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) checks phase-six
+tail repairs, partial ninth-bag coverage and 12-board ingress.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

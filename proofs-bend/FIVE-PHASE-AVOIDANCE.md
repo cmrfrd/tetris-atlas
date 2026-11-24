@@ -122,3 +122,7 @@ avoidance target to 97 boards. The phase-two slice grows to
 
 [PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) verifies a
 22-board phase-eight slice and extends avoidance to 101 boards.
+
+[PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) extends avoidance
+to 105 boards. From phase eight, the I-first suffix has no
+return into the 12-board phase-six slice.

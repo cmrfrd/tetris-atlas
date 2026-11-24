@@ -4779,3 +4779,10 @@ order on 44,993,520 four-bag prefixes.
 folds after targeted recovery and verifies every eighth-bag start.
 The rank checker leaves 64, thirteen and zero starts, and the
 101-board avoidance target includes all first-round survivors.
+
+## Repair two phase-six frontiers and check ninth-bag coverage
+
+[PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) admits 828 new
+continuations and verifies partial ninth-bag coverage on two
+repaired branches. The widened 105-board avoidance target
+contains all first-round survivors. The catalog still has empty closure.

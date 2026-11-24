@@ -151,6 +151,12 @@ starts survive one pruning round and the expanded catalog has
 empty closure. The 101-board avoidance target contains all 64
 first-round survivors.
 
+[PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) verifies 828 new
+continuations and records 170 unresolved leaves in two repaired
+eighth-bag policies. The pruning ranks retain the same 64 and
+thirteen starts before empty closure. The phase-six ingress
+obstruction extends avoidance to 105 boards.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
