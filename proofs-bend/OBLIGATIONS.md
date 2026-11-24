@@ -3474,3 +3474,15 @@ returns and leaves the bank open. The 140-cell split-tier
 run stops before starting workers. Safe closure and
 guaranteed entry remain open at pause. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#reconcile-the-completed-120-cell-batch).
+
+
+## Proof library compression, first pass
+
+The structural scan covered 185 non-vendored Bend files (28,913 lines).
+Removed the unused recursive `Rules/Equality.word_same`; the supported native
+`column_same` comparator and its proofs are unchanged. A repository-wide caller
+search found only self references. Focused ordinary checking of
+`Proofs/Equality.bend` passes. Evidence is retained under
+`artifacts/proof-slim-first/`. Public laws and Game semantics are unchanged.
+The full default suite will be rerun after the sequential consolidation pass.
+The infinite-play search remains paused; optional kernel validation is unrun.

@@ -1,15 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
 
-def word_same(n: Nat, left: Word(n), right: Word(n)) -> Bool:
-  match n:
-    case 0n: True{}
-    case 1n+p:
-      match left right:
-        case WCon{False{}, a} WCon{False{}, b}: word_same(p, a, b)
-        case WCon{True{}, a} WCon{True{}, b}: word_same(p, a, b)
-        case _ _: False{}
-
 def column_same(left: U32, right: U32) -> Bool:
   U32.is_eq(left, right)
 
