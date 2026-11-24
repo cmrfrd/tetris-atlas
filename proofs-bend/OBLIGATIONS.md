@@ -3334,3 +3334,13 @@ The ordinary proof gate and focused proof controls pass. The
 16-start retry, full test suite and optional BendTT gate
 remain open. See
 [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#retry-the-16-capped-starts-with-distinct-actions).
+
+## Recover two capped ranges for the 390-board target
+
+All 31 suffix layers pass. The final first-I preimage has
+two output-capped ranges and 20 exact ranges. The recovery
+preflight binds every input range and schedules eight smaller
+recomputations. The full packed directory and forward checks
+remain open. The full and optional Bend suites were skipped
+for this documentation change. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).

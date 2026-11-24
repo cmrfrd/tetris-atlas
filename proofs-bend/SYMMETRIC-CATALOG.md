@@ -1196,3 +1196,28 @@ in sorted order. The hints only determine which prefix to
 try first. Every exclusion needs fresh discovery and
 reordered replay against the enlarged suffix layers. The
 larger inverse and forward results are pending.
+
+### Recover two output-capped first-I ranges
+
+The 390-board run completes all 31 suffix masks in 199
+independently checked partitions. The layer after I then L
+contains 576 states. The exact L preimage contains 22,133.
+The final I preimage has 20 completed ranges and two ranges
+that reach the 65,536-row per-part cap.
+
+The recovery preflight binds each completed result to its
+exact input bytes and verifies the complete interval map.
+Reuse the 20 accepted ranges and split each capped 1,024-row
+range into four ranges of 256. The recovered join and
+independent disk audit compare the full packed row union.
+Forward requests will then replay any earlier counterprefix
+against the larger target. This recovery shares the next
+four-worker checkpoint with the 16-start distinct-action
+retry, after the running 168-cell check.
+
+The audited suffix and recovery preflight receipts at
+`artifacts/phase-two-390-partitioned/` have SHA-256
+`001135d08523c009bbe2c7b0baf0597823214862b0e5dc03e1194b0aeefd8bae`
+and `dc7d7241a0049d0bada376961848b0b4ebb9f0bf0676419db2f951b4c4c76830`.
+The full 390-board exclusion or a surviving handoff remains
+open.
