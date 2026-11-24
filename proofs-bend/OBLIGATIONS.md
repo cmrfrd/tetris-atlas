@@ -215,10 +215,13 @@ second bag. The 28-board phase-four inverse check extends avoidance to
 117 boards. Neither reached phase-six parent can guarantee entry into
 that slice after I and another opening piece. The catalog has empty closure.
 
-[COMPACT-IO.md](COMPACT-IO.md) verifies two phase-four starts and 240
-phase-two continuations. The selected parent reaches a two-bag phase-four
-board on 18 of 120 I-then-O orders, up from ten. The expanded catalog
-has empty closure.
+[COMPACT-IO.md](COMPACT-IO.md) checks all 9,496 pending phase-two
+continuations with four batched workers. The selected reached parent
+now guarantees two bags after every one of the 120 I-then-O orders.
+The whole graft reaches phase-four boards with two further checked bags
+on 1,190 of 5,040 orders. The 31,327-policy catalog prunes to 98, 15 and
+zero boards. Guaranteed entry from empty and a nonempty closed policy
+remain open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

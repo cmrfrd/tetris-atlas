@@ -168,8 +168,8 @@ more two-bag handoffs on branches from the reached three-bag winners.
 [I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) checks new continuations
 on I-first branches of both reached phase-six parents.
 
-[COMPACT-IO.md](COMPACT-IO.md) checks a compact I-then-O suffix and reduces
-its downstream phase-two continuation workload.
+[COMPACT-IO.md](COMPACT-IO.md) checks a compact I-then-O suffix and
+guarantees two additional bags on that entire branch.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.

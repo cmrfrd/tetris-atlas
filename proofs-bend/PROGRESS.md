@@ -4890,3 +4890,10 @@ cheapest fixed two-draw branch needs 18,225 new phase-two starts.
 [COMPACT-IO.md](COMPACT-IO.md) cuts the projected phase-two workload
 to 9,736, verifies 240 continuations and expands checked I-then-O
 coverage through both next bags from ten to 18 of 120 orders.
+
+## Finish the I-then-O branch with bounded parallel verification
+
+[COMPACT-IO.md](COMPACT-IO.md) verifies all 9,496 remaining phase-two
+starts with four workers. Full compiled Bend composition and an
+indexed replay agree on all 120 I-then-O orders plus two additional
+bags. The enlarged policy catalog has empty closure.
