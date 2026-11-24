@@ -4551,3 +4551,11 @@ phase-zero and phase-two targets at full capacity. The only
 phase-four predecessor of the phase-two targets lies inside
 the already excluded phase-four target. Composing the
 five cases rules out guaranteed entry at any bag horizon.
+
+
+## Widen the exact phase-four start domain
+
+[REACHED-I-FIRST.md](REACHED-I-FIRST.md) extends the 36-board
+target's classification through 24 occupied cells. The
+verified upper layer equals the same eight known winners,
+so the wider budget introduces no additional starts.

@@ -45,7 +45,8 @@ remain open.
 
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds eight exact
 phase-four winners for the 36-board phase-two target
-within budget 42. The two reached winners use 19 target
+within budget 52, covering up to 24 occupied cells. The two
+reached winners use 19 target
 boards and cover every fourth- and fifth-bag order after
 115,013 three-bag prefixes, giving 2,921,514,220,800 checked
 five-bag orders. Universal entry and safe renewal remain open.

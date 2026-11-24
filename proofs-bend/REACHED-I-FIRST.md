@@ -151,3 +151,34 @@ a new conditional route from empty.
 [SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) extends the
 162-row policy's two destinations through every fifth-
 and sixth-bag order.
+
+## Widen the source budget to 24 occupied cells
+
+Keep the same 36-board phase-two target and increase the
+phase-four budget from 42 to 52. This includes all
+normalized, collectively packed live phase-four boards
+with at most 24 occupied cells. The exact scan completes
+95 layers, with three work-capped layers and 29 omitted
+dependencies. Every exact layer restricts to the earlier
+budget-42 layer.
+
+Use the verified exact layers as inputs for an upper-bound
+pass. At a mask with missing dependencies, retaining only
+the available draw constraints can enlarge the winning set.
+Both enumerators independently verify 27 additional upper
+layers. Five masks remain unresolved, while the full-bag
+upper layer is exactly the eight previously certified
+winners. Those eight programs establish the matching lower
+bound, so **the winning start set is unchanged through 24
+occupied cells**. In particular the wider budget introduces
+no new reached starts on the audited third-bag frontier.
+
+The four-worker exact and upper runs took 183.0 and 55.7
+seconds, peaking at 237 and 243 MiB per observed command.
+Artifacts are under `artifacts/reached-four-wide/`. The
+comparison digest is
+`d111a26f122681f9e4089ddcd06bb1b89ec548f46d0edcbc40cf9af5fe56894a`.
+The focused checks used the Game at source revision
+`7723c0c4` and passed. Full Bend, optional and Rust suites
+were skipped for this documentation-only change. Larger
+boards, wider targets and guaranteed entry remain open.
