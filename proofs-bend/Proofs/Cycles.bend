@@ -7,17 +7,6 @@ import ../Rules/Arithmetic.bend as M
 import ./GameHistory.bend as GameHistory
 import ./Arithmetic.bend as A
 
-def predecessor(n: Nat) -> Nat:
-  match n:
-    case 0n: 0n
-    case 1n+p: p
-
-def cancel_left(+a: Nat, +b: Nat, +c: Nat, eq: {Nat.add(a, b) == Nat.add(a, c) : Nat}) -> {b == c : Nat}:
-  match a:
-    case 0n: eq
-    case 1n+p:
-      cancel_left(p, b, c, Equal.cong(Nat, Nat, value => predecessor(value), 1n+Nat.add(p, b), 1n+Nat.add(p, c), eq))
-
 def mul_assoc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mul(a, Nat.mul(b, c)) : Nat}:
   match a:
     case 0n: {==}
@@ -29,7 +18,7 @@ def mul_assoc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mu
 def cancel_cells(+before: Nat, +after: Nat, +lines: Nat, +pieces: Nat,
   same: {after == before : Nat}, balance: {Nat.add(after, Nat.mul(lines, 10n)) == Nat.add(before, Nat.mul(pieces, 4n)) : Nat}) ->
   {Nat.mul(lines, 10n) == Nat.mul(pieces, 4n) : Nat}:
-  cancel_left(before, Nat.mul(lines, 10n), Nat.mul(pieces, 4n),
+  A.cancel_left(before, Nat.mul(lines, 10n), Nat.mul(pieces, 4n),
     Equal.trans(Nat, Nat.add(before, Nat.mul(lines, 10n)), Nat.add(after, Nat.mul(lines, 10n)), Nat.add(before, Nat.mul(pieces, 4n)),
       Equal.cong(Nat, Nat, value => Nat.add(value, Nat.mul(lines, 10n)), before, after, Equal.sym(Nat, after, before, same)), balance))
 

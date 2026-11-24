@@ -65,11 +65,6 @@ def smaller_different(+id: Nat, +skip: Nat) -> {Nat.is_eq(id, 1n+Nat.add(skip, i
         {Nat.is_eq(1n+p, 1n+_) == False{} : Bool}
       smaller_different(p, skip)
 
-def pred(n: Nat) -> Nat:
-  match n:
-    case 0n: 0n
-    case 1n+p: p
-
 def positional(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.ReturnTarget,
   +checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Row.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
   {Cursor.find(rows, 1n+id) == Row.at(skip, rows) : Maybe<&2, Cursor.Cursor>}:
@@ -98,7 +93,7 @@ def positional(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.Re
         {Cursor.choose(_, Cursor.Cursor{head, older}, unit => Cursor.find(older, 1n+id)) ==
           Row.at(p, older) : Maybe<&2, Cursor.Cursor>}
       positional(p, older, id, goal, Equality.and_right(Dag.local(head, older, goal), Dag.check(older, goal), checked),
-        Equal.cong(Nat, Nat, n => pred(n), count, target, sized))
+        Equal.cong(Nat, Nat, n => Arithmetic.predecessor(n), count, target, sized))
 
 def sub_zero(+n: Nat) -> {Nat.sub(n, 0n) == n : Nat}:
   match n:

@@ -1,5 +1,16 @@
 import Base
 
+def predecessor(n: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p: p
+
+def cancel_left(+a: Nat, +b: Nat, +c: Nat, eq: {Nat.add(a, b) == Nat.add(a, c) : Nat}) -> {b == c : Nat}:
+  match a:
+    case 0n: eq
+    case 1n+p:
+      cancel_left(p, b, c, Equal.cong(Nat, Nat, value => predecessor(value), 1n+Nat.add(p, b), 1n+Nat.add(p, c), eq))
+
 def add_zero(n: Nat) -> {Nat.add(n, 0n) == n : Nat}:
   match n:
     case 0n: {==}

@@ -3486,3 +3486,10 @@ search found only self references. Focused ordinary checking of
 `artifacts/proof-slim-first/`. Public laws and Game semantics are unchanged.
 The full default suite will be rerun after the sequential consolidation pass.
 The infinite-play search remains paused; optional kernel validation is unrun.
+
+
+Arithmetic consolidation moves additive cancellation into `Proofs/Arithmetic`
+and reuses it for cycle balance and bag exhaustion. The seven nested predecessor
+applications are replaced by cancellation of seven; row addressing also uses
+the common predecessor. All four changed modules pass focused ordinary checks.
+The public statements, hypotheses and proof-checker limits are unchanged.
