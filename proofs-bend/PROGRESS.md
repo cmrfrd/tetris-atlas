@@ -4878,3 +4878,9 @@ from both reached phase-six parents even with the first piece fixed.
 continuations and extends four-bag coverage from each reached winner
 to 864,360 two-bag prefixes, including 178,920 with I opening
 the second bag. The catalog retains 78, fifteen and zero starts.
+
+## Verify avoidance for 117 boards and cost the I-first branches
+
+[I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) excludes a guaranteed
+handoff to the 28-board phase-four slice after I-first. The
+cheapest fixed two-draw branch needs 18,225 new phase-two starts.

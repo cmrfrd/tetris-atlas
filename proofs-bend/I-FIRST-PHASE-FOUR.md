@@ -90,3 +90,67 @@ independent Game replay and catalog checks passed. `make check`
 passed all four ordinary entries covering 132 Bend files. The
 full Bend and Rust suites, additional skill tools and the
 optional kernel verdict were skipped.
+
+## Check ingress into the 28-board phase-four slice
+
+Add the two new starts to the previous 26-board phase-four
+slice. The 28-board target contains all 25 current phase-four
+starts with two checked bags. Fix I first from phase six and
+use the 204-cell budget for the normalized starting board and
+seven incoming pieces. Both exact enumerators agree on 51
+layers. Two masks hit caps, leaving ten dependent masks
+uncomputed. The independent conservative check verifies 60
+upper layers and finds the six-piece layer after I empty.
+
+The exact-layer comparison finds 395, 3,292, 2,596, 433 and
+three added states in the jointly completed rank-one through
+rank-five layers, respectively. The additions still leave
+the six-piece upper layer empty. The other four phase
+obstructions carry forward, extending the avoidance result
+to **117 boards**, including all 78 first-round survivors.
+[Five-phase argument](FIVE-PHASE-AVOIDANCE.md)
+
+Test both reached phase-six parents for all ordered pairs
+of opening draws containing I. Replay every legal placement
+for each pair and check membership in the corresponding
+audited five-piece upper layer. When I opens the bag, the
+next piece may be any of the other six. When I is second,
+the preceding piece may be any of those six. The two
+screens make 16,400 and 17,040 placement attempts,
+respectively. Neither finds an eligible reply under the
+required upper layer at either reached parent. For the
+second screen the I-first single-step controls are included
+in its attempt count.
+
+## Cost of completing a fixed I-first branch
+
+Replay all twelve I-first branches, one for each parent
+and each possible second piece. Each covers 120 draw
+orders. For a destination without two checked bags, use the
+recorded phase-four option with the fewest missing
+phase-two continuations. Stream the catalog to find those
+options and take the exact union of missing starts for each
+branch.
+
+The smallest such union is for I then O at the first
+parent. Its fixed policy reaches 21 boards. Ten draw
+orders already have a checked two-bag continuation.
+The remaining destinations need **20 phase-four policies
+and 18,225 additional phase-two starts** under this
+selection. These counts describe the fixed phase-six policy
+and the chosen phase-four options. Changing those policies
+can change the amount of work. Safe closure and universal
+entry from empty remain open.
+
+The exact and upper passes take 77.5 and 25.8 seconds with
+up to four Game workers and peak at 170.4 and 196.8 MiB
+RSS per observed command. The catalog scan takes 2.5 seconds
+at 44.4 MiB RSS. Aggregate memory is unmeasured.
+
+At revision `b3e38e1c`, inputs and receipts are under
+`artifacts/i-first-phase-four-ingress/`. The SHA-256 of
+`manifest.json` is
+`577637b3c7f4915b0aa09bcad6c74d5a045625ed7a8078788bfef2916593e51c`.
+The focused inverse, Game and catalog checks passed, as
+did `make check`. Full Bend and Rust suites, additional
+skill tools and the optional kernel verdict were skipped.

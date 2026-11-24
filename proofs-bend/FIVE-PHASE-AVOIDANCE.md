@@ -147,3 +147,7 @@ including both whole-bag winners for the widened phase-six slice.
 [REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) expands
 avoidance to 115 boards. The enlarged 26-board phase-four slice
 still has an empty six-piece upper layer after I-first from phase six.
+
+[I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) extends avoidance to 117
+boards. The widened 28-board phase-four slice still has an empty
+six-piece upper layer after I-first from phase six.

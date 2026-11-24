@@ -211,7 +211,9 @@ return to the wider phase-four slice. Safe closure remains open.
 [I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) verifies 663 more
 continuations and adds two two-bag phase-four targets. Each reached winner
 has four-bag coverage after 178,920 two-bag prefixes with I opening the
-second bag. The catalog still has empty closure.
+second bag. The 28-board phase-four inverse check extends avoidance to
+117 boards. Neither reached phase-six parent can guarantee entry into
+that slice after I and another opening piece. The catalog has empty closure.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
