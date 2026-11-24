@@ -2,7 +2,6 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Placement.bend as P
 import ../Tetris/Occupancy.bend as O
-import ../Tetris/RowSupport.bend as Support
 import ../Tetris/RowRestore.bend as Rows
 import ../Tetris/ParentRestore.bend as R
 import ../Tetris/State.bend as State
@@ -78,9 +77,9 @@ def overlay(+board: G.Board,+sprite: G.Board,disjoint: P.BoardDisjoint(board,spr
 
 def merge(+board: G.Board,+piece: G.Piece,+rotation: G.Rotation,+column: Nat,
   live: {G.is_lost(board) == False{} : Bool}) ->
-  {R.erase(G.merge(board,G.shape(piece,rotation),column),Support.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
+  {R.erase(G.merge(board,G.shape(piece,rotation),column),P.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
   +shape = G.shape(piece,rotation)
-  +sprite = Support.sprite(board,shape,column)
+  +sprite = P.sprite(board,shape,column)
   Equal.trans(G.Board,R.erase(G.merge(board,shape,column),sprite),R.erase(P.or_board(board,sprite),sprite),board,
     Equal.cong(G.Board,G.Board,value => R.erase(value,sprite),G.merge(board,shape,column),P.or_board(board,sprite),Merge.actual(board,shape,column)),
     overlay(board,sprite,Collision.actual(board,piece,rotation,column,live)))
@@ -89,11 +88,11 @@ def cleared(+board: G.Board,+piece: G.Piece,+rotation: G.Rotation,+column: Nat,
   live: {G.is_lost(board) == False{} : Bool},normalized: {G.full_rows(board) == 0 : U32}) ->
   {R.restore(O.result(G.clear(4n,G.full_rows(G.merge(board,G.shape(piece,rotation),column)),G.merge(board,G.shape(piece,rotation),column),0n,
     U32.is_zero(G.full_rows(G.merge(board,G.shape(piece,rotation),column))))),G.full_rows(G.merge(board,G.shape(piece,rotation),column)),
-    Support.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
+    P.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
   +shape = G.shape(piece,rotation)
   +placed = G.merge(board,shape,column)
   +mask = G.full_rows(placed)
-  +sprite = Support.sprite(board,shape,column)
+  +sprite = P.sprite(board,shape,column)
   Equal.trans(G.Board,R.restore(O.result(G.clear(4n,mask,placed,0n,U32.is_zero(mask))),mask,sprite),R.erase(placed,sprite),board,
     Equal.cong(G.Board,G.Board,value => R.erase(value,sprite),Rows.board(O.result(G.clear(4n,mask,placed,0n,U32.is_zero(mask))),mask),placed,
       RowRestore.clear_lift(placed,G.clear(4n,mask,placed,0n,U32.is_zero(mask)),Budget.clear_exact(board,shape,column,normalized))),
@@ -121,26 +120,26 @@ def finish(+parent: G.Board,+mask: U32,+sprite: G.Board,remaining: U32,cleared: 
 
 def play_if(+board: G.Board,remaining: U32,+shape: G.Shape,+column: Nat,valid: Bool,
   recovered: {R.restore(O.result(G.clear(4n,G.full_rows(G.merge(board,shape,column)),G.merge(board,shape,column),0n,
-    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),G.full_rows(G.merge(board,shape,column)),Support.sprite(board,shape,column)) == board : G.Board}) ->
-  Recovered(board,G.full_rows(G.merge(board,shape,column)),Support.sprite(board,shape,column),G.play_if(board,remaining,shape,column,valid)):
+    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),G.full_rows(G.merge(board,shape,column)),P.sprite(board,shape,column)) == board : G.Board}) ->
+  Recovered(board,G.full_rows(G.merge(board,shape,column)),P.sprite(board,shape,column),G.play_if(board,remaining,shape,column,valid)):
   match valid:
     case False{}: Unit{}
     case True{}:
       +placed = G.merge(board,shape,column)
       +mask = G.full_rows(placed)
-      finish(board,mask,Support.sprite(board,shape,column),remaining,G.clear(4n,mask,placed,0n,U32.is_zero(mask)),recovered)
+      finish(board,mask,P.sprite(board,shape,column),remaining,G.clear(4n,mask,placed,0n,U32.is_zero(mask)),recovered)
 
 def play_shape(+board: G.Board,remaining: U32,+shape: G.Shape,+column: Nat,
   recovered: {R.restore(O.result(G.clear(4n,G.full_rows(G.merge(board,shape,column)),G.merge(board,shape,column),0n,
-    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),G.full_rows(G.merge(board,shape,column)),Support.sprite(board,shape,column)) == board : G.Board}) ->
-  Recovered(board,G.full_rows(G.merge(board,shape,column)),Support.sprite(board,shape,column),G.play_shape(board,remaining,shape,column)):
+    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),G.full_rows(G.merge(board,shape,column)),P.sprite(board,shape,column)) == board : G.Board}) ->
+  Recovered(board,G.full_rows(G.merge(board,shape,column)),P.sprite(board,shape,column),G.play_shape(board,remaining,shape,column)):
   match shape:
     case G.Shape{+a,+b,+c,+d,+width}:
       play_if(board,remaining,G.Shape{a,b,c,d,width},column,Nat.is_le(column,Nat.sub(10n,width)),recovered)
 
 def play(+board: G.Board,remaining: U32,+piece: G.Piece,+rotation: G.Rotation,+column: Nat,
   live: {G.is_lost(board) == False{} : Bool},normalized: {G.full_rows(board) == 0 : U32}) ->
-  Recovered(board,G.full_rows(G.merge(board,G.shape(piece,rotation),column)),Support.sprite(board,G.shape(piece,rotation),column),
+  Recovered(board,G.full_rows(G.merge(board,G.shape(piece,rotation),column)),P.sprite(board,G.shape(piece,rotation),column),
     G.play(G.Turn{board,remaining,piece},rotation,column)):
   play_shape(board,remaining,G.shape(piece,rotation),column,cleared(board,piece,rotation,column,live,normalized))
 
@@ -153,6 +152,6 @@ def transfer(+board: G.Board,+mask: U32,+sprite: G.Board,+outcome: G.Outcome,+ne
 def successful(+board: G.Board,+remaining: U32,+piece: G.Piece,+rotation: G.Rotation,+column: Nat,+next: G.State,+lines: Nat,
   live: {G.is_lost(board) == False{} : Bool},normalized: {G.full_rows(board) == 0 : U32},
   accepted: {G.play(G.Turn{board,remaining,piece},rotation,column) == G.Played{next,lines} : G.Outcome}) ->
-  {R.restore(State.state_board(next),G.full_rows(G.merge(board,G.shape(piece,rotation),column)),Support.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
-  transfer(board,G.full_rows(G.merge(board,G.shape(piece,rotation),column)),Support.sprite(board,G.shape(piece,rotation),column),
+  {R.restore(State.state_board(next),G.full_rows(G.merge(board,G.shape(piece,rotation),column)),P.sprite(board,G.shape(piece,rotation),column)) == board : G.Board}:
+  transfer(board,G.full_rows(G.merge(board,G.shape(piece,rotation),column)),P.sprite(board,G.shape(piece,rotation),column),
     G.play(G.Turn{board,remaining,piece},rotation,column),next,lines,accepted,play(board,remaining,piece,rotation,column,live,normalized))

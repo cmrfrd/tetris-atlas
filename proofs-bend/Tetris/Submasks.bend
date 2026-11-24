@@ -3,7 +3,6 @@ import ./Equality.bend as E
 import ./Game.bend as G
 import ./Placement.bend as P
 import ./Occupancy.bend as O
-import ./RowSupport.bend as Support
 
 def prefix(+n: Nat,+bit: Bool,values: +List<Word(n)>) -> +List<Word(1n+n)>:
   match values:
@@ -35,7 +34,7 @@ def masks(allowed: U32) -> +List<U32>:
 
 # The game-facing carrier never exceeds four support rows, including raw clipping.
 def support(+board: G.Board,+shape: G.Shape,+column: Nat) -> U32:
-  U32.and(P.merge_band(board,shape,column),O.rows(Support.sprite(board,shape,column)))
+  U32.and(P.merge_band(board,shape,column),O.rows(P.sprite(board,shape,column)))
 
 def actual(board: G.Board,shape: G.Shape,column: Nat) -> +List<U32>:
   masks(support(board,shape,column))

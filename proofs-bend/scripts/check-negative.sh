@@ -384,7 +384,7 @@ import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/Cells.bend as C
 import ../../proofs-bend/Tetris/Occupancy.bend as O
-import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/Placement.bend as R
 import ../../proofs-bend/Tetris/State.bend as S
 def parent() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,1}
 law omit_sprite_normalization:
@@ -396,7 +396,7 @@ import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/Cells.bend as C
 import ../../proofs-bend/Tetris/Occupancy.bend as O
-import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/Placement.bend as R
 import ../../proofs-bend/Tetris/State.bend as S
 law omit_sprite_full_row:
   {O.at(R.sprite(G.empty(),G.shape(G.O{},G.R0{}),0n),2n) == True{} : Bool}
@@ -407,7 +407,7 @@ import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/Cells.bend as C
 import ../../proofs-bend/Tetris/Occupancy.bend as O
-import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/Placement.bend as R
 import ../../proofs-bend/Tetris/State.bend as S
 def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
 def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
@@ -419,7 +419,7 @@ cat > "$scratch/parent-overlapping-overlay.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/ParentRestore.bend as R
-import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Placement.bend as Support
 import ../../proofs-bend/Tetris/Occupancy.bend as O
 law omit_parent_disjointness:
   {R.erase(G.Board{1,0,0,0,0,0,0,0,0,0},G.Board{1,0,0,0,0,0,0,0,0,0}) == G.Board{1,0,0,0,0,0,0,0,0,0} : G.Board}
@@ -429,7 +429,7 @@ cat > "$scratch/parent-merge-without-live.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/ParentRestore.bend as R
-import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Placement.bend as Support
 import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
 law omit_parent_merge_live:
@@ -440,7 +440,7 @@ cat > "$scratch/parent-play-without-live.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/ParentRestore.bend as R
-import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Placement.bend as Support
 import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
 law omit_parent_play_live:
@@ -451,7 +451,7 @@ cat > "$scratch/parent-clear-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/ParentRestore.bend as R
-import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Placement.bend as Support
 import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
 def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
@@ -463,7 +463,7 @@ cat > "$scratch/parent-play-without-acceptance.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
 import ../../proofs-bend/Tetris/ParentRestore.bend as R
-import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Placement.bend as Support
 import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 law omit_parent_accepted_result:

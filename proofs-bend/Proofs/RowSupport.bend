@@ -3,7 +3,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
 import ../Tetris/Occupancy.bend as O
-import ../Tetris/RowSupport.bend as R
 import ./FullClear.bend as FullClear
 import ../Tetris/State.bend as State
 import ./WordEquality.bend as WordEq
@@ -101,9 +100,9 @@ def overlay_frame(+board: G.Board,+sprite: G.Board) ->
       WordEq.u32(Word.and(32n,after_words(32n,a,b,c,d,e,f,g,h,i,j,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9),Word.not(32n,any_words(32n,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9))),Word.and(32n,all_words(32n,a,b,c,d,e,f,g,h,i,j),Word.not(32n,any_words(32n,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9))),word_frame(32n,a,b,c,d,e,f,g,h,i,j,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9))
 
 def merge_frame(+board: G.Board,+shape: G.Shape,+column: Nat) ->
-  {U32.and(G.full_rows(G.merge(board,shape,column)),U32.not(O.rows(R.sprite(board,shape,column)))) ==
-    U32.and(G.full_rows(board),U32.not(O.rows(R.sprite(board,shape,column)))) : U32}:
-  +sprite = R.sprite(board,shape,column)
+  {U32.and(G.full_rows(G.merge(board,shape,column)),U32.not(O.rows(P.sprite(board,shape,column)))) ==
+    U32.and(G.full_rows(board),U32.not(O.rows(P.sprite(board,shape,column)))) : U32}:
+  +sprite = P.sprite(board,shape,column)
   +mask = U32.not(O.rows(sprite))
   Equal.trans(U32,U32.and(G.full_rows(G.merge(board,shape,column)),mask),
     U32.and(G.full_rows(P.or_board(board,sprite)),mask),U32.and(G.full_rows(board),mask),
@@ -113,8 +112,8 @@ def merge_frame(+board: G.Board,+shape: G.Shape,+column: Nat) ->
 
 def supported(+board: G.Board,+shape: G.Shape,+column: Nat,
   normalized: {G.full_rows(board) == 0 : U32}) ->
-  {U32.and(G.full_rows(G.merge(board,shape,column)),U32.not(O.rows(R.sprite(board,shape,column)))) == 0 : U32}:
-  +mask = U32.not(O.rows(R.sprite(board,shape,column)))
+  {U32.and(G.full_rows(G.merge(board,shape,column)),U32.not(O.rows(P.sprite(board,shape,column)))) == 0 : U32}:
+  +mask = U32.not(O.rows(P.sprite(board,shape,column)))
   Equal.trans(U32,U32.and(G.full_rows(G.merge(board,shape,column)),mask),U32.and(G.full_rows(board),mask),0,
     merge_frame(board,shape,column),
     Equal.trans(U32,U32.and(G.full_rows(board),mask),U32.and(0,mask),0,
@@ -155,9 +154,9 @@ def cell_included(+left: U32,+right: U32,+row: Nat,
 def touched(+board: G.Board,+shape: G.Shape,+column: Nat,+row: Nat,
   normalized: {G.full_rows(board) == 0 : U32},
   full: {C.full_at(G.merge(board,shape,column),row) == True{} : Bool}) ->
-  {O.at(R.sprite(board,shape,column),row) == True{} : Bool}:
+  {O.at(P.sprite(board,shape,column),row) == True{} : Bool}:
   +merged = G.merge(board,shape,column)
-  +sprite = R.sprite(board,shape,column)
+  +sprite = P.sprite(board,shape,column)
   Equal.trans(Bool,O.at(sprite,row),C.cell(O.rows(sprite),row),True{},
     Equal.sym(Bool,C.cell(O.rows(sprite),row),O.at(sprite,row),Occupancy.exact(sprite,row)),
     cell_included(G.full_rows(merged),O.rows(sprite),row,supported(board,shape,column,normalized),
@@ -177,8 +176,8 @@ def clear_lift(+original: G.Board,+sprite: G.Board,cleared: G.Board & Nat,
 def clear_bound(+board: G.Board,+shape: G.Shape,+column: Nat,
   +normalized: {G.full_rows(board) == 0 : U32}) ->
   {Nat.is_le(State.lines(G.clear(4n,G.full_rows(G.merge(board,shape,column)),G.merge(board,shape,column),0n,
-    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),C.column_count(O.rows(R.sprite(board,shape,column)))) == True{} : Bool}:
-  clear_lift(G.merge(board,shape,column),R.sprite(board,shape,column),
+    U32.is_zero(G.full_rows(G.merge(board,shape,column))))),C.column_count(O.rows(P.sprite(board,shape,column)))) == True{} : Bool}:
+  clear_lift(G.merge(board,shape,column),P.sprite(board,shape,column),
     G.clear(4n,G.full_rows(G.merge(board,shape,column)),G.merge(board,shape,column),0n,U32.is_zero(G.full_rows(G.merge(board,shape,column)))),
     Budget.clear_exact(board,shape,column,normalized),
-    Subset.u32_count(G.full_rows(G.merge(board,shape,column)),O.rows(R.sprite(board,shape,column)),supported(board,shape,column,normalized)))
+    Subset.u32_count(G.full_rows(G.merge(board,shape,column)),O.rows(P.sprite(board,shape,column)),supported(board,shape,column,normalized)))

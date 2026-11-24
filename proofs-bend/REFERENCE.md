@@ -51,8 +51,9 @@ maintaining a second exhaustive law list. Representative entry points:
 | Inverse composition | `inverse_partition_split`, `inverse_partition_join`, `inverse_incremental_split`, `inverse_incremental_join` | Supplied replies/turns; host enumeration coverage is a separate obligation |
 
 Common arithmetic, counting and bit lemmas live in `Proofs/Arithmetic.bend`,
-`Proofs/Count.bend` and `Proofs/Bits.bend`. `Tetris/Cells.columns` supplies a
-proof-only view of the fixed board; `Tetris/ColumnPairs` shares paired columns.
+`Proofs/Count.bend` and `Proofs/Bits.bend`. `Tetris/Cells` supplies both the
+fixed-board column view and paired-column observations. `Tetris/Placement.sprite`
+describes the actual pre-clear sprite beside the other placement observations.
 `Proofs/Contact` separates catalog contact implications from selection of the
 limiting column. `Proofs/OccupancyDrop` reuses general zero-padding fold lemmas.
 Structural physical cell counting does not assume a general SWAR-popcount theorem.
@@ -64,6 +65,12 @@ claims do not merely compare an implementation with itself. The kernel imports
 only Base. There is no parallel `Rules/` tree.
 The complete-clearing postcondition lives with its proof in `Proofs/FullClear.bend`;
 basic clear bounds remain in `Proofs/Clearing.bend`.
+
+`LAWS.bend` contains public declarations only. Shape observations belong to
+`Tetris/Geometry`; the width accessor is `Tetris/Placement.shape_width`.
+`Proofs/Geometry.catalog` establishes cell count, offsets, width and checkerboard
+counts in one case split; public proofs project the corresponding fact. The
+independent coordinate-correspondence proof remains `Proofs/Geometry.exact`.
 
 `Tetris/Equality.Member` is the shared exact list-membership predicate. Policy,
 inverse and submask modules specialize it to their element types, preserving

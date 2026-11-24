@@ -39,39 +39,9 @@ import ./Tetris/BoundaryKey.bend as BoundaryKey
 import ./Tetris/Occupancy.bend as Occupancy
 import ./Tetris/HeightEnvelope.bend as HeightEnvelope
 import ./Tetris/RowRestore.bend as RowRestore
-import ./Tetris/RowSupport.bend as RowSupport
 import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
-
-# Proof-facing predicates stay outside the runtime core.
-def column_valid(+column: U32) -> Bool:
-  Bool.and(U32.is_eq(U32.and(column, 268435452), 0),
-    Bool.or(U32.is_zero(column), Bool.and(U32.is_ne(Game.nibble(column), 0),
-      Nat.is_eq(Game.bottom(column), U32.ctz(Game.nibble(column))))))
-
-def offsets_valid(shape: Game.Shape) -> Bool:
-  Game.Shape{a, b, c, d, width} = shape
-  Bool.and(Bool.and(column_valid(a), column_valid(b)),
-           Bool.and(column_valid(c), column_valid(d)))
-
-def cells(shape: Game.Shape) -> Nat:
-  Game.Shape{a, b, c, d, width} = shape
-  Nat.add(Nat.add(U32.popcount(Game.nibble(a)), U32.popcount(Game.nibble(b))),
-          Nat.add(U32.popcount(Game.nibble(c)), U32.popcount(Game.nibble(d))))
-
-def column_active(index: Nat, width: Nat, column: U32) -> Bool:
-  Bool.not(Bool.xor(Nat.is_lt(index, width), U32.is_ne(Game.nibble(column), 0)))
-
-def width_valid(shape: Game.Shape) -> Bool:
-  Game.Shape{a, b, c, d, +width} = shape
-  Bool.and(Bool.and(Nat.is_le(1n, width), Nat.is_le(width, 4n)),
-    Bool.and(Bool.and(column_active(0n, width, a), column_active(1n, width, b)),
-             Bool.and(column_active(2n, width, c), column_active(3n, width, d))))
-
-def width(shape: Game.Shape) -> Nat:
-  Game.Shape{a, b, c, d, width} = shape
-  width
 
 # Guarantees: reversing all ten board columns twice restores every original word.
 # Why it matters: mirrored states can be mapped back without losing board data.
@@ -341,7 +311,7 @@ law exhausted_refills:
 law shape_cells:
   for piece: Game.Piece
   for rotation: Game.Rotation
-  {cells(Game.shape(piece, rotation)) == 4n : Nat}
+  {Geometry.cells(Game.shape(piece, rotation)) == 4n : Nat}
 
 # Guarantees: each canonical sprite matches the two-color population of its orientation.
 # Why it matters: a translated T contributes odd counts, and every other piece contributes two of each color.
@@ -366,14 +336,14 @@ law checkerboard_translation:
 law shape_offsets:
   for piece: Game.Piece
   for rotation: Game.Rotation
-  {offsets_valid(Game.shape(piece, rotation)) == True{} : Bool}
+  {Geometry.offsets_valid(Game.shape(piece, rotation)) == True{} : Bool}
 
 # Guarantees: width is 1..4 and exactly the columns below that width are occupied.
 # Why it matters: the window method must not wrap any occupied cell past a wall.
 law shape_width:
   for piece: Game.Piece
   for rotation: Game.Rotation
-  {width_valid(Game.shape(piece, rotation)) == True{} : Bool}
+  {Geometry.width_valid(Game.shape(piece, rotation)) == True{} : Bool}
 
 # Guarantees: writing back a window just read preserves the complete board.
 # Why it matters: local placement must preserve every other physical column.
@@ -401,7 +371,7 @@ law right_wall:
   for +rotation: Game.Rotation
   for extra: Nat
   {Game.play(Game.Turn{board, remaining, piece}, rotation,
-    Nat.add(Nat.sub(11n, width(Game.shape(piece, rotation))), extra)) == Game.Invalid{} : Game.Outcome}
+    Nat.add(Nat.sub(11n, Placement.shape_width(Game.shape(piece, rotation))), extra)) == Game.Invalid{} : Game.Outcome}
 
 # Guarantees: every packed orientation is exactly the independent four-cell diagram.
 # Why it matters: four cells and a plausible width alone do not identify a tetromino.
@@ -1688,7 +1658,7 @@ law merge_rows_touch_sprite:
   for +column: Nat
   for normalized: {Game.full_rows(board) == 0 : U32}
   {U32.and(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
-    U32.not(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == 0 : U32}
+    U32.not(Occupancy.rows(Placement.sprite(board,Game.shape(piece,rotation),column)))) == 0 : U32}
 
 # Guarantees: every full pre-clear merged row on a normalized board contains a cell from the actual landed sprite.
 # Why it matters: the mask inclusion also agrees with independent per-cell row observations.
@@ -1700,7 +1670,7 @@ law merge_full_row_touched:
   for +row: Nat
   for normalized: {Game.full_rows(board) == 0 : U32}
   for full: {Cells.full_at(Game.merge(board,Game.shape(piece,rotation),column),row) == True{} : Bool}
-  {Occupancy.at(RowSupport.sprite(board,Game.shape(piece,rotation),column),row) == True{} : Bool}
+  {Occupancy.at(Placement.sprite(board,Game.shape(piece,rotation),column),row) == True{} : Bool}
 
 # Guarantees: correctly initialized four-fuel clearing after a normalized merge reports no more lines than the sprite occupies distinct rows.
 # Why it matters: orientation-sensitive bounds count rows before compaction rather than tetromino cells.
@@ -1713,7 +1683,7 @@ law clear_sprite_row_bound:
   {Nat.is_le(State.lines(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
     Game.merge(board,Game.shape(piece,rotation),column),0n,
     U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
-    Cells.column_count(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == True{} : Bool}
+    Cells.column_count(Occupancy.rows(Placement.sprite(board,Game.shape(piece,rotation),column)))) == True{} : Bool}
 
 # Guarantees: erasing a disjoint sprite from a raw cellwise OR overlay recovers the exact original board.
 # Why it matters: inverse placement must remove only added cells while preserving every old cell.
@@ -1732,7 +1702,7 @@ law erase_actual_merge:
   for +column: Nat
   for live: {Game.is_lost(board) == False{} : Bool}
   {ParentRestore.erase(Game.merge(board,Game.shape(piece,rotation),column),
-    RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+    Placement.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
 
 # Guarantees: on a live normalized parent, restoring the actual four-fuel clear using its original full mask and landed sprite recovers that parent.
 # Why it matters: inverse search must insert deleted full rows before removing the placed piece.
@@ -1745,7 +1715,7 @@ law restore_parent_after_clear:
   for normalized: {Game.full_rows(board) == 0 : U32}
   {ParentRestore.restore(Occupancy.result(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
     Game.merge(board,Game.shape(piece,rotation),column),0n,U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
-    Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+    Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),Placement.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
 
 # Guarantees: an actual successful play from a live normalized parent can be reversed to that board using its original merged full mask and sprite.
 # Why it matters: actual Played successor boards must agree with the conditional inverse geometry.
@@ -1761,7 +1731,7 @@ law restore_parent_after_play:
   for normalized: {Game.full_rows(board) == 0 : U32}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
   {ParentRestore.restore(State.state_board(next),Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
-    RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
+    Placement.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
 
 # Guarantees: every mask using only allowed row bits occurs in the structural enumeration.
 # Why it matters: finite inverse masks must not omit a supported clear pattern.

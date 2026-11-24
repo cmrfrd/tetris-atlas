@@ -99,3 +99,28 @@ def expected_checkerboard(piece: G.Piece, rotation: G.Rotation) -> Nat & Nat:
         case G.R180{}: (3n, 1n)
         case G.R270{}: (1n, 3n)
     case _: (2n, 2n)
+
+# Packed-catalog observations used by the public shape contracts.
+def column_valid(+column: U32) -> Bool:
+  Bool.and(U32.is_eq(U32.and(column, 268435452), 0),
+    Bool.or(U32.is_zero(column), Bool.and(U32.is_ne(G.nibble(column), 0),
+      Nat.is_eq(G.bottom(column), U32.ctz(G.nibble(column))))))
+
+def offsets_valid(shape: G.Shape) -> Bool:
+  G.Shape{a, b, c, d, width} = shape
+  Bool.and(Bool.and(column_valid(a), column_valid(b)),
+           Bool.and(column_valid(c), column_valid(d)))
+
+def cells(shape: G.Shape) -> Nat:
+  G.Shape{a, b, c, d, width} = shape
+  Nat.add(Nat.add(U32.popcount(G.nibble(a)), U32.popcount(G.nibble(b))),
+          Nat.add(U32.popcount(G.nibble(c)), U32.popcount(G.nibble(d))))
+
+def column_active(index: Nat, width: Nat, column: U32) -> Bool:
+  Bool.not(Bool.xor(Nat.is_lt(index, width), U32.is_ne(G.nibble(column), 0)))
+
+def width_valid(shape: G.Shape) -> Bool:
+  G.Shape{a, b, c, d, +width} = shape
+  Bool.and(Bool.and(Nat.is_le(1n, width), Nat.is_le(width, 4n)),
+    Bool.and(Bool.and(column_active(0n, width, a), column_active(1n, width, b)),
+             Bool.and(column_active(2n, width, c), column_active(3n, width, d))))

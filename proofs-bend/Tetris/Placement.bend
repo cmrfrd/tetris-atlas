@@ -92,3 +92,8 @@ def BoardDisjoint(left: G.Board, right: G.Board) -> Type:
   {U32.and(a, p) == 0 : U32} & {U32.and(b, q) == 0 : U32} & {U32.and(c, r) == 0 : U32} &
   {U32.and(d, s) == 0 : U32} & {U32.and(e, t) == 0 : U32} & {U32.and(f, u) == 0 : U32} &
   {U32.and(g, v) == 0 : U32} & {U32.and(h, w) == 0 : U32} & {U32.and(i, x) == 0 : U32} & {U32.and(j, y) == 0 : U32}
+
+# The exact sprite in the pre-clear merge, in original physical row coordinates.
+# This is a proof-facing specification; the Game runtime does not import it.
+def sprite(board: G.Board, +shape: G.Shape, +column: Nat) -> G.Board:
+  sprite_board(shape,column,landing_shift(G.read_window(column,board),shape))

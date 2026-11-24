@@ -1,8 +1,7 @@
 import Base
-import ../Tetris/ColumnPairs.bend as Pairs
+import ../Tetris/Cells.bend as Pairs
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Tetris/Cells.bend as C
 import ../Tetris/Solid.bend as S
 import ../Tetris/Occupancy.bend as O
 import ../Tetris/Placement.bend as P
@@ -22,7 +21,7 @@ import ./GameHistory.bend as GameHistory
 def span(+n: Nat, start: Nat, size: Nat) -> Word(n):
   match n start:
     case 0n _: WNil{}
-    case 1n+p 0n: C.low_mask(1n+p,size)
+    case 1n+p 0n: Pairs.low_mask(1n+p,size)
     case 1n+p 1n+r: WCon{False{},span(p,r,size)}
 
 def zeros(n: Nat) -> {S.zero_bits(n,Word.zero(n)) == True{} : Bool}:
@@ -30,7 +29,7 @@ def zeros(n: Nat) -> {S.zero_bits(n,Word.zero(n)) == True{} : Bool}:
     case 0n: {==}
     case 1n+p: zeros(p)
 
-def prefix_mask(+n: Nat, +size: Nat) -> {S.prefix_bits(n,C.low_mask(n,size)) == True{} : Bool}:
+def prefix_mask(+n: Nat, +size: Nat) -> {S.prefix_bits(n,Pairs.low_mask(n,size)) == True{} : Bool}:
   match n size:
     case 0n _: {==}
     case 1n+p 0n: zeros(p)
@@ -59,40 +58,40 @@ def prefix_or(+n: Nat, +a: Word(n), +b: Word(n), ap: {S.prefix_bits(n,a) == True
         case WCon{True{},at} WCon{False{},bt}: prefix_or(p,at,bt,ap,Occupancy.zero_prefix(p,bt,bp))
         case WCon{True{},at} WCon{True{},bt}: prefix_or(p,at,bt,ap,bp)
 
-def zero_height(+n: Nat, +word: Word(n), zero: {S.zero_bits(n,word) == True{} : Bool}) -> {C.height(n,word) == 0n : Nat}:
+def zero_height(+n: Nat, +word: Word(n), zero: {S.zero_bits(n,word) == True{} : Bool}) -> {Pairs.height(n,word) == 0n : Nat}:
   match n:
     case 0n: {==}
     case 1n+p:
       match word:
         case WCon{False{},tail}:
-          Equal.cong(Nat,Nat,value => C.height_cons(False{},value),C.height(p,tail),0n,zero_height(p,tail,zero))
+          Equal.cong(Nat,Nat,value => Pairs.height_cons(False{},value),Pairs.height(p,tail),0n,zero_height(p,tail,zero))
         case WCon{True{},tail}:
-          Empty.absurd({C.height(1n+p,WCon{True{},tail}) == 0n : Nat},A.false_true(zero))
+          Empty.absurd({Pairs.height(1n+p,WCon{True{},tail}) == 0n : Nat},A.false_true(zero))
 
-def tail_start(+height: Nat, +start: Nat, bound: {Nat.is_le(1n+start,C.height_cons(True{},height)) == True{} : Bool}) ->
+def tail_start(+height: Nat, +start: Nat, bound: {Nat.is_le(1n+start,Pairs.height_cons(True{},height)) == True{} : Bool}) ->
   {Nat.is_le(start,height) == True{} : Bool}:
   match height:
     case 0n: bound
     case 1n+p: bound
 
-def false_start(+height: Nat, +start: Nat, zero: {height == 0n : Nat}, bound: {Nat.is_le(1n+start,C.height_cons(False{},height)) == True{} : Bool}) -> Empty:
-  A.false_true(Equal.trans(Bool,False{},Nat.is_le(1n+start,C.height_cons(False{},height)),True{},
-    Equal.cong(Nat,Bool,value => Nat.is_le(1n+start,C.height_cons(False{},value)),0n,height,Equal.sym(Nat,height,0n,zero)),bound))
+def false_start(+height: Nat, +start: Nat, zero: {height == 0n : Nat}, bound: {Nat.is_le(1n+start,Pairs.height_cons(False{},height)) == True{} : Bool}) -> Empty:
+  A.false_true(Equal.trans(Bool,False{},Nat.is_le(1n+start,Pairs.height_cons(False{},height)),True{},
+    Equal.cong(Nat,Bool,value => Nat.is_le(1n+start,Pairs.height_cons(False{},value)),0n,height,Equal.sym(Nat,height,0n,zero)),bound))
 
 def prefix_span(+n: Nat, +word: Word(n), +start: Nat, +size: Nat,
-  prefix: {S.prefix_bits(n,word) == True{} : Bool}, overlap: {Nat.is_le(start,C.height(n,word)) == True{} : Bool}) ->
+  prefix: {S.prefix_bits(n,word) == True{} : Bool}, overlap: {Nat.is_le(start,Pairs.height(n,word)) == True{} : Bool}) ->
   {S.prefix_bits(n,Word.or(n,word,span(n,start,size))) == True{} : Bool}:
   match n:
     case 0n: {==}
     case 1n+p:
       match word start:
         case WCon{head,tail} 0n:
-          prefix_or(1n+p,WCon{head,tail},C.low_mask(1n+p,size),prefix,prefix_mask(1n+p,size))
+          prefix_or(1n+p,WCon{head,tail},Pairs.low_mask(1n+p,size),prefix,prefix_mask(1n+p,size))
         case WCon{False{},tail} 1n+r:
           Empty.absurd({S.prefix_bits(1n+p,Word.or(1n+p,WCon{False{},tail},span(1n+p,1n+r,size))) == True{} : Bool},
-            false_start(C.height(p,tail),r,zero_height(p,tail,prefix),overlap))
+            false_start(Pairs.height(p,tail),r,zero_height(p,tail,prefix),overlap))
         case WCon{True{},tail} 1n+r:
-          prefix_span(p,tail,r,size,prefix,tail_start(C.height(p,tail),r,overlap))
+          prefix_span(p,tail,r,size,prefix,tail_start(Pairs.height(p,tail),r,overlap))
 
 # A subtraction bound is equivalent to the corresponding addition bound.
 def sub_to_add(+a: Nat, +b: Nat, +c: Nat, bound: {Nat.is_le(Nat.sub(a,b),c) == True{} : Bool}) ->
@@ -127,23 +126,23 @@ def sub_mono(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
 
 def height_cons_or(+a: Bool, +b: Bool, +ah: Nat, +bh: Nat,
   bound: {Nat.is_le(ah,bh) == True{} : Bool}) ->
-  {Nat.is_le(C.height_cons(a,ah),C.height_cons(Bool.or(a,b),bh)) == True{} : Bool}:
+  {Nat.is_le(Pairs.height_cons(a,ah),Pairs.height_cons(Bool.or(a,b),bh)) == True{} : Bool}:
   match a b ah bh:
-    case False{} bv 0n bvheight: A.zero_le(C.height_cons(bv,bvheight))
+    case False{} bv 0n bvheight: A.zero_le(Pairs.height_cons(bv,bvheight))
     case True{} bv 0n 0n: {==}
     case True{} bv 0n 1n+p: A.zero_le(1n+p)
     case av bv 1n+p 0n:
-      Empty.absurd({Nat.is_le(C.height_cons(av,1n+p),C.height_cons(Bool.or(av,bv),0n)) == True{} : Bool},A.false_true(bound))
+      Empty.absurd({Nat.is_le(Pairs.height_cons(av,1n+p),Pairs.height_cons(Bool.or(av,bv),0n)) == True{} : Bool},A.false_true(bound))
     case av bv 1n+p 1n+q: bound
 
 def height_or_left(+n: Nat, +a: Word(n), +b: Word(n)) ->
-  {Nat.is_le(C.height(n,a),C.height(n,Word.or(n,a,b))) == True{} : Bool}:
+  {Nat.is_le(Pairs.height(n,a),Pairs.height(n,Word.or(n,a,b))) == True{} : Bool}:
   match n:
     case 0n: {==}
     case 1n+p:
       match a b:
         case WCon{ah,at} WCon{bh,bt}:
-          height_cons_or(ah,bh,C.height(p,at),C.height(p,Word.or(p,at,bt)),height_or_left(p,at,bt))
+          height_cons_or(ah,bh,Pairs.height(p,at),Pairs.height(p,Word.or(p,at,bt)),height_or_left(p,at,bt))
 
 def or_comm(+n: Nat, +a: Word(n), +b: Word(n)) -> {Word.or(n,a,b) == Word.or(n,b,a) : Word(n)}:
   match n:
@@ -162,8 +161,8 @@ def or_comm(+n: Nat, +a: Word(n), +b: Word(n)) -> {Word.or(n,a,b) == Word.or(n,b
 def column_height_left(+a: U32, +b: U32) -> {Nat.is_le(G.height(a),G.height(U32.or(a,b))) == True{} : Bool}:
   match a b:
     case U32{+aw} U32{+bw}:
-      %Equal.sym(Nat,G.height(U32{aw}),C.column_height(U32{aw}),Height.exact(U32{aw})) : {Nat.is_le(_,G.height(U32.or(U32{aw},U32{bw}))) == True{} : Bool}
-      %Equal.sym(Nat,G.height(U32.or(U32{aw},U32{bw})),C.column_height(U32.or(U32{aw},U32{bw})),Height.exact(U32.or(U32{aw},U32{bw}))) : {Nat.is_le(C.height(32n,aw),_) == True{} : Bool}
+      %Equal.sym(Nat,G.height(U32{aw}),Pairs.column_height(U32{aw}),Height.exact(U32{aw})) : {Nat.is_le(_,G.height(U32.or(U32{aw},U32{bw}))) == True{} : Bool}
+      %Equal.sym(Nat,G.height(U32.or(U32{aw},U32{bw})),Pairs.column_height(U32.or(U32{aw},U32{bw})),Height.exact(U32.or(U32{aw},U32{bw}))) : {Nat.is_le(Pairs.height(32n,aw),_) == True{} : Bool}
       height_or_left(32n,aw,bw)
 
 def column_height_right(+a: U32, +b: U32) -> {Nat.is_le(G.height(b),G.height(U32.or(a,b))) == True{} : Bool}:
@@ -193,7 +192,7 @@ def fold_bounds(+columns: +List<U32>, +acc: U32, +limit: Nat,
     case Nil{}: (bound,Unit{})
     case Con{+head,+tail}: fold_join(acc,head,tail,limit,fold_bounds(tail,U32.or(acc,head),limit,bound))
 
-def board_bounds(+board: G.Board) -> Bounds(C.columns(board),G.height(O.rows(board))):
+def board_bounds(+board: G.Board) -> Bounds(Pairs.columns(board),G.height(O.rows(board))):
   match board:
     case G.Board{+a,+b,+c,+d,+e,+f,+g,+h,+i,+j}:
       fold_bounds([b,c,d,e,f,g,h,i,j],a,G.height(O.rows(G.Board{a,b,c,d,e,f,g,h,i,j})),A.le_refl(G.height(O.rows(G.Board{a,b,c,d,e,f,g,h,i,j}))))
@@ -203,7 +202,7 @@ def WindowBounds(window: G.Window4, +limit: Nat) -> Type:
   {Nat.is_le(G.height(a),limit) == True{} : Bool} & {Nat.is_le(G.height(b),limit) == True{} : Bool} &
   {Nat.is_le(G.height(c),limit) == True{} : Bool} & {Nat.is_le(G.height(d),limit) == True{} : Bool}
 
-def window_bounds(+column: Nat, +board: G.Board, +limit: Nat, bounds: Bounds(C.columns(board),limit)) ->
+def window_bounds(+column: Nat, +board: G.Board, +limit: Nat, bounds: Bounds(Pairs.columns(board),limit)) ->
   WindowBounds(G.read_window(column,board),limit):
   match column board:
     case 0n G.Board{a,b,c,d,e,f,g,h,i,j}:
@@ -590,8 +589,8 @@ def join_span(+mask: U32, +base: Nat, +size: Nat, +shift: Nat,
   match mask:
     case U32{+word}:
       prefix_span(32n,word,Nat.sub(base,shift),size,prefix,
-        Equal.trans(Bool,Nat.is_le(Nat.sub(base,shift),C.column_height(U32{word})),Nat.is_le(Nat.sub(base,shift),G.height(U32{word})),True{},
-          Equal.cong(Nat,Bool,value => Nat.is_le(Nat.sub(base,shift),value),C.column_height(U32{word}),G.height(U32{word}),Equal.sym(Nat,G.height(U32{word}),C.column_height(U32{word}),Height.exact(U32{word}))),
+        Equal.trans(Bool,Nat.is_le(Nat.sub(base,shift),Pairs.column_height(U32{word})),Nat.is_le(Nat.sub(base,shift),G.height(U32{word})),True{},
+          Equal.cong(Nat,Bool,value => Nat.is_le(Nat.sub(base,shift),value),Pairs.column_height(U32{word}),G.height(U32{word}),Equal.sym(Nat,G.height(U32{word}),Pairs.column_height(U32{word}),Height.exact(U32{word}))),
           sub_flip(base,G.height(U32{word}),shift,lower)))
 
 def packed_merge(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,

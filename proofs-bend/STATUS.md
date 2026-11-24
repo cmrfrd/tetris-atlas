@@ -44,6 +44,11 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
+- The layout review moves shape helpers out of LAWS, consolidates four catalog
+  case splits and absorbs the sprite/paired-column modules into their owners.
+  All four entries pass over 155 pure files, as do eleven focused mutations.
+  All 202 public statements retain their contracts. Full validation follows the
+  matching law/proof index reorganization.
 - `Rules/` is removed: 36 domain modules moved into `Tetris/`, seven definition
   modules merged into existing proof subjects, and duplicate imports removed.
   Eight membership recursions now share one exact predicate; three append helpers

@@ -4,7 +4,6 @@ import ../Tetris/Cells.bend as C
 import ../Tetris/Submasks.bend as S
 import ../Tetris/Placement.bend as P
 import ../Tetris/Occupancy.bend as O
-import ../Tetris/RowSupport.bend as Support
 import ./WordEquality.bend as WordEq
 import ./Subset.bend as Subset
 import ./Arithmetic.bend as A
@@ -226,7 +225,7 @@ def u32_intersection(+mask: U32,+a: U32,+b: U32,
 def actual_complete(+board: G.Board,+shape: G.Shape,+column: Nat,+normalized: {G.full_rows(board) == 0 : U32}) ->
   S.Member(G.full_rows(G.merge(board,shape,column)),S.actual(board,shape,column)):
   complete(S.support(board,shape,column),G.full_rows(G.merge(board,shape,column)),u32_intersection(G.full_rows(G.merge(board,shape,column)),
-    P.merge_band(board,shape,column),O.rows(Support.sprite(board,shape,column)),Budget.new_rows_supported(board,shape,column,normalized),RowSupport.supported(board,shape,column,normalized)))
+    P.merge_band(board,shape,column),O.rows(P.sprite(board,shape,column)),Budget.new_rows_supported(board,shape,column,normalized),RowSupport.supported(board,shape,column,normalized)))
 
 # Projection into the four-row band bounds enumeration independently of parent validity.
 def projection(+n: Nat,+a: Word(n),+b: Word(n)) ->
@@ -261,7 +260,7 @@ def pow_bound(+n: Nat,bound: {Nat.is_le(n,4n) == True{} : Bool}) -> {Nat.is_le(N
 def actual_bound(+board: G.Board,+shape: G.Shape,+column: Nat) ->
   {Nat.is_le(List.length(&2,U32,S.actual(board,shape,column)),16n) == True{} : Bool}:
   +band = P.merge_band(board,shape,column)
-  +sprite = O.rows(Support.sprite(board,shape,column))
+  +sprite = O.rows(P.sprite(board,shape,column))
   %Equal.sym(Nat,List.length(&2,U32,S.masks(U32.and(band,sprite))),Nat.pow(2n,C.column_count(U32.and(band,sprite))),size(U32.and(band,sprite))) :
     {Nat.is_le(_,16n) == True{} : Bool}
   pow_bound(C.column_count(U32.and(band,sprite)),A.le_trans(C.column_count(U32.and(band,sprite)),C.column_count(band),4n,
