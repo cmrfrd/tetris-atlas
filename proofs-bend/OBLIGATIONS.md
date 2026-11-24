@@ -251,6 +251,11 @@ Adding reflections of the 433 gives no reachable three-bag
 destinations from either original anchor.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+[COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
+plans directly in compiled Bend using the full-state endpoint.
+The finite acceptance and controls pass. A general proof of the
+compact checker's correctness remains open.
+
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.
 Each guarantees four bags. The revised catalog prunes to

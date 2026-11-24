@@ -5023,3 +5023,10 @@ at every inverse layer. From 74 cells I then L leaves an empty layer.
 From 54 cells I then O does the same. The checked two-bag policies
 from the 433 cannot be completed to a closed five-bag cycle by any
 legal placements during the next three bags.
+
+## Check compact action plans directly in Bend
+
+[COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) adds a standalone
+research checker that traverses every legal order using only
+the compact action plan and exact endpoints. All 86 plans
+pass, and all 172 action and terminal-bag controls reject.
