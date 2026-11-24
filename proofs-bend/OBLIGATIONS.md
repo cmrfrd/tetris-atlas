@@ -3412,3 +3412,11 @@ The last nonempty round contains precisely the 102 new
 phase-two starts. Phase-four ingress into this target is
 queued. Guaranteed entry and renewal remain open. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#complete-the-390-target-full-bag-census).
+
+## Audit the 140-cell child layers
+
+The independent audit covers 982 partitions and 17 layers.
+Two combined five-draw layers exceed the lookup cap and the
+six- and seven-draw layers lack usable children. The 140-cell
+carrier and the associated forward classifications remain open.
+See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#audit-the-140-cell-child-layers).

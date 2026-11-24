@@ -1701,3 +1701,16 @@ Forward strategy classification remains open. The preflight
 at `artifacts/phase-zero-expanded-140-prefix/preflight.json`
 has SHA-256
 `36b100bfb44dd04ce056bcbcabdc4e5b49b288f23b9c67c3cbca68bcaf910790`.
+
+### Audit the 140-cell child layers
+
+The audit completes 982 inverse partitions across 17 layers.
+The two five-draw high tiers contain 396,519 and 392,850
+rows. Each combined lower-plus-high layer exceeds the
+600,000-row lookup cap. Both six- and seven-draw layers
+therefore lack usable children. The root carrier and all
+forward classifications remain open. The checked tier bytes
+can be reused with partitioned membership at the next stage.
+The audit at
+`artifacts/phase-zero-expanded-140-prefix/shell-upper/audit.json`
+has SHA-256 `bad81ca1c5da343cca772da7fdbe2fccaf42846d025a094e9412dff66cb35c6b`.
