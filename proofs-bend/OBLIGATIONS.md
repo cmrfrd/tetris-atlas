@@ -195,7 +195,9 @@ entry remains open.
 whole-bag ingress to the widened phase-six slice. The two winners have
 three checked bags each. They have no incoming option in the prior catalog
 and cannot be reached in one bag from the audited fifth-bag frontier.
-The updated catalog has empty closure. Universal safe entry remains open.
+The combined inverse checks extend avoidance to 113 boards. The reached
+frontier screen excludes entry from the audited tenth-bag boards, and
+the ninth-bag route remains open. The catalog still has empty closure.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

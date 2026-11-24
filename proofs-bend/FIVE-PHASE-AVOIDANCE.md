@@ -139,3 +139,7 @@ six-piece upper layer after I-first from phase zero.
 [PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) extends avoidance to
 109 boards. The 13-board phase-six slice has an empty six-piece layer
 after I-first from phase eight. Both enumerators agree on all 63 layers.
+
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) extends avoidance
+to 113 boards. I-first still blocks the 26-board phase-eight slice,
+including both whole-bag winners for the widened phase-six slice.

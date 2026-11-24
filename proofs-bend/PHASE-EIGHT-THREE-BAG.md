@@ -99,3 +99,72 @@ The focused inverse, Game, compiled Bend and catalog checks
 passed. `make check` passed all four ordinary entries covering
 132 Bend files. Full Bend and Rust suites, additional skill
 tools and the optional kernel verdict were skipped.
+
+## Check the incoming phase-zero bag
+
+Add both winners to the existing 24-board phase-eight slice.
+Test I-first from phase zero at full capacity, using a 208-cell
+budget. Both inverse enumerators agree on 51 exact layers. Two
+layers hit a cap and ten dependent masks remain uncomputed in
+the exact pass. An independently verified pass establishes 60
+upper layers and an empty six-piece upper layer after I.
+
+The five-phase argument now avoids **113 boards** from empty
+at every positive-time bag boundary or forces a loss. From
+phase zero, I-first avoids all 26 phase-eight targets. From a
+surviving phase-eight board outside that slice, a whole-bag
+handoff into the widened 15-board phase-six slice is impossible
+to guarantee. Its only two whole-bag winners belong to the
+avoided phase-eight slice. The other three phase arguments
+carry forward. The target includes all 74 first-round survivors.
+[Five-phase avoidance argument](FIVE-PHASE-AVOIDANCE.md)
+
+The exact and upper passes took 86.6 and 31.8 seconds with up
+to four workers and 177.8 and 176.5 MiB peak RSS per observed
+command. The upper launcher initially referenced the phase-eight
+seed directory. After correcting the directory, it still selected
+exact layers using the prior source phase. Fixing both references
+gave the independently checked phase-zero result. Both earlier logs
+are retained.
+
+## Screen later reachable frontiers
+
+Read the exact replay receipts for the three phase-six handoffs
+and the four earlier tall-start exits. These contain 394,286
+distinct audited ninth-bag boards and 2,986 audited tenth-bag
+boards. For each board, compute the number of clears needed to
+reach a 68-cell winner after two bags from bag nine or one bag
+from bag ten. Every initial row that survives must fit into the
+corresponding terminal row after deleting cleared rows. Test this
+necessary condition using exact row masks.
+
+No audited tenth-bag board fits either target. The ninth-bag
+frontier has 704,355 eligible board-and-target pairs, including
+eight that need zero clears and 204 that need one clear. These
+are admissible search inputs. Reachability needs actual Game
+placements throughout the candidate path.
+
+The first census retained a 682.1 MiB JSON file. A replacement
+streams replay receipts into SQLite with an 8 MiB page cache,
+memory mapping disabled and file-backed temporary storage. It
+reproduces the exact counts and the same first 40 pilot inputs
+in 12.5 seconds at 34.2 MiB peak RSS. The deduplication index
+uses 21.4 MiB on disk and the result JSON uses 37 KiB.
+
+Search all eight zero-clear candidates and the first 32
+one-clear candidates. The forward searches hit their work cap,
+and the deepest reaches 13 of the 14 required placements.
+For the eight zero-clear candidates, also run backwards from
+the intended last board, undoing exact sprites and checking
+their complete successors with Game. Those eight searches
+also hit their caps. The route from the ninth-bag frontier
+to either winner remains open, as do safe closure and
+universal entry.
+
+At revision `eafb4141`, the inputs, bound receipts and reached
+screen are under `artifacts/three-bag-ingress/`. The SHA-256 of
+`manifest.json` is
+`18a09546464d2cb595a205cf8a9c0c8d2fdaa26136b161a8228e988cd3725e9c`.
+The focused checks and `make check` passed. Full Bend and Rust
+suites, additional skill tools and the optional kernel verdict
+were skipped. Aggregate RSS remains unmeasured.
