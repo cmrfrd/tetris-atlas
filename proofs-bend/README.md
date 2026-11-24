@@ -93,6 +93,9 @@ checks four more phase-two targets and five reached fourth-bag replies.
 [REACHED-PHASE-TWO-SIXTH.md](REACHED-PHASE-TWO-SIXTH.md) checks
 complete sixth-bag continuation on the five reached branches.
 
+[REACHED-PHASE-ZERO-SEVENTH.md](REACHED-PHASE-ZERO-SEVENTH.md)
+checks a seventh-bag handoff from one reached phase-zero board.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

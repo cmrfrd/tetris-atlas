@@ -61,3 +61,6 @@ At revision `03cf2200`, the delivery receipt under
 replay, composition and rank checks passed. The full Bend test
 suite, optional kernel verdict and Rust suites were skipped.
 Safe closure and guaranteed entry from empty remain open.
+
+[REACHED-PHASE-ZERO-SEVENTH.md](REACHED-PHASE-ZERO-SEVENTH.md)
+folds one of these sixth-bag programs and checks its entire next handoff.

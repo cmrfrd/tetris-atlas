@@ -57,6 +57,12 @@ remain open.
 survive the first pruning round, and the same seven survive
 the second. The expanded catalog has empty closure.
 
+[REACHED-PHASE-ZERO-SEVENTH.md](REACHED-PHASE-ZERO-SEVENTH.md)
+checks 371 new seventh-bag policies. One phase-zero board
+joins the first-round survivors. The phase-six I-first
+obstruction excludes closure within that 52-board set
+even with arbitrary placements.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

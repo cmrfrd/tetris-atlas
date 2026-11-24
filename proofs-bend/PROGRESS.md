@@ -4649,3 +4649,11 @@ two boards after widening the phase-two target to 22.
 end entirely at starts with a checked next bag. The larger
 menu retains two additional starts after the first pruning
 round and has the same empty fixed point.
+
+
+## Complete a reached phase-zero handoff through bag seven
+
+[REACHED-PHASE-ZERO-SEVENTH.md](REACHED-PHASE-ZERO-SEVENTH.md)
+folds the sixth-bag tail and checks 371 new continuations.
+One phase-zero start joins the first-round set. The second
+round stays at seven and the fixed point stays empty.
