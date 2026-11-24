@@ -154,3 +154,6 @@ At revision `b3e38e1c`, inputs and receipts are under
 The focused inverse, Game and catalog checks passed, as
 did `make check`. Full Bend and Rust suites, additional
 skill tools and the optional kernel verdict were skipped.
+
+[COMPACT-IO.md](COMPACT-IO.md) checks a smaller set of downstream
+phase-two continuation requirements for the I-then-O branch.

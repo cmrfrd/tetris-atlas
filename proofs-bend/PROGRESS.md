@@ -4884,3 +4884,9 @@ the second bag. The catalog retains 78, fifteen and zero starts.
 [I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) excludes a guaranteed
 handoff to the 28-board phase-four slice after I-first. The
 cheapest fixed two-draw branch needs 18,225 new phase-two starts.
+
+## Compact the I-then-O continuation workload
+
+[COMPACT-IO.md](COMPACT-IO.md) cuts the projected phase-two workload
+to 9,736, verifies 240 continuations and expands checked I-then-O
+coverage through both next bags from ten to 18 of 120 orders.
