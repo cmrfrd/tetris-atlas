@@ -3631,3 +3631,13 @@ identity for an arbitrary Nat, so additive cancellation failed. All six files
 from that candidate were restored exactly; its diagnostic remains in
 `artifacts/proof-slim-second/base-reuse-entries.log`. No such substitution is
 included in this change. The infinite-play search remains paused.
+
+Second-pass validation correction: the first full run passed all four entries,
+all 58 negative controls and the tooling/index/inverse checks, then stopped at
+mutation-selector preflight. Two existing Potential selectors still named the
+old column-view location/spelling. The omitted-tenth-column control now mutates
+`Rules/Cells`; the zero-cost control uses `C.columns`. Their defects and expected
+proof failures are unchanged, and both reject in fresh isolated checks.
+All 228 selectors now resolve uniquely (222 existing plus six new controls).
+The first run is retained as `artifacts/proof-slim-second/full-test.log`; it is
+not reported as a full-suite pass. A complete rerun follows the selector repair.
