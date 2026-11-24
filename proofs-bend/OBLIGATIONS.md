@@ -3010,3 +3010,34 @@ The full suite and optional BendTT check were skipped for this change.
 An accepting certificate from the actual new game and a concrete
 sharded closed set remain open. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#compose-entry-with-recurring-closure).
+
+## Audited 120-cell prefix upper bound and actual first-bag fixture
+
+The complete inverse and prefix audits pass. Exactly 134,886 rows
+remain in the necessary I/O opening carrier. The first forward launch
+found a stale positive-control tier and exited before classifying a
+start. The original control input is restored and the repaired runner
+passes full input checks. Its Game queries are queued.
+
+The checked historical first-bag witness is now bound to a candidate
+ranked entry fixture over reflected orbits. Compile and interface
+checks passed. Full compiled acceptance and replay through the new
+fixture are pending. The earlier actual first-bag evidence still applies
+to the unchanged original policy. Guaranteed access to a recurring
+closed set remains open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Five more certified handoffs and the recovered L/J check
+
+The deeper 130-cell retry certifies five more first-to-next-boundary
+policies, independently verifies 59 further exclusions and leaves
+192 starts open. The new programs pass compiled Bend, independent
+complete-bag replay and the three acceptance controls. The new
+phase-two target has 20 physical states once the five new reflected
+programs pass acceptance. See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md).
+
+The required-draw recheck on the S/L/J and T/L/J suffixes passes in
+both move orders and yields tightened upper bounds. The repaired
+120-cell forward sweep is running. The ranked first-bag fixture
+needs the rerun after the corrected host `Turn` serialization.
+No closed safe set or guaranteed empty-board entry is established.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).

@@ -1453,3 +1453,27 @@ with SHA-256
 `66be47c8e156f45612f4ff97de2d464e64e7b232c855ff7d63654262db774e69`.
 The preflight exercised the request loader. The actual deeper searches
 and any resulting new phase-zero handoffs remain pending.
+
+## Certify five more phase-zero handoffs
+
+The deeper retry finishes all 256 starts in 178.2 observed seconds with
+four workers. Both move orders exclude 59 starts. Five new one-bag
+policies pass compiled Bend acceptance, independent replay of all 5,040
+orders each, and the removed-target, wrong-bag and missing-move controls.
+The remaining 192 starts are open.
+
+The five policies have 1,045 rows in total and reach 21 distinct boards
+within the same 4,490-board phase-eight target. Including the earlier
+search, the exact 130-cell census now contains 1,303,244 exclusions,
+nine certified one-bag policies and 192 open starts. All five new
+starts occupy distinct orbits outside the previous ten-state phase-two
+target. A 20-state target is prepared, pending reflected-policy
+acceptance and a new phase-two inverse pass. Safe closure and guaranteed
+entry from empty remain open.
+
+The retry summary under
+`artifacts/phase-zero-expanded-130-prefix/deep-retry/summary.json` has
+SHA-256 `1167642483a9868e95744d5a310621f6f9bb6e21685eac93e39b34581ff877e4`.
+The pending target under
+`artifacts/phase-two-deep-reflected/pending-target.json` has SHA-256
+`f6d11021142b72f054811057c6b43189ce1af12294ecab1f593f675a6c18b1be`.

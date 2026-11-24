@@ -634,3 +634,56 @@ treating a short prefix as sufficient. The ordinary checker covers 184
 public laws and 51 examples. The full suite and optional BendTT check
 were skipped for this change. The concrete accepting entry and closure
 certificates and their file-backed verification are still open.
+
+## Check the five inverse ranks and both opening prefixes at 120 cells
+
+The final inverse audit checks 1,001 partitions and 23 complete masks.
+The five-piece upper bound after I and O has 8,092 rows. It retains
+the conservative bounds from earlier capped masks. The independently
+audited prefix pass gives 19,312 states after I, 118,682 after O, and
+134,886 phase-zero starts that meet both necessary opening conditions.
+It validates every one of the 35 prefix partition receipts.
+
+The first forward launch stopped at its positive control. The control
+was pointed at the 1,252-row intermediate tier while still requiring
+the earlier 82-row fixture. The repaired runner binds the original
+82-row control and passed the input check on the full parent carrier.
+The retry uses 256-start shards to reduce repeated table loads. The
+failed startup logs are preserved and the repaired Game queries are running. No candidate was classified
+by the failed launch.
+
+The inverse and recovery inputs are indexed by
+`artifacts/phase-zero-reflected-low-120/forward-recovery-preflight.json`,
+SHA-256 `dc1b439a0aaa3f536fcf3e9d86a49cf3c365e0d093308c2f1ce1c614309a1417`.
+
+## Prepare the actual first bag as sharded entry
+
+The ranked entry fixture uses the source already accepted in
+[ENTRY-REPAIR.md](ENTRY-REPAIR.md). Its 5,309 reachable policy rows
+are distinct exact states. Choosing one representative per reflected
+board-and-bag orbit leaves 5,103 states split across seven levels.
+The 1,638 accepted exhausted boards give 1,551 target orbits. This
+conversion leaves the original strategy and receipts in place.
+The new policy can choose the reflected reply at a shared orbit.
+
+The first compiled fixture run detected a host serialization error
+in the current-piece field of a `Turn`. The binding is corrected
+and passes the interface check. Full certificate checking, 5,040-order
+replay, and missing-reply and wrong-bag controls are queued again. The prepared input is
+`artifacts/sharded-actual-first-bag/entry-plan.json`,
+SHA-256 `c39d94c1209ef9be6d6e553267cc40b0363fa7c4df89ad4b7fd413b20bcffe5f`.
+This target is a finite first-bag frontier. Its closure remains open.
+
+## Apply the recovered L/J constraint
+
+Both placement orders, using the two different indexes, agree for every
+row in the S/L/J and T/L/J upper sets. Applying the previously omitted
+draw leaves 197,756 of 237,048 S/L/J rows and 692,590 of 803,434 T/L/J
+rows. The two passes use 44,427,632 compiled Game probes. The T/L/J
+result still exceeds the original 600,000-row merge cap. These are
+tightened suffix bounds. The running forward sweep uses the
+previously audited prefix carrier.
+
+The refinement receipt under
+`artifacts/phase-zero-reflected-low-120/lj-refinement/summary.json` has
+SHA-256 `774f08dd219c47dca13af6843bb9b11fb8aeb93b61858f2a676235b9c1cade5c`.
