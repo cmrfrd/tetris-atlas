@@ -3275,3 +3275,16 @@ mutations pass. Filesystem binding and range coverage are
 checked by the research runner, and the full 302-board run
 remains open. The full and optional Bend suites were skipped.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prove-the-partition-step-in-bend2).
+
+## Recover the 302-target full-bag candidate list
+
+Independent checks pass for all 31 suffix masks. The eight
+fixed-prefix partitions then supply a complete 228,598-board
+candidate directory after a bounded disk merge. The memory
+cap that interrupted the first merge is resolved. The 28
+forward requests cover and exclude all 228,598 candidates in
+two move enumerations. A recurring set must include a phase-zero
+board beyond the 302 checked targets. Guaranteed entry remains
+open. The full and optional Bend suites were skipped
+for this documentation change. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-complete-302-target-candidate-list).

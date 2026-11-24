@@ -1070,8 +1070,8 @@ open. These are work, row and cache bounds. Worker and aggregate
 RSS for the new search are unmeasured.
 
 The 154-target T/J control runs in six partitions and exactly
-reproduces all 24,860 monolithic rows. The 302-target check is
-running at a drained four-worker checkpoint. The input control
+reproduces all 24,860 monolithic rows. The 302-target suffix
+check completes at a drained four-worker checkpoint. The input control
 and reference receipts under `artifacts/phase-two-302-partitioned/`
 have SHA-256 digests
 `165df3a13a537dff4acc65786b1045d90fca66a6538dd4830a40e644d49f3700`
@@ -1095,3 +1095,42 @@ exhaustiveness, file binding and the independent enumerations
 remain computational checks. The ordinary proof entries,
 proof controls and both targeted mutations pass. The mutations
 remove the right side of a join or discard the later chunks.
+
+### Recover the complete 302-target candidate list
+
+All 31 suffix masks pass independent enumeration across 149
+partitions. Their five-piece layer after I then L has 123
+boards. The fixed L preimage has 6,524 boards, and the fixed
+I preimage has 228,598. The latter exceeds the original
+131,072-row merge cap even though all seven component
+partitions pass.
+
+Reassemble the final row directory from the same checked
+parts, with a 262,144-row cap and the 4 MiB SQLite page cache.
+An independent audit rechecks both fixed preimages against
+their exact source intervals and agrees on every packed board.
+The follow-up forward screen uses 28 requests and at most
+8,192 candidate rows per request, with a reordered check for
+each claimed exclusion. Its preflight covers every ordinal.
+The four-worker screen completes at a drained checkpoint.
+Both move enumerations exclude all 228,598 candidates:
+145,669 by L then I and 82,929 by other legal three-draw
+prefixes. They use 781,259,534 forward probes and 190,805,800
+replay probes. No normalized phase-two board at playable
+height guarantees a one-bag handoff into the 302-board target.
+
+One range started before three intake assertions were added.
+The final audit matches its exact worker source and checks the
+three assertions against that range's bound candidate receipt.
+Both versions use identical move enumeration and replay.
+
+A recurring bag-boundary set must include a phase-zero state
+outside this target. Wider targets and entry from empty remain
+open. The completed audit at
+`artifacts/phase-two-302-forward/delivery-audit.json` has
+SHA-256 `a8e28779fba74072f9b36fbfe0db4097bdcbdec4409d11f4f4509144f93c478e`.
+
+The receipts are `artifacts/phase-two-302-partitioned/audit.json`
+(SHA-256 `4a92b4245dd1be3b9e9ca61926b16940f598a33b50d4293a9ff48cc968473120`)
+and `artifacts/phase-two-302-forward/prefix-audit.json`
+(SHA-256 `241c1abd728d0b1bdee3ff7d3fd70be4e0ba5056ff4136c8b2c64974e084c51c`).
