@@ -175,6 +175,9 @@ guarantees two additional bags on that entire branch.
 full-height phase-six handoffs and tests their reachability
 from the two reached phase-eight winners.
 
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+completes the 126-board phase-six predecessor of the 45-board target.
+
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks 321
 four-bag phase-eight starts and the occupancy gap on renewal.
 

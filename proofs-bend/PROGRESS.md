@@ -4965,3 +4965,11 @@ phase-two inverse and counterprefix replay exclude every guaranteed
 handoff into the complete 56-board predecessor set. The adversary
 can avoid the 321 from empty at every bag boundary, and no closed
 policy can use a phase-eight slice contained in the 321.
+
+## Complete the 126-board phase-six predecessor
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+checks all 82 previously unresolved phase-six starts. Each has
+a one-bag policy into the 45-board phase-four target and three
+checked bags in total. The expanded phase-six target gives an
+additional route to test for four-bag phase-eight policies.

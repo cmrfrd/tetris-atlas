@@ -230,6 +230,12 @@ bags, and rules out a one-bag bridge to their 96-cell slice from
 the two reached phase-eight winners. No closed policy survives
 the revised catalog of 31,371 options.
 
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+resolves all 82 remaining phase-six candidates as wins. Exactly
+126 phase-six boards force a full bag into the 45 phase-four
+targets. The new starts cannot be reached in one bag from
+either of the two reached 68-cell phase-eight winners.
+
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.
 Each guarantees four bags. The revised catalog prunes to

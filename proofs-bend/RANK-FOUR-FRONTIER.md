@@ -59,8 +59,9 @@ and both have two more checked bags.
 Independent catalog pruning checks 39,787,905 edges across
 31,371 policies. The revised catalog retains **142, 59 and
 zero** boards. All 44 new phase-six starts now have three
-checked bags. The forward search leaves 82 starts above 96
-cells unresolved.
+checked bags. The initial forward search leaves 82 starts above 96 cells
+unresolved. The complete retry checks all 82 as additional wins.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
 ## Check the bridge from the two reached winners
 
