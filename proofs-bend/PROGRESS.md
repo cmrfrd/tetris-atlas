@@ -4748,3 +4748,12 @@ reached fourth-bag policy to 348 destinations and completes
 every fifth-bag continuation. The first-round catalog grows
 to 59 survivors and the 91-board avoidance target covers all
 of them. The closure remains empty.
+
+
+## Test four more phase-zero destinations
+
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) verifies the
+21-board target has the same twelve all-order predecessors.
+O-first excludes the whole 348-board reached phase-two
+frontier. A weighted replay tallies checked sixth-bag branches
+through the 254 fresh fifth-bag policies.

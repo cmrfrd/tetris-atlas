@@ -32,3 +32,7 @@ has SHA-256 `f4bbfd3114f3e76f4482bace1d67e455af598fa1d5378d97a26c2ff56554985c`.
 Focused checks passed. The full Bend test suite, optional kernel
 verdict and Rust suites were skipped for these documentation
 changes. A closed family and guaranteed entry remain open.
+
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) widens the
+phase-zero target to 21 boards. The set of twelve predecessors
+stays the same.

@@ -111,3 +111,7 @@ and the two full-bag phase-four winners stay within the avoided set.
 [PHASE-FOUR-ESCAPE.md](PHASE-FOUR-ESCAPE.md) extends the
 avoidance target to 91 boards using the I-first bound for a
 24-board phase-four slice.
+
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) extends the
+avoidance target to 95 boards. The phase-zero slice grows to
+21 boards and its twelve winners stay in the avoided phase-two slice.

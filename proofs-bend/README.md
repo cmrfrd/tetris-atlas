@@ -129,6 +129,9 @@ avoidance target to 89 boards and checks two O-first fourth-bag branches.
 [PHASE-FOUR-ESCAPE.md](PHASE-FOUR-ESCAPE.md) completes a fifth-bag
 handoff from a reached phase-four board outside that target.
 
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) widens the phase-zero
+target to 21 boards and tallies checked sixth-bag branches.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

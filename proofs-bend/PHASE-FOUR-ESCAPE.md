@@ -85,3 +85,7 @@ checks passed. `make check` passed all four ordinary entries and
 covered 132 Bend files. The full Bend suite, optional kernel
 verdict and root Rust gates were skipped for this documentation-only
 change.
+
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) checks the
+new phase-zero target against all 348 endpoints and tallies
+the checked sixth-bag continuations through the 254 fresh starts.

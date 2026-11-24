@@ -124,6 +124,13 @@ The new phase-four board survives one catalog round. The
 widened 91-board avoidance target includes all 59 survivors.
 The expanded catalog still has empty closure.
 
+[PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) widens avoidance
+to 95 boards. O-first blocks all 348 reached phase-two boards
+from forcing the widened phase-zero target. A weighted tally
+confirms finite sixth-bag continuation on a subset of the
+verified fifth-bag prefixes. Safe closure and guaranteed entry
+remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
