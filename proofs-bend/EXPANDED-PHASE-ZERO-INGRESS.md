@@ -1503,3 +1503,20 @@ the grid verifier. Both seed checks now bind the expanded count,
 and the failed output is retained. The target growth audit
 `artifacts/phase-two-deep-reflected/target-growth-audit.json` has
 SHA-256 `e13d084f23ff529480f92e2431c73af8080094f8a0b4ddb6f6648da5e5efb879`.
+
+## Prioritize the four single-draw gaps
+
+Of the 192 open 130-cell starts, four solved six of the seven
+opening draws in the audited deep retry. All four still need a
+response to Z first. The ordinals are 23,660, 30,368, 1,483,092
+and 1,483,093. The next retry spends up to eight million placements
+and 40 seconds per opening, starting with Z. If Z succeeds, it
+reconstructs all six other branches before submitting a complete
+certificate to compiled Bend and all-order replay.
+
+The four input checks pass and the corrupted request digest
+is rejected. The four-worker retry is queued after the running
+120-cell sweep and the shared-table replay. Its input plan at
+`artifacts/phase-zero-expanded-130-prefix/z-first-retry/plan.json`
+has SHA-256
+`994d9d7d3b2cf36b5cbc56965fc2b0c3114be95e680b677a89a80c1d2d9bdd10`.

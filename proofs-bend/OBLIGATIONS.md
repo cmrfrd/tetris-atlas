@@ -3176,3 +3176,18 @@ mutations pass. The mutations reject dropping the selected row,
 dropping the older rows on descent, and changing the 104-byte stride.
 The full suite and optional BendTT check were skipped.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#address-checked-rows-by-position).
+
+## Recheck closure with all twenty phase-zero handoffs
+
+The reflected policy catalog now includes all twenty independently
+accepted handoffs. Projection and physical-board elimination agree on
+the empty fixed point. All twenty survive the first four pruning
+rounds. The catalog check is scoped to the stored policies.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#admit-the-twenty-checked-phase-zero-handoffs).
+
+The 130-cell receipts identify four open starts with partial
+solutions for all opening pieces except Z. The bound input checks
+pass and the deeper retry is queued behind the current Game workers.
+See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#prioritize-the-four-single-draw-gaps).
+The full and optional proof suites were skipped for this documentation
+change. A certified recurring bank and guaranteed entry remain open.

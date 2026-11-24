@@ -926,3 +926,23 @@ The receipt is `artifacts/deep-shared-return-rows/audit-addresses.json`.
 The Bend2 law covers positions in the exact row sequence. The host
 audit covers the current fixture's byte decoding and file reads.
 General decoder and file correspondence remain open.
+
+## Admit the twenty checked phase-zero handoffs
+
+Extend the reflected 35,999-option catalog with the ten earlier and
+ten later physical handoffs from phase zero to phase eight. Bind every
+added root and its complete destination set to its compiled acceptance
+receipt and row table. All destinations already had a catalog root in
+one orientation, and the added policies supply 16 new physical roots.
+
+The simultaneous pruning rounds leave 4,757, 4,689, 4,554, 64 and
+zero reflection classes. All 20 handoff roots survive through round
+four. A separate physical-board queue computation agrees on the empty
+fixed point over 64,661 boards. This checks the expanded stored menu.
+The exact phase-two obstruction into the 20 handoff roots still
+constrains a future certificate using these routes.
+
+The host calculation took 65.4 seconds and peaked at 85.9 MiB RSS.
+Its receipt at `artifacts/augmented-handoff-closure/summary.json`
+has SHA-256
+`386af3b5bf837ddf72edd0ceeb7bea9a8fa29734e1802f41ac334b58a652ebc2`.
