@@ -1150,9 +1150,49 @@ nearest capped boards to the known 120-cell handoff. Their
 distances are four changed cells in one orientation and
 12 to 14 in the other within the completed receipts. Prefer
 the checked root action for each piece and retain every legal
-action with a three-million-probe limit per draw. The four
-requests pass input binding and are staged at a drained
+action with a three-million-probe limit per draw. The four requests pass input binding and run at a drained
 checkpoint. The plan at
 `artifacts/phase-zero-reflected-low-120/near-known-pilot/plan.json`
 has SHA-256
 `5d3f4677fbe4350b663509482c03eacc8b873681112408d2274dab578df12f6b`.
+
+The deeper pilot excludes all six starts at distance four,
+three on L first and three on J first. Both placement orders
+agree. The other six cap without solving an opening draw.
+The 12 trials yield no new return policy. They take 38.39
+observed seconds, with 142,798,873 discovery probes and
+9,474,815 reordered probes. The summary at
+`artifacts/phase-zero-reflected-low-120/near-known-pilot/summary.json`
+has SHA-256
+`553da5e0f8b850ace95ac25e3ccd0edafdebdea174bae63e21651df7566578a8`.
+
+### Prepare the 390-board full-height check
+
+All 44 new reflected handoffs pass independent compiled
+acceptance and all-order replay. Their endpoint histograms
+match the reflected original histograms. The resulting
+390-board union passes its packed seed preflight. The
+four-worker calculation is staged at a drained checkpoint.
+The catalog has 64,923 physical starts and prunes to 4,888,
+4,820, 4,685, 195 and zero reflection classes. Independent
+physical-board elimination agrees on the empty fixed point.
+Its last nonempty round comprises exactly the 390-board
+inverse target. The catalog receipt at
+`artifacts/closure-after-remaining-130/summary.json` has
+SHA-256 `9b1dcb9eb8a71c3198bdbb6e392028a610fc1d6c3bb986c84199e2a7e65fbb19`.
+The preflight at
+`artifacts/phase-two-390-partitioned/input-preflight.json` has
+SHA-256 `ac6cc13984f3ca47b2b4c46cffc1107b420312bd091e7914cdc41d2cfc383591`. The partition driver keeps a
+131,072-row cap on internal layers and a 1,048,576-row cap
+for the terminal candidate file. The latter is an on-disk
+merge with a 4 MiB SQLite cache. The audit builds its own
+disk-backed union and compares the sorted output as a stream.
+The forward checks process one range of up to 8,192 boards
+per worker.
+
+The previous 302-board counterprefixes are encoded as two
+bytes per candidate and joined against exact packed states
+in sorted order. The hints only determine which prefix to
+try first. Every exclusion needs fresh discovery and
+reordered replay against the enlarged suffix layers. The
+larger inverse and forward results are pending.

@@ -3298,3 +3298,16 @@ and the deeper 120-cell pilot are queued. Closure and
 guaranteed entry remain open. The full and optional Bend
 suites were skipped for this documentation change.
 See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#recheck-the-remaining-novel-starts-at-130-cells).
+
+## Test the near-reference 120-cell cohort and queue the larger union
+
+The deeper 120-cell pilot excludes six starts in both move orders
+and leaves six capped. It produces no new policy. All 44
+reflection checks pass, and the 390-board input preflight binds
+the full union. The enlarged catalog retains 390 boards in its
+last nonempty round and has empty closure. The partition search
+and fresh replay are staged. Its terminal row union and audit are streamed
+with bounded SQLite caches. A recurring set and guaranteed entry
+from empty remain open. The full and optional Bend suites were
+skipped for this documentation change. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prepare-the-390-board-full-height-check).
