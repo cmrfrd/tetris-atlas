@@ -812,6 +812,52 @@ remaining candidates, 172 outside the 45. Of the 174, 67 have
 Evidence is indexed by `artifacts/phase-zero-expanded-130-prefix/all-order/mixed/delivery.json`,
 SHA-256 `828c7be0611ba19bf57c3fbdfbab8d9d745fc53f093de61f31ef9e1f11841b09`.
 
+## Split the 84-cell routes by the first two bags' clear count
+
+Two bags from an 84-cell start can add at most 56 cells.
+After every first-bag history of a successful strategy, some
+second-bag history must reach a novel handoff. The five known
+handoffs have no guaranteed full-height predecessor. All
+winning handoffs through 120 cells are known. A novel handoff
+must therefore have 130 cells after one clear or 140 cells
+after none. Every first-bag history must use at most one clear.
+
+For the 130-cell branch, enumerate the deleted original row,
+including a row above all the original cells. If an original
+cell above a hole in that row survives, hard drop cannot fill
+the hole before clearing it. After deleting an allowed row,
+the surviving cells and holes through each compacted column
+top must match the destination. Independent row and column
+implementations agree on all 294 source-specific variants.
+Direct and transposed bitmap comparisons agree across all
+3,102,525 rows of the audited 130-cell upper carrier.
+
+Excluding the four known 130-cell handoffs leaves 280,997
+source-destination pairs, across 65,721 destinations and
+25 sources. The other 42 sources must finish the first bag
+without a clear on every history and must reach a 140-cell
+handoff on some second-bag continuation. The host intersection
+takes 61.24 seconds at 149.3 MiB peak process RSS. The first
+57 available slices of the global Bend scan check 15,738 of
+the 65,721 destinations and narrow the upper to 56,282 across
+the same 25 sources.
+
+For the 140-cell branch, the 67 sources' geometry allows
+17,666 source-to-final pairs across 1,056 of the 4,490
+final boards. This union seeds the pressure-168 suffix
+inversion. Two compiled Bend enumerations agree on all 36
+partitions for the single remaining I, S, Z and T masks.
+The new high-pressure row counts are 36, 55, 58 and 145,
+respectively. Exact original-column retention leaves 18, 24,
+28 and 66 high rows compatible with at least one source.
+The merged masks also include the independently audited
+lower-pressure upper rows. The largest worker peaks at
+69.1 MiB RSS. The global 130-cell replay resumes from 1,586
+verified slices. Neither branch has a completed verdict.
+
+Evidence is indexed by `artifacts/phase-four-84/delivery.json`,
+SHA-256 `c547e552b2f8cea0058fa30d4ca4ecad03adf705a5058dd164a6dfc3b02b3ff0`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

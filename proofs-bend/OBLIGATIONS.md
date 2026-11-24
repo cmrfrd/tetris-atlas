@@ -335,8 +335,12 @@ The scoped all-order final-bag search excludes 2,306 of their
 possible novel handoffs, with ten destinations open at the work cap.
 The two-bag mixed draw test excludes all three remaining sources.
 This excludes cataloged starts through 74 cells for the three-bag
-return to the 4,490 target boards. The 84- and 94-cell starts, the
-global 130-cell verdict and policy closure remain open.
+return to the 4,490 target boards. At 84 cells, 42 starts must
+use the no-clear 140-cell branch. The other 25 also have a
+one-clear 130-cell branch in the upper set. Four single-piece
+suffix layers are checked for the scoped 140-cell search.
+Higher suffix ranks, the 94-cell starts, the global 130-cell
+verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

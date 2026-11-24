@@ -5288,3 +5288,13 @@ any continuation in bag two. Z excludes one remaining source
 and I excludes the other two. Both placement orders reproduce
 each result. The broader catalog still has 67 starts at 84
 cells and 107 at 94 cells.
+
+## Split the 84-cell routes and verify the first 140-cell layers
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+bounds the first two bags to at most one clear on a branch
+reaching a novel handoff. The checked one-clear upper
+keeps the 130-cell route open for 25 of 67 sources. The
+remaining 42 require a no-clear 140-cell route. Two
+enumerations agree on 36 partitions for the first four
+single-piece suffix masks of that route.
