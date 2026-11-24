@@ -858,6 +858,51 @@ verified slices. Neither branch has a completed verdict.
 Evidence is indexed by `artifacts/phase-four-84/delivery.json`,
 SHA-256 `c547e552b2f8cea0058fa30d4ca4ecad03adf705a5058dd164a6dfc3b02b3ff0`.
 
+## Recover the scoped 140-cell carrier and exclude 42 starts
+
+At any state on the scoped route, the cell count plus four
+times the remaining drops gives the occupancy budget. The
+difference from 168 gives ten cells per line already cleared.
+For each 84-cell origin, enumerate which original rows could
+have been deleted within that count. A deleted row cannot
+have a hole beneath a surviving original cell in that column.
+Every surviving cell and hole through the compacted column
+top must agree with the intermediate board. Row and column
+implementations agree on the deletion variants. Direct and
+bitmap comparisons agree on retained boards. The four merged
+rank-one inputs shrink from 212,779 rows to 31,699.
+
+Bend inversion and a row-based verifier agree on all 212
+partitions across ranks two through four. The four-piece suffix
+with O/S/Z/T has 1,334 rows after origin filtering. Ranks
+five and six add 52 checked partitions. The exhausted
+140-cell root must admit a reply to I into the checked
+six-piece upper. All 122 partitions of that inversion pass,
+but the combined root exceeds the 300,000-row in-memory cap.
+A digest-bound disk merge independently audits all 122 and
+recovers 422,626 distinct root boards in 1.53 seconds at
+33.4 MiB peak RSS. The largest compiled inverse worker peaks
+at 105.3 MiB, and the host origin filter peaks at 293.0 MiB.
+
+Exact source-column retention and two implementations of the
+two-bag footprint test leave 35,504 pairs across 21,650
+140-cell destinations and 11 sources. Every one of those
+11 sources also has a 130-cell upper candidate. The other
+42 sources with no novel 130-cell destination now fail the
+140-cell branch as well. Those 42 cannot guarantee the
+three-bag return to the 4,490.
+
+This leaves 25 starts at 84 cells and 107 at 94 cells.
+In the broader catalog, 131 of the 132 remaining starts
+are outside the original 45. Restricting phase six to the
+126 leaves 65 starts, 64 outside the original 45. The global
+130-cell replay resumes from 1,946 verified slices. The
+remaining 140-cell destinations still require the all-order
+final-bag and first-two-bag reachability checks.
+
+Evidence is indexed by `artifacts/phase-four-84/handoff-delivery.json`,
+SHA-256 `77507c01930d6fb170741038a2b605946337e8da1b7fa7091a9feb30863b477f`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

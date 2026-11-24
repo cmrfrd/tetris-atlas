@@ -5298,3 +5298,13 @@ keeps the 130-cell route open for 25 of 67 sources. The
 remaining 42 require a no-clear 140-cell route. Two
 enumerations agree on 36 partitions for the first four
 single-piece suffix masks of that route.
+
+## Recover the scoped 140-cell carrier and exclude 42 starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+uses source compatibility to shrink the inverse inputs.
+All 386 partitions at ranks two through seven pass dual
+enumeration. A disk merge recovers 422,626 distinct root
+rows after the in-memory cap. The no-clear footprint check
+eliminates the remaining route for 42 of 67 starts at
+84 cells, leaving 25 still open.
