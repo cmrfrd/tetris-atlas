@@ -368,7 +368,12 @@ phase-eight targets. It excludes a guaranteed one-bag ingress
 from every normalized phase-zero start through 100 cells.
 At 100 cells, 902 starts can handle both I/O opening orders
 and the remaining five-piece suffix. The full-bag handoff
-fails on I first for every one of those starts.
+fails on I first for every one of those starts. The reflected
+110-cell check joins lower- and higher-pressure six-piece layers
+and excludes all 17,256 candidates in both move orders.
+A reflection pack stores 884,551 representatives of 1,769,102
+checked seed and suffix states. Higher reflected ingress,
+quotient search and certified closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

@@ -315,3 +315,57 @@ has SHA-256
 `f095dd75be595bf3f5dd3435bb46115d7767b5e06593338c8bc72467093970a0`.
 The original 130-cell replay has 5,240 checked slices and
 resumes after the reflected search's checked stages.
+
+## Finish the 110-cell ingress check
+
+The corrected inverse pass verifies all 515 partitions across the
+31 nonempty suffix masks after I and O. The exact five-piece
+layer has 1,252 boards, of which 1,170 are in the new pressure
+shell and 82 are inherited. Invert O after I and I after O,
+then require both at the root.
+
+The initial root inversion used the 138-budget six-piece
+layers alone. It omitted branches that clear a line on the
+first drop and reach a layer at budget 128. Add the checked
+128-budget layers before the last inverse. The combined
+six-piece layers contain 2,626 boards after I and 13,410 after
+O. The final root carrier grows from 14,898 boards to 17,256.
+The original carrier is a verified strict subset of the corrected
+carrier.
+
+Both move orders reproduce the full-bag exclusion for all
+17,256 starts. I defeats 16,856 of them and Z defeats 400.
+The two move orders use 139,198,019 compiled Game probes.
+There are no open candidates. Together with the 100-cell
+result, this excludes a guaranteed one-bag handoff to the
+8,980-board target from every normalized phase-zero start
+through 110 occupied cells.
+
+The shell took 798.76 seconds. The corrected forward pass
+took 36.83 seconds. The largest observed command RSS was
+303.5 MiB in the shell and 413.6 MiB in the forward pass.
+The delivery under
+`artifacts/phase-zero-reflected-low-110/delivery.json` has
+SHA-256 `a35bb66e20fc625743fb967f23755da196334f6c5d4f0614426008ec5b367057`.
+The original 130-cell replay resumed with 5,694 checked
+slices. Higher reflected ingress tiers, a closed safe set and
+guaranteed entry from empty remain open.
+
+## Pack the checked suffix tables by reflection
+
+A host-side pass matches every board in each completed suffix
+table against its reflected mask and board. The 31 suffix
+tables and seed have 1,769,102 states. Every orbit has two
+members. Packing one representative per orbit reduces the
+stored payload from 70,764,080 to 35,382,040 bytes. The
+pack has 884,551 rows across 20 files.
+
+A second membership pass reconstructs each orientation's
+keys and verifies exact coverage in both directions. The
+pack and check take 4.11 seconds and peak at 68.1 MiB RSS.
+The pack at
+`artifacts/phase-zero-reflected-low-110/quotient/carriers/manifest.json`
+has SHA-256 `5822d0a8815341e9626b8bb29e3141390cf6d40b43f5b052abe4e96f8bc2ef3c`.
+These storage measurements cover the checked tables. A search
+using the packed tables and its worker throughput and memory
+remain to be verified.
