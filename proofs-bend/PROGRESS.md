@@ -5093,3 +5093,11 @@ phase-zero starts through 90 cells for the 4,490-board family.
 records unchanged lookup answers and witness digests on the
 paired workloads. Both alternatives increase observed process
 RSS, and the search keeps the existing layouts.
+
+## Exclude phase-zero handoffs through 100 cells
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks the 100-cell occupancy layer and its empty first-I
+preimage. Area and retained-row constraints leave 591
+cataloged phase-four candidates outside the original 45
+for a return into the 4,490.

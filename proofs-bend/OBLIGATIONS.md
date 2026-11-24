@@ -285,8 +285,11 @@ slice within the original 45, with arbitrary placements allowed.
 [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
 excludes a guaranteed one-bag handoff into the four 130-cell
 return starts from every normalized phase-two board. It also
-rules out phase-zero starts through 90 cells for the expanded
-4,490-board phase-eight target. Higher tiers remain open.
+rules out phase-zero starts through 100 cells for the expanded
+4,490-board phase-eight target. A closure restricted to that
+phase-eight family and the cataloged phase-four boards needs
+at least one of 591 row-compatible phase-four boards outside
+the original 45. Higher phase-zero tiers remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

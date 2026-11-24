@@ -51,6 +51,60 @@ Evidence is indexed by
 `artifacts/phase-zero-expanded-low-90/delivery.json`, SHA-256
 `0a6d97f48bcd23430a6f986b197ef2194e855a9bf6f8247e5fcf0bd662d66e58`.
 
+## Extend the exclusion through 100 cells
+
+At 100 cells the next-bag budget is 128. Exactly 790 of
+the 4,490 phase-eight boards can fit that budget. Reuse the
+previous occupancy layers and check the new layer in 126
+partitions across the 63 suffix masks. The checked six-piece
+upper layer after I is empty, as is its independently verified
+first-I preimage. This rules out a guaranteed one-bag handoff
+to the 4,490 from every normalized phase-zero start through
+100 cells. The four-worker reverse pass takes 118.96 seconds
+at 104.0 MiB peak RSS per observed command.
+
+## Narrow the cataloged phase-four candidates
+
+A phase-four start with at most 44 cells can leave at most 100
+by the next phase-zero boundary. A three-bag handoff into the
+4,490 therefore requires at least 54 phase-four cells. Of the
+2,776 phase-four boards in the checked catalog, 1,710 fall
+below this bound.
+
+Compare each of the other 1,066 with all phase-eight targets
+within its three-bag area budget. The surviving original rows
+must still occur in order at the bottom of the endpoint, each
+containing all of its old cells. The allowed deletion count
+is the number of lines cleared under cell conservation. Two
+implementations test the same retention condition in opposite
+row orders. They agree on all 4,022,814 in-range pairs and
+reproduce the previous compatible target lists for both known
+anchors.
+
+This excludes 451 more phase-four boards, leaving 615 that pass
+these necessary checks. Of those 615, 591 lie outside the
+original 45. A bag-closed family that uses cataloged phase-four
+boards and keeps its phase-eight slice within the checked
+4,490 would have to use at least one of these 591.
+
+| Occupied cells | Possible phase-four candidates outside the original 45 |
+| --- | ---: |
+| 54 | 24 |
+| 64 | 93 |
+| 74 | 293 |
+| 84 | 75 |
+| 94 | 106 |
+
+From a 54-cell candidate, two bags can reach 110 cells only
+by clearing zero lines. Whether any 110-cell state can force
+the final handoff, or whether these phase-four states support
+a closed family, remains open.
+
+Evidence for both checks is indexed by
+`artifacts/phase-four-expanded-census/delivery.json`,
+SHA-256
+`c4ae86745e62c58938e9c9fc286124cc67315571f7be4455614f71ac54a40183`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and
