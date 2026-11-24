@@ -4706,3 +4706,11 @@ retained opening by 1,672 checked third-bag prefixes.
 18-cell first-bag histories and a two-order O-first repair.
 It adds a checked fourth-bag route through the phase-six
 mirror. The expanded menu still has no closed family.
+
+
+## Complete a fifth-bag handoff on the one-clear route
+
+[ONE-CLEAR-FIFTH.md](ONE-CLEAR-FIFTH.md) checks 448 new
+fifth-bag policies and completes the folded fourth-bag
+Atlas. The 22-board phase-four check extends the avoidance
+target to 87. The expanded menu has empty closure.

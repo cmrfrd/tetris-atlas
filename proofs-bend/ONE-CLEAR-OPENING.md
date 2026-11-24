@@ -91,3 +91,6 @@ Focused replay, Atlas and rank checks passed. The full Bend
 test suite, optional kernel verdict and Rust suites were
 skipped for the documentation-only change. Guaranteed entry
 into a larger safe family and infinite play remain open.
+
+[ONE-CLEAR-FIFTH.md](ONE-CLEAR-FIFTH.md) completes a fifth bag
+after one reached fourth-bag start.

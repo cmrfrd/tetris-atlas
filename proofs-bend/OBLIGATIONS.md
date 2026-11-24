@@ -96,6 +96,11 @@ catalog still has empty closure.
 bag four. The updated menu has empty closure and all 55
 first-round survivors are within the avoided 85.
 
+[ONE-CLEAR-FIFTH.md](ONE-CLEAR-FIFTH.md) checks a fifth bag
+after all 509 fourth-bag outcomes at one reached start. The
+expanded avoidance target has 87 boards and includes all
+56 first-round survivors. Safe closure remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

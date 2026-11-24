@@ -114,6 +114,9 @@ target and checks an opening repair that changes two final moves.
 [ONE-CLEAR-OPENING.md](ONE-CLEAR-OPENING.md) completes the one-clear
 search and checks an additional two-order opening repair.
 
+[ONE-CLEAR-FIFTH.md](ONE-CLEAR-FIFTH.md) checks a fifth-bag handoff
+and extends the phase-four target.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 
