@@ -854,7 +854,8 @@ checker and proof controls pass. The targeted mutations reject
 selecting a different piece's edge or substituting a child identifier.
 The full suite and optional BendTT check were skipped.
 [Graph-bank execution](#renew-using-checked-dag-cursors) now composes
-these cursor moves. Proof of disk-backed lookup remains open.
+these cursor moves. The [row address law](#address-checked-rows-by-position)
+connects the abstract cursor lookup to the fixed-width layout.
 
 ## Renew using checked DAG cursors
 
@@ -906,3 +907,22 @@ phase eight. A recurring bank remains open.
 The independent remap receipt
 `artifacts/deep-shared-return-rows/audit.json` has SHA-256
 `9f3e4dc4c7c822fbe72cf6fc9194f3ccb13795c512ba4515b3961261acc21483`.
+
+## Address checked rows by position
+
+`Laws.return_graph_row_address` proves that, for a checked graph of
+length `N`, looking up a positive in-range row ID returns the same
+cursor as selecting slot `N - ID` in its newest-first list. Both
+lookups return the exact older suffix. The premise writes `N` as
+the ID plus the number of newer rows, so the subtraction stays in
+range. The proof derives consecutive IDs from the checker.
+
+The disk table writes those rows oldest first. It stores row ID
+`ID` at byte offset `104 * (ID - 1)`. The bounded-buffer host
+audit streams the accepted 2,070-row fixture and compares every
+sequential row to the positioned reader. It follows all 6,228
+stored child references, checks their ranks and rejects invalid IDs.
+The receipt is `artifacts/deep-shared-return-rows/audit-addresses.json`.
+The Bend2 law covers positions in the exact row sequence. The host
+audit covers the current fixture's byte decoding and file reads.
+General decoder and file correspondence remain open.

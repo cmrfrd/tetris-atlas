@@ -52,6 +52,7 @@ import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
 import ./Proofs/ReturnBank.bend as ReturnBank
 import ./Proofs/ReturnCursor.bend as ReturnCursor
+import ./Proofs/ReturnRowAddress.bend as ReturnRowAddress
 import ./Proofs/ReturnGraphBank.bend as ReturnGraphBank
 import ./Proofs/SharedReturnGraph.bend as SharedReturnGraph
 import ./Proofs/BoundedReturnDag.bend as BoundedReturnDagProof
@@ -656,6 +657,9 @@ def Laws.shared_return_graph_closed(roots, graph, checked):
 
 def Laws.shared_return_graph_new_game(pieces, roots, graph, entry, id, depth, closed, accepted):
   SharedReturnGraph.run_new_game(pieces, roots, graph, entry, id, depth, closed, accepted)
+
+def Laws.return_graph_row_address(newer, rows, zero_based_id, goal, checked, sized):
+  ReturnRowAddress.address(newer, rows, zero_based_id, goal, checked, sized)
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)

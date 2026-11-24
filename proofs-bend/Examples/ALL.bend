@@ -21,5 +21,6 @@ import ./JReturn.bend as JReturnExamples
 import ./BoundedReturnDag.bend as BoundedReturnDagExamples
 import ./ReturnBank.bend as ReturnBankExamples
 import ./ReturnCursor.bend as ReturnCursorExamples
+import ./ReturnRowAddress.bend as ReturnRowAddressExamples
 import ./ReturnGraphBank.bend as ReturnGraphBankExamples
 import ./SharedReturnGraph.bend as SharedReturnGraphExamples

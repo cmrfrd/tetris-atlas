@@ -3160,3 +3160,19 @@ reference. Compiled input binding passes and the full check is
 queued. The separate filtered search has checked 6,912 starts,
 with 2,649 exclusions and 4,263 still open. The four-worker pass
 continues. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Prove cursor lookup by row position
+
+Bend2 proves that on a checked table a positive in-range ID selects
+the exact same row and older suffix as the corresponding list slot.
+A fixed-buffer host audit of the remapped fixture checks 2,070 rows
+and 6,228 positioned references against the fixed-width format.
+Full compiled game replay of that table is queued. The general byte
+decoder and file reader correspondence and a certified recurring
+bank remain open.
+
+`make check test-proof-cases test-proof-entries` and three isolated
+mutations pass. The mutations reject dropping the selected row,
+dropping the older rows on descent, and changing the 104-byte stride.
+The full suite and optional BendTT check were skipped.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#address-checked-rows-by-position).

@@ -25,6 +25,7 @@ import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/ReturnBank.bend as ReturnBank
 import ./Rules/ReturnCursor.bend as ReturnCursor
+import ./Rules/ReturnRowAddress.bend as ReturnRowAddress
 import ./Rules/ReturnGraphBank.bend as ReturnGraphBank
 import ./Rules/SharedReturnGraph.bend as SharedReturnGraph
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
@@ -1176,6 +1177,18 @@ law shared_return_graph_new_game:
   for closed: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
   for accepted: {ReturnDag.accepts(entry, Return.Atlas{SharedReturnGraph.starts(roots)}, id, Game.init(), depth) == True{} : Bool}
   {ReturnGraphBank.run(pieces, SharedReturnGraph.attach(roots, graph), ReturnCursor.find(entry, id)) == True{} : Bool}
+
+# For a checked table with N rows, a positive ID in range selects the same cursor
+# as slot N minus ID in the newest-first proof list, including the exact older suffix.
+law return_graph_row_address:
+  for +newer: Nat
+  for +rows: +List<ReturnDag.DagNode>
+  for +zero_based_id: Nat
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnDag.check(rows, goal) == True{} : Bool}
+  for sized: {ReturnRowAddress.length(rows) == Nat.add(newer, 1n+zero_based_id) : Nat}
+  {ReturnCursor.find(rows, 1n+zero_based_id) ==
+    ReturnRowAddress.at(Nat.sub(ReturnRowAddress.length(rows), 1n+zero_based_id), rows) : Maybe<&2, ReturnCursor.Cursor>}
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.
