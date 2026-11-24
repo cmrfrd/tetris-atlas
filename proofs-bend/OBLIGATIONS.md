@@ -340,16 +340,15 @@ upper and the two-bag footprint check exclude the 42 starts
 whose 130-cell branch was already excluded. The final-bag
 search and the 140-cell reachability screen exclude 13 more.
 Deeper final-bag checks and the two-bag mixed draw test
-exclude 11 of those 12 starts. One 84-cell start still has
-five possible 130-cell handoffs and requires exactly one clear
-on the branch reaching a novel handoff. At 94 cells, the
-scoped final-bag checks at 130 and verified reverse upper
-sets at 140 and 150 exclude 90 of 107 starts. The full
-150-cell branch is excluded for this scope. Separate
-opening budgets and a two-bag mixed draw check leave two
-94-cell starts with possible routes through 130 or 140.
-These starts, the last 84-cell start, the global 130-cell
-verdict and policy closure remain open.
+exclude 11 of those 12 starts. At 94 cells, the scoped
+final-bag checks and reverse upper sets exclude 105 of 107
+starts. The 150-cell branch is excluded for this scope.
+A second-bag counterstrategy built from the exact five-handoff
+winning layers excludes the last 84-cell start and one of
+the two remaining 94-cell starts. The sole open cataloged
+start has 94 cells and possible routes through 130 or 140.
+Its verdict, the global 130-cell verdict and policy closure
+remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

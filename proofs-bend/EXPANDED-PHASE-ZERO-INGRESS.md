@@ -1133,6 +1133,55 @@ replay resumes from 3,486 verified slices.
 Evidence is indexed by `artifacts/phase-four-94/higher-final-delivery.json`,
 SHA-256 `d72d75554966007838f802a485e56709d6f9c442d3482865f047a33a34414b80`.
 
+## Use the known-handoff counterstrategy to exclude two more starts
+
+The checked phase-two obstruction supplies a fixed draw prefix
+for every normalized board at the end of the first bag. Outside
+the exact I/L preimage the prefix is I/L. Of its 22,646 boards,
+12,895 have an L/I obstruction and 9,751 have a checked
+three-piece obstruction. Every legal reply to the prescribed
+prefix ends outside the exact winning region for the five
+known handoffs. All prescribed prefixes consume I and L.
+
+The preliminary search assumed that every suffix after the
+prefix would stay outside the five handoffs. That inference
+does not follow from being outside the winning region.
+The result of that search is discarded.
+
+The corrected search uses all 31 nonempty suffix masks
+of O/S/Z/T/J and the exact terminal set of five. At a state
+outside a suffix winning layer, there is a legal draw whose
+every legal placement misses the next winning layer. The
+replay checks every placement when selecting such a draw,
+including moves that use more clears than the novel route
+allows. It requires a legal policy response for each draw
+with this property and stays outside the known winning
+layers until exhaustion. A winning three-bag policy must
+therefore find a novel handoff on every history allowed by
+this restricted adversary. At the first-bag boundary the
+checker verifies the live board, occupied-row normalization
+and absence of full rows before looking up its counterprefix.
+The suffix lookup also checks the occupancy budget and mask.
+
+An initial Z rules out the last 84-cell source and one of
+the two 94-cell sources. Compiled Bend reproduces both
+exclusions in reversed placement and draw enumeration.
+The 84-cell queries use 187,400 and 268,320 placement probes.
+The 94-cell queries use 527,680 and 334,360. The first
+attempt on the surviving source reaches the outer process
+timeout. Its seven opening queries are retried separately
+with a wrapper budget that covers both internal passes.
+
+Exactly one cataloged 94-cell source remains open. Its
+upper routes contain 93 possible 130-cell handoffs and 73
+possible 140-cell handoffs. It is outside the original 45
+and inside the restriction to the 126 phase-six
+predecessors. The global scan retains 3,708 verified
+slices at the latest restart.
+
+Evidence is indexed by `artifacts/phase-four-94/known-trap-delivery.json`,
+SHA-256 `8da45b1d6174d64ef217e77b60f02a56341b79b0487c8682af547a2fd08a5cd2`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

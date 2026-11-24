@@ -5353,3 +5353,12 @@ two-bag mixed draw obligation. The 150-cell branch closes
 for the 94-cell catalog. Fifteen of the last 17 starts are
 excluded. The remaining two have 93 possible 130-cell
 destinations and 73 at 140 cells between them.
+
+## Use the five-handoff counterstrategy on the last three starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+replays the checked second-bag counterprefix and chooses only
+suffix draws that keep every reply outside the exact known
+winning layer. Both enumerations exclude the last 84-cell
+start and one of the two 94-cell starts after an initial Z.
+One cataloged start remains open.
