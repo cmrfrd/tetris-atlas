@@ -22,6 +22,13 @@ starts through two pruning rounds. The 12,739-option menu
 has empty closure after three rounds. Universal entry and
 infinite play remain open.
 
+[PHASE-FOUR-PRUNING.md](PHASE-FOUR-PRUNING.md) excludes
+guaranteed entry into the seven second-round boards at
+any positive bag boundary. It also excludes closure for
+every nonempty subset of the 49 first-round boards, even
+with arbitrary legal placements. A larger closed family
+and guaranteed entry remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

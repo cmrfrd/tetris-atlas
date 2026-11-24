@@ -4593,3 +4593,12 @@ the three-round empty fixed point at 25.4 MiB peak RSS.
 starts survive two pruning rounds. The same audited
 S-first route now has verified continuations through bag
 seven. The third pruning round leaves the menu empty.
+
+
+## Check arbitrary placements against the surviving catalog boards
+
+[PHASE-FOUR-PRUNING.md](PHASE-FOUR-PRUNING.md) rules out
+guaranteed entry to the seven second-round boards and safe
+closure in the 49-board first-round set. At full board
+capacity, the I-first response layer is empty for both
+possible source phases of the seven-board target.

@@ -78,6 +78,9 @@ one-bag renewal within that set.
 the exact phase-two family to the closure catalog and
 extends its reached S-first route through bag seven.
 
+[PHASE-FOUR-PRUNING.md](PHASE-FOUR-PRUNING.md) checks one-bag
+entry and closure beyond the recorded catalog placements.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

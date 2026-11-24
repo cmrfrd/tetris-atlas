@@ -81,3 +81,6 @@ at revision `ec0e468a`. The delivery digest is
 Focused checks passed. Full Bend, optional and Rust
 suites were skipped for this documentation-only change.
 Universal entry and infinite play remain open.
+
+[PHASE-FOUR-PRUNING.md](PHASE-FOUR-PRUNING.md) checks the
+first- and second-round sets with arbitrary legal placements.
