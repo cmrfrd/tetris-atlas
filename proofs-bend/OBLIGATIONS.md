@@ -288,8 +288,12 @@ return starts from every normalized phase-two board. It also
 rules out phase-zero starts through 100 cells for the expanded
 4,490-board phase-eight target. A closure restricted to that
 phase-eight family and the cataloged phase-four boards needs
-at least one of 591 row-compatible phase-four boards outside
-the original 45. Higher phase-zero tiers remain open.
+at least one of 476 phase-four boards outside the original 45
+after checking retained rows and same-column hard-drop
+obstructions. Of the 24 former 54-cell candidates outside the
+45, 21 remain. Their three-bag return requires a no-clear
+first two bags and a one-bag return from 110 cells. Higher
+phase-zero tiers remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

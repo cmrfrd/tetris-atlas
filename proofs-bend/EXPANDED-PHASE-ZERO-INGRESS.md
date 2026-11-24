@@ -105,6 +105,52 @@ Evidence for both checks is indexed by
 SHA-256
 `c4ae86745e62c58938e9c9fc286124cc67315571f7be4455614f71ac54a40183`.
 
+## Use hard-drop obstructions to narrow the phase-four search
+
+A hard drop cannot add a cell below an occupied cell in the
+same column. Until an original row is cleared, its cells keep
+their relative order with the other surviving original rows.
+Thus before clearing an original row, every original cell above
+one of its holes in the same column must have been cleared in an
+earlier drop. For a surviving original row, an endpoint cannot
+fill a hole that still has a surviving original cell above it.
+Line clearing follows placement, so clearing the blocker and
+the blocked row on the same drop cannot bypass the obstruction.
+The Bend law `hard_drop_descent_clear` checks the underlying
+clear-path property of the Game kernel.
+
+Apply these conditions to all 269,969 pairs that passed the
+retained-row screen. For each pair, cell conservation bounds
+the number of original rows that may be cleared. One host
+enumerator tests subsets of cleared original rows against
+their blocker masks, then compares surviving packed rows
+with the endpoint. An independent enumerator visits feasible
+deletion orders and checks the endpoint column by column.
+Both agree on every pair and reproduce a separate check of
+the 54-cell slice. The screen runs in 4.69 seconds with
+80.8 MiB peak process RSS and uses no Game workers.
+
+| Occupied cells | Starts still possible | Outside the original 45 | Possible endpoint union |
+| --- | ---: | ---: | ---: |
+| 54 | 22 | 21 | 482 |
+| 64 | 77 | 63 | 1,206 |
+| 74 | 221 | 220 | 1,167 |
+| 84 | 67 | 66 | 1,056 |
+| 94 | 107 | 106 | 1,097 |
+| All | 494 | 476 | 1,206 |
+
+Across all five occupancies, 93,419 pairs survive. For the
+same catalog-restricted closure scope, at least one of the 476
+remaining boards outside the old 45 is necessary. For the
+remaining 22 starts at 54 cells, the search can use each
+start's surviving endpoint list and require zero clears
+in the first two bags. These are geometric necessary
+conditions. A surviving pair still needs legal placements,
+and the return needs a single online policy across all bags.
+
+The evidence manifest is `artifacts/phase-four-hard-drop/delivery.json`,
+SHA-256 `b53c9096a641f6f7cf15fc0f796fd6a192b9dafd5bb6bc4e035c78733e3f01af`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

@@ -5101,3 +5101,12 @@ checks the 100-cell occupancy layer and its empty first-I
 preimage. Area and retained-row constraints leave 591
 cataloged phase-four candidates outside the original 45
 for a return into the 4,490.
+
+## Narrow the expanded return using hard-drop obstructions
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks 269,969 retained-row pairs using independent row and
+column enumerators. A persistent cell blocks access to a hole
+beneath it. Applying that condition leaves 476 cataloged
+phase-four starts outside the original 45, down from 591.
+For 54-cell starts the endpoint union shrinks to 482.
