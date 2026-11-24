@@ -261,8 +261,11 @@ is empty. [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 The 138-cell tier adds 1,890 policies and raises the checked
 phase-eight family to 2,896 boards. Every new stored policy leads
 through phase six to the 74-cell anchor. Closure across 34,405
-stored options is empty. Anchor handoffs for the wider family
-and guaranteed safe entry from empty remain open.
+stored options is empty. The 54-cell prefix still obstructs
+the wider family. The 74-cell anchor's exact four phase-zero
+starts also remain unchanged, so the checked 102-cell
+phase-two obstruction still applies. Other strategies and
+guaranteed safe entry from empty remain open.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact

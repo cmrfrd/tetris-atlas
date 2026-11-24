@@ -5054,3 +5054,11 @@ checks 1,890 new phase-eight policies, with no unresolved starts
 at that tier. Forward search writes witnesses individually and
 binds each witness's digest to its replay receipt. The larger
 stored policy catalog still prunes to zero.
+
+## Recheck both anchors against all 2,896 phase-eight boards
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+recovers a capped inverse layer in partitions and classifies
+every phase-zero option for the 74-cell route. Its exact
+four starts are unchanged, so the prior phase-two obstruction
+still applies. The 54-cell route still fails after I then O.

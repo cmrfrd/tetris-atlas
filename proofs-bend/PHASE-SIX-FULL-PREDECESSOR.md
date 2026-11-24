@@ -341,8 +341,8 @@ All new starts use checked two-bag routes to the 74-cell anchor.
 The updated catalog contains 34,405 options. The independent
 checker streams 39,792,643 endpoint edges and retains 3,176,
 3,093, 2,952, 56 and zero boards in successive rounds. This
-classifies the stored options. The unrestricted anchor handoffs
-for the full 2,896-board target are separate obligations.
+classifies the stored options. The anchor handoffs into the
+full 2,896-board target are checked below.
 
 The forward pass writes each new witness immediately. Later
 acceptance reads that witness directly and binds its digest to
@@ -355,6 +355,39 @@ four Game workers running concurrently and aggregate RSS
 unmeasured. The evidence is indexed by
 `artifacts/phase-eight-shell-138/delivery.json`, SHA-256
 `ab3ac3634911f1741e2d2cccdee4c3b53402b92be7c715e474b6e8132bde6525`.
+
+## Recheck both anchors against all 2,896 destinations
+
+Old-row inclusion leaves 236 compatible destinations from the
+74-cell anchor. The 54-cell anchor still has the same 18
+compatible destinations and an empty exact suffix layer after
+I then O.
+
+The first 74-cell pass checks 23 masks and hits a work cap on
+one rank-two layer. Partitioning recovers the missing layers
+in 68 independently checked partitions. At budget 158 the
+complete five-piece layer after I then L contains 48 boards.
+Two checked inversions give 3,760 possible phase-zero starts.
+The L-then-I screen excludes 1,541 and three-draw prefixes
+exclude another 2,199. An independent replay checks those
+obstructions. Forward search then excludes 16 of the last
+20 and emits four policies, each accepted by compiled Bend
+and replayed over all 5,040 bag orders.
+
+Their four exact starts are identical to the 128-cell result.
+The earlier proof uses that entire four-board destination set
+and excludes a guaranteed handoff from any reachable phase-two
+board through 102 cells. It therefore also excludes the return
+from the 74-cell anchor into this expanded family. Together
+the two results rule out a five-bag cycle using the stored
+two-bag continuations into these anchors.
+
+The per-anchor first passes take 75.08 and 3.34 seconds, and
+the partitioned recovery takes 49.59 seconds. Four Game
+workers run at most concurrently. Evidence is indexed by
+`artifacts/phase-zero-anchor-74-with-138/delivery.json`,
+SHA-256
+`817ca9991e70c17d18e08d0a0a13bf8fc50396e4c9af1091eb6a983d5875d235`.
 
 ## Evidence and limits
 
