@@ -25,6 +25,7 @@ import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/ReturnBank.bend as ReturnBank
 import ./Rules/ReturnCursor.bend as ReturnCursor
+import ./Rules/ReturnGraphBank.bend as ReturnGraphBank
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
@@ -1115,6 +1116,37 @@ law return_cursor_step:
   for +goal: Return.ReturnTarget
   for checked: {ReturnCursor.valid(cursor, goal) == True{} : Bool}
   ReturnCursor.Good(ReturnCursor.advance(cursor, piece), goal, ReturnDag.rank(ReturnCursor.node(cursor)))
+
+# Completing a graph in a closed bank opens another checked cursor at the exact successor.
+law return_graph_bank_restart:
+  for +bank: +List<ReturnGraphBank.Program>
+  for +state: Game.State
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for arrived: {Return.check(Return.Finish{}, Return.Atlas{ReturnGraphBank.starts(bank)}, state) == True{} : Bool}
+  ReturnGraphBank.Ready(ReturnGraphBank.lookup(bank, state), state, Return.Atlas{ReturnGraphBank.starts(bank)})
+
+# Accepted entry and closure cover every legal prefix using shared graph rows.
+law return_graph_bank_prefix:
+  for +pieces: +List<Game.Piece>
+  for +bank: +List<ReturnGraphBank.Program>
+  for +graph: +List<ReturnDag.DagNode>
+  for +root: Nat
+  for +depth: Nat
+  for +state: Game.State
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, state, depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
+
+# An accepted graph from actual init gives a new-game strategy when paired with a closed graph bank.
+law return_graph_bank_new_game:
+  for +pieces: +List<Game.Piece>
+  for +bank: +List<ReturnGraphBank.Program>
+  for +graph: +List<ReturnDag.DagNode>
+  for +root: Nat
+  for +depth: Nat
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, Game.init(), depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.

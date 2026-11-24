@@ -3121,10 +3121,25 @@ Accepted return DAGs now expose a checked cursor at the requested
 state and rank. A cursor move follows the actual selected edge into
 a checked lower-rank cursor or the exact target. The ordinary four-entry
 checker, proof controls and two targeted mutations pass. The full
-suite and optional BendTT check were skipped. Composition of these
-cursors across a recurring bank and disk-reader correspondence are
-open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+suite and optional BendTT check were skipped. The later graph-bank
+laws compose these cursors. Disk-reader correspondence is open.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
 
 At the checked filtered-search checkpoint, 2,816 of the 38,422
 previously unqueried 120-cell starts have receipts: 1,020 exclusions
 and 1,796 open results. The four-worker pass is still running.
+
+## Recurring execution with shared return graphs
+
+The Bend2 graph-bank theorem composes an accepted entry graph with
+a closed set of graph programs. Restart binds a checked graph root
+to the actual successor state. The same executor handles both entry
+and recurrence without tree expansion. Ordinary proofs, four
+examples and both targeted mutation checks pass. The full suite and
+optional BendTT check were skipped. The concrete closed bank and
+disk-backed reader proof remain open.
+
+The filtered 120-cell search now has 4,608 checked starts from its
+38,422-start cohort, with 1,856 exclusions and 2,752 open results.
+No positive certificate exists in this checked slice. Four workers
+continue the pass. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).

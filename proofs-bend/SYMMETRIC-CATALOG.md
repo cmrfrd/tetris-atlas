@@ -852,6 +852,29 @@ Four literal examples check a lower-rank child, its terminal board,
 an absent draw and a missing identifier. The ordinary four-entry
 checker and proof controls pass. The targeted mutations reject
 selecting a different piece's edge or substituting a child identifier.
-The full suite and optional BendTT check were skipped. Repeated
-execution across a whole DAG bank and a proof for disk-backed lookup
+The full suite and optional BendTT check were skipped.
+[Graph-bank execution](#renew-using-checked-dag-cursors) now composes
+these cursor moves. Proof of disk-backed lookup remains open.
+
+## Renew using checked DAG cursors
+
+`ReturnGraphBank.closed` checks each stored graph against the exact
+set of bank starts. At the terminal move the controller opens the next
+graph at the actual board and remaining bag. The start law checks that
+the replacement cursor represents this same state. Advances within
+a program follow shared, older rows and lower its current rank.
+
+`Laws.return_graph_bank_prefix` proves that a checked entry graph
+and such a closed bank cover every finite legal prefix. The new-game
+version binds the entry graph to `Game.init()`. Execution carries
+a current cursor and access to a finite table of shared row lists.
+It uses the current piece when selecting a move. The bank contract
+does not require materializing the expanded trees.
+
+Four examples check an accepted entry graph, a move in a second graph
+after the first reaches its target, an incorrect restart bag and a
+missing destination. The ordinary four-entry checker, proof controls
+and two targeted mutations pass. The full suite and optional BendTT
+check were skipped. A concrete accepting closed bank, bounded
+disk-reader correspondence and guaranteed entry into such a bank
 remain open.

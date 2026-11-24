@@ -38,7 +38,10 @@ state has a nonempty online return tree that ends at another bank state.
 The controller reuses the existing finite return-tree checks at the
 boundaries and accepts a separately checked entry tree. The
 [return-graph cursor](SYMMETRIC-CATALOG.md#follow-checked-return-graphs-by-cursor)
-follows individual DAG moves with shared suffixes.
+follows individual DAG moves with shared suffixes. A
+[closed graph bank](SYMMETRIC-CATALOG.md#renew-using-checked-dag-cursors)
+can replace a completed cursor with another accepted graph, so a
+new-game certificate can keep the shared row representation.
 
 [T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
 actual T24 opening and one online return program covering all 720 residual

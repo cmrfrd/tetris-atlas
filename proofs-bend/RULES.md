@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 190 public laws and 59 checked example laws, with no changes
+work now supplies 193 public laws and 63 checked example laws, with no changes
 to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
 and Bun 1.3.9. The reflection extension passed `make check` and the targeted
 reflection mutations. The complete `make test` suite and optional BendTT kernel
@@ -43,7 +43,9 @@ exact return state. Two laws compose that bank with a checked finite
 entry tree and specialize the result to the actual new game.
 Two additional laws check opening and advancing a cursor over a
 return DAG. The cursor follows checked rows and proves the exact
-state and rank of each successor.
+state and rank of each successor. The graph-bank laws use that
+cursor to compose accepted programs at actual successors and cover
+every legal prefix from an accepted new-game graph.
 Exact word comparison now uses `U32.is_eq` and carries a proof of
 soundness on every bit. The policy laws also establish complete list
 membership and priority for the first matching visible turn.
