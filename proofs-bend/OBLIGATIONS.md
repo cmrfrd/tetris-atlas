@@ -359,6 +359,14 @@ of the global carrier is pending the prefix replay. A closed
 policy in a broader family and guaranteed entry from empty
 remain open.
 
+The latest [reflected-catalog check](SYMMETRIC-CATALOG.md)
+adds both orientations of all 35,999 stored options. The result
+has the same surviving reflection classes at each pruning round
+and an empty fixed point. A separate exact inverse check permits
+arbitrary placements and either orientation of the 4,490
+phase-eight targets. It excludes a guaranteed one-bag ingress
+from every normalized phase-zero start through 90 cells.
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The folded check verifies every available-piece edge and also

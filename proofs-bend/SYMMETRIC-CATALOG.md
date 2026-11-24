@@ -137,3 +137,56 @@ extends the phase-two check to 22 boards.
 
 [FIVE-PHASE-AVOIDANCE.md](FIVE-PHASE-AVOIDANCE.md) combines
 checks of all five phase slices into a positive-time entry exclusion.
+
+## Check the latest catalog with both orientations
+
+Replay the pruning calculation over the 35,999-option catalog
+from the [148-cell phase-eight expansion](PHASE-SIX-FULL-PREDECESSOR.md).
+It contains 34,884 original boards and 64,645 physical boards
+after including reflections. The test provisionally offers
+both orientations of every original policy, using its exact
+exhausted endpoints. After checking endpoint membership in
+the doubled catalog, 9,562 physical options remain eligible.
+
+The projected pruning rounds leave 4,749, 4,681, 4,546, 56
+and zero reflection classes. An independent queue calculation
+uses physical column tuples and both orientations and agrees on
+the empty fixed point. Comparing projected counts to the earlier
+verified original ranks also shows that each round retains
+exactly the classes represented in the unreflected calculation.
+The projection can only add survivors because it includes every
+original option. Equal counts therefore imply identical survivor
+classes at each round. The 56 last classes are all phase zero.
+
+This tests the doubled menu, including mixed choices among those
+stored options. New online policies may use the enlarged target
+with different placements. The host closure check takes 65.1
+seconds and peaks at 87.2 MiB RSS. The closure and rank comparison
+receipts under `artifacts/phase-eight-reflected-catalog/` have
+SHA-256 digests
+`718f9bf29353c9f5560641d560f34c5c365b1839295a8293fd49ac8178d3c416`
+and `97b30605ba73b1a417eee4468489c7d5c82a0b920f1b58cc5f745a4e6a0861d3`.
+
+## Check phase-zero entry into the reflected phase-eight target
+
+The 4,490 checked phase-eight boards and their distinct
+reflections form a target of 8,980 exact boards. From a normalized
+phase-zero start with at most 90 cells, one bag adds at most 28
+cells. Thus only 236 target boards, 118 in each orientation, can
+be reached at this occupancy bound.
+
+The column and independent row-grid inverse checks verify all
+63 nonempty masks without I. The layer after I then O is empty,
+so no such phase-zero start can guarantee entry to the target in
+a bag. This allows mixed endpoints and arbitrary legal placements.
+The first run stopped at the independent verifier's inherited
+118-board seed check. The verified retry binds the 236-board
+union, takes 23.82 seconds with four workers and peaks at
+80.1 MiB per observed command.
+
+The exact audit at
+`artifacts/phase-zero-reflected-low-90/audit-exact.json` has
+SHA-256 `62568c6ad6d37f57292fc2e2e410d3649d60f6233a5c74482bed3ec29ce015cf`.
+The ordinary Bend checks pass. The full Bend and Rust suites and
+optional kernel verdict were skipped. A larger closed family and
+guaranteed entry from empty remain open.
