@@ -53,9 +53,8 @@ nine-bag prefixes.
 
 The new phase-six board survives the first pruning round.
 The counts are **70, thirteen and zero**. This adds a
-two-bag phase-six target outside the earlier slice. A
-three-bag phase-eight policy would still need a checked
-all-order handoff into the expanded phase-six target.
+two-bag phase-six target outside the earlier slice. The ingress audit below checks whether the new target can
+support a three-bag phase-eight policy.
 Safe closure and universal entry from empty remain open.
 
 The disk-backed verifier streams 29,762,262 edges across
@@ -73,3 +72,40 @@ Focused compiled Bend, independent Game replay and rank checks
 passed. `make check` passed all four ordinary entries covering
 132 Bend files. The full Bend and Rust suites, additional skill
 tools and optional kernel verdict were skipped.
+
+## Test the expanded target after I-first
+
+Add the new board to the prior 12-board phase-six avoidance
+slice. Load it as ten exact twenty-bit columns. All seven
+phase-six boards with two checked bags are in the resulting
+13-board slice. Test from phase eight at the 206-cell budget
+for the normalized starting board and the seven incoming
+tetrominoes. The environment draws I first.
+
+The packed-column producer and independent row-grid verifier
+agree on every one of the 63 nonempty suffix masks. The
+six-piece layer after I is exactly empty. The upper audit
+reuses all 63 complete layers without launching more Game
+workers. Every legal I placement from phase eight leaves
+these same six pieces, so no phase-eight board can force
+a handoff into the present seven two-bag phase-six starts.
+
+The four other phase slices and their obstructions carry
+forward. An adversary can avoid the resulting **109 boards**
+at every positive-time bag boundary from empty or force a
+loss. The enlarged target contains all 70 first-round
+survivors. [Five-phase avoidance argument](FIVE-PHASE-AVOIDANCE.md)
+
+The exact pass took 89.2 seconds using up to four workers
+and 221.4 MiB peak observed RSS per command. The receipt
+combiner initially expected worker RSS logs for the upper
+pass. The corrected receipt leaves that metric unset when
+the upper pass reuses the exact layers and runs no Game jobs.
+Aggregate peak memory was unmeasured.
+
+At source revision `de4216be`, inputs and receipts are under
+`artifacts/phase-six-bottleneck-ingress/`. The SHA-256 of
+`manifest.json` is
+`cd75a661f628ef9110bfaccb16bf483134bf47489df5ebd351b20206b65a106a`.
+The focused checks and `make check` passed. Full suites,
+additional skill tools and the optional kernel verdict were skipped.

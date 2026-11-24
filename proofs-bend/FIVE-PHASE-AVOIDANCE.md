@@ -135,3 +135,7 @@ after adding the sole new first-round survivor to the phase-zero slice.
 [AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) extends avoidance to 108
 boards. The enlarged 24-board phase-eight slice still has an empty
 six-piece upper layer after I-first from phase zero.
+
+[PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) extends avoidance to
+109 boards. The 13-board phase-six slice has an empty six-piece layer
+after I-first from phase eight. Both enumerators agree on all 63 layers.

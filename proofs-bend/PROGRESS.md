@@ -4828,3 +4828,9 @@ all six phase-six starts that survive the first pruning round.
 [PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) folds the ninth-bag
 frontier from 260 to 197 destinations and checks every continuation.
 The catalog retains 70, thirteen and zero starts.
+
+## Check I-first against the wider phase-six target
+
+[PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) verifies all 63
+suffix layers and extends avoidance to 109 boards. I-first blocks a
+handoff into the catalog’s seven two-bag phase-six starts.

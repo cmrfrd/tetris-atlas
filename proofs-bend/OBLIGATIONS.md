@@ -181,8 +181,10 @@ closure and universal entry remain open.
 
 [PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) verifies 197
 new ninth-bag continuations. The reached phase-six start survives the
-first pruning round and lies outside the 12-board avoidance slice. A
-complete phase-eight handoff to the wider target remains open.
+first pruning round. Exact inverse enumeration extends the phase-six
+avoidance slice to 13 boards and the full target to 109 boards. I-first
+blocks a phase-eight handoff into all seven current two-bag phase-six
+starts. Safe closure and universal entry remain open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
