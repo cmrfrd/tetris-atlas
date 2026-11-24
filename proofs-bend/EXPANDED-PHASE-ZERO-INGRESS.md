@@ -1312,3 +1312,31 @@ The mapped and direct-key summaries are beneath
 `243571675613addb13d2e4be9bce0096b3a9633a73cbbea0e602256e9531d024`)
 and `direct-key/benchmark/summary.json` (SHA-256
 `14e3c88e85d9a43a838c35d50993363cdd19f3dd664bf4313ca5e3ec1841ab3b`).
+
+## Complete the global 130-cell prefix replay
+
+All 6,060 slices now cover the entire 3,102,525-board
+upper carrier. A separate streaming audit checks each slice
+against the original payload and reconstructs the ordered list
+of survivors. The fixed-prefix workers exclude 1,799,080 starts
+and leave 1,303,445 for full-bag checking.
+
+| First counterprefix found | Excluded starts |
+| --- | ---: |
+| L, I, J | 899,557 |
+| L, J, I | 568,804 |
+| J, I, L | 330,135 |
+| J, L, I | 584 |
+
+The two enumeration orders use 72,479,706,073 discovery probes
+and 15,397,609,120 recheck probes in compiled Bend Game. The
+full-bag driver now consumes the survivors in four-worker
+batches. Budget exhaustion stays open. A surviving fixed-prefix
+check establishes only the necessary prefix conditions.
+
+The controlling receipts under
+`artifacts/phase-zero-expanded-130-prefix/screen-prefix/`
+are `summary.json` (SHA-256
+`202db38e5d2a7579d3941f413255104302f49f652d641aaf435c5b839ca5ccc1`)
+and `complete-audit.json` (SHA-256
+`3043cc8e0f73759f954b3c0e216a8f8b8c6be8815befdf5e337b99a0b8b5d4b4`).

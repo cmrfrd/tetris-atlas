@@ -354,10 +354,11 @@ pilot and a disjoint batch now exclude 8,269 distinct
 130-cell fixed-prefix survivors from entry to the 4,490,
 including the ten previously open destinations from the
 74-cell route. The three-draw adaptive pilot alone retained
-all 522 of its test boards. The full-bag pass over the rest
-of the global carrier is pending the prefix replay. A closed
-policy in a broader family and guaranteed entry from empty
-remain open.
+all 522 of its test boards. The completed global prefix replay
+covers all 3,102,525 boards in the upper carrier and excludes
+1,799,080. The four-worker full-bag driver is checking the
+1,303,445 surviving starts. A closed policy in a broader
+family and guaranteed entry from empty remain open.
 
 The latest [reflected-catalog check](SYMMETRIC-CATALOG.md)
 adds both orientations of all 35,999 stored options. The result
