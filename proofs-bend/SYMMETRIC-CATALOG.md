@@ -444,3 +444,38 @@ SHA-256 `8ad246371ec4341d98a6c48d7f8deb1aaf9a5e219ead4a20f2ef6026e7827a08`.
 The ordinary Bend gate passes. Other phase-zero starts may
 admit the missing handoff. Closure and guaranteed entry from
 empty remain open.
+
+## Test reflection during inverse enumeration at 120 cells
+
+A phase-zero start with 120 occupied cells gives budget 148.
+All 8,980 targets fit that budget. The new inverse driver
+chooses one representative of each pair of reflected remaining
+masks. Its partner is reconstructed by reversing all ten words
+and swapping the appropriate bag bits. With a self-reflecting
+mask whose selected draw is also fixed, the driver partitions
+only one child board per orbit and reflects the output. All other
+required draw constraints use their complete available layers.
+The separate audit checks the child coverage, the canonical mask
+choice and every reflected output. A capped partition remains
+open.
+
+The first-rank pilot computes the five single-piece masks after
+I and O. The S/Z and L/J pairs each share an enumeration. The
+T-only mask uses a reflection-invariant draw and half of the
+target seeds. A separate physical run enumerates all five
+without those reductions. Both column and row-grid enumerators
+verify each run. The combined outputs match byte for byte
+across all five masks and contain 570,732 rows.
+
+The new run checks 13 partitions where the physical run uses
+25. Observed per-command RSS peaks are 117.1 MiB and 129.4 MiB
+respectively. These measurements cover just the first rank.
+The remaining ranks and the 120-cell handoff are still open.
+The full inverse driver is queued behind the live 130-cell
+full-bag run, then joins the earlier pressure layers before
+inverting the two opening draws.
+
+The pilot manifest under
+`artifacts/phase-zero-reflected-low-120/pilot-delivery.json`
+has SHA-256
+`64d13ab5254e093d851eb176d898063eddae33c73e06c0d5345c54ee32d26e3f`.

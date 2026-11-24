@@ -377,9 +377,11 @@ and excludes all 17,256 candidates in both move orders.
 A reflection pack stores 884,551 representatives of 1,769,102
 checked seed and suffix states. The exact packed lookup passes
 a complete membership audit and matches four controlled
-forward-search trials over 1,024 roots. Higher reflected
-ingress, quotient inverse enumeration and certified closure
-remain open. Five mirrored handoff policies pass compiled
+forward-search trials over 1,024 roots. At 120 cells, the
+reflection-aware first inverse rank uses 13 partitions where
+the physical run uses 25 and reproduces all five masks.
+Higher ranks and the 120-cell handoff remain open. Five
+mirrored handoff policies pass compiled
 Bend acceptance and all-order replay. An independent full-height
 phase-two check excludes a guaranteed one-bag ingress to the
 ten original and mirrored handoffs together. It checks all
