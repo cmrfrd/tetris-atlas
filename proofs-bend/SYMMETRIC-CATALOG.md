@@ -407,3 +407,40 @@ The runtime audit and benchmark are indexed in
 `00d1f753422fc1602880e03b0a37b2992fce3a730516b516a3890a69620a6ad6`)
 and `benchmark/summary.json` (SHA-256
 `5c4b6abac08c75646ddf23ddbb0854479905e0b4f9abcfa77db1cebd7e3d1070`).
+
+## Check the ten known phase-zero handoffs as a joint target
+
+Reflect all five independently checked phase-zero policies
+from [the earlier handoff search](EXPANDED-PHASE-ZERO-INGRESS.md).
+Each reflected witness changes the ten raw columns, bag bits,
+move columns and canonical rotation choices. The compiled
+Bend Atlas checker accepts each reflected program. Separate
+Game replay covers all 5,040 orders from each board, checks
+the exact reflection of all endpoint multiplicities and
+rejects the three corrupted certificates. The five programs
+have 1,311 stored rows and end in the mirrored phase-eight
+family. Their starts are distinct from the five originals.
+
+Allow a prospective phase-two policy to end at any of these
+ten exact phase-zero boards. At the full phase-two budget of
+200, two inverse enumerators check all 31 suffix masks after
+I then L. The exact five-piece layer holds 21 boards, one
+more than for the five original endpoints. The independently
+verified I/L preimage contains 22,669 phase-two boards, an
+increase of 23.
+
+Both forward move orders reject all 22,669 using legal fixed
+two- or three-draw prefixes and the checked suffix tables.
+L then I excludes 12,916. Each of the remaining 9,753 has a
+three-draw exclusion. The replay and rechecks use 30,250,687
+compiled Game probes. It follows that no normalized phase-two
+board can guarantee a one-bag handoff into the ten, even when
+a policy can mix the two orientations.
+
+The four-worker inverse and forward passes peak at 107.4 and
+96.7 MiB RSS per observed command. The full evidence is
+indexed by `artifacts/phase-two-ten-reflected/delivery.json`,
+SHA-256 `8ad246371ec4341d98a6c48d7f8deb1aaf9a5e219ead4a20f2ef6026e7827a08`.
+The ordinary Bend gate passes. Other phase-zero starts may
+admit the missing handoff. Closure and guaranteed entry from
+empty remain open.

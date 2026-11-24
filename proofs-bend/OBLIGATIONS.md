@@ -377,7 +377,12 @@ checked seed and suffix states. The exact packed lookup passes
 a complete membership audit and matches four controlled
 forward-search trials over 1,024 roots. Higher reflected
 ingress, quotient inverse enumeration and certified closure
-remain open.
+remain open. Five mirrored handoff policies pass compiled
+Bend acceptance and all-order replay. An independent full-height
+phase-two check excludes a guaranteed one-bag ingress to the
+ten original and mirrored handoffs together. It checks all
+22,669 fixed-prefix candidates and leaves zero open in that
+target scope.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
