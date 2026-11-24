@@ -5243,3 +5243,10 @@ audits the four-piece O/S/Z/T carrier. The row intersection
 and clear-aware footprint check exclude 65 further starts,
 leaving 98. The disk merge reproduces the 803,588-row
 frozen carrier with 36.7 MiB peak process RSS.
+
+## Recover the 130-cell forced-prefix upper set
+
+The disk audit and merge recover 3,102,525 distinct
+boards from 930 independently verified partitions
+after the in-memory cap. The forward check of the
+forced prefixes runs in bounded slices.

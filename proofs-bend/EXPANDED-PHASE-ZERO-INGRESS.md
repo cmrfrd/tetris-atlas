@@ -635,8 +635,8 @@ the original 45.
 
 Eighteen continuation masks have now been audited
 across 1,394 partitions. The 130-cell continuation
-layer after I has 476,160 boards. The inverse of that draw is partitioned into
-930 blocks of 512 child boards. The disk fallback
+layer after I has 476,160 boards. The inverse of that draw
+is partitioned into 930 blocks of 512 child boards. The disk fallback
 checks partition bytes and verifier receipts, then
 sorts each individual run and merges up to 64 runs at
 once. It publishes a sorted, distinct union after
@@ -646,13 +646,20 @@ partitions and resource-limited unions remain open.
 The merge reproduces all 803,588 high-pressure rows
 from the frozen 192-partition O/T/L carrier byte for
 byte. It takes 2.74 seconds with 36.7 MiB peak RSS.
-A smaller row-cap control publishes no carrier. The
-queued forward screen receives only its digest-bound
-512-board slice of the root at a time. The full
-130-cell verdict is pending.
+A smaller row-cap control publishes no carrier.
+
+The live inverse completes all 930 partitions and exceeds
+the in-memory row cap. The independent disk audit and
+merge recover 3,102,525 distinct 130-cell boards in
+11.50 seconds with 34.6 MiB peak process RSS. This is
+an upper set for the forced prefix. The forward screen
+checks the six I/L/J draw orders in digest-bound slices
+of 512 boards. The full 130-cell verdict is pending.
 
 Evidence is indexed by `artifacts/phase-four-74-no-clear/rank-four-delivery.json`,
 SHA-256 `66e8dd6ec1ca92321a274f2fa41d750de6bc1193df2f87eb8eb714e504379503`.
+The recovered root is indexed by `artifacts/phase-zero-expanded-130-prefix/root-delivery.json`,
+SHA-256 `5104a613d6deeda866d3d1367513a830f74f757fdbd2af658188ae064809d494`.
 
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
