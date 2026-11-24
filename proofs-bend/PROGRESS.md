@@ -23,6 +23,72 @@ retain their precise statements and evidence below.
 
 ## Established increments
 
+### Paused-goal library compression, first pass
+
+The infinite-play goal remains paused. A structural scan of all 185
+non-vendored Bend files found duplicate recursive helpers, unused imports,
+repeated reply decomposition and an enumerated bag-count proof. Seven focused
+changes were checked and committed in order:
+
+1. Remove the unused recursive word comparator. `column_same` and its native
+   comparator correspondence remain intact (`beedffbb`).
+2. Share additive cancellation and predecessor in Arithmetic. Bag exhaustion
+   now cancels seven directly, and cycle/row-address proofs reuse the helpers
+   (`cb12566c`).
+3. Share AND-with-ones and right-zero identities in Bits. Collision no longer
+   depends on bag-count proofs for elementary bit algebra (`351d15e0`).
+4. Replace 254 bag-mask cases with generic singleton removal. Count now proves
+   intersection bounds, positivity and complementary-mask partition for any
+   word width. Seven concrete cases check the actual piece selectors; the
+   original unrestricted U32 statement remains unchanged (`69422ae5`).
+5. Derive guarded target splitting/joining from the existing Reply lemmas.
+   Remaining-draw evidence stays attached without a second move/outcome
+   decomposition (`d6569dcc`).
+6. Reuse the existing rule-level OR/AND folds in occupancy, height and reflection,
+   and remove three unused imports (`4263793e`).
+7. Share the repeated preservation argument for the 42 unequal-piece history
+   cases. All 49 piece pairs and the transition statement remain (`962c663f`).
+
+Relative to `06a358ec`, the resulting 185 files contain 787 fewer lines and
+184,080 fewer bytes. Gzip of the sorted concatenation (fixed timestamp) decreases
+from 235,432 to 230,244 bytes. No Game throughput or checking-speed improvement
+is established. Public `LAWS.bend`, its `PROOF.bend` wiring, `Tetris/Game.bend`,
+toolchain, checker limits and mutation table are byte-identical to the baseline.
+Focused checks passed after each change, including fresh expected-rejection
+checks for extra bag consumption and the two target-partition defects.
+
+Final validation of source revision `962c663f`: all four ordinary entries have
+passing checks, and the import-coverage audit accounts for all 163 pure Bend
+files. Tooling/index/inverse controls, all 58 negative controls and all six
+finite game/integration suites pass. Fresh frozen cohorts pass 169 module
+mutations plus one distinct aggregate mutation (170/222 total); the source and
+log audit checks every passing baseline and mutant against the final bytes.
+
+**The complete `make test` gate has not passed.** Aggregate checks intermittently
+exit without a verdict near the unchanged ten-CPU-second budget. The same
+row-restoration case also failed without a verdict on untouched `06a358ec`,
+while a final-source rerun rejected it correctly. There is a frozen passing
+main-entry baseline, but 52 aggregate-entry mutation controls still lack final
+results. Missing verdicts are unresolved, never accepted as negative controls.
+The next validation priority is reliable aggregate-check headroom without
+weakening claims, coverage or limits. The example-splitting experiment passed
+coverage but showed no timing gain, so its layout change was rejected.
+
+Evidence is under `artifacts/proof-slim-first/`; the final validation audit
+SHA-256 is `8e9c9ffec941330c11d54d8e298913406d99a45b0ffddd690100a863b8d5fb5a`.
+Optional BendTT/kernel and external lawcheck/statechart gates are unrun.
+Native/SQLite and root Rust gates are skipped for unchanged sources in this
+isolated worktree; no root-main merge or push was performed. The pre-existing
+OBLIGATIONS rewrite is preserved separately from the staged task appendices.
+
+The scan also identified shared board-column extraction, ColumnPair projections,
+state-list membership and predecessor logic across rule/proof layers as future
+candidates. They need dependency and interface review before consolidation.
+Example aggregator imports provide coverage; an apparently uncalled research
+export alone is insufficient evidence for deletion. Native/SQLite runner
+similarities are outside this proof-library pass. README documents the new
+shared counting argument; rules, setup and development gates need no changes.
+
 ### Proof maintenance 3: shared word-constructor congruence
 
 [PROOF-CONSTRUCTORS.md](PROOF-CONSTRUCTORS.md) adds two internal reusable

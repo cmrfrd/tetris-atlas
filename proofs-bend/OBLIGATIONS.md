@@ -3549,3 +3549,35 @@ A residual mutation cohort failed its fresh positive baseline, so it supplies
 no new passing controls. These failed runs remain under
 `artifacts/proof-slim-first/`; none is counted as a rejection or full-suite pass.
 The original 10-CPU/60-wall limits and checker remain unchanged.
+
+
+Final first-pass compression handoff: seven code commits through `962c663f`
+remove 787 net lines and 184,080 bytes across the 185 non-vendored Bend files.
+The sorted fixed-timestamp gzip stream shrinks by 5,188 bytes. `PROGRESS.md`
+records each change and the rejected example-split experiment; README points
+to the shared singleton-counting argument. Public laws/proof wiring, runtime,
+toolchain, checker and mutation table remain byte-identical to `06a358ec`.
+
+Final validation of source revision `962c663f`: all four ordinary entries have
+passing checks, and the import-coverage audit accounts for all 163 pure Bend
+files. Tooling/index/inverse controls, all 58 negative controls and all six
+finite game/integration suites pass. Fresh frozen cohorts pass 169 module
+mutations plus one distinct aggregate mutation (170/222 total); the source and
+log audit checks every passing baseline and mutant against the final bytes.
+
+**The complete `make test` gate has not passed.** Aggregate checks intermittently
+exit without a verdict near the unchanged ten-CPU-second budget. The same
+row-restoration case also failed without a verdict on untouched `06a358ec`,
+while a final-source rerun rejected it correctly. There is a frozen passing
+main-entry baseline, but 52 aggregate-entry mutation controls still lack final
+results. Missing verdicts are unresolved, never accepted as negative controls.
+The next validation priority is reliable aggregate-check headroom without
+weakening claims, coverage or limits. The example-splitting experiment passed
+coverage but showed no timing gain, so its layout change was rejected.
+
+Evidence is under `artifacts/proof-slim-first/`; the final validation audit
+SHA-256 is `8e9c9ffec941330c11d54d8e298913406d99a45b0ffddd690100a863b8d5fb5a`.
+Optional BendTT/kernel and external lawcheck/statechart gates are unrun.
+Native/SQLite and root Rust gates are skipped for unchanged sources in this
+isolated worktree; no root-main merge or push was performed. The pre-existing
+OBLIGATIONS rewrite is preserved separately from the staged task appendices.

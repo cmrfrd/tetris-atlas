@@ -923,6 +923,12 @@ passing run does not imply the remote workflow or optional kernel gate ran.
 full-bag exhaustion after seven draws. These are bag-only histories, not a
 survival policy or a complete game trace; see `PROGRESS.md` for sequential scope.
 
+Single-draw accounting uses `Proofs/Count.remove_single_column`: removing a
+present singleton clears exactly one occupied bit. Its structural foundation
+works at arbitrary word widths; the bag proof checks each actual piece mask
+and retains the original unrestricted U32 domain. Arithmetic cancellation and
+bit identities live in the shared Arithmetic and Bits proof modules.
+
 The same history rules also define successful game traces through actual
 `draw`/`play` outcomes. `Proofs/GameHistory.bend` derives final board validity and
 whole-history physical cell balance. A trace witness is required; the theorem
