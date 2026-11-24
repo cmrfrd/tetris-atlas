@@ -4453,3 +4453,12 @@ programs and complete continuation after 751 opening orders,
 including 38 O-first and 36 Z-first orders. The weighted frontier
 has 6,026,812 two-bag prefixes with complete third-bag continuation.
 All two-bag orders survive. Safe entry and closure remain open.
+
+
+## Recheck closure after the opening expansions
+
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies empty
+closure of the expanded 8,077-option menu with a 38 MiB streaming
+audit. Two inverse enumerators and an independent first-draw
+replay exclude a one-bag return into the 14-board first-round
+set. Larger families and multi-bag renewal remain open.

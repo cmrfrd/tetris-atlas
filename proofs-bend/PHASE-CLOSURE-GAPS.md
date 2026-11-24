@@ -90,3 +90,72 @@ BendTT and native/SQLite gates, and root Rust gates were skipped.
 [NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) checks alternative
 moves into those same nine boards and rules out a guaranteed
 one-bag return to the set.
+
+## Recheck closure after the opening expansions
+
+The two later [opening batches](SHARED-THIRD.md) add 1,388
+distinct starts and five second-bag alternatives. The revised
+opening also gives a new exhausted-empty option. Compiled Bend
+accepts its refill and all 637 reached boundaries with their
+checked second-bag programs. The missing-leaf and wrong-bag
+controls are rejected.
+
+Rebuild the menu from the checked endpoint receipts. Keep a
+start in each round if it has an option whose every endpoint is
+still present. An option with an endpoint outside the initial
+menu cannot survive any subsequent round, so the streaming
+audit discards its endpoint list after checking it. The
+streaming audit reproduces both the original nine-board round
+and the 14-board round from the expanded menu. Its peak RSS
+falls from 1,484 MiB to 38 MiB when scanning the same receipts.
+
+The final menu has **8,077 options at 7,099 starts**. Sixteen
+options stay inside the full menu, retaining **14 starts**
+after the first round. The second round removes all 14.
+
+### Exhaust all one-bag returns into the 14 starts
+
+Use these 14 boards as exact targets and test arbitrary legal
+moves, including choices absent from the menu. For each source
+phase, seed the successor phase and bound the occupied-cell
+count plus four per remaining piece by the maximum source
+cell count plus 28. This potential drops by ten per cleared
+line, so the budget covers every path from the stated sources.
+
+The [inverse recurrence](NINE-BOARD-RETURN.md) computes all
+127 nonzero mask layers for each source phase. Two independent
+enumerators agree on the exact state sets for 505 layers.
+Empty-child induction discharges the other 130. Every full-bag
+return layer is empty.
+
+| Source phase | Source boards | Cell budget | Winning states with six pieces | Winning states with seven pieces |
+|---:|---:|---:|---:|---:|
+| 0 | 2 | 38 | 51 | 0 |
+| 2 | 1 | 30 | 0 | 0 |
+| 4 | 1 | 42 | 0 | 0 |
+| 6 | 1 | 34 | 0 | 0 |
+| 8 | 9 | 46 | 7 | 0 |
+
+A separate replay takes every one of the 98 board and first-draw
+pairs and checks all 40 placement codes in compiled Bend Game.
+Even given the first draw, no placement has a guaranteed
+six-piece continuation into the target. Any nonempty subset of
+these 14 boards is therefore excluded as a closed family at
+every bag boundary. A larger safe family or a policy that
+returns after several bags remains open.
+
+The four-worker reverse run took 39.8 seconds and peaked at
+108 MiB per observed command. Focused checks passed at source
+revision `60b33a10`. The full Bend suite, optional BendTT and
+native/SQLite gates, and root Rust gates were skipped for
+this documentation-only change. The reverse recurrence is
+checked by finite computation over compiled Bend Game. Its
+soundness argument is outside the ordinary Bend proof corpus.
+
+The scripts and receipts are in `artifacts/expanded-opening-closure/`.
+`menu-streamed.json` has SHA-256
+`8c0bfbe00a340703b8d7101b42f3988ae57f9e2e6745979c63e92c0cc9cfb07a`.
+The inverse audit has SHA-256
+`e02e0ef42241144f4f1b39f285d17ce9805e3ce1ff7a507757cad680bc4ac2a1`.
+`delivery.json` binds both to the first-draw replay and Game
+artifact, and confirms the same exact 14-board target throughout.

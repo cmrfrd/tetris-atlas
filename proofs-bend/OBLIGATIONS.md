@@ -42,9 +42,12 @@ longer renewals remain open.
 
 [PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) supplies checked
 two-bag continuations from one reached phase-four and one reached
-phase-six start. The 6,683-option menu retains all five phases
-after one pruning round and has empty closure. Universal entry
-and infinite play remain open.
+phase-six start. The expanded 8,077-option menu retains 14
+starts after one pruning round and has empty closure. Exact
+inverse enumeration rules out any nonempty subset of those
+14 as a closed family at every bag boundary, even with
+arbitrary placement choices. Larger families, multi-bag return,
+universal entry and infinite play remain open.
 
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
 and third-bag continuation after 751 first-bag orders.
