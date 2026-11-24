@@ -3288,3 +3288,13 @@ board beyond the 302 checked targets. Guaranteed entry remains
 open. The full and optional Bend suites were skipped
 for this documentation change. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-complete-302-target-candidate-list).
+
+## Recover 44 novel policies beyond the 302-board target
+
+The 95-start retry yields 44 independently checked handoffs,
+35 two-order exclusions and 16 caps. Three additional starts
+match older checked policies into the same target. Reflection
+and the deeper 120-cell pilot are queued. Closure and
+guaranteed entry remain open. The full and optional Bend
+suites were skipped for this documentation change.
+See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#recheck-the-remaining-novel-starts-at-130-cells).

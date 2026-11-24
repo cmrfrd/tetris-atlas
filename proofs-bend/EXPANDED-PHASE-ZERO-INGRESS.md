@@ -1607,3 +1607,31 @@ command. The audited digests under
 for `szt-pilot/audit.json` and
 `3508d2dbbde6f64975bfcae9e810b1b27619c4d9751f2281d2ad6da2cd8f49d0`
 for `szt-extension/audit.json`.
+
+## Recheck the remaining novel starts at 130 cells
+
+The previous receipts leave 98 starts open. Three already have
+earlier independently checked policies whose exact destinations
+lie in the same 4,490-board target. Decode the other 95 and
+verify that none is in the 302-board phase-zero slice. Rank
+their actual root actions using 99 already checked policies.
+Each trial starts with the unresolved draws and uses up to
+12 million placement probes per draw.
+
+The four-worker pass finds 44 new handoffs, excludes 35 in
+both move orders and leaves 16 unresolved. The 44 policies
+pass compiled Bend acceptance, independent replay of all 5,040
+bag orders per start and the three certificate controls. They
+contain 12,489 rows and reach 195 distinct destinations. The
+capped-cohort reconciliation gives 1,303,279 exclusions, 150
+certified handoffs and 16 unresolved in the 1,303,445-start
+carrier after the fixed-prefix screen.
+
+The retry and acceptance take 165.22 observed seconds and use
+1,209,070,671 discovery probes and 304,202,498 reordered probes.
+RSS was unmeasured in this retry. The receipts in
+`artifacts/phase-zero-expanded-130-prefix/remaining-130/` are
+`audit.json` (SHA-256
+`6d937b0f5e4c69b352afc000df23ed2bd0415b46cfc584c633148503879a9cee`)
+and `reconciled.json` (SHA-256
+`5ab1bc2f212baca934c4ac2f7a41cd4cf455b101ce59e76507268609f34a693e`).

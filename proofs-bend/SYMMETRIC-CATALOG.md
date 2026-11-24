@@ -1134,3 +1134,25 @@ The receipts are `artifacts/phase-two-302-partitioned/audit.json`
 (SHA-256 `4a92b4245dd1be3b9e9ca61926b16940f598a33b50d4293a9ff48cc968473120`)
 and `artifacts/phase-two-302-forward/prefix-audit.json`
 (SHA-256 `241c1abd728d0b1bdee3ff7d3fd70be4e0ba5056ff4136c8b2c64974e084c51c`).
+
+## Stage two routes outside the 302-board target
+
+The 44 new 130-cell handoffs and their reflections would add
+88 physical roots beyond the checked 302. Their independent
+reflected-policy checks are queued. The resulting 390-board
+union still needs its own closure and entry checks.
+
+The forward 120-cell sweep has receipts for 23,040 of 38,422
+starts. It excludes 6,669 and leaves 16,371 capped, each with
+zero solved opening pieces at the current probe limit.
+A deeper pilot selects six starts from each reflection's
+nearest capped boards to the known 120-cell handoff. Their
+distances are four changed cells in one orientation and
+12 to 14 in the other within the completed receipts. Prefer
+the checked root action for each piece and retain every legal
+action with a three-million-probe limit per draw. The four
+requests pass input binding and are staged at a drained
+checkpoint. The plan at
+`artifacts/phase-zero-reflected-low-120/near-known-pilot/plan.json`
+has SHA-256
+`5d3f4677fbe4350b663509482c03eacc8b873681112408d2274dab578df12f6b`.
