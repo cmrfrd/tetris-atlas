@@ -495,6 +495,35 @@ excludes the same four phase-zero starts as a full-height
 phase-two target and checks the first range for alternative
 phase-zero returns into the 4,490-board family.
 
+## Measure two bounded lookup layouts
+
+A packed column index fits ten twenty-bit columns in 25
+bytes per board. On 315 checked tables with 725,630 rows,
+the comparison tests every stored board and times 2,488,420
+sampled membership probes per trial. Both layouts match an
+independent exact membership check. Median backing storage
+including hash slots falls from 37,486,048 to 26,601,598
+bytes. Median post-collection process RSS rises from 216.8
+to 225.6 MiB, while median probe time is 179.2 and 175.2
+milliseconds respectively.
+
+A separate four-worker A–B–B–A run replaces string-keyed
+search memoization with a 65,536-entry typed table. Its
+6,422,528 backing bytes store exact eleven-word states,
+verdicts and generation stamps. A 192-root sample matches
+all 149 winning witnesses and 43 refutations byte for byte
+across the four trials, with 14,937,576 placement calls
+each. Median wall time moves from 5.159 to 5.041 seconds
+and median maximum command RSS from 302.7 to 314.4 MiB.
+The launcher initially stopped on a malformed string literal.
+The corrected run completed all four trials.
+
+The forward search retains its existing layouts because
+neither candidate reduced observed process RSS. Evidence
+is indexed by `artifacts/phase-eight-memo/delivery.json`,
+SHA-256
+`2fc5ae73874fcb6dc50f2fee02203ced892d9eb655589338aad71b771588e857`.
+
 ## Evidence and limits
 
 Four Game workers ran concurrently. The retry took 5.24 seconds

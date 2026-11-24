@@ -5086,3 +5086,10 @@ board outside the 45.
 exhausts 22,646 first-prefix candidates and verifies that every
 phase-two start fails the target. The next check excludes all
 phase-zero starts through 90 cells for the 4,490-board family.
+
+## Compare packed indices and fixed-size exact search memoization
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+records unchanged lookup answers and witness digests on the
+paired workloads. Both alternatives increase observed process
+RSS, and the search keeps the existing layouts.
