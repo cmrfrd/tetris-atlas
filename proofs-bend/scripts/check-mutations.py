@@ -20,6 +20,7 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('sparse-rows-ignore-right-wall', 'def sparse_rows(+column: Nat, +window: G.Window4, fits: P.FitsWindow(column,window))', 'def sparse_rows(+column: Nat, +window: G.Window4, fits: P.FitsWindow(0n,window))', 'sparse_rows', 'Proofs/OccupancyDrop.bend', 'Proofs/OccupancyDrop.bend'),
     ('column-pairs-wrong-left', 'Con{left,lefts(tail)}', 'Con{right,lefts(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Rules/ColumnPairs.bend'),
     ('column-pairs-intersect-unions', 'Con{U32.or(left,right),unions(tail)}', 'Con{U32.and(left,right),unions(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Rules/ColumnPairs.bend'),
     ('board-columns-duplicate-ninth', 'G.Board{a,b,c,d,e,f,g,h,i,j} = board\n  [a,b,c,d,e,f,g,h,i,j]', 'G.Board{a,b,c,d,e,f,g,h,+i,j} = board\n  [a,b,c,d,e,f,g,h,i,i]', 'full_from_bits', 'Proofs/Potential.bend', 'Rules/Cells.bend'),

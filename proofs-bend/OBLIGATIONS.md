@@ -3608,3 +3608,14 @@ place of union, and a duplicated ninth column; the last fails in the independent
 it was corrected to be well typed, and the observed shared-lemma location was
 recorded before rerunning. All receipts are under `artifacts/proof-slim-second/`.
 Final full-suite and optional gates retain the status stated above.
+
+Second slimming pass, step 3 — empty-column fold proofs.
+`OccupancyDrop.sparse_rows` now uses induction over an arbitrary number of zero
+columns plus a general zero-start fold lemma. These replace expanded OR identity
+chains; the eleven placement cases and exact FitsWindow premise are preserved.
+The obsolete local two-argument OR congruence helper is removed. Pinned ordinary
+OccupancyDrop and aggregate PROOF checks pass (aggregate 7.60 s wall, 8.76 s
+user, 0.37 s system; a single observation, not a speedup guarantee). A new
+right-wall-premise mutation and the existing wrong-span mutation are rejected.
+Source and receipts are retained under `artifacts/proof-slim-second/`.
+Final full-suite and optional gates retain the pending/unrun status above.
