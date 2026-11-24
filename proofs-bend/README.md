@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies
+the six possible phase-two returns, their common two-board
+target and a conditional route from an actual third-bag start.
+
 [LOW-BOUNDARY-RETURN.md](LOW-BOUNDARY-RETURN.md) rules out
 closure of the recorded 1,339-board height-two family by
 bounding the phase-two return into its 92 phase-zero boards.

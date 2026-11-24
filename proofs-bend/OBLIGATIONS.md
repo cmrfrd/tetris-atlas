@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies all
+six possible phase-two starts and their common two-board target.
+It excludes full one-bag entry from the audited phase-four
+domain and verifies one reached S-first continuation. Safe
+closure and universal entry remain open.
+
 [LOW-BOUNDARY-RETURN.md](LOW-BOUNDARY-RETURN.md) excludes every
 nonempty closed subset of the recorded 1,339-board height-two
 family. The phase-two upper layer has six boards, all above

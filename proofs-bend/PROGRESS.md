@@ -4400,3 +4400,13 @@ The checked upper layer for its required phase-two return
 contains six boards of height three. All 331 candidate starts
 and all 40,003 low-cell starts in the audited fourth frontier
 are excluded from this exact one-bag return.
+
+
+## Six exact phase-two returns and one reached conditional handoff
+
+[SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies
+every remaining start and shows that all six policies end in
+the same two phase-zero boards. The phase-four analysis excludes
+a full-bag handoff within the checked budgets. One actual
+S-first branch reaches the six-board family and composes through
+the sixth bag. Guaranteed safe entry and closure remain open.

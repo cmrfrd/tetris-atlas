@@ -83,3 +83,7 @@ command RSS was 255 MiB in each pass. The focused checks pass.
 The maintained Bend sources and build gates are unchanged.
 The full Bend suite, optional BendTT and native/SQLite gates,
 and root Rust gates were skipped.
+
+
+[SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) certifies
+all six possible starts and checks their phase-four predecessors.
