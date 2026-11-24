@@ -4948,3 +4948,10 @@ and verifies 44 more policies that guarantee five bags. The
 union of all 56 fails the I-first ingress test through 122
 phase-two cells, so the cataloged route requires a 150-cell
 phase-zero branch.
+
+## Classify the 150- and 160-cell return tiers
+
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md) excludes both
+tiers and rules out closure through all 2,776 cataloged phase-four
+boards when the phase-eight slice is restricted to the current 321.
+The exclusion allows arbitrary legal placements between those slices.

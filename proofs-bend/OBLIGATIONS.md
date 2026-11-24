@@ -265,8 +265,10 @@ entry to the 12 original five-bag boards from any normalized
 phase-two start. It classifies the 140-cell tier and verifies 44
 more five-bag starts. The mixed 56-board target cannot be reached
 with a guaranteed handoff from phase-two boards through 122 cells.
-Renewal through a cataloged phase-four board needs a 150-cell
-phase-zero branch. The unrestricted survival goal remains open.
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md) rules out
+150- and 160-cell starts. Any closed family restricted to the current
+321 phase-eight boards therefore requires phase-four boards with at
+least 104 occupied cells. The unrestricted survival goal remains open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
