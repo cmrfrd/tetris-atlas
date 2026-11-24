@@ -131,3 +131,7 @@ return into the 12-board phase-six slice.
 [POLICY-UNION.md](POLICY-UNION.md) extends avoidance to 106 boards.
 The full-bag inverse check keeps the same twelve phase-two winners
 after adding the sole new first-round survivor to the phase-zero slice.
+
+[AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) extends avoidance to 108
+boards. The enlarged 24-board phase-eight slice still has an empty
+six-piece upper layer after I-first from phase zero.

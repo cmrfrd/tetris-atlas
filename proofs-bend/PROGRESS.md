@@ -4815,3 +4815,10 @@ phase-two handoff. All 67 first-round survivors are in the
 missing continuations and covers every seventh- and eighth-bag
 order on a branch from empty. The two promoted phase-eight
 starts raise the first-round count to 69. Closure remains empty.
+
+## Verify the wider phase-eight slice and bind the phase-six obstruction
+
+[AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) extends avoidance to
+108 boards. All 69 first-round survivors lie in the widened target.
+The previously checked I-first phase-six obstruction also covers
+all six phase-six starts that survive the first pruning round.
