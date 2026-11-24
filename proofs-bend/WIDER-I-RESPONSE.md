@@ -79,3 +79,7 @@ pruning. The delivery digest is
 `2450b1704be9c79930c0497036d2d0e560589fe86e03dec21f970612f56d9f85`.
 Focused checks passed. Full Bend, optional and Rust
 suites were skipped for this documentation-only change.
+
+
+[I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) completes the fourth-
+to-fifth handoff at a reached I-first destination.

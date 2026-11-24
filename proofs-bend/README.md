@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) checks a fifth-bag
+handoff on the wider I-first route and tests entry to the
+enlarged 18-board target.
+
 [WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) checks a wider
 I-first target and a complete third-to-fourth-bag handoff
 from a second reached phase-six start.

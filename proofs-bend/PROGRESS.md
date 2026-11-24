@@ -4567,3 +4567,12 @@ so the wider budget introduces no additional starts.
 fourth-bag policies and every third- and fourth-bag order
 after 5,345 two-bag prefixes. The new phase-six start
 survives one closure round. The final fixed point is empty.
+
+
+## Complete a fifth-bag handoff on the wider I-first route
+
+[I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) verifies 715 new
+fifth-bag programs and complete continuation after
+310,380 I-first three-bag prefixes. The enlarged 18-board
+target still fails the full-capacity I-first check. The
+larger recorded menu has empty closure after three rounds.

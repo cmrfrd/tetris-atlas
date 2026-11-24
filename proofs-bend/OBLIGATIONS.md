@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) verifies every fourth-
+and fifth-bag order after 310,380 reached I-first prefixes.
+The enlarged 18-board target still has a full-capacity
+I-first obstruction, and the 11,421-option menu has empty
+closure. Universal entry and infinite play remain open.
+
 [WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) widens the
 I-first response and verifies every third- and fourth-bag
 order after 5,345 two-bag prefixes. The 10,705-option menu
