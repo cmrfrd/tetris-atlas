@@ -1221,3 +1221,23 @@ The audited suffix and recovery preflight receipts at
 and `dc7d7241a0049d0bada376961848b0b4ebb9f0bf0676419db2f951b4c4c76830`.
 The full 390-board exclusion or a surviving handoff remains
 open.
+
+Both capped ranges complete after splitting. The prefix
+audit binds 29 exact parts across the two preimages and
+validates all 777,228 final candidates. Input checks bind
+95 forward ranges. The suffix and prefix directory data
+are complete. The forward screen is running and has
+already found boards that survive all tested fixed
+prefixes. These boards still need a full-bag check.
+
+Once the forward audit completes, a 32-start pilot tests
+survivors across their occupancy tiers. It uses the exact
+checked suffix layers when present and actual Game moves
+for the remaining obligations. It bounds the search memo
+and retains one representative of each shape and column.
+Every prospective policy requires compiled acceptance and
+independent replay of all 5,040 orders. The recovered
+prefix audit at
+`artifacts/phase-two-390-partitioned/recovered-prefix-audit.json`
+has SHA-256
+`b873dc198e481fe1867085d33cca8f915230f1dc7b848a2956cd3f06d08fe058`.

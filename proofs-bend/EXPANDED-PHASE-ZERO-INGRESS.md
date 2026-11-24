@@ -1655,9 +1655,42 @@ representative rotation's full outcome equals the original
 for any board, bag and column. The underlying equality
 argument applies to any pair of identical shapes.
 
-The four-worker retry is queued after the 168-cell shell
-check. No speedup or policy result is claimed from preflight.
+The four-worker retry runs after the 168-cell shell check.
+It verifies five complete policies and excludes 11 starts
+in both move orders. Compiled Bend acceptance, independent
+all-order replay and the certificate corruption controls
+pass for each new policy. The retry takes 32.92 observed
+seconds for 223,005,469 discovery and 115,293,460 reordered
+probes. No comparative speedup is inferred because the
+move order and work limits both changed.
 The input plan at
 `artifacts/phase-zero-expanded-130-prefix/distinct-action-tail/plan.json`
 has SHA-256
 `443021f247c8fedb676fca9329bead9562d7f9f1129acec6641413d09c7b9bfb`.
+
+The distinct-action retry completes the audited 130-cell
+fixed-prefix carrier with 1,303,290 exclusions, 155
+certified handoffs and no unresolved starts. The five
+new originals are outside the 390-board target. Their
+reflection checks are staged. The reconciliation at
+`artifacts/phase-zero-expanded-130-prefix/distinct-action-tail/reconciled.json`
+has SHA-256
+`04cc5f258b33bd9fa632d711184537b669dec121e111f53c2f9c00cb0147094e`.
+
+## Freeze the 140-cell phase-zero inverse shell
+
+The 168-cell phase-eight exclusion keeps the same 4,490
+exact destinations for the route into the 126 phase-six
+boards. Freeze those destinations at budget 168 for a
+140-cell phase-zero start. The new shell reuses the 18
+checked combined lower layers and checks the same 19
+required masks for I then either L/J order. It reads
+selected child ranges in place and can merge a root that
+exceeds the in-memory row cap on disk.
+
+The 140-cell inverse and root audit are queued after the
+390-board recovery. This is inverse coverage preparation.
+Forward strategy classification remains open. The preflight
+at `artifacts/phase-zero-expanded-140-prefix/preflight.json`
+has SHA-256
+`36b100bfb44dd04ce056bcbcabdc4e5b49b288f23b9c67c3cbca68bcaf910790`.

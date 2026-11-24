@@ -3355,3 +3355,16 @@ other phase-six targets and guaranteed entry from empty
 open. The full and optional Bend suites were skipped for
 this documentation change. See
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md#extend-the-phase-eight-search-to-168-cells).
+
+## Complete the 130-cell carrier and recover the 390-target preimage
+
+The 16-start retry supplies five independently accepted policies
+and 11 exclusions in both move orders. The 130-cell fixed-prefix
+carrier has no unresolved starts. The 390-target recovery and
+audit validate a 777,228-board candidate directory. Its forward
+run has surviving prefixes, so a bounded full-bag pilot is queued.
+The wider 140-cell inverse preflight passes. A recurring set and
+guaranteed entry from empty remain open. The full and optional
+Bend suites were skipped for this documentation change. See
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#retry-the-16-capped-starts-with-distinct-actions)
+and [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).
