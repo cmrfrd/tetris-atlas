@@ -535,9 +535,32 @@ search tries 728,741 placements.
 
 The 191-target phase-six reverse retry checks eleven
 suffix masks. The O/T layer reaches its work cap, leaving
-the dependent suffix obligations open. A separate reverse
-run starts testing entry into the new 120-cell handoff
-together with the four earlier 130-cell handoffs.
+the dependent suffix obligations open.
+
+## Exclude full-height entry into the five known handoffs
+
+The joint target includes the unique 120-cell board
+and the four earlier 130-cell boards. Independent
+inverse enumeration checks all 31 suffix masks after
+I then L. The exact 20-board layer for that prefix is
+byte-identical to the one for the four-board target.
+Its checked preimage of 22,646 phase-two possibilities
+and the 12,895 exclusions by L then I therefore carry over.
+
+The other 9,751 starts need fresh checks against the
+enlarged three-draw suffix layers. Compiled Bend
+replays each earlier counterprefix, testing the other
+prefixes containing I and L when needed. All 9,751
+are excluded in 61,190,880 placement attempts. No
+normalized phase-two board at any playable height can
+guarantee entry into the five in one bag.
+
+A closure through this expanded phase-eight family now
+needs a different phase-zero handoff somewhere in its
+cycle. The full 130-cell tier and higher tiers remain open.
+
+Evidence is indexed by `artifacts/phase-two-five-global/delivery.json`,
+SHA-256 `12a0a4506191c94f0b7e71a8fbdd5e682de002f50264c985892ed2859d74fa97`.
 
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe

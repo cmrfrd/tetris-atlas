@@ -316,8 +316,11 @@ catalog. Restricting the phase-six slice to the 126 gives
 191 total targets, including 188 outside the 45. The
 global 120-cell tier has one handoff with 5,040 checked bag
 orders after the three-draw replay excludes 71 more boards.
-Ingress into this board and the four 130-cell handoffs is
-under test. Policy closure remains open.
+The five known phase-zero handoffs have no guaranteed
+one-bag predecessor in the full-height phase-two domain.
+Any closure through this expanded phase-eight target
+needs a different phase-zero handoff. The full 130-cell
+tier and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

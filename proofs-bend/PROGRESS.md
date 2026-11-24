@@ -5210,3 +5210,11 @@ excludes 71 of the 72 budget-limited cases with verified
 three-draw counterprefixes. The remaining start has a
 293-node policy accepted by compiled Bend across 5,040
 orders. Its ten leaves are in the checked phase-eight family.
+
+## Exclude phase-two ingress into the five known handoffs
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks the new 120-cell board jointly with the four
+130-cell handoffs. The I/L suffix layer stays identical.
+Fresh third-draw replays exclude all remaining 9,751
+phase-two starts, covering the full playable height.
