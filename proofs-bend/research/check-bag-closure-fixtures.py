@@ -2,6 +2,7 @@
 """Exercise bag-closure rank equations with a closed cycle and a removed chain."""
 
 import hashlib
+from itertools import combinations, islice
 import json
 from pathlib import Path
 import subprocess
@@ -12,6 +13,10 @@ import tempfile
 def board(cells, from_right=False):
     columns = bytes([1] * cells + [0] * (10 - cells))
     return (columns[::-1] if from_right else columns).hex()
+
+
+def extended(columns):
+    return "".join(f"{column:05x}" for column in columns)
 
 
 def option(root, end):
@@ -84,6 +89,21 @@ def main():
         check(root / "digest", catalog, ranks, "SHA-256 mismatch", bad_digest=True)
         check(root / "phase", [option(closed[0], closed[0]), *catalog[1:]], ranks,
               "incorrect bag phase")
+        tall_cycle = [closed[0], extended([0x8007f] + [0] * 9),
+                      *closed[2:4], extended([0] * 9 + [0x101])]
+        tall_options = [option(a, b) for a, b in
+                        zip(tall_cycle, tall_cycle[1:] + tall_cycle[:1], strict=True)]
+        tall_ranks = [{"root": key, "rank": None} for key in tall_cycle] + ranks[5:]
+        tall_catalog = tall_options + catalog[5:]
+        many_ends = [extended([0x80000 | sum(1 << bit for bit in bits)] + [0] * 9)
+                     for bits in islice(combinations(range(19), 7), 5_040)]
+        check(root / "mixed-width", tall_catalog, tall_ranks,
+              append_rows=([{**tall_options[0], "ends": many_ends}],))
+        alias = extended(bytes.fromhex(closed[1]))
+        check(root / "wide-alias", [option(closed[0], alias), *catalog], ranks,
+              "noncanonical extended board key")
+        check(root / "wide-phase", [option(closed[0], tall_cycle[-1]), *tall_catalog],
+              tall_ranks, "incorrect bag phase")
     print("Bag closure rank fixtures passed")
 
 

@@ -37,9 +37,13 @@ infinite ranks.
 Supply a JSONL catalog and a JSONL rank file. Each catalog row contains a `root`
 and a nonempty list `ends` of distinct exhausted board keys,
 plus `option` with the checked policy's SHA-256 digest.
-A board key has ten fixed-width column bytes encoded as
-20 lowercase hex characters. Duplicate options do not
-affect the equations. Each rank row contains `root` and
+A compact board key has ten column bytes encoded as 20 lowercase
+hex characters in a-through-j order. Above height eight, concatenate
+ten five-digit lowercase hex columns in the same order for a 50-character
+key. Each column keeps all twenty playable bits. The checker rejects
+extended encodings of boards that fit the compact format, so each board
+has one key across all shards. Both formats imply an exhausted bag.
+Duplicate options do not affect the equations. Each rank row contains `root` and
 `rank`, with `null` for a retained board. The rank
 certificate must cover the same roots as the catalog.
 Edges may lead outside this universe.
@@ -58,6 +62,8 @@ checker binds the supplied bytes, validates the bag phase of
 each edge and reports the rank digest and retained counts.
 It streams one bounded row at a time and indexes roots
 and ranks in temporary SQLite with an 8 MiB page cache.
+The row bound accommodates 5,040 extended endpoints, and the
+endpoint-count limit is still 5,040 per option.
 Use `--temp-dir` to place the scratch database on a
 specific volume.
 
@@ -94,6 +100,8 @@ and late ranks, false retention, omission of a required
 start, a wrong catalog digest and a wrong successor phase. It also
 checks multiple shards, a missing newline at a shard
 boundary and out-of-order shard digests.
+Mixed-width fixtures exercise a cycle, a row with 5,040 extended
+destinations, canonical encoding and phase validation at full width.
 
 ```sh
 python3 proofs-bend/research/check-bag-closure-fixtures.py
@@ -121,3 +129,8 @@ at 25.7 MiB peak RSS with the phase-four inverse search
 also active. The receipt is
 `artifacts/one-clear-fifth/closure/accepted-shards.json`,
 SHA-256 `1a76f8c547baa8a931aea1644242f522ec6b5ed722ae4b5c13f7f5a923ca7dcd`.
+
+[WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) checks a mixed-width catalog
+with tall starts and destinations against independent Bend replay
+receipts. The host wire schema extends the catalog, while the existing
+[height-eight Bend codec](BOUNDARY-KEY.md) keeps its original domain.

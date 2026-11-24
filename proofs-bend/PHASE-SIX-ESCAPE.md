@@ -124,3 +124,6 @@ inverse enumeration and closure verification passed. `make check`
 passed all four ordinary entries covering 132 Bend files. The full
 test suites, optional kernel verdict and root Rust gates were skipped
 for this documentation-only change.
+
+[WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) resolves the 170 outstanding
+ninth-bag starts using taller canonical destinations.

@@ -144,6 +144,9 @@ eighth-bag handoffs and extends the avoidance result to 101 boards.
 [PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) checks phase-six
 tail repairs, partial ninth-bag coverage and 12-board ingress.
 
+[WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) completes those ninth-bag
+handoffs and checks 25-byte keys for taller exhausted boards.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

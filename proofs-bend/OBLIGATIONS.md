@@ -157,6 +157,13 @@ eighth-bag policies. The pruning ranks retain the same 64 and
 thirteen starts before empty closure. The phase-six ingress
 obstruction extends avoidance to 105 boards.
 
+[WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) verifies ninth-bag
+policies for all 170 unresolved starts from the two repaired
+frontiers. Four reached tall boards have checked height-eight
+returns. The mixed-width closure checker retains 66 and thirteen
+starts before empty closure. Guaranteed entry and safe closure
+remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

@@ -124,6 +124,10 @@ For whole-bag catalog pruning, follow
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md). Preserve exact option
 and endpoint receipts. Keep additive catalog shards in digest order
 and pass them with repeatable `--append` options when checking ranks.
+Encode checked exhausted boards with the compact key when all ten columns
+fit in bytes. Otherwise retain all twenty playable bits in each column using
+the extended key. Check this encoding only after replay has confirmed a legal
+exhausted boundary.
 Run the rank fixtures when changing the checker or its input format.
 
 Keep at most four actual Game workers in total across concurrent discovery,

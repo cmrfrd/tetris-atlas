@@ -4786,3 +4786,10 @@ The rank checker leaves 64, thirteen and zero starts, and the
 continuations and verifies partial ninth-bag coverage on two
 repaired branches. The widened 105-board avoidance target
 contains all first-round survivors. The catalog still has empty closure.
+
+## Complete the ninth bag using taller boundaries
+
+[WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) verifies all 170 missing
+continuations and rechecks the complete ninth-bag branches.
+The mixed-width rank checker admits four tall starts and verifies
+successive live counts of 66, thirteen and zero.

@@ -13,8 +13,10 @@ import tempfile
 
 MAX_ROOTS = 2_000_000
 RETAINED = MAX_ROOTS + 1
-MAX_OPTION_BYTES = 128 * 1024
-KEY = re.compile(r"[0-9a-f]{20}")
+MAX_ENDPOINTS = 5_040
+# Allow one maximum-size row of twenty-bit column keys, including JSON separators.
+MAX_OPTION_BYTES = MAX_ENDPOINTS * (50 + 4) + 256
+KEY = re.compile(r"(?:[0-9a-f]{20}|[0-9a-f]{50})")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
@@ -36,7 +38,9 @@ def records(path, limit, digest, *, require_newline=False):
 
 def key(text):
     if not isinstance(text, str) or not KEY.fullmatch(text):
-        raise ValueError(f"invalid compact board key {text!r}")
+        raise ValueError(f"invalid board key {text!r}")
+    if len(text) == 50 and all(int(text[i:i + 5], 16) <= 255 for i in range(0, 50, 5)):
+        raise ValueError(f"noncanonical extended board key {text!r}")
     words = bytes.fromhex(text)
     phase = sum(word.bit_count() for word in words) % 10
     if phase % 2:
@@ -112,7 +116,7 @@ def verify(db, catalog, ranks, expected_digest, *, appended=()):
             raise ValueError(f"missing rank for {item['root']}")
         rank, witness = row
         ends = item["ends"]
-        if not isinstance(ends, list) or not 1 <= len(ends) <= 5040:
+        if not isinstance(ends, list) or not 1 <= len(ends) <= MAX_ENDPOINTS:
             raise ValueError(f"invalid endpoint count for {option}")
         children = []
         for end in ends:
