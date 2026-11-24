@@ -735,3 +735,40 @@ The original compiled replay receipt
 `artifacts/sharded-actual-first-bag/replay.json` has SHA-256
 `c877b43a30f3490a54d740c486375005d0e29583378cc34057d19c084388b88c`.
 The target remains a finite frontier awaiting a recurring policy.
+
+## Complete the fast first-bag trial
+
+The frozen native-equality build accepts the full sharded first-bag
+certificate, rejects the deleted opening reply and wrong target bag,
+and replays all 5,040 orders into 1,628 distinct physical endpoints.
+The four runs use 1.54 to 1.94 observed seconds each and peak at
+105.1 MiB command RSS. The earlier structural build's replay reached
+the same endpoint count. The prototype remains outside the worktree
+proof entry because that entry exceeds its ten-CPU-second gate with
+the prototype. The checked structural version remains the default.
+
+The trial receipt `artifacts/sharded-actual-first-bag-fast-equality/summary.json`
+has SHA-256 `8b0eaad69510e089d52e826e7ec259e6e47322f29f7f31dd50bcd7505e4c19de`.
+The result certifies behavior of the frozen compiled fixture over one
+bag. The supplied next frontier still needs a recurring policy.
+
+## Give the prefix screen priority over full-bag search
+
+The previous 120-cell dispatcher drained before the full fixed-triple
+run began. An audit binds all 15 completed forward receipts, including
+flushed pending files, to their exact starts. They contain 791 checked
+exclusions and 3,049 open results across 3,840 starts. No earlier
+receipt is discarded.
+
+The replacement runner will reconcile the exhaustive fixed-triple
+carrier with the earlier receipts. It schedules only previously
+unqueried starts that survive the screen and begins each new full-bag
+search with L and J. The first four old shards validate the same 503
+distinct exclusions as the sample. The selected-request control
+rejects duplicate ordinals. The full fixed-triple screen is running
+with four workers. The filtered full-bag search follows its audit,
+and the original forward command remains the fallback if it fails.
+
+The checkpoint receipt
+`artifacts/phase-zero-reflected-low-120/forward-filtered-preflight.json`
+has SHA-256 `3512d867a823d715fa7350930b92f4dbe356e06dafd341c84cc211c9516f9adb`.

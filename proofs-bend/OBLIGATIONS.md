@@ -3070,3 +3070,19 @@ ordinary proof gate. The unchanged structural comparator passes
 `make check`. The optimized runtime fixture experiment and full
 fixed-triple sweep are queued. The full test suite and optional BendTT
 check were skipped. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Complete the native first-bag experiment and prioritize prefix exclusions
+
+The frozen native-equality fixture accepts its complete ranked entry
+certificate. Replay covers all 5,040 first-bag orders from actual init
+and reaches 1,628 physical endpoints. Missing-reply and incorrect-bag
+controls reject. The native comparator still exceeds the main proof
+entry's CPU gate and remains an experiment. The admitted structural
+source and the finite-frontier scope are unchanged.
+
+The 120-cell fixed-triple screen is running. The audited forward
+checkpoint preserves 791 exclusions and 3,049 open starts. Input
+controls check disjoint selection and prefix/forward reconciliation.
+The next full-bag pass is queued for unqueried screen survivors.
+No recurring closed set or guaranteed access into one is established.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
