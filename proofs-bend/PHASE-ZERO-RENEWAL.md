@@ -37,7 +37,9 @@ condition for any guaranteed return at or below that bound.
 Testing I second on the three available five-piece upper
 layers reduces the 836 to 438. The bounded forward search
 definitively excludes 224 of those boards across two passes.
-The other 214 hit the larger work cap. The argument below
+The other 214 hit the larger work cap in this pass.
+[The follow-up](PHASE-ZERO-FIVE-BAG.md) resolves all 214.
+The argument below
 uses the complete upper layer and applies to all 836,
 including the unresolved boards.
 

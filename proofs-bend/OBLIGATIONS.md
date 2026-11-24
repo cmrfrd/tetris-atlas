@@ -253,6 +253,13 @@ with the renewal bound, this excludes a closed family restricted
 to the 321 phase-eight starts, the 44 phase-six starts and the
 cataloged phase-four boards. The unrestricted goal remains open.
 
+[PHASE-ZERO-FIVE-BAG.md](PHASE-ZERO-FIVE-BAG.md) classifies the
+complete phase-zero range through 130 cells and verifies 12
+five-bag starts. Exact phase-two checks rule out a guaranteed
+handoff into them from every board through 122 cells. Renewal
+from phase four through these 130-cell starts therefore
+requires a phase-four board larger than 94 cells.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

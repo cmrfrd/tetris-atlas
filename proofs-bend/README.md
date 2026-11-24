@@ -185,6 +185,10 @@ renewal through the current phase-four slice.
 that the 44 phase-six starts cannot force a handoff into the
 wider cataloged phase-four target.
 
+[PHASE-ZERO-FIVE-BAG.md](PHASE-ZERO-FIVE-BAG.md) checks 12
+five-bag starts and rules out their phase-two ingress
+through the 122-cell bound.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

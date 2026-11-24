@@ -4930,3 +4930,11 @@ all legal placements of a fixed I, J, L prefix. None can reach
 the required upper layer for the 183 phase-four candidates.
 The streamed verifier uses about half the peak RSS of the
 batch-reading verifier.
+
+## Verify 12 five-bag starts and bound their incoming bag
+
+[PHASE-ZERO-FIVE-BAG.md](PHASE-ZERO-FIVE-BAG.md) recovers
+29 exact layers with partitioned inverse checking and
+verifies the first 12 phase-zero five-bag policies. An
+exact I, L obstruction excludes guaranteed entry into
+these starts from phase-two boards through 122 cells.
