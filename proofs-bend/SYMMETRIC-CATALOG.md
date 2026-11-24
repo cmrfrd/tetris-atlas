@@ -255,3 +255,23 @@ a reset clear count. These proofs discharge the shape, clearing
 and ceiling obligations for a future reflection quotient. Horizontal
 placement and bag-draw correspondence still need proofs, so the inverse
 search continues to check both orientations explicitly.
+
+## Checkpoint for the reflected 110-cell search
+
+The 138-cell budget leaves 5,792 target boards. The search
+reuses the 128-budget layers after I and O and inverts the
+new pressure shell in partitions of at most 2,048 child boards.
+Both inverse enumerators have checked all 160 partitions
+for the first 15 suffix masks, consisting of five singletons
+and ten pairs. The higher suffix masks and the full
+handoff remain open at this checkpoint. The first launcher
+lost its board decoder when replacing a string-keyed membership
+set with the exact packed index. The retry restores decoding
+for emitted rows and retains the independent row-grid comparison.
+
+The checkpoint at
+`artifacts/phase-zero-reflected-low-110/rank-two-checkpoint.json`
+has SHA-256
+`f095dd75be595bf3f5dd3435bb46115d7767b5e06593338c8bc72467093970a0`.
+The original 130-cell replay has 5,240 checked slices and
+resumes after the reflected search's checked stages.
