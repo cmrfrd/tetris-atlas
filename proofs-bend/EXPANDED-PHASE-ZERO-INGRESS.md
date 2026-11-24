@@ -236,6 +236,42 @@ search retains them.
 Evidence is indexed by `artifacts/phase-six-to-expanded-four/delivery.json`,
 SHA-256 `1c8faa8e78e7229e5d4cba3feadedfc56c7af5fecc2560cc1bb50f27f0c4bc85`.
 
+## Preserve verified suffix layers beyond the row cap
+
+The 120-cell search verifies suffix partitions against the
+4,490-board target under budget 148. At rank two, three
+high-pressure unions exceed the 131,072-row cap, and two
+more exceed it when combined with their lower-pressure
+carriers. All 554 partitions of those five masks passed the
+independent inverse verifier.
+
+A separate sorted disk merge verifies the partition hashes
+and contiguous slices of the selected child, checks the other
+child inputs, and merges the distinct state words. It then
+combines each result with the checked lower-pressure layer.
+The five combined carriers contain 1,171,388 rows in total.
+The largest has 366,636 rows. The merge takes 2.98 seconds
+with 68.0 MiB peak process RSS. The live reverse run
+continues with its original settings.
+
+A 64-cell phase-four start must add 56 cells without clearing
+in the first two bags. At an intermediate boundary in its
+third bag, the retained original rows must still match the
+board, and a surviving original cell blocks additions below
+it in the same column. At most four lines may have cleared,
+since the full route can supply 148 cells and the smallest
+target has 108. The partial checker audits the available
+suffix layers and uses packed cell bitmaps to find a
+compatible board for each source. Any empty intersection
+is independently checked against every board in that carrier.
+Across the six one-piece and fifteen two-piece masks, all
+77 starts still have a compatible board per mask. Witnesses
+may differ by mask. The bitmap scan takes 38.86 seconds
+at 163.9 MiB peak RSS, and uses no Game workers.
+
+Evidence is indexed by `artifacts/phase-four-64-suffix/delivery.json`,
+SHA-256 `b47c9340a1ac529f1aea6a71883502ac067d74a7867b6239108f2abce0d992d0`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

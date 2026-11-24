@@ -5128,3 +5128,11 @@ checks all 59,472 phase-six to phase-four pairs in the scoped
 carrier. Hard-drop obstructions leave 258 possible targets
 out of 472, including 242 outside the original 45. The
 smaller carrier is ready for exact prefix replay.
+
+## Recover five oversized 120-cell suffix carriers
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+binds the recovered rank-two carriers to 554 independently
+verified partitions and to the earlier occupancy tiers.
+A sorted disk merge restores the five carriers without
+increasing the live search's row cap.

@@ -297,7 +297,10 @@ the phase-six slice is also restricted to the 126 known
 predecessors, only 258 cataloged phase-four targets remain
 geometrically eligible, including 242 outside the original
 45. Exact next-bag reachability of this reduced target
-remains open.
+remains open. A disk merge independently binds five
+oversized rank-two carriers for the 120-cell search to
+their verified partitions. Higher-rank completeness and
+the resulting policy verdict remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
