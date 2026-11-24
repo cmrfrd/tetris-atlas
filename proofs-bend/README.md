@@ -147,6 +147,9 @@ tail repairs, partial ninth-bag coverage and 12-board ingress.
 [WIDE-BOUNDARY.md](WIDE-BOUNDARY.md) completes those ninth-bag
 handoffs and checks 25-byte keys for taller exhausted boards.
 
+[POLICY-UNION.md](POLICY-UNION.md) replays recombined bag policies
+and completes a seventh-bag handoff outside the previous avoidance slice.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

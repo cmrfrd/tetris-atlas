@@ -4793,3 +4793,11 @@ contains all first-round survivors. The catalog still has empty closure.
 continuations and rechecks the complete ninth-bag branches.
 The mixed-width rank checker admits four tall starts and verifies
 successive live counts of 66, thirteen and zero.
+
+## Recombine policies and complete a phase-zero handoff
+
+[POLICY-UNION.md](POLICY-UNION.md) checks all 83 missing
+continuations across two options at one reached phase-zero start.
+Both options cover every sixth- and seventh-bag order on that
+route. The catalog retains 67, thirteen and zero starts, with
+the new first-round survivor outside the prior avoidance target.

@@ -164,6 +164,12 @@ returns. The mixed-width closure checker retains 66 and thirteen
 starts before empty closure. Guaranteed entry and safe closure
 remain open.
 
+[POLICY-UNION.md](POLICY-UNION.md) verifies 83 new continuations
+and completes the sixth-to-seventh-bag handoff for one reached
+phase-zero start. The new first-round survivor lies outside
+the previous 105-board avoidance target. The expanded catalog
+still has empty closure. Entry into a larger target remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
