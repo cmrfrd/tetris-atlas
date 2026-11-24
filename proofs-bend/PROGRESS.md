@@ -5062,3 +5062,10 @@ recovers a capped inverse layer in partitions and classifies
 every phase-zero option for the 74-cell route. Its exact
 four starts are unchanged, so the prior phase-two obstruction
 still applies. The 54-cell route still fails after I then O.
+
+## Classify the 148-cell phase-eight tier
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+checks 1,594 more phase-eight starts and completes that tier.
+All new policies lead to the 74-cell anchor, and the 54-cell
+obstruction still covers its full three-bag return range.

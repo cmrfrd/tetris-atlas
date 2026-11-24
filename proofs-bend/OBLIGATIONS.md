@@ -268,6 +268,12 @@ phase-two obstruction still applies. Other strategies and
 guaranteed safe entry from empty remain open.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+The 148-cell tier adds 1,594 verified policies. The complete
+phase-eight predecessor set through this tier has 4,490 starts.
+Closure across 35,999 stored options is empty. The 54-cell
+anchor's obstruction remains complete by cell conservation.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The folded check verifies every available-piece edge and also

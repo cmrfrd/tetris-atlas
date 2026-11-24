@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors through 138 cells are checked below.
+The expanded target's predecessors through 148 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -388,6 +388,36 @@ workers run at most concurrently. Evidence is indexed by
 `artifacts/phase-zero-anchor-74-with-138/delivery.json`,
 SHA-256
 `817ca9991e70c17d18e08d0a0a13bf8fc50396e4c9af1091eb6a983d5875d235`.
+
+## Verify 1,594 phase-eight starts at 148 cells
+
+At budget 176 the reverse search checks 197 partitions in
+the new occupancy layer. The independently verified preimage
+under I contains 46,003 boards. A two-draw screen excludes
+43,876. Exact forward search excludes 533 of the other 2,127
+and verifies 1,594 policies. All 5,040 bag orders pass compiled
+Bend checking and independent Game replay at every winning
+start. No starts remain unresolved.
+
+The complete phase-eight predecessor set for the frozen
+126 phase-six boards now contains 4,490 boards through
+148 cells. All new checked policies lead to the 74-cell
+anchor in two bags. The 54-cell anchor has at most 138
+cells after three bags, so the previous handoff obstruction
+still covers its whole return target.
+
+The augmented catalog checks 35,999 stored options and
+prunes to 4,770, 4,687, 4,546, 56 and zero boards. This
+classifies the stored options across all five bag-boundary
+phases. The unrestricted 74-cell handoff into the expanded
+target is a separate check.
+
+The reverse pass takes 102.39 seconds at 164.7 MiB peak RSS
+per observed command. The largest observed forward command
+peaks at 489.4 MiB. At most four Game workers run concurrently
+and aggregate RSS is unmeasured. The local evidence index is
+`artifacts/phase-eight-shell-148/delivery.json`, SHA-256
+`59315640310bb893532ff9aa39b3e0bcbcc9a37ac14824506ba25a810a86b62d`.
 
 ## Evidence and limits
 
