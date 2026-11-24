@@ -1182,6 +1182,43 @@ slices at the latest restart.
 Evidence is indexed by `artifacts/phase-four-94/known-trap-delivery.json`,
 SHA-256 `8da45b1d6174d64ef217e77b60f02a56341b79b0487c8682af547a2fd08a5cd2`.
 
+## Exclude the last cataloged start with a fixed I/L prefix
+
+The seven opening queries for the last 94-cell start all
+reach their work or time caps. The final-bag retry instead
+uses separate budgets of 400,000 placement probes for each
+first draw and 80,000 for a fixed two-draw prefix. Both
+placement orders reproduce 82 exclusions at 130 cells and
+61 at 140. Eleven and twelve novel destinations remain,
+respectively.
+
+Use those 23 possible handoffs together with the five
+previously known handoffs as a terminal union for bag two.
+Starting at 94 cells, its boundary budget is 150. Any
+guaranteed three-bag return must accommodate I then L in
+its second bag. The state after those two draws must be
+able to finish with an online reply for every ordering of
+O/S/Z/T/J into the 28-board union.
+
+Inverse enumeration and the independent row verifier agree
+on all 31 nonempty masks of those five pieces. The exact
+five-draw layer has 52 states, 39 with 130 cells and 13
+with 120. At that boundary the initial 94 cells have received
+nine pieces, so the two populations require zero or one
+clear, respectively. Both the independently enumerated
+row-deletion orders and the column retention check exclude
+all 52 states from the last source. This excludes the source
+without enumerating the first-bag placements.
+
+The 2,776 cataloged phase-four starts are now excluded for
+the guaranteed three-bag return to the 4,490. A closed
+family from empty must use a phase-four board outside this
+catalog or a phase-eight board outside the checked family.
+The global 130-cell scan resumes from 3,824 verified slices.
+
+Evidence is indexed by `artifacts/phase-four-94/catalog-close-delivery.json`,
+SHA-256 `a621f60a390430736029d0188412f99824215f69a8b898b133a76ce5e50581bd`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

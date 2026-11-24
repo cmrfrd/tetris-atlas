@@ -345,10 +345,13 @@ final-bag checks and reverse upper sets exclude 105 of 107
 starts. The 150-cell branch is excluded for this scope.
 A second-bag counterstrategy built from the exact five-handoff
 winning layers excludes the last 84-cell start and one of
-the two remaining 94-cell starts. The sole open cataloged
-start has 94 cells and possible routes through 130 or 140.
-Its verdict, the global 130-cell verdict and policy closure
-remain open.
+the two remaining 94-cell starts. The last start's fixed I/L
+prefix has an exact 52-state suffix layer for the union of
+known and possible novel handoffs. Source geometry excludes
+all 52. The guaranteed three-bag return to the 4,490 is
+excluded on the entire 2,776-board catalog. The global
+130-cell verdict, a closed policy in a broader family and
+guaranteed entry from empty remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

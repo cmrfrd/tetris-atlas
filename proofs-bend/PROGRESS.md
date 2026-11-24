@@ -5362,3 +5362,12 @@ suffix draws that keep every reply outside the exact known
 winning layer. Both enumerations exclude the last 84-cell
 start and one of the two 94-cell starts after an initial Z.
 One cataloged start remains open.
+
+## Exclude the last cataloged phase-four start
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks all 31 suffix masks after I then L in the second bag.
+The exact layer into the 28-board handoff union has 52 states.
+Independent row and column checks exclude each state from the
+last 94-cell source. This completes the three-bag return
+exclusion for the 2,776-board catalog and the 4,490 targets.
