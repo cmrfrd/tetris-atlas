@@ -138,6 +138,12 @@ survivors. The expanded catalog still has empty closure. The
 audit identifies two phase-zero boards whose promotion would
 advance six phase-two starts to the second pruning round.
 
+[PHASE-ZERO-PROMOTION.md](PHASE-ZERO-PROMOTION.md) verifies all
+1,244 continuation obligations for the two folded policies.
+Six new phase-two starts survive the second round. The third
+round removes all starts, and the existing 97-board avoidance
+target still contains every first-round survivor.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

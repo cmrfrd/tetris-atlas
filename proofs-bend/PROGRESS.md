@@ -4764,3 +4764,11 @@ through the 254 fresh fifth-bag policies.
 sixth-bag handoff after 11,719,725 four-bag prefixes. The new
 phase-two start survives one pruning round. A conditional promotion
 audit identifies shared phase-zero obligations for six other starts.
+
+## Verify the phase-zero promotions and a seventh-bag route
+
+[PHASE-ZERO-PROMOTION.md](PHASE-ZERO-PROMOTION.md) checks 1,244
+missing continuations. Both phase-zero starts advance a pruning
+round and six phase-two starts survive the second round. The
+checked Z-first route now covers every fifth- through seventh-bag
+order on 44,993,520 four-bag prefixes.

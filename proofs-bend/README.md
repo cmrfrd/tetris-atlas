@@ -135,6 +135,9 @@ target to 21 boards and tallies checked sixth-bag branches.
 [PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) completes a sixth-bag
 handoff from a new phase-two start and audits the next closure gaps.
 
+[PHASE-ZERO-PROMOTION.md](PHASE-ZERO-PROMOTION.md) closes both
+finite phase-zero handoffs and verifies six second-round survivors.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

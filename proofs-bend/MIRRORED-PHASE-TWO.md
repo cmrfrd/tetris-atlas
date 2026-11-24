@@ -143,3 +143,7 @@ routes through bag five.
 [PHASE-TWO-READMISSION.md](PHASE-TWO-READMISSION.md) checks
 complete next-bag policies at all endpoints of the two
 original phase-zero programs after folding their tails.
+
+[PHASE-ZERO-PROMOTION.md](PHASE-ZERO-PROMOTION.md) extends the
+selected Z-first route through bag seven with checked continuations
+after every fifth- and sixth-bag order.

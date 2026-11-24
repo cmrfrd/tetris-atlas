@@ -94,8 +94,9 @@ compiled Bend, pressure checking and paired Game replay.
 
 The two missing sets share three boards. Verifying next-bag policies
 from all 1,244 distinct missing boards would supply the continuation
-coverage needed for the proposed first-round promotions. Those
-phase-eight programs remain unverified.
+coverage needed for the proposed first-round promotions.
+[The follow-up](PHASE-ZERO-PROMOTION.md) verifies all 1,244
+programs and checks the resulting six second-round survivors.
 
 At source revision `c7ddf807`, the SHA-256 digests are
 
