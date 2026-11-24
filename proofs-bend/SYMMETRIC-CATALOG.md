@@ -226,7 +226,7 @@ The original 130-cell prefix replay resumed from 5,047 checked
 slices. Higher reflected ingress tiers, safe closure and
 guaranteed entry from empty remain open.
 
-## Prove the shape and clearing parts of board reflection
+## Prove shape, clearing and loss reflection
 
 `Rules/Reflection.bend` reverses ten full column words, swaps
 S/Z and L/J, and pairs the canonical rotations. Only T's quarter
@@ -243,9 +243,15 @@ preserving the line count. The final law instantiates the actual
 full-row mask on both boards. No assumptions about reachability,
 normalization or occupancy are required for these statements.
 
-The ordinary Bend checker accepts all five public laws. Isolated
+The loss law uses the existing correspondence between the game
+and the overflow observation. Reversing that observation preserves
+the disjunction over all ten columns, so the actual loss decision
+agrees before and after reflection, including on raw overflow
+boards.
+
+The ordinary Bend checker accepts all six public laws. Isolated
 mutations reject a dropped board column, a wrong T rotation and
-a reset clear count. These proofs discharge the shape and clearing
-obligations for a future reflection quotient. Horizontal placement,
-loss and bag-draw correspondence still need proofs, so the inverse
+a reset clear count. These proofs discharge the shape, clearing
+and ceiling obligations for a future reflection quotient. Horizontal
+placement and bag-draw correspondence still need proofs, so the inverse
 search continues to check both orientations explicitly.

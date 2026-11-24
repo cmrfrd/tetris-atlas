@@ -104,6 +104,12 @@ law reflection_clear_full_rows:
     == Game.clear(fuel, Game.full_rows(Reflection.board(value)), Reflection.board(value), 0n,
                   U32.is_zero(Game.full_rows(Reflection.board(value)))) : Game.Board & Nat}
 
+# Guarantees: reflection preserves the actual post-clear ceiling decision.
+# Why it matters: mirrored placements must agree on whether the game has ended.
+law reflection_loss:
+  for +value: Game.Board
+  {Game.is_lost(value) == Game.is_lost(Reflection.board(value)) : Bool}
+
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
 law standard_dimensions:

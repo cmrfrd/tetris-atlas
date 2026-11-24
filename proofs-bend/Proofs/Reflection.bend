@@ -1,7 +1,9 @@
 import Base
 import ../Tetris/Game.bend as Game
 import ../Rules/Reflection.bend as Reflection
+import ../Rules/State.bend as State
 import ./Bits.bend as Bits
+import ./Loss.bend as Loss
 import ./WordEquality.bend as WordEquality
 
 def board_involution(value: Game.Board) ->
@@ -128,3 +130,60 @@ def clear_full(+fuel: Nat, +value: Game.Board) ->
     {Reflection.cleared(Game.clear(fuel, Game.full_rows(value), value, 0n, U32.is_zero(Game.full_rows(value))))
       == Game.clear(fuel, _, Reflection.board(value), 0n, U32.is_zero(_)) : Game.Board & Nat}
   clear(fuel, Game.full_rows(value), value, 0n, U32.is_zero(Game.full_rows(value)))
+
+
+def or_comm(a: Bool, b: Bool) -> {Bool.or(a, b) == Bool.or(b, a) : Bool}:
+  match a b:
+    case False{} False{}: {==}
+    case False{} True{}: {==}
+    case True{} False{}: {==}
+    case True{} True{}: {==}
+
+def or_assoc(a: Bool, b: Bool, c: Bool) ->
+  {Bool.or(Bool.or(a, b), c) == Bool.or(a, Bool.or(b, c)) : Bool}:
+  match a:
+    case False{}: {==}
+    case True{}: {==}
+
+def above_reverse(columns: +List<U32>, first: Bool) -> Bool:
+  match columns:
+    case Nil{}: first
+    case Con{second, rest}: Bool.or(above_reverse(rest, State.above(second)), first)
+
+def move_above(+columns: +List<U32>, +a: Bool, +b: Bool) ->
+  {State.above_fold(columns, Bool.or(a, b)) == Bool.or(State.above_fold(columns, b), a) : Bool}:
+  match columns:
+    case Nil{}: or_comm(a, b)
+    case Con{+first, +rest}:
+      +c = State.above(first)
+      %Equal.sym(Bool, Bool.or(Bool.or(a, b), c), Bool.or(a, Bool.or(b, c)), or_assoc(a, b, c)) :
+        {State.above_fold(rest, _) == Bool.or(State.above_fold(rest, Bool.or(b, c)), a) : Bool}
+      move_above(rest, a, Bool.or(b, c))
+
+def same_above(+columns: +List<U32>, +first: Bool) ->
+  {State.above_fold(columns, first) == above_reverse(columns, first) : Bool}:
+  match columns:
+    case Nil{}: {==}
+    case Con{second, +rest}:
+      +above = State.above(second)
+      %Equal.sym(Bool, State.above_fold(rest, Bool.or(first, above)), Bool.or(State.above_fold(rest, above), first),
+                 move_above(rest, first, above)) :
+        {_ == Bool.or(above_reverse(rest, above), first) : Bool}
+      %Equal.sym(Bool, State.above_fold(rest, above), above_reverse(rest, above), same_above(rest, above)) :
+        {Bool.or(_, first) == Bool.or(above_reverse(rest, above), first) : Bool}
+      {==}
+
+def overflow(value: Game.Board) ->
+  {State.overflow(value) == State.overflow(Reflection.board(value)) : Bool}:
+  match value:
+    case Game.Board{a, b, c, d, e, f, g, h, i, j}:
+      same_above([b, c, d, e, f, g, h, i, j], State.above(a))
+
+def loss(+value: Game.Board) ->
+  {Game.is_lost(value) == Game.is_lost(Reflection.board(value)) : Bool}:
+  %Equal.sym(Bool, Game.is_lost(value), State.overflow(value), Loss.ceiling(value)) :
+    {_ == Game.is_lost(Reflection.board(value)) : Bool}
+  %Equal.sym(Bool, Game.is_lost(Reflection.board(value)), State.overflow(Reflection.board(value)),
+             Loss.ceiling(Reflection.board(value))) :
+    {State.overflow(value) == _ : Bool}
+  overflow(value)

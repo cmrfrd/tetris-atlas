@@ -263,6 +263,9 @@ def Laws.reflection_clear(fuel, mask, value, count, done):
 def Laws.reflection_clear_full_rows(fuel, value):
   ReflectionProof.clear_full(fuel, value)
 
+def Laws.reflection_loss(value):
+  ReflectionProof.loss(value)
+
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)
 

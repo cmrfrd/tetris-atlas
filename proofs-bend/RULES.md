@@ -3,10 +3,10 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 166 public laws and 38 checked example laws, with no changes
+work now supplies 167 public laws and 38 checked example laws, with no changes
 to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
-and Bun 1.3.9. The reflection extension passed `make check` and the three
-targeted mutations. The complete `make test` suite and optional BendTT kernel
+and Bun 1.3.9. The reflection extension passed `make check` and the targeted
+reflection mutations. The complete `make test` suite and optional BendTT kernel
 recheck were skipped for this extension.
 
 Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
@@ -23,7 +23,8 @@ They prove that the actual clearing loop commutes with reflection for every
 fuel, mask, initial line count and stop flag. The composed law supplies each
 board's own full-row mask, initializes the count to zero and checks the actual
 clearing stage. These laws include overflow bits and arbitrary pre-clear boards.
-Horizontal merge, loss and bag-draw commutation remain open.
+The sixth law preserves the exact overflow-based loss decision. Horizontal
+merge and bag-draw commutation remain open.
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) records the search implications.
 
 `collapse_column_count` and `collapse_full_row_count` additionally establish the
