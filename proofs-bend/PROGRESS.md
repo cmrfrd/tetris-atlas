@@ -4362,3 +4362,12 @@ from 930 to 644 boards with exact checked second-bag continuations.
 The reconstructed opening covers all 25,401,600 ordered pairs.
 The 64 additional third-bag programs give complete third-bag
 coverage for 3,253,310 selected pairs. The 5,199-option menu has empty closure.
+
+
+## Three more complete third-bag handoffs
+
+[SHARED-THIRD.md](SHARED-THIRD.md) checks 1,010 new third-bag
+programs with four workers. The compact opening now reaches four
+complete handoffs on 411 first-bag orders. The weighted frontier
+covers 4,467,628 pairs through every third-bag order. The
+expanded 6,212-option menu eliminates to empty.

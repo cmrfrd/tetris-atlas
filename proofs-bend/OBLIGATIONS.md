@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
+and third-bag continuation after 411 first-bag orders, and
+extends checked third-bag coverage to 4,467,628 pairs.
+The 6,212-option menu has no closed subset.
+
 [COMPACT-OPENING.md](COMPACT-OPENING.md) checks a 644-board first
 boundary from actual init, preserves all two-bag orders and
 checks third-bag continuations for 3,253,310 prefixes. Universal

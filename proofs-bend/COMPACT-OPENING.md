@@ -91,3 +91,7 @@ storage and disabled memory mapping.
 Focused checks passed. The maintained Bend sources and build
 gates are unchanged. The full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped.
+
+
+[SHARED-THIRD.md](SHARED-THIRD.md) reuses this opening and checks
+three further complete third-bag handoffs.
