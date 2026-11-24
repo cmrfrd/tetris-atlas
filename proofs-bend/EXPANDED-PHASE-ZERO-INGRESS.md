@@ -1273,3 +1273,42 @@ The ordinary `make -C proofs-bend check` gate passes. The full
 Bend and Rust suites and optional kernel verdict were skipped.
 Classifying the rest of the global carrier, safe closure and
 guaranteed entry from empty remain open.
+
+## Compare full-bag worker memory layouts
+
+Two four-worker A–B–B–A comparisons use the same four full-bag
+shards. Every trial agrees on all 7,052 root outcomes, exhausted
+opening queries, recheck results and 20,133,096 placement probes.
+
+The mapped index keeps the checked 40-byte board rows in their
+original files and shares separately prebuilt hash slots. It
+compares all ten words at lookup. The standalone audit finds
+all 4,435,394 rows across 69 tables, tests an absent board per
+row and rejects a removed occupied slot with a fresh checksum.
+The first audit found that Bun 1.3.9 requires user write access
+to open a private mapping; the retry grants that access to the
+generated slot files. The lookup code performs no writes.
+
+For each comparison, the time below is the median cohort time.
+The two memory columns are the median of the largest per-command
+peak in each cohort. The footprint measurement is from macOS
+`/usr/bin/time -l`.
+
+| Layout | Cohort time (s) | Peak RSS (MiB) | Peak footprint (MiB) |
+| --- | ---: | ---: | ---: |
+| Copied board and slot arrays | 4.27 | 552.6 | 566.8 |
+| Mapped boards and prebuilt slots | 3.97 | 741.1 | 495.1 |
+| Array-flattened memo key | 4.36 | 567.8 | 573.5 |
+| Direct memo key with identical code units | 3.23 | 672.5 | 633.3 |
+
+Mapped indexing lowers measured footprint and raises RSS. The
+direct key improves time and raises both observed memory peaks.
+The queued sweep retains its baseline worker. These comparisons
+give per-command peaks rather than aggregate memory bounds.
+
+The mapped and direct-key summaries are beneath
+`artifacts/phase-zero-expanded-130-prefix/`, respectively at
+`mapped-index/benchmark/summary.json` (SHA-256
+`243571675613addb13d2e4be9bce0096b3a9633a73cbbea0e602256e9531d024`)
+and `direct-key/benchmark/summary.json` (SHA-256
+`14e3c88e85d9a43a838c35d50993363cdd19f3dd664bf4313ca5e3ec1841ab3b`).
