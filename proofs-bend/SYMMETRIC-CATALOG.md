@@ -134,3 +134,6 @@ extends the phase-zero return exclusion to a 15-board target.
 
 [REACHED-PHASE-TWO-EXPANSION.md](REACHED-PHASE-TWO-EXPANSION.md)
 extends the phase-two check to 22 boards.
+
+[FIVE-PHASE-AVOIDANCE.md](FIVE-PHASE-AVOIDANCE.md) combines
+checks of all five phase slices into a positive-time entry exclusion.

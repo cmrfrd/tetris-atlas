@@ -4674,3 +4674,11 @@ replays 368 reflected programs and checks 46 fresh policies.
 Both orientations now reach a checked seventh bag on the
 designated branches. The 53-board first-round set still
 contains no closed family.
+
+
+## Combine the five phases into an avoidance argument
+
+[FIVE-PHASE-AVOIDANCE.md](FIVE-PHASE-AVOIDANCE.md) excludes
+guaranteed entry into the 81-board union at any positive bag
+boundary. Three alternate first-bag histories have checked
+Z- or T-first second-bag suffixes into the phase-six slice.

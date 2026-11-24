@@ -72,6 +72,13 @@ checks seventh-bag continuation for the mirrored phase-zero
 board. The 53 first-round survivors still contain no closed
 family even with arbitrary legal moves.
 
+[FIVE-PHASE-AVOIDANCE.md](FIVE-PHASE-AVOIDANCE.md) rules out
+guaranteed positive-time entry from empty to an 81-board
+target containing all 53 current first-round survivors.
+Three alternative first-bag histories have checked suffixes
+on a designated second-bag first draw. A safe family and
+guaranteed entry remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
