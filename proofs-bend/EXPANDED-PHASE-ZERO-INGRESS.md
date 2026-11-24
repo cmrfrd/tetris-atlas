@@ -96,9 +96,8 @@ boards and keeps its phase-eight slice within the checked
 | 94 | 106 |
 
 From a 54-cell candidate, two bags can reach 110 cells only
-by clearing zero lines. Whether any 110-cell state can force
-the final handoff, or whether these phase-four states support
-a closed family, remains open.
+by clearing zero lines. This reduces the three-bag question
+at 54 cells to checking the 110-cell handoff.
 
 Evidence for both checks is indexed by
 `artifacts/phase-four-expanded-census/delivery.json`,
@@ -142,14 +141,63 @@ the 54-cell slice. The screen runs in 4.69 seconds with
 Across all five occupancies, 93,419 pairs survive. For the
 same catalog-restricted closure scope, at least one of the 476
 remaining boards outside the old 45 is necessary. For the
-remaining 22 starts at 54 cells, the search can use each
-start's surviving endpoint list and require zero clears
-in the first two bags. These are geometric necessary
-conditions. A surviving pair still needs legal placements,
-and the return needs a single online policy across all bags.
+22 starts that passed this screen at 54 cells, a return
+would start with two bags without any clears. These are
+geometric necessary conditions. A surviving pair still needs
+legal placements and a single online policy across all bags.
 
 The evidence manifest is `artifacts/phase-four-hard-drop/delivery.json`,
 SHA-256 `b53c9096a641f6f7cf15fc0f796fd6a192b9dafd5bb6bc4e035c78733e3f01af`.
+
+## Exclude phase-zero handoffs through 110 cells
+
+A 110-cell phase-zero start has a one-bag budget of 138 cells.
+Exactly 2,896 members of the 4,490 fit that budget. Reusing
+the earlier layers, the two inverse enumerators agree across
+1,813 partitions covering all 63 masks after I. The resulting
+layer after I contains 24 boards. The independently verified
+first-I inversion gives 233 possible 110-cell starts.
+
+The forward screen exhausts the two-placement responses to
+prefixes with I second. It excludes 209 of those starts in
+508,106 placement attempts. For the remaining 24, the full
+alternating search requires a reply to each legal next draw,
+using compiled Bend Game and the verified layer lookups. It
+excludes all 24 in 305,276 more placement attempts. The host
+coverage audit accounts for all 233 starts with zero unknown
+results and no accepted policies.
+
+Consequently no phase-zero start through 110 cells can
+guarantee a bag into the expanded family. Likewise, every
+phase-four start through 54 cells fails the three-bag return,
+since two bags can add at most 56 cells. A separate check
+also excludes the 22 surviving 54-cell catalog entries
+before using the forward verdicts. In a prefix without
+clears, all original cells survive and cells below the
+original column tops retain their occupancy. Both row
+and column comparisons find zero compatible pairs between
+the 22 starts and the 233 first-I candidates.
+
+The catalog-restricted closure would therefore need at least
+one of the 455 phase-four candidates outside the original 45
+that survive the earlier row and hard-drop checks at 64
+cells or above. The next phase-zero tier is 120 cells.
+A route from a 64-cell phase-four start must reach that tier
+with no clears in the first two bags, then complete a bag
+into the expanded family.
+
+The four-worker reverse run takes 800.15 seconds. The
+largest observed command RSS is 232.8 MiB in reverse and
+285.9 MiB in the forward checks. These are per-command
+measurements. Two additional geometric screens at 54 cells
+use the exposed slots before the first clear. They check
+checkerboard capacity, connected-component capacity and room
+for two disjoint translations of each tetromino. These
+screens exclude none of the 1,211 earlier compatible pairs.
+Their reports are retained with the exact search evidence.
+
+Evidence is indexed by `artifacts/phase-zero-expanded-low-110/delivery.json`,
+SHA-256 `cb4bbaad7b6f78130b28326b05a8b6e4eba464cb646fb92c3a7ddb5d02e312a6`.
 
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict

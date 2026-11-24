@@ -5110,3 +5110,13 @@ column enumerators. A persistent cell blocks access to a hole
 beneath it. Applying that condition leaves 476 cataloged
 phase-four starts outside the original 45, down from 591.
 For 54-cell starts the endpoint union shrinks to 482.
+
+## Exclude phase-zero handoffs through 110 cells
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks the 233 first-I candidates through the complete bag.
+All are excluded. A separate no-clear retention check shows
+that none of those starts could follow any of the 22
+remaining 54-cell phase-four boards after two bags. The
+cataloged phase-four search now has 455 candidates outside
+the original 45 for return to the expanded family.
