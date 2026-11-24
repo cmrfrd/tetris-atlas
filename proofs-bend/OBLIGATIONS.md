@@ -67,6 +67,11 @@ even with arbitrary placements.
 extends the positive-time return exclusion to 17 phase-zero
 boards, including the reached seventh-bag board and its mirror.
 
+[REFLECTED-PHASE-ZERO-SEVENTH.md](REFLECTED-PHASE-ZERO-SEVENTH.md)
+checks seventh-bag continuation for the mirrored phase-zero
+board. The 53 first-round survivors still contain no closed
+family even with arbitrary legal moves.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

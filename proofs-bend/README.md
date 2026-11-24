@@ -99,6 +99,9 @@ checks a seventh-bag handoff from one reached phase-zero board.
 [SEVENTH-PHASE-ZERO-RETURN.md](SEVENTH-PHASE-ZERO-RETURN.md)
 tests both orientations of the reached seventh-bag board as destinations.
 
+[REFLECTED-PHASE-ZERO-SEVENTH.md](REFLECTED-PHASE-ZERO-SEVENTH.md)
+checks the mirrored handoff by replaying existing tables in memory.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

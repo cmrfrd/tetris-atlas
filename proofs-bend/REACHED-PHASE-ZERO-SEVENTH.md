@@ -71,3 +71,6 @@ and guaranteed entry from empty remain open.
 
 [SEVENTH-PHASE-ZERO-RETURN.md](SEVENTH-PHASE-ZERO-RETURN.md)
 tests all-order handoffs into a target that includes this board and its mirror.
+
+[REFLECTED-PHASE-ZERO-SEVENTH.md](REFLECTED-PHASE-ZERO-SEVENTH.md)
+checks the mirrored route and its complete seventh-bag handoff.

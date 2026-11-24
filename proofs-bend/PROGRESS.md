@@ -4665,3 +4665,12 @@ round stays at seven and the fixed point stays empty.
 finds the same twelve all-order predecessors after adding
 both orientations of the reached phase-zero board. Guaranteed
 positive-time return to the enlarged target stays excluded.
+
+
+## Complete the mirrored seventh-bag handoff
+
+[REFLECTED-PHASE-ZERO-SEVENTH.md](REFLECTED-PHASE-ZERO-SEVENTH.md)
+replays 368 reflected programs and checks 46 fresh policies.
+Both orientations now reach a checked seventh bag on the
+designated branches. The 53-board first-round set still
+contains no closed family.
