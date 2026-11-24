@@ -4913,3 +4913,12 @@ the predecessors of the 44 three-bag phase-six starts and
 verifies 321 new four-bag policies. The exact occupancy audit
 rules out renewing this family through the stored four-bag
 chains and an arbitrary fifth bag.
+
+## Exclude renewal through the current phase-four slice
+
+[PHASE-ZERO-RENEWAL.md](PHASE-ZERO-RENEWAL.md) checks an
+836-board upper set at the complete 130-cell bound and
+finds no matches in 429,078 stored four-bag endpoints.
+Conservation and an exact I-first inverse exclude closure
+that uses both current phase-eight and phase-four slices,
+even with arbitrary legal placements.

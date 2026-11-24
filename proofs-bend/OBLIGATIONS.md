@@ -238,6 +238,14 @@ needs a phase-zero board with at least 80 occupied cells, while
 the best stored four-bag chain guarantees only 20. Guaranteed
 entry from empty and unrestricted closure remain open.
 
+[PHASE-ZERO-RENEWAL.md](PHASE-ZERO-RENEWAL.md) excludes renewal to
+the 321 phase-eight boards through the 45 phase-four boards under
+arbitrary legal placements. The complete 130-cell upper check
+has no overlap with the stored four-bag endpoints. A wider
+phase-four target has 183 cataloged candidates requiring
+additional checks. The unrestricted phase-zero search remains
+unresolved.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
