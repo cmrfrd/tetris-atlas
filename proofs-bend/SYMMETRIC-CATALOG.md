@@ -524,3 +524,34 @@ omitting J and accepting a top-out.
 The executable checker uses exact list lookup. Search throughput and memory
 measurements above apply to the separate partitioned enumeration. A concrete
 passing safe set and guaranteed access from a new game remain open.
+
+## Audit the second reflected rank and prepare forward verification
+
+The second rank completed 245 independently checked partitions. Its nine
+available combined masks contain 2,065,148 rows in total. The L/J-only
+mask has 541,382 checked rows at pressure 148 and 191,890 inherited lower
+rows. Their union exceeds the 600,000-row per-layer limit, so subsequent
+inverse ranks use the other available draw constraints. The independent
+rank-two audit checks 258 partitions across both completed ranks and
+confirms complete layers for 14 masks.
+
+The four-worker forward sweep is queued after the full inverse run and
+independent prefix audit. It checks the partition receipts for both opening
+orders and binds the exact parent carrier before searching. It selects
+verified pressure bounds for each mask, including a pressure-148-only
+layer when the combined layer exceeds the row limit. Each worker admits at
+most 1.8 million packed board rows and keeps at most 65,536 memo entries
+per query. Missing or unadmitted tables leave branches to the forward
+search. A capped search remains open. Exclusions require the same
+exhausted opening draw in both placement orders. A positive must pass the
+compiled Bend certificate checker and independent replay of all 5,040 orders
+from its exact starting board.
+
+The 118, 128 and 138 lower-tier inputs passed fresh audits. A fixture built
+from the first two ranks checked the forward input loader and rejected
+altered rank and prefix bytes. The fixture checked receipt handling and
+memory admission. Live forward queries and the full 120-cell handoff
+remain pending. The preflight manifest is
+`artifacts/phase-zero-reflected-low-120/rank-two-forward-preflight.json`
+with SHA-256
+`dce29b1def10b69606055ae85acf264060499ffcd4cb32d5f366b65522b75ae3`.

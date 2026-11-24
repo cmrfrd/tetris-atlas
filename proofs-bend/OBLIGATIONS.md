@@ -2939,3 +2939,17 @@ sources and pins are unchanged from `d4cf18cd`; prior ordinary 114-law/native
 evidence applies without rerun. Ordinary ten-CPU/sixty-wall limits remain.
 Optional kernel/external/GPU/root merge gates and formal Rust/host/file/decoder/
 backend/completeness bridges remain open.
+
+
+## Reflected 120-cell second-rank audit
+
+Both completed inverse ranks passed the independent audit across 258
+partitions. Fourteen masks have complete tables. For the L/J-only mask,
+the checked pressure-148 rows and inherited lower rows exceed the combined
+cap. The forward checker can use that outer layer at pressure 148 only.
+It leaves a branch to normal game search when its verified lookup tables
+do not cover the required mask and pressure. The three earlier pressure
+tiers were re-audited and their inputs were sealed for this run. Forward
+receipt smoke controls passed. The rank-five, opening-prefix and live
+forward checks are still pending. A closed policy and guaranteed access
+from the initial state remain open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
