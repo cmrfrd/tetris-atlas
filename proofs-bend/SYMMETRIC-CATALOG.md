@@ -503,3 +503,24 @@ mirror branch is rejected. The full suite and optional
 BendTT check were skipped. These laws cover one reflected
 response. Universal closure, a complete quotient policy checker
 and guaranteed entry remain open.
+
+## Check closure using representatives
+
+`ReflectionPolicy.closed` checks all seven piece names at every stored
+representative. It skips draws that the current bag disallows and requires
+each legal draw to have a successful placement whose full successor state
+belongs to a stored orbit. Membership compares the board and remaining bag.
+During physical play the controller uses the visible turn in the stored
+orientation and maps the chosen move back if the state was reflected.
+
+Three ordinary Bend laws prove physical step safety and membership, safety
+for every finite legal draw prefix, and the specialization to `Game.init()`.
+The last law requires the initial orbit to be present in a passing
+certificate. The opening fixture exercises all seven draws using five
+successor representatives. It rejects a missing successor orbit and rejects
+the opening-only policy as a global certificate. Two mutation checks reject
+omitting J and accepting a top-out.
+
+The executable checker uses exact list lookup. Search throughput and memory
+measurements above apply to the separate partitioned enumeration. A concrete
+passing safe set and guaranteed access from a new game remain open.

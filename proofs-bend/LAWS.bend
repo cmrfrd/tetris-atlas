@@ -190,6 +190,35 @@ law reflection_policy_orbit_step:
   for member: {ReflectionPolicy.orbit_member(next, representatives) == True{} : Bool}
   ReflectionPolicy.OrbitStep(representatives, ReflectionPolicy.replay(state, piece, choice))
 
+# A checked representative policy covers the physical step after every legal draw.
+law reflection_policy_closed_step:
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitContinuation(representatives, ReflectionPolicy.advance(policy, representatives, state, piece))
+
+# Every finite legal prefix stays safe from any state in the checked orbits.
+law reflection_policy_closed_prefix:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  {ReflectionPolicy.run(pieces, policy, representatives)(state) == True{} : Bool}
+
+# New-game safety uses the actual empty board and full bag.
+law reflection_policy_closed_new_game:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
+  {ReflectionPolicy.run(pieces, policy, representatives)(Game.init()) == True{} : Bool}
+
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
 law standard_dimensions:

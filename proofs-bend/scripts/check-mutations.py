@@ -20,6 +20,12 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ("reflect-policy-skips-j", "[Game.O{}, Game.I{}, Game.S{}, Game.Z{}, Game.T{}, Game.L{}, Game.J{}]",
+     "[Game.O{}, Game.I{}, Game.S{}, Game.Z{}, Game.T{}, Game.L{}]", "piece_member",
+     "Proofs/ReflectionPolicy.bend", "Rules/ReflectionPolicy.bend"),
+    ("reflect-policy-accepts-top-out", "case Game.Played{next, lines}: orbit_member(next, representatives)\n    case _: False{}",
+     "case Game.Played{next, lines}: orbit_member(next, representatives)\n    case Game.TopOut{}: True{}\n    case _: False{}",
+     "direct_outcome", "Proofs/ReflectionPolicy.bend", "Rules/ReflectionPolicy.bend"),
     ("reflect-policy-uses-physical-turn-for-mapping", "move(Reflection.turn(actual), choice)",
      "move(actual, choice)", "from_proxy", "Proofs/ReflectionPolicy.bend", "Rules/ReflectionPolicy.bend"),
     ("reflect-mask-does-not-swap-lj", "WCon{t, WCon{j, WCon{l, rest}}}",

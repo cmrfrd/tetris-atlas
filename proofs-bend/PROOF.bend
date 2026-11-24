@@ -294,6 +294,15 @@ def Laws.reflection_policy_reply(state, piece, proxy, choice, next, lines, drawn
 def Laws.reflection_policy_orbit_step(representatives, state, piece, proxy, choice, next, lines, drawn, played, member):
   ReflectionPolicy.orbit_reply(representatives, state, piece, proxy, choice, next, lines, drawn, played, member)
 
+def Laws.reflection_policy_closed_step(policy, representatives, state, piece, checked, member):
+  ReflectionPolicy.advance_closed(policy, representatives, state, piece, checked, member)
+
+def Laws.reflection_policy_closed_prefix(pieces, policy, representatives, state, checked, member):
+  ReflectionPolicy.run_closed(pieces, policy, representatives, state, checked, member)
+
+def Laws.reflection_policy_closed_new_game(pieces, policy, representatives, checked, member):
+  ReflectionPolicy.run_closed(pieces, policy, representatives, Game.init(), checked, member)
+
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)
 
