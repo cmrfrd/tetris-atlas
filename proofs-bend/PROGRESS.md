@@ -4534,3 +4534,11 @@ new sixth-bag programs and verifies every order through
 bag six after 54,782 three-bag prefixes. The expanded menu
 retains one board after two pruning rounds and has empty
 closure after the third.
+
+
+## Verify reached phase-zero exits through bag seven
+
+[PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) admits 633 new
+continuations. The two routes cover 55,794,215,340,864,000
+seven-bag orders. The larger menu adds one first-round
+survivor and still has empty closure after three rounds.

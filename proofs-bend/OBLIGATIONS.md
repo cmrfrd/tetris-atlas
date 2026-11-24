@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) verifies a complete
+seventh-bag handoff at one reached phase-zero board and
+partial coverage at another. The 10,440-option menu has
+empty closure after three rounds. Guaranteed entry and
+infinite play remain open.
+
 [SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) checks every
 order of bags four through six after 54,782 three-bag
 prefixes. The 9,805-option menu retains one start after

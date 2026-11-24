@@ -74,6 +74,9 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) checks two reached
+routes through bag seven and updates the closure audit.
+
 [SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) extends the
 two-board fourth-bag handoff through every fifth- and
 sixth-bag order and audits closure of the combined menu.

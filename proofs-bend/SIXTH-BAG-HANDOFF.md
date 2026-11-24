@@ -76,3 +76,8 @@ digest is
 `4a0c2894301f5cbdfa87b55fb536fff65f886e820211a716434fa82ae31bf351`.
 Focused checks passed. The full Bend, optional and Rust
 suites were skipped for this documentation-only change.
+
+
+[PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) verifies a further
+all-order handoff at one reached phase-zero board and
+partial seventh-bag coverage at another.
