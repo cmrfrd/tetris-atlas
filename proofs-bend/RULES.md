@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 173 public laws and 38 checked example laws, with no changes
+work now supplies 175 public laws and 38 checked example laws, with no changes
 to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
 and Bun 1.3.9. The reflection extension passed `make check` and the targeted
 reflection mutations. The complete `make test` suite and optional BendTT kernel
@@ -28,7 +28,10 @@ placement law composes reflection of the actual hard-drop alignment, merge,
 clearing and ceiling decision. Full-state reflection additionally permutes the
 S/Z and L/J bag bits. It commutes with draw, refill and fitting placement.
 Reflecting twice restores the complete state and piece, and the actual
-initial state is fixed.
+initial state is fixed. A response checked on a reflected turn can now be
+played on the physical board with the corresponding result and line count.
+The reflected response preserves membership in the representative set or
+its reflection.
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) records the search implications.
 
 `collapse_column_count` and `collapse_full_row_count` additionally establish the

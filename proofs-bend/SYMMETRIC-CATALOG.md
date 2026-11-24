@@ -479,3 +479,27 @@ The pilot manifest under
 `artifacts/phase-zero-reflected-low-120/pilot-delivery.json`
 has SHA-256
 `64d13ab5254e093d851eb176d898063eddae33c73e06c0d5345c54ee32d26e3f`.
+
+## Lift a representative response to the physical board
+
+The existing reflection laws now support an executable reply
+adapter. A quotient controller can select a move on the mirrored
+visible turn and pass that choice to `ReflectionPolicy.replay`.
+The adapter draws the actual piece and executes the mapped
+rotation and column on the physical board. It uses no future
+draw information.
+
+`Laws.reflection_policy_reply` proves the adapter reproduces the
+reflected successor and line count. Its premises are an actual
+draw and a successful move on the mirrored state. Success
+supplies the width-fit fact needed by the playing lemma.
+`Laws.reflection_policy_orbit_step` preserves the condition that
+the successor or its reflection belongs to the stored
+representative list.
+
+The ordinary Bend gate passes with the two new laws. The
+isolated mutation mapping against the physical turn in the
+mirror branch is rejected. The full suite and optional
+BendTT check were skipped. These laws cover one reflected
+response. Universal closure, a complete quotient policy checker
+and guaranteed entry remain open.

@@ -4,6 +4,7 @@ import ./Rules/InverseState.bend as InverseState
 import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
 import ./Rules/Reflection.bend as Reflection
+import ./Rules/ReflectionPolicy.bend as ReflectionPolicy
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
@@ -160,6 +161,34 @@ law reflection_play:
   {Reflection.outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
     Game.play(Reflection.turn(Game.Turn{board, remaining, piece}),
       Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
+# Guarantees: a successful response chosen on a reflected turn plays on the physical board.
+# Why it matters: one stored response can cover either orientation without future-piece input.
+law reflection_policy_reply:
+  for +state: Game.State
+  for +piece: Game.Piece
+  for +proxy: Game.Turn
+  for +choice: Policy.AtlasMove
+  for +next: Game.State
+  for +lines: Nat
+  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
+  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
+  {ReflectionPolicy.replay(state, piece, choice) == Some{Game.Played{Reflection.state(next), lines}} : Maybe<&2, Game.Outcome>}
+
+# Guarantees: a successful reflected reply inherits orbit membership of the representative successor.
+# Why it matters: checking successors needs one stored state per mirrored pair.
+law reflection_policy_orbit_step:
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for +proxy: Game.Turn
+  for +choice: Policy.AtlasMove
+  for +next: Game.State
+  for +lines: Nat
+  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
+  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
+  for member: {ReflectionPolicy.orbit_member(next, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitStep(representatives, ReflectionPolicy.replay(state, piece, choice))
 
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
