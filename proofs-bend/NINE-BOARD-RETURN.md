@@ -86,3 +86,7 @@ ordinary Bend proof corpus.
 The maintained Bend sources and build gates are unchanged.
 Focused checks passed. The full Bend suite, optional BendTT
 and native/SQLite gates, and root Rust gates were skipped.
+
+
+[LOW-BOUNDARY-RETURN.md](LOW-BOUNDARY-RETURN.md) expands the target
+to the recorded height-two family and bounds its phase-two return.

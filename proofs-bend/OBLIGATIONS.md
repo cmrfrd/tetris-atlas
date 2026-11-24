@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[LOW-BOUNDARY-RETURN.md](LOW-BOUNDARY-RETURN.md) excludes every
+nonempty closed subset of the recorded 1,339-board height-two
+family. The phase-two upper layer has six boards, all above
+the family height bound. Larger exact targets, other low
+targets and longer renewals remain open.
+
 [NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) checks 635 exact
 mask layers. No policy forces a one-bag return to the nine
 starts retained during closure pruning. Larger safe sets and

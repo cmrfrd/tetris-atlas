@@ -4389,3 +4389,14 @@ layers by dual inverse enumeration and empty-child induction.
 All five rank-seven layers are empty, and a direct census
 finds no first draw that can force return from a named start.
 Larger targets and longer renewals remain open.
+
+
+## Phase-two obstruction for the recorded height-two family
+
+The phase cycle and empty-return obstruction exclude all
+reachable height-one safe families. [LOW-BOUNDARY-RETURN.md](LOW-BOUNDARY-RETURN.md)
+rules out closure of the larger recorded height-two family.
+The checked upper layer for its required phase-two return
+contains six boards of height three. All 331 candidate starts
+and all 40,003 low-cell starts in the audited fourth frontier
+are excluded from this exact one-bag return.
