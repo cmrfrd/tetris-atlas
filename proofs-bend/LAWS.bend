@@ -24,6 +24,7 @@ import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/ReturnBank.bend as ReturnBank
+import ./Rules/ReturnCursor.bend as ReturnCursor
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
@@ -1095,6 +1096,25 @@ law return_bank_new_game:
   for closed: {ReturnBank.closed(rows) == True{} : Bool}
   for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, Game.init()) == True{} : Bool}
   {ReturnBank.run(pieces, rows, entry)(Game.init()) == True{} : Bool}
+
+# An accepted graph exposes a checked cursor at the requested physical state and rank.
+law return_cursor_root:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +id: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for accepted: {ReturnDag.accepts(nodes, goal, id, state, depth) == True{} : Bool}
+  ReturnCursor.Selected(ReturnCursor.find(nodes, id), goal, state, depth)
+
+# An actual reply at a checked cursor either reaches the target at rank one or follows a checked lower-rank row.
+# Why it matters: replay follows shared rows without expanding their descendants into a tree.
+law return_cursor_step:
+  for +cursor: ReturnCursor.Cursor
+  for +piece: Game.Piece
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnCursor.valid(cursor, goal) == True{} : Bool}
+  ReturnCursor.Good(ReturnCursor.advance(cursor, piece), goal, ReturnDag.rank(ReturnCursor.node(cursor)))
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.

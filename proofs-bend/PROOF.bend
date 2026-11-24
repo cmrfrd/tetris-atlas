@@ -51,6 +51,7 @@ import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
 import ./Proofs/ReturnBank.bend as ReturnBank
+import ./Proofs/ReturnCursor.bend as ReturnCursor
 import ./Proofs/BoundedReturnDag.bend as BoundedReturnDagProof
 import ./Proofs/Solid.bend as SolidProof
 import ./Proofs/Potential.bend as PotentialProof
@@ -629,6 +630,12 @@ def Laws.return_bank_prefix(pieces, rows, entry, state, closed, accepted):
 
 def Laws.return_bank_new_game(pieces, rows, entry, closed, accepted):
   ReturnBank.run_closed(pieces, rows, entry, Game.init(), closed, accepted)
+
+def Laws.return_cursor_root(nodes, goal, id, state, depth, accepted):
+  ReturnCursor.open_checked(nodes, goal, id, state, depth, accepted)
+
+def Laws.return_cursor_step(cursor, piece, goal, checked):
+  ReturnCursor.advance_valid(cursor, piece, goal, checked)
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)

@@ -832,3 +832,26 @@ The four-worker selected-ordinal search is running on those 38,422.
 The reconciliation is
 `artifacts/phase-zero-reflected-low-120/filter-scope-audit.json`,
 SHA-256 `2a24f54d8b0484d4dd81735ac5d939c4e86a7d2c53aaa3fa29fcc4f24ff9313d`.
+
+## Follow checked return graphs by cursor
+
+`ReturnCursor.find` opens a DAG at a specified row. The cursor carries
+that row and the shared list of older rows. A move selects the stored
+response to the visible piece, runs the actual draw and placement,
+and either follows the child reference or reaches the target.
+
+`Laws.return_cursor_root` binds an accepted graph to the cursor's exact
+state and rank. `Laws.return_cursor_step` proves that a successful
+advance retains the actual successor state and a checked older row
+with rank one lower. It proves target membership on a rank-one
+terminal move and rules out a failed move. An unavailable reply comes
+from an absent Game draw in the executable. The cursor follows shared
+rows without creating a return tree.
+
+Four literal examples check a lower-rank child, its terminal board,
+an absent draw and a missing identifier. The ordinary four-entry
+checker and proof controls pass. The targeted mutations reject
+selecting a different piece's edge or substituting a child identifier.
+The full suite and optional BendTT check were skipped. Repeated
+execution across a whole DAG bank and a proof for disk-backed lookup
+remain open.

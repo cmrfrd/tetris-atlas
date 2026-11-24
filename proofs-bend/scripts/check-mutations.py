@@ -20,6 +20,11 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ("return-cursor-uses-wrong-edge", "case Game.I{}: i", "case Game.I{}: o",
+     "among", "Proofs/ReturnCursor.bend", "Rules/ReturnCursor.bend"),
+    ("return-cursor-uses-wrong-child", "case 1n+p: linked(find(older, ref), state)",
+     "case 1n+p: linked(find(older, 1n), state)", "resume_valid",
+     "Proofs/ReturnCursor.bend", "Rules/ReturnCursor.bend"),
     ("return-bank-allows-no-move", "Bool.and(Dag.nonempty(tree), Return.check(tree, goal, state))",
      "Return.check(tree, goal, state)", "ready_valid", "Proofs/ReturnBank.bend", "Rules/ReturnBank.bend"),
     ("return-bank-does-not-restart", "case Return.Finish{}: lookup(rows, state)",

@@ -3114,3 +3114,17 @@ after combining both sets of receipts. Of the remaining 40,156,
 1,734 retain a prior UNKNOWN and the other 38,422 enter the running
 filtered full-bag pass. The exclusion is scoped to the tested target.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Direct checked return-graph cursors
+
+Accepted return DAGs now expose a checked cursor at the requested
+state and rank. A cursor move follows the actual selected edge into
+a checked lower-rank cursor or the exact target. The ordinary four-entry
+checker, proof controls and two targeted mutations pass. The full
+suite and optional BendTT check were skipped. Composition of these
+cursors across a recurring bank and disk-reader correspondence are
+open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+At the checked filtered-search checkpoint, 2,816 of the 38,422
+previously unqueried 120-cell starts have receipts: 1,020 exclusions
+and 1,796 open results. The four-worker pass is still running.
