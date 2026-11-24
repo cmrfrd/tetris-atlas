@@ -4419,3 +4419,10 @@ orientations and exact inverse layers. The four phase-zero
 destinations have exactly twelve in-budget full-bag starts.
 The mirrored Z-first branch composes through bag six after
 62,491 actual three-bag starts. Safe closure remains open.
+
+
+Widening the phase-two return to twenty-two occupied cells adds
+no winning starts. The budget-92 I-first suffix scan checks all 63
+necessary masks and has an empty final layer. It excludes
+guaranteed one-bag entry into the twelve-board target from every
+board on the audited 336,365-board third-bag frontier.

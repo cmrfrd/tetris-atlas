@@ -58,8 +58,9 @@ checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
 [MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks both
-orientations of the six phase-two starts and verifies a new
-reached Z-first continuation.
+orientations of the six phase-two starts, verifies a reached
+Z-first continuation and excludes all-order one-bag return
+from the audited third-bag frontier.
 
 [SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies
 the six possible phase-two returns, their common two-board

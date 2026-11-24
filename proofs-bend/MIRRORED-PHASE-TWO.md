@@ -74,6 +74,44 @@ The two starts are distinct. Together they give
 branches. This does not establish a closed set or an entry
 policy covering every legal sequence.
 
+## Widen the cell budgets and test the entire third-bag frontier
+
+The four phase-zero destinations still have exactly the same
+twelve full-bag predecessors when the phase-two cell bound rises
+from twelve to twenty-two. Both inverse enumerations finish all
+127 layers at budget 50. Restrict each layer by
+`cells + 4 * remaining <= 40` and it agrees with the earlier
+budget-40 layer, including the exact root bytes.
+
+At phase four, raise the cell bound from 24 to 34. Budget 62
+gives 112 checked layers, one work-capped layer and 14 omitted
+dependencies. The checked six-piece layers following I, J and
+L are all empty. One such draw suffices to prove the full-bag
+winning layer empty. The exclusion covers 302,637 boards in the
+audited third-bag frontier.
+
+The largest board in that frontier has 64 occupied cells.
+An I first draw and a successful placement leave mask 125
+and at most 68 cells. The six remaining pieces give a resource
+budget of at most 92, by cell conservation. Enumerate only the
+63 nonempty submasks of 125 at budget 92. Both implementations
+complete and agree on every layer. All 63 restrict to the
+corresponding budget-62 layers. The six-piece layer is empty.
+Thus **I first rules out a one-bag return to the twelve boards
+from all 336,365 boards in that audited third-bag frontier**.
+Those boards represent 11,709,815,040 checked three-bag orders.
+A larger target, a different entry frontier and a longer
+return horizon remain open.
+
+The supplementary receipts live in `artifacts/higher-phase-two/`,
+`artifacts/higher-phase-four/` and `artifacts/phase-four-i-branch/`.
+Each run uses four workers. The budget-50, budget-62 and
+I-only budget-92 scans took 39.8, 87.2 and 48.3 seconds,
+respectively. Peak observed RSS per command was 141, 161 and
+138 MiB. The I-only calculation uses every placement choice
+for the six remaining pieces and establishes the result
+without computing the other six first-draw cases at budget 92.
+
 ## Evidence and bounds
 
 The local plans, code and receipts are under

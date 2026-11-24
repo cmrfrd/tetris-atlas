@@ -17,9 +17,11 @@ is supplied.
 ## Current claims
 
 [MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks twelve
-phase-two returns to four phase-zero boards. It verifies the
-exact low-cell predecessor set and a new reached Z-first
-branch. Full entry into this family and safe closure remain open.
+phase-two returns to four phase-zero boards. Widening to
+twenty-two cells leaves the same exact predecessor set. An I
+first draw rules out a one-bag entry to the twelve boards from
+the entire audited third-bag frontier. The reached Z-first
+branch still gives conditional entry. Safe closure remains open.
 
 [SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies all
 six possible phase-two starts and their common two-board target.
