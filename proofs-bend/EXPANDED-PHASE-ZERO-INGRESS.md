@@ -605,6 +605,55 @@ the surviving upper candidates for a full-bag online search.
 Evidence is indexed by `artifacts/phase-four-74-no-clear/delivery.json`,
 SHA-256 `876b4fa7eaf255bc879c763dec5de365145bdd2b798fb7b0538df47784bbe200`.
 
+## Narrow the 74-cell routes after I/L/J
+
+The audited O/S/Z/T carrier at pressure at most 158 has
+25,877 boards. After two no-clear bags from 74 cells
+and the I/L/J prefix in the third bag, a surviving
+source must have a row-compatible board in that carrier.
+The bitmap intersection and independent row scan exclude
+54 more starts.
+
+Restoring candidate cleared rows and assigning them to
+I, L or J then excludes eleven further starts. The three
+late footprints must fit around the surviving original
+blockers. The other 56 cells must fit in the space
+available before any clear, and their board at the end
+of the second bag must be packed and have no full row.
+The independent row scan exhausts every compatible
+carrier board for each exclusion. An alternate move
+enumeration checks the failed footprint searches.
+The 30,000-node cap leaves 88 queries open.
+
+This leaves 98 starts at 74 cells. The broader
+phase-four catalog has 272 candidates, including 269
+outside the original 45. Restricting the phase-six slice
+to the 126 leaves 153 targets, including 150 outside
+the original 45.
+
+## Prepare bounded disk recovery for the 130-cell root
+
+Eighteen continuation masks have now been audited
+across 1,394 partitions. The 130-cell continuation
+layer after I has 476,160 boards. The inverse of that draw is partitioned into
+930 blocks of 512 child boards. The disk fallback
+checks partition bytes and verifier receipts, then
+sorts each individual run and merges up to 64 runs at
+once. It publishes a sorted, distinct union after
+the final row count and digest are known. Unverified
+partitions and resource-limited unions remain open.
+
+The merge reproduces all 803,588 high-pressure rows
+from the frozen 192-partition O/T/L carrier byte for
+byte. It takes 2.74 seconds with 36.7 MiB peak RSS.
+A smaller row-cap control publishes no carrier. The
+queued forward screen receives only its digest-bound
+512-board slice of the root at a time. The full
+130-cell verdict is pending.
+
+Evidence is indexed by `artifacts/phase-four-74-no-clear/rank-four-delivery.json`,
+SHA-256 `66e8dd6ec1ca92321a274f2fa41d750de6bc1193df2f87eb8eb714e504379503`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

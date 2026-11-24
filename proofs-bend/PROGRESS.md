@@ -5235,3 +5235,11 @@ for any successful 74-cell start. A packing screen keeps
 all 221 candidates. The first fourteen verified suffix
 masks support two prefix exclusions that leave 163 of
 those starts.
+
+## Narrow the 74-cell routes and prepare bounded root merging
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+audits the four-piece O/S/Z/T carrier. The row intersection
+and clear-aware footprint check exclude 65 further starts,
+leaving 98. The disk merge reproduces the 803,588-row
+frozen carrier with 36.7 MiB peak process RSS.
