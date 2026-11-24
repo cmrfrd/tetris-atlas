@@ -171,6 +171,10 @@ on I-first branches of both reached phase-six parents.
 [COMPACT-IO.md](COMPACT-IO.md) checks a compact I-then-O suffix and
 guarantees two additional bags on that entire branch.
 
+[RANK-FOUR-FRONTIER.md](RANK-FOUR-FRONTIER.md) checks 44 new
+full-height phase-six handoffs and tests their reachability
+from the two reached phase-eight winners.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

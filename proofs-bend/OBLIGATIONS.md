@@ -223,6 +223,13 @@ on 1,190 of 5,040 orders. The 31,327-policy catalog prunes to 98, 15 and
 zero boards. Guaranteed entry from empty and a nonempty closed policy
 remain open.
 
+[RANK-FOUR-FRONTIER.md](RANK-FOUR-FRONTIER.md) rules out closure
+within the previous 98 survivors under arbitrary legal placements.
+It verifies 44 phase-six starts outside that set with three checked
+bags, and rules out a one-bag bridge to their 96-cell slice from
+the two reached phase-eight winners. No closed policy survives
+the revised catalog of 31,371 options.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

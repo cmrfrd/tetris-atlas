@@ -4897,3 +4897,11 @@ coverage through both next bags from ten to 18 of 120 orders.
 starts with four workers. Full compiled Bend composition and an
 indexed replay agree on all 120 I-then-O orders plus two additional
 bags. The enlarged policy catalog has empty closure.
+
+## Find 44 new three-bag phase-six starts
+
+[RANK-FOUR-FRONTIER.md](RANK-FOUR-FRONTIER.md) certifies 44
+new phase-six handoffs to the current phase-four slice. The
+whole catalog has empty closure. Neither of the reached
+phase-eight winners can reach the 12 new starts in range
+within one bag.
