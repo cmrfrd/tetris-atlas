@@ -25,6 +25,7 @@ import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
 import ./Proofs/ReflectionGame.bend as ReflectionGame
 import ./Proofs/ReflectionPolicy.bend as ReflectionPolicy
+import ./Proofs/PolicyShards.bend as PolicyShards
 import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
@@ -302,6 +303,18 @@ def Laws.reflection_policy_closed_prefix(pieces, policy, representatives, state,
 
 def Laws.reflection_policy_closed_new_game(pieces, policy, representatives, checked, member):
   ReflectionPolicy.run_closed(pieces, policy, representatives, Game.init(), checked, member)
+
+def Laws.policy_shards_join(local, policy, rest, representatives, head, tail):
+  PolicyShards.join(local, policy, rest, representatives, head, tail)
+
+def Laws.policy_shards_closed_step(shards, representatives, state, piece, checked, member):
+  PolicyShards.advance_closed(shards, representatives, state, piece, checked, member)
+
+def Laws.policy_shards_closed_prefix(pieces, shards, representatives, state, checked, member):
+  PolicyShards.run_closed(pieces, shards, representatives, state, checked, member)
+
+def Laws.policy_shards_closed_new_game(pieces, shards, representatives, checked, member):
+  PolicyShards.run_closed(pieces, shards, representatives, Game.init(), checked, member)
 
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)

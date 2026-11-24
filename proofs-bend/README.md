@@ -19,6 +19,13 @@ and every legal ordering of each seven-piece bag. The ultimate goal remains a
 certified policy-closed set and guaranteed safe entry from a new game. This
 starter does not establish that result.
 
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#check-a-policy-in-shards)
+describes the Bend2 certificate checker for mirrored policy shards. Each worker
+can check one shard's local replies against the same exact representative set.
+Separate coverage checks make these replies compose into a policy for arbitrary
+legal prefixes. The empty-board theorem requires its starting orbit to belong
+to a passing certificate.
+
 [T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
 actual T24 opening and one online return program covering all 720 residual
 first-bag orders into 41 exact C states. `make check` checks that large fixture

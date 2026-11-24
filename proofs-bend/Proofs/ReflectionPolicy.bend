@@ -209,24 +209,24 @@ def entry_checked(+todo: +List<Game.State>, +policy: +List<Atlas.AtlasRule>,
         case Inr{tail}:
           entry_checked(rest, policy, representatives, state, Equality.and_right(Policy.check_draws(Policy.pieces(), policy, representatives, head), Policy.check_entries(rest, policy, representatives), checked), tail)
 
-def check_piece(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>,
+def check_piece(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>, +local: +List<Game.State>,
   +state: Game.State, +piece: Game.Piece,
-  closed: {Policy.closed(policy, representatives) == True{} : Bool},
-  member: {Atlas.member(state, representatives) == True{} : Bool}) ->
+  checked: {Policy.check_entries(local, policy, representatives) == True{} : Bool},
+  member: {Atlas.member(state, local) == True{} : Bool}) ->
   {Policy.good_draw(policy, representatives, Game.draw(state, piece)) == True{} : Bool}:
   draw_checked(Policy.pieces(), policy, representatives, state, piece,
-    entry_checked(representatives, policy, representatives, state, closed, AtlasProof.member_sound(representatives, state, member)),
+    entry_checked(local, policy, representatives, state, checked, AtlasProof.member_sound(local, state, member)),
     piece_member(piece))
 
-def advance_with(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>,
+def advance_with(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>, +local: +List<Game.State>,
   +state: Game.State, +piece: Game.Piece, direct: Bool,
-  closed: {Policy.closed(policy, representatives) == True{} : Bool},
-  aligned: {Atlas.member(state, representatives) == direct : Bool},
-  member: {Bool.or(direct, Atlas.member(Reflection.state(state), representatives)) == True{} : Bool}) ->
+  checked: {Policy.check_entries(local, policy, representatives) == True{} : Bool},
+  aligned: {Atlas.member(state, local) == direct : Bool},
+  member: {Bool.or(direct, Atlas.member(Reflection.state(state), local)) == True{} : Bool}) ->
   Policy.OrbitContinuation(representatives, Policy.orient(policy, Game.draw(state, piece), direct)):
   match direct:
     case True{}:
-      direct_draw(policy, representatives, Game.draw(state, piece), check_piece(policy, representatives, state, piece, closed, aligned))
+      direct_draw(policy, representatives, Game.draw(state, piece), check_piece(policy, representatives, local, state, piece, checked, aligned))
     case False{}:
       +drawn = Game.draw(state, piece)
       mirror_draw(policy, representatives, drawn,
@@ -234,14 +234,14 @@ def advance_with(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.S
           Policy.good_draw(policy, representatives, Game.draw(Reflection.state(state), Reflection.piece(piece))), True{},
           Equal.cong(Maybe<&2, Game.Turn>, Bool, d => Policy.good_draw(policy, representatives, d),
             Reflection.drawn(drawn), Game.draw(Reflection.state(state), Reflection.piece(piece)), Bag.draw(state, piece)),
-          check_piece(policy, representatives, Reflection.state(state), Reflection.piece(piece), closed, member)))
+          check_piece(policy, representatives, local, Reflection.state(state), Reflection.piece(piece), checked, member)))
 
 def advance_closed(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>,
   +state: Game.State, +piece: Game.Piece,
   closed: {Policy.closed(policy, representatives) == True{} : Bool},
   member: {Policy.orbit_member(state, representatives) == True{} : Bool}) ->
   Policy.OrbitContinuation(representatives, Policy.advance(policy, representatives, state, piece)):
-  advance_with(policy, representatives, state, piece, Atlas.member(state, representatives), closed, {==}, member)
+  advance_with(policy, representatives, representatives, state, piece, Atlas.member(state, representatives), closed, {==}, member)
 
 def resume_closed(+representatives: +List<Game.State>, step: Maybe<&2, Game.Outcome>,
   continuation: Game.State -> Bool,

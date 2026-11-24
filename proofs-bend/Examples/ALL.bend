@@ -12,6 +12,7 @@ import ./RegionalBudget.bend as RegionalBudgetExamples
 import ./Potential.bend as PotentialExamples
 import ./Policy.bend as PolicyExamples
 import ./ReflectionPolicy.bend as ReflectionPolicyExamples
+import ./PolicyShards.bend as PolicyShardExamples
 import ./BagPartition.bend as BagPartitionExamples
 import ./Return.bend as ReturnExamples
 import ./ReturnDag.bend as ReturnDagExamples

@@ -5,6 +5,7 @@ import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
 import ./Rules/Reflection.bend as Reflection
 import ./Rules/ReflectionPolicy.bend as ReflectionPolicy
+import ./Rules/PolicyShards.bend as PolicyShards
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
@@ -218,6 +219,49 @@ law reflection_policy_closed_new_game:
   for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
   for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
   {ReflectionPolicy.run(pieces, policy, representatives)(Game.init()) == True{} : Bool}
+
+# Check results from one policy shard and the remaining shards combine over the same universe.
+# Why it matters: a coordinator can combine independently checked local obligations.
+law policy_shards_join:
+  for +local: +List<Game.State>
+  for +policy: +List<Policy.AtlasRule>
+  for +rest: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for head: {ReflectionPolicy.check_entries(local, policy, representatives) == True{} : Bool}
+  for tail: {PolicyShards.check_shards(rest, representatives) == True{} : Bool}
+  {PolicyShards.check_shards(Con{PolicyShards.Shard{local, policy}, rest}, representatives) == True{} : Bool}
+
+# Each legal draw from a covered orbit plays safely using a checked local shard.
+# Why it matters: reply tables can be checked separately against the same global set.
+law policy_shards_closed_step:
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitContinuation(representatives, PolicyShards.advance(shards, state, piece))
+
+# Every finite legal prefix from an included orbit stays safe across shard changes.
+# Why it matters: local policy proofs compose for arbitrary sequences of bags.
+law policy_shards_closed_prefix:
+  for +pieces: +List<Game.Piece>
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  {PolicyShards.run(pieces, shards)(state) == True{} : Bool}
+
+# A checked partitioned policy covers the actual empty board when its orbit is included.
+# Why it matters: the opening needs the canonical full bag.
+law policy_shards_closed_new_game:
+  for +pieces: +List<Game.Piece>
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
+  {PolicyShards.run(pieces, shards)(Game.init()) == True{} : Bool}
 
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.

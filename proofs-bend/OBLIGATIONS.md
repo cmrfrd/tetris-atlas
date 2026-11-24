@@ -2953,3 +2953,21 @@ tiers were re-audited and their inputs were sealed for this run. Forward
 receipt smoke controls passed. The rank-five, opening-prefix and live
 forward checks are still pending. A closed policy and guaranteed access
 from the initial state remain open. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+
+## Checked composition of reflected policy shards
+
+`Laws.policy_shards_join` composes per-shard checks against one shared exact
+representative set. The coverage check requires every orbit in that set to
+have a local controller. The step and prefix laws prove that the first
+matching shard plays safely, including when its local representative is
+mirrored or its successor belongs to a different shard. The new-game law
+applies this to `Game.init()` given initial orbit membership.
+
+The ordinary checker and proof controls passed. The four examples check
+a local reply across a shard boundary, reflected dispatch to a later shard,
+an uncovered representative and a shard with missing replies. The targeted
+mutations that skip coverage or local checks were rejected. The full suite
+and optional BendTT check were skipped for this change. The distributed
+checker still needs a concrete accepting policy and a verified artifact
+reader to apply these laws to generated shards.

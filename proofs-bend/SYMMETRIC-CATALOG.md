@@ -555,3 +555,26 @@ remain pending. The preflight manifest is
 `artifacts/phase-zero-reflected-low-120/rank-two-forward-preflight.json`
 with SHA-256
 `dce29b1def10b69606055ae85acf264060499ffcd4cb32d5f366b65522b75ae3`.
+
+## Check a policy in shards
+
+A Bend2 `PolicyShards.Shard` contains local state representatives and their
+reply table. A shard can be checked on its own with
+`ReflectionPolicy.check_entries(local, policy, representatives)`,
+where `representatives` is the shared exact set of possible successors.
+`Laws.policy_shards_join` combines local check results over that same set.
+`PolicyShards.closed(shards, representatives)` additionally requires every
+global representative to be covered by some shard, in either orientation.
+
+On each draw the controller chooses the first matching shard using the
+current board and bag. Its reply can take the game into an orbit handled by
+any shard. The three safety laws cover a physical step, any finite legal
+prefix, and a new game if its initial orbit belongs to the certificate.
+The checks use exact lists. A worker needs its own reply table and access to
+the global representative set. Aggregate memory and a file-backed
+implementation of the certificate interface remain unverified.
+
+Four literal examples exercise cross-shard successors, reflected dispatch,
+missing coverage and missing replies. Both targeted mutations were rejected.
+The ordinary checker covered 182 public laws and 45 examples. The full test
+suite and optional BendTT check were skipped for this change.
