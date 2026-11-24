@@ -252,9 +252,29 @@ boards.
 The ordinary Bend checker accepts all six public laws. Isolated
 mutations reject a dropped board column, a wrong T rotation and
 a reset clear count. These proofs discharge the shape, clearing
-and ceiling obligations for a future reflection quotient. Horizontal
-placement and bag-draw correspondence still need proofs, so the inverse
-search continues to check both orientations explicitly.
+and ceiling obligations for a future reflection quotient.
+
+## Prove reflection of legal placements
+
+The reflected left column is `10 - width - column`. The proof
+checks every fitting column for each width from one through four.
+It uses the same raw column distances on reversed active columns
+and proves the nested minimum is invariant under the corresponding
+permutation. Independent of the vertical shift, reversing the
+placed sprite gives exactly the sprite at the mirrored column,
+including placements adjacent to either wall.
+
+`Laws.reflection_legal_play` connects those identities to the
+actual merge, clear and ceiling functions. It applies to all
+canonical orientations, raw boards and recorded remaining words.
+Its only premise is that the original column fits the shape.
+The result has the mirrored board and identical line count when
+play succeeds, and the same terminal classification otherwise.
+The reflected placement retains the recorded remaining word.
+Mirroring `Game.draw` and its bag permutation remains open, so
+the inverse search continues to check both orientations explicitly.
+The targeted mutation that omits width from the reflected
+column calculation is rejected.
 
 ## Checkpoint for the reflected 110-cell search
 

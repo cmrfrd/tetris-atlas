@@ -20,6 +20,8 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ("reflect-column-ignores-width", "Nat.sub(Nat.sub(10n, width), left)",
+     "Nat.sub(10n, left)", "sprite_columns_1", "Proofs/ReflectionPlacement.bend", "Rules/Reflection.bend"),
     ("reflect-drop-column", "Game.Board{j, i, h, g, f, e, d, c, b, a}",
      "Game.Board{j, i, h, g, f, e, d, c, b, 0}", "board_involution", "Proofs/Reflection.bend", "Rules/Reflection.bend"),
     ("reflect-keep-t-quarter-turn", "case Game.T{} Game.R90{}: Game.R270{}",

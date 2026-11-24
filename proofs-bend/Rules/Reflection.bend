@@ -31,3 +31,14 @@ def shape(value: Game.Shape) -> Game.Shape:
 def cleared(result: Game.Board & Nat) -> Game.Board & Nat:
   (value, count) = result
   (board(value), count)
+
+def column(width: Nat, left: Nat) -> Nat:
+  Nat.sub(Nat.sub(10n, width), left)
+
+# The supplied turn already records the draw. Bag permutation is separate.
+def placement_outcome(value: Game.Outcome) -> Game.Outcome:
+  match value:
+    case Game.Invalid{}: Game.Invalid{}
+    case Game.TopOut{}: Game.TopOut{}
+    case Game.Played{Game.State{value, remaining}, count}:
+      Game.Played{Game.State{board(value), remaining}, count}

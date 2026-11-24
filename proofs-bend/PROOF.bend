@@ -21,6 +21,7 @@ import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/Reflection.bend as ReflectionProof
+import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
@@ -265,6 +266,9 @@ def Laws.reflection_clear_full_rows(fuel, value):
 
 def Laws.reflection_loss(value):
   ReflectionProof.loss(value)
+
+def Laws.reflection_legal_play(board, remaining, piece, rotation, column, valid):
+  ReflectionPlacement.play(board, remaining, piece, rotation, column, valid)
 
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)

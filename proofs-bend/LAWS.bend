@@ -110,6 +110,19 @@ law reflection_loss:
   for +value: Game.Board
   {Game.is_lost(value) == Game.is_lost(Reflection.board(value)) : Bool}
 
+# Guarantees: a fitting canonical hard drop reflects its board, lines and terminal outcome.
+# Why it matters: a mirrored search must preserve actual placements and ceiling behavior.
+law reflection_legal_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Reflection.placement_outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
+    Game.play(Game.Turn{Reflection.board(board), remaining, Reflection.piece(piece)},
+      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
 law standard_dimensions:
