@@ -324,6 +324,11 @@ reverse scan and the resulting two-piece programs and opening searches.
 
 [INVERSE-PROGRAMS.md](INVERSE-PROGRAMS.md) documents bounded routing, full
 admission of one-piece inverse programs and the exact old-first bank union.
+Run `make test-compact-board-index` for the host lookup controls. The
+compact index preserves all 20 playable bits per column across verified
+carrier parts. The [L/J comparison](SYMMETRIC-CATALOG.md#recover-the-capped-lj-lookup)
+records backing storage and the scoped workload.
+
 Run `make test-inverse-programs` for the producer controls. The initial
 rank-one expansion reproduced the verified T-first opening. The later
 rank-two expansion adds I, L and J. O, S and Z and safe continuation remain

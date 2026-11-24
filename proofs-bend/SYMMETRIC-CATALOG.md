@@ -578,3 +578,33 @@ Four literal examples exercise cross-shard successors, reflected dispatch,
 missing coverage and missing replies. Both targeted mutations were rejected.
 The ordinary checker covered 182 public laws and 45 examples. The full test
 suite and optional BendTT check were skipped for this change.
+
+## Recover the capped L/J lookup
+
+The independent audit through rank three checked 785 partitions and 21
+complete masks. The S/L/J and Z/L/J masks still have upper bounds.
+The T/L/J merge crossed its forward row cap and supplied no combined
+table to rank four. A disk-backed merge verified all 263 T/L/J
+partition receipts and recovered 803,434 distinct upper-bound rows.
+This merge includes exact full words and deduplicates on disk.
+
+The host compact index joins the two checked L/J components in memory.
+Each pair of 20-bit columns takes five bytes, and membership compares all
+ten columns on collision. It validates source digests and enforces an
+allocation limit before building. The combined 733,272 L/J rows use
+26,720,408 bytes of backing storage versus 39,816,640 for two existing
+indexes, a 32.9% reduction. A paired comparison during the live inverse
+search checked all 733,272 hits and their single-bit mutations in each
+implementation. Building the compact index took longer in that comparison.
+The backing calculation bounds its arrays. The full process includes
+runtime, working buffers and other allocations.
+
+The next check applies the omitted S or T draw to every recovered
+S/L/J or T/L/J parent. It binds 237,048 and 803,434 upper-bound rows
+respectively. Each shard uses both placement orders and compares the
+compact lookup with the existing two-index lookup. The L/J refinement
+is queued after the active search workers. Game results are pending.
+`make test-compact-board-index` passed; the full test suite was skipped.
+The preflight manifest under `artifacts/phase-zero-reflected-low-120/`
+is `lj-refinement-preflight.json`, SHA-256
+`9bd9b0a83d8ad3774321eab359380755897dc4c0a23bac6dc382d0b5d754a345`.

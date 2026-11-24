@@ -2982,3 +2982,16 @@ four-worker retry keeps the exact target and gives each opening up to two
 million placement probes. Its Game queries and compiled Bend acceptance
 are pending. See
 [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md).
+
+## Recover the L/J constraint at pressure 148
+
+The independent audit has completed through rank three. A bounded
+SQLite merge verifies the complete T/L/J partition payload after the
+in-memory row cap, recovering an upper bound of 803,434 rows. The compact
+in-memory L/J lookup accepts the two complete components and passed
+exact membership controls on all 733,272 stored boards and the same
+number of single-bit probes. The queued required-draw check will use the
+lookup to tighten the S/L/J and T/L/J bounds. It compares with the existing
+index in the reverse placement order. No additional safe set, concrete
+return, or guaranteed entry follows from the recovered bounds.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-capped-lj-lookup).

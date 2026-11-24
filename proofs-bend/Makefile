@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test test-inverse-programs test-inverse-carrier test-proof-cases test-proof-entries test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
+.PHONY: bootstrap check test test-inverse-programs test-inverse-carrier test-compact-board-index test-proof-cases test-proof-entries test-native-return test-sqlite test-sqlite-dag test-sqlite-bounded-dag test-state-universe test-boundary-interface test-disk-suffix-plans test-bounded-suffix-plans test-suffix-root-bank test-return-obstruction test-return-obstruction-forest test-membership-bits bench compare guide version verdict research-cycle research-return
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -6,7 +6,7 @@ bootstrap:
 check:
 	python3 ./scripts/check-proof-entries.py
 
-test: check test-proof-cases test-proof-entries
+test: check test-proof-cases test-proof-entries test-compact-board-index
 	python3 ./research/check-inverse-carrier.py
 	python3 ./research/check-inverse-programs.py
 	./scripts/check-negative.sh
@@ -23,6 +23,9 @@ test-inverse-programs:
 
 test-inverse-carrier:
 	python3 ./research/check-inverse-carrier.py
+
+test-compact-board-index:
+	bun --smol --no-env-file --config=scripts/bunfig.toml --no-install ./research/check-compact-board-index.mjs
 
 test-proof-cases:
 	python3 ./scripts/check-proof-cases.py
