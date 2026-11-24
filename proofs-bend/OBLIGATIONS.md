@@ -63,6 +63,10 @@ joins the first-round survivors. The phase-six I-first
 obstruction excludes closure within that 52-board set
 even with arbitrary placements.
 
+[SEVENTH-PHASE-ZERO-RETURN.md](SEVENTH-PHASE-ZERO-RETURN.md)
+extends the positive-time return exclusion to 17 phase-zero
+boards, including the reached seventh-bag board and its mirror.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

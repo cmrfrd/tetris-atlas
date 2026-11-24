@@ -4657,3 +4657,11 @@ round and has the same empty fixed point.
 folds the sixth-bag tail and checks 371 new continuations.
 One phase-zero start joins the first-round set. The second
 round stays at seven and the fixed point stays empty.
+
+
+## Test the seventh-bag board as a renewal destination
+
+[SEVENTH-PHASE-ZERO-RETURN.md](SEVENTH-PHASE-ZERO-RETURN.md)
+finds the same twelve all-order predecessors after adding
+both orientations of the reached phase-zero board. Guaranteed
+positive-time return to the enlarged target stays excluded.

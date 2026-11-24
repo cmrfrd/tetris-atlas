@@ -68,3 +68,6 @@ Focused fold, replay, composition and rank checks passed. The full
 Bend test suite, optional kernel verdict and Rust suites were
 skipped for these documentation changes. A larger closed family
 and guaranteed entry from empty remain open.
+
+[SEVENTH-PHASE-ZERO-RETURN.md](SEVENTH-PHASE-ZERO-RETURN.md)
+tests all-order handoffs into a target that includes this board and its mirror.
