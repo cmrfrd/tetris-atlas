@@ -1340,3 +1340,24 @@ are `summary.json` (SHA-256
 `202db38e5d2a7579d3941f413255104302f49f652d641aaf435c5b839ca5ccc1`)
 and `complete-audit.json` (SHA-256
 `3043cc8e0f73759f954b3c0e216a8f8b8c6be8815befdf5e337b99a0b8b5d4b4`).
+
+## Retry the first capped global candidates
+
+Freeze the 156 roots whose first global receipts exhaust
+all seven 40,000-placement opening budgets. Rerun each with
+a 200,000-placement budget per opening against the same
+exact target and verified suffix tables. A losing opening
+must be reproduced in the reverse move order.
+
+Both move orders exclude 30 roots. The other 126 hit a cap
+and remain open. The four-worker retry uses 198,440,606
+placement probes and takes 24.66 seconds at 809.9 MiB
+peak RSS per observed command. The original full-bag
+receipts are preserved. Its running
+totals use the original cap, and the rechecked exclusions
+are recorded separately until final reconciliation.
+
+The retry receipt at
+`artifacts/phase-zero-expanded-130-prefix/cap-retry/summary.json`
+has SHA-256
+`f6ce2af0d59aa3a3e760ff5093cc2ec78c7de4ab21cfe5c54703144596c0cc5d`.
