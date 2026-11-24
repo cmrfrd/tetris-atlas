@@ -950,6 +950,51 @@ to the 126 leaves 52 starts, 51 outside the original 45.
 Evidence is indexed by `artifacts/phase-four-84/all-order-delivery.json`,
 SHA-256 `a051dac90b898707b6f2335097379375118f89be13ec0c731bf5ab06ea26e07e`.
 
+## Narrow the 84-cell tier to a single start
+
+A deeper final-bag search checks the 511 and 79 open
+destinations at 400,000 placement probes per root. Reversed
+placement enumeration reproduces 357 exclusions at 130 cells
+and 21 at 140. The 154 and 58 others remain possible in this
+pass. No new final-bag policy is accepted.
+
+For the first two bags, the mixed draw test requires a
+reply for every draw in bag one and allows any legal draw
+in bag two. An actual move can use at most one clear across
+the prefix. The state is compared with the 140-cell targets
+using exact column retention and with the 130-cell targets
+using column retention after the one possible clear. Before
+the clear, row and column methods independently check the
+possible row deletions. Both methods reproduce nine source
+exclusions across the initial and reply-first passes. The
+controls check a legal O drop both with and without a clear,
+a blocked clear, a universal draw failure and a capped query.
+
+For the three remaining sources, each possible final-bag
+opening receives its own 40,000-placement budget, so a
+difficult earlier opening cannot cap later ones. This
+excludes 61 of the 154 possible 130-cell destinations and
+all 50 relevant 140-cell destinations. One source loses
+its last route. Each of the final two sources now needs a
+one-clear route to a 130-cell destination.
+
+For one of those two sources, the opening Z defeats the
+mixed test in 2,549,008 probes. Keeping draw order fixed,
+reversing movement enumeration and using the row-based
+geometry check reproduces the exclusion in 1,828,797 probes.
+The other source remains open with 21 candidate destinations.
+The global 130-cell scan resumes from 2,681 verified slices.
+
+The broader catalog now has 108 candidates, 107 outside the
+original 45. Restricting phase six to the 126 leaves 42, of
+which 41 are outside the 45. The frozen 94-cell scope has 107
+sources and 25,006 source-to-final pairs across 1,097 possible
+final boards. A novel handoff from 94 cells must have 130,
+140 or 150 cells after two, one or zero clears, respectively.
+
+Evidence is indexed by `artifacts/phase-four-84/deep-delivery.json`,
+SHA-256 `c4c3227cf14bcce6847a453db17abc6b0fab01935302542e414cc4c210eca4f5`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

@@ -5317,3 +5317,12 @@ search for 27,521 destinations at 130 cells and 21,650 at 140.
 With two-bag reachability at 140, this excludes 13 more of the
 25 remaining starts. Twelve starts remain open, and the global
 130-cell replay continues.
+
+## Narrow the 84-cell tier to a single start
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks both possible clear counts together with compiled Bend
+and separates final-bag opening budgets. Eleven of the last 12
+starts are excluded. The remaining start has 21 possible
+130-cell destinations. The next catalog tier has 107 starts
+at 94 cells.
