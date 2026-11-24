@@ -3052,3 +3052,21 @@ The full fixed-triple pass is prepared. The active Game workers were
 drained at a shard boundary so the ranked first-bag and 20-state
 phase-two checks can use the same four worker slots. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#test-fixed-triples-before-full-bag-search).
+
+## Exclusion into the 20-state target and the sharded first-bag replay
+
+The expanded phase-two check accepts five reflected one-bag policies,
+audits all 31 remaining-mask layers and excludes every one of the 22,669
+starts in the necessary I/L carrier. The rank-five layer and carrier
+match those of the ten-state target. The result excludes this one-bag
+handoff and leaves the full closed-set objective open. See
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md).
+
+Actual compiled Bend sharded entry reaches one of the supplied target
+orbits on every first-bag order. Whole-certificate acceptance and its
+corruption controls time out on the structural comparator. The native
+prototype reduces comparison CPU on the fixed sample but exceeds the
+ordinary proof gate. The unchanged structural comparator passes
+`make check`. The optimized runtime fixture experiment and full
+fixed-triple sweep are queued. The full test suite and optional BendTT
+check were skipped. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).

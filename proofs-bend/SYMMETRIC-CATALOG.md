@@ -710,3 +710,28 @@ is `summary.json`, SHA-256
 `29e55547ff47951eafa5b051710c30b722945e464b458aa924529d6ca89f10e0`.
 The full fixed-triple driver is prepared. The sample does not establish
 the exclusion rate for the entire carrier.
+
+## Replay the sharded first bag and test native equality
+
+The corrected host fixture replays all 5,040 legal first-bag orders
+through compiled Bend `PolicyEntry.enter` from the actual empty board.
+It reaches 1,628 distinct physical endpoints, all with an exhausted bag
+and membership in the prepared target orbits. The test takes 180.9
+observed seconds. The direct acceptance and two corruption controls
+each exceed the 240-second wall limit. Their timed-out subprocesses
+were cleaned up and the replacement trial uses process-group termination.
+
+A prototype using `U32.is_eq` compiles to native unsigned-column
+comparison. Both versions agree on sampled extreme and single-bit
+column changes and 20,000 pairs from the entry fixture. Across four
+100,000-comparison runs, the structural comparator uses 404 to 407 ms
+of process CPU and the prototype uses 9 to 11 ms. The prototype
+exceeds the full proof entry's ten-CPU-second gate. The worktree
+restores the structural comparator and passes the ordinary four-entry
+check. The frozen native build is queued for an end-to-end experiment,
+followed by the full fixed-triple carrier pass.
+
+The original compiled replay receipt
+`artifacts/sharded-actual-first-bag/replay.json` has SHA-256
+`c877b43a30f3490a54d740c486375005d0e29583378cc34057d19c084388b88c`.
+The target remains a finite frontier awaiting a recurring policy.

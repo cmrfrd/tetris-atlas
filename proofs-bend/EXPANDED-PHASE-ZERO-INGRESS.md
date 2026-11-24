@@ -1477,3 +1477,29 @@ SHA-256 `1167642483a9868e95744d5a310621f6f9bb6e21685eac93e39b34581ff877e4`.
 The pending target under
 `artifacts/phase-two-deep-reflected/pending-target.json` has SHA-256
 `f6d11021142b72f054811057c6b43189ce1af12294ecab1f593f675a6c18b1be`.
+
+## Check the enlarged 20-state target from phase two
+
+All five new reflected policies pass compiled Bend and independent
+replay of every bag order. Reflected endpoint multiplicities match
+the original five receipts exactly. The 20 physical states then
+form the target for the full-capacity phase-two inverse calculation.
+
+Both enumerators agree on all 31 suffix masks. Adding the ten
+physical destinations increases the inverse sets at ranks one
+through four by 859, 2,675, 1,386 and 104 rows respectively.
+At rank five the exact 21-board I/L suffix layer is identical to
+the ten-state run. The necessary I-then-L preimage is also identical,
+with 22,669 normalized phase-two starts.
+
+Both forward placement orders exclude all these starts. L then I
+excludes 12,916 and legal three-piece prefixes exclude the other
+9,753. The fresh scan uses 30,250,687 Game probes. No normalized
+phase-two start guarantees a one-bag handoff into these 20 states.
+Wider targets, other entry horizons and general survival remain open.
+
+The first inverse launch stopped on the previous seed count in
+the grid verifier. Both seed checks now bind the expanded count,
+and the failed output is retained. The target growth audit
+`artifacts/phase-two-deep-reflected/target-growth-audit.json` has
+SHA-256 `e13d084f23ff529480f92e2431c73af8080094f8a0b4ddb6f6648da5e5efb879`.
