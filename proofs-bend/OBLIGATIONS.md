@@ -196,8 +196,10 @@ whole-bag ingress to the widened phase-six slice. The two winners have
 three checked bags each. They have no incoming option in the prior catalog
 and cannot be reached in one bag from the audited fifth-bag frontier.
 The combined inverse checks extend avoidance to 113 boards. The reached
-frontier screen excludes entry from the audited tenth-bag boards, and
-the ninth-bag route remains open. The catalog still has empty closure.
+frontier screen excludes entry from the audited tenth-bag boards. Two
+zero-clear paths from the audited ninth-bag frontier reach the winners
+after bag eleven on particular histories from empty. The catalog still
+has empty closure. Guaranteed entry for arbitrary draws remains open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

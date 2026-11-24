@@ -4852,3 +4852,9 @@ three checked bags. The catalog retains 74, fifteen and zero starts.
 [PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) extends avoidance
 to 113 boards and checks a disk-backed reachability screen. The
 ninth-bag reachability pilot remains unresolved at its work caps.
+
+## Replay histories from empty to both three-bag winners
+
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) uses exact tilings
+to reach both winners in eleven bags on specific histories from
+actual init. Both reached boards retain three arbitrary continuation bags.

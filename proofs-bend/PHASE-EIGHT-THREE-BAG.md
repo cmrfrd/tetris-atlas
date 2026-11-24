@@ -77,8 +77,8 @@ phase-eight starts with three verified bags in this catalog.
 The previous 109-board avoidance result still holds. The wider
 phase-six slice admits the two phase-eight winners, so an
 extension of the five-phase argument would need to account for
-both boards. Reaching the winners from empty, safe closure and
-universal entry remain open.
+both boards. The later search below checks concrete histories from
+empty. Safe closure and universal entry remain open.
 
 ## Resources and evidence
 
@@ -157,9 +157,8 @@ and the deepest reaches 13 of the 14 required placements.
 For the eight zero-clear candidates, also run backwards from
 the intended last board, undoing exact sprites and checking
 their complete successors with Game. Those eight searches
-also hit their caps. The route from the ninth-bag frontier
-to either winner remains open, as do safe closure and
-universal entry.
+also hit their caps. The later tiling search below resolves the
+eight zero-clear candidates.
 
 At revision `eafb4141`, the inputs, bound receipts and reached
 screen are under `artifacts/three-bag-ingress/`. The SHA-256 of
@@ -168,3 +167,62 @@ screen are under `artifacts/three-bag-ingress/`. The SHA-256 of
 The focused checks and `make check` passed. Full Bend and Rust
 suites, additional skill tools and the optional kernel verdict
 were skipped. Aggregate RSS remains unmeasured.
+
+## Reach both three-bag winners from actual init
+
+Try a seven-plus-seven meet-in-the-middle search on the eight
+zero-clear board-and-target pairs. The complete reverse halves
+contain 1,334 to 4,830 exact midpoint states per pair. Forward
+enumeration hits its 262,144-state layer cap on all eight pairs.
+Indexing the midpoint boards by cell membership excludes prefixes
+that fit in no single midpoint. That variant also hits the state
+cap on all eight pairs. Peak RSS per observed command is 344.2
+MiB for the original and 312.7 MiB for the indexed search.
+
+Use conservation to constrain the two-bag path. With zero clears,
+the 56 new cells must tile with exactly two copies of each
+tetromino. Enumerate all placements from compiled Bend's shapes
+that fit inside those 56 cells, then search disjoint exact covers.
+For each cover, use compiled Game to schedule its pieces in two
+legal bags. The occupancy and remaining bag at each scheduling
+step are determined by the subset of already placed pieces. Each
+cover can therefore use a fixed 16,384-byte memo for that subset.
+
+Two candidate pairs have legal schedules. The other six have no
+static cover with the required multiplicities. An independent
+cell-grid enumerator agrees on the candidate placements, checks
+both positive tilings and exhausts all six negative pairs.
+The eight tiling searches use 37,673 Game calls and peak at
+68.8 MiB RSS per observed command, with up to four workers.
+The independent grid check peaks at 19.6 MiB.
+
+Both successful schedules start at the same audited ninth-bag
+board, `01030301010103010002`. Reconstruct one exact history from
+actual `Game.init()` using the checked source policies for bags
+one through nine. A fresh Game replay counts **54,487,041,638,400
+nine-bag prefixes** through those exact checkpoints, using the
+product of the nine local multiplicities. It then checks both
+77-placement histories from init through the eleventh bag.
+Each of the last fourteen placements adds exactly four cells
+and preserves all earlier cells. Controls reject a repeated draw
+and a forged final bag mask.
+
+The two final bag pairs are `LJISTOZ / SLJZITO` and
+`LJOTSIZ / JZOSITL`. Their exact exhausted endpoints are the
+two three-bag winners above. From each reached endpoint, the
+compiled Bend exact Atlas gate and Game replay accept all 5,040
+orders of its first continuation bag. Each destination already
+has two independently checked further bags. This supplies three
+arbitrary continuation bags after the respective witnessed
+histories. Guaranteed entry from empty for every draw history
+and safe closure remain open.
+
+At source revision `62e6433d`, the raw results and complete
+move histories are under `artifacts/three-bag-meet/`. The
+SHA-256 of `manifest.json` is
+`e225caccf1cb945097f88b241b2ddae951a1e5f80c8de2a61b476f799370d43c`.
+The first replay wrapper used named properties on the tuple
+decoder output. Destructuring those fields corrected the wrapper.
+Focused checks and `make check` passed. Full Bend and Rust
+suites, additional skill tools and optional kernel verdict were
+skipped. Aggregate RSS remains unmeasured.
