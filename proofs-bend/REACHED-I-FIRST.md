@@ -141,3 +141,8 @@ per command. Its exact composition receipt is
 `fold-composition/exact.json` under the same artifact
 directory, with SHA-256
 `ad5635209dc22ee0499e9c4b7cda498080e320269cc19f4535f29f726d7237f9`.
+
+
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) checks entry into the
+eight winners from the previous bag boundary and verifies
+a new conditional route from empty.

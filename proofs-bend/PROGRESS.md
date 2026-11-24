@@ -4494,3 +4494,13 @@ compiled policies use 19 fifth-bag starts and cover every
 order of bags four and five. A separate checked forward fold
 completes the first start with a larger 401-board frontier.
 Universal entry and safe renewal remain open.
+
+
+## Check upstream entry into the eight phase-four winners
+
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) verifies an I-first
+exclusion across the audited second-bag frontier. An exact
+singleton redirect changes 16 two-bag prefixes and gives a
+checked S-first path through bags three, four and five.
+The third policy covers every draw, while the compact
+handoff through bag five uses the S-first condition.

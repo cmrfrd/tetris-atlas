@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) checks predecessors of
+the eight fourth-bag starts and verifies an S-first route
+through bag five after a second-bag redirect.
+
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks two reached
 routes through every order of bags four and five using a
 common 19-board handoff.
