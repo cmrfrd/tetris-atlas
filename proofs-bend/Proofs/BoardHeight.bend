@@ -80,11 +80,11 @@ def heights(columns: +List<U32>) -> +List<Nat>:
     case Con{head,tail}: Con{G.height(head),heights(tail)}
 
 def fold_or(+columns: +List<U32>, +acc: U32) ->
-  {G.height(Occupancy.or_fold(columns,acc)) == max_fold(heights(columns),G.height(acc)) : Nat}:
+  {G.height(State.or_fold(columns,acc)) == max_fold(heights(columns),G.height(acc)) : Nat}:
   match columns:
     case Nil{}: {==}
     case Con{+head,+tail}:
-      Equal.trans(Nat,G.height(Occupancy.or_fold(tail,U32.or(acc,head))),max_fold(heights(tail),G.height(U32.or(acc,head))),
+      Equal.trans(Nat,G.height(State.or_fold(tail,U32.or(acc,head))),max_fold(heights(tail),G.height(U32.or(acc,head))),
         max_fold(heights(tail),Nat.max(G.height(acc),G.height(head))),fold_or(tail,U32.or(acc,head)),
         Equal.cong(Nat,Nat,value => max_fold(heights(tail),value),G.height(U32.or(acc,head)),Nat.max(G.height(acc),G.height(head)),column_or(acc,head)))
 

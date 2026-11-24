@@ -1,4 +1,5 @@
 import Base
+import ../Rules/Cells.bend as Cells
 import ../Tetris/Game.bend as Game
 import ../Rules/Reflection.bend as Reflection
 import ../Rules/State.bend as State
@@ -84,35 +85,30 @@ def u32_and_comm(+a: U32, +b: U32) -> {U32.and(a, b) == U32.and(b, a) : U32}:
     case U32{aw} U32{bw}:
       WordEquality.u32(Word.and(32n, aw, bw), Word.and(32n, bw, aw), and_comm(32n, aw, bw))
 
-def fold_and(columns: +List<U32>, acc: U32) -> U32:
-  match columns:
-    case Nil{}: acc
-    case Con{first, rest}: fold_and(rest, U32.and(acc, first))
-
 def fold_and_reverse(columns: +List<U32>, first: U32) -> U32:
   match columns:
     case Nil{}: first
     case Con{second, rest}: U32.and(fold_and_reverse(rest, second), first)
 
 def move_factor(+columns: +List<U32>, +a: U32, +b: U32) ->
-  {fold_and(columns, U32.and(a, b)) == U32.and(fold_and(columns, b), a) : U32}:
+  {Cells.and_fold(columns, U32.and(a, b)) == U32.and(Cells.and_fold(columns, b), a) : U32}:
   match columns:
     case Nil{}: u32_and_comm(a, b)
     case Con{+first, +rest}:
       %Equal.sym(U32, U32.and(U32.and(a, b), first), U32.and(a, U32.and(b, first)),
                  Bits.u32_and_assoc(a, b, first)) :
-        {fold_and(rest, _) == U32.and(fold_and(rest, U32.and(b, first)), a) : U32}
+        {Cells.and_fold(rest, _) == U32.and(Cells.and_fold(rest, U32.and(b, first)), a) : U32}
       move_factor(rest, a, U32.and(b, first))
 
 def same_fold(+columns: +List<U32>, +first: U32) ->
-  {fold_and(columns, first) == fold_and_reverse(columns, first) : U32}:
+  {Cells.and_fold(columns, first) == fold_and_reverse(columns, first) : U32}:
   match columns:
     case Nil{}: {==}
     case Con{+second, +rest}:
-      %Equal.sym(U32, fold_and(rest, U32.and(first, second)), U32.and(fold_and(rest, second), first),
+      %Equal.sym(U32, Cells.and_fold(rest, U32.and(first, second)), U32.and(Cells.and_fold(rest, second), first),
                  move_factor(rest, first, second)) :
         {_ == U32.and(fold_and_reverse(rest, second), first) : U32}
-      %Equal.sym(U32, fold_and(rest, second), fold_and_reverse(rest, second), same_fold(rest, second)) :
+      %Equal.sym(U32, Cells.and_fold(rest, second), fold_and_reverse(rest, second), same_fold(rest, second)) :
         {U32.and(_, first) == U32.and(fold_and_reverse(rest, second), first) : U32}
       {==}
 

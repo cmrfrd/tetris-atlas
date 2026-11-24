@@ -3522,3 +3522,12 @@ outcomes in a second guarded implementation. The independent remaining-draw
 obligation still travels with each result. Focused ordinary checking passes;
 fresh positive baselines and both existing partition mutations (dropped right
 part and dropped later chunks) pass their expected-rejection checks.
+
+
+Fold consolidation reuses `Rules/State.or_fold` in occupancy/drop/height proofs
+and `Rules/Cells.and_fold` in reflection. Two duplicate recursive definitions
+are removed, along with unused imports in BagPartition, InverseState and
+Submasks. Proof-facing list folds remain outside the fixed-size Game runtime.
+Focused ordinary checks of BoardHeight (including occupancy/drop), Reflection,
+BagPartition and InverseState (including Submasks) pass. Example aggregator
+imports are intentionally retained: they provide proof-gate coverage.

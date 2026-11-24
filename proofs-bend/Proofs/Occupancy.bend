@@ -1,4 +1,5 @@
 import Base
+import ../Rules/State.bend as State
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Occupancy.bend as O
@@ -9,11 +10,6 @@ import ./Potential.bend as Potential
 import ./Mask.bend as Mask
 
 # Lists here are induction scaffolding only; the executable board stays fixed-size.
-def or_fold(columns: +List<U32>, acc: U32) -> U32:
-  match columns:
-    case Nil{}: acc
-    case Con{head,tail}: or_fold(tail,U32.or(acc,head))
-
 def at_fold(columns: +List<U32>, +row: Nat, acc: Bool) -> Bool:
   match columns:
     case Nil{}: acc
@@ -34,12 +30,12 @@ def cell_or(+a: U32, +b: U32, +row: Nat) ->
     case U32{aw} U32{bw}: bit_or(32n, aw, bw, row)
 
 def chain(+columns: +List<U32>, +acc: U32, +row: Nat) ->
-  {C.cell(or_fold(columns, acc), row) == at_fold(columns, row, C.cell(acc, row)) : Bool}:
+  {C.cell(State.or_fold(columns, acc), row) == at_fold(columns, row, C.cell(acc, row)) : Bool}:
   match columns:
     case Nil{}: {==}
     case Con{head, tail}:
       Equal.trans(Bool,
-        C.cell(or_fold(tail, U32.or(acc, head)), row),
+        C.cell(State.or_fold(tail, U32.or(acc, head)), row),
         at_fold(tail, row, C.cell(U32.or(acc, head), row)),
         at_fold(tail, row, Bool.or(C.cell(acc, row), C.cell(head, row))),
         chain(tail, U32.or(acc, head), row),
@@ -53,17 +49,17 @@ def exact(board: G.Board, row: Nat) ->
       chain([b, c, d, e, f, g, h, i, j], a, row)
 
 def fold_collapse(+columns: +List<U32>, +acc: U32, +row: Nat) ->
-  {G.collapse_col(or_fold(columns, acc), U32.sub(U32.shln(1, row), 1)) ==
-    or_fold(Mask.collapse_columns(columns, row), G.collapse_col(acc, U32.sub(U32.shln(1, row), 1))) : U32}:
+  {G.collapse_col(State.or_fold(columns, acc), U32.sub(U32.shln(1, row), 1)) ==
+    State.or_fold(Mask.collapse_columns(columns, row), G.collapse_col(acc, U32.sub(U32.shln(1, row), 1))) : U32}:
   match columns:
     case Nil{}: {==}
     case Con{head, tail}:
       Equal.trans(U32,
-        G.collapse_col(or_fold(tail, U32.or(acc, head)), U32.sub(U32.shln(1, row), 1)),
-        or_fold(Mask.collapse_columns(tail, row), G.collapse_col(U32.or(acc, head), U32.sub(U32.shln(1, row), 1))),
-        or_fold(Mask.collapse_columns(tail, row), U32.or(G.collapse_col(acc, U32.sub(U32.shln(1, row), 1)), G.collapse_col(head, U32.sub(U32.shln(1, row), 1)))),
+        G.collapse_col(State.or_fold(tail, U32.or(acc, head)), U32.sub(U32.shln(1, row), 1)),
+        State.or_fold(Mask.collapse_columns(tail, row), G.collapse_col(U32.or(acc, head), U32.sub(U32.shln(1, row), 1))),
+        State.or_fold(Mask.collapse_columns(tail, row), U32.or(G.collapse_col(acc, U32.sub(U32.shln(1, row), 1)), G.collapse_col(head, U32.sub(U32.shln(1, row), 1)))),
         fold_collapse(tail, U32.or(acc, head), row),
-        Equal.cong(U32, U32, result => or_fold(Mask.collapse_columns(tail, row), result),
+        Equal.cong(U32, U32, result => State.or_fold(Mask.collapse_columns(tail, row), result),
           G.collapse_col(U32.or(acc, head), U32.sub(U32.shln(1, row), 1)),
           U32.or(G.collapse_col(acc, U32.sub(U32.shln(1, row), 1)), G.collapse_col(head, U32.sub(U32.shln(1, row), 1))), Potential.collapse_or(acc, head, row)))
 
@@ -73,8 +69,8 @@ def collapsed(+board: G.Board, +row: Nat) ->
   match board:
     case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
       Equal.sym(U32,
-        G.collapse_col(or_fold([b, c, d, e, f, g, h, i, j], a), U32.sub(U32.shln(1, row), 1)),
-        or_fold(Mask.collapse_columns([b, c, d, e, f, g, h, i, j], row), G.collapse_col(a, U32.sub(U32.shln(1, row), 1))),
+        G.collapse_col(State.or_fold([b, c, d, e, f, g, h, i, j], a), U32.sub(U32.shln(1, row), 1)),
+        State.or_fold(Mask.collapse_columns([b, c, d, e, f, g, h, i, j], row), G.collapse_col(a, U32.sub(U32.shln(1, row), 1))),
         fold_collapse([b, c, d, e, f, g, h, i, j], a, row))
 
 

@@ -187,7 +187,7 @@ def fold_join(+acc: U32, +head: U32, -tail: +List<U32>, +limit: Nat,
        A.le_trans(G.height(head),G.height(U32.or(acc,head)),limit,column_height_right(acc,head),here),later)
 
 def fold_bounds(+columns: +List<U32>, +acc: U32, +limit: Nat,
-  bound: {Nat.is_le(G.height(Occupancy.or_fold(columns,acc)),limit) == True{} : Bool}) ->
+  bound: {Nat.is_le(G.height(R.or_fold(columns,acc)),limit) == True{} : Bool}) ->
   {Nat.is_le(G.height(acc),limit) == True{} : Bool} & Bounds(columns,limit):
   match columns:
     case Nil{}: (bound,Unit{})
@@ -318,14 +318,14 @@ def unions(pairs: +List<ColumnPair>) -> +List<U32>:
     case Con{ColumnPair{left,right},tail}: Con{U32.or(left,right),unions(tail)}
 
 def union_fold(+pairs: +List<ColumnPair>, +a: U32, +b: U32) ->
-  {Occupancy.or_fold(unions(pairs),U32.or(a,b)) == U32.or(Occupancy.or_fold(lefts(pairs),a),Occupancy.or_fold(rights(pairs),b)) : U32}:
+  {R.or_fold(unions(pairs),U32.or(a,b)) == U32.or(R.or_fold(lefts(pairs),a),R.or_fold(rights(pairs),b)) : U32}:
   match pairs:
     case Nil{}: {==}
     case Con{ColumnPair{+left,+right},+tail}:
-      Equal.trans(U32,Occupancy.or_fold(unions(tail),U32.or(U32.or(a,b),U32.or(left,right))),
-        Occupancy.or_fold(unions(tail),U32.or(U32.or(a,left),U32.or(b,right))),
-        U32.or(Occupancy.or_fold(lefts(tail),U32.or(a,left)),Occupancy.or_fold(rights(tail),U32.or(b,right))),
-        Equal.cong(U32,U32,value => Occupancy.or_fold(unions(tail),value),U32.or(U32.or(a,b),U32.or(left,right)),
+      Equal.trans(U32,R.or_fold(unions(tail),U32.or(U32.or(a,b),U32.or(left,right))),
+        R.or_fold(unions(tail),U32.or(U32.or(a,left),U32.or(b,right))),
+        U32.or(R.or_fold(lefts(tail),U32.or(a,left)),R.or_fold(rights(tail),U32.or(b,right))),
+        Equal.cong(U32,U32,value => R.or_fold(unions(tail),value),U32.or(U32.or(a,b),U32.or(left,right)),
           U32.or(U32.or(a,left),U32.or(b,right)),column_shuffle(a,b,left,right)),union_fold(tail,U32.or(a,left),U32.or(b,right)))
 
 def rows_union(+left: G.Board, +right: G.Board) -> {O.rows(P.or_board(left,right)) == U32.or(O.rows(left),O.rows(right)) : U32}:

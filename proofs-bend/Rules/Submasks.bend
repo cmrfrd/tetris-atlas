@@ -1,6 +1,5 @@
 import Base
 import ../Tetris/Game.bend as G
-import ./Cells.bend as C
 import ./Placement.bend as P
 import ./Occupancy.bend as O
 import ./RowSupport.bend as Support

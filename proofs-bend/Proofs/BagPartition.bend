@@ -2,7 +2,6 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Rules/State.bend as S
 import ../Rules/History.bend as H
-import ../Rules/BagHistory.bend as B
 import ../Rules/BagRun.bend as R
 import ../Rules/BagPartition.bend as P
 import ./BagCount.bend as BagCount

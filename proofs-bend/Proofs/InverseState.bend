@@ -4,7 +4,6 @@ import ../Rules/InverseState.bend as R
 import ../Rules/InverseGrid.bend as Grid
 import ../Rules/State.bend as State
 import ../Rules/Policy.bend as Policy
-import ../Rules/Equality.bend as E
 import ../Rules/BagHistory.bend as BagHistorySpec
 import ../Rules/Placement.bend as Placement
 import ./WordEquality.bend as WordEq
