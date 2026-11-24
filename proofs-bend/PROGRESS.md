@@ -4371,3 +4371,12 @@ programs with four workers. The compact opening now reaches four
 complete handoffs on 411 first-bag orders. The weighted frontier
 covers 4,467,628 pairs through every third-bag order. The
 expanded 6,212-option menu eliminates to empty.
+
+
+## Complete handoffs at phases four and six
+
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) checks 469 new
+continuations and supplies a complete handoff from each of the
+two phases previously absent after one pruning round. All five
+phases occur among the nine starts that survive the first round.
+The next round still eliminates every start.

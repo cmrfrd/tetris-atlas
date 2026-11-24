@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies complete
+handoffs at phases four and six and checks two rounds of closure
+pruning on the expanded candidate.
+
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies three more complete
 third-bag handoffs in the compact opening and checks the
 expanded program menu for closure.

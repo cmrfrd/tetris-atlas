@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) supplies checked
+two-bag continuations from one reached phase-four and one reached
+phase-six start. The 6,683-option menu retains all five phases
+after one pruning round and has empty closure. Universal entry
+and infinite play remain open.
+
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
 and third-bag continuation after 411 first-bag orders, and
 extends checked third-bag coverage to 4,467,628 pairs.

@@ -90,3 +90,8 @@ The local inputs, scripts and receipts are under
 The focused checks passed. This changes no maintained Bend code
 or build gates. The full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped.
+
+
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) uses this menu to
+verify complete handoffs at the two absent phases and rechecks
+closure.
