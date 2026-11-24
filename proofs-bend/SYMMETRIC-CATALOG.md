@@ -1290,3 +1290,35 @@ has SHA-256
 The seed manifest at
 `artifacts/phase-two-400-seed/target.json` has SHA-256
 `31d9566bafbe1dc16707c96c2f3b947e7dcf24882670ace8e3769c27f142f168`.
+
+### Complete the 390-target full-bag census
+
+The follow-up accepts 102 phase-two starts and excludes 150
+in both move orders. The earlier 24 exclusions complete
+classification of the 276 screened survivors. No start in
+this carrier remains unresolved. There are 36 winners at
+122 occupied cells and 66 at 132. Every accepted policy is
+checked by compiled Bend and independently replayed over
+all 5,040 bag orders. The 514,080 replays reach 14 distinct
+phase-zero boards in the frozen 390-board target. The
+discovery and acceptance peaks per observed worker were
+179.56 MiB and 73.67 MiB RSS. The receipt at
+`artifacts/phase-two-390-partitioned/survivor-census/summary.json`
+has SHA-256 `a03fc18dd90b6c98391f1c3763439c5fba6ac3869cd8ae3aa66f7f6715badd3a`.
+
+Adding the 102 policies gives 65,035 physical starts and
+10,378 initially eligible physical options. Both closure
+calculations reach the empty fixed point. The quotient rounds
+retain 4,944, 4,876, 4,741, 251, 51 and then zero classes.
+The last nonempty physical set consists of precisely the
+102 new starts. Its size and composition identify the next
+handoff to search, from phase four into phase two. Since a
+bag adds at most 28 cells, such a start has at least 94
+occupied cells. The preflight verifies the packed seed and
+queues the partitioned 202-cell pressure search. Closure
+and guaranteed entry from empty remain open.
+
+The closure receipt and its phase-four ingress target in
+`artifacts/closure-after-phase-two-census/` have SHA-256
+`535ce6003629c899f4cc3630ed80113b3b7dfabbf988e1c5f7cefb2495278db9`
+and `2df35abdefcf55ef6c0d7f26e19c121684620bc2e399ae9c79540ed7a53106c8`, respectively.

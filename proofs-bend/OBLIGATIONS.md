@@ -3400,3 +3400,15 @@ target grows to 400 physical boards. Renewal and guaranteed entry
 from empty remain open. The full and optional Bend suites were
 skipped for the documentation changes. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#check-closure-with-ten-more-phase-zero-policies).
+
+## Complete the 390-target census and recompute closure
+
+The audited 390-target carrier yields 102 online full-bag
+policies. The 174 other prefix survivors are excluded.
+Compiled Bend acceptance, independent all-order replay and
+negative certificate controls pass for every policy. Adding
+them to the checked menu still gives an empty fixed point.
+The last nonempty round contains precisely the 102 new
+phase-two starts. Phase-four ingress into this target is
+queued. Guaranteed entry and renewal remain open. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#complete-the-390-target-full-bag-census).
