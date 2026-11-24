@@ -903,6 +903,53 @@ final-bag and first-two-bag reachability checks.
 Evidence is indexed by `artifacts/phase-four-84/handoff-delivery.json`,
 SHA-256 `77507c01930d6fb170741038a2b605946337e8da1b7fa7091a9feb30863b477f`.
 
+## Check the scoped final bag and exclude 13 more starts
+
+The global 130-cell scan puts 197 unfinished slices relevant
+to the 84-cell origins ahead of the remaining work. Across all
+254 relevant slices it checks the six I/L/J prefixes for
+65,721 destinations. The 27,521 survivors account for 118,597
+source-destination pairs across all 25 sources. Coverage and
+carrier identities are checked again from every relevant
+receipt. The wider scan continues from 2,391 verified slices.
+
+For each 130- and 140-cell destination, the final-bag search
+requires a placement for each legal draw. It uses the checked
+source-compatible suffix layers for pruning and exact
+membership in the 1,056 destination union at exhaustion.
+The search caps each root at 20,000 placements and each worker
+at 65,536 memo entries. For the 130-cell branch, 27,010 of
+27,521 destinations fail under both placement orders, leaving
+511 open. That includes eleven one-direction losses whose
+reverse order reaches the cap. For the 140-cell branch,
+21,534 of 21,650 fail under both placement orders, leaving
+116 open. All reproduced exclusions have an opening I.
+Both positive controls replay 5,040 orders into the same
+1,056-board union and reject invalid endpoint and draw data.
+No new all-order final-bag policy was accepted. Peak worker
+RSS is 146.4 MiB at 130 and 140.6 MiB at 140.
+
+The remaining 140-cell upper has 155 source-destination pairs.
+Two host reachability searches give 39 complete exclusions,
+75 pairs with a concrete path, and 41 open at the cap.
+An alternative reverse enumerator reproduces 37 exclusions.
+Its other two checks reach the cap, and the exhaustive forward
+runs establish those exclusions. Compiled Bend accepts all 106
+emitted paths, including duplicates between the two directions.
+Every path consumes two complete bags without clearing and
+matches its destination. This leaves 79 possible 140-cell
+destinations. The 511 possible 130-cell destinations still need
+the first-two-bag reachability check.
+
+Eight starts have a possible 130-cell route and eight have
+a possible 140-cell route. Four occur in both groups, leaving
+12 of the earlier 25. The broader catalog has 119 remaining
+starts, 118 outside the original 45. Restricting phase six
+to the 126 leaves 52 starts, 51 outside the original 45.
+
+Evidence is indexed by `artifacts/phase-four-84/all-order-delivery.json`,
+SHA-256 `a051dac90b898707b6f2335097379375118f89be13ec0c731bf5ab06ea26e07e`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

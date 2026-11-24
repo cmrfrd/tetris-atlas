@@ -337,10 +337,12 @@ The two-bag mixed draw test excludes all three remaining sources.
 This excludes cataloged starts through 74 cells for the three-bag
 return to the 4,490 target boards. The scoped 140-cell reverse
 upper and the two-bag footprint check exclude the 42 starts
-whose 130-cell branch was already excluded. The other 25
-still have a 130-cell upper candidate, including 11 with a
-140-cell candidate. These starts, the 94-cell starts, the global
-130-cell verdict and policy closure remain open.
+whose 130-cell branch was already excluded. The final-bag
+search and the 140-cell reachability screen exclude 13 more.
+The remaining 12 have 511 possible 130-cell destinations and
+79 possible 140-cell destinations between them. These starts,
+the 94-cell starts, the global 130-cell verdict and policy
+closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

@@ -5308,3 +5308,12 @@ enumeration. A disk merge recovers 422,626 distinct root
 rows after the in-memory cap. The no-clear footprint check
 eliminates the remaining route for 42 of 67 starts at
 84 cells, leaving 25 still open.
+
+## Check the scoped final bags and narrow the 84-cell routes
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks all 254 priority slices and runs the bounded final-bag
+search for 27,521 destinations at 130 cells and 21,650 at 140.
+With two-bag reachability at 140, this excludes 13 more of the
+25 remaining starts. Twelve starts remain open, and the global
+130-cell replay continues.
