@@ -4808,3 +4808,10 @@ the new first-round survivor outside the prior avoidance target.
 the 22-board phase-zero slice. The same twelve starts force a
 phase-two handoff. All 67 first-round survivors are in the
 106-board avoidance target.
+
+## Complete two handoffs outside the 106-board avoidance target
+
+[AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) verifies all 276
+missing continuations and covers every seventh- and eighth-bag
+order on a branch from empty. The two promoted phase-eight
+starts raise the first-round count to 69. Closure remains empty.

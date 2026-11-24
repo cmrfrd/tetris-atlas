@@ -172,6 +172,12 @@ finds the same twelve phase-two winners and extends avoidance
 to all 106 boards in the widened target. The expanded catalog
 still has empty closure. Entry into a safe set remains open.
 
+[AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) verifies 276 new
+continuations and a complete eighth bag on one branch from empty.
+Both repaired starts lie outside the 106-board avoidance target. The
+menu retains 69, thirteen and zero starts. Safe closure and universal
+entry remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

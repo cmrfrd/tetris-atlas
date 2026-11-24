@@ -150,6 +150,9 @@ handoffs and checks 25-byte keys for taller exhausted boards.
 [POLICY-UNION.md](POLICY-UNION.md) replays recombined bag policies
 and completes a seventh-bag handoff outside the previous avoidance slice.
 
+[AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) checks two bag handoffs from
+starts outside the 106-board avoidance target.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 
