@@ -81,186 +81,188 @@ def catalog_upper(+piece: G.Piece, +rotation: G.Rotation) -> {Nat.is_le(P.empty_
     case G.J{} G.R180{}: {==}
     case G.J{} G.R270{}: {==}
 
+# A local contact proof needs the limiting-column equality only when selected.
+def AtColumn(+old: U32, +packed: U32, +shift: Nat) -> Type:
+  {shift == G.distance(packed, old) : Nat} -> C.Column(old, packed, shift)
+
+def AtShape(window: G.Window4, shape: G.Shape, +shift: Nat) -> Type:
+  G.Window4{a, b, c, d} = window
+  G.Shape{p, q, r, s, width} = shape
+  AtColumn(a, p, shift) & AtColumn(b, q, shift) & AtColumn(c, r, shift) & AtColumn(d, s, shift)
+
+# The four-way selection is independent of the tetromino catalog.
+def select_column(+window: G.Window4, +shape: G.Shape, +shift: Nat,
+  contacts: AtShape(window, shape, shift), limit: C.Limiting(window, shape, shift)) -> C.DropStop(window, shape, shift):
+  match window shape:
+    case G.Window4{a, b, c, d} G.Shape{p, q, r, s, width}:
+      (first, second, third, fourth) = contacts
+      match limit:
+        case Inl{equal}: Inl{first(equal)}
+        case Inr{Inl{equal}}: Inr{Inl{second(equal)}}
+        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{third(equal)}}}
+        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{fourth(equal)}}}
+
+def catalog_contacts(+window: G.Window4, +piece: G.Piece, +rotation: G.Rotation, +shift: Nat,
+  heights: P.WindowHeights(window), +upper: {Nat.is_le(shift, 31n) == True{} : Bool}) ->
+  AtShape(window, G.shape(piece, rotation), shift):
+  match window piece rotation:
+    case G.Window4{+a, +b, +c, +d} G.O{} _:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.I{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1000(), shift, equal, Columns.col_1000(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => transported(d, G.col_1000(), shift, equal, Columns.col_1000(d, hd)))
+    case G.Window4{+a, +b, +c, +d} G.I{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1111(), shift, equal, Columns.col_1111(a, ha)),
+       equal => inactive(b, shift, equal, upper),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.I{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1000(), shift, equal, Columns.col_1000(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => transported(d, G.col_1000(), shift, equal, Columns.col_1000(d, hd)))
+    case G.Window4{+a, +b, +c, +d} G.I{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1111(), shift, equal, Columns.col_1111(a, ha)),
+       equal => inactive(b, shift, equal, upper),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.S{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0100(), shift, equal, Columns.col_0100(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.S{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha)),
+       equal => transported(b, G.col_0110(), shift, equal, Columns.col_0110(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.S{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0100(), shift, equal, Columns.col_0100(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.S{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha)),
+       equal => transported(b, G.col_0110(), shift, equal, Columns.col_0110(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.Z{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_0100(), shift, equal, Columns.col_0100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.Z{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0110(), shift, equal, Columns.col_0110(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.Z{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_0100(), shift, equal, Columns.col_0100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.Z{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0110(), shift, equal, Columns.col_0110(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.T{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.T{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0100(), shift, equal, Columns.col_0100(a, ha)),
+       equal => transported(b, G.col_1110(), shift, equal, Columns.col_1110(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.T{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0100(), shift, equal, Columns.col_0100(a, ha)),
+       equal => transported(b, G.col_1100(), shift, equal, Columns.col_1100(b, hb)),
+       equal => transported(c, G.col_0100(), shift, equal, Columns.col_0100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.T{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1110(), shift, equal, Columns.col_1110(a, ha)),
+       equal => transported(b, G.col_0100(), shift, equal, Columns.col_0100(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.L{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0100(), shift, equal, Columns.col_0100(a, ha)),
+       equal => transported(b, G.col_0100(), shift, equal, Columns.col_0100(b, hb)),
+       equal => transported(c, G.col_1100(), shift, equal, Columns.col_1100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.L{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1110(), shift, equal, Columns.col_1110(a, ha)),
+       equal => transported(b, G.col_0010(), shift, equal, Columns.col_0010(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.L{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha)),
+       equal => transported(b, G.col_1000(), shift, equal, Columns.col_1000(b, hb)),
+       equal => transported(c, G.col_1000(), shift, equal, Columns.col_1000(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.L{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1110(), shift, equal, Columns.col_1110(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.J{} G.R0{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha)),
+       equal => transported(b, G.col_0100(), shift, equal, Columns.col_0100(b, hb)),
+       equal => transported(c, G.col_0100(), shift, equal, Columns.col_0100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.J{} G.R90{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_0010(), shift, equal, Columns.col_0010(a, ha)),
+       equal => transported(b, G.col_1110(), shift, equal, Columns.col_1110(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.J{} G.R180{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha)),
+       equal => transported(b, G.col_1000(), shift, equal, Columns.col_1000(b, hb)),
+       equal => transported(c, G.col_1100(), shift, equal, Columns.col_1100(c, hc)),
+       equal => inactive(d, shift, equal, upper))
+    case G.Window4{+a, +b, +c, +d} G.J{} G.R270{}:
+      (ha, hb, hc, hd) = heights
+      (equal => transported(a, G.col_1110(), shift, equal, Columns.col_1110(a, ha)),
+       equal => transported(b, G.col_1000(), shift, equal, Columns.col_1000(b, hb)),
+       equal => inactive(c, shift, equal, upper),
+       equal => inactive(d, shift, equal, upper))
+
 def at_window(+window: G.Window4, +piece: G.Piece, +rotation: G.Rotation, heights: P.WindowHeights(window),
   +upper: {Nat.is_le(P.landing_shift(window, G.shape(piece, rotation)), 31n) == True{} : Bool},
   limit: C.Limiting(window, G.shape(piece, rotation), P.landing_shift(window, G.shape(piece, rotation)))) ->
   C.DropStop(window, G.shape(piece, rotation), P.landing_shift(window, G.shape(piece, rotation))):
-  match window piece rotation:
-    case G.Window4{+a, +b, +c, +d} G.O{} _:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_1100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.I{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{transported(d, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(d, hd))}}}
-    case G.Window4{+a, +b, +c, +d} G.I{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1111(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, Columns.col_1111(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{inactive(b, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.I{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{transported(d, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1000(), G.col_1000(), 4n}), equal, Columns.col_1000(d, hd))}}}
-    case G.Window4{+a, +b, +c, +d} G.I{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1111(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, Columns.col_1111(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{inactive(b, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1111(), 0, 0, 0, 1n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.S{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_0100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.S{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, Columns.col_1100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, Columns.col_0110(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.S{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_0100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_1000(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.S{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, Columns.col_1100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, Columns.col_0110(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0110(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.Z{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.Z{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_0110(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.Z{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_0100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.Z{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_0110(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0110(), G.col_1100(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.T{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1100(), G.col_1000(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.T{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_0100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_1110(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.T{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_1100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_1100(), G.col_0100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.T{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0100(), 0, 0, 2n}), equal, Columns.col_1110(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0100(), 0, 0, 2n}), equal, Columns.col_0100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0100(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0100(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.L{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_0100(), G.col_1100(), 0, 3n}), equal, Columns.col_0100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_0100(), G.col_1100(), 0, 3n}), equal, Columns.col_0100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_0100(), G.col_1100(), 0, 3n}), equal, Columns.col_1100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0100(), G.col_0100(), G.col_1100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.L{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0010(), 0, 0, 2n}), equal, Columns.col_1110(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0010(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0010(), 0, 0, 2n}), equal, Columns.col_0010(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0010(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_0010(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.L{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1000(), G.col_1000(), 0, 3n}), equal, Columns.col_1100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1000(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1000(), G.col_1000(), 0, 3n}), equal, Columns.col_1000(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_1000(), G.col_1000(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.L{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_1110(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.J{} G.R0{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0100(), G.col_0100(), 0, 3n}), equal, Columns.col_1100(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_0100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0100(), G.col_0100(), 0, 3n}), equal, Columns.col_0100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1100(), G.col_0100(), G.col_0100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.J{} G.R90{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_0010(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0010(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_0010(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0010(), G.col_1110(), 0, 0, 2n}), equal, Columns.col_1110(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0010(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_0010(), G.col_1110(), 0, 0, 2n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.J{} G.R180{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1100(), 0, 3n}), equal, Columns.col_1000(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1100(), 0, 3n}), equal, Columns.col_1000(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{transported(c, G.col_1100(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1100(), 0, 3n}), equal, Columns.col_1100(c, hc))}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1000(), G.col_1000(), G.col_1100(), 0, 3n}), equal, upper)}}}
-    case G.Window4{+a, +b, +c, +d} G.J{} G.R270{}:
-      (ha, hb, hc, hd) = heights
-      match limit:
-        case Inl{equal}: Inl{transported(a, G.col_1110(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_1000(), 0, 0, 2n}), equal, Columns.col_1110(a, ha))}
-        case Inr{Inl{equal}}: Inr{Inl{transported(b, G.col_1000(), P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_1000(), 0, 0, 2n}), equal, Columns.col_1000(b, hb))}}
-        case Inr{Inr{Inl{equal}}}: Inr{Inr{Inl{inactive(c, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_1000(), 0, 0, 2n}), equal, upper)}}}
-        case Inr{Inr{Inr{equal}}}: Inr{Inr{Inr{inactive(d, P.landing_shift(G.Window4{a, b, c, d}, G.Shape{G.col_1110(), G.col_1000(), 0, 0, 2n}), equal, upper)}}}
+  select_column(window, G.shape(piece, rotation), P.landing_shift(window, G.shape(piece, rotation)),
+    catalog_contacts(window, piece, rotation, P.landing_shift(window, G.shape(piece, rotation)), heights, upper), limit)
 
 def window(+window: G.Window4, +piece: G.Piece, +rotation: G.Rotation, heights: P.WindowHeights(window)) ->
   C.DropStop(window, G.shape(piece, rotation), P.landing_shift(window, G.shape(piece, rotation))):

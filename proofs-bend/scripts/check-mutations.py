@@ -20,6 +20,8 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('contact-select-wrong-column', 'case Inl{equal}: Inl{first(equal)}', 'case Inl{equal}: Inl{second(equal)}', 'select_column', 'Proofs/Contact.bend', 'Proofs/Contact.bend'),
+    ('contact-catalog-wrong-o-column', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha))', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha))', 'catalog_contacts', 'Proofs/Contact.bend', 'Proofs/Contact.bend'),
     ('representative-turn-vertical-into-horizontal', 'case G.R270{}: G.R90{}', 'case G.R270{}: G.R0{}', 'representative_shape', 'Proofs/Predecessor.bend', 'Rules/Predecessor.bend'),
     ('representative-fold-T', 'case G.Z{}: half_turn_representative(rotation)', 'case G.Z{}: half_turn_representative(rotation)\n    case G.T{}: half_turn_representative(rotation)', 'representative_shape', 'Proofs/Predecessor.bend', 'Rules/Predecessor.bend'),
     ('inverse-partition-drop-right', 'case Nil{}: right', 'case Nil{}: Nil{}', 'split_member', 'Proofs/InversePartition.bend', 'Rules/InversePartition.bend'),

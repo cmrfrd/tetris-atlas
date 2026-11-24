@@ -3581,3 +3581,17 @@ Optional BendTT/kernel and external lawcheck/statechart gates are unrun.
 Native/SQLite and root Rust gates are skipped for unchanged sources in this
 isolated worktree; no root-main merge or push was performed. The pre-existing
 OBLIGATIONS rewrite is preserved separately from the staged task appendices.
+
+Second slimming pass, step 1 — contact selection (based on `1d8c35d0`).
+`Proofs/Contact` now supplies four local contact implications for an arbitrary
+shift bounded by 31, then uses one catalog-independent limiting-column selector.
+This removes 25 repeated four-way selection trees and repeated landing-shift
+expressions; the original `at_window` type and all public laws remain unchanged.
+The pinned ordinary Contact and aggregate PROOF checks pass (aggregate 7.99 s
+wall, 9.00 s user, 0.43 s system on this run; not a controlled speedup claim).
+Two new wrong-column mutations and the existing two-step-floor mutation reject
+with proof diagnostics. The initial binder-order attempt failed and was repaired;
+logs are retained under `artifacts/proof-slim-second/`. Full final-suite validation
+is pending; the previous aggregate budget issue is not yet declared resolved.
+A profiling-only compiler copy identified repetition; it is not proof evidence.
+Production compiler pin, 10 CPU / 60 wall limits and runtime are unchanged.
