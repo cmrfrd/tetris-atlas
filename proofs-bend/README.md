@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[COMPACT-OPENING.md](COMPACT-OPENING.md) reduces the checked
+opening handoff to 644 boards and recomputes third-bag coverage
+while preserving all 25,401,600 two-bag orders.
+
 [COMPLETE-THIRD.md](COMPLETE-THIRD.md) verifies every second-
 and third-bag order after 128 first-bag orders from empty and
 updates the exact third-bag coverage census.

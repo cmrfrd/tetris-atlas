@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[COMPACT-OPENING.md](COMPACT-OPENING.md) checks a 644-board first
+boundary from actual init, preserves all two-bag orders and
+checks third-bag continuations for 3,253,310 prefixes. Universal
+third-bag coverage and safe closure remain open.
+
 [COMPLETE-THIRD.md](COMPLETE-THIRD.md) checks a full third-bag
 continuation for every second-bag order at one reached first-bag
 boundary. The revised policy has checked third-bag continuations

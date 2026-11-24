@@ -4353,3 +4353,12 @@ handoff from 812 to 436 endpoints. The 399 new programs cover every
 second- and third-bag order after 128 first-bag orders. The exact
 coverage census now checks third-bag continuation for 2,916,995
 ordered pairs. The expanded 5,134-option menu eliminates to empty.
+
+
+## Compact all-order opening from empty
+
+[COMPACT-OPENING.md](COMPACT-OPENING.md) folds the first boundary
+from 930 to 644 boards with exact checked second-bag continuations.
+The reconstructed opening covers all 25,401,600 ordered pairs.
+The 64 additional third-bag programs give complete third-bag
+coverage for 3,253,310 selected pairs. The 5,199-option menu has empty closure.

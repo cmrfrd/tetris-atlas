@@ -91,3 +91,8 @@ temporary storage.
 The focused checks passed. The maintained Bend sources and build
 gates are unchanged. The full Bend suite, optional BendTT and
 native/SQLite gates, and root Rust gates were skipped.
+
+
+[COMPACT-OPENING.md](COMPACT-OPENING.md) keeps this handoff,
+reaches its first-bag board on 129 orders, and covers more
+third-bag prefixes with a smaller opening frontier.
