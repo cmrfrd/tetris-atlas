@@ -5030,3 +5030,12 @@ legal placements during the next three bags.
 research checker that traverses every legal order using only
 the compact action plan and exact endpoints. All 86 plans
 pass, and all 172 action and terminal-bag controls reject.
+
+## Classify the 128-cell tier and recheck both anchors
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+adds 573 independently replayed phase-eight starts. Four
+phase-zero policies can return into the expanded family, but
+no phase-two board in range can force entry into them. The
+54-cell prefix also remains an obstruction, and the updated
+catalog still prunes to zero.

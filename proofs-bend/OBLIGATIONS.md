@@ -251,6 +251,13 @@ Adding reflections of the 433 gives no reachable three-bag
 destinations from either original anchor.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+The finished 128-cell tier adds 573 phase-eight policies.
+The 54-cell anchor still fails the expanded 1,006-board target
+after I then O. The 74-cell anchor has four qualifying phase-zero
+starts, and its phase-two handoff into all four fails at the
+complete 102-cell bound. Closure across 32,515 stored options
+is empty. [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The finite acceptance and controls pass. A general proof of the

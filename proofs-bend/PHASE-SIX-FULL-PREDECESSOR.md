@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors through 118 cells are checked below.
+The expanded target's predecessors through 128 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -270,6 +270,61 @@ evidence index is
 `artifacts/phase-zero-anchor-433/delivery.json` at revision
 `dca3d785`, SHA-256
 `ca35efd20da6de11d3f572db408a3a027ba0b54ab38d2fe33ed71eeb434319e9`.
+
+## Verify 573 more phase-eight starts at 128 cells
+
+The 156-cell budget already admits every phase-six destination.
+The reverse search checks 184 partitions in the new occupancy
+layer and inverts the first I to obtain 10,126 possible starts.
+Two-draw screens exclude 9,062. Forward searching the other
+1,064 excludes 392 and verifies 573 new policies alongside 99
+existing ones. The complete 128-cell tier has 672 winners and
+zero unresolved starts. Every new witness passes compiled Bend
+and complete replay of all 5,040 orders.
+
+All 573 additions use checked phase-six boards that reach the
+74-cell anchor in the next bag. The combined 1,006 phase-eight
+policies therefore send 990 starts to the 74-cell board in two
+bags and 16 to the 54-cell board. Independently streamed catalog
+pruning checks 39,789,477 endpoint edges and leaves 1,286, 1,203,
+1,062, 56 and zero boards from 32,515 options.
+
+## Test both anchors against the expanded target
+
+Old-row inclusion leaves 111 possible endpoints from the 74-cell
+anchor and 18 from the 54-cell anchor. Independent inverse passes
+check all 31 suffix masks for the prior adversarial prefixes.
+The 54-cell anchor still has an empty layer after I then O.
+
+The 74-cell anchor has 32 possible suffix boards after I then L.
+Two independently checked inversions give 2,049 possible phase-zero
+starts. L then I excludes 866 and further three-draw prefixes
+exclude 1,170. A separate replay of all assigned obstructions
+leaves exactly 13 candidates. The forward solver classifies nine
+as losing for the target and four as winning. The four emitted
+policies pass compiled Bend and all 5,040 orders each.
+
+All four winners have 130 occupied cells. From the 74-cell anchor,
+two bags reach that area only with zero clears and must pass a
+phase-two board at 102 cells. At the corresponding 130-cell
+budget, both inverse enumerators verify every suffix mask after
+I and find an empty layer after I then O. Thus no preceding
+phase-two board reachable from the anchor can guarantee a
+handoff into the four. This excludes a three-bag return into the
+full 1,006-board target from the 74-cell anchor.
+
+An additional direct forward attempt from the 74-cell anchor
+into the larger 13-board upper set reached its eight-million-call
+cap. The four-board handoff exclusion supplies the result above.
+
+The 128-cell reverse pass took 352.18 seconds at 157.6 MiB peak
+RSS per observed command. Its forward pass peaked at 333.0 MiB
+per observed command. Four workers ran at most concurrently.
+The two anchor prefix passes took 83.51 and 3.38 seconds, and
+the phase-two bridge check took 2.03 seconds. The local evidence
+index is `artifacts/phase-eight-shell-128/delivery.json` at
+revision `57f28017`, SHA-256
+`0fedd75cad76dbd43e52f355012f71e05f404a84722cb5af9b21e6f3daba1601`.
 
 ## Evidence and limits
 
