@@ -3514,3 +3514,11 @@ ordinary limits. The existing draw-extra-consumption mutation still rejects at
 `draw_if` after a fresh positive baseline. Evidence: `bag-general.log`,
 `bag-proof-entries.log` and `bag-mutation.log` in `artifacts/proof-slim-first/`.
 These are ordinary checks; the optional BendTT kernel gate remains unrun.
+
+
+Inverse target partitioning now derives guarded splitting/joining from the
+same Reply lemmas used by draw-layer reuse. It no longer reconstructs moves and
+outcomes in a second guarded implementation. The independent remaining-draw
+obligation still travels with each result. Focused ordinary checking passes;
+fresh positive baselines and both existing partition mutations (dropped right
+part and dropped later chunks) pass their expected-rejection checks.

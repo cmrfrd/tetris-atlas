@@ -58,31 +58,56 @@ def join_outcome(+actual: Game.Outcome, +left: +List<Game.State>, +right: +List<
         case Inr{impossible}: impossible
     case Game.Played{state, lines}: join_member(state, left, right, found)
 
-def select_reply(+turn: Game.Turn, +move: Policy.AtlasMove, +left: +List<Game.State>, +right: +List<Game.State>,
+def tag_reply(+turn: Game.Turn, +move: Policy.AtlasMove, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  found: Either<&2, &2, Partition.Into(baseline, Policy.play_move(turn, move)),
+    Partition.Into(added, Policy.play_move(turn, move))>) ->
+  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
+  match found:
+    case Inl{old}: Inl{(move, old)}
+    case Inr{new}: Inr{(move, new)}
+
+def split_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  checked: Partition.Reply(turn, Partition.append(baseline, added))) ->
+  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
+  (+move, found) = checked
+  tag_reply(turn, move, baseline, added, split_outcome(Policy.play_move(turn, move), baseline, added, found))
+
+def join_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  checked: Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>) ->
+  Partition.Reply(turn, Partition.append(baseline, added)):
+  match checked:
+    case Inl{reply}:
+      (+move, old) = reply
+      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inl{old}))
+    case Inr{reply}:
+      (+move, new) = reply
+      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inr{new}))
+
+# Carry the independent remaining-draw obligation through the shared reply split.
+def select_guarded(+turn: Game.Turn, +left: +List<Game.State>, +right: +List<Game.State>,
   +rest: Bool, other: {rest == True{} : Bool},
-  part: Either<&2, &2, Partition.Into(left, Policy.play_move(turn, move)),
-    Partition.Into(right, Policy.play_move(turn, move))>) ->
+  part: Either<&2, &2, Partition.Reply(turn, left), Partition.Reply(turn, right)>) ->
   Either<&2, &2, Partition.Guarded(turn, left, rest), Partition.Guarded(turn, right, rest)>:
   match part:
-    case Inl{near}: Inl{(other, (move, near))}
-    case Inr{far}: Inr{(other, (move, far))}
+    case Inl{near}: Inl{(other, near)}
+    case Inr{far}: Inr{(other, far)}
 
 def split(+turn: Game.Turn, +left: +List<Game.State>, +right: +List<Game.State>, +rest: Bool,
   checked: Partition.Guarded(turn, Partition.append(left, right), rest)) ->
   Either<&2, &2, Partition.Guarded(turn, left, rest), Partition.Guarded(turn, right, rest)>:
-  (other, (+move, found)) = checked
-  select_reply(turn, move, left, right, rest, other, split_outcome(Policy.play_move(turn, move), left, right, found))
+  (other, reply) = checked
+  select_guarded(turn, left, right, rest, other, split_reply(turn, left, right, reply))
 
 def join(+turn: Game.Turn, +left: +List<Game.State>, +right: +List<Game.State>, +rest: Bool,
   checked: Either<&2, &2, Partition.Guarded(turn, left, rest), Partition.Guarded(turn, right, rest)>) ->
   Partition.Guarded(turn, Partition.append(left, right), rest):
   match checked:
     case Inl{pair}:
-      (other, (+move, near)) = pair
-      (other, (move, join_outcome(Policy.play_move(turn, move), left, right, Inl{near})))
+      (other, reply) = pair
+      (other, join_reply(turn, left, right, Inl{reply}))
     case Inr{pair}:
-      (other, (+move, far)) = pair
-      (other, (move, join_outcome(Policy.play_move(turn, move), left, right, Inr{far})))
+      (other, reply) = pair
+      (other, join_reply(turn, left, right, Inr{reply}))
 
 def no_target(actual: Game.Outcome, impossible: Partition.Into([], actual)) -> Empty:
   match actual:
@@ -118,31 +143,6 @@ def join_chunks(+turn: Game.Turn, +chunks: +List<+List<Game.State>>, +rest: Bool
       match checked:
         case Inl{near}: join(turn, first, Partition.merged(later), rest, Inl{near})
         case Inr{far}: join(turn, first, Partition.merged(later), rest, Inr{join_chunks(turn, later, rest, far)})
-
-def tag_reply(+turn: Game.Turn, +move: Policy.AtlasMove, +baseline: +List<Game.State>, +added: +List<Game.State>,
-  found: Either<&2, &2, Partition.Into(baseline, Policy.play_move(turn, move)),
-    Partition.Into(added, Policy.play_move(turn, move))>) ->
-  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
-  match found:
-    case Inl{old}: Inl{(move, old)}
-    case Inr{new}: Inr{(move, new)}
-
-def split_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
-  checked: Partition.Reply(turn, Partition.append(baseline, added))) ->
-  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
-  (+move, found) = checked
-  tag_reply(turn, move, baseline, added, split_outcome(Policy.play_move(turn, move), baseline, added, found))
-
-def join_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
-  checked: Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>) ->
-  Partition.Reply(turn, Partition.append(baseline, added)):
-  match checked:
-    case Inl{reply}:
-      (+move, old) = reply
-      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inl{old}))
-    case Inr{reply}:
-      (+move, new) = reply
-      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inr{new}))
 
 def split_rest(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
   +rest: +List<Partition.DrawLayer>, reply: Partition.Reply(turn, baseline),
