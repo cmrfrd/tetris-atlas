@@ -95,3 +95,6 @@ has SHA-256 `f307222a3fa14bcd5d460a8156020d5f5bf302182f56010f93a073bd37317f59`.
 Focused checks passed. Full Bend, optional kernel and Rust suites
 were skipped for the documentation-only change. Guaranteed entry
 to a larger safe family and infinite play remain open.
+
+[ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) integrates
+one of the conditional histories and preserves the six non-O branches.

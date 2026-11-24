@@ -79,6 +79,12 @@ Three alternative first-bag histories have checked suffixes
 on a designated second-bag first draw. A safe family and
 guaranteed entry remain open.
 
+[ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) checks all
+two-bag order pairs and a new Z-first route through bag four.
+The revised O branch has lower third-bag coverage on the
+same comparison set. The expanded menu still has empty
+closure and its 54 survivors lie within the avoided 81.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

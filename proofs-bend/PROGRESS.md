@@ -4682,3 +4682,11 @@ contains no closed family.
 guaranteed entry into the 81-board union at any positive bag
 boundary. Three alternate first-bag histories have checked
 Z- or T-first second-bag suffixes into the phase-six slice.
+
+
+## Compose an alternate all-order O-first opening
+
+[ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) checks the
+complete first and second bags and a designated route through
+bag four. The retained baseline covers more third-bag starts.
+The mirrored phase-six handoff adds one first-round survivor.

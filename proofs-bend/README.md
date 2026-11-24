@@ -105,6 +105,9 @@ checks the mirrored handoff by replaying existing tables in memory.
 [FIVE-PHASE-AVOIDANCE.md](FIVE-PHASE-AVOIDANCE.md) checks
 all five handoffs for a target containing the 53 catalog survivors.
 
+[ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) checks an all-order
+alternate first and second bag and a conditional fourth-bag route.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 
