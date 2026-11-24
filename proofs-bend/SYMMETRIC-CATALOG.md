@@ -970,3 +970,27 @@ board, a changed ordering, and a corrupted word. The calculation is
 queued after the existing Game workers. The target under
 `artifacts/phase-two-final-64-orbits/target.json` has SHA-256
 `2e89edfe1ffb3d8d16210150bf196b8cbd7dad14f04f7f475074aab42371a6a7`.
+
+## Enlarge the target after the Z, S retries
+
+Replay independently verifies the four reflected Z-first
+policies and their exact endpoint histograms. Admitting all
+28 physical handoffs gives 64,669 cataloged physical starts.
+The reflected pruning rounds leave 4,761, 4,693, 4,558, 68
+and zero classes. The independent physical queue again finds
+an empty fixed point. The 136 boards in the last nonempty
+round consist of the earlier 128 plus the eight new orientations.
+The receipt at `artifacts/closure-after-z-first/summary.json`
+has SHA-256
+`cbb9de8a9839ea3f0afc468eae5d03da8afc4455143322e8b4904df996d06c84`.
+
+Nine further originals pass the [S and Z retry](EXPANDED-PHASE-ZERO-INGRESS.md#certify-the-nine-starts-with-s-first-and-z-first-gaps).
+All nine reflections pass independent checking at a drained
+checkpoint. The 46 handoffs and the 128 previous target boards
+form a 154-board union. The full-height inverse search on that
+union has started. A rank-two layer for T and J reaches its work
+cap, leaving the full exclusion open. The earlier 128-board
+test remains separate unless the larger target receives a
+complete exclusion. The enlarged target at
+`artifacts/phase-two-154-target/target.json` has SHA-256
+`b1aacb10cd77deeed19eb343e1cf554d3bf525b0f0b33d0ba860f099c2310579`.

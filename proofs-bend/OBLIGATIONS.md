@@ -3213,3 +3213,17 @@ reflection checks are pending before these routes enter an
 enlarged target. The full and optional Bend suites were skipped.
 Guaranteed recurring play from empty remains open.
 See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#verify-all-four-complete-policies).
+
+## Verify nine more handoffs and widen the entry search
+
+Four reflected Z-first programs pass independent replay. The
+28-handoff reflected catalog still prunes to empty, with 136
+physical boards in the last nonempty round. The nine-original
+S/Z retry passes compiled acceptance, independent all-order
+replay and all scoped rejection controls. Nine reflected
+programs independently pass. The running full-height inverse
+check for the combined 154-board target has a capped rank-two
+mask. Complete coverage remains open. The full and optional
+Bend suites were skipped. Guaranteed recurring play from empty
+remains open.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#enlarge-the-target-after-the-z-s-retries).

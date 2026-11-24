@@ -1542,10 +1542,33 @@ The four-worker retry and certificate checks took 4.73 seconds
 at up to 609.3 MiB RSS per observed command. Dispatch then
 resumed the 120-cell sweep. The new roots and their reflections
 would add eight physical boards outside the frozen 128-board
-target. Independent reflection checks are scheduled at another
-drained checkpoint. Entry into a larger target remains open.
+target. All four independent reflection checks passed at the
+next drained checkpoint. Entry into a larger target remains open.
 
 The audit at
 `artifacts/phase-zero-expanded-130-prefix/z-first-retry/priority-audit.json`
 has SHA-256
 `a8f732d37eb6e3fea869952b99d436e5b4473c0508dbf23497a2e6c660179060`.
+
+## Certify the nine starts with S-first and Z-first gaps
+
+The deep retry had nine starts with answers to five opening
+draws and unresolved branches for S and Z. Order their root
+actions using the nearest nine verified boards. Try Z and S
+before reconstructing the other branches. Every trial retains
+the full legal action set and an eight-million-probe budget per
+opening.
+
+All nine produce complete policies. Compiled Bend accepts each
+one, independent Game replay covers all 5,040 orders per start,
+and all 27 acceptance controls reject. The new policies total
+1,506 rows and reach 21 distinct boards in the 4,490-board
+target. The 130-cell census now has 1,303,244 exclusions, 22
+certified handoffs and 179 unresolved starts.
+
+Four workers use 59,857,129 placement probes in 11.23 observed
+seconds, including certificate acceptance. Peak RSS is 611.4 MiB
+for one observed command. The audit at
+`artifacts/phase-zero-expanded-130-prefix/sz-retry/audit.json`
+has SHA-256
+`29a9e448cfb7642c6ccbb42b914633a0aab38a666fde63b26fc0019fed31285b`.
