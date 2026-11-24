@@ -1,10 +1,10 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Submasks.bend as S
-import ../Rules/Placement.bend as P
-import ../Rules/Occupancy.bend as O
-import ../Rules/RowSupport.bend as Support
+import ../Tetris/Cells.bend as C
+import ../Tetris/Submasks.bend as S
+import ../Tetris/Placement.bend as P
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/RowSupport.bend as Support
 import ./WordEquality.bend as WordEq
 import ./Subset.bend as Subset
 import ./Arithmetic.bend as A

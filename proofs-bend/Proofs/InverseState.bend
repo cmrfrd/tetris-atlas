@@ -1,11 +1,10 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/InverseState.bend as R
-import ../Rules/InverseGrid.bend as Grid
-import ../Rules/State.bend as State
-import ../Rules/Policy.bend as Policy
-import ../Rules/BagHistory.bend as BagHistorySpec
-import ../Rules/Placement.bend as Placement
+import ../Tetris/InverseState.bend as R
+import ../Tetris/InverseGrid.bend as Grid
+import ../Tetris/State.bend as State
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/Placement.bend as Placement
 import ./WordEquality.bend as WordEq
 import ./Bits.bend as Bits
 import ./Arithmetic.bend as A
@@ -93,12 +92,12 @@ def hot_restore(+mask: U32,+row: Nat,selected: {U32.is_ne(U32.and(mask,U32{hot(3
         selected_restore(32n,word,row,Equal.trans(Bool,Bits.nonzero(32n,Word.and(32n,word,hot(32n,row))),U32.is_ne(U32.and(U32{word},U32{hot(32n,row)}),0),True{},
           Equal.sym(Bool,U32.is_ne(U32.and(U32{word},U32{hot(32n,row)}),0),Bits.nonzero(32n,Word.and(32n,word,hot(32n,row))),Bits.u32_nonzero(Word.and(32n,word,hot(32n,row)))),selected)))
 
-def put_back(+before: U32,+piece: G.Piece,present: {BagHistorySpec.presence(before,piece) == True{} : Bool}) ->
+def put_back(+before: U32,+piece: G.Piece,present: {BagHistory.presence(before,piece) == True{} : Bool}) ->
   {U32.or(U32.and(before,U32.not(G.piece_mask(piece))),G.piece_mask(piece)) == before : U32}:
   Equal.trans(U32,U32.or(U32.and(before,U32.not(G.piece_mask(piece))),G.piece_mask(piece)),
     U32.or(U32.and(before,U32.not(U32{hot(32n,piece_row(piece))})),U32{hot(32n,piece_row(piece))}),before,
     Equal.cong(U32,U32,bit => U32.or(U32.and(before,U32.not(bit)),bit),G.piece_mask(piece),U32{hot(32n,piece_row(piece))},piece_hot(piece)),
-    hot_restore(before,piece_row(piece),Equal.trans(Bool,U32.is_ne(U32.and(before,U32{hot(32n,piece_row(piece))}),0),BagHistorySpec.presence(before,piece),True{},
+    hot_restore(before,piece_row(piece),Equal.trans(Bool,U32.is_ne(U32.and(before,U32{hot(32n,piece_row(piece))}),0),BagHistory.presence(before,piece),True{},
       Equal.cong(U32,Bool,bit => U32.is_ne(U32.and(before,bit),0),U32{hot(32n,piece_row(piece))},G.piece_mask(piece),Equal.sym(U32,G.piece_mask(piece),U32{hot(32n,piece_row(piece))},piece_hot(piece))),present)))
 
 def bag_from_facts(+before: U32,+piece: G.Piece,+after: U32,facts: BagHistory.Facts(before,piece,after)) -> R.BagMember(before,R.bags(after,piece)):
@@ -110,9 +109,9 @@ def bag_from_facts(+before: U32,+piece: G.Piece,+after: U32,facts: BagHistory.Fa
           Equal.sym(U32,after,U32.and(before,U32.not(G.piece_mask(piece))),cleared)))}}
 
 def availability_nonempty(+before: U32,+piece: G.Piece,nonempty: {U32.is_zero(before) == False{} : Bool}) ->
-  {G.available(before,piece) == BagHistorySpec.presence(before,piece) : Bool}:
+  {G.available(before,piece) == BagHistory.presence(before,piece) : Bool}:
   %Equal.sym(Bool,U32.is_zero(before),False{},nonempty) :
-    {U32.is_ne(U32.and(G.refill(before,_),G.piece_mask(piece)),0) == BagHistorySpec.presence(before,piece) : Bool}
+    {U32.is_ne(U32.and(G.refill(before,_),G.piece_mask(piece)),0) == BagHistory.presence(before,piece) : Bool}
   {==}
 
 def bag_flags(+before: U32,+piece: G.Piece,+after: U32,zero: Bool,aligned: {U32.is_zero(before) == zero : Bool},
@@ -120,7 +119,7 @@ def bag_flags(+before: U32,+piece: G.Piece,+after: U32,zero: Bool,aligned: {U32.
   R.BagMember(before,R.bags(after,piece)):
   match zero:
     case True{}: Inl{FullClear.zero_true(before,aligned)}
-    case False{}: bag_from_facts(before,piece,after,BagHistory.if_facts(before,piece,after,G.available(before,piece),Equal.sym(Bool,G.available(before,piece),BagHistorySpec.presence(before,piece),availability_nonempty(before,piece,aligned)),drawn))
+    case False{}: bag_from_facts(before,piece,after,BagHistory.if_facts(before,piece,after,G.available(before,piece),Equal.sym(Bool,G.available(before,piece),BagHistory.presence(before,piece),availability_nonempty(before,piece,aligned)),drawn))
 
 def bag_cover(+before: U32,+piece: G.Piece,+after: U32,
   drawn: {G.draw(G.State{G.empty(),before},piece) == Some{G.Turn{G.empty(),after,piece}} : Maybe<&2,G.Turn>}) -> R.BagMember(before,R.bags(after,piece)):

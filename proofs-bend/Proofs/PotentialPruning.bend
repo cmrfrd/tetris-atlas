@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/History.bend as H
-import ../Rules/Solid.bend as S
-import ../Rules/Potential.bend as P
+import ../Tetris/State.bend as R
+import ../Tetris/History.bend as H
+import ../Tetris/Solid.bend as S
+import ../Tetris/Potential.bend as P
 import ./PotentialHistory.bend as History
 import ./PotentialCount.bend as Count
 import ./Potential.bend as Definition

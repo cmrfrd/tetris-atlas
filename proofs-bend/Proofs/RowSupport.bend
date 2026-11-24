@@ -1,11 +1,11 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Placement.bend as P
-import ../Rules/Occupancy.bend as O
-import ../Rules/RowSupport.bend as R
-import ../Rules/Clearing.bend as ClearingSpec
-import ../Rules/State.bend as State
+import ../Tetris/Cells.bend as C
+import ../Tetris/Placement.bend as P
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/RowSupport.bend as R
+import ./Clearing.bend as ClearingSpec
+import ../Tetris/State.bend as State
 import ./WordEquality.bend as WordEq
 import ./Arithmetic.bend as Arithmetic
 import ./Algebra.bend as Algebra

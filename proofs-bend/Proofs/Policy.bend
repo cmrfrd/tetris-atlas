@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/Equality.bend as E
+import ../Tetris/Policy.bend as P
+import ../Tetris/Equality.bend as E
 import ./Equality.bend as Equality
 import ./Arithmetic.bend as A
 import ./FullClear.bend as FullClear

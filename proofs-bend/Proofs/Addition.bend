@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Placement.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Placement.bend as P
 import ./Subset.bend as Subset
 import ./Arithmetic.bend as A
 import ./Merge.bend as Merge

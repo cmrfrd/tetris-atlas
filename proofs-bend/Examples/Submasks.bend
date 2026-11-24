@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Submasks.bend as S
+import ../Tetris/Submasks.bend as S
 
 def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 # Guarantees: empty, separated and high-bit support masks and tight/empty actual sprites have these exact candidate lists.

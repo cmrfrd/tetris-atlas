@@ -1,8 +1,8 @@
 import Base
 import ./Count.bend as Count
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/State.bend as R
+import ../Tetris/Cells.bend as C
+import ../Tetris/State.bend as R
 
 # Every actual piece selector is a singleton; high bag bits remain unrestricted.
 def piece_single(piece: G.Piece) -> {C.column_count(G.piece_mask(piece)) == 1n : Nat}:

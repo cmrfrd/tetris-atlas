@@ -44,6 +44,12 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
+- Layout maintenance removes `Rules/`: 36 domain modules moved to `Tetris/`,
+  seven definition modules merged into existing `Proofs/` subjects, and duplicate
+  imports removed. All four proof entries pass over 157 pure files; the 16
+  source-snapshot/entry controls and eight targeted mutations pass. Public law
+  statements are unchanged after resolving import names; `Game.bend` is unchanged.
+  Full-suite validation follows the remaining shared-helper consolidation.
 - `proof-suite`: full `make test` passed on proof source revision `08d1a3e6`.
   Four entries covered 164 pure Bend files; 58 negative controls and 228 mutation
   controls passed with 70 fresh positive baselines. Tooling/index/inverse controls

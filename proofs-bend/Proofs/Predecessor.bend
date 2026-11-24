@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/Predecessor.bend as C
+import ../Tetris/Policy.bend as P
+import ../Tetris/Predecessor.bend as C
 import ./Policy.bend as Policy
 import ./Equality.bend as Equality
 import ./Arithmetic.bend as A

@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Policy.bend as Policy
-import ../Rules/PolicyShards.bend as Shards
-import ../Rules/Reflection.bend as Reflection
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/PolicyShards.bend as Shards
+import ../Tetris/Reflection.bend as Reflection
 
 def start() -> Game.State:
   Game.State{Game.Board{1, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 1}

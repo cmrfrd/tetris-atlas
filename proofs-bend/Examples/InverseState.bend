@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/InverseState.bend as I
+import ../Tetris/Policy.bend as P
+import ../Tetris/InverseState.bend as I
 
 def child() -> G.State: G.State{G.Board{3,3,0,0,0,0,0,0,0,0},126}
 # Guarantees: both refill parents are retained, exact bag equality is checked and unavailable draws are rejected.

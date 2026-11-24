@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/ParentRestore.bend as R
-import ../Rules/RowSupport.bend as Support
+import ../Tetris/ParentRestore.bend as R
+import ../Tetris/RowSupport.bend as Support
 
 def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 def child() -> G.Board: G.Board{15,15,15,15,0,0,0,0,0,0}

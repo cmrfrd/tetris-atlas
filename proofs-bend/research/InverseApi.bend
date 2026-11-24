@@ -1,9 +1,9 @@
 # Pure research bridge to the existing, proved candidate carrier; no new game model.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/InverseGrid.bend as Grid
-import ../Rules/InverseState.bend as I
+import ../Tetris/Policy.bend as P
+import ../Tetris/InverseGrid.bend as Grid
+import ../Tetris/InverseState.bend as I
 
 def actions() -> +List<P.AtlasMove>: Grid.actions()
 def shifts() -> +List<Nat>: Grid.shifts()

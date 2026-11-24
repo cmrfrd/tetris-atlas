@@ -1,5 +1,5 @@
 import Base
-import ../Rules/HeightEnvelope.bend as E
+import ../Tetris/HeightEnvelope.bend as E
 
 # Guarantees: the two arithmetic envelope functions yield these fourteen constants for start cap four, end cap eight and used+remaining seven.
 # Why it matters: the specialized search configuration must match the general bounds; this example supplies no successful history.

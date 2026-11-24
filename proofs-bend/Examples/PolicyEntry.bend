@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/PolicyEntry.bend as Entry
+import ../Tetris/PolicyEntry.bend as Entry
 import ./PolicyShards.bend as Fixtures
 
 def entry() -> Entry.Plan:

@@ -1,11 +1,11 @@
 import Base
-import ../Rules/ColumnPairs.bend as Pairs
+import ../Tetris/ColumnPairs.bend as Pairs
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Solid.bend as S
-import ../Rules/Occupancy.bend as O
-import ../Rules/Placement.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Solid.bend as S
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/Placement.bend as P
 import ./Occupancy.bend as Occupancy
 import ./Arithmetic.bend as A
 import ./Height.bend as Height
@@ -13,8 +13,8 @@ import ./Shift.bend as Shift
 import ./Bits.bend as Bits
 import ./Merge.bend as Merge
 import ./Horizontal.bend as Horizontal
-import ../Rules/State.bend as R
-import ../Rules/History.bend as H
+import ../Tetris/State.bend as R
+import ../Tetris/History.bend as H
 import ./Bag.bend as Bag
 import ./GameHistory.bend as GameHistory
 

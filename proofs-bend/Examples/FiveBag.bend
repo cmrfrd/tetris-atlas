@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/History.bend as H
-import ../Rules/Policy.bend as P
-import ../Rules/Predecessor.bend as C
-import ../Rules/FiveBag.bend as F
+import ../Tetris/History.bend as H
+import ../Tetris/Policy.bend as P
+import ../Tetris/Predecessor.bend as C
+import ../Tetris/FiveBag.bend as F
 
 law canonical_return:
   H.GameHistory(F.canonical_records(), G.init(), G.State{G.empty(), 0}) &

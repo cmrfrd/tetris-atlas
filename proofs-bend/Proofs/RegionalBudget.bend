@@ -1,9 +1,25 @@
 import Base
-import ../Rules/RegionalBudget.bend as R
 import ./Arithmetic.bend as A
 import ./PotentialCount.bend as C
 import ./PotentialPruning.bend as P
 import ./GameHistory.bend as H
+
+# Arithmetic contracts for the proposed regional embedding; no game reduction
+# or closed regional controller is assumed to exist by these definitions.
+
+def LocalBudget(+height: Nat, +cells: Nat, +deficit: Nat) -> Type:
+  {Nat.add(cells,deficit) == Nat.mul(height,5n) : Nat} &
+  {Nat.is_le(cells,40n) == True{} : Bool} &
+  {Nat.is_le(deficit,48n) == True{} : Bool}
+
+# This is the region with the higher filled base. Offset is nonnegative;
+# conservation and the one-sided piece imbalance are explicit hypotheses.
+def RaisedBudget(+height: Nat, +offset: Nat, +cells: Nat, +other: Nat,
+  +deficit: Nat, +played: Nat, +other_played: Nat) -> Type:
+  LocalBudget(height,cells,deficit) &
+  {Nat.is_le(other,40n) == True{} : Bool} &
+  {Nat.is_le(played,Nat.add(other_played,4n)) == True{} : Bool} &
+  {Nat.add(Nat.mul(offset,5n),Nat.add(cells,Nat.mul(other_played,4n))) == Nat.add(Nat.mul(played,4n),other) : Nat}
 
 def cancel_le_left(+common: Nat, +left: Nat, +right: Nat,
   bound: {Nat.is_le(Nat.add(common,left),Nat.add(common,right)) == True{} : Bool}) ->
@@ -74,7 +90,7 @@ def ceiling_global(+height: Nat, bound: {Nat.is_le(Nat.mul(height,5n),104n) == T
           P.multiply(21n,21n+p,5n,C.add_left(21n,0n,p,A.zero_le(p))),bound)))
 
 def local(+height: Nat, +cells: Nat, +deficit: Nat,
-  budget: R.LocalBudget(height,cells,deficit)) -> {Nat.is_le(height,17n) == True{} : Bool}:
+  budget: LocalBudget(height,cells,deficit)) -> {Nat.is_le(height,17n) == True{} : Bool}:
   (density,cell_cap,deficit_cap) = budget
   ceiling_local(height,A.le_left(Nat.add(cells,deficit),Nat.mul(height,5n),88n,density,
     C.add_both(cells,40n,deficit,48n,cell_cap,deficit_cap)))
@@ -119,7 +135,7 @@ def density_sum(+height: Nat, +offset: Nat, +cells: Nat, +deficit: Nat,
       Equal.sym(Nat,Nat.mul(Nat.add(offset,height),5n),Nat.add(Nat.mul(offset,5n),Nat.mul(height,5n)),H.mul_add(offset,height,5n))))
 
 def raised(+height: Nat, +offset: Nat, +cells: Nat, +other: Nat, +deficit: Nat, +played: Nat, +other_played: Nat,
-  budget: R.RaisedBudget(height,offset,cells,other,deficit,played,other_played)) ->
+  budget: RaisedBudget(height,offset,cells,other,deficit,played,other_played)) ->
   {Nat.is_le(Nat.add(height,offset),20n) == True{} : Bool}:
   ((density,own_cap,deficit_cap),other_cap,balance,equation) = budget
   A.le_left(Nat.add(offset,height),Nat.add(height,offset),20n,A.add_comm(offset,height),

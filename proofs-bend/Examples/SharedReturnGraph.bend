@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Return.bend as Return
-import ../Rules/ReturnDag.bend as Dag
-import ../Rules/SharedReturnGraph.bend as Shared
+import ../Tetris/Return.bend as Return
+import ../Tetris/ReturnDag.bend as Dag
+import ../Tetris/SharedReturnGraph.bend as Shared
 import ./ReturnDag.bend as Fixtures
 
 def roots() -> +List<Shared.Root>:

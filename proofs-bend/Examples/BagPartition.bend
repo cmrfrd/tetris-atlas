@@ -1,8 +1,7 @@
 # Exact output checks for the proved partition algorithm at empty, exhausted and partial endpoints.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/History.bend as H
-import ../Rules/BagPartition.bend as P
+import ../Tetris/History.bend as H
 import ../Proofs/BagPartition.bend as Proof
 
 def count_bags(+bags: +List<+List<H.BagDraw>>) -> Nat:
@@ -10,9 +9,9 @@ def count_bags(+bags: +List<+List<H.BagDraw>>) -> Nat:
     case Nil{}: 0n
     case Con{+head, +tail}: 1n+count_bags(tail)
 
-def summary(+records: +List<H.BagDraw>, +end: U32, partition: P.BagPartition<records, end>) -> Nat & Nat:
+def summary(+records: +List<H.BagDraw>, +end: U32, partition: Proof.BagPartition<records, end>) -> Nat & Nat:
   match partition:
-    case P.BagPartition{+bags, +partial, cover, complete, remainder}:
+    case Proof.BagPartition{+bags, +partial, cover, complete, remainder}:
       (count_bags(bags), H.length(partial))
 
 law partition_empty:

@@ -1,7 +1,7 @@
 import Base
 import ./Bits.bend as Bits
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
+import ../Tetris/Cells.bend as C
 import ./Arithmetic.bend as A
 import ./Collapse.bend as Collapse
 

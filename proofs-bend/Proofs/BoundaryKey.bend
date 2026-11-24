@@ -1,10 +1,10 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/BoundaryKey.bend as K
-import ../Rules/Cells.bend as C
-import ../Rules/State.bend as S
-import ../Rules/Return.bend as R
+import ../Tetris/BoundaryKey.bend as K
+import ../Tetris/Cells.bend as C
+import ../Tetris/State.bend as S
+import ../Tetris/Return.bend as R
 import ./Arithmetic.bend as A
 import ./Support.bend as Support
 import ./Height.bend as Height

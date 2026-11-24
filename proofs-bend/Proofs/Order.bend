@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
+import ../Tetris/State.bend as R
 import ./Loss.bend as Loss
 
 def finish_if_model(board: G.Board, remaining: U32, count: Nat, lost: Bool) ->

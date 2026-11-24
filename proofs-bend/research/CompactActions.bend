@@ -1,10 +1,10 @@
 # Pure finite replay of a seven- or nine-action bag policy.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Equality.bend as E
-import ../Rules/Policy.bend as P
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
+import ../Tetris/Equality.bend as E
+import ../Tetris/Policy.bend as P
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
 
 # The two additional actions are used only when the other piece remains.
 # Setting an additional action equal to its base action gives a fixed plan.

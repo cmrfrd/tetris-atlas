@@ -1,10 +1,10 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Occupancy.bend as O
-import ../Rules/RowRestore.bend as R
-import ../Rules/Clearing.bend as ClearingSpec
+import ../Tetris/Cells.bend as C
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/RowRestore.bend as R
+import ./Clearing.bend as ClearingSpec
 import ./Subset.bend as Subset
 import ./Arithmetic.bend as A
 import ./FullClear.bend as FullClear

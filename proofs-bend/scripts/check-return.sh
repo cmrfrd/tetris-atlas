@@ -5,7 +5,7 @@ scratch=$(mktemp -d "$REPO_DIR/artifacts/bend-online-return.XXXXXX")
 engine="$scratch/game.mjs"
 checker="$scratch/return.mjs"
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/Game.bend" -o "$engine"
-"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Rules/Return.bend" -o "$checker"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/Return.bend" -o "$checker"
 run() {
     bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install "$@"
 }

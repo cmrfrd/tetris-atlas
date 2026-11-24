@@ -1,9 +1,9 @@
 import Base
-import ../Rules/State.bend as State
+import ../Tetris/State.bend as State
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Occupancy.bend as O
-import ../Rules/Solid.bend as S
+import ../Tetris/Cells.bend as C
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/Solid.bend as S
 import ./Arithmetic.bend as A
 import ./Collapse.bend as Collapse
 import ./Potential.bend as Potential

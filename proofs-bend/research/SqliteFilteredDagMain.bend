@@ -1,7 +1,7 @@
 # Native IO research only: exact external-target DAG discovery, not a proof term.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 import ./NativeSearch.bend as S
 import ./NativeIO.bend as N
 import ./NativeDag.bend as D

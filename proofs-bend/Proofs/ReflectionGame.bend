@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Reflection.bend as Reflection
-import ../Rules/Placement.bend as Placement
+import ../Tetris/Reflection.bend as Reflection
+import ../Tetris/Placement.bend as Placement
 import ./Reflection.bend as ReflectionProof
 import ./ReflectionBag.bend as Bag
 import ./ReflectionPlacement.bend as Spatial

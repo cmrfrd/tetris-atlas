@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Placement.bend as P
+import ../Tetris/Placement.bend as P
 import ./Algebra.bend as A
 
 def round_trip(+column: Nat, +board: G.Board) -> {G.put_window(column, board, G.read_window(column, board)) == board : G.Board}:

@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/State.bend as R
-import ../Rules/Placement.bend as P
-import ../Rules/Clearing.bend as Clearing
+import ../Tetris/Cells.bend as C
+import ../Tetris/State.bend as R
+import ../Tetris/Placement.bend as P
+import ./Clearing.bend as Clearing
 import ./Addition.bend as Addition
 import ./Budget.bend as Budget
 

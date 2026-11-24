@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
+import ../Tetris/State.bend as R
 import ./Algebra.bend as A
 
 def cleared(+mask: U32, +piece: G.Piece, valid: R.BagValid(mask)) ->

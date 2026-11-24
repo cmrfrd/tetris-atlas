@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Return.bend as R
+import ../Tetris/Cells.bend as C
+import ../Tetris/Return.bend as R
 import ./Arithmetic.bend as A
 import ./Support.bend as Support
 import ./Height.bend as Height

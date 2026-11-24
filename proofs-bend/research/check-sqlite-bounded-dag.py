@@ -89,8 +89,8 @@ native, engine, checker, exact = [out / n for n in ("native", "game.mjs", "check
 run(["python3", project / "scripts/check.py", project / "research/SqliteBoundedDag.bend", "--check-only"], "pure-check")
 for source, binary, name in [(project / "research/SqliteBoundedDagMain.bend", native, "native-build"),
                               (project / "Tetris/Game.bend", engine, "game-build"),
-                              (project / "Rules/BoundedReturnDag.bend", checker, "checker-build"),
-                              (project / "Rules/ReturnDag.bend", exact, "exact-build")]:
+                              (project / "Tetris/BoundedReturnDag.bend", checker, "checker-build"),
+                              (project / "Tetris/ReturnDag.bend", exact, "exact-build")]:
     run([project / "scripts/bend", source, "-o", binary], name)
 run([*bun, project / "research/check-sqlite-dag.mjs", "fixtures", engine, checker, out / "fixtures.json"], "fixtures")
 keys = json.loads((out / "fixtures.json").read_text())["twoPieceKeys"]

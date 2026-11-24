@@ -1,7 +1,7 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Placement.bend as P
+import ../Tetris/Placement.bend as P
 import ./Window.bend as Window
 import ./Shift.bend as Shift
 

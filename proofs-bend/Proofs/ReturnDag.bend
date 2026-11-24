@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
-import ../Rules/Equality.bend as E
-import ../Rules/Policy.bend as P
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
+import ../Tetris/Equality.bend as E
+import ../Tetris/Policy.bend as P
 import ./Equality.bend as Q
 import ./Arithmetic.bend as A
 

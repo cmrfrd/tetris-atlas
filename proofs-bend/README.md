@@ -49,9 +49,9 @@ kernel verdict. See [validation](REFERENCE.md#validation-and-tools).
 ## Source layout
 
 - [Tetris/Game.bend](Tetris/Game.bend): fixed-column executable core, `init`, `draw`, `play`.
+- `Tetris/`: game observations, state/history definitions and executable certificate checkers.
 - [LAWS.bend](LAWS.bend): public statements and their assumptions.
-- [PROOF.bend](PROOF.bend), `Proofs/`: proof wiring and reusable arguments.
-- `Rules/`: proof-facing observations, predicates and certificate semantics.
+- [PROOF.bend](PROOF.bend), `Proofs/`: proof wiring, reusable arguments and their proof-only predicates.
 - `Examples/`: finite literal witnesses and controls, including separately checked large entries.
 - `research/`, `scripts/`: offline discovery, replay, storage, orchestration and gates.
 - `vendor/`: pinned SQLite sources and licensing; foreign effects stay outside proofs.

@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Geometry.bend as Geometry
+import ../Tetris/Geometry.bend as Geometry
 
 # Reusable form of the original public geometry law, with the same case proof.
 def exact(+piece: Game.Piece, +rotation: Game.Rotation) ->

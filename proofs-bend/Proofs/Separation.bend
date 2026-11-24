@@ -1,6 +1,6 @@
 import Base
 import ./WordEquality.bend as WordEq
-import ../Rules/Cells.bend as C
+import ../Tetris/Cells.bend as C
 import ./Arithmetic.bend as A
 import ./Subset.bend as Subset
 

@@ -35,7 +35,7 @@ BEND
 cat > "$scratch/bag-repeat.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/History.bend as H
+import ../../proofs-bend/Tetris/History.bend as H
 law repeated_bag_piece:
   H.Epoch(127, [H.BagDraw{G.O{}, 126}, H.BagDraw{G.O{}, 126}], 126)
 def repeated_bag_piece():
@@ -44,7 +44,7 @@ BEND
 cat > "$scratch/forged-history.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/History.bend as H
+import ../../proofs-bend/Tetris/History.bend as H
 law forged_line_count:
   H.GameHistory([H.PlayRecord{G.O{}, G.R0{}, 0n, G.State{G.Board{3,3,0,0,0,0,0,0,0,0},126}, 1n}],
     G.init(), G.State{G.Board{3,3,0,0,0,0,0,0,0,0},126})
@@ -53,7 +53,7 @@ def forged_line_count():
 BEND
 cat > "$scratch/not-closed-policy.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/Policy.bend as P
 import ../../proofs-bend/Examples/Policy.bend as E
 law opening_is_closed:
   {P.closed_check(E.opening_policy(), E.opening_nodes()) == True{} : Bool}
@@ -63,7 +63,7 @@ BEND
 cat > "$scratch/early-contact.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Contact.bend as C
+import ../../proofs-bend/Proofs/ContactColumns.bend as C
 law premature_floor_contact:
   C.Column(0, G.col_1000(), 0n)
 def premature_floor_contact():
@@ -71,8 +71,8 @@ def premature_floor_contact():
 BEND
 cat > "$scratch/fixed-order-is-universal.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/FiveBag.bend as F
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/FiveBag.bend as F
 law fixed_order_is_universal:
   {P.closed_check(F.trace_policy(), F.trace_nodes()) == True{} : Bool}
 def fixed_order_is_universal():
@@ -81,7 +81,7 @@ BEND
 cat > "$scratch/finish-refill.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Tetris/Return.bend as R
 law finish_also_refills:
   {R.check(R.Finish{}, R.Boundary{0n}, G.State{G.empty(), 0}) == R.check(R.Finish{}, R.Boundary{0n}, G.init()) : Bool}
 def finish_also_refills():
@@ -90,8 +90,8 @@ BEND
 cat > "$scratch/empty-graph.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
-import ../../proofs-bend/Rules/ReturnDag.bend as D
+import ../../proofs-bend/Tetris/Return.bend as R
+import ../../proofs-bend/Tetris/ReturnDag.bend as D
 law empty_graph_progresses:
   {D.accepts([],R.Boundary{0n},0n,G.State{G.empty(),0},0n) == True{} : Bool}
 def empty_graph_progresses():
@@ -99,7 +99,7 @@ def empty_graph_progresses():
 BEND
 cat > "$scratch/graph-zero-bound.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/ReturnDag.bend as D
+import ../../proofs-bend/Tetris/ReturnDag.bend as D
 import ../../proofs-bend/Examples/Return.bend as E
 law response_has_zero_depth:
   {D.bounded(E.opening_tree(),0n) == True{} : Bool}
@@ -109,7 +109,7 @@ BEND
 cat > "$scratch/potential-nonfull-row.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Potential.bend as P
+import ../../proofs-bend/Tetris/Potential.bend as P
 law nonfull_row_preserves_potential:
   {P.value(G.collapse(G.Board{1,3,2,0,0,0,0,0,0,0},1)) == 8n : Nat}
 def nonfull_row_preserves_potential():
@@ -118,8 +118,8 @@ BEND
 cat > "$scratch/potential-zero-converse.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Potential.bend as P
-import ../../proofs-bend/Rules/Solid.bend as S
+import ../../proofs-bend/Tetris/Potential.bend as P
+import ../../proofs-bend/Tetris/Solid.bend as S
 law zero_always_means_solid:
   {P.value(G.Board{2,2,2,2,2,2,2,2,2,2}) == 0n : Nat} &
   {S.columns(G.Board{2,2,2,2,2,2,2,2,2,2}) == True{} : Bool}
@@ -129,9 +129,9 @@ BEND
 cat > "$scratch/potential-inserted-below.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/State.bend as R
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/Potential.bend as P
+import ../../proofs-bend/Tetris/State.bend as R
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/Potential.bend as P
 law arbitrary_four_cell_insertion_has_bound:
   R.BoardValid(G.Board{1,3,2,0,0,0,0,0,0,0}) &
   {C.total(G.Board{0,0,1,1,1,1,0,0,0,0}) == 4n : Nat} &
@@ -144,8 +144,8 @@ BEND
 cat > "$scratch/bounded-empty.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
-import ../../proofs-bend/Rules/BoundedReturnDag.bend as B
+import ../../proofs-bend/Tetris/Return.bend as R
+import ../../proofs-bend/Tetris/BoundedReturnDag.bend as B
 law bounded_target_already_suffices:
   {B.accepts([],R.Boundary{0n},0n,G.State{G.empty(),0},7n) == True{} : Bool}
 def bounded_target_already_suffices():
@@ -154,9 +154,9 @@ BEND
 cat > "$scratch/bounded-is-exact.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
-import ../../proofs-bend/Rules/ReturnDag.bend as D
-import ../../proofs-bend/Rules/BoundedReturnDag.bend as B
+import ../../proofs-bend/Tetris/Return.bend as R
+import ../../proofs-bend/Tetris/ReturnDag.bend as D
+import ../../proofs-bend/Tetris/BoundedReturnDag.bend as B
 import ../../proofs-bend/Examples/ReturnDag.bend as E
 import ../../proofs-bend/Examples/BoundedReturnDag.bend as F
 law bounded_success_implies_exact:
@@ -167,9 +167,9 @@ def bounded_success_implies_exact():
 BEND
 cat > "$scratch/return-budget-without-cap.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/State.bend as S
-import ../../proofs-bend/Rules/History.bend as H
-import ../../proofs-bend/Rules/ReturnBudget.bend as B
+import ../../proofs-bend/Tetris/State.bend as S
+import ../../proofs-bend/Tetris/History.bend as H
+import ../../proofs-bend/Tetris/ReturnBudget.bend as B
 import ../../proofs-bend/Examples/ReturnBudget.bend as E
 law omit_terminal_cap:
   S.BoardValid(S.state_board(E.start())) &
@@ -180,7 +180,7 @@ def omit_terminal_cap():
 BEND
 cat > "$scratch/regional-without-balance.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/RegionalBudget.bend as R
+import ../../proofs-bend/Proofs/RegionalBudget.bend as R
 law omit_piece_balance:
   R.LocalBudget(16n,32n,48n) &
   {Nat.is_le(37n,40n) == True{} : Bool} &
@@ -191,7 +191,7 @@ def omit_piece_balance():
 BEND
 cat > "$scratch/regional-without-conservation.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/RegionalBudget.bend as R
+import ../../proofs-bend/Proofs/RegionalBudget.bend as R
 law omit_base_conservation:
   R.LocalBudget(17n,40n,45n) &
   {Nat.is_le(40n,40n) == True{} : Bool} &
@@ -211,7 +211,7 @@ BEND
 cat > "$scratch/floor-through-clear.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/FloorBarrier.bend as F
+import ../../proofs-bend/Proofs/FloorBarrier.bend as F
 def outcome_board(outcome: G.Outcome) -> G.Board:
   match outcome:
     case G.Played{state,lines}:
@@ -227,7 +227,7 @@ BEND
 cat > "$scratch/capacity-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Tetris/Cells.bend as C
 law omit_normalization:
   {Nat.is_le(C.total(G.Board{255,255,255,255,255,255,255,255,255,255}),72n) == True{} : Bool}
 def omit_normalization():
@@ -236,7 +236,7 @@ BEND
 cat > "$scratch/capacity-without-height.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
+import ../../proofs-bend/Tetris/Cells.bend as C
 law omit_height_bound:
   {Nat.is_le(C.total(G.Board{511,511,511,511,511,511,511,511,511,0}),72n) == True{} : Bool}
 def omit_height_bound():
@@ -245,7 +245,7 @@ BEND
 cat > "$scratch/key-without-bag.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/BoundaryKey.bend as K
+import ../../proofs-bend/Tetris/BoundaryKey.bend as K
 law omit_codec_bag:
   {K.decode(K.encode(G.init())) == G.init() : G.State}
 def omit_codec_bag():
@@ -254,7 +254,7 @@ BEND
 cat > "$scratch/key-without-height.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/BoundaryKey.bend as K
+import ../../proofs-bend/Tetris/BoundaryKey.bend as K
 law omit_codec_height:
   {K.decode(K.encode(G.State{G.Board{256,0,0,0,0,0,0,0,0,0},0})) ==
     G.State{G.Board{256,0,0,0,0,0,0,0,0,0},0} : G.State}
@@ -264,7 +264,7 @@ BEND
 cat > "$scratch/packed-without-fit.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def clipped_z_is_gapped() -> {O.packed(G.merge(G.empty(),G.shape(G.Z{},G.R0{}),9n)) == False{} : Bool}:
   {==}
 law omit_packed_fit:
@@ -275,9 +275,9 @@ BEND
 cat > "$scratch/height-without-packed.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Occupancy.bend as O
-import ../../proofs-bend/Rules/Return.bend as R
-import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Tetris/Occupancy.bend as O
+import ../../proofs-bend/Tetris/Return.bend as R
+import ../../proofs-bend/Tetris/State.bend as S
 def floating() -> G.Board:
   G.Board{32,32,32,32,32,32,32,32,32,32}
 law omit_height_packed:
@@ -288,7 +288,7 @@ BEND
 cat > "$scratch/height-growth-three.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Tetris/Return.bend as R
 law omit_fourth_row:
   {Nat.is_le(R.board_height(G.merge(G.empty(),G.shape(G.I{},G.R90{}),9n)),3n) == True{} : Bool}
 def omit_fourth_row():
@@ -297,7 +297,7 @@ BEND
 cat > "$scratch/height-ignore-lines.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Tetris/Return.bend as R
 def response() -> G.Outcome:
   G.play(G.Turn{G.Board{15,15,15,15,15,15,15,15,15,0},125,G.I{}},G.R90{},9n)
 def actual_four_clear() -> {response() == G.Played{G.State{G.empty(),125},4n} : G.Outcome}:
@@ -315,8 +315,8 @@ BEND
 cat > "$scratch/merge-height-without-packed.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Return.bend as R
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/Return.bend as R
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def before() -> G.Board:
   G.Board{32,32,32,32,96,96,96,96,96,96}
 def actual_two_clear() -> {G.play(G.Turn{before(),125,G.I{}},G.R0{},0n) == G.Played{G.State{G.empty(),125},2n} : G.Outcome}:
@@ -331,9 +331,9 @@ BEND
 cat > "$scratch/history-height-three.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/State.bend as S
-import ../../proofs-bend/Rules/History.bend as H
-import ../../proofs-bend/Rules/Return.bend as R
+import ../../proofs-bend/Tetris/State.bend as S
+import ../../proofs-bend/Tetris/History.bend as H
+import ../../proofs-bend/Tetris/Return.bend as R
 def after() -> G.State:
   G.State{G.Board{0,0,0,0,0,0,0,0,0,15},125}
 def actual_history() -> H.GameHistory([H.PlayRecord{G.I{},G.R90{},9n,after(),0n}],G.init(),after()):
@@ -345,8 +345,8 @@ def omit_history_fourth_row():
 BEND
 cat > "$scratch/restore-column-without-covered.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/RowRestore.bend as R
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/RowRestore.bend as R
 law omit_restore_covered:
   {R.column(C.filter_column(0,1),1) == 0 : U32}
 def omit_restore_covered(): {==}
@@ -354,8 +354,8 @@ BEND
 cat > "$scratch/restore-board-without-covered.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/RowRestore.bend as R
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/RowRestore.bend as R
 def partial() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,0}
 law omit_restore_full_row:
   {R.board(C.filter_board(partial(),1),1) == partial() : G.Board}
@@ -364,8 +364,8 @@ BEND
 cat > "$scratch/restore-clear-without-fuel.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Occupancy.bend as O
-import ../../proofs-bend/Rules/RowRestore.bend as R
+import ../../proofs-bend/Tetris/Occupancy.bend as O
+import ../../proofs-bend/Tetris/RowRestore.bend as R
 def full() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,1}
 law omit_restore_fuel:
   {R.board(O.result(G.clear(0n,1,full(),0n,False{})),1) == full() : G.Board}
@@ -373,8 +373,8 @@ def omit_restore_fuel(): {==}
 BEND
 cat > "$scratch/restore-arbitrary-child.bend" <<'BEND'
 import Base
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/RowRestore.bend as R
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/RowRestore.bend as R
 law omit_restore_child_capacity:
   {C.filter_column(R.column(2147483648,1),1) == 2147483648 : U32}
 def omit_restore_child_capacity(): {==}
@@ -382,10 +382,10 @@ BEND
 cat > "$scratch/sprite-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/Occupancy.bend as O
-import ../../proofs-bend/Rules/RowSupport.bend as R
-import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/Occupancy.bend as O
+import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/State.bend as S
 def parent() -> G.Board: G.Board{1,1,1,1,1,1,1,1,1,1}
 law omit_sprite_normalization:
   {U32.and(G.full_rows(G.merge(parent(),G.shape(G.O{},G.R0{}),0n)),U32.not(O.rows(R.sprite(parent(),G.shape(G.O{},G.R0{}),0n)))) == 0 : U32}
@@ -394,10 +394,10 @@ BEND
 cat > "$scratch/sprite-without-full-row.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/Occupancy.bend as O
-import ../../proofs-bend/Rules/RowSupport.bend as R
-import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/Occupancy.bend as O
+import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/State.bend as S
 law omit_sprite_full_row:
   {O.at(R.sprite(G.empty(),G.shape(G.O{},G.R0{}),0n),2n) == True{} : Bool}
 def omit_sprite_full_row(): {==}
@@ -405,10 +405,10 @@ BEND
 cat > "$scratch/sprite-clear-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Cells.bend as C
-import ../../proofs-bend/Rules/Occupancy.bend as O
-import ../../proofs-bend/Rules/RowSupport.bend as R
-import ../../proofs-bend/Rules/State.bend as S
+import ../../proofs-bend/Tetris/Cells.bend as C
+import ../../proofs-bend/Tetris/Occupancy.bend as O
+import ../../proofs-bend/Tetris/RowSupport.bend as R
+import ../../proofs-bend/Tetris/State.bend as S
 def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
 def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
 law omit_sprite_clear_normalization:
@@ -418,9 +418,9 @@ BEND
 cat > "$scratch/parent-overlapping-overlay.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/ParentRestore.bend as R
-import ../../proofs-bend/Rules/RowSupport.bend as Support
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/ParentRestore.bend as R
+import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 law omit_parent_disjointness:
   {R.erase(G.Board{1,0,0,0,0,0,0,0,0,0},G.Board{1,0,0,0,0,0,0,0,0,0}) == G.Board{1,0,0,0,0,0,0,0,0,0} : G.Board}
 def omit_parent_disjointness(): {==}
@@ -428,9 +428,9 @@ BEND
 cat > "$scratch/parent-merge-without-live.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/ParentRestore.bend as R
-import ../../proofs-bend/Rules/RowSupport.bend as Support
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/ParentRestore.bend as R
+import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
 law omit_parent_merge_live:
   {R.erase(G.merge(parent(),G.shape(G.I{},G.R0{}),0n),Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
@@ -439,9 +439,9 @@ BEND
 cat > "$scratch/parent-play-without-live.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/ParentRestore.bend as R
-import ../../proofs-bend/Rules/RowSupport.bend as Support
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/ParentRestore.bend as R
+import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
 law omit_parent_play_live:
   {R.restore(G.empty(),2147483648,Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
@@ -450,9 +450,9 @@ BEND
 cat > "$scratch/parent-clear-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/ParentRestore.bend as R
-import ../../proofs-bend/Rules/RowSupport.bend as Support
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/ParentRestore.bend as R
+import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
 def merged() -> G.Board: G.merge(parent(),G.shape(G.O{},G.R0{}),0n)
 law omit_parent_clear_normalization:
@@ -462,9 +462,9 @@ BEND
 cat > "$scratch/parent-play-without-acceptance.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/ParentRestore.bend as R
-import ../../proofs-bend/Rules/RowSupport.bend as Support
-import ../../proofs-bend/Rules/Occupancy.bend as O
+import ../../proofs-bend/Tetris/ParentRestore.bend as R
+import ../../proofs-bend/Tetris/RowSupport.bend as Support
+import ../../proofs-bend/Tetris/Occupancy.bend as O
 def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 law omit_parent_accepted_result:
   {R.restore(G.empty(),16,Support.sprite(parent(),G.shape(G.I{},G.R0{}),0n)) == parent() : G.Board}
@@ -473,7 +473,7 @@ BEND
 cat > "$scratch/submask-unsupported.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Submasks.bend as S
+import ../../proofs-bend/Tetris/Submasks.bend as S
 law omit_submask_inclusion:
   S.Member(2,S.masks(1))
 def omit_submask_inclusion(): Inr{Inl{{==}}}
@@ -481,7 +481,7 @@ BEND
 cat > "$scratch/submask-forget-zero.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Submasks.bend as S
+import ../../proofs-bend/Tetris/Submasks.bend as S
 law omit_submask_zero:
   {S.masks(0) == [] : +List<U32>}
 def omit_submask_zero(): {==}
@@ -489,7 +489,7 @@ BEND
 cat > "$scratch/submask-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Submasks.bend as S
+import ../../proofs-bend/Tetris/Submasks.bend as S
 law omit_submask_normalization:
   S.Member(1,S.actual(G.Board{1,1,1,1,1,1,1,1,1,1},G.shape(G.O{},G.R0{}),0n))
 def omit_submask_normalization(): Inl{{==}}
@@ -497,7 +497,7 @@ BEND
 cat > "$scratch/submask-fifteen.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/Submasks.bend as S
+import ../../proofs-bend/Tetris/Submasks.bend as S
 law omit_sixteenth_mask:
   {Nat.is_le(List.length(&2,U32,S.actual(G.empty(),G.shape(G.I{},G.R90{}),0n)),15n) == True{} : Bool}
 def omit_sixteenth_mask(): {==}
@@ -505,10 +505,10 @@ BEND
 cat > "$scratch/grid-action-without-success.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseGrid.bend as I
-import ../../proofs-bend/Rules/Predecessor.bend as Pre
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/Placement.bend as Placement
+import ../../proofs-bend/Tetris/InverseGrid.bend as I
+import ../../proofs-bend/Tetris/Predecessor.bend as Pre
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/Placement.bend as Placement
 law omit_grid_success:
   Pre.ActionMember(P.AtlasMove{G.R0{},10n},I.actions())
 def omit_grid_success(): Inl{{==}}
@@ -516,10 +516,10 @@ BEND
 cat > "$scratch/grid-shift-without-live.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseGrid.bend as I
-import ../../proofs-bend/Rules/Predecessor.bend as Pre
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/Placement.bend as Placement
+import ../../proofs-bend/Tetris/InverseGrid.bend as I
+import ../../proofs-bend/Tetris/Predecessor.bend as Pre
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/Placement.bend as Placement
 def high() -> G.Board: G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648}
 law omit_grid_live:
   I.ShiftMember(Placement.landing_shift(G.read_window(0n,high()),G.shape(G.I{},G.R0{})),I.shifts())
@@ -528,10 +528,10 @@ BEND
 cat > "$scratch/grid-without-normalization.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseGrid.bend as I
-import ../../proofs-bend/Rules/Predecessor.bend as Pre
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/Placement.bend as Placement
+import ../../proofs-bend/Tetris/InverseGrid.bend as I
+import ../../proofs-bend/Tetris/Predecessor.bend as Pre
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/Placement.bend as Placement
 def old() -> G.Board: G.Board{31,31,31,31,31,31,31,31,31,31}
 def child() -> G.Board: G.Board{7,7,1,1,1,1,1,1,1,1}
 law omit_grid_normalization:
@@ -541,10 +541,10 @@ BEND
 cat > "$scratch/grid-bucket-fifteen.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseGrid.bend as I
-import ../../proofs-bend/Rules/Predecessor.bend as Pre
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/Placement.bend as Placement
+import ../../proofs-bend/Tetris/InverseGrid.bend as I
+import ../../proofs-bend/Tetris/Predecessor.bend as Pre
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/Placement.bend as Placement
 law omit_grid_sixteenth:
   {Nat.is_le(List.length(&2,G.Board,I.parents(G.empty(),G.I{},P.AtlasMove{G.R90{},0n},28n)),15n) == True{} : Bool}
 def omit_grid_sixteenth(): {==}
@@ -552,10 +552,10 @@ BEND
 cat > "$scratch/grid-without-acceptance.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseGrid.bend as I
-import ../../proofs-bend/Rules/Predecessor.bend as Pre
-import ../../proofs-bend/Rules/Policy.bend as P
-import ../../proofs-bend/Rules/Placement.bend as Placement
+import ../../proofs-bend/Tetris/InverseGrid.bend as I
+import ../../proofs-bend/Tetris/Predecessor.bend as Pre
+import ../../proofs-bend/Tetris/Policy.bend as P
+import ../../proofs-bend/Tetris/Placement.bend as Placement
 def old() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 law omit_grid_accepted_child:
   I.Covered(G.empty(),G.I{},old(),P.AtlasMove{G.R0{},0n},27n)
@@ -564,8 +564,8 @@ BEND
 cat > "$scratch/inverse-state-wrong-bag.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseState.bend as I
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/InverseState.bend as I
+import ../../proofs-bend/Tetris/Policy.bend as P
 law omit_inverse_child_bag:
   {I.accept(G.State{G.Board{3,3,0,0,0,0,0,0,0,0},125},G.init(),G.O{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
 def omit_inverse_child_bag(): {==}
@@ -573,8 +573,8 @@ BEND
 cat > "$scratch/inverse-state-unavailable.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseState.bend as I
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/InverseState.bend as I
+import ../../proofs-bend/Tetris/Policy.bend as P
 law omit_inverse_draw:
   {I.accept(G.State{G.Board{3,3,0,0,0,0,0,0,0,0},2},G.State{G.empty(),2},G.O{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
 def omit_inverse_draw(): {==}
@@ -582,8 +582,8 @@ BEND
 cat > "$scratch/inverse-state-lost-parent.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseState.bend as I
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/InverseState.bend as I
+import ../../proofs-bend/Tetris/Policy.bend as P
 law omit_inverse_admission:
   {I.accept(G.State{G.empty(),0},G.State{G.Board{2147483648,0,0,0,2147483648,2147483648,2147483648,2147483648,2147483648,2147483648},2},G.I{},P.AtlasMove{G.R0{},0n}) == True{} : Bool}
 def omit_inverse_admission(): {==}
@@ -591,8 +591,8 @@ BEND
 cat > "$scratch/inverse-state-fifteen.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseState.bend as I
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/InverseState.bend as I
+import ../../proofs-bend/Tetris/Policy.bend as P
 law omit_inverse_sixteenth:
   {Nat.is_le(List.length(&2,G.State,I.bucket(G.State{G.empty(),0},2,G.I{},P.AtlasMove{G.R90{},0n},28n)),15n) == True{} : Bool}
 def omit_inverse_sixteenth(): {==}
@@ -600,8 +600,8 @@ BEND
 cat > "$scratch/inverse-state-no-refill.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/Game.bend as G
-import ../../proofs-bend/Rules/InverseState.bend as I
-import ../../proofs-bend/Rules/Policy.bend as P
+import ../../proofs-bend/Tetris/InverseState.bend as I
+import ../../proofs-bend/Tetris/Policy.bend as P
 law omit_inverse_refill:
   I.BagMember(0,[127])
 def omit_inverse_refill(): Inl{{==}}

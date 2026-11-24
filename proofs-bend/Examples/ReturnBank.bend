@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Policy.bend as Policy
-import ../Rules/Return.bend as Return
-import ../Rules/ReturnBank.bend as Bank
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/Return.bend as Return
+import ../Tetris/ReturnBank.bend as Bank
 
 def start() -> Game.State:
   Game.State{Game.empty(), 1}

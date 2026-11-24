@@ -1,7 +1,7 @@
 # Experimental untrusted producer overlay. Existing exact/bounded runners stay fixed.
 # Stop before terminal evaluation so the IO host can supply exact SQL membership.
 import Base
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 import ./NativeDag.bend as D
 
 def run(fuel: Nat, value: D.DagMachine) -> D.DagStop:

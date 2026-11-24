@@ -1,8 +1,8 @@
 import Base
-import ../Rules/Cells.bend as Cells
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/Game.bend as Game
-import ../Rules/Reflection.bend as Reflection
-import ../Rules/State.bend as State
+import ../Tetris/Reflection.bend as Reflection
+import ../Tetris/State.bend as State
 import ./Bits.bend as Bits
 import ./Loss.bend as Loss
 import ./WordEquality.bend as WordEquality

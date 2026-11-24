@@ -2,7 +2,7 @@
 # Early leaves are not memoized as zero-step programs. A query fixes its target.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 import ./NativeDag.bend as D
 
 def needed(stack: +List<D.DagFrame>, depth: Nat, state: G.State) -> Bool:

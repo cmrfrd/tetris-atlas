@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/ReturnDag.bend as Dag
-import ../Rules/ReturnCursor.bend as Cursor
+import ../Tetris/ReturnDag.bend as Dag
+import ../Tetris/ReturnCursor.bend as Cursor
 import ./ReturnDag.bend as Fixtures
 
 def step(found: Maybe<&2, Cursor.Cursor>, piece: Game.Piece) -> Cursor.Step:

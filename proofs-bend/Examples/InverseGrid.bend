@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/InverseGrid.bend as I
+import ../Tetris/Policy.bend as P
+import ../Tetris/InverseGrid.bend as I
 
 def parent() -> G.Board: G.Board{15,15,15,15,16,16,16,16,16,16}
 def child() -> G.Board: G.Board{15,15,15,15,0,0,0,0,0,0}

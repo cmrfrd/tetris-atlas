@@ -1,11 +1,11 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Solid.bend as S
-import ../Rules/Occupancy.bend as O
-import ../Rules/Return.bend as R
-import ../Rules/State.bend as State
-import ../Rules/Placement.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Solid.bend as S
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/Return.bend as R
+import ../Tetris/State.bend as State
+import ../Tetris/Placement.bend as P
 import ./Height.bend as Height
 import ./Occupancy.bend as Occupancy
 import ./OccupancyDrop.bend as Drop

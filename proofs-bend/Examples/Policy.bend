@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/Predecessor.bend as C
+import ../Tetris/Policy.bend as P
+import ../Tetris/Predecessor.bend as C
 
 def opening_policy() -> +List<P.AtlasRule>:
   [P.AtlasRule{G.Turn{G.empty(), 126, G.O{}}, P.AtlasMove{G.R0{}, 0n}},

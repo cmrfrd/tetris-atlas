@@ -45,8 +45,8 @@ def run(argv, name, error=None):
 
 
 engine, checker, bounded = [out / name for name in ['game.mjs', 'exact.mjs', 'bounded.mjs']]
-for source, binary in [('Tetris/Game.bend', engine), ('Rules/ReturnDag.bend', checker),
-                       ('Rules/BoundedReturnDag.bend', bounded)]:
+for source, binary in [('Tetris/Game.bend', engine), ('Tetris/ReturnDag.bend', checker),
+                       ('Tetris/BoundedReturnDag.bend', bounded)]:
     run([project / 'scripts/bend', project / source, '-o', binary], binary.stem + '-compile')
 
 

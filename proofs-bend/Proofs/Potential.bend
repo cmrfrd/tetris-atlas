@@ -1,8 +1,8 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Potential.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Potential.bend as P
 import ./Solid.bend as Solid
 import ./Arithmetic.bend as A
 import ./Collapse.bend as Collapse
@@ -12,7 +12,7 @@ import ./Mask.bend as Mask
 import ./Algebra.bend as Algebra
 import ./FullClear.bend as FullClear
 import ./Equality.bend as Equality
-import ../Rules/Solid.bend as SolidSpec
+import ../Tetris/Solid.bend as SolidSpec
 
 def overhang_bits(+n: Nat, +word: Word(n)) ->
   {Word.and(n,word,Word.inc(n,word)) == P.overhang_bits(n,word) : Word(n)}:

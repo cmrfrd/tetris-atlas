@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Reflection.bend as Reflection
-import ../Rules/Placement.bend as Placement
+import ../Tetris/Reflection.bend as Reflection
+import ../Tetris/Placement.bend as Placement
 import ./Arithmetic.bend as Arithmetic
 import ./Merge.bend as Merge
 import ./Sprite.bend as Sprite

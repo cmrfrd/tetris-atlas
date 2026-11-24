@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
+import ../Tetris/State.bend as R
 import ./Bits.bend as B
 
 def draw_effect_if(+board: G.Board, mask: U32, +piece: G.Piece, allowed: Bool) ->

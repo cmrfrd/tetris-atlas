@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
-import ../Rules/BoundedReturnDag.bend as B
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
+import ../Tetris/BoundedReturnDag.bend as B
 import ./ReturnDag.bend as E
 
 # Add unused budget while keeping every positive reference one rank smaller.

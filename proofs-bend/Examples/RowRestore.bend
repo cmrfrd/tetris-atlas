@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/RowRestore.bend as R
+import ../Tetris/Cells.bend as C
+import ../Tetris/RowRestore.bend as R
 
 def raw() -> G.Board:
   G.Board{2147483649,2147483650,2147483652,2147483656,2147483664,

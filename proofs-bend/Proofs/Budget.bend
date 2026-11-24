@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Placement.bend as P
-import ../Rules/Clearing.bend as R
+import ../Tetris/Cells.bend as C
+import ../Tetris/Placement.bend as P
+import ./Clearing.bend as R
 import ./Arithmetic.bend as A
 import ./Algebra.bend as Algebra
 import ./Subset.bend as Subset

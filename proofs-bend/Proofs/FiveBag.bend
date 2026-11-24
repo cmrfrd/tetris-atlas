@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/History.bend as H
-import ../Rules/Policy.bend as P
-import ../Rules/FiveBag.bend as F
+import ../Tetris/History.bend as H
+import ../Tetris/Policy.bend as P
+import ../Tetris/FiveBag.bend as F
 import ./Arithmetic.bend as A
 
 def append_follows(+records: +List<H.PlayRecord>, +suffix: +List<H.PlayRecord>, +policy: +List<P.AtlasRule>, +start: G.State, +middle: G.State, +end: G.State,

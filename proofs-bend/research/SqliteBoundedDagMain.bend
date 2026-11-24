@@ -1,7 +1,7 @@
 # Native IO only: positive-length bounded SQL returns. Exact runners stay unchanged.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 import ./NativeSearch.bend as S
 import ./NativeIO.bend as N
 import ./NativeDag.bend as D

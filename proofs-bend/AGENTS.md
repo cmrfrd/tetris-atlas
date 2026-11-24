@@ -66,8 +66,11 @@ rotation labels. Keep geometric operations named and separable for proofs.
 Policy decisions use current piece, visible board/bag and prior history only;
 future draws belong to the environment after the current move.
 
-Put predicates in Rules, lemmas in Proofs, public claims in LAWS and discharged
-wiring in PROOF. Retain law domains and their negative controls. State the
+Keep game definitions, independent observations and executable certificate checkers
+in Tetris. Put proof-only predicates beside their arguments in Proofs; keep public
+claims in LAWS and discharged wiring in PROOF. Prefer these existing directories
+and consolidate shared definitions rather than creating parallel specification
+trees. Retain law domains and their negative controls. State the
 meaning and purpose above each new law and independently review its quantifiers
 and premises against the approved intent. No holes, unsafe recursion, foreign
 implementations or floating point in the proof closure. Effects stay in runtime

@@ -1,7 +1,7 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Equality.bend as E
+import ../Tetris/Equality.bend as E
 import ./Arithmetic.bend as A
 
 def and_left(+a: Bool, b: Bool, proof: {Bool.and(a, b) == True{} : Bool}) -> {a == True{} : Bool}:

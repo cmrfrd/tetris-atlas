@@ -1,8 +1,8 @@
 # Runtime certificate producer. One decision row at a time; no retained tree.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/Return.bend as R
+import ../Tetris/Policy.bend as P
+import ../Tetris/Return.bend as R
 import ./NativeSearch.bend as S
 import ./NativeIO.bend as N
 

@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Placement.bend as P
-import ../Rules/State.bend as R
+import ../Tetris/Placement.bend as P
+import ../Tetris/State.bend as R
 import ./Arithmetic.bend as A
 import ./Loss.bend as Loss
 

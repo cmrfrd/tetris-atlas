@@ -2,7 +2,7 @@
 # Target leaves below the root are never inserted as zero-step winning programs.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 import ./NativeDag.bend as D
 
 def internal(+state: G.State, +depth: Nat, stack: +List<D.DagFrame>, meta: D.DagMeta,

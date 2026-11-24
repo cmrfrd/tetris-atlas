@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/Placement.bend as P
-import ../Rules/Potential.bend as V
+import ../Tetris/State.bend as R
+import ../Tetris/Placement.bend as P
+import ../Tetris/Potential.bend as V
 import ./Potential.bend as Potential
 import ./PotentialLanding.bend as Landing
 import ./PotentialCount.bend as Count

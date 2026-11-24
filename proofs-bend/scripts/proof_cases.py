@@ -17,8 +17,8 @@ def imports(name, data):
 
 
 def source_files(project, extra_files):
-    names = [Path("Tetris/Game.bend"), Path("LAWS.bend"), Path("PROOF.bend")]
-    for directory in ("Rules", "Proofs", "Examples"):
+    names = [Path("LAWS.bend"), Path("PROOF.bend")]
+    for directory in ("Tetris", "Proofs", "Examples"):
         names.extend(file.relative_to(project)
                      for file in (project / directory).rglob("*.bend"))
     files = {str(name): (project / name).read_bytes() for name in sorted(names)}

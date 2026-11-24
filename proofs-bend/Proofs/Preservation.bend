@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/Clearing.bend as C
+import ../Tetris/State.bend as R
+import ./Clearing.bend as C
 import ./Budget.bend as Budget
 
 def finish_if(+board: G.Board, remaining: U32, count: Nat, lost: Bool,

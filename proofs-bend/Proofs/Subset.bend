@@ -1,5 +1,5 @@
 import Base
-import ../Rules/Cells.bend as C
+import ../Tetris/Cells.bend as C
 import ./Arithmetic.bend as A
 
 def tail(-n: Nat, word: Word(1n+n)) -> Word(n):

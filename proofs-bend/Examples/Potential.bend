@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/Potential.bend as P
-import ../Rules/Solid.bend as S
-import ../Rules/History.bend as H
+import ../Tetris/State.bend as R
+import ../Tetris/Potential.bend as P
+import ../Tetris/Solid.bend as S
+import ../Tetris/History.bend as H
 
 def before() -> G.State:
   G.State{G.Board{2,7,3,3,3,3,1,1,1,1},127}

@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
-import ../Rules/ReflectionPolicy.bend as R
+import ../Tetris/Policy.bend as P
+import ../Tetris/ReflectionPolicy.bend as R
 import ./Policy.bend as Opening
 
 def opening_policy() -> +List<P.AtlasRule>:

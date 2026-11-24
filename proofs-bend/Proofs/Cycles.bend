@@ -1,9 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/State.bend as R
-import ../Rules/History.bend as H
-import ../Rules/Arithmetic.bend as M
+import ../Tetris/Cells.bend as C
+import ../Tetris/State.bend as R
+import ../Tetris/History.bend as H
 import ./GameHistory.bend as GameHistory
 import ./Arithmetic.bend as A
 
@@ -22,24 +21,24 @@ def cancel_cells(+before: Nat, +after: Nat, +lines: Nat, +pieces: Nat,
     Equal.trans(Nat, Nat.add(before, Nat.mul(lines, 10n)), Nat.add(after, Nat.mul(lines, 10n)), Nat.add(before, Nat.mul(pieces, 4n)),
       Equal.cong(Nat, Nat, value => Nat.add(value, Nat.mul(lines, 10n)), before, after, Equal.sym(Nat, after, before, same)), balance))
 
-def ten_zero(n: Nat) -> {M.mod_five(Nat.mul(n, 10n)) == 0n : Nat}:
+def ten_zero(n: Nat) -> {A.mod_five(Nat.mul(n, 10n)) == 0n : Nat}:
   match n:
     case 0n: {==}
     case 1n+p: ten_zero(p)
 
-def factor_coprime(+bags: Nat, zero: {M.mod_five(Nat.mul(bags, 28n)) == 0n : Nat}) -> {M.mod_five(bags) == 0n : Nat}:
+def factor_coprime(+bags: Nat, zero: {A.mod_five(Nat.mul(bags, 28n)) == 0n : Nat}) -> {A.mod_five(bags) == 0n : Nat}:
   match bags:
     case 0n: {==}
-    case 1n: Empty.absurd({M.mod_five(1n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 3n, 0n, zero)))
-    case 2n: Empty.absurd({M.mod_five(2n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 1n, 0n, zero)))
-    case 3n: Empty.absurd({M.mod_five(3n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 4n, 0n, zero)))
-    case 4n: Empty.absurd({M.mod_five(4n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 2n, 0n, zero)))
+    case 1n: Empty.absurd({A.mod_five(1n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 3n, 0n, zero)))
+    case 2n: Empty.absurd({A.mod_five(2n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 1n, 0n, zero)))
+    case 3n: Empty.absurd({A.mod_five(3n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 4n, 0n, zero)))
+    case 4n: Empty.absurd({A.mod_five(4n) == 0n : Nat}, A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 2n, 0n, zero)))
     case 5n+p: factor_coprime(p, zero)
 
 def bag_constraint(+lines: Nat, +bags: Nat, equation: {Nat.mul(lines, 10n) == Nat.mul(Nat.mul(bags, 7n), 4n) : Nat}) ->
-  {M.mod_five(bags) == 0n : Nat}:
-  factor_coprime(bags, Equal.trans(Nat, M.mod_five(Nat.mul(bags, 28n)), M.mod_five(Nat.mul(lines, 10n)), 0n,
-    Equal.cong(Nat, Nat, value => M.mod_five(value), Nat.mul(bags, 28n), Nat.mul(lines, 10n),
+  {A.mod_five(bags) == 0n : Nat}:
+  factor_coprime(bags, Equal.trans(Nat, A.mod_five(Nat.mul(bags, 28n)), A.mod_five(Nat.mul(lines, 10n)), 0n,
+    Equal.cong(Nat, Nat, value => A.mod_five(value), Nat.mul(bags, 28n), Nat.mul(lines, 10n),
       Equal.sym(Nat, Nat.mul(lines, 10n), Nat.mul(bags, 28n),
         Equal.trans(Nat, Nat.mul(lines, 10n), Nat.mul(Nat.mul(bags, 7n), 4n), Nat.mul(bags, 28n), equation, mul_assoc(bags, 7n, 4n)))), ten_zero(lines)))
 
@@ -47,7 +46,7 @@ def unpack(+records: +List<H.PlayRecord>, +start: G.State, +end: G.State, +bags:
   same: {R.state_board(end) == R.state_board(start) : G.Board}, pieces: {H.plays(records) == Nat.mul(bags, 7n) : Nat},
   result: R.BoardValid(R.state_board(end)) &
     {Nat.add(C.total(R.state_board(end)), Nat.mul(H.cleared(records), 10n)) ==
-      Nat.add(C.total(R.state_board(start)), Nat.mul(H.plays(records), 4n)) : Nat}) -> {M.mod_five(bags) == 0n : Nat}:
+      Nat.add(C.total(R.state_board(start)), Nat.mul(H.plays(records), 4n)) : Nat}) -> {A.mod_five(bags) == 0n : Nat}:
   match result:
     case (valid, balance):
       bag_constraint(H.cleared(records), bags,
@@ -59,5 +58,5 @@ def unpack(+records: +List<H.PlayRecord>, +start: G.State, +end: G.State, +bags:
 def actual(+records: +List<H.PlayRecord>, +start: G.State, +end: G.State, +bags: Nat,
   initial: R.BoardValid(R.state_board(start)), history: H.GameHistory(records, start, end),
   same: {R.state_board(end) == R.state_board(start) : G.Board}, pieces: {H.plays(records) == Nat.mul(bags, 7n) : Nat}) ->
-  {M.mod_five(bags) == 0n : Nat}:
+  {A.mod_five(bags) == 0n : Nat}:
   unpack(records, start, end, bags, same, pieces, GameHistory.result(records, start, end, initial, history))

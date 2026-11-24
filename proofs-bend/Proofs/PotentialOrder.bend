@@ -1,8 +1,8 @@
 import Base
 import ./Bits.bend as Bits
 import ./WordEquality.bend as WordEq
-import ../Rules/Cells.bend as C
-import ../Rules/Potential.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Potential.bend as P
 import ./Potential.bend as Potential
 import ./Arithmetic.bend as A
 import ./Algebra.bend as Algebra

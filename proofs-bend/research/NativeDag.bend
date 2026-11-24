@@ -2,8 +2,8 @@
 # A machine/cache belongs to one fixed target for its entire query lifetime.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/Potential.bend as P
+import ../Tetris/Return.bend as R
+import ../Tetris/Potential.bend as P
 import ./NativeSearch.bend as S
 
 type DagChoice is Data:

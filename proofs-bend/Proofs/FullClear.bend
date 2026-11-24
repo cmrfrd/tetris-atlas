@@ -1,8 +1,8 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
-import ../Rules/Clearing.bend as R
+import ../Tetris/Cells.bend as C
+import ./Clearing.bend as R
 import ./Arithmetic.bend as A
 import ./Bits.bend as B
 import ./Count.bend as Count

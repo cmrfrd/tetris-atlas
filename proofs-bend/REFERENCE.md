@@ -33,7 +33,7 @@ premise when moving between raw-board and reachable-history arguments.
 ## Proof map
 
 [LAWS.bend](LAWS.bend) is the exact statement index and [PROOF.bend](PROOF.bend)
-wires its proofs. Follow imports to the relevant Rules/Proofs modules rather than
+wires its proofs. Follow imports to the relevant Tetris/Proofs modules rather than
 maintaining a second exhaustive law list. Representative entry points:
 
 | Family | Public laws / modules | Scope |
@@ -51,11 +51,17 @@ maintaining a second exhaustive law list. Representative entry points:
 | Inverse composition | `inverse_partition_split`, `inverse_partition_join`, `inverse_incremental_split`, `inverse_incremental_join` | Supplied replies/turns; host enumeration coverage is a separate obligation |
 
 Common arithmetic, counting and bit lemmas live in `Proofs/Arithmetic.bend`,
-`Proofs/Count.bend` and `Proofs/Bits.bend`. `Rules/Cells.columns` supplies a
-proof-only view of the fixed board; `Rules/ColumnPairs` shares paired columns.
+`Proofs/Count.bend` and `Proofs/Bits.bend`. `Tetris/Cells.columns` supplies a
+proof-only view of the fixed board; `Tetris/ColumnPairs` shares paired columns.
 `Proofs/Contact` separates catalog contact implications from selection of the
 limiting column. `Proofs/OccupancyDrop` reuses general zero-padding fold lemmas.
 Structural physical cell counting does not assume a general SWAR-popcount theorem.
+
+Game definitions and executable certificate checkers live in `Tetris/`; proof-only
+predicates live beside their subject's arguments in `Proofs/`. Independent
+observations remain separate from optimized game operations, so correspondence
+claims do not merely compare an implementation with itself. The kernel imports
+only Base. There is no parallel `Rules/` tree.
 
 ### Literal witnesses
 
@@ -99,9 +105,9 @@ lookahead. Accepted finite programs must cover every available draw at each
 node, exact complete successors, strict rank descent and all target leaves.
 All-order replay is a cross-check of that fixed online program.
 
-The literal/pure representations live in `Rules/Policy.bend`, `Rules/Return.bend`,
-`Rules/ReturnDag.bend`, `Rules/ReturnCursor.bend`, `Rules/ReturnGraphBank.bend` and
-`Rules/SharedReturnGraph.bend`. Exact and bounded durations use different
+The literal/pure representations live in `Tetris/Policy.bend`, `Tetris/Return.bend`,
+`Tetris/ReturnDag.bend`, `Tetris/ReturnCursor.bend`, `Tetris/ReturnGraphBank.bend` and
+`Tetris/SharedReturnGraph.bend`. Exact and bounded durations use different
 contracts; a bounded leaf may end early. Do not interpret terminal edge counts
 as permutation counts. Recurring root programs need progress, not zero-step
 acceptance of an already admitted target.

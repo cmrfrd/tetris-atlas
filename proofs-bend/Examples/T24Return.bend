@@ -2,11 +2,11 @@
 # The fixed T24 opening and one online suffix program are checked separately.
 import Base
 import ../Proofs/ReturnDag.bend as Q
-import ../Rules/Policy.bend as P
+import ../Tetris/Policy.bend as P
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
-import ../Rules/History.bend as H
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
+import ../Tetris/History.bend as H
 
 def start() -> G.State:
   G.State{G.Board{0,0,0,0,1,3,1,0,0,0},111}

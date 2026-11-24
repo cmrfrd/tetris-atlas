@@ -1,7 +1,7 @@
 # Runtime argument/JSON helpers. This file is outside every proof closure.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Policy.bend as P
+import ../Tetris/Policy.bend as P
 import ./NativeSearch.bend as S
 
 type Params is Data:

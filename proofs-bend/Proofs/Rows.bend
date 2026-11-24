@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
+import ../Tetris/Cells.bend as C
 
 def bit_and(+n: Nat, +a: Word(n), +b: Word(n), +row: Nat) ->
   {C.bit(n, Word.and(n, a, b), row) == Bool.and(C.bit(n, a, row), C.bit(n, b, row)) : Bool}:

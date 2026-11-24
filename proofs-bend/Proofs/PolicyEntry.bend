@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Policy.bend as Policy
-import ../Rules/PolicyEntry.bend as Entry
-import ../Rules/PolicyShards.bend as Shards
-import ../Rules/ReflectionPolicy.bend as Reflected
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/PolicyEntry.bend as Entry
+import ../Tetris/PolicyShards.bend as Shards
+import ../Tetris/ReflectionPolicy.bend as Reflected
 import ./Equality.bend as Equality
 import ./PolicyShards.bend as ShardsProof
 

@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
 
 def absent() -> D.DagEdge:
   D.DagEdge{40n,0n}

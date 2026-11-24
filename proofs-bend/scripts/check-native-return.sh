@@ -6,8 +6,8 @@ python3 "$PROJECT_DIR/scripts/check.py" "$PROJECT_DIR/research/NativeMain.bend" 
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/research/NativeMain.bend" -o "$scratch/native"
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/research/NativeSearch.bend" -o "$scratch/search.mjs"
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/Game.bend" -o "$scratch/game.mjs"
-"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Rules/Return.bend" -o "$scratch/checker.mjs"
-"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Rules/ReturnDag.bend" -o "$scratch/graph-checker.mjs"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/Return.bend" -o "$scratch/checker.mjs"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/ReturnDag.bend" -o "$scratch/graph-checker.mjs"
 bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install \
     "$PROJECT_DIR/research/check-native-search.mjs" "$scratch/game.mjs" "$scratch/search.mjs"
 python3 "$PROJECT_DIR/research/check-native-return.py" "$scratch/native" "$scratch/game.mjs" "$scratch/checker.mjs" "$scratch/checks"
@@ -19,7 +19,7 @@ bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install \
 
 python3 "$PROJECT_DIR/scripts/check.py" "$PROJECT_DIR/research/NativeBoundedDagMain.bend" --check-only
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/research/NativeBoundedDagMain.bend" -o "$scratch/native-bounded-dag"
-"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Rules/BoundedReturnDag.bend" -o "$scratch/bounded-graph-checker.mjs"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/Tetris/BoundedReturnDag.bend" -o "$scratch/bounded-graph-checker.mjs"
 bun --no-env-file --config="$PROJECT_DIR/scripts/bunfig.toml" --no-install \
     "$PROJECT_DIR/research/check-native-bounded-dag.mjs" "$scratch/native-bounded-dag" "$scratch/game.mjs" "$scratch/bounded-graph-checker.mjs" "$scratch/graph-checker.mjs" "$scratch/bounded-dag-checks" "$scratch/dag-checks/full-bag/report.json"
 

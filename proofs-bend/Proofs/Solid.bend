@@ -1,8 +1,8 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Solid.bend as S
-import ../Rules/Return.bend as R
+import ../Tetris/Solid.bend as S
+import ../Tetris/Return.bend as R
 import ./Bits.bend as B
 
 def and_self(+n: Nat, +word: Word(n)) -> {Word.and(n,word,word) == word : Word(n)}:

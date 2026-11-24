@@ -2,7 +2,7 @@
 # still pass the independent return verifier; no search-correctness law is claimed.
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
+import ../Tetris/Return.bend as R
 
 type Verdict is Data:
   SearchWon{}

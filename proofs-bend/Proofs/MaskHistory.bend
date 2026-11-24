@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/History.bend as H
-import ../Rules/BagRun.bend as B
+import ../Tetris/State.bend as R
+import ../Tetris/History.bend as H
+import ../Tetris/BagRun.bend as B
 import ./GameHistory.bend as GameHistory
 import ./Arithmetic.bend as A
 

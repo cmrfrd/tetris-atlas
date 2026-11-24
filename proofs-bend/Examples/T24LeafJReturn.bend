@@ -1,11 +1,11 @@
 # Literal conditional next-bag response; see ../REFERENCE.md#literal-witnesses.
 import Base
 import ../Proofs/ReturnDag.bend as Q
-import ../Rules/Policy.bend as P
+import ../Tetris/Policy.bend as P
 import ../Tetris/Game.bend as G
-import ../Rules/History.bend as H
-import ../Rules/Return.bend as R
-import ../Rules/ReturnDag.bend as D
+import ../Tetris/History.bend as H
+import ../Tetris/Return.bend as R
+import ../Tetris/ReturnDag.bend as D
 
 def boundary() -> G.State:
   G.State{G.Board{0,0,0,0,3,7,7,7,15,7},0}

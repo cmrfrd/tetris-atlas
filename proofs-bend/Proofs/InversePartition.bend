@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Policy.bend as Policy
-import ../Rules/InversePartition.bend as Partition
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/InversePartition.bend as Partition
 
 def extend_split(+state: Game.State, +head: Game.State, +tail: +List<Game.State>, +right: +List<Game.State>,
   part: Either<&2, &2, Policy.Member(state, tail), Policy.Member(state, right)>) ->

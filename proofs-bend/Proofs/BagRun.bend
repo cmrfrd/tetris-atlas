@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/History.bend as H
-import ../Rules/BagHistory.bend as B
-import ../Rules/BagRun.bend as R
+import ../Tetris/History.bend as H
+import ./BagHistory.bend as B
+import ../Tetris/BagRun.bend as R
 
 def refill_draw(+piece: G.Piece) ->
   {G.draw(G.State{G.empty(), 0}, piece) == G.draw(G.State{G.empty(), 127}, piece) : Maybe<&2, G.Turn>}:

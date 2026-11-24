@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/RowSupport.bend as R
-import ../Rules/Occupancy.bend as O
-import ../Rules/Placement.bend as P
+import ../Tetris/RowSupport.bend as R
+import ../Tetris/Occupancy.bend as O
+import ../Tetris/Placement.bend as P
 
 def parent() -> G.Board:
   G.Board{15,15,15,15,16,16,16,16,16,16}

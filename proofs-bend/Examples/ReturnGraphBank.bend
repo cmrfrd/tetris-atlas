@@ -1,9 +1,9 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Return.bend as Return
-import ../Rules/ReturnCursor.bend as Cursor
-import ../Rules/ReturnDag.bend as Dag
-import ../Rules/ReturnGraphBank.bend as Bank
+import ../Tetris/Return.bend as Return
+import ../Tetris/ReturnCursor.bend as Cursor
+import ../Tetris/ReturnDag.bend as Dag
+import ../Tetris/ReturnGraphBank.bend as Bank
 import ./ReturnDag.bend as Fixtures
 
 def first_start() -> Game.State:

@@ -1,6 +1,6 @@
 import Base
-import ../Rules/ReturnCursor.bend as Cursor
-import ../Rules/ReturnRowAddress.bend as Row
+import ../Tetris/ReturnCursor.bend as Cursor
+import ../Tetris/ReturnRowAddress.bend as Row
 import ./ReturnDag.bend as Fixture
 
 law oldest_cursor:

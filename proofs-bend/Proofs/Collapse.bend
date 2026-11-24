@@ -1,7 +1,7 @@
 import Base
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Cells.bend as C
+import ../Tetris/Cells.bend as C
 
 def select(n: Nat, mask: Word(n), a: Word(n), b: Word(n)) -> Word(n):
   match n:

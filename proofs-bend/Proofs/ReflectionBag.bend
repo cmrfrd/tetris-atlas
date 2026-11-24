@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Reflection.bend as Reflection
+import ../Tetris/Reflection.bend as Reflection
 import ./Bits.bend as Bits
 
 def swap_or(a: Bool, b: Bool, rest: Bool) ->

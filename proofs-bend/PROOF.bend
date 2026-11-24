@@ -1,7 +1,7 @@
 import Base
 import ./Proofs/InversePartition.bend as InversePartition
 import ./Proofs/InverseState.bend as InverseStateProof
-import ./Rules/Policy.bend as Policy
+import ./Tetris/Policy.bend as Policy
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
 import ./Proofs/Bag.bend as Bag
@@ -80,7 +80,7 @@ import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
-import ./Rules/FiveBag.bend as FiveBagSpec
+import ./Tetris/FiveBag.bend as FiveBagSpec
 
 def Laws.standard_dimensions():
   {==}

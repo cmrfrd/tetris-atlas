@@ -1,10 +1,10 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/State.bend as R
-import ../Rules/Cells.bend as C
-import ../Rules/History.bend as H
-import ../Rules/Solid.bend as Solid
-import ../Rules/Potential.bend as V
+import ../Tetris/State.bend as R
+import ../Tetris/Cells.bend as C
+import ../Tetris/History.bend as H
+import ../Tetris/Solid.bend as Solid
+import ../Tetris/Potential.bend as V
 import ./Potential.bend as Potential
 import ./PotentialStep.bend as Step
 import ./PotentialCount.bend as Count

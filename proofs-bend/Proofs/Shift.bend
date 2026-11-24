@@ -1,6 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Placement.bend as P
+import ../Tetris/Placement.bend as P
 import ./Arithmetic.bend as A
 import ./Limits.bend as Limits
 

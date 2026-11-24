@@ -1,11 +1,11 @@
 import Base
-import ../Rules/ColumnPairs.bend as Pairs
+import ../Tetris/ColumnPairs.bend as Pairs
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
-import ../Rules/Placement.bend as Placement
+import ../Tetris/Placement.bend as Placement
 import ./PotentialLanding.bend as Landing
-import ../Rules/Cells.bend as C
-import ../Rules/Potential.bend as P
+import ../Tetris/Cells.bend as C
+import ../Tetris/Potential.bend as P
 import ./Potential.bend as Potential
 import ./PotentialOrder.bend as Order
 import ./Subset.bend as Subset

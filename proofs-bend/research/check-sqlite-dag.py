@@ -43,7 +43,7 @@ engine = out / "game.mjs"
 checker = out / "checker.mjs"
 for source, binary, name in [(project / "research/SqliteDagMain.bend", native, "native-build"),
                               (project / "Tetris/Game.bend", engine, "game-build"),
-                              (project / "Rules/BoundedReturnDag.bend", checker, "checker-build")]:
+                              (project / "Tetris/BoundedReturnDag.bend", checker, "checker-build")]:
     run([project / "scripts/bend", source, "-o", binary], name)
 helper = project / "research/check-sqlite-dag.mjs"
 run([*bun, helper, "fixtures", engine, checker, out / "fixtures.json"], "fixtures")

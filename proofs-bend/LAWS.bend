@@ -1,48 +1,48 @@
 # Checked rule contracts. Open research obligations live in OBLIGATIONS.md.
 import Base
-import ./Rules/InversePartition.bend as InversePartition
-import ./Rules/InverseState.bend as InverseState
+import ./Tetris/InversePartition.bend as InversePartition
+import ./Tetris/InverseState.bend as InverseState
 import ./Tetris/Game.bend as Game
-import ./Rules/Geometry.bend as Geometry
-import ./Rules/Reflection.bend as Reflection
-import ./Rules/ReflectionPolicy.bend as ReflectionPolicy
-import ./Rules/PolicyShards.bend as PolicyShards
-import ./Rules/PolicyEntry.bend as PolicyEntry
-import ./Rules/State.bend as Rules
-import ./Rules/Cells.bend as Cells
-import ./Rules/Clearing.bend as ClearingSpec
-import ./Rules/Placement.bend as Placement
-import ./Rules/History.bend as History
-import ./Rules/Arithmetic.bend as ArithmeticSpec
-import ./Rules/Equality.bend as EqualitySpec
-import ./Rules/Policy.bend as Policy
-import ./Rules/Predecessor.bend as Predecessor
-import ./Rules/Contact.bend as ContactSpec
-import ./Rules/BagHistory.bend as BagHistorySpec
-import ./Rules/BagRun.bend as BagRunSpec
-import ./Rules/BagPartition.bend as BagPartitionSpec
-import ./Rules/FiveBag.bend as FiveBagSpec
-import ./Rules/Return.bend as Return
-import ./Rules/ReturnDag.bend as ReturnDag
-import ./Rules/ReturnBank.bend as ReturnBank
-import ./Rules/ReturnCursor.bend as ReturnCursor
-import ./Rules/ReturnRowAddress.bend as ReturnRowAddress
-import ./Rules/ReturnGraphBank.bend as ReturnGraphBank
-import ./Rules/SharedReturnGraph.bend as SharedReturnGraph
-import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
-import ./Rules/Solid.bend as Solid
-import ./Rules/Potential.bend as Potential
-import ./Rules/ReturnBudget.bend as ReturnBudget
-import ./Rules/RegionalBudget.bend as RegionalBudget
-import ./Rules/FloorBarrier.bend as FloorBarrier
-import ./Rules/BoundaryKey.bend as BoundaryKey
-import ./Rules/Occupancy.bend as Occupancy
-import ./Rules/HeightEnvelope.bend as HeightEnvelope
-import ./Rules/RowRestore.bend as RowRestore
-import ./Rules/RowSupport.bend as RowSupport
-import ./Rules/ParentRestore.bend as ParentRestore
-import ./Rules/Submasks.bend as Submasks
-import ./Rules/InverseGrid.bend as Inverse
+import ./Tetris/Geometry.bend as Geometry
+import ./Tetris/Reflection.bend as Reflection
+import ./Tetris/ReflectionPolicy.bend as ReflectionPolicy
+import ./Tetris/PolicyShards.bend as PolicyShards
+import ./Tetris/PolicyEntry.bend as PolicyEntry
+import ./Tetris/State.bend as State
+import ./Tetris/Cells.bend as Cells
+import ./Proofs/Clearing.bend as ClearingSpec
+import ./Tetris/Placement.bend as Placement
+import ./Tetris/History.bend as History
+import ./Proofs/Arithmetic.bend as ArithmeticSpec
+import ./Tetris/Equality.bend as EqualitySpec
+import ./Tetris/Policy.bend as Policy
+import ./Tetris/Predecessor.bend as Predecessor
+import ./Proofs/ContactColumns.bend as ContactSpec
+import ./Proofs/BagHistory.bend as BagHistorySpec
+import ./Tetris/BagRun.bend as BagRunSpec
+import ./Proofs/BagPartition.bend as BagPartitionSpec
+import ./Tetris/FiveBag.bend as FiveBagSpec
+import ./Tetris/Return.bend as Return
+import ./Tetris/ReturnDag.bend as ReturnDag
+import ./Tetris/ReturnBank.bend as ReturnBank
+import ./Tetris/ReturnCursor.bend as ReturnCursor
+import ./Tetris/ReturnRowAddress.bend as ReturnRowAddress
+import ./Tetris/ReturnGraphBank.bend as ReturnGraphBank
+import ./Tetris/SharedReturnGraph.bend as SharedReturnGraph
+import ./Tetris/BoundedReturnDag.bend as BoundedReturnDag
+import ./Tetris/Solid.bend as Solid
+import ./Tetris/Potential.bend as Potential
+import ./Tetris/ReturnBudget.bend as ReturnBudget
+import ./Proofs/RegionalBudget.bend as RegionalBudget
+import ./Proofs/FloorBarrier.bend as FloorBarrier
+import ./Tetris/BoundaryKey.bend as BoundaryKey
+import ./Tetris/Occupancy.bend as Occupancy
+import ./Tetris/HeightEnvelope.bend as HeightEnvelope
+import ./Tetris/RowRestore.bend as RowRestore
+import ./Tetris/RowSupport.bend as RowSupport
+import ./Tetris/ParentRestore.bend as ParentRestore
+import ./Tetris/Submasks.bend as Submasks
+import ./Tetris/InverseGrid.bend as Inverse
 
 # Proof-facing predicates stay outside the runtime core.
 def column_valid(+column: U32) -> Bool:
@@ -417,7 +417,7 @@ law draw_effect:
   for +board: Game.Board
   for +mask: U32
   for +piece: Game.Piece
-  Rules.DrawEffect(board, piece, Game.draw(Game.State{board, mask}, piece))
+  State.DrawEffect(board, piece, Game.draw(Game.State{board, mask}, piece))
 
 # Guarantees: drawing from an exhausted bag behaves exactly like a fresh full bag.
 # Why it matters: the next bag must begin only after the previous bag is exhausted.
@@ -454,7 +454,7 @@ law other_piece_preserved:
   for +piece: Game.Piece
   for +other: Game.Piece
   for different: {piece != other : Game.Piece}
-  Rules.OtherPiece(Game.refill(mask, U32.is_zero(mask)), other, Game.draw(Game.State{board, mask}, piece))
+  State.OtherPiece(Game.refill(mask, U32.is_zero(mask)), other, Game.draw(Game.State{board, mask}, piece))
 
 # Guarantees: clearing a board with no full row changes neither board nor count.
 # Why it matters: ordinary placements cannot lose cells to a nonexistent clear.
@@ -469,7 +469,7 @@ law play_line_bound:
   for turn: Game.Turn
   for rotation: Game.Rotation
   for column: Nat
-  Rules.LinesBound(Game.play(turn, rotation, column))
+  State.LinesBound(Game.play(turn, rotation, column))
 
 # Guarantees: every opening piece and rotation has a safe drop in column zero,
 #   leaving four cells, no cleared lines, and six pieces in the bag.
@@ -478,14 +478,14 @@ law opening_drop:
   for +piece: Game.Piece
   for rotation: Game.Rotation
   exs state: Game.State
-  {Rules.play_draw(Game.draw(Game.init(), piece), rotation, 0n) == Game.Played{state, 0n} : Game.Outcome} &
-  {Rules.state_cells(state) == 4n : Nat} & {Rules.state_bag_count(state) == 6n : Nat}
+  {State.play_draw(Game.draw(Game.init(), piece), rotation, 0n) == Game.Played{state, 0n} : Game.Outcome} &
+  {State.state_cells(state) == 4n : Nat} & {State.state_bag_count(state) == 6n : Nat}
 
 # Guarantees: loss means exactly that some column contains a cell in rows 20..31.
 # Why it matters: playable row 19 is safe; overflow is assessed after line clears.
 law loss_matches_ceiling:
   for +board: Game.Board
-  {Game.is_lost(board) == Rules.overflow(board) : Bool}
+  {Game.is_lost(board) == State.overflow(board) : Bool}
 
 # Guarantees: bounds are checked before placement and loss is checked on the
 #   board returned by line clearing, with its bag mask and line count intact.
@@ -494,7 +494,7 @@ law clear_before_loss:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  {Game.play(turn, rotation, column) == Rules.expected_play(turn, rotation, column) : Game.Outcome}
+  {Game.play(turn, rotation, column) == State.expected_play(turn, rotation, column) : Game.Outcome}
 
 # Guarantees: a full-row mask bit is set exactly when all ten physical cells are occupied.
 # Why it matters: clearing must identify complete rows, including overflow rows, without missing or inventing one.
@@ -703,7 +703,7 @@ law merge_union:
 # Guarantees: the actual initial board is normalized and below the loss ceiling.
 # Why it matters: successful-state preservation must start from the real new-game board.
 law initial_board_valid:
-  Rules.BoardValid(Game.empty())
+  State.BoardValid(Game.empty())
 
 # Guarantees: every successful play from a board without full rows leaves no full rows and no cells above row 19.
 # Why it matters: the executable four-step clear and loss classification preserve the board contract along successful histories.
@@ -711,21 +711,21 @@ law successful_board_preserved:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  for normalized: {Game.full_rows(Rules.turn_board(turn)) == 0 : U32}
-  Rules.BoardPreserved(Game.play(turn, rotation, column))
+  for normalized: {Game.full_rows(State.turn_board(turn)) == 0 : U32}
+  State.BoardPreserved(Game.play(turn, rotation, column))
 
 # Guarantees: the real initial bag contains only the seven standard piece bits.
 # Why it matters: subset preservation needs a valid starting point.
 law initial_bag_valid:
-  Rules.BagValid(Rules.state_bag(Game.init()))
+  State.BagValid(State.state_bag(Game.init()))
 
 # Guarantees: a successful draw from a seven-bit bag leaves a seven-bit remaining bag, including refill.
 # Why it matters: internal raw constructors must not introduce extra pieces along admitted draws.
 law draw_bag_preserved:
   for +state: Game.State
   for +piece: Game.Piece
-  for valid: Rules.BagValid(Rules.state_bag(state))
-  Rules.DrawBagValid(Game.draw(state, piece))
+  for valid: State.BagValid(State.state_bag(state))
+  State.DrawBagValid(Game.draw(state, piece))
 
 # Guarantees: a successful play retains the seven-bit bag subset contract supplied by its turn.
 # Why it matters: board placement and clearing must not corrupt draw bookkeeping.
@@ -733,15 +733,15 @@ law play_bag_preserved:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  for valid: Rules.BagValid(Rules.turn_bag(turn))
-  Rules.PlayBagValid(Game.play(turn, rotation, column))
+  for valid: State.BagValid(State.turn_bag(turn))
+  State.PlayBagValid(Game.play(turn, rotation, column))
 
 # Guarantees: every accepted draw removes exactly one physical set bit from the effective bag, after any refill.
 # Why it matters: exact seven-draw accounting needs a decreasing count tied to actual draw, rather than a popcount assumption.
 law draw_removes_one:
   for +state: Game.State
   for +piece: Game.Piece
-  Rules.DrawCount(Game.refill(Rules.state_bag(state), U32.is_zero(Rules.state_bag(state))), Game.draw(state, piece))
+  State.DrawCount(Game.refill(State.state_bag(state), U32.is_zero(State.state_bag(state))), Game.draw(state, piece))
 
 # Guarantees: Every recorded accepted draw within one non-refilling epoch consumes one bit, across the whole history.
 # Why it matters: This lifts exact executable draw counting by induction; the remaining count is not assumed.
@@ -797,8 +797,8 @@ law successful_play_conserves_cells:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  for valid: Rules.BoardValid(Rules.turn_board(turn))
-  Rules.PlayBalance(Rules.turn_board(turn), Game.play(turn, rotation, column))
+  for valid: State.BoardValid(State.turn_board(turn))
+  State.PlayBalance(State.turn_board(turn), Game.play(turn, rotation, column))
 
 # Guarantees: every actual successful game history from a live normalized board ends live/normalized and balances total cells, reported lines and piece count.
 # Why it matters: whole-history conservation must follow executable draw/play steps and derived successor validity, not assumed per-step invariants.
@@ -806,11 +806,11 @@ law game_history_conserves_cells:
   for +records: +List<History.PlayRecord>
   for +start: Game.State
   for +end: Game.State
-  for initial: Rules.BoardValid(Rules.state_board(start))
+  for initial: State.BoardValid(State.state_board(start))
   for history: History.GameHistory(records, start, end)
-  Rules.BoardValid(Rules.state_board(end)) &
-  {Nat.add(Cells.total(Rules.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
-    Nat.add(Cells.total(Rules.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}
+  State.BoardValid(State.state_board(end)) &
+  {Nat.add(Cells.total(State.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
+    Nat.add(Cells.total(State.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}
 
 # Guarantees: every board reached by an actual successful game history from init has an even physical occupied-cell count.
 # Why it matters: four-cell additions and ten-cell line deletions exclude all odd-count states from new-game reachability.
@@ -818,7 +818,7 @@ law new_game_cells_even:
   for +records: +List<History.PlayRecord>
   for +end: Game.State
   for history: History.GameHistory(records, Game.init(), end)
-  {ArithmeticSpec.parity(Cells.total(Rules.state_board(end))) == False{} : Bool}
+  {ArithmeticSpec.parity(Cells.total(State.state_board(end))) == False{} : Bool}
 
 # Guarantees: an actual successful history returning to the same board after 7*bags plays has a bag count divisible by five.
 # Why it matters: 28 cells per bag and ten per line rule out one-through-four-bag exact board cycles; five-phase families meet the first counting constraint.
@@ -827,9 +827,9 @@ law same_board_bag_cycle_multiple_five:
   for +start: Game.State
   for +end: Game.State
   for +bags: Nat
-  for initial: Rules.BoardValid(Rules.state_board(start))
+  for initial: State.BoardValid(State.state_board(start))
   for history: History.GameHistory(records, start, end)
-  for same: {Rules.state_board(end) == Rules.state_board(start) : Game.Board}
+  for same: {State.state_board(end) == State.state_board(start) : Game.Board}
   for pieces: {History.plays(records) == Nat.mul(bags, 7n) : Nat}
   {ArithmeticSpec.mod_five(bags) == 0n : Nat}
 
@@ -979,7 +979,7 @@ law bag_batches_are_continuous:
 # Guarantees: The actual initial state has a normalized live board and a seven-bit bag.
 # Why it matters: Successful-history preservation needs the complete real initial contract.
 law initial_state_valid:
-  Rules.StateValid(Game.init())
+  State.StateValid(Game.init())
 
 # Guarantees: Every actual successful draw/play history from a valid state ends with a normalized live board and a seven-bit bag.
 # Why it matters: This composes draw and play bag/board preservation across board-evolving histories, without promising successful extension.
@@ -987,9 +987,9 @@ law game_history_state_valid:
   for +records: +List<History.PlayRecord>
   for +start: Game.State
   for +end: Game.State
-  for initial: Rules.StateValid(start)
+  for initial: State.StateValid(start)
   for history: History.GameHistory(records, start, end)
-  Rules.StateValid(end)
+  State.StateValid(end)
 
 # Guarantees: Every successful placement preserves the turn remaining mask exactly, not only its seven-bit range.
 # Why it matters: A piece is consumed once at draw; placement/clearing must not consume another bit or change bag phase.
@@ -997,7 +997,7 @@ law play_preserves_remaining:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  Rules.PlayMask(Rules.turn_bag(turn), Game.play(turn, rotation, column))
+  State.PlayMask(State.turn_bag(turn), Game.play(turn, rotation, column))
 
 # Guarantees: Projecting any actual successful game history yields an exact continuous accepted bag draw trace with the actual endpoint masks.
 # Why it matters: This connects bag-only observations to board-evolving draw/play execution; it does not itself partition complete and partial bags.
@@ -1006,7 +1006,7 @@ law game_history_bag_trace:
   for +start: Game.State
   for +end: Game.State
   for history: History.GameHistory(records, start, end)
-  BagRunSpec.Run(BagRunSpec.project(records), Rules.state_bag(start), Rules.state_bag(end))
+  BagRunSpec.Run(BagRunSpec.project(records), State.state_bag(start), State.state_bag(end))
 
 # Guarantees: There is an actual legal 35-piece successful new-game trace returning to an empty exhausted board with 14 line clears.
 # Why it matters: This supplies a concrete five-bag return witness and makes the necessary counting bound attainable for a fixed ordering, not every ordering.
@@ -1044,7 +1044,7 @@ law game_history_bag_partition:
   for +records: +List<History.PlayRecord>
   for +end: Game.State
   for history: History.GameHistory(records, Game.init(), end)
-  BagPartitionSpec.BagPartition<BagRunSpec.project(records), Rules.state_bag(end)>
+  BagPartitionSpec.BagPartition<BagRunSpec.project(records), State.state_bag(end)>
 
 # Guarantees: Accepting a finite return tree gives admitted states, successful actual responses for every legal next piece, and a target at every reached leaf.
 # Why it matters: Parallel producers must supply one online branching strategy; separate plans chosen with knowledge of future bag orders cannot satisfy this contract. Target closure is a separate obligation.
@@ -1267,8 +1267,8 @@ law potential_play_bound:
   for +turn: Game.Turn
   for +rotation: Game.Rotation
   for +column: Nat
-  for valid: Rules.BoardValid(Rules.turn_board(turn))
-  Potential.PlayBound(Rules.turn_board(turn),Game.play(turn,rotation,column))
+  for valid: State.BoardValid(State.turn_board(turn))
+  Potential.PlayBound(State.turn_board(turn),Game.play(turn,rotation,column))
 
 # Guarantees: Every actual successful history from a valid board to solid columns has initial potential at most four times its number of placements.
 # Why it matters: Reaching a solid target in a finite placement horizon requires enough new cells; the theorem neither constructs a history nor proves an online survival strategy.
@@ -1276,10 +1276,10 @@ law potential_history_bound:
   for +records: +List<History.PlayRecord>
   for +start: Game.State
   for +end: Game.State
-  for valid: Rules.BoardValid(Rules.state_board(start))
+  for valid: State.BoardValid(State.state_board(start))
   for history: History.GameHistory(records,start,end)
-  for solid: {Solid.columns(Rules.state_board(end)) == True{} : Bool}
-  {Nat.is_le(Potential.value(Rules.state_board(start)),Nat.mul(History.plays(records),4n)) == True{} : Bool}
+  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
+  {Nat.is_le(Potential.value(State.state_board(start)),Nat.mul(History.plays(records),4n)) == True{} : Bool}
 
 # Guarantees: Every actual successful history from a valid board to solid columns within the placement-depth limit has prunable(start,depth) equal to false.
 # Why it matters: A true cutoff excludes this finite solid-return goal; it does not classify the board as losing in general or guarantee that an unpruned board has a return.
@@ -1288,11 +1288,11 @@ law potential_pruning_sound:
   for +start: Game.State
   for +end: Game.State
   for +depth: Nat
-  for valid: Rules.BoardValid(Rules.state_board(start))
+  for valid: State.BoardValid(State.state_board(start))
   for history: History.GameHistory(records,start,end)
-  for solid: {Solid.columns(Rules.state_board(end)) == True{} : Bool}
+  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
   for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
-  {Potential.prunable(Rules.state_board(start),depth) == False{} : Bool}
+  {Potential.prunable(State.state_board(start),depth) == False{} : Bool}
 
 # Guarantees: For every raw board and natural depth, pruning is exactly the strict comparison of four times depth against the independently specified physical potential.
 # Why it matters: An always-false filter or an off-by-one cutoff must not satisfy only the no-false-rejection theorem; equality at the placement budget remains unpruned.
@@ -1349,11 +1349,11 @@ law return_budget_sound:
   for +end: Game.State
   for +depth: Nat
   for +cap: Nat
-  for valid: Rules.BoardValid(Rules.state_board(start))
+  for valid: State.BoardValid(State.state_board(start))
   for history: History.GameHistory(records,start,end)
-  for terminal: {Nat.is_le(Potential.value(Rules.state_board(end)),cap) == True{} : Bool}
+  for terminal: {Nat.is_le(Potential.value(State.state_board(end)),cap) == True{} : Bool}
   for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
-  {ReturnBudget.prunable(Rules.state_board(start),depth,cap) == False{} : Bool}
+  {ReturnBudget.prunable(State.state_board(start),depth,cap) == False{} : Bool}
 
 # Guarantees: On every raw board and natural depth/cap, the filter is exactly cap plus four times depth strictly below the physical potential specification.
 # Why it matters: Equality remains unpruned, and an always-false filter must not satisfy only the no-false-rejection claim.
@@ -1464,8 +1464,8 @@ law boundary_key_range:
 # Why it matters: Deduplication must preserve the exact board and bag at the researched frontier without truncation collisions.
 law boundary_key_round_trip:
   for +state: Game.State
-  for exhausted: {Rules.state_bag(state) == 0 : U32}
-  for within: {Nat.is_le(Return.board_height(Rules.state_board(state)),8n) == True{} : Bool}
+  for exhausted: {State.state_bag(state) == 0 : U32}
+  for within: {Nat.is_le(Return.board_height(State.state_board(state)),8n) == True{} : Bool}
   {BoundaryKey.decode(BoundaryKey.encode(state)) == state : Game.State}
 
 # Guarantees: For every raw state, packing rejects exactly an out-of-domain bag or height; every accepted key decodes to that exact state and satisfies the boundary domain.
@@ -1533,7 +1533,7 @@ law packed_rows_play:
   for live: {Game.is_lost(board) == False{} : Bool}
   for packed: {Occupancy.packed(board) == True{} : Bool}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
-  {Occupancy.packed(Rules.state_board(next)) == True{} : Bool}
+  {Occupancy.packed(State.state_board(next)) == True{} : Bool}
 
 # Guarantees: every finite actual successful draw/play history starting at init ends with collective prefix-one row coverage.
 # Why it matters: this excludes globally gapped raw boards from reachable states while leaving safe continuation and survival open.
@@ -1541,7 +1541,7 @@ law packed_rows_history:
   for +records: +List<History.PlayRecord>
   for +end: Game.State
   for history: History.GameHistory(records,Game.init(),end)
-  {Occupancy.packed(Rules.state_board(end)) == True{} : Bool}
+  {Occupancy.packed(State.state_board(end)) == True{} : Bool}
 
 # Guarantees: the maximum column height equals the height of their complete occupied-row OR, including overflow.
 # Why it matters: search height bounds and collective-row proofs must measure the same physical board.
@@ -1572,7 +1572,7 @@ law packed_clear_height:
   for +board: Game.Board
   for packed: {Occupancy.packed(board) == True{} : Bool}
   {Nat.add(Return.board_height(Occupancy.result(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board))))),
-    Rules.lines(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board))))) == Return.board_height(board) : Nat}
+    State.lines(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board))))) == Return.board_height(board) : Nat}
 
 # Guarantees: a fitting canonical hard drop from a live board keeps height between its old height and four more, before clearing.
 # Why it matters: temporary overflow must be included in complete search envelopes.
@@ -1599,8 +1599,8 @@ law successful_height_bounds:
   for live: {Game.is_lost(board) == False{} : Bool}
   for packed: {Occupancy.packed(board) == True{} : Bool}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
-  {Nat.is_le(Return.board_height(board),Nat.add(Return.board_height(Rules.state_board(next)),lines)) == True{} : Bool} &
-  {Nat.is_le(Nat.add(Return.board_height(Rules.state_board(next)),lines),Nat.add(Return.board_height(board),4n)) == True{} : Bool}
+  {Nat.is_le(Return.board_height(board),Nat.add(Return.board_height(State.state_board(next)),lines)) == True{} : Bool} &
+  {Nat.is_le(Nat.add(Return.board_height(State.state_board(next)),lines),Nat.add(Return.board_height(board),4n)) == True{} : Bool}
 
 # Guarantees: successful play from a live packed board has pre-clear merged height equal to successor height plus actual reported lines.
 # Why it matters: temporary-height bounds must refer to the actual merged board, rather than an unrelated or guessed line count.
@@ -1615,7 +1615,7 @@ law successful_merge_height:
   for live: {Game.is_lost(board) == False{} : Bool}
   for packed: {Occupancy.packed(board) == True{} : Bool}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
-  {Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)) == Nat.add(Return.board_height(Rules.state_board(next)),lines) : Nat}
+  {Return.board_height(Game.merge(board,Game.shape(piece,rotation),column)) == Nat.add(Return.board_height(State.state_board(next)),lines) : Nat}
 
 # Guarantees: in any actual successful history from a valid packed start, either endpoint height is at most the other plus four per placement.
 # Why it matters: fixed-memory horizon bounds must accumulate through actual draws, including bag refill.
@@ -1623,11 +1623,11 @@ law history_height_bounds:
   for +records: +List<History.PlayRecord>
   for +start: Game.State
   for +end: Game.State
-  for valid: Rules.StateValid(start)
-  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for valid: State.StateValid(start)
+  for packed: {Occupancy.packed(State.state_board(start)) == True{} : Bool}
   for history: History.GameHistory(records,start,end)
-  {Nat.is_le(Return.board_height(Rules.state_board(end)),Nat.add(Return.board_height(Rules.state_board(start)),Nat.mul(4n,History.plays(records)))) == True{} : Bool} &
-  {Nat.is_le(Return.board_height(Rules.state_board(start)),Nat.add(Return.board_height(Rules.state_board(end)),Nat.mul(4n,History.plays(records)))) == True{} : Bool}
+  {Nat.is_le(Return.board_height(State.state_board(end)),Nat.add(Return.board_height(State.state_board(start)),Nat.mul(4n,History.plays(records)))) == True{} : Bool} &
+  {Nat.is_le(Return.board_height(State.state_board(start)),Nat.add(Return.board_height(State.state_board(end)),Nat.mul(4n,History.plays(records)))) == True{} : Bool}
 
 # Guarantees: a middle state on two actual successful history segments from a valid packed start obeys the 20-row and both endpoint-cap envelopes.
 # Why it matters: excluding a parent above the bound must preserve every history with the supplied endpoint caps and actual segment lengths.
@@ -1639,13 +1639,13 @@ law history_parent_envelope:
   for +end: Game.State
   for +start_cap: Nat
   for +end_cap: Nat
-  for valid: Rules.StateValid(start)
-  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for valid: State.StateValid(start)
+  for packed: {Occupancy.packed(State.state_board(start)) == True{} : Bool}
   for first: History.GameHistory(prefix,start,middle)
   for last: History.GameHistory(suffix,middle,end)
-  for start_bound: {Nat.is_le(Return.board_height(Rules.state_board(start)),start_cap) == True{} : Bool}
-  for end_bound: {Nat.is_le(Return.board_height(Rules.state_board(end)),end_cap) == True{} : Bool}
-  {Nat.is_le(Return.board_height(Rules.state_board(middle)),HeightEnvelope.parent(start_cap,end_cap,History.plays(prefix),History.plays(suffix))) == True{} : Bool}
+  for start_bound: {Nat.is_le(Return.board_height(State.state_board(start)),start_cap) == True{} : Bool}
+  for end_bound: {Nat.is_le(Return.board_height(State.state_board(end)),end_cap) == True{} : Bool}
+  {Nat.is_le(Return.board_height(State.state_board(middle)),HeightEnvelope.parent(start_cap,end_cap,History.plays(prefix),History.plays(suffix))) == True{} : Bool}
 
 # Guarantees: the actual current merged board on a successful capped-endpoint history obeys the 24-row and both directional envelopes; remaining includes the current placement.
 # Why it matters: inverse search must not discard a valid transient board by omitting the current drop from either horizon count.
@@ -1662,14 +1662,14 @@ law history_temporary_envelope:
   for +lines: Nat
   for +start_cap: Nat
   for +end_cap: Nat
-  for valid: Rules.StateValid(start)
-  for packed: {Occupancy.packed(Rules.state_board(start)) == True{} : Bool}
+  for valid: State.StateValid(start)
+  for packed: {Occupancy.packed(State.state_board(start)) == True{} : Bool}
   for first: History.GameHistory(prefix,start,middle)
-  for accepted: {Rules.play_draw(Game.draw(middle,piece),rotation,column) == Game.Played{next,lines} : Game.Outcome}
+  for accepted: {State.play_draw(Game.draw(middle,piece),rotation,column) == Game.Played{next,lines} : Game.Outcome}
   for last: History.GameHistory(suffix,next,end)
-  for start_bound: {Nat.is_le(Return.board_height(Rules.state_board(start)),start_cap) == True{} : Bool}
-  for end_bound: {Nat.is_le(Return.board_height(Rules.state_board(end)),end_cap) == True{} : Bool}
-  {Nat.is_le(Return.board_height(Game.merge(Rules.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}
+  for start_bound: {Nat.is_le(Return.board_height(State.state_board(start)),start_cap) == True{} : Bool}
+  for end_bound: {Nat.is_le(Return.board_height(State.state_board(end)),end_cap) == True{} : Bool}
+  {Nat.is_le(Return.board_height(Game.merge(State.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}
 
 # Guarantees: cellwise OR cannot change full-row status outside the overlay's actual occupied rows.
 # Why it matters: the inverse support argument must preserve untouched rows even on raw overflow boards.
@@ -1710,7 +1710,7 @@ law clear_sprite_row_bound:
   for +rotation: Game.Rotation
   for +column: Nat
   for +normalized: {Game.full_rows(board) == 0 : U32}
-  {Nat.is_le(Rules.lines(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+  {Nat.is_le(State.lines(Game.clear(4n,Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
     Game.merge(board,Game.shape(piece,rotation),column),0n,
     U32.is_zero(Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column))))),
     Cells.column_count(Occupancy.rows(RowSupport.sprite(board,Game.shape(piece,rotation),column)))) == True{} : Bool}
@@ -1760,7 +1760,7 @@ law restore_parent_after_play:
   for live: {Game.is_lost(board) == False{} : Bool}
   for normalized: {Game.full_rows(board) == 0 : U32}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
-  {ParentRestore.restore(Rules.state_board(next),Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
+  {ParentRestore.restore(State.state_board(next),Game.full_rows(Game.merge(board,Game.shape(piece,rotation),column)),
     RowSupport.sprite(board,Game.shape(piece,rotation),column)) == board : Game.Board}
 
 # Guarantees: every mask using only allowed row bits occurs in the structural enumeration.
@@ -1888,7 +1888,7 @@ law geometric_predecessor_covered:
   for live: {Game.is_lost(board) == False{} : Bool}
   for normalized: {Game.full_rows(board) == 0 : U32}
   for accepted: {Game.play(Game.Turn{board,remaining,piece},rotation,column) == Game.Played{next,lines} : Game.Outcome}
-  Inverse.Covered(Rules.state_board(next),piece,board,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation)))
+  Inverse.Covered(State.state_board(next),piece,board,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation)))
 
 # Guarantees: every successful draw restores its exact previous bag from zero or the child mask with the piece bit restored.
 # Why it matters: inverse traversal must retain both exhausted-bag refill and nonempty-bag cases.
@@ -1917,7 +1917,7 @@ law inverse_replay_complete:
   for +piece: Game.Piece
   for +move: Policy.AtlasMove
   for +lines: Nat
-  for valid: Rules.StateValid(parent)
+  for valid: State.StateValid(parent)
   for accepted: {InverseState.replay(parent,piece,move) == Game.Played{child,lines} : Game.Outcome}
   {InverseState.accept(child,parent,piece,move) == True{} : Bool}
 
@@ -1941,6 +1941,6 @@ law inverse_state_predecessor_covered:
   for +column: Nat
   for +child: Game.State
   for +lines: Nat
-  for valid: Rules.StateValid(parent)
+  for valid: State.StateValid(parent)
   for accepted: {InverseState.replay(parent,piece,Policy.AtlasMove{rotation,column}) == Game.Played{child,lines} : Game.Outcome}
-  InverseState.Covered(child,piece,parent,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,Rules.state_board(parent)),Game.shape(piece,rotation)))
+  InverseState.Covered(child,piece,parent,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,State.state_board(parent)),Game.shape(piece,rotation)))

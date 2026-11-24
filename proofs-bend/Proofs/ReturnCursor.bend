@@ -1,10 +1,10 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Rules/Equality.bend as Exact
-import ../Rules/Policy.bend as Policy
-import ../Rules/Return.bend as Return
-import ../Rules/ReturnDag.bend as Dag
-import ../Rules/ReturnCursor.bend as Cursor
+import ../Tetris/Equality.bend as Exact
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/Return.bend as Return
+import ../Tetris/ReturnDag.bend as Dag
+import ../Tetris/ReturnCursor.bend as Cursor
 import ./Arithmetic.bend as Arithmetic
 import ./Equality.bend as Equality
 import ./ReturnDag.bend as DagProof

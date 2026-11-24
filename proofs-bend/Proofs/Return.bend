@@ -1,8 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
-import ../Rules/Return.bend as R
-import ../Rules/Policy.bend as P
-import ../Rules/Equality.bend as E
+import ../Tetris/Return.bend as R
+import ../Tetris/Policy.bend as P
+import ../Tetris/Equality.bend as E
 import ./Equality.bend as Equality
 import ./Policy.bend as Policy
 import ./Arithmetic.bend as A
