@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) checks the first
+closure round's nine retained boards and rules out exact
+one-bag renewal within that set.
+
 [PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) verifies complete
 handoffs at phases four and six and checks two rounds of closure
 pruning on the expanded candidate.

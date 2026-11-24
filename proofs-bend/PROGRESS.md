@@ -4380,3 +4380,12 @@ continuations and supplies a complete handoff from each of the
 two phases previously absent after one pruning round. All five
 phases occur among the nine starts that survive the first round.
 The next round still eliminates every start.
+
+
+## Exact return obstruction for the nine retained boards
+
+[NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) exhausts 635 mask
+layers by dual inverse enumeration and empty-child induction.
+All five rank-seven layers are empty, and a direct census
+finds no first draw that can force return from a named start.
+Larger targets and longer renewals remain open.

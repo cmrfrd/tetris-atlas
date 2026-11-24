@@ -85,3 +85,8 @@ peaked at 81 MiB per observed command. The fold jobs peaked at
 The focused checks passed. The maintained Bend sources and
 build gates are unchanged. The full Bend suite, optional
 BendTT and native/SQLite gates, and root Rust gates were skipped.
+
+
+[NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) checks alternative
+moves into those same nine boards and rules out a guaranteed
+one-bag return to the set.

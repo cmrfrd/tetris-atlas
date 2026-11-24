@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[NINE-BOARD-RETURN.md](NINE-BOARD-RETURN.md) checks 635 exact
+mask layers. No policy forces a one-bag return to the nine
+starts retained during closure pruning. Larger safe sets and
+longer renewals remain open.
+
 [PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) supplies checked
 two-bag continuations from one reached phase-four and one reached
 phase-six start. The 6,683-option menu retains all five phases
