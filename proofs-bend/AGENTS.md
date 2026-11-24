@@ -966,6 +966,13 @@ prefix to a complete suffix layer, then independently replay any counterprefix
 against every placement. State the exact target family when lifting a one-bag
 obstruction to repeated bag boundaries.
 
+When reversing from a known source board over a fixed number of bags, use
+cell conservation to bound deleted source rows. Verify retention of each
+surviving source row in order at the bottom of the descendant. Apply this at
+every layer only when the source and elapsed placement count are fixed. Keep
+the filtered recurrence scoped to states reachable from that source.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 For compact bag handoffs, follow [COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md).
 Bind every exact leaf to its checked continuation and validate the
 weighted endpoint histogram before expanding a frontier. Require

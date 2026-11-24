@@ -5014,3 +5014,12 @@ verifies the 3,399-board necessary first-I preimage at the complete
 130-cell phase-zero bound. Old row inclusion rules out every
 candidate as a two-bag descendant of the fixed 74-cell anchor.
 The three-bag return from this anchor into the 112 is impossible.
+
+## Exclude both phase-four anchors of the mixed 433-board family
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+checks all suffix masks for each anchor with an old-row constraint
+at every inverse layer. From 74 cells I then L leaves an empty layer.
+From 54 cells I then O does the same. The checked two-bag policies
+from the 433 cannot be completed to a closed five-bag cycle by any
+legal placements during the next three bags.

@@ -223,6 +223,54 @@ preimage. Evidence is indexed by
 `artifacts/phase-zero-to-112-anchor/delivery.json`, SHA-256
 `efe646d0b00fb21c5f4abe3418122f24aba98050668f142b8ca4f6e8e1419adc`.
 
+## Exclude both anchors for the mixed 433-board target
+
+Mix all 321 original phase-eight boards with the 112 additions.
+Their checked two-bag continuations reach one of two fixed
+phase-four boards. The policies for 417 starts reach the
+74-cell anchor, and those for 16 reach the 54-cell anchor.
+
+From the 74-cell board, at most 81 of these destinations satisfy
+old-row inclusion after three bags. From the 54-cell board only
+12 do. Apply the same necessary condition at every reverse-search
+layer. At a board with `r` pieces remaining, the cell count plus
+`4*r` starts at most at the anchor's cell count plus 84. The
+difference in units of ten is the number of lines cleared so
+far. Every state actually reached from the anchor passes the
+filter with that deletion budget. By backward induction, the
+filtered layers therefore retain every winning state reachable
+from the anchor, even though the filter also allows some boards
+that cannot be reached.
+
+The column enumerator uses a bitset dynamic program for allowed
+deletion counts. The independent row-grid checker enumerates
+old-row subsets and tests the surviving prefix. Both complete
+all 63 suffix masks at each anchor with zero unresolved layers.
+For the 74-cell anchor the exact five-piece layer after I then L
+is empty. For the 54-cell anchor the exact five-piece layer after
+I then O is empty. Both fixed prefixes exclude a guaranteed
+three-bag handoff from their respective anchors into the whole
+mixed target. A separate audit also excludes all 433 horizontal
+reflections as possible three-bag endpoints from either original
+anchor. This uses row inclusion directly and needs no game
+reflection assumption.
+
+Thus the checked two-bag continuations from the 433 cannot serve
+as the first two bags of a closed five-bag policy returning to
+that family, even with arbitrary legal placements for the next
+three bags. Other continuations, other families and guaranteed
+safe entry from empty remain open.
+
+Four workers run in each inverse pass. The 74- and 54-cell passes
+take 130.27 and 4.49 seconds at 167.4 and 72.6 MiB peak RSS per
+observed command, respectively. The first 74-cell launch stopped
+when a local variable shadowed the checker's work counter. The
+corrected run completed both independent enumerations. The local
+evidence index is
+`artifacts/phase-zero-anchor-433/delivery.json` at revision
+`dca3d785`, SHA-256
+`ca35efd20da6de11d3f572db408a3a027ba0b54ab38d2fe33ed71eeb434319e9`.
+
 ## Evidence and limits
 
 Four Game workers ran concurrently. The retry took 5.24 seconds

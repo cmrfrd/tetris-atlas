@@ -244,6 +244,13 @@ three-bag return from that board into the 112. The expanded catalog
 has empty closure across its 31,942 stored options, and the direct
 full-height predecessor search hit its caps.
 
+The mixed 433-board family also fails renewal through either of
+its two checked phase-four anchors. Exact reverse layers with
+old-row inclusion give a fixed adversarial prefix at each anchor.
+Adding reflections of the 433 gives no reachable three-bag
+destinations from either original anchor.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.
 Each guarantees four bags. The revised catalog prunes to
