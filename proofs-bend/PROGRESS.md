@@ -5268,3 +5268,14 @@ records forward and reverse hard-drop searches over 6,591 pairs.
 Of those, 321 are excluded, 4,806 hit both caps, and 1,464
 have concrete paths replayed in compiled Bend. The full prefix
 scan resumes from its verified receipts.
+
+## Check the all-order bag from the 74-cell route's destinations
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+excludes 2,306 of 2,316 candidate 130-cell destinations. Every
+exclusion has an opening I obstruction replayed with reversed
+move enumeration. Ten destinations remain open at four million
+placements each. The intersection excludes 14 of the 17
+remaining 74-cell starts. The compiled checker replays the known
+120-cell positive policy across all 5,040 orders and rejects
+three corrupted variants.

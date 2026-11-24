@@ -734,6 +734,45 @@ novel endpoint.
 Evidence is indexed by `artifacts/phase-four-74-no-clear/reachability-delivery.json`,
 SHA-256 `e959a8cc09623b3f2274edc142cd15acd1a38c8b5edfbcc792d3495ae8297eef`.
 
+## Check the all-order final bag from the possible destinations
+
+The 2,316 destinations of the preceding section enter a full
+bag search. At each state it requires a legal reply to each
+remaining draw before advancing. The search uses compiled Bend
+for moves and exact membership in the 4,490-board target at bag
+exhaustion. Digest-checked suffix carriers are used to reject
+states with no possible continuation. Membership in a carrier
+alone supplies no successful reply.
+
+A 120,000-placement pass excludes 2,306 destinations. All of
+those failures occur after an adversarial first I, and each is
+reproduced with the placement enumeration reversed. Ten remain
+open after a retry capped at four million placements each. The
+same discovery routine also exceeds its cap on five known
+positive controls. The positive control for acceptance uses
+the saved 293-node policy from the 120-cell singleton. It
+passes a fresh compiled Bend replay of all 5,040 orders. The
+checker rejects a removed endpoint, a wrong endpoint bag and a
+missing draw response.
+
+The four-worker coordinator scans fixed batches and caps each
+worker at 65,536 memo entries and 4.5 million indexed rows. Peak
+per-worker RSS is 512.6 MiB across the main passes and 737.3 MiB
+for the focused retry. The global prefix scan resumes from
+1,108 verified slices after the focused workers finish.
+
+The ten open destinations occur in the remaining pairs of
+only three of the 17 starts. The other 14 have no remaining
+candidate novel handoff through 130 cells and are excluded from
+the three-bag return into the 4,490. The broader catalog now has
+177 unresolved starts, 175 outside the 45. The slice with phase
+six restricted to the 126 has 91 unresolved starts, 89 outside
+the 45. These counts include other population tiers. The ten
+destination verdicts and the global 130-cell scan remain open.
+
+Evidence is indexed by `artifacts/phase-zero-expanded-130-prefix/all-order/delivery.json`,
+SHA-256 `4a259fb2a982332c027ca74ec799f503a886a236112d805bff5cd704ab3221a8`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

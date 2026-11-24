@@ -330,8 +330,10 @@ the recovered carrier with these starts and checking the
 two-bag footprint excludes 81 more, leaving 17 at 74 cells.
 Two-direction reachability excludes another 321 source-destination
 pairs. Compiled Bend replays concrete two-bag paths for 1,464 pairs.
-All 17 sources still have candidates, including pairs open at the
-work cap. The all-order 130-cell verdict and policy closure remain open.
+The scoped all-order final-bag search excludes 2,306 of their
+2,316 possible destinations. Only three of the 17 sources still have
+possible novel handoffs, with ten destinations open at the work cap.
+The global 130-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
