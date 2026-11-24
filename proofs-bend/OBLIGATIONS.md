@@ -2995,3 +2995,18 @@ lookup to tighten the S/L/J and T/L/J bounds. It compares with the existing
 index in the reverse placement order. No additional safe set, concrete
 return, or guaranteed entry follows from the recovered bounds.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-capped-lj-lookup).
+
+## Ranked entry into a sharded recurring policy
+
+The entry checker requires each current orbit to have a local controller
+and every legal draw to take it to the next frontier. The soundness proof
+uses the actual Game draw to distinguish rejection by the bag from an
+invalid move. With enough legal draws, the checked controller reaches a
+member of the recurring set. The new-game theorem joins this entry to
+the checked recurring policy.
+
+The ordinary checker, proof controls and two targeted mutations passed.
+The full suite and optional BendTT check were skipped for this change.
+An accepting certificate from the actual new game and a concrete
+sharded closed set remain open. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#compose-entry-with-recurring-closure).

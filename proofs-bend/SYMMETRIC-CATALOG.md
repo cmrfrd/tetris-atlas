@@ -608,3 +608,29 @@ is queued after the active search workers. Game results are pending.
 The preflight manifest under `artifacts/phase-zero-reflected-low-120/`
 is `lj-refinement-preflight.json`, SHA-256
 `9bd9b0a83d8ad3774321eab359380755897dc4c0a23bac6dc382d0b5d754a345`.
+
+## Compose entry with recurring closure
+
+A Bend2 entry plan lists successive state frontiers. Each level carries
+its own reply shards. The checker requires coverage of the current
+frontier and requires every legal draw from each local representative to
+have a successful reply into the next frontier. The last level targets
+the recurring set. The physical controller plays the current draw
+before passing the remaining input to the next level.
+
+`Laws.policy_entry_arrival` proves that a checked plan reaches the target
+given enough legal draws. A shorter input can stop at a waiting state.
+If the controller reports a rejected draw, the actual Game bag rejects
+that draw at the reported state. Invalid moves and top-outs are ruled out
+during entry. `Laws.policy_entry_new_game` composes this with sharded
+closure to cover every legal prefix from the actual empty board with a
+full bag. Entry membership is checked at the initial frontier, so the
+recurring set can begin after the opening.
+
+Six examples cover an external target, leftover draws, short input,
+an actually absent draw, missing targets and an unchecked later level.
+Two targeted mutations were rejected for ignoring a later check and
+treating a short prefix as sufficient. The ordinary checker covers 184
+public laws and 51 examples. The full suite and optional BendTT check
+were skipped for this change. The concrete accepting entry and closure
+certificates and their file-backed verification are still open.

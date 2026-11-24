@@ -46,3 +46,13 @@ def run(todo: +List<Game.Piece>, +shards: +List<Shard>) -> Game.State -> Bool:
     case Nil{}: state => True{}
     case Con{+piece, +rest}: state =>
       Policy.resume(run(rest, shards), advance(shards, state, piece))
+
+def has_draw(drawn: Maybe<&2, Game.Turn>) -> Bool:
+  match drawn:
+    case None{}: False{}
+    case Some{turn}: True{}
+
+def has_step(outcome: Maybe<&2, Game.Outcome>) -> Bool:
+  match outcome:
+    case None{}: False{}
+    case Some{value}: True{}

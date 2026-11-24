@@ -26,6 +26,12 @@ Separate coverage checks make these replies compose into a policy for arbitrary
 legal prefixes. The empty-board theorem requires its starting orbit to belong
 to a passing certificate.
 
+The [ranked entry checker](SYMMETRIC-CATALOG.md#compose-entry-with-recurring-closure)
+joins a finite sequence of sharded entry levels to a recurring policy. It
+checks all legal draws at each level and passes unused draws to the recurring
+policy after reaching its target. This supports certificates whose recurring
+set begins after the opening.
+
 [T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
 actual T24 opening and one online return program covering all 720 residual
 first-bag orders into 41 exact C states. `make check` checks that large fixture

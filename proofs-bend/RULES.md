@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 182 public laws and 45 checked example laws, with no changes
+work now supplies 184 public laws and 51 checked example laws, with no changes
 to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
 and Bun 1.3.9. The reflection extension passed `make check` and the targeted
 reflection mutations. The complete `make test` suite and optional BendTT kernel
@@ -36,6 +36,8 @@ legal draw at each stored state. Three laws lift that check to physical steps,
 arbitrary finite legal prefixes, and the actual initial state when its orbit
 is included. The sharded version adds four laws for composition of local
 checks, physical steps, arbitrary prefixes and actual initialization.
+The entry-plan laws prove finite progress into a target and compose that
+entry with recurring closure from `Game.init()`.
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) records the search implications.
 
 `collapse_column_count` and `collapse_full_row_count` additionally establish the

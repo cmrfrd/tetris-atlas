@@ -6,6 +6,7 @@ import ./Rules/Geometry.bend as Geometry
 import ./Rules/Reflection.bend as Reflection
 import ./Rules/ReflectionPolicy.bend as ReflectionPolicy
 import ./Rules/PolicyShards.bend as PolicyShards
+import ./Rules/PolicyEntry.bend as PolicyEntry
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
@@ -262,6 +263,29 @@ law policy_shards_closed_new_game:
   for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
   for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
   {PolicyShards.run(pieces, shards)(Game.init()) == True{} : Bool}
+
+# A checked entry plan reaches the target orbit set after enough legal draws.
+# A shorter prefix may wait. A rejected draw must come from the actual bag.
+law policy_entry_arrival:
+  for +plan: PolicyEntry.Plan
+  for +pieces: +List<Game.Piece>
+  for +safe: +List<Game.State>
+  for +state: Game.State
+  for +checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, PolicyEntry.start(plan, safe)) == True{} : Bool}
+  PolicyEntry.Entered(safe, PolicyEntry.enough(plan, pieces), PolicyEntry.enter(plan, pieces)(state))
+
+# An entry plan and a closed policy together cover every legal prefix from a new game.
+# Why it matters: the empty board can be outside the recurring set.
+law policy_entry_new_game:
+  for +plan: PolicyEntry.Plan
+  for +pieces: +List<Game.Piece>
+  for +safe: +List<Game.State>
+  for +shards: +List<PolicyShards.Shard>
+  for checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), PolicyEntry.start(plan, safe)) == True{} : Bool}
+  for closed: {PolicyShards.closed(shards, safe) == True{} : Bool}
+  {PolicyEntry.survives(PolicyEntry.enter(plan, pieces)(Game.init()), shards) == True{} : Bool}
 
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.

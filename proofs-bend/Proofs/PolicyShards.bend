@@ -107,3 +107,27 @@ def run_closed(+todo: +List<Game.Piece>, +shards: +List<Shards.Shard>, +represen
       ReflectedProof.resume_closed(representatives, Shards.advance(shards, state, piece), Shards.run(rest, shards),
         next => in_orbit => run_closed(rest, shards, representatives, next, checked, in_orbit),
         advance_closed(shards, representatives, state, piece, checked, member))
+
+def orient_presence(policy: +List<Policy.AtlasRule>, +drawn: Maybe<&2, Game.Turn>, direct: Bool) ->
+  {Shards.has_step(Reflected.orient(policy, drawn, direct)) == Shards.has_draw(drawn) : Bool}:
+  match drawn direct:
+    case None{} _: {==}
+    case Some{turn} True{}: {==}
+    case Some{turn} False{}: {==}
+
+def select_presence(policy: +List<Policy.AtlasRule>, direct: Bool, +state: Game.State, +piece: Game.Piece,
+  hit: Bool, otherwise: Unit -> Maybe<&2, Game.Outcome>,
+  later: {Shards.has_step(otherwise(Unit{})) == Shards.has_draw(Game.draw(state, piece)) : Bool}) ->
+  {Shards.has_step(Shards.select(hit, policy, direct, state, piece, otherwise)) ==
+    Shards.has_draw(Game.draw(state, piece)) : Bool}:
+  match hit:
+    case True{}: orient_presence(policy, Game.draw(state, piece), direct)
+    case False{}: later
+
+def advance_presence(+shards: +List<Shards.Shard>, +state: Game.State, +piece: Game.Piece) ->
+  {Shards.has_step(Shards.advance(shards, state, piece)) == Shards.has_draw(Game.draw(state, piece)) : Bool}:
+  match shards:
+    case Nil{}: orient_presence([], Game.draw(state, piece), True{})
+    case Con{Shards.Shard{+local, policy}, +rest}:
+      select_presence(policy, Policy.member(state, local), state, piece, Reflected.orbit_member(state, local),
+        unit => Shards.advance(rest, state, piece), advance_presence(rest, state, piece))
