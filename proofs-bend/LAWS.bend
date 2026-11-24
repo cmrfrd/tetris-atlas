@@ -287,6 +287,22 @@ law policy_entry_new_game:
   for closed: {PolicyShards.closed(shards, safe) == True{} : Bool}
   {PolicyEntry.survives(PolicyEntry.enter(plan, pieces)(Game.init()), shards) == True{} : Bool}
 
+# A stored exact state is found anywhere in the policy's representative list.
+law policy_member_complete:
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for found: Policy.Member(state, nodes)
+  {Policy.member(state, nodes) == True{} : Bool}
+
+# The head response takes priority whenever it matches the current visible turn.
+law policy_choose_first_match:
+  for +turn: Game.Turn
+  for +key: Game.Turn
+  for +move: Policy.AtlasMove
+  for +rest: +List<Policy.AtlasRule>
+  for same: {Policy.turn_same(turn, key) == True{} : Bool}
+  {Policy.choose(Con{Policy.AtlasRule{key, move}, rest}, turn) == move : Policy.AtlasMove}
+
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
 law standard_dimensions:

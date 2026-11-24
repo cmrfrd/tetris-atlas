@@ -323,6 +323,12 @@ def Laws.policy_entry_arrival(plan, pieces, safe, state, checked, member):
 def Laws.policy_entry_new_game(plan, pieces, safe, shards, checked, member, closed):
   PolicyEntry.survives_from_init(plan, pieces, safe, shards, checked, member, closed)
 
+def Laws.policy_member_complete(nodes, state, found):
+  PolicyProof.member_complete(nodes, state, found)
+
+def Laws.policy_choose_first_match(turn, key, move, rest, same):
+  PolicyProof.choose_first(turn, key, move, rest, same)
+
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)
 

@@ -14,34 +14,68 @@ def and_right(a: Bool, +b: Bool, proof: {Bool.and(a, b) == True{} : Bool}) -> {b
     case False{}: Empty.absurd({b == True{} : Bool}, A.false_true(proof))
     case True{}: proof
 
-def word_sound(+n: Nat, +left: Word(n), +right: Word(n), same: {E.word_same(n, left, right) == True{} : Bool}) -> {left == right : Word(n)}:
+def cmp_equal_heads(+bit: Bool, +tail: Cmp) ->
+  {Cmp.is_eq(Word.cmp.fin(bit, bit, tail)) == Cmp.is_eq(tail) : Bool}:
+  match bit tail:
+    case False{} LT{}: {==}
+    case False{} EQ{}: {==}
+    case False{} GT{}: {==}
+    case True{} LT{}: {==}
+    case True{} EQ{}: {==}
+    case True{} GT{}: {==}
+
+def cmp_different_heads(+bit: Bool, tail: Cmp) ->
+  {Cmp.is_eq(Word.cmp.fin(bit, Bool.not(bit), tail)) == False{} : Bool}:
+  match bit tail:
+    case False{} LT{}: {==}
+    case False{} EQ{}: {==}
+    case False{} GT{}: {==}
+    case True{} LT{}: {==}
+    case True{} EQ{}: {==}
+    case True{} GT{}: {==}
+
+def same_tail(+bit: Bool, +tail: Cmp,
+  same: {Cmp.is_eq(Word.cmp.fin(bit, bit, tail)) == True{} : Bool}) -> {Cmp.is_eq(tail) == True{} : Bool}:
+  Equal.trans(Bool, Cmp.is_eq(tail), Cmp.is_eq(Word.cmp.fin(bit, bit, tail)), True{},
+    Equal.sym(Bool, Cmp.is_eq(Word.cmp.fin(bit, bit, tail)), Cmp.is_eq(tail), cmp_equal_heads(bit, tail)), same)
+
+def different_tail(+bit: Bool, +tail: Cmp,
+  same: {Cmp.is_eq(Word.cmp.fin(bit, Bool.not(bit), tail)) == True{} : Bool}) -> Empty:
+  A.false_true(Equal.trans(Bool, False{}, Cmp.is_eq(Word.cmp.fin(bit, Bool.not(bit), tail)), True{},
+    Equal.sym(Bool, Cmp.is_eq(Word.cmp.fin(bit, Bool.not(bit), tail)), False{}, cmp_different_heads(bit, tail)), same))
+
+def word_sound(+n: Nat, +left: Word(n), +right: Word(n),
+  same: {Cmp.is_eq(Word.cmp(n, left, right)) == True{} : Bool}) -> {left == right : Word(n)}:
   match n:
     case 0n:
       match left right:
         case WNil{} WNil{}: {==}
     case 1n+p:
       match left right:
-        case WCon{False{}, a} WCon{False{}, b}:
-          WordEq.cons(p,False{}, a, b, word_sound(p, a, b, same))
-        case WCon{True{}, a} WCon{True{}, b}:
-          WordEq.cons(p,True{}, a, b, word_sound(p, a, b, same))
-        case WCon{False{}, a} WCon{True{}, b}:
-          Empty.absurd({WCon{False{}, a} == WCon{True{}, b} : Word(1n+p)}, A.false_true(same))
-        case WCon{True{}, a} WCon{False{}, b}:
-          Empty.absurd({WCon{True{}, a} == WCon{False{}, b} : Word(1n+p)}, A.false_true(same))
+        case WCon{False{}, +a} WCon{False{}, +b}:
+          WordEq.cons(p, False{}, a, b, word_sound(p, a, b, same_tail(False{}, Word.cmp(p, a, b), same)))
+        case WCon{True{}, +a} WCon{True{}, +b}:
+          WordEq.cons(p, True{}, a, b, word_sound(p, a, b, same_tail(True{}, Word.cmp(p, a, b), same)))
+        case WCon{False{}, +a} WCon{True{}, +b}:
+          Empty.absurd({WCon{False{}, a} == WCon{True{}, b} : Word(1n+p)},
+            different_tail(False{}, Word.cmp(p, a, b), same))
+        case WCon{True{}, +a} WCon{False{}, +b}:
+          Empty.absurd({WCon{True{}, a} == WCon{False{}, b} : Word(1n+p)},
+            different_tail(True{}, Word.cmp(p, a, b), same))
 
-def word_refl(+n: Nat, +word: Word(n)) -> {E.word_same(n, word, word) == True{} : Bool}:
+def word_refl(+n: Nat, +word: Word(n)) -> {Cmp.is_eq(Word.cmp(n, word, word)) == True{} : Bool}:
   match n:
     case 0n: {==}
     case 1n+p:
       match word:
-        case WCon{False{}, tail}: word_refl(p, tail)
-        case WCon{True{}, tail}: word_refl(p, tail)
+        case WCon{+bit, +tail}:
+          +order = Word.cmp(p, tail, tail)
+          Equal.trans(Bool, Cmp.is_eq(Word.cmp.fin(bit, bit, order)), Cmp.is_eq(order), True{},
+            cmp_equal_heads(bit, order), word_refl(p, tail))
 
 def column_sound(+left: U32, +right: U32, same: {E.column_same(left, right) == True{} : Bool}) -> {left == right : U32}:
   match left right:
-    case U32{a} U32{b}:
-      WordEq.u32( a, b, word_sound(32n, a, b, same))
+    case U32{a} U32{b}: WordEq.u32(a, b, word_sound(32n, a, b, same))
 
 def column_refl(+value: U32) -> {E.column_same(value, value) == True{} : Bool}:
   match value:

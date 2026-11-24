@@ -20,6 +20,12 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ("policy-member-ignores-tail", "case False{}: otherwise(Unit{})", "case False{}: False{}",
+     "member_choose", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("policy-choose-ignores-matching-head", "case True{}: move", "case True{}: fallback(Unit{})",
+     "choose_first", "Proofs/Policy.bend", "Rules/Policy.bend"),
+    ("policy-column-ignores-right-word", "U32.is_eq(left, right)", "U32.is_eq(left, 0)",
+     "column_sound", "Proofs/Equality.bend", "Rules/Equality.bend"),
     ("policy-entry-ignores-later-level", "Bool.and(Shards.check_shards(shards, start(next, safe)), checked(next, safe))",
      "Bool.and(Shards.check_shards(shards, start(next, safe)), True{})", "enter_checked",
      "Proofs/PolicyEntry.bend", "Rules/PolicyEntry.bend"),

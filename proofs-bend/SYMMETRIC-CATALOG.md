@@ -743,9 +743,9 @@ certificate, rejects the deleted opening reply and wrong target bag,
 and replays all 5,040 orders into 1,628 distinct physical endpoints.
 The four runs use 1.54 to 1.94 observed seconds each and peak at
 105.1 MiB command RSS. The earlier structural build's replay reached
-the same endpoint count. The prototype remains outside the worktree
-proof entry because that entry exceeds its ten-CPU-second gate with
-the prototype. The checked structural version remains the default.
+the same endpoint count. The equality-only prototype exceeded the worktree proof entry's
+ten-CPU-second gate. The later [combined change](#check-native-word-equality-and-stop-at-the-first-match)
+passes the gate.
 
 The trial receipt `artifacts/sharded-actual-first-bag-fast-equality/summary.json`
 has SHA-256 `8b0eaad69510e089d52e826e7ec259e6e47322f29f7f31dd50bcd7505e4c19de`.
@@ -772,3 +772,27 @@ and the original forward command remains the fallback if it fails.
 The checkpoint receipt
 `artifacts/phase-zero-reflected-low-120/forward-filtered-preflight.json`
 has SHA-256 `3512d867a823d715fa7350930b92f4dbe356e06dafd341c84cc211c9516f9adb`.
+
+## Check native word equality and stop at the first match
+
+The proved column comparator uses `U32.is_eq` and compiles to a native
+word comparison. Its proof derives equality of the complete bit words
+from the comparison result, including overflow bits and remaining-bag
+words. State membership and move selection stop when the current
+list entry matches. Bend2 now proves that exact state membership finds
+a stored state anywhere in the list and that the first matching reply
+takes priority.
+
+In the exact first-bag state corpus, both implementations agree on
+all 2,048 sampled lookups. Both also return the same hit count across
+four 16,384-query runs. The structural lookup uses 4.91 to 5.09 seconds
+of process CPU and the combined lookup uses 0.071 to 0.090 seconds.
+A compiled control confirms that a match skips the unused tail and
+that a miss still consults it. The isolated query measurements cover
+this list workload. A new end-to-end timing of the combined build
+remains pending.
+
+The ordinary proof gate and proof controls pass with 186 public laws
+and 51 examples. Focused mutations reject dropping the tail, skipping
+the first reply and ignoring a column word. The full suite and optional
+BendTT check were skipped for this change.

@@ -80,7 +80,7 @@ def pick(+policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state: G.State, +
       g
 
 def member_choose(+state: G.State, +head: G.State, +tail: +List<G.State>, same: Bool,
-  aligned: {E.state_same(state, head) == same : Bool}, checked: {Bool.or(same, P.member(state, tail)) == True{} : Bool},
+  aligned: {E.state_same(state, head) == same : Bool}, checked: {P.member_next(same, unit => P.member(state, tail)) == True{} : Bool},
   recurse: {P.member(state, tail) == True{} : Bool} -> P.Member(state, tail)) -> P.Member(state, Con{head, tail}):
   match same:
     case True{}: Inl{Equality.state_sound(state, head, aligned)}
@@ -91,6 +91,32 @@ def member_sound(+nodes: +List<G.State>, +state: G.State, checked: {P.member(sta
     case Nil{}: A.false_true(checked)
     case Con{+head, +tail}:
       member_choose(state, head, tail, E.state_same(state, head), {==}, checked, later => member_sound(tail, state, later))
+
+def member_from_tail(same: Bool, otherwise: Unit -> Bool, found: {otherwise(Unit{}) == True{} : Bool}) ->
+  {P.member_next(same, otherwise) == True{} : Bool}:
+  match same:
+    case True{}: {==}
+    case False{}: found
+
+def member_complete(+nodes: +List<G.State>, +state: G.State, found: P.Member(state, nodes)) ->
+  {P.member(state, nodes) == True{} : Bool}:
+  match nodes:
+    case Nil{}: Empty.absurd({False{} == True{} : Bool}, found)
+    case Con{+head, +tail}:
+      match found:
+        case Inl{equal}:
+          %Equal.sym(Bool, E.state_same(state, head), True{}, Equality.state_complete(state, head, equal)) :
+            {P.member_next(_, unit => P.member(state, tail)) == True{} : Bool}
+          {==}
+        case Inr{later}:
+          member_from_tail(E.state_same(state, head), unit => P.member(state, tail), member_complete(tail, state, later))
+
+def choose_first(+turn: G.Turn, +key: G.Turn, +move: P.AtlasMove, +tail: +List<P.AtlasRule>,
+  same: {P.turn_same(turn, key) == True{} : Bool}) ->
+  {P.choose(Con{P.AtlasRule{key, move}, tail}, turn) == move : P.AtlasMove}:
+  %Equal.sym(Bool, P.turn_same(turn, key), True{}, same) :
+    {P.choose_if(move, unit => P.choose(tail, turn), _) == move : P.AtlasMove}
+  {==}
 
 def entries_sound(+todo: +List<G.State>, +policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state: G.State,
   checked: {P.check_entries(policy, nodes, todo) == True{} : Bool}, membership: P.Member(state, todo)) ->

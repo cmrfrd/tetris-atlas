@@ -3076,9 +3076,9 @@ check were skipped. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
 The frozen native-equality fixture accepts its complete ranked entry
 certificate. Replay covers all 5,040 first-bag orders from actual init
 and reaches 1,628 physical endpoints. Missing-reply and incorrect-bag
-controls reject. The native comparator still exceeds the main proof
-entry's CPU gate and remains an experiment. The admitted structural
-source and the finite-frontier scope are unchanged.
+controls reject. The native comparator alone exceeded the main proof
+entry's CPU gate. The combined change below admits the native
+comparator. The finite-frontier scope is unchanged.
 
 The 120-cell fixed-triple screen is running. The audited forward
 checkpoint preserves 791 exclusions and 3,049 open starts. Input
@@ -3086,3 +3086,16 @@ controls check disjoint selection and prefix/forward reconciliation.
 The next full-bag pass is queued for unqueried screen survivors.
 No recurring closed set or guaranteed access into one is established.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Native exact equality and early policy lookup
+
+Native exact column comparison now passes the ordinary proof gate
+with early exit in state membership and reply lookup. New Bend2 laws
+cover complete membership and first-match priority. The exact word
+proof covers every bit. The observed lookup throughput improvement
+is scoped to the finite first-bag sample.
+
+The ordinary four-entry gate, proof controls and targeted mutations
+pass. The full suite and optional BendTT check were skipped. A
+complete recurring policy certificate still needs concrete evidence.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#check-native-word-equality-and-stop-at-the-first-match).

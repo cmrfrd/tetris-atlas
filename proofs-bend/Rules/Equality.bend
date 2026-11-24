@@ -11,9 +11,7 @@ def word_same(n: Nat, left: Word(n), right: Word(n)) -> Bool:
         case _ _: False{}
 
 def column_same(left: U32, right: U32) -> Bool:
-  U32{a} = left
-  U32{b} = right
-  word_same(32n, a, b)
+  U32.is_eq(left, right)
 
 def board_same(left: G.Board, right: G.Board) -> Bool:
   G.Board{a, b, c, d, e, f, g, h, i, j} = left

@@ -15,16 +15,16 @@ def turn_same(left: G.Turn, right: G.Turn) -> Bool:
   G.Turn{b, bm, bp} = right
   Bool.and(Bool.and(E.board_same(a, b), E.column_same(am, bm)), E.column_same(G.piece_mask(ap), G.piece_mask(bp)))
 
-def choose_if(move: AtlasMove, fallback: AtlasMove, same: Bool) -> AtlasMove:
+def choose_if(move: AtlasMove, fallback: Unit -> AtlasMove, same: Bool) -> AtlasMove:
   match same:
     case True{}: move
-    case False{}: fallback
+    case False{}: fallback(Unit{})
 
 # First matching visible turn; missing entries deliberately yield an invalid move.
 def choose(policy: +List<AtlasRule>, +turn: G.Turn) -> AtlasMove:
   match policy:
     case Nil{}: AtlasMove{G.R0{}, 10n}
-    case Con{AtlasRule{key, move}, tail}: choose_if(move, choose(tail, turn), turn_same(turn, key))
+    case Con{AtlasRule{key, move}, tail}: choose_if(move, unit => choose(tail, turn), turn_same(turn, key))
 
 def play_move(turn: G.Turn, move: AtlasMove) -> G.Outcome:
   match move:
@@ -33,10 +33,15 @@ def play_move(turn: G.Turn, move: AtlasMove) -> G.Outcome:
 def respond(policy: +List<AtlasRule>, +turn: G.Turn) -> G.Outcome:
   play_move(turn, choose(policy, turn))
 
+def member_next(same: Bool, otherwise: Unit -> Bool) -> Bool:
+  match same:
+    case True{}: True{}
+    case False{}: otherwise(Unit{})
+
 def member(+state: G.State, nodes: +List<G.State>) -> Bool:
   match nodes:
     case Nil{}: False{}
-    case Con{head, tail}: Bool.or(E.state_same(state, head), member(state, tail))
+    case Con{head, tail}: member_next(E.state_same(state, head), unit => member(state, tail))
 
 def good_outcome(nodes: +List<G.State>, outcome: G.Outcome) -> Bool:
   match outcome:
