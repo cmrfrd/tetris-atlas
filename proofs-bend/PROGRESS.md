@@ -4584,3 +4584,12 @@ larger recorded menu has empty closure after three rounds.
 rank certificate for 11,421 options at 10,430 starts.
 The checker streams 16,329,238 endpoint edges and confirms
 the three-round empty fixed point at 25.4 MiB peak RSS.
+
+
+## Reuse the exact phase-two family in the closure catalog
+
+[PHASE-TWO-READMISSION.md](PHASE-TWO-READMISSION.md) checks
+1,302 new phase-eight policies. Six additional phase-two
+starts survive two pruning rounds. The same audited
+S-first route now has verified continuations through bag
+seven. The third pruning round leaves the menu empty.

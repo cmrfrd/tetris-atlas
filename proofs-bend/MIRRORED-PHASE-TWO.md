@@ -138,3 +138,8 @@ and native/SQLite gates, and root Rust gates were skipped.
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks I-first replies
 into a separate 36-board target and verifies the reached
 routes through bag five.
+
+
+[PHASE-TWO-READMISSION.md](PHASE-TWO-READMISSION.md) checks
+complete next-bag policies at all endpoints of the two
+original phase-zero programs after folding their tails.

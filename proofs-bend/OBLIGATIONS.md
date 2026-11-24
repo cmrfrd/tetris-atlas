@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[PHASE-TWO-READMISSION.md](PHASE-TWO-READMISSION.md) checks
+two complete phase-zero exits and lifts six phase-two
+starts through two pruning rounds. The 12,739-option menu
+has empty closure after three rounds. Universal entry and
+infinite play remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

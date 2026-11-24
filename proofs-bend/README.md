@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[PHASE-TWO-READMISSION.md](PHASE-TWO-READMISSION.md) adds
+the exact phase-two family to the closure catalog and
+extends its reached S-first route through bag seven.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 
