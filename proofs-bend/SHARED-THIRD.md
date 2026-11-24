@@ -68,6 +68,71 @@ candidate. Among the recorded options, the fewest distinct
 outside destinations is 429 for phase four and 241 for phase
 six. These are counts for the recorded menu.
 
+## Redirect the last three moves of bag one
+
+Keep the first four moves of the compact opening fixed. When three
+pieces remain, compare the legal placements for the drawn piece.
+For each placement, check both possible next draws and their forced
+last pieces. Each order must keep the original destination or reach
+one of the four boards with checked second- and third-bag handoffs.
+Choose the placement that sends more orders to the four boards.
+This comparison is done when building the policy. At runtime the
+policy uses the current draw and the remaining bag.
+
+Independent paired replay of all 5,040 orders verifies the four
+fixed moves and the exact terminal relation. Nine changed responses
+redirect 48 orders. The first frontier falls from 644 to 642 boards
+and the rebuilt second frontier falls from 367,255 to 366,726.
+Compiled Bend accepts the 642-board atlas from actual init and
+rejects a removed reached leaf and a wrong terminal bag.
+
+All 25,401,600 two-bag orders and all previously covered third-bag
+orders are preserved. The SQLite reconstruction independently
+agrees with the weighted program census. **459 first-bag orders**
+now have every second- and third-bag order covered, up from 411.
+Third-bag coverage across the full policy rises from 4,467,628 to
+**4,676,672 two-bag prefixes**, covering 23,570,426,880 triples.
+The other first-bag orders still include uncovered third-bag exits.
+
+### Run the bounded search
+
+From the repository root, pass the compiled Bend Game module, a
+JSON input and a fresh output path to
+[redirect-opening-tail.mjs](research/redirect-opening-tail.mjs).
+The input has `report`, `reportSHA256` and `targets` fields.
+Each target is an exhausted board encoded as ten hexadecimal bytes.
+The opening report also needs terminal column words that fit in one byte.
+Supply a first-piece index in O, I, S, Z, T, L, J order, an offset
+in its sorted rank-three node list and a chunk size from 1 through 16.
+
+```sh
+bun --smol --no-env-file --config=proofs-bend/scripts/bunfig.toml --no-install \
+  proofs-bend/research/redirect-opening-tail.mjs \
+  "$game_module" "$opening_plan" 0 0 16 "$output"
+```
+
+The result gives the total nodes for the selected opening piece,
+the number processed and candidate replacements. A capped job
+identifies its completed prefix for resumption at
+`offset + complete`. Assemble the candidates only after checking
+overlap and coverage of the intended slices. Replay the resulting
+certificate and run the exact compiled Bend checker before use.
+
+The initial first-piece jobs hit one work cap on the O branch.
+Resuming its 13 remaining nodes completes the search. The maintained
+script reproduces every replacement decision in 42 bounded jobs
+covering all 635 branch-node visits. With four workers it takes
+12.0 seconds on the frozen input. Peak observed command RSS is
+230 MiB, compared with 779 MiB for the original first-piece jobs.
+The two runs have approximately 71.7 million and 71.8 million
+charged placement evaluations, respectively. The maintained script
+rejects an incorrect program digest and an oversized chunk.
+
+The new receipts and reconstruction scripts are under
+`artifacts/compact-opening-rank-three/`. The rebuilt frontier digest
+is `c15187b7f3c5abf08ac3e5cbbc7e1e6bcd5a6d9e10feb306328d592bb68799a0`.
+Safe closure and universal third-bag coverage remain open.
+
 ## Resource use and receipts
 
 The raw table bytes for the 1,010 new programs total 386,629,984.

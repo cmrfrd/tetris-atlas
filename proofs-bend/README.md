@@ -78,9 +78,9 @@ one-bag renewal within that set.
 handoffs at phases four and six and checks two rounds of closure
 pruning on the expanded candidate.
 
-[SHARED-THIRD.md](SHARED-THIRD.md) verifies three more complete
-third-bag handoffs in the compact opening and checks the
-expanded program menu for closure.
+[SHARED-THIRD.md](SHARED-THIRD.md) verifies four complete
+third-bag handoffs, documents the bounded opening-tail search
+and checks the expanded program menu for closure.
 
 [COMPACT-OPENING.md](COMPACT-OPENING.md) reduces the checked
 opening handoff to 644 boards and recomputes third-bag coverage

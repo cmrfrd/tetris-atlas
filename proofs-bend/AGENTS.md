@@ -953,3 +953,9 @@ For compact bag handoffs, follow [COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md).
 Bind every exact leaf to its checked continuation and validate the
 weighted endpoint histogram before expanding a frontier. Require
 complete alternatives in each round of the closure check.
+
+
+For bounded opening-tail redirection, follow [SHARED-THIRD.md](SHARED-THIRD.md).
+Keep the fixed prefix and verify each redirected order against its old
+destination or a complete checked handoff. Bind the revised opening
+weights to the unchanged continuation programs before reporting coverage.

@@ -4426,3 +4426,12 @@ no winning starts. The budget-92 I-first suffix scan checks all 63
 necessary masks and has an empty final layer. It excludes
 guaranteed one-bag entry into the twelve-board target from every
 board on the audited 336,365-board third-bag frontier.
+
+
+## Redirect the last three moves of the opening
+
+[SHARED-THIRD.md](SHARED-THIRD.md) preserves all earlier covered
+prefixes and increases complete third-bag handoff from 411 to 459
+first-bag orders. The rebuilt policy covers 4,676,672 two-bag
+prefixes through every third-bag order. The maintained 16-node
+search reproduces all decisions with lower per-command peak RSS.

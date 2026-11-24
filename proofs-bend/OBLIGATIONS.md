@@ -47,9 +47,10 @@ after one pruning round and has empty closure. Universal entry
 and infinite play remain open.
 
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
-and third-bag continuation after 411 first-bag orders, and
-extends checked third-bag coverage to 4,467,628 pairs.
-The 6,212-option menu has no closed subset.
+and third-bag continuation after 459 first-bag orders. The
+coverage-preserving tail search raises checked third-bag
+coverage to 4,676,672 pairs. The recorded 6,212-option menu
+has no closed subset.
 
 [COMPACT-OPENING.md](COMPACT-OPENING.md) checks a 644-board first
 boundary from actual init, preserves all two-bag orders and
