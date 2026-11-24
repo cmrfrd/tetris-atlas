@@ -1225,15 +1225,20 @@ open.
 Both capped ranges complete after splitting. The prefix
 audit binds 29 exact parts across the two preimages and
 validates all 777,228 final candidates. Input checks bind
-95 forward ranges. The suffix and prefix directory data
-are complete. The forward screen is running and has
-already found boards that survive all tested fixed
-prefixes. These boards still need a full-bag check.
+95 forward ranges. The completed, independently audited
+screen excludes 776,952 starts across those ranges.
+The remaining 276 starts pass the screened fixed-prefix
+conditions and still need a full-bag check. The receipt at
+`artifacts/phase-two-390-partitioned/delivery-audit.json`
+has SHA-256
+`61a7f1d72c603ad2268d6b91492279e7de92add705789fd03966354fdd44dcbf`.
 
-Once the forward audit completes, a 32-start pilot tests
-survivors across their occupancy tiers. It uses the exact
-checked suffix layers when present and actual Game moves
-for the remaining obligations. It bounds the search memo
+A 32-start pilot tests survivors across their occupancy
+tiers. It uses the exact checked suffix layers when present
+and actual Game moves for the remaining obligations.
+At mask 125, the fixed-L preimage supplies a necessary
+condition. Membership still requires checking the other
+legal draws at that mask. The pilot bounds the search memo
 and retains one representative of each shape and column.
 Every prospective policy requires compiled acceptance and
 independent replay of all 5,040 orders. The recovered

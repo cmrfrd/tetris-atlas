@@ -3368,3 +3368,15 @@ guaranteed entry from empty remain open. The full and optional
 Bend suites were skipped for this documentation change. See
 [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#retry-the-16-capped-starts-with-distinct-actions)
 and [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).
+
+## Complete the 390-target fixed-prefix screen
+
+The independent audit covers 95 ranges and excludes 776,952 of
+777,228 candidates. The 276 survivors need online full-bag
+classification. The 32-start pilot treats membership in the
+fixed-L preimage at mask 125 as a necessary condition and
+checks all remaining legal draws before accepting a policy.
+Renewal and guaranteed entry from empty remain open. The full
+and optional Bend suites were skipped for this documentation
+change. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).
