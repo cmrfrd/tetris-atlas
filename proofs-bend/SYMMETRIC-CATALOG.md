@@ -687,3 +687,26 @@ previously audited prefix carrier.
 The refinement receipt under
 `artifacts/phase-zero-reflected-low-120/lj-refinement/summary.json` has
 SHA-256 `774f08dd219c47dca13af6843bb9b11fb8aeb93b61858f2a676235b9c1cade5c`.
+
+## Test fixed triples before full-bag search
+
+The first 1,024 starts of the reflected 120-cell forward carrier
+received a separate fixed-prefix check. It tests orders of I, O and
+one other piece against audited remaining-mask upper bounds.
+An exclusion requires both placement orders to exhaust the same prefix.
+A capped attempt leaves that condition unresolved.
+
+The fixed triples exclude 359 starts, including 124 that the full-bag
+queries left UNKNOWN. The full-bag queries exclude 144 other starts
+that pass this screen. Together the two checks exclude 503 of the
+1,024 sampled starts. The fixed-triple screen uses 38,127,515 Game
+probes including rechecks. Its four 256-start sample commands take
+3.30 to 4.23 observed seconds each, with a 143.1 MiB peak command RSS.
+The sample uses one spare worker slot during the forward drain.
+
+The comparison binds each sample row to the same exact carrier ordinal.
+Its receipt under `artifacts/phase-zero-reflected-low-120/triples-sample/`
+is `summary.json`, SHA-256
+`29e55547ff47951eafa5b051710c30b722945e464b458aa924529d6ca89f10e0`.
+The full fixed-triple driver is prepared. The sample does not establish
+the exclusion rate for the entire carrier.

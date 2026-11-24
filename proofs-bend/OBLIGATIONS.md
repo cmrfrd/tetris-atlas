@@ -3041,3 +3041,14 @@ both move orders and yields tightened upper bounds. The repaired
 needs the rerun after the corrected host `Turn` serialization.
 No closed safe set or guaranteed empty-board entry is established.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Sample a fixed-triple screen for the reflected 120-cell carrier
+
+Both move orders verify 359 fixed-prefix exclusions on the first
+1,024 starts, including 124 starts still open in the full-bag receipts.
+The union of those two checked samples excludes 503 starts. The
+remaining starts and any unsampled starts retain their prior status.
+The full fixed-triple pass is prepared. The active Game workers were
+drained at a shard boundary so the ranked first-bag and 20-state
+phase-two checks can use the same four worker slots. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#test-fixed-triples-before-full-bag-search).
