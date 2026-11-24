@@ -4871,3 +4871,10 @@ the audited draw prefixes. Closure remains empty.
 [REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) extends
 avoidance to 115 boards. I among the first two draws blocks handoff
 from both reached phase-six parents even with the first piece fixed.
+
+## Add two phase-four continuations from I-first branches
+
+[I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) verifies 663 new
+continuations and extends four-bag coverage from each reached winner
+to 864,360 two-bag prefixes, including 178,920 with I opening
+the second bag. The catalog retains 78, fifteen and zero starts.

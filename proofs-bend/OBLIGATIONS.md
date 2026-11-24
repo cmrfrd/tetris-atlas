@@ -208,6 +208,11 @@ inverse check extends avoidance to 115 boards. From the two reached
 phase-six parents, I among the first two draws blocks a guaranteed
 return to the wider phase-four slice. Safe closure remains open.
 
+[I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) verifies 663 more
+continuations and adds two two-bag phase-four targets. Each reached winner
+has four-bag coverage after 178,920 two-bag prefixes with I opening the
+second bag. The catalog still has empty closure.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

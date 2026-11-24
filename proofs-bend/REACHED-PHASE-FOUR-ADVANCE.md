@@ -130,3 +130,6 @@ At revision `3c910395`, inputs and receipts are under
 Focused inverse, Game and compiled Bend checks passed, as did
 `make check`. The full Bend and Rust suites, additional skill
 tools and the optional kernel verdict were skipped.
+
+[I-FIRST-PHASE-FOUR.md](I-FIRST-PHASE-FOUR.md) targets additional
+two-bag phase-four boards directly from the two I-first branches.
