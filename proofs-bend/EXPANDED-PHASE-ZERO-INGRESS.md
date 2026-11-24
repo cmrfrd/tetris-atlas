@@ -699,6 +699,41 @@ records when assembling the final result.
 Evidence is indexed by `artifacts/phase-four-74-no-clear/raw-footprint-delivery.json`,
 SHA-256 `e6b99ea212bbad9b89c336f2de2246d7c001afab6db9467a661bc6f9290e5302`.
 
+## Check exact two-bag reachability for candidate pairs
+
+The 6,591 pairs from the priority replay enter two host searches
+with the sprite columns read from the pinned Bend source. The reverse
+search removes only a whole surface tetromino, preserves every source
+cell and requires the recovered parent to support the hard drop.
+The forward search computes the hard-drop landing and checks all
+changed columns against the destination through their new tops.
+Both track the remaining pieces separately in each bag. The
+per-pair limits are 300,000 placement probes and 32,768 memo entries.
+
+The two directions agree wherever both finish. They exclude 321
+pairs, find concrete paths for 1,464 pairs, and leave 4,806 open at
+the cap. Across all 17 sources, 2,316 destinations remain possible.
+The two directions emit 1,673 witnesses between them. A fresh
+compile of the pinned game matches the replay engine byte for byte.
+Compiled Bend accepts all 1,673 paths with zero clears, exact bag
+refill and consumption, and the expected exhausted destination.
+An impossible single-bag target with cells confined to two
+nonadjacent columns is rejected in both directions. An earlier
+negative control reached the work cap and remains inconclusive.
+
+The reverse and forward cohorts each contain four host workers.
+Peak per-worker RSS is 203.8 MiB in reverse and 195.9 MiB forward.
+The compiled replay uses one Game worker with 73.1 MiB peak RSS.
+It runs after the active global workers drain. The global scan
+then resumes from 738 verified receipts and rechecks the priority
+summary. These paths establish existential reachability of their
+endpoints. An online three-bag handoff still needs a response to
+every legal draw, including an all-order final-bag policy from its
+novel endpoint.
+
+Evidence is indexed by `artifacts/phase-four-74-no-clear/reachability-delivery.json`,
+SHA-256 `e959a8cc09623b3f2274edc142cd15acd1a38c8b5edfbcc792d3495ae8297eef`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

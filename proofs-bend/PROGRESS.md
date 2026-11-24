@@ -5260,3 +5260,11 @@ with independent host implementations. Across the catalog,
 The parallel compiled Bend replay completes the 82 priority
 slices. Checking all six I/L/J prefixes leaves 2,443 possible
 destinations for the same 17 sources. The full replay continues.
+
+## Replay concrete two-bag routes to the 130-cell carrier
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+records forward and reverse hard-drop searches over 6,591 pairs.
+Of those, 321 are excluded, 4,806 hit both caps, and 1,464
+have concrete paths replayed in compiled Bend. The full prefix
+scan resumes from its verified receipts.

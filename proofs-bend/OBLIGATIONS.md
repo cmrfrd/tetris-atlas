@@ -328,7 +328,10 @@ three-piece suffixes exclude 58 of the 221 candidates at
 footprint check exclude 65 more, leaving 98. Intersecting
 the recovered carrier with these starts and checking the
 two-bag footprint excludes 81 more, leaving 17 at 74 cells.
-The full 130-cell verdict and policy closure remain open.
+Two-direction reachability excludes another 321 source-destination
+pairs. Compiled Bend replays concrete two-bag paths for 1,464 pairs.
+All 17 sources still have candidates, including pairs open at the
+work cap. The all-order 130-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
