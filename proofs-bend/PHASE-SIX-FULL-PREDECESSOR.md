@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's low-cell predecessors are checked below.
+The expanded target's predecessors through 108 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -100,6 +100,50 @@ verifies the existing input manifest before resuming. Both
 attempts are preserved in the evidence index at
 `artifacts/phase-eight-expanded-98/delivery.json`, SHA-256
 `89b0f94f63345e1d06168a45762a1b364c35168b9c608ea2e30bed19f8be77ea`.
+
+## Verify four additional phase-eight starts
+
+At 108 cells, the one-bag budget is 136 and admits 116 phase-six
+destinations. The reverse pass checks the new occupancy layer in
+120 partitions and reuses the lower checked upper layers. Of 425
+possible starts after inverting I, the two-draw screen excludes
+405. Forward search excludes 15 more and finds four new winners
+alongside the one known winner at this tier. This classifies the
+108-cell tier completely.
+
+The four new policies each have 127 rows and pass compiled Bend
+acceptance and separate Game replay of all 5,040 bag orders. Each
+reaches one of two newly checked 106-cell phase-six boards. In the
+following bag both endpoints have a checked handoff to the same
+74-cell phase-four board. Its two checked continuations give four
+guaranteed bags from each new phase-eight start.
+
+The augmented catalog adds 86 programs and starts in total.
+Independent rank checking streams 39,788,462 endpoint edges and
+prunes the catalog to 605, 522, 381, 56 and zero boards. The closure
+result applies to the 31,834 stored options. These four additions
+change the phase-eight predecessor family, so the full-height
+[321-board obstruction](PHASE-ZERO-HIGH-RETURN.md) remains scoped to
+that earlier family.
+
+## Compact action payloads
+
+The 86 accepted tables each have exactly one row per nonempty bag
+mask. For the 82 phase-six policies the selected action is constant
+for each piece. For the four phase-eight policies the five O, I,
+S, Z and T actions are constant and each L and J action depends
+only on whether the other remains in the bag. Checking every table
+row therefore gives a 610-byte action payload for the entire
+cohort. This size excludes the start and destination addresses
+and receipt metadata. The accepted tables remain available.
+
+The 108-cell reverse pass takes 209.02 seconds with peak RSS of
+124.4 MiB per observed command. A sample during that pass observed
+474 MiB summed RSS over the four workers. The catalog check takes
+56.58 seconds with 33.3 MiB peak RSS per observed command. The 108-cell
+delivery is indexed by `artifacts/phase-eight-shell-108/delivery.json`
+at revision `c933f68d`, SHA-256
+`c4c0bd72ba6eff2ca1e6ec23ff2036dd393bfb149a1f52c24356994119f58c05`.
 
 ## Evidence and limits
 

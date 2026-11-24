@@ -4988,3 +4988,11 @@ find the full suffix layer empty. A guaranteed handoff to the expanded
 verifies an I-first upper layer and exhausts the 24 surviving
 preimages using two-draw prefixes. No phase-eight board through
 98 cells can force a complete bag into the expanded 126.
+
+## Verify four additional phase-eight starts at 108 cells
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+classifies the complete 108-cell tier and adds four checked policies.
+All 86 new phase-six and phase-eight policies have exact compact
+action encodings totalling 610 bytes. The augmented catalog still
+prunes to the empty set.
