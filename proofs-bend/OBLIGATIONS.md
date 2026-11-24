@@ -3435,3 +3435,14 @@ a built kernel. Root Rust gates and other optional suites
 were skipped. The 400-target inverse run still needs a
 complete independent carrier audit and forward checking.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#reuse-exact-layers-for-the-400-target-extension).
+
+## Recover the 140-cell tail with split membership
+
+The preflight binds both complete five-draw input tiers. Their
+exact unions hold 610,379 and 611,572 boards. The compact
+producer index and the independent split lookup pass the
+membership controls. The four-worker tail recovery is queued
+behind phase-four ingress. Both remaining tail layers and
+forward policy checking stay open. The change is confined
+to host research tooling and its documentation. See
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#prepare-split-membership-for-the-140-cell-tail).

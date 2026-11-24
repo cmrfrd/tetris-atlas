@@ -1714,3 +1714,27 @@ can be reused with partitioned membership at the next stage.
 The audit at
 `artifacts/phase-zero-expanded-140-prefix/shell-upper/audit.json`
 has SHA-256 `bad81ca1c5da343cca772da7fdbe2fccaf42846d025a094e9412dff66cb35c6b`.
+
+### Prepare split membership for the 140-cell tail
+
+The two checked child unions contain 610,379 and 611,572
+rows. Keep the lower and high tiers in their bound files.
+The producer builds the existing compact index from the
+two files, with a maximum observed index backing of
+23,677,908 bytes. The independent inverse checker queries
+the two original packed indexes separately. Both lookup
+paths accept sampled rows from both tiers and reject the
+empty board. The backing count covers index arrays only.
+
+Enumerate the selected child in ranges of at most 512
+rows. Each range binds its exact bytes, the full alternate
+draw input and the independently checked output. Merge
+only checked partitions on disk. For the first-I root,
+stream ranges from both the recovered six-draw tier and
+the old lower-pressure tier. Preserve accepted ranges
+across retries and split capped ranges. The two tail
+layers and the forward screen remain open.
+
+The frozen preflight at
+`artifacts/phase-zero-expanded-140-prefix/split-upper-tail/plan.json`
+has SHA-256 `31833d8b054947a47755a0325a855705788eae7b0113fa07a8cc37126eabf7a5`.
