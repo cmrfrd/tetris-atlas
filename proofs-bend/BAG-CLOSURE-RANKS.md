@@ -34,7 +34,7 @@ infinite ranks.
 
 ## Run the checker
 
-Supply two JSONL files. Each catalog row contains a `root`
+Supply a JSONL catalog and a JSONL rank file. Each catalog row contains a `root`
 and a nonempty list `ends` of distinct exhausted board keys,
 plus `option` with the checked policy's SHA-256 digest.
 A board key has ten fixed-width column bytes encoded as
@@ -61,6 +61,15 @@ and ranks in temporary SQLite with an 8 MiB page cache.
 Use `--temp-dir` to place the scratch database on a
 specific volume.
 
+Use repeatable `--append PATH` flags for a catalog kept in shards.
+Pass the base catalog as the first positional argument. The
+digest must cover its bytes followed by the appended shards in
+flag order. Every record before the final shard must end with a
+newline. The checker opens one shard at a time, with the same
+SQLite index and bounded row reader across the complete input.
+For example, the command above can end with
+`--append first-wave.jsonl --append second-wave.jsonl`.
+
 The accepted claim concerns the supplied endpoint catalog.
 The checker relies on its builder to bind option digests
 and endpoints to compiled Bend certificates. It verifies
@@ -82,7 +91,9 @@ separately at 46 seconds and 48.1 MiB peak RSS.
 The synthetic fixture accepts a closed five-phase cycle
 and a separate three-round removal chain. It rejects early
 and late ranks, false retention, omission of a required
-start, a wrong catalog digest and a wrong successor phase.
+start, a wrong catalog digest and a wrong successor phase. It also
+checks multiple shards, a missing newline at a shard
+boundary and out-of-order shard digests.
 
 ```sh
 python3 proofs-bend/research/check-bag-closure-fixtures.py
@@ -99,3 +110,14 @@ The checked receipt digest is
 The focused Python checks passed. Full Bend, optional and
 Rust suites were skipped for this offline tooling change.
 Guaranteed safe entry and infinite play remain open.
+
+## Verify the catalog directly from eight shards
+
+The catalog through the one-clear fifth-bag run has 15,373
+options and 22,734,454 edges. The direct shard invocation
+accepts the same rank digest, catalog digest and counts as
+the earlier named-pipe invocation. It takes 27.7 seconds
+at 25.7 MiB peak RSS with the phase-four inverse search
+also active. The receipt is
+`artifacts/one-clear-fifth/closure/accepted-shards.json`,
+SHA-256 `1a76f8c547baa8a931aea1644242f522ec6b5ed722ae4b5c13f7f5a923ca7dcd`.

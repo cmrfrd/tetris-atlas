@@ -18,13 +18,15 @@ KEY = re.compile(r"[0-9a-f]{20}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
-def records(path, limit, digest):
+def records(path, limit, digest, *, require_newline=False):
     with path.open("rb") as stream:
         line_number = 0
         while line := stream.readline(limit + 1):
             line_number += 1
             if len(line) > limit:
                 raise ValueError(f"{path}:{line_number} exceeds {limit} bytes")
+            if require_newline and not line.endswith(b"\n"):
+                raise ValueError(f"{path}:{line_number} must end with a newline before the next shard")
             digest.update(line)
             item = json.loads(line)
             if not isinstance(item, dict):
@@ -77,7 +79,13 @@ def minimum_rank(db, children):
     return minimum
 
 
-def verify(db, catalog, ranks, expected_digest):
+def catalog_records(catalog, appended, digest):
+    paths = (catalog, *appended)
+    for index, path in enumerate(paths):
+        yield from records(path, MAX_OPTION_BYTES, digest, require_newline=index + 1 < len(paths))
+
+
+def verify(db, catalog, ranks, expected_digest, *, appended=()):
     db.executescript("""
         PRAGMA cache_size=-8192;
         PRAGMA mmap_size=0;
@@ -92,7 +100,7 @@ def verify(db, catalog, ranks, expected_digest):
     options = 0
     edges = 0
     digest = hashlib.sha256()
-    for item in records(catalog, MAX_OPTION_BYTES, digest):
+    for item in catalog_records(catalog, appended, digest):
         if item.keys() != {"root", "option", "ends"}:
             raise ValueError("expected root, option and ends in the catalog")
         root, phase = key(item["root"])
@@ -152,6 +160,8 @@ def main():
     parser.add_argument("ranks", type=Path)
     parser.add_argument("catalog_sha256")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--append", action="append", type=Path, default=[],
+                        help="additional catalog shard, in digest order (repeatable)")
     parser.add_argument("--temp-dir", type=Path, help="parent directory for the temporary SQLite file")
     args = parser.parse_args()
     if not DIGEST.fullmatch(args.catalog_sha256):
@@ -159,7 +169,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(dir=args.temp_dir, prefix="bag-closure-") as directory:
             with closing(sqlite3.connect(Path(directory) / "ranks.sqlite")) as db:
-                result = verify(db, args.catalog, args.ranks, args.catalog_sha256)
+                result = verify(db, args.catalog, args.ranks, args.catalog_sha256, appended=args.append)
         result["checkerSha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         with args.output.open("x") as stream:
             json.dump(result, stream, indent=2)

@@ -120,6 +120,12 @@ and compressed text size are distinct measurements.
 
 ## Concrete witness research
 
+For whole-bag catalog pruning, follow
+[BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md). Preserve exact option
+and endpoint receipts. Keep additive catalog shards in digest order
+and pass them with repeatable `--append` options when checking ranks.
+Run the rank fixtures when changing the checker or its input format.
+
 Keep at most four actual Game workers in total across concurrent discovery,
 replay, controls and experiments; count overlapping cohorts together. SQL/host
 coordination also uses memory and CPU. Worker/data/cache caps and observed

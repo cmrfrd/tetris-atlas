@@ -23,17 +23,28 @@ def write_rows(path, rows):
     path.write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
-def check(directory, catalog_rows, rank_rows, failure=None, bad_digest=False):
+def check(directory, catalog_rows, rank_rows, failure=None, bad_digest=False, *,
+          append_rows=(), broken_boundary=False, reverse_appends=False):
     directory.mkdir()
     catalog = directory / "catalog.jsonl"
     ranks = directory / "ranks.jsonl"
     output = directory / "result.json"
     write_rows(catalog, catalog_rows)
     write_rows(ranks, rank_rows)
-    digest = "0" * 64 if bad_digest else hashlib.sha256(catalog.read_bytes()).hexdigest()
+    appends = []
+    for index, rows in enumerate(append_rows):
+        path = directory / f"append-{index}.jsonl"
+        write_rows(path, rows)
+        appends.append(path)
+    if broken_boundary:
+        catalog.write_bytes(catalog.read_bytes().removesuffix(b"\n"))
+    joined = b"".join(path.read_bytes() for path in (catalog, *appends))
+    digest = "0" * 64 if bad_digest else hashlib.sha256(joined).hexdigest()
     checker = Path(__file__).with_name("check-bag-closure.py")
+    order = reversed(appends) if reverse_appends else appends
+    arguments = [argument for path in order for argument in ("--append", str(path))]
     completed = subprocess.run(
-        [sys.executable, str(checker), str(catalog), str(ranks), digest, str(output)],
+        [sys.executable, str(checker), str(catalog), str(ranks), digest, str(output), *arguments],
         text=True, capture_output=True, timeout=30,
     )
     if failure:
@@ -57,6 +68,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="bag-closure-fixtures-") as temp:
         root = Path(temp)
         check(root / "valid", catalog, ranks)
+        shards = (catalog[2:6], catalog[6:])
+        check(root / "sharded", catalog[:2], ranks, append_rows=shards)
+        check(root / "boundary", catalog[:2], ranks, "must end with a newline",
+              append_rows=shards, broken_boundary=True)
+        check(root / "reversed", catalog[:2], ranks, "SHA-256 mismatch",
+              append_rows=shards, reverse_appends=True)
         check(root / "early", catalog, [*ranks[:-2], {**ranks[-2], "rank": 1}, ranks[-1]],
               "outlasts the claimed rank")
         check(root / "late", catalog, [*ranks[:-1], {**ranks[-1], "rank": 4}],
