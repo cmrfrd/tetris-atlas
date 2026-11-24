@@ -22,6 +22,8 @@ import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
+import ./Proofs/ReflectionBag.bend as ReflectionBag
+import ./Proofs/ReflectionGame.bend as ReflectionGame
 import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
@@ -269,6 +271,21 @@ def Laws.reflection_loss(value):
 
 def Laws.reflection_legal_play(board, remaining, piece, rotation, column, valid):
   ReflectionPlacement.play(board, remaining, piece, rotation, column, valid)
+
+def Laws.reflection_state_involution(value):
+  ReflectionGame.state_involution(value)
+
+def Laws.reflection_piece_involution(piece):
+  ReflectionBag.piece_involution(piece)
+
+def Laws.reflection_initial_state():
+  {==}
+
+def Laws.reflection_draw(state, piece):
+  ReflectionBag.draw(state, piece)
+
+def Laws.reflection_play(board, remaining, piece, rotation, column, valid):
+  ReflectionGame.play(Game.Turn{board, remaining, piece}, rotation, column, valid)
 
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)

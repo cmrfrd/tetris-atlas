@@ -42,3 +42,31 @@ def placement_outcome(value: Game.Outcome) -> Game.Outcome:
     case Game.TopOut{}: Game.TopOut{}
     case Game.Played{Game.State{value, remaining}, count}:
       Game.Played{Game.State{board(value), remaining}, count}
+
+# Low bits are O, I, S, Z, T, L, J. Preserve all other raw bits.
+def mask(value: U32) -> U32:
+  U32{WCon{o, WCon{i, WCon{s, WCon{z, WCon{t, WCon{l, WCon{j, rest}}}}}}}} = value
+  U32{WCon{o, WCon{i, WCon{z, WCon{s, WCon{t, WCon{j, WCon{l, rest}}}}}}}}
+
+def state(value: Game.State) -> Game.State:
+  Game.State{value, remaining} = value
+  Game.State{board(value), mask(remaining)}
+
+def turn(value: Game.Turn) -> Game.Turn:
+  Game.Turn{value, remaining, current} = value
+  Game.Turn{board(value), mask(remaining), piece(current)}
+
+def drawn(value: Maybe<&2, Game.Turn>) -> Maybe<&2, Game.Turn>:
+  match value:
+    case None{}: None{}
+    case Some{value}: Some{turn(value)}
+
+def remap_remaining(value: Game.Outcome) -> Game.Outcome:
+  match value:
+    case Game.Invalid{}: Game.Invalid{}
+    case Game.TopOut{}: Game.TopOut{}
+    case Game.Played{Game.State{value, remaining}, count}:
+      Game.Played{Game.State{value, mask(remaining)}, count}
+
+def outcome(value: Game.Outcome) -> Game.Outcome:
+  remap_remaining(placement_outcome(value))

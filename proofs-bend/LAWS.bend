@@ -123,6 +123,44 @@ law reflection_legal_play:
     Game.play(Game.Turn{Reflection.board(board), remaining, Reflection.piece(piece)},
       Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
 
+# Guarantees: reflection is its own inverse on the complete board and bag state.
+# Why it matters: either orientation represents the same state pair for search.
+law reflection_state_involution:
+  for value: Game.State
+  {Reflection.state(Reflection.state(value)) == value : Game.State}
+
+# Guarantees: each reflected piece maps back to its original identity.
+# Why it matters: available adversarial draws correspond in both directions.
+law reflection_piece_involution:
+  for piece: Game.Piece
+  {Reflection.piece(Reflection.piece(piece)) == piece : Game.Piece}
+
+# Guarantees: the actual new game is fixed by reflection.
+# Why it matters: a proof starting in the quotient still starts at Game.init.
+law reflection_initial_state:
+  {Reflection.state(Game.init()) == Game.init() : Game.State}
+
+# Guarantees: the mirrored state accepts or rejects the mirrored draw symmetrically.
+# Why it matters: available draws, exhaustion and consumption define the adversary.
+law reflection_draw:
+  for +state: Game.State
+  for +piece: Game.Piece
+  {Reflection.drawn(Game.draw(state, piece)) ==
+    Game.draw(Reflection.state(state), Reflection.piece(piece)) : Maybe<&2, Game.Turn>}
+
+# Guarantees: a fitting canonical move commutes with full game reflection.
+# Why it matters: both the physical board and the remaining bag must be reflected.
+law reflection_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Reflection.outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
+    Game.play(Reflection.turn(Game.Turn{board, remaining, piece}),
+      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
 law standard_dimensions:

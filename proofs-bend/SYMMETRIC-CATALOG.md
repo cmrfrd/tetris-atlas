@@ -271,10 +271,30 @@ Its only premise is that the original column fits the shape.
 The result has the mirrored board and identical line count when
 play succeeds, and the same terminal classification otherwise.
 The reflected placement retains the recorded remaining word.
-Mirroring `Game.draw` and its bag permutation remains open, so
-the inverse search continues to check both orientations explicitly.
 The targeted mutation that omits width from the reflected
 column calculation is rejected.
+
+## Prove reflection of the complete game state
+
+`Laws.reflection_draw` swaps S/Z and L/J in the low seven
+bits, preserving all other raw bits. The proof follows the
+actual exhausted-regime check, full-bag refill, piece selection
+and selected-bit consumption. It covers rejected draws and
+successful draws for every U32 mask. `Laws.reflection_play`
+uses the same reflected turn and carries its reflected bag
+through a fitting move, including any line clears and top-out.
+
+Reflecting twice restores every raw state and piece. Actual
+`Game.init` is fixed, including its full bag. These laws give a
+matching legal draw and response in either orientation. A search
+implementation still needs exact orbit membership and correct
+action reconstruction. Existing inverse runs used both
+orientations explicitly.
+
+The ordinary gate passes all twelve reflection laws. Five
+targeted mutations are rejected, including a mask that omits
+the L/J swap and a reflected column that ignores the width.
+The full suite and optional BendTT kernel check were skipped.
 
 ## Checkpoint for the reflected 110-cell search
 
