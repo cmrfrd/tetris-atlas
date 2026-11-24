@@ -4344,3 +4344,12 @@ seventh-bag endpoints. Twenty-five new full eighth-bag programs
 increase finite coverage on this frontier. The 4,734-program
 menu still eliminates to empty. A 128-entry tail cache preserves
 the selected fold bytes and reduces peak RSS on the frozen input.
+
+
+## Complete third-bag handoff at one first-bag boundary
+
+[COMPLETE-THIRD.md](COMPLETE-THIRD.md) reduces the selected second-bag
+handoff from 812 to 436 endpoints. The 399 new programs cover every
+second- and third-bag order after 128 first-bag orders. The exact
+coverage census now checks third-bag continuation for 2,916,995
+ordered pairs. The expanded 5,134-option menu eliminates to empty.

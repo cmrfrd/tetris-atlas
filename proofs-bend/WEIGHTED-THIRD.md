@@ -78,3 +78,7 @@ gates were skipped for this research change.
 
 [WEIGHTED-FOURTH.md](WEIGHTED-FOURTH.md) composes these checked
 third-bag programs and extends finite fourth-bag coverage.
+
+
+[COMPLETE-THIRD.md](COMPLETE-THIRD.md) uses this exact frontier to
+check every second- and third-bag order at one reached boundary.

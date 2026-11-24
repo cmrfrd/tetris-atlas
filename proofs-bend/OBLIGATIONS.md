@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[COMPLETE-THIRD.md](COMPLETE-THIRD.md) checks a full third-bag
+continuation for every second-bag order at one reached first-bag
+boundary. The revised policy has checked third-bag continuations
+for 2,916,995 ordered pairs. The expanded menu has no closed
+subset. Universal third-bag coverage and safe entry remain open.
+
 [COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md) verifies every
 fifth- and sixth-bag order from one reached fourth-bag root.
 The covered prefix and complete handoff account for
