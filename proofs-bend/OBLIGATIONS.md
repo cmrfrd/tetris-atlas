@@ -191,6 +191,12 @@ continuations and adds two reached phase-six survivors outside the 109-board
 avoidance target. The expanded catalog has empty closure. Guaranteed
 entry remains open.
 
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) checks exact
+whole-bag ingress to the widened phase-six slice. The two winners have
+three checked bags each. They have no incoming option in the prior catalog
+and cannot be reached in one bag from the audited fifth-bag frontier.
+The updated catalog has empty closure. Universal safe entry remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

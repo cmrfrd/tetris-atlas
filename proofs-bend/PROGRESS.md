@@ -4840,3 +4840,9 @@ handoff into the catalog’s seven two-bag phase-six starts.
 [SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) finds 28 shared destinations
 for the two fixed prefixes and verifies every one of the 417 selected
 continuations. The successive live counts are 72, thirteen and zero.
+
+## Admit the first three-bag phase-eight starts
+
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) checks 746
+I-first predecessors and finds two whole-bag winners. Each has
+three checked bags. The catalog retains 74, fifteen and zero starts.

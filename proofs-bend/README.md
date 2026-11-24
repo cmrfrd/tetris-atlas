@@ -159,6 +159,9 @@ continuation from a reached phase-six board outside the avoidance slice.
 [SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) tests exact destination reuse
 and checks two more phase-six handoffs.
 
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) checks the first
+two three-bag phase-eight starts in the catalog.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

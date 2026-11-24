@@ -73,3 +73,7 @@ Focused compiled Bend, independent Game replay and rank checks
 passed. `make check` passed all four ordinary entries covering
 132 Bend files. Full Bend and Rust suites, additional skill
 tools and the optional kernel verdict were skipped.
+
+[PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) verifies
+two phase-eight policies that hand off to these two starts on
+every bag order.
