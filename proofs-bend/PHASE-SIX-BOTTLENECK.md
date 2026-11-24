@@ -109,3 +109,6 @@ At source revision `de4216be`, inputs and receipts are under
 `cd75a661f628ef9110bfaccb16bf483134bf47489df5ebd351b20206b65a106a`.
 The focused checks and `make check` passed. Full suites,
 additional skill tools and the optional kernel verdict were skipped.
+
+[SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) verifies two more two-bag
+continuations from the same reached phase-eight branch.

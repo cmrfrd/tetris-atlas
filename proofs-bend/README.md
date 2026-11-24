@@ -156,6 +156,9 @@ starts outside the 106-board avoidance target.
 [PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) checks a two-bag
 continuation from a reached phase-six board outside the avoidance slice.
 
+[SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) tests exact destination reuse
+and checks two more phase-six handoffs.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

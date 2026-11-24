@@ -186,6 +186,11 @@ avoidance slice to 13 boards and the full target to 109 boards. I-first
 blocks a phase-eight handoff into all seven current two-bag phase-six
 starts. Safe closure and universal entry remain open.
 
+[SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) checks 417 ninth-bag
+continuations and adds two reached phase-six survivors outside the 109-board
+avoidance target. The expanded catalog has empty closure. Guaranteed
+entry remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

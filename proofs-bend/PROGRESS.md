@@ -4834,3 +4834,9 @@ The catalog retains 70, thirteen and zero starts.
 [PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) verifies all 63
 suffix layers and extends avoidance to 109 boards. I-first blocks a
 handoff into the catalog’s seven two-bag phase-six starts.
+
+## Compare destination sharing and verify two phase-six handoffs
+
+[SHARED-PHASE-SIX.md](SHARED-PHASE-SIX.md) finds 28 shared destinations
+for the two fixed prefixes and verifies every one of the 417 selected
+continuations. The successive live counts are 72, thirteen and zero.
