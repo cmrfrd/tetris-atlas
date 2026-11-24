@@ -3465,3 +3465,12 @@ roots. Both need full-bag classification. Default Bend tests
 for the incremental laws passed. The independent BendTT gate
 remains unavailable. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#audit-both-pending-inverse-carriers).
+
+## Drain the remaining checkpoint work
+
+The scoped 120-cell batch excludes 106,245 starts and leaves
+28,641 unresolved. The shared-row check accepts ten finite
+returns and leaves the bank open. The 140-cell split-tier
+run stops before starting workers. Safe closure and
+guaranteed entry remain open at pause. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#reconcile-the-completed-120-cell-batch).

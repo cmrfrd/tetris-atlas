@@ -1397,3 +1397,20 @@ Renewal and entry from empty remain open.
 The default Bend suite for the incremental laws now
 passes, including 222 mutation checks. BendTT remained
 unavailable.
+
+### Reconcile the completed 120-cell batch
+
+The dispatched search and reconciliation terminate for
+all 134,886 starts in the scoped carrier. There are
+106,245 exclusions and 28,641 unresolved starts. No
+new policy is accepted. The receipt at
+`artifacts/phase-zero-reflected-low-120/forward-filtered/summary.json`
+has SHA-256 `86999aefd6cba95f99409b3a228a0b7efb0c7d9250da2b4a6c34281ecc3e63aa`.
+
+The separate compiled shared-row check accepts ten
+finite returns from 2,070 rows into 42 targets, rejects
+its wrong-rank control, and reports an open bank.
+The 140-cell split-tier dispatcher exits before
+starting its inverse workers. Its input preflight
+remains available. No further jobs are started at
+the pause checkpoint.
