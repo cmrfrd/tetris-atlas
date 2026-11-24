@@ -78,7 +78,7 @@ one-bag renewal within that set.
 handoffs at phases four and six and checks two rounds of closure
 pruning on the expanded candidate.
 
-[SHARED-THIRD.md](SHARED-THIRD.md) verifies seven complete
+[SHARED-THIRD.md](SHARED-THIRD.md) verifies nine complete
 third-bag handoffs and documents the bounded opening-tail
 search and exact weighted coverage census.
 

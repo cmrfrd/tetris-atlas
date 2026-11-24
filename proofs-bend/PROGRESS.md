@@ -4444,3 +4444,12 @@ programs and reroutes the first-bag tail without reducing
 earlier coverage. The revised opening supports every second-
 and third-bag order after 644 first-bag orders. It has complete
 third-bag continuation after 5,518,884 two-bag prefixes.
+
+
+## Verify two handoffs for O-first and Z-first openings
+
+[SHARED-THIRD.md](SHARED-THIRD.md) records 640 accepted third-bag
+programs and complete continuation after 751 opening orders,
+including 38 O-first and 36 Z-first orders. The weighted frontier
+has 6,026,812 two-bag prefixes with complete third-bag continuation.
+All two-bag orders survive. Safe entry and closure remain open.

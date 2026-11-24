@@ -47,10 +47,11 @@ after one pruning round and has empty closure. Universal entry
 and infinite play remain open.
 
 [SHARED-THIRD.md](SHARED-THIRD.md) verifies complete second-
-and third-bag continuation after 644 first-bag orders.
-Three additional handoffs and a coverage-preserving tail
-search raise checked third-bag coverage to 5,518,884 pairs.
-Safe closure remains open.
+and third-bag continuation after 751 first-bag orders.
+Two additional handoffs and a coverage-preserving tail search
+raise checked third-bag coverage to 6,026,812 pairs. The linked
+report records the exact frontier digest and validation scope.
+Universal third-bag coverage, safe entry and closure remain open.
 
 [COMPACT-OPENING.md](COMPACT-OPENING.md) checks a 644-board first
 boundary from actual init, preserves all two-bag orders and

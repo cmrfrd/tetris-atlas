@@ -183,6 +183,53 @@ The rebuilt frontier digest is
 The focused checks pass. The full suite was skipped for this
 documentation-only change. Guaranteed safe entry and closure remain open.
 
+## Strengthen O-first and Z-first openings
+
+The previous policy covered two O-first and zero Z-first opening
+orders through every second- and third-bag order. Rank candidate
+first-bag boundaries by the affected opening draw and the number
+of distinct unchecked continuations. Keep the first five moves
+of each selected second-bag program fixed and fold its last two.
+
+| Priority opening draw | Original second-bag endpoints | Folded endpoints | Newly required third-bag programs |
+|---|---:|---:|---:|
+| O | 666 | 367 | 332 |
+| Z | 660 | 382 | 308 |
+
+All 640 distinct new programs pass compiled Bend, strict pressure
+checking and independent replay of all 5,040 orders from each
+start. Paired replay checks both second-bag replacements, and
+compiled Bend accepts their exact continuation catalogs.
+The nine complete first-bag handoffs cover 723 opening orders
+at this stage.
+
+The last-three-move search runs in 42 slices and redirects 28
+opening orders. Paired replay checks all 5,040 orders, preserves
+the first four moves and checks that every changed endpoint has
+a complete handoff. Compiled Bend accepts all 637 reached
+first-bag endpoints with their second-bag continuations and
+rejects the removed-leaf and wrong-bag controls. The combined
+policy preserves all **25,401,600** two-bag orders and all
+previously covered third-bag continuations.
+
+**751 of 5,040** opening orders now have complete second- and
+third-bag continuation, including **38 of 720 O-first** and
+**36 of 720 Z-first** orders. The weighted frontier has
+**6,026,812 two-bag prefixes** with complete third-bag
+continuation, covering 30,375,132,480 ordered triples.
+
+The inputs and receipts are in `artifacts/weak-opening-draws/`
+under source revision `570665b1`. The continuation batch took
+120.2 seconds with four workers and peaked at 86 MiB per
+observed command. The fold and opening-tail search peaked at
+396 MiB and 226 MiB per observed command, respectively. The
+final SQLite rebuild peaked at 103 MiB. These are individual
+command peaks. The frontier digest is
+`49c07464428e2016522fa7fef7c7ba2ec9a6ef8f59225a9a0277f4ac1e7a3f7d`.
+The focused checks passed. The full Bend, optional and root Rust
+suites were skipped for this documentation-only change.
+Universal third-bag coverage, safe entry and closure remain open.
+
 ## Resource use and receipts
 
 The raw table bytes for the 1,010 new programs total 386,629,984.
