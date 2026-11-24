@@ -304,6 +304,44 @@ receipts retain the original lookup.
 Lookup evidence is indexed by `artifacts/phase-zero-120-cap-repair/index-delivery.json`,
 SHA-256 `29aeaf6525200a8c89b58cb4c04490a8b73701ecc49623798c06aab49023448b`.
 
+## Exclude 23 more 64-cell starts with three pieces remaining
+
+An audited snapshot combines 965 completed rank-three
+partitions into eleven suffix carriers while the other
+partitions run. It checks every selected-child slice,
+the supplied sibling descriptors, and the independent
+verification digest. It merges the verified 148-pressure
+rows with the previous occupancy tiers on disk.
+
+For a 64-cell phase-four start, any guaranteed three-bag
+return into the 4,490 must finish the first two bags at 120
+cells. The next bag can start with I, T, L, J in that
+order. At that point O, S and Z remain. There are 21,723
+boards in the audited upper carrier for that suffix.
+
+The retained-row and hard-drop intersection with that
+carrier is empty for 23 of the 77 remaining 64-cell
+starts. The bitmap scan checks all eleven available
+masks, and an independent top-down row search exhausts
+the carrier for each empty intersection. All exclusions
+come from the O/S/Z carrier. Of the 23 excluded starts,
+19 are outside the original 45. The broader phase-four
+catalog now has 449 candidates, including 436 outside the
+45. Under the additional restriction to the 126 phase-six
+boards, the target narrows to 240, including 227 outside the
+45.
+
+The snapshot takes 4.06 seconds with 63.6 MiB peak RSS.
+The streamed geometry check takes 37.97 seconds with
+83.1 MiB peak RSS. Both run without Game workers. The
+snapshot also preserves the 846,089-row O/T/L upper
+carrier. A queued forward replay can tighten it using
+the two required draw checks that the row cap prevented
+during the live inversion.
+
+Evidence is indexed by `artifacts/phase-four-64-rank-three/delivery.json`,
+SHA-256 `5236e292d20b65ad2a2d3417077991ca971cc770aa085143c17bbac806afb37d`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

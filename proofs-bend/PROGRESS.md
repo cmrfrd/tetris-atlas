@@ -5144,3 +5144,11 @@ records matching answers on 1,807,404 probes per run across
 the three restored children of the T/L/J suffix. The packed
 lookup uses at most 257 MiB of peak process RSS, compared
 with 475–649 MiB for the string baseline. Compiled Bend partition replay is pending.
+
+## Exclude 23 more 64-cell phase-four starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+audits eleven complete rank-three upper carriers. After
+I/T/L/J in the third bag, the O/S/Z carrier has no
+geometrically compatible board for 23 of 77 source
+boards. The survivor set for this occupancy shrinks to 54.

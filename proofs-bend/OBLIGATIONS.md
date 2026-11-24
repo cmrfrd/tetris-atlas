@@ -299,8 +299,12 @@ geometrically eligible, including 242 outside the original
 45. Exact next-bag reachability of this reduced target
 remains open. A disk merge independently binds five
 oversized rank-two carriers for the 120-cell search to
-their verified partitions. Higher-rank completeness and
-the resulting policy verdict remain open.
+their verified partitions. The O/S/Z suffix after the
+third bag's I/T/L/J prefix excludes 23 more 64-cell
+starts, including 19 outside the original 45. This leaves
+436 outside the 45 in the broader catalog and 227 when
+also restricting the phase-six slice to the 126. The
+complete 120-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
