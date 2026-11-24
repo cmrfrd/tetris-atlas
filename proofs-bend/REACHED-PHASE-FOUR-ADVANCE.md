@@ -75,3 +75,58 @@ Focused compiled Bend, independent Game replay and rank checks
 passed. `make check` passed all four ordinary entries for 132
 Bend files. The full Bend and Rust suites, additional skill
 tools and optional kernel verdict were skipped.
+
+## Check ingress into the 26-board phase-four slice
+
+Add both new phase-four starts to the previous 24-board slice.
+The resulting 26 boards include all 23 phase-four starts with
+two checked bags. Check I-first from phase six at full playable
+height using a 204-cell budget for the normalized starting
+board and the seven incoming tetrominoes.
+
+The packed-column and independent row-grid enumerators agree on
+51 exact layers. Two masks hit caps and ten dependent masks
+remain uncomputed in the exact pass. The conservative pass
+checks 60 upper layers while relaxing unresolved draw
+obligations. Its six-piece upper layer after I is empty.
+This excludes a guaranteed whole-bag handoff into the 26-board
+slice from any phase-six board.
+
+The other four phase obstructions carry forward. An adversary
+can avoid the resulting **115 boards** at every positive-time
+bag boundary from empty or force a loss. The widened target
+includes all 76 first-round survivors. [Five-phase argument](FIVE-PHASE-AVOIDANCE.md)
+
+## Check the first two draws at the reached phase-six parents
+
+Test both reached phase-six parents after every possible first
+draw. When the first draw is I, use the empty six-piece layer.
+Otherwise, let the adversary draw I second. Replay every
+successful first placement and every legal I reply and compare
+the exact successor with the audited five-piece upper layer for
+that mask. All six layers are available. Across 17,040 Game
+placement attempts, no first draw has a reply that satisfies
+this necessary condition at either parent. This blocks
+guaranteed handoff to the current target even when the first
+piece is already specified.
+
+Separately, keep the first five placements of the two
+existing policies and try all legal final-two-move responses
+into the 23 two-bag phase-four starts. The first parent still
+supports 20 orders, eight beginning with Z and twelve with L.
+The second supports zero. Compiled Bend and paired Game replay
+accept both preserved-prefix policies. Guaranteed entry and
+safe closure remain open.
+
+The exact and upper passes take 65.6 and 21.8 seconds with
+up to four workers. Their peak observed command RSS is 174.5
+and 188.0 MiB. The reached screen peaks at 57.8 MiB and the
+refolds at 84.7 MiB per command. Aggregate memory is unmeasured.
+
+At revision `3c910395`, inputs and receipts are under
+`artifacts/phase-four-advance-ingress/`. The SHA-256 of
+`manifest.json` is
+`d227257f9f2ecde876ee239cc7f3e8b8dc5a9a5d724b1504e4a4a1b8d7acbd38`.
+Focused inverse, Game and compiled Bend checks passed, as did
+`make check`. The full Bend and Rust suites, additional skill
+tools and the optional kernel verdict were skipped.

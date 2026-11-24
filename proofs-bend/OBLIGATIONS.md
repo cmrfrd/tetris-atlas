@@ -202,9 +202,11 @@ after bag eleven on particular histories from empty. The catalog still
 has empty closure. Guaranteed entry for arbitrary draws remains open.
 
 [REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) verifies
-248 new continuations and two reached two-bag phase-four starts outside
-the 113-board avoidance target. Both winners have four-bag coverage
-on 50,400 of their two-bag prefixes. Safe closure remains open.
+248 new continuations and two reached two-bag phase-four starts. Both
+winners have four-bag coverage on 50,400 of their two-bag prefixes. The
+inverse check extends avoidance to 115 boards. From the two reached
+phase-six parents, I among the first two draws blocks a guaranteed
+return to the wider phase-four slice. Safe closure remains open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

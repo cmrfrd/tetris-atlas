@@ -4865,3 +4865,9 @@ actual init. Both reached boards retain three arbitrary continuation bags.
 248 missing continuations and lifts the first-round count to 76.
 Both histories through bag eleven extend through bag fifteen on
 the audited draw prefixes. Closure remains empty.
+
+## Verify avoidance for the enlarged phase-four slice
+
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) extends
+avoidance to 115 boards. I among the first two draws blocks handoff
+from both reached phase-six parents even with the first piece fixed.

@@ -143,3 +143,7 @@ after I-first from phase eight. Both enumerators agree on all 63 layers.
 [PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) extends avoidance
 to 113 boards. I-first still blocks the 26-board phase-eight slice,
 including both whole-bag winners for the widened phase-six slice.
+
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) expands
+avoidance to 115 boards. The enlarged 26-board phase-four slice
+still has an empty six-piece upper layer after I-first from phase six.
