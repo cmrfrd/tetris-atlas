@@ -216,3 +216,8 @@ Both experiments were checked at revision `499d648b`.
 Focused checks passed. Full suites were skipped for this
 documentation-only change. Larger safe targets and
 guaranteed entry into them remain open.
+
+
+[WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) verifies I-first
+replies into a wider target and completes both bags at a
+second reached phase-six board.

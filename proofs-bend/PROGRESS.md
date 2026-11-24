@@ -4559,3 +4559,11 @@ five cases rules out guaranteed entry at any bag horizon.
 target's classification through 24 occupied cells. The
 verified upper layer equals the same eight known winners,
 so the wider budget introduces no additional starts.
+
+
+## Complete the higher-weight phase-six handoff
+
+[WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) verifies 263 new
+fourth-bag policies and every third- and fourth-bag order
+after 5,345 two-bag prefixes. The new phase-six start
+survives one closure round. The final fixed point is empty.

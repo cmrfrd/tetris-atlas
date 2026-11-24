@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) checks a wider
+I-first target and a complete third-to-fourth-bag handoff
+from a second reached phase-six start.
+
 [THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) checks
 the first-round closure family at full board capacity and
 rules out guaranteed entry from empty at any bag horizon.

@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[WIDER-I-RESPONSE.md](WIDER-I-RESPONSE.md) widens the
+I-first response and verifies every third- and fourth-bag
+order after 5,345 two-bag prefixes. The 10,705-option menu
+has empty closure after three rounds. Guaranteed entry
+and safe closure remain open.
+
 [THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) excludes
 guaranteed entry to the 33 first-round boards from empty
 at any positive bag boundary. It also rules out every
