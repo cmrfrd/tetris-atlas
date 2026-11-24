@@ -319,8 +319,13 @@ orders after the three-draw replay excludes 71 more boards.
 The five known phase-zero handoffs have no guaranteed
 one-bag predecessor in the full-height phase-two domain.
 Any closure through this expanded phase-eight target
-needs a different phase-zero handoff. The full 130-cell
-tier and policy closure remain open.
+needs a different phase-zero handoff. A 74-cell
+phase-four start must finish the first bag without a clear
+on every legal history and permit a second-bag continuation
+to a novel 130-cell start without clearing. The verified
+three-piece suffixes exclude 58 of the 221 candidates at
+74 cells. The full 130-cell verdict and policy closure
+remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

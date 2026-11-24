@@ -5226,3 +5226,12 @@ exactly the occupied bits selected by a row mask. The law
 covers every column and mask. The ordinary gate passes
 all four entries. Replacing the intersection with a union
 in an isolated negative control fails at this law.
+
+## Start the 130-cell reverse search
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+derives a required no-clear path to a new 130-cell handoff
+for any successful 74-cell start. A packing screen keeps
+all 221 candidates. The first fourteen verified suffix
+masks support two prefix exclusions that leave 163 of
+those starts.

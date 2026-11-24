@@ -562,6 +562,49 @@ cycle. The full 130-cell tier and higher tiers remain open.
 Evidence is indexed by `artifacts/phase-two-five-global/delivery.json`,
 SHA-256 `12a0a4506191c94f0b7e71a8fbdd5e682de002f50264c985892ed2859d74fa97`.
 
+## Start the 130-cell tier with a restricted draw prefix
+
+Any strategy from a 74-cell start guaranteeing three bags
+into the 4,490 must finish its first bag without clearing
+on every legal draw history. From the resulting phase-two
+state it cannot guarantee the second bag ends within the
+five known handoffs. Some second-bag order must therefore
+reach a different handoff. The first two bags can supply
+at most 130 cells, and every winning handoff through 120
+is already in the five. This forces a new 130-cell
+destination without clears on that history.
+
+A row and column enumeration checks the necessary
+no-clear packing condition for all 36,174 earlier
+compatible source and target pairs. Each restores
+possible cleared-row labels and requires room for the
+first fourteen tetrominoes in cells exposed before the
+first clear. All 221 source candidates and all pairs
+remain. The two checks agree throughout. The host
+process takes 70.26 seconds with 49.6 MiB peak RSS.
+
+The 130-cell reverse run uses all 4,490 targets and the
+19 masks needed for a forced prefix beginning with I
+and continuing with L and J in either order. An exact
+winning policy must support both of those continuations.
+The independent verifier and partition audit have finished
+the first 14 masks across 791 partitions. The checked
+three-piece suffixes exclude 58 of the 221 starts at 74
+cells. A complete row scan rechecks each empty intersection.
+After I/T/L/J the O/S/Z carrier excludes 55 starts, and
+after I/O/L/J the S/Z/T carrier excludes three more. The
+remaining phase-four catalog has 337 candidates, including
+334 outside the original 45. Restricting the phase-six
+slice to the 126 leaves 177 targets, including 174 outside
+the original 45.
+
+The higher layers are in progress. The queued forward
+screen checks all six orders of I, L and J and preserves
+the surviving upper candidates for a full-bag online search.
+
+Evidence is indexed by `artifacts/phase-four-74-no-clear/delivery.json`,
+SHA-256 `876b4fa7eaf255bc879c763dec5de365145bdd2b798fb7b0538df47784bbe200`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
