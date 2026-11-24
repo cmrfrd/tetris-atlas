@@ -4623,3 +4623,11 @@ phase-two predecessors. All twelve pass compiled Bend replay.
 Binding them to the exact phase-four handoff and the earlier
 I-first suffix exclusion rules out a guaranteed positive-time
 return to the nine boards from empty.
+
+
+## Expand the phase-zero target by six boards
+
+[COMPACT-PHASE-ZERO-EXPANSION.md](COMPACT-PHASE-ZERO-EXPANSION.md)
+finds the same twelve full-capacity all-order predecessors.
+The I-first suffix admits two new checked states. Neither
+adds a reachable start in the fixed fourth-bag frontier.

@@ -41,6 +41,11 @@ respective boards in those slices. Two adjacent phase
 checks also exclude guaranteed positive-time return
 from empty into the nine phase-zero targets.
 
+[COMPACT-PHASE-ZERO-EXPANSION.md](COMPACT-PHASE-ZERO-EXPANSION.md)
+widens the positive-time return exclusion to 15 phase-zero
+boards. It verifies two new I-first suffixes, with no new
+I-first starts in the audited fourth-bag frontier.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

@@ -84,6 +84,9 @@ entry and closure beyond the recorded catalog placements.
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) checks renewal
 across both orientations of the surviving catalog.
 
+[COMPACT-PHASE-ZERO-EXPANSION.md](COMPACT-PHASE-ZERO-EXPANSION.md)
+checks six more phase-zero destinations and their I-first ingress.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

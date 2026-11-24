@@ -128,3 +128,6 @@ delivery receipt under `artifacts/symmetric-phase-zero-ingress/` has
 SHA-256 `8690d126bdf02c4d43f596191c55736cfc3477392485b23bf31491e0c2d2a9b6`.
 Focused inverse, replay and receipt checks passed. Full Bend, optional
 and Rust suites were skipped for this documentation-only change.
+
+[COMPACT-PHASE-ZERO-EXPANSION.md](COMPACT-PHASE-ZERO-EXPANSION.md)
+extends the phase-zero return exclusion to a 15-board target.
