@@ -235,7 +235,9 @@ resolves all 82 remaining phase-six candidates as wins. Exactly
 126 phase-six boards force a full bag into the 45 phase-four
 targets. The fixed I obstruction rules out a guaranteed handoff
 to the expanded family from every phase-eight board through 88
-cells. The direct full-height predecessor search hit its caps.
+cells. The verified upper-layer and two-draw checks extend this
+exclusion through 98 cells. The direct full-height predecessor
+search hit its caps.
 
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.

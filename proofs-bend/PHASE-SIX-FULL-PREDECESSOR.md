@@ -39,7 +39,7 @@ therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
 The expanded target's low-cell predecessors are checked below.
-The remaining predecessor tiers and eventual closure stay open.
+The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
 
@@ -73,6 +73,33 @@ runs are indexed by the two local manifests below.
 | --- | --- | --- |
 | 78 | `artifacts/phase-eight-expanded-78/delivery.json` | `09e1ef163aa44cbbfc737ec65ca6872c4ee5a2e95bd6935f7e3d99b53e9aae8f` |
 | 88 | `artifacts/phase-eight-expanded-88/delivery.json` | `a9a34dcd94b7e249c5f16bf369c88de40a36928fd0b567060b1c7a78f0b9b245` |
+
+## Check the 98-cell tier
+
+The 126-cell occupancy budget leaves 98 eligible phase-six
+targets. An exact reverse pass verifies 55 suffix layers. One
+work cap prevents seven dependent layers from running. A
+conservative pass verifies 62 layers by dropping uncomputed
+draw constraints. Its six-piece upper layer after I contains
+three boards.
+
+The independently checked preimage of those three under I
+contains 24 possible full-bag starts. For each start, some legal
+two-draw prefix ending in I cannot reach its checked five-piece
+upper layer under any placements. Four workers exhaust these
+tests in 65,196 placement attempts. The coverage audit leaves
+zero starts unresolved. A guaranteed one-bag handoff into the
+expanded 126-board family therefore requires a phase-eight start
+with at least **108 occupied cells**.
+
+The reverse and conservative passes take 112.08 and 22.07
+seconds, peaking at 127.8 and 118.8 MiB RSS per observed
+command. The first preimage launch used the same log path as
+its parent shell redirect. Its restart uses separate logs and
+verifies the existing input manifest before resuming. Both
+attempts are preserved in the evidence index at
+`artifacts/phase-eight-expanded-98/delivery.json`, SHA-256
+`89b0f94f63345e1d06168a45762a1b364c35168b9c608ea2e30bed19f8be77ea`.
 
 ## Evidence and limits
 

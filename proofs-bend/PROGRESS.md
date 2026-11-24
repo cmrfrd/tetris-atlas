@@ -4981,3 +4981,10 @@ records the capped full-height search and the exact 78- and 88-cell
 searches. Both bounded searches verify every suffix mask after I and
 find the full suffix layer empty. A guaranteed handoff to the expanded
 126-board family requires a phase-eight start with at least 98 cells.
+
+## Exclude the expanded phase-six handoff through 98 cells
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+verifies an I-first upper layer and exhausts the 24 surviving
+preimages using two-draw prefixes. No phase-eight board through
+98 cells can force a complete bag into the expanded 126.
