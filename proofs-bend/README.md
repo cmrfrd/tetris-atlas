@@ -175,6 +175,9 @@ guarantees two additional bags on that entire branch.
 full-height phase-six handoffs and tests their reachability
 from the two reached phase-eight winners.
 
+[PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks 321
+four-bag phase-eight starts and the occupancy gap on renewal.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

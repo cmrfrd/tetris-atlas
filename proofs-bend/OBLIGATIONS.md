@@ -230,6 +230,14 @@ bags, and rules out a one-bag bridge to their 96-cell slice from
 the two reached phase-eight winners. No closed policy survives
 the revised catalog of 31,371 options.
 
+[PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
+321 full-height online predecessors of the 44 phase-six starts.
+Each guarantees four bags. The revised catalog prunes to
+463, 380, 321 and zero. A return to the new phase-eight group
+needs a phase-zero board with at least 80 occupied cells, while
+the best stored four-bag chain guarantees only 20. Guaranteed
+entry from empty and unrestricted closure remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

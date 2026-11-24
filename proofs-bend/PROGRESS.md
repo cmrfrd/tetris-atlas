@@ -4905,3 +4905,11 @@ new phase-six handoffs to the current phase-four slice. The
 whole catalog has empty closure. Neither of the reached
 phase-eight winners can reach the 12 new starts in range
 within one bag.
+
+## Check the first four-bag phase-eight family
+
+[PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) exhausts
+the predecessors of the 44 three-bag phase-six starts and
+verifies 321 new four-bag policies. The exact occupancy audit
+rules out renewing this family through the stored four-bag
+chains and an arbitrary fifth bag.
