@@ -18,10 +18,6 @@ def overhang_spec(column: U32) -> U32:
 def overhang(+column: U32) -> U32:
   U32.and(column, U32.inc(column))
 
-def columns(board: G.Board) -> +List<U32>:
-  G.Board{a,b,c,d,e,f,g,h,i,j} = board
-  [a,b,c,d,e,f,g,h,i,j]
-
 def marked(columns: +List<U32>) -> U32:
   match columns:
     case Nil{}: 0
@@ -37,7 +33,7 @@ def cost(columns: +List<U32>, +mask: U32) -> Nat:
     case Con{head, tail}: Nat.add(missing(mask, head), cost(tail, mask))
 
 def value(+board: G.Board) -> Nat:
-  cost(columns(board), marked(columns(board)))
+  cost(C.columns(board), marked(C.columns(board)))
 
 # Independent fixed-column interpretation of the required rows and their gaps.
 def required_spec(board: G.Board) -> U32:

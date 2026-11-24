@@ -3595,3 +3595,16 @@ logs are retained under `artifacts/proof-slim-second/`. Full final-suite validat
 is pending; the previous aggregate budget issue is not yet declared resolved.
 A profiling-only compiler copy identified repetition; it is not proof evidence.
 Production compiler pin, 10 CPU / 60 wall limits and runtime are unchanged.
+
+Second slimming pass, step 2 — shared column views.
+`Rules/Cells.columns` replaces the duplicate fixed-board list views in Potential
+and OccupancyDrop. `Rules/ColumnPairs` owns the common pair type, left/right/union
+projections and paired-board construction used by occupancy and potential proofs.
+The ten-column runtime representation and all public law statements are unchanged.
+Pinned ordinary OccupancyDrop, PotentialCount, Potential and aggregate PROOF
+checks pass. Three fresh controls reject wrong left projection, intersection in
+place of union, and a duplicated ninth column; the last fails in the independent
+`full_from_bits` bridge. The initial ninth-column mutant was linearity-invalid;
+it was corrected to be well typed, and the observed shared-lemma location was
+recorded before rerunning. All receipts are under `artifacts/proof-slim-second/`.
+Final full-suite and optional gates retain the status stated above.

@@ -196,17 +196,17 @@ def cost_full_row(+columns: +List<U32>, +mask: U32, +row: Nat, full: FullColumns
         P.cost(Mask.collapse_columns(tail,row),G.collapse_col(mask,U32.sub(U32.shln(1,row),1))),P.cost(tail,mask),cost_full_row(tail,mask,row,rest))
 
 def columns_collapse(+board: G.Board, +row: Nat) ->
-  {P.columns(G.collapse(board,U32.sub(U32.shln(1,row),1))) == Mask.collapse_columns(P.columns(board),row) : +List<U32>}:
+  {C.columns(G.collapse(board,U32.sub(U32.shln(1,row),1))) == Mask.collapse_columns(C.columns(board),row) : +List<U32>}:
   match board:
     case G.Board{a,b,c,d,e,f,g,h,i,j}: {==}
 
-def full_from_bits(+board: G.Board, +row: Nat, full: Count.FullBits(board,row)) -> FullColumns(P.columns(board),row):
+def full_from_bits(+board: G.Board, +row: Nat, full: Count.FullBits(board,row)) -> FullColumns(C.columns(board),row):
   match board:
     case G.Board{a,b,c,d,e,f,g,h,i,j}:
       match full:
         case (ha,hb,hc,hd,he,hf,hg,hh,hi,hj): (ha,(hb,(hc,(hd,(he,(hf,(hg,(hh,(hi,(hj,Unit{}))))))))))
 
-def full_columns(+board: G.Board, +row: Nat, full: {C.full_at(board,row) == True{} : Bool}) -> FullColumns(P.columns(board),row):
+def full_columns(+board: G.Board, +row: Nat, full: {C.full_at(board,row) == True{} : Bool}) -> FullColumns(C.columns(board),row):
   match board:
     case G.Board{+a,+b,+c,+d,+e,+f,+g,+h,+i,+j}:
       full_from_bits(G.Board{a,b,c,d,e,f,g,h,i,j},row,
@@ -215,11 +215,11 @@ def full_columns(+board: G.Board, +row: Nat, full: {C.full_at(board,row) == True
 def full_row(+board: G.Board, +row: Nat, full: {C.full_at(board,row) == True{} : Bool}) ->
   {P.value(G.collapse(board,U32.sub(U32.shln(1,row),1))) == P.value(board) : Nat}:
   +bits = full_columns(board,row,full)
-  %Equal.sym(+List<U32>,P.columns(G.collapse(board,U32.sub(U32.shln(1,row),1))),Mask.collapse_columns(P.columns(board),row),columns_collapse(board,row)) :
+  %Equal.sym(+List<U32>,C.columns(G.collapse(board,U32.sub(U32.shln(1,row),1))),Mask.collapse_columns(C.columns(board),row),columns_collapse(board,row)) :
     {P.cost(_,P.marked(_)) == P.value(board) : Nat}
-  %Equal.sym(U32,P.marked(Mask.collapse_columns(P.columns(board),row)),G.collapse_col(P.marked(P.columns(board)),U32.sub(U32.shln(1,row),1)),marked_full_row(P.columns(board),row,bits)) :
-    {P.cost(Mask.collapse_columns(P.columns(board),row),_) == P.value(board) : Nat}
-  cost_full_row(P.columns(board),P.marked(P.columns(board)),row,bits)
+  %Equal.sym(U32,P.marked(Mask.collapse_columns(C.columns(board),row)),G.collapse_col(P.marked(C.columns(board)),U32.sub(U32.shln(1,row),1)),marked_full_row(C.columns(board),row,bits)) :
+    {P.cost(Mask.collapse_columns(C.columns(board),row),_) == P.value(board) : Nat}
+  cost_full_row(C.columns(board),P.marked(C.columns(board)),row,bits)
 
 def clear(+fuel: Nat, +mask: U32, +board: G.Board, +count: Nat, +done: Bool,
   +sync: {G.full_rows(board) == mask : U32}, aligned: {U32.is_zero(mask) == done : Bool}) ->
@@ -264,7 +264,7 @@ def marked_solid(+columns: +List<U32>, +solid: {solid_list(columns) == True{} : 
       {==}
 
 def solid_flags(+board: G.Board, solid: {SolidSpec.columns(board) == True{} : Bool}) ->
-  {solid_list(P.columns(board)) == True{} : Bool}:
+  {solid_list(C.columns(board)) == True{} : Bool}:
   match board:
     case G.Board{a,b,c,d,e,f,g,h,i,j}: solid
 
@@ -282,9 +282,9 @@ def cost_zero(+columns: +List<U32>) -> {P.cost(columns,0) == 0n : Nat}:
       cost_zero(tail)
 
 def solid_zero(+board: G.Board, solid: {SolidSpec.columns(board) == True{} : Bool}) -> {P.value(board) == 0n : Nat}:
-  %Equal.sym(U32,P.marked(P.columns(board)),0,marked_solid(P.columns(board),solid_flags(board,solid))) :
-    {P.cost(P.columns(board),_) == 0n : Nat}
-  cost_zero(P.columns(board))
+  %Equal.sym(U32,P.marked(C.columns(board)),0,marked_solid(C.columns(board),solid_flags(board,solid))) :
+    {P.cost(C.columns(board),_) == 0n : Nat}
+  cost_zero(C.columns(board))
 
 def spec_list(columns: +List<U32>) -> U32:
   match columns:
@@ -299,16 +299,16 @@ def marked_exact(+columns: +List<U32>) -> {P.marked(columns) == spec_list(column
         {U32.or(_,P.marked(tail)) == spec_list(Con{head,tail}) : U32}
       Equal.cong(U32,U32,value => U32.or(P.overhang_spec(head),value),P.marked(tail),spec_list(tail),marked_exact(tail))
 
-def required_exact(+board: G.Board) -> {P.marked(P.columns(board)) == P.required_spec(board) : U32}:
+def required_exact(+board: G.Board) -> {P.marked(C.columns(board)) == P.required_spec(board) : U32}:
   match board:
     case G.Board{a,b,c,d,e,f,g,h,i,j}: marked_exact([a,b,c,d,e,f,g,h,i,j])
 
 def deficits_cost(+board: G.Board, +mask: U32) ->
-  {P.cost(P.columns(board),mask) == C.total(P.deficits(mask,board)) : Nat}:
+  {P.cost(C.columns(board),mask) == C.total(P.deficits(mask,board)) : Nat}:
   match board:
     case G.Board{a,b,c,d,e,f,g,h,i,j}: {==}
 
 def exact(+board: G.Board) -> {P.value(board) == P.value_spec(board) : Nat}:
-  %Equal.sym(U32,P.marked(P.columns(board)),P.required_spec(board),required_exact(board)) :
-    {P.cost(P.columns(board),_) == P.value_spec(board) : Nat}
+  %Equal.sym(U32,P.marked(C.columns(board)),P.required_spec(board),required_exact(board)) :
+    {P.cost(C.columns(board),_) == P.value_spec(board) : Nat}
   deficits_cost(board,P.required_spec(board))

@@ -1,4 +1,5 @@
 import Base
+import ../Rules/ColumnPairs.bend as Pairs
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
@@ -193,11 +194,7 @@ def fold_bounds(+columns: +List<U32>, +acc: U32, +limit: Nat,
     case Nil{}: (bound,Unit{})
     case Con{+head,+tail}: fold_join(acc,head,tail,limit,fold_bounds(tail,U32.or(acc,head),limit,bound))
 
-def columns(board: G.Board) -> +List<U32>:
-  G.Board{a,b,c,d,e,f,g,h,i,j} = board
-  [a,b,c,d,e,f,g,h,i,j]
-
-def board_bounds(+board: G.Board) -> Bounds(columns(board),G.height(O.rows(board))):
+def board_bounds(+board: G.Board) -> Bounds(C.columns(board),G.height(O.rows(board))):
   match board:
     case G.Board{+a,+b,+c,+d,+e,+f,+g,+h,+i,+j}:
       fold_bounds([b,c,d,e,f,g,h,i,j],a,G.height(O.rows(G.Board{a,b,c,d,e,f,g,h,i,j})),A.le_refl(G.height(O.rows(G.Board{a,b,c,d,e,f,g,h,i,j}))))
@@ -207,7 +204,7 @@ def WindowBounds(window: G.Window4, +limit: Nat) -> Type:
   {Nat.is_le(G.height(a),limit) == True{} : Bool} & {Nat.is_le(G.height(b),limit) == True{} : Bool} &
   {Nat.is_le(G.height(c),limit) == True{} : Bool} & {Nat.is_le(G.height(d),limit) == True{} : Bool}
 
-def window_bounds(+column: Nat, +board: G.Board, +limit: Nat, bounds: Bounds(columns(board),limit)) ->
+def window_bounds(+column: Nat, +board: G.Board, +limit: Nat, bounds: Bounds(C.columns(board),limit)) ->
   WindowBounds(G.read_window(column,board),limit):
   match column board:
     case 0n G.Board{a,b,c,d,e,f,g,h,i,j}:
@@ -299,39 +296,21 @@ def column_shuffle(+a: U32, +b: U32, +c: U32, +d: U32) ->
     case U32{aw} U32{bw} U32{cw} U32{dw}:
       WordEq.u32(Word.or(32n,Word.or(32n,aw,bw),Word.or(32n,cw,dw)),Word.or(32n,Word.or(32n,aw,cw),Word.or(32n,bw,dw)),word_shuffle(32n,aw,bw,cw,dw))
 
-type ColumnPair is Data:
-  ColumnPair{left: U32, right: U32}
-
-def lefts(pairs: +List<ColumnPair>) -> +List<U32>:
-  match pairs:
-    case Nil{}: []
-    case Con{ColumnPair{left,right},tail}: Con{left,lefts(tail)}
-
-def rights(pairs: +List<ColumnPair>) -> +List<U32>:
-  match pairs:
-    case Nil{}: []
-    case Con{ColumnPair{left,right},tail}: Con{right,rights(tail)}
-
-def unions(pairs: +List<ColumnPair>) -> +List<U32>:
-  match pairs:
-    case Nil{}: []
-    case Con{ColumnPair{left,right},tail}: Con{U32.or(left,right),unions(tail)}
-
-def union_fold(+pairs: +List<ColumnPair>, +a: U32, +b: U32) ->
-  {R.or_fold(unions(pairs),U32.or(a,b)) == U32.or(R.or_fold(lefts(pairs),a),R.or_fold(rights(pairs),b)) : U32}:
+def union_fold(+pairs: +List<Pairs.ColumnPair>, +a: U32, +b: U32) ->
+  {R.or_fold(Pairs.unions(pairs),U32.or(a,b)) == U32.or(R.or_fold(Pairs.lefts(pairs),a),R.or_fold(Pairs.rights(pairs),b)) : U32}:
   match pairs:
     case Nil{}: {==}
-    case Con{ColumnPair{+left,+right},+tail}:
-      Equal.trans(U32,R.or_fold(unions(tail),U32.or(U32.or(a,b),U32.or(left,right))),
-        R.or_fold(unions(tail),U32.or(U32.or(a,left),U32.or(b,right))),
-        U32.or(R.or_fold(lefts(tail),U32.or(a,left)),R.or_fold(rights(tail),U32.or(b,right))),
-        Equal.cong(U32,U32,value => R.or_fold(unions(tail),value),U32.or(U32.or(a,b),U32.or(left,right)),
+    case Con{Pairs.ColumnPair{+left,+right},+tail}:
+      Equal.trans(U32,R.or_fold(Pairs.unions(tail),U32.or(U32.or(a,b),U32.or(left,right))),
+        R.or_fold(Pairs.unions(tail),U32.or(U32.or(a,left),U32.or(b,right))),
+        U32.or(R.or_fold(Pairs.lefts(tail),U32.or(a,left)),R.or_fold(Pairs.rights(tail),U32.or(b,right))),
+        Equal.cong(U32,U32,value => R.or_fold(Pairs.unions(tail),value),U32.or(U32.or(a,b),U32.or(left,right)),
           U32.or(U32.or(a,left),U32.or(b,right)),column_shuffle(a,b,left,right)),union_fold(tail,U32.or(a,left),U32.or(b,right)))
 
 def rows_union(+left: G.Board, +right: G.Board) -> {O.rows(P.or_board(left,right)) == U32.or(O.rows(left),O.rows(right)) : U32}:
   match left right:
     case G.Board{a,b,c,d,e,f,g,h,i,j} G.Board{p,q,r,s,t,u,v,w,x,y}:
-      union_fold([ColumnPair{b,q},ColumnPair{c,r},ColumnPair{d,s},ColumnPair{e,t},ColumnPair{f,u},ColumnPair{g,v},ColumnPair{h,w},ColumnPair{i,x},ColumnPair{j,y}],a,p)
+      union_fold([Pairs.ColumnPair{b,q},Pairs.ColumnPair{c,r},Pairs.ColumnPair{d,s},Pairs.ColumnPair{e,t},Pairs.ColumnPair{f,u},Pairs.ColumnPair{g,v},Pairs.ColumnPair{h,w},Pairs.ColumnPair{i,x},Pairs.ColumnPair{j,y}],a,p)
 
 def window_rows(window: G.Window4) -> U32:
   G.Window4{a,b,c,d} = window

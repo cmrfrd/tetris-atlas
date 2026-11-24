@@ -1,4 +1,5 @@
 import Base
+import ../Rules/ColumnPairs.bend as Pairs
 import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Placement.bend as Placement
@@ -147,62 +148,43 @@ def union_columns(+a: U32, +b: U32, +c: U32, +d: U32,
           Equal.cong(U32,Word(32n),value => Subset.bits(value),U32.and(U32{aw},U32.not(U32{bw})),0,ab),
           Equal.cong(U32,Word(32n),value => Subset.bits(value),U32.and(U32{cw},U32.not(U32{dw})),0,cd)))
 
-type ColumnPair is Data:
-  ColumnPair{before: U32, added: U32}
-
-def before_columns(pairs: +List<ColumnPair>) -> +List<U32>:
-  match pairs:
-    case Nil{}: []
-    case Con{ColumnPair{before,added},tail}: Con{before,before_columns(tail)}
-
-def after_columns(pairs: +List<ColumnPair>) -> +List<U32>:
-  match pairs:
-    case Nil{}: []
-    case Con{ColumnPair{before,added},tail}: Con{U32.or(before,added),after_columns(tail)}
-
-def sprite_count(pairs: +List<ColumnPair>) -> Nat:
+def sprite_count(pairs: +List<Pairs.ColumnPair>) -> Nat:
   match pairs:
     case Nil{}: 0n
-    case Con{ColumnPair{before,added},tail}: Nat.add(C.column_count(added),sprite_count(tail))
+    case Con{Pairs.ColumnPair{before,added},tail}: Nat.add(C.column_count(added),sprite_count(tail))
 
-def PairOrders(pairs: +List<ColumnPair>) -> Data:
+def PairOrders(pairs: +List<Pairs.ColumnPair>) -> Data:
   match pairs:
     case Nil{}: Unit
-    case Con{ColumnPair{+before,+added},tail}:
+    case Con{Pairs.ColumnPair{+before,+added},tail}:
       Sigma<&2,&2,Landing.ColumnOrder(before,added),_ => PairOrders(tail)>
 
-def marked_pairs(+pairs: +List<ColumnPair>, orders: PairOrders(pairs)) ->
-  {U32.and(P.marked(before_columns(pairs)),U32.not(P.marked(after_columns(pairs)))) == 0 : U32}:
+def marked_pairs(+pairs: +List<Pairs.ColumnPair>, orders: PairOrders(pairs)) ->
+  {U32.and(P.marked(Pairs.lefts(pairs)),U32.not(P.marked(Pairs.unions(pairs)))) == 0 : U32}:
   match pairs orders:
     case Nil{} Unit{}: {==}
-    case Con{ColumnPair{+before,+added},+tail} Tuple{first,rest}:
+    case Con{Pairs.ColumnPair{+before,+added},+tail} Tuple{first,rest}:
       union_columns(P.overhang(before),P.overhang(U32.or(before,added)),
-        P.marked(before_columns(tail)),P.marked(after_columns(tail)),first,marked_pairs(tail,rest))
+        P.marked(Pairs.lefts(tail)),P.marked(Pairs.unions(tail)),first,marked_pairs(tail,rest))
 
-def cost_pairs(+pairs: +List<ColumnPair>, +old_mask: U32, +new_mask: U32,
+def cost_pairs(+pairs: +List<Pairs.ColumnPair>, +old_mask: U32, +new_mask: U32,
   +subset: {U32.and(old_mask,U32.not(new_mask)) == 0 : U32}) ->
-  {Nat.is_le(P.cost(before_columns(pairs),old_mask),
-    Nat.add(P.cost(after_columns(pairs),new_mask),sprite_count(pairs))) == True{} : Bool}:
+  {Nat.is_le(P.cost(Pairs.lefts(pairs),old_mask),
+    Nat.add(P.cost(Pairs.unions(pairs),new_mask),sprite_count(pairs))) == True{} : Bool}:
   match pairs:
     case Nil{}: {==}
-    case Con{ColumnPair{+before,+added},+tail}:
+    case Con{Pairs.ColumnPair{+before,+added},+tail}:
       join_bounds(P.missing(old_mask,before),P.missing(new_mask,U32.or(before,added)),C.column_count(added),
-        P.cost(before_columns(tail),old_mask),P.cost(after_columns(tail),new_mask),sprite_count(tail),
+        P.cost(Pairs.lefts(tail),old_mask),P.cost(Pairs.unions(tail),new_mask),sprite_count(tail),
         column_gaps(old_mask,new_mask,before,added,subset),cost_pairs(tail,old_mask,new_mask,subset))
 
-def aggregate(+pairs: +List<ColumnPair>, orders: PairOrders(pairs)) ->
-  {Nat.is_le(P.cost(before_columns(pairs),P.marked(before_columns(pairs))),
-    Nat.add(P.cost(after_columns(pairs),P.marked(after_columns(pairs))),sprite_count(pairs))) == True{} : Bool}:
-  cost_pairs(pairs,P.marked(before_columns(pairs)),P.marked(after_columns(pairs)),marked_pairs(pairs,orders))
-
-def column_pairs(before: G.Board, added: G.Board) -> +List<ColumnPair>:
-  G.Board{a,b,c,d,e,f,g,h,i,j} = before
-  G.Board{p,q,r,s,t,u,v,w,x,y} = added
-  [ColumnPair{a,p},ColumnPair{b,q},ColumnPair{c,r},ColumnPair{d,s},ColumnPair{e,t},
-   ColumnPair{f,u},ColumnPair{g,v},ColumnPair{h,w},ColumnPair{i,x},ColumnPair{j,y}]
+def aggregate(+pairs: +List<Pairs.ColumnPair>, orders: PairOrders(pairs)) ->
+  {Nat.is_le(P.cost(Pairs.lefts(pairs),P.marked(Pairs.lefts(pairs))),
+    Nat.add(P.cost(Pairs.unions(pairs),P.marked(Pairs.unions(pairs))),sprite_count(pairs))) == True{} : Bool}:
+  cost_pairs(pairs,P.marked(Pairs.lefts(pairs)),P.marked(Pairs.unions(pairs)),marked_pairs(pairs,orders))
 
 def pair_orders(+before: G.Board, +added: G.Board, orders: Landing.BoardOrder(before,added)) ->
-  PairOrders(column_pairs(before,added)):
+  PairOrders(Pairs.boards(before,added)):
   match before added:
     case G.Board{a,b,c,d,e,f,g,h,i,j} G.Board{p,q,r,s,t,u,v,w,x,y}:
       match orders:
@@ -212,5 +194,5 @@ def board_cost(+before: G.Board, +added: G.Board, orders: Landing.BoardOrder(bef
   {Nat.is_le(P.value(before),Nat.add(P.value(Placement.or_board(before,added)),C.total(added))) == True{} : Bool}:
   match before added:
     case G.Board{+a,+b,+c,+d,+e,+f,+g,+h,+i,+j} G.Board{+p,+q,+r,+s,+t,+u,+v,+w,+x,+y}:
-      aggregate(column_pairs(G.Board{a,b,c,d,e,f,g,h,i,j},G.Board{p,q,r,s,t,u,v,w,x,y}),
+      aggregate(Pairs.boards(G.Board{a,b,c,d,e,f,g,h,i,j},G.Board{p,q,r,s,t,u,v,w,x,y}),
         pair_orders(G.Board{a,b,c,d,e,f,g,h,i,j},G.Board{p,q,r,s,t,u,v,w,x,y},orders))

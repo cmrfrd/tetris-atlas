@@ -20,6 +20,9 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('column-pairs-wrong-left', 'Con{left,lefts(tail)}', 'Con{right,lefts(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Rules/ColumnPairs.bend'),
+    ('column-pairs-intersect-unions', 'Con{U32.or(left,right),unions(tail)}', 'Con{U32.and(left,right),unions(tail)}', 'union_fold', 'Proofs/OccupancyDrop.bend', 'Rules/ColumnPairs.bend'),
+    ('board-columns-duplicate-ninth', 'G.Board{a,b,c,d,e,f,g,h,i,j} = board\n  [a,b,c,d,e,f,g,h,i,j]', 'G.Board{a,b,c,d,e,f,g,h,+i,j} = board\n  [a,b,c,d,e,f,g,h,i,i]', 'full_from_bits', 'Proofs/Potential.bend', 'Rules/Cells.bend'),
     ('contact-select-wrong-column', 'case Inl{equal}: Inl{first(equal)}', 'case Inl{equal}: Inl{second(equal)}', 'select_column', 'Proofs/Contact.bend', 'Proofs/Contact.bend'),
     ('contact-catalog-wrong-o-column', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1100(), shift, equal, Columns.col_1100(a, ha))', 'case G.Window4{+a, +b, +c, +d} G.O{} _:\n      (ha, hb, hc, hd) = heights\n      (equal => transported(a, G.col_1000(), shift, equal, Columns.col_1000(a, ha))', 'catalog_contacts', 'Proofs/Contact.bend', 'Proofs/Contact.bend'),
     ('representative-turn-vertical-into-horizontal', 'case G.R270{}: G.R90{}', 'case G.R270{}: G.R0{}', 'representative_shape', 'Proofs/Predecessor.bend', 'Rules/Predecessor.bend'),

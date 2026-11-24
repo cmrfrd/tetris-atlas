@@ -2,6 +2,11 @@
 import Base
 import ../Tetris/Game.bend as G
 
+# Proof-facing list view; the runtime board remains a fixed ten-column record.
+def columns(board: G.Board) -> +List<U32>:
+  G.Board{a,b,c,d,e,f,g,h,i,j} = board
+  [a,b,c,d,e,f,g,h,i,j]
+
 def bit(n: Nat, word: Word(n), row: Nat) -> Bool:
   match n:
     case 0n: False{}
