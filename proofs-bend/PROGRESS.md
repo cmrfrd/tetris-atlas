@@ -4631,3 +4631,12 @@ return to the nine boards from empty.
 finds the same twelve full-capacity all-order predecessors.
 The I-first suffix admits two new checked states. Neither
 adds a reachable start in the fixed fourth-bag frontier.
+
+
+## Check fourth-bag responses into the widened phase-two target
+
+[REACHED-PHASE-TWO-EXPANSION.md](REACHED-PHASE-TWO-EXPANSION.md)
+finds five new S-, Z- and T-first replies on the audited opening.
+The completed fourth-bag policies cover all orders from their
+five roots. The full-capacity phase-four layer remains the same
+two boards after widening the phase-two target to 22.

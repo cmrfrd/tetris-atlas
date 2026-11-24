@@ -46,6 +46,12 @@ widens the positive-time return exclusion to 15 phase-zero
 boards. It verifies two new I-first suffixes, with no new
 I-first starts in the audited fourth-bag frontier.
 
+[REACHED-PHASE-TWO-EXPANSION.md](REACHED-PHASE-TWO-EXPANSION.md)
+widens the phase-two entry exclusion to 22 boards. Five
+full fourth-bag policies add checked fifth-bag continuation
+on selected first draws. Guaranteed entry and closure
+remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

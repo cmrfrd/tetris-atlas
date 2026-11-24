@@ -131,3 +131,6 @@ and Rust suites were skipped for this documentation-only change.
 
 [COMPACT-PHASE-ZERO-EXPANSION.md](COMPACT-PHASE-ZERO-EXPANSION.md)
 extends the phase-zero return exclusion to a 15-board target.
+
+[REACHED-PHASE-TWO-EXPANSION.md](REACHED-PHASE-TWO-EXPANSION.md)
+extends the phase-two check to 22 boards.
