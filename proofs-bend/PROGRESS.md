@@ -5183,3 +5183,12 @@ exhausts the O/S/Z/T carrier for four starts. Their eleven
 geometric matches require an odd new dark-cell count, while
 the seventeen drops with zero clears include exactly two
 T pieces. Forty 64-cell starts remain.
+
+## Exclude three 64-cell starts by restoring cleared rows
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+places the three late tetromino footprints in virtual rows
+before compaction. The I/L/J prefix excludes two starts,
+and I/J/S and I/J/Z both exclude the same additional start.
+This leaves 37 candidates at 64 cells. Capped queries remain
+open.

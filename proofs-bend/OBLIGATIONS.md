@@ -305,9 +305,11 @@ starts, including 19 outside the original 45. The zero-clear
 checkerboard count then excludes two more, both outside
 the 45. The O/S/Z/T suffix after I/L/J excludes eight
 more by row retention and four more by zero-clear parity.
-This leaves 40 starts at 64 cells and 424 outside the 45
-in the broader catalog. Restricting the phase-six slice
-to the 126 leaves 220 outside the 45. The complete 120-cell
+Unfolding the cleared rows and placing the three late
+tetromino footprints excludes three more starts. This
+leaves 37 starts at 64 cells and 421 outside the 45 in
+the broader catalog. Restricting the phase-six slice to
+the 126 leaves 217 outside the 45. The complete 120-cell
 verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact

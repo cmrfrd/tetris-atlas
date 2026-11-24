@@ -423,6 +423,47 @@ original 45.
 Evidence is indexed by `artifacts/phase-four-64-rank-four-followup/delivery.json`,
 SHA-256 `cdbf561c5a02b33dfa94665dbcba9b9dbc5ca63b95e7c3dbce0920c9185788fa`.
 
+## Track tetromino footprints across clears in the third bag
+
+The first two bags from a 64-cell candidate must end at
+120 cells with zero clears. For an audited four-piece
+suffix, the third bag's first three drops may clear rows.
+The host check assigns the cleared rows to these three
+drops and reconstructs their labels before compaction.
+The [packed-row invariant](OCCUPIED-HISTORY.md) ensures
+that every label through the highest touched row is either
+present at the end or counted among the clears.
+
+The original cells and all 68 added cells can then be
+compared in the same row coordinates. Each late tetromino
+must fit in those added cells when projected through the
+previously removed labels. It must also touch each row
+cleared by that drop. A cell beneath an original blocker
+can only be filled once that blocker row has cleared. The
+remaining 56 cells must be available above the original
+column tops for the first two bags, with their required
+checkerboard counts and room for two disjoint placements
+of each piece.
+
+Exhausting those relaxed footprints after I/L/J excludes
+two starts. Each had four row-compatible matches, all
+with two clears. An independent row scan exhausts all
+9,601 suffix states, and the late-footprint check repeats
+the failed searches in reverse enumeration order. A
+query that reaches the 30,000-node work cap stays open.
+A surviving footprint indicates geometric compatibility.
+
+The remaining 21 orders beginning with I across the eleven
+audited four-piece carriers exclude one more source. Both
+I/J/S and I/J/Z exclude that same board. Combining the
+exclusions leaves 37 starts at 64 cells. The broader
+catalog has 432 candidates, including 421 outside the
+original 45. Restricting ingress to the 126 phase-six
+boards leaves 228 candidates, including 217 outside the 45.
+
+Evidence is indexed by `artifacts/phase-four-64-rank-four-second/delivery.json`,
+SHA-256 `ec0762e604afeeb22d5f29e20a1c5ea9c272214546f19414dbb4b75089e693cb`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
