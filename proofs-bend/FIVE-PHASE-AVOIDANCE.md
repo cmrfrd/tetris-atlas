@@ -115,3 +115,7 @@ avoidance target to 91 boards using the I-first bound for a
 [PHASE-ZERO-ESCAPE.md](PHASE-ZERO-ESCAPE.md) extends the
 avoidance target to 95 boards. The phase-zero slice grows to
 21 boards and its twelve winners stay in the avoided phase-two slice.
+
+[PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) extends the
+avoidance target to 97 boards. The phase-two slice grows to
+26 boards and the two winners stay in the avoided phase-four slice.

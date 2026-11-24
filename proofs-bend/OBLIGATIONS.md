@@ -131,6 +131,13 @@ confirms finite sixth-bag continuation on a subset of the
 verified fifth-bag prefixes. Safe closure and guaranteed entry
 remain open.
 
+[PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) checks all fifth-
+and sixth-bag orders after 11,719,725 reached four-bag prefixes.
+The wider 97-board avoidance target contains all 60 first-round
+survivors. The expanded catalog still has empty closure. The
+audit identifies two phase-zero boards whose promotion would
+advance six phase-two starts to the second pruning round.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

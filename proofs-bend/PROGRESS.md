@@ -4757,3 +4757,10 @@ of them. The closure remains empty.
 O-first excludes the whole 348-board reached phase-two
 frontier. A weighted replay tallies checked sixth-bag branches
 through the 254 fresh fifth-bag policies.
+
+## Complete an additional sixth-bag handoff and audit closure gaps
+
+[PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) verifies a reached
+sixth-bag handoff after 11,719,725 four-bag prefixes. The new
+phase-two start survives one pruning round. A conditional promotion
+audit identifies shared phase-zero obligations for six other starts.

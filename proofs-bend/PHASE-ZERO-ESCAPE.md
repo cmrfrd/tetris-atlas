@@ -98,3 +98,6 @@ weighted tally checks passed. `make check` passed all four ordinary
 entries covering 132 Bend files. The full Bend suite, optional kernel
 verdict and root Rust gates were skipped for this documentation-only
 change.
+
+[PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) compresses a fifth-bag
+policy and completes a sixth bag from all 288 destinations.
