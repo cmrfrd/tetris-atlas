@@ -258,6 +258,13 @@ starts, and its phase-two handoff into all four fails at the
 complete 102-cell bound. Closure across 32,515 stored options
 is empty. [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 
+The 138-cell tier adds 1,890 policies and raises the checked
+phase-eight family to 2,896 boards. Every new stored policy leads
+through phase six to the 74-cell anchor. Closure across 34,405
+stored options is empty. Anchor handoffs for the wider family
+and guaranteed safe entry from empty remain open.
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
 The folded check verifies every available-piece edge and also

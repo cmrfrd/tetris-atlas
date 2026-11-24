@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors through 128 cells are checked below.
+The expanded target's predecessors through 138 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -325,6 +325,36 @@ the phase-two bridge check took 2.03 seconds. The local evidence
 index is `artifacts/phase-eight-shell-128/delivery.json` at
 revision `57f28017`, SHA-256
 `0fedd75cad76dbd43e52f355012f71e05f404a84722cb5af9b21e6f3daba1601`.
+
+## Verify 1,890 more phase-eight starts at 138 cells
+
+The next occupancy layer checks 196 partitions at budget 166.
+The independently checked first-I preimage contains 26,474
+possible starts. The two-draw screen excludes 23,520.
+Forward search resolves all 2,954 remaining starts, excluding
+848 and finding 1,890 new policies alongside 216 known ones.
+Every new policy passes compiled Bend and independent replay
+of all 5,040 bag orders. This gives 2,106 winners at 138 cells
+and 2,896 checked phase-eight starts through that tier.
+
+All new starts use checked two-bag routes to the 74-cell anchor.
+The updated catalog contains 34,405 options. The independent
+checker streams 39,792,643 endpoint edges and retains 3,176,
+3,093, 2,952, 56 and zero boards in successive rounds. This
+classifies the stored options. The unrestricted anchor handoffs
+for the full 2,896-board target are separate obligations.
+
+The forward pass writes each new witness immediately. Later
+acceptance reads that witness directly and binds its digest to
+the compiled Bend replay receipt. This keeps completed graphs
+out of the forward worker's pending results. The largest observed
+forward command peaks at 437.6 MiB for this larger tier. No
+paired memory reduction measurement is claimed. The reverse
+pass took 276.43 seconds at 172.2 MiB peak RSS, with at most
+four Game workers running concurrently and aggregate RSS
+unmeasured. The evidence is indexed by
+`artifacts/phase-eight-shell-138/delivery.json`, SHA-256
+`ab3ac3634911f1741e2d2cccdee4c3b53402b92be7c715e474b6e8132bde6525`.
 
 ## Evidence and limits
 

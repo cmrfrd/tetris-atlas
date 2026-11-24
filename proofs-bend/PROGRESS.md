@@ -5046,3 +5046,11 @@ catalog still prunes to zero.
 mask edges against exact reconstructed states. The folded
 check matches full replay on the 86-plan test cohort and
 also validates 495 additional compact phase-eight policies.
+
+## Classify the 138-cell phase-eight tier
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+checks 1,890 new phase-eight policies, with no unresolved starts
+at that tier. Forward search writes witnesses individually and
+binds each witness's digest to its replay receipt. The larger
+stored policy catalog still prunes to zero.
