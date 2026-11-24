@@ -307,10 +307,17 @@ the 45. The O/S/Z/T suffix after I/L/J excludes eight
 more by row retention and four more by zero-clear parity.
 Unfolding the cleared rows and placing the three late
 tetromino footprints excludes three more starts. This
-leaves 37 starts at 64 cells and 421 outside the 45 in
-the broader catalog. Restricting the phase-six slice to
-the 126 leaves 217 outside the 45. The complete 120-cell
-verdict and policy closure remain open.
+leaves 37 starts at 64 cells. The 120-cell upper carrier
+then excludes 36 by no-clear retention. The last cannot
+guarantee two bags into its eleven possible destinations.
+This excludes all cataloged starts through 64 cells for
+this return and leaves 392 outside the 45 in the broader
+catalog. Restricting the phase-six slice to the 126 gives
+191 total targets, including 188 outside the 45. The
+global 120-cell tier has one handoff with 5,040 checked bag
+orders after the three-draw replay excludes 71 more boards.
+Ingress into this board and the four 130-cell handoffs is
+under test. Policy closure remains open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

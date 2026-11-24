@@ -5143,7 +5143,9 @@ increasing the live search's row cap.
 records matching answers on 1,807,404 probes per run across
 the three restored children of the T/L/J suffix. The packed
 lookup uses at most 257 MiB of peak process RSS, compared
-with 475–649 MiB for the string baseline. Compiled Bend partition replay is pending.
+with 475–649 MiB for the string baseline. The later Bend
+replay reproduces the frozen fixture and verifies the first
+T/L/J partition.
 
 ## Exclude 23 more 64-cell phase-four starts
 
@@ -5192,3 +5194,19 @@ before compaction. The I/L/J prefix excludes two starts,
 and I/J/S and I/J/Z both exclude the same additional start.
 This leaves 37 candidates at 64 cells. Capped queries remain
 open.
+
+## Exclude the remaining cataloged starts at 64 cells
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+intersects the verified 120-cell upper with the 37
+remaining sources. The sole source with any overlap
+fails the two-bag obligation into its eleven surviving
+destinations for every opening draw.
+
+## Verify the unique 120-cell handoff
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+excludes 71 of the 72 budget-limited cases with verified
+three-draw counterprefixes. The remaining start has a
+293-node policy accepted by compiled Bend across 5,040
+orders. Its ten leaves are in the checked phase-eight family.

@@ -297,9 +297,12 @@ at 475.2–648.9 MiB RSS. Empty, forged digest, truncated,
 duplicate and size-cap controls also pass.
 
 The measurements cover host lookup during the live reverse
-run. Full compiled Bend partition replay with the packed
-lookup remains pending. The existing search and its proof
-receipts retain the original lookup.
+run. The packed replay reproduces a frozen partition's
+155 rows and digest and verifies 2,687 rows in the first
+T/L/J partition. The O/T/L forward replay checks both
+previously omitted draw obligations and reduces its upper
+carrier from 846,089 rows to 176,619. The T/L/J result
+covers one partition.
 
 Lookup evidence is indexed by `artifacts/phase-zero-120-cap-repair/index-delivery.json`,
 SHA-256 `29aeaf6525200a8c89b58cb4c04490a8b73701ecc49623798c06aab49023448b`.
@@ -463,6 +466,78 @@ boards leaves 228 candidates, including 217 outside the 45.
 
 Evidence is indexed by `artifacts/phase-four-64-rank-four-second/delivery.json`,
 SHA-256 `ec0762e604afeeb22d5f29e20a1c5ea9c272214546f19414dbb4b75089e693cb`.
+
+## Exclude the remaining cataloged 64-cell starts
+
+The 120-cell reverse run completes all high-pressure
+layers required for an upper after I. It has 82 new rows
+at pressure 148 and 106 including the lower layers.
+An independent first-I inversion bounds possible 120-cell
+starts by 1,743 boards. Forward screening before an
+I-second suffix excludes 1,671. The full alternating
+search first reaches its work cap on the remaining 72.
+The follow-up below settles all 72.
+
+For a cataloged 64-cell source, the first two bags must
+reach 120 cells with zero clears. The column masks of
+the 1,743 candidates must agree with each source below
+its original column tops. Independent row and column
+comparisons find an empty intersection for 36 of the
+37 remaining sources. The last source has 39 possible
+destinations in the first-I upper. Only eleven survive
+the I-second screen.
+
+The sole source must guarantee two bags into these
+eleven boards. For each of its seven opening draws,
+two searches exhaust the online reply obligation using
+compiled Bend transitions. They use different
+enumeration orders and compare retained cells by columns
+and rows respectively. Both report a loss for every
+opening draw, with no capped results. Across the fourteen
+checks, they try 1,559,609 placements. Every successful
+transition under consideration clears zero lines. An
+intermediate board can retain a target only while its
+cells through each column's current top agree with the
+target. Future hard drops cannot fill a hole below that
+top unless an intervening clear removes the blocker.
+
+This excludes all cataloged phase-four starts through
+64 cells for the three-bag return into the 4,490. It
+leaves 395 candidates in the broader catalog, including
+392 outside the original 45. If the phase-six slice
+also stays within the 126 checked predecessors, the
+joint phase-four target has 191 candidates, of which
+188 are outside the original 45.
+
+Evidence is indexed by `artifacts/phase-four-64-exact-120/delivery.json`,
+SHA-256 `eb49712ad834c7a125c73fdf4315d45d512eef7a6c20a020ba5b7a06e4cdc880`.
+
+## Check the unique 120-cell handoff into the expanded family
+
+A three-draw forward test checks the 72 open starts
+against the verified four-piece suffix layers. It covers
+84 legal prefixes and excludes 71 starts. Every exclusion
+is replayed over all replies with the move enumeration
+reordered. The remaining board also passes the 336
+available fixed four-draw checks and all 14 restricted
+online four-draw checks.
+
+The full-bag retry restores the verified occupancy-128
+upper lookups and uses exact single-piece membership when
+available. It finds a 293-node policy for the last board.
+The independent compiled Bend acceptance replays all 5,040
+bag orders from the actual exhausted state. Its ten
+destinations are in the 4,490-board family. Removing a
+leaf, changing a bag mask, and omitting a response each
+fail the acceptance controls. The 120-cell tier therefore
+has exactly one guaranteed one-bag handoff. The focused
+search tries 728,741 placements.
+
+The 191-target phase-six reverse retry checks eleven
+suffix masks. The O/T layer reaches its work cap, leaving
+the dependent suffix obligations open. A separate reverse
+run starts testing entry into the new 120-cell handoff
+together with the four earlier 130-cell handoffs.
 
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
