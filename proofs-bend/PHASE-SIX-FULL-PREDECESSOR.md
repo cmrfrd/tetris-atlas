@@ -556,9 +556,25 @@ The next pass enumerates and independently verifies the
 new shell, then checks the first-I carrier. The two-draw
 screen replays each exclusion with reordered placements.
 Any survivors proceed to bounded full-bag search and
-independent acceptance. The 168-cell job is queued after
-the current 390-board phase-two test. Results remain
-pending.
+independent acceptance. The 168-cell job runs after the
+first 390-board phase-two test.
+
+Both enumerators agree across 197 high-shell partitions.
+The first-I carrier has 3,683 possible boards. Both move
+orders exclude every candidate using a legal two-draw
+prefix ending in I. The passes make 376,846 and 376,800
+placement probes respectively. No additional phase-eight
+start at 168 cells can guarantee a next-bag handoff into
+the 126-state target.
+
+The 4,490 checked phase-eight boards therefore remain the
+complete predecessor set through 168 occupied cells for
+those destinations. A 140-cell phase-zero start that takes
+this phase-six route must enter the same family in its
+next bag. Other phase-six targets and larger pressures
+remain open. The audited result at
+`artifacts/phase-eight-shell-168/search-audit.json` has
+SHA-256 `83810a7e9dd3f8532b920b9d3d86ee62a2e059e938afe27865d2cdbc64f9bbbe`.
 
 The preflight under `artifacts/phase-eight-shell-168/preflight.json`
 has SHA-256

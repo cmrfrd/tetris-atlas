@@ -3344,3 +3344,14 @@ recomputations. The full packed directory and forward checks
 remain open. The full and optional Bend suites were skipped
 for this documentation change. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).
+
+## Exclude new phase-eight starts at 168 cells
+
+The independent shell checks and both placement orders exclude
+all 3,683 first-I candidates. The existing 4,490-board
+predecessor family for the 126 phase-six destinations is
+complete through 168 occupied cells. The result leaves
+other phase-six targets and guaranteed entry from empty
+open. The full and optional Bend suites were skipped for
+this documentation change. See
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md#extend-the-phase-eight-search-to-168-cells).
