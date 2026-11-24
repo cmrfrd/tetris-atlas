@@ -126,3 +126,8 @@ avoidance target to 97 boards. The phase-two slice grows to
 [PHASE-SIX-ESCAPE.md](PHASE-SIX-ESCAPE.md) extends avoidance
 to 105 boards. From phase eight, the I-first suffix has no
 return into the 12-board phase-six slice.
+
+
+[POLICY-UNION.md](POLICY-UNION.md) extends avoidance to 106 boards.
+The full-bag inverse check keeps the same twelve phase-two winners
+after adding the sole new first-round survivor to the phase-zero slice.

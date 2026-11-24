@@ -167,8 +167,10 @@ remain open.
 [POLICY-UNION.md](POLICY-UNION.md) verifies 83 new continuations
 and completes the sixth-to-seventh-bag handoff for one reached
 phase-zero start. The new first-round survivor lies outside
-the previous 105-board avoidance target. The expanded catalog
-still has empty closure. Entry into a larger target remains open.
+the previous 105-board avoidance target. The new inverse audit
+finds the same twelve phase-two winners and extends avoidance
+to all 106 boards in the widened target. The expanded catalog
+still has empty closure. Entry into a safe set remains open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

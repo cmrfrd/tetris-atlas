@@ -4801,3 +4801,10 @@ continuations across two options at one reached phase-zero start.
 Both options cover every sixth- and seventh-bag order on that
 route. The catalog retains 67, thirteen and zero starts, with
 the new first-round survivor outside the prior avoidance target.
+
+## Check avoidance after adding the new phase-zero survivor
+
+[POLICY-UNION.md](POLICY-UNION.md) checks 113 upper layers for
+the 22-board phase-zero slice. The same twelve starts force a
+phase-two handoff. All 67 first-round survivors are in the
+106-board avoidance target.
