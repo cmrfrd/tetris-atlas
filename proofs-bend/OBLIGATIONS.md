@@ -233,8 +233,9 @@ the revised catalog of 31,371 options.
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
 resolves all 82 remaining phase-six candidates as wins. Exactly
 126 phase-six boards force a full bag into the 45 phase-four
-targets. The new starts cannot be reached in one bag from
-either of the two reached 68-cell phase-eight winners.
+targets. The fixed I obstruction rules out a guaranteed handoff
+to the expanded family from every phase-eight board through 88
+cells. The direct full-height predecessor search hit its caps.
 
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.

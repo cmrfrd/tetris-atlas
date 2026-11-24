@@ -4973,3 +4973,11 @@ checks all 82 previously unresolved phase-six starts. Each has
 a one-bag policy into the 45-board phase-four target and three
 checked bags in total. The expanded phase-six target gives an
 additional route to test for four-bag phase-eight policies.
+
+## Exclude the expanded phase-six handoff through 88 cells
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+records the capped full-height search and the exact 78- and 88-cell
+searches. Both bounded searches verify every suffix mask after I and
+find the full suffix layer empty. A guaranteed handoff to the expanded
+126-board family requires a phase-eight start with at least 98 cells.

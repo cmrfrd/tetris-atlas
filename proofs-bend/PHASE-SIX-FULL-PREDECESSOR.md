@@ -38,8 +38,41 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors and eventual closure require
-separate checks.
+The expanded target's low-cell predecessors are checked below.
+The remaining predecessor tiers and eventual closure stay open.
+
+## Check the low-cell phase-eight predecessors
+
+A direct full-height inverse at budget 206 verifies 19 exact
+suffix layers, and the upper pass covers 20 masks. The six-piece
+layer after I remains unresolved after the work and audit caps.
+No full-height exclusion follows from that run.
+
+Reapply the occupancy budget at the low phase-eight counts. A
+78-cell start can reach at most 106 cells in one bag, and an
+88-cell start at most 116. Those bounds leave 40 and 73 eligible
+targets respectively, including both earlier and new phase-six
+winners. The column and row-grid enumerators agree on all 63
+nonempty suffix masks for both budgets. The six-piece layer
+after I is empty in both cases. In particular, no phase-eight
+board with at most 88 cells can guarantee entry to the union of
+126. Any closed family restricted to these phase-six boards
+would need at least 98 occupied cells at every phase-eight
+boundary. The first bag from empty can produce at most 28.
+
+The 78- and 88-cell passes take 11.09 and 49.03 seconds with
+73.5 and 105.2 MiB peak RSS per observed command. The 78-cell
+launcher initially proceeded to the forward screen after the
+empty-layer receipt and failed because there were no candidate
+rows to read. The checked empty layer already supplies the
+exclusion. The next launcher gates forward screening on an
+actual preimage receipt. The capped full-height and bounded
+runs are indexed by the two local manifests below.
+
+| Tier | Manifest | SHA-256 |
+| --- | --- | --- |
+| 78 | `artifacts/phase-eight-expanded-78/delivery.json` | `09e1ef163aa44cbbfc737ec65ca6872c4ee5a2e95bd6935f7e3d99b53e9aae8f` |
+| 88 | `artifacts/phase-eight-expanded-88/delivery.json` | `a9a34dcd94b7e249c5f16bf369c88de40a36928fd0b567060b1c7a78f0b9b245` |
 
 ## Evidence and limits
 
