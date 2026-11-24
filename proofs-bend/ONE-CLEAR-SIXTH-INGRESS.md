@@ -92,7 +92,10 @@ the audited phase-four slice include a program at
 460 destinations include 400 without a checked whole-bag policy,
 the smallest such gap in the scan. All 460 lie outside the widened
 phase-two target. This is a candidate for deeper endpoint folding
-or a different target. Its continuation obligations remain open.
+or a different target.
+
+The [follow-up](PHASE-FOUR-ESCAPE.md) folds this candidate and verifies
+a fifth bag from all 348 terminal boards.
 
 At source revision `c1e0a7ff`, the receipts under `artifacts/one-clear-sixth-phase-two/` have SHA-256 digests
 

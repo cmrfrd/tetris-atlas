@@ -118,6 +118,12 @@ improve the audited opening. The direct continuation covers
 every fifth- and sixth-bag order on its selected branch.
 Closure and guaranteed entry remain open.
 
+[PHASE-FOUR-ESCAPE.md](PHASE-FOUR-ESCAPE.md) checks all fourth-
+and fifth-bag orders after 781,315 reached three-bag prefixes.
+The new phase-four board survives one catalog round. The
+widened 91-board avoidance target includes all 59 survivors.
+The expanded catalog still has empty closure.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

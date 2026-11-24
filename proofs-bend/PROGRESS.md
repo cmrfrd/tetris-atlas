@@ -4739,3 +4739,12 @@ checks a 24-board phase-two slice and extends the all-phase
 avoidance result to 89 boards. Two O-first fourth-bag
 grafts are reachable under the audited opening. One has
 complete fifth- and sixth-bag continuations.
+
+
+## Complete a fifth bag from a new phase-four start
+
+[PHASE-FOUR-ESCAPE.md](PHASE-FOUR-ESCAPE.md) compresses a
+reached fourth-bag policy to 348 destinations and completes
+every fifth-bag continuation. The first-round catalog grows
+to 59 survivors and the 91-board avoidance target covers all
+of them. The closure remains empty.
