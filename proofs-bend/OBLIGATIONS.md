@@ -144,6 +144,13 @@ Six new phase-two starts survive the second round. The third
 round removes all starts, and the existing 97-board avoidance
 target still contains every first-round survivor.
 
+[PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) checks every
+seventh- and eighth-bag order after 7,596,705,916,800 reached
+six-bag prefixes on two selected branches. Both phase-eight
+starts survive one pruning round and the expanded catalog has
+empty closure. The 101-board avoidance target contains all 64
+first-round survivors.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

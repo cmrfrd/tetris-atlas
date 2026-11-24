@@ -119,3 +119,6 @@ avoidance target to 95 boards. The phase-zero slice grows to
 [PHASE-TWO-ESCAPE.md](PHASE-TWO-ESCAPE.md) extends the
 avoidance target to 97 boards. The phase-two slice grows to
 26 boards and the two winners stay in the avoided phase-four slice.
+
+[PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) verifies a
+22-board phase-eight slice and extends avoidance to 101 boards.

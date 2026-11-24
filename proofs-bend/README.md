@@ -138,6 +138,9 @@ handoff from a new phase-two start and audits the next closure gaps.
 [PHASE-ZERO-PROMOTION.md](PHASE-ZERO-PROMOTION.md) closes both
 finite phase-zero handoffs and verifies six second-round survivors.
 
+[PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) checks two
+eighth-bag handoffs and extends the avoidance result to 101 boards.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

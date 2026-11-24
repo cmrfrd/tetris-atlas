@@ -4772,3 +4772,10 @@ missing continuations. Both phase-zero starts advance a pruning
 round and six phase-two starts survive the second round. The
 checked Z-first route now covers every fifth- through seventh-bag
 order on 44,993,520 four-bag prefixes.
+
+## Complete two eighth-bag handoffs
+
+[PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) checks both phase-eight
+folds after targeted recovery and verifies every eighth-bag start.
+The rank checker leaves 64, thirteen and zero starts, and the
+101-board avoidance target includes all first-round survivors.

@@ -80,3 +80,6 @@ and closure checking passed. `make check` passed all four ordinary
 entries covering 132 Bend files. The full Bend suite, optional kernel
 verdict and root Rust gates were skipped for this documentation-only
 change.
+
+[PHASE-EIGHT-ESCAPE.md](PHASE-EIGHT-ESCAPE.md) folds two
+seventh-bag policies and verifies all their eighth-bag continuations.
