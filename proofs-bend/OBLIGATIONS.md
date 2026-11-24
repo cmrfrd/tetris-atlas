@@ -365,7 +365,10 @@ has the same surviving reflection classes at each pruning round
 and an empty fixed point. A separate exact inverse check permits
 arbitrary placements and either orientation of the 4,490
 phase-eight targets. It excludes a guaranteed one-bag ingress
-from every normalized phase-zero start through 90 cells.
+from every normalized phase-zero start through 100 cells.
+At 100 cells, 902 starts can handle both I/O opening orders
+and the remaining five-piece suffix. The full-bag handoff
+fails on I first for every one of those starts.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

@@ -190,3 +190,38 @@ SHA-256 `62568c6ad6d37f57292fc2e2e410d3649d60f6233a5c74482bed3ec29ce015cf`.
 The ordinary Bend checks pass. The full Bend and Rust suites and
 optional kernel verdict were skipped. A larger closed family and
 guaranteed entry from empty remain open.
+
+## Extend the reflected ingress exclusion through 100 cells
+
+With a 128-cell budget, 1,580 boards can appear at the end of
+the bag. Reuse the checked 118-budget layers. The new shell
+checks 207 partitions across all 31 nonempty masks of the five
+pieces left after I and O. The combined five-piece winning
+layer contains 82 states, all in the new shell.
+
+Independent column and row-grid inversions give 154 possible
+boards after I that can respond to O and 638 after O that can
+respond to I. Requiring both opening branches gives 902
+normalized 100-cell candidates. Other starts fail at least one
+of the two fixed prefixes. Each candidate still needs an online
+response to every remaining draw.
+
+From each of the 902 starts, I first defeats the full-bag
+handoff to the exact reflected union. Both move orders reproduce
+every exclusion, using 5,533,920 compiled Game probes combined.
+The forward search uses up to 200,000 placement probes per
+opening query and leaves zero candidates open. The controls
+accept a known five-piece winning suffix and reject a
+low-occupancy state that cannot reach any target. Thus no
+normalized phase-zero board through 100 cells can guarantee
+a one-bag handoff to the 8,980-board target.
+
+The shell and forward passes take 128.65 and 1.86 seconds,
+respectively, with up to four workers and peaks of 118.4 and
+130.8 MiB per observed command. The full-bag pass uses compiled
+Bend Game and the checked upper layers. The delivery under
+`artifacts/phase-zero-reflected-low-100/delivery.json` has
+SHA-256 `925b74eef8c7a7bb6ca39a973ed68e47a90b04801daa25dff12060d3b0c2258f`.
+The original 130-cell prefix replay resumed from 5,047 checked
+slices. Higher reflected ingress tiers, safe closure and
+guaranteed entry from empty remain open.
