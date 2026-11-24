@@ -4698,3 +4698,11 @@ The mirrored phase-six handoff adds one first-round survivor.
 orders into eight phase-six targets and extends the 85-board
 avoidance argument. Two revised final moves improve the
 retained opening by 1,672 checked third-bag prefixes.
+
+
+## Complete the one-clear opening search
+
+[ONE-CLEAR-OPENING.md](ONE-CLEAR-OPENING.md) checks 38 new
+18-cell first-bag histories and a two-order O-first repair.
+It adds a checked fourth-bag route through the phase-six
+mirror. The expanded menu still has no closed family.

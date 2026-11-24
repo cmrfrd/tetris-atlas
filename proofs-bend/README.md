@@ -111,6 +111,9 @@ alternate first and second bag and a conditional fourth-bag route.
 [PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) widens the phase-six
 target and checks an opening repair that changes two final moves.
 
+[ONE-CLEAR-OPENING.md](ONE-CLEAR-OPENING.md) completes the one-clear
+search and checks an additional two-order opening repair.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

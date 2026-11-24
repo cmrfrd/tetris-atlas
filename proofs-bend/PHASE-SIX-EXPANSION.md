@@ -106,3 +106,6 @@ Focused compiled checks, replay and rank verification passed.
 The full Bend test suite, optional kernel verdict and Rust
 suites were skipped for the documentation-only change. A
 closed family and guaranteed entry from empty remain open.
+
+[ONE-CLEAR-OPENING.md](ONE-CLEAR-OPENING.md) completes the 18-cell
+search and checks two further opening tails.

@@ -91,6 +91,11 @@ opening repair improves checked third-bag coverage and
 extends a designated route through bag four. The expanded
 catalog still has empty closure.
 
+[ONE-CLEAR-OPENING.md](ONE-CLEAR-OPENING.md) classifies the
+102 one-clear candidates and checks an alternate route through
+bag four. The updated menu has empty closure and all 55
+first-round survivors are within the avoided 85.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires
