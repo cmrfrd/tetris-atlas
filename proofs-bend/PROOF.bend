@@ -567,6 +567,9 @@ def Laws.closed_policy_new_game(pieces, policy, nodes, checked, initial):
 def Laws.controllable_predecessor_exact(nodes, state):
   (checked => PredecessorProof.sound(nodes, state, checked), meaning => PredecessorProof.complete(nodes, state, meaning))
 
+def Laws.play_representative_rotation(board, bag, piece, rotation, column):
+  PredecessorProof.play_representative(board, bag, piece, rotation, column)
+
 def Laws.action_catalog_complete(rotation, column, valid):
   PredecessorProof.catalog_contains(rotation, column, valid)
 

@@ -2,6 +2,20 @@ import Base
 import ../Tetris/Game.bend as G
 import ./Policy.bend as P
 
+def half_turn_representative(rotation: G.Rotation) -> G.Rotation:
+  match rotation:
+    case G.R180{}: G.R0{}
+    case G.R270{}: G.R90{}
+    case _: rotation
+
+def representative_rotation(piece: G.Piece, rotation: G.Rotation) -> G.Rotation:
+  match piece:
+    case G.O{}: G.R0{}
+    case G.I{}: half_turn_representative(rotation)
+    case G.S{}: half_turn_representative(rotation)
+    case G.Z{}: half_turn_representative(rotation)
+    case _: rotation
+
 def candidates() -> +List<P.AtlasMove>:
   [P.AtlasMove{G.R0{}, 0n},
    P.AtlasMove{G.R0{}, 1n},

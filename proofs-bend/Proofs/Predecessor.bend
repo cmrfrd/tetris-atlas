@@ -7,6 +7,39 @@ import ./Equality.bend as Equality
 import ./Arithmetic.bend as A
 import ./Bits.bend as Bits
 
+def play_same_shape(+board: G.Board, +bag: U32, +piece: G.Piece, +first: G.Rotation,
+  +second: G.Rotation, +column: Nat, shapes: {G.shape(piece, first) == G.shape(piece, second) : G.Shape}) ->
+  {G.play(G.Turn{board, bag, piece}, first, column) ==
+    G.play(G.Turn{board, bag, piece}, second, column) : G.Outcome}:
+  Equal.cong(G.Shape, G.Outcome, shape => G.play_shape(board, bag, shape, column),
+    G.shape(piece, first), G.shape(piece, second), shapes)
+
+def representative_shape(+piece: G.Piece, +rotation: G.Rotation) ->
+  {G.shape(piece, C.representative_rotation(piece, rotation)) == G.shape(piece, rotation) : G.Shape}:
+  match piece rotation:
+    case G.O{} _: {==}
+    case G.I{} G.R0{}: {==}
+    case G.I{} G.R90{}: {==}
+    case G.I{} G.R180{}: {==}
+    case G.I{} G.R270{}: {==}
+    case G.S{} G.R0{}: {==}
+    case G.S{} G.R90{}: {==}
+    case G.S{} G.R180{}: {==}
+    case G.S{} G.R270{}: {==}
+    case G.Z{} G.R0{}: {==}
+    case G.Z{} G.R90{}: {==}
+    case G.Z{} G.R180{}: {==}
+    case G.Z{} G.R270{}: {==}
+    case G.T{} _: {==}
+    case G.L{} _: {==}
+    case G.J{} _: {==}
+
+def play_representative(+board: G.Board, +bag: U32, +piece: G.Piece, +rotation: G.Rotation, +column: Nat) ->
+  {G.play(G.Turn{board, bag, piece}, C.representative_rotation(piece, rotation), column) ==
+    G.play(G.Turn{board, bag, piece}, rotation, column) : G.Outcome}:
+  play_same_shape(board, bag, piece, C.representative_rotation(piece, rotation),
+    rotation, column, representative_shape(piece, rotation))
+
 def choose(+head: P.AtlasMove, +tail: +List<P.AtlasMove>, +nodes: +List<G.State>, +turn: G.Turn, good: Bool,
   aligned: {P.good_outcome(nodes, P.play_move(turn, head)) == good : Bool},
   checked: {Bool.or(good, C.some_move(tail, nodes, turn)) == True{} : Bool},

@@ -3322,3 +3322,15 @@ and any full-bag survivor check are queued after the live
 The full and optional Bend suites were skipped for this
 documentation change. See
 [PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md#extend-the-phase-eight-search-to-168-cells).
+
+## Preserve canonical play under equivalent rotations
+
+Bend2 proves the complete Game outcome is unchanged when a
+piece's rotation is replaced by its checked representative.
+Both targeted mutations reject an inequivalent replacement.
+The capped-tail worker preflight confirms coverage of every
+compiled shape-and-column group in both enumeration orders.
+The ordinary proof gate and focused proof controls pass. The
+16-start retry, full test suite and optional BendTT gate
+remain open. See
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#retry-the-16-capped-starts-with-distinct-actions).

@@ -1635,3 +1635,29 @@ RSS was unmeasured in this retry. The receipts in
 `6d937b0f5e4c69b352afc000df23ed2bd0415b46cfc584c633148503879a9cee`)
 and `reconciled.json` (SHA-256
 `5ab1bc2f212baca934c4ac2f7a41cd4cf455b101ce59e76507268609f34a693e`).
+
+## Retry the 16 capped starts with distinct actions
+
+The reconciled 130-cell search leaves 16 capped starts. Their
+latest searches all answered T first. Twelve then capped on Z
+and four capped on S. The next pass starts with that unresolved
+draw and orders the root actions using the nearest of 143
+verified originals. It allows 24 million probes and 55 seconds
+per opening draw.
+
+The worker groups rotation labels only when their complete
+compiled shape records and column agree. Each move order
+retains one representative of every group. With ten columns,
+the admitted action counts for O, I, S, Z, T, L and J are
+10, 20, 20, 20, 40, 40 and 40. The worker preflight compares
+the full group sets in both orders. Bend2 proves the
+representative rotation's full outcome equals the original
+for any board, bag and column. The underlying equality
+argument applies to any pair of identical shapes.
+
+The four-worker retry is queued after the 168-cell shell
+check. No speedup or policy result is claimed from preflight.
+The input plan at
+`artifacts/phase-zero-expanded-130-prefix/distinct-action-tail/plan.json`
+has SHA-256
+`443021f247c8fedb676fca9329bead9562d7f9f1129acec6641413d09c7b9bfb`.

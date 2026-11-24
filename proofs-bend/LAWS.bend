@@ -908,6 +908,16 @@ law action_catalog_complete:
   for valid: {Nat.is_le(column, 9n) == True{} : Bool}
   Predecessor.ActionMember(Policy.AtlasMove{rotation, column}, Predecessor.candidates())
 
+# Each canonical representative keeps the same complete outcome at every column.
+law play_representative_rotation:
+  for +board: Game.Board
+  for +bag: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  {Game.play(Game.Turn{board, bag, piece}, Predecessor.representative_rotation(piece, rotation), column) ==
+    Game.play(Game.Turn{board, bag, piece}, rotation, column) : Game.Outcome}
+
 # Guarantees: every integer shift from spawn through the actual landing keeps all four canonical cells and avoids existing board cells at a legal column on a live board.
 # Why it matters: final nonoverlap must extend to the entire downward path; maximal blocking contact is a separate obligation.
 law hard_drop_descent_clear:
