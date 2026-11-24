@@ -74,6 +74,9 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
+streaming rank checker for whole-bag policy catalogs.
+
 [I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) checks a fifth-bag
 handoff on the wider I-first route and tests entry to the
 enlarged 18-board target.

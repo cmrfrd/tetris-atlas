@@ -4576,3 +4576,11 @@ fifth-bag programs and complete continuation after
 310,380 I-first three-bag prefixes. The enlarged 18-board
 target still fails the full-capacity I-first check. The
 larger recorded menu has empty closure after three rounds.
+
+
+## Independently check whole-bag pruning ranks
+
+[BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) verifies the
+rank certificate for 11,421 options at 10,430 starts.
+The checker streams 16,329,238 endpoint edges and confirms
+the three-round empty fixed point at 25.4 MiB peak RSS.

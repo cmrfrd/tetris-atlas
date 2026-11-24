@@ -87,3 +87,7 @@ The delivery digest is
 Focused checks passed. Full Bend, optional and Rust
 suites were skipped for this documentation-only change.
 Guaranteed safe entry and infinite play remain open.
+
+
+[BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
+checks the same catalog and its proposed removal ranks.

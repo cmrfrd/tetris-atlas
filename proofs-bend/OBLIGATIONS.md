@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
+checks the latest policy menu's pruning ranks using a disk
+index and a streaming catalog. The input still requires
+checked Game receipts for the option endpoints.
+
 [I-FIRST-FIFTH.md](I-FIRST-FIFTH.md) verifies every fourth-
 and fifth-bag order after 310,380 reached I-first prefixes.
 The enlarged 18-board target still has a full-capacity
