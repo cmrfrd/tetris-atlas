@@ -67,6 +67,25 @@ and existing structural laws. The backward verifier's soundness
 argument is stated above and is outside the ordinary Bend
 proof corpus.
 
+## Necessary size of a safe family
+
+Any nonempty family of reachable exhausted boards closed under an
+online bag policy must contain a nonempty board with a multiple of
+ten occupied cells. The [successful-play conservation law](LAWS.bend)
+adds four cells per success and subtracts ten per line. Over a
+bag, occupancy therefore advances by eight modulo ten. Every
+reachable boundary has even occupancy. Starting from any member
+and following legal bags visits all five even residues, including
+phase two. At that member, the next boundary has phase zero.
+The empty-return obstruction gives a legal order that forces
+a nonempty phase-zero destination under the family's policy.
+
+Thus every such family contains a board with at least ten occupied
+cells. Successful boundaries have no full row, so a board with
+ten occupied cells needs at least two rows. This rules out all
+height-one boundary families reachable from empty. The deduction
+uses the phase cycle and the exact empty-target computation.
+
 ## Exact positive suffixes and reached starts
 
 Only mask 115, O/I/T/L/J remaining, has positive states at rank

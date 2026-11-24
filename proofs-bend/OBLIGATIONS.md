@@ -59,7 +59,9 @@ increase finite coverage. Safe closure and guaranteed entry remain open.
 
 [EXACT-EMPTY-RETURN.md](EXACT-EMPTY-RETURN.md) checks the complete empty
 return layers. None of the six-piece or seven-piece states can force
-an empty finish. A safe set containing nonempty boards remains open.
+an empty finish. The bag phase cycle requires a reachable closed
+family to contain a nonempty phase-zero board with at least ten
+occupied cells. Height-one families are excluded.
 
 [FIVE-PHASE-RETURN.md](FIVE-PHASE-RETURN.md) verifies 2,500,013,243,586
 covered five-bag orders ending at exhausted empty. The selected 3,763
