@@ -1579,8 +1579,31 @@ The 130-cell receipts now contain 87 starts whose only unresolved
 opening pieces are S, Z and T. Take the 12 closest starts to the
 18 checked originals used as move-order examples. Each prioritizes
 T, Z and S and has the same eight-million-probe budget per opening.
-Four input shards pass preflight. The pilot waits for the 154-board
-inverse recovery to release the four Game worker slots. Its plan at
+Four input shards pass preflight. The pilot runs after the 154-board
+inverse recovery releases the four Game worker slots. Its plan at
 `artifacts/phase-zero-expanded-130-prefix/szt-pilot/plan.json`
 has SHA-256
 `c4a6cdc6ac25223f49a6e0a86fe97128adc0126e75f6b722dbaf60bc41027b57`.
+
+The pilot completes all 12 starts. Reuse the four-worker checkpoint
+for the other 75 starts, with the same checked move-order examples
+and per-opening limit. The extension certifies 69 and leaves six
+unresolved. Compiled Bend accepts every complete policy, independent
+Game replay covers all 5,040 bag orders per start, and the three
+corruption controls for each certificate reject.
+
+The 81 new policies have 14,491 rows and 139 distinct destinations.
+The 130-cell fixed-prefix census now contains 1,303,244 exclusions,
+103 certified handoffs and 98 unresolved starts. Five of the six
+remaining pilot-and-extension cases cap on T first. The other solves
+T and caps on Z.
+
+The pilot and extension take 15.25 and 78.64 observed seconds,
+respectively, including certificate acceptance. Their search uses
+687,674,670 placement probes at up to 639.8 MiB RSS per observed
+command. The audited digests under
+`artifacts/phase-zero-expanded-130-prefix/` are
+`ad847dafe435e4b39fa377be768dcc9ff65499aec08a15a3dd327b2d5f4edb77`
+for `szt-pilot/audit.json` and
+`3508d2dbbde6f64975bfcae9e810b1b27619c4d9751f2281d2ad6da2cd8f49d0`
+for `szt-extension/audit.json`.

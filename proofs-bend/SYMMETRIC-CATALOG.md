@@ -1032,3 +1032,14 @@ The preflight at `artifacts/phase-two-154-recovery/preflight.json` has SHA-256
 The completed obstruction audit at
 `artifacts/phase-two-154-recovery/delivery-audit.json` has SHA-256
 `99d70374c5987f45b31efe6acd0b85776bbaefc563d070157fc49fe688d06cff`.
+
+## Prepare catalog admission for the S/Z/T handoffs
+
+The 81 new originals have 81 distinct reflected starts. The
+resulting 162 boards are disjoint from the earlier 46 handoff
+roots, and 14 already occur in the 154-board final layer. The
+combined target would therefore contain 302 physical boards once
+the new reflected policies pass independent acceptance. A
+four-worker reflection run is queued at the next drained
+checkpoint. Catalog closure and any wider entry exclusion are
+pending.

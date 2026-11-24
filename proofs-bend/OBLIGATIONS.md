@@ -3241,3 +3241,13 @@ S/Z/T pilot passed input preflight and is draining existing shards
 before it runs. The full and optional Bend suites were
 skipped. A closed bank and guaranteed entry from empty remain open.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-the-eight-outstanding-masks).
+
+## Verify the complete S/Z/T cohort
+
+The 12-start pilot and the 75-start extension supply 81 checked
+one-bag handoffs. The compiled certificate and all-order Game
+checks pass, and six capped inputs remain open. Reflection and
+the updated catalog closure calculation are queued. The observed
+memory peak is per worker. The full and optional Bend suites
+were skipped. A recurring set and entry from empty remain open.
+See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#check-a-pilot-for-the-three-unresolved-opening-pieces).
