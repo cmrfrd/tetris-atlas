@@ -226,3 +226,6 @@ decoder output. Destructuring those fields corrected the wrapper.
 Focused checks and `make check` passed. Full Bend and Rust
 suites, additional skill tools and optional kernel verdict were
 skipped. Aggregate RSS remains unmeasured.
+
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) extends
+selected branches from both winners through bag fifteen.

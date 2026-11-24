@@ -4858,3 +4858,10 @@ ninth-bag reachability pilot remains unresolved at its work caps.
 [PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) uses exact tilings
 to reach both winners in eleven bags on specific histories from
 actual init. Both reached boards retain three arbitrary continuation bags.
+
+## Extend two reached phase-four branches through bag fifteen
+
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) verifies
+248 missing continuations and lifts the first-round count to 76.
+Both histories through bag eleven extend through bag fifteen on
+the audited draw prefixes. Closure remains empty.

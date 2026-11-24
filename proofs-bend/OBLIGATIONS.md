@@ -201,6 +201,11 @@ zero-clear paths from the audited ninth-bag frontier reach the winners
 after bag eleven on particular histories from empty. The catalog still
 has empty closure. Guaranteed entry for arbitrary draws remains open.
 
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) verifies
+248 new continuations and two reached two-bag phase-four starts outside
+the 113-board avoidance target. Both winners have four-bag coverage
+on 50,400 of their two-bag prefixes. Safe closure remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

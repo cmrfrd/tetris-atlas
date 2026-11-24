@@ -162,6 +162,9 @@ and checks two more phase-six handoffs.
 [PHASE-EIGHT-THREE-BAG.md](PHASE-EIGHT-THREE-BAG.md) checks the first
 two three-bag phase-eight starts in the catalog.
 
+[REACHED-PHASE-FOUR-ADVANCE.md](REACHED-PHASE-FOUR-ADVANCE.md) checks two
+more two-bag handoffs on branches from the reached three-bag winners.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 
