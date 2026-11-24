@@ -5,6 +5,7 @@ import ../Rules/Cells.bend as C
 import ../Rules/History.bend as H
 import ../Rules/Arithmetic.bend as M
 import ./GameHistory.bend as GameHistory
+import ./Arithmetic.bend as A
 
 def not_not(b: Bool) -> {Bool.not(Bool.not(b)) == b : Bool}:
   match b:
@@ -22,6 +23,18 @@ def add(+a: Nat, +b: Nat) -> {M.parity(Nat.add(a, b)) == Bool.xor(M.parity(a), M
     case 1n+p:
       Equal.trans(Bool, Bool.not(M.parity(Nat.add(p, b))), Bool.not(Bool.xor(M.parity(p), M.parity(b))), Bool.xor(Bool.not(M.parity(p)), M.parity(b)),
         Equal.cong(Bool, Bool, value => Bool.not(value), M.parity(Nat.add(p, b)), Bool.xor(M.parity(p), M.parity(b)), add(p, b)), xor_not(M.parity(p), M.parity(b)))
+
+def translate_grid(+x: Nat, +y: Nat, +dx: Nat, +dy: Nat) ->
+  {M.parity(Nat.add(Nat.add(x, dx), Nat.add(y, dy))) ==
+    Bool.xor(M.parity(Nat.add(x, y)), M.parity(Nat.add(dx, dy))) : Bool}:
+  %Equal.sym(Nat, Nat.add(Nat.add(x, dx), Nat.add(y, dy)),
+    Nat.add(x, Nat.add(dx, Nat.add(y, dy))), A.add_assoc(x, dx, Nat.add(y, dy))) :
+    {M.parity(_) == Bool.xor(M.parity(Nat.add(x, y)), M.parity(Nat.add(dx, dy))) : Bool}
+  %Equal.sym(Nat, Nat.add(dx, Nat.add(y, dy)), Nat.add(y, Nat.add(dx, dy)), A.add_swap(dx, y, dy)) :
+    {M.parity(Nat.add(x, _)) == Bool.xor(M.parity(Nat.add(x, y)), M.parity(Nat.add(dx, dy))) : Bool}
+  %A.add_assoc(x, y, Nat.add(dx, dy)) :
+    {M.parity(_) == Bool.xor(M.parity(Nat.add(x, y)), M.parity(Nat.add(dx, dy))) : Bool}
+  add(Nat.add(x, y), Nat.add(dx, dy))
 
 def mul_even(+n: Nat, +factor: Nat, +even: {M.parity(factor) == False{} : Bool}) -> {M.parity(Nat.mul(n, factor)) == False{} : Bool}:
   match n:

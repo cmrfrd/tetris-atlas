@@ -5167,3 +5167,11 @@ force an odd count. The 64-cell survivor set shrinks to 52.
 audits 43 partitions for the four-piece O/S/Z/T suffix.
 The 9,601-board carrier excludes eight of the remaining
 52 starts after the third bag's I/L/J prefix.
+
+## Prove canonical sprite colors and grid translation in Bend
+
+`shape_checkerboard_counts` checks both color populations
+for every packed orientation. `checkerboard_translation`
+derives the color change from the parity of the offset.
+The ordinary gate passes all four entries. Swapping the
+color counts in an isolated mutation fails the T R0 case.

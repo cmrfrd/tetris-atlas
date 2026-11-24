@@ -359,7 +359,12 @@ contributes one or three dark cells, and the other
 fifteen pieces contribute two each. The possible dark
 counts are 33, 35, 37 and 39. All 26 matches require 36.
 The canonical orientations were checked directly for
-those color counts and for cell connectivity.
+those color counts and for cell connectivity. The ordinary
+Bend checker also proves the exact sprite populations in
+`shape_checkerboard_counts` and the coordinate parity shift
+in `checkerboard_translation`. The finite exclusion uses
+the independently audited search carrier and host geometry
+check. A history-level color theorem remains open.
 
 An independent row search exhausts all 21,723 boards for
 each of the two starts and confirms the exact match set.
@@ -393,7 +398,6 @@ original 45.
 Evidence is indexed by `artifacts/phase-four-64-rank-four/delivery.json`,
 SHA-256 `30fccb767da506ec9702877e43689fca67532a037e2490a266c1244e0471da6e`.
 
-The direct Game and proof sources are unchanged. The ordinary
-Bend gate passed. Full suites and the optional kernel verdict
-were skipped. Higher phase-zero tiers, safe closure and
-guaranteed entry from empty remain open.
+The ordinary Bend gate passes. Full suites and the optional
+kernel verdict were skipped. Higher phase-zero tiers, safe
+closure and guaranteed entry from empty remain open.

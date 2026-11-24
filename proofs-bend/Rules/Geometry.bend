@@ -77,3 +77,25 @@ def raw(+diagram: Diagram) -> RawShape:
 def decode(shape: G.Shape) -> RawShape:
   G.Shape{a, b, c, d, width} = shape
   RawShape{G.nibble(a), G.nibble(b), G.nibble(c), G.nibble(d), width}
+
+# A 4-by-4 local coloring with even x+y in the first component.
+def masked_count(sprite_column: U32, color_mask: U32) -> Nat:
+  U32.popcount(U32.and(G.nibble(sprite_column), color_mask))
+
+def checkerboard_color(shape: G.Shape, +even_col: U32, +odd_col: U32) -> Nat:
+  G.Shape{a, b, c, d, width} = shape
+  Nat.add(Nat.add(masked_count(a, even_col), masked_count(b, odd_col)),
+          Nat.add(masked_count(c, even_col), masked_count(d, odd_col)))
+
+def checkerboard_counts(+shape: G.Shape) -> Nat & Nat:
+  (checkerboard_color(shape, 5, 10), checkerboard_color(shape, 10, 5))
+
+def expected_checkerboard(piece: G.Piece, rotation: G.Rotation) -> Nat & Nat:
+  match piece:
+    case G.T{}:
+      match rotation:
+        case G.R0{}: (1n, 3n)
+        case G.R90{}: (3n, 1n)
+        case G.R180{}: (3n, 1n)
+        case G.R270{}: (1n, 3n)
+    case _: (2n, 2n)

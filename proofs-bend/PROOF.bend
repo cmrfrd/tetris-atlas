@@ -126,6 +126,37 @@ def Laws.shape_cells(piece, rotation):
     case Game.J{} Game.R180{}: {==}
     case Game.J{} Game.R270{}: {==}
 
+def Laws.shape_checkerboard_counts(piece, rotation):
+  match piece rotation:
+    case Game.O{} _: {==}
+    case Game.I{} Game.R0{}: {==}
+    case Game.I{} Game.R90{}: {==}
+    case Game.I{} Game.R180{}: {==}
+    case Game.I{} Game.R270{}: {==}
+    case Game.S{} Game.R0{}: {==}
+    case Game.S{} Game.R90{}: {==}
+    case Game.S{} Game.R180{}: {==}
+    case Game.S{} Game.R270{}: {==}
+    case Game.Z{} Game.R0{}: {==}
+    case Game.Z{} Game.R90{}: {==}
+    case Game.Z{} Game.R180{}: {==}
+    case Game.Z{} Game.R270{}: {==}
+    case Game.T{} Game.R0{}: {==}
+    case Game.T{} Game.R90{}: {==}
+    case Game.T{} Game.R180{}: {==}
+    case Game.T{} Game.R270{}: {==}
+    case Game.L{} Game.R0{}: {==}
+    case Game.L{} Game.R90{}: {==}
+    case Game.L{} Game.R180{}: {==}
+    case Game.L{} Game.R270{}: {==}
+    case Game.J{} Game.R0{}: {==}
+    case Game.J{} Game.R90{}: {==}
+    case Game.J{} Game.R180{}: {==}
+    case Game.J{} Game.R270{}: {==}
+
+def Laws.checkerboard_translation(x, y, dx, dy):
+  Parity.translate_grid(x, y, dx, dy)
+
 def Laws.shape_offsets(piece, rotation):
   match piece rotation:
     case Game.O{} _: {==}

@@ -97,6 +97,24 @@ law shape_cells:
   for rotation: Game.Rotation
   {cells(Game.shape(piece, rotation)) == 4n : Nat}
 
+# Guarantees: each canonical sprite matches the two-color population of its orientation.
+# Why it matters: a translated T contributes odd counts, and every other piece contributes two of each color.
+law shape_checkerboard_counts:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Geometry.checkerboard_counts(Game.shape(piece, rotation))
+    == Geometry.expected_checkerboard(piece, rotation) : Nat & Nat}
+
+# Guarantees: each grid translation preserves every color or flips every color according to its offset parity.
+# Why it matters: a hard drop and horizontal placement preserve each sprite's unordered color counts.
+law checkerboard_translation:
+  for +x: Nat
+  for +y: Nat
+  for +dx: Nat
+  for +dy: Nat
+  {ArithmeticSpec.parity(Nat.add(Nat.add(x, dx), Nat.add(y, dy))) ==
+    Bool.xor(ArithmeticSpec.parity(Nat.add(x, y)), ArithmeticSpec.parity(Nat.add(dx, dy))) : Bool}
+
 # Guarantees: every stored offset agrees with the actual column geometry.
 # Why it matters: the fast landing calculation must use the true bottom cell.
 law shape_offsets:

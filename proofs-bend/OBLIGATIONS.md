@@ -1359,6 +1359,7 @@ This advances finite subgame coverage without certifying any safe family.
 | All seven piece constructors are available in a fresh bag | Ordinary Bend checker: `Laws.full_contains`, by complete case analysis |
 | An exhausted bag offers every next piece after refill | Ordinary Bend checker: `Laws.exhausted_refills`, by complete case analysis |
 | Every piece/rotation occupies exactly four cells | Ordinary Bend checker: `Laws.shape_cells`, all seven pieces and four rotations |
+| Canonical checkerboard populations and translation | Ordinary Bend checker: `Laws.shape_checkerboard_counts` checks both colors for every packed orientation. `Laws.checkerboard_translation` proves the coordinate parity change for arbitrary natural offsets. History-level color accounting remains open. |
 | Stored bottom offsets agree with occupied nibbles | Ordinary Bend checker: `Laws.shape_offsets`, all piece/rotation cases |
 | Width is 1..4 and exactly the columns below width are occupied | Ordinary Bend checker: `Laws.shape_width` |
 | Writing back the window just read preserves the complete board | Ordinary Bend checker: `Laws.window_round_trip`, every `Nat` column and arbitrary ten `U32` columns; writes at indices >=10 are identity |
