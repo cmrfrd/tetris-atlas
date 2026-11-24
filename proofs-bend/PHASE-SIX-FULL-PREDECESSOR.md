@@ -535,3 +535,31 @@ at revision `91dbaf7b` is indexed by
 The ordinary `make -C proofs-bend check` passed all four entries.
 The full Bend and Rust suites and optional kernel verdict were
 skipped. Guaranteed entry from empty and infinite play remain open.
+
+## Extend the phase-eight search to 168 cells
+
+A phase-zero start with 140 occupied cells can end its
+next bag with 168. The earlier predecessor census covers
+the same 126 phase-six destinations through 158 cells and
+leaves this higher tier open. Freeze the 168-cell shell at
+budget 196 for a four-worker check.
+
+The seed preflight binds all 126 packed destinations and
+the 63 audited lower-shell records. The lower run has 62
+combined layers. The T/L/J mask has an empty high layer
+and lacks a combined lower layer, so the new inverse
+pass omits that unavailable constraint conservatively.
+It can still exclude a state using a required draw whose
+checked upper set is empty.
+
+The next pass enumerates and independently verifies the
+new shell, then checks the first-I carrier. The two-draw
+screen replays each exclusion with reordered placements.
+Any survivors proceed to bounded full-bag search and
+independent acceptance. The 168-cell job is queued after
+the current 390-board phase-two test. Results remain
+pending.
+
+The preflight under `artifacts/phase-eight-shell-168/preflight.json`
+has SHA-256
+`2c38b533e01e9a13f60524f8bd9bbfd396d57295b330ae1eb0b096bcabcfefe5`.

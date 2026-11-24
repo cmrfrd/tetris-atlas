@@ -3311,3 +3311,14 @@ with bounded SQLite caches. A recurring set and guaranteed entry
 from empty remain open. The full and optional Bend suites were
 skipped for this documentation change. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prepare-the-390-board-full-height-check).
+
+## Extend the phase-eight pressure search
+
+The 168-cell shell preflight verifies the 126 phase-six targets
+and separates the 62 usable combined layers from the incomplete
+lower T/L/J layer. The bounded inverse, reordered forward screen
+and any full-bag survivor check are queued after the live
+390-board run. Guaranteed recurrence and entry remain open.
+The full and optional Bend suites were skipped for this
+documentation change. See
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md#extend-the-phase-eight-search-to-168-cells).
