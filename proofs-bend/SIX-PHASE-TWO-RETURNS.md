@@ -85,3 +85,7 @@ input and do not establish a general throughput improvement.
 Focused checks passed. The maintained Bend sources and build
 gates are unchanged. The full Bend suite, optional BendTT
 and native/SQLite gates, and root Rust gates were skipped.
+
+
+[MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks the
+orientation union and a new reached Z-first branch.

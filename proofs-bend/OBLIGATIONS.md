@@ -16,6 +16,11 @@ is supplied.
 
 ## Current claims
 
+[MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks twelve
+phase-two returns to four phase-zero boards. It verifies the
+exact low-cell predecessor set and a new reached Z-first
+branch. Full entry into this family and safe closure remain open.
+
 [SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies all
 six possible phase-two starts and their common two-board target.
 It excludes full one-bag entry from the audited phase-four

@@ -4410,3 +4410,12 @@ the same two phase-zero boards. The phase-four analysis excludes
 a full-bag handoff within the checked budgets. One actual
 S-first branch reaches the six-board family and composes through
 the sixth bag. Guaranteed safe entry and closure remain open.
+
+
+## Mirror the phase-two family and verify a reached Z-first route
+
+[MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks both
+orientations and exact inverse layers. The four phase-zero
+destinations have exactly twelve in-budget full-bag starts.
+The mirrored Z-first branch composes through bag six after
+62,491 actual three-bag starts. Safe closure remains open.

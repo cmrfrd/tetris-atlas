@@ -57,6 +57,10 @@ per-run baseline reuse: all 140 mutants remain, while identical positive
 checks run once for each of 48 entries. `make test-proof-cases` exercises the
 snapshot/verdict guards. The full default gate includes those controls.
 
+[MIRRORED-PHASE-TWO.md](MIRRORED-PHASE-TWO.md) checks both
+orientations of the six phase-two starts and verifies a new
+reached Z-first continuation.
+
 [SIX-PHASE-TWO-RETURNS.md](SIX-PHASE-TWO-RETURNS.md) verifies
 the six possible phase-two returns, their common two-board
 target and a conditional route from an actual third-bag start.
