@@ -46,8 +46,9 @@ to 16,365 options across 15,291 starts. The
 live counts of 58, 7 and 0 in 25.2 seconds at 25.8 MiB peak RSS.
 The seven second-round survivors match the prior catalog. The
 phase-two fold root is the sole first-round survivor outside
-the existing 87-board avoidance target. Avoidance of all 58
-first-round survivors remains open.
+the earlier 87-board avoidance target. The
+[ingress check](ONE-CLEAR-SIXTH-INGRESS.md) subsequently widens
+that target to 89 boards and covers all 58 survivors.
 
 The first-round set contains 20 phase-four boards, all within
 the 22-board target audited in the

@@ -101,3 +101,8 @@ one of the conditional histories and preserves the six non-O branches.
 
 [PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) widens the
 avoidance target to 85 boards and repairs two first-bag orders.
+
+
+[ONE-CLEAR-SIXTH-INGRESS.md](ONE-CLEAR-SIXTH-INGRESS.md) widens the
+avoidance target to 89 boards. The phase-two slice grows to 24 boards
+and the two full-bag phase-four winners stay within the avoided set.

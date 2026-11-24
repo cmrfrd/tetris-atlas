@@ -110,6 +110,12 @@ inside the 87-board avoidance target.
 sixth-bag orders after 2,983,680 reached four-bag prefixes.
 The expanded catalog still has empty closure. The selected
 phase-two root is outside the previous avoidance target.
+
+[ONE-CLEAR-SIXTH-INGRESS.md](ONE-CLEAR-SIXTH-INGRESS.md)
+extends the avoidance target to 89 boards and includes all
+58 first-round survivors. Two checked O-first replacements
+improve the audited opening. The direct continuation covers
+every fifth- and sixth-bag order on its selected branch.
 Closure and guaranteed entry remain open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently

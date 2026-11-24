@@ -4730,3 +4730,12 @@ selected fourth-bag handoffs. The catalog has empty closure.
 fifth-bag policy from 1,145 destinations to 582 and verifies
 all 582 sixth-bag continuations. The sharded rank checker
 confirms successive pruning rounds of 58, 7 and 0 live starts.
+
+
+## Widen the phase-two ingress target and check two O-first responses
+
+[ONE-CLEAR-SIXTH-INGRESS.md](ONE-CLEAR-SIXTH-INGRESS.md)
+checks a 24-board phase-two slice and extends the all-phase
+avoidance result to 89 boards. Two O-first fourth-bag
+grafts are reachable under the audited opening. One has
+complete fifth- and sixth-bag continuations.
