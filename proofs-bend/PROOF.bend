@@ -863,6 +863,12 @@ def Laws.inverse_partition_split(turn, chunks, other_draws, checked):
 def Laws.inverse_partition_join(turn, chunks, other_draws, checked):
   InversePartition.join_chunks(turn, chunks, other_draws, checked)
 
+def Laws.inverse_incremental_split(draws, replies):
+  InversePartition.split_draw_layers(draws, replies)
+
+def Laws.inverse_incremental_join(draws, replies):
+  InversePartition.join_draw_layers(draws, replies)
+
 def Laws.inverse_parent_bucket_bound(child,piece,rotation,column,shift):
   InverseGridProof.bucket_bound(child,piece,Policy.AtlasMove{rotation,column},shift)
 

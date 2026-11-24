@@ -118,3 +118,82 @@ def join_chunks(+turn: Game.Turn, +chunks: +List<+List<Game.State>>, +rest: Bool
       match checked:
         case Inl{near}: join(turn, first, Partition.merged(later), rest, Inl{near})
         case Inr{far}: join(turn, first, Partition.merged(later), rest, Inr{join_chunks(turn, later, rest, far)})
+
+def tag_reply(+turn: Game.Turn, +move: Policy.AtlasMove, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  found: Either<&2, &2, Partition.Into(baseline, Policy.play_move(turn, move)),
+    Partition.Into(added, Policy.play_move(turn, move))>) ->
+  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
+  match found:
+    case Inl{old}: Inl{(move, old)}
+    case Inr{new}: Inr{(move, new)}
+
+def split_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  checked: Partition.Reply(turn, Partition.append(baseline, added))) ->
+  Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>:
+  (+move, found) = checked
+  tag_reply(turn, move, baseline, added, split_outcome(Policy.play_move(turn, move), baseline, added, found))
+
+def join_reply(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  checked: Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>) ->
+  Partition.Reply(turn, Partition.append(baseline, added)):
+  match checked:
+    case Inl{reply}:
+      (+move, old) = reply
+      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inl{old}))
+    case Inr{reply}:
+      (+move, new) = reply
+      (move, join_outcome(Policy.play_move(turn, move), baseline, added, Inr{new}))
+
+def split_rest(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  +rest: +List<Partition.DrawLayer>, reply: Partition.Reply(turn, baseline),
+  remainder: Partition.ReusedReplies(rest)) ->
+  Partition.ReusedReplies(Con{Partition.DrawLayer{turn, baseline, added}, rest}):
+  match remainder:
+    case Inl{olds}: Inl{(reply, olds)}
+    case Inr{new}:
+      Inr{Inr{(join_reply(turn, baseline, added, Inl{reply}), new)}}
+
+def split_draw(+turn: Game.Turn, +baseline: +List<Game.State>, +added: +List<Game.State>,
+  +rest: +List<Partition.DrawLayer>, remaining: Partition.ExpandedReplies(rest),
+  reply: Either<&2, &2, Partition.Reply(turn, baseline), Partition.Reply(turn, added)>,
+  recurse: Partition.ExpandedReplies(rest) -> Partition.ReusedReplies(rest)) ->
+  Partition.ReusedReplies(Con{Partition.DrawLayer{turn, baseline, added}, rest}):
+  match reply:
+    case Inl{old}: split_rest(turn, baseline, added, rest, old, recurse(remaining))
+    case Inr{new}: Inr{Inl{(new, remaining)}}
+
+def split_draw_layers(+draws: +List<Partition.DrawLayer>,
+  checked: Partition.ExpandedReplies(draws)) -> Partition.ReusedReplies(draws):
+  match draws:
+    case Nil{}: Inl{checked}
+    case Con{Partition.DrawLayer{+turn, +baseline, +added}, +rest}:
+      (reply, tail) = checked
+      split_draw(turn, baseline, added, rest, tail, split_reply(turn, baseline, added, reply),
+        later => split_draw_layers(rest, later))
+
+def expand_old(+draws: +List<Partition.DrawLayer>,
+  checked: Partition.BaselineReplies(draws)) -> Partition.ExpandedReplies(draws):
+  match draws:
+    case Nil{}: checked
+    case Con{Partition.DrawLayer{+turn, +baseline, +added}, +rest}:
+      (reply, tail) = checked
+      (join_reply(turn, baseline, added, Inl{reply}), expand_old(rest, tail))
+
+def expand_added(+draws: +List<Partition.DrawLayer>,
+  checked: Partition.AddedReply(draws)) -> Partition.ExpandedReplies(draws):
+  match draws:
+    case Nil{}: Empty.absurd(Unit, checked)
+    case Con{Partition.DrawLayer{+turn, +baseline, +added}, +rest}:
+      match checked:
+        case Inl{hit}:
+          (reply, tail) = hit
+          (join_reply(turn, baseline, added, Inr{reply}), tail)
+        case Inr{later}:
+          (reply, tail) = later
+          (reply, expand_added(rest, tail))
+
+def join_draw_layers(+draws: +List<Partition.DrawLayer>,
+  checked: Partition.ReusedReplies(draws)) -> Partition.ExpandedReplies(draws):
+  match checked:
+    case Inl{old}: expand_old(draws, old)
+    case Inr{added}: expand_added(draws, added)

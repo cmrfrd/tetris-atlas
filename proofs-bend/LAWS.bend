@@ -1853,6 +1853,18 @@ law inverse_partition_join:
   for checked: InversePartition.PartReply(turn, chunks, other_draws)
   InversePartition.Guarded(turn, InversePartition.merged(chunks), other_draws)
 
+# An expanded predecessor was already covered or can answer one draw into an added layer.
+law inverse_incremental_split:
+  for +draws: +List<InversePartition.DrawLayer>
+  for replies: InversePartition.ExpandedReplies(draws)
+  InversePartition.ReusedReplies(draws)
+
+# An old predecessor or a guarded added response is a predecessor of the expanded layers.
+law inverse_incremental_join:
+  for +draws: +List<InversePartition.DrawLayer>
+  for replies: InversePartition.ReusedReplies(draws)
+  InversePartition.ExpandedReplies(draws)
+
 # Guarantees: every child and static piece/move/shift bucket produces at most sixteen parent entries.
 # Why it matters: inverse work can be scheduled one small bucket at a time.
 law inverse_parent_bucket_bound:

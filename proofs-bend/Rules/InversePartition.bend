@@ -29,3 +29,30 @@ def PartReply(+turn: Game.Turn, chunks: +List<+List<Game.State>>, +rest: Bool) -
   match chunks:
     case Nil{}: Empty
     case Con{first, later}: Either<&2, &2, Guarded(turn, first, rest), PartReply(turn, later, rest)>
+
+type DrawLayer is Data:
+  DrawLayer{turn: Game.Turn, baseline: +List<Game.State>, added: +List<Game.State>}
+
+def BaselineReplies(draws: +List<DrawLayer>) -> Data:
+  match draws:
+    case Nil{}: Unit
+    case Con{DrawLayer{turn, baseline, added}, rest}:
+      Sigma<&2, &2, Reply(turn, baseline), _ => BaselineReplies(rest)>
+
+def ExpandedReplies(draws: +List<DrawLayer>) -> Data:
+  match draws:
+    case Nil{}: Unit
+    case Con{DrawLayer{turn, baseline, added}, rest}:
+      Sigma<&2, &2, Reply(turn, append(baseline, added)), _ => ExpandedReplies(rest)>
+
+# One draw must use an added child. All other draws may use either child layer.
+def AddedReply(draws: +List<DrawLayer>) -> Data:
+  match draws:
+    case Nil{}: Empty
+    case Con{DrawLayer{+turn, +baseline, +added}, +rest}:
+      Either<&2, &2,
+        Sigma<&2, &2, Reply(turn, added), _ => ExpandedReplies(rest)>,
+        Sigma<&2, &2, Reply(turn, append(baseline, added)), _ => AddedReply(rest)>>
+
+def ReusedReplies(+draws: +List<DrawLayer>) -> Data:
+  Either<&2, &2, BaselineReplies(draws), AddedReply(draws)>

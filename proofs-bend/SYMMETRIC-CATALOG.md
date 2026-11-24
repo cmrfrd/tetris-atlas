@@ -1322,3 +1322,29 @@ The closure receipt and its phase-four ingress target in
 `artifacts/closure-after-phase-two-census/` have SHA-256
 `535ce6003629c899f4cc3630ed80113b3b7dfabbf988e1c5f7cefb2495278db9`
 and `2df35abdefcf55ef6c0d7f26e19c121684620bc2e399ae9c79540ed7a53106c8`, respectively.
+
+### Reuse exact layers for the 400-target extension
+
+The two incremental inverse laws work on a list of actual
+drawn turns. Each turn has a baseline and an added child
+layer. Every complete expanded reply set either has
+baseline replies for all supplied turns or has one reply
+into an added child with expanded replies for every other
+turn. The reverse law reconstructs the expanded replies
+from either case. Each reply contains a move and exact
+`Game.Played` successor membership. The enumeration must
+still supply every applicable draw and independently
+validate each inverse partition.
+
+The 400-target driver freezes 33 baseline layers and
+reaudits the 199 baseline suffix partitions. It schedules
+inverse work through the changed child rows when their
+total is smaller, or rescans the smallest complete child.
+It streams byte-ordered joins and uses an independent
+disk-backed audit for the expanded and added carriers.
+A fixed-draw layer can reuse its old predecessor rows and
+enumerate just the new child contribution. A 1,296-case
+control checks the mixed-child rule for two draws and
+two choices each. A Bend mutation that drops the other
+draws is rejected. The complete 400-target search and
+forward classification remain open.

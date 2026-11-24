@@ -3420,3 +3420,18 @@ Two combined five-draw layers exceed the lookup cap and the
 six- and seven-draw layers lack usable children. The 140-cell
 carrier and the associated forward classifications remain open.
 See [EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md#audit-the-140-cell-child-layers).
+
+## Prove incremental reuse of inverse layers
+
+The two Bend laws characterize expanded draw coverage as
+either full baseline coverage or a response into an added
+child for one draw together with expanded coverage for the
+other supplied draws. They use exact successful Game
+outcomes. The four ordinary Bend proof entries pass and
+the focused mutation that drops the other draws is rejected.
+The remaining default tests are running at the worker
+checkpoint. BendTT could not start without Lean 4.34.0 or
+a built kernel. Root Rust gates and other optional suites
+were skipped. The 400-target inverse run still needs a
+complete independent carrier audit and forward checking.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#reuse-exact-layers-for-the-400-target-extension).
