@@ -106,6 +106,12 @@ checks all 509 mirrored destinations and admits 464 new
 fifth-bag programs. All 57 first-round survivors are
 inside the 87-board avoidance target.
 
+[ONE-CLEAR-SIXTH.md](ONE-CLEAR-SIXTH.md) checks all fifth- and
+sixth-bag orders after 2,983,680 reached four-bag prefixes.
+The expanded catalog still has empty closure. The selected
+phase-two root is outside the previous avoidance target.
+Closure and guaranteed entry remain open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

@@ -83,3 +83,6 @@ suites were skipped.
 
 [REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md)
 checks the mirrored fold and its complete fifth-bag handoff.
+
+[ONE-CLEAR-SIXTH.md](ONE-CLEAR-SIXTH.md) checks a sixth bag
+after all outcomes of a selected reached fifth-bag policy.

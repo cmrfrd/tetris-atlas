@@ -4722,3 +4722,11 @@ target to 87. The expanded menu has empty closure.
 checks 443 reflected policies and 21 fresh continuations.
 Both routes now cover every fifth-bag order after their
 selected fourth-bag handoffs. The catalog has empty closure.
+
+
+## Complete a sixth-bag handoff on the one-clear route
+
+[ONE-CLEAR-SIXTH.md](ONE-CLEAR-SIXTH.md) reduces a reached
+fifth-bag policy from 1,145 destinations to 582 and verifies
+all 582 sixth-bag continuations. The sharded rank checker
+confirms successive pruning rounds of 58, 7 and 0 live starts.

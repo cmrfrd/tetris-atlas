@@ -120,6 +120,9 @@ and extends the phase-four target.
 [REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md) checks
 the fifth-bag handoff in the other orientation.
 
+[ONE-CLEAR-SIXTH.md](ONE-CLEAR-SIXTH.md) checks a sixth-bag handoff
+for a selected reached route and verifies the expanded catalog ranks.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 
