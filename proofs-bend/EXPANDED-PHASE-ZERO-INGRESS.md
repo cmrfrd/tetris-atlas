@@ -1393,3 +1393,38 @@ are `cap-shared/summary.json` (SHA-256
 `c644861322718cf80622b41ed23b3c196efef6d280ae168614fdb3c2e8d8d885`)
 and `cap-four-prefix/summary.json` (SHA-256
 `e77122f8ed395312682914ad9dc3cd5169cae86dc09e6e913f21bee106e00b72`).
+
+## Reconcile the completed 130-cell full-bag sweep
+
+All 1,303,445 fixed-prefix survivors receive a 40,000-placement
+budget per opening draw. The audited sweep excludes 1,303,141
+and leaves 304 open at that budget. The sweep uses 4,271,932,154
+compiled Game probes across 961 work partitions, with up to
+four workers and a 743.9 MiB peak per observed command.
+
+A separate reconciliation reads the complete surviving ordinal
+stream and binds it to the exact receipt requests. The four
+previously verified 130-cell policies match four of the open
+ordinals exactly. Each already handles all 5,040 possible orders
+and lands in the same 4,490-board target. The three bounded
+retries account for a further 44 exclusions.
+
+| Full-bag result among the prefix survivors | Starts |
+| --- | ---: |
+| Excluded | 1,303,185 |
+| Previously certified one-bag policies | 4 |
+| Still open | 256 |
+
+The completed run classifies every covered input as excluded,
+certified, or open. The 256 open cases and the four known
+policies are the remaining possible handoffs in this carrier.
+The running reflected 120-cell inverse pass uses its separate
+8,980-board target. A closed safe set and guaranteed entry from
+empty remain open.
+
+The receipts under
+`artifacts/phase-zero-expanded-130-prefix/global-exact/`
+are `summary.json` (SHA-256
+`d5b4926d819869d130b662ec04fd30c4a55aa099fd94004939c70224b26c10c4`)
+and `reconciled.json` (SHA-256
+`3ea9be6194a257e283d1e55ffd2294120a7cdc024d5081e5c38b66dbebd687ea`).

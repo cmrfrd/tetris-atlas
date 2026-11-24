@@ -356,14 +356,12 @@ including the ten previously open destinations from the
 74-cell route. The three-draw adaptive pilot alone retained
 all 522 of its test boards. The completed global prefix replay
 covers all 3,102,525 boards in the upper carrier and excludes
-1,799,080. The four-worker full-bag driver is checking the
-1,303,445 surviving starts. A first retry at a larger cap
-rules out 30 of the first 156 unresolved boards. A further
-retry with a shared table of fully checked losses excludes
-13 more, and a four-draw check excludes one. The original
-cohort has 112 open cases after these retries. A closed
-policy in a broader family and guaranteed entry from empty
-remain open.
+1,799,080. The four-worker full-bag sweep covers all
+1,303,445 surviving starts. Its final reconciliation excludes
+1,303,185 of them, identifies four previously certified
+policies, and leaves 256 open. The bounded retries account
+for 44 of those exclusions. A closed policy in a broader
+family and guaranteed entry from empty remain open.
 
 The latest [reflected-catalog check](SYMMETRIC-CATALOG.md)
 adds both orientations of all 35,999 stored options. The result
