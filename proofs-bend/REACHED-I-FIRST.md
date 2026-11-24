@@ -146,3 +146,8 @@ directory, with SHA-256
 [UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) checks entry into the
 eight winners from the previous bag boundary and verifies
 a new conditional route from empty.
+
+
+[SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) extends the
+162-row policy's two destinations through every fifth-
+and sixth-bag order.

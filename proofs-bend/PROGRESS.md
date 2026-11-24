@@ -4525,3 +4525,12 @@ adversary can therefore prevent entry to the target at
 every possible bag boundary. Two-move inverse replay also gives a new
 Z-first route under the same opening as the earlier S
 route. Larger targets and safe closure remain open.
+
+
+## Extend the two-board fourth-bag handoff through bag six
+
+[SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) accepts 1,342
+new sixth-bag programs and verifies every order through
+bag six after 54,782 three-bag prefixes. The expanded menu
+retains one board after two pruning rounds and has empty
+closure after the third.

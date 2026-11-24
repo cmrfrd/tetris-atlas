@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) checks every
+order of bags four through six after 54,782 three-bag
+prefixes. The 9,805-option menu retains one start after
+two rounds and has empty closure after the third. Universal
+entry and infinite play remain open.
+
 [UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) widens the phase-four
 target to 17 checked starts. Five are reached on the same
 third-bag frontier, giving 4,217,935,680,000 five-bag orders.

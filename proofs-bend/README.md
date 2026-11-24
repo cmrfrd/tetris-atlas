@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[SIXTH-BAG-HANDOFF.md](SIXTH-BAG-HANDOFF.md) extends the
+two-board fourth-bag handoff through every fifth- and
+sixth-bag order and audits closure of the combined menu.
+
 [UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) verifies a 17-board
 fourth-bag target with two-bag continuations, excludes
 guaranteed entry at any bag horizon, and checks conditional
