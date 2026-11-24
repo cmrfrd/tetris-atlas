@@ -3380,3 +3380,12 @@ Renewal and guaranteed entry from empty remain open. The full
 and optional Bend suites were skipped for this documentation
 change. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#recover-two-output-capped-first-i-ranges).
+
+## Classify the 390-target full-bag pilot
+
+The pilot excludes 24 of 32 starts in both move orders under I
+first. Eight starts reach the search limit. The follow-up binds
+those exclusions and dispatches the other 252 starts at the next
+available four-worker checkpoint. Full and optional Bend suites
+were skipped for this documentation change. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prioritize-i-first-in-the-full-bag-follow-up).

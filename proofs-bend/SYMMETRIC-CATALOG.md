@@ -1246,3 +1246,22 @@ prefix audit at
 `artifacts/phase-two-390-partitioned/recovered-prefix-audit.json`
 has SHA-256
 `b873dc198e481fe1867085d33cca8f915230f1dc7b848a2956cd3f06d08fe058`.
+
+### Prioritize I-first in the full-bag follow-up
+
+The 32-start pilot excludes 24 in both move orders. In each
+case, neither move order finds any viable response to I
+as the first draw. Eight starts hit the search limit and
+no policies are accepted. The pilot receipt at
+`artifacts/phase-two-390-partitioned/survivors/summary.json`
+has SHA-256
+`e710c4ba0827a78dd863d3b0d149d04ef9d692999d020fb3c8cabb71d45dec90`.
+
+The follow-up binds those 24 exclusions and covers the other
+252 starts, including the eight capped in the pilot. It tries
+I first at the root. Inside mask 125, a checked L preimage
+membership discharges the L branch during search. The
+witness builder still reconstructs that move for replay.
+The search caps each ordering at 32 million calls, 45 seconds
+and 65,536 memo entries per start. Positive witnesses still
+require the full compiled Bend and replay checks.
