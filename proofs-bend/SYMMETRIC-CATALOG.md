@@ -89,3 +89,42 @@ SHA-256 `14a328ff62d2030ecd22da2774d0c3d0c983f8f12a09ad641822ce13d8b6aebf`.
 Focused graph, inverse and replay checks passed. Full Bend,
 optional and Rust suites were skipped for these documentation
 changes. A larger closed family and guaranteed entry remain open.
+
+## Exclude positive-time return to the nine phase-zero destinations
+
+At full phase-two capacity (budget 200), the exact inverse pass checks
+111 masks. One mask hits a cap and 15 dependent masks are omitted.
+Independently checked upper layers cover 124 masks, including the full
+bag. Its upper layer has twelve starts. Bounded forward search constructs
+a 162-row policy from each, and compiled Bend checking and direct Game
+replay accept every policy across all 5,040 orders. The missing-leaf and
+wrong-bag controls fail for all twelve. The complete winning layer is
+therefore the same twelve boards as the mirrored phase-two family.
+The selected policies collectively reach four of the nine target boards.
+
+To force a two-bag handoff into the nine targets from phase four, a
+policy must end its first bag in those twelve winners. They are a subset
+of the 18 phase-two targets above, so only the two checked phase-four
+starts could force that first bag. Both fit the earlier budget 92, and
+the [frozen I-first audit](MIRRORED-PHASE-TWO.md) has an empty winning
+suffix for the exact twelve-board target at that budget. Thus neither
+start can force the intermediate handoff. Together the two capacity
+checks and the earlier obstruction cover every reachable phase-four
+source, including boards above the earlier budget.
+
+From empty, the first positive phase-zero boundary is after five bags.
+It is always preceded by a phase-four boundary two bags earlier. For
+any fixed online policy the adversary can use the two-bag obstruction
+at those phase-four boundaries, repeating it every five bags if play
+continues. The result is a loss or avoidance of all nine targets at
+every positive boundary. A reachable bag-closed family therefore also
+needs a phase-zero board outside these nine. Guaranteed entry into a
+larger family remains open.
+
+The exact and upper passes took 126.7 and 32.2 seconds with four workers
+and peaked at 193.8 MiB per observed command. The four-worker replay
+batch peaked at 87.4 MiB per command. At source revision `162c54be`, the
+delivery receipt under `artifacts/symmetric-phase-zero-ingress/` has
+SHA-256 `8690d126bdf02c4d43f596191c55736cfc3477392485b23bf31491e0c2d2a9b6`.
+Focused inverse, replay and receipt checks passed. Full Bend, optional
+and Rust suites were skipped for this documentation-only change.

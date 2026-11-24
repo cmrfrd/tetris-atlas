@@ -37,7 +37,9 @@ both orientations of the menu and rules out closure
 within its 69 first-round survivors even with arbitrary
 legal placements. A reachable closed family needs
 phase-two and phase-four boards beyond the 18 and 20
-respective boards in those slices.
+respective boards in those slices. Two adjacent phase
+checks also exclude guaranteed positive-time return
+from empty into the nine phase-zero targets.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

@@ -4617,3 +4617,9 @@ projection to 69 first-round survivors. Closure is empty.
 Compiled Bend replay verifies both full-capacity handoffs
 into the 18 phase-two boards. The full phase-six I-first
 upper layer for the 20 phase-four boards is empty.
+
+The nine phase-zero targets have exactly twelve full-capacity
+phase-two predecessors. All twelve pass compiled Bend replay.
+Binding them to the exact phase-four handoff and the earlier
+I-first suffix exclusion rules out a guaranteed positive-time
+return to the nine boards from empty.
