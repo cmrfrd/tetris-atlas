@@ -101,6 +101,11 @@ after all 509 fourth-bag outcomes at one reached start. The
 expanded avoidance target has 87 boards and includes all
 56 first-round survivors. Safe closure remains open.
 
+[REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md)
+checks all 509 mirrored destinations and admits 464 new
+fifth-bag programs. All 57 first-round survivors are
+inside the 87-board avoidance target.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

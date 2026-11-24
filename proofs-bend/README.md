@@ -117,6 +117,9 @@ search and checks an additional two-order opening repair.
 [ONE-CLEAR-FIFTH.md](ONE-CLEAR-FIFTH.md) checks a fifth-bag handoff
 and extends the phase-four target.
 
+[REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md) checks
+the fifth-bag handoff in the other orientation.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

@@ -4714,3 +4714,11 @@ mirror. The expanded menu still has no closed family.
 fifth-bag policies and completes the folded fourth-bag
 Atlas. The 22-board phase-four check extends the avoidance
 target to 87. The expanded menu has empty closure.
+
+
+## Complete the reflected one-clear fifth-bag route
+
+[REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md)
+checks 443 reflected policies and 21 fresh continuations.
+Both routes now cover every fifth-bag order after their
+selected fourth-bag handoffs. The catalog has empty closure.

@@ -80,3 +80,6 @@ Focused replay, Atlas and rank checks passed. The concurrent
 An isolated rerun passed all four ordinary Bend proof entries.
 The full Bend test suite, optional kernel verdict and Rust
 suites were skipped.
+
+[REFLECTED-ONE-CLEAR-FIFTH.md](REFLECTED-ONE-CLEAR-FIFTH.md)
+checks the mirrored fold and its complete fifth-bag handoff.
