@@ -5335,3 +5335,12 @@ At 94 cells, the two-clear intersection and prefix replay
 retain 39 sources and 27,557 destinations for the 130-cell
 branch. The first four suffix masks at the 140- and 150-cell
 budgets pass dual enumeration in 72 partitions.
+
+## Join the three handoff tiers for the 94-cell catalog
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+records 795 independently checked partitions across the 140-
+and 150-cell budget inversions. The 130-cell final-bag search
+reproduces 27,046 exclusions and leaves 511 destinations.
+Joining all three branches excludes 90 of 107 starts at
+94 cells and leaves 17 open.

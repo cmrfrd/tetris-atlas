@@ -343,9 +343,9 @@ Deeper final-bag checks and the two-bag mixed draw test
 exclude 11 of those 12 starts. One 84-cell start still has
 five possible 130-cell handoffs and requires exactly one clear
 on the branch reaching a novel handoff. At 94 cells, the
-two-clear branch to 130 cells remains possible for 39 starts.
-The other 68 require a 140- or 150-cell handoff. Rank one is
-checked for both budgets. The remaining starts, global
+scoped final-bag checks at 130 and verified reverse upper
+sets at 140 and 150 exclude 90 of 107 starts. Seventeen
+still have possible routes. Both population tiers, the global
 130-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact

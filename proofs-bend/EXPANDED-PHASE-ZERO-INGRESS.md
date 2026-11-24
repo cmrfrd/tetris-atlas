@@ -1040,6 +1040,51 @@ and the all-order final-bag verdicts remain open.
 Evidence is indexed by `artifacts/phase-four-94/delivery.json`,
 SHA-256 `1c74acb1695bfd06dd37b3912dee0b73db5d5b1ca20730c5edbd095c26a1ecb6`.
 
+## Check all three handoff tiers and exclude 90 starts at 94 cells
+
+The scoped inverse uses the 1,097-board destination union.
+At each rank it combines the audited lower-pressure carrier
+with the pressure-168 and pressure-178 bands, then applies
+the row-deletion and column-retention tests for the 94-cell
+sources. The pressure-168 inversion only consumes children
+at pressure 168 or below. The independent audit binds every
+selected child slice, verification receipt and merged layer.
+All 538 partitions at ranks two through six pass. The
+I/L/J suffix layer at rank four is empty at pressure 178.
+The corresponding draw prefix requires a clear by the third
+drop of the final bag. The six-piece layer after I retains
+34,324 rows across all pressure bands.
+
+The phase-zero inversion checks 122 partitions at pressure
+168 and 135 at pressure 178. A bounded-memory disk merge
+recovers 422,626 distinct 140-cell boards and 649,681 distinct
+150-cell boards. Exact one-clear source retention leaves
+498,596 pairs over 220,832 possible 140-cell destinations
+and 16 sources. At 150 cells, no-clear retention and both
+footprint enumerations leave 6,499 pairs over 2,253
+destinations and three sources. These are upper sets.
+
+For the 130-cell route, the final-bag check tests all 27,557
+surviving destinations against exact membership in the
+1,097-board union at exhaustion. The cap is 20,000 placement
+probes per root. A legal opening I excludes 27,046
+destinations in both move orders. The 511 still open occur
+in 1,159 pairs across ten sources. A known positive policy
+replays all 5,040 bag orders, and the verifier refuses its
+three corrupted versions. No new policy passes. The largest
+compiled worker peaks at 152.8 MiB RSS.
+
+The join across the three branches excludes 90 of the 107
+94-cell starts. Seventeen still have possible routes. Along
+with the remaining 84-cell start, the broader catalog now
+has 18 candidates, all outside the original 45. Restricting
+phase six to the 126 leaves 16 candidates, all outside the
+original 45. The global 130-cell replay resumes from 3,220
+verified slices.
+
+Evidence is indexed by `artifacts/phase-four-94/scoped-three-tier-delivery.json`,
+SHA-256 `b048ed95c38be01572f9aeea03b5312ff21a6e610bd00ea56dfaf203e71f4363`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
