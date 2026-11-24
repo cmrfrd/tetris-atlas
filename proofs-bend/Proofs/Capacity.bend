@@ -185,21 +185,6 @@ def total_exact(+board: G.Board) -> {total(32n,bits(board)) == C.total(board) : 
   match board:
     case G.Board{U32{a},U32{b},U32{c},U32{d},U32{e},U32{f},U32{g},U32{h},U32{i},U32{j}}: {==}
 
-def and_ones(+n: Nat, +word: Word(n)) ->
-  {Word.and(n,word,Word.not(n,Word.zero(n))) == word : Word(n)}:
-  match n:
-    case 0n:
-      match word:
-        case WNil{}: {==}
-    case 1n+p:
-      match word:
-        case WCon{False{},+rest}:
-          WordEq.cons(p,False{},
-            Word.and(p,rest,Word.not(p,Word.zero(p))),rest,and_ones(p,rest))
-        case WCon{True{},+rest}:
-          WordEq.cons(p,True{},
-            Word.and(p,rest,Word.not(p,Word.zero(p))),rest,and_ones(p,rest))
-
 def fold(+n: Nat, columns: +List<Word(n)>, acc: Word(n)) -> Word(n):
   match columns:
     case Nil{}: acc
@@ -209,7 +194,7 @@ def fold_exact(+n: Nat, +columns: +List<Word(n)>, +acc: Word(n)) ->
   {fold(n,columns,acc) == Word.and(n,acc,full(n,columns)) : Word(n)}:
   match columns:
     case Nil{}:
-      Equal.sym(Word(n),Word.and(n,acc,Word.not(n,Word.zero(n))),acc,and_ones(n,acc))
+      Equal.sym(Word(n),Word.and(n,acc,Word.not(n,Word.zero(n))),acc,Bits.and_ones(n,acc))
     case Con{+head,+rest}:
       Equal.trans(Word(n),fold(n,rest,Word.and(n,acc,head)),Word.and(n,Word.and(n,acc,head),full(n,rest)),
         Word.and(n,acc,Word.and(n,head,full(n,rest))),fold_exact(n,rest,Word.and(n,acc,head)),Bits.and_assoc(n,acc,head,full(n,rest)))

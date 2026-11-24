@@ -1,4 +1,5 @@
 import Base
+import ./Bits.bend as Bits
 import ./WordEquality.bend as WordEq
 import ../Rules/Cells.bend as C
 import ../Rules/Potential.bend as P
@@ -24,21 +25,6 @@ def column_refl(+word: U32) -> {U32.and(word,U32.not(word)) == 0 : U32}:
   match word:
     case U32{bits}:
       WordEq.u32(Word.and(32n,bits,Word.not(32n,bits)),Word.zero(32n),reflexive(32n,bits))
-
-def and_not_zero(+n: Nat, +word: Word(n)) ->
-  {Word.and(n,word,Word.not(n,Word.zero(n))) == word : Word(n)}:
-  match n:
-    case 0n:
-      match word:
-        case WNil{}: {==}
-    case 1n+p:
-      match word:
-        case WCon{False{},+tail}:
-          WordEq.cons(p,False{},
-            Word.and(p,tail,Word.not(p,Word.zero(p))),tail,and_not_zero(p,tail))
-        case WCon{True{},+tail}:
-          WordEq.cons(p,True{},
-            Word.and(p,tail,Word.not(p,Word.zero(p))),tail,and_not_zero(p,tail))
 
 def zero_overhang(+n: Nat) -> {P.overhang_bits(n,Word.zero(n)) == Word.zero(n) : Word(n)}:
   match n:
@@ -76,7 +62,7 @@ def ordered(+n: Nat, +old: Word(n), +sprite: Word(n), +cut: Nat,
         case WCon{+oh,+ot} WCon{+sh,+st} 0n:
           empty_old(1n+p,WCon{oh,ot},Word.or(1n+p,WCon{oh,ot},WCon{sh,st}),
             Equal.trans(Word(1n+p),WCon{oh,ot},Word.and(1n+p,WCon{oh,ot},Word.not(1n+p,Word.zero(1n+p))),Word.zero(1n+p),
-              Equal.sym(Word(1n+p),Word.and(1n+p,WCon{oh,ot},Word.not(1n+p,Word.zero(1n+p))),WCon{oh,ot},and_not_zero(1n+p,WCon{oh,ot})),below))
+              Equal.sym(Word(1n+p),Word.and(1n+p,WCon{oh,ot},Word.not(1n+p,Word.zero(1n+p))),WCon{oh,ot},Bits.and_ones(1n+p,WCon{oh,ot})),below))
         case WCon{oh,ot} WCon{True{},st} 1n+k:
           Empty.absurd(Included(1n+p,P.overhang_bits(1n+p,WCon{oh,ot}),
             P.overhang_bits(1n+p,Word.or(1n+p,WCon{oh,ot},WCon{True{},st}))),

@@ -3493,3 +3493,10 @@ and reuses it for cycle balance and bag exhaustion. The seven nested predecessor
 applications are replaced by cancellation of seven; row addressing also uses
 the common predecessor. All four changed modules pass focused ordinary checks.
 The public statements, hypotheses and proof-checker limits are unchanged.
+
+
+Bit identity consolidation removes three independent inductions for AND with
+all ones. `Proofs/Bits.and_ones` now serves bag count, capacity and potential
+order. The right-zero identity also lives in Bits, removing Collision's
+unrelated dependency on bag accounting. All four consumer modules pass focused
+ordinary checking; the identities and public laws retain their original types.

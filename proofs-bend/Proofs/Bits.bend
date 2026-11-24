@@ -1,5 +1,28 @@
 # Generic bit-vector lemmas, proved by structural induction, not sampled words.
 import Base
+import ./WordEquality.bend as WordEq
+
+def and_ones(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.not(n, Word.zero(n))) == word : Word(n)}:
+  match n:
+    case 0n:
+      match word:
+        case WNil{}: {==}
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}:
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
+        case WCon{True{}, tail}:
+          WordEq.cons(p,True{}, Word.and(p, tail, Word.not(p, Word.zero(p))), tail, and_ones(p, tail))
+
+def and_zero_right(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.zero(n)) == Word.zero(n) : Word(n)}:
+  match n:
+    case 0n: {==}
+    case 1n+p:
+      match word:
+        case WCon{False{}, tail}:
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero_right(p, tail))
+        case WCon{True{}, tail}:
+          WordEq.cons(p,False{}, Word.and(p, tail, Word.zero(p)), Word.zero(p), and_zero_right(p, tail))
 
 def cleared(+n: Nat, a: Word(n), +b: Word(n)) -> Word(n):
   Word.and(n, Word.and(n, a, Word.not(n, b)), b)
