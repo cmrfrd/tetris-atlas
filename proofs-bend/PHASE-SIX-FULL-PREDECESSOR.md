@@ -38,7 +38,7 @@ adds at most 28. The two reached 68-cell phase-eight winners
 therefore still need a route through a different successor family.
 The earlier [full-height obstruction](PHASE-ZERO-HIGH-RETURN.md)
 continues to apply to the old 321-board phase-eight target.
-The expanded target's predecessors through 108 cells are checked below.
+The expanded target's predecessors through 118 cells are checked below.
 The higher predecessor tiers and eventual closure stay open.
 
 ## Check the low-cell phase-eight predecessors
@@ -135,7 +135,10 @@ S, Z and T actions are constant and each L and J action depends
 only on whether the other remains in the bag. Checking every table
 row therefore gives a 610-byte action payload for the entire
 cohort. This size excludes the start and destination addresses
-and receipt metadata. The accepted tables remain available.
+and receipt metadata. Independent replay uses just the packed
+actions and the exact start and end boards. All 433,440 orders
+pass, and all 86 action mutations are rejected. The accepted
+tables remain available.
 
 The 108-cell reverse pass takes 209.02 seconds with peak RSS of
 124.4 MiB per observed command. A sample during that pass observed
@@ -144,6 +147,41 @@ The 108-cell reverse pass takes 209.02 seconds with peak RSS of
 delivery is indexed by `artifacts/phase-eight-shell-108/delivery.json`
 at revision `c933f68d`, SHA-256
 `c4c0bd72ba6eff2ca1e6ec23ff2036dd393bfb149a1f52c24356994119f58c05`.
+
+## Verify 108 more phase-eight starts at 118 cells
+
+At budget 146 all 126 phase-six targets are eligible. The next
+occupancy layer checks 146 partitions, yielding 2,793 possible
+starts after inverting I. The two-draw screen excludes 2,546.
+Forward search excludes 134 and verifies 108 additional starts
+alongside five known starts. Every new witness passes compiled
+Bend and an independent replay of all 5,040 bag orders. The
+118-cell tier has 113 winning starts in total and no unresolved
+candidates.
+
+All 112 new phase-eight policies from these two tiers reach one
+of 28 checked phase-six boards. The next bag reaches the same
+74-cell phase-four board from every one of the 28. This gives a
+concrete renewal candidate. A three-bag policy from that fixed
+board into the 112 would close a cycle through all five occupancy
+phases. Guaranteed entry from empty would remain a separate check.
+
+The four 108-cell additions alone cannot close this cycle. From
+74 cells, two bags can leave at most 130 at phase zero. At budget
+158, the independent inverse audit checks the 63 suffix masks
+for those four targets and finds the six-piece layer after I
+empty. A return through the wider 112-board union remains open.
+
+The full catalog now has 31,942 options. Independent rank
+checking streams 39,788,596 endpoint edges and prunes to 713,
+630, 489, 56 and zero. The 118-cell reverse pass takes 313.20
+seconds at 143.5 MiB peak RSS per observed command. The maximum
+observed command RSS in its forward pass is 229.8 MiB. The compact
+replay, 118-cell results, latest closure check and four-target
+return obstruction are indexed by
+`artifacts/phase-eight-shell-118/delivery.json` at revision
+`a4da848e`, SHA-256
+`6bfa8c7e6792ccf5c09b4b4993f98185d726130cfd750d38ae6ab1fc9c885e52`.
 
 ## Evidence and limits
 

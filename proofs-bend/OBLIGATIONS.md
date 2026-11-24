@@ -236,10 +236,13 @@ resolves all 82 remaining phase-six candidates as wins. Exactly
 targets. The fixed I obstruction rules out a guaranteed handoff
 to the expanded family from every phase-eight board through 88
 cells. The verified upper-layer and two-draw checks extend this
-exclusion through 98 cells. The complete 108-cell tier adds four
-phase-eight starts with four checked bags. The expanded catalog
-has empty closure across its 31,834 stored options, and the direct
-full-height predecessor search hit its caps.
+exclusion through 98 cells. The complete 108- and 118-cell tiers
+add 112 phase-eight starts with four checked bags. All 112 can
+force a return to the same 74-cell phase-four board in two bags.
+The three-bag return from that board into the full union remains
+open. The expanded catalog has empty closure across its 31,942
+stored options, and the direct full-height predecessor search hit
+its caps.
 
 [PHASE-EIGHT-FOUR-BAG.md](PHASE-EIGHT-FOUR-BAG.md) checks exactly
 321 full-height online predecessors of the 44 phase-six starts.

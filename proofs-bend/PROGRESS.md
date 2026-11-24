@@ -4996,3 +4996,13 @@ classifies the complete 108-cell tier and adds four checked policies.
 All 86 new phase-six and phase-eight policies have exact compact
 action encodings totalling 610 bytes. The augmented catalog still
 prunes to the empty set.
+
+## Verify 108 more phase-eight starts at 118 cells
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+classifies the 118-cell tier and checks all 108 new policies.
+Together the two tiers give 112 new starts that can reach the
+same 74-cell phase-four board in two bags. The exact three-bag
+return through the four 108-cell additions is impossible, and
+the 112-board union remains open. Independent compact-action
+replay passes 433,440 orders and rejects 86 action mutations.
