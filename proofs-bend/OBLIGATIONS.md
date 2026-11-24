@@ -303,10 +303,11 @@ their verified partitions. The O/S/Z suffix after the
 third bag's I/T/L/J prefix excludes 23 more 64-cell
 starts, including 19 outside the original 45. The zero-clear
 checkerboard count then excludes two more, both outside
-the 45. This leaves 52 starts at 64 cells and 434 outside
-the 45 in the broader catalog. Restricting the phase-six
-slice to the 126 leaves 226 outside the 45. The complete
-120-cell verdict and policy closure remain open.
+the 45. The O/S/Z/T suffix after I/L/J excludes eight
+more and leaves 44 starts at 64 cells and 428 outside the
+45 in the broader catalog. Restricting the phase-six slice
+to the 126 leaves 223 outside the 45. The complete 120-cell
+verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

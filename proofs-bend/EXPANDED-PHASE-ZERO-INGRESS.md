@@ -372,6 +372,27 @@ the original 45.
 Evidence is indexed by `artifacts/phase-four-64-rank-three-followup/delivery.json`,
 SHA-256 `3ecb61da9149c8324712a3bdc9897759ab76cb8c2b1701baf08c8d86d845c56d`.
 
+## Exclude eight starts one drop earlier in the third bag
+
+After I, L and J in the third bag, O, S, Z and T remain.
+A snapshot audits 43 partitions for that four-piece
+suffix and combines the high-pressure states with the
+previous occupancy tiers. Its upper carrier has 9,601
+boards. For each of the remaining 52 starts, the
+retained-row and hard-drop screen checks whether any
+carrier board could follow the source. It exhausts the
+carrier a second time for each empty intersection.
+
+Eight starts fail the three-bag return on that legal
+prefix. This leaves 44 starts at 64 cells. The broader
+catalog has 439 candidates, including 428 outside the
+original 45. With the additional restriction to the 126
+phase-six boards, 234 remain, including 223 outside the
+original 45.
+
+Evidence is indexed by `artifacts/phase-four-64-rank-four/delivery.json`,
+SHA-256 `30fccb767da506ec9702877e43689fca67532a037e2490a266c1244e0471da6e`.
+
 The direct Game and proof sources are unchanged. The ordinary
 Bend gate passed. Full suites and the optional kernel verdict
 were skipped. Higher phase-zero tiers, safe closure and

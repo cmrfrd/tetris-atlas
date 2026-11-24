@@ -5160,3 +5160,10 @@ exhausts the O/S/Z carrier for both starts. Each of their
 thirteen geometric matches requires zero clears through
 eighteen drops and an even dark-cell count. Three T pieces
 force an odd count. The 64-cell survivor set shrinks to 52.
+
+## Exclude eight more 64-cell starts after I/L/J
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+audits 43 partitions for the four-piece O/S/Z/T suffix.
+The 9,601-board carrier excludes eight of the remaining
+52 starts after the third bag's I/L/J prefix.
