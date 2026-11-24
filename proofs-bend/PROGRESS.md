@@ -5250,3 +5250,13 @@ The disk audit and merge recover 3,102,525 distinct
 boards from 930 independently verified partitions
 after the in-memory cap. The forward check of the
 forced prefixes runs in bounded slices.
+
+## Narrow the no-clear two-bag routes at 74 cells
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+checks the recovered carrier and the necessary two-bag footprint
+with independent host implementations. Across the catalog,
+81 of the 98 remaining starts at 74 cells are excluded.
+The parallel compiled Bend replay completes the 82 priority
+slices. Checking all six I/L/J prefixes leaves 2,443 possible
+destinations for the same 17 sources. The full replay continues.

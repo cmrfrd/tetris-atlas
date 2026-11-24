@@ -661,6 +661,44 @@ SHA-256 `66e8dd6ec1ca92321a274f2fa41d750de6bc1193df2f87eb8eb714e504379503`.
 The recovered root is indexed by `artifacts/phase-zero-expanded-130-prefix/root-delivery.json`,
 SHA-256 `5104a613d6deeda866d3d1367513a830f74f757fdbd2af658188ae064809d494`.
 
+## Screen the 74-cell catalog against the recovered carrier
+
+Intersecting all 3,102,525 carrier rows with the 98 remaining
+74-cell sources leaves 85 sources and 567,060 pairs across 52,661
+destinations. With hard drops and no clears, each column keeps
+every cell through its original top, including holes. The
+intersection compares a direct check of those cells against a
+transposed bitmap check on every pair. It
+omits the four previously known 130-cell handoffs, since the
+required continuation must reach a novel one. Peak RSS is 66.5 MiB.
+
+The 56 added cells must partition into two of each tetromino.
+Only T has nonzero checkerboard imbalance, so the full difference
+has 26, 28 or 30 cells of either color. Every connected component
+must have a size divisible by four, and the sum of the absolute
+deviations from half its size across components is at most two.
+A packed flood and a separate grid traversal agree on every pair.
+This leaves 17 sources, 17,460 pairs and 5,478 distinct
+destinations. Peak RSS is 106.2 MiB. These are necessary tests.
+Legal hard-drop reachability needs a separate check.
+
+The combined screens exclude 81 cataloged starts. The broader
+catalog now has 191 unresolved starts, 189 outside the 45.
+The slice with phase six restricted to the 126 has 99 unresolved
+starts, 97 outside the 45. These counts include other population tiers.
+
+The compiled Bend replay reused 405 digest-checked slices and
+put the 82 slices that contain all 5,478 destinations first.
+All 82 priority slices finished. The six I/L/J draw orders
+leave 2,443 destinations and 6,591 pairs across the same 17
+sources. Every source still has a possible destination. The
+full carrier replay continues. The driver keeps only receipt
+metadata in memory for completed slices and streams their
+records when assembling the final result.
+
+Evidence is indexed by `artifacts/phase-four-74-no-clear/raw-footprint-delivery.json`,
+SHA-256 `e6b99ea212bbad9b89c336f2de2246d7c001afab6db9467a661bc6f9290e5302`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
