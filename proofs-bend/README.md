@@ -108,6 +108,9 @@ all five handoffs for a target containing the 53 catalog survivors.
 [ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) checks an all-order
 alternate first and second bag and a conditional fourth-bag route.
 
+[PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) widens the phase-six
+target and checks an opening repair that changes two final moves.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 

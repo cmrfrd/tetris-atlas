@@ -4690,3 +4690,11 @@ Z- or T-first second-bag suffixes into the phase-six slice.
 complete first and second bags and a designated route through
 bag four. The retained baseline covers more third-bag starts.
 The mirrored phase-six handoff adds one first-round survivor.
+
+
+## Widen phase six and repair two final first-bag moves
+
+[PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) checks all
+orders into eight phase-six targets and extends the 85-board
+avoidance argument. Two revised final moves improve the
+retained opening by 1,672 checked third-bag prefixes.

@@ -85,6 +85,12 @@ The revised O branch has lower third-bag coverage on the
 same comparison set. The expanded menu still has empty
 closure and its 54 survivors lie within the avoided 81.
 
+[PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) widens the
+positive-time avoidance target to 85 boards. A two-order
+opening repair improves checked third-bag coverage and
+extends a designated route through bag four. The expanded
+catalog still has empty closure.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

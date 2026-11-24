@@ -98,3 +98,6 @@ to a larger safe family and infinite play remain open.
 
 [ALTERNATE-O-OPENING.md](ALTERNATE-O-OPENING.md) integrates
 one of the conditional histories and preserves the six non-O branches.
+
+[PHASE-SIX-EXPANSION.md](PHASE-SIX-EXPANSION.md) widens the
+avoidance target to 85 boards and repairs two first-bag orders.
