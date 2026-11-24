@@ -44,31 +44,25 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-- The layout review moves shape helpers out of LAWS, consolidates four catalog
-  case splits and absorbs the sprite/paired-column modules into their owners.
-  All four entries pass over 155 pure files, as do eleven focused mutations.
-  All 202 public statements retain their contracts. Full validation follows the
-  matching law/proof index reorganization.
-- `Rules/` is removed: 36 domain modules moved into `Tetris/`, seven definition
-  modules merged into existing proof subjects, and duplicate imports removed.
-  Eight membership recursions now share one exact predicate; three append helpers
-  use Base. Public law statements retain their domains; `Game.bend` is unchanged.
-- `proof-suite`: final full `make test` passed over four entries and 157 pure
-  Bend files, with 58 negative controls, 230 mutations, 70 fresh positive baselines,
-  tooling/index/inverse controls and all six finite integrations. Limits remain
+- The layout review makes LAWS declaration-only and aligns all 202 laws with
+  their proofs in thirteen subject sections. Shape observations live in Geometry;
+  four catalog case splits share one proof. Sprite and paired-column observations
+  live in Placement and Cells. Two modules and 68 non-comment Bend lines were
+  removed; no directories were added. Public contracts and `Game.bend` are preserved.
+- `proof-suite`: final full `make test` passed over four entries and 155 pure
+  Bend files, with 58 negative controls, 234 mutations, 70 fresh positive baselines,
+  tooling/index/inverse controls and all six finite integrations. The four added
+  mutations independently corrupt the shared catalog's facts. Limits remain
   10 CPU / 60 wall seconds. No throughput improvement is claimed.
 - Native return and all three SQLite suites passed. Documentation checks cover
   50 local links/anchors and all eleven registry receipt identities; the six
   maintained Markdown files remain the complete documentation surface.
-- The initial clear-selection control reached an earlier lemma after colocation.
-  Moving the unchanged postcondition beside its `FullClear` proof restored the
-  original expected diagnostic; the full final suite passed after that correction.
 - Optional BendTT/kernel and external lawcheck/statechart gates remain unrun.
   Root Rust merge gates were not run for this isolated Bend maintenance.
 
-The registry binds the final source and log identities in
-`artifacts/rules-removal/final/validation.json`. Historical research receipt bytes
-were checked, but their searches were not replayed. Research remains paused.
+The registry binds the final source, layout audits and log identities in
+`artifacts/proof-layout-review/final/validation.json`. Historical research receipt
+bytes were checked, but their searches were not replayed. Research remains paused.
 
 ## Reporting progress
 

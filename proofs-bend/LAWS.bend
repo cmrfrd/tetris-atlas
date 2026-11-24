@@ -43,241 +43,7 @@ import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 
-# Guarantees: reversing all ten board columns twice restores every original word.
-# Why it matters: mirrored states can be mapped back without losing board data.
-law reflection_board_involution:
-  for value: Game.Board
-  {Reflection.board(Reflection.board(value)) == value : Game.Board}
-
-# Guarantees: canonical mirrored moves use the reversed packed shape columns.
-# Why it matters: piece aliases and J rotation labels must preserve actual geometry.
-law reflection_shape:
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  {Reflection.shape(Game.shape(piece, rotation))
-    == Game.shape(Reflection.piece(piece), Reflection.rotation(piece, rotation)) : Game.Shape}
-
-# Guarantees: the exact full-row mask is invariant under column reversal.
-# Why it matters: the actual engine supplies the same clearing mask after reflection.
-law reflection_full_rows:
-  for +value: Game.Board
-  {Game.full_rows(value) == Game.full_rows(Reflection.board(value)) : U32}
-
-# Guarantees: clearing with the same row mask preserves the mirror and line count.
-# Why it matters: row removal must work in both orientations, including overflow.
-law reflection_clear:
-  for +fuel: Nat
-  for +mask: U32
-  for +value: Game.Board
-  for +count: Nat
-  for +done: Bool
-  {Reflection.cleared(Game.clear(fuel, mask, value, count, done))
-    == Game.clear(fuel, mask, Reflection.board(value), count, done) : Game.Board & Nat}
-
-# Guarantees: clearing the actual detected rows commutes with board reflection.
-# Why it matters: the complete clearing stage applies to arbitrary pre-clear boards.
-law reflection_clear_full_rows:
-  for +fuel: Nat
-  for +value: Game.Board
-  {Reflection.cleared(Game.clear(fuel, Game.full_rows(value), value, 0n, U32.is_zero(Game.full_rows(value))))
-    == Game.clear(fuel, Game.full_rows(Reflection.board(value)), Reflection.board(value), 0n,
-                  U32.is_zero(Game.full_rows(Reflection.board(value)))) : Game.Board & Nat}
-
-# Guarantees: reflection preserves the actual post-clear ceiling decision.
-# Why it matters: mirrored placements must agree on whether the game has ended.
-law reflection_loss:
-  for +value: Game.Board
-  {Game.is_lost(value) == Game.is_lost(Reflection.board(value)) : Bool}
-
-# Guarantees: a fitting canonical hard drop reflects its board, lines and terminal outcome.
-# Why it matters: a mirrored search must preserve actual placements and ceiling behavior.
-law reflection_legal_play:
-  for +board: Game.Board
-  for +remaining: U32
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  {Reflection.placement_outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
-    Game.play(Game.Turn{Reflection.board(board), remaining, Reflection.piece(piece)},
-      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
-
-# Guarantees: reflection is its own inverse on the complete board and bag state.
-# Why it matters: either orientation represents the same state pair for search.
-law reflection_state_involution:
-  for value: Game.State
-  {Reflection.state(Reflection.state(value)) == value : Game.State}
-
-# Guarantees: each reflected piece maps back to its original identity.
-# Why it matters: available adversarial draws correspond in both directions.
-law reflection_piece_involution:
-  for piece: Game.Piece
-  {Reflection.piece(Reflection.piece(piece)) == piece : Game.Piece}
-
-# Guarantees: the actual new game is fixed by reflection.
-# Why it matters: a proof starting in the quotient still starts at Game.init.
-law reflection_initial_state:
-  {Reflection.state(Game.init()) == Game.init() : Game.State}
-
-# Guarantees: the mirrored state accepts or rejects the mirrored draw symmetrically.
-# Why it matters: available draws, exhaustion and consumption define the adversary.
-law reflection_draw:
-  for +state: Game.State
-  for +piece: Game.Piece
-  {Reflection.drawn(Game.draw(state, piece)) ==
-    Game.draw(Reflection.state(state), Reflection.piece(piece)) : Maybe<&2, Game.Turn>}
-
-# Guarantees: a fitting canonical move commutes with full game reflection.
-# Why it matters: both the physical board and the remaining bag must be reflected.
-law reflection_play:
-  for +board: Game.Board
-  for +remaining: U32
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  {Reflection.outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
-    Game.play(Reflection.turn(Game.Turn{board, remaining, piece}),
-      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
-
-# Guarantees: a successful response chosen on a reflected turn plays on the physical board.
-# Why it matters: one stored response can cover either orientation without future-piece input.
-law reflection_policy_reply:
-  for +state: Game.State
-  for +piece: Game.Piece
-  for +proxy: Game.Turn
-  for +choice: Policy.AtlasMove
-  for +next: Game.State
-  for +lines: Nat
-  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
-  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
-  {ReflectionPolicy.replay(state, piece, choice) == Some{Game.Played{Reflection.state(next), lines}} : Maybe<&2, Game.Outcome>}
-
-# Guarantees: a successful reflected reply inherits orbit membership of the representative successor.
-# Why it matters: checking successors needs one stored state per mirrored pair.
-law reflection_policy_orbit_step:
-  for +representatives: +List<Game.State>
-  for +state: Game.State
-  for +piece: Game.Piece
-  for +proxy: Game.Turn
-  for +choice: Policy.AtlasMove
-  for +next: Game.State
-  for +lines: Nat
-  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
-  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
-  for member: {ReflectionPolicy.orbit_member(next, representatives) == True{} : Bool}
-  ReflectionPolicy.OrbitStep(representatives, ReflectionPolicy.replay(state, piece, choice))
-
-# A checked representative policy covers the physical step after every legal draw.
-law reflection_policy_closed_step:
-  for +policy: +List<Policy.AtlasRule>
-  for +representatives: +List<Game.State>
-  for +state: Game.State
-  for +piece: Game.Piece
-  for checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
-  ReflectionPolicy.OrbitContinuation(representatives, ReflectionPolicy.advance(policy, representatives, state, piece))
-
-# Every finite legal prefix stays safe from any state in the checked orbits.
-law reflection_policy_closed_prefix:
-  for +pieces: +List<Game.Piece>
-  for +policy: +List<Policy.AtlasRule>
-  for +representatives: +List<Game.State>
-  for +state: Game.State
-  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
-  {ReflectionPolicy.run(pieces, policy, representatives)(state) == True{} : Bool}
-
-# New-game safety uses the actual empty board and full bag.
-law reflection_policy_closed_new_game:
-  for +pieces: +List<Game.Piece>
-  for +policy: +List<Policy.AtlasRule>
-  for +representatives: +List<Game.State>
-  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
-  {ReflectionPolicy.run(pieces, policy, representatives)(Game.init()) == True{} : Bool}
-
-# Check results from one policy shard and the remaining shards combine over the same universe.
-# Why it matters: a coordinator can combine independently checked local obligations.
-law policy_shards_join:
-  for +local: +List<Game.State>
-  for +policy: +List<Policy.AtlasRule>
-  for +rest: +List<PolicyShards.Shard>
-  for +representatives: +List<Game.State>
-  for head: {ReflectionPolicy.check_entries(local, policy, representatives) == True{} : Bool}
-  for tail: {PolicyShards.check_shards(rest, representatives) == True{} : Bool}
-  {PolicyShards.check_shards(Con{PolicyShards.Shard{local, policy}, rest}, representatives) == True{} : Bool}
-
-# Each legal draw from a covered orbit plays safely using a checked local shard.
-# Why it matters: reply tables can be checked separately against the same global set.
-law policy_shards_closed_step:
-  for +shards: +List<PolicyShards.Shard>
-  for +representatives: +List<Game.State>
-  for +state: Game.State
-  for +piece: Game.Piece
-  for checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
-  ReflectionPolicy.OrbitContinuation(representatives, PolicyShards.advance(shards, state, piece))
-
-# Every finite legal prefix from an included orbit stays safe across shard changes.
-# Why it matters: local policy proofs compose for arbitrary sequences of bags.
-law policy_shards_closed_prefix:
-  for +pieces: +List<Game.Piece>
-  for +shards: +List<PolicyShards.Shard>
-  for +representatives: +List<Game.State>
-  for +state: Game.State
-  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
-  {PolicyShards.run(pieces, shards)(state) == True{} : Bool}
-
-# A checked partitioned policy covers the actual empty board when its orbit is included.
-# Why it matters: the opening needs the canonical full bag.
-law policy_shards_closed_new_game:
-  for +pieces: +List<Game.Piece>
-  for +shards: +List<PolicyShards.Shard>
-  for +representatives: +List<Game.State>
-  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
-  {PolicyShards.run(pieces, shards)(Game.init()) == True{} : Bool}
-
-# A checked entry plan reaches the target orbit set after enough legal draws.
-# A shorter prefix may wait. A rejected draw must come from the actual bag.
-law policy_entry_arrival:
-  for +plan: PolicyEntry.Plan
-  for +pieces: +List<Game.Piece>
-  for +safe: +List<Game.State>
-  for +state: Game.State
-  for +checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(state, PolicyEntry.start(plan, safe)) == True{} : Bool}
-  PolicyEntry.Entered(safe, PolicyEntry.enough(plan, pieces), PolicyEntry.enter(plan, pieces)(state))
-
-# An entry plan and a closed policy together cover every legal prefix from a new game.
-# Why it matters: the empty board can be outside the recurring set.
-law policy_entry_new_game:
-  for +plan: PolicyEntry.Plan
-  for +pieces: +List<Game.Piece>
-  for +safe: +List<Game.State>
-  for +shards: +List<PolicyShards.Shard>
-  for checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
-  for member: {ReflectionPolicy.orbit_member(Game.init(), PolicyEntry.start(plan, safe)) == True{} : Bool}
-  for closed: {PolicyShards.closed(shards, safe) == True{} : Bool}
-  {PolicyEntry.survives(PolicyEntry.enter(plan, pieces)(Game.init()), shards) == True{} : Bool}
-
-# A stored exact state is found anywhere in the policy's representative list.
-law policy_member_complete:
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  for found: Policy.Member(state, nodes)
-  {Policy.member(state, nodes) == True{} : Bool}
-
-# The head response takes priority whenever it matches the current visible turn.
-law policy_choose_first_match:
-  for +turn: Game.Turn
-  for +key: Game.Turn
-  for +move: Policy.AtlasMove
-  for +rest: +List<Policy.AtlasRule>
-  for same: {Policy.turn_same(turn, key) == True{} : Bool}
-  {Policy.choose(Con{Policy.AtlasRule{key, move}, rest}, turn) == move : Policy.AtlasMove}
+# 01. Game setup and shapes
 
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.
@@ -294,17 +60,12 @@ law standard_piece_count:
 law empty_not_lost:
   {Game.is_lost(Game.empty()) == False{} : Bool}
 
-# Guarantees: every piece constructor is available in a fresh bag.
-# Why it matters: the first response must cover every possible opening draw.
-law full_contains:
-  for piece: Game.Piece
-  {Game.available(127, piece) == True{} : Bool}
-
-# Guarantees: after exhaustion, any of the seven pieces may open the next bag.
-# Why it matters: a policy cannot rule out an adversarial draw at bag boundaries.
-law exhausted_refills:
-  for piece: Game.Piece
-  {Game.available(0, piece) == True{} : Bool}
+# Guarantees: every packed orientation is exactly the independent four-cell diagram.
+# Why it matters: four cells and a plausible width alone do not identify a tetromino.
+law shape_geometry:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Geometry.decode(Game.shape(piece, rotation)) == Geometry.raw(Geometry.diagram(piece, rotation)) : Geometry.RawShape}
 
 # Guarantees: every tetromino and rotation contains exactly four occupied cells.
 # Why it matters: cell conservation and line-clear arithmetic use this fact.
@@ -345,13 +106,6 @@ law shape_width:
   for rotation: Game.Rotation
   {Geometry.width_valid(Game.shape(piece, rotation)) == True{} : Bool}
 
-# Guarantees: writing back a window just read preserves the complete board.
-# Why it matters: local placement must preserve every other physical column.
-law window_round_trip:
-  for +column: Nat
-  for +board: Game.Board
-  {Game.put_window(column, board, Game.read_window(column, board)) == board : Game.Board}
-
 # Guarantees: every O rotation produces the same complete placement outcome.
 # Why it matters: proofs and searches may fold O's four orientation aliases.
 law o_rotation:
@@ -361,6 +115,25 @@ law o_rotation:
   for +column: Nat
   {Game.play(Game.Turn{board, remaining, Game.O{}}, rotation, column)
     == Game.play(Game.Turn{board, remaining, Game.O{}}, Game.R0{}, column) : Game.Outcome}
+
+# Guarantees: every opening piece and rotation has a safe drop in column zero,
+#   leaving four cells, no cleared lines, and six pieces in the bag.
+# Why it matters: bag draws and placement agree on a non-vacuous new-game step.
+law opening_drop:
+  for +piece: Game.Piece
+  for rotation: Game.Rotation
+  exs state: Game.State
+  {State.play_draw(Game.draw(Game.init(), piece), rotation, 0n) == Game.Played{state, 0n} : Game.Outcome} &
+  {State.state_cells(state) == 4n : Nat} & {State.state_bag_count(state) == 6n : Nat}
+
+# 02. Placement and hard drop
+
+# Guarantees: writing back a window just read preserves the complete board.
+# Why it matters: local placement must preserve every other physical column.
+law window_round_trip:
+  for +column: Nat
+  for +board: Game.Board
+  {Game.put_window(column, board, Game.read_window(column, board)) == board : Game.Board}
 
 # Guarantees: every placement extending past the right wall is rejected.
 # Why it matters: a proof must not admit off-board cells as a legal response.
@@ -373,58 +146,148 @@ law right_wall:
   {Game.play(Game.Turn{board, remaining, piece}, rotation,
     Nat.add(Nat.sub(11n, Placement.shape_width(Game.shape(piece, rotation))), extra)) == Game.Invalid{} : Game.Outcome}
 
-# Guarantees: every packed orientation is exactly the independent four-cell diagram.
-# Why it matters: four cells and a plausible width alone do not identify a tetromino.
-law shape_geometry:
+# Guarantees: merging changes no cell outside the common shifted four-row spawn band.
+# Why it matters: a normalized board can only gain complete rows in that band, which will bound the clearing budget.
+law merge_changes_only_band:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  {Placement.mask_board(Game.merge(board, shape, column), U32.not(Placement.merge_band(board, shape, column))) ==
+    Placement.mask_board(board, U32.not(Placement.merge_band(board, shape, column))) : Game.Board}
+
+# Guarantees: the optimized column-height calculation is zero for empty, otherwise one plus the highest occupied row.
+# Why it matters: hard-drop distances must be computed from physical column geometry, including overflow cells.
+law height_exact:
+  for +column: U32
+  {Game.height(column) == Cells.column_height(column) : Nat}
+
+# Guarantees: every physical column of a non-losing board has height at most 20.
+# Why it matters: the hard-drop distance proof must obtain its height bounds from the actual live-board contract.
+law live_column_heights:
+  for +board: Game.Board
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.Heights(board)
+
+# Guarantees: actual local placement is exactly the old window OR the packed sprite translated by the observed common shift.
+# Why it matters: subsequent shift and cell-count proofs must describe the executable placement, not an unconnected model.
+law placement_uses_common_shift:
+  for +window: Game.Window4
+  for +shape: Game.Shape
+  {Game.place_window(window, shape) == Placement.or_window(window,
+    Placement.sprite_window(shape, Placement.landing_shift(window, shape))) : Game.Window4}
+
+# Guarantees: the observed landing shift is never greater than the same shape's shift in an empty window.
+# Why it matters: the verified catalog can use this bound to show that translating a piece never clips cells through the floor.
+law landing_shift_upper:
+  for +window: Game.Window4
+  for +shape: Game.Shape
+  {Nat.is_le(Placement.landing_shift(window, shape), Placement.empty_shift(shape)) == True{} : Bool}
+
+# Guarantees: on a non-losing board, the actual common bit shift is at least eight and at most its empty-window bound.
+# Why it matters: these bounds keep canonical drops within stored overflow space and support the exact-cell placement proof.
+law live_landing_shift_bounds:
+  for +board: Game.Board
+  for +shape: Game.Shape
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.ShiftBounds(Game.read_window(column, board), shape)
+
+# Guarantees: every canonical tetromino keeps all four sprite cells after the computed vertical translation.
+# Why it matters: the landing calculation must not silently clip piece cells through the floor; horizontal fit and overlap remain separate.
+law translated_piece_cells:
+  for +window: Game.Window4
   for +piece: Game.Piece
   for +rotation: Game.Rotation
-  {Geometry.decode(Game.shape(piece, rotation)) == Geometry.raw(Geometry.diagram(piece, rotation)) : Geometry.RawShape}
+  {Cells.window_total(Placement.sprite_window(Game.shape(piece, rotation),
+    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
 
-# Guarantees: an accepted draw preserves the board, reveals the requested piece,
-#   and removes its bit from the remaining bag.
-# Why it matters: a piece cannot remain available within the same unexhausted bag.
-law draw_effect:
+# Guarantees: a canonical piece at a legal horizontal column retains exactly four physical cells on the board after vertical translation.
+# Why it matters: right-edge window clipping must discard only inactive columns; this is sprite counting, before overlap or clearing.
+law sparse_piece_cells:
+  for +window: Game.Window4
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column,
+    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
+
+# Guarantees: actual merging is exactly the old board OR the sparse sprite at the actual common shift.
+# Why it matters: cell conservation and collision proofs can reason about a whole-board sprite while remaining tied to executable merging.
+law merge_union:
   for +board: Game.Board
-  for +mask: U32
-  for +piece: Game.Piece
-  State.DrawEffect(board, piece, Game.draw(Game.State{board, mask}, piece))
+  for +shape: Game.Shape
+  for +column: Nat
+  {Game.merge(board, shape, column) == Placement.or_board(board,
+    Placement.sprite_board(shape, column, Placement.landing_shift(Game.read_window(column, board), shape))) : Game.Board}
 
-# Guarantees: drawing from an exhausted bag behaves exactly like a fresh full bag.
-# Why it matters: the next bag must begin only after the previous bag is exhausted.
-law draw_refills:
+# Guarantees: on every non-losing board, the actual translated canonical sprite is disjoint from all existing physical cells.
+# Why it matters: merging must add the entire sprite rather than hide occupied cells through overlap; maximality remains separate.
+law landing_sprite_disjoint:
   for +board: Game.Board
   for +piece: Game.Piece
-  {Game.draw(Game.State{board, 0}, piece) == Game.draw(Game.State{board, 127}, piece) : Maybe<&2, Game.Turn>}
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column,
+    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))))
 
-# Guarantees: an absent piece cannot be drawn from a nonempty bag.
-# Why it matters: a legal seven-bag ordering cannot repeat a consumed piece early.
-law reject_absent:
-  for board: Game.Board
-  for +mask: U32
-  for +piece: Game.Piece
-  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
-  for absent: {U32.and(mask, Game.piece_mask(piece)) == 0 : U32}
-  {Game.draw(Game.State{board, mask}, piece) == None{} : Maybe<&2, Game.Turn>}
-
-# Guarantees: every present piece in a nonempty bag is accepted, with exact state.
-# Why it matters: a checker must cover every permitted adversarial current piece.
-law accept_present:
+# Guarantees: legal canonical placement on a non-losing board increases the physical stored-cell count by exactly four before clearing.
+# Why it matters: disjointness, floor-safe translation, horizontal fit and executable union must compose into actual cell addition.
+law legal_merge_adds_four:
   for +board: Game.Board
-  for +mask: U32
   for +piece: Game.Piece
-  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
-  for present: {U32.is_ne(U32.and(mask, Game.piece_mask(piece)), 0) == True{} : Bool}
-  {Game.draw(Game.State{board, mask}, piece) == Some{Game.Turn{board, U32.and(mask, U32.not(Game.piece_mask(piece))), piece}} : Maybe<&2, Game.Turn>}
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Cells.total(Game.merge(board, Game.shape(piece, rotation), column)) == Nat.add(Cells.total(board), 4n) : Nat}
 
-# Guarantees: an accepted draw preserves every other piece's effective-bag bit.
-# Why it matters: consuming one tetromino must not silently remove another.
-law other_piece_preserved:
-  for board: Game.Board
-  for +mask: U32
+# Guarantees: Every rotation and starting column zero through nine occurs in the candidate catalog.
+# Why it matters: All potentially legal horizontal actions are represented; actual play rejects candidates that do not fit the current shape.
+law action_catalog_complete:
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, 9n) == True{} : Bool}
+  Predecessor.ActionMember(Policy.AtlasMove{rotation, column}, Predecessor.candidates())
+
+# Each canonical representative keeps the same complete outcome at every column.
+law play_representative_rotation:
+  for +board: Game.Board
+  for +bag: U32
   for +piece: Game.Piece
-  for +other: Game.Piece
-  for different: {piece != other : Game.Piece}
-  State.OtherPiece(Game.refill(mask, U32.is_zero(mask)), other, Game.draw(Game.State{board, mask}, piece))
+  for +rotation: Game.Rotation
+  for +column: Nat
+  {Game.play(Game.Turn{board, bag, piece}, Predecessor.representative_rotation(piece, rotation), column) ==
+    Game.play(Game.Turn{board, bag, piece}, rotation, column) : Game.Outcome}
+
+# Guarantees: every integer shift from spawn through the actual landing keeps all four canonical cells and avoids existing board cells at a legal column on a live board.
+# Why it matters: final nonoverlap must extend to the entire downward path; maximal blocking contact is a separate obligation.
+law hard_drop_descent_clear:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +shift: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  for +below: {Nat.is_le(shift, Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))) == True{} : Bool}
+  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column, shift)) &
+  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column, shift)) == 4n : Nat}
+
+# Guarantees: at a legal canonical landing on a live board, one more downward bit shift either clips a floor cell or overlaps an old cell in a selected window column.
+# Why it matters: together with the clear four-cell descent path, this supplies blocking contact at the actual hard-drop stopping point.
+law hard_drop_blocked_below:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  ContactSpec.DropStop(Game.read_window(column, board), Game.shape(piece, rotation),
+    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation)))
+
+# 03. Row clearing and loss
 
 # Guarantees: clearing a board with no full row changes neither board nor count.
 # Why it matters: ordinary placements cannot lose cells to a nonexistent clear.
@@ -440,16 +303,6 @@ law play_line_bound:
   for rotation: Game.Rotation
   for column: Nat
   State.LinesBound(Game.play(turn, rotation, column))
-
-# Guarantees: every opening piece and rotation has a safe drop in column zero,
-#   leaving four cells, no cleared lines, and six pieces in the bag.
-# Why it matters: bag draws and placement agree on a non-vacuous new-game step.
-law opening_drop:
-  for +piece: Game.Piece
-  for rotation: Game.Rotation
-  exs state: Game.State
-  {State.play_draw(Game.draw(Game.init(), piece), rotation, 0n) == Game.Played{state, 0n} : Game.Outcome} &
-  {State.state_cells(state) == 4n : Nat} & {State.state_bag_count(state) == 6n : Nat}
 
 # Guarantees: loss means exactly that some column contains a cell in rows 20..31.
 # Why it matters: playable row 19 is safe; overflow is assessed after line clears.
@@ -550,39 +403,6 @@ law clear_exact:
   FullClear.Complete(board, Game.full_rows(board), 0n,
     Game.clear(fuel, Game.full_rows(board), board, 0n, U32.is_zero(Game.full_rows(board))))
 
-# Guarantees: filtering selected one bits from any raw U32 column and restoring ones in those original row positions recovers it exactly.
-# Why it matters: inverse row reconstruction must retain every original cell, including overflow and column holes.
-law restore_filtered_column:
-  for +column: U32
-  for +removed: U32
-  for covered: {U32.and(column,removed) == removed : U32}
-  {RowRestore.column(Cells.filter_column(column,removed),removed) == column : U32}
-
-# Guarantees: deleting any subset of a raw board's full rows and restoring them recovers all ten original columns.
-# Why it matters: an inverse candidate may reconstruct an entire predecessor without assuming packedness or liveness.
-law restore_filtered_board:
-  for +board: Game.Board
-  for +removed: U32
-  for covered: {U32.and(Game.full_rows(board),removed) == removed : U32}
-  {RowRestore.board(Cells.filter_board(board,removed),removed) == board : Game.Board}
-
-# Guarantees: actual clearing with enough fuel and its canonical initial mask/done/count can be reversed using the original full-row mask.
-# Why it matters: inverse row reconstruction must describe the executable clearing operation, not just a separate filter.
-law restore_actual_clear:
-  for +fuel: Nat
-  for +board: Game.Board
-  for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)),fuel) == True{} : Bool}
-  {RowRestore.board(Occupancy.result(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board)))),Game.full_rows(board)) == board : Game.Board}
-
-# Guarantees: merging changes no cell outside the common shifted four-row spawn band.
-# Why it matters: a normalized board can only gain complete rows in that band, which will bound the clearing budget.
-law merge_changes_only_band:
-  for +board: Game.Board
-  for +shape: Game.Shape
-  for +column: Nat
-  {Placement.mask_board(Game.merge(board, shape, column), U32.not(Placement.merge_band(board, shape, column))) ==
-    Placement.mask_board(board, U32.not(Placement.merge_band(board, shape, column))) : Game.Board}
-
 # Guarantees: merging into a board with no existing full row produces at most four full rows.
 # Why it matters: this discharges the actual clearing kernel's four-step budget without assuming its reported count is accurate.
 law merge_line_budget:
@@ -604,71 +424,7 @@ law placement_clearing_exact:
     Game.clear(4n, Game.full_rows(Game.merge(board, shape, column)), Game.merge(board, shape, column), 0n,
       U32.is_zero(Game.full_rows(Game.merge(board, shape, column)))))
 
-# Guarantees: the optimized column-height calculation is zero for empty, otherwise one plus the highest occupied row.
-# Why it matters: hard-drop distances must be computed from physical column geometry, including overflow cells.
-law height_exact:
-  for +column: U32
-  {Game.height(column) == Cells.column_height(column) : Nat}
-
-# Guarantees: every physical column of a non-losing board has height at most 20.
-# Why it matters: the hard-drop distance proof must obtain its height bounds from the actual live-board contract.
-law live_column_heights:
-  for +board: Game.Board
-  for live: {Game.is_lost(board) == False{} : Bool}
-  Placement.Heights(board)
-
-# Guarantees: actual local placement is exactly the old window OR the packed sprite translated by the observed common shift.
-# Why it matters: subsequent shift and cell-count proofs must describe the executable placement, not an unconnected model.
-law placement_uses_common_shift:
-  for +window: Game.Window4
-  for +shape: Game.Shape
-  {Game.place_window(window, shape) == Placement.or_window(window,
-    Placement.sprite_window(shape, Placement.landing_shift(window, shape))) : Game.Window4}
-
-# Guarantees: the observed landing shift is never greater than the same shape's shift in an empty window.
-# Why it matters: the verified catalog can use this bound to show that translating a piece never clips cells through the floor.
-law landing_shift_upper:
-  for +window: Game.Window4
-  for +shape: Game.Shape
-  {Nat.is_le(Placement.landing_shift(window, shape), Placement.empty_shift(shape)) == True{} : Bool}
-
-# Guarantees: on a non-losing board, the actual common bit shift is at least eight and at most its empty-window bound.
-# Why it matters: these bounds keep canonical drops within stored overflow space and support the exact-cell placement proof.
-law live_landing_shift_bounds:
-  for +board: Game.Board
-  for +shape: Game.Shape
-  for +column: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  Placement.ShiftBounds(Game.read_window(column, board), shape)
-
-# Guarantees: every canonical tetromino keeps all four sprite cells after the computed vertical translation.
-# Why it matters: the landing calculation must not silently clip piece cells through the floor; horizontal fit and overlap remain separate.
-law translated_piece_cells:
-  for +window: Game.Window4
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  {Cells.window_total(Placement.sprite_window(Game.shape(piece, rotation),
-    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
-
-# Guarantees: a canonical piece at a legal horizontal column retains exactly four physical cells on the board after vertical translation.
-# Why it matters: right-edge window clipping must discard only inactive columns; this is sprite counting, before overlap or clearing.
-law sparse_piece_cells:
-  for +window: Game.Window4
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column,
-    Placement.landing_shift(window, Game.shape(piece, rotation)))) == 4n : Nat}
-
-# Guarantees: actual merging is exactly the old board OR the sparse sprite at the actual common shift.
-# Why it matters: cell conservation and collision proofs can reason about a whole-board sprite while remaining tied to executable merging.
-law merge_union:
-  for +board: Game.Board
-  for +shape: Game.Shape
-  for +column: Nat
-  {Game.merge(board, shape, column) == Placement.or_board(board,
-    Placement.sprite_board(shape, column, Placement.landing_shift(Game.read_window(column, board), shape))) : Game.Board}
+# 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.
 # Why it matters: successful-state preservation must start from the real new-game board.
@@ -683,6 +439,123 @@ law successful_board_preserved:
   for +column: Nat
   for normalized: {Game.full_rows(State.turn_board(turn)) == 0 : U32}
   State.BoardPreserved(Game.play(turn, rotation, column))
+
+# Guarantees: a successful move from a live normalized board satisfies cells_after + 10*cleared_lines = cells_before + 4.
+# Why it matters: this composes physical addition and exact clearing through the actual play outcome and reported line count.
+law successful_play_conserves_cells:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: State.BoardValid(State.turn_board(turn))
+  State.PlayBalance(State.turn_board(turn), Game.play(turn, rotation, column))
+
+# Guarantees: every actual successful game history from a live normalized board ends live/normalized and balances total cells, reported lines and piece count.
+# Why it matters: whole-history conservation must follow executable draw/play steps and derived successor validity, not assumed per-step invariants.
+law game_history_conserves_cells:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for initial: State.BoardValid(State.state_board(start))
+  for history: History.GameHistory(records, start, end)
+  State.BoardValid(State.state_board(end)) &
+  {Nat.add(Cells.total(State.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
+    Nat.add(Cells.total(State.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}
+
+# Guarantees: every board reached by an actual successful game history from init has an even physical occupied-cell count.
+# Why it matters: four-cell additions and ten-cell line deletions exclude all odd-count states from new-game reachability.
+law new_game_cells_even:
+  for +records: +List<History.PlayRecord>
+  for +end: Game.State
+  for history: History.GameHistory(records, Game.init(), end)
+  {ArithmeticSpec.parity(Cells.total(State.state_board(end))) == False{} : Bool}
+
+# Guarantees: an actual successful history returning to the same board after 7*bags plays has a bag count divisible by five.
+# Why it matters: 28 cells per bag and ten per line rule out one-through-four-bag exact board cycles; five-phase families meet the first counting constraint.
+law same_board_bag_cycle_multiple_five:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +bags: Nat
+  for initial: State.BoardValid(State.state_board(start))
+  for history: History.GameHistory(records, start, end)
+  for same: {State.state_board(end) == State.state_board(start) : Game.Board}
+  for pieces: {History.plays(records) == Nat.mul(bags, 7n) : Nat}
+  {ArithmeticSpec.mod_five(bags) == 0n : Nat}
+
+# Guarantees: The actual initial state has a normalized live board and a seven-bit bag.
+# Why it matters: Successful-history preservation needs the complete real initial contract.
+law initial_state_valid:
+  State.StateValid(Game.init())
+
+# Guarantees: Every actual successful draw/play history from a valid state ends with a normalized live board and a seven-bit bag.
+# Why it matters: This composes draw and play bag/board preservation across board-evolving histories, without promising successful extension.
+law game_history_state_valid:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for initial: State.StateValid(start)
+  for history: History.GameHistory(records, start, end)
+  State.StateValid(end)
+
+# 05. Bags and draw histories
+
+# Guarantees: every piece constructor is available in a fresh bag.
+# Why it matters: the first response must cover every possible opening draw.
+law full_contains:
+  for piece: Game.Piece
+  {Game.available(127, piece) == True{} : Bool}
+
+# Guarantees: after exhaustion, any of the seven pieces may open the next bag.
+# Why it matters: a policy cannot rule out an adversarial draw at bag boundaries.
+law exhausted_refills:
+  for piece: Game.Piece
+  {Game.available(0, piece) == True{} : Bool}
+
+# Guarantees: an accepted draw preserves the board, reveals the requested piece,
+#   and removes its bit from the remaining bag.
+# Why it matters: a piece cannot remain available within the same unexhausted bag.
+law draw_effect:
+  for +board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  State.DrawEffect(board, piece, Game.draw(Game.State{board, mask}, piece))
+
+# Guarantees: drawing from an exhausted bag behaves exactly like a fresh full bag.
+# Why it matters: the next bag must begin only after the previous bag is exhausted.
+law draw_refills:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  {Game.draw(Game.State{board, 0}, piece) == Game.draw(Game.State{board, 127}, piece) : Maybe<&2, Game.Turn>}
+
+# Guarantees: an absent piece cannot be drawn from a nonempty bag.
+# Why it matters: a legal seven-bag ordering cannot repeat a consumed piece early.
+law reject_absent:
+  for board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
+  for absent: {U32.and(mask, Game.piece_mask(piece)) == 0 : U32}
+  {Game.draw(Game.State{board, mask}, piece) == None{} : Maybe<&2, Game.Turn>}
+
+# Guarantees: every present piece in a nonempty bag is accepted, with exact state.
+# Why it matters: a checker must cover every permitted adversarial current piece.
+law accept_present:
+  for +board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +nonempty: {U32.is_zero(mask) == False{} : Bool}
+  for present: {U32.is_ne(U32.and(mask, Game.piece_mask(piece)), 0) == True{} : Bool}
+  {Game.draw(Game.State{board, mask}, piece) == Some{Game.Turn{board, U32.and(mask, U32.not(Game.piece_mask(piece))), piece}} : Maybe<&2, Game.Turn>}
+
+# Guarantees: an accepted draw preserves every other piece's effective-bag bit.
+# Why it matters: consuming one tetromino must not silently remove another.
+law other_piece_preserved:
+  for board: Game.Board
+  for +mask: U32
+  for +piece: Game.Piece
+  for +other: Game.Piece
+  for different: {piece != other : Game.Piece}
+  State.OtherPiece(Game.refill(mask, U32.is_zero(mask)), other, Game.draw(Game.State{board, mask}, piece))
 
 # Guarantees: the real initial bag contains only the seven standard piece bits.
 # Why it matters: subset preservation needs a valid starting point.
@@ -739,181 +612,6 @@ law seven_draws_exhaust_bag:
   for seven: {History.length(records) == 7n : Nat}
   {end == 0 : U32}
 
-# Guarantees: on every non-losing board, the actual translated canonical sprite is disjoint from all existing physical cells.
-# Why it matters: merging must add the entire sprite rather than hide occupied cells through overlap; maximality remains separate.
-law landing_sprite_disjoint:
-  for +board: Game.Board
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column,
-    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))))
-
-# Guarantees: legal canonical placement on a non-losing board increases the physical stored-cell count by exactly four before clearing.
-# Why it matters: disjointness, floor-safe translation, horizontal fit and executable union must compose into actual cell addition.
-law legal_merge_adds_four:
-  for +board: Game.Board
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  {Cells.total(Game.merge(board, Game.shape(piece, rotation), column)) == Nat.add(Cells.total(board), 4n) : Nat}
-
-# Guarantees: a successful move from a live normalized board satisfies cells_after + 10*cleared_lines = cells_before + 4.
-# Why it matters: this composes physical addition and exact clearing through the actual play outcome and reported line count.
-law successful_play_conserves_cells:
-  for +turn: Game.Turn
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: State.BoardValid(State.turn_board(turn))
-  State.PlayBalance(State.turn_board(turn), Game.play(turn, rotation, column))
-
-# Guarantees: every actual successful game history from a live normalized board ends live/normalized and balances total cells, reported lines and piece count.
-# Why it matters: whole-history conservation must follow executable draw/play steps and derived successor validity, not assumed per-step invariants.
-law game_history_conserves_cells:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for initial: State.BoardValid(State.state_board(start))
-  for history: History.GameHistory(records, start, end)
-  State.BoardValid(State.state_board(end)) &
-  {Nat.add(Cells.total(State.state_board(end)), Nat.mul(History.cleared(records), 10n)) ==
-    Nat.add(Cells.total(State.state_board(start)), Nat.mul(History.plays(records), 4n)) : Nat}
-
-# Guarantees: every board reached by an actual successful game history from init has an even physical occupied-cell count.
-# Why it matters: four-cell additions and ten-cell line deletions exclude all odd-count states from new-game reachability.
-law new_game_cells_even:
-  for +records: +List<History.PlayRecord>
-  for +end: Game.State
-  for history: History.GameHistory(records, Game.init(), end)
-  {ArithmeticSpec.parity(Cells.total(State.state_board(end))) == False{} : Bool}
-
-# Guarantees: an actual successful history returning to the same board after 7*bags plays has a bag count divisible by five.
-# Why it matters: 28 cells per bag and ten per line rule out one-through-four-bag exact board cycles; five-phase families meet the first counting constraint.
-law same_board_bag_cycle_multiple_five:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for +bags: Nat
-  for initial: State.BoardValid(State.state_board(start))
-  for history: History.GameHistory(records, start, end)
-  for same: {State.state_board(end) == State.state_board(start) : Game.Board}
-  for pieces: {History.plays(records) == Nat.mul(bags, 7n) : Nat}
-  {ArithmeticSpec.mod_five(bags) == 0n : Nat}
-
-# Guarantees: the finite-certificate state comparator accepts exactly equal boards and remaining masks, across all stored bits.
-# Why it matters: finite membership and policy closure must not silently identify distinct physical or bag states.
-law state_equality_exact:
-  for +left: Game.State
-  for +right: Game.State
-  ({EqualitySpec.state_same(left, right) == True{} : Bool} -> {left == right : Game.State}) &
-  ({left == right : Game.State} -> {EqualitySpec.state_same(left, right) == True{} : Bool})
-
-# Guarantees: The selected-policy predecessor Boolean is equivalent to successful in-set responses for all seven current-piece cases.
-# Why it matters: A policy table fixes each response from the visible turn, before any later draw; this checks that witness policy, not existence over all possible policies.
-law policy_predecessor_exact:
-  for +policy: +List<Policy.AtlasRule>
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  ({Policy.predecessor(policy, nodes, state) == True{} : Bool} -> Policy.Local(policy, nodes, state)) &
-  (Policy.Local(policy, nodes, state) -> {Policy.predecessor(policy, nodes, state) == True{} : Bool})
-
-# Guarantees: Every member of an accepted finite certificate has a live normalized board and a seven-bit bag subset.
-# Why it matters: Malformed or terminal bag encodings must not pass by rejecting every draw.
-law closed_policy_admitted:
-  for +policy: +List<Policy.AtlasRule>
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
-  for membership: {Policy.member(state, nodes) == True{} : Bool}
-  Policy.Admitted(state)
-
-# Guarantees: Every available current draw from a member of an accepted certificate receives a successful policy move returning a member.
-# Why it matters: This is actual executable online closure, including bag consumption/refill and complete successor state.
-law closed_policy_response:
-  for +policy: +List<Policy.AtlasRule>
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  for +piece: Game.Piece
-  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
-  for membership: {Policy.member(state, nodes) == True{} : Bool}
-  Policy.GoodDraw(policy, nodes, Game.draw(state, piece))
-
-# Guarantees: One fixed accepted lookup policy survives every finite legal draw prefix from every member.
-# Why it matters: Induction uses the same table at every step; illegal draw prefixes impose no future obligation.
-law closed_policy_all_prefixes:
-  for +pieces: +List<Game.Piece>
-  for +policy: +List<Policy.AtlasRule>
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
-  for membership: {Policy.member(state, nodes) == True{} : Bool}
-  {Policy.run(pieces, policy)(state) == True{} : Bool}
-
-# Guarantees: An accepted certificate containing init protects every finite legal prefix from the actual new game under one fixed policy.
-# Why it matters: This is conditional certificate soundness; an actual nonempty accepting certificate and initial membership still must be supplied.
-law closed_policy_new_game:
-  for +pieces: +List<Game.Piece>
-  for +policy: +List<Policy.AtlasRule>
-  for +nodes: +List<Game.State>
-  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
-  for initial: {Policy.member(Game.init(), nodes) == True{} : Bool}
-  {Policy.run(pieces, policy)(Game.init()) == True{} : Bool}
-
-# Guarantees: The existential predecessor accepts exactly when each available current piece has a successful in-set response among the 40 candidate actions.
-# Why it matters: The environment chooses the current piece before a move is chosen; unavailable draws are excluded and no later draw enters the check.
-law controllable_predecessor_exact:
-  for +nodes: +List<Game.State>
-  for +state: Game.State
-  ({Predecessor.cpre(nodes, state) == True{} : Bool} -> Predecessor.Meaning(nodes, state)) &
-  (Predecessor.Meaning(nodes, state) -> {Predecessor.cpre(nodes, state) == True{} : Bool})
-
-# Guarantees: Every rotation and starting column zero through nine occurs in the candidate catalog.
-# Why it matters: All potentially legal horizontal actions are represented; actual play rejects candidates that do not fit the current shape.
-law action_catalog_complete:
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: {Nat.is_le(column, 9n) == True{} : Bool}
-  Predecessor.ActionMember(Policy.AtlasMove{rotation, column}, Predecessor.candidates())
-
-# Each canonical representative keeps the same complete outcome at every column.
-law play_representative_rotation:
-  for +board: Game.Board
-  for +bag: U32
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  {Game.play(Game.Turn{board, bag, piece}, Predecessor.representative_rotation(piece, rotation), column) ==
-    Game.play(Game.Turn{board, bag, piece}, rotation, column) : Game.Outcome}
-
-# Guarantees: every integer shift from spawn through the actual landing keeps all four canonical cells and avoids existing board cells at a legal column on a live board.
-# Why it matters: final nonoverlap must extend to the entire downward path; maximal blocking contact is a separate obligation.
-law hard_drop_descent_clear:
-  for +board: Game.Board
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for +shift: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  for +below: {Nat.is_le(shift, Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation))) == True{} : Bool}
-  Placement.BoardDisjoint(board, Placement.sprite_board(Game.shape(piece, rotation), column, shift)) &
-  {Cells.total(Placement.sprite_board(Game.shape(piece, rotation), column, shift)) == 4n : Nat}
-
-# Guarantees: at a legal canonical landing on a live board, one more downward bit shift either clips a floor cell or overlaps an old cell in a selected window column.
-# Why it matters: together with the clear four-cell descent path, this supplies blocking contact at the actual hard-drop stopping point.
-law hard_drop_blocked_below:
-  for +board: Game.Board
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
-  ContactSpec.DropStop(Game.read_window(column, board), Game.shape(piece, rotation),
-    Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation)))
-
 # Guarantees: A named tetromino occurs at most once in every actual non-refilling prefix beginning with a full bag.
 # Why it matters: This lifts selected-bit removal and other-bit preservation to arbitrary accepted draw histories.
 law bag_prefix_no_repeat:
@@ -946,21 +644,6 @@ law bag_batches_are_continuous:
   for history: BagHistorySpec.Batches(batches)
   BagRunSpec.Run(BagRunSpec.flatten(batches), 127, BagRunSpec.end_mask(batches))
 
-# Guarantees: The actual initial state has a normalized live board and a seven-bit bag.
-# Why it matters: Successful-history preservation needs the complete real initial contract.
-law initial_state_valid:
-  State.StateValid(Game.init())
-
-# Guarantees: Every actual successful draw/play history from a valid state ends with a normalized live board and a seven-bit bag.
-# Why it matters: This composes draw and play bag/board preservation across board-evolving histories, without promising successful extension.
-law game_history_state_valid:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for initial: State.StateValid(start)
-  for history: History.GameHistory(records, start, end)
-  State.StateValid(end)
-
 # Guarantees: Every successful placement preserves the turn remaining mask exactly, not only its seven-bit range.
 # Why it matters: A piece is consumed once at draw; placement/clearing must not consume another bit or change bag phase.
 law play_preserves_remaining:
@@ -978,28 +661,6 @@ law game_history_bag_trace:
   for history: History.GameHistory(records, start, end)
   BagRunSpec.Run(BagRunSpec.project(records), State.state_bag(start), State.state_bag(end))
 
-# Guarantees: There is an actual legal 35-piece successful new-game trace returning to an empty exhausted board with 14 line clears.
-# Why it matters: This supplies a concrete five-bag return witness and makes the necessary counting bound attainable for a fixed ordering, not every ordering.
-law five_bag_return_exists:
-  exs records: +List<History.PlayRecord>
-  History.GameHistory(records, Game.init(), Game.State{Game.empty(), 0}) &
-  {History.plays(records) == 35n : Nat} & {History.cleared(records) == 14n : Nat}
-
-# Guarantees: The 70-state seed family from two five-bag return traces fails the existential predecessor test at init.
-# Why it matters: Successful fixed-order cycles do not automatically give an all-order online closed family; this concrete candidate is insufficient.
-law five_phase_seed_not_controllable:
-  {Predecessor.cpre(FiveBagSpec.trace_nodes(), Game.init()) == False{} : Bool}
-
-# Guarantees: one fixed visible-turn lookup plays any number of repetitions of either fixed five-bag order, with actual successful execution, 35n pieces and 14n lines.
-# Why it matters: this is unbounded constructive play for two fixed periodic environments; the chosen order stays fixed for the whole run, and arbitrary bag permutations remain outside this theorem.
-law fixed_order_unbounded_play:
-  for +reverse: Bool
-  for +repetitions: Nat
-  Policy.Follows(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse)),
-    FiveBagSpec.trace_policy(), Game.init(), FiveBagSpec.end_state(repetitions)) &
-  {History.plays(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 35n) : Nat} &
-  {History.cleared(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 14n) : Nat}
-
 # Guarantees: Every continuous accepted draw trace starting at a fresh mask decomposes in order into complete seven-piece epochs and one final unexhausted prefix, with automatic refill at exhaustion.
 # Why it matters: Complete-bag exactly-once facts now apply to arbitrary accepted traces, without supplying a bag partition as a premise; exhausted endpoints have an empty prefix viewed before refill.
 law continuous_bag_partition:
@@ -1016,160 +677,7 @@ law game_history_bag_partition:
   for history: History.GameHistory(records, Game.init(), end)
   BagPartitionSpec.BagPartition<BagRunSpec.project(records), State.state_bag(end)>
 
-# Guarantees: Accepting a finite return tree gives admitted states, successful actual responses for every legal next piece, and a target at every reached leaf.
-# Why it matters: Parallel producers must supply one online branching strategy; separate plans chosen with knowledge of future bag orders cannot satisfy this contract. Target closure is a separate obligation.
-law return_tree_sound:
-  for +tree: Return.ReturnTree
-  for +goal: Return.ReturnTarget
-  for +state: Game.State
-  for checked: {Return.check(tree, goal, state) == True{} : Bool}
-  Return.Meaning(tree, goal, state)
-
-# Guarantees: For any board and target, a nonempty Respond program has the same checker result from an exhausted mask as from a full bag, with identical edges and descendants.
-# Why it matters: A reusable return program must take its next draw through the actual refill transition. This equality does not assert acceptance, and does not apply to an immediately finishing program.
-law return_tree_refills:
-  for +board: Game.Board
-  for +goal: Return.ReturnTarget
-  for +o: Return.ReturnEdge
-  for +i: Return.ReturnEdge
-  for +s: Return.ReturnEdge
-  for +z: Return.ReturnEdge
-  for +t: Return.ReturnEdge
-  for +l: Return.ReturnEdge
-  for +j: Return.ReturnEdge
-  {Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 0}) ==
-   Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 127}) : Bool}
-
-
-# Guarantees: Every accepted postorder graph supplies a nonempty checked online return tree from the exact requested state, with structural response depth at most the supplied bound.
-# Why it matters: Shared finite certificates must justify real online play and finite progress before their target can be used in a continuing strategy; target closure is still separate.
-law return_graph_sound:
-  for +nodes: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for +root: Nat
-  for +state: Game.State
-  for +depth: Nat
-  for checked: {ReturnDag.accepts(nodes, goal, root, state, depth) == True{} : Bool}
-  ReturnDag.Program(goal, state, depth)
-
-# Guarantees: Checking a postorder graph supplies a separate nonempty finite return program for every listed row, including rows unreachable from another selected root. An empty list supplies Unit and no root.
-# Why it matters: A suffix bank may expose many independent roots; checking only one root must not leave the other stored policies unjustified. Initial reachability and target closure remain separate.
-law return_graph_all_rows:
-  for +nodes: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for checked: {ReturnDag.check(nodes, goal) == True{} : Bool}
-  ReturnDag.Programs(nodes, goal)
-
-
-# A checked entry tree and a closed bank of nonempty return programs cover every legal prefix.
-# Why it matters: verified finite programs can be reused after reaching any bank state.
-law return_bank_prefix:
-  for +pieces: +List<Game.Piece>
-  for +rows: +List<ReturnBank.Row>
-  for +entry: Return.ReturnTree
-  for +state: Game.State
-  for closed: {ReturnBank.closed(rows) == True{} : Bool}
-  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, state) == True{} : Bool}
-  {ReturnBank.run(pieces, rows, entry)(state) == True{} : Bool}
-
-# A checked entry from actual init can use the bank once it reaches a bank state.
-law return_bank_new_game:
-  for +pieces: +List<Game.Piece>
-  for +rows: +List<ReturnBank.Row>
-  for +entry: Return.ReturnTree
-  for closed: {ReturnBank.closed(rows) == True{} : Bool}
-  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, Game.init()) == True{} : Bool}
-  {ReturnBank.run(pieces, rows, entry)(Game.init()) == True{} : Bool}
-
-# An accepted graph exposes a checked cursor at the requested physical state and rank.
-law return_cursor_root:
-  for +nodes: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for +id: Nat
-  for +state: Game.State
-  for +depth: Nat
-  for accepted: {ReturnDag.accepts(nodes, goal, id, state, depth) == True{} : Bool}
-  ReturnCursor.Selected(ReturnCursor.find(nodes, id), goal, state, depth)
-
-# An actual reply at a checked cursor either reaches the target at rank one or follows a checked lower-rank row.
-# Why it matters: replay follows shared rows without expanding their descendants into a tree.
-law return_cursor_step:
-  for +cursor: ReturnCursor.Cursor
-  for +piece: Game.Piece
-  for +goal: Return.ReturnTarget
-  for checked: {ReturnCursor.valid(cursor, goal) == True{} : Bool}
-  ReturnCursor.Good(ReturnCursor.advance(cursor, piece), goal, ReturnDag.rank(ReturnCursor.node(cursor)))
-
-# Completing a graph in a closed bank opens another checked cursor at the exact successor.
-law return_graph_bank_restart:
-  for +bank: +List<ReturnGraphBank.Program>
-  for +state: Game.State
-  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
-  for arrived: {Return.check(Return.Finish{}, Return.Atlas{ReturnGraphBank.starts(bank)}, state) == True{} : Bool}
-  ReturnGraphBank.Ready(ReturnGraphBank.lookup(bank, state), state, Return.Atlas{ReturnGraphBank.starts(bank)})
-
-# Accepted entry and closure cover every legal prefix using shared graph rows.
-law return_graph_bank_prefix:
-  for +pieces: +List<Game.Piece>
-  for +bank: +List<ReturnGraphBank.Program>
-  for +graph: +List<ReturnDag.DagNode>
-  for +root: Nat
-  for +depth: Nat
-  for +state: Game.State
-  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
-  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, state, depth) == True{} : Bool}
-  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
-
-# An accepted graph from actual init gives a new-game strategy when paired with a closed graph bank.
-law return_graph_bank_new_game:
-  for +pieces: +List<Game.Piece>
-  for +bank: +List<ReturnGraphBank.Program>
-  for +graph: +List<ReturnDag.DagNode>
-  for +root: Nat
-  for +depth: Nat
-  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
-  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, Game.init(), depth) == True{} : Bool}
-  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
-
-# A checked block of newest rows and its checked suffix compose over the exact original row table.
-law return_graph_prefix_join:
-  for +count: Nat
-  for +rows: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for +head: {SharedReturnGraph.check_prefix(count, rows, goal) == True{} : Bool}
-  for tail: {ReturnDag.check(SharedReturnGraph.suffix(count, rows), goal) == True{} : Bool}
-  {ReturnDag.check(rows, goal) == True{} : Bool}
-
-# A single shared row check and checked roots prove bank closure.
-law shared_return_graph_closed:
-  for +roots: +List<SharedReturnGraph.Root>
-  for +graph: +List<ReturnDag.DagNode>
-  for +checked: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
-  {ReturnGraphBank.closed(SharedReturnGraph.attach(roots, graph)) == True{} : Bool}
-
-# The shared-row closure checker and an accepted actual entry cover every legal prefix.
-law shared_return_graph_new_game:
-  for +pieces: +List<Game.Piece>
-  for +roots: +List<SharedReturnGraph.Root>
-  for +graph: +List<ReturnDag.DagNode>
-  for +entry: +List<ReturnDag.DagNode>
-  for +id: Nat
-  for +depth: Nat
-  for closed: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
-  for accepted: {ReturnDag.accepts(entry, Return.Atlas{SharedReturnGraph.starts(roots)}, id, Game.init(), depth) == True{} : Bool}
-  {ReturnGraphBank.run(pieces, SharedReturnGraph.attach(roots, graph), ReturnCursor.find(entry, id)) == True{} : Bool}
-
-# For a checked table with N rows, a positive ID in range selects the same cursor
-# as slot N minus ID in the newest-first proof list, including the exact older suffix.
-law return_graph_row_address:
-  for +newer: Nat
-  for +rows: +List<ReturnDag.DagNode>
-  for +zero_based_id: Nat
-  for +goal: Return.ReturnTarget
-  for checked: {ReturnDag.check(rows, goal) == True{} : Bool}
-  for sized: {ReturnRowAddress.length(rows) == Nat.add(newer, 1n+zero_based_id) : Nat}
-  {ReturnCursor.find(rows, 1n+zero_based_id) ==
-    ReturnRowAddress.at(Nat.sub(ReturnRowAddress.length(rows), 1n+zero_based_id), rows) : Maybe<&2, ReturnCursor.Cursor>}
+# 06. Occupancy and height
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.
@@ -1186,204 +694,6 @@ law solid_boundary_exact:
   {Return.target(Return.SolidBoundary{height},Game.State{board,remaining}) ==
     Bool.and(Return.boundary(height,Game.State{board,remaining}),Solid.prefixes(board)) : Bool}
 
-# Guarantees: The arithmetic overhang mask retains exactly the occupied cells above a column's first empty bit, for every raw U32.
-# Why it matters: A return-search cost must identify the intended rows, including increment wrap, rather than merely detect some non-prefix columns.
-law potential_overhang_exact:
-  for +column: U32
-  {Potential.overhang(column) == Potential.overhang_spec(column) : U32}
-
-# Guarantees: Removing an occupied row from a raw column commutes with extracting its overhang cells.
-# Why it matters: A full-row clear cannot change which surviving old cells lie above gaps; no playable-height assumption is needed for this scalar fact.
-law potential_overhang_full_row:
-  for +column: U32
-  for +row: Nat
-  for full: {Cells.cell(column,row) == True{} : Bool}
-  {Potential.overhang(Game.collapse_col(column,U32.sub(U32.shln(1,row),1))) ==
-    Game.collapse_col(Potential.overhang(column),U32.sub(U32.shln(1,row),1)) : U32}
-
-# Guarantees: The potential is exactly the physical number of empty cells at rows containing any structurally specified overhang, across all ten raw columns.
-# Why it matters: A zero or incomplete cost implementation must not satisfy only preservation and zero-on-target claims; the row-mask and counting interpretation are fixed separately.
-law potential_exact:
-  for +board: Game.Board
-  {Potential.value(board) == Potential.value_spec(board) : Nat}
-
-# Guarantees: Deleting a row that is occupied in all ten raw columns preserves the potential exactly.
-# Why it matters: The search cost cannot be discharged for free by a genuine full-row clear; deleting a nonfull row is deliberately outside the premise.
-law potential_full_row:
-  for +board: Game.Board
-  for +row: Nat
-  for full: {Cells.full_at(board,row) == True{} : Bool}
-  {Potential.value(Game.collapse(board,U32.sub(U32.shln(1,row),1))) == Potential.value(board) : Nat}
-
-# Guarantees: Actual clearing from the board's true full-row mask preserves potential for every fuel limit and initial line count, even if clearing stops early.
-# Why it matters: A later per-placement cost bound can reason through the real engine clear loop without assuming a complete clear or a supplied mask's correctness.
-law potential_clear:
-  for +fuel: Nat
-  for +board: Game.Board
-  for +count: Nat
-  {Potential.cleared_value(Game.clear(fuel,Game.full_rows(board),board,count,U32.is_zero(Game.full_rows(board)))) ==
-    Potential.value(board) : Nat}
-
-# Guarantees: Every raw board whose columns are contiguous floor prefixes has zero potential; no converse or validity claim is made.
-# Why it matters: Solid return targets are a zero-cost endpoint for the proposed necessary-work bound, while full-row boards still require separate admission checks.
-law potential_solid_zero:
-  for +board: Game.Board
-  for solid: {Solid.columns(board) == True{} : Bool}
-  {Potential.value(board) == 0n : Nat}
-
-# Guarantees: From any normalized live starting board, an actual successful Game.play decreases potential by at most four; invalid and losing outcomes assert no bound.
-# Why it matters: A return-search cutoff needs the real hard-drop geometry as well as four-cell addition and clearing invariance; this law does not promise a safe move.
-law potential_play_bound:
-  for +turn: Game.Turn
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for valid: State.BoardValid(State.turn_board(turn))
-  Potential.PlayBound(State.turn_board(turn),Game.play(turn,rotation,column))
-
-# Guarantees: Every actual successful history from a valid board to solid columns has initial potential at most four times its number of placements.
-# Why it matters: Reaching a solid target in a finite placement horizon requires enough new cells; the theorem neither constructs a history nor proves an online survival strategy.
-law potential_history_bound:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for valid: State.BoardValid(State.state_board(start))
-  for history: History.GameHistory(records,start,end)
-  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
-  {Nat.is_le(Potential.value(State.state_board(start)),Nat.mul(History.plays(records),4n)) == True{} : Bool}
-
-# Guarantees: Every actual successful history from a valid board to solid columns within the placement-depth limit has prunable(start,depth) equal to false.
-# Why it matters: A true cutoff excludes this finite solid-return goal; it does not classify the board as losing in general or guarantee that an unpruned board has a return.
-law potential_pruning_sound:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for +depth: Nat
-  for valid: State.BoardValid(State.state_board(start))
-  for history: History.GameHistory(records,start,end)
-  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
-  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
-  {Potential.prunable(State.state_board(start),depth) == False{} : Bool}
-
-# Guarantees: For every raw board and natural depth, pruning is exactly the strict comparison of four times depth against the independently specified physical potential.
-# Why it matters: An always-false filter or an off-by-one cutoff must not satisfy only the no-false-rejection theorem; equality at the placement budget remains unpruned.
-law potential_pruning_exact:
-  for +board: Game.Board
-  for +depth: Nat
-  {Potential.prunable(board,depth) == Nat.is_lt(Nat.mul(depth,4n),Potential.value_spec(board)) : Bool}
-
-# Guarantees: Every accepted bounded graph yields a nonempty checked online return tree from the exact requested state, with structural depth at most the supplied bound.
-# Why it matters: Early admitted target leaves may save work; existence of a finite return still does not establish safe-family closure.
-law bounded_graph_sound:
-  for +nodes: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for +root: Nat
-  for +state: Game.State
-  for +depth: Nat
-  for checked: {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
-  ReturnDag.Program(goal,state,depth)
-
-# Guarantees: Every exact-checker success is accepted by the bounded checker with the same graph, target, root, state and depth.
-# Why it matters: The additional lane preserves all existing exact certificates; the converse is intentionally not claimed.
-law bounded_graph_refines_exact:
-  for +nodes: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  for +root: Nat
-  for +state: Game.State
-  for +depth: Nat
-  for checked: {ReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
-  {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
-
-# Guarantees: No empty node list is accepted, even if the requested state already satisfies the target.
-# Why it matters: A return certificate must make at least one successful response before terminating.
-law bounded_graph_rejects_empty:
-  for +goal: Return.ReturnTarget
-  for +root: Nat
-  for +state: Game.State
-  for +depth: Nat
-  {BoundedReturnDag.accepts([],goal,root,state,depth) == False{} : Bool}
-
-# Guarantees: A zero reference at every positive continuation rank equals the admitted Finish check at the actual successor.
-# Why it matters: Ending before the budget runs out still requires both state admission and the complete target predicate.
-law bounded_terminal_exact:
-  for +depth: Nat
-  for +state: Game.State
-  for +older: +List<ReturnDag.DagNode>
-  for +goal: Return.ReturnTarget
-  {BoundedReturnDag.continuation(1n+depth,0n,state,older,goal) == Return.check(Return.Finish{},goal,state) : Bool}
-
-# Guarantees: Every successful history from a valid starting board, ending with potential at most cap and using at most depth placements, is not pruned by the endpoint-budget filter.
-# Why it matters: First-bag searches may finish at admitted hole-containing bridge roots; their allowed terminal potential cannot be silently replaced by zero.
-law return_budget_sound:
-  for +records: +List<History.PlayRecord>
-  for +start: Game.State
-  for +end: Game.State
-  for +depth: Nat
-  for +cap: Nat
-  for valid: State.BoardValid(State.state_board(start))
-  for history: History.GameHistory(records,start,end)
-  for terminal: {Nat.is_le(Potential.value(State.state_board(end)),cap) == True{} : Bool}
-  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
-  {ReturnBudget.prunable(State.state_board(start),depth,cap) == False{} : Bool}
-
-# Guarantees: On every raw board and natural depth/cap, the filter is exactly cap plus four times depth strictly below the physical potential specification.
-# Why it matters: Equality remains unpruned, and an always-false filter must not satisfy only the no-false-rejection claim.
-law return_budget_exact:
-  for +board: Game.Board
-  for +depth: Nat
-  for +cap: Nat
-  {ReturnBudget.prunable(board,depth,cap) == Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),Potential.value_spec(board)) : Bool}
-
-# Guarantees: At terminal cap zero the new filter equals the existing solid-return potential cutoff on every raw board and depth.
-# Why it matters: The generalized interface preserves the earlier proved pruning contract.
-law return_budget_zero:
-  for +board: Game.Board
-  for +depth: Nat
-  {ReturnBudget.prunable(board,depth,0n) == Potential.prunable(board,depth) : Bool}
-
-
-# Guarantees: Every natural-number local height/cell/deficit tuple satisfying the density equation and caps 40/48 has height at most seventeen.
-# Why it matters: This establishes the numeric local bound; deriving that contract from a regional controller and embedding it in Game remain separate obligations.
-law regional_local_height:
-  for +height: Nat
-  for +cells: Nat
-  for +deficit: Nat
-  for budget: RegionalBudget.LocalBudget(height,cells,deficit)
-  {Nat.is_le(height,17n) == True{} : Bool}
-
-# Guarantees: Every natural-number raised-region tuple satisfying the explicit local budget, other-cell cap, piece-imbalance bound and conservation equation has height plus offset at most twenty.
-# Why it matters: The proposed two-region strategy needs this arithmetic bound, but this claim supplies neither a closed controller nor the actual Game refinement establishing its hypotheses.
-law regional_raised_height:
-  for +height: Nat
-  for +offset: Nat
-  for +cells: Nat
-  for +other: Nat
-  for +deficit: Nat
-  for +played: Nat
-  for +other_played: Nat
-  for budget: RegionalBudget.RaisedBudget(height,offset,cells,other,deficit,played,other_played)
-  {Nat.is_le(Nat.add(height,offset),20n) == True{} : Bool}
-
-# Guarantees: On every live board, every catalog piece/rotation and drop column preserve a selected column's empty bottom cell and occupied next cell during the actual pre-clear merge.
-# Why it matters: Hard drops cannot fill underneath this cover; this concerns merge before row clearing, not the complete play transition.
-law floor_barrier_merge:
-  for +board: Game.Board
-  for +piece: Game.Piece
-  for +rotation: Game.Rotation
-  for +column: Nat
-  for +index: Nat
-  for live: {Game.is_lost(board) == False{} : Bool}
-  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
-  FloorBarrier.Blocked(FloorBarrier.at(Game.merge(board,Game.shape(piece,rotation),column),index))
-
-# Guarantees: On every raw board with a selected column's low bits equal to binary ten, a bottom-prefix full-row mask must be zero.
-# Why it matters: Together with merge preservation, this identifies the obstruction in the experimental prefix-only restriction; canonical Tetris permits other row masks.
-law floor_barrier_prefix:
-  for +board: Game.Board
-  for +index: Nat
-  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
-  for prefix: FloorBarrier.Prefix(Game.full_rows(board))
-  {Game.full_rows(board) == 0 : U32}
-
 # Guarantees: Every raw ten-column board with no complete row and actual maximum column height at most height contains at most nine times height physical cells.
 # Why it matters: Successful normalized endpoints at height eight can hold at most seventy-two cells, so return searches cannot budget for eighty occupied cells there.
 law normalized_occupancy_capacity:
@@ -1392,57 +702,6 @@ law normalized_occupancy_capacity:
   for normalized: {Game.full_rows(board) == 0 : U32}
   for within: {Nat.is_le(Return.board_height(board),height) == True{} : Bool}
   {Nat.is_le(Cells.total(board),Nat.mul(9n,height)) == True{} : Bool}
-
-# Guarantees: Narrowing and widening any raw U32 keeps exactly its low eight cell bits.
-# Why it matters: The artifact byte cannot shift the floor, retain overflow or alter a low cell.
-law boundary_key_byte_exact:
-  for +column: U32
-  {BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,255) : U32}
-
-# Guarantees: Encoding places the low byte of each actual column in its corresponding a through j key field, independent of the bag.
-# Why it matters: The wire adapter stores columns in physical order rather than an unproved permutation.
-law boundary_key_column_order:
-  for +a: U32
-  for +b: U32
-  for +c: U32
-  for +d: U32
-  for +e: U32
-  for +f: U32
-  for +g: U32
-  for +h: U32
-  for +i: U32
-  for +j: U32
-  for remaining: U32
-  {BoundaryKey.encode(Game.State{Game.Board{a,b,c,d,e,f,g,h,i,j},remaining}) ==
-    BoundaryKey.BoardKey{BoundaryKey.narrow_byte(a),BoundaryKey.narrow_byte(b),BoundaryKey.narrow_byte(c),
-      BoundaryKey.narrow_byte(d),BoundaryKey.narrow_byte(e),BoundaryKey.narrow_byte(f),
-      BoundaryKey.narrow_byte(g),BoundaryKey.narrow_byte(h),BoundaryKey.narrow_byte(i),BoundaryKey.narrow_byte(j)} : BoundaryKey.BoardKey}
-
-# Guarantees: Every raw key is recovered exactly by decoding it and encoding the resulting complete state.
-# Why it matters: No unused key bits or alternative encodings silently duplicate a represented boundary board.
-law boundary_key_reencode:
-  for +key: BoundaryKey.BoardKey
-  {BoundaryKey.encode(BoundaryKey.decode(key)) == key : BoundaryKey.BoardKey}
-
-# Guarantees: Every decoded key has an exhausted bag and actual maximum board height at most eight.
-# Why it matters: Compact keys describe the recorded boundary domain, without asserting normalization, reachability or safety.
-law boundary_key_range:
-  for +key: BoundaryKey.BoardKey
-  {Return.boundary(8n,BoundaryKey.decode(key)) == True{} : Bool}
-
-# Guarantees: Encoding and decoding preserves every raw complete state whose bag is zero and whose actual maximum height is at most eight.
-# Why it matters: Deduplication must preserve the exact board and bag at the researched frontier without truncation collisions.
-law boundary_key_round_trip:
-  for +state: Game.State
-  for exhausted: {State.state_bag(state) == 0 : U32}
-  for within: {Nat.is_le(Return.board_height(State.state_board(state)),8n) == True{} : Bool}
-  {BoundaryKey.decode(BoundaryKey.encode(state)) == state : Game.State}
-
-# Guarantees: For every raw state, packing rejects exactly an out-of-domain bag or height; every accepted key decodes to that exact state and satisfies the boundary domain.
-# Why it matters: The artifact interface cannot silently erase a nonzero bag or an occupied cell above row seven; it does not replace Game admission.
-law boundary_key_pack_exact:
-  for +state: Game.State
-  BoundaryKey.Packed(state,BoundaryKey.pack(state))
 
 # Guarantees: the occupied-row mask marks exactly the rows with a cell in any of the ten columns, including overflow.
 # Why it matters: height reasoning must observe every column and every physical row.
@@ -1640,6 +899,693 @@ law history_temporary_envelope:
   for start_bound: {Nat.is_le(Return.board_height(State.state_board(start)),start_cap) == True{} : Bool}
   for end_bound: {Nat.is_le(Return.board_height(State.state_board(end)),end_cap) == True{} : Bool}
   {Nat.is_le(Return.board_height(Game.merge(State.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}
+
+# 07. Reflection
+
+# Guarantees: reversing all ten board columns twice restores every original word.
+# Why it matters: mirrored states can be mapped back without losing board data.
+law reflection_board_involution:
+  for value: Game.Board
+  {Reflection.board(Reflection.board(value)) == value : Game.Board}
+
+# Guarantees: canonical mirrored moves use the reversed packed shape columns.
+# Why it matters: piece aliases and J rotation labels must preserve actual geometry.
+law reflection_shape:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Reflection.shape(Game.shape(piece, rotation))
+    == Game.shape(Reflection.piece(piece), Reflection.rotation(piece, rotation)) : Game.Shape}
+
+# Guarantees: the exact full-row mask is invariant under column reversal.
+# Why it matters: the actual engine supplies the same clearing mask after reflection.
+law reflection_full_rows:
+  for +value: Game.Board
+  {Game.full_rows(value) == Game.full_rows(Reflection.board(value)) : U32}
+
+# Guarantees: clearing with the same row mask preserves the mirror and line count.
+# Why it matters: row removal must work in both orientations, including overflow.
+law reflection_clear:
+  for +fuel: Nat
+  for +mask: U32
+  for +value: Game.Board
+  for +count: Nat
+  for +done: Bool
+  {Reflection.cleared(Game.clear(fuel, mask, value, count, done))
+    == Game.clear(fuel, mask, Reflection.board(value), count, done) : Game.Board & Nat}
+
+# Guarantees: clearing the actual detected rows commutes with board reflection.
+# Why it matters: the complete clearing stage applies to arbitrary pre-clear boards.
+law reflection_clear_full_rows:
+  for +fuel: Nat
+  for +value: Game.Board
+  {Reflection.cleared(Game.clear(fuel, Game.full_rows(value), value, 0n, U32.is_zero(Game.full_rows(value))))
+    == Game.clear(fuel, Game.full_rows(Reflection.board(value)), Reflection.board(value), 0n,
+                  U32.is_zero(Game.full_rows(Reflection.board(value)))) : Game.Board & Nat}
+
+# Guarantees: reflection preserves the actual post-clear ceiling decision.
+# Why it matters: mirrored placements must agree on whether the game has ended.
+law reflection_loss:
+  for +value: Game.Board
+  {Game.is_lost(value) == Game.is_lost(Reflection.board(value)) : Bool}
+
+# Guarantees: a fitting canonical hard drop reflects its board, lines and terminal outcome.
+# Why it matters: a mirrored search must preserve actual placements and ceiling behavior.
+law reflection_legal_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Reflection.placement_outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
+    Game.play(Game.Turn{Reflection.board(board), remaining, Reflection.piece(piece)},
+      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
+# Guarantees: reflection is its own inverse on the complete board and bag state.
+# Why it matters: either orientation represents the same state pair for search.
+law reflection_state_involution:
+  for value: Game.State
+  {Reflection.state(Reflection.state(value)) == value : Game.State}
+
+# Guarantees: each reflected piece maps back to its original identity.
+# Why it matters: available adversarial draws correspond in both directions.
+law reflection_piece_involution:
+  for piece: Game.Piece
+  {Reflection.piece(Reflection.piece(piece)) == piece : Game.Piece}
+
+# Guarantees: the actual new game is fixed by reflection.
+# Why it matters: a proof starting in the quotient still starts at Game.init.
+law reflection_initial_state:
+  {Reflection.state(Game.init()) == Game.init() : Game.State}
+
+# Guarantees: the mirrored state accepts or rejects the mirrored draw symmetrically.
+# Why it matters: available draws, exhaustion and consumption define the adversary.
+law reflection_draw:
+  for +state: Game.State
+  for +piece: Game.Piece
+  {Reflection.drawn(Game.draw(state, piece)) ==
+    Game.draw(Reflection.state(state), Reflection.piece(piece)) : Maybe<&2, Game.Turn>}
+
+# Guarantees: a fitting canonical move commutes with full game reflection.
+# Why it matters: both the physical board and the remaining bag must be reflected.
+law reflection_play:
+  for +board: Game.Board
+  for +remaining: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {Reflection.outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
+    Game.play(Reflection.turn(Game.Turn{board, remaining, piece}),
+      Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
+# 08. Online policies and entry
+
+# Guarantees: a successful response chosen on a reflected turn plays on the physical board.
+# Why it matters: one stored response can cover either orientation without future-piece input.
+law reflection_policy_reply:
+  for +state: Game.State
+  for +piece: Game.Piece
+  for +proxy: Game.Turn
+  for +choice: Policy.AtlasMove
+  for +next: Game.State
+  for +lines: Nat
+  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
+  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
+  {ReflectionPolicy.replay(state, piece, choice) == Some{Game.Played{Reflection.state(next), lines}} : Maybe<&2, Game.Outcome>}
+
+# Guarantees: a successful reflected reply inherits orbit membership of the representative successor.
+# Why it matters: checking successors needs one stored state per mirrored pair.
+law reflection_policy_orbit_step:
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for +proxy: Game.Turn
+  for +choice: Policy.AtlasMove
+  for +next: Game.State
+  for +lines: Nat
+  for drawn: {Game.draw(Reflection.state(state), Reflection.piece(piece)) == Some{proxy} : Maybe<&2, Game.Turn>}
+  for played: {Policy.play_move(proxy, choice) == Game.Played{next, lines} : Game.Outcome}
+  for member: {ReflectionPolicy.orbit_member(next, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitStep(representatives, ReflectionPolicy.replay(state, piece, choice))
+
+# A checked representative policy covers the physical step after every legal draw.
+law reflection_policy_closed_step:
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitContinuation(representatives, ReflectionPolicy.advance(policy, representatives, state, piece))
+
+# Every finite legal prefix stays safe from any state in the checked orbits.
+law reflection_policy_closed_prefix:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  {ReflectionPolicy.run(pieces, policy, representatives)(state) == True{} : Bool}
+
+# New-game safety uses the actual empty board and full bag.
+law reflection_policy_closed_new_game:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +representatives: +List<Game.State>
+  for +checked: {ReflectionPolicy.closed(policy, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
+  {ReflectionPolicy.run(pieces, policy, representatives)(Game.init()) == True{} : Bool}
+
+# Check results from one policy shard and the remaining shards combine over the same universe.
+# Why it matters: a coordinator can combine independently checked local obligations.
+law policy_shards_join:
+  for +local: +List<Game.State>
+  for +policy: +List<Policy.AtlasRule>
+  for +rest: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for head: {ReflectionPolicy.check_entries(local, policy, representatives) == True{} : Bool}
+  for tail: {PolicyShards.check_shards(rest, representatives) == True{} : Bool}
+  {PolicyShards.check_shards(Con{PolicyShards.Shard{local, policy}, rest}, representatives) == True{} : Bool}
+
+# Each legal draw from a covered orbit plays safely using a checked local shard.
+# Why it matters: reply tables can be checked separately against the same global set.
+law policy_shards_closed_step:
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  ReflectionPolicy.OrbitContinuation(representatives, PolicyShards.advance(shards, state, piece))
+
+# Every finite legal prefix from an included orbit stays safe across shard changes.
+# Why it matters: local policy proofs compose for arbitrary sequences of bags.
+law policy_shards_closed_prefix:
+  for +pieces: +List<Game.Piece>
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +state: Game.State
+  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, representatives) == True{} : Bool}
+  {PolicyShards.run(pieces, shards)(state) == True{} : Bool}
+
+# A checked partitioned policy covers the actual empty board when its orbit is included.
+# Why it matters: the opening needs the canonical full bag.
+law policy_shards_closed_new_game:
+  for +pieces: +List<Game.Piece>
+  for +shards: +List<PolicyShards.Shard>
+  for +representatives: +List<Game.State>
+  for +checked: {PolicyShards.closed(shards, representatives) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), representatives) == True{} : Bool}
+  {PolicyShards.run(pieces, shards)(Game.init()) == True{} : Bool}
+
+# A checked entry plan reaches the target orbit set after enough legal draws.
+# A shorter prefix may wait. A rejected draw must come from the actual bag.
+law policy_entry_arrival:
+  for +plan: PolicyEntry.Plan
+  for +pieces: +List<Game.Piece>
+  for +safe: +List<Game.State>
+  for +state: Game.State
+  for +checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(state, PolicyEntry.start(plan, safe)) == True{} : Bool}
+  PolicyEntry.Entered(safe, PolicyEntry.enough(plan, pieces), PolicyEntry.enter(plan, pieces)(state))
+
+# An entry plan and a closed policy together cover every legal prefix from a new game.
+# Why it matters: the empty board can be outside the recurring set.
+law policy_entry_new_game:
+  for +plan: PolicyEntry.Plan
+  for +pieces: +List<Game.Piece>
+  for +safe: +List<Game.State>
+  for +shards: +List<PolicyShards.Shard>
+  for checked: {PolicyEntry.checked(plan, safe) == True{} : Bool}
+  for member: {ReflectionPolicy.orbit_member(Game.init(), PolicyEntry.start(plan, safe)) == True{} : Bool}
+  for closed: {PolicyShards.closed(shards, safe) == True{} : Bool}
+  {PolicyEntry.survives(PolicyEntry.enter(plan, pieces)(Game.init()), shards) == True{} : Bool}
+
+# A stored exact state is found anywhere in the policy's representative list.
+law policy_member_complete:
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for found: Policy.Member(state, nodes)
+  {Policy.member(state, nodes) == True{} : Bool}
+
+# The head response takes priority whenever it matches the current visible turn.
+law policy_choose_first_match:
+  for +turn: Game.Turn
+  for +key: Game.Turn
+  for +move: Policy.AtlasMove
+  for +rest: +List<Policy.AtlasRule>
+  for same: {Policy.turn_same(turn, key) == True{} : Bool}
+  {Policy.choose(Con{Policy.AtlasRule{key, move}, rest}, turn) == move : Policy.AtlasMove}
+
+# Guarantees: the finite-certificate state comparator accepts exactly equal boards and remaining masks, across all stored bits.
+# Why it matters: finite membership and policy closure must not silently identify distinct physical or bag states.
+law state_equality_exact:
+  for +left: Game.State
+  for +right: Game.State
+  ({EqualitySpec.state_same(left, right) == True{} : Bool} -> {left == right : Game.State}) &
+  ({left == right : Game.State} -> {EqualitySpec.state_same(left, right) == True{} : Bool})
+
+# Guarantees: The selected-policy predecessor Boolean is equivalent to successful in-set responses for all seven current-piece cases.
+# Why it matters: A policy table fixes each response from the visible turn, before any later draw; this checks that witness policy, not existence over all possible policies.
+law policy_predecessor_exact:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  ({Policy.predecessor(policy, nodes, state) == True{} : Bool} -> Policy.Local(policy, nodes, state)) &
+  (Policy.Local(policy, nodes, state) -> {Policy.predecessor(policy, nodes, state) == True{} : Bool})
+
+# Guarantees: Every member of an accepted finite certificate has a live normalized board and a seven-bit bag subset.
+# Why it matters: Malformed or terminal bag encodings must not pass by rejecting every draw.
+law closed_policy_admitted:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  Policy.Admitted(state)
+
+# Guarantees: Every available current draw from a member of an accepted certificate receives a successful policy move returning a member.
+# Why it matters: This is actual executable online closure, including bag consumption/refill and complete successor state.
+law closed_policy_response:
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for +piece: Game.Piece
+  for checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  Policy.GoodDraw(policy, nodes, Game.draw(state, piece))
+
+# Guarantees: One fixed accepted lookup policy survives every finite legal draw prefix from every member.
+# Why it matters: Induction uses the same table at every step; illegal draw prefixes impose no future obligation.
+law closed_policy_all_prefixes:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for membership: {Policy.member(state, nodes) == True{} : Bool}
+  {Policy.run(pieces, policy)(state) == True{} : Bool}
+
+# Guarantees: An accepted certificate containing init protects every finite legal prefix from the actual new game under one fixed policy.
+# Why it matters: This is conditional certificate soundness; an actual nonempty accepting certificate and initial membership still must be supplied.
+law closed_policy_new_game:
+  for +pieces: +List<Game.Piece>
+  for +policy: +List<Policy.AtlasRule>
+  for +nodes: +List<Game.State>
+  for +checked: {Policy.closed_check(policy, nodes) == True{} : Bool}
+  for initial: {Policy.member(Game.init(), nodes) == True{} : Bool}
+  {Policy.run(pieces, policy)(Game.init()) == True{} : Bool}
+
+# Guarantees: The existential predecessor accepts exactly when each available current piece has a successful in-set response among the 40 candidate actions.
+# Why it matters: The environment chooses the current piece before a move is chosen; unavailable draws are excluded and no later draw enters the check.
+law controllable_predecessor_exact:
+  for +nodes: +List<Game.State>
+  for +state: Game.State
+  ({Predecessor.cpre(nodes, state) == True{} : Bool} -> Predecessor.Meaning(nodes, state)) &
+  (Predecessor.Meaning(nodes, state) -> {Predecessor.cpre(nodes, state) == True{} : Bool})
+
+# 09. Return certificates
+
+# Guarantees: Accepting a finite return tree gives admitted states, successful actual responses for every legal next piece, and a target at every reached leaf.
+# Why it matters: Parallel producers must supply one online branching strategy; separate plans chosen with knowledge of future bag orders cannot satisfy this contract. Target closure is a separate obligation.
+law return_tree_sound:
+  for +tree: Return.ReturnTree
+  for +goal: Return.ReturnTarget
+  for +state: Game.State
+  for checked: {Return.check(tree, goal, state) == True{} : Bool}
+  Return.Meaning(tree, goal, state)
+
+# Guarantees: For any board and target, a nonempty Respond program has the same checker result from an exhausted mask as from a full bag, with identical edges and descendants.
+# Why it matters: A reusable return program must take its next draw through the actual refill transition. This equality does not assert acceptance, and does not apply to an immediately finishing program.
+law return_tree_refills:
+  for +board: Game.Board
+  for +goal: Return.ReturnTarget
+  for +o: Return.ReturnEdge
+  for +i: Return.ReturnEdge
+  for +s: Return.ReturnEdge
+  for +z: Return.ReturnEdge
+  for +t: Return.ReturnEdge
+  for +l: Return.ReturnEdge
+  for +j: Return.ReturnEdge
+  {Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 0}) ==
+   Return.check(Return.Respond{o, i, s, z, t, l, j}, goal, Game.State{board, 127}) : Bool}
+
+# Guarantees: Every accepted postorder graph supplies a nonempty checked online return tree from the exact requested state, with structural response depth at most the supplied bound.
+# Why it matters: Shared finite certificates must justify real online play and finite progress before their target can be used in a continuing strategy; target closure is still separate.
+law return_graph_sound:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {ReturnDag.accepts(nodes, goal, root, state, depth) == True{} : Bool}
+  ReturnDag.Program(goal, state, depth)
+
+# Guarantees: Checking a postorder graph supplies a separate nonempty finite return program for every listed row, including rows unreachable from another selected root. An empty list supplies Unit and no root.
+# Why it matters: A suffix bank may expose many independent roots; checking only one root must not leave the other stored policies unjustified. Initial reachability and target closure remain separate.
+law return_graph_all_rows:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnDag.check(nodes, goal) == True{} : Bool}
+  ReturnDag.Programs(nodes, goal)
+
+# A checked entry tree and a closed bank of nonempty return programs cover every legal prefix.
+# Why it matters: verified finite programs can be reused after reaching any bank state.
+law return_bank_prefix:
+  for +pieces: +List<Game.Piece>
+  for +rows: +List<ReturnBank.Row>
+  for +entry: Return.ReturnTree
+  for +state: Game.State
+  for closed: {ReturnBank.closed(rows) == True{} : Bool}
+  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, state) == True{} : Bool}
+  {ReturnBank.run(pieces, rows, entry)(state) == True{} : Bool}
+
+# A checked entry from actual init can use the bank once it reaches a bank state.
+law return_bank_new_game:
+  for +pieces: +List<Game.Piece>
+  for +rows: +List<ReturnBank.Row>
+  for +entry: Return.ReturnTree
+  for closed: {ReturnBank.closed(rows) == True{} : Bool}
+  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, Game.init()) == True{} : Bool}
+  {ReturnBank.run(pieces, rows, entry)(Game.init()) == True{} : Bool}
+
+# An accepted graph exposes a checked cursor at the requested physical state and rank.
+law return_cursor_root:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +id: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for accepted: {ReturnDag.accepts(nodes, goal, id, state, depth) == True{} : Bool}
+  ReturnCursor.Selected(ReturnCursor.find(nodes, id), goal, state, depth)
+
+# An actual reply at a checked cursor either reaches the target at rank one or follows a checked lower-rank row.
+# Why it matters: replay follows shared rows without expanding their descendants into a tree.
+law return_cursor_step:
+  for +cursor: ReturnCursor.Cursor
+  for +piece: Game.Piece
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnCursor.valid(cursor, goal) == True{} : Bool}
+  ReturnCursor.Good(ReturnCursor.advance(cursor, piece), goal, ReturnDag.rank(ReturnCursor.node(cursor)))
+
+# Completing a graph in a closed bank opens another checked cursor at the exact successor.
+law return_graph_bank_restart:
+  for +bank: +List<ReturnGraphBank.Program>
+  for +state: Game.State
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for arrived: {Return.check(Return.Finish{}, Return.Atlas{ReturnGraphBank.starts(bank)}, state) == True{} : Bool}
+  ReturnGraphBank.Ready(ReturnGraphBank.lookup(bank, state), state, Return.Atlas{ReturnGraphBank.starts(bank)})
+
+# Accepted entry and closure cover every legal prefix using shared graph rows.
+law return_graph_bank_prefix:
+  for +pieces: +List<Game.Piece>
+  for +bank: +List<ReturnGraphBank.Program>
+  for +graph: +List<ReturnDag.DagNode>
+  for +root: Nat
+  for +depth: Nat
+  for +state: Game.State
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, state, depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
+
+# An accepted graph from actual init gives a new-game strategy when paired with a closed graph bank.
+law return_graph_bank_new_game:
+  for +pieces: +List<Game.Piece>
+  for +bank: +List<ReturnGraphBank.Program>
+  for +graph: +List<ReturnDag.DagNode>
+  for +root: Nat
+  for +depth: Nat
+  for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, Game.init(), depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
+
+# A checked block of newest rows and its checked suffix compose over the exact original row table.
+law return_graph_prefix_join:
+  for +count: Nat
+  for +rows: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +head: {SharedReturnGraph.check_prefix(count, rows, goal) == True{} : Bool}
+  for tail: {ReturnDag.check(SharedReturnGraph.suffix(count, rows), goal) == True{} : Bool}
+  {ReturnDag.check(rows, goal) == True{} : Bool}
+
+# A single shared row check and checked roots prove bank closure.
+law shared_return_graph_closed:
+  for +roots: +List<SharedReturnGraph.Root>
+  for +graph: +List<ReturnDag.DagNode>
+  for +checked: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
+  {ReturnGraphBank.closed(SharedReturnGraph.attach(roots, graph)) == True{} : Bool}
+
+# The shared-row closure checker and an accepted actual entry cover every legal prefix.
+law shared_return_graph_new_game:
+  for +pieces: +List<Game.Piece>
+  for +roots: +List<SharedReturnGraph.Root>
+  for +graph: +List<ReturnDag.DagNode>
+  for +entry: +List<ReturnDag.DagNode>
+  for +id: Nat
+  for +depth: Nat
+  for closed: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(entry, Return.Atlas{SharedReturnGraph.starts(roots)}, id, Game.init(), depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, SharedReturnGraph.attach(roots, graph), ReturnCursor.find(entry, id)) == True{} : Bool}
+
+# For a checked table with N rows, a positive ID in range selects the same cursor
+# as slot N minus ID in the newest-first proof list, including the exact older suffix.
+law return_graph_row_address:
+  for +newer: Nat
+  for +rows: +List<ReturnDag.DagNode>
+  for +zero_based_id: Nat
+  for +goal: Return.ReturnTarget
+  for checked: {ReturnDag.check(rows, goal) == True{} : Bool}
+  for sized: {ReturnRowAddress.length(rows) == Nat.add(newer, 1n+zero_based_id) : Nat}
+  {ReturnCursor.find(rows, 1n+zero_based_id) ==
+    ReturnRowAddress.at(Nat.sub(ReturnRowAddress.length(rows), 1n+zero_based_id), rows) : Maybe<&2, ReturnCursor.Cursor>}
+
+# Guarantees: Every accepted bounded graph yields a nonempty checked online return tree from the exact requested state, with structural depth at most the supplied bound.
+# Why it matters: Early admitted target leaves may save work; existence of a finite return still does not establish safe-family closure.
+law bounded_graph_sound:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+  ReturnDag.Program(goal,state,depth)
+
+# Guarantees: Every exact-checker success is accepted by the bounded checker with the same graph, target, root, state and depth.
+# Why it matters: The additional lane preserves all existing exact certificates; the converse is intentionally not claimed.
+law bounded_graph_refines_exact:
+  for +nodes: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  for checked: {ReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+  {BoundedReturnDag.accepts(nodes,goal,root,state,depth) == True{} : Bool}
+
+# Guarantees: No empty node list is accepted, even if the requested state already satisfies the target.
+# Why it matters: A return certificate must make at least one successful response before terminating.
+law bounded_graph_rejects_empty:
+  for +goal: Return.ReturnTarget
+  for +root: Nat
+  for +state: Game.State
+  for +depth: Nat
+  {BoundedReturnDag.accepts([],goal,root,state,depth) == False{} : Bool}
+
+# Guarantees: A zero reference at every positive continuation rank equals the admitted Finish check at the actual successor.
+# Why it matters: Ending before the budget runs out still requires both state admission and the complete target predicate.
+law bounded_terminal_exact:
+  for +depth: Nat
+  for +state: Game.State
+  for +older: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  {BoundedReturnDag.continuation(1n+depth,0n,state,older,goal) == Return.check(Return.Finish{},goal,state) : Bool}
+
+# 10. Potential and budgets
+
+# Guarantees: The arithmetic overhang mask retains exactly the occupied cells above a column's first empty bit, for every raw U32.
+# Why it matters: A return-search cost must identify the intended rows, including increment wrap, rather than merely detect some non-prefix columns.
+law potential_overhang_exact:
+  for +column: U32
+  {Potential.overhang(column) == Potential.overhang_spec(column) : U32}
+
+# Guarantees: Removing an occupied row from a raw column commutes with extracting its overhang cells.
+# Why it matters: A full-row clear cannot change which surviving old cells lie above gaps; no playable-height assumption is needed for this scalar fact.
+law potential_overhang_full_row:
+  for +column: U32
+  for +row: Nat
+  for full: {Cells.cell(column,row) == True{} : Bool}
+  {Potential.overhang(Game.collapse_col(column,U32.sub(U32.shln(1,row),1))) ==
+    Game.collapse_col(Potential.overhang(column),U32.sub(U32.shln(1,row),1)) : U32}
+
+# Guarantees: The potential is exactly the physical number of empty cells at rows containing any structurally specified overhang, across all ten raw columns.
+# Why it matters: A zero or incomplete cost implementation must not satisfy only preservation and zero-on-target claims; the row-mask and counting interpretation are fixed separately.
+law potential_exact:
+  for +board: Game.Board
+  {Potential.value(board) == Potential.value_spec(board) : Nat}
+
+# Guarantees: Deleting a row that is occupied in all ten raw columns preserves the potential exactly.
+# Why it matters: The search cost cannot be discharged for free by a genuine full-row clear; deleting a nonfull row is deliberately outside the premise.
+law potential_full_row:
+  for +board: Game.Board
+  for +row: Nat
+  for full: {Cells.full_at(board,row) == True{} : Bool}
+  {Potential.value(Game.collapse(board,U32.sub(U32.shln(1,row),1))) == Potential.value(board) : Nat}
+
+# Guarantees: Actual clearing from the board's true full-row mask preserves potential for every fuel limit and initial line count, even if clearing stops early.
+# Why it matters: A later per-placement cost bound can reason through the real engine clear loop without assuming a complete clear or a supplied mask's correctness.
+law potential_clear:
+  for +fuel: Nat
+  for +board: Game.Board
+  for +count: Nat
+  {Potential.cleared_value(Game.clear(fuel,Game.full_rows(board),board,count,U32.is_zero(Game.full_rows(board)))) ==
+    Potential.value(board) : Nat}
+
+# Guarantees: Every raw board whose columns are contiguous floor prefixes has zero potential; no converse or validity claim is made.
+# Why it matters: Solid return targets are a zero-cost endpoint for the proposed necessary-work bound, while full-row boards still require separate admission checks.
+law potential_solid_zero:
+  for +board: Game.Board
+  for solid: {Solid.columns(board) == True{} : Bool}
+  {Potential.value(board) == 0n : Nat}
+
+# Guarantees: From any normalized live starting board, an actual successful Game.play decreases potential by at most four; invalid and losing outcomes assert no bound.
+# Why it matters: A return-search cutoff needs the real hard-drop geometry as well as four-cell addition and clearing invariance; this law does not promise a safe move.
+law potential_play_bound:
+  for +turn: Game.Turn
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: State.BoardValid(State.turn_board(turn))
+  Potential.PlayBound(State.turn_board(turn),Game.play(turn,rotation,column))
+
+# Guarantees: Every actual successful history from a valid board to solid columns has initial potential at most four times its number of placements.
+# Why it matters: Reaching a solid target in a finite placement horizon requires enough new cells; the theorem neither constructs a history nor proves an online survival strategy.
+law potential_history_bound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for valid: State.BoardValid(State.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
+  {Nat.is_le(Potential.value(State.state_board(start)),Nat.mul(History.plays(records),4n)) == True{} : Bool}
+
+# Guarantees: Every actual successful history from a valid board to solid columns within the placement-depth limit has prunable(start,depth) equal to false.
+# Why it matters: A true cutoff excludes this finite solid-return goal; it does not classify the board as losing in general or guarantee that an unpruned board has a return.
+law potential_pruning_sound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +depth: Nat
+  for valid: State.BoardValid(State.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for solid: {Solid.columns(State.state_board(end)) == True{} : Bool}
+  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
+  {Potential.prunable(State.state_board(start),depth) == False{} : Bool}
+
+# Guarantees: For every raw board and natural depth, pruning is exactly the strict comparison of four times depth against the independently specified physical potential.
+# Why it matters: An always-false filter or an off-by-one cutoff must not satisfy only the no-false-rejection theorem; equality at the placement budget remains unpruned.
+law potential_pruning_exact:
+  for +board: Game.Board
+  for +depth: Nat
+  {Potential.prunable(board,depth) == Nat.is_lt(Nat.mul(depth,4n),Potential.value_spec(board)) : Bool}
+
+# Guarantees: Every successful history from a valid starting board, ending with potential at most cap and using at most depth placements, is not pruned by the endpoint-budget filter.
+# Why it matters: First-bag searches may finish at admitted hole-containing bridge roots; their allowed terminal potential cannot be silently replaced by zero.
+law return_budget_sound:
+  for +records: +List<History.PlayRecord>
+  for +start: Game.State
+  for +end: Game.State
+  for +depth: Nat
+  for +cap: Nat
+  for valid: State.BoardValid(State.state_board(start))
+  for history: History.GameHistory(records,start,end)
+  for terminal: {Nat.is_le(Potential.value(State.state_board(end)),cap) == True{} : Bool}
+  for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
+  {ReturnBudget.prunable(State.state_board(start),depth,cap) == False{} : Bool}
+
+# Guarantees: On every raw board and natural depth/cap, the filter is exactly cap plus four times depth strictly below the physical potential specification.
+# Why it matters: Equality remains unpruned, and an always-false filter must not satisfy only the no-false-rejection claim.
+law return_budget_exact:
+  for +board: Game.Board
+  for +depth: Nat
+  for +cap: Nat
+  {ReturnBudget.prunable(board,depth,cap) == Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),Potential.value_spec(board)) : Bool}
+
+# Guarantees: At terminal cap zero the new filter equals the existing solid-return potential cutoff on every raw board and depth.
+# Why it matters: The generalized interface preserves the earlier proved pruning contract.
+law return_budget_zero:
+  for +board: Game.Board
+  for +depth: Nat
+  {ReturnBudget.prunable(board,depth,0n) == Potential.prunable(board,depth) : Bool}
+
+# Guarantees: Every natural-number local height/cell/deficit tuple satisfying the density equation and caps 40/48 has height at most seventeen.
+# Why it matters: This establishes the numeric local bound; deriving that contract from a regional controller and embedding it in Game remain separate obligations.
+law regional_local_height:
+  for +height: Nat
+  for +cells: Nat
+  for +deficit: Nat
+  for budget: RegionalBudget.LocalBudget(height,cells,deficit)
+  {Nat.is_le(height,17n) == True{} : Bool}
+
+# Guarantees: Every natural-number raised-region tuple satisfying the explicit local budget, other-cell cap, piece-imbalance bound and conservation equation has height plus offset at most twenty.
+# Why it matters: The proposed two-region strategy needs this arithmetic bound, but this claim supplies neither a closed controller nor the actual Game refinement establishing its hypotheses.
+law regional_raised_height:
+  for +height: Nat
+  for +offset: Nat
+  for +cells: Nat
+  for +other: Nat
+  for +deficit: Nat
+  for +played: Nat
+  for +other_played: Nat
+  for budget: RegionalBudget.RaisedBudget(height,offset,cells,other,deficit,played,other_played)
+  {Nat.is_le(Nat.add(height,offset),20n) == True{} : Bool}
+
+# Guarantees: On every live board, every catalog piece/rotation and drop column preserve a selected column's empty bottom cell and occupied next cell during the actual pre-clear merge.
+# Why it matters: Hard drops cannot fill underneath this cover; this concerns merge before row clearing, not the complete play transition.
+law floor_barrier_merge:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +index: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
+  FloorBarrier.Blocked(FloorBarrier.at(Game.merge(board,Game.shape(piece,rotation),column),index))
+
+# Guarantees: On every raw board with a selected column's low bits equal to binary ten, a bottom-prefix full-row mask must be zero.
+# Why it matters: Together with merge preservation, this identifies the obstruction in the experimental prefix-only restriction; canonical Tetris permits other row masks.
+law floor_barrier_prefix:
+  for +board: Game.Board
+  for +index: Nat
+  for blocked: FloorBarrier.Blocked(FloorBarrier.at(board,index))
+  for prefix: FloorBarrier.Prefix(Game.full_rows(board))
+  {Game.full_rows(board) == 0 : U32}
+
+# 11. Inverse transitions and partitions
+
+# Guarantees: filtering selected one bits from any raw U32 column and restoring ones in those original row positions recovers it exactly.
+# Why it matters: inverse row reconstruction must retain every original cell, including overflow and column holes.
+law restore_filtered_column:
+  for +column: U32
+  for +removed: U32
+  for covered: {U32.and(column,removed) == removed : U32}
+  {RowRestore.column(Cells.filter_column(column,removed),removed) == column : U32}
+
+# Guarantees: deleting any subset of a raw board's full rows and restoring them recovers all ten original columns.
+# Why it matters: an inverse candidate may reconstruct an entire predecessor without assuming packedness or liveness.
+law restore_filtered_board:
+  for +board: Game.Board
+  for +removed: U32
+  for covered: {U32.and(Game.full_rows(board),removed) == removed : U32}
+  {RowRestore.board(Cells.filter_board(board,removed),removed) == board : Game.Board}
+
+# Guarantees: actual clearing with enough fuel and its canonical initial mask/done/count can be reversed using the original full-row mask.
+# Why it matters: inverse row reconstruction must describe the executable clearing operation, not just a separate filter.
+law restore_actual_clear:
+  for +fuel: Nat
+  for +board: Game.Board
+  for enough: {Nat.is_le(Cells.column_count(Game.full_rows(board)),fuel) == True{} : Bool}
+  {RowRestore.board(Occupancy.result(Game.clear(fuel,Game.full_rows(board),board,0n,U32.is_zero(Game.full_rows(board)))),Game.full_rows(board)) == board : Game.Board}
 
 # Guarantees: cellwise OR cannot change full-row status outside the overlay's actual occupied rows.
 # Why it matters: the inverse support argument must preserve untouched rows even on raw overflow boards.
@@ -1914,3 +1860,80 @@ law inverse_state_predecessor_covered:
   for valid: State.StateValid(parent)
   for accepted: {InverseState.replay(parent,piece,Policy.AtlasMove{rotation,column}) == Game.Played{child,lines} : Game.Outcome}
   InverseState.Covered(child,piece,parent,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,State.state_board(parent)),Game.shape(piece,rotation)))
+
+# 12. Boundary-key encoding
+
+# Guarantees: Narrowing and widening any raw U32 keeps exactly its low eight cell bits.
+# Why it matters: The artifact byte cannot shift the floor, retain overflow or alter a low cell.
+law boundary_key_byte_exact:
+  for +column: U32
+  {BoundaryKey.widen_byte(BoundaryKey.narrow_byte(column)) == U32.and(column,255) : U32}
+
+# Guarantees: Encoding places the low byte of each actual column in its corresponding a through j key field, independent of the bag.
+# Why it matters: The wire adapter stores columns in physical order rather than an unproved permutation.
+law boundary_key_column_order:
+  for +a: U32
+  for +b: U32
+  for +c: U32
+  for +d: U32
+  for +e: U32
+  for +f: U32
+  for +g: U32
+  for +h: U32
+  for +i: U32
+  for +j: U32
+  for remaining: U32
+  {BoundaryKey.encode(Game.State{Game.Board{a,b,c,d,e,f,g,h,i,j},remaining}) ==
+    BoundaryKey.BoardKey{BoundaryKey.narrow_byte(a),BoundaryKey.narrow_byte(b),BoundaryKey.narrow_byte(c),
+      BoundaryKey.narrow_byte(d),BoundaryKey.narrow_byte(e),BoundaryKey.narrow_byte(f),
+      BoundaryKey.narrow_byte(g),BoundaryKey.narrow_byte(h),BoundaryKey.narrow_byte(i),BoundaryKey.narrow_byte(j)} : BoundaryKey.BoardKey}
+
+# Guarantees: Every raw key is recovered exactly by decoding it and encoding the resulting complete state.
+# Why it matters: No unused key bits or alternative encodings silently duplicate a represented boundary board.
+law boundary_key_reencode:
+  for +key: BoundaryKey.BoardKey
+  {BoundaryKey.encode(BoundaryKey.decode(key)) == key : BoundaryKey.BoardKey}
+
+# Guarantees: Every decoded key has an exhausted bag and actual maximum board height at most eight.
+# Why it matters: Compact keys describe the recorded boundary domain, without asserting normalization, reachability or safety.
+law boundary_key_range:
+  for +key: BoundaryKey.BoardKey
+  {Return.boundary(8n,BoundaryKey.decode(key)) == True{} : Bool}
+
+# Guarantees: Encoding and decoding preserves every raw complete state whose bag is zero and whose actual maximum height is at most eight.
+# Why it matters: Deduplication must preserve the exact board and bag at the researched frontier without truncation collisions.
+law boundary_key_round_trip:
+  for +state: Game.State
+  for exhausted: {State.state_bag(state) == 0 : U32}
+  for within: {Nat.is_le(Return.board_height(State.state_board(state)),8n) == True{} : Bool}
+  {BoundaryKey.decode(BoundaryKey.encode(state)) == state : Game.State}
+
+# Guarantees: For every raw state, packing rejects exactly an out-of-domain bag or height; every accepted key decodes to that exact state and satisfies the boundary domain.
+# Why it matters: The artifact interface cannot silently erase a nonzero bag or an occupied cell above row seven; it does not replace Game admission.
+law boundary_key_pack_exact:
+  for +state: Game.State
+  BoundaryKey.Packed(state,BoundaryKey.pack(state))
+
+# 13. Finite witnesses and fixed streams
+
+# Guarantees: There is an actual legal 35-piece successful new-game trace returning to an empty exhausted board with 14 line clears.
+# Why it matters: This supplies a concrete five-bag return witness and makes the necessary counting bound attainable for a fixed ordering, not every ordering.
+law five_bag_return_exists:
+  exs records: +List<History.PlayRecord>
+  History.GameHistory(records, Game.init(), Game.State{Game.empty(), 0}) &
+  {History.plays(records) == 35n : Nat} & {History.cleared(records) == 14n : Nat}
+
+# Guarantees: The 70-state seed family from two five-bag return traces fails the existential predecessor test at init.
+# Why it matters: Successful fixed-order cycles do not automatically give an all-order online closed family; this concrete candidate is insufficient.
+law five_phase_seed_not_controllable:
+  {Predecessor.cpre(FiveBagSpec.trace_nodes(), Game.init()) == False{} : Bool}
+
+# Guarantees: one fixed visible-turn lookup plays any number of repetitions of either fixed five-bag order, with actual successful execution, 35n pieces and 14n lines.
+# Why it matters: this is unbounded constructive play for two fixed periodic environments; the chosen order stays fixed for the whole run, and arbitrary bag permutations remain outside this theorem.
+law fixed_order_unbounded_play:
+  for +reverse: Bool
+  for +repetitions: Nat
+  Policy.Follows(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse)),
+    FiveBagSpec.trace_policy(), Game.init(), FiveBagSpec.end_state(repetitions)) &
+  {History.plays(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 35n) : Nat} &
+  {History.cleared(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 14n) : Nat}

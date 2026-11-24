@@ -82,6 +82,8 @@ import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Tetris/FiveBag.bend as FiveBagSpec
 
+# 01. Game setup and shapes
+
 def Laws.standard_dimensions():
   {==}
 
@@ -91,25 +93,8 @@ def Laws.standard_piece_count():
 def Laws.empty_not_lost():
   {==}
 
-def Laws.full_contains(piece):
-  match piece:
-    case Game.O{}: {==}
-    case Game.I{}: {==}
-    case Game.S{}: {==}
-    case Game.Z{}: {==}
-    case Game.T{}: {==}
-    case Game.L{}: {==}
-    case Game.J{}: {==}
-
-def Laws.exhausted_refills(piece):
-  match piece:
-    case Game.O{}: {==}
-    case Game.I{}: {==}
-    case Game.S{}: {==}
-    case Game.Z{}: {==}
-    case Game.T{}: {==}
-    case Game.L{}: {==}
-    case Game.J{}: {==}
+def Laws.shape_geometry(piece, rotation):
+  GeometryProof.exact(piece, rotation)
 
 def Laws.shape_cells(piece, rotation):
   GeometryProof.cells(piece, rotation, GeometryProof.catalog(piece, rotation))
@@ -126,138 +111,8 @@ def Laws.shape_offsets(piece, rotation):
 def Laws.shape_width(piece, rotation):
   GeometryProof.width(piece, rotation, GeometryProof.catalog(piece, rotation))
 
-def Laws.window_round_trip(column, board):
-  Window.round_trip(column, board)
-
 def Laws.o_rotation(board, remaining, rotation, column):
   {==}
-
-def Laws.right_wall(board, remaining, piece, rotation, extra):
-  match piece rotation:
-    case Game.O{} _: {==}
-    case Game.I{} Game.R0{}: {==}
-    case Game.I{} Game.R90{}: {==}
-    case Game.I{} Game.R180{}: {==}
-    case Game.I{} Game.R270{}: {==}
-    case Game.S{} Game.R0{}: {==}
-    case Game.S{} Game.R90{}: {==}
-    case Game.S{} Game.R180{}: {==}
-    case Game.S{} Game.R270{}: {==}
-    case Game.Z{} Game.R0{}: {==}
-    case Game.Z{} Game.R90{}: {==}
-    case Game.Z{} Game.R180{}: {==}
-    case Game.Z{} Game.R270{}: {==}
-    case Game.T{} Game.R0{}: {==}
-    case Game.T{} Game.R90{}: {==}
-    case Game.T{} Game.R180{}: {==}
-    case Game.T{} Game.R270{}: {==}
-    case Game.L{} Game.R0{}: {==}
-    case Game.L{} Game.R90{}: {==}
-    case Game.L{} Game.R180{}: {==}
-    case Game.L{} Game.R270{}: {==}
-    case Game.J{} Game.R0{}: {==}
-    case Game.J{} Game.R90{}: {==}
-    case Game.J{} Game.R180{}: {==}
-    case Game.J{} Game.R270{}: {==}
-
-def Laws.reflection_board_involution(value):
-  ReflectionProof.board_involution(value)
-
-def Laws.reflection_shape(piece, rotation):
-  ReflectionProof.shape(piece, rotation)
-
-def Laws.reflection_full_rows(value):
-  ReflectionProof.full_rows(value)
-
-def Laws.reflection_clear(fuel, mask, value, count, done):
-  ReflectionProof.clear(fuel, mask, value, count, done)
-
-def Laws.reflection_clear_full_rows(fuel, value):
-  ReflectionProof.clear_full(fuel, value)
-
-def Laws.reflection_loss(value):
-  ReflectionProof.loss(value)
-
-def Laws.reflection_legal_play(board, remaining, piece, rotation, column, valid):
-  ReflectionPlacement.play(board, remaining, piece, rotation, column, valid)
-
-def Laws.reflection_state_involution(value):
-  ReflectionGame.state_involution(value)
-
-def Laws.reflection_piece_involution(piece):
-  ReflectionBag.piece_involution(piece)
-
-def Laws.reflection_initial_state():
-  {==}
-
-def Laws.reflection_draw(state, piece):
-  ReflectionBag.draw(state, piece)
-
-def Laws.reflection_play(board, remaining, piece, rotation, column, valid):
-  ReflectionGame.play(Game.Turn{board, remaining, piece}, rotation, column, valid)
-
-def Laws.reflection_policy_reply(state, piece, proxy, choice, next, lines, drawn, played):
-  ReflectionPolicy.from_proxy(state, piece, proxy, choice, next, lines, drawn, played)
-
-def Laws.reflection_policy_orbit_step(representatives, state, piece, proxy, choice, next, lines, drawn, played, member):
-  ReflectionPolicy.orbit_reply(representatives, state, piece, proxy, choice, next, lines, drawn, played, member)
-
-def Laws.reflection_policy_closed_step(policy, representatives, state, piece, checked, member):
-  ReflectionPolicy.advance_closed(policy, representatives, state, piece, checked, member)
-
-def Laws.reflection_policy_closed_prefix(pieces, policy, representatives, state, checked, member):
-  ReflectionPolicy.run_closed(pieces, policy, representatives, state, checked, member)
-
-def Laws.reflection_policy_closed_new_game(pieces, policy, representatives, checked, member):
-  ReflectionPolicy.run_closed(pieces, policy, representatives, Game.init(), checked, member)
-
-def Laws.policy_shards_join(local, policy, rest, representatives, head, tail):
-  PolicyShards.join(local, policy, rest, representatives, head, tail)
-
-def Laws.policy_shards_closed_step(shards, representatives, state, piece, checked, member):
-  PolicyShards.advance_closed(shards, representatives, state, piece, checked, member)
-
-def Laws.policy_shards_closed_prefix(pieces, shards, representatives, state, checked, member):
-  PolicyShards.run_closed(pieces, shards, representatives, state, checked, member)
-
-def Laws.policy_shards_closed_new_game(pieces, shards, representatives, checked, member):
-  PolicyShards.run_closed(pieces, shards, representatives, Game.init(), checked, member)
-
-def Laws.policy_entry_arrival(plan, pieces, safe, state, checked, member):
-  PolicyEntry.enter_checked(plan, pieces, safe, state, checked, member)
-
-def Laws.policy_entry_new_game(plan, pieces, safe, shards, checked, member, closed):
-  PolicyEntry.survives_from_init(plan, pieces, safe, shards, checked, member, closed)
-
-def Laws.policy_member_complete(nodes, state, found):
-  PolicyProof.member_complete(nodes, state, found)
-
-def Laws.policy_choose_first_match(turn, key, move, rest, same):
-  PolicyProof.choose_first(turn, key, move, rest, same)
-
-def Laws.shape_geometry(piece, rotation):
-  GeometryProof.exact(piece, rotation)
-
-def Laws.draw_effect(board, mask, piece):
-  Bag.draw_effect(board, mask, piece)
-
-def Laws.draw_refills(board, piece):
-  {==}
-
-def Laws.reject_absent(board, mask, piece, nonempty, absent):
-  Bag.reject_absent(board, mask, piece, nonempty, absent)
-
-def Laws.accept_present(board, mask, piece, nonempty, present):
-  Bag.accept_present(board, mask, piece, nonempty, present)
-
-def Laws.other_piece_preserved(board, mask, piece, other, different):
-  Bag.draw_other(board, mask, piece, other, different)
-
-def Laws.clear_no_full(board, no_full):
-  Clearing.no_full_clear(board, no_full)
-
-def Laws.play_line_bound(turn, rotation, column):
-  Clearing.play_bound(turn, rotation, column)
 
 def Laws.opening_drop(piece, rotation):
   match piece rotation:
@@ -318,6 +173,92 @@ def Laws.opening_drop(piece, rotation):
     case Game.J{} Game.R270{}:
       (Game.State{Game.Board{7, 4, 0, 0, 0, 0, 0, 0, 0, 0}, 63}, ({==}, {==}, {==}))
 
+# 02. Placement and hard drop
+
+def Laws.window_round_trip(column, board):
+  Window.round_trip(column, board)
+
+def Laws.right_wall(board, remaining, piece, rotation, extra):
+  match piece rotation:
+    case Game.O{} _: {==}
+    case Game.I{} Game.R0{}: {==}
+    case Game.I{} Game.R90{}: {==}
+    case Game.I{} Game.R180{}: {==}
+    case Game.I{} Game.R270{}: {==}
+    case Game.S{} Game.R0{}: {==}
+    case Game.S{} Game.R90{}: {==}
+    case Game.S{} Game.R180{}: {==}
+    case Game.S{} Game.R270{}: {==}
+    case Game.Z{} Game.R0{}: {==}
+    case Game.Z{} Game.R90{}: {==}
+    case Game.Z{} Game.R180{}: {==}
+    case Game.Z{} Game.R270{}: {==}
+    case Game.T{} Game.R0{}: {==}
+    case Game.T{} Game.R90{}: {==}
+    case Game.T{} Game.R180{}: {==}
+    case Game.T{} Game.R270{}: {==}
+    case Game.L{} Game.R0{}: {==}
+    case Game.L{} Game.R90{}: {==}
+    case Game.L{} Game.R180{}: {==}
+    case Game.L{} Game.R270{}: {==}
+    case Game.J{} Game.R0{}: {==}
+    case Game.J{} Game.R90{}: {==}
+    case Game.J{} Game.R180{}: {==}
+    case Game.J{} Game.R270{}: {==}
+
+def Laws.merge_changes_only_band(board, shape, column):
+  Band.merge_frame(board, shape, column)
+
+def Laws.height_exact(column):
+  Height.exact(column)
+
+def Laws.live_column_heights(board, live):
+  Limits.of_board(board, live)
+
+def Laws.placement_uses_common_shift(window, shape):
+  Shift.mapped(window, shape)
+
+def Laws.landing_shift_upper(window, shape):
+  Shift.upper(window, shape)
+
+def Laws.live_landing_shift_bounds(board, shape, column, live):
+  Shift.live_bounds(board, shape, column, live)
+
+def Laws.translated_piece_cells(window, piece, rotation):
+  Sprite.actual(window, piece, rotation)
+
+def Laws.sparse_piece_cells(window, piece, rotation, column, valid):
+  Horizontal.actual(window, piece, rotation, column, valid)
+
+def Laws.merge_union(board, shape, column):
+  Merge.actual(board, shape, column)
+
+def Laws.landing_sprite_disjoint(board, piece, rotation, column, live):
+  Collision.actual(board, piece, rotation, column, live)
+
+def Laws.legal_merge_adds_four(board, piece, rotation, column, live, valid):
+  Addition.added_four(board, piece, rotation, column, live, valid)
+
+def Laws.action_catalog_complete(rotation, column, valid):
+  PredecessorProof.catalog_contains(rotation, column, valid)
+
+def Laws.play_representative_rotation(board, bag, piece, rotation, column):
+  PredecessorProof.play_representative(board, bag, piece, rotation, column)
+
+def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, valid, below):
+  (Descent.disjoint(board, piece, rotation, column, shift, live, below), Descent.four(board, piece, rotation, column, shift, valid, below))
+
+def Laws.hard_drop_blocked_below(board, piece, rotation, column, live, valid):
+  Contact.actual(board, piece, rotation, column, live)
+
+# 03. Row clearing and loss
+
+def Laws.clear_no_full(board, no_full):
+  Clearing.no_full_clear(board, no_full)
+
+def Laws.play_line_bound(turn, rotation, column):
+  Clearing.play_bound(turn, rotation, column)
+
 def Laws.loss_matches_ceiling(board):
   match board:
     case Game.Board{a, b, c, d, e, f, g, h, i, j}:
@@ -359,53 +300,74 @@ def Laws.clear_mask_synchronized(board, row):
 def Laws.clear_exact(fuel, board, enough):
   FullClear.exact(fuel, board, enough)
 
-def Laws.restore_filtered_column(column,removed,covered):
-  RowRestoreProof.column(column,removed,covered)
-
-def Laws.restore_filtered_board(board,removed,covered):
-  RowRestoreProof.board(board,removed,covered)
-
-def Laws.restore_actual_clear(fuel,board,enough):
-  RowRestoreProof.actual_clear(fuel,board,enough)
-
-def Laws.merge_changes_only_band(board, shape, column):
-  Band.merge_frame(board, shape, column)
-
 def Laws.merge_line_budget(board, shape, column, normalized):
   Budget.bound(board, shape, column, normalized)
 
 def Laws.placement_clearing_exact(board, shape, column, normalized):
   Budget.clear_exact(board, shape, column, normalized)
 
-def Laws.height_exact(column):
-  Height.exact(column)
-
-def Laws.live_column_heights(board, live):
-  Limits.of_board(board, live)
-
-def Laws.placement_uses_common_shift(window, shape):
-  Shift.mapped(window, shape)
-
-def Laws.landing_shift_upper(window, shape):
-  Shift.upper(window, shape)
-
-def Laws.live_landing_shift_bounds(board, shape, column, live):
-  Shift.live_bounds(board, shape, column, live)
-
-def Laws.translated_piece_cells(window, piece, rotation):
-  Sprite.actual(window, piece, rotation)
-
-def Laws.sparse_piece_cells(window, piece, rotation, column, valid):
-  Horizontal.actual(window, piece, rotation, column, valid)
-
-def Laws.merge_union(board, shape, column):
-  Merge.actual(board, shape, column)
+# 04. State validity and conservation
 
 def Laws.initial_board_valid():
   ({==}, {==})
 
 def Laws.successful_board_preserved(turn, rotation, column, normalized):
   Preservation.play(turn, rotation, column, normalized)
+
+def Laws.successful_play_conserves_cells(turn, rotation, column, valid):
+  Conservation.play(turn, rotation, column, valid)
+
+def Laws.game_history_conserves_cells(records, start, end, initial, history):
+  GameHistory.result(records, start, end, initial, history)
+
+def Laws.new_game_cells_even(records, end, history):
+  Parity.new_game(records, end, history)
+
+def Laws.same_board_bag_cycle_multiple_five(records, start, end, bags, initial, history, same, pieces):
+  Cycles.actual(records, start, end, bags, initial, history, same, pieces)
+
+def Laws.initial_state_valid():
+  (({==}, {==}), {==})
+
+def Laws.game_history_state_valid(records, start, end, initial, history):
+  StateHistory.preserve(records, start, end, initial, history)
+
+# 05. Bags and draw histories
+
+def Laws.full_contains(piece):
+  match piece:
+    case Game.O{}: {==}
+    case Game.I{}: {==}
+    case Game.S{}: {==}
+    case Game.Z{}: {==}
+    case Game.T{}: {==}
+    case Game.L{}: {==}
+    case Game.J{}: {==}
+
+def Laws.exhausted_refills(piece):
+  match piece:
+    case Game.O{}: {==}
+    case Game.I{}: {==}
+    case Game.S{}: {==}
+    case Game.Z{}: {==}
+    case Game.T{}: {==}
+    case Game.L{}: {==}
+    case Game.J{}: {==}
+
+def Laws.draw_effect(board, mask, piece):
+  Bag.draw_effect(board, mask, piece)
+
+def Laws.draw_refills(board, piece):
+  {==}
+
+def Laws.reject_absent(board, mask, piece, nonempty, absent):
+  Bag.reject_absent(board, mask, piece, nonempty, absent)
+
+def Laws.accept_present(board, mask, piece, nonempty, present):
+  Bag.accept_present(board, mask, piece, nonempty, present)
+
+def Laws.other_piece_preserved(board, mask, piece, other, different):
+  Bag.draw_other(board, mask, piece, other, different)
 
 def Laws.initial_bag_valid():
   {==}
@@ -428,57 +390,6 @@ def Laws.bag_epoch_bound(records, end, epoch):
 def Laws.seven_draws_exhaust_bag(records, end, epoch, seven):
   History.exhausted(records, end, epoch, seven)
 
-def Laws.landing_sprite_disjoint(board, piece, rotation, column, live):
-  Collision.actual(board, piece, rotation, column, live)
-
-def Laws.legal_merge_adds_four(board, piece, rotation, column, live, valid):
-  Addition.added_four(board, piece, rotation, column, live, valid)
-
-def Laws.successful_play_conserves_cells(turn, rotation, column, valid):
-  Conservation.play(turn, rotation, column, valid)
-
-def Laws.game_history_conserves_cells(records, start, end, initial, history):
-  GameHistory.result(records, start, end, initial, history)
-
-def Laws.new_game_cells_even(records, end, history):
-  Parity.new_game(records, end, history)
-
-def Laws.same_board_bag_cycle_multiple_five(records, start, end, bags, initial, history, same, pieces):
-  Cycles.actual(records, start, end, bags, initial, history, same, pieces)
-
-def Laws.state_equality_exact(left, right):
-  (checked => EqualityProof.state_sound(left, right, checked), same => EqualityProof.state_complete(left, right, same))
-
-def Laws.policy_predecessor_exact(policy, nodes, state):
-  (checked => PolicyProof.local_sound(policy, nodes, state, checked), local => PolicyProof.local_complete(policy, nodes, state, local))
-
-def Laws.closed_policy_admitted(policy, nodes, state, checked, membership):
-  PolicyProof.closed_admitted(policy, nodes, state, checked, membership)
-
-def Laws.closed_policy_response(policy, nodes, state, piece, checked, membership):
-  PolicyProof.closed_piece(policy, nodes, state, piece, checked, membership)
-
-def Laws.closed_policy_all_prefixes(pieces, policy, nodes, state, checked, membership):
-  PolicyProof.safe(pieces, policy, nodes, state, checked, membership)
-
-def Laws.closed_policy_new_game(pieces, policy, nodes, checked, initial):
-  PolicyProof.safe(pieces, policy, nodes, Game.init(), checked, initial)
-
-def Laws.controllable_predecessor_exact(nodes, state):
-  (checked => PredecessorProof.sound(nodes, state, checked), meaning => PredecessorProof.complete(nodes, state, meaning))
-
-def Laws.play_representative_rotation(board, bag, piece, rotation, column):
-  PredecessorProof.play_representative(board, bag, piece, rotation, column)
-
-def Laws.action_catalog_complete(rotation, column, valid):
-  PredecessorProof.catalog_contains(rotation, column, valid)
-
-def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, valid, below):
-  (Descent.disjoint(board, piece, rotation, column, shift, live, below), Descent.four(board, piece, rotation, column, shift, valid, below))
-
-def Laws.hard_drop_blocked_below(board, piece, rotation, column, live, valid):
-  Contact.actual(board, piece, rotation, column, live)
-
 def Laws.bag_prefix_no_repeat(records, query, end, epoch):
   BagHistory.prefix(records, query, end, epoch)
 
@@ -491,26 +402,11 @@ def Laws.all_bags_exactly_once(records, query, history):
 def Laws.bag_batches_are_continuous(batches, history):
   BagRun.continuous(batches, history)
 
-def Laws.initial_state_valid():
-  (({==}, {==}), {==})
-
-def Laws.game_history_state_valid(records, start, end, initial, history):
-  StateHistory.preserve(records, start, end, initial, history)
-
 def Laws.play_preserves_remaining(turn, rotation, column):
   MaskHistory.play(turn, rotation, column)
 
 def Laws.game_history_bag_trace(records, start, end, history):
   MaskHistory.extract(records, start, end, history)
-
-def Laws.five_bag_return_exists():
-  (FiveBagSpec.canonical_records(), FiveBagExamples.canonical_return())
-
-def Laws.five_phase_seed_not_controllable():
-  FiveBagExamples.trace_family_not_controllable()
-
-def Laws.fixed_order_unbounded_play(reverse, repetitions):
-  FiveBagProof.full(reverse, repetitions)
 
 def Laws.continuous_bag_partition(records, end, run):
   BagPartition.partition(records, end, run)
@@ -518,52 +414,7 @@ def Laws.continuous_bag_partition(records, end, run):
 def Laws.game_history_bag_partition(records, end, history):
   BagPartition.actual(records, end, history)
 
-def Laws.return_tree_sound(tree, goal, state, checked):
-  ReturnProof.sound(tree, goal, state, checked)
-
-def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
-  ReturnProof.refills(board, goal, o, i, s, z, t, l, j)
-
-
-def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
-  ReturnDagProof.sound(nodes, goal, root, state, depth, checked)
-
-def Laws.return_graph_all_rows(nodes, goal, checked):
-  ReturnDagProof.programs(nodes, goal, checked)
-
-
-def Laws.return_bank_prefix(pieces, rows, entry, state, closed, accepted):
-  ReturnBank.run_closed(pieces, rows, entry, state, closed, accepted)
-
-def Laws.return_bank_new_game(pieces, rows, entry, closed, accepted):
-  ReturnBank.run_closed(pieces, rows, entry, Game.init(), closed, accepted)
-
-def Laws.return_cursor_root(nodes, goal, id, state, depth, accepted):
-  ReturnCursor.open_checked(nodes, goal, id, state, depth, accepted)
-
-def Laws.return_cursor_step(cursor, piece, goal, checked):
-  ReturnCursor.advance_valid(cursor, piece, goal, checked)
-
-def Laws.return_graph_bank_restart(bank, state, closed, arrived):
-  ReturnGraphBank.restart(bank, state, closed, arrived)
-
-def Laws.return_graph_bank_prefix(pieces, bank, graph, root, depth, state, closed, accepted):
-  ReturnGraphBank.run_closed(pieces, bank, graph, root, depth, state, closed, accepted)
-
-def Laws.return_graph_bank_new_game(pieces, bank, graph, root, depth, closed, accepted):
-  ReturnGraphBank.run_closed(pieces, bank, graph, root, depth, Game.init(), closed, accepted)
-
-def Laws.return_graph_prefix_join(count, rows, goal, head, tail):
-  SharedReturnGraph.prefix_join(count, rows, goal, head, tail)
-
-def Laws.shared_return_graph_closed(roots, graph, checked):
-  SharedReturnGraph.closed_checked(roots, graph, checked)
-
-def Laws.shared_return_graph_new_game(pieces, roots, graph, entry, id, depth, closed, accepted):
-  SharedReturnGraph.run_new_game(pieces, roots, graph, entry, id, depth, closed, accepted)
-
-def Laws.return_graph_row_address(newer, rows, zero_based_id, goal, checked, sized):
-  ReturnRowAddress.address(newer, rows, zero_based_id, goal, checked, sized)
+# 06. Occupancy and height
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)
@@ -571,92 +422,8 @@ def Laws.solid_column_exact(column):
 def Laws.solid_boundary_exact(height, board, remaining):
   SolidProof.boundary(height, board, remaining)
 
-def Laws.potential_overhang_exact(column):
-  PotentialProof.overhang(column)
-
-def Laws.potential_overhang_full_row(column, row, full):
-  PotentialProof.overhang_full_row(column, row, full)
-
-def Laws.potential_exact(board):
-  PotentialProof.exact(board)
-
-def Laws.potential_full_row(board, row, full):
-  PotentialProof.full_row(board, row, full)
-
-def Laws.potential_clear(fuel, board, count):
-  PotentialProof.clearing(fuel, board, count)
-
-def Laws.potential_solid_zero(board, solid):
-  PotentialProof.solid_zero(board, solid)
-
-def Laws.potential_play_bound(turn, rotation, column, valid):
-  PotentialStep.play(turn, rotation, column, valid)
-
-def Laws.potential_history_bound(records, start, end, valid, history, solid):
-  PotentialHistory.solid_bound(records, start, end, valid, history, solid)
-
-def Laws.potential_pruning_sound(records, start, end, depth, valid, history, solid, within):
-  PotentialPruning.never_pruned(records, start, end, depth, valid, history, solid, within)
-
-def Laws.potential_pruning_exact(board, depth):
-  PotentialPruning.exact(board, depth)
-
-def Laws.bounded_graph_sound(nodes, goal, root, state, depth, checked):
-  BoundedReturnDagProof.sound(nodes, goal, root, state, depth, checked)
-
-def Laws.bounded_graph_refines_exact(nodes, goal, root, state, depth, checked):
-  BoundedReturnDagProof.refines(nodes, goal, root, state, depth, checked)
-
-def Laws.bounded_graph_rejects_empty(goal, root, state, depth):
-  {==}
-
-def Laws.bounded_terminal_exact(depth, state, older, goal):
-  match depth:
-    case 0n: {==}
-    case 1n+p: {==}
-
-def Laws.return_budget_sound(records, start, end, depth, cap, valid, history, terminal, within):
-  ReturnBudgetProof.never_pruned(records, start, end, depth, cap, valid, history, terminal, within)
-
-def Laws.return_budget_exact(board, depth, cap):
-  ReturnBudgetProof.exact(board, depth, cap)
-
-def Laws.return_budget_zero(board, depth):
-  ReturnBudgetProof.zero(board, depth)
-
-def Laws.regional_local_height(height, cells, deficit, budget):
-  RegionalBudgetProof.local(height,cells,deficit,budget)
-
-def Laws.regional_raised_height(height, offset, cells, other, deficit, played, other_played, budget):
-  RegionalBudgetProof.raised(height,offset,cells,other,deficit,played,other_played,budget)
-
-def Laws.floor_barrier_merge(board, piece, rotation, column, index, live, blocked):
-  FloorBarrierProof.merge(board,piece,rotation,column,index,live,blocked)
-
-def Laws.floor_barrier_prefix(board, index, blocked, prefix):
-  FloorBarrierProof.prefix(board,index,blocked,prefix)
-
 def Laws.normalized_occupancy_capacity(board, height, normalized, within):
   CapacityProof.actual(board,height,normalized,within)
-
-
-def Laws.boundary_key_byte_exact(column):
-  BoundaryKeyProof.byte_exact(column)
-
-def Laws.boundary_key_column_order(a,b,c,d,e,f,g,h,i,j,remaining):
-  {==}
-
-def Laws.boundary_key_reencode(key):
-  BoundaryKeyProof.reencode(key)
-
-def Laws.boundary_key_range(key):
-  BoundaryKeyProof.range(key)
-
-def Laws.boundary_key_round_trip(state,exhausted,within):
-  BoundaryKeyProof.round_trip(state,exhausted,within)
-
-def Laws.boundary_key_pack_exact(state):
-  BoundaryKeyProof.pack_exact(state)
 
 def Laws.occupied_rows_exact(board,row):
   OccupancyProof.exact(board,row)
@@ -709,6 +476,231 @@ def Laws.history_parent_envelope(prefix,suffix,start,middle,end,start_cap,end_ca
 def Laws.history_temporary_envelope(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound):
   HeightEnvelopeProof.temporary(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound)
 
+# 07. Reflection
+
+def Laws.reflection_board_involution(value):
+  ReflectionProof.board_involution(value)
+
+def Laws.reflection_shape(piece, rotation):
+  ReflectionProof.shape(piece, rotation)
+
+def Laws.reflection_full_rows(value):
+  ReflectionProof.full_rows(value)
+
+def Laws.reflection_clear(fuel, mask, value, count, done):
+  ReflectionProof.clear(fuel, mask, value, count, done)
+
+def Laws.reflection_clear_full_rows(fuel, value):
+  ReflectionProof.clear_full(fuel, value)
+
+def Laws.reflection_loss(value):
+  ReflectionProof.loss(value)
+
+def Laws.reflection_legal_play(board, remaining, piece, rotation, column, valid):
+  ReflectionPlacement.play(board, remaining, piece, rotation, column, valid)
+
+def Laws.reflection_state_involution(value):
+  ReflectionGame.state_involution(value)
+
+def Laws.reflection_piece_involution(piece):
+  ReflectionBag.piece_involution(piece)
+
+def Laws.reflection_initial_state():
+  {==}
+
+def Laws.reflection_draw(state, piece):
+  ReflectionBag.draw(state, piece)
+
+def Laws.reflection_play(board, remaining, piece, rotation, column, valid):
+  ReflectionGame.play(Game.Turn{board, remaining, piece}, rotation, column, valid)
+
+# 08. Online policies and entry
+
+def Laws.reflection_policy_reply(state, piece, proxy, choice, next, lines, drawn, played):
+  ReflectionPolicy.from_proxy(state, piece, proxy, choice, next, lines, drawn, played)
+
+def Laws.reflection_policy_orbit_step(representatives, state, piece, proxy, choice, next, lines, drawn, played, member):
+  ReflectionPolicy.orbit_reply(representatives, state, piece, proxy, choice, next, lines, drawn, played, member)
+
+def Laws.reflection_policy_closed_step(policy, representatives, state, piece, checked, member):
+  ReflectionPolicy.advance_closed(policy, representatives, state, piece, checked, member)
+
+def Laws.reflection_policy_closed_prefix(pieces, policy, representatives, state, checked, member):
+  ReflectionPolicy.run_closed(pieces, policy, representatives, state, checked, member)
+
+def Laws.reflection_policy_closed_new_game(pieces, policy, representatives, checked, member):
+  ReflectionPolicy.run_closed(pieces, policy, representatives, Game.init(), checked, member)
+
+def Laws.policy_shards_join(local, policy, rest, representatives, head, tail):
+  PolicyShards.join(local, policy, rest, representatives, head, tail)
+
+def Laws.policy_shards_closed_step(shards, representatives, state, piece, checked, member):
+  PolicyShards.advance_closed(shards, representatives, state, piece, checked, member)
+
+def Laws.policy_shards_closed_prefix(pieces, shards, representatives, state, checked, member):
+  PolicyShards.run_closed(pieces, shards, representatives, state, checked, member)
+
+def Laws.policy_shards_closed_new_game(pieces, shards, representatives, checked, member):
+  PolicyShards.run_closed(pieces, shards, representatives, Game.init(), checked, member)
+
+def Laws.policy_entry_arrival(plan, pieces, safe, state, checked, member):
+  PolicyEntry.enter_checked(plan, pieces, safe, state, checked, member)
+
+def Laws.policy_entry_new_game(plan, pieces, safe, shards, checked, member, closed):
+  PolicyEntry.survives_from_init(plan, pieces, safe, shards, checked, member, closed)
+
+def Laws.policy_member_complete(nodes, state, found):
+  PolicyProof.member_complete(nodes, state, found)
+
+def Laws.policy_choose_first_match(turn, key, move, rest, same):
+  PolicyProof.choose_first(turn, key, move, rest, same)
+
+def Laws.state_equality_exact(left, right):
+  (checked => EqualityProof.state_sound(left, right, checked), same => EqualityProof.state_complete(left, right, same))
+
+def Laws.policy_predecessor_exact(policy, nodes, state):
+  (checked => PolicyProof.local_sound(policy, nodes, state, checked), local => PolicyProof.local_complete(policy, nodes, state, local))
+
+def Laws.closed_policy_admitted(policy, nodes, state, checked, membership):
+  PolicyProof.closed_admitted(policy, nodes, state, checked, membership)
+
+def Laws.closed_policy_response(policy, nodes, state, piece, checked, membership):
+  PolicyProof.closed_piece(policy, nodes, state, piece, checked, membership)
+
+def Laws.closed_policy_all_prefixes(pieces, policy, nodes, state, checked, membership):
+  PolicyProof.safe(pieces, policy, nodes, state, checked, membership)
+
+def Laws.closed_policy_new_game(pieces, policy, nodes, checked, initial):
+  PolicyProof.safe(pieces, policy, nodes, Game.init(), checked, initial)
+
+def Laws.controllable_predecessor_exact(nodes, state):
+  (checked => PredecessorProof.sound(nodes, state, checked), meaning => PredecessorProof.complete(nodes, state, meaning))
+
+# 09. Return certificates
+
+def Laws.return_tree_sound(tree, goal, state, checked):
+  ReturnProof.sound(tree, goal, state, checked)
+
+def Laws.return_tree_refills(board, goal, o, i, s, z, t, l, j):
+  ReturnProof.refills(board, goal, o, i, s, z, t, l, j)
+
+def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
+  ReturnDagProof.sound(nodes, goal, root, state, depth, checked)
+
+def Laws.return_graph_all_rows(nodes, goal, checked):
+  ReturnDagProof.programs(nodes, goal, checked)
+
+def Laws.return_bank_prefix(pieces, rows, entry, state, closed, accepted):
+  ReturnBank.run_closed(pieces, rows, entry, state, closed, accepted)
+
+def Laws.return_bank_new_game(pieces, rows, entry, closed, accepted):
+  ReturnBank.run_closed(pieces, rows, entry, Game.init(), closed, accepted)
+
+def Laws.return_cursor_root(nodes, goal, id, state, depth, accepted):
+  ReturnCursor.open_checked(nodes, goal, id, state, depth, accepted)
+
+def Laws.return_cursor_step(cursor, piece, goal, checked):
+  ReturnCursor.advance_valid(cursor, piece, goal, checked)
+
+def Laws.return_graph_bank_restart(bank, state, closed, arrived):
+  ReturnGraphBank.restart(bank, state, closed, arrived)
+
+def Laws.return_graph_bank_prefix(pieces, bank, graph, root, depth, state, closed, accepted):
+  ReturnGraphBank.run_closed(pieces, bank, graph, root, depth, state, closed, accepted)
+
+def Laws.return_graph_bank_new_game(pieces, bank, graph, root, depth, closed, accepted):
+  ReturnGraphBank.run_closed(pieces, bank, graph, root, depth, Game.init(), closed, accepted)
+
+def Laws.return_graph_prefix_join(count, rows, goal, head, tail):
+  SharedReturnGraph.prefix_join(count, rows, goal, head, tail)
+
+def Laws.shared_return_graph_closed(roots, graph, checked):
+  SharedReturnGraph.closed_checked(roots, graph, checked)
+
+def Laws.shared_return_graph_new_game(pieces, roots, graph, entry, id, depth, closed, accepted):
+  SharedReturnGraph.run_new_game(pieces, roots, graph, entry, id, depth, closed, accepted)
+
+def Laws.return_graph_row_address(newer, rows, zero_based_id, goal, checked, sized):
+  ReturnRowAddress.address(newer, rows, zero_based_id, goal, checked, sized)
+
+def Laws.bounded_graph_sound(nodes, goal, root, state, depth, checked):
+  BoundedReturnDagProof.sound(nodes, goal, root, state, depth, checked)
+
+def Laws.bounded_graph_refines_exact(nodes, goal, root, state, depth, checked):
+  BoundedReturnDagProof.refines(nodes, goal, root, state, depth, checked)
+
+def Laws.bounded_graph_rejects_empty(goal, root, state, depth):
+  {==}
+
+def Laws.bounded_terminal_exact(depth, state, older, goal):
+  match depth:
+    case 0n: {==}
+    case 1n+p: {==}
+
+# 10. Potential and budgets
+
+def Laws.potential_overhang_exact(column):
+  PotentialProof.overhang(column)
+
+def Laws.potential_overhang_full_row(column, row, full):
+  PotentialProof.overhang_full_row(column, row, full)
+
+def Laws.potential_exact(board):
+  PotentialProof.exact(board)
+
+def Laws.potential_full_row(board, row, full):
+  PotentialProof.full_row(board, row, full)
+
+def Laws.potential_clear(fuel, board, count):
+  PotentialProof.clearing(fuel, board, count)
+
+def Laws.potential_solid_zero(board, solid):
+  PotentialProof.solid_zero(board, solid)
+
+def Laws.potential_play_bound(turn, rotation, column, valid):
+  PotentialStep.play(turn, rotation, column, valid)
+
+def Laws.potential_history_bound(records, start, end, valid, history, solid):
+  PotentialHistory.solid_bound(records, start, end, valid, history, solid)
+
+def Laws.potential_pruning_sound(records, start, end, depth, valid, history, solid, within):
+  PotentialPruning.never_pruned(records, start, end, depth, valid, history, solid, within)
+
+def Laws.potential_pruning_exact(board, depth):
+  PotentialPruning.exact(board, depth)
+
+def Laws.return_budget_sound(records, start, end, depth, cap, valid, history, terminal, within):
+  ReturnBudgetProof.never_pruned(records, start, end, depth, cap, valid, history, terminal, within)
+
+def Laws.return_budget_exact(board, depth, cap):
+  ReturnBudgetProof.exact(board, depth, cap)
+
+def Laws.return_budget_zero(board, depth):
+  ReturnBudgetProof.zero(board, depth)
+
+def Laws.regional_local_height(height, cells, deficit, budget):
+  RegionalBudgetProof.local(height,cells,deficit,budget)
+
+def Laws.regional_raised_height(height, offset, cells, other, deficit, played, other_played, budget):
+  RegionalBudgetProof.raised(height,offset,cells,other,deficit,played,other_played,budget)
+
+def Laws.floor_barrier_merge(board, piece, rotation, column, index, live, blocked):
+  FloorBarrierProof.merge(board,piece,rotation,column,index,live,blocked)
+
+def Laws.floor_barrier_prefix(board, index, blocked, prefix):
+  FloorBarrierProof.prefix(board,index,blocked,prefix)
+
+# 11. Inverse transitions and partitions
+
+def Laws.restore_filtered_column(column,removed,covered):
+  RowRestoreProof.column(column,removed,covered)
+
+def Laws.restore_filtered_board(board,removed,covered):
+  RowRestoreProof.board(board,removed,covered)
+
+def Laws.restore_actual_clear(fuel,board,enough):
+  RowRestoreProof.actual_clear(fuel,board,enough)
+
 # ---- Actual sprite row support ----
 def Laws.overlay_full_rows_frame(board,sprite):
   RowSupportProof.overlay_frame(board,sprite)
@@ -738,12 +730,16 @@ def Laws.restore_parent_after_play(board,remaining,piece,rotation,column,next,li
 # ---- Complete bounded clear-mask enumeration ----
 def Laws.submask_enumeration_complete(allowed,mask,included):
   SubmasksProof.complete(allowed,mask,included)
+
 def Laws.submask_enumeration_sound(allowed,mask,member):
   SubmasksProof.sound(allowed,mask,member)
+
 def Laws.submask_enumeration_size(allowed):
   SubmasksProof.size(allowed)
+
 def Laws.actual_clear_mask_enumerated(board,piece,rotation,column,normalized):
   SubmasksProof.actual_complete(board,Game.shape(piece,rotation),column,normalized)
+
 def Laws.actual_clear_mask_candidates_bound(board,piece,rotation,column):
   SubmasksProof.actual_bound(board,Game.shape(piece,rotation),column)
 
@@ -790,3 +786,34 @@ def Laws.inverse_state_bucket_bound(child,before,piece,rotation,column,shift):
 
 def Laws.inverse_state_predecessor_covered(parent,piece,rotation,column,child,lines,valid,accepted):
   InverseStateProof.covered(parent,piece,rotation,column,child,lines,valid,accepted)
+
+# 12. Boundary-key encoding
+
+def Laws.boundary_key_byte_exact(column):
+  BoundaryKeyProof.byte_exact(column)
+
+def Laws.boundary_key_column_order(a,b,c,d,e,f,g,h,i,j,remaining):
+  {==}
+
+def Laws.boundary_key_reencode(key):
+  BoundaryKeyProof.reencode(key)
+
+def Laws.boundary_key_range(key):
+  BoundaryKeyProof.range(key)
+
+def Laws.boundary_key_round_trip(state,exhausted,within):
+  BoundaryKeyProof.round_trip(state,exhausted,within)
+
+def Laws.boundary_key_pack_exact(state):
+  BoundaryKeyProof.pack_exact(state)
+
+# 13. Finite witnesses and fixed streams
+
+def Laws.five_bag_return_exists():
+  (FiveBagSpec.canonical_records(), FiveBagExamples.canonical_return())
+
+def Laws.five_phase_seed_not_controllable():
+  FiveBagExamples.trace_family_not_controllable()
+
+def Laws.fixed_order_unbounded_play(reverse, repetitions):
+  FiveBagProof.full(reverse, repetitions)

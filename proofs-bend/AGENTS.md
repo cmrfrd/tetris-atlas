@@ -76,6 +76,11 @@ and premises against the approved intent. No holes, unsafe recursion, foreign
 implementations or floating point in the proof closure. Effects stay in runtime
 harnesses. A second model needs a proved bridge to the executable.
 
+Keep LAWS declaration-only: observations and predicates belong with their subject
+modules. Maintain matching subject sections and declaration order in LAWS and
+PROOF so each public claim has an easy-to-find implementation. Share repeated
+arguments in Proofs rather than repeating case splits in the public wiring.
+
 Use the existing structural bit/count arguments and shared abstractions before
 adding duplicates. All game/proof sources remain Bend; host orchestration supplies
 no proof terms. Profiling compiler copies are diagnostic only; final checks use

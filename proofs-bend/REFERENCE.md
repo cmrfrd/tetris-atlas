@@ -33,7 +33,8 @@ premise when moving between raw-board and reachable-history arguments.
 ## Proof map
 
 [LAWS.bend](LAWS.bend) is the exact statement index and [PROOF.bend](PROOF.bend)
-wires its proofs. Follow imports to the relevant Tetris/Proofs modules rather than
+wires its proofs in the same thirteen subject sections and declaration order.
+Follow imports to the relevant Tetris/Proofs modules rather than
 maintaining a second exhaustive law list. Representative entry points:
 
 | Family | Public laws / modules | Scope |

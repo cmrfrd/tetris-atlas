@@ -56,6 +56,10 @@ kernel verdict. See [validation](REFERENCE.md#validation-and-tools).
 - `research/`, `scripts/`: offline discovery, replay, storage, orchestration and gates.
 - `vendor/`: pinned SQLite sources and licensing; foreign effects stay outside proofs.
 
+LAWS and PROOF use matching subject sections and declaration order: game rules,
+histories, geometry, online policies, certificates, budgets, inverse transitions
+and witnesses. Follow the same named entry between them, then follow its imports.
+
 The canonical Rust engine is [crates/tetris-game](../crates/tetris-game).
 Formal correspondence to it remains an open obligation. This library reasons
 about the actual Bend game, rather than trusting an unproved second game model.
