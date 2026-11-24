@@ -123,3 +123,7 @@ The focused inverse and receipt checks passed, as did
 `make check` across all four ordinary entries. The full
 Bend and Rust suites, additional skill tools and optional
 kernel verdict were skipped.
+
+[PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) adds a
+two-bag continuation from the reached phase-six start with the
+smallest recorded gap.

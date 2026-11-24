@@ -153,6 +153,9 @@ and completes a seventh-bag handoff outside the previous avoidance slice.
 [AVOIDANCE-ESCAPE.md](AVOIDANCE-ESCAPE.md) checks two bag handoffs from
 starts outside the 106-board avoidance target.
 
+[PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) checks a two-bag
+continuation from a reached phase-six board outside the avoidance slice.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

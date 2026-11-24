@@ -4822,3 +4822,9 @@ starts raise the first-round count to 69. Closure remains empty.
 108 boards. All 69 first-round survivors lie in the widened target.
 The previously checked I-first phase-six obstruction also covers
 all six phase-six starts that survive the first pruning round.
+
+## Add a checked phase-six target outside the avoidance slice
+
+[PHASE-SIX-BOTTLENECK.md](PHASE-SIX-BOTTLENECK.md) folds the ninth-bag
+frontier from 260 to 197 destinations and checks every continuation.
+The catalog retains 70, thirteen and zero starts.
