@@ -5039,3 +5039,10 @@ phase-zero policies can return into the expanded family, but
 no phase-two board in range can force entry into them. The
 54-cell prefix also remains an obstruction, and the updated
 catalog still prunes to zero.
+
+## Check compact action policies by bag mask
+
+[COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) verifies all 448
+mask edges against exact reconstructed states. The folded
+check matches full replay on the 86-plan test cohort and
+also validates 495 additional compact phase-eight policies.

@@ -3,6 +3,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Rules/Equality.bend as E
 import ../Rules/Policy.bend as P
+import ../Rules/Return.bend as R
 import ../Rules/ReturnDag.bend as D
 
 # The two additional actions are used only when the other piece remains.
@@ -81,3 +82,60 @@ def boundary(+state: G.State) -> Bool:
 def accepts(actions: Actions, +origin: G.State, +target: G.State) -> Bool:
   Bool.and(boundary(origin), Bool.and(boundary(target),
     Nat.is_eq(5040n, count(7n, actions, origin, target))))
+
+# Rebuild one state per mask by consuming its missing pieces in a fixed order.
+# The edge checks below certify that every other order reaches that same state.
+def canonical_step(keep: Bool, actions: Actions, piece: G.Piece, state: Maybe<&2, G.State>) -> Maybe<&2, G.State>:
+  match keep state:
+    case True{} saved: saved
+    case False{} None{}: None{}
+    case False{} Some{current}: branch(actions, G.draw(current, piece))
+
+def keeps(mask: U32, piece: G.Piece) -> Bool:
+  U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0)
+
+def canonical(+actions: Actions, origin: G.State, +mask: U32) -> Maybe<&2, G.State>:
+  before_i = canonical_step(keeps(mask, G.O{}), actions, G.O{}, Some{origin})
+  before_s = canonical_step(keeps(mask, G.I{}), actions, G.I{}, before_i)
+  before_z = canonical_step(keeps(mask, G.S{}), actions, G.S{}, before_s)
+  before_t = canonical_step(keeps(mask, G.Z{}), actions, G.Z{}, before_z)
+  before_l = canonical_step(keeps(mask, G.T{}), actions, G.T{}, before_t)
+  before_j = canonical_step(keeps(mask, G.L{}), actions, G.L{}, before_l)
+  canonical_step(keeps(mask, G.J{}), actions, G.J{}, before_j)
+
+def linked(first: Maybe<&2, G.State>, second: Maybe<&2, G.State>) -> Bool:
+  match first second:
+    case Some{a} Some{b}: E.state_same(a, b)
+    case _ _: False{}
+
+def edge(available: Bool, +actions: Actions, origin: G.State, current: G.State, mask: U32, +piece: G.Piece) -> Bool:
+  match available:
+    case False{}: True{}
+    case True{}:
+      next_mask = U32.xor(mask, G.piece_mask(piece))
+      linked(branch(actions, G.draw(current, piece)), canonical(actions, origin, next_mask))
+
+def edges(+actions: Actions, +origin: G.State, +mask: U32, current: Maybe<&2, G.State>) -> Bool:
+  match current:
+    case None{}: False{}
+    case Some{+state}:
+      R.all(
+        edge(keeps(mask, G.O{}), actions, origin, state, mask, G.O{}),
+        edge(keeps(mask, G.I{}), actions, origin, state, mask, G.I{}),
+        edge(keeps(mask, G.S{}), actions, origin, state, mask, G.S{}),
+        edge(keeps(mask, G.Z{}), actions, origin, state, mask, G.Z{}),
+        edge(keeps(mask, G.T{}), actions, origin, state, mask, G.T{}),
+        edge(keeps(mask, G.L{}), actions, origin, state, mask, G.L{}),
+        edge(keeps(mask, G.J{}), actions, origin, state, mask, G.J{}))
+
+def masks(n: Nat, +actions: Actions, +origin: G.State) -> Bool:
+  match n:
+    case 0n: True{}
+    case 1n++p:
+      +mask = U32.from_nat(1n+p)
+      Bool.and(edges(actions, origin, mask, canonical(actions, origin, mask)),
+               masks(p, actions, origin))
+
+def accepts_folded(+actions: Actions, +origin: G.State, +target: G.State) -> Bool:
+  Bool.and(boundary(origin), Bool.and(boundary(target),
+    Bool.and(linked(canonical(actions, origin, 0), Some{target}), masks(127n, actions, origin))))

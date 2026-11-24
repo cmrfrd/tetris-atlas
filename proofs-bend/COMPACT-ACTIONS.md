@@ -18,6 +18,44 @@ whole state, including the exhausted bag. The traversal needs
 seven recursive levels and the action plan. It reads no policy
 table or stored child state.
 
+## Verify one board per bag mask
+
+`accepts_folded` rebuilds a representative for each mask by
+consuming the missing pieces in O, I, S, Z, T, L, J order. It
+checks all 448 available-piece edges against the corresponding
+representative of the successor mask and checks the exact
+exhausted destination. The full mask represents the original
+board with its next draw ready to refill. Induction on placements
+then identifies the reached board with its representative after
+every legal draw. Comparison covers the full board and bag.
+
+The folded check recomputes representatives as needed. For a
+successful policy it uses 448 plays for the representatives, 448
+for their edges, and 1,792 for reconstructed edge destinations.
+This gives 2,688 plays compared with 13,699 in full order replay.
+The full replay entry remains available for policies whose
+histories can reach different boards with the same bag mask.
+
+An A–B–B–A comparison on the same 86 policies matches every
+positive and all 172 controls in each trial. Median summed
+positive worker time is 4.469 seconds for full replay and
+0.595 seconds for the folded check, a **7.5×** improvement on
+this cohort. The largest observed worker-command RSS is
+127.2 MiB and 94.9 MiB respectively. Each trial uses four workers
+and the same compiled module.
+
+A separate pass extracts 495 eligible phase-eight starts from
+the checked 118- and 128-cell additions. Their action payload
+totals 3,787 bytes, with 334 seven-action and 161 nine-action
+plans. The folded checker accepts all 495 and rejects each
+invalid-action and terminal-bag control. The measured cohort
+takes 1.48 seconds. Addresses and metadata are separate from
+the action payload.
+
+The final source, comparison, extraction and receipts are indexed
+by `artifacts/compact-folded-check/delivery.json`, SHA-256
+`52c3a772cff7051147434e098e1af822434ac180fe466e1605354e3cb4400f48`.
+
 ## Checked cohort
 
 The 82 checked phase-six policies use seven action bytes each,
