@@ -20,6 +20,7 @@ import ./Proofs/Height.bend as Height
 import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
+import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/Sprite.bend as Sprite
 import ./Proofs/Horizontal.bend as Horizontal
 import ./Proofs/Merge.bend as Merge
@@ -246,6 +247,21 @@ def Laws.right_wall(board, remaining, piece, rotation, extra):
     case Game.J{} Game.R90{}: {==}
     case Game.J{} Game.R180{}: {==}
     case Game.J{} Game.R270{}: {==}
+
+def Laws.reflection_board_involution(value):
+  ReflectionProof.board_involution(value)
+
+def Laws.reflection_shape(piece, rotation):
+  ReflectionProof.shape(piece, rotation)
+
+def Laws.reflection_full_rows(value):
+  ReflectionProof.full_rows(value)
+
+def Laws.reflection_clear(fuel, mask, value, count, done):
+  ReflectionProof.clear(fuel, mask, value, count, done)
+
+def Laws.reflection_clear_full_rows(fuel, value):
+  ReflectionProof.clear_full(fuel, value)
 
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)

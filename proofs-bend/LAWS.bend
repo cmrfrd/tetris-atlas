@@ -3,6 +3,7 @@ import Base
 import ./Rules/InverseState.bend as InverseState
 import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
+import ./Rules/Reflection.bend as Reflection
 import ./Rules/State.bend as Rules
 import ./Rules/Cells.bend as Cells
 import ./Rules/Clearing.bend as ClearingSpec
@@ -62,6 +63,46 @@ def width_valid(shape: Game.Shape) -> Bool:
 def width(shape: Game.Shape) -> Nat:
   Game.Shape{a, b, c, d, width} = shape
   width
+
+# Guarantees: reversing all ten board columns twice restores every original word.
+# Why it matters: mirrored states can be mapped back without losing board data.
+law reflection_board_involution:
+  for value: Game.Board
+  {Reflection.board(Reflection.board(value)) == value : Game.Board}
+
+# Guarantees: canonical mirrored moves use the reversed packed shape columns.
+# Why it matters: piece aliases and J rotation labels must preserve actual geometry.
+law reflection_shape:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Reflection.shape(Game.shape(piece, rotation))
+    == Game.shape(Reflection.piece(piece), Reflection.rotation(piece, rotation)) : Game.Shape}
+
+# Guarantees: the exact full-row mask is invariant under column reversal.
+# Why it matters: the actual engine supplies the same clearing mask after reflection.
+law reflection_full_rows:
+  for +value: Game.Board
+  {Game.full_rows(value) == Game.full_rows(Reflection.board(value)) : U32}
+
+# Guarantees: clearing with the same row mask preserves the mirror and line count.
+# Why it matters: row removal must work in both orientations, including overflow.
+law reflection_clear:
+  for +fuel: Nat
+  for +mask: U32
+  for +value: Game.Board
+  for +count: Nat
+  for +done: Bool
+  {Reflection.cleared(Game.clear(fuel, mask, value, count, done))
+    == Game.clear(fuel, mask, Reflection.board(value), count, done) : Game.Board & Nat}
+
+# Guarantees: clearing the actual detected rows commutes with board reflection.
+# Why it matters: the complete clearing stage applies to arbitrary pre-clear boards.
+law reflection_clear_full_rows:
+  for +fuel: Nat
+  for +value: Game.Board
+  {Reflection.cleared(Game.clear(fuel, Game.full_rows(value), value, 0n, U32.is_zero(Game.full_rows(value))))
+    == Game.clear(fuel, Game.full_rows(Reflection.board(value)), Reflection.board(value), 0n,
+                  U32.is_zero(Game.full_rows(Reflection.board(value)))) : Game.Board & Nat}
 
 # Guarantees: the target board has 20 playable rows and 10 columns.
 # Why it matters: a theorem about a smaller board would solve a different task.

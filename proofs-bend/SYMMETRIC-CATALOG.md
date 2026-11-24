@@ -225,3 +225,27 @@ SHA-256 `925b74eef8c7a7bb6ca39a973ed68e47a90b04801daa25dff12060d3b0c2258f`.
 The original 130-cell prefix replay resumed from 5,047 checked
 slices. Higher reflected ingress tiers, safe closure and
 guaranteed entry from empty remain open.
+
+## Prove the shape and clearing parts of board reflection
+
+`Rules/Reflection.bend` reverses ten full column words, swaps
+S/Z and L/J, and pairs the canonical rotations. Only T's quarter
+turns exchange labels. Game's L and J labels already pair after
+reflection. The proof checks all 28 piece/rotation combinations,
+including the packed offsets and width, by definitional equality.
+
+`Proofs/Reflection.bend` checks board involution, exact full-row
+mask invariance and equivariance of the clear loop. The mask
+proof moves the seed of a left conjunction fold to its reflected
+position using 32-bit associativity and commutativity. The clear
+proof follows shrinking fuel, reflecting each column splice and
+preserving the line count. The final law instantiates the actual
+full-row mask on both boards. No assumptions about reachability,
+normalization or occupancy are required for these statements.
+
+The ordinary Bend checker accepts all five public laws. Isolated
+mutations reject a dropped board column, a wrong T rotation and
+a reset clear count. These proofs discharge the shape and clearing
+obligations for a future reflection quotient. Horizontal placement,
+loss and bag-draw correspondence still need proofs, so the inverse
+search continues to check both orientations explicitly.

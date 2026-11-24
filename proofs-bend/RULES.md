@@ -3,9 +3,11 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 153 public laws and thirty-seven checked example laws, with no changes
-to the game kernel or new axioms. `make test` passes on the pinned Bend 2.0.40 / Bun 1.3.9 toolchain.
-This is ordinary Bend checking; the optional BendTT kernel recheck remains unrun.
+work now supplies 166 public laws and 38 checked example laws, with no changes
+to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
+and Bun 1.3.9. The reflection extension passed `make check` and the three
+targeted mutations. The complete `make test` suite and optional BendTT kernel
+recheck were skipped for this extension.
 
 Subsequent sequential work is tracked in `PROGRESS.md`. `full_rows_exact` now
 proves that the executable full-row mask agrees with a structural cell read and
@@ -13,6 +15,16 @@ the conjunction of all ten cells, for every board and row index. This includes
 rows 20..31; indices >=32 read false. Iterated clearing and placement are established by the subsequent laws below. `collapse_column_exact` and `collapse_board_exact` establish
 single-row deletion independently of row selection, for every column/board and
 row index. The original 22-law snapshot below is retained as provenance.
+
+The five reflection laws establish that reversing the ten raw column words is
+an involution, reflected canonical pieces match the entire packed shape
+including its offsets, and column reversal preserves the exact full-row mask.
+They prove that the actual clearing loop commutes with reflection for every
+fuel, mask, initial line count and stop flag. The composed law supplies each
+board's own full-row mask, initializes the count to zero and checks the actual
+clearing stage. These laws include overflow bits and arbitrary pre-clear boards.
+Horizontal merge, loss and bag-draw commutation remain open.
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) records the search implications.
 
 `collapse_column_count` and `collapse_full_row_count` additionally establish the
 exact cell cost of that deletion: zero/one for a column and ten for a full row.
