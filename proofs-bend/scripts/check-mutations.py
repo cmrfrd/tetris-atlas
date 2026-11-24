@@ -20,6 +20,8 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('inverse-partition-drop-right', 'case Nil{}: right', 'case Nil{}: Nil{}', 'split_member', 'Proofs/InversePartition.bend', 'Rules/InversePartition.bend'),
+    ('inverse-partition-drop-later', 'case Con{first, later}: append(first, merged(later))', 'case Con{first, later}: first', 'split_chunks', 'Proofs/InversePartition.bend', 'Rules/InversePartition.bend'),
     ('row-address-discard-older', 'case 1n+p Con{row, older}: at(p, older)', 'case 1n+p Con{row, older}: at(p, [])', 'positional', 'Proofs/ReturnRowAddress.bend', 'Rules/ReturnRowAddress.bend'),
     ('row-address-discard-match', 'case 0n Con{row, older}: Some{Cursor.Cursor{row, older}}', 'case 0n Con{row, older}: None{}', 'positional', 'Proofs/ReturnRowAddress.bend', 'Rules/ReturnRowAddress.bend'),
     ('row-address-wrong-stride', 'Nat.mul(104n, zero_based_id)', 'Nat.mul(100n, zero_based_id)', 'third_file_slot', 'Examples/ReturnRowAddress.bend', 'Rules/ReturnRowAddress.bend'),

@@ -1,5 +1,6 @@
 # Checked rule contracts. Open research obligations live in OBLIGATIONS.md.
 import Base
+import ./Rules/InversePartition.bend as InversePartition
 import ./Rules/InverseState.bend as InverseState
 import ./Tetris/Game.bend as Game
 import ./Rules/Geometry.bend as Geometry
@@ -1825,6 +1826,22 @@ law inverse_mask_grid_bridge:
   for +column: Nat
   {Inverse.masks(piece,Policy.AtlasMove{rotation,column},Placement.landing_shift(Game.read_window(column,board),Game.shape(piece,rotation))) ==
     Submasks.actual(board,Game.shape(piece,rotation),column) : +List<U32>}
+
+# A response into a merged target supplies a response into one chunk and the same guard for the other draws.
+law inverse_partition_split:
+  for +turn: Game.Turn
+  for +chunks: +List<+List<Game.State>>
+  for +other_draws: Bool
+  for checked: InversePartition.Guarded(turn, InversePartition.merged(chunks), other_draws)
+  InversePartition.PartReply(turn, chunks, other_draws)
+
+# A chunk response and the other-draw guard supply a response into the full target.
+law inverse_partition_join:
+  for +turn: Game.Turn
+  for +chunks: +List<+List<Game.State>>
+  for +other_draws: Bool
+  for checked: InversePartition.PartReply(turn, chunks, other_draws)
+  InversePartition.Guarded(turn, InversePartition.merged(chunks), other_draws)
 
 # Guarantees: every child and static piece/move/shift bucket produces at most sixteen parent entries.
 # Why it matters: inverse work can be scheduled one small bucket at a time.

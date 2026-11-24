@@ -1076,3 +1076,22 @@ and reference receipts under `artifacts/phase-two-302-partitioned/`
 have SHA-256 digests
 `165df3a13a537dff4acc65786b1045d90fca66a6538dd4830a40e644d49f3700`
 and `e7a5aa85304e92fd6f0513ec55969bc59d2c029a3b94036b5645f20ce758deb7`.
+
+### Prove the partition step in Bend2
+
+`inverse_partition_split` and `inverse_partition_join` prove
+both directions of the partition equivalence for an arbitrary
+finite list of target chunks. The selected response uses
+`Policy.play_move` on the actual visible turn and requires
+membership of the complete resulting Game state, including
+the remaining bag. A reply into the concatenated list supplies
+a reply into a chunk. A reply into any chunk supplies a reply
+into the concatenated list. The other draws' Boolean guard
+travels with the checked response through both constructions.
+Invalid plays and top-outs cannot witness a response.
+
+The laws concern the exact supplied target lists. Range
+exhaustiveness, file binding and the independent enumerations
+remain computational checks. The ordinary proof entries,
+proof controls and both targeted mutations pass. The mutations
+remove the right side of a join or discard the later chunks.

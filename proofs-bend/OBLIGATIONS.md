@@ -3264,3 +3264,14 @@ reproduces all 24,860 monolithic rows. The full 302-board search,
 closure outside this menu and entry from empty remain open.
 The full and optional Bend suites were skipped. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#partition-the-larger-full-height-inverse-check).
+
+## Prove the selected-draw partition equivalence
+
+Bend2 proves both directions of the finite partition law over
+actual successful Game moves and exact successor membership.
+The proof carries the unchanged other-draw guard. The ordinary
+proof gate, certificate and entry controls, and two targeted
+mutations pass. Filesystem binding and range coverage are
+checked by the research runner, and the full 302-board run
+remains open. The full and optional Bend suites were skipped.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prove-the-partition-step-in-bend2).

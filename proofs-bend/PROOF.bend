@@ -1,4 +1,5 @@
 import Base
+import ./Proofs/InversePartition.bend as InversePartition
 import ./Proofs/InverseState.bend as InverseStateProof
 import ./Rules/Policy.bend as Policy
 import ./LAWS.bend as Laws
@@ -852,6 +853,12 @@ def Laws.live_landing_shift_in_grid(board,piece,rotation,column,live):
 
 def Laws.inverse_mask_grid_bridge(board,piece,rotation,column):
   InverseGridProof.mask_bridge(board,piece,rotation,column)
+
+def Laws.inverse_partition_split(turn, chunks, other_draws, checked):
+  InversePartition.split_chunks(turn, chunks, other_draws, checked)
+
+def Laws.inverse_partition_join(turn, chunks, other_draws, checked):
+  InversePartition.join_chunks(turn, chunks, other_draws, checked)
 
 def Laws.inverse_parent_bucket_bound(child,piece,rotation,column,shift):
   InverseGridProof.bucket_bound(child,piece,Policy.AtlasMove{rotation,column},shift)
