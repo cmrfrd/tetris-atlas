@@ -995,6 +995,51 @@ final boards. A novel handoff from 94 cells must have 130,
 Evidence is indexed by `artifacts/phase-four-84/deep-delivery.json`,
 SHA-256 `c4c3227cf14bcce6847a453db17abc6b0fab01935302542e414cc4c210eca4f5`.
 
+## Narrow the last 84-cell route and start the 94-cell tiers
+
+Separate final-bag opening checks run at 400,000 placement
+probes per draw for each of the last 21 destinations. Both
+placement orders exclude 16 destinations. Five remain for
+the last 84-cell start. A separate two-bag reverse search
+undoes the one clear by restoring the cleared row and
+requiring the last placement to fill it. It checks the
+hard-drop surface, all remaining pieces and exact live
+parents. Both enumerations pass small clear and no-clear
+controls, but all 21 destination queries hit resource limits.
+The mixed draw check also reaches its cap in both orders
+for all seven openings against the five survivors.
+
+For 94-cell starts, a novel 130-cell handoff requires two
+clears in the first two bags. A row and column enumeration
+agrees on all 1,074 source-specific deletion variants.
+The variants include fewer than two deleted original rows
+because a clear may occur above the original stack. A direct
+bucket check and a transposed bitmap agree across the full
+3,102,525-row carrier. The screen leaves the 130-cell route
+open for 39 of the 107 starts, with 337,377 pairs across
+65,826 destinations. The other 68 need a 140- or 150-cell
+handoff. The host screen takes 104.43 seconds with 149.0 MiB
+peak process RSS.
+
+All 254 relevant slices already have verified receipts.
+Joining them reduces the 130-cell upper to 27,557 destinations
+and 140,400 pairs, with the same 39 sources. The wider scan
+resumes from 3,004 verified slices.
+
+Bend inversion and a row-based verifier agree on 72 rank-one
+partitions for the 140-cell budget of 168 and the 150-cell
+budget of 178. At 168 the single remaining I, S, Z and T
+masks have 36, 55, 58 and 145 high-pressure rows. At 178
+all four high-pressure layers are empty. A route facing one
+of those last pieces therefore needs a clear before that
+last move. Lower-pressure paths remain possible. Combining
+the verified bands and filtering by source geometry reduces
+the rank-one inputs from 212,779 rows to 32,260. Higher ranks
+and the all-order final-bag verdicts remain open.
+
+Evidence is indexed by `artifacts/phase-four-94/delivery.json`,
+SHA-256 `1c74acb1695bfd06dd37b3912dee0b73db5d5b1ca20730c5edbd095c26a1ecb6`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.

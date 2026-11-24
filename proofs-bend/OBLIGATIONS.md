@@ -341,10 +341,12 @@ whose 130-cell branch was already excluded. The final-bag
 search and the 140-cell reachability screen exclude 13 more.
 Deeper final-bag checks and the two-bag mixed draw test
 exclude 11 of those 12 starts. One 84-cell start still has
-21 possible 130-cell handoffs and requires exactly one clear
-on the branch reaching a novel handoff. This start, the 107
-94-cell starts, the global 130-cell verdict and policy closure
-remain open.
+five possible 130-cell handoffs and requires exactly one clear
+on the branch reaching a novel handoff. At 94 cells, the
+two-clear branch to 130 cells remains possible for 39 starts.
+The other 68 require a 140- or 150-cell handoff. Rank one is
+checked for both budgets. The remaining starts, global
+130-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

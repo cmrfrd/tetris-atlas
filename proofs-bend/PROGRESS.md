@@ -5326,3 +5326,12 @@ and separates final-bag opening budgets. Eleven of the last 12
 starts are excluded. The remaining start has 21 possible
 130-cell destinations. The next catalog tier has 107 starts
 at 94 cells.
+
+## Narrow the last 84-cell route and start the 94-cell tiers
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+narrows the single 84-cell start to five possible handoffs.
+At 94 cells, the two-clear intersection and prefix replay
+retain 39 sources and 27,557 destinations for the 130-cell
+branch. The first four suffix masks at the 140- and 150-cell
+budgets pass dual enumeration in 72 partitions.
