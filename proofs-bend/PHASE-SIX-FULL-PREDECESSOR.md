@@ -170,7 +170,7 @@ The four 108-cell additions alone cannot close this cycle. From
 74 cells, two bags can leave at most 130 at phase zero. At budget
 158, the independent inverse audit checks the 63 suffix masks
 for those four targets and finds the six-piece layer after I
-empty. A return through the wider 112-board union remains open.
+empty. The next section checks the wider 112-board union.
 
 The full catalog now has 31,942 options. Independent rank
 checking streams 39,788,596 endpoint edges and prunes to 713,
@@ -182,6 +182,46 @@ return obstruction are indexed by
 `artifacts/phase-eight-shell-118/delivery.json` at revision
 `a4da848e`, SHA-256
 `6bfa8c7e6792ccf5c09b4b4993f98185d726130cfd750d38ae6ab1fc9c885e52`.
+
+## Exclude the 112-board cycle through the 74-cell board
+
+Freeze the 112 new phase-eight destinations. Two bags from the
+74-cell board leave at most 130 phase-zero cells, and the third
+bag has an occupancy budget of 158. The conservative reverse
+pass verifies 35 masks. The upper layer after I has 219 boards,
+and its independently checked first-I preimage contains 3,399
+phase-zero candidates. Any phase-zero board able to force the
+third bag into these 112 must belong to that preimage.
+
+A legal hard drop adds cells without removing old cells except
+when it clears a full row. Each such clear deletes one row and
+shifts all higher rows down equally across the ten columns, by
+the Bend law `collapse_board_exact`. Thus the surviving original
+rows remain in order at the bottom of any descendant, and the
+corresponding rows still contain the original cells. A candidate
+with area `a` after two bags allows at most `(130-a)/10` original
+rows to be deleted. Some clears may instead delete rows added
+above the source.
+
+The row filter excludes every first-I preimage from the anchor.
+Its dynamic program and an exhaustive enumeration of deleted
+row subsets agree on all 176 candidates at 110 cells, 781 at
+120 and 2,442 at 130. This excludes a guaranteed three-bag return
+from the 74-cell board to the 112 under arbitrary legal placements.
+An independent application of the row filter directly to the
+third-bag endpoints leaves eight compatible destinations, so
+the direct endpoint filter alone would not suffice.
+
+The first exact reverse pass took 147.91 seconds at 155.0 MiB
+peak RSS per observed command. Its first audit assumed one
+destination per policy. The corrected audit checks every
+destination against its accepted return to the same anchor.
+The upper pass took 53.10 seconds at 136.0 MiB. A forward run
+over all shortlisted phase-zero boards timed out. Its result
+is unnecessary for the anchored exclusion, which uses the full
+preimage. Evidence is indexed by
+`artifacts/phase-zero-to-112-anchor/delivery.json`, SHA-256
+`efe646d0b00fb21c5f4abe3418122f24aba98050668f142b8ca4f6e8e1419adc`.
 
 ## Evidence and limits
 

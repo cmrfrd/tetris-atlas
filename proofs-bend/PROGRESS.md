@@ -5006,3 +5006,11 @@ same 74-cell phase-four board in two bags. The exact three-bag
 return through the four 108-cell additions is impossible, and
 the 112-board union remains open. Independent compact-action
 replay passes 433,440 orders and rejects 86 action mutations.
+
+## Exclude the 74-cell return into all 112 new phase-eight boards
+
+[PHASE-SIX-FULL-PREDECESSOR.md](PHASE-SIX-FULL-PREDECESSOR.md)
+verifies the 3,399-board necessary first-I preimage at the complete
+130-cell phase-zero bound. Old row inclusion rules out every
+candidate as a two-bag descendant of the fixed 74-cell anchor.
+The three-bag return from this anchor into the 112 is impossible.
