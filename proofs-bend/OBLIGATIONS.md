@@ -246,6 +246,13 @@ phase-four target has 183 cataloged candidates requiring
 additional checks. The unrestricted phase-zero search remains
 unresolved.
 
+[PHASE-FOUR-WIDE-RENEWAL.md](PHASE-FOUR-WIDE-RENEWAL.md) checks a
+fixed I, J, L prefix that rules out the 183 remaining cataloged
+phase-four targets from each of the 44 phase-six starts. Combined
+with the renewal bound, this excludes a closed family restricted
+to the 321 phase-eight starts, the 44 phase-six starts and the
+cataloged phase-four boards. The unrestricted goal remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

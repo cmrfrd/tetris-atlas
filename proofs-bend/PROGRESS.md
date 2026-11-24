@@ -4922,3 +4922,11 @@ finds no matches in 429,078 stored four-bag endpoints.
 Conservation and an exact I-first inverse exclude closure
 that uses both current phase-eight and phase-four slices,
 even with arbitrary legal placements.
+
+## Exclude the wider phase-four target from all 44 phase-six starts
+
+[PHASE-FOUR-WIDE-RENEWAL.md](PHASE-FOUR-WIDE-RENEWAL.md) checks
+all legal placements of a fixed I, J, L prefix. None can reach
+the required upper layer for the 183 phase-four candidates.
+The streamed verifier uses about half the peak RSS of the
+batch-reading verifier.

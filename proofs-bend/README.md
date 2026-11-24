@@ -181,6 +181,10 @@ four-bag phase-eight starts and the occupancy gap on renewal.
 [PHASE-ZERO-RENEWAL.md](PHASE-ZERO-RENEWAL.md) excludes five-bag
 renewal through the current phase-four slice.
 
+[PHASE-FOUR-WIDE-RENEWAL.md](PHASE-FOUR-WIDE-RENEWAL.md) verifies
+that the 44 phase-six starts cannot force a handoff into the
+wider cataloged phase-four target.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 
