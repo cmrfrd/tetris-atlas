@@ -32,6 +32,13 @@ family needs phase-two and phase-four boards outside the
 current catalog. Finding them and guaranteeing entry
 remain open.
 
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) checks
+both orientations of the menu and rules out closure
+within its 69 first-round survivors even with arbitrary
+legal placements. A reachable closed family needs
+phase-two and phase-four boards beyond the 18 and 20
+respective boards in those slices.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

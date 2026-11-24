@@ -88,3 +88,6 @@ measurement. At source revision `6a16594e`, the delivery receipt under
 `d94b28db622d96fc990f1d8e5030230245369d9143dc966b44c336691704ba25`.
 Focused replay and its two negative controls passed. Full Bend, optional
 and root Rust suites were skipped for this documentation-only change.
+
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) extends the checks
+to both orientations of the catalog.

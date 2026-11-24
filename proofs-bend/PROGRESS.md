@@ -4608,3 +4608,12 @@ contains one phase-four start. Its policy passes compiled
 Bend replay for all 5,040 orders. The phase-six obstruction
 also blocks this singleton, so a reachable closed family
 needs new phase-two and phase-four boards.
+
+
+## Test both orientations for renewal
+
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) expands the
+projection to 69 first-round survivors. Closure is empty.
+Compiled Bend replay verifies both full-capacity handoffs
+into the 18 phase-two boards. The full phase-six I-first
+upper layer for the 20 phase-four boards is empty.

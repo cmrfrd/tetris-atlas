@@ -81,6 +81,9 @@ extends its reached S-first route through bag seven.
 [PHASE-FOUR-PRUNING.md](PHASE-FOUR-PRUNING.md) checks one-bag
 entry and closure beyond the recorded catalog placements.
 
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md) checks renewal
+across both orientations of the surviving catalog.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for whole-bag policy catalogs.
 
