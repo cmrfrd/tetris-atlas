@@ -16,6 +16,12 @@ is supplied.
 
 ## Current claims
 
+[THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) excludes
+guaranteed entry to the 33 first-round boards from empty
+at any positive bag boundary. It also rules out every
+nonempty subset as a closed family at bag boundaries.
+Larger safe targets remain open.
+
 [PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) verifies a complete
 seventh-bag handoff at one reached phase-zero board and
 partial coverage at another. The 10,440-option menu has

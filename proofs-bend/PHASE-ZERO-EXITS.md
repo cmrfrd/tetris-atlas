@@ -90,3 +90,8 @@ audit at 47 MiB. The delivery digest is
 `dae04aeac7591ea77ee6a65685d997a1564b182ac27f0a17e4533b015e8f213e`.
 Focused checks passed. The full Bend, optional and Rust
 suites were skipped for this documentation-only change.
+
+
+[THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) checks the
+33 first-round boards against arbitrary placements and
+excludes guaranteed positive-time entry from empty.

@@ -74,6 +74,10 @@ bounding the phase-two return into its 92 phase-zero boards.
 closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
+[THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) checks
+the first-round closure family at full board capacity and
+rules out guaranteed entry from empty at any bag horizon.
+
 [PHASE-ZERO-EXITS.md](PHASE-ZERO-EXITS.md) checks two reached
 routes through bag seven and updates the closure audit.
 

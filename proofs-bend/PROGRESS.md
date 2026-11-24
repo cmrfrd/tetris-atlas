@@ -4542,3 +4542,12 @@ closure after the third.
 continuations. The two routes cover 55,794,215,340,864,000
 seven-bag orders. The larger menu adds one first-round
 survivor and still has empty closure after three rounds.
+
+
+## Rule out entry to the 33-board closure candidate
+
+[THIRTY-THREE-TARGET.md](THIRTY-THREE-TARGET.md) checks the
+phase-zero and phase-two targets at full capacity. The only
+phase-four predecessor of the phase-two targets lies inside
+the already excluded phase-four target. Composing the
+five cases rules out guaranteed entry at any bag horizon.
