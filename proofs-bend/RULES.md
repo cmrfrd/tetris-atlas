@@ -3,7 +3,7 @@
 The executable remains `Tetris/Game.bend` from kernel commit `167ef832`, SHA-256
 `ad6aae79b2ea9f77b1f3f39ca9d54875912ec409c4075919b291261c93a6e2ec`.
 The original rule extension added eleven laws to the existing eleven. Subsequent
-work now supplies 186 public laws and 51 checked example laws, with no changes
+work now supplies 188 public laws and 55 checked example laws, with no changes
 to the game kernel or new axioms. The ordinary checker uses pinned Bend 2.0.40
 and Bun 1.3.9. The reflection extension passed `make check` and the targeted
 reflection mutations. The complete `make test` suite and optional BendTT kernel
@@ -38,6 +38,9 @@ is included. The sharded version adds four laws for composition of local
 checks, physical steps, arbitrary prefixes and actual initialization.
 The entry-plan laws prove finite progress into a target and compose that
 entry with recurring closure from `Game.init()`.
+A checked bank of nonempty return trees can reuse one tree from each
+exact return state. Two laws compose that bank with a checked finite
+entry tree and specialize the result to the actual new game.
 Exact word comparison now uses `U32.is_eq` and carries a proof of
 soundness on every bit. The policy laws also establish complete list
 membership and priority for the first matching visible turn.

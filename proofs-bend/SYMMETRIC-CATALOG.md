@@ -796,3 +796,39 @@ The ordinary proof gate and proof controls pass with 186 public laws
 and 51 examples. Focused mutations reject dropping the tail, skipping
 the first reply and ignoring a column word. The full suite and optional
 BendTT check were skipped for this change.
+
+## Compose a bank of return programs
+
+`ReturnBank.closed` checks a finite table of exact states and return
+trees. Every stored tree must contain a response and lead back to a
+state in the table. At a terminal leaf the controller selects the tree
+for the actual successor. Until then it keeps only the current tree
+cursor and responds to the visible draw with the existing Game move.
+
+`Laws.return_bank_prefix` composes a checked entry tree with this
+closed table for every finite legal prefix. `Laws.return_bank_new_game`
+specializes the result to the empty board with a full bag. The earlier
+DAG soundness theorem supplies a checked return tree for an accepted
+graph. This bank executable works on trees. Direct execution from shared
+or disk-backed DAG rows still needs a correspondence proof.
+
+The ordinary four-entry checker, proof controls and both targeted
+mutations pass. Four examples cover a successful local handoff,
+tree selection after a terminal leaf, a missing destination and
+an attempted restart with no move. The full suite and optional BendTT
+check were skipped. No concrete closed bank and entry pair has passed
+the new checker yet.
+
+## Finish the 120-cell fixed-triple screen
+
+An independent audit reconciles all 527 shards and the earlier
+forward receipts across the complete 134,886-start carrier.
+The fixed-triple sweep excludes 94,486 starts in 5,819,818,098
+Game probes. The earlier full-bag receipts exclude another 244
+starts outside that set. Of the other rows, 1,734 have a prior
+open result and 38,422 have not received a full-bag query.
+The four-worker selected-ordinal search is running on those 38,422.
+
+The reconciliation is
+`artifacts/phase-zero-reflected-low-120/filter-scope-audit.json`,
+SHA-256 `2a24f54d8b0484d4dd81735ac5d939c4e86a7d2c53aaa3fa29fcc4f24ff9313d`.

@@ -19,3 +19,4 @@ import ./Return.bend as ReturnExamples
 import ./ReturnDag.bend as ReturnDagExamples
 import ./JReturn.bend as JReturnExamples
 import ./BoundedReturnDag.bend as BoundedReturnDagExamples
+import ./ReturnBank.bend as ReturnBankExamples

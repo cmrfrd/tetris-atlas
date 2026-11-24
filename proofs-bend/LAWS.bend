@@ -23,6 +23,7 @@ import ./Rules/BagPartition.bend as BagPartitionSpec
 import ./Rules/FiveBag.bend as FiveBagSpec
 import ./Rules/Return.bend as Return
 import ./Rules/ReturnDag.bend as ReturnDag
+import ./Rules/ReturnBank.bend as ReturnBank
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
@@ -1074,6 +1075,26 @@ law return_graph_all_rows:
   for checked: {ReturnDag.check(nodes, goal) == True{} : Bool}
   ReturnDag.Programs(nodes, goal)
 
+
+# A checked entry tree and a closed bank of nonempty return programs cover every legal prefix.
+# Why it matters: verified finite programs can be reused after reaching any bank state.
+law return_bank_prefix:
+  for +pieces: +List<Game.Piece>
+  for +rows: +List<ReturnBank.Row>
+  for +entry: Return.ReturnTree
+  for +state: Game.State
+  for closed: {ReturnBank.closed(rows) == True{} : Bool}
+  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, state) == True{} : Bool}
+  {ReturnBank.run(pieces, rows, entry)(state) == True{} : Bool}
+
+# A checked entry from actual init can use the bank once it reaches a bank state.
+law return_bank_new_game:
+  for +pieces: +List<Game.Piece>
+  for +rows: +List<ReturnBank.Row>
+  for +entry: Return.ReturnTree
+  for closed: {ReturnBank.closed(rows) == True{} : Bool}
+  for accepted: {Return.check(entry, Return.Atlas{ReturnBank.starts(rows)}, Game.init()) == True{} : Bool}
+  {ReturnBank.run(pieces, rows, entry)(Game.init()) == True{} : Bool}
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.

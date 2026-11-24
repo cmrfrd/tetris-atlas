@@ -50,6 +50,7 @@ import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Return.bend as ReturnProof
 import ./Proofs/ReturnDag.bend as ReturnDagProof
+import ./Proofs/ReturnBank.bend as ReturnBank
 import ./Proofs/BoundedReturnDag.bend as BoundedReturnDagProof
 import ./Proofs/Solid.bend as SolidProof
 import ./Proofs/Potential.bend as PotentialProof
@@ -622,6 +623,12 @@ def Laws.return_graph_sound(nodes, goal, root, state, depth, checked):
 def Laws.return_graph_all_rows(nodes, goal, checked):
   ReturnDagProof.programs(nodes, goal, checked)
 
+
+def Laws.return_bank_prefix(pieces, rows, entry, state, closed, accepted):
+  ReturnBank.run_closed(pieces, rows, entry, state, closed, accepted)
+
+def Laws.return_bank_new_game(pieces, rows, entry, closed, accepted):
+  ReturnBank.run_closed(pieces, rows, entry, Game.init(), closed, accepted)
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)

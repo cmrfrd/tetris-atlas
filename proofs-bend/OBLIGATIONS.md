@@ -3099,3 +3099,18 @@ The ordinary four-entry gate, proof controls and targeted mutations
 pass. The full suite and optional BendTT check were skipped. A
 complete recurring policy certificate still needs concrete evidence.
 See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#check-native-word-equality-and-stop-at-the-first-match).
+
+## Recurring return banks and the reconciled fixed-triple carrier
+
+A closed return bank now supplies a new-game survival theorem when
+paired with a checked finite entry tree from actual init. Each local
+tree must answer every available draw, make progress and terminate
+in the same bank. Ordinary Bend and the negative controls pass.
+A concrete bank and initial entry, an executable shared-DAG lift,
+the full suite and the optional BendTT gate remain open.
+
+The full reflected 120-cell prefix audit excludes 94,730 starts
+after combining both sets of receipts. Of the remaining 40,156,
+1,734 retain a prior UNKNOWN and the other 38,422 enter the running
+filtered full-bag pass. The exclusion is scoped to the tested target.
+See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).

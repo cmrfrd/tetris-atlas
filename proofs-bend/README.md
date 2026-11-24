@@ -32,6 +32,12 @@ checks all legal draws at each level and passes unused draws to the recurring
 policy after reaching its target. This supports certificates whose recurring
 set begins after the opening.
 
+The [return-bank checker](SYMMETRIC-CATALOG.md#compose-a-bank-of-return-programs)
+offers a second certificate format for recurring play. Each exact return
+state has a nonempty online return tree that ends at another bank state.
+The controller reuses the existing finite return-tree checks at the
+boundaries and accepts a separately checked entry tree.
+
 [T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
 actual T24 opening and one online return program covering all 720 residual
 first-bag orders into 41 exact C states. `make check` checks that large fixture
