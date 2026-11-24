@@ -78,9 +78,12 @@ bag, regardless of the fifth-bag moves.
 
 The two previously reached phase-eight winners have 68
 cells and fall outside the exact predecessor family. This
-increment certifies finite survival from new boards. Their
-reachability from empty, unrestricted closure and guaranteed
-entry from empty remain open.
+increment certifies finite survival from new boards. A later
+full-height check rules out guaranteed entry into this family
+from empty and closure restricted to it. Whether a particular
+sequence can reach one of these boards, and whether a larger or
+different family can close, remain open.
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md)
 
 ## Check resources and evidence
 

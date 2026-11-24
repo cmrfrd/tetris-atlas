@@ -4955,3 +4955,13 @@ phase-zero branch.
 tiers and rules out closure through all 2,776 cataloged phase-four
 boards when the phase-eight slice is restricted to the current 321.
 The exclusion allows arbitrary legal placements between those slices.
+
+## Exclude the current phase-eight target at full height
+
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md) excludes
+170- and 180-cell starts and completes the phase-zero predecessor
+classification for the 321 phase-eight boards. The full-height
+phase-two inverse and counterprefix replay exclude every guaranteed
+handoff into the complete 56-board predecessor set. The adversary
+can avoid the 321 from empty at every bag boundary, and no closed
+policy can use a phase-eight slice contained in the 321.

@@ -193,9 +193,10 @@ through the 122-cell bound.
 44 additional five-bag starts and tests the incoming renewal
 route into the combined 56-board family.
 
-[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md) rules out
-150- and 160-cell five-bag starts and excludes every cataloged
-phase-four board from closure through the current phase-eight family.
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md) classifies all
+56 phase-zero predecessors of the 321-board phase-eight family.
+The full-height phase-two obstruction rules out guaranteed entry
+from empty and closure restricted to that phase-eight family.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.

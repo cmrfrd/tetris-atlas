@@ -959,6 +959,13 @@ Differentiate completed layers from capped or omitted dependencies, and
 replay any first-piece branch graft as a full bag.
 
 
+For full-height return exclusions, follow
+[PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md). Apply occupancy
+and bag conservation before reusing lower inverse layers. Bind each fixed draw
+prefix to a complete suffix layer, then independently replay any counterprefix
+against every placement. State the exact target family when lifting a one-bag
+obstruction to repeated bag boundaries.
+
 For compact bag handoffs, follow [COMPACT-PHASE-ZERO.md](COMPACT-PHASE-ZERO.md).
 Bind every exact leaf to its checked continuation and validate the
 weighted endpoint histogram before expanding a frontier. Require

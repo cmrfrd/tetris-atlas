@@ -121,7 +121,7 @@ To guarantee a return into the 321 from one of those
 boards, the policy must handle a branch that reaches
 150 phase-zero cells. Only a 94-cell phase-four board
 can reach that count in two bags. Such a branch must
-clear zero lines in those two bags. The next search resolves that branch and checks the 160-cell tier.
+clear zero lines in those two bags. The next search resolves that branch and checks all higher tiers.
 [PHASE-ZERO-HIGH-RETURN.md](PHASE-ZERO-HIGH-RETURN.md)
 
 ## Evidence and resource bounds
