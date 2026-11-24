@@ -26,6 +26,7 @@ import ./Rules/ReturnDag.bend as ReturnDag
 import ./Rules/ReturnBank.bend as ReturnBank
 import ./Rules/ReturnCursor.bend as ReturnCursor
 import ./Rules/ReturnGraphBank.bend as ReturnGraphBank
+import ./Rules/SharedReturnGraph.bend as SharedReturnGraph
 import ./Rules/BoundedReturnDag.bend as BoundedReturnDag
 import ./Rules/Solid.bend as Solid
 import ./Rules/Potential.bend as Potential
@@ -1147,6 +1148,34 @@ law return_graph_bank_new_game:
   for closed: {ReturnGraphBank.closed(bank) == True{} : Bool}
   for accepted: {ReturnDag.accepts(graph, Return.Atlas{ReturnGraphBank.starts(bank)}, root, Game.init(), depth) == True{} : Bool}
   {ReturnGraphBank.run(pieces, bank, ReturnCursor.find(graph, root)) == True{} : Bool}
+
+# A checked block of newest rows and its checked suffix compose over the exact original row table.
+law return_graph_prefix_join:
+  for +count: Nat
+  for +rows: +List<ReturnDag.DagNode>
+  for +goal: Return.ReturnTarget
+  for +head: {SharedReturnGraph.check_prefix(count, rows, goal) == True{} : Bool}
+  for tail: {ReturnDag.check(SharedReturnGraph.suffix(count, rows), goal) == True{} : Bool}
+  {ReturnDag.check(rows, goal) == True{} : Bool}
+
+# A single shared row check and checked roots prove bank closure.
+law shared_return_graph_closed:
+  for +roots: +List<SharedReturnGraph.Root>
+  for +graph: +List<ReturnDag.DagNode>
+  for +checked: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
+  {ReturnGraphBank.closed(SharedReturnGraph.attach(roots, graph)) == True{} : Bool}
+
+# The shared-row closure checker and an accepted actual entry cover every legal prefix.
+law shared_return_graph_new_game:
+  for +pieces: +List<Game.Piece>
+  for +roots: +List<SharedReturnGraph.Root>
+  for +graph: +List<ReturnDag.DagNode>
+  for +entry: +List<ReturnDag.DagNode>
+  for +id: Nat
+  for +depth: Nat
+  for closed: {SharedReturnGraph.closed(graph, roots) == True{} : Bool}
+  for accepted: {ReturnDag.accepts(entry, Return.Atlas{SharedReturnGraph.starts(roots)}, id, Game.init(), depth) == True{} : Bool}
+  {ReturnGraphBank.run(pieces, SharedReturnGraph.attach(roots, graph), ReturnCursor.find(entry, id)) == True{} : Bool}
 
 # Guarantees: The fast column predicate accepts exactly a low run of occupied bits followed only by zero bits, for every raw U32 including zero and all ones.
 # Why it matters: Compact boundary profiles must not silently accept buried holes; the proof covers increment wrap rather than assuming a live-column bound.

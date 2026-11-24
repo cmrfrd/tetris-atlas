@@ -20,6 +20,10 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {Rules.state_bag(state) == 0 : U32}"""
 mutations = [
+    ("shared-graph-omits-root-check", "Bool.and(Dag.root_matches(state, depth, Cursor.as_node(Cursor.find(graph, id))), check_roots(rest, graph))",
+     "check_roots(rest, graph)", "attach_checked", "Proofs/SharedReturnGraph.bend", "Rules/SharedReturnGraph.bend"),
+    ("shared-graph-skips-row-in-block", "Bool.and(Dag.local(row, older, goal), check_prefix(p, older, goal))",
+     "check_prefix(p, older, goal)", "prefix_join", "Proofs/SharedReturnGraph.bend", "Rules/SharedReturnGraph.bend"),
     ("graph-bank-skips-restart", "case Cursor.Reached{state}: later(lookup(bank, state))",
      "case Cursor.Reached{state}: later(None{})", "resume_checked",
      "Proofs/ReturnGraphBank.bend", "Rules/ReturnGraphBank.bend"),

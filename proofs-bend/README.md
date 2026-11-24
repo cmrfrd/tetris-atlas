@@ -42,6 +42,9 @@ follows individual DAG moves with shared suffixes. A
 [closed graph bank](SYMMETRIC-CATALOG.md#renew-using-checked-dag-cursors)
 can replace a completed cursor with another accepted graph, so a
 new-game certificate can keep the shared row representation.
+The [shared-row checker](SYMMETRIC-CATALOG.md#check-shared-return-rows-by-block)
+validates one row table once for all its roots and composes separately
+checked row blocks.
 
 [T24-RETURN.md](T24-RETURN.md) now supplies literal ordinary Bend proofs for the
 actual T24 opening and one online return program covering all 720 residual

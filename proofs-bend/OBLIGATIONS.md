@@ -3143,3 +3143,20 @@ The filtered 120-cell search now has 4,608 checked starts from its
 38,422-start cohort, with 1,856 exclusions and 2,752 open results.
 No positive certificate exists in this checked slice. Four workers
 continue the pass. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).
+
+## Shared return-row validation and remapping
+
+The Bend2 shared-table checker proves bank closure after one graph
+check plus exact root matches. A block-join theorem allows separate
+workers to produce checks against the same immutable older suffix
+and target. Ordinary checking and both targeted mutation checks
+pass. The full suite and optional BendTT gate were skipped.
+Disk-backed reader correspondence and an actual closed bank remain
+open.
+
+An independent audit maps ten accepted finite programs from 2,090
+source rows to 2,070 shared rows and verifies every exact rewritten
+reference. Compiled input binding passes and the full check is
+queued. The separate filtered search has checked 6,912 starts,
+with 2,649 exclusions and 4,263 still open. The four-worker pass
+continues. See [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md).

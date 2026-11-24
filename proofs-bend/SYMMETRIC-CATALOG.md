@@ -878,3 +878,31 @@ and two targeted mutations pass. The full suite and optional BendTT
 check were skipped. A concrete accepting closed bank, bounded
 disk-reader correspondence and guaranteed entry into such a bank
 remain open.
+
+## Check shared return rows by block
+
+`SharedReturnGraph.check` validates one immutable row table and
+checks each requested root against its exact board, bag and rank.
+Each bank entry then refers to the same table. Bend2 proves that
+this shared check supplies bank closure and composes with an
+accepted actual new-game graph. A second proof composes a checked
+prefix block with its checked suffix. Workers can validate disjoint
+row ranges against the same older rows and target. The current
+lookup still works on in-memory lists.
+
+The ordinary checker, four literal examples and proof controls pass.
+Two targeted mutations reject skipping the root check or a row in
+a block. The full test suite and optional BendTT check were skipped.
+
+A SQLite-backed fold takes the five newly accepted phase-zero
+programs and their five reflected versions. It maps 2,090 source rows
+to 2,070 shared rows with ten roots and 42 finite targets. An
+independent byte audit checks all source rows, rewritten child
+identifiers, decreasing ranks and root states. Compiled input
+binding passes. The full compiled check is queued behind the live
+search. This fixture tests finite handoffs from phase zero into
+phase eight. A recurring bank remains open.
+
+The independent remap receipt
+`artifacts/deep-shared-return-rows/audit.json` has SHA-256
+`9f3e4dc4c7c822fbe72cf6fc9194f3ccb13795c512ba4515b3961261acc21483`.
