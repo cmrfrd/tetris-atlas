@@ -1222,3 +1222,54 @@ SHA-256 `a621f60a390430736029d0188412f99824215f69a8b898b133a76ce5e50581bd`.
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
+
+## Test the full-bag check on the global 130-cell upper set
+
+Take 512 fixed-prefix survivors from 16 checked slices across the
+carrier and the ten open destinations from the earlier 74-cell route.
+First require a placement after each of I, L and J in every possible
+draw order, with the placement chosen before the next draw is known.
+Use the verified O/S/Z/T upper layer at the end of the third draw.
+Both enumeration orders retain all 522 boards. This adaptive prefix
+adds no exclusions on the pilot.
+
+Check those same boards against exact exhausted membership in the
+4,490 phase-eight destinations. Allow every legal order after the
+first draw. Restart the 40,000-placement budget for each possible
+opening piece and count an exclusion only when both move orders
+identify the same losing opening draw. An observed cap leaves the
+board open. The full-bag check excludes all 522 boards: I defeats
+507 and L defeats the other 15, including all ten previously open
+destinations. These exclusions concern reaching this exact target
+over one bag.
+
+The initial control attempted to rediscover a previously checked
+policy within a work cap and returned unknown. The corrected control
+replays its saved witness with compiled Bend Game, checking every
+draw edge and its terminal membership. The batch driver repacks that
+witness from its seven opening responses, replays the result and
+rejects a version with the response to I removed. Newly discovered
+witnesses need separate compiled Bend certificate acceptance and
+a replay of all 5,040 orders before admission.
+
+A disjoint batch over four contiguous 4,096-row ranges of the
+carrier checks the 7,747 boards retained by the fixed-prefix screen.
+The full-bag check excludes every one in both move orders. Across
+the two batches, 8,269 distinct destinations are now excluded and
+no additional policy is accepted. The prefix replay resumed from
+4,508 verified slices. The full-bag driver is queued behind it
+and independently checks the coverage of its input slices.
+
+The largest observed worker peaked at 541.7 MiB RSS. The full-bag
+pilot took 1.32 seconds and the disjoint batch took 8.04 seconds
+with up to four Game workers. The batch driver holds at most four
+shards of up to 2,048 roots at once and retains receipts for
+resumption. Aggregate RSS was unmeasured. The inputs and receipts
+are indexed by
+`artifacts/phase-zero-expanded-130-prefix/exact-pilot-delivery.json`,
+SHA-256 `fd147b8bc0cd6eac9c696fadbb8223f6a05c03313d92edea8aef4a6ac94a0840`.
+
+The ordinary `make -C proofs-bend check` gate passes. The full
+Bend and Rust suites and optional kernel verdict were skipped.
+Classifying the rest of the global carrier, safe closure and
+guaranteed entry from empty remain open.

@@ -349,9 +349,15 @@ the two remaining 94-cell starts. The last start's fixed I/L
 prefix has an exact 52-state suffix layer for the union of
 known and possible novel handoffs. Source geometry excludes
 all 52. The guaranteed three-bag return to the 4,490 is
-excluded on the entire 2,776-board catalog. The global
-130-cell verdict, a closed policy in a broader family and
-guaranteed entry from empty remain open.
+excluded on the entire 2,776-board catalog. A full-bag
+pilot and a disjoint batch now exclude 8,269 distinct
+130-cell fixed-prefix survivors from entry to the 4,490,
+including the ten previously open destinations from the
+74-cell route. The three-draw adaptive pilot alone retained
+all 522 of its test boards. The full-bag pass over the rest
+of the global carrier is pending the prefix replay. A closed
+policy in a broader family and guaranteed entry from empty
+remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.
