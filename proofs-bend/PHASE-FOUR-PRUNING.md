@@ -53,3 +53,38 @@ one-bag and closure audit SHA-256 digests are
 Focused receipt and documentation checks passed. Full Bend, optional and
 root Rust suites were skipped for this documentation-only change. Finding
 and entering a larger closed family remains open.
+
+## Identify the only handoff into the 15 phase-two boards
+
+Use all 15 phase-two members of the first-round set as the target at budget
+202. The exact pass checks 95 of the 127 nonempty masks. Three masks hit a
+cap and 29 dependent masks are omitted. The upper-bound pass uses the
+verified layers and weakens the remaining recurrence by dropping missing
+draw constraints. Independent inverse enumeration checks the resulting upper
+layers. It supplies 119 masks in total, including the full-bag mask, whose
+upper layer contains only `00000300030307010303`.
+
+Replay the existing 162-row policy from that board against the full 15-board
+target. Both the compiled Bend certificate checker and direct Game replay
+accept. The direct replay checks all 5,040 orders and reaches the same two
+exact leaves. The checker rejects a removed leaf and a wrong
+terminal bag encoding. The first replay wrapper assembled the node list in
+reverse order and was rejected. The corrected wrapper preserves the original
+table bytes and their index order.
+
+The upper layer and the positive policy establish that this board is the
+unique full-height phase-four source that can force a one-bag handoff into the
+15. The phase-six I-first obstruction excludes a guaranteed handoff into
+that source. Consequently any bag-closed family that can be reached from
+empty must include a phase-two board outside these 15. It must also include
+a phase-four board outside the earlier 18, by the phase-six obstruction
+applied to that entire target. These are necessary conditions on the search
+for an inductive family. The new boards and a winning policy remain open.
+
+The exact and upper passes used four workers, taking 136.1 and 47.1 seconds.
+The largest observed command peaked at 216.1 MiB, an individual-process
+measurement. At source revision `6a16594e`, the delivery receipt under
+`artifacts/phase-four-rank-one/` has SHA-256
+`d94b28db622d96fc990f1d8e5030230245369d9143dc966b44c336691704ba25`.
+Focused replay and its two negative controls passed. Full Bend, optional
+and root Rust suites were skipped for this documentation-only change.

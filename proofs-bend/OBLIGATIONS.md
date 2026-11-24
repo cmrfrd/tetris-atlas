@@ -26,8 +26,11 @@ infinite play remain open.
 guaranteed entry into the seven second-round boards at
 any positive bag boundary. It also excludes closure for
 every nonempty subset of the 49 first-round boards, even
-with arbitrary legal placements. A larger closed family
-and guaranteed entry remain open.
+with arbitrary legal placements. The full-capacity
+singleton handoff further shows that a reachable closed
+family needs phase-two and phase-four boards outside the
+current catalog. Finding them and guaranteeing entry
+remain open.
 
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk

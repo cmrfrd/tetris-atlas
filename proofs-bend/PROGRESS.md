@@ -4602,3 +4602,9 @@ guaranteed entry to the seven second-round boards and safe
 closure in the 49-board first-round set. At full board
 capacity, the I-first response layer is empty for both
 possible source phases of the seven-board target.
+
+The full-capacity upper bound for all 15 phase-two boards
+contains one phase-four start. Its policy passes compiled
+Bend replay for all 5,040 orders. The phase-six obstruction
+also blocks this singleton, so a reachable closed family
+needs new phase-two and phase-four boards.
