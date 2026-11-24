@@ -4504,3 +4504,14 @@ singleton redirect changes 16 two-bag prefixes and gives a
 checked S-first path through bags three, four and five.
 The third policy covers every draw, while the compact
 handoff through bag five uses the S-first condition.
+
+
+## Widen the fourth-bag target by reflection
+
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) verifies eight reflected
+fourth-bag policies and their 22 fifth-bag programs. The
+17-board union covers every fourth and fifth bag after 166,050
+audited three-bag prefixes. The exact backward check and a
+verified upper bound still exclude guaranteed one-bag entry
+from the audited two-bag frontier. Longer entry and safe
+renewal remain open.

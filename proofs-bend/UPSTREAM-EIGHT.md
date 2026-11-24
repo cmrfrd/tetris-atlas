@@ -83,3 +83,64 @@ The inverse recurrence uses finite independent checks over
 compiled Bend Game with a separate soundness argument.
 Focused checks passed. Full Bend, optional and Rust
 suites were skipped for this documentation-only change.
+
+## Widen to 17 checked fourth-bag starts
+
+Add the previously verified phase-four handoff from
+[PHASE-CLOSURE-GAPS.md](PHASE-CLOSURE-GAPS.md) to the eight
+compact starts. Also reflect those eight compact fourth-bag
+policies and the 22 fifth-bag programs they reach. Reflect
+both the columns and the draw labels, exchanging S with Z
+and L with J. Each transformed row round-trips. Compiled
+Bend and independent Game replay check all 5,040 orders per
+reflected program. The eight reflected fourth-bag programs
+also reject a removed leaf and a wrong terminal bag.
+
+The union has 17 distinct phase-four starts with complete
+fourth- and fifth-bag policies. Five of them occur in the
+audited third-bag frontier. The two newly checked reflected
+starts account for an additional **32,421 three-bag
+prefixes** and **823,545,273,600 five-bag orders** within that
+frontier. Combining all five disjoint starts gives **166,050
+three-bag prefixes** with every continuation through bag five,
+or **4,217,935,680,000 five-bag orders**. These counts use the
+same earlier opening policy.
+
+### Recheck one-bag entry
+
+At budget 44, independently check all 127 layers for the
+nine-board union and the full 17-board target. Both
+full-bag layers are empty. The nine-board target still
+has only the earlier S-first predecessor. The 17-board
+target has two conditional predecessors, one after S and
+one after Z, related by reflection. Neither is reached
+on the audited second-bag frontier. The Z-first board
+has 270 exact last-move preimages across the seven
+singleton masks, with zero matches in the 903,918 rank-one
+rows of the checked second-bag programs.
+
+At budget 74 for the 17-board target, compute the submasks
+needed after I. The exact run checks 55 layers before one
+work-capped layer prevents seven dependent calculations.
+All 55 exact sets restrict to the corresponding budget-44
+sets. Propagate verified upper bounds by dropping missing
+draw constraints and retaining the others. Any true winner
+must still meet those retained conditions. Two enumerators
+check seven new upper layers. The resulting six-piece
+upper layer is empty. Thus I still excludes a guaranteed
+third-bag entry to the expanded target from all 365,195
+boards of the audited two-bag frontier.
+
+The budget-44 runs took 45.0 and 72.7 seconds for the nine-
+and 17-board targets. The wide exact pass and upper pass
+took 53.4 and 22.6 seconds, respectively. Each run used
+four workers. Peak RSS was 194 MiB per observed command.
+The artifacts are in `artifacts/upstream-nine/`,
+`artifacts/upstream-reflected/` and
+`artifacts/upstream-reflected-wide-i/` at revision `7f88cd5c`.
+The delivery digest is
+`3d0cafd50c89713418bb456a99e516eda27783f4a839a26606ee9cfd674138a7`.
+Focused compiled and finite checks passed. Full suites
+were skipped for this documentation-only change.
+A larger target, a longer entry horizon and closed
+renewal remain open.

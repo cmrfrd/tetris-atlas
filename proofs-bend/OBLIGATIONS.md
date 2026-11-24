@@ -16,12 +16,12 @@ is supplied.
 
 ## Current claims
 
-[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) rules out guaranteed
-third-bag entry into the eight phase-four starts from the
-audited two-bag frontier. A checked second-bag redirect
-reaches an S-first reply covering 292,626,432,000 conditional
-five-bag orders. Other first draws and universal entry into
-a recurring family remain open.
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) widens the phase-four
+target to 17 checked starts. Five are reached on the same
+third-bag frontier, giving 4,217,935,680,000 five-bag orders.
+A verified I-first upper bound excludes guaranteed third-bag
+entry from the full audited two-bag frontier. Other targets,
+longer entry horizons and closed renewal remain open.
 
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds eight exact
 phase-four winners for the 36-board phase-two target
