@@ -189,6 +189,10 @@ wider cataloged phase-four target.
 five-bag starts and rules out their phase-two ingress
 through the 122-cell bound.
 
+[PHASE-ZERO-RETURN-TIERS.md](PHASE-ZERO-RETURN-TIERS.md) checks
+44 additional five-bag starts and tests the incoming renewal
+route into the combined 56-board family.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) documents the
 streaming rank checker for single-file or sharded whole-bag policy catalogs.
 

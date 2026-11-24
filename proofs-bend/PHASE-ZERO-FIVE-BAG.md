@@ -90,3 +90,7 @@ skill tools and optional kernel verdict were skipped.
 The new five-bag policies give finite survival from
 their specified starts. Closure and guaranteed entry
 from empty remain open.
+
+[The next-tier check](PHASE-ZERO-RETURN-TIERS.md) extends the
+original ingress exclusion to full height, verifies all 44
+new 140-cell starts, and checks the combined return family.

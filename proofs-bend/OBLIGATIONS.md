@@ -260,6 +260,14 @@ handoff into them from every board through 122 cells. Renewal
 from phase four through these 130-cell starts therefore
 requires a phase-four board larger than 94 cells.
 
+[PHASE-ZERO-RETURN-TIERS.md](PHASE-ZERO-RETURN-TIERS.md) rules out
+entry to the 12 original five-bag boards from any normalized
+phase-two start. It classifies the 140-cell tier and verifies 44
+more five-bag starts. The mixed 56-board target cannot be reached
+with a guaranteed handoff from phase-two boards through 122 cells.
+Renewal through a cataloged phase-four board needs a 150-cell
+phase-zero branch. The unrestricted survival goal remains open.
+
 [BAG-CLOSURE-RANKS.md](BAG-CLOSURE-RANKS.md) independently
 checks the latest policy menu's pruning ranks using a disk
 index and a streaming catalog. The input still requires

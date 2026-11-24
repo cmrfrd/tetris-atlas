@@ -4938,3 +4938,13 @@ batch-reading verifier.
 verifies the first 12 phase-zero five-bag policies. An
 exact I, L obstruction excludes guaranteed entry into
 these starts from phase-two boards through 122 cells.
+
+## Classify phase-zero return through 140 cells
+
+[PHASE-ZERO-RETURN-TIERS.md](PHASE-ZERO-RETURN-TIERS.md) rules out
+guaranteed entry into the original 12 phase-zero starts at full
+height. Reusing lower-tier layers gives a complete 140-cell search
+and verifies 44 more policies that guarantee five bags. The
+union of all 56 fails the I-first ingress test through 122
+phase-two cells, so the cataloged route requires a 150-cell
+phase-zero branch.
