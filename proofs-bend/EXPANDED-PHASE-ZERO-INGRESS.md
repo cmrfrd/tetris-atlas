@@ -1361,3 +1361,35 @@ The retry receipt at
 `artifacts/phase-zero-expanded-130-prefix/cap-retry/summary.json`
 has SHA-256
 `f6ce2af0d59aa3a3e760ff5093cc2ec78c7de4ab21cfe5c54703144596c0cc5d`.
+
+## Check the remaining capped starts with shared losses and longer prefixes
+
+The 126 unresolved roots from the first retry receive up to
+450,000 probes per opening draw. The two move orders use
+separate fixed-capacity tables of fully exhausted losses.
+A cache hit checks every column and the remaining bag.
+Eviction only requires recomputation. Opening-specific root
+results and capped states are never cached. The opening order
+tries draws left open by the earlier run first.
+
+The new retry excludes another 13 roots and leaves 113
+open. It uses 299,871,036 Game probes and takes 31.27
+seconds with four workers. The largest command peaks at
+809.4 MiB RSS. The changed budget and draw ordering prevent
+a cache-only speed comparison. A forced-collision control
+checks exact board and mask matching plus eviction.
+
+Next check prefixes consisting of I, L, J and one of
+O, S, Z or T. The search can use all legal placements
+within each fixed prefix and checks verified upper
+membership at every available layer. It tests 10,832
+prefixes across the 113 boards with up to 60,000 probes
+per order. Both move orders exclude ordinal 29,051
+with I, T, J, L. The other 112 remain open. This pass
+takes 19.66 seconds at 400.7 MiB peak command RSS.
+
+The receipts under `artifacts/phase-zero-expanded-130-prefix/`
+are `cap-shared/summary.json` (SHA-256
+`c644861322718cf80622b41ed23b3c196efef6d280ae168614fdb3c2e8d8d885`)
+and `cap-four-prefix/summary.json` (SHA-256
+`e77122f8ed395312682914ad9dc3cd5169cae86dc09e6e913f21bee106e00b72`).
