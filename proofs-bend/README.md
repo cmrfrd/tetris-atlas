@@ -75,8 +75,9 @@ closure round's nine retained boards and rules out exact
 one-bag renewal within that set.
 
 [UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) verifies a 17-board
-fourth-bag target with two-bag continuations, checks one-bag
-entry and records an S-first route through bag five.
+fourth-bag target with two-bag continuations, excludes
+guaranteed entry at any bag horizon, and checks conditional
+S- and Z-first routes through bag five.
 
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) checks two reached
 routes through every order of bags four and five using a

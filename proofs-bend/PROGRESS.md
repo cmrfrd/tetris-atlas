@@ -4515,3 +4515,13 @@ audited three-bag prefixes. The exact backward check and a
 verified upper bound still exclude guaranteed one-bag entry
 from the audited two-bag frontier. Longer entry and safe
 renewal remain open.
+
+
+## Exclude guaranteed entry to the 17-board target at any horizon
+
+[UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) verifies an empty
+I-first upper layer at full phase-six capacity. The
+adversary can therefore prevent entry to the target at
+every possible bag boundary. Two-move inverse replay also gives a new
+Z-first route under the same opening as the earlier S
+route. Larger targets and safe closure remain open.

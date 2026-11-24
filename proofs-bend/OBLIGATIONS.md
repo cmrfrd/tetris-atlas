@@ -19,9 +19,11 @@ is supplied.
 [UPSTREAM-EIGHT.md](UPSTREAM-EIGHT.md) widens the phase-four
 target to 17 checked starts. Five are reached on the same
 third-bag frontier, giving 4,217,935,680,000 five-bag orders.
-A verified I-first upper bound excludes guaranteed third-bag
-entry from the full audited two-bag frontier. Other targets,
-longer entry horizons and closed renewal remain open.
+A full-capacity I-first upper bound excludes guaranteed
+entry into the 17 boards at any bag horizon. A shared
+opening policy also verifies conditional S- and Z-first
+routes through bag five. Larger targets and safe closure
+remain open.
 
 [REACHED-I-FIRST.md](REACHED-I-FIRST.md) finds eight exact
 phase-four winners for the 36-board phase-two target
