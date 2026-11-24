@@ -5279,3 +5279,12 @@ placements each. The intersection excludes 14 of the 17
 remaining 74-cell starts. The compiled checker replays the known
 120-cell positive policy across all 5,040 orders and rejects
 three corrupted variants.
+
+## Exclude the last cataloged 74-cell starts
+
+[EXPANDED-PHASE-ZERO-INGRESS.md](EXPANDED-PHASE-ZERO-INGRESS.md)
+uses compiled Bend to check all draws in bag one and permit
+any continuation in bag two. Z excludes one remaining source
+and I excludes the other two. Both placement orders reproduce
+each result. The broader catalog still has 67 starts at 84
+cells and 107 at 94 cells.

@@ -333,7 +333,10 @@ pairs. Compiled Bend replays concrete two-bag paths for 1,464 pairs.
 The scoped all-order final-bag search excludes 2,306 of their
 2,316 possible destinations. Only three of the 17 sources still have
 possible novel handoffs, with ten destinations open at the work cap.
-The global 130-cell verdict and policy closure remain open.
+The two-bag mixed draw test excludes all three remaining sources.
+This excludes cataloged starts through 74 cells for the three-bag
+return to the 4,490 target boards. The 84- and 94-cell starts, the
+global 130-cell verdict and policy closure remain open.
 
 [COMPACT-ACTIONS.md](COMPACT-ACTIONS.md) validates all 86 compact
 plans directly in compiled Bend using the full-state endpoint.

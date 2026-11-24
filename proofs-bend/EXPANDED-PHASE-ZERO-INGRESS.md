@@ -773,6 +773,45 @@ destination verdicts and the global 130-cell scan remain open.
 Evidence is indexed by `artifacts/phase-zero-expanded-130-prefix/all-order/delivery.json`,
 SHA-256 `4a259fb2a982332c027ca74ec799f503a886a236112d805bff5cd704ab3221a8`.
 
+## Exclude the last three cataloged 74-cell starts
+
+After every first-bag history under a winning strategy, some
+legal continuation through the second bag must reach a novel
+130-cell destination with no clears. The full-height phase-two
+cut forbids guaranteeing entry into the five known handoffs.
+The new test therefore requires a reply to every draw in the
+first bag and allows any draw in the second bag. It permits
+every legal no-clear placement in both bags. Failure of this
+relaxed test excludes the three-bag return.
+
+The first pass checks all seven openings at each of the three
+sources. An opening Z excludes the first source in 40 placement
+probes in each direction. The deeper pass checks whether every
+available draw has a destination-compatible reply before
+descending through the first bag. An opening I then excludes
+each of the other two sources. With draw order held fixed, both
+placement orders exhaust the branches and reproduce the two
+exclusions. The first case takes 3,281,130 and 3,247,322 probes.
+The second takes 1,849,070 and 2,143,876 probes. Other capped
+opening queries are unnecessary for these three exclusions.
+
+The controls check a fixed O opening that can land, a floating
+target that cannot land, the difference between an existential
+and universal draw, and the work-cap result. No more than four
+Game workers run at once. The deeper pass caps each at eight
+million probes and 65,536 memo entries. Peak process RSS was
+118.6 MiB. After the focused replays finish, the global prefix
+scan resumes from 1,314 verified slices.
+
+All cataloged starts through 74 cells are now excluded for a
+three-bag return to the 4,490. The broader catalog has 174
+remaining candidates, 172 outside the 45. Of the 174, 67 have
+84 cells and 107 have 94 cells. Restricting phase six to the
+126 leaves 88 candidates, 86 outside the 45.
+
+Evidence is indexed by `artifacts/phase-zero-expanded-130-prefix/all-order/mixed/delivery.json`,
+SHA-256 `828c7be0611ba19bf57c3fbdfbab8d9d745fc53f093de61f31ef9e1f11841b09`.
+
 The ordinary Bend gate passes. Full suites and the optional
 kernel verdict were skipped. Higher phase-zero tiers, safe
 closure and guaranteed entry from empty remain open.
