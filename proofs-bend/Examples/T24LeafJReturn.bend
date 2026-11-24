@@ -1,4 +1,4 @@
-# Literal conditional next-bag response; see ../PHASE-SIX-CONTINUATION.md.
+# Literal conditional next-bag response; see ../REFERENCE.md#literal-witnesses.
 import Base
 import ../Proofs/ReturnDag.bend as Q
 import ../Rules/Policy.bend as P

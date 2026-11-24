@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "paths_relative_to": "repository-root",
+  "research_state": "paused",
+  "historical_docs_revision": "5130cbdd",
+  "verification_note": "Manifest bytes checked against their recorded SHA-256 during documentation consolidation. Historical computations were not rerun. Detailed input, engine, target, checker and dependency identities remain in the bound receipts; a receipt alone is not its certificate. Ignored artifact payloads may be unavailable in other clones.",
+  "claims": {
+    "proof-suite": {
+      "obligation": "MAINTENANCE",
+      "evidence_class": "ordinary-checker-validation",
+      "outcome": "passed",
+      "scope": "Full ordinary make test on proof source 08d1a3e6: four entries, 164 pure sources, 58 negatives, 228 mutations with 70 positive baselines, tooling controls and six finite integrations.",
+      "limits": "This is not BendTT kernel checking. Final audit binds source/checker and receipt hashes; documentation comment changes are checked separately.",
+      "receipt": {
+        "path": "artifacts/proof-slim-second/final-validation-audit.json",
+        "sha256": "e0b4738910c0a972b03c23cb5cc2c27b562a935e4e107d7490802371ceb80b99"
+      }
+    },
+    "closure-latest": {
+      "obligation": "M2",
+      "evidence_class": "host-finite-closure-audit",
+      "outcome": "excluded",
+      "scope": "Stored augmented whole-bag policy menu: 65,035 physical starts, 10,378 initially eligible physical options, quotient rounds [4944,4876,4741,251,51,0].",
+      "limits": "Empty fixed point rejects recorded options, not all legal strategies. Depends on accepted option and exact endpoint provenance in the receipt.",
+      "receipt": {
+        "path": "artifacts/closure-after-phase-two-census/summary.json",
+        "sha256": "535ce6003629c899f4cc3630ed80113b3b7dfabbf988e1c5f7cefb2495278db9"
+      }
+    },
+    "phase-two-390": {
+      "obligation": "COMPOSE",
+      "evidence_class": "compiled-bend-acceptance-and-independent-replay",
+      "outcome": "accepted",
+      "scope": "102 phase-two roots have fixed online one-bag programs into the frozen 390-board phase-zero target. All 5,040 bag orders are replayed per accepted root. The 276 screened survivors include 24 prior exclusions, 150 additional exclusions and 102 winners.",
+      "limits": "Finite handoffs do not establish target safety, closure or guaranteed entry from empty.",
+      "receipt": {
+        "path": "artifacts/phase-two-390-partitioned/survivor-census/summary.json",
+        "sha256": "a03fc18dd90b6c98391f1c3763439c5fba6ac3869cd8ae3aa66f7f6715badd3a"
+      }
+    },
+    "phase-four-102": {
+      "obligation": "F4-102",
+      "evidence_class": "independent-finite-inverse-audit",
+      "outcome": "screen-ready",
+      "scope": "31 exact suffix masks plus both fixed-prefix layers into the 102 phase-two targets; 77 checked partitions, 354,781 phase-four candidates in the I-then-L carrier.",
+      "limits": "Exact fixed-prefix coverage is a necessary screen. Full online bag classification remains open.",
+      "receipt": {
+        "path": "artifacts/phase-four-to-102/audit.json",
+        "sha256": "72e730a053749b1582830399fca2b4e72e578cb4f4462afb6634bbf9d361e885"
+      }
+    },
+    "phase-two-400": {
+      "obligation": "F2-400",
+      "evidence_class": "independent-finite-inverse-audit",
+      "outcome": "screen-ready",
+      "scope": "400-board phase-zero target: 33 incremental layers, 131 checked inverse partitions, 940,486 I-then-L candidates including 163,258 additional rows beyond the 390-target carrier.",
+      "limits": "Full-bag classification remains open. Old-target negatives require sound transfer to the enlarged target.",
+      "receipt": {
+        "path": "artifacts/phase-two-400-seed/incremental/audit.json",
+        "sha256": "95f2ac1b84f60d184eb8776eb2a705175d07a49b91416f81a9dfad4fbe383fbc"
+      }
+    },
+    "phase-zero-130": {
+      "obligation": "COMPOSE",
+      "evidence_class": "compiled-acceptance-and-finite-census",
+      "outcome": "classified",
+      "scope": "Frozen 130-cell fixed-prefix carrier into the 4,490-board phase-eight target: 1,303,445 starts, 1,303,290 excluded, 155 accepted handoffs, zero unresolved.",
+      "limits": "Carrier scope and target remain explicit. Accepted handoffs do not supply incoming policies or a closed family; detailed prior receipts are bound transitively.",
+      "receipt": {
+        "path": "artifacts/phase-zero-expanded-130-prefix/distinct-action-tail/reconciled.json",
+        "sha256": "04cc5f258b33bd9fa632d711184537b669dec121e111f53c2f9c00cb0147094e"
+      }
+    },
+    "phase-eight-168": {
+      "obligation": "COMPOSE",
+      "evidence_class": "independent-finite-coverage-audit",
+      "outcome": "excluded",
+      "scope": "168-cell phase-eight shell into the fixed 126-state phase-six target: all 3,683 first-I candidates excluded by checked two-draw prefixes in both move orders.",
+      "limits": "Different targets and higher tiers remain open. This shell adds no new target roots.",
+      "receipt": {
+        "path": "artifacts/phase-eight-shell-168/search-audit.json",
+        "sha256": "83810a7e9dd3f8532b920b9d3d86ee62a2e059e938afe27865d2cdbc64f9bbbe"
+      }
+    },
+    "phase-zero-120": {
+      "obligation": "F0-120",
+      "evidence_class": "finite-search-and-reconciliation",
+      "outcome": "partial",
+      "scope": "Frozen reflected-low-120 forward carrier: 134,886 starts, 106,245 exclusions, 28,641 UNKNOWN, zero new accepted policies.",
+      "limits": "UNKNOWN is not exclusion. This scope is distinct from earlier 120-cell targets and completed handoff calculations.",
+      "receipt": {
+        "path": "artifacts/phase-zero-reflected-low-120/forward-filtered/summary.json",
+        "sha256": "86999aefd6cba95f99409b3a228a0b7efb0c7d9250da2b4a6c34281ecc3e63aa"
+      }
+    },
+    "phase-zero-140": {
+      "obligation": "F0-140",
+      "evidence_class": "independent-finite-inverse-audit",
+      "outcome": "partial",
+      "scope": "140-cell prefix upper shell into the frozen 4,490 phase-eight destinations: 982 checked inverse partitions across 17 layers; two dependent layers have UNKNOWN children and no root carrier.",
+      "limits": "No complete root or forward classification follows. Oversized checked child tiers remain reusable.",
+      "receipt": {
+        "path": "artifacts/phase-zero-expanded-140-prefix/shell-upper/audit.json",
+        "sha256": "bad81ca1c5da343cca772da7fdbe2fccaf42846d025a094e9412dff66cb35c6b"
+      }
+    },
+    "phase-zero-140-plan": {
+      "obligation": "F0-140",
+      "evidence_class": "input-plan",
+      "outcome": "prepared",
+      "scope": "Split-tier recovery plan binds child unions of 610,379 and 611,572 rows, partitionRows 512, diskRowCap 12,000,000 and exact lower layers.",
+      "limits": "A plan is not an executed inverse pass. The pause checkpoint records dispatcher exit before starting inverse workers.",
+      "receipt": {
+        "path": "artifacts/phase-zero-expanded-140-prefix/split-upper-tail/plan.json",
+        "sha256": "31833d8b054947a47755a0325a855705788eae7b0113fa07a8cc37126eabf7a5"
+      }
+    },
+    "phase-four-catalog-exclusion": {
+      "obligation": "COMPOSE",
+      "evidence_class": "independent-finite-inverse-and-geometric-audit",
+      "outcome": "excluded",
+      "scope": "All 2,776 cataloged phase-four starts excluded for the guaranteed three-bag return into the fixed 4,490-board phase-eight family.",
+      "limits": "This restriction does not exclude phase-four boards outside the catalog, different phase-eight targets or general infinite play.",
+      "receipt": {
+        "path": "artifacts/phase-four-94/catalog-close-delivery.json",
+        "sha256": "a621f60a390430736029d0188412f99824215f69a8b898b133a76ce5e50581bd"
+      }
+    }
+  }
+}

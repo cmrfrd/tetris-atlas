@@ -62,7 +62,8 @@ Milestones:
   Kernel refinements from `perf/bend-kernel` and rule proofs from
   `feat/bend-rule-proofs` are integrated here on `feat/tetris-proofs-bend` in
   `tetris-proofs-bend`. The initial commit remains the benchmark/rollback baseline;
-  see `proofs-bend/PERFORMANCE.md` and `proofs-bend/RULES.md` for exact coverage.
+  see `proofs-bend/REFERENCE.md` for contracts and `proofs-bend/STATUS.md` for
+  current coverage.
 - **Documentation:** this root guide holds shared project decisions and development requirements.
   Crate-specific documentation belongs with the relevant crate; reusable procedures live in
   `.agents/skills/` and are linked below.

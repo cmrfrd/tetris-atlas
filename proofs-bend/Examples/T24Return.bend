@@ -1,4 +1,4 @@
-# Literal finite first-bag witness; see ../T24-RETURN.md for scope and evidence.
+# Literal finite first-bag witness; see ../REFERENCE.md#literal-witnesses for scope.
 # The fixed T24 opening and one online suffix program are checked separately.
 import Base
 import ../Proofs/ReturnDag.bend as Q
