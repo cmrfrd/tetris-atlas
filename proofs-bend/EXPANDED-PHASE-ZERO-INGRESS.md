@@ -1671,8 +1671,15 @@ has SHA-256
 The distinct-action retry completes the audited 130-cell
 fixed-prefix carrier with 1,303,290 exclusions, 155
 certified handoffs and no unresolved starts. The five
-new originals are outside the 390-board target. Their
-reflection checks are staged. The reconciliation at
+new originals are outside the 390-board target. Compiled
+Bend acceptance and independent Game replay now verify
+their five reflections across 25,200 orders. The missing
+leaf, wrong bag and missing response controls pass.
+The mirror receipt at
+`artifacts/phase-two-distinct-tail-reflected/mirror-acceptance.json`
+has SHA-256
+`2a253953cba7217f3482ffc12dfc7fb677d0b73fdece3adbc92cb26826352f05`.
+The reconciliation at
 `artifacts/phase-zero-expanded-130-prefix/distinct-action-tail/reconciled.json`
 has SHA-256
 `04cc5f258b33bd9fa632d711184537b669dec121e111f53c2f9c00cb0147094e`.

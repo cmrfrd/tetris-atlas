@@ -3389,3 +3389,14 @@ those exclusions and dispatches the other 252 starts at the next
 available four-worker checkpoint. Full and optional Bend suites
 were skipped for this documentation change. See
 [SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#prioritize-i-first-in-the-full-bag-follow-up).
+
+## Recheck closure with the five distinct-action reflections
+
+Five mirrored phase-zero policies pass compiled Bend, independent
+all-order replay and certificate corruption controls. Adding the
+five original and five mirrored policies still yields an empty
+fixed point in both host closure calculations. The last nonempty
+target grows to 400 physical boards. Renewal and guaranteed entry
+from empty remain open. The full and optional Bend suites were
+skipped for the documentation changes. See
+[SYMMETRIC-CATALOG.md](SYMMETRIC-CATALOG.md#check-closure-with-ten-more-phase-zero-policies).

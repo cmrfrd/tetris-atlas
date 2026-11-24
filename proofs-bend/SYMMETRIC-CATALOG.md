@@ -1265,3 +1265,28 @@ witness builder still reconstructs that move for replay.
 The search caps each ordering at 32 million calls, 45 seconds
 and 65,536 memo entries per start. Positive witnesses still
 require the full compiled Bend and replay checks.
+
+### Check closure with ten more phase-zero policies
+
+The five 130-cell policies and their five independently
+accepted reflections add ten physical starts to the
+catalog. The physical work queue and reflection-quotient
+pruning agree on an empty fixed point. The latter prunes
+64,933 physical starts to successive sets of 4,893, 4,825,
+4,690, 200 and zero reflection classes. The host graph
+pass takes 68.83 seconds and peaks at 96.35 MiB RSS.
+
+The last nonempty round is exactly the old 390 targets
+plus the ten new starts in both orientations. The packed
+400-board seed is bound separately for the next phase-two
+predecessor calculation. That target still needs a checked
+incoming handoff. Neither the 390-target prefix audit nor
+the bounded full-bag pilot covers the enlarged target.
+
+The closure receipt at
+`artifacts/closure-after-distinct-tail-130/summary.json`
+has SHA-256
+`c02649f34954309526220ba69277409e9b925121943ca5d93617f9aae7982588`.
+The seed manifest at
+`artifacts/phase-two-400-seed/target.json` has SHA-256
+`31d9566bafbe1dc16707c96c2f3b947e7dcf24882670ace8e3769c27f142f168`.
