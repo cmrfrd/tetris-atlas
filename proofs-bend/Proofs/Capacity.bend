@@ -1,5 +1,4 @@
 import Base
-import ./WordEquality.bend as WordEq
 import ../Tetris/Game.bend as G
 import ../Rules/Cells.bend as C
 import ../Rules/Return.bend as R

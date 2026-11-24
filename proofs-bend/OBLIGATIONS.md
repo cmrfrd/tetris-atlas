@@ -3619,3 +3619,15 @@ user, 0.37 s system; a single observation, not a speedup guarantee). A new
 right-wall-premise mutation and the existing wrong-span mutation are rejected.
 Source and receipts are retained under `artifacts/proof-slim-second/`.
 Final full-suite and optional gates retain the pending/unrun status above.
+
+Second slimming pass, step 4 — unused dependency edges.
+Removed unused Support, WordEquality, Limits and Placement imports from
+BoardHeight, Capacity, OccupancyDrop and ReflectionPolicy respectively. All four
+ordinary entries pass, and coverage now includes all 164 pure Bend files (the
+new shared ColumnPairs module adds one). Full `make test` is running on these
+source bytes. A separate candidate replacing local predecessor functions with
+Base Nat.sub was rejected: subtraction by zero is not definitionally the
+identity for an arbitrary Nat, so additive cancellation failed. All six files
+from that candidate were restored exactly; its diagnostic remains in
+`artifacts/proof-slim-second/base-reuse-entries.log`. No such substitution is
+included in this change. The infinite-play search remains paused.

@@ -12,7 +12,6 @@ import ./OccupancyDrop.bend as Drop
 import ./Arithmetic.bend as A
 import ./Count.bend as Count
 import ./FullClear.bend as FullClear
-import ./Support.bend as Support
 import ./BoundaryKey.bend as BoundaryKey
 import ./PotentialCount.bend as NatBounds
 import ./History.bend as HistoryArithmetic

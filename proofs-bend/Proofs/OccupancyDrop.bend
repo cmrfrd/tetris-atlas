@@ -9,7 +9,6 @@ import ../Rules/Placement.bend as P
 import ./Occupancy.bend as Occupancy
 import ./Arithmetic.bend as A
 import ./Height.bend as Height
-import ./Limits.bend as Limits
 import ./Shift.bend as Shift
 import ./Bits.bend as Bits
 import ./Merge.bend as Merge

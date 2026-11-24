@@ -3,7 +3,6 @@ import ../Tetris/Game.bend as Game
 import ../Rules/Reflection.bend as Reflection
 import ../Rules/ReflectionPolicy.bend as Policy
 import ../Rules/Policy.bend as Atlas
-import ../Rules/Placement.bend as Placement
 import ./Reflection.bend as Spatial
 import ./ReflectionBag.bend as Bag
 import ./ReflectionGame.bend as ReflectedGame
