@@ -40,8 +40,10 @@ to keep all generated placements in the original order. All legal draws
 remain obligations. The whole run has an eight-hour wall cap. It defaults to
 the host CPU count capped at eight native threads and a 6 GiB sampled RSS
 cutoff. Set `BEND_SEARCH_THREADS` to override the thread count. This structural
-budget is separate from the fixed eight-bag game horizon. The runner prints
-the receipt path at startup. Follow it with `tail -f <receipt-path>`.
+budget is separate from the fixed eight-bag game horizon. The runner streams
+JSON Lines to standard output and the saved `.jsonl` receipt. Its first event,
+`json_receipt`, contains the saved file's path. Set `BEND_SEARCH_OUTPUT=text`
+for live text output and a text-only receipt.
 The native search reports solved and pending roots, the current root's height,
 first placements tried and queued, and the status of all seven first-piece
 branches. The watchdog reports elapsed time, CPU time and sampled memory once
@@ -68,9 +70,8 @@ seven opening draws as isolated processes to measure CPU time per lane. Use
 `overnight-return` for throughput measurements. It compiles the uninstrumented
 search. See [REFERENCE.md](REFERENCE.md) for field definitions and timing.
 
-When a diagnostic run stops, the watchdog prints its `json_receipt=` path.
-Plot that JSON Lines file with uv, which resolves Matplotlib from the script's
-inline metadata:
+Use the path from the diagnostic run's `json_receipt` event to plot its JSON
+Lines file with uv. The script's inline metadata supplies Matplotlib:
 
 ```sh
 uv run --script proofs-bend/scripts/plot-return-search.py "$json_receipt"

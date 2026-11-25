@@ -70,7 +70,7 @@ defaults to the host CPU count capped at eight threads. Override it with
 `BEND_SEARCH_THREADS`. It starts at `SEARCH_FUEL`, then increments
 the structural budget by four after each completed UNKNOWN. Its receipt under
 ignored `../artifacts/` records each started budget, terminal result, elapsed
-time and sampled peak RSS. The path and these events stream to the terminal.
+time and sampled peak RSS. These events stream to the terminal in JSON Lines.
 Each long attempt prints cumulative process CPU time and current and peak
 sampled RSS every minute. This keeps long batches observable before their
 search results are available.
@@ -88,8 +88,8 @@ Four-thread fuel-36 pilots took 7.18/7.69 seconds before checkpoints and
 UNKNOWN. Fuel-40 peak RSS was 2,277,376 versus 2,359,296 bytes.
 Structural fuel bounds recursion and backtracking, while the game horizon
 stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
-A detached run can stage the compiled binary and
-`scripts/watch-return-search.sh` together in a private local directory.
+A detached run can stage the compiled binary, `scripts/watch-return-search.sh`
+and `scripts/return-receipt-json.awk` together in a private local directory.
 The watchdog takes the binary path, source revision, initial fuel and beam width.
 This lets macOS launch a background job without Desktop folder access.
 A killed run,
@@ -104,15 +104,18 @@ up to 32,768 evaluator steps between joins and reads the clock at the join.
 It logs counters roughly every two seconds and at lane completion, and emits
 nonempty histogram bins roughly every 30 seconds and at lane completion.
 
-The watchdog exports a version 1 JSON Lines sidecar at the end of a diagnostic
-run, including time and memory limit stops. Each line is an event object with
-an `event` field and, after the first attempt starts, `attempt_fuel`.
-The `run` event carries revision and settings. Native `diag_*` events retain
-their field names, with integer counters and `null` for unavailable fuel and
+The watchdog streams version 1 JSON Lines to standard output and a saved
+`.jsonl` receipt for both search targets. Each event is flushed as it is
+encoded, including time and memory limit stops. The opening `json_receipt`
+and `receipt` events give the JSON Lines and text paths. Each line has an
+`event` field and, after the first attempt starts, `attempt_fuel`.
+The `run` event carries revision and settings. Native `progress` and `diag_*`
+events retain their field names, with integer counters and `null` for unavailable fuel and
 beam ranks. Histogram events carry a `bins` array with `completed_bags`,
 `pieces_remaining`, `reason` and `count`. The sidecar also includes attempt
 starts, resource samples, process exits, stop reasons and result messages.
-The text receipt stays live during the run and can be re-exported with AWK.
+The watchdog also saves a text receipt that can be converted with AWK. Set
+`BEND_SEARCH_OUTPUT=text` to stream only this format.
 
 | Receipt event | What it measures |
 | --- | --- |

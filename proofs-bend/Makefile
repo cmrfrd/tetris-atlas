@@ -23,10 +23,10 @@ version:
 	./scripts/bend version
 
 overnight-return:
-	./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
+	@./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
 
 diagnostic-return:
-	./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)" diagnostics
+	@./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)" diagnostics
 
 profile-return-lanes:
 	./scripts/profile-return-lanes.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"

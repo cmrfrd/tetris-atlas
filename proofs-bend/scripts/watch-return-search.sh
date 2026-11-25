@@ -12,6 +12,11 @@ threads=${BEND_SEARCH_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf
 if [ -z "${BEND_SEARCH_THREADS:-}" ] && [ "$threads" -gt 8 ] 2>/dev/null; then threads=8; fi
 rss_mb=${BEND_SEARCH_RSS_MB:-6144}
 wall_seconds=${BEND_SEARCH_WALL_SECONDS:-28800}
+output=${BEND_SEARCH_OUTPUT:-json}
+case "$output" in
+    json|text) ;;
+    *) echo "BEND_SEARCH_OUTPUT must be json or text" >&2; exit 2 ;;
+esac
 case "$fuel:$step:$threads:$rss_mb:$wall_seconds:$beam" in
     *[!0-9:]*|:*|*::*|*:) echo "expected integer fuel, step, threads, RSS MiB, wall seconds, and beam width" >&2; exit 2 ;;
 esac
@@ -21,41 +26,47 @@ if [ "$fuel" -eq 0 ] || [ "$step" -eq 0 ] || [ "$threads" -eq 0 ] ||
     exit 2
 fi
 receipt=$(mktemp "$artifact_dir/return-search.XXXXXX")
-started=$(date +%s)
 limit_kib=$((rss_mb * 1024))
-metrics=
-if [ "${5:-fast}" = diagnostics ]; then
-    metrics="$receipt.jsonl"
-    exporter="$(dirname -- "$0")/return-receipt-json.awk"
-fi
 
 record() {
     printf '%s\n' "$*" | tee -a "$receipt"
 }
 
-record "receipt=$receipt"
-record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds beam_width=$beam"
-
-finish() {
+finish_json() {
     exit_code=$1
-    if [ -n "$metrics" ]; then
-        if awk -f "$exporter" "$receipt" > "$metrics.tmp" && mv "$metrics.tmp" "$metrics"; then
-            printf 'json_receipt=%s\n' "$metrics"
-        else
-            rm -f "$metrics.tmp"
-            printf 'could not export JSON receipt from %s\n' "$receipt" >&2
-            exit_code=1
-        fi
+    trap - EXIT
+    exec >&3 3>&-
+    if ! wait "$encoder"; then
+        printf 'could not stream JSON receipt from %s\n' "$receipt" >&2
+        exit_code=1
     fi
-    echo "receipt=$receipt"
     exit "$exit_code"
 }
+
+if [ "$output" = json ]; then
+    metrics="$receipt.jsonl"
+    exporter="$(dirname -- "$0")/return-receipt-json.awk"
+    relay="$receipt.output"
+    (umask 077; : > "$metrics")
+    mkfifo -m 600 "$relay"
+    RETURN_JSON_RECEIPT="$metrics" awk -f "$exporter" < "$relay" &
+    encoder=$!
+    # Keep the original stdout for the encoder and close the relay before waiting.
+    exec 3>&1 > "$relay"
+    trap 'finish_json "$?"' EXIT
+    rm -f "$relay"
+    record "json_receipt=$metrics"
+fi
+
+record "receipt=$receipt"
+record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds beam_width=$beam"
+started=$(date +%s)
 
 while :; do
     now=$(date +%s)
     if [ $((now - started)) -ge "$wall_seconds" ]; then
         record "UNKNOWN: total wall limit reached"
-        finish 3
+        exit 3
     fi
     attempt=$(mktemp "$artifact_dir/return-attempt.XXXXXX")
     reason="$attempt.reason"
@@ -119,16 +130,16 @@ while :; do
 
     if [ "$limited" -eq 1 ]; then
         record "UNKNOWN: search hit a resource limit"
-        finish 3
+        exit 3
     fi
     if [ "$status" -ne 0 ]; then
         record "UNKNOWN: native search failed"
-        finish 1
+        exit 1
     fi
-    if [ "$success" -eq 1 ]; then finish 0; fi
+    if [ "$success" -eq 1 ]; then exit 0; fi
     if [ "$unknown" -ne 1 ]; then
         record "UNKNOWN: native search gave no recognized result"
-        finish 1
+        exit 1
     fi
     fuel=$((fuel + step))
 done

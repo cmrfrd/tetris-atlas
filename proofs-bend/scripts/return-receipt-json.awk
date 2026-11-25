@@ -1,5 +1,6 @@
 # Convert a return-search receipt to JSON Lines without changing the Bend evaluator.
 BEGIN {
+    destination = ENVIRON["RETURN_JSON_RECEIPT"]
     for (i = 1; i < 32; i++) escapes[sprintf("%c", i)] = sprintf("\\u%04x", i)
     escapes["\\"] = "\\\\"
     escapes["\""] = "\\\""
@@ -48,12 +49,19 @@ function bins(start,    result, i, part, delim) {
     return result "]"
 }
 
-function emit(event, attributes,    context) {
+function emit(event, attributes,    context, line) {
     context = attempt == "" ? "" : ",\"attempt_fuel\":" value(attempt)
-    print "{\"event\":" quote(event) context attributes "}"
+    line = "{\"event\":" quote(event) context attributes "}"
+    if (destination != "") {
+        print line >> destination
+        fflush(destination)
+    }
+    print line
+    fflush()
 }
 
 /^receipt=/ { emit("receipt", ",\"path\":" quote(substr($0, 9))); next }
+/^json_receipt=/ { emit("json_receipt", ",\"path\":" quote(substr($0, 14))); next }
 /^revision=/ { emit("run", ",\"schema_version\":1" fields(1)); next }
 /^attempt / {
     attempt = substr($2, 6)
@@ -62,6 +70,7 @@ function emit(event, attributes,    context) {
 }
 /^diag_hist / { emit($1, fields(2) bins(2)); next }
 /^diag_[a-z_]+ / { emit($1, fields(2)); next }
+/^progress / { emit("progress", fields(2)); next }
 /^running / { emit("resources", fields(2)); next }
 /^exit=/ { emit("attempt_exit", fields(1)); next }
 /^(FINISHED|WALL_LIMIT|RSS_LIMIT)( |$)/ {
