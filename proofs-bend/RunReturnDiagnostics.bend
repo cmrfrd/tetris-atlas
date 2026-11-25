@@ -28,7 +28,8 @@ def label(reason: Nat) -> String:
     case 5n: "no_placement"
     case 6n: "beam_failed"
     case 7n: "draw_failed"
-    case _: "scanned_turns"
+    case 8n: "scanned_turns"
+    case _: "completed_placements"
 
 def histogram_line(+index: Nat, count: Nat) -> String:
   match count:
@@ -59,16 +60,16 @@ def end_at(answer: Maybe<&2, S.Answer>, +tick: Nat) -> Nat:
     case None{}: 0n
     case Some{value}: tick
 
-def rank_text(value: Maybe<&2, Nat>) -> String:
+def optional_nat(value: Maybe<&2, Nat>) -> String:
   match value:
     case None{}: "none"
-    case Some{rank}: Nat.show(rank)
+    case Some{n}: Nat.show(n)
 
 def compare_sample(+beam: Nat, +sample: D.Sample) -> String:
   D.Sample{+fuel, +turn, +piece, +left} = sample
   " replay_fuel=" ++ Nat.show(fuel) ++ " narrow_width=" ++ Nat.show(beam) ++ " wide_width=8" ++
-    " narrow_rank=" ++ rank_text(D.probe_rank(beam, S.search_placements(beam, turn, piece), fuel, left, 1n)) ++
-    " wide_rank=" ++ rank_text(D.wider(sample))
+    " narrow_rank=" ++ optional_nat(D.probe_rank(beam, S.search_placements(beam, turn, piece), fuel, left, 1n)) ++
+    " wide_rank=" ++ optional_nat(D.wider(sample))
 
 def sample_width(wider: Bool, beam: Nat, root: Nat, tick: Nat, lane: String, sample: D.Sample) -> IO(Bool):
   match wider:
@@ -101,17 +102,19 @@ def details(+name: String, clock: Clock, +machine: D.Machine, +answer: Maybe<&2,
   +ended: Nat, sampled: Bool, metrics: D.Metrics) -> IO(Readout):
   Clock{+root, beam, began, +tick, due} = clock
   D.Metrics{+counts, +funnel, histogram, +sample} = metrics
-  D.Counts{visited, +expanded, tried, deepest, boundaries, returns} = counts
+  D.Counts{visited, +expanded, tried, deepest, boundaries, returns, completed} = counts
   D.Funnel{generated, in_band, distinct, retained} = funnel
   +elapsed = Nat.sub(tick, began)
   do IO<Readout>:
     IO.print_err("diag_lane root=" ++ Nat.show(root) ++ " lane=" ++ name ++ " status=" ++ status(answer) ++
       " tick_ms=" ++ Nat.show(tick) ++ " end_ms=" ++ Nat.show(ended) ++ " elapsed_ms=" ++ Nat.show(elapsed) ++
+      " fuel_left=" ++ optional_nat(D.fuel_left(machine)) ++
       " visited=" ++ Nat.show(visited) ++ " expanded=" ++ Nat.show(expanded) ++
       " nodes_per_sec_mean=" ++ Nat.show(Nat.div(Nat.mul(1000n, expanded), Nat.max(1n, elapsed))) ++
       " generated=" ++ Nat.show(generated) ++ " in_band=" ++ Nat.show(in_band) ++
       " distinct=" ++ Nat.show(distinct) ++ " retained=" ++ Nat.show(retained) ++ " tried=" ++ Nat.show(tried) ++
-      " deepest_bag=" ++ Nat.show(deepest) ++ " boundaries=" ++ Nat.show(boundaries) ++ " low_returns=" ++ Nat.show(returns))
+      " deepest_bag=" ++ Nat.show(deepest) ++ " boundaries=" ++ Nat.show(boundaries) ++
+      " low_returns=" ++ Nat.show(returns) ++ " completed_placements=" ++ Nat.show(completed))
     table : Array<Nat> <- report_histogram(Bool.or(due, Nat.is_lt(0n, ended)), name, root, tick, histogram)
     seen : Bool <- emit_sample(sampled, beam, root, tick, name, sample)
     return Readout{Slot{D.Lane{machine, D.Metrics{counts, funnel, table, sample}}, ended, seen}, answer, ended}

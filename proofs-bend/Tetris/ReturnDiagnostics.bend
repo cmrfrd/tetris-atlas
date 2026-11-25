@@ -49,6 +49,7 @@ type Reason is Data:
   BeamFailed{}
   DrawFailed{}
   Scanned{}
+  CompletedPlacement{}
 
 type Observation is Data:
   Quiet{}
@@ -110,7 +111,7 @@ def resume_move(fuel: Nat, +answer: S.Answer, rest: +List<S.Placement>,
   +at: Position, stack: +List<Frame>) -> Machine & Observation:
   match fuel answer at:
     case 0n _ _: reply_now(S.Missing{}, stack, At{at, FuelCut{}})
-    case 1n+more S.Edge{edge} _: reply_now(S.Edge{edge}, stack, Quiet{})
+    case 1n+more S.Edge{edge} _: reply_now(S.Edge{edge}, stack, At{at, CompletedPlacement{}})
     case 1n+more _ Pos{+left, bag}:
       (Eval{more, S.Moves{rest, left}, Pos{left, bag}, True{}, stack}, Quiet{})
 
@@ -171,6 +172,7 @@ def reason_id(reason: Reason) -> Nat:
     case BeamFailed{}: 6n
     case DrawFailed{}: 7n
     case Scanned{}: 8n
+    case CompletedPlacement{}: 9n
 
 def bucket(position: Position, reason: Reason) -> U32:
   Pos{left, bag} = position
@@ -185,7 +187,7 @@ def bump(+index: U32, table: Array<Nat>) -> Array<Nat>:
   increment(index, Array.get(Nat, table, index))
 
 type Counts is Data:
-  Counts{visited: Nat, expanded: Nat, tried: Nat, deepest_bag: Nat, boundaries: Nat, returns: Nat}
+  Counts{visited: Nat, expanded: Nat, tried: Nat, deepest_bag: Nat, boundaries: Nat, returns: Nat, completed: Nat}
 
 type Funnel is Data:
   Funnel{generated: Nat, in_band: Nat, distinct: Nat, retained: Nat}
@@ -195,12 +197,14 @@ type Metrics is Type:
 
 def updated(+left: Nat, reason: Reason, counts: Counts) -> Counts:
   match reason counts:
-    case Visited{} Counts{nodes, expanded, tried, deepest, boundaries, returns}:
-      Counts{1n+nodes, expanded, tried, Nat.max(deepest, bag_number(left)), boundaries, returns}
-    case Expanded{} Counts{nodes, expanded, tried, deepest, boundaries, returns}:
-      Counts{nodes, 1n+expanded, tried, deepest, boundaries, returns}
-    case Returned{} Counts{nodes, expanded, tried, deepest, boundaries, returns}:
-      Counts{nodes, expanded, tried, deepest, boundaries, 1n+returns}
+    case Visited{} Counts{nodes, expanded, tried, deepest, boundaries, returns, completed}:
+      Counts{1n+nodes, expanded, tried, Nat.max(deepest, bag_number(left)), boundaries, returns, completed}
+    case Expanded{} Counts{nodes, expanded, tried, deepest, boundaries, returns, completed}:
+      Counts{nodes, 1n+expanded, tried, deepest, boundaries, returns, completed}
+    case Returned{} Counts{nodes, expanded, tried, deepest, boundaries, returns, completed}:
+      Counts{nodes, expanded, tried, deepest, boundaries, 1n+returns, completed}
+    case CompletedPlacement{} Counts{nodes, expanded, tried, deepest, boundaries, returns, completed}:
+      Counts{nodes, expanded, tried, deepest, boundaries, returns, 1n+completed}
     case _ _: counts
 
 def record_position(+position: Position, +reason: Reason, metrics: Metrics) -> Metrics:
@@ -232,9 +236,9 @@ def record(event: Observation, metrics: Metrics) -> Metrics:
   match event metrics:
     case Quiet{} _: metrics
     case At{position, reason} _: record_position(position, reason, metrics)
-    case Played{Pos{left, bag}} Metrics{Counts{visited, expanded, tried, deepest, boundaries, returns}, funnel, histogram, sample}:
+    case Played{Pos{left, bag}} Metrics{Counts{visited, expanded, tried, deepest, boundaries, returns, completed}, funnel, histogram, sample}:
       Metrics{Counts{visited, expanded, 1n+tried, Nat.max(deepest, bag_number(left)),
-        boundary_total(U32.is_zero(bag), boundaries), returns}, funnel, histogram, sample}
+        boundary_total(U32.is_zero(bag), boundaries), returns, completed}, funnel, histogram, sample}
     case Generated{gen, fit, distinct, kept, +candidate} Metrics{counts, Funnel{g, f, d, k}, histogram, sample}:
       Metrics{counts, Funnel{Nat.add(g, gen), Nat.add(f, fit), Nat.add(d, distinct), Nat.add(k, kept)},
         bump(bucket(sampled_position(candidate), Scanned{}), histogram), choose_sample(sample, candidate)}
@@ -243,7 +247,7 @@ type Lane is Type:
   Lane{machine: Machine, metrics: Metrics}
 
 def fresh(machine: Machine) -> Lane:
-  Lane{machine, Metrics{Counts{0n,0n,0n,0n,0n,0n}, Funnel{0n,0n,0n,0n}, Array.new(Nat, 11n, 0n), None{}}}
+  Lane{machine, Metrics{Counts{0n,0n,0n,0n,0n,0n,0n}, Funnel{0n,0n,0n,0n}, Array.new(Nat, 11n, 0n), None{}}}
 
 def opening(+piece: G.Piece, fuel: Nat, +state: G.State) -> Lane:
   match fuel:
@@ -264,6 +268,14 @@ def advance(steps: Nat, +beam: Nat, lane: Lane) -> Lane:
 def result(machine: Machine) -> Maybe<&2, S.Answer>:
   match machine:
     case Finished{answer}: Some{answer}
+    case _: None{}
+
+# Report the current task or the innermost suspended continuation.
+def fuel_left(machine: Machine) -> Maybe<&2, Nat>:
+  match machine:
+    case Eval{fuel, work, at, retried, stack}: Some{fuel}
+    case Reply{answer, Con{Draws{fuel, state, left, todo, edges}, rest}}: Some{fuel}
+    case Reply{answer, Con{MoveFrame{fuel, move, state, choices, at}, rest}}: Some{fuel}
     case _: None{}
 
 def rank_choice(first: S.Answer, rank: Nat, later: Unit -> Maybe<&2, Nat>) -> Maybe<&2, Nat>:

@@ -33,6 +33,21 @@ law diagnostics_preserves_fuel_failure:
 def diagnostics_preserves_fuel_failure():
   {==}
 
+def completion_counts(lane: D.Lane) -> Nat & Nat:
+  D.Lane{machine, D.Metrics{D.Counts{visited, expanded, tried, deepest, boundaries, returns, completed},
+    funnel, histogram, sample}} = lane
+  (returns, completed)
+
+law diagnostics_counts_completed_placement:
+  {completion_counts(D.advance(64n, 1n, D.fresh(tail_machine(8n)))) == (1n, 1n) : Nat & Nat}
+def diagnostics_counts_completed_placement():
+  {==}
+
+law diagnostics_fuel_cut_counts_no_completion:
+  {completion_counts(D.advance(64n, 1n, D.fresh(tail_machine(1n)))) == (0n, 0n) : Nat & Nat}
+def diagnostics_fuel_cut_counts_no_completion():
+  {==}
+
 def tail_probe(draw: Maybe<&2, G.Turn>) -> Maybe<&2, Nat>:
   match draw:
     case None{}: None{}

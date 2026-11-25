@@ -108,8 +108,8 @@ nonempty histogram bins roughly every 30 seconds and at lane completion.
 | --- | --- |
 | `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
 | `diag_draws` | Open and solved first-draw lanes for the active root. The first and last observed completion times and their difference use the native clock at joins. |
-| `diag_lane` | Cumulative entered and expanded recursive nodes, mean expansions per second, and recursive placement trials. The funnel counts generated hard drops, surviving height checks, distinct exact successors and retained beam choices. It also counts visited bag boundaries and low returns and reports the deepest completed bag. |
-| `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, structural fuel limits, horizon limits, no surviving placements, exhausted beams and failed draws. |
+| `diag_lane` | Remaining structural fuel at the checkpoint, cumulative entered and expanded recursive nodes, mean expansions per second, and recursive placement trials. The funnel counts generated hard drops, surviving height checks, distinct exact successors and retained beam choices. It also counts visited bag boundaries, low returns and completed placements and reports the deepest completed bag. |
+| `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, completed placements, structural fuel limits, horizon limits, no surviving placements, exhausted beams and failed draws. |
 | `diag_beam` | One sampled turn per lane and root when the beam width is one through seven and an eligible turn is reached. Replays the configured width and width eight with the same bounded search budget and reports each first successful rank, or `none` when the replay found no success. |
 
 The funnel aggregates all scanned turns. Compare its adjacent stages to find
@@ -120,6 +120,14 @@ failed choice propagates up the tree. Board and turn visits can repeat, and
 low returns in discarded paths do not become discovered roots. The counters
 show explored work and outstanding local obligations. The total remaining
 search size is unknown.
+
+`fuel_left` samples the active task or innermost pending continuation.
+Backtracking can restore a larger budget. The value is `none` when no
+fuel-bearing task remains. `low_returns` counts tried placements whose
+successors reached the height-one-or-lower target at a bag boundary.
+`completed_placements` includes those placements and the earlier ones whose
+whole continuation solved every legal draw. Both counts include visits in
+later-discarded paths. Only the independent verifier can accept a return family.
 
 `make profile-return-lanes` records `real`, `user` and `sys` time for each
 single-thread opening lane in separate receipts. The default CPU cap is
