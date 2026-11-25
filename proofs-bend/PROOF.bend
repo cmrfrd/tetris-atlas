@@ -81,6 +81,7 @@ import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Tetris/FiveBag.bend as FiveBagSpec
+import ./Proofs/ReturnSearch.bend as ReturnSearchProof
 
 # 01. Game setup and shapes
 
@@ -820,3 +821,28 @@ def Laws.five_phase_seed_not_controllable():
 
 def Laws.fixed_order_unbounded_play(reverse, repetitions):
   FiveBagProof.full(reverse, repetitions)
+
+# 14. Bounded low-band renewal experiment
+
+def Laws.return_search_caps():
+  ({==}, {==})
+
+def Laws.return_search_replays(tree, state, accepted):
+  ReturnSearchProof.replay(tree, state, accepted)
+
+def Laws.return_search_height(tree, state, accepted):
+  (ReturnSearchProof.root_height(tree, state, accepted),
+   ReturnSearchProof.edge_height(tree, state, accepted))
+
+def Laws.return_search_progress_cap(tree, state, accepted):
+  (ReturnSearchProof.progress(tree, state, accepted),
+   ReturnSearchProof.limit(tree, state, accepted))
+
+def Laws.return_search_verified_entry(roots, checked):
+  ReturnSearchProof.checked_entry(roots, checked)
+
+def Laws.return_search_verified_roots(roots, checked):
+  ReturnSearchProof.checked_roots(roots, checked)
+
+def Laws.return_search_verified_choices(roots, checked):
+  ReturnSearchProof.checked_choices(roots, checked)

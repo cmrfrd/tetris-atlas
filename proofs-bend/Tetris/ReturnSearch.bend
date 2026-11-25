@@ -1,0 +1,370 @@
+# Bounded low-band renewal experiment.
+#
+# The initial return target is the empty board. From that board, and later from
+# each newly discovered return board, the environment selects the next available
+# piece and only then the player selects a hard-drop placement. The chosen move
+# sees the complete board, remaining bag mask, and current piece, never a future
+# piece. Every completed successor must have height at most six. A branch can
+# stop only after at least one move, at an exhausted-bag boundary with height at
+# most one. Every such leaf board becomes a new root obligation. Closure is
+# achieved only after all discovered roots have checked finite return programs
+# whose choices agree whenever the same visible turn recurs.
+#
+# The cap is eight complete bags per return episode: at most 56 placements from
+# each root. `solve` also takes an independent structural work budget for move
+# backtracking. Exhausting either budget means UNKNOWN, never an impossibility
+# proof. The native experiment should split independent root or first-draw tasks
+# into balanced Bend parallel calls, use bounded aggregate RSS and eight hours
+# of wall time, and keep its search frontier in memory. It need not write chosen
+# placements to disk. A positive claim still needs independent Bend replay of a
+# compact policy/return certificate and an entry check from Game.init().
+
+import Base
+import ./Game.bend as G
+import ./Policy.bend as P
+import ./Predecessor.bend as Pre
+import ./Return.bend as R
+import ./ReturnDag.bend as D
+import ./Equality.bend as E
+
+def bag_cap() -> Nat:
+  8n
+
+def placement_cap() -> Nat:
+  Nat.mul(7n, bag_cap())
+
+def within(state: G.State) -> Bool:
+  G.State{+board, remaining} = state
+  Bool.and(P.node_valid(G.State{board, remaining}), Nat.is_le(R.board_height(board), 6n))
+
+def low_boundary(state: G.State) -> Bool:
+  R.boundary(1n, state)
+
+def dummy() -> R.ReturnEdge:
+  R.ReturnEdge{P.AtlasMove{G.R0{}, 10n}, G.State{G.empty(), 0}, R.Finish{}}
+
+def rotation_id(rotation: G.Rotation) -> Nat:
+  match rotation:
+    case G.R0{}: 0n
+    case G.R90{}: 1n
+    case G.R180{}: 2n
+    case G.R270{}: 3n
+
+# A placement type is its exact successor for this particular visible turn,
+# including the line count. Equivalent rotations/columns need only one witness.
+type Placement is Data:
+  Placement{move: P.AtlasMove, state: G.State, lines: Nat}
+
+def same_result(state: G.State, lines: Nat, placement: Placement) -> Bool:
+  Placement{move, other, count} = placement
+  Bool.and(E.state_same(state, other), Nat.is_eq(lines, count))
+
+def seen(+state: G.State, +lines: Nat, placements: +List<Placement>) -> Bool:
+  match placements:
+    case Nil{}: False{}
+    case Con{head, rest}: Bool.or(same_result(state, lines, head), seen(state, lines, rest))
+
+def keep(+move: P.AtlasMove, +state: G.State, +lines: Nat, placements: +List<Placement>,
+  fresh: Bool) -> +List<Placement>:
+  match fresh:
+    case False{}: placements
+    case True{}: Con{Placement{move, state, lines}, placements}
+
+def add_outcome(move: P.AtlasMove, outcome: G.Outcome, +placements: +List<Placement>) -> +List<Placement>:
+  match outcome:
+    case G.Invalid{}: placements
+    case G.TopOut{}: placements
+    case G.Played{+state, +lines}:
+      keep(move, state, lines, placements,
+        Bool.and(within(state), Bool.not(seen(state, lines, placements))))
+
+def scan(moves: +List<P.AtlasMove>, +turn: G.Turn, placements: +List<Placement>) -> +List<Placement>:
+  match moves:
+    case Nil{}: placements
+    case Con{+move, rest}:
+      scan(rest, turn, add_outcome(move, P.play_move(turn, move), placements))
+
+def unique_placements(turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+  scan(Pre.actions(piece), turn, [])
+
+def distinct(placements: +List<Placement>) -> Bool:
+  match placements:
+    case Nil{}: True{}
+    case Con{Placement{move, +state, +lines}, +rest}:
+      Bool.and(Bool.not(seen(state, lines, rest)), distinct(rest))
+
+type Answer is Data:
+  Missing{}
+  Tree{value: R.ReturnTree}
+  Edge{value: R.ReturnEdge}
+
+type Work is Data:
+  Node{state: G.State, started: Bool, left: Nat}
+  Gate{state: G.State, ready: Bool, left: Nat}
+  Drawn{piece: G.Piece, result: Maybe<&2, G.Turn>, left: Nat}
+  Moves{choices: +List<Placement>, left: Nat}
+  Wrap{move: P.AtlasMove, state: G.State, result: Answer}
+  Fallback{choices: +List<Placement>, result: Answer, left: Nat}
+
+def assemble(o: Answer, i: Answer, s: Answer, z: Answer, t: Answer, l: Answer, j: Answer) -> Answer:
+  match o i s z t l j:
+    case Edge{oe} Edge{ie} Edge{se} Edge{ze} Edge{te} Edge{le} Edge{je}:
+      Tree{R.Respond{oe, ie, se, ze, te, le, je}}
+    case _ _ _ _ _ _ _: Missing{}
+
+# One safe recursive machine handles node, draw, and move work. Its first
+# argument decreases on every call; `left` decreases only after a real play.
+def solve(fuel: Nat, work: Work) -> Answer:
+  match fuel work:
+    case 0n _: Missing{}
+    case 1n+more Node{+state, started, left}:
+      solve(more, Gate{state, Bool.and(started, low_boundary(state)), left})
+    case 1n+more Gate{state, True{}, left}: Tree{R.Finish{}}
+    case 1n+more Gate{state, False{}, 0n}: Missing{}
+    case 1n+ +more Gate{+state, False{}, 1n+ +left}:
+      assemble(
+        solve(more, Drawn{G.O{}, G.draw(state, G.O{}), 1n+left}),
+        solve(more, Drawn{G.I{}, G.draw(state, G.I{}), 1n+left}),
+        solve(more, Drawn{G.S{}, G.draw(state, G.S{}), 1n+left}),
+        solve(more, Drawn{G.Z{}, G.draw(state, G.Z{}), 1n+left}),
+        solve(more, Drawn{G.T{}, G.draw(state, G.T{}), 1n+left}),
+        solve(more, Drawn{G.L{}, G.draw(state, G.L{}), 1n+left}),
+        solve(more, Drawn{G.J{}, G.draw(state, G.J{}), 1n+left}))
+    case 1n+more Drawn{piece, None{}, left}: Edge{dummy()}
+    case 1n+more Drawn{piece, Some{turn}, left}:
+      solve(more, Moves{unique_placements(turn, piece), left})
+    case 1n+more Moves{Nil{}, left}: Missing{}
+    case 1n+more Moves{choices, 0n}: Missing{}
+    case 1n+ +more Moves{Con{Placement{move, +state, lines}, rest}, 1n+ +left}:
+      solve(more, Fallback{rest,
+        solve(more, Wrap{move, state, solve(more, Node{state, True{}, left})}), 1n+left})
+    case 1n+more Wrap{move, state, Tree{tree}}:
+      Edge{R.ReturnEdge{move, state, tree}}
+    case 1n+more Wrap{move, state, _}: Missing{}
+    case 1n+more Fallback{choices, Edge{edge}, left}: Edge{edge}
+    case 1n+more Fallback{choices, _, left}:
+      solve(more, Moves{choices, left})
+
+def root(fuel: Nat, state: G.State) -> Answer:
+  solve(fuel, Node{state, False{}, placement_cap()})
+
+type AnswerPair is Data:
+  AnswerPair{first: Answer, second: Answer}
+
+def pair_oi(+fuel: Nat, +state: G.State) -> AnswerPair:
+  o i = solve(fuel, Drawn{G.O{}, G.draw(state, G.O{}), placement_cap()})
+        solve(fuel, Drawn{G.I{}, G.draw(state, G.I{}), placement_cap()})
+  AnswerPair{o, i}
+
+def pair_sz(+fuel: Nat, +state: G.State) -> AnswerPair:
+  s z = solve(fuel, Drawn{G.S{}, G.draw(state, G.S{}), placement_cap()})
+        solve(fuel, Drawn{G.Z{}, G.draw(state, G.Z{}), placement_cap()})
+  AnswerPair{s, z}
+
+def pair_tl(+fuel: Nat, +state: G.State) -> AnswerPair:
+  t l = solve(fuel, Drawn{G.T{}, G.draw(state, G.T{}), placement_cap()})
+        solve(fuel, Drawn{G.L{}, G.draw(state, G.L{}), placement_cap()})
+  AnswerPair{t, l}
+
+def assemble_pairs(oi: AnswerPair, sz: AnswerPair, tl: AnswerPair, j: Answer) -> Answer:
+  AnswerPair{o, i} = oi
+  AnswerPair{s, z} = sz
+  AnswerPair{t, l} = tl
+  assemble(o, i, s, z, t, l, j)
+
+# Only the seven independent first-piece obligations fork. Recursive search
+# below each obligation is serial, limiting concurrent tree growth to four.
+def root_parallel(fuel: Nat, +state: G.State) -> Answer:
+  match fuel:
+    case 0n: Missing{}
+    case 1n+ +more:
+      oi sz = pair_oi(more, state) pair_sz(more, state)
+      tl j = pair_tl(more, state) solve(more, Drawn{G.J{}, G.draw(state, G.J{}), placement_cap()})
+      assemble_pairs(oi, sz, tl, j)
+
+# This checker is independent of the move-search decisions. It replays all
+# piece branches with Return.check, including bag legality and exact successors.
+# The separate height walk covers every stored edge, even unused dummy edges.
+def edges_within(tree: R.ReturnTree) -> Bool:
+  match tree:
+    case R.Finish{}: True{}
+    case R.Respond{R.ReturnEdge{om, +on, ot}, R.ReturnEdge{im, +inn, it},
+                   R.ReturnEdge{sm, +sn, st}, R.ReturnEdge{zm, +zn, zt},
+                   R.ReturnEdge{tm, +tn, tt}, R.ReturnEdge{lm, +ln, lt},
+                   R.ReturnEdge{jm, +jn, jt}}:
+      R.all(Bool.and(within(on), edges_within(ot)), Bool.and(within(inn), edges_within(it)),
+        Bool.and(within(sn), edges_within(st)), Bool.and(within(zn), edges_within(zt)),
+        Bool.and(within(tn), edges_within(tt)), Bool.and(within(ln), edges_within(lt)),
+        Bool.and(within(jn), edges_within(jt)))
+
+def accept(+tree: R.ReturnTree, +state: G.State) -> Bool:
+  Bool.and(within(state), Bool.and(edges_within(tree),
+    Bool.and(D.nonempty(tree), Bool.and(D.bounded(tree, placement_cap()),
+      R.check(tree, R.Boundary{1n}, state)))))
+
+type Discovery is Data:
+  Discovery{known: +List<G.Board>, pending: +List<G.Board>}
+
+def contains(+board: G.Board, boards: +List<G.Board>) -> Bool:
+  match boards:
+    case Nil{}: False{}
+    case Con{head, tail}: Bool.or(E.board_same(board, head), contains(board, tail))
+
+def discover_if(+board: G.Board, already: Bool, found: Discovery) -> Discovery:
+  match already:
+    case True{}: found
+    case False{}:
+      Discovery{known, pending} = found
+      Discovery{Con{board, known}, Con{board, pending}}
+
+def discover(+board: G.Board, +found: Discovery) -> Discovery:
+  Discovery{+known, pending} = found
+  discover_if(board, contains(board, known), Discovery{known, pending})
+
+# The dummy unavailable-piece edge ends at empty and can only add an existing
+# target. Collecting every leaf is a conservative superset of reachable leaves.
+def leaves(tree: R.ReturnTree, state: G.State, found: Discovery) -> Discovery:
+  match tree:
+    case R.Finish{}:
+      G.State{board, remaining} = state
+      discover(board, found)
+    case R.Respond{R.ReturnEdge{om, on, ot}, R.ReturnEdge{im, inn, it},
+                   R.ReturnEdge{sm, sn, st}, R.ReturnEdge{zm, zn, zt},
+                   R.ReturnEdge{tm, tn, tt}, R.ReturnEdge{lm, ln, lt},
+                   R.ReturnEdge{jm, jn, jt}}:
+      a = leaves(ot, on, found)
+      b = leaves(it, inn, a)
+      c = leaves(st, sn, b)
+      d = leaves(zt, zn, c)
+      e = leaves(tt, tn, d)
+      f = leaves(lt, ln, e)
+      leaves(jt, jn, f)
+
+type RootWitness is Data:
+  RootWitness{board: G.Board, tree: R.ReturnTree}
+
+type ClosureWork is Data:
+  Queue{pending: +List<G.Board>, known: +List<G.Board>, done: +List<RootWitness>}
+  Got{board: G.Board, pending: +List<G.Board>, known: +List<G.Board>,
+      done: +List<RootWitness>, answer: Answer}
+  Checked{board: G.Board, pending: +List<G.Board>, known: +List<G.Board>,
+          done: +List<RootWitness>, tree: R.ReturnTree, accepted: Bool}
+
+type Closure is Data:
+  Unknown{}
+  Candidate{roots: +List<RootWitness>}
+
+def enqueue(board: G.Board, tree: R.ReturnTree, done: +List<RootWitness>, found: Discovery) -> ClosureWork:
+  Discovery{known, pending} = found
+  Queue{pending, known, Con{RootWitness{board, tree}, done}}
+
+# A target is scheduled once, when first discovered. Positive closure must
+# separately pass the whole-family checker below; exhaustion is UNKNOWN.
+def close(work_left: Nat, +search_fuel: Nat, work: ClosureWork) -> Closure:
+  match work_left work:
+    case 0n _: Unknown{}
+    case 1n+more Queue{Nil{}, known, done}: Candidate{done}
+    case 1n+more Queue{Con{+board, rest}, known, done}:
+      close(more, search_fuel, Got{board, rest, known, done,
+        root_parallel(search_fuel, G.State{board, 0})})
+    case 1n+more Got{board, pending, known, done, Missing{}}: Unknown{}
+    case 1n+more Got{board, pending, known, done, Edge{edge}}: Unknown{}
+    case 1n+more Got{+board, pending, known, done, Tree{+tree}}:
+      close(more, search_fuel, Checked{board, pending, known, done, tree,
+        accept(tree, G.State{board, 0})})
+    case 1n+more Checked{board, pending, known, done, tree, False{}}: Unknown{}
+    case 1n+more Checked{+board, pending, known, done, +tree, True{}}:
+      close(more, search_fuel, enqueue(board, tree, done,
+        leaves(tree, G.State{board, 0}, Discovery{known, pending})))
+
+def start(search_fuel: Nat) -> Closure:
+  close(4096n, search_fuel, Queue{[G.empty()], [G.empty()], []})
+
+def root_boards(roots: +List<RootWitness>) -> +List<G.Board>:
+  match roots:
+    case Nil{}: []
+    case Con{RootWitness{board, tree}, rest}: Con{board, root_boards(rest)}
+
+def all_in(todo: +List<G.Board>, +roots: +List<G.Board>) -> Bool:
+  match todo:
+    case Nil{}: True{}
+    case Con{board, rest}: Bool.and(contains(board, roots), all_in(rest, roots))
+
+def known_of(found: Discovery) -> +List<G.Board>:
+  Discovery{known, pending} = found
+  known
+
+def leaf_boards(tree: R.ReturnTree, state: G.State) -> +List<G.Board>:
+  known_of(leaves(tree, state, Discovery{[], []}))
+
+def check_roots(roots: +List<RootWitness>, +boards: +List<G.Board>) -> Bool:
+  match roots:
+    case Nil{}: True{}
+    case Con{RootWitness{+board, +tree}, rest}:
+      Bool.and(accept(tree, G.State{board, 0}),
+        Bool.and(all_in(leaf_boards(tree, G.State{board, 0}), boards), check_roots(rest, boards)))
+
+def entry(roots: +List<RootWitness>) -> Bool:
+  match roots:
+    case Nil{}: False{}
+    case Con{RootWitness{board, tree}, rest}:
+      Bool.or(Bool.and(E.board_same(board, G.empty()), accept(tree, G.init())), entry(rest))
+
+type Choice is Data:
+  Choice{turn: G.Turn, move: P.AtlasMove}
+
+def add_choice(drawn: Maybe<&2, G.Turn>, move: P.AtlasMove, choices: +List<Choice>) -> +List<Choice>:
+  match drawn:
+    case None{}: choices
+    case Some{turn}: Con{Choice{turn, move}, choices}
+
+def choices(tree: R.ReturnTree, +state: G.State, prior: +List<Choice>) -> +List<Choice>:
+  match tree:
+    case R.Finish{}: prior
+    case R.Respond{R.ReturnEdge{om, on, ot}, R.ReturnEdge{im, inn, it},
+                   R.ReturnEdge{sm, sn, st}, R.ReturnEdge{zm, zn, zt},
+                   R.ReturnEdge{tm, tn, tt}, R.ReturnEdge{lm, ln, lt},
+                   R.ReturnEdge{jm, jn, jt}}:
+      a = add_choice(G.draw(state, G.O{}), om, choices(ot, on, prior))
+      b = add_choice(G.draw(state, G.I{}), im, choices(it, inn, a))
+      c = add_choice(G.draw(state, G.S{}), sm, choices(st, sn, b))
+      d = add_choice(G.draw(state, G.Z{}), zm, choices(zt, zn, c))
+      e = add_choice(G.draw(state, G.T{}), tm, choices(tt, tn, d))
+      f = add_choice(G.draw(state, G.L{}), lm, choices(lt, ln, e))
+      add_choice(G.draw(state, G.J{}), jm, choices(jt, jn, f))
+
+def all_choices(roots: +List<RootWitness>, prior: +List<Choice>) -> +List<Choice>:
+  match roots:
+    case Nil{}: prior
+    case Con{RootWitness{board, tree}, rest}:
+      all_choices(rest, choices(tree, G.State{board, 0}, prior))
+
+def same_move(left: P.AtlasMove, right: P.AtlasMove) -> Bool:
+  P.AtlasMove{a, ac} = left
+  P.AtlasMove{b, bc} = right
+  Bool.and(Nat.is_eq(rotation_id(a), rotation_id(b)), Nat.is_eq(ac, bc))
+
+def compatible(left: Choice, right: Choice) -> Bool:
+  Choice{turn, move} = left
+  Choice{other, chosen} = right
+  Bool.or(Bool.not(P.turn_same(turn, other)), same_move(move, chosen))
+
+def compatible_with(+head: Choice, tail: +List<Choice>) -> Bool:
+  match tail:
+    case Nil{}: True{}
+    case Con{other, rest}: Bool.and(compatible(head, other), compatible_with(head, rest))
+
+def consistent(choices: +List<Choice>) -> Bool:
+  match choices:
+    case Nil{}: True{}
+    case Con{head, +rest}: Bool.and(compatible_with(head, rest), consistent(rest))
+
+# This is the only success gate. It recomputes the return claims from roots and
+# checks one global state/current-piece placement map across all root programs.
+def verified(result: Closure) -> Bool:
+  match result:
+    case Unknown{}: False{}
+    case Candidate{+roots}:
+      +boards = root_boards(roots)
+      Bool.and(entry(roots), Bool.and(check_roots(roots, boards),
+        consistent(all_choices(roots, []))))

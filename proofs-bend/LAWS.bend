@@ -40,6 +40,7 @@ import ./Tetris/RowRestore.bend as RowRestore
 import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
+import ./Tetris/ReturnSearch.bend as ReturnSearch
 
 # 01. Game setup and shapes
 
@@ -1944,3 +1945,58 @@ law fixed_order_unbounded_play:
     FiveBagSpec.trace_policy(), Game.init(), FiveBagSpec.end_state(repetitions)) &
   {History.plays(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 35n) : Nat} &
   {History.cleared(FiveBagSpec.repeat_records(repetitions, FiveBagSpec.records(reverse))) == Nat.mul(repetitions, 14n) : Nat}
+
+# 14. Bounded low-band renewal experiment
+
+# Guarantees: A return episode permits eight bags, or 56 completed placements.
+# Why it matters: the search cannot silently relax the overnight return horizon.
+law return_search_caps:
+  {ReturnSearch.bag_cap() == 8n : Nat} &
+  {ReturnSearch.placement_cap() == 56n : Nat}
+
+# Guarantees: an accepted response tree has the existing exact online-return meaning.
+# Why it matters: a positive search result must replay every legal next piece through the game, rather than rely on its producer.
+law return_search_replays:
+  for +tree: Return.ReturnTree
+  for +state: Game.State
+  for accepted: {ReturnSearch.accept(tree, state) == True{} : Bool}
+  Return.Meaning(tree, Return.Boundary{1n}, state)
+
+# Guarantees: an accepted tree starts within six rows and every stored child stays within six rows.
+# Why it matters: the return checker alone does not impose the experiment's global height cap.
+law return_search_height:
+  for +tree: Return.ReturnTree
+  for +state: Game.State
+  for +accepted: {ReturnSearch.accept(tree, state) == True{} : Bool}
+  {ReturnSearch.within(state) == True{} : Bool} &
+  {ReturnSearch.edges_within(tree) == True{} : Bool}
+
+# Guarantees: an accepted return tree makes a move and has depth at most 56 placements.
+# Why it matters: the empty initial target cannot close a branch at time zero or after a ninth bag.
+law return_search_progress_cap:
+  for +tree: Return.ReturnTree
+  for +state: Game.State
+  for +accepted: {ReturnSearch.accept(tree, state) == True{} : Bool}
+  {ReturnDag.nonempty(tree) == True{} : Bool} &
+  {ReturnDag.bounded(tree, ReturnSearch.placement_cap()) == True{} : Bool}
+
+# Guarantees: a verified candidate includes an accepted entry from the real initial state.
+# Why it matters: closure of exhausted-bag roots alone does not cover a new game.
+law return_search_verified_entry:
+  for +roots: +List<ReturnSearch.RootWitness>
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  {ReturnSearch.entry(roots) == True{} : Bool}
+
+# Guarantees: a verified candidate rechecks every discovered root and requires every leaf board to belong to the root family.
+# Why it matters: adding a low-board leaf is only a pending obligation until its own return program succeeds.
+law return_search_verified_roots:
+  for +roots: +List<ReturnSearch.RootWitness>
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  {ReturnSearch.check_roots(roots, ReturnSearch.root_boards(roots)) == True{} : Bool}
+
+# Guarantees: a verified candidate assigns the same placement to repeated visible turns across all return programs.
+# Why it matters: branch-local placements cannot masquerade as one board/bag/current-piece policy.
+law return_search_verified_choices:
+  for +roots: +List<ReturnSearch.RootWitness>
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  {ReturnSearch.consistent(ReturnSearch.all_choices(roots, [])) == True{} : Bool}

@@ -1,6 +1,7 @@
-.PHONY: bootstrap check test guide version verdict
+.PHONY: bootstrap check test guide version verdict overnight-return
 
 ENTRIES = PROOF.bend Examples/ALL.bend
+SEARCH_FUEL ?= 32
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -19,6 +20,9 @@ guide:
 
 version:
 	./scripts/bend version
+
+overnight-return:
+	./scripts/run-return-search.sh $(SEARCH_FUEL)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

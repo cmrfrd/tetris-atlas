@@ -7,10 +7,14 @@ board for every legal sequence of seven-piece bags.
 | --- | --- |
 | Closed safe family | Exhibit a nonempty complete-state family with a legal response after every available current piece, such that every exact successor remains inside the family. Verify bag consumption and refill. |
 | Entry from empty | Prove the initial state belongs to that family, or give a safe online policy that always enters it after finitely many draws. |
+| Bounded renewal search | Find a finite family of exhausted-bag boards of height at most one, starting from empty, whose accepted online return programs keep every completed board at height at most six and return within eight bags. A work or resource cap is UNKNOWN. |
+| Renewal composition theorem | Prove in Bend that a verified family of per-root return trees with leaf membership and one consistent visible-turn policy survives every finite legal draw prefix from `Game.init()`. Current laws establish the acceptance components, not this final composition. |
+| Search coverage | Establish that the action catalog and exact-successor deduplication preserve at least one representative of every legal successful move, if a failed bounded search is to be interpreted as exhaustive for its stated domain. Positive certificates do not need this completeness claim. |
 | Certificate soundness at scale | Keep producer and checker separate. Bind exact inputs, all moves, all draw branches, endpoints and output bytes. UNKNOWN or capped work cannot certify a negative. |
 | Independent kernel check | Run the optional `make verdict` backend on the current proof closure. Ordinary Bend checking is a distinct result. |
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 
-The next research design should start with one bounded Bend-native parallel
-computation and an independent Bend certificate checker, then measure complete
-serial/parallel agreement. Research remains paused until the user resumes it.
+The scoped next step is a bounded native Bend run with one versus four threads
+on the same fuel, followed by an overnight run only if its resource behavior is
+understood. The existing acceptance checker must replay any candidate. No
+finite run or UNKNOWN result establishes infinite play.

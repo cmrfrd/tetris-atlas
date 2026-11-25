@@ -1,6 +1,6 @@
 # Current status
 
-Research is **paused**. This is a clean Bend source checkpoint. The previous
+The scoped Bend renewal experiment is prepared for an overnight run. The previous
 JavaScript/Python search pipeline, vendored SQLite layer and ignored research
 artifacts were removed. Historical finite search counts are no longer active
 inputs or current certificates; they remain in Git history where tracked.
@@ -16,10 +16,34 @@ family covering every legal next piece, and no guaranteed online entry from the
 empty initial state. Independent kernel checking and a formal bridge to the
 canonical Rust game are also open.
 
+The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
+board and each discovered exhausted-bag board of height at most one. It requires
+every completed board to remain at height at most six and every branch to reach
+a low bag boundary within eight bags. The producer branches on all available
+pieces, searches one move after seeing each piece, and deduplicates exact
+successors. Its separate Bend acceptance pass replays every branch, enforces
+the 56-placement bound, checks entry from `Game.init()`, requires every leaf
+board to have a solved root, and rejects conflicting choices for the same
+visible turn. There is **no checked return candidate yet**. The finite search
+can report UNKNOWN; a generic proof that a verified family composes into
+infinite play is still open.
+
+A native pilot at structural fuel 32 returned UNKNOWN on one and four threads.
+Four threads reduced wall time from 7.32 to 2.30 seconds, with peak RSS 1.67
+versus 2.21 MB. The eight-hour runner now tries successive fuel values so a
+time-limited run retains completed-budget evidence. The present search still
+recomputes overlapping subgames and can allocate large successful response
+trees; this pilot does not establish overnight feasibility at eight bags.
+Sorting moves by a fixed height/clear/move score slowed a paired fuel-32 run
+from 2.24–2.25 to 4.17–4.69 seconds, so the active search retains its canonical
+placement order and full backtracking. The score would not by itself establish
+one global policy when backtracking can select a different move for the same
+visible turn.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as
-equivalent coverage. On 2026-11-24, `make test` passed: both entries reported
+equivalent coverage. On 2026-11-25, `make test` passed: both entries reported
 `ALL PROOFS CHECK` and both negative controls were rejected under the 10 CPU /
 60 wall-second limit. An earlier run hit the CPU cap on `PROOF.bend`; a bounded
 retry and the full final run passed, so this check remains close to its cap.

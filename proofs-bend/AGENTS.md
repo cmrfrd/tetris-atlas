@@ -4,7 +4,8 @@ This worktree is the Bend2 proof project. Its target is infinite safe play from
 an empty 20×10 board, with hard drop only, no hold or lookahead, and every legal
 ordering of every seven-piece bag. The environment reveals the current piece;
 the player then chooses a move. The player may know which pieces remain in the
-current bag. Research is paused until the user resumes it.
+current bag. The scoped low-band renewal experiment is authorized; broader
+infinite-play claims remain open.
 
 ## Read first
 
@@ -39,6 +40,18 @@ resource exhaustion and finite survival are never infinite-play proofs. The
 closed-policy milestone requires a nonempty set with a response for every legal
 next piece and every complete successor inside the set. Entry from actual
 `Game.init()` is a separate milestone.
+
+For the current experiment, keep the global completed-board height at most six,
+return only at exhausted-bag boundaries of height at most one, and permit at
+most eight bags per return episode. Start with empty and treat each newly
+discovered low board as a pending root obligation. Deduplicate placements only
+by exact successor state and line count for the same visible turn. Keep move
+selection dependent only on board, remaining bag and current piece. A candidate
+requires every root, leaf, initial entry and repeated-turn choice to check.
+Heuristic scores may order candidates but must not prune alternatives without a
+completeness proof; ranking alone does not make backtracked choices consistent.
+Do not call it an infinite-play theorem until the renewal composition law is
+proved and the positive candidate is independently replayed.
 
 ## Validation and documentation
 

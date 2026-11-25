@@ -24,3 +24,4 @@ import ./ReturnCursor.bend as ReturnCursorExamples
 import ./ReturnRowAddress.bend as ReturnRowAddressExamples
 import ./ReturnGraphBank.bend as ReturnGraphBankExamples
 import ./SharedReturnGraph.bend as SharedReturnGraphExamples
+import ./ReturnSearch.bend as ReturnSearchExamples

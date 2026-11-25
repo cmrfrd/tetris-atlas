@@ -42,10 +42,49 @@ check` for both entries or `make test` to add two Bend negative controls.
 backend. The small controls do not replace the removed mutation and runtime
 integration suites. A missing verdict, cap hit or parser error is unresolved.
 
-Bend's native parallel runtime is intended for future independent search and
-certificate work. The current proof checker checks statements; running a
-native Bend program in parallel does not itself validate its claimed result.
-A future candidate must bind its input and output, prove or check every required
-branch, and compare serial and parallel results under the same target and
-resource budget. Host shell remains only for bounded tool invocation and the
-external compiler. Generated outputs belong in ignored `../artifacts/`.
+## Bounded renewal experiment
+
+[Tetris/ReturnSearch.bend](Tetris/ReturnSearch.bend) contains the actual Bend
+search and its independent acceptance predicate. Its comment block states the
+strategy. A root is an exhausted-bag board of height at most one; the first root
+is empty. All completed successors must have height at most six. After every
+legal current piece, the search considers only distinct exact post-clear
+successors, including line count, from the piece's representative placements.
+The producer stops a branch at the first low exhausted-bag state and schedules
+every new leaf board as another root. A positive candidate requires all queued
+roots to finish, exact replay, at most 56 placements per branch, initial entry,
+leaf membership and consistent moves for repeated visible turns.
+
+`make overnight-return SEARCH_FUEL=32` compiles the native
+[RunReturnSearch.bend](RunReturnSearch.bend) entry. The shell runner applies an
+eight-hour wall limit, monitors aggregate process RSS against 6 GiB, and uses
+four Bend CPU threads by default. It starts at `SEARCH_FUEL`, then increments
+the structural budget by four after each completed UNKNOWN. Its receipt under
+ignored `../artifacts/` records each completed budget, terminal result, elapsed
+time and sampled peak RSS, not a placement log. Structural fuel bounds recursion
+and backtracking, while the game horizon stays eight bags in Bend. A killed run,
+missing answer or `UNKNOWN` leaves the exact question unresolved. The observed
+RSS cap is polled, so a rapid transient allocation can exceed it between polls.
+
+At structural fuel 32, the native first-piece split gave the same UNKNOWN on
+one and four threads: 7.32 versus 2.30 wall seconds, 6.90 versus 7.19 CPU
+seconds, and 1.67 versus 2.21 MB peak RSS. This is a small-workload pilot, not
+evidence of eight-bag search throughput. Removing the `node_valid` call from
+the producer's hot height filter did not improve the paired four-thread timing
+(baseline 2.32/2.14 seconds, candidate 2.63/2.18); the original full filter
+was retained. Sorting placements by a fixed height, cleared-line and move-code
+score also regressed a paired four-thread fuel-32 run: baseline 2.24/2.25
+seconds, scored 4.69/4.17 seconds; all four runs returned UNKNOWN. The score
+was rejected. A score can order deterministic preferences but cannot safely
+discard other placements, and branch-local backtracking still requires the
+whole-family repeated-turn consistency check. The recursive AND/OR search still
+repeats states and may build large return trees. Reducing that work is the next
+material performance problem.
+
+The public ReturnSearch laws in `LAWS.bend` prove that acceptance entails the
+existing exact return meaning, the root/edge height checks, nonempty progress,
+the 56-placement cap, and the three final verifier components. They do not yet
+prove that all verified return trees compose to one infinite-play strategy;
+that is a named obligation in [OBLIGATIONS.md](OBLIGATIONS.md). The current proof
+checker checks statements; native Bend parallel execution alone is not a proof.
+Host shell remains only for bounded invocation and the external compiler.

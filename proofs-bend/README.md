@@ -4,7 +4,7 @@ This project studies infinite safe play from an empty 20×10 board with hard
 drop only, no hold, no lookahead and every ordering of every seven-piece bag.
 The current Bend library proves game properties and conditional policy
 soundness. **It does not yet contain a closed survival policy or guaranteed
-entry from empty.** Research is paused.
+entry from empty.** The bounded low-band renewal experiment is now prepared.
 
 ## Worktree
 
@@ -18,19 +18,27 @@ The project lives in `tetris-proofs-bend` on `feat/tetris-proofs-bend`.
 make -C proofs-bend bootstrap
 make -C proofs-bend check
 make -C proofs-bend test
+make -C proofs-bend overnight-return SEARCH_FUEL=32
 ```
 
 `bootstrap` fetches the pinned Bend2 compiler into ignored `artifacts/toolchains`.
 The compiler is written in TypeScript and launched by the pinned Bun runtime;
 produced native programs also need the compiler's native backend. The tracked
 Tetris implementation and proofs are Bend source. Shell scripts only launch and
-bound the compiler checks. There is no project JavaScript, Python, SQLite vendor,
-or active search pipeline in this clean slate.
+bound the compiler checks and native experiment. There is no project JavaScript,
+Python, or SQLite vendor.
 
 `make check` checks the two Bend entries under 10 CPU / 60 wall seconds each.
 `make test` adds two small negative controls. Optional `make verdict` requests
 independent kernel checking and needs its separate backend. These checks do not
 prove correspondence with [the canonical Rust engine](../crates/tetris-game).
+The overnight target compiles [RunReturnSearch.bend](RunReturnSearch.bend), then
+runs successive Bend search budgets, starting at `SEARCH_FUEL` and increasing
+by four after each completed UNKNOWN. The whole run has an eight-hour wall cap,
+four native threads and a 6 GiB observed RSS cap by default. This structural
+budget is separate from the fixed eight-bag game horizon. A cap hit or UNKNOWN
+is not a negative theorem. The runner writes only an ignored small receipt,
+not placements.
 
 ## Source layout
 
@@ -39,6 +47,9 @@ prove correspondence with [the canonical Rust engine](../crates/tetris-game).
 - [LAWS.bend](LAWS.bend) states public properties; [PROOF.bend](PROOF.bend)
   supplies their proofs using `Proofs/`.
 - `Examples/` holds finite Bend witnesses and the other check entry.
+- [Tetris/ReturnSearch.bend](Tetris/ReturnSearch.bend) contains the bounded
+  renewal search, exact successor deduplication and independent acceptance
+  check; its public laws are in `LAWS.bend`.
 
 Historical experiments and results remain recoverable from Git history. This
 checkout starts future computation work from the Bend proof library.
