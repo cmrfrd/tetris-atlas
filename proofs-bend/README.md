@@ -40,7 +40,7 @@ to keep all generated placements in the original order. All legal draws
 remain obligations. The whole run has an eight-hour wall cap. It defaults to
 the host CPU count capped at eight native threads and a 6 GiB sampled RSS
 cutoff. Set `BEND_SEARCH_THREADS` to override the thread count. This structural
-budget is separate from the fixed eight-bag game horizon. The runner streams
+budget is separate from the fixed five-bag game horizon. The runner streams
 JSON Lines to standard output and the saved `.jsonl` receipt. Its first event,
 `json_receipt`, contains the saved file's path. Set `BEND_SEARCH_OUTPUT=text`
 for live text output and a text-only receipt.
@@ -77,10 +77,10 @@ search. See [REFERENCE.md](REFERENCE.md) for field definitions and timing.
 Set `BEND_SEARCH_WALL_SECONDS=0` to run without a wall limit:
 
 ```sh
-BEND_SEARCH_WALL_SECONDS=0 BEND_SEARCH_THREADS=4 make -C proofs-bend diagnostic-return SEARCH_FUEL=1024 BEAM_WIDTH=4
+BEND_SEARCH_WALL_SECONDS=0 BEND_SEARCH_THREADS=4 make -C proofs-bend fair-return SEARCH_FUEL=1024 BEAM_WIDTH=4
 ```
 
-The memory watchdog stays active, and each attempt retains the eight-bag
+The memory watchdog stays active, and each attempt retains the five-bag
 search horizon. JSON receives checkpoints throughout the run.
 
 Use the path from the diagnostic run's `json_receipt` event to plot its JSON

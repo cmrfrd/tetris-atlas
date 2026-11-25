@@ -101,7 +101,7 @@ def emit_histogram(name: String, root: Nat, tick: Nat, result: Array<Nat> & Stri
 def report_histogram(emit: Bool, name: String, root: Nat, tick: Nat, table: Array<Nat>) -> IO(Array<Nat>):
   match emit:
     case False{}: IO.pure(Array<Nat>, table)
-    case True{}: emit_histogram(name, root, tick, bins_go(1152n, 0n, table, ""))
+    case True{}: emit_histogram(name, root, tick, bins_go(Nat.mul(1n+S.bag_cap(), 128n), 0n, table, ""))
 
 def details(+name: String, clock: Clock, +machine: D.Machine, +answer: Maybe<&2, S.Answer>,
   +ended: Nat, sampled: Bool, metrics: D.Metrics) -> IO(Readout):
@@ -374,6 +374,7 @@ def run(+fair: Bool, config: Fast.Config) -> IO(Unit):
   Fast.Config{+fuel, +beam} = config
   do IO<Unit>:
     IO.print_err("diag_begin fuel=" ++ Nat.show(fuel) ++ " beam=" ++ Nat.show(beam) ++
+      " bag_cap=" ++ Nat.show(S.bag_cap()) ++ " placement_cap=" ++ Nat.show(S.placement_cap()) ++
       " slice_steps=32768 opening_schedule=" ++ Bool.pick(String, fair, "fair", "ordered"))
     result : S.Closure <- roots(1365n, fair, beam, fuel, 0n,
       Fast.ContinueRoots{S.Discovery{[G.empty()], [G.empty()]}, []})

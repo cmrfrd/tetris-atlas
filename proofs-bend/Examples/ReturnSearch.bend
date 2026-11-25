@@ -3,6 +3,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
 import ../Tetris/ReturnBank.bend as Bank
+import ../Tetris/ReturnDag.bend as Dag
 import ../Tetris/ReturnSearch.bend as S
 
 # One remaining O completes two rows. The other six draw branches are absent.
@@ -15,6 +16,19 @@ law one_o_return_accepted:
   {S.accept(one_o_return(), G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == True{} : Bool}
 def one_o_return_accepted():
   {==}
+
+# Synthetic shapes isolate the verifier's structural depth check from replay.
+def depth_fixture(depth: Nat) -> R.ReturnTree:
+  match depth:
+    case 0n: R.Finish{}
+    case 1n+more: R.Respond{R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.init(), depth_fixture(more)},
+      S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy()}
+
+law verifies_exact_five_bag_depth:
+  {Dag.bounded(depth_fixture(35n), S.placement_cap()) == True{} : Bool} &
+  {Dag.bounded(depth_fixture(36n), S.placement_cap()) == False{} : Bool}
+def verifies_exact_five_bag_depth():
+  ({==}, {==})
 
 # The return board is empty after the O clears two rows. Full-bag empty is
 # the same board but is the wrong restart state.

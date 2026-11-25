@@ -1,5 +1,5 @@
 # Native entry for the bounded renewal experiment. Pass a structural search
-# budget as the first argument; the eight-bag cap stays fixed in ReturnSearch.
+# budget as the first argument. ReturnSearch sets the placement horizon.
 # The only positive output requires the independent Bend acceptance check.
 
 import Base
@@ -97,7 +97,7 @@ def drive_roots(limit: Nat, +split: Bool, +beam: Nat, +fuel: Nat, +solved: Nat, 
 def run(config: Config) -> IO(Unit):
   Config{+fuel, +beam} = config
   do IO<Unit>:
-    IO.print_err("Bend return search: height<=6, target<=1, bags<=8, work=" ++ Nat.show(fuel) ++
+    IO.print_err("Bend return search: height<=6, target<=1, bags<=" ++ Nat.show(Search.bag_cap()) ++ " work=" ++ Nat.show(fuel) ++
       " beam_width=" ++ Nat.show(beam))
     threads : U32 <- IO.thread_count()
     result : Search.Closure <- drive_roots(1365n, U32.is_le(8, threads), beam, fuel, 0n,

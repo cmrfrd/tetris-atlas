@@ -16,6 +16,13 @@ import ./ReturnDag.bend as DagProof
 import ../Tetris/ReturnBank.bend as Bank
 import ./ReturnBank.bend as BankProof
 
+def horizon(+fuel: Nat, +beam: Nat, +state: G.State, +ready: Bool) ->
+  {S.solve(1n+fuel, beam, S.Gate{state, ready, 0n}) ==
+    Bool.pick(S.Answer, ready, S.Tree{R.Finish{}}, S.Missing{}) : S.Answer}:
+  match ready:
+    case True{}: {==}
+    case False{}: {==}
+
 # The scan without an action list has the same ordered results as the reference.
 def columns_scan(+count: Nat, +column: Nat, +rotation: G.Rotation,
   +tail: +List<P.AtlasMove>, +turn: G.Turn, +placed: +List<S.Placement>) ->

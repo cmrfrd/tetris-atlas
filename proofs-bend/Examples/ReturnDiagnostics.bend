@@ -44,6 +44,13 @@ law diagnostics_stops_at_reached_boundary:
 def diagnostics_stops_at_reached_boundary(left):
   {==}
 
+law diagnostics_cutoff_at_fifth_bag:
+  {finish_steps(3n, 4n, D.Eval{2n, S.Node{G.State{G.Board{3,0,0,0,0,0,0,0,0,0}, 0}, True{}, 0n},
+    D.Pos{0n, 0}, False{}, []}) == Some{S.Missing{}} : Maybe<&2, S.Answer>} &
+  {D.bag_number(0n) == 5n : Nat}
+def diagnostics_cutoff_at_fifth_bag():
+  ({==}, {==})
+
 def last_o(board: G.Board) -> D.Machine:
   D.Eval{8n, S.Drawn{G.O{}, Some{G.Turn{board, 0, G.O{}}}, 1n}, D.Pos{1n, 1}, False{}, []}
 

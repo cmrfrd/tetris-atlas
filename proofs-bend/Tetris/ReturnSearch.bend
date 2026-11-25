@@ -10,7 +10,7 @@
 # achieved only after all discovered roots have checked finite return programs
 # whose choices agree whenever the same visible turn recurs.
 #
-# The cap is eight complete bags per return episode: at most 56 placements from
+# The cap is five complete bags per return episode: at most 35 placements from
 # each root. `solve` also takes an independent structural work budget for move
 # backtracking. Exhausting either budget means UNKNOWN, never an impossibility
 # proof. The native experiment should split independent root or first-draw tasks
@@ -32,7 +32,7 @@ import ./Equality.bend as E
 import ./Occupancy.bend as O
 
 def bag_cap() -> Nat:
-  8n
+  5n
 
 def placement_cap() -> Nat:
   Nat.mul(7n, bag_cap())

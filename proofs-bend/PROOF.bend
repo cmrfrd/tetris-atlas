@@ -836,6 +836,9 @@ def Laws.fixed_order_unbounded_play(reverse, repetitions):
 def Laws.return_search_caps():
   ({==}, {==})
 
+def Laws.return_search_at_horizon(fuel, beam, state):
+  ReturnSearchProof.horizon(fuel, beam, state, ReturnSearch.low_boundary(state))
+
 def Laws.return_search_direct_catalog_equiv(piece, turn):
   ReturnSearchProof.direct_scan(piece, turn)
 

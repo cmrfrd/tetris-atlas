@@ -1957,11 +1957,21 @@ law fixed_order_unbounded_play:
 
 # 14. Bounded low-band renewal experiment
 
-# Guarantees: A return episode permits eight bags, or 56 completed placements.
-# Why it matters: the search cannot silently relax the overnight return horizon.
+# Guarantees: A return episode permits five bags, or 35 completed placements.
+# Why it matters: the search cannot silently relax the return horizon.
 law return_search_caps:
-  {ReturnSearch.bag_cap() == 8n : Nat} &
-  {ReturnSearch.placement_cap() == 56n : Nat}
+  {ReturnSearch.bag_cap() == 5n : Nat} &
+  {ReturnSearch.placement_cap() == 35n : Nat}
+
+# Guarantees: at the horizon with enough fuel to check the boundary, the solver finishes exactly at a low exhausted-bag state.
+# Why it matters: the fifth bag can complete a return, and any other outcome cannot start a sixth bag.
+law return_search_at_horizon:
+  for fuel: Nat
+  for beam: Nat
+  for +state: Game.State
+  {ReturnSearch.solve(2n+fuel, beam, ReturnSearch.Node{state, True{}, 0n}) ==
+    Bool.pick(ReturnSearch.Answer, ReturnSearch.low_boundary(state),
+      ReturnSearch.Tree{Return.Finish{}}, ReturnSearch.Missing{}) : ReturnSearch.Answer}
 
 # Guarantees: the direct move scan equals scanning the complete reduced action catalog in the same order.
 # Why it matters: search throughput can improve without silently dropping a legal action.
@@ -2000,8 +2010,8 @@ law return_search_height:
   {ReturnSearch.within(state) == True{} : Bool} &
   {ReturnSearch.edges_within(tree) == True{} : Bool}
 
-# Guarantees: an accepted return tree makes a move and has depth at most 56 placements.
-# Why it matters: the empty initial target cannot close a branch at time zero or after a ninth bag.
+# Guarantees: an accepted return tree makes a move and has depth at most 35 placements.
+# Why it matters: an accepted episode has positive length and fits inside five bags.
 law return_search_progress_cap:
   for +tree: Return.ReturnTree
   for +state: Game.State

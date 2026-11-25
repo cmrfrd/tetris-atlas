@@ -52,7 +52,7 @@ legal current piece, the search considers only distinct exact post-clear
 successors, including line count, from the piece's representative placements.
 The producer stops a branch at the first low exhausted-bag state and schedules
 every new leaf board as another root. A positive candidate requires all queued
-roots to finish, exact replay, at most 56 placements per branch, initial entry,
+roots to finish, exact replay, at most 35 placements per branch, initial entry,
 leaf membership and consistent moves for repeated visible turns.
 
 The placement beam keeps a fixed number of distinct successors separately for
@@ -88,7 +88,7 @@ Four-thread fuel-36 pilots took 7.18/7.69 seconds before checkpoints and
 35.86 seconds and 116.03 versus 116.52 user CPU seconds. All runs reported
 UNKNOWN. Fuel-40 peak RSS was 2,277,376 versus 2,359,296 bytes.
 Structural fuel bounds recursion and backtracking, while the game horizon
-stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
+stays five bags in Bend. Each higher fuel attempt restarts from the empty board.
 A detached run can stage the compiled binary, `scripts/watch-return-search.sh`
 and `scripts/return-receipt-json.awk` together in a private local directory.
 The watchdog takes the binary path, source revision, initial fuel and beam width.
@@ -120,6 +120,7 @@ The watchdog also saves a text receipt that can be converted with AWK. Set
 
 | Receipt event | What it measures |
 | --- | --- |
+| `diag_begin` | Fuel, beam width, bag and placement caps, slice size, and opening schedule for the attempt. |
 | `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
 | `diag_draws` | Open and solved first-draw lanes for the active root. The first and last observed completion times and their difference use the native clock at joins. |
 | `diag_openings` | Fair schedule only. Open tasks, completed witnesses, exhausted tasks and tasks discarded after publication for each first-draw lane. |
@@ -352,7 +353,9 @@ serial/parallel certificate comparison.
 
 The public ReturnSearch laws in `LAWS.bend` prove that acceptance entails the
 existing exact return meaning, the root/edge height checks, nonempty progress,
-the 56-placement cap, and the three final verifier components. They also prove
+the 35-placement cap, and the three final verifier components. The horizon
+law checks that a low exhausted-bag state still finishes at zero placements
+left and other states cannot continue. The laws also prove
 that a positive duplicate comparison entails exact successor and line-count
 equality, and that a positive board lookup entails exact list membership.
 Placement coverage and uniqueness prove precisely one representative for each

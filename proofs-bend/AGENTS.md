@@ -45,7 +45,7 @@ next piece and every complete successor inside the set. Entry from actual
 
 For the current experiment, keep the global completed-board height at most six,
 return only at exhausted-bag boundaries of height at most one, and permit at
-most eight bags per return episode. Start with empty and treat each newly
+most five bags per return episode. Start with empty and treat each newly
 discovered low board as a pending root obligation. Deduplicate placements only
 by exact successor state and line count for the same visible turn. Keep move
 selection dependent only on board, remaining bag and current piece. A candidate

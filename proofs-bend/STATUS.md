@@ -19,10 +19,10 @@ canonical Rust game are also open.
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
-a low bag boundary within eight bags. The producer branches on all available
+a low bag boundary within five bags. The producer branches on all available
 pieces, searches one move after seeing each piece, and deduplicates exact
 successors. Its separate Bend acceptance pass replays every branch, enforces
-the 56-placement bound, checks entry from `Game.init()`, requires every leaf
+the 35-placement bound, checks entry from `Game.init()`, requires every leaf
 board to have a solved root, and rejects conflicting choices for the same
 visible turn. There is **no checked return candidate yet**. Bend checks that
 any verified family composes into safe play for every finite legal prefix
@@ -46,7 +46,7 @@ records root counts and heights, first-piece branch status, and placements
 tried and queued at the first move of each root. The subtree solver runs as
 before, with checked equivalence for the batch checkpoints. The present search
 recomputes overlapping subgames and can retain large response trees. The
-eight-bag depth cap gives no practical fixed memory guarantee.
+depth cap gives no practical fixed memory guarantee.
 
 Sorting moves by a fixed height/clear/move score slowed a paired fuel-32 run
 from 2.24–2.25 to 4.17–4.69 seconds, so the active search retains its canonical
@@ -67,8 +67,8 @@ They tried 99, 111, 117, 123, 129 and 135 distinct first placements at the empty
 root. No root was solved. Fuel 56 received the wall cutoff after 5h 40m 37s
 without finishing the first batch. Peak sampled RSS was 2,272 KiB. Structural
 fuel counts solver calls and backtracking. Reaching a return after two bags
-requires fuel 57 even if every placement is the first choice. The full
-eight-bag placement cap remains unexplored. Closure remains unresolved.
+requires fuel 57 even if every placement is the first choice. This run did
+not reach its eight-bag placement cap. Closure remained unresolved.
 The local ignored receipt and plots are under
 `../artifacts/return-renewal-20261125/`.
 
@@ -110,7 +110,12 @@ The fair opening scheduler now runs the ranked placements as resumable jobs
 within each first-draw lane. The ordinary Bend checks passed the fuel
 partition, initial worker state and ordered publication laws. A matched
 60-second pilot reached all 28 opening jobs at width four. Neither schedule
-solved any of the seven opening draws. A longer search uses the fair schedule.
+solved any of the seven opening draws. The longer eight-bag fair run spent
+about 99.7% of its expansions in the last bag and left all opening draws
+unresolved. The follow-up uses the fair schedule at width four with a five-bag
+cap. A return at the fifth exhausted-bag boundary is eligible. If it fails,
+the branch stops at 35 placements. Each accepted root is checked against that
+same cap.
 See [the trial results](REFERENCE.md#search-trials).
 
 The active check surface is two pure Bend entries plus two Bend negative
