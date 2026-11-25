@@ -44,44 +44,36 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-Maintenance in progress: two small modules were consolidated into ReturnCursor
-and Potential; their focused proofs and seven relocated mutation controls passed,
-along with 112,183 finite budget controls. The same-board expansion benchmark
-passed native/JS agreement over 2,000 boards and now uses immutable output runs.
-Reduced action enumeration now drives both native
-producers. The new public completeness law, supporting proofs, five focused
-mutation controls, and exact 64-board/seven-piece successor comparisons passed.
-An initial malformed-bag negative case exposed a Bun worker teardown crash.
-Workers now report verification errors explicitly, and the full native return,
-exact/bounded DAG and frontier integration gate passed after that fix.
+- All **203 public laws** check in the root entry. The 202 earlier statements
+  retain their domains and conclusions; `Game.bend` is byte-identical. The pure
+  entry inventory has 153 files. Two small modules were consolidated into Cursor
+  and Potential; the added completeness proof and benchmark increase total Bend
+  source by 3,493 bytes. No source directories or Markdown guides were added.
+- Native producers use 9/17/34 in-bounds representative actions instead of forty
+  codes. Completeness is proved in Bend. A finite paired tree-search benchmark
+  measured 3.09× throughput (A/A 1.004×), with identical per-query verdicts and move
+  lists. This is not a general engine or deep-search claim. Rejected cache/lookup
+  experiments are recorded in HISTORY; the game kernel and DAG lookup are preserved.
+- Passed individually: all four proof entries (including the final sweep's fresh
+  T24 positive), 58 negative controls, tooling, index and inverse controls, all six default finite integrations, native return/DAG/
+  frontier, and all three SQLite suites. The final mutation sweep rejected
+  **233/236** cases with 111 fresh positive baselines. Public cases check exact
+  selected law/proof blocks; the full entry gate remains required.
+- The full gate remains incomplete: the initial T24 check exhausted its CPU
+  budget. Its fresh positive later passed, but 3 T24 mutation controls remain
+  unresolved: one missing rejection diagnostic and two failed fresh positives.
+  The entire 14-file T24 closure matches the previously validated source. Limits
+  remain 10 CPU / 60 wall seconds; missing verdicts do not count as rejections.
+- Benchmark modes agree between native and JavaScript and refuse existing output
+  directories. Graph workers now report rejected-certificate errors before exit;
+  the original Bun worker crash and stale-selector failure remain in the receipts.
+- Optional BendTT/kernel, external lawcheck/statechart and root Rust merge gates
+  remain unrun. Research remains **paused**; no closure or entry milestone changed.
 
-Public-law mutation checks now retain exact selected
-statements/bodies and only their required imports. Ten harness controls passed;
-the first mutation run rejected 122 cases before the unchanged T24 positive
-baseline reached the 10 CPU-second limit. The unchanged aggregate PROOF entry
-also reached that limit on this busy host. These attempts are retained under
-`artifacts/check-runtime-slim/`; they are not a new full-suite pass. The receipt
-below remains the previous validated source snapshot until final validation.
-
-- The layout review makes LAWS declaration-only and aligns all 202 laws with
-  their proofs in thirteen subject sections. Shape observations live in Geometry;
-  four catalog case splits share one proof. Sprite and paired-column observations
-  live in Placement and Cells. Two modules and 68 non-comment Bend lines were
-  removed; no directories were added. Public contracts and `Game.bend` are preserved.
-- `proof-suite`: final full `make test` passed over four entries and 155 pure
-  Bend files, with 58 negative controls, 234 mutations, 70 fresh positive baselines,
-  tooling/index/inverse controls and all six finite integrations. The four added
-  mutations independently corrupt the shared catalog's facts. Limits remain
-  10 CPU / 60 wall seconds. No throughput improvement is claimed.
-- Native return and all three SQLite suites passed. Documentation checks cover
-  50 local links/anchors and all eleven registry receipt identities; the six
-  maintained Markdown files remain the complete documentation surface.
-- Optional BendTT/kernel and external lawcheck/statechart gates remain unrun.
-  Root Rust merge gates were not run for this isolated Bend maintenance.
-
-The registry binds the final source, layout audits and log identities in
-`artifacts/proof-layout-review/final/validation.json`. Historical research receipt
-bytes were checked, but their searches were not replayed. Research remains paused.
+`proof-suite` binds current sources, checks and experiments through
+`artifacts/check-runtime-slim/delivery.json`. Historical research computations
+were not replayed. The six maintained Markdown guides remain the documentation
+surface; generated logs and rejected experiments stay in ignored artifacts.
 
 ## Reporting progress
 
