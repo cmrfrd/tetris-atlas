@@ -104,6 +104,16 @@ up to 32,768 evaluator steps between joins and reads the clock at the join.
 It logs counters roughly every two seconds and at lane completion, and emits
 nonempty histogram bins roughly every 30 seconds and at lane completion.
 
+The watchdog exports a version 1 JSON Lines sidecar at the end of a diagnostic
+run, including time and memory limit stops. Each line is an event object with
+an `event` field and, after the first attempt starts, `attempt_fuel`.
+The `run` event carries revision and settings. Native `diag_*` events retain
+their field names, with integer counters and `null` for unavailable fuel and
+beam ranks. Histogram events carry a `bins` array with `completed_bags`,
+`pieces_remaining`, `reason` and `count`. The sidecar also includes attempt
+starts, resource samples, process exits, stop reasons and result messages.
+The text receipt stays live during the run and can be re-exported with AWK.
+
 | Receipt event | What it measures |
 | --- | --- |
 | `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
@@ -134,6 +144,14 @@ single-thread opening lane in separate receipts. The default CPU cap is
 60 seconds per lane, set by `BEND_DIAG_CPU_SECONDS`. These times include
 instrumentation and describe isolated lanes. The concurrent diagnostic timestamps
 also include time waiting for the next join.
+
+The offline plotter groups cumulative counters by attempt, root and opening
+piece. Its overview separates fuel restarts and shows placement trials,
+throughput, local returns, draw obligations, remaining fuel and the placement
+funnel. Throughput uses differences between whole-root checkpoints. The
+bottleneck heatmaps use the newest available histogram per lane
+and root from the most recent attempt with histograms. A timed-out attempt
+can have partial coverage or no histogram samples.
 
 The timed entry has no diagnostic evaluator or counters. At fuel 72 and width
 four on eight threads, a fast/diagnostic/fast trial returned UNKNOWN each time

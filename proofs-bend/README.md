@@ -24,9 +24,9 @@ make -C proofs-bend overnight-return SEARCH_FUEL=32 BEAM_WIDTH=4
 `bootstrap` fetches the pinned Bend2 compiler into ignored `artifacts/toolchains`.
 The compiler is written in TypeScript and launched by the pinned Bun runtime;
 produced native programs also need the compiler's native backend. The tracked
-Tetris implementation and proofs are Bend source. Shell scripts only launch and
-bound the compiler checks and native experiment. There is no project JavaScript,
-Python, or SQLite vendor.
+Tetris implementation and proofs are Bend source. Shell scripts launch and
+bound the checks and experiments. The Python script below plots diagnostic
+receipts offline.
 
 `make check` checks the two Bend entries under 10 CPU / 60 wall seconds each.
 `make test` adds two small negative controls. Optional `make verdict` requests
@@ -67,6 +67,22 @@ funnel, and open draw and root obligations. `profile-return-lanes` runs the
 seven opening draws as isolated processes to measure CPU time per lane. Use
 `overnight-return` for throughput measurements. It compiles the uninstrumented
 search. See [REFERENCE.md](REFERENCE.md) for field definitions and timing.
+
+When a diagnostic run stops, the watchdog prints its `json_receipt=` path.
+Plot that JSON Lines file with uv, which resolves Matplotlib from the script's
+inline metadata:
+
+```sh
+uv run --script proofs-bend/scripts/plot-return-search.py "$json_receipt"
+```
+
+The script writes `overview.png` and, when histogram samples exist,
+`bottlenecks.png` beside the receipt in a `.plots` directory. Use
+`--output-dir` to choose another directory. To convert a saved text receipt:
+
+```sh
+awk -f proofs-bend/scripts/return-receipt-json.awk "$text_receipt" > "$text_receipt.jsonl"
+```
 
 ## Source layout
 

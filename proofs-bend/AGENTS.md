@@ -31,9 +31,10 @@ with Bend parallel calls only after checking that each result and complete
 certificate agrees with the serial version. Measure CPU, wall time, peak memory
 and output size separately. Use the uninstrumented entry for throughput and
 the separate diagnostic entry for recursive counters. Use host scripts only
-for bounded tool invocation and unavoidable compiler or file effects; do not
-make host code the source of a mathematical verdict. Independent certificate checking remains necessary even
-when both producer and checker are Bend.
+for bounded tool invocation and file effects, including receipt export.
+Python is used for offline plotting. The native Bend verifier owns the
+mathematical verdict. Both producer and checker must stay independently
+checkable.
 
 Before restarting research, name one exact question, its state/target domain,
 expected effect on closure or entry, compute budget and stopping rule. UNKNOWN,

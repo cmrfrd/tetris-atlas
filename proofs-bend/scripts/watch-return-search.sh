@@ -23,6 +23,11 @@ fi
 receipt=$(mktemp "$artifact_dir/return-search.XXXXXX")
 started=$(date +%s)
 limit_kib=$((rss_mb * 1024))
+metrics=
+if [ "${5:-fast}" = diagnostics ]; then
+    metrics="$receipt.jsonl"
+    exporter="$(dirname -- "$0")/return-receipt-json.awk"
+fi
 
 record() {
     printf '%s\n' "$*" | tee -a "$receipt"
@@ -32,8 +37,18 @@ record "receipt=$receipt"
 record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds beam_width=$beam"
 
 finish() {
+    exit_code=$1
+    if [ -n "$metrics" ]; then
+        if awk -f "$exporter" "$receipt" > "$metrics.tmp" && mv "$metrics.tmp" "$metrics"; then
+            printf 'json_receipt=%s\n' "$metrics"
+        else
+            rm -f "$metrics.tmp"
+            printf 'could not export JSON receipt from %s\n' "$receipt" >&2
+            exit_code=1
+        fi
+    fi
     echo "receipt=$receipt"
-    exit "$1"
+    exit "$exit_code"
 }
 
 while :; do
