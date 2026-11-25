@@ -196,6 +196,8 @@ def select_at(left: Nat, width: Nat, choices: +List<Placement>) -> +List<Placeme
     case 2n 1n+more: unrank(rank_gaps(1n+more, choices, []))
     case 3n 1n+more: unrank(rank_gaps(1n+more, choices, []))
     case 4n 1n+more: unrank(rank_gaps(1n+more, choices, []))
+    case 5n 1n+more: unrank(rank_gaps(1n+more, choices, []))
+    case 6n 1n+more: unrank(rank_gaps(1n+more, choices, []))
     case _ _: select(width, choices)
 
 def search_placements(width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:

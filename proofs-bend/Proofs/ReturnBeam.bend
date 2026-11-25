@@ -116,7 +116,9 @@ def goal_bound(+left: Nat, +room: Nat, +choices: +List<S.Placement>) ->
     case 2n: gap_bound(room, choices)
     case 3n: gap_bound(room, choices)
     case 4n: gap_bound(room, choices)
-    case 5n+more: ordinary_bound(room, choices)
+    case 5n: gap_bound(room, choices)
+    case 6n: gap_bound(room, choices)
+    case 7n+more: ordinary_bound(room, choices)
 
 def goal_unrestricted(+left: Nat, +choices: +List<S.Placement>) ->
   {S.select_at(left, 0n, choices) == choices : +List<S.Placement>}:
@@ -126,4 +128,6 @@ def goal_unrestricted(+left: Nat, +choices: +List<S.Placement>) ->
     case 2n: {==}
     case 3n: {==}
     case 4n: {==}
-    case 5n+more: {==}
+    case 5n: {==}
+    case 6n: {==}
+    case 7n+more: {==}

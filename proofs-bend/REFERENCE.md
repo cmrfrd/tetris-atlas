@@ -57,7 +57,7 @@ leaf membership and consistent moves for repeated visible turns.
 
 The placement beam keeps a fixed number of distinct successors separately for
 each revealed piece. Its base score prefers fewer holes, lower sum of column
-heights, then more cleared lines. With two to four placements left in the
+heights, then more cleared lines. With two to six placements left in the
 episode, the score first prefers fewer empty cells in occupied rows. The
 search uses this priority to propose candidates for independent replay.
 Equal scores keep the original placement order. Selection stores only the top
@@ -261,6 +261,11 @@ board. The first matched 60-second check at the five-bag width-four settings
 raised throughput from 1.09M to 1.34M expansions per second and direct hits
 from 6.57 to 7.94 per second. This pass changes the cost of scoring and
 pruning, with the score and cutoff answers preserved.
+
+Using the occupied-row score from two through six placements remaining
+raised the trial rate to 9.21 hits per second on the direct-count build.
+Starting the score at five or seven placements remaining yielded 8.28 and
+8.47, respectively. Beam width and the five-bag return cap stayed fixed.
 
 The five-bag optimization trials all used fair scheduling, four native
 threads, beam width four, starting fuel 1024 and 60-second wall cutoffs.
