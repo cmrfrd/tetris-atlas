@@ -86,6 +86,8 @@ import ./Proofs/ReturnPlacement.bend as ReturnPlacement
 import ./Tetris/ReturnSearch.bend as ReturnSearch
 import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
+import ./Proofs/ReturnDeficit.bend as ReturnDeficitProof
+import ./Proofs/ReturnTerminal.bend as ReturnTerminalProof
 import ./Proofs/ReturnBeam.bend as ReturnBeamProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -908,3 +910,15 @@ def Laws.return_skip_dead_draw(fuel, beam, turn, piece, left):
 
 def Laws.return_diagnostic_selection(beam, turn, piece):
   ReturnDiagnosticsProof.direct_selection(beam, turn, piece)
+
+def Laws.return_final_skip_rank(fuel, beam, choices, missing):
+  ReturnTerminalProof.skip_rank(fuel, beam, choices, missing)
+
+def Laws.return_final_deficit_sound(turn, rotation, column, next, lines, played, low):
+  ReturnDeficitProof.sound(turn, rotation, column, next, lines, played, low)
+
+def Laws.return_final_skip_deficit(fuel, beam, turn, piece, rejected):
+  ReturnTerminalProof.skip_deficit(fuel, beam, turn, piece, rejected)
+
+def Laws.return_final_prepare_preserves_answer(fuel, beam, turn, piece, at, stack):
+  ReturnTerminalProof.prepare(fuel, beam, turn, piece, at, stack)

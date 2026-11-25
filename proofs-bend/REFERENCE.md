@@ -122,14 +122,16 @@ The watchdog also saves a text receipt that can be converted with AWK. Set
 | `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
 | `diag_draws` | Open and solved first-draw lanes for the active root. The first and last observed completion times and their difference use the native clock at joins. |
 | `diag_lane` | Remaining structural fuel at the checkpoint, cumulative entered and expanded recursive nodes, mean expansions per second, and recursive placement trials. The funnel counts generated hard drops, surviving height checks, distinct exact successors and retained beam choices. It also counts visited bag boundaries, low returns and completed placements and reports the deepest completed bag. |
-| `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, completed placements, structural fuel limits, horizon limits, no surviving placements, exhausted beams and failed draws. |
+| `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, completed placements, structural fuel limits, horizon limits, no surviving placements, exhausted beams, failed draws and final-turn shortcuts. |
 | `diag_beam` | One sampled turn per lane and root when the beam width is one through seven and an eligible turn is reached. Replays the configured width and width eight with the same bounded search budget and reports each first successful rank, or `none` when the replay found no success. |
 
 The funnel aggregates all scanned turns. Compare its adjacent stages to find
 where placements are filtered, and compare `tried` with `retained` to see how many
-retained choices backtracking actually needed. Use `scanned_turns` as the
-denominator when comparing no-placement bins. Failure reasons can overlap as a
-failed choice propagates up the tree. Board and turn visits can repeat, and
+retained choices backtracking actually needed. A `row_deficit` event skips move
+generation. A `rank_skipped` event scans candidates and skips the beam entirely.
+Add `rank_skipped` to `scanned_turns` for the total scanned-turn denominator.
+Failure reasons can overlap as a failed choice propagates up the tree.
+Board and turn visits can repeat, and
 low returns in discarded paths do not become discovered roots. The counters
 show explored work and outstanding local obligations. The total remaining
 search size is unknown.
@@ -204,8 +206,30 @@ the final piece. A native audit enumerated canonical representative drops on
 none of the 30 turns with a canonical return. A separate audit found zero
 false rejections from the rank skip across 136,459 sampled final turns.
 The geometry trial's fixed-slice counters and histograms matched the baseline.
-The candidates and receipts stay in the ignored trial directory. The two
-pruning pilots have finite audit evidence and no universal Bend pruning proof.
+The candidate sources and receipts stay in the ignored trial directory. The
+maximum-gap subtraction in the original row-deficit trial has finite audit
+evidence.
+
+The diagnostic evaluator now uses a proved conservative cell budget on the
+final piece. If the board is packed, live, normalized, and within the low band,
+its height `h` requires at least `h - 1` clears to reach height one. The cutoff
+grants every existing cell plus four to those clears. This grants a full
+budget even when some cells would have to survive. The six-bit column proof
+checks that the native population count gives the exact physical cell count
+on this domain.
+
+If the budget permits a scan, ranking stops when the full distinct successor
+list has no target. Bend checks that the original solver returns `Missing`
+for either cutoff. When neither applies, the evaluator passes the same
+ordered beam onward. The combined preparation law checks the exact reference
+answer, including any witness, for every beam width and dispatched fuel
+budget. These shortcuts apply only with one placement left in the episode.
+
+In the matched width-four 60-second diagnostic pilot, the proved pair
+processed 1,141,713 nonterminal expansions per second versus 607,052 in the
+baseline. The combined run recorded 11,868 direct returns and ended UNKNOWN.
+An initial implementation with the structural cell count processed 531,340
+expansions per second. The checked native count supplies the faster result.
 
 ### Search trials
 

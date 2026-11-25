@@ -29,7 +29,9 @@ def label(reason: Nat) -> String:
     case 6n: "beam_failed"
     case 7n: "draw_failed"
     case 8n: "scanned_turns"
-    case _: "completed_placements"
+    case 9n: "completed_placements"
+    case 10n: "rank_skipped"
+    case _: "row_deficit"
 
 def histogram_line(+index: Nat, count: Nat) -> String:
   match count:

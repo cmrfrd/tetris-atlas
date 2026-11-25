@@ -5,7 +5,9 @@ import ./Game.bend as G
 import ./Policy.bend as P
 import ./Predecessor.bend as Pre
 import ./Return.bend as R
+import ./ReturnDeficit.bend as Deficit
 import ./ReturnSearch.bend as S
+import ./State.bend as State
 
 type Scan is Data:
   Scan{placements: +List<S.Placement>, generated: Nat, in_band: Nat}
@@ -50,6 +52,15 @@ def select(width: Nat, choices: +List<S.Placement>) -> +List<S.Placement>:
     case 0n: choices
     case 1n+room: S.unrank(S.rank_placements(1n+room, choices, []))
 
+def reaches_target(placement: S.Placement) -> Bool:
+  S.Placement{move, state, lines} = placement
+  S.low_boundary(state)
+
+def has_target(choices: +List<S.Placement>) -> Bool:
+  match choices:
+    case Nil{}: False{}
+    case Con{head, tail}: Bool.or(reaches_target(head), has_target(tail))
+
 # Where a metric occurred, in placements left and the actual seven-bit bag.
 type Position is Data:
   Pos{left: Nat, bag: U32}
@@ -68,12 +79,14 @@ type Reason is Data:
   DrawFailed{}
   Scanned{}
   CompletedPlacement{}
+  RankSkipped{}
+  RowDeficit{}
 
 type Observation is Data:
   Quiet{}
   At{position: Position, reason: Reason}
   Played{position: Position}
-  Generated{generated: Nat, in_band: Nat, distinct: Nat, retained: Nat, sample: Sample}
+  Generated{generated: Nat, in_band: Nat, distinct: Nat, retained: Nat, sample: Sample, reason: Reason}
 
 type Frame is Data:
   Draws{fuel: Nat, state: G.State, left: Nat, todo: +List<G.Piece>, edges: +List<R.ReturnEdge>}
@@ -111,13 +124,35 @@ def choices_ready(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, +left: 
       +choices = select(beam, all)
       (Eval{fuel, S.Moves{choices, left}, Pos{left, bag}, False{}, stack},
         Generated{generated, in_band, List.length(&2, S.Placement, all),
-          List.length(&2, S.Placement, choices), Sample{fuel, G.Turn{board, bag, actual}, piece, left}})
+          List.length(&2, S.Placement, choices), Sample{fuel, G.Turn{board, bag, actual}, piece, left}, Scanned{}})
+
+def final_choices(has_return: Bool, +fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece,
+  stack: +List<Frame>, counts: Scan) -> Machine & Observation:
+  match has_return counts:
+    case False{} Scan{all, generated, in_band}:
+      reply_now(S.Missing{}, stack, Generated{generated, in_band, List.length(&2, S.Placement, all),
+        0n, Sample{fuel, turn, piece, 1n}, RankSkipped{}})
+    case True{} _: choices_ready(fuel, beam, turn, piece, 1n, stack, counts)
+
+def final_scan(fuel: Nat, beam: Nat, turn: G.Turn, piece: G.Piece,
+  stack: +List<Frame>, counts: Scan) -> Machine & Observation:
+  Scan{+all, generated, in_band} = counts
+  final_choices(has_target(all), fuel, beam, turn, piece, stack, Scan{all, generated, in_band})
+
+def final_generate(reject: Bool, +fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece,
+  stack: +List<Frame>) -> Machine & Observation:
+  match reject turn:
+    case True{} G.Turn{board, bag, actual}:
+      reply_now(S.Missing{}, stack, At{Pos{1n, bag}, RowDeficit{}})
+    case False{} _:
+      final_scan(fuel, beam, turn, piece, stack, scan_turn(piece, turn))
 
 def generate(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, left: Nat,
   at: Position, stack: +List<Frame>) -> Machine & Observation:
-  match fuel:
-    case 3n+more: choices_ready(3n+more, beam, turn, piece, left, stack, scan_turn(piece, turn))
-    case _: reply_now(S.Missing{}, stack, At{at, FuelCut{}})
+  match fuel left:
+    case 3n+more 1n: final_generate(Deficit.impossible(State.turn_board(turn)), 3n+more, beam, turn, piece, stack)
+    case 3n+more _: choices_ready(3n+more, beam, turn, piece, left, stack, scan_turn(piece, turn))
+    case _ _: reply_now(S.Missing{}, stack, At{at, FuelCut{}})
 
 def stop_move(at: Position, retried: Bool, stack: +List<Frame>) -> Machine & Observation:
   match retried:
@@ -190,6 +225,8 @@ def reason_id(reason: Reason) -> Nat:
     case DrawFailed{}: 7n
     case Scanned{}: 8n
     case CompletedPlacement{}: 9n
+    case RankSkipped{}: 10n
+    case RowDeficit{}: 11n
 
 def bucket(position: Position, reason: Reason) -> U32:
   Pos{left, bag} = position
@@ -256,9 +293,9 @@ def record(event: Observation, metrics: Metrics) -> Metrics:
     case Played{Pos{left, bag}} Metrics{Counts{visited, expanded, tried, deepest, boundaries, returns, completed}, funnel, histogram, sample}:
       Metrics{Counts{visited, expanded, 1n+tried, Nat.max(deepest, bag_number(left)),
         boundary_total(U32.is_zero(bag), boundaries), returns, completed}, funnel, histogram, sample}
-    case Generated{gen, fit, distinct, kept, +candidate} Metrics{counts, Funnel{g, f, d, k}, histogram, sample}:
+    case Generated{gen, fit, distinct, kept, +candidate, reason} Metrics{counts, Funnel{g, f, d, k}, histogram, sample}:
       Metrics{counts, Funnel{Nat.add(g, gen), Nat.add(f, fit), Nat.add(d, distinct), Nat.add(k, kept)},
-        bump(bucket(sampled_position(candidate), Scanned{}), histogram), choose_sample(sample, candidate)}
+        bump(bucket(sampled_position(candidate), reason), histogram), choose_sample(sample, candidate)}
 
 type Lane is Type:
   Lane{machine: Machine, metrics: Metrics}

@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
 import ../Tetris/ReturnSearch.bend as S
 import ../Tetris/ReturnDiagnostics.bend as D
@@ -40,6 +41,35 @@ law diagnostics_stops_at_reached_boundary:
   for left: Nat
   {finish_steps(3n, 4n, reached_boundary(left)) == Some{S.Tree{R.Finish{}}} : Maybe<&2, S.Answer>}
 def diagnostics_stops_at_reached_boundary(left):
+  {==}
+
+def last_o(board: G.Board) -> D.Machine:
+  D.Eval{8n, S.Drawn{G.O{}, Some{G.Turn{board, 0, G.O{}}}, 1n}, D.Pos{1n, 1}, False{}, []}
+
+def reason_of(pair: D.Machine & D.Observation) -> D.Observation:
+  (machine, observation) = pair
+  observation
+
+law diagnostics_final_cell_cut:
+  {reason_of(D.step(4n, last_o(G.Board{63, 63, 0, 0, 0, 0, 0, 0, 0, 0}))) ==
+    D.At{D.Pos{1n, 0}, D.RowDeficit{}} : D.Observation}
+def diagnostics_final_cell_cut():
+  {==}
+
+def shortcut_reason(observation: D.Observation) -> Bool:
+  match observation:
+    case D.Generated{generated, in_band, distinct, retained, sample, D.RankSkipped{}}: True{}
+    case _: False{}
+
+law diagnostics_final_no_target_skips_rank:
+  {shortcut_reason(reason_of(D.step(4n, last_o(G.empty())))) == True{} : Bool}
+def diagnostics_final_no_target_skips_rank():
+  {==}
+
+law diagnostics_final_winning_move_preserved:
+  {finish_steps(8n, 4n, last_o(G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3})) ==
+    Some{S.Edge{R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.State{G.empty(), 0}, R.Finish{}}}} : Maybe<&2, S.Answer>}
+def diagnostics_final_winning_move_preserved():
   {==}
 
 law diagnostics_preserves_fuel_failure:

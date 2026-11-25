@@ -41,9 +41,11 @@ import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Tetris/ReturnDeficit.bend as ReturnDeficit
 import ./Tetris/ReturnRounds.bend as ReturnRounds
 import ./Tetris/ReturnDiagnostics.bend as ReturnDiagnostics
 import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
+import ./Proofs/ReturnTerminal.bend as ReturnTerminalProof
 import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -2172,3 +2174,49 @@ law return_diagnostic_selection:
   for +piece: Game.Piece
   {ReturnDiagnostics.select(beam, ReturnDiagnosticsProof.placements(ReturnDiagnostics.scan_turn(piece, turn))) ==
     ReturnSearch.search_placements(beam, turn, piece) : +List<ReturnSearch.Placement>}
+
+# Guarantees: a final turn with no target successor fails under the original beam at every width and fuel.
+# Why it matters: skipping ranking and trying no placements cannot discard a bounded return witness.
+law return_final_skip_rank:
+  for fuel: Nat
+  for +beam: Nat
+  for +choices: +List<ReturnSearch.Placement>
+  for missing: {ReturnDiagnostics.has_target(choices) == False{} : Bool}
+  {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnDiagnostics.select(beam, choices), 1n}) ==
+    ReturnSearch.Missing{} : ReturnSearch.Answer}
+
+# Guarantees: the final-piece cell budget cannot reject a turn with a canonical drop to the low boundary.
+# Why it matters: the cutoff runs before move generation and must exclude every possible return.
+law return_final_deficit_sound:
+  for +turn: Game.Turn
+  for rotation: Game.Rotation
+  for column: Nat
+  for +next: Game.State
+  for lines: Nat
+  for played: {Game.play(turn, rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  for low: {ReturnSearch.low_boundary(next) == True{} : Bool}
+  {ReturnDeficit.impossible(State.turn_board(turn)) == False{} : Bool}
+
+# Guarantees: the original solver returns Missing whenever the final-piece cell budget rejects the turn.
+# Why it matters: the proof covers the actual scan, deduplication and ordered beam for every width and fuel.
+law return_final_skip_deficit:
+  for fuel: Nat
+  for +beam: Nat
+  for +turn: Game.Turn
+  for piece: Game.Piece
+  for rejected: {ReturnDeficit.impossible(State.turn_board(turn)) == True{} : Bool}
+  {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), 1n}) ==
+    ReturnSearch.Missing{} : ReturnSearch.Answer}
+
+# Guarantees: the actual diagnostic final-turn preparation preserves the reference answer and witness.
+# Why it matters: the two cutoffs must compose in the running evaluator with the same beam and fuel.
+law return_final_prepare_preserves_answer:
+  for +fuel: Nat
+  for +beam: Nat
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  for at: ReturnDiagnostics.Position
+  for stack: +List<ReturnDiagnostics.Frame>
+  {ReturnTerminalProof.prepared_answer(beam, ReturnDiagnostics.generate(3n+fuel, beam, turn, piece, 1n, at, stack)) ==
+    ReturnSearch.solve(3n+fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), 1n}) :
+    ReturnSearch.Answer}
