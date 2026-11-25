@@ -65,8 +65,9 @@ independent verifier still covers every legal draw of every accepted tree.
 
 `make overnight-return SEARCH_FUEL=32 BEAM_WIDTH=4` compiles the native
 [RunReturnSearch.bend](RunReturnSearch.bend) entry. The shell runner applies an
-eight-hour wall limit, monitors aggregate process RSS against 6 GiB, and uses
-four Bend CPU threads by default. It starts at `SEARCH_FUEL`, then increments
+eight-hour wall limit, monitors the native process RSS against 6 GiB, and
+defaults to the host CPU count capped at eight threads. Override it with
+`BEND_SEARCH_THREADS`. It starts at `SEARCH_FUEL`, then increments
 the structural budget by four after each completed UNKNOWN. Its receipt under
 ignored `../artifacts/` records each started budget, terminal result, elapsed
 time and sampled peak RSS. The path and these events stream to the terminal.
@@ -117,6 +118,28 @@ zero. Both used the short circuit. Width two took 1.03 seconds at fuel 100 and
 hit an eight-second pilot timeout at fuel 225. All completed pilots returned
 UNKNOWN. These timings characterize search cost; they do not establish move
 quality or return-family coverage.
+
+The current scheduler dispatches all seven first-piece lanes together. It
+previously joined four of them before starting the remaining three. The
+checked parallel batch law equates the entire resulting checkpoint with the
+serial calculation, including ordered choices and witnesses. Below the root,
+draw short circuiting remains serial. Parallel evaluation at every draw could
+do work a failing sibling would otherwise avoid.
+
+The height filter now reads the highest bit of the occupied-row union.
+The low boundary check skips height work until the bag is exhausted. When
+a move task has fewer than three structural fuel units, the solver skips
+placement generation because the first candidate cannot reach a finishing
+gate. Bend checks equivalence of each change against the reference operation.
+At width four and fuel 72, the previous scheduler took 8.89–8.92 seconds at
+eight threads. Dispatching seven lanes together took 5.38–5.54 seconds.
+Adding the exact hot-path cuts reduced paired runs to 2.69–2.84 seconds
+and 13.75–14.12 user CPU seconds, with peak RSS about 3.3 MiB. Hoisting the
+piece shape out of the column loop showed no clear gain and was dropped.
+In a deeper width-four, fuel-80 comparison using eight threads, the old and
+new builds took 28.91 and 11.24 wall seconds, 82.66 and 50.55 user CPU
+seconds, and 2,752,512 and 3,211,264 bytes peak RSS. Both returned UNKNOWN
+with the same progress counts.
 
 The active scan now generates columns directly inside its rotation loop, rather
 than allocating the full reduced action list before playing each move. A Bend

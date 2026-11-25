@@ -46,3 +46,16 @@ def start_equiv(+fuel: Nat, +beam: Nat, +piece: G.Piece, +state: G.State) ->
   match fuel:
     case 0n: {==}
     case 1n+more: draw_equiv(more, beam, piece, G.draw(state, piece))
+
+# Parallel lets only change when the seven pure lane computations run.
+def serial_batch(+steps: Nat, +beam: Nat, root: R.Root) -> R.Root:
+  R.Root{o, i, s, z, t, l, j} = root
+  R.Root{R.lane_batch(steps, beam, o), R.lane_batch(steps, beam, i),
+    R.lane_batch(steps, beam, s), R.lane_batch(steps, beam, z),
+    R.lane_batch(steps, beam, t), R.lane_batch(steps, beam, l),
+    R.lane_batch(steps, beam, j)}
+
+def batch_serial(+steps: Nat, +beam: Nat, +root: R.Root) ->
+  {R.batch(steps, beam, root) == serial_batch(steps, beam, root) : R.Root}:
+  match root:
+    case R.Root{o, i, s, z, t, l, j}: {==}

@@ -29,6 +29,7 @@ import ./Return.bend as R
 import ./ReturnDag.bend as D
 import ./ReturnBank.bend as Bank
 import ./Equality.bend as E
+import ./Occupancy.bend as O
 
 def bag_cap() -> Nat:
   8n
@@ -38,10 +39,16 @@ def placement_cap() -> Nat:
 
 def within(state: G.State) -> Bool:
   G.State{+board, remaining} = state
-  Bool.and(P.node_valid(G.State{board, remaining}), Nat.is_le(R.board_height(board), 6n))
+  Bool.and(P.node_valid(G.State{board, remaining}), Nat.is_le(G.height(O.rows(board)), 6n))
+
+def low_if_empty(board: G.Board, exhausted: Bool) -> Bool:
+  match exhausted:
+    case False{}: False{}
+    case True{}: Nat.is_le(G.height(O.rows(board)), 1n)
 
 def low_boundary(state: G.State) -> Bool:
-  R.boundary(1n, state)
+  G.State{board, remaining} = state
+  low_if_empty(board, U32.is_zero(remaining))
 
 def dummy() -> R.ReturnEdge:
   R.ReturnEdge{P.AtlasMove{G.R0{}, 10n}, G.State{G.empty(), 0}, R.Finish{}}
@@ -164,6 +171,13 @@ def search_placements(width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placeme
     case 0n: unique_placements(turn, piece)
     case 1n+room: unrank(rank_placements(1n+room, unique_placements(turn, piece), []))
 
+# A Moves task needs one step to enter Node and two more to reach Finish.
+# Skip generation when even the first candidate cannot get that far.
+def draw_choices(fuel: Nat, beam: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+  match fuel:
+    case 3n+more: search_placements(beam, turn, piece)
+    case _: []
+
 def distinct(placements: +List<Placement>) -> Bool:
   match placements:
     case Nil{}: True{}
@@ -223,8 +237,8 @@ def solve(fuel: Nat, +beam: Nat, work: Work) -> Answer:
         unit => solve(more, beam, Drawn{G.L{}, G.draw(state, G.L{}), 1n+left}),
         unit => solve(more, beam, Drawn{G.J{}, G.draw(state, G.J{}), 1n+left}))
     case 1n+more Drawn{piece, None{}, left}: Edge{dummy()}
-    case 1n+more Drawn{piece, Some{turn}, left}:
-      solve(more, beam, Moves{search_placements(beam, turn, piece), left})
+    case 1n+ +more Drawn{piece, Some{turn}, left}:
+      solve(more, beam, Moves{draw_choices(more, beam, turn, piece), left})
     case 1n+more Moves{Nil{}, left}: Missing{}
     case 1n+more Moves{choices, 0n}: Missing{}
     case 1n+ +more Moves{Con{Placement{move, +state, lines}, rest}, 1n+ +left}:

@@ -8,10 +8,10 @@ type Lane is Data:
   Active{fuel: Nat, choices: +List<S.Placement>, tried: Nat}
   LaneDone{answer: S.Answer, tried: Nat}
 
-def lane_draw(fuel: Nat, beam: Nat, piece: G.Piece, drawn: Maybe<&2, G.Turn>) -> Lane:
+def lane_draw(+fuel: Nat, beam: Nat, piece: G.Piece, drawn: Maybe<&2, G.Turn>) -> Lane:
   match drawn:
     case None{}: LaneDone{S.Edge{S.dummy()}, 0n}
-    case Some{turn}: Active{fuel, S.search_placements(beam, turn, piece), 0n}
+    case Some{turn}: Active{fuel, S.draw_choices(fuel, beam, turn, piece), 0n}
 
 def lane(+piece: G.Piece, fuel: Nat, beam: Nat, state: G.State) -> Lane:
   match fuel:
@@ -46,24 +46,15 @@ def start(+fuel: Nat, +beam: Nat, +state: G.State) -> Root:
   Root{lane(G.O{}, fuel, beam, state), lane(G.I{}, fuel, beam, state), lane(G.S{}, fuel, beam, state),
     lane(G.Z{}, fuel, beam, state), lane(G.T{}, fuel, beam, state), lane(G.L{}, fuel, beam, state), lane(G.J{}, fuel, beam, state)}
 
-type PairOfLanes is Data:
-  PairOfLanes{first: Lane, second: Lane}
-
-def lane_pair(+steps: Nat, +beam: Nat, left: Lane, right: Lane) -> PairOfLanes:
-  first second = lane_batch(steps, beam, left) lane_batch(steps, beam, right)
-  PairOfLanes{first, second}
-
-def join(oi: PairOfLanes, sz: PairOfLanes, tl: PairOfLanes, j: Lane) -> Root:
-  PairOfLanes{o, i} = oi
-  PairOfLanes{s, z} = sz
-  PairOfLanes{t, l} = tl
-  Root{o, i, s, z, t, l, j}
-
+# Dispatch every first-draw lane before joining any of them.
 def batch(+steps: Nat, +beam: Nat, root: Root) -> Root:
   Root{o, i, s, z, t, l, j} = root
-  oi sz = lane_pair(steps, beam, o, i) lane_pair(steps, beam, s, z)
-  tl last = lane_pair(steps, beam, t, l) lane_batch(steps, beam, j)
-  join(oi, sz, tl, last)
+  next_o next_i next_s next_z next_t next_l next_j =
+    lane_batch(steps, beam, o) lane_batch(steps, beam, i)
+    lane_batch(steps, beam, s) lane_batch(steps, beam, z)
+    lane_batch(steps, beam, t) lane_batch(steps, beam, l)
+    lane_batch(steps, beam, j)
+  Root{next_o, next_i, next_s, next_z, next_t, next_l, next_j}
 
 def answer(root: Root) -> Maybe<&2, S.Answer>:
   match root:

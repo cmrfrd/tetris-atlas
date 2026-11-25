@@ -10,6 +10,8 @@ import ./Policy.bend as PolicyProof
 import ./Arithmetic.bend as Arithmetic
 import ../Tetris/Equality.bend as Exact
 import ../Tetris/Predecessor.bend as Pre
+import ../Tetris/Occupancy.bend as O
+import ./BoardHeight.bend as Height
 import ./ReturnDag.bend as DagProof
 import ../Tetris/ReturnBank.bend as Bank
 import ./ReturnBank.bend as BankProof
@@ -185,3 +187,54 @@ def new_game(+pieces: +List<G.Piece>, +roots: +List<S.RootWitness>,
     checked_entry(roots, verified))
   BankProof.run_closed(pieces, S.root_rows(roots), tree, G.init(), closed,
     E.and_right(D.nonempty(tree), R.check(tree, goal, G.init()), replay))
+
+def height_filter(+state: G.State) ->
+  {S.within(state) == Bool.and(P.node_valid(state), Nat.is_le(R.board_height(R.state_board(state)), 6n)) : Bool}:
+  match state:
+    case G.State{+board, +bag}:
+      Equal.cong(Nat, Bool, height => Bool.and(P.node_valid(G.State{board, bag}), Nat.is_le(height, 6n)),
+        G.height(O.rows(board)), R.board_height(board), Height.exact(board))
+
+def low_filter(+board: G.Board, +exhausted: Bool) ->
+  {S.low_if_empty(board, exhausted) == Bool.and(exhausted, Nat.is_le(R.board_height(board), 1n)) : Bool}:
+  match exhausted:
+    case False{}: {==}
+    case True{}: Equal.cong(Nat, Bool, height => Nat.is_le(height, 1n),
+      G.height(O.rows(board)), R.board_height(board), Height.exact(board))
+
+def boundary_filter(+state: G.State) -> {S.low_boundary(state) == R.boundary(1n, state) : Bool}:
+  match state:
+    case G.State{board, bag}: low_filter(board, U32.is_zero(bag))
+
+def one_move_budget(+beam: Nat, +choices: +List<S.Placement>, +left: Nat) ->
+  {S.solve(1n, beam, S.Moves{choices, left}) == S.Missing{} : S.Answer}:
+  match choices left:
+    case Nil{} 0n: {==}
+    case Nil{} 1n+rest: {==}
+    case Con{head, tail} 0n: {==}
+    case Con{S.Placement{move, state, lines}, tail} 1n+more: {==}
+
+def two_move_budget(+beam: Nat, +choices: +List<S.Placement>, +left: Nat) ->
+  {S.solve(2n, beam, S.Moves{choices, left}) == S.Missing{} : S.Answer}:
+  match choices left:
+    case Nil{} 0n: {==}
+    case Nil{} 1n+rest: {==}
+    case Con{head, tail} 0n: {==}
+    case Con{S.Placement{move, state, lines}, tail} 1n+more: {==}
+
+def skip_dead_draw(+fuel: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece, +left: Nat) ->
+  {S.solve(fuel, beam, S.Moves{S.draw_choices(fuel, beam, turn, piece), left}) ==
+    S.solve(fuel, beam, S.Moves{S.search_placements(beam, turn, piece), left}) : S.Answer}:
+  match fuel:
+    case 0n: {==}
+    case 1n: Equal.trans(S.Answer, S.solve(1n, beam, S.Moves{[], left}),
+      S.Missing{}, S.solve(1n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+      one_move_budget(beam, [], left),
+      Equal.sym(S.Answer, S.solve(1n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+        S.Missing{}, one_move_budget(beam, S.search_placements(beam, turn, piece), left)))
+    case 2n: Equal.trans(S.Answer, S.solve(2n, beam, S.Moves{[], left}),
+      S.Missing{}, S.solve(2n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+      two_move_budget(beam, [], left),
+      Equal.sym(S.Answer, S.solve(2n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+        S.Missing{}, two_move_budget(beam, S.search_placements(beam, turn, piece), left)))
+    case 3n+more: {==}

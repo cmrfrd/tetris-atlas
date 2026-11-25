@@ -2128,3 +2128,35 @@ law return_join_short_circuit:
   for +j: ReturnSearch.Answer
   {ReturnSearch.assemble_draws(unit => o, unit => i, unit => s, unit => z,
     unit => t, unit => l, unit => j) == ReturnSearch.assemble(o, i, s, z, t, l, j) : ReturnSearch.Answer}
+
+# Guarantees: the seven-way parallel batch equals serial evaluation of the entire checkpoint.
+# Why it matters: scheduling cannot change a selected edge, witness tree, or progress count.
+law return_rounds_parallel_equals_serial:
+  for +steps: Nat
+  for +beam: Nat
+  for +root: ReturnRounds.Root
+  {ReturnRounds.batch(steps, beam, root) == ReturnRoundsProof.serial_batch(steps, beam, root) : ReturnRounds.Root}
+
+# Guarantees: the faster six-row check agrees with the original admission and maximum column height.
+# Why it matters: the bitwise occupancy fold cannot change which successors are searched.
+law return_fast_height_filter:
+  for +state: Game.State
+  {ReturnSearch.within(state) == Bool.and(Policy.node_valid(state),
+    Nat.is_le(Return.board_height(Return.state_board(state)), 6n)) : Bool}
+
+# Guarantees: skipping the height computation on a nonempty bag preserves the low return predicate.
+# Why it matters: a fast boundary test cannot admit a mid-bag return.
+law return_fast_boundary_filter:
+  for +state: Game.State
+  {ReturnSearch.low_boundary(state) == Return.boundary(1n, state) : Bool}
+
+# Guarantees: skipping move generation at very low structural fuel preserves the solver answer.
+# Why it matters: early work elimination cannot remove a return witness.
+law return_skip_dead_draw:
+  for +fuel: Nat
+  for +beam: Nat
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  for +left: Nat
+  {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.draw_choices(fuel, beam, turn, piece), left}) ==
+    ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), left}) : ReturnSearch.Answer}

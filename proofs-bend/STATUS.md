@@ -80,6 +80,14 @@ runs, versus 6.29 and 6.15 seconds with the same short circuit at width zero.
 Width two reached fuel 100 in 1.03 seconds. All ended UNKNOWN. The beam
 search has yet to produce a closed return family.
 
+The next pass dispatched all seven opening-piece lanes together and skipped
+exactly redundant height and move generation work. At width four and fuel 72
+on eight threads, the previous build took 8.89–8.92 seconds and the updated
+build took 2.69–2.84 seconds. At fuel 80, one comparison took 28.91 versus
+11.24 seconds. Both workloads returned UNKNOWN. The new defaults use up to
+eight available native threads. The parallel checkpoint and pruning
+equivalence laws passed the ordinary Bend checks.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

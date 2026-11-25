@@ -37,8 +37,9 @@ runs successive Bend search budgets, starting at `SEARCH_FUEL` and increasing
 by four after each completed UNKNOWN. The beam keeps up to `BEAM_WIDTH`
 distinct placements at each visible turn. It defaults to four. Use width zero
 to keep all generated placements in the original order. All legal draws
-remain obligations. The whole run has an eight-hour wall cap,
-four native threads and a 6 GiB observed RSS cap by default. This structural
+remain obligations. The whole run has an eight-hour wall cap. It defaults to
+the host CPU count capped at eight native threads and a 6 GiB sampled RSS
+cutoff. Set `BEND_SEARCH_THREADS` to override the thread count. This structural
 budget is separate from the fixed eight-bag game horizon. The runner prints
 the receipt path at startup. Follow it with `tail -f <receipt-path>`.
 The native search reports solved and pending roots, the current root's height,

@@ -8,7 +8,8 @@ artifact_dir=$(dirname -- "$binary")
 fuel=${3:-32}
 beam=${4:-4}
 step=${BEND_SEARCH_FUEL_STEP:-4}
-threads=${BEND_SEARCH_THREADS:-4}
+threads=${BEND_SEARCH_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '4')}
+if [ -z "${BEND_SEARCH_THREADS:-}" ] && [ "$threads" -gt 8 ] 2>/dev/null; then threads=8; fi
 rss_mb=${BEND_SEARCH_RSS_MB:-6144}
 wall_seconds=${BEND_SEARCH_WALL_SECONDS:-28800}
 case "$fuel:$step:$threads:$rss_mb:$wall_seconds:$beam" in
