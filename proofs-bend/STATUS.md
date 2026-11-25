@@ -118,6 +118,11 @@ the branch stops at 35 placements. Each accepted root is checked against that
 same cap.
 See [the trial results](REFERENCE.md#search-trials).
 
+In the five-bag width-four trials, late occupied-row ranking raised the
+rate of direct target hits. Combining it with exact terminal probing and
+skipping unavailable draws raised the measured rate from about 1.77 to
+6.79 hits per second. The empty root still had zero solved opening draws.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

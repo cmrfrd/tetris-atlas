@@ -73,7 +73,7 @@ def optional_nat(value: Maybe<&2, Nat>) -> String:
 def compare_sample(+beam: Nat, +sample: D.Sample) -> String:
   D.Sample{+fuel, +turn, +piece, +left} = sample
   " replay_fuel=" ++ Nat.show(fuel) ++ " narrow_width=" ++ Nat.show(beam) ++ " wide_width=8" ++
-    " narrow_rank=" ++ optional_nat(D.probe_rank(beam, S.search_placements(beam, turn, piece), fuel, left, 1n)) ++
+    " narrow_rank=" ++ optional_nat(D.probe_rank(beam, S.search_placements_at(left, beam, turn, piece), fuel, left, 1n)) ++
     " wide_rank=" ++ optional_nat(D.wider(sample))
 
 def sample_width(wider: Bool, beam: Nat, root: Nat, tick: Nat, lane: String, sample: D.Sample) -> IO(Bool):

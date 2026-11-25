@@ -81,3 +81,49 @@ def draw_join(+o: S.Answer, +i: S.Answer, +s: S.Answer, +z: S.Answer,
     case S.Edge{oe} S.Edge{ie} S.Edge{se} S.Edge{ze} S.Edge{te} S.Edge{le} S.Missing{}: {==}
     case S.Edge{oe} S.Edge{ie} S.Edge{se} S.Edge{ze} S.Edge{te} S.Edge{le} S.Tree{jt}: {==}
     case S.Edge{oe} S.Edge{ie} S.Edge{se} S.Edge{ze} S.Edge{te} S.Edge{le} S.Edge{je}: {==}
+
+def ranked_gaps_bound(+width: Nat, +choices: +List<S.Placement>, +beam: +List<S.RankedPlacement>,
+  bounded: {Nat.is_le(List.length(&2, S.RankedPlacement, beam), width) == True{} : Bool}) ->
+  {Nat.is_le(List.length(&2, S.RankedPlacement, S.rank_gaps(width, choices, beam)), width) == True{} : Bool}:
+  match choices:
+    case Nil{}: bounded
+    case Con{+head, rest}:
+      +rank = S.gap_rank(head)
+      ranked_gaps_bound(width, rest, S.insert_rank(width, rank, beam), insert_bound(width, rank, beam))
+
+def unrank_bound(+width: Nat, +beam: +List<S.RankedPlacement>,
+  bounded: {Nat.is_le(List.length(&2, S.RankedPlacement, beam), width) == True{} : Bool}) ->
+  {Nat.is_le(List.length(&2, S.Placement, S.unrank(beam)), width) == True{} : Bool}:
+  %Equal.sym(Nat, List.length(&2, S.Placement, S.unrank(beam)),
+    List.length(&2, S.RankedPlacement, beam), unrank_length(beam)) : {Nat.is_le(_, width) == True{} : Bool}
+  bounded
+
+def ordinary_bound(+room: Nat, +choices: +List<S.Placement>) ->
+  {Nat.is_le(List.length(&2, S.Placement, S.select(1n+room, choices)), 1n+room) == True{} : Bool}:
+  unrank_bound(1n+room, S.rank_placements(1n+room, choices, []),
+    ranked_bound(1n+room, choices, [], zero_bound(1n+room)))
+
+def gap_bound(+room: Nat, +choices: +List<S.Placement>) ->
+  {Nat.is_le(List.length(&2, S.Placement, S.unrank(S.rank_gaps(1n+room, choices, []))), 1n+room) == True{} : Bool}:
+  unrank_bound(1n+room, S.rank_gaps(1n+room, choices, []),
+    ranked_gaps_bound(1n+room, choices, [], zero_bound(1n+room)))
+
+def goal_bound(+left: Nat, +room: Nat, +choices: +List<S.Placement>) ->
+  {Nat.is_le(List.length(&2, S.Placement, S.select_at(left, 1n+room, choices)), 1n+room) == True{} : Bool}:
+  match left:
+    case 0n: ordinary_bound(room, choices)
+    case 1n: ordinary_bound(room, choices)
+    case 2n: gap_bound(room, choices)
+    case 3n: gap_bound(room, choices)
+    case 4n: gap_bound(room, choices)
+    case 5n+more: ordinary_bound(room, choices)
+
+def goal_unrestricted(+left: Nat, +choices: +List<S.Placement>) ->
+  {S.select_at(left, 0n, choices) == choices : +List<S.Placement>}:
+  match left:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n: {==}
+    case 3n: {==}
+    case 4n: {==}
+    case 5n+more: {==}

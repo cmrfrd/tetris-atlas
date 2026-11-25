@@ -226,6 +226,103 @@ def scan_prepared(+fuel: Nat, +beam: Nat, turn: G.Turn, piece: G.Piece, stack: +
     case D.Scan{+choices, generated, in_band}:
       rank_prepared(D.has_target(choices), fuel, beam, turn, piece, stack, D.Scan{choices, generated, in_band}, {==})
 
+def validate_miss(+low: Bool, +state: G.State, fits: {S.within(state) == True{} : Bool},
+  miss: {D.validate_target(low, state) == False{} : Bool}) -> {low == False{} : Bool}:
+  match low:
+    case False{}: {==}
+    case True{}: Equal.trans(Bool, True{}, S.within(state), False{},
+      Equal.sym(Bool, S.within(state), True{}, fits), miss)
+
+def probe_admit(+fits: Bool, +move: P.AtlasMove, +state: G.State, +lines: Nat,
+  +choices: +List<S.Placement>, observed: {fits == S.within(state) : Bool},
+  miss: {D.outcome_hits(G.Played{state, lines}) == False{} : Bool}, safe: NoTarget(choices)) ->
+  NoTarget(S.admit(move, state, lines, choices, fits)):
+  match fits:
+    case False{}: safe
+    case True{}: admitted_safe(True{}, move, state, lines, choices,
+      validate_miss(S.low_boundary(state), state, Equal.sym(Bool, True{}, S.within(state), observed), miss), safe)
+
+def probe_outcome(+move: P.AtlasMove, +outcome: G.Outcome, +prior: D.Scan,
+  miss: {D.outcome_hits(outcome) == False{} : Bool}, safe: NoTarget(DiagProof.placements(prior))) ->
+  NoTarget(DiagProof.placements(D.scan_one(move, outcome, prior))):
+  match outcome prior:
+    case G.Invalid{} D.Scan{choices, generated, in_band}: safe
+    case G.TopOut{} D.Scan{choices, generated, in_band}: safe
+    case G.Played{+state, +lines} D.Scan{+choices, +generated, +in_band}:
+      +fits = S.within(state)
+      %Equal.sym(+List<S.Placement>, DiagProof.placements(D.scan_played(move, state, lines, choices, 1n+generated, in_band, fits)),
+        S.admit(move, state, lines, choices, fits), DiagProof.played(move, state, lines, choices, 1n+generated, in_band, fits)) :
+        NoTarget(_)
+      probe_admit(fits, move, state, lines, choices, {==}, miss, safe)
+
+def columns_before(+count: Nat, column: Nat, rotation: G.Rotation, turn: G.Turn, +found: Bool,
+  miss: {D.target_columns(count, column, rotation, turn, found) == False{} : Bool}) ->
+  {found == False{} : Bool}:
+  match count found:
+    case _ False{}: {==}
+    case 0n True{}: miss
+    case 1n+more True{}: miss
+
+def probe_columns(+count: Nat, +column: Nat, +rotation: G.Rotation, +turn: G.Turn,
+  +found: Bool, +prior: D.Scan,
+  +miss: {D.target_columns(count, column, rotation, turn, found) == False{} : Bool},
+  safe: NoTarget(DiagProof.placements(prior))) ->
+  NoTarget(DiagProof.placements(D.scan_columns(count, column, rotation, turn, prior))):
+  match count found:
+    case _ True{}: Empty.absurd(NoTarget(DiagProof.placements(D.scan_columns(count, column, rotation, turn, prior))),
+      A.false_true(Equal.sym(Bool, True{}, False{}, columns_before(count, column, rotation, turn, True{}, miss))))
+    case 0n False{}: safe
+    case 1n+ +more False{}:
+      +move : P.AtlasMove = P.AtlasMove{rotation, column}
+      +outcome = P.play_move(turn, move)
+      +hit = D.outcome_hits(outcome)
+      probe_columns(more, 1n+column, rotation, turn, hit, D.scan_one(move, outcome, prior), miss,
+        probe_outcome(move, outcome, prior, columns_before(more, 1n+column, rotation, turn, hit, miss), safe))
+
+def rotations_before(+rotations: +List<G.Rotation>, piece: G.Piece, turn: G.Turn, +found: Bool,
+  miss: {D.target_rotations(rotations, piece, turn, found) == False{} : Bool}) -> {found == False{} : Bool}:
+  match rotations found:
+    case _ False{}: {==}
+    case Nil{} True{}: miss
+    case Con{rotation, tail} True{}: miss
+
+def probe_rotations(+rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn, +found: Bool, +prior: D.Scan,
+  +miss: {D.target_rotations(rotations, piece, turn, found) == False{} : Bool},
+  safe: NoTarget(DiagProof.placements(prior))) ->
+  NoTarget(DiagProof.placements(D.scan_rotations(rotations, piece, turn, prior))):
+  match rotations found:
+    case _ True{}: Empty.absurd(NoTarget(DiagProof.placements(D.scan_rotations(rotations, piece, turn, prior))),
+      A.false_true(Equal.sym(Bool, True{}, False{}, rotations_before(rotations, piece, turn, True{}, miss))))
+    case Nil{} False{}: safe
+    case Con{+rotation, +tail} False{}:
+      +count = Pre.starts(G.shape(piece, rotation))
+      +hit = D.target_columns(count, 0n, rotation, turn, False{})
+      probe_rotations(tail, piece, turn, hit, D.scan_columns(count, 0n, rotation, turn, prior), miss,
+        probe_columns(count, 0n, rotation, turn, False{}, prior, rotations_before(tail, piece, turn, hit, miss), safe))
+
+def probe_missing(+turn: G.Turn, +piece: G.Piece, miss: {D.plays_to_target(piece, turn) == False{} : Bool}) ->
+  NoTarget(DiagProof.placements(D.scan_turn(piece, turn))):
+  probe_rotations(Pre.rotations(piece), piece, turn, False{}, D.Scan{[], 0n, 0n}, miss, Unit{})
+
+def probe_prepared(+hit: Bool, +fuel: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece, +stack: +List<D.Frame>,
+  observed: {hit == D.plays_to_target(piece, turn) : Bool}) ->
+  {prepared_answer(beam, D.terminal_probe(hit, fuel, beam, turn, piece, stack)) ==
+    S.solve(fuel, beam, S.Moves{S.search_placements(beam, turn, piece), 1n}) : S.Answer}:
+  match hit turn:
+    case True{} _:
+      %DiagProof.direct_selection(beam, turn, piece) :
+        {prepared_answer(beam, D.final_scan(fuel, beam, turn, piece, stack, D.scan_turn(piece, turn))) ==
+          S.solve(fuel, beam, S.Moves{_, 1n}) : S.Answer}
+      scan_prepared(fuel, beam, turn, piece, stack, D.scan_turn(piece, turn))
+    case False{} G.Turn{+board, +bag, +actual}:
+      +seen : G.Turn = G.Turn{board, bag, actual}
+      +all = DiagProof.placements(D.scan_turn(piece, seen))
+      %DiagProof.direct_selection(beam, seen, piece) :
+        {S.Missing{} == S.solve(fuel, beam, S.Moves{_, 1n}) : S.Answer}
+      Equal.sym(S.Answer, S.solve(fuel, beam, S.Moves{D.select(beam, all), 1n}), S.Missing{},
+        dead_moves(fuel, beam, D.select(beam, all), select_safe(beam, all,
+          probe_missing(seen, piece, Equal.sym(Bool, False{}, D.plays_to_target(piece, seen), observed)))))
+
 def final_prepared(+reject: Bool, +fuel: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece, +stack: +List<D.Frame>,
   observed: {reject == Deficit.impossible(State.turn_board(turn)) : Bool}) ->
   {prepared_answer(beam, D.final_generate(reject, fuel, beam, turn, piece, stack)) ==
@@ -236,11 +333,7 @@ def final_prepared(+reject: Bool, +fuel: Nat, +beam: Nat, +turn: G.Turn, +piece:
       +reference = S.solve(fuel, beam, S.Moves{S.search_placements(beam, seen, piece), 1n})
       Equal.sym(S.Answer, reference, S.Missing{},
         skip_deficit(fuel, beam, seen, piece, Equal.sym(Bool, True{}, Deficit.impossible(board), observed)))
-    case False{} _:
-      %DiagProof.direct_selection(beam, turn, piece) :
-        {prepared_answer(beam, D.final_scan(fuel, beam, turn, piece, stack, D.scan_turn(piece, turn))) ==
-          S.solve(fuel, beam, S.Moves{_, 1n}) : S.Answer}
-      scan_prepared(fuel, beam, turn, piece, stack, D.scan_turn(piece, turn))
+    case False{} _: probe_prepared(D.plays_to_target(piece, turn), fuel, beam, turn, piece, stack, {==})
 
 def prepare(+fuel: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece, at: D.Position, stack: +List<D.Frame>) ->
   {prepared_answer(beam, D.generate(3n+fuel, beam, turn, piece, 1n, at, stack)) ==

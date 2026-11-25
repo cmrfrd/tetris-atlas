@@ -56,9 +56,12 @@ roots to finish, exact replay, at most 35 placements per branch, initial entry,
 leaf membership and consistent moves for repeated visible turns.
 
 The placement beam keeps a fixed number of distinct successors separately for
-each revealed piece. It ranks the post-clear board by fewer holes, lower sum
-of column heights, then more cleared lines. Equal scores keep the original
-placement order. Selection stores only the top candidates while scanning the
+each revealed piece. Its base score prefers fewer holes, lower sum of column
+heights, then more cleared lines. With two to four placements left in the
+episode, the score first prefers fewer empty cells in occupied rows. The
+search uses this priority to propose candidates for independent replay.
+Equal scores keep the original placement order. Selection stores only the top
+candidates while scanning the
 deduplicated list. Width zero bypasses ranking. A failed draw short circuits a
 recursive node, and the checked join law preserves its exact answer. The
 independent verifier still covers every legal draw of every accepted tree.
@@ -128,11 +131,15 @@ The watchdog also saves a text receipt that can be converted with AWK. Set
 | `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, completed placements, structural fuel limits, horizon limits, no surviving placements, exhausted beams, failed draws and final-turn shortcuts. |
 | `diag_beam` | One sampled turn per lane and root when the beam width is one through seven and an eligible turn is reached. Replays the configured width and width eight with the same bounded search budget and reports each first successful rank, or `none` when the replay found no success. |
 
-The funnel aggregates all scanned turns. Compare its adjacent stages to find
+The funnel aggregates turns whose full placement lists were generated. Compare
+its adjacent stages to find
 where placements are filtered, and compare `tried` with `retained` to see how many
 retained choices backtracking actually needed. A `row_deficit` event skips move
-generation. A `rank_skipped` event scans candidates and skips the beam entirely.
-Add `rank_skipped` to `scanned_turns` for the total scanned-turn denominator.
+generation. A `rank_skipped` event records that the last placement had no
+target. The terminal probe checks exact drops without collecting or
+deduplicating the full list. When the probe fails, its temporary drops are
+excluded from the placement funnel. Add `rank_skipped` to `scanned_turns` to
+count turns checked by move generation or the probe.
 Failure reasons can overlap as a failed choice propagates up the tree.
 Board and turn visits can repeat, and
 low returns in discarded paths do not become discovered roots. The counters
@@ -246,6 +253,30 @@ An initial implementation with the structural cell count processed 531,340
 expansions per second. The checked native count supplies the faster result.
 
 ### Search trials
+
+The five-bag optimization trials all used fair scheduling, four native
+threads, beam width four, starting fuel 1024 and 60-second wall cutoffs.
+Rates use the last complete checkpoints at about 58 seconds. The live search
+continued on the same host during the trials.
+
+| Trial | Expansions/s | Direct hits | Hits/s | Hits/million trials |
+| --- | ---: | ---: | ---: | ---: |
+| Control before | 991,041 | 102 | 1.76 | 1.77 |
+| Skip unavailable draws | 1,134,766 | 110 | 1.89 | 1.66 |
+| Probe terminal targets without building a list | 1,173,676 | 112 | 1.93 | 1.64 |
+| Native-width arithmetic for the base score | 999,319 | 103 | 1.77 | 1.77 |
+| Rank by missing cells in occupied rows late in the episode | 804,558 | 277 | 4.77 | 5.93 |
+| Try the known last piece while ranking the prior move | 901,773 | 96 | 1.65 | 1.83 |
+| Control after | 1,010,997 | 104 | 1.79 | 1.77 |
+| Combined retained changes | 1,126,664 | 396 | 6.79 | 6.03 |
+
+The retained combination skips unavailable draws, probes terminal targets,
+and applies the late occupied-row score. The ordinary Bend checks cover
+the two quiet steps removed from unavailable draws, exact final preparation,
+the beam bound, and agreement of the diagnostic and timed selection.
+The combined pilot recorded 967 completed placements, 7.4 MiB peak sampled
+RSS, and zero solved opening draws. Every trial ended UNKNOWN. Sources and
+receipts are under ignored `../artifacts/return-five-passes.gh4awtcs/`.
 
 `make fair-return` uses the diagnostic evaluator and gives each ranked
 opening move its own resumable job. Each miss in the reference consumes two

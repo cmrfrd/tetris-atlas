@@ -230,18 +230,18 @@ def two_move_budget(+beam: Nat, +choices: +List<S.Placement>, +left: Nat) ->
     case Con{S.Placement{move, state, lines}, tail} 1n+more: {==}
 
 def skip_dead_draw(+fuel: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece, +left: Nat) ->
-  {S.solve(fuel, beam, S.Moves{S.draw_choices(fuel, beam, turn, piece), left}) ==
-    S.solve(fuel, beam, S.Moves{S.search_placements(beam, turn, piece), left}) : S.Answer}:
+  {S.solve(fuel, beam, S.Moves{S.draw_choices(fuel, beam, turn, piece, left), left}) ==
+    S.solve(fuel, beam, S.Moves{S.search_placements_at(left, beam, turn, piece), left}) : S.Answer}:
   match fuel:
     case 0n: {==}
     case 1n: Equal.trans(S.Answer, S.solve(1n, beam, S.Moves{[], left}),
-      S.Missing{}, S.solve(1n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+      S.Missing{}, S.solve(1n, beam, S.Moves{S.search_placements_at(left, beam, turn, piece), left}),
       one_move_budget(beam, [], left),
-      Equal.sym(S.Answer, S.solve(1n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
-        S.Missing{}, one_move_budget(beam, S.search_placements(beam, turn, piece), left)))
+      Equal.sym(S.Answer, S.solve(1n, beam, S.Moves{S.search_placements_at(left, beam, turn, piece), left}),
+        S.Missing{}, one_move_budget(beam, S.search_placements_at(left, beam, turn, piece), left)))
     case 2n: Equal.trans(S.Answer, S.solve(2n, beam, S.Moves{[], left}),
-      S.Missing{}, S.solve(2n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
+      S.Missing{}, S.solve(2n, beam, S.Moves{S.search_placements_at(left, beam, turn, piece), left}),
       two_move_budget(beam, [], left),
-      Equal.sym(S.Answer, S.solve(2n, beam, S.Moves{S.search_placements(beam, turn, piece), left}),
-        S.Missing{}, two_move_budget(beam, S.search_placements(beam, turn, piece), left)))
+      Equal.sym(S.Answer, S.solve(2n, beam, S.Moves{S.search_placements_at(left, beam, turn, piece), left}),
+        S.Missing{}, two_move_budget(beam, S.search_placements_at(left, beam, turn, piece), left)))
     case 3n+more: {==}

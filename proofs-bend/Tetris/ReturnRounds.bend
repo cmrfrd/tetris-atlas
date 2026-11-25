@@ -11,7 +11,7 @@ type Lane is Data:
 def lane_draw(+fuel: Nat, beam: Nat, piece: G.Piece, drawn: Maybe<&2, G.Turn>) -> Lane:
   match drawn:
     case None{}: LaneDone{S.Edge{S.dummy()}, 0n}
-    case Some{turn}: Active{fuel, S.draw_choices(fuel, beam, turn, piece), 0n}
+    case Some{turn}: Active{fuel, S.draw_choices(fuel, beam, turn, piece, S.placement_cap()), 0n}
 
 def lane(+piece: G.Piece, fuel: Nat, beam: Nat, state: G.State) -> Lane:
   match fuel:

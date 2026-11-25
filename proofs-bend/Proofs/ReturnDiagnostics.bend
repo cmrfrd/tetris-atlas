@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Return.bend as Return
 import ../Tetris/Policy.bend as P
 import ../Tetris/ReturnSearch.bend as S
 import ../Tetris/ReturnDiagnostics.bend as D
@@ -91,3 +92,55 @@ def direct_selection(+beam: Nat, +turn: G.Turn, +piece: G.Piece) ->
   %direct_rotations(Pre.rotations(piece), piece, turn, D.Scan{[], 0n, 0n}) :
     {D.select(beam, placements(_)) == S.search_placements(beam, turn, piece) : +List<S.Placement>}
   selection(beam, turn, piece)
+
+def original_draw(+fuel: Nat, +state: G.State, +left: Nat, +piece: G.Piece, todo: +List<G.Piece>,
+  edges: +List<Return.ReturnEdge>, stack: +List<D.Frame>) -> D.Machine:
+  D.Eval{fuel, S.Drawn{piece, G.draw(state, piece), left}, D.state_pos(state, left), False{},
+    Con{D.Draws{fuel, state, left, todo, edges}, stack}}
+
+def second_step(beam: Nat, report: D.Machine & D.Observation) -> D.Machine & D.Observation:
+  (machine, _event) = report
+  D.step(beam, machine)
+
+def skips_absent(+fuel: Nat, +beam: Nat, +state: G.State, +left: Nat, +piece: G.Piece, +todo: +List<G.Piece>,
+  +edges: +List<Return.ReturnEdge>, +stack: +List<D.Frame>,
+  absent: {None{} == G.draw(state, piece) : Maybe<&2, G.Turn>}) ->
+  {second_step(beam, D.step(beam, original_draw(1n+fuel, state, left, piece, todo, edges, stack))) ==
+    (D.next_draw(1n+fuel, state, left, Con{piece, todo}, edges, stack), D.Quiet{}) : D.Machine & D.Observation}:
+  %absent :
+    {second_step(beam, D.step(beam, D.Eval{1n+fuel, S.Drawn{piece, _, left}, D.state_pos(state, left), False{},
+      Con{D.Draws{1n+fuel, state, left, todo, edges}, stack}})) ==
+      (D.draw_work(1n+fuel, state, left, piece, _, todo, edges, stack,
+        unit => D.next_draw(1n+fuel, state, left, todo, Con{S.dummy(), edges}, stack)), D.Quiet{}) :
+      D.Machine & D.Observation}
+  {==}
+
+def keeps_drawn(+fuel: Nat, +state: G.State, +left: Nat, +piece: G.Piece, +todo: +List<G.Piece>,
+  +edges: +List<Return.ReturnEdge>, +stack: +List<D.Frame>, +turn: G.Turn,
+  present: {Some{turn} == G.draw(state, piece) : Maybe<&2, G.Turn>}) ->
+  {original_draw(1n+fuel, state, left, piece, todo, edges, stack) ==
+    D.next_draw(1n+fuel, state, left, Con{piece, todo}, edges, stack) : D.Machine}:
+  %present :
+    {D.Eval{1n+fuel, S.Drawn{piece, _, left}, D.state_pos(state, left), False{},
+      Con{D.Draws{1n+fuel, state, left, todo, edges}, stack}} ==
+      D.draw_work(1n+fuel, state, left, piece, _, todo, edges, stack,
+        unit => D.next_draw(1n+fuel, state, left, todo, Con{S.dummy(), edges}, stack)) : D.Machine}
+  {==}
+
+def keeps_zero_draw(+state: G.State, +left: Nat, +piece: G.Piece, +todo: +List<G.Piece>,
+  +edges: +List<Return.ReturnEdge>, +stack: +List<D.Frame>) ->
+  {original_draw(0n, state, left, piece, todo, edges, stack) ==
+    D.next_draw(0n, state, left, Con{piece, todo}, edges, stack) : D.Machine}:
+  {==}
+
+def direct_selection_at(+left: Nat, +beam: Nat, +turn: G.Turn, +piece: G.Piece) ->
+  {S.select_at(left, beam, placements(D.scan_turn(piece, turn))) == S.search_placements_at(left, beam, turn, piece)
+    : +List<S.Placement>}:
+  %direct_rotations(Pre.rotations(piece), piece, turn, D.Scan{[], 0n, 0n}) :
+    {S.select_at(left, beam, placements(_)) == S.search_placements_at(left, beam, turn, piece) : +List<S.Placement>}
+  %Equal.sym(+List<S.Placement>, placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n})),
+    S.scan(Pre.actions(piece), turn, []), fold(turn, Pre.actions(piece), D.Scan{[], 0n, 0n})) :
+    {S.select_at(left, beam, _) == S.search_placements_at(left, beam, turn, piece) : +List<S.Placement>}
+  %Search.direct_scan(piece, turn) :
+    {S.select_at(left, beam, _) == S.search_placements_at(left, beam, turn, piece) : +List<S.Placement>}
+  {==}

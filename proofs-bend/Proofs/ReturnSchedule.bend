@@ -41,7 +41,7 @@ def from_draw(+fuel: Nat, +beam: Nat, +piece: G.Piece, +draw: Maybe<&2, G.Turn>)
   match draw:
     case None{}: {==}
     case Some{G.Turn{board, bag, actual}}:
-      partition(fuel, beam, S.draw_choices(fuel, beam, G.Turn{board, bag, actual}, piece))
+      partition(fuel, beam, S.draw_choices(fuel, beam, G.Turn{board, bag, actual}, piece, S.placement_cap()))
 
 def opening(+fuel: Nat, +beam: Nat, +piece: G.Piece, +state: G.State) ->
   {Q.reference_plan(beam, Q.plan(fuel, beam, piece, state)) ==

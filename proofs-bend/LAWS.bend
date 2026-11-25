@@ -2175,8 +2175,8 @@ law return_skip_dead_draw:
   for +turn: Game.Turn
   for +piece: Game.Piece
   for +left: Nat
-  {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.draw_choices(fuel, beam, turn, piece), left}) ==
-    ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), left}) : ReturnSearch.Answer}
+  {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.draw_choices(fuel, beam, turn, piece, left), left}) ==
+    ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements_at(left, beam, turn, piece), left}) : ReturnSearch.Answer}
 
 # Guarantees: the diagnostic placement funnel selects the same ordered beam as the timed search.
 # Why it matters: counting generated and admitted moves cannot silently change candidate order.
@@ -2263,3 +2263,56 @@ law return_opening_publication:
   for aligned: ReturnScheduleProof.Aligned(reports, ReturnSchedule.reference_list(beam, ReturnSchedule.jobs(fuel, choices)))
   ReturnScheduleProof.Publication(ReturnSchedule.ordered(reports),
     ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{choices, ReturnSearch.placement_cap()}))
+
+# Guarantees: the goal-aware ranking stays within positive beam width and preserves width-zero enumeration.
+# Why it matters: late ranking changes priority without changing the size of the benchmark's beam.
+law return_goal_beam:
+  for +left: Nat
+  for +room: Nat
+  for +choices: +List<ReturnSearch.Placement>
+  {Nat.is_le(List.length(&2, ReturnSearch.Placement, ReturnSearch.select_at(left, 1n+room, choices)), 1n+room) == True{} : Bool} &
+  {ReturnSearch.select_at(left, 0n, choices) == choices : +List<ReturnSearch.Placement>}
+
+# Guarantees: the counted scan and the reference select the same ordered placements at every horizon.
+# Why it matters: the timing runner and the instrumented search use the same beam.
+law return_goal_diag_selection:
+  for +left: Nat
+  for +beam: Nat
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  {ReturnSearch.select_at(left, beam, ReturnDiagnosticsProof.placements(ReturnDiagnostics.scan_turn(piece, turn))) ==
+    ReturnSearch.search_placements_at(left, beam, turn, piece) : +List<ReturnSearch.Placement>}
+
+# Guarantees: skipping an unavailable draw at positive fuel yields the original machine after its two quiet steps.
+# Why it matters: omitting a dummy branch cannot change the fuel or drop a real draw obligation.
+law return_diag_skip_absent_draw:
+  for +fuel: Nat
+  for +beam: Nat
+  for +state: Game.State
+  for +left: Nat
+  for +piece: Game.Piece
+  for +todo: +List<Game.Piece>
+  for +edges: +List<Return.ReturnEdge>
+  for +stack: +List<ReturnDiagnostics.Frame>
+  for absent: {None{} == Game.draw(state, piece) : Maybe<&2, Game.Turn>}
+  {ReturnDiagnosticsProof.second_step(beam, ReturnDiagnostics.step(beam,
+     ReturnDiagnosticsProof.original_draw(1n+fuel, state, left, piece, todo, edges, stack))) ==
+    (ReturnDiagnostics.next_draw(1n+fuel, state, left, Con{piece, todo}, edges, stack), ReturnDiagnostics.Quiet{}) :
+    ReturnDiagnostics.Machine & ReturnDiagnostics.Observation}
+
+# Guarantees: selecting an available draw at positive fuel preserves its original work, and zero fuel keeps the original cut.
+# Why it matters: the fast path cannot bypass a real draw or extend the search budget.
+law return_diag_keeps_draws:
+  for +fuel: Nat
+  for +state: Game.State
+  for +left: Nat
+  for +piece: Game.Piece
+  for +todo: +List<Game.Piece>
+  for +edges: +List<Return.ReturnEdge>
+  for +stack: +List<ReturnDiagnostics.Frame>
+  for +turn: Game.Turn
+  for present: {Some{turn} == Game.draw(state, piece) : Maybe<&2, Game.Turn>}
+  {ReturnDiagnosticsProof.original_draw(1n+fuel, state, left, piece, todo, edges, stack) ==
+    ReturnDiagnostics.next_draw(1n+fuel, state, left, Con{piece, todo}, edges, stack) : ReturnDiagnostics.Machine} &
+  {ReturnDiagnosticsProof.original_draw(0n, state, left, piece, todo, edges, stack) ==
+    ReturnDiagnostics.next_draw(0n, state, left, Con{piece, todo}, edges, stack) : ReturnDiagnostics.Machine}

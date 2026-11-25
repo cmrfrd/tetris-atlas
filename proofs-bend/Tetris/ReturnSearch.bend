@@ -30,6 +30,8 @@ import ./ReturnDag.bend as D
 import ./ReturnBank.bend as Bank
 import ./Equality.bend as E
 import ./Occupancy.bend as O
+import ./Cells.bend as C
+import ./ReturnDeficit.bend as Deficit
 
 def bag_cap() -> Nat:
   5n
@@ -169,18 +171,45 @@ def unrank(beam: +List<RankedPlacement>) -> +List<Placement>:
     case Nil{}: []
     case Con{Rank{placement, cost}, tail}: Con{placement, unrank(tail)}
 
-# Width zero is the original order. For a positive beam, strict comparison
-# preserves the original order on ties and stores at most width ranked moves.
-def search_placements(width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+# Width zero keeps canonical enumeration. Strict comparison is stable on ties.
+def select(width: Nat, choices: +List<Placement>) -> +List<Placement>:
   match width:
-    case 0n: unique_placements(turn, piece)
-    case 1n+room: unrank(rank_placements(1n+room, unique_placements(turn, piece), []))
+    case 0n: choices
+    case 1n+room: unrank(rank_placements(1n+room, choices, []))
+
+# With only a few placements left, prefer rows closer to clearing. The base
+# score is below 32768 for any admitted board of height at most six.
+def with_gap(gap: Nat, ranked: RankedPlacement) -> RankedPlacement:
+  Rank{placement, cost} = ranked
+  Rank{placement, Nat.add(Nat.mul(gap, 32768n), cost)}
+
+def gap_rank(+placement: Placement) -> RankedPlacement:
+  Placement{move, G.State{+board, bag}, lines} = placement
+  with_gap(Nat.sub(Nat.mul(10n, U32.popcount(O.rows(board))), Deficit.cells(C.columns(board))), rank(placement))
+
+def rank_gaps(+width: Nat, choices: +List<Placement>, beam: +List<RankedPlacement>) -> +List<RankedPlacement>:
+  match choices:
+    case Nil{}: beam
+    case Con{head, tail}: rank_gaps(width, tail, insert_rank(width, gap_rank(head), beam))
+
+def select_at(left: Nat, width: Nat, choices: +List<Placement>) -> +List<Placement>:
+  match left width:
+    case 2n 1n+more: unrank(rank_gaps(1n+more, choices, []))
+    case 3n 1n+more: unrank(rank_gaps(1n+more, choices, []))
+    case 4n 1n+more: unrank(rank_gaps(1n+more, choices, []))
+    case _ _: select(width, choices)
+
+def search_placements(width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+  select(width, unique_placements(turn, piece))
+
+def search_placements_at(left: Nat, width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+  select_at(left, width, unique_placements(turn, piece))
 
 # A Moves task needs one step to enter Node and two more to reach Finish.
 # Skip generation when even the first candidate cannot get that far.
-def draw_choices(fuel: Nat, beam: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+def draw_choices(fuel: Nat, beam: Nat, turn: G.Turn, piece: G.Piece, left: Nat) -> +List<Placement>:
   match fuel:
-    case 3n+more: search_placements(beam, turn, piece)
+    case 3n+more: search_placements_at(left, beam, turn, piece)
     case _: []
 
 def distinct(placements: +List<Placement>) -> Bool:
@@ -242,8 +271,8 @@ def solve(fuel: Nat, +beam: Nat, work: Work) -> Answer:
         unit => solve(more, beam, Drawn{G.L{}, G.draw(state, G.L{}), 1n+left}),
         unit => solve(more, beam, Drawn{G.J{}, G.draw(state, G.J{}), 1n+left}))
     case 1n+more Drawn{piece, None{}, left}: Edge{dummy()}
-    case 1n+ +more Drawn{piece, Some{turn}, left}:
-      solve(more, beam, Moves{draw_choices(more, beam, turn, piece), left})
+    case 1n+ +more Drawn{piece, Some{turn}, +left}:
+      solve(more, beam, Moves{draw_choices(more, beam, turn, piece, left), left})
     case 1n+more Moves{Nil{}, left}: Missing{}
     case 1n+more Moves{choices, 0n}: Missing{}
     case 1n+ +more Moves{Con{Placement{move, +state, lines}, rest}, 1n+ +left}:

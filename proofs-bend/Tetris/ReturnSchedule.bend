@@ -19,7 +19,7 @@ def jobs(fuel: Nat, choices: +List<S.Placement>) -> +List<Job>:
 
 def plan_turn(+fuel: Nat, beam: Nat, piece: G.Piece, turn: G.Turn) -> Plan:
   G.Turn{board, +bag, actual} = turn
-  Ranked{D.Pos{S.placement_cap(), bag}, jobs(fuel, S.draw_choices(fuel, beam, G.Turn{board, bag, actual}, piece))}
+  Ranked{D.Pos{S.placement_cap(), bag}, jobs(fuel, S.draw_choices(fuel, beam, G.Turn{board, bag, actual}, piece, S.placement_cap()))}
 
 def draw_plan(fuel: Nat, beam: Nat, piece: G.Piece, draw: Maybe<&2, G.Turn>) -> Plan:
   match draw:

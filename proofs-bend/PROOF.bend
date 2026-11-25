@@ -935,3 +935,16 @@ def Laws.return_opening_seed(beam, position, job):
 
 def Laws.return_opening_publication(fuel, beam, choices, reports, aligned):
   ReturnScheduleProof.schedule(fuel, beam, choices, reports, aligned)
+
+def Laws.return_goal_beam(left, room, choices):
+  (ReturnBeamProof.goal_bound(left, room, choices), ReturnBeamProof.goal_unrestricted(left, choices))
+
+def Laws.return_goal_diag_selection(left, beam, turn, piece):
+  ReturnDiagnosticsProof.direct_selection_at(left, beam, turn, piece)
+
+def Laws.return_diag_skip_absent_draw(fuel, beam, state, left, piece, todo, edges, stack, absent):
+  ReturnDiagnosticsProof.skips_absent(fuel, beam, state, left, piece, todo, edges, stack, absent)
+
+def Laws.return_diag_keeps_draws(fuel, state, left, piece, todo, edges, stack, turn, present):
+  (ReturnDiagnosticsProof.keeps_drawn(fuel, state, left, piece, todo, edges, stack, turn, present),
+   ReturnDiagnosticsProof.keeps_zero_draw(state, left, piece, todo, edges, stack))

@@ -66,6 +66,7 @@ def diagnostics_final_cell_cut():
 
 def shortcut_reason(observation: D.Observation) -> Bool:
   match observation:
+    case D.At{pos, D.RankSkipped{}}: True{}
     case D.Generated{generated, in_band, distinct, retained, sample, D.RankSkipped{}}: True{}
     case _: False{}
 

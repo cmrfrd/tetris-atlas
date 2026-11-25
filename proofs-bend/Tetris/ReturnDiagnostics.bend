@@ -48,9 +48,7 @@ def scan_turn(+piece: G.Piece, turn: G.Turn) -> Scan:
   scan_rotations(Pre.rotations(piece), piece, turn, Scan{[], 0n, 0n})
 
 def select(width: Nat, choices: +List<S.Placement>) -> +List<S.Placement>:
-  match width:
-    case 0n: choices
-    case 1n+room: S.unrank(S.rank_placements(1n+room, choices, []))
+  S.select(width, choices)
 
 def reaches_target(placement: S.Placement) -> Bool:
   S.Placement{move, state, lines} = placement
@@ -109,19 +107,29 @@ def join(edges: +List<R.ReturnEdge>) -> S.Answer:
     case [j,l,t,z,s,i,o]: S.Tree{R.Respond{o,i,s,z,t,l,j}}
     case _: S.Missing{}
 
+def draw_work(+fuel: Nat, +state: G.State, +left: Nat, +piece: G.Piece, draw: Maybe<&2, G.Turn>,
+  todo: +List<G.Piece>, edges: +List<R.ReturnEdge>, stack: +List<Frame>, skip: Unit -> Machine) -> Machine:
+  match draw:
+    case None{}: skip(Unit{})
+    case Some{turn}: Eval{fuel, S.Drawn{piece, Some{turn}, left}, state_pos(state, left), False{},
+      Con{Draws{fuel, state, left, todo, edges}, stack}}
+
 def next_draw(+fuel: Nat, +state: G.State, +left: Nat, todo: +List<G.Piece>,
-  edges: +List<R.ReturnEdge>, stack: +List<Frame>) -> Machine:
-  match todo:
-    case Nil{}: Reply{join(edges), stack}
-    case Con{+piece, tail}:
-      Eval{fuel, S.Drawn{piece, G.draw(state, piece), left}, state_pos(state, left), False{},
-        Con{Draws{fuel, state, left, tail, edges}, stack}}
+  +edges: +List<R.ReturnEdge>, +stack: +List<Frame>) -> Machine:
+  match fuel todo:
+    case _ Nil{}: Reply{join(edges), stack}
+    case 0n Con{+piece, tail}:
+      Eval{0n, S.Drawn{piece, G.draw(state, piece), left}, state_pos(state, left), False{},
+        Con{Draws{0n, state, left, tail, edges}, stack}}
+    case 1n+ +more Con{+piece, +tail}:
+      draw_work(1n+more, state, left, piece, G.draw(state, piece), tail, edges, stack,
+        unit => next_draw(1n+more, state, left, tail, Con{S.dummy(), edges}, stack))
 
 def choices_ready(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, +left: Nat,
   stack: +List<Frame>, counts: Scan) -> Machine & Observation:
   match turn counts:
     case G.Turn{board, +bag, actual} Scan{+all, generated, in_band}:
-      +choices = select(beam, all)
+      +choices = S.select_at(left, beam, all)
       (Eval{fuel, S.Moves{choices, left}, Pos{left, bag}, False{}, stack},
         Generated{generated, in_band, List.length(&2, S.Placement, all),
           List.length(&2, S.Placement, choices), Sample{fuel, G.Turn{board, bag, actual}, piece, left}, Scanned{}})
@@ -139,13 +147,46 @@ def final_scan(fuel: Nat, beam: Nat, turn: G.Turn, piece: G.Piece,
   Scan{+all, generated, in_band} = counts
   final_choices(has_target(all), fuel, beam, turn, piece, stack, Scan{all, generated, in_band})
 
+def validate_target(low: Bool, state: G.State) -> Bool:
+  match low:
+    case True{}: S.within(state)
+    case False{}: False{}
+
+def outcome_hits(outcome: G.Outcome) -> Bool:
+  match outcome:
+    case G.Played{+state, lines}: validate_target(S.low_boundary(state), state)
+    case _: False{}
+
+def target_columns(count: Nat, +column: Nat, +rotation: G.Rotation, +turn: G.Turn, found: Bool) -> Bool:
+  match count found:
+    case _ True{}: True{}
+    case 0n False{}: False{}
+    case 1n+more False{}:
+      target_columns(more, 1n+column, rotation, turn, outcome_hits(P.play_move(turn, P.AtlasMove{rotation, column})))
+
+def target_rotations(rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn, found: Bool) -> Bool:
+  match rotations found:
+    case _ True{}: True{}
+    case Nil{} False{}: False{}
+    case Con{+rotation, rest} False{}:
+      target_rotations(rest, piece, turn, target_columns(Pre.starts(G.shape(piece, rotation)), 0n, rotation, turn, False{}))
+
+def plays_to_target(+piece: G.Piece, turn: G.Turn) -> Bool:
+  target_rotations(Pre.rotations(piece), piece, turn, False{})
+
+def terminal_probe(hit: Bool, fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece,
+  stack: +List<Frame>) -> Machine & Observation:
+  match hit turn:
+    case False{} G.Turn{board, bag, actual}: reply_now(S.Missing{}, stack, At{Pos{1n, bag}, RankSkipped{}})
+    case True{} _: final_scan(fuel, beam, turn, piece, stack, scan_turn(piece, turn))
+
 def final_generate(reject: Bool, +fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece,
   stack: +List<Frame>) -> Machine & Observation:
   match reject turn:
     case True{} G.Turn{board, bag, actual}:
       reply_now(S.Missing{}, stack, At{Pos{1n, bag}, RowDeficit{}})
     case False{} _:
-      final_scan(fuel, beam, turn, piece, stack, scan_turn(piece, turn))
+      terminal_probe(plays_to_target(piece, turn), fuel, beam, turn, piece, stack)
 
 def generate(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, left: Nat,
   at: Position, stack: +List<Frame>) -> Machine & Observation:
@@ -349,5 +390,5 @@ def probe_rank(+beam: Nat, choices: +List<S.Placement>, fuel: Nat, left: Nat, +r
         unit => probe_rank(beam, rest, more, 1n+remaining, 1n+rank))
 
 def wider(sample: Sample) -> Maybe<&2, Nat>:
-  Sample{fuel, turn, piece, left} = sample
-  probe_rank(8n, S.search_placements(8n, turn, piece), fuel, left, 1n)
+  Sample{fuel, turn, piece, +left} = sample
+  probe_rank(8n, S.search_placements_at(left, 8n, turn, piece), fuel, left, 1n)
