@@ -3217,14 +3217,20 @@ mod tests {
                 Ok(())
             }
         }
-        let rendered = value.to_string();
-        for limit in 0..rendered.len() {
+        // Bound the initial render too: a broken iterator must not grow a string forever.
+        const MAX_FIXTURE_BYTES: usize = 4096;
+        let mut writer = LimitedWriter {
+            remaining: MAX_FIXTURE_BYTES,
+        };
+        write!(&mut writer, "{value}").expect("display fixture must fit within its byte budget");
+        let rendered_len = MAX_FIXTURE_BYTES - writer.remaining;
+        for limit in 0..rendered_len {
             assert!(write!(&mut LimitedWriter { remaining: limit }, "{value}").is_err());
         }
         assert!(
             write!(
                 &mut LimitedWriter {
-                    remaining: rendered.len()
+                    remaining: rendered_len
                 },
                 "{value}"
             )

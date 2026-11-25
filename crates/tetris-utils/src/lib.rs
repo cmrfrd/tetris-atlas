@@ -1871,6 +1871,30 @@ mod tests {
         use rand::{SeedableRng, rngs::SmallRng};
         use std::panic::{AssertUnwindSafe, catch_unwind};
 
+        #[test]
+        fn sift_steps_match_heap_height_at_capacity_boundaries() {
+            assert_eq!(FixedBinMinHeap::<i32, 0>::STEPS, 0);
+            assert_eq!(FixedBinMinHeap::<i32, 1>::STEPS, 0);
+            assert_eq!(FixedBinMinHeap::<i32, 2>::STEPS, 1);
+            assert_eq!(FixedBinMinHeap::<i32, 3>::STEPS, 1);
+            assert_eq!(FixedBinMinHeap::<i32, 7>::STEPS, 2);
+            assert_eq!(FixedBinMinHeap::<i32, 8>::STEPS, 3);
+            assert_eq!(FixedBinMinHeap::<i32, 15>::STEPS, 3);
+            assert_eq!(FixedBinMinHeap::<i32, 16>::STEPS, 4);
+        }
+
+        #[test]
+        fn mutable_slice_updates_initialized_elements() {
+            let mut heap = FixedBinMinHeap::<i32, 4>::new();
+            heap.push(2);
+            heap.push(5);
+            assert_eq!(heap.as_mut_slice(), &[2, 5]);
+            heap.as_mut_slice()[1] = 9;
+            assert_eq!(heap.pop_min(), Some(2));
+            assert_eq!(heap.pop_min(), Some(9));
+            assert!(heap.as_mut_slice().is_empty());
+        }
+
         fn assert_matches<const N: usize>(heap: &FixedBinMinHeap<i32, N>, expected: &[i32]) {
             assert_eq!(heap.len(), expected.len());
             assert_eq!(heap.is_empty(), expected.is_empty());
@@ -2358,6 +2382,162 @@ mod tests {
     }
 
     #[test]
+    fn checked_push_preserves_values_when_full_and_allows_reuse() {
+        let mut values = HeaplessVec::<i32, 2>::new();
+        assert!(!values.is_full());
+        assert!(values.try_push(7));
+        assert_eq!(values.to_slice(), &[7]);
+        assert!(!values.is_full());
+        assert!(values.try_push(11));
+        assert!(values.is_full());
+        assert!(!values.try_push(13));
+        assert_eq!(values.to_slice(), &[7, 11]);
+        values.clear();
+        assert!(!values.is_full());
+        assert!(values.try_push(17));
+        assert_eq!(values.to_slice(), &[17]);
+
+        let mut empty = HeaplessVec::<i32, 0>::new();
+        assert!(empty.is_full());
+        assert!(!empty.try_push(1));
+        assert!(empty.is_empty());
+    }
+
+    #[test]
+    fn checked_access_and_raw_pointer_address_the_initialized_prefix() {
+        let mut values = HeaplessVec::<i32, 4>::new();
+        values.push(7);
+        values.push(11);
+        assert_eq!(values.get(0), Some(&7));
+        assert_eq!(values.get(1), Some(&11));
+        *values.get_mut(1).expect("initialized element") = 13;
+        assert_eq!(values.to_slice(), &[7, 13]);
+        assert_eq!(values.as_mut_ptr().cast_const(), values.to_slice().as_ptr());
+        for index in [2, 3, 4, usize::MAX] {
+            assert_eq!(values.get(index), None);
+            assert_eq!(values.get_mut(index), None);
+        }
+        values.clear();
+        assert_eq!(values.get(0), None);
+        assert_eq!(values.get_mut(0), None);
+    }
+
+    #[test]
+    fn predicates_and_transforms_visit_only_initialized_values() {
+        use std::cell::RefCell;
+
+        let mut values = HeaplessVec::<i32, 4>::new();
+        assert!(!values.any(|_| true));
+        assert!(values.all(|_| false));
+        assert_eq!(values.find(|_| true), None);
+        values.push(3);
+        values.push(6);
+        values.push(9);
+        assert!(values.any(|&value| value == 6));
+        assert!(!values.any(|&value| value == 12));
+        assert!(values.all(|&value| value % 3 == 0));
+        assert!(!values.all(|&value| value < 9));
+        assert_eq!(values.find(|&value| value > 3), Some(6));
+        assert_eq!(values.find(|&value| value > 9), None);
+
+        let visited = RefCell::new(Vec::new());
+        values.apply(|&value| visited.borrow_mut().push(value));
+        assert_eq!(*visited.borrow(), [3, 6, 9]);
+        values.apply_mut(|value| *value += 1);
+        assert_eq!(values.to_slice(), &[4, 7, 10]);
+        assert_eq!(
+            values.map(|&value| i64::from(value) * 2).to_slice(),
+            &[8, 14, 20]
+        );
+        assert_eq!(values.to_slice(), &[4, 7, 10]);
+        values.clear();
+        values.apply(|&value| visited.borrow_mut().push(value));
+        assert_eq!(*visited.borrow(), [3, 6, 9]);
+        assert!(values.map(|&value| value + 1).is_empty());
+    }
+
+    #[test]
+    fn slice_fill_appends_the_available_suffix_and_reports_copied_count() {
+        for initial_len in 0..=4 {
+            for source_len in 0..=6 {
+                let initial = [10, 11, 12, 13];
+                let source = [20, 21, 22, 23, 24, 25];
+                let source = &source[..source_len];
+                let mut values = HeaplessVec::<i32, 4>::new();
+                for &value in &initial[..initial_len] {
+                    values.push(value);
+                }
+                let copied = source_len.min(4 - initial_len);
+                let mut expected = initial[..initial_len].to_vec();
+                expected.extend_from_slice(&source[source_len - copied..]);
+                assert_eq!(values.fill_from_slice(source), copied);
+                assert_eq!(values.to_slice(), expected);
+            }
+        }
+        let mut empty = HeaplessVec::<i32, 0>::new();
+        assert_eq!(empty.fill_from_slice(&[1, 2]), 0);
+        assert!(empty.is_empty());
+    }
+
+    #[test]
+    fn array_fill_preserves_prefix_and_reports_final_length() {
+        for initial_len in 0..=4 {
+            let initial = [10, 11, 12, 13];
+            let source = [20, 21, 22, 23];
+            let mut values = HeaplessVec::<i32, 4>::new();
+            for &value in &initial[..initial_len] {
+                values.push(value);
+            }
+            let mut expected = initial[..initial_len].to_vec();
+            expected.extend_from_slice(&source[initial_len..]);
+            assert_eq!(values.fill_from_array(&source), 4);
+            assert_eq!(values.to_slice(), expected);
+        }
+        let mut empty = HeaplessVec::<i32, 0>::new();
+        assert_eq!(empty.fill_from_array(&[]), 0);
+    }
+
+    #[test]
+    fn batch_swap_removal_matches_vec_for_duplicates_and_out_of_range_indices() {
+        for initial_len in 0..=5 {
+            for first in 0..=6 {
+                for second in first..=6 {
+                    for indices in [&[][..], &[first][..], &[first, second][..]] {
+                        let initial = [10, 11, 12, 13, 14];
+                        let mut expected = initial[..initial_len].to_vec();
+                        let mut values = HeaplessVec::<i32, 5>::new();
+                        for &value in &expected {
+                            values.push(value);
+                        }
+                        let unique: std::collections::BTreeSet<_> =
+                            indices.iter().copied().collect();
+                        for index in unique.into_iter().rev() {
+                            if index < expected.len() {
+                                expected.swap_remove(index);
+                            }
+                        }
+                        assert_eq!(
+                            values.swap_remove_indices(indices),
+                            initial_len - expected.len()
+                        );
+                        assert_eq!(values.to_slice(), expected, "indices={indices:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "indices must be sorted in ascending order")]
+    fn batch_swap_removal_rejects_unsorted_indices() {
+        let mut values = HeaplessVec::<i32, 3>::new();
+        values.push(10);
+        values.push(11);
+        values.push(12);
+        values.swap_remove_indices(&[1, 0]);
+    }
+
+    #[test]
     fn test_capacity() {
         assert_eq!(HeaplessVec::<i32, 0>::capacity(), 0);
         assert_eq!(HeaplessVec::<i32, 1>::capacity(), 1);
@@ -2369,10 +2549,12 @@ mod tests {
     fn test_push_and_len() {
         let mut vec: HeaplessVec<i32, 5> = HeaplessVec::new();
 
+        assert!(vec.is_empty());
         assert_eq!(vec.len(), 0);
         assert_eq!(vec.to_vec(), Vec::<i32>::new());
 
         vec.push(1);
+        assert!(!vec.is_empty());
         assert_eq!(vec.len(), 1);
         assert_eq!(vec.to_vec(), vec![1]);
 
@@ -2383,6 +2565,7 @@ mod tests {
         vec.push(3);
         vec.push(4);
         vec.push(5);
+        assert!(!vec.is_empty());
         assert_eq!(vec.len(), 5);
         assert_eq!(vec.to_vec(), vec![1, 2, 3, 4, 5]);
     }
@@ -2394,15 +2577,18 @@ mod tests {
         vec.push(1);
         vec.push(2);
         vec.push(3);
+        assert!(!vec.is_empty());
         assert_eq!(vec.len(), 3);
         assert_eq!(vec.to_vec(), vec![1, 2, 3]);
 
         vec.clear();
+        assert!(vec.is_empty());
         assert_eq!(vec.len(), 0);
         assert_eq!(vec.to_vec(), Vec::<i32>::new());
 
         // Should be able to push again after clear
         vec.push(10);
+        assert!(!vec.is_empty());
         assert_eq!(vec.len(), 1);
         assert_eq!(vec.to_vec(), vec![10]);
     }
