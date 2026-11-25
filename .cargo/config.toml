@@ -1,0 +1,3 @@
+[alias]
+# Fixed limits are CLI-only in cargo-mutants 27.1.0. Keep them in one entry point.
+mutate = "mutants --jobs 1 --build-timeout 300 --timeout 30"

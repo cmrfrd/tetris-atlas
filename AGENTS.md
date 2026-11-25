@@ -118,6 +118,47 @@ Validation must reflect the final changes being delivered; rerun affected checks
 edits or integration changes. Report passed, failed, and skipped checks, distinguishing existing
 failures from regressions.
 
+### Mutation testing
+
+Use [cargo-mutants](https://mutants.rs/) to check whether tests detect deliberately introduced
+behavior changes. Follow [.cargo/mutants.toml](.cargo/mutants.toml) for mutation scope and test
+package selection. Each mutant runs the configured packages' tests, including doctests.
+Use focused runs for behavior changes and regression tests. Reserve full campaigns for establishing
+a baseline, broad changes across the configured scope, or occasional audits—not every commit or PR.
+Documentation and formatting-only changes do not need mutation runs.
+
+Install the validated tool version separately from workspace dependencies:
+
+```sh
+CARGO_MUTANTS_VERSION=${CARGO_MUTANTS_VERSION:-27.1.0} # Update after validating a newer release.
+cargo +stable install --locked cargo-mutants --version "$CARGO_MUTANTS_VERSION"
+```
+
+Run `cargo mutate`, the alias in [.cargo/config.toml](.cargo/config.toml), from the workspace
+root using the pinned toolchain. Keep the baseline check and temporary-copy execution enabled.
+
+```sh
+# Preview the configured scope without building or running mutants.
+cargo mutate --list-files
+cargo mutate --list
+
+# Example: focused run for selected functions.
+cargo mutate --re 'TetrisBoard.*::is_lost|HeaplessVec.*::is_empty' \
+  --output artifacts/mutation-testing/pilot-001
+
+# Example: full run using the configured scope.
+cargo mutate --output artifacts/mutation-testing/full-001
+```
+
+Save reports with `--output artifacts/mutation-testing/<run-name>`; results appear in its
+`mutants.out/` directory. Use `-p <package>` or `--re <pattern>` to narrow mutations while
+retaining the configured test packages.
+
+Review surviving mutants for missing assertions or equivalent behavior. Report caught, missed,
+timed-out, and unviable mutants separately; timeouts and build failures are not test catches.
+Macro-generated code may not be mutated. Run ordinary lint checks separately, and do not weaken
+lints or add broad exclusions to improve the score.
+
 ## Artifacts
 
 Store generated runtime outputs under the gitignored `artifacts/` directory.
