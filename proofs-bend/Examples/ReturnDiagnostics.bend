@@ -1,0 +1,44 @@
+import Base
+import ../Tetris/Game.bend as G
+import ../Tetris/ReturnSearch.bend as S
+import ../Tetris/ReturnDiagnostics.bend as D
+import ./ReturnSearch.bend as Fixtures
+
+def next_step(pair: D.Machine & D.Observation, onward: D.Machine -> Maybe<&2, S.Answer>) -> Maybe<&2, S.Answer>:
+  (machine, event) = pair
+  onward(machine)
+
+def finish_steps(steps: Nat, +beam: Nat, machine: D.Machine) -> Maybe<&2, S.Answer>:
+  match steps machine:
+    case 0n _: D.result(machine)
+    case 1n+more D.Finished{answer}: Some{answer}
+    case 1n+more _:
+      next_step(D.step(beam, machine), later => finish_steps(more, beam, later))
+
+def tail_state() -> G.State:
+  G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}
+
+def tail_machine(fuel: Nat) -> D.Machine:
+  D.Eval{fuel, S.Node{tail_state(), False{}, S.placement_cap()},
+    D.state_pos(tail_state(), S.placement_cap()), False{}, []}
+
+# A positive fixture compares the whole witness tree, including dummy draws.
+law diagnostics_preserves_tail_tree:
+  {finish_steps(64n, 1n, tail_machine(8n)) == Some{S.Tree{Fixtures.one_o_return()}} : Maybe<&2, S.Answer>}
+def diagnostics_preserves_tail_tree():
+  {==}
+
+law diagnostics_preserves_fuel_failure:
+  {finish_steps(64n, 1n, tail_machine(1n)) == Some{S.Missing{}} : Maybe<&2, S.Answer>}
+def diagnostics_preserves_fuel_failure():
+  {==}
+
+def tail_probe(draw: Maybe<&2, G.Turn>) -> Maybe<&2, Nat>:
+  match draw:
+    case None{}: None{}
+    case Some{turn}: D.wider(D.Sample{4n, turn, G.O{}, 1n})
+
+law diagnostics_wider_rank:
+  {tail_probe(G.draw(tail_state(), G.O{})) == Some{1n} : Maybe<&2, Nat>}
+def diagnostics_wider_rank():
+  {==}

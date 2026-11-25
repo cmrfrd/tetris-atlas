@@ -54,6 +54,20 @@ With eight or more threads, the T lane splits a batch into two parts. The
 reported count follows the original move order and excludes speculative work
 after an earlier success.
 
+For a diagnostic run, choose the same fuel and beam settings with the separate
+native entry:
+
+```sh
+BEND_SEARCH_WALL_SECONDS=20 make -C proofs-bend diagnostic-return SEARCH_FUEL=72 BEAM_WIDTH=4
+make -C proofs-bend profile-return-lanes SEARCH_FUEL=72 BEAM_WIDTH=4
+```
+
+`diagnostic-return` reports recursive work, failure locations, the placement
+funnel, and open draw and root obligations. `profile-return-lanes` runs the
+seven opening draws as isolated processes to measure CPU time per lane. Use
+`overnight-return` for throughput measurements. It compiles the uninstrumented
+search. See [REFERENCE.md](REFERENCE.md) for field definitions and timing.
+
 ## Source layout
 
 - [Tetris/Game.bend](Tetris/Game.bend) implements `init`, `draw` and `play`.
@@ -64,6 +78,8 @@ after an earlier success.
 - [Tetris/ReturnSearch.bend](Tetris/ReturnSearch.bend) contains the bounded
   renewal search, exact successor deduplication and independent acceptance
   check; its public laws are in `LAWS.bend`.
+- [Tetris/ReturnDiagnostics.bend](Tetris/ReturnDiagnostics.bend) contains the
+  resumable diagnostic evaluator and counter definitions.
 
 Historical experiments and results remain recoverable from Git history. This
 checkout starts future computation work from the Bend proof library.

@@ -96,6 +96,49 @@ A killed run,
 missing answer or `UNKNOWN` leaves the exact question unresolved. The observed
 RSS cap is polled, so a rapid transient allocation can exceed it between polls.
 
+### Renewal diagnostics
+
+`make diagnostic-return` uses the same watchdog and escalating budgets as
+`make overnight-return`. Its separate native entry advances each open lane by
+up to 32,768 evaluator steps between joins and reads the clock at the join.
+It logs counters roughly every two seconds and at lane completion, and emits
+nonempty histogram bins roughly every 30 seconds and at lane completion.
+
+| Receipt event | What it measures |
+| --- | --- |
+| `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
+| `diag_draws` | Open and solved first-draw lanes for the active root. The first and last observed completion times and their difference use the native clock at joins. |
+| `diag_lane` | Cumulative entered and expanded recursive nodes, mean expansions per second, and recursive placement trials. The funnel counts generated hard drops, surviving height checks, distinct exact successors and retained beam choices. It also counts visited bag boundaries and low returns and reports the deepest completed bag. |
+| `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, structural fuel limits, horizon limits, no surviving placements, exhausted beams and failed draws. |
+| `diag_beam` | One sampled turn per lane and root when the beam width is one through seven and an eligible turn is reached. Replays the configured width and width eight with the same bounded search budget and reports each first successful rank, or `none` when the replay found no success. |
+
+The funnel aggregates all scanned turns. Compare its adjacent stages to find
+where placements are filtered, and compare `tried` with `retained` to see how many
+retained choices backtracking actually needed. Use `scanned_turns` as the
+denominator when comparing no-placement bins. Failure reasons can overlap as a
+failed choice propagates up the tree. Board and turn visits can repeat, and
+low returns in discarded paths do not become discovered roots. The counters
+show explored work and outstanding local obligations. The total remaining
+search size is unknown.
+
+`make profile-return-lanes` records `real`, `user` and `sys` time for each
+single-thread opening lane in separate receipts. The default CPU cap is
+60 seconds per lane, set by `BEND_DIAG_CPU_SECONDS`. These times include
+instrumentation and describe isolated lanes. The concurrent diagnostic timestamps
+also include time waiting for the next join.
+
+The timed entry has no diagnostic evaluator or counters. At fuel 72 and width
+four on eight threads, a fast/diagnostic/fast trial returned UNKNOWN each time
+in 2.74/10.46/2.00 wall seconds. The diagnostic process used 6.93 MB peak RSS
+and wrote roughly 27 kB including the timing output. The two fast processes
+used 3.33 and 3.49 MB and each wrote roughly 1.4 kB. Use fast-mode receipts for
+throughput comparisons. The ordered beam selection in the diagnostic evaluator
+has a checked equivalence law with the fast search, and the finite examples
+compare the diagnostic and fast answers on a complete positive witness and a
+fuel-limited failure. Positive candidates pass through the same Bend verifier.
+
+### Search trials
+
 At structural fuel 32, the native first-piece split gave the same UNKNOWN on
 one and four threads: 7.32 versus 2.30 wall seconds, 6.90 versus 7.19 CPU
 seconds, and 1.67 versus 2.21 MB peak RSS. This is a small-workload pilot, not

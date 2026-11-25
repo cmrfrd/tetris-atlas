@@ -25,3 +25,4 @@ import ./ReturnRowAddress.bend as ReturnRowAddressExamples
 import ./ReturnGraphBank.bend as ReturnGraphBankExamples
 import ./SharedReturnGraph.bend as SharedReturnGraphExamples
 import ./ReturnSearch.bend as ReturnSearchExamples
+import ./ReturnDiagnostics.bend as ReturnDiagnosticsExamples

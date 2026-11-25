@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test guide version verdict overnight-return
+.PHONY: bootstrap check test guide version verdict overnight-return diagnostic-return profile-return-lanes
 
 ENTRIES = PROOF.bend Examples/ALL.bend
 SEARCH_FUEL ?= 32
@@ -24,6 +24,12 @@ version:
 
 overnight-return:
 	./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
+
+diagnostic-return:
+	./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)" diagnostics
+
+profile-return-lanes:
+	./scripts/profile-return-lanes.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

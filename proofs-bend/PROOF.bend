@@ -85,6 +85,7 @@ import ./Proofs/ReturnSearch.bend as ReturnSearchProof
 import ./Proofs/ReturnPlacement.bend as ReturnPlacement
 import ./Tetris/ReturnSearch.bend as ReturnSearch
 import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
+import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
 import ./Proofs/ReturnBeam.bend as ReturnBeamProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -904,3 +905,6 @@ def Laws.return_fast_boundary_filter(state):
 
 def Laws.return_skip_dead_draw(fuel, beam, turn, piece, left):
   ReturnSearchProof.skip_dead_draw(fuel, beam, turn, piece, left)
+
+def Laws.return_diagnostic_selection(beam, turn, piece):
+  ReturnDiagnosticsProof.selection(beam, turn, piece)

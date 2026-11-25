@@ -42,6 +42,8 @@ import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 import ./Tetris/ReturnSearch.bend as ReturnSearch
 import ./Tetris/ReturnRounds.bend as ReturnRounds
+import ./Tetris/ReturnDiagnostics.bend as ReturnDiagnostics
+import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
 import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -2161,3 +2163,13 @@ law return_skip_dead_draw:
   for +left: Nat
   {ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.draw_choices(fuel, beam, turn, piece), left}) ==
     ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), left}) : ReturnSearch.Answer}
+
+# Guarantees: the diagnostic placement funnel selects the same ordered beam as the timed search.
+# Why it matters: counting generated and admitted moves cannot silently change candidate order.
+law return_diagnostic_selection:
+  for +beam: Nat
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  {ReturnDiagnostics.select(beam, ReturnDiagnosticsProof.placements(
+    ReturnDiagnostics.scan(turn, Predecessor.actions(piece), ReturnDiagnostics.Scan{[], 0n, 0n}))) ==
+    ReturnSearch.search_placements(beam, turn, piece) : +List<ReturnSearch.Placement>}

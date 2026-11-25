@@ -1,0 +1,61 @@
+import Base
+import ../Tetris/Game.bend as G
+import ../Tetris/Policy.bend as P
+import ../Tetris/ReturnSearch.bend as S
+import ../Tetris/ReturnDiagnostics.bend as D
+import ../Tetris/Predecessor.bend as Pre
+import ./ReturnSearch.bend as Search
+
+def placements(scan: D.Scan) -> +List<S.Placement>:
+  D.Scan{choices, generated, in_band} = scan
+  choices
+
+def played(+move: P.AtlasMove, +state: G.State, +lines: Nat, +choices: +List<S.Placement>,
+  +generated: Nat, +in_band: Nat, +fits: Bool) ->
+  {placements(D.scan_played(move, state, lines, choices, generated, in_band, fits)) ==
+    S.admit(move, state, lines, choices, fits) : +List<S.Placement>}:
+  match fits:
+    case False{}: {==}
+    case True{}: {==}
+
+def one(+move: P.AtlasMove, +outcome: G.Outcome, +prior: D.Scan) ->
+  {placements(D.scan_one(move, outcome, prior)) ==
+    S.add_outcome(move, outcome, placements(prior)) : +List<S.Placement>}:
+  match outcome prior:
+    case G.Invalid{} D.Scan{choices, generated, in_band}: {==}
+    case G.TopOut{} D.Scan{choices, generated, in_band}: {==}
+    case G.Played{+state, lines} D.Scan{choices, generated, in_band}:
+      played(move, state, lines, choices, 1n+generated, in_band, S.within(state))
+
+def fold(+turn: G.Turn, +moves: +List<P.AtlasMove>, +prior: D.Scan) ->
+  {placements(D.scan(turn, moves, prior)) ==
+    S.scan(moves, turn, placements(prior)) : +List<S.Placement>}:
+  match moves:
+    case Nil{}: {==}
+    case Con{+head, +tail}:
+      +outcome = P.play_move(turn, head)
+      +next = D.scan_one(head, outcome, prior)
+      Equal.trans(+List<S.Placement>, placements(D.scan(turn, tail, next)),
+        S.scan(tail, turn, placements(next)), S.scan(tail, turn, S.add_outcome(head, outcome, placements(prior))),
+        fold(turn, tail, next), Equal.cong(+List<S.Placement>, +List<S.Placement>,
+          choices => S.scan(tail, turn, choices), placements(next),
+          S.add_outcome(head, outcome, placements(prior)), one(head, outcome, prior)))
+
+def selection(+beam: Nat, +turn: G.Turn, +piece: G.Piece) ->
+  {D.select(beam, placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n}))) ==
+    S.search_placements(beam, turn, piece) : +List<S.Placement>}:
+  match beam:
+    case 0n: Equal.trans(+List<S.Placement>,
+      placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n})),
+      S.scan(Pre.actions(piece), turn, []), S.unique_placements(turn, piece),
+      fold(turn, Pre.actions(piece), D.Scan{[], 0n, 0n}),
+      Equal.sym(+List<S.Placement>, S.unique_placements(turn, piece), S.scan(Pre.actions(piece), turn, []),
+        Search.direct_scan(piece, turn)))
+    case 1n+ +room:
+      %Equal.sym(+List<S.Placement>, S.unique_placements(turn, piece), S.scan(Pre.actions(piece), turn, []),
+        Search.direct_scan(piece, turn)) :
+        {D.select(1n+room, placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n}))) ==
+          D.select(1n+room, _) : +List<S.Placement>}
+      Equal.cong(+List<S.Placement>, +List<S.Placement>, choices => D.select(1n+room, choices),
+        placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n})),
+        S.scan(Pre.actions(piece), turn, []), fold(turn, Pre.actions(piece), D.Scan{[], 0n, 0n}))

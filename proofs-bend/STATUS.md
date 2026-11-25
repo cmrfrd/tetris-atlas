@@ -96,6 +96,14 @@ ordered lane result and the same count as serial execution. The exact
 per-lane cache prototype had low reuse and was slower at every tested
 capacity, so it stayed outside the runner.
 
+Opt-in renewal diagnostics now report complete recursive work, placement
+filtering, depth-specific failure reasons, sampled wider-beam outcomes and
+outstanding root and draw obligations. Isolated lane profiles capture wall and
+CPU time. The fast search executable retains its original code. At fuel 72,
+width four and eight threads, the diagnostic executable returned the same
+UNKNOWN in 10.46 seconds, between fast controls at 2.74 and 2.00 seconds.
+The generator equivalence proof and the finite diagnostic comparisons passed.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

@@ -9,7 +9,11 @@ if [ -n "$(git -C "$REPO_DIR" status --porcelain -- proofs-bend)" ]; then
 fi
 
 mkdir -p "$REPO_DIR/artifacts"
-binary="$REPO_DIR/artifacts/return-search"
+case "${3:-fast}" in
+    fast) entry=RunReturnSearch; binary="$REPO_DIR/artifacts/return-search" ;;
+    diagnostics) entry=RunReturnDiagnostics; binary="$REPO_DIR/artifacts/return-diagnostics" ;;
+    *) echo "expected fast or diagnostics" >&2; exit 2 ;;
+esac
 revision=$(git -C "$REPO_DIR" rev-parse HEAD)
-"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/RunReturnSearch.bend" -o "$binary"
+"$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/$entry.bend" -o "$binary"
 exec "$PROJECT_DIR/scripts/watch-return-search.sh" "$binary" "$revision" "${1:-32}" "${2:-4}"
