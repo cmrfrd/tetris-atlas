@@ -40,24 +40,24 @@ def report_round(+index: Nat, +round: Nat, +root: Rounds.Root) -> IO(Unit):
       " tick_ms=" ++ Nat.show(tick) ++ " first_placements_tried=" ++ Nat.show(Rounds.total_tried(root)) ++
       " queued_first_placements=" ++ Nat.show(Rounds.total_pending(root)) ++ Rounds.branch_status(root))
 
-def drive_rounds(limit: Nat, +beam: Nat, +index: Nat, +round: Nat, +root: Rounds.Root,
+def drive_rounds(limit: Nat, +split: Bool, +beam: Nat, +index: Nat, +round: Nat, +root: Rounds.Root,
   answer: Maybe<&2, Search.Answer>) -> IO(Search.Answer):
   match limit answer:
     case _ Some{result}: IO.pure(Search.Answer, result)
     case 0n None{}: IO.pure(Search.Answer, Search.Missing{})
     case 1n+more None{}:
       do IO<Search.Answer>:
-        +next : Rounds.Root = Rounds.batch(4n, beam, root)
+        +next : Rounds.Root = Rounds.batch(split, 4n, beam, root)
         report_round(index, 1n+round, next)
-        result : Search.Answer <- drive_rounds(more, beam, index, 1n+round, next, Rounds.answer(next))
+        result : Search.Answer <- drive_rounds(more, split, beam, index, 1n+round, next, Rounds.answer(next))
         return result
 
-def search_root(fuel: Nat, +beam: Nat, +index: Nat, board: G.Board) -> IO(Search.Answer):
+def search_root(fuel: Nat, split: Bool, +beam: Nat, +index: Nat, board: G.Board) -> IO(Search.Answer):
   +root = Rounds.start(fuel, beam, G.State{board, 0})
   do IO<Search.Answer>:
     report_round(index, 0n, root)
     # Each unfinished batch processes at least one first placement or closes.
-    result : Search.Answer <- drive_rounds(1n+Rounds.total_pending(root), beam, index, 0n, root, Rounds.answer(root))
+    result : Search.Answer <- drive_rounds(1n+Rounds.total_pending(root), split, beam, index, 0n, root, Rounds.answer(root))
     return result
 
 type AfterRoot is Data:
@@ -79,7 +79,7 @@ def keep_root(+board: G.Board, answer: Search.Answer, found: Search.Discovery,
       checked_root(board, tree, found, done, Search.accept(tree, G.State{board, 0}))
     case _: Stop{Search.Unknown{}}
 
-def drive_roots(limit: Nat, +beam: Nat, +fuel: Nat, +solved: Nat, action: AfterRoot) -> IO(Search.Closure):
+def drive_roots(limit: Nat, +split: Bool, +beam: Nat, +fuel: Nat, +solved: Nat, action: AfterRoot) -> IO(Search.Closure):
   match limit action:
     case _ Stop{result}: IO.pure(Search.Closure, result)
     case _ ContinueRoots{Search.Discovery{known, Nil{}}, done}: IO.pure(Search.Closure, Search.Candidate{done})
@@ -89,8 +89,8 @@ def drive_roots(limit: Nat, +beam: Nat, +fuel: Nat, +solved: Nat, action: AfterR
         IO.print_err("progress root=" ++ Nat.show(1n+solved) ++ " solved_roots=" ++ Nat.show(solved) ++
           " pending_roots=" ++ Nat.show(1n+List.length(&2, G.Board, pending)) ++
           " root_height=" ++ Nat.show(R.board_height(board)))
-        outcome : Search.Answer <- search_root(fuel, beam, 1n+solved, board)
-        result : Search.Closure <- drive_roots(more, beam, fuel, 1n+solved,
+        outcome : Search.Answer <- search_root(fuel, split, beam, 1n+solved, board)
+        result : Search.Closure <- drive_roots(more, split, beam, fuel, 1n+solved,
           keep_root(board, outcome, Search.Discovery{known, pending}, done))
         return result
 
@@ -99,7 +99,8 @@ def run(config: Config) -> IO(Unit):
   do IO<Unit>:
     IO.print_err("Bend return search: height<=6, target<=1, bags<=8, work=" ++ Nat.show(fuel) ++
       " beam_width=" ++ Nat.show(beam))
-    result : Search.Closure <- drive_roots(1365n, beam, fuel, 0n,
+    threads : U32 <- IO.thread_count()
+    result : Search.Closure <- drive_roots(1365n, U32.is_le(8, threads), beam, fuel, 0n,
       ContinueRoots{Search.Discovery{[G.empty()], [G.empty()]}, []})
     IO.print(result_text(result))
 

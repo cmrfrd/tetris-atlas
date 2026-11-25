@@ -88,6 +88,14 @@ build took 2.69–2.84 seconds. At fuel 80, one comparison took 28.91 versus
 eight available native threads. The parallel checkpoint and pruning
 equivalence laws passed the ordinary Bend checks.
 
+Lane profiling identified T as the most expensive opening at fuel 72,
+width four. Splitting its batch at eight threads or more and eliminating
+duplicate scans for rejected successors reduced the next fuel-80 pilot
+from 11.77 to 8.30 seconds. Bend checks that this schedule returns the same
+ordered lane result and the same count as serial execution. The exact
+per-lane cache prototype had low reuse and was slower at every tested
+capacity, so it stayed outside the runner.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

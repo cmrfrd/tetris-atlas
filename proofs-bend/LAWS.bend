@@ -2132,10 +2132,11 @@ law return_join_short_circuit:
 # Guarantees: the seven-way parallel batch equals serial evaluation of the entire checkpoint.
 # Why it matters: scheduling cannot change a selected edge, witness tree, or progress count.
 law return_rounds_parallel_equals_serial:
+  for +split: Bool
   for +steps: Nat
   for +beam: Nat
   for +root: ReturnRounds.Root
-  {ReturnRounds.batch(steps, beam, root) == ReturnRoundsProof.serial_batch(steps, beam, root) : ReturnRounds.Root}
+  {ReturnRounds.batch(split, steps, beam, root) == ReturnRoundsProof.serial_batch(steps, beam, root) : ReturnRounds.Root}
 
 # Guarantees: the faster six-row check agrees with the original admission and maximum column height.
 # Why it matters: the bitwise occupancy fold cannot change which successors are searched.

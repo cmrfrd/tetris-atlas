@@ -893,8 +893,8 @@ def Laws.return_beam_width(room, turn, piece):
 def Laws.return_join_short_circuit(o, i, s, z, t, l, j):
   ReturnBeamProof.draw_join(o, i, s, z, t, l, j)
 
-def Laws.return_rounds_parallel_equals_serial(steps, beam, root):
-  ReturnRoundsProof.batch_serial(steps, beam, root)
+def Laws.return_rounds_parallel_equals_serial(split, steps, beam, root):
+  ReturnRoundsProof.batch_serial(split, steps, beam, root)
 
 def Laws.return_fast_height_filter(state):
   ReturnSearchProof.height_filter(state)

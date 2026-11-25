@@ -80,13 +80,18 @@ def keep(+move: P.AtlasMove, +state: G.State, +lines: Nat, placements: +List<Pla
     case False{}: placements
     case True{}: Con{Placement{move, state, lines}, placements}
 
+def admit(move: P.AtlasMove, +state: G.State, +lines: Nat, +placements: +List<Placement>,
+  fits: Bool) -> +List<Placement>:
+  match fits:
+    case False{}: placements
+    case True{}: keep(move, state, lines, placements, Bool.not(seen(state, lines, placements)))
+
 def add_outcome(move: P.AtlasMove, outcome: G.Outcome, +placements: +List<Placement>) -> +List<Placement>:
   match outcome:
     case G.Invalid{}: placements
     case G.TopOut{}: placements
     case G.Played{+state, +lines}:
-      keep(move, state, lines, placements,
-        Bool.and(within(state), Bool.not(seen(state, lines, placements))))
+      admit(move, state, lines, placements, within(state))
 
 # Reference fold for the direct rotation/column scan; their equality is proved.
 def scan(moves: +List<P.AtlasMove>, +turn: G.Turn, placements: +List<Placement>) -> +List<Placement>:

@@ -11,6 +11,14 @@ import ../Tetris/Placement.bend as Placement
 import ./Predecessor.bend as PreProof
 import ./ReturnSearch.bend as SearchProof
 
+def admit_spec(+move: P.AtlasMove, +state: G.State, +lines: Nat, +prior: +List<S.Placement>,
+  +fits: Bool) ->
+  {S.admit(move, state, lines, prior, fits) ==
+    S.keep(move, state, lines, prior, Bool.and(fits, Bool.not(S.seen(state, lines, prior)))) : +List<S.Placement>}:
+  match fits:
+    case False{}: {==}
+    case True{}: {==}
+
 def or_later(a: Bool, +b: Bool, yes: {b == True{} : Bool}) ->
   {Bool.or(a, b) == True{} : Bool}:
   match a:
@@ -33,8 +41,11 @@ def add_preserves(+state: G.State, +lines: Nat, +move: P.AtlasMove,
     case G.Invalid{}: yes
     case G.TopOut{}: yes
     case G.Played{+new, +count}:
-      keep_preserves(state, lines, move, new, count, prior,
-        Bool.and(S.within(new), Bool.not(S.seen(new, count, prior))), yes)
+      +fresh = Bool.and(S.within(new), Bool.not(S.seen(new, count, prior)))
+      %Equal.sym(+List<S.Placement>, S.admit(move, new, count, prior, S.within(new)),
+        S.keep(move, new, count, prior, fresh), admit_spec(move, new, count, prior, S.within(new))) :
+        {S.seen(state, lines, _) == True{} : Bool}
+      keep_preserves(state, lines, move, new, count, prior, fresh, yes)
 
 def scan_preserves(+moves: +List<P.AtlasMove>, +turn: G.Turn, +state: G.State,
   +lines: Nat, +prior: +List<S.Placement>, yes: {S.seen(state, lines, prior) == True{} : Bool}) ->
@@ -61,8 +72,7 @@ def add_seen(+state: G.State, +lines: Nat, +move: P.AtlasMove, +prior: +List<S.P
   fits: {S.within(state) == True{} : Bool}) ->
   {S.seen(state, lines, S.add_outcome(move, G.Played{state, lines}, prior)) == True{} : Bool}:
   %Equal.sym(Bool, S.within(state), True{}, fits) :
-    {S.seen(state, lines, S.keep(move, state, lines, prior,
-      Bool.and(_, Bool.not(S.seen(state, lines, prior))))) == True{} : Bool}
+    {S.seen(state, lines, S.admit(move, state, lines, prior, _)) == True{} : Bool}
   keep_seen(state, lines, move, prior, S.seen(state, lines, prior), {==})
 
 def scan_covers(+moves: +List<P.AtlasMove>, +turn: G.Turn, +move: P.AtlasMove,
@@ -117,7 +127,11 @@ def add_distinct(+move: P.AtlasMove, +outcome: G.Outcome, +prior: +List<S.Placem
     case G.TopOut{}: distinct
     case G.Played{+state, +lines}:
       +new = Bool.not(S.seen(state, lines, prior))
-      keep_distinct(move, state, lines, prior, Bool.and(S.within(state), new),
+      +fresh = Bool.and(S.within(state), new)
+      %Equal.sym(+List<S.Placement>, S.admit(move, state, lines, prior, S.within(state)),
+        S.keep(move, state, lines, prior, fresh), admit_spec(move, state, lines, prior, S.within(state))) :
+        {S.distinct(_) == True{} : Bool}
+      keep_distinct(move, state, lines, prior, fresh,
         yes => E.and_right(S.within(state), new, yes), distinct)
 
 def scan_distinct(+moves: +List<P.AtlasMove>, +turn: G.Turn, +prior: +List<S.Placement>,

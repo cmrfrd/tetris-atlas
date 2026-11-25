@@ -55,7 +55,65 @@ def serial_batch(+steps: Nat, +beam: Nat, root: R.Root) -> R.Root:
     R.lane_batch(steps, beam, t), R.lane_batch(steps, beam, l),
     R.lane_batch(steps, beam, j)}
 
-def batch_serial(+steps: Nat, +beam: Nat, +root: R.Root) ->
-  {R.batch(steps, beam, root) == serial_batch(steps, beam, root) : R.Root}:
+def finish_split(+fuel: Nat, +beam: Nat, +tail: +List<S.Placement>, +tried: Nat, +second: S.Answer) ->
+  {R.join_prefix(R.after_move(second, 2n+fuel, tail, 2n+tried),
+     R.lane_batch(2n, beam, R.Active{2n+fuel, tail, 2n+tried})) ==
+   R.lane_batch(2n, beam, R.after_move(second, 2n+fuel, tail, 2n+tried)) : R.Lane}:
+  match second:
+    case S.Missing{}: {==}
+    case S.Tree{tree}: {==}
+    case S.Edge{edge}: {==}
+
+def split_after_first(+fuel: Nat, +beam: Nat, +second: S.Placement,
+  +tail: +List<S.Placement>, +tried: Nat, +first: S.Answer) ->
+  {R.join_prefix(R.lane_batch(1n, beam, R.after_move(first, 4n+fuel, Con{second, tail}, 1n+tried)),
+     R.lane_batch(2n, beam, R.Active{2n+fuel, tail, 2n+tried})) ==
+   R.lane_batch(3n, beam, R.after_move(first, 4n+fuel, Con{second, tail}, 1n+tried)) : R.Lane}:
+  match second first:
+    case S.Placement{move, +state, lines} S.Missing{}:
+      finish_split(fuel, beam, tail, tried, S.solve(3n+fuel, beam, S.Wrap{move, state,
+        S.solve(3n+fuel, beam, S.Node{state, True{}, Nat.sub(S.placement_cap(), 1n)})}))
+    case S.Placement{move, +state, lines} S.Tree{tree}:
+      finish_split(fuel, beam, tail, tried, S.solve(3n+fuel, beam, S.Wrap{move, state,
+        S.solve(3n+fuel, beam, S.Node{state, True{}, Nat.sub(S.placement_cap(), 1n)})}))
+    case _ S.Edge{edge}: {==}
+
+def split_exact(+beam: Nat, +lane: R.Lane) ->
+  {R.split_four(beam, lane) == R.lane_batch(4n, beam, lane) : R.Lane}:
+  match lane:
+    case R.Active{6n+ +fuel, Con{S.Placement{move, +state, lines}, Con{second, Con{third, rest}}}, tried}:
+      split_after_first(fuel, beam, second, Con{third, rest}, tried,
+        S.solve(5n+fuel, beam, S.Wrap{move, state,
+          S.solve(5n+fuel, beam, S.Node{state, True{}, Nat.sub(S.placement_cap(), 1n)})}))
+    case R.Active{6n+fuel, Con{first, Con{second, Nil{}}}, tried}: {==}
+    case R.Active{6n+fuel, Con{first, Nil{}}, tried}: {==}
+    case R.Active{6n+fuel, Nil{}, tried}: {==}
+    case R.Active{0n, choices, tried}: {==}
+    case R.Active{1n, choices, tried}: {==}
+    case R.Active{2n, choices, tried}: {==}
+    case R.Active{3n, choices, tried}: {==}
+    case R.Active{4n, choices, tried}: {==}
+    case R.Active{5n, choices, tried}: {==}
+    case R.LaneDone{answer, tried}: {==}
+
+def selected_exact(split: Bool, +steps: Nat, +beam: Nat, +lane: R.Lane) ->
+  {R.select_t(split, steps, beam, lane) == R.lane_batch(steps, beam, lane) : R.Lane}:
+  match split steps:
+    case False{} _: {==}
+    case True{} 0n: {==}
+    case True{} 1n: {==}
+    case True{} 2n: {==}
+    case True{} 3n: {==}
+    case True{} 4n: split_exact(beam, lane)
+    case True{} 5n+more: {==}
+
+def batch_serial(+split: Bool, +steps: Nat, +beam: Nat, +root: R.Root) ->
+  {R.batch(split, steps, beam, root) == serial_batch(steps, beam, root) : R.Root}:
   match root:
-    case R.Root{o, i, s, z, t, l, j}: {==}
+    case R.Root{o, i, s, z, +t, l, j}:
+      Equal.cong(R.Lane, R.Root, next =>
+        R.Root{R.lane_batch(steps, beam, o), R.lane_batch(steps, beam, i),
+          R.lane_batch(steps, beam, s), R.lane_batch(steps, beam, z), next,
+          R.lane_batch(steps, beam, l), R.lane_batch(steps, beam, j)},
+        R.select_t(split, steps, beam, t), R.lane_batch(steps, beam, t),
+        selected_exact(split, steps, beam, t))

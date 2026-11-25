@@ -50,6 +50,10 @@ First placement counts cover the current root and fuel attempt. The receipt
 contains counts only, with no move records. A cap hit or UNKNOWN leaves
 closure unresolved.
 
+With eight or more threads, the T lane splits a batch into two parts. The
+reported count follows the original move order and excludes speculative work
+after an earlier success.
+
 ## Source layout
 
 - [Tetris/Game.bend](Tetris/Game.bend) implements `init`, `draw` and `play`.

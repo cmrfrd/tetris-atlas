@@ -126,6 +126,36 @@ serial calculation, including ordered choices and witnesses. Below the root,
 draw short circuiting remains serial. Parallel evaluation at every draw could
 do work a failing sibling would otherwise avoid.
 
+At eight or more threads, the T lane can split four placements into two
+parallel pairs. The second pair uses the fuel it would have after two
+failures. If the first pair finds a response, it takes precedence. Bend
+checks equality of the entire checkpoint, including the ordered witness and
+progress count. The extra pair may do speculative work after an earlier
+success. Four-thread pilots showed no split benefit, so smaller worker pools
+use the original schedule. Placement generation also rejects out-of-band
+successors before comparing them for duplicates. The filtering proof checks
+that this order produces the same list.
+
+An exact cache prototype measured reuse separately from scheduling. It used
+direct-mapped, per-lane tables, keyed by complete pre-draw state, structural
+fuel, placement budget, and beam width. It stored only completed bounded
+misses for already-started nodes with at least nine fuel units. On the
+seven serial opening lanes at fuel 72, width four, uncached runs took
+12.90–13.36 seconds. The 1,024-, 4,096-, and 16,384-slot variants took
+14.50, 14.38, and 15.20 seconds. The largest table recorded 9,974 hits
+and 4,273,775 writes. A deeper T-only probe at fuel 80 took 8.29–8.58 seconds
+with no cache, 9.54 seconds with 16,384 slots, and 9.53 seconds with
+65,536 slots. The 65,536-slot trial had 8,707 hits against 2,465,594
+writes. The cache was left out of the runner. The prototype and timing
+harness are in the local ignored `artifacts/` directory.
+
+On eight threads at fuel 76 and width four, paired controls for the
+combined scheduling and early rejection change took 6.27/6.61 seconds,
+versus 4.89/4.48 seconds for the revised build. At fuel 80 one comparison
+took 11.77 versus 8.30 wall seconds and 51.99 versus 45.79 user CPU seconds.
+Peak RSS in that pair was 3,407,872 versus 3,424,256 bytes. The native result
+and progress counts agreed. Every attempt returned UNKNOWN.
+
 The height filter now reads the highest bit of the occupied-row union.
 The low boundary check skips height work until the bag is exhausted. When
 a move task has fewer than three structural fuel units, the solver skips

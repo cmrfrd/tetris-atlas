@@ -39,6 +39,21 @@ def lane_batch(steps: Nat, +beam: Nat, current: Lane) -> Lane:
           S.solve(1n+fuel, beam, S.Node{state, True{}, Nat.sub(S.placement_cap(), 1n)})}),
         fuel, rest, 1n+tried))
 
+def join_prefix(first: Lane, suffix: Lane) -> Lane:
+  match first:
+    case LaneDone{answer, tried}: LaneDone{answer, tried}
+    case Active{fuel, choices, tried}: suffix
+
+# Try the latter two placements speculatively, at the same fuel they would
+# have after two failures. The first half always owns an earlier success.
+def split_four(+beam: Nat, current: Lane) -> Lane:
+  match current:
+    case Active{6n+ +fuel, Con{+a, Con{+b, Con{+c, +rest}}}, +tried}:
+      first second = lane_batch(2n, beam, Active{6n+fuel, Con{a, Con{b, Con{c, rest}}}, tried})
+        lane_batch(2n, beam, Active{2n+fuel, Con{c, rest}, 2n+tried})
+      join_prefix(first, second)
+    case _: lane_batch(4n, beam, current)
+
 type Root is Data:
   Root{o: Lane, i: Lane, s: Lane, z: Lane, t: Lane, l: Lane, j: Lane}
 
@@ -46,13 +61,18 @@ def start(+fuel: Nat, +beam: Nat, +state: G.State) -> Root:
   Root{lane(G.O{}, fuel, beam, state), lane(G.I{}, fuel, beam, state), lane(G.S{}, fuel, beam, state),
     lane(G.Z{}, fuel, beam, state), lane(G.T{}, fuel, beam, state), lane(G.L{}, fuel, beam, state), lane(G.J{}, fuel, beam, state)}
 
+def select_t(split: Bool, +steps: Nat, beam: Nat, lane: Lane) -> Lane:
+  match split steps:
+    case True{} 4n: split_four(beam, lane)
+    case _ _: lane_batch(steps, beam, lane)
+
 # Dispatch every first-draw lane before joining any of them.
-def batch(+steps: Nat, +beam: Nat, root: Root) -> Root:
+def batch(split: Bool, +steps: Nat, +beam: Nat, root: Root) -> Root:
   Root{o, i, s, z, t, l, j} = root
   next_o next_i next_s next_z next_t next_l next_j =
     lane_batch(steps, beam, o) lane_batch(steps, beam, i)
     lane_batch(steps, beam, s) lane_batch(steps, beam, z)
-    lane_batch(steps, beam, t) lane_batch(steps, beam, l)
+    select_t(split, steps, beam, t) lane_batch(steps, beam, l)
     lane_batch(steps, beam, j)
   Root{next_o, next_i, next_s, next_z, next_t, next_l, next_j}
 
