@@ -3,6 +3,8 @@
 import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Return.bend as R
+import ../Tetris/Predecessor.bend as Actions
+import ../Tetris/Policy.bend as Policy
 
 type Verdict is Data:
   SearchWon{}
@@ -20,7 +22,7 @@ type Frame is Data:
 type Task is Data:
   Visit{state: G.State, depth: Nat}
   Draw{state: G.State, depth: Nat, piece: Nat, moves: +List<Nat>}
-  Prepare{turn: G.Turn, depth: Nat, move: Nat, candidates: +List<Candidate>}
+  Prepare{turn: G.Turn, depth: Nat, moves: +List<Policy.AtlasMove>, candidates: +List<Candidate>}
   Try{candidates: +List<Candidate>, depth: Nat}
   Deliver{won: Bool, moves: +List<Nat>}
   Chosen{move: Nat}
@@ -51,6 +53,21 @@ def rotation(index: Nat) -> G.Rotation:
 
 def play(turn: G.Turn, +move: Nat) -> G.Outcome:
   G.play(turn, rotation(Nat.div(move, 10n)), Nat.mod(move, 10n))
+
+def actions(turn: G.Turn) -> +List<Policy.AtlasMove>:
+  G.Turn{board, bag, piece} = turn
+  Actions.actions(piece)
+
+def rotation_code(rotation: G.Rotation) -> Nat:
+  match rotation:
+    case G.R0{}: 0n
+    case G.R90{}: 10n
+    case G.R180{}: 20n
+    case G.R270{}: 30n
+
+def code(move: Policy.AtlasMove) -> Nat:
+  Policy.AtlasMove{rotation, column} = move
+  Nat.add(rotation_code(rotation), column)
 
 def columns_score(words: +List<U32>, +previous: Nat, sum: Nat, holes: Nat, rough: Nat, maximum: Nat) -> Nat:
   match words:
@@ -117,7 +134,7 @@ def visit_target(state: G.State, +depth: Nat, +height: Nat) -> Task:
 def draw_task(+state: G.State, +depth: Nat, +index: Nat, +moves: +List<Nat>, drawn: Maybe<&2, G.Turn>, stack: +List<Frame>) -> Task & +List<Frame>:
   match drawn:
     case None{}: (Draw{state, depth, 1n+index, Con{40n, moves}}, stack)
-    case Some{turn}: (Prepare{turn, Nat.sub(depth, 1n), 0n, []}, Con{AllNext{state, depth, 1n+index, moves}, stack})
+    case Some{+turn}: (Prepare{turn, Nat.sub(depth, 1n), actions(turn), []}, Con{AllNext{state, depth, 1n+index, moves}, stack})
 
 def draw_pair(+state: G.State, depth: Nat, +index: Nat, moves: +List<Nat>, stack: +List<Frame>) -> Task & +List<Frame>:
   match index:
@@ -149,9 +166,9 @@ def tick(task: Task, stack: +List<Frame>, work: Nat, transitions: Nat, +height: 
   match task:
     case Visit{state, depth}: machine(visit_target(state, depth, height), stack, work, transitions)
     case Draw{state, depth, index, moves}: draw_machine(draw_pair(state, depth, index, moves, stack), work, transitions)
-    case Prepare{turn, depth, 40n, candidates}: machine(Try{candidates, depth}, stack, work, transitions)
-    case Prepare{+turn, depth, +move, candidates}:
-      machine(Prepare{turn, depth, 1n+move, add_outcome(move, candidates, play(turn, move))}, stack, work, 1n+transitions)
+    case Prepare{turn, depth, Nil{}, candidates}: machine(Try{candidates, depth}, stack, work, transitions)
+    case Prepare{+turn, depth, Con{+move, tail}, candidates}:
+      machine(Prepare{turn, depth, tail, add_outcome(code(move), candidates, Policy.play_move(turn, move))}, stack, work, 1n+transitions)
     case Try{Nil{}, depth}: machine(Deliver{False{}, []}, stack, work, transitions)
     case Try{Con{Candidate{move, state, score}, tail}, +depth}:
       machine(Visit{state, depth}, Con{AnyNext{tail, depth, move}, stack}, work, transitions)

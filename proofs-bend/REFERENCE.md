@@ -219,6 +219,21 @@ mode reuses a positive verdict from an earlier run. Never count a timeout, missi
 verdict or parsing failure as a rejected mathematical claim. Ordinary gates use
 10 CPU / 60 wall seconds. External lawcheck/statechart tools are not bundled.
 
+For focused edit checks, `python3 scripts/check-mutations.py --match 'reduced-*'`
+runs only matching controls with fresh baselines; it does not replace `make test`.
+
+### Action enumeration
+
+`Predecessor.columns` supplies ascending column ranges. `candidates()` remains
+the complete forty-action reference used by the controllable-predecessor laws.
+`actions(piece)` supplies 9 O, 17 I/S/Z, or 34 T/L/J actions, omitting equivalent
+rotations and out-of-bounds columns. `reduced_action_catalog_complete` proves
+representative membership; `play_representative_rotation` proves identical
+outcomes for that representative on arbitrary boards/bags/columns. The native
+tree and DAG producers use this list and retain the same serialized move codes.
+Fuel still counts machine steps and transitions count actual evaluated moves;
+old and new resource counts are not interchangeable.
+
 ### Performance
 
 Use `make bench` and `make compare`; clang is needed for native benchmarks.

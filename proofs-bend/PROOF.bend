@@ -245,6 +245,9 @@ def Laws.action_catalog_complete(rotation, column, valid):
 def Laws.play_representative_rotation(board, bag, piece, rotation, column):
   PredecessorProof.play_representative(board, bag, piece, rotation, column)
 
+def Laws.reduced_action_catalog_complete(piece, rotation, column, valid):
+  PredecessorProof.actions_complete(piece, rotation, column, valid)
+
 def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, valid, below):
   (Descent.disjoint(board, piece, rotation, column, shift, live, below), Descent.four(board, piece, rotation, column, shift, valid, below))
 

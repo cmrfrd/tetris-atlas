@@ -78,3 +78,20 @@ The pre-existing uncommitted OBLIGATIONS rewrite was backed up byte-for-byte to
 inventory, its digest and original working diff are retained beside it. Committed
 versions remain in Git. No research outputs, certificates, vendor notices or
 implementation modules were deleted by documentation consolidation.
+
+## Checking and runtime maintenance
+
+The maintenance comparison in `artifacts/check-runtime-slim/runtime-comparison.json`
+uses paired ABBA blocks and independently compiled A/A controls, one native
+thread and no GPU. On 100 depth-three queries over seven partial-bag states,
+the reduced-action tree producer measured 3.09× baseline throughput (A/A 1.004×).
+This is a small finite workload, not a deep-search or general engine claim.
+All measured variants returned the same verdict checksum. Unrelated host compute
+was active; timings and raw fixture sources are retained with the receipt.
+
+The same comparison rejected a column-height cache (0.49× baseline throughput
+on batched 280-action expansion) and deferred list lookup (4.43× for head hits,
+but 0.27× for middle hits and 0.17× for misses in a 256-row list). Their sources
+and logs remain in artifacts; neither experiment changes the maintained kernel
+or reference checker. An attempted child-proof packaging helper did not bring
+the unchanged T24 witness under the CPU cap and was also left out.

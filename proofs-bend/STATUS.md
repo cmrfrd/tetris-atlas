@@ -44,7 +44,13 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-Maintenance in progress: public-law mutation checks now retain exact selected
+Maintenance in progress: reduced action enumeration now drives both native
+producers. The new public completeness law, supporting proofs, five focused
+mutation controls, and exact 64-board/seven-piece successor comparisons passed.
+The native integration run reached DAG controls but hit a Bun worker crash on a
+malformed-bag negative case; this is not a passing rejection.
+
+Public-law mutation checks now retain exact selected
 statements/bodies and only their required imports. Ten harness controls passed;
 the first mutation run rejected 122 cases before the unchanged T24 positive
 baseline reached the 10 CPU-second limit. The unchanged aggregate PROOF entry

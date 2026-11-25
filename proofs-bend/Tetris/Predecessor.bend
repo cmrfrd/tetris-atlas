@@ -17,47 +17,37 @@ def representative_rotation(piece: G.Piece, rotation: G.Rotation) -> G.Rotation:
     case G.Z{}: half_turn_representative(rotation)
     case _: rotation
 
+# Ascending columns followed by an existing suffix; shared by both catalogs.
+def columns(count: Nat, +start: Nat, +rotation: G.Rotation, tail: +List<P.AtlasMove>) -> +List<P.AtlasMove>:
+  match count:
+    case 0n: tail
+    case 1n+p: Con{P.AtlasMove{rotation, start}, columns(p, 1n+start, rotation, tail)}
+
 def candidates() -> +List<P.AtlasMove>:
-  [P.AtlasMove{G.R0{}, 0n},
-   P.AtlasMove{G.R0{}, 1n},
-   P.AtlasMove{G.R0{}, 2n},
-   P.AtlasMove{G.R0{}, 3n},
-   P.AtlasMove{G.R0{}, 4n},
-   P.AtlasMove{G.R0{}, 5n},
-   P.AtlasMove{G.R0{}, 6n},
-   P.AtlasMove{G.R0{}, 7n},
-   P.AtlasMove{G.R0{}, 8n},
-   P.AtlasMove{G.R0{}, 9n},
-   P.AtlasMove{G.R90{}, 0n},
-   P.AtlasMove{G.R90{}, 1n},
-   P.AtlasMove{G.R90{}, 2n},
-   P.AtlasMove{G.R90{}, 3n},
-   P.AtlasMove{G.R90{}, 4n},
-   P.AtlasMove{G.R90{}, 5n},
-   P.AtlasMove{G.R90{}, 6n},
-   P.AtlasMove{G.R90{}, 7n},
-   P.AtlasMove{G.R90{}, 8n},
-   P.AtlasMove{G.R90{}, 9n},
-   P.AtlasMove{G.R180{}, 0n},
-   P.AtlasMove{G.R180{}, 1n},
-   P.AtlasMove{G.R180{}, 2n},
-   P.AtlasMove{G.R180{}, 3n},
-   P.AtlasMove{G.R180{}, 4n},
-   P.AtlasMove{G.R180{}, 5n},
-   P.AtlasMove{G.R180{}, 6n},
-   P.AtlasMove{G.R180{}, 7n},
-   P.AtlasMove{G.R180{}, 8n},
-   P.AtlasMove{G.R180{}, 9n},
-   P.AtlasMove{G.R270{}, 0n},
-   P.AtlasMove{G.R270{}, 1n},
-   P.AtlasMove{G.R270{}, 2n},
-   P.AtlasMove{G.R270{}, 3n},
-   P.AtlasMove{G.R270{}, 4n},
-   P.AtlasMove{G.R270{}, 5n},
-   P.AtlasMove{G.R270{}, 6n},
-   P.AtlasMove{G.R270{}, 7n},
-   P.AtlasMove{G.R270{}, 8n},
-   P.AtlasMove{G.R270{}, 9n}]
+  columns(10n, 0n, G.R0{}, columns(10n, 0n, G.R90{},
+    columns(10n, 0n, G.R180{}, columns(10n, 0n, G.R270{}, []))))
+
+def rotations(piece: G.Piece) -> +List<G.Rotation>:
+  match piece:
+    case G.O{}: [G.R0{}]
+    case G.I{}: [G.R0{}, G.R90{}]
+    case G.S{}: [G.R0{}, G.R90{}]
+    case G.Z{}: [G.R0{}, G.R90{}]
+    case _: [G.R0{}, G.R90{}, G.R180{}, G.R270{}]
+
+def starts(shape: G.Shape) -> Nat:
+  G.Shape{a,b,c,d,width} = shape
+  Nat.sub(11n, width)
+
+def rotation_actions(rotations: +List<G.Rotation>, +piece: G.Piece) -> +List<P.AtlasMove>:
+  match rotations:
+    case Nil{}: []
+    case Con{+rotation, tail}:
+      columns(starts(G.shape(piece, rotation)), 0n, rotation, rotation_actions(tail, piece))
+
+# Every in-bounds placement has an equal-shape representative in this list.
+def actions(+piece: G.Piece) -> +List<P.AtlasMove>:
+  rotation_actions(rotations(piece), piece)
 
 def some_move(moves: +List<P.AtlasMove>, +nodes: +List<G.State>, +turn: G.Turn) -> Bool:
   match moves:

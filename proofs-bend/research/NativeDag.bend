@@ -5,6 +5,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Return.bend as R
 import ../Tetris/Potential.bend as P
 import ./NativeSearch.bend as S
+import ../Tetris/Policy.bend as Policy
 
 type DagChoice is Data:
   DagChoice{move: Nat, child: Nat}
@@ -15,7 +16,7 @@ type DagFrame is Data:
 type DagTask is Data:
   DagVisit{state: G.State, depth: Nat}
   DagDraw{state: G.State, depth: Nat, piece: Nat, choices: +List<DagChoice>}
-  DagPrepare{turn: G.Turn, depth: Nat, move: Nat, candidates: +List<S.Candidate>}
+  DagPrepare{turn: G.Turn, depth: Nat, moves: +List<Policy.AtlasMove>, candidates: +List<S.Candidate>}
   DagTry{candidates: +List<S.Candidate>, depth: Nat}
   DagDeliver{won: Bool, child: Nat}
   DagChosen{move: Nat, child: Nat}
@@ -105,7 +106,7 @@ def reverse(choices: +List<DagChoice>, acc: +List<DagChoice>) -> +List<DagChoice
 def drawn(+state: G.State, +depth: Nat, +index: Nat, choices: +List<DagChoice>, turn: Maybe<&2, G.Turn>, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat) -> DagMachine:
   match turn:
     case None{}: machine(DagDraw{state, depth, 1n+index, Con{DagChoice{40n, 0n}, choices}}, stack, meta, cells, power, 0n, 0n, 0n)
-    case Some{turn}: machine(DagPrepare{turn, Nat.sub(depth,1n), 0n, []}, Con{DagAll{state, depth, 1n+index, choices}, stack}, meta, cells, power, 0n, 0n, 0n)
+    case Some{+turn}: machine(DagPrepare{turn, Nat.sub(depth,1n), S.actions(turn), []}, Con{DagAll{state, depth, 1n+index, choices}, stack}, meta, cells, power, 0n, 0n, 0n)
 
 def draw(+state: G.State, +depth: Nat, +index: Nat, choices: +List<DagChoice>, stack: +List<DagFrame>, meta: DagMeta, cells: Array<DagCell>, power: Nat) -> DagMachine:
   match index:
@@ -136,9 +137,9 @@ def tick(value: DagMachine, goal: R.ReturnTarget) -> DagMachine:
   match value:
     case DagMachine{DagCore{DagVisit{state, depth}, stack, meta}, cells, power}: visit(state, depth, stack, meta, cells, power, goal)
     case DagMachine{DagCore{DagDraw{state, depth, index, choices}, stack, meta}, cells, power}: draw(state, depth, index, choices, stack, meta, cells, power)
-    case DagMachine{DagCore{DagPrepare{turn, depth, 40n, candidates}, stack, meta}, cells, power}: machine(DagTry{candidates, depth}, stack, meta, cells, power, 0n, 0n, 0n)
-    case DagMachine{DagCore{DagPrepare{+turn, depth, +move, candidates}, stack, meta}, cells, power}:
-      machine(DagPrepare{turn, depth, 1n+move, S.add_outcome(move,candidates,S.play(turn,move))}, stack, meta, cells, power, 1n, 0n, 0n)
+    case DagMachine{DagCore{DagPrepare{turn, depth, Nil{}, candidates}, stack, meta}, cells, power}: machine(DagTry{candidates, depth}, stack, meta, cells, power, 0n, 0n, 0n)
+    case DagMachine{DagCore{DagPrepare{+turn, depth, Con{+move, tail}, candidates}, stack, meta}, cells, power}:
+      machine(DagPrepare{turn, depth, tail, S.add_outcome(S.code(move),candidates,Policy.play_move(turn,move))}, stack, meta, cells, power, 1n, 0n, 0n)
     case DagMachine{DagCore{DagTry{Nil{},depth},stack,meta},cells,power}: machine(DagDeliver{False{},0n},stack,meta,cells,power,0n,0n,0n)
     case DagMachine{DagCore{DagTry{Con{S.Candidate{move,state,score},tail},+depth},stack,meta},cells,power}:
       machine(DagVisit{state,depth},Con{DagAny{tail,depth,move},stack},meta,cells,power,0n,0n,0n)

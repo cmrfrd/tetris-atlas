@@ -28,3 +28,22 @@ for (let sample = 0; sample < 256; sample++) {
 assert.throws(() => stateFromWords(G, Array(11).fill(0).map((n,i)=>i===10?128:n)), /invalid state/);
 assert.throws(() => stateFromWords(G, [1,1,1,1,1,1,1,1,1,1,0]), /not admitted/);
 console.log("Passed native-producer model controls: eight exact small games, UNKNOWN, 256 full-word equality cases with every-field defects, raw-state rejection.");
+
+// The producer's reduced catalog has exactly the same non-invalid outcomes as
+// all forty decoded actions, including on tall/clearing fixtures.
+for (let sample = 0; sample < 64; sample++) {
+  const board = {...G.init().board};
+  for (const key of "abcdefghi") { seed = (Math.imul(seed,1664525)+1013904223)>>>0; board[key] = seed & ((1 << (sample % 20)) - 1); }
+  for (const [index,piece] of ["O","I","S","Z","T","L","J"].entries()) {
+    const turn = {$:"Turn",board,remaining:0,current:{$:piece}};
+    const codes = []; let list = N.actions(turn);
+    while (list.$ === "Con") { codes.push(N.code(list.head)); list = list.tail; }
+    assert.equal(codes.length,[9,17,17,17,34,34,34][index]);
+    assert.equal(new Set(codes).size,codes.length);
+    const reference = new Set(), reduced = new Set();
+    for (let code=0;code<40;code++) { const result=N.play(turn,code); if(result.$!=="Invalid")reference.add(JSON.stringify(result)); }
+    for (const code of codes) { const result=N.play(turn,code); assert.notEqual(result.$,"Invalid"); reduced.add(JSON.stringify(result)); }
+    assert.deepEqual(reduced,reference);
+  }
+}
+console.log("Passed reduced-action coverage: 64 boards × seven pieces, exact successor equality against all forty codes.");

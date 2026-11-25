@@ -261,6 +261,15 @@ law play_representative_rotation:
   {Game.play(Game.Turn{board, bag, piece}, Predecessor.representative_rotation(piece, rotation), column) ==
     Game.play(Game.Turn{board, bag, piece}, rotation, column) : Game.Outcome}
 
+# Guarantees: every in-bounds action has its equal-shape rotation representative in the reduced catalog.
+# Why it matters: native search can omit duplicate rotations and invalid columns without losing a successor.
+law reduced_action_catalog_complete:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for valid: {Nat.is_le(column,Nat.sub(10n,Placement.shape_width(Game.shape(piece,rotation)))) == True{} : Bool}
+  Predecessor.ActionMember(Policy.AtlasMove{Predecessor.representative_rotation(piece,rotation),column},Predecessor.actions(piece))
+
 # Guarantees: every integer shift from spawn through the actual landing keeps all four canonical cells and avoids existing board cells at a legal column on a live board.
 # Why it matters: final nonoverlap must extend to the entire downward path; maximal blocking contact is a separate obligation.
 law hard_drop_descent_clear:

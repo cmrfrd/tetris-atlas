@@ -2,6 +2,7 @@
 """Require checked rule contracts to reject isolated, well-typed core defects."""
 from pathlib import Path
 import argparse
+from fnmatch import fnmatchcase
 from proof_cases import run_mutations
 
 options = argparse.ArgumentParser(description=__doc__)
@@ -9,6 +10,7 @@ options.add_argument("--positive-per-mutation", action="store_true",
                      help="repeat the positive check for every mutant (comparison mode)")
 options.add_argument("--whole-public", action="store_true",
                      help="check all public laws for each public mutant (comparison mode)")
+options.add_argument("--match", default="*", help="run mutation names matching this glob; default runs all")
 args = options.parse_args()
 
 project = Path(__file__).resolve().parents[1]
@@ -22,6 +24,8 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {State.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('reduced-omit-o', 'case G.O{}: [G.R0{}]', 'case G.O{}: []', 'rotation_present', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
+    ('reduced-omit-last-column', 'Nat.sub(11n, width)', 'Nat.sub(10n, width)', 'canonical_bound', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
     ('catalog-cell-count', 'U32.popcount(G.nibble(a))', '0n', 'catalog', 'Proofs/Geometry.bend', 'Tetris/Geometry.bend'),
     ('catalog-offset', 'Nat.is_eq(G.bottom(column), U32.ctz(G.nibble(column)))', 'Nat.is_eq(G.bottom(column), 1n+U32.ctz(G.nibble(column)))', 'catalog', 'Proofs/Geometry.bend', 'Tetris/Geometry.bend'),
     ('catalog-width', 'Nat.is_le(width, 4n)', 'Nat.is_le(width, 3n)', 'catalog', 'Proofs/Geometry.bend', 'Tetris/Geometry.bend'),
@@ -262,7 +266,7 @@ mutations = [
      "moves_sound", "Proofs/Predecessor.bend", "Tetris/Predecessor.bend"),
     ("predecessor-omit-J", "Bool.and(draw_check(nodes, G.draw(state, G.J{})), True{})", "True{}",
      "sound", "Proofs/Predecessor.bend", "Tetris/Predecessor.bend"),
-    ("predecessor-drop-column", ",\n   P.AtlasMove{G.R270{}, 9n}]", "]",
+    ("predecessor-drop-column", "columns(10n, 0n, G.R270{}, [])", "columns(9n, 0n, G.R270{}, [])",
      "catalog_contains", "Proofs/Predecessor.bend", "Tetris/Predecessor.bend"),
     ("certificate-accept-invalid", "case G.Invalid{}: False{}", "case G.Invalid{}: True{}",
      "outcome_sound", "Proofs/Policy.bend", "Tetris/Policy.bend"),
@@ -341,4 +345,7 @@ def absent_piece_rejected():
 """
 
 
-run_mutations(project, mutations, {"Control.bend": absent_control.encode()}, args.positive_per_mutation, args.whole_public)
+selected = [mutation for mutation in mutations if fnmatchcase(mutation[0], args.match)]
+if not selected:
+    options.error("no mutations match the requested pattern")
+run_mutations(project, selected, {"Control.bend": absent_control.encode()}, args.positive_per_mutation, args.whole_public)
