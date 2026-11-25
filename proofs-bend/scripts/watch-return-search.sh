@@ -6,12 +6,13 @@ revision=$2
 artifact_dir=$(dirname -- "$binary")
 
 fuel=${3:-32}
+beam=${4:-4}
 step=${BEND_SEARCH_FUEL_STEP:-4}
 threads=${BEND_SEARCH_THREADS:-4}
 rss_mb=${BEND_SEARCH_RSS_MB:-6144}
 wall_seconds=${BEND_SEARCH_WALL_SECONDS:-28800}
-case "$fuel:$step:$threads:$rss_mb:$wall_seconds" in
-    *[!0-9:]*|:*|*::*|*:) echo "expected positive integer fuel, step, threads, RSS MiB, and wall seconds" >&2; exit 2 ;;
+case "$fuel:$step:$threads:$rss_mb:$wall_seconds:$beam" in
+    *[!0-9:]*|:*|*::*|*:) echo "expected integer fuel, step, threads, RSS MiB, wall seconds, and beam width" >&2; exit 2 ;;
 esac
 if [ "$fuel" -eq 0 ] || [ "$step" -eq 0 ] || [ "$threads" -eq 0 ] ||
    [ "$rss_mb" -eq 0 ] || [ "$wall_seconds" -eq 0 ]; then
@@ -27,7 +28,7 @@ record() {
 }
 
 record "receipt=$receipt"
-record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds"
+record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds beam_width=$beam"
 
 finish() {
     echo "receipt=$receipt"
@@ -47,7 +48,7 @@ while :; do
     record "attempt fuel=$fuel run_seconds=$((now - started))"
     tee -a "$receipt" "$attempt" < "$stream" &
     logger=$!
-    "$binary" "$fuel" +RTS --threads "$threads" > "$stream" 2>&1 &
+    "$binary" "$fuel" "$beam" +RTS --threads "$threads" > "$stream" 2>&1 &
     child=$!
     attempt_started=$(date +%s)
     (

@@ -12,4 +12,4 @@ mkdir -p "$REPO_DIR/artifacts"
 binary="$REPO_DIR/artifacts/return-search"
 revision=$(git -C "$REPO_DIR" rev-parse HEAD)
 "$PROJECT_DIR/scripts/bend" "$PROJECT_DIR/RunReturnSearch.bend" -o "$binary"
-exec "$PROJECT_DIR/scripts/watch-return-search.sh" "$binary" "$revision" "${1:-32}"
+exec "$PROJECT_DIR/scripts/watch-return-search.sh" "$binary" "$revision" "${1:-32}" "${2:-4}"

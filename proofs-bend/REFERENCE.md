@@ -55,7 +55,15 @@ every new leaf board as another root. A positive candidate requires all queued
 roots to finish, exact replay, at most 56 placements per branch, initial entry,
 leaf membership and consistent moves for repeated visible turns.
 
-`make overnight-return SEARCH_FUEL=32` compiles the native
+The placement beam keeps a fixed number of distinct successors separately for
+each revealed piece. It ranks the post-clear board by fewer holes, lower sum
+of column heights, then more cleared lines. Equal scores keep the original
+placement order. Selection stores only the top candidates while scanning the
+deduplicated list. Width zero bypasses ranking. A failed draw short circuits a
+recursive node, and the checked join law preserves its exact answer. The
+independent verifier still covers every legal draw of every accepted tree.
+
+`make overnight-return SEARCH_FUEL=32 BEAM_WIDTH=4` compiles the native
 [RunReturnSearch.bend](RunReturnSearch.bend) entry. The shell runner applies an
 eight-hour wall limit, monitors aggregate process RSS against 6 GiB, and uses
 four Bend CPU threads by default. It starts at `SEARCH_FUEL`, then increments
@@ -81,7 +89,7 @@ Structural fuel bounds recursion and backtracking, while the game horizon
 stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
 A detached run can stage the compiled binary and
 `scripts/watch-return-search.sh` together in a private local directory.
-The watchdog takes the binary path, source revision, and initial fuel.
+The watchdog takes the binary path, source revision, initial fuel and beam width.
 This lets macOS launch a background job without Desktop folder access.
 A killed run,
 missing answer or `UNKNOWN` leaves the exact question unresolved. The observed
@@ -93,14 +101,22 @@ seconds, and 1.67 versus 2.21 MB peak RSS. This is a small-workload pilot, not
 evidence of eight-bag search throughput. Removing the `node_valid` call from
 the producer's hot height filter did not improve the paired four-thread timing
 (baseline 2.32/2.14 seconds, candidate 2.63/2.18); the original full filter
-was retained. Sorting placements by a fixed height, cleared-line and move-code
+was retained. In the original search, sorting placements by a fixed height, cleared-line and move-code
 score also regressed a paired four-thread fuel-32 run: baseline 2.24/2.25
 seconds, scored 4.69/4.17 seconds; all four runs returned UNKNOWN. The score
-was rejected. A score can order deterministic preferences but cannot safely
-discard other placements, and branch-local backtracking still requires the
-whole-family repeated-turn consistency check. The recursive AND/OR search still
+was rejected. The current beam uses bounded selection and changed the score.
+Its failures say nothing about omitted moves. Branch-local backtracking still
+requires the whole-family repeated-turn consistency check. The recursive AND/OR search still
 repeats states and may build large return trees. Reducing that work is the next
 material performance problem.
+
+At fuel 64 on four native threads, an alternating width 0/4/4/0 comparison
+took 6.29/2.12/2.12/6.15 wall seconds and 10.59/6.62/6.53/10.51 user CPU
+seconds. Width four tried 28 first placements at empty versus 153 at width
+zero. Both used the short circuit. Width two took 1.03 seconds at fuel 100 and
+hit an eight-second pilot timeout at fuel 225. All completed pilots returned
+UNKNOWN. These timings characterize search cost; they do not establish move
+quality or return-family coverage.
 
 The active scan now generates columns directly inside its rotation loop, rather
 than allocating the full reduced action list before playing each move. A Bend

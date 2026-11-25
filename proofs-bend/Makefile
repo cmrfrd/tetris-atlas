@@ -2,6 +2,7 @@
 
 ENTRIES = PROOF.bend Examples/ALL.bend
 SEARCH_FUEL ?= 32
+BEAM_WIDTH ?= 4
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -22,7 +23,7 @@ version:
 	./scripts/bend version
 
 overnight-return:
-	./scripts/run-return-search.sh $(SEARCH_FUEL)
+	./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

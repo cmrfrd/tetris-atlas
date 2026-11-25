@@ -2088,19 +2088,43 @@ law return_search_entry_choices:
   {ReturnSearch.choices(tree, Game.init(), prior) ==
     ReturnSearch.choices(tree, Game.State{Game.empty(), 0}, prior) : +List<ReturnSearch.Choice>}
 
-# Guarantees: the first-piece checkpoint starts with the original draw result.
+# Guarantees: the first-piece checkpoint starts with the solver's draw result at the selected beam width.
 # Why it matters: telemetry does not change bag choice, move order or fuel.
 law return_rounds_start_equiv:
   for +fuel: Nat
+  for +beam: Nat
   for +piece: Game.Piece
   for +state: Game.State
-  {ReturnRoundsProof.remaining(ReturnRounds.lane(piece, 1n+fuel, state)) ==
-    ReturnSearch.solve(fuel, ReturnSearch.Drawn{piece, Game.draw(state, piece), ReturnSearch.placement_cap()}) : ReturnSearch.Answer}
+  {ReturnRoundsProof.remaining(beam, ReturnRounds.lane(piece, 1n+fuel, beam, state)) ==
+    ReturnSearch.solve(fuel, beam, ReturnSearch.Drawn{piece, Game.draw(state, piece), ReturnSearch.placement_cap()}) : ReturnSearch.Answer}
 
 # Guarantees: every checkpoint batch preserves the exact pending branch answer.
 # Why it matters: stopping to report work does not change the return tree.
 law return_rounds_batch_equiv:
   for +steps: Nat
+  for +beam: Nat
   for +lane: ReturnRounds.Lane
-  {ReturnRoundsProof.remaining(ReturnRounds.lane_batch(steps, lane)) ==
-    ReturnRoundsProof.remaining(lane) : ReturnSearch.Answer}
+  {ReturnRoundsProof.remaining(beam, ReturnRounds.lane_batch(steps, beam, lane)) ==
+    ReturnRoundsProof.remaining(beam, lane) : ReturnSearch.Answer}
+
+# Guarantees: a positive placement beam respects its width for every revealed turn.
+# Why it matters: the search gives each player choice a fixed branching cap.
+law return_beam_width:
+  for +room: Nat
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  {Nat.is_le(List.length(&2, ReturnSearch.Placement,
+    ReturnSearch.search_placements(1n+room, turn, piece)), 1n+room) == True{} : Bool}
+
+# Guarantees: stopping at a missing draw preserves the complete join result.
+# Why it matters: pruning an already failed node never skips a required branch in a witness.
+law return_join_short_circuit:
+  for +o: ReturnSearch.Answer
+  for +i: ReturnSearch.Answer
+  for +s: ReturnSearch.Answer
+  for +z: ReturnSearch.Answer
+  for +t: ReturnSearch.Answer
+  for +l: ReturnSearch.Answer
+  for +j: ReturnSearch.Answer
+  {ReturnSearch.assemble_draws(unit => o, unit => i, unit => s, unit => z,
+    unit => t, unit => l, unit => j) == ReturnSearch.assemble(o, i, s, z, t, l, j) : ReturnSearch.Answer}

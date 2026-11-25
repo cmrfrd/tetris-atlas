@@ -83,3 +83,18 @@ law empty_o_deduplicated:
   {S.distinct(S.unique_placements(G.Turn{G.empty(), 126, G.O{}}, G.O{})) == True{} : Bool}
 def empty_o_deduplicated():
   ({==}, {==})
+
+# The hole-free opening T sits flat on the floor and wins the width-one beam.
+law beam_prefers_hole_free_t:
+  {S.search_placements(1n, G.Turn{G.empty(), 111, G.T{}}, G.T{}) ==
+    [S.Placement{P.AtlasMove{G.R180{}, 7n}, G.State{G.Board{0, 0, 0, 0, 0, 0, 0, 1, 3, 1}, 111}, 0n}]
+    : +List<S.Placement>}
+def beam_prefers_hole_free_t():
+  {==}
+
+# The beam producer finds the known two-line finish with one O remaining.
+law width_one_finds_known_tail:
+  {S.solve(8n, 1n, S.Node{G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1},
+    False{}, S.placement_cap()}) == S.Tree{one_o_return()} : S.Answer}
+def width_one_finds_known_tail():
+  {==}

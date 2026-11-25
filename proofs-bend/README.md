@@ -18,7 +18,7 @@ The project lives in `tetris-proofs-bend` on `feat/tetris-proofs-bend`.
 make -C proofs-bend bootstrap
 make -C proofs-bend check
 make -C proofs-bend test
-make -C proofs-bend overnight-return SEARCH_FUEL=32
+make -C proofs-bend overnight-return SEARCH_FUEL=32 BEAM_WIDTH=4
 ```
 
 `bootstrap` fetches the pinned Bend2 compiler into ignored `artifacts/toolchains`.
@@ -34,7 +34,10 @@ independent kernel checking and needs its separate backend. These checks do not
 prove correspondence with [the canonical Rust engine](../crates/tetris-game).
 The overnight target compiles [RunReturnSearch.bend](RunReturnSearch.bend), then
 runs successive Bend search budgets, starting at `SEARCH_FUEL` and increasing
-by four after each completed UNKNOWN. The whole run has an eight-hour wall cap,
+by four after each completed UNKNOWN. The beam keeps up to `BEAM_WIDTH`
+distinct placements at each visible turn. It defaults to four. Use width zero
+to keep all generated placements in the original order. All legal draws
+remain obligations. The whole run has an eight-hour wall cap,
 four native threads and a 6 GiB observed RSS cap by default. This structural
 budget is separate from the fixed eight-bag game horizon. The runner prints
 the receipt path at startup. Follow it with `tail -f <receipt-path>`.

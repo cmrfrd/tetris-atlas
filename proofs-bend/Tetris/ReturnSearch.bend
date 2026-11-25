@@ -15,7 +15,9 @@
 # backtracking. Exhausting either budget means UNKNOWN, never an impossibility
 # proof. The native experiment should split independent root or first-draw tasks
 # into balanced Bend parallel calls, use bounded aggregate RSS and eight hours
-# of wall time, and keep its search frontier in memory. It need not write chosen
+# of wall time, and keep its search frontier in memory. A placement beam limits
+# the player's choices for each revealed piece. Every legal draw is still
+# required. A beam miss is UNKNOWN. It need not write chosen
 # placements to disk. A positive claim still needs independent Bend replay of a
 # compact policy/return certificate and an entry check from Game.init().
 
@@ -106,6 +108,62 @@ def scan_rotations(rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn,
 def unique_placements(turn: G.Turn, +piece: G.Piece) -> +List<Placement>:
   scan_rotations(Pre.rotations(piece), piece, turn, [])
 
+# On admitted boards the sum of column heights is at most 60. Pack the total
+# holes and skyline into separate ranges, then use cleared lines to break ties.
+def column_cost(+bits: U32) -> Nat:
+  +height = G.height(bits)
+  Nat.add(Nat.mul(Nat.sub(height, U32.popcount(bits)), 64n), height)
+
+def board_cost(board: G.Board) -> Nat:
+  G.Board{a,b,c,d,e,f,g,h,i,j} = board
+  Nat.add(Nat.add(Nat.add(column_cost(a), column_cost(b)), Nat.add(column_cost(c), column_cost(d))),
+    Nat.add(Nat.add(column_cost(e), column_cost(f)),
+      Nat.add(Nat.add(column_cost(g), column_cost(h)), Nat.add(column_cost(i), column_cost(j)))))
+
+type RankedPlacement is Data:
+  Rank{placement: Placement, cost: Nat}
+
+def rank(+placement: Placement) -> RankedPlacement:
+  Placement{move, G.State{board, bag}, lines} = placement
+  Rank{placement, Nat.add(Nat.mul(board_cost(board), 8n), Nat.sub(4n, lines))}
+
+def before(left: RankedPlacement, right: RankedPlacement) -> Bool:
+  Rank{a, cost_a} = left
+  Rank{b, cost_b} = right
+  Nat.is_lt(cost_a, cost_b)
+
+def rank_branch(first: Bool, insert_here: Unit -> +List<RankedPlacement>,
+  insert_later: Unit -> +List<RankedPlacement>) -> +List<RankedPlacement>:
+  match first:
+    case True{}: insert_here(Unit{})
+    case False{}: insert_later(Unit{})
+
+def insert_rank(width: Nat, +candidate: RankedPlacement, +beam: +List<RankedPlacement>) -> +List<RankedPlacement>:
+  match width beam:
+    case 0n _: []
+    case 1n+room Nil{}: [candidate]
+    case 1n+ +room Con{+head, +tail}:
+      rank_branch(before(candidate, head),
+        unit => Con{candidate, List.take(&2, RankedPlacement, beam, room)},
+        unit => Con{head, insert_rank(room, candidate, tail)})
+
+def rank_placements(+width: Nat, choices: +List<Placement>, beam: +List<RankedPlacement>) -> +List<RankedPlacement>:
+  match choices:
+    case Nil{}: beam
+    case Con{head, tail}: rank_placements(width, tail, insert_rank(width, rank(head), beam))
+
+def unrank(beam: +List<RankedPlacement>) -> +List<Placement>:
+  match beam:
+    case Nil{}: []
+    case Con{Rank{placement, cost}, tail}: Con{placement, unrank(tail)}
+
+# Width zero is the original order. For a positive beam, strict comparison
+# preserves the original order on ties and stores at most width ranked moves.
+def search_placements(width: Nat, turn: G.Turn, piece: G.Piece) -> +List<Placement>:
+  match width:
+    case 0n: unique_placements(turn, piece)
+    case 1n+room: unrank(rank_placements(1n+room, unique_placements(turn, piece), []))
+
 def distinct(placements: +List<Placement>) -> Bool:
   match placements:
     case Nil{}: True{}
@@ -131,58 +189,73 @@ def assemble(o: Answer, i: Answer, s: Answer, z: Answer, t: Answer, l: Answer, j
       Tree{R.Respond{oe, ie, se, ze, te, le, je}}
     case _ _ _ _ _ _ _: Missing{}
 
+def require_edge(answer: Answer, rest: R.ReturnEdge -> Answer) -> Answer:
+  match answer:
+    case Edge{edge}: rest(edge)
+    case _: Missing{}
+
+def assemble_draws(o: Unit -> Answer, i: Unit -> Answer, s: Unit -> Answer,
+  z: Unit -> Answer, t: Unit -> Answer, l: Unit -> Answer, j: Unit -> Answer) -> Answer:
+  require_edge(o(Unit{}), oe =>
+    require_edge(i(Unit{}), ie =>
+      require_edge(s(Unit{}), se =>
+        require_edge(z(Unit{}), ze =>
+          require_edge(t(Unit{}), te =>
+            require_edge(l(Unit{}), le =>
+              require_edge(j(Unit{}), je => Tree{R.Respond{oe, ie, se, ze, te, le, je}})))))))
+
 # One safe recursive machine handles node, draw, and move work. Its first
 # argument decreases on every call; `left` decreases only after a real play.
-def solve(fuel: Nat, work: Work) -> Answer:
+def solve(fuel: Nat, +beam: Nat, work: Work) -> Answer:
   match fuel work:
     case 0n _: Missing{}
     case 1n+more Node{+state, started, left}:
-      solve(more, Gate{state, Bool.and(started, low_boundary(state)), left})
+      solve(more, beam, Gate{state, Bool.and(started, low_boundary(state)), left})
     case 1n+more Gate{state, True{}, left}: Tree{R.Finish{}}
     case 1n+more Gate{state, False{}, 0n}: Missing{}
     case 1n+ +more Gate{+state, False{}, 1n+ +left}:
-      assemble(
-        solve(more, Drawn{G.O{}, G.draw(state, G.O{}), 1n+left}),
-        solve(more, Drawn{G.I{}, G.draw(state, G.I{}), 1n+left}),
-        solve(more, Drawn{G.S{}, G.draw(state, G.S{}), 1n+left}),
-        solve(more, Drawn{G.Z{}, G.draw(state, G.Z{}), 1n+left}),
-        solve(more, Drawn{G.T{}, G.draw(state, G.T{}), 1n+left}),
-        solve(more, Drawn{G.L{}, G.draw(state, G.L{}), 1n+left}),
-        solve(more, Drawn{G.J{}, G.draw(state, G.J{}), 1n+left}))
+      assemble_draws(
+        unit => solve(more, beam, Drawn{G.O{}, G.draw(state, G.O{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.I{}, G.draw(state, G.I{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.S{}, G.draw(state, G.S{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.Z{}, G.draw(state, G.Z{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.T{}, G.draw(state, G.T{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.L{}, G.draw(state, G.L{}), 1n+left}),
+        unit => solve(more, beam, Drawn{G.J{}, G.draw(state, G.J{}), 1n+left}))
     case 1n+more Drawn{piece, None{}, left}: Edge{dummy()}
     case 1n+more Drawn{piece, Some{turn}, left}:
-      solve(more, Moves{unique_placements(turn, piece), left})
+      solve(more, beam, Moves{search_placements(beam, turn, piece), left})
     case 1n+more Moves{Nil{}, left}: Missing{}
     case 1n+more Moves{choices, 0n}: Missing{}
     case 1n+ +more Moves{Con{Placement{move, +state, lines}, rest}, 1n+ +left}:
-      solve(more, Fallback{rest,
-        solve(more, Wrap{move, state, solve(more, Node{state, True{}, left})}), 1n+left})
+      solve(more, beam, Fallback{rest,
+        solve(more, beam, Wrap{move, state, solve(more, beam, Node{state, True{}, left})}), 1n+left})
     case 1n+more Wrap{move, state, Tree{tree}}:
       Edge{R.ReturnEdge{move, state, tree}}
     case 1n+more Wrap{move, state, _}: Missing{}
     case 1n+more Fallback{choices, Edge{edge}, left}: Edge{edge}
     case 1n+more Fallback{choices, _, left}:
-      solve(more, Moves{choices, left})
+      solve(more, beam, Moves{choices, left})
 
 def root(fuel: Nat, state: G.State) -> Answer:
-  solve(fuel, Node{state, False{}, placement_cap()})
+  solve(fuel, 0n, Node{state, False{}, placement_cap()})
 
 type AnswerPair is Data:
   AnswerPair{first: Answer, second: Answer}
 
 def pair_oi(+fuel: Nat, +state: G.State) -> AnswerPair:
-  o i = solve(fuel, Drawn{G.O{}, G.draw(state, G.O{}), placement_cap()})
-        solve(fuel, Drawn{G.I{}, G.draw(state, G.I{}), placement_cap()})
+  o i = solve(fuel, 0n, Drawn{G.O{}, G.draw(state, G.O{}), placement_cap()})
+        solve(fuel, 0n, Drawn{G.I{}, G.draw(state, G.I{}), placement_cap()})
   AnswerPair{o, i}
 
 def pair_sz(+fuel: Nat, +state: G.State) -> AnswerPair:
-  s z = solve(fuel, Drawn{G.S{}, G.draw(state, G.S{}), placement_cap()})
-        solve(fuel, Drawn{G.Z{}, G.draw(state, G.Z{}), placement_cap()})
+  s z = solve(fuel, 0n, Drawn{G.S{}, G.draw(state, G.S{}), placement_cap()})
+        solve(fuel, 0n, Drawn{G.Z{}, G.draw(state, G.Z{}), placement_cap()})
   AnswerPair{s, z}
 
 def pair_tl(+fuel: Nat, +state: G.State) -> AnswerPair:
-  t l = solve(fuel, Drawn{G.T{}, G.draw(state, G.T{}), placement_cap()})
-        solve(fuel, Drawn{G.L{}, G.draw(state, G.L{}), placement_cap()})
+  t l = solve(fuel, 0n, Drawn{G.T{}, G.draw(state, G.T{}), placement_cap()})
+        solve(fuel, 0n, Drawn{G.L{}, G.draw(state, G.L{}), placement_cap()})
   AnswerPair{t, l}
 
 def assemble_pairs(oi: AnswerPair, sz: AnswerPair, tl: AnswerPair, j: Answer) -> Answer:
@@ -198,7 +271,7 @@ def root_parallel(fuel: Nat, +state: G.State) -> Answer:
     case 0n: Missing{}
     case 1n+ +more:
       oi sz = pair_oi(more, state) pair_sz(more, state)
-      tl j = pair_tl(more, state) solve(more, Drawn{G.J{}, G.draw(state, G.J{}), placement_cap()})
+      tl j = pair_tl(more, state) solve(more, 0n, Drawn{G.J{}, G.draw(state, G.J{}), placement_cap()})
       assemble_pairs(oi, sz, tl, j)
 
 # This checker is independent of the move-search decisions. It replays all

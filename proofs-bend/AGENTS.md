@@ -48,10 +48,11 @@ discovered low board as a pending root obligation. Deduplicate placements only
 by exact successor state and line count for the same visible turn. Keep move
 selection dependent only on board, remaining bag and current piece. A candidate
 requires every root, leaf, initial entry and repeated-turn choice to check.
-Heuristic scores may order candidates but must not prune alternatives without a
-completeness proof; ranking alone does not make backtracked choices consistent.
-Do not call it an infinite-play theorem until the renewal composition law is
-proved and the positive candidate is independently replayed.
+The heuristic beam may prune player placements during candidate generation.
+Keep every legal environment draw and independently replay any positive
+candidate. A beam miss is UNKNOWN. Width zero keeps the original move order
+for comparisons. A ranking does not make backtracked choices consistent.
+The renewal theorem applies once a concrete family passes independent replay.
 
 ## Validation and documentation
 

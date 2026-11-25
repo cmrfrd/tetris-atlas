@@ -72,6 +72,14 @@ eight-bag placement cap remains unexplored. Closure remains unresolved.
 The local ignored receipt and plots are under
 `../artifacts/return-renewal-20261125/`.
 
+The search now offers a placement beam with default width four. It limits the
+player's choices at each revealed turn and keeps all legal draw obligations.
+A separate short circuit skips later draw checks once one has failed. At fuel
+64 on four threads, the new width-four search took 2.12 seconds in both paired
+runs, versus 6.29 and 6.15 seconds with the same short circuit at width zero.
+Width two reached fuel 100 in 1.03 seconds. All ended UNKNOWN. The beam
+search has yet to produce a closed return family.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as
