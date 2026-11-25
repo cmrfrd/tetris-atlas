@@ -97,11 +97,12 @@ instead of maintaining separate recursive implementations.
 Literal return witnesses compose intermediate nodes with
 `Proofs/ReturnDag.assemble_tree`: they carry acceptance and a depth bound, which
 are exactly the facts a parent consumes. Only the final root needs the stronger
-nonempty `Program` result. `assemble_single` handles a bag containing exactly one
-piece: its seven checked cases share the six absent responses, and its caller
-supplies the actual legal response and child proof. T24 checks its opening before the suffix and its first
-O response as soon as that response's child is available, so a broken early move
-does not require checking the remaining unrelated branches to report failure.
+nonempty `Program` result. `Proofs/ReturnDag.assemble_single` handles a bag
+containing exactly one piece: its seven checked cases share the six absent
+responses, and its caller supplies the actual legal response and child proof.
+T24 checks its opening before the suffix and its first O response as soon as
+that response's child is available, so a broken early move does not require
+checking the remaining unrelated branches to report failure.
 
 An ordinary Bend theorem, a compiled checker acceptance, a host finite audit
 and a search heuristic are different evidence classes. A certificate is the

@@ -96,16 +96,12 @@ and logs remain in artifacts; neither experiment changes the maintained kernel
 or reference checker. An attempted child-proof packaging helper did not bring
 the unchanged T24 witness under the CPU cap and was also left out.
 
-The next check-cost pass removed 822 discarded intermediate nonempty-proof
-conversions from the two literal T24 witnesses. Their final claims, states,
-actions and leaf families are preserved. Moving the opening checks earlier
-restored all six focused T24 mutation rejections under the existing limits.
+The next check-cost pass retained only the acceptance/depth facts that parents
+consume, shared the six unavailable draws in one-piece bag tails, and checked
+the T24 opening obligations earlier. The final witness statements and move data
+are preserved. Bounded two-worker scheduling reduces check latency while serial
+mode remains available; it does not cache proof verdicts or raise per-check limits.
 Symbolic targets and direct move constructors did not yield a useful standalone
-speedup; a Boolean-edge composition variant exhausted its budget. These
-experiments remain outside the maintained proof closure.
-
-A subsequent aggregate check still reached T24's CPU cap. Factoring the
-one-piece bag case into `assemble_single` removed repeated unavailable-draw
-checks from 127 nodes and reduced the maintained Bend source by 31,303 bytes
-across this pass. The helper's mutation removes the required O response and must
-fail at the helper itself. Final ordinary limits and witness claims are unchanged.
+speedup; a Boolean-edge variant exhausted its budget. These rejected variants
+and the aggregate failure before single-piece factoring remain in
+`artifacts/check-tight-pass/`; STATUS and EVIDENCE own the final measured results.

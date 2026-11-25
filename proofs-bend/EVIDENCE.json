@@ -3,17 +3,17 @@
   "paths_relative_to": "repository-root",
   "research_state": "paused",
   "historical_docs_revision": "5130cbdd",
-  "verification_note": "Current maintenance source identities, component proof/runtime checks, complete mutation attempt and paired runtime experiments are bound in the receipt. The initial aggregate gate hit the unchanged T24 CPU limit; unresolved controls remain explicit. Historical research receipt bytes were checked, not their searches. Ignored artifact payloads may be unavailable in other clones.",
+  "verification_note": "Final make test passed on the bound sources after proof compression and bounded two-worker scheduling. The receipt preserves the earlier failed aggregate attempt, exact witness audit and paired final-command timings. Historical research computations and optional backend suites were not replayed; their scopes remain explicit. Ignored artifact payloads may be unavailable in other clones.",
   "claims": {
     "proof-suite": {
       "obligation": "MAINTENANCE",
       "evidence_class": "ordinary-checker-validation",
-      "outcome": "partial-validation",
-      "scope": "203 public laws with all 202 previous statements preserved; 153 pure sources in the entry inventory. All four proof entries passed individually, including the fresh T24 positive in the final mutation sweep; the aggregate make test did not pass. 58 negatives, tooling/index/inverse controls, six finite integrations, native return/DAG/frontier and all three SQLite suites passed. 233 of 236 mutations rejected, with 111 fresh positive baselines. Two modules removed; native action enumeration uses proved representatives.",
-      "limits": "Ordinary Bend checking, not optional kernel verification or Rust correspondence. The initial make test hit the 10 CPU-second limit in the byte-identical 14-file T24 closure. 3 T24 mutation controls remain unresolved: the first produced no required rejection diagnostic; separate attempts for the other two failed their fresh positive checks without verdicts. No timeout or missing verdict was counted as rejection. Performance evidence covers finite paired workloads; research remains paused.",
+      "outcome": "passed",
+      "scope": "Full ordinary make test: 203 unchanged public laws, 153 pure sources across four entries, 58 negatives, 237 mutations with 111 fresh positives, 12 proof-harness controls, 8 entry controls, compact-index/inverse controls and six finite integrations. All T24 mutations now reject at the expected proof locations. Bend source reduced by 31,303 bytes; witness states, moves, successful outcomes, depths, targets and final laws preserved.",
+      "limits": "10 CPU / 60 wall seconds per check, at most two checker workers. Not optional kernel verification, Rust correspondence or infinite-play progress. Earlier cap failures remain recorded. Native/SQLite suites were not rerun because their runtime source identities are unchanged. Paired timings cover make check on this host; no full-suite, RSS or game throughput improvement is inferred.",
       "receipt": {
-        "path": "artifacts/check-runtime-slim/delivery.json",
-        "sha256": "07297472f37d74ca87a97b2a70a064c603f0b87ca8285bb97a62b78415bd2777"
+        "path": "artifacts/check-tight-pass/delivery.json",
+        "sha256": "2901ba6c163fe821bdbf1a9f133a89e2830a056755d276819cb791bef68d12bc"
       }
     },
     "closure-latest": {

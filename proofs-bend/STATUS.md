@@ -44,36 +44,30 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-- All **203 public laws** check in the root entry. The 202 earlier statements
-  retain their domains and conclusions; `Game.bend` is byte-identical. The pure
-  entry inventory has 153 files. Two small modules were consolidated into Cursor
-  and Potential; the added completeness proof and benchmark increase total Bend
-  source by 3,493 bytes. No source directories or Markdown guides were added.
-- Native producers use 9/17/34 in-bounds representative actions instead of forty
-  codes. Completeness is proved in Bend. A finite paired tree-search benchmark
-  measured 3.09× throughput (A/A 1.004×), with identical per-query verdicts and move
-  lists. This is not a general engine or deep-search claim. Rejected cache/lookup
-  experiments are recorded in HISTORY; the game kernel and DAG lookup are preserved.
-- Passed individually: all four proof entries (including the final sweep's fresh
-  T24 positive), 58 negative controls, tooling, index and inverse controls, all six default finite integrations, native return/DAG/
-  frontier, and all three SQLite suites. The final mutation sweep rejected
-  **233/236** cases with 111 fresh positive baselines. Public cases check exact
-  selected law/proof blocks; the full entry gate remains required.
-- The full gate remains incomplete: the initial T24 check exhausted its CPU
-  budget. Its fresh positive later passed, but 3 T24 mutation controls remain
-  unresolved: one missing rejection diagnostic and two failed fresh positives.
-  The entire 14-file T24 closure matches the previously validated source. Limits
-  remain 10 CPU / 60 wall seconds; missing verdicts do not count as rejections.
-- Benchmark modes agree between native and JavaScript and refuse existing output
-  directories. Graph workers now report rejected-certificate errors before exit;
-  the original Bun worker crash and stale-selector failure remain in the receipts.
-- Optional BendTT/kernel, external lawcheck/statechart and root Rust merge gates
-  remain unrun. Research remains **paused**; no closure or entry milestone changed.
+- Full **`make test` passed**: 203 unchanged public laws, all four entries covering
+  153 pure sources, 58 negative controls, **237 rejected mutations** with
+  111 fresh positive baselines, 12 harness controls, 8 entry controls,
+  compact-index/inverse controls and all six default finite integrations.
+  The three previously unresolved T24 mutations now reject correctly.
+- This pass removes **31,303 bytes of Bend source**. Intermediate witnesses stop
+  carrying unused nonempty proofs, and 127 one-piece tail nodes share the absent
+  draw cases. The audit preserves all witness states, moves, successful outcomes,
+  depths, leaf families and final laws. `Game.bend` and public LAWS are unchanged.
+- Paired final-command measurements: `make check` took **12.55 s** with two workers
+  versus **21.88 s** serially (42.6% less wall time). Total CPU was
+  26.86 s versus 25.79 s; the latency gain primarily comes from scheduling.
+  Each check retains its 10 CPU / 60 wall-second cap. Serial mode is available
+  through `CHECK_JOBS=1`. Timings are host-specific; peak memory was not measured.
+- Earlier resource-limit failures and rejected experiments remain in the receipt.
+  Optional native/SQLite gates were not rerun; their runtime source identities
+  match the previous passing run. BendTT/kernel, external lawcheck/statechart and
+  root Rust merge gates remain unrun. Research remains **paused**; no closure or
+  entry milestone changed.
 
-`proof-suite` binds current sources, checks and experiments through
-`artifacts/check-runtime-slim/delivery.json`. Historical research computations
-were not replayed. The six maintained Markdown guides remain the documentation
-surface; generated logs and rejected experiments stay in ignored artifacts.
+`proof-suite` binds final sources, checks, witness audit and paired timings through
+`artifacts/check-tight-pass/delivery.json`. Historical research computations were
+not replayed. Generated logs and rejected experiments remain in ignored artifacts;
+the six maintained Markdown guides remain the documentation surface.
 
 ## Reporting progress
 
