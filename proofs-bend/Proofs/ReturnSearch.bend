@@ -1,10 +1,59 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
 import ../Tetris/ReturnDag.bend as D
 import ../Tetris/ReturnSearch.bend as S
 import ./Equality.bend as E
 import ./Return.bend as ReturnProof
+import ./Policy.bend as PolicyProof
+import ./Arithmetic.bend as Arithmetic
+import ../Tetris/Equality.bend as Exact
+import ../Tetris/Predecessor.bend as Pre
+import ./ReturnDag.bend as DagProof
+
+# The scan without an action list has the same ordered results as the reference.
+def columns_scan(+count: Nat, +column: Nat, +rotation: G.Rotation,
+  +tail: +List<P.AtlasMove>, +turn: G.Turn, +placed: +List<S.Placement>) ->
+  {S.scan(Pre.columns(count, column, rotation, tail), turn, placed) ==
+    S.scan(tail, turn, S.scan_columns(count, column, rotation, turn, placed)) : +List<S.Placement>}:
+  match count:
+    case 0n: {==}
+    case 1n+more:
+      +move : P.AtlasMove = P.AtlasMove{rotation, column}
+      columns_scan(more, 1n+column, rotation, tail, turn,
+        S.add_outcome(move, P.play_move(turn, move), placed))
+
+def rotations_scan(+rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn,
+  +placed: +List<S.Placement>) ->
+  {S.scan(Pre.rotation_actions(rotations, piece), turn, placed) ==
+    S.scan_rotations(rotations, piece, turn, placed) : +List<S.Placement>}:
+  match rotations:
+    case Nil{}: {==}
+    case Con{+rotation, +rest}:
+      +count = Pre.starts(G.shape(piece, rotation))
+      +after = S.scan_columns(count, 0n, rotation, turn, placed)
+      Equal.trans(+List<S.Placement>,
+        S.scan(Pre.columns(count, 0n, rotation, Pre.rotation_actions(rest, piece)), turn, placed),
+        S.scan(Pre.rotation_actions(rest, piece), turn, after),
+        S.scan_rotations(rest, piece, turn, after),
+        columns_scan(count, 0n, rotation, Pre.rotation_actions(rest, piece), turn, placed),
+        rotations_scan(rest, piece, turn, after))
+
+def direct_scan(+piece: G.Piece, +turn: G.Turn) ->
+  {S.unique_placements(turn, piece) == S.scan(Pre.actions(piece), turn, []) : +List<S.Placement>}:
+  Equal.sym(+List<S.Placement>, S.scan(Pre.actions(piece), turn, []),
+    S.unique_placements(turn, piece), rotations_scan(Pre.rotations(piece), piece, turn, []))
+
+# Deduplication may merge only the same complete state and the same clear count.
+def duplicate_sound(+state: G.State, +other: G.State, +move: P.AtlasMove,
+  +lines: Nat, +count: Nat,
+  +checked: {S.same_result(state, lines, S.Placement{move, other, count}) == True{} : Bool}) ->
+  {state == other : G.State} & {lines == count : Nat}:
+  (E.state_sound(state, other,
+     E.and_left(Exact.state_same(state, other), Nat.is_eq(lines, count), checked)),
+   DagProof.nat_sound(lines, count,
+     E.and_right(Exact.state_same(state, other), Nat.is_eq(lines, count), checked)))
 
 def rest(+tree: R.ReturnTree, +state: G.State,
   accepted: {S.accept(tree, state) == True{} : Bool}) ->
@@ -64,6 +113,42 @@ def checked_roots(+roots: +List<S.RootWitness>,
   E.and_left(S.check_roots(roots, S.root_boards(roots)), S.consistent(S.all_choices(roots, [])),
     E.and_right(S.entry(roots), Bool.and(S.check_roots(roots, S.root_boards(roots)),
       S.consistent(S.all_choices(roots, []))), checked))
+
+def roots_are_low(+roots: +List<S.RootWitness>, +boards: +List<G.Board>,
+  +checked: {S.check_roots(roots, boards) == True{} : Bool}) ->
+  {S.low_roots(roots) == True{} : Bool}:
+  match roots:
+    case Nil{}: {==}
+    case Con{S.RootWitness{+board, +tree}, +rest}:
+      +root = S.low_boundary(G.State{board, 0})
+      +accepted = S.accept(tree, G.State{board, 0})
+      +members = S.all_in(S.leaf_boards(tree, G.State{board, 0}), boards)
+      +remaining = S.check_roots(rest, boards)
+      +root_ok = E.and_left(root, Bool.and(accepted, Bool.and(members, remaining)), checked)
+      +tail = E.and_right(root, Bool.and(accepted, Bool.and(members, remaining)), checked)
+      +tail2 = E.and_right(accepted, Bool.and(members, remaining), tail)
+      +tail_ok = E.and_right(members, remaining, tail2)
+      PolicyProof.and_intro(root, S.low_roots(rest), root_ok,
+        roots_are_low(rest, boards, tail_ok))
+
+def choose_board(+board: G.Board, +head: G.Board, +tail: +List<G.Board>, same: Bool,
+  aligned: {Exact.board_same(board, head) == same : Bool},
+  checked: {Bool.or(same, S.contains(board, tail)) == True{} : Bool},
+  recurse: {S.contains(board, tail) == True{} : Bool} -> Exact.Member(G.Board, board, tail)) ->
+  Exact.Member(G.Board, board, Con{head, tail}):
+  match same:
+    case True{}: Inl{E.board_sound(board, head, aligned)}
+    case False{}: Inr{recurse(checked)}
+
+# The Boolean closure lookup denotes exact board membership, not a hash match.
+def contains_sound(+board: G.Board, +boards: +List<G.Board>,
+  checked: {S.contains(board, boards) == True{} : Bool}) ->
+  Exact.Member(G.Board, board, boards):
+  match boards:
+    case Nil{}: Arithmetic.false_true(checked)
+    case Con{+head, +tail}:
+      choose_board(board, head, tail, Exact.board_same(board, head), {==}, checked,
+        later => contains_sound(board, tail, later))
 
 def checked_choices(+roots: +List<S.RootWitness>,
   checked: {S.verified(S.Candidate{roots}) == True{} : Bool}) ->

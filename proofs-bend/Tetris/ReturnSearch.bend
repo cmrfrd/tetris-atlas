@@ -78,14 +78,32 @@ def add_outcome(move: P.AtlasMove, outcome: G.Outcome, +placements: +List<Placem
       keep(move, state, lines, placements,
         Bool.and(within(state), Bool.not(seen(state, lines, placements))))
 
+# Reference fold for the direct rotation/column scan; their equality is proved.
 def scan(moves: +List<P.AtlasMove>, +turn: G.Turn, placements: +List<Placement>) -> +List<Placement>:
   match moves:
     case Nil{}: placements
     case Con{+move, rest}:
       scan(rest, turn, add_outcome(move, P.play_move(turn, move), placements))
 
-def unique_placements(turn: G.Turn, piece: G.Piece) -> +List<Placement>:
-  scan(Pre.actions(piece), turn, [])
+def scan_columns(count: Nat, +column: Nat, +rotation: G.Rotation, +turn: G.Turn,
+  placements: +List<Placement>) -> +List<Placement>:
+  match count:
+    case 0n: placements
+    case 1n+more:
+      +move : P.AtlasMove = P.AtlasMove{rotation, column}
+      scan_columns(more, 1n+column, rotation, turn,
+        add_outcome(move, P.play_move(turn, move), placements))
+
+def scan_rotations(rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn,
+  placements: +List<Placement>) -> +List<Placement>:
+  match rotations:
+    case Nil{}: placements
+    case Con{+rotation, rest}:
+      scan_rotations(rest, piece, turn,
+        scan_columns(Pre.starts(G.shape(piece, rotation)), 0n, rotation, turn, placements))
+
+def unique_placements(turn: G.Turn, +piece: G.Piece) -> +List<Placement>:
+  scan_rotations(Pre.rotations(piece), piece, turn, [])
 
 def distinct(placements: +List<Placement>) -> Bool:
   match placements:
@@ -297,12 +315,19 @@ def known_of(found: Discovery) -> +List<G.Board>:
 def leaf_boards(tree: R.ReturnTree, state: G.State) -> +List<G.Board>:
   known_of(leaves(tree, state, Discovery{[], []}))
 
+def low_roots(roots: +List<RootWitness>) -> Bool:
+  match roots:
+    case Nil{}: True{}
+    case Con{RootWitness{board, tree}, rest}:
+      Bool.and(low_boundary(G.State{board, 0}), low_roots(rest))
+
 def check_roots(roots: +List<RootWitness>, +boards: +List<G.Board>) -> Bool:
   match roots:
     case Nil{}: True{}
     case Con{RootWitness{+board, +tree}, rest}:
-      Bool.and(accept(tree, G.State{board, 0}),
-        Bool.and(all_in(leaf_boards(tree, G.State{board, 0}), boards), check_roots(rest, boards)))
+      Bool.and(low_boundary(G.State{board, 0}),
+        Bool.and(accept(tree, G.State{board, 0}),
+          Bool.and(all_in(leaf_boards(tree, G.State{board, 0}), boards), check_roots(rest, boards))))
 
 def entry(roots: +List<RootWitness>) -> Bool:
   match roots:

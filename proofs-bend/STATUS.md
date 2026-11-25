@@ -28,17 +28,30 @@ visible turn. There is **no checked return candidate yet**. The finite search
 can report UNKNOWN; a generic proof that a verified family composes into
 infinite play is still open.
 
+The verifier now requires every root board to lie in the height-one return
+target, and a checked Bend law extracts this property for the whole family.
+Further checked laws prove exact board-membership lookup, exact successor and
+clear-count equality before treating two placements as duplicates, and equality
+of the direct move scan with the reference action-list scan.
+
 A native pilot at structural fuel 32 returned UNKNOWN on one and four threads.
 Four threads reduced wall time from 7.32 to 2.30 seconds, with peak RSS 1.67
 versus 2.21 MB. The eight-hour runner now tries successive fuel values so a
 time-limited run retains completed-budget evidence. The present search still
 recomputes overlapping subgames and can allocate large successful response
 trees; this pilot does not establish overnight feasibility at eight bags.
+
 Sorting moves by a fixed height/clear/move score slowed a paired fuel-32 run
 from 2.24–2.25 to 4.17–4.69 seconds, so the active search retains its canonical
 placement order and full backtracking. The score would not by itself establish
 one global policy when backtracking can select a different move for the same
 visible turn.
+
+At structural fuel 36 on four threads, direct scanning reduced paired wall
+times from 8.47/8.48 to 7.11/7.13 seconds and user CPU time from 28.34/28.36
+to 23.65/23.66 seconds. The result stayed UNKNOWN, and a separate RSS sample
+reported 2,277,376 bytes for both versions. This does not establish performance
+at the full eight-bag horizon.
 
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
@@ -47,4 +60,6 @@ equivalent coverage. On 2026-11-25, `make test` passed: both entries reported
 `ALL PROOFS CHECK` and both negative controls were rejected under the 10 CPU /
 60 wall-second limit. An earlier run hit the CPU cap on `PROOF.bend`; a bounded
 retry and the full final run passed, so this check remains close to its cap.
-The optional kernel verdict and Rust correspondence were not run or established.
+The optional `make verdict` was attempted but hit the fixed 10 CPU-second cap
+on `PROOF.bend` before producing a result. The Rust correspondence was not run
+or established.

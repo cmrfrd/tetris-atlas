@@ -1954,6 +1954,26 @@ law return_search_caps:
   {ReturnSearch.bag_cap() == 8n : Nat} &
   {ReturnSearch.placement_cap() == 56n : Nat}
 
+# Guarantees: the direct move scan equals scanning the complete reduced action catalog in the same order.
+# Why it matters: search throughput can improve without silently dropping a legal action.
+law return_search_direct_catalog_equiv:
+  for +piece: Game.Piece
+  for +turn: Game.Turn
+  {ReturnSearch.unique_placements(turn, piece) ==
+    ReturnSearch.scan(Predecessor.actions(piece), turn, []) : +List<ReturnSearch.Placement>}
+
+# Guarantees: two deduplicated placements have identical full successors and clear counts.
+# Why it matters: duplicate removal cannot merge different game outcomes.
+law return_search_duplicate_sound:
+  for +state: Game.State
+  for +other: Game.State
+  for +move: Policy.AtlasMove
+  for +lines: Nat
+  for +count: Nat
+  for checked: {ReturnSearch.same_result(state, lines,
+    ReturnSearch.Placement{move, other, count}) == True{} : Bool}
+  {state == other : Game.State} & {lines == count : Nat}
+
 # Guarantees: an accepted response tree has the existing exact online-return meaning.
 # Why it matters: a positive search result must replay every legal next piece through the game, rather than rely on its producer.
 law return_search_replays:
@@ -1993,6 +2013,21 @@ law return_search_verified_roots:
   for +roots: +List<ReturnSearch.RootWitness>
   for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
   {ReturnSearch.check_roots(roots, ReturnSearch.root_boards(roots)) == True{} : Bool}
+
+# Guarantees: every verified return root is an exhausted-bag board of height at most one.
+# Why it matters: a valid return program rooted above the target band cannot silently enter the renewal family.
+law return_search_verified_low_roots:
+  for +roots: +List<ReturnSearch.RootWitness>
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  {ReturnSearch.low_roots(roots) == True{} : Bool}
+
+# Guarantees: a positive Boolean board lookup in return closure is exact list membership.
+# Why it matters: discovered leaf coverage cannot be satisfied by an unrelated board.
+law return_search_contains_exact:
+  for +board: Game.Board
+  for +boards: +List<Game.Board>
+  for checked: {ReturnSearch.contains(board, boards) == True{} : Bool}
+  EqualitySpec.Member(Game.Board, board, boards)
 
 # Guarantees: a verified candidate assigns the same placement to repeated visible turns across all return programs.
 # Why it matters: branch-local placements cannot masquerade as one board/bag/current-piece policy.

@@ -82,6 +82,7 @@ import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Tetris/FiveBag.bend as FiveBagSpec
 import ./Proofs/ReturnSearch.bend as ReturnSearchProof
+import ./Tetris/ReturnSearch.bend as ReturnSearch
 
 # 01. Game setup and shapes
 
@@ -827,6 +828,12 @@ def Laws.fixed_order_unbounded_play(reverse, repetitions):
 def Laws.return_search_caps():
   ({==}, {==})
 
+def Laws.return_search_direct_catalog_equiv(piece, turn):
+  ReturnSearchProof.direct_scan(piece, turn)
+
+def Laws.return_search_duplicate_sound(state, other, move, lines, count, checked):
+  ReturnSearchProof.duplicate_sound(state, other, move, lines, count, checked)
+
 def Laws.return_search_replays(tree, state, accepted):
   ReturnSearchProof.replay(tree, state, accepted)
 
@@ -843,6 +850,13 @@ def Laws.return_search_verified_entry(roots, checked):
 
 def Laws.return_search_verified_roots(roots, checked):
   ReturnSearchProof.checked_roots(roots, checked)
+
+def Laws.return_search_verified_low_roots(roots, checked):
+  ReturnSearchProof.roots_are_low(roots, ReturnSearch.root_boards(roots),
+    ReturnSearchProof.checked_roots(roots, checked))
+
+def Laws.return_search_contains_exact(board, boards, checked):
+  ReturnSearchProof.contains_sound(board, boards, checked)
 
 def Laws.return_search_verified_choices(roots, checked):
   ReturnSearchProof.checked_choices(roots, checked)

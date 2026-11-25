@@ -26,6 +26,14 @@ law forged_o_return_rejected:
 def forged_o_return_rejected():
   {==}
 
+# A successful return program rooted at height two is outside the target set.
+law tall_return_root_rejected:
+  {S.check_roots([
+    S.RootWitness{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, one_o_return()}],
+    [G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}]) == False{} : Bool}
+def tall_return_root_rejected():
+  {==}
+
 # The empty target at time zero is not a return program.
 law empty_cannot_finish_immediately:
   {S.accept(R.Finish{}, G.State{G.empty(), 0}) == False{} : Bool}

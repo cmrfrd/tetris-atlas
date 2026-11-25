@@ -81,12 +81,30 @@ whole-family repeated-turn consistency check. The recursive AND/OR search still
 repeats states and may build large return trees. Reducing that work is the next
 material performance problem.
 
+The active scan now generates columns directly inside its rotation loop, rather
+than allocating the full reduced action list before playing each move. A Bend
+law proves that this produces exactly the same ordered placement list as the
+reference action-list scan for every piece and turn. At fuel 36 with four native
+threads, two paired runs took 8.47/8.48 seconds for the list scan and 7.11/7.13
+seconds for the direct scan; user CPU time was 28.34/28.36 versus 23.65/23.66
+seconds. Both reported UNKNOWN. A separate peak-RSS sample was 2,277,376 bytes
+for each, with the same two-line result. This is a roughly 16% improvement on
+this bounded pilot, not a throughput claim for deep eight-bag closure. A
+one-thread direct-scan run at fuel 36 also returned the same UNKNOWN in 24.23
+wall seconds, with 1,671,168 bytes peak RSS; no complete candidate existed for
+serial/parallel certificate comparison.
+
 The public ReturnSearch laws in `LAWS.bend` prove that acceptance entails the
 existing exact return meaning, the root/edge height checks, nonempty progress,
-the 56-placement cap, and the three final verifier components. They do not yet
-prove that all verified return trees compose to one infinite-play strategy;
-that is a named obligation in [OBLIGATIONS.md](OBLIGATIONS.md). The current proof
+the 56-placement cap, and the three final verifier components. They also prove
+that a positive duplicate comparison entails exact successor and line-count
+equality, and that a positive board lookup entails exact list membership.
+They do not yet prove that all verified return trees compose to one
+infinite-play strategy; that is a named obligation in
+[OBLIGATIONS.md](OBLIGATIONS.md). The current proof
 checker checks statements; `Examples/ReturnSearch.bend` contains an accepted
-one-piece, two-line return and several rejected cases. Native Bend parallel
-execution alone is not a proof.
+one-piece, two-line return and several rejected cases. A new root-domain law
+also proves every verified root has exhausted bag state and height at most one;
+a working return tree rooted at height two is rejected from that family. Native
+Bend parallel execution alone is not a proof.
 Host shell remains only for bounded invocation and the external compiler.
