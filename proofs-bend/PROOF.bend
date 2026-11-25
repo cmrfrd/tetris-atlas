@@ -907,4 +907,4 @@ def Laws.return_skip_dead_draw(fuel, beam, turn, piece, left):
   ReturnSearchProof.skip_dead_draw(fuel, beam, turn, piece, left)
 
 def Laws.return_diagnostic_selection(beam, turn, piece):
-  ReturnDiagnosticsProof.selection(beam, turn, piece)
+  ReturnDiagnosticsProof.direct_selection(beam, turn, piece)

@@ -22,10 +22,28 @@ def scan_one(move: P.AtlasMove, result: G.Outcome, prior: Scan) -> Scan:
       scan_played(move, state, lines, placements, 1n+generated, in_band, S.within(state))
     case _ Scan{placements, generated, in_band}: Scan{placements, 1n+generated, in_band}
 
+# List-based reference for checking the direct scan and its funnel counts.
 def scan(+turn: G.Turn, moves: +List<P.AtlasMove>, counts: Scan) -> Scan:
   match moves:
     case Nil{}: counts
     case Con{+move, tail}: scan(turn, tail, scan_one(move, P.play_move(turn, move), counts))
+
+def scan_columns(count: Nat, +column: Nat, +rotation: G.Rotation, +turn: G.Turn, counts: Scan) -> Scan:
+  match count:
+    case 0n: counts
+    case 1n+more:
+      +move : P.AtlasMove = P.AtlasMove{rotation, column}
+      scan_columns(more, 1n+column, rotation, turn, scan_one(move, P.play_move(turn, move), counts))
+
+def scan_rotations(rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn, counts: Scan) -> Scan:
+  match rotations:
+    case Nil{}: counts
+    case Con{+rotation, rest}:
+      scan_rotations(rest, piece, turn,
+        scan_columns(Pre.starts(G.shape(piece, rotation)), 0n, rotation, turn, counts))
+
+def scan_turn(+piece: G.Piece, turn: G.Turn) -> Scan:
+  scan_rotations(Pre.rotations(piece), piece, turn, Scan{[], 0n, 0n})
 
 def select(width: Nat, choices: +List<S.Placement>) -> +List<S.Placement>:
   match width:
@@ -98,8 +116,7 @@ def choices_ready(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, +left: 
 def generate(+fuel: Nat, beam: Nat, +turn: G.Turn, +piece: G.Piece, left: Nat,
   at: Position, stack: +List<Frame>) -> Machine & Observation:
   match fuel:
-    case 3n+more: choices_ready(3n+more, beam, turn, piece, left, stack,
-      scan(turn, Pre.actions(piece), Scan{[], 0n, 0n}))
+    case 3n+more: choices_ready(3n+more, beam, turn, piece, left, stack, scan_turn(piece, turn))
     case _: reply_now(S.Missing{}, stack, At{at, FuelCut{}})
 
 def stop_move(at: Position, retried: Bool, stack: +List<Frame>) -> Machine & Observation:

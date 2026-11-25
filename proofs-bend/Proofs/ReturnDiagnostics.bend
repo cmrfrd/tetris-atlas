@@ -59,3 +59,35 @@ def selection(+beam: Nat, +turn: G.Turn, +piece: G.Piece) ->
       Equal.cong(+List<S.Placement>, +List<S.Placement>, choices => D.select(1n+room, choices),
         placements(D.scan(turn, Pre.actions(piece), D.Scan{[], 0n, 0n})),
         S.scan(Pre.actions(piece), turn, []), fold(turn, Pre.actions(piece), D.Scan{[], 0n, 0n}))
+
+def direct_columns(+count: Nat, +column: Nat, +rotation: G.Rotation,
+  +tail: +List<P.AtlasMove>, +turn: G.Turn, +prior: D.Scan) ->
+  {D.scan(turn, Pre.columns(count, column, rotation, tail), prior) ==
+    D.scan(turn, tail, D.scan_columns(count, column, rotation, turn, prior)) : D.Scan}:
+  match count:
+    case 0n: {==}
+    case 1n+more:
+      +move : P.AtlasMove = P.AtlasMove{rotation, column}
+      direct_columns(more, 1n+column, rotation, tail, turn,
+        D.scan_one(move, P.play_move(turn, move), prior))
+
+def direct_rotations(+rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn, +prior: D.Scan) ->
+  {D.scan(turn, Pre.rotation_actions(rotations, piece), prior) ==
+    D.scan_rotations(rotations, piece, turn, prior) : D.Scan}:
+  match rotations:
+    case Nil{}: {==}
+    case Con{+rotation, +rest}:
+      +count = Pre.starts(G.shape(piece, rotation))
+      +after = D.scan_columns(count, 0n, rotation, turn, prior)
+      Equal.trans(D.Scan,
+        D.scan(turn, Pre.columns(count, 0n, rotation, Pre.rotation_actions(rest, piece)), prior),
+        D.scan(turn, Pre.rotation_actions(rest, piece), after),
+        D.scan_rotations(rest, piece, turn, after),
+        direct_columns(count, 0n, rotation, Pre.rotation_actions(rest, piece), turn, prior),
+        direct_rotations(rest, piece, turn, after))
+
+def direct_selection(+beam: Nat, +turn: G.Turn, +piece: G.Piece) ->
+  {D.select(beam, placements(D.scan_turn(piece, turn))) == S.search_placements(beam, turn, piece) : +List<S.Placement>}:
+  %direct_rotations(Pre.rotations(piece), piece, turn, D.Scan{[], 0n, 0n}) :
+    {D.select(beam, placements(_)) == S.search_placements(beam, turn, piece) : +List<S.Placement>}
+  selection(beam, turn, piece)

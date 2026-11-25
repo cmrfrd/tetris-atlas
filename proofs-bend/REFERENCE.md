@@ -166,6 +166,16 @@ has a checked equivalence law with the fast search, and the finite examples
 compare the diagnostic and fast answers on a complete positive witness and a
 fuel-limited failure. Positive candidates pass through the same Bend verifier.
 
+The diagnostic producer scans representative rotations and columns directly.
+The Bend proof equates the complete counted scan with the action-list fold,
+including candidate order, generated moves and moves inside the height band.
+On four threads at width eight and fuel 1,024, 240 fixed slices over seven
+opening lanes took 5.17 and 5.10 wall seconds before the change and 4.29 and
+3.83 after it. User CPU fell from 17.28 and 16.50 seconds to 11.21 and 11.53.
+The checkpoint receipts matched byte for byte, including every histogram bin.
+Fusing the last-placement transitions and delaying histogram updates also
+matched the receipts, but their timing overlapped or regressed against controls.
+
 ### Search trials
 
 At structural fuel 32, the native first-piece split gave the same UNKNOWN on

@@ -2170,6 +2170,5 @@ law return_diagnostic_selection:
   for +beam: Nat
   for +turn: Game.Turn
   for +piece: Game.Piece
-  {ReturnDiagnostics.select(beam, ReturnDiagnosticsProof.placements(
-    ReturnDiagnostics.scan(turn, Predecessor.actions(piece), ReturnDiagnostics.Scan{[], 0n, 0n}))) ==
+  {ReturnDiagnostics.select(beam, ReturnDiagnosticsProof.placements(ReturnDiagnostics.scan_turn(piece, turn))) ==
     ReturnSearch.search_placements(beam, turn, piece) : +List<ReturnSearch.Placement>}
