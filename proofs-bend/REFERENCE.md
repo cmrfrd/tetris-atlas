@@ -108,7 +108,9 @@ each legal leaf directly against the exact starting states of the return bank.
 Every root starts with an exhausted bag and height at most one. The composition
 law connects verified families to the existing return-bank induction for all
 finite legal draw prefixes from the actual initial state. The policy lookup law
-shows one function of the visible turn reproduces each recorded choice.
+shows one function of the visible turn reproduces each recorded choice. The
+entry tree exposes the same choices from actual init and from the exhausted
+empty restart because refill gives the same first draw.
 `Examples/ReturnSearch.bend` checks a two-line return and rejects using the same
 board with the wrong bag as the restart state. A concrete verified family and
 the Rust engine bridge remain open.

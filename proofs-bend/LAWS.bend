@@ -2076,3 +2076,12 @@ law return_search_verified_lookup:
   for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
   for recorded: EqualitySpec.Member(ReturnSearch.Choice, ReturnSearch.Choice{turn, move}, ReturnSearch.all_choices(roots, []))
   {Policy.choose(ReturnChoice.rules(ReturnSearch.all_choices(roots, [])), turn) == move : Policy.AtlasMove}
+
+# Guarantees: replaying the empty-board entry from a new game exposes exactly
+# the same visible turns and moves as replaying it from an exhausted bag.
+# Why it matters: the policy recorded for the empty restart covers actual init.
+law return_search_entry_choices:
+  for +tree: Return.ReturnTree
+  for +prior: +List<ReturnSearch.Choice>
+  {ReturnSearch.choices(tree, Game.init(), prior) ==
+    ReturnSearch.choices(tree, Game.State{Game.empty(), 0}, prior) : +List<ReturnSearch.Choice>}

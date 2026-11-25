@@ -875,3 +875,6 @@ def Laws.return_search_verified_new_game(pieces, roots, checked):
 def Laws.return_search_verified_lookup(roots, turn, move, checked, recorded):
   ReturnChoice.choose_member(ReturnSearch.all_choices(roots, []), turn, move,
     ReturnSearchProof.checked_choices(roots, checked), recorded)
+
+def Laws.return_search_entry_choices(tree, prior):
+  ReturnChoice.entry_choices(tree, prior)

@@ -4,6 +4,7 @@ import ../Tetris/Policy.bend as P
 import ../Tetris/ReturnSearch.bend as S
 import ../Tetris/Equality.bend as Exact
 import ../Tetris/ReturnDag.bend as Dag
+import ../Tetris/Return.bend as R
 import ./Equality.bend as E
 import ./Policy.bend as Policy
 import ./ReturnDag.bend as D
@@ -118,3 +119,14 @@ def choose_member(+choices: +List<S.Choice>, +turn: G.Turn, +move: P.AtlasMove,
           choose_tail(turn, move, key, first, tail, P.turn_same(turn, key), {==},
             compatible_member(head, wanted, tail, E.and_left(compatible, later, checked), rest),
             unit => choose_member(tail, turn, move, E.and_right(compatible, later, checked), rest))
+
+# The entry tree is stored under empty with an exhausted bag. Refill makes
+# its complete list of visible choices identical when replayed from init.
+def entry_choices(+tree: R.ReturnTree, +prior: +List<S.Choice>) ->
+  {S.choices(tree, G.init(), prior) == S.choices(tree, G.State{G.empty(), 0}, prior) : +List<S.Choice>}:
+  match tree:
+    case R.Finish{}: {==}
+    case R.Respond{R.ReturnEdge{om, on, ot}, R.ReturnEdge{im, inn, it},
+                   R.ReturnEdge{sm, sn, st}, R.ReturnEdge{zm, zn, zt},
+                   R.ReturnEdge{tm, tn, tt}, R.ReturnEdge{lm, ln, lt},
+                   R.ReturnEdge{jm, jn, jt}}: {==}
