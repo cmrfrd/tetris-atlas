@@ -176,6 +176,14 @@ The checkpoint receipts matched byte for byte, including every histogram bin.
 Fusing the last-placement transitions and delaying histogram updates also
 matched the receipts, but their timing overlapped or regressed against controls.
 
+The 60-second diagnostic pilots held width eight, four threads and fuel 1,024
+fixed. At their last checkpoints near 58 seconds, the original scan had tried
+95,816,294 placements and the direct scan had tried 131,709,575. Direct returns
+rose from 542 to 697. Both runs reached the eighth bag and left all seven
+opening draws open. The direct-scan histogram around 30 seconds recorded
+47,207,414 horizon cutoffs, zero fuel cutoffs and 444 target hits at bag eight.
+These pilots measure throughput and where the search spends work.
+
 ### Search trials
 
 At structural fuel 32, the native first-piece split gave the same UNKNOWN on
