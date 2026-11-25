@@ -42,8 +42,12 @@ while :; do
     fi
     attempt=$(mktemp "$artifact_dir/return-attempt.XXXXXX")
     reason="$attempt.reason"
-    record "attempt fuel=$fuel"
-    "$binary" "$fuel" +RTS --threads "$threads" > "$attempt" 2>&1 &
+    stream="$attempt.pipe"
+    mkfifo "$stream"
+    record "attempt fuel=$fuel run_seconds=$((now - started))"
+    tee -a "$receipt" "$attempt" < "$stream" &
+    logger=$!
+    "$binary" "$fuel" +RTS --threads "$threads" > "$stream" 2>&1 &
     child=$!
     attempt_started=$(date +%s)
     (
@@ -71,7 +75,8 @@ while :; do
                 exit 0
             fi
             if [ "$now" -ge "$next_report" ]; then
-                record "running fuel=$fuel elapsed_seconds=$((now - attempt_started)) rss_kib=$rss peak_kib=$peak"
+                cpu=$(ps -o time= -p "$child" 2>/dev/null | tr -d ' ')
+                record "running fuel=$fuel run_seconds=$((now - started)) elapsed_seconds=$((now - attempt_started)) cpu_time=${cpu:-unavailable} rss_kib=$rss peak_kib=$peak"
                 next_report=$((now + 60))
             fi
             sleep 1
@@ -82,8 +87,8 @@ while :; do
 
     status=0
     wait "$child" || status=$?
+    wait "$logger"
     wait "$monitor" 2>/dev/null || :
-    tee -a "$receipt" < "$attempt"
     elapsed=$(($(date +%s) - attempt_started))
     record "exit=$status elapsed_seconds=$elapsed"
     if [ -f "$reason" ]; then tee -a "$receipt" < "$reason"; fi
@@ -93,7 +98,7 @@ while :; do
     if grep -q '^CHECKED_RETURN_CANDIDATE roots=' "$attempt"; then success=1; fi
     unknown=0
     if grep -q '^UNKNOWN:' "$attempt"; then unknown=1; fi
-    rm -f "$attempt" "$reason"
+    rm -f "$attempt" "$reason" "$stream"
 
     if [ "$limited" -eq 1 ]; then
         record "UNKNOWN: search hit a resource limit"

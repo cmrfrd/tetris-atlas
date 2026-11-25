@@ -84,6 +84,7 @@ import ./Tetris/FiveBag.bend as FiveBagSpec
 import ./Proofs/ReturnSearch.bend as ReturnSearchProof
 import ./Proofs/ReturnPlacement.bend as ReturnPlacement
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
 # 01. Game setup and shapes
@@ -878,3 +879,9 @@ def Laws.return_search_verified_lookup(roots, turn, move, checked, recorded):
 
 def Laws.return_search_entry_choices(tree, prior):
   ReturnChoice.entry_choices(tree, prior)
+
+def Laws.return_rounds_start_equiv(fuel, piece, state):
+  ReturnRoundsProof.start_equiv(fuel, piece, state)
+
+def Laws.return_rounds_batch_equiv(steps, lane):
+  ReturnRoundsProof.batch_equiv(steps, lane)

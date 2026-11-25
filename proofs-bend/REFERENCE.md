@@ -62,7 +62,21 @@ four Bend CPU threads by default. It starts at `SEARCH_FUEL`, then increments
 the structural budget by four after each completed UNKNOWN. Its receipt under
 ignored `../artifacts/` records each started budget, terminal result, elapsed
 time and sampled peak RSS. The path and these events stream to the terminal.
-Each long attempt also prints current and peak sampled RSS every minute.
+Each long attempt prints cumulative process CPU time and current and peak
+sampled RSS every minute. This keeps long batches observable before their
+search results are available.
+The native entry pauses after a batch of up to four first placements per
+piece. It prints the cumulative trials for that root, the candidates still
+queued across open branches, and each branch's status. A branch marked
+`exhausted` ran out of choices or structural fuel for this attempt. Finishing
+a branch can remove queued choices without trying them. These counts do not
+include moves inside subtrees and cannot estimate global work remaining.
+The branch initialization and batch equivalence laws show that checkpointing
+preserves the original ordered branch answer and structural fuel.
+Four-thread fuel-36 pilots took 7.18/7.69 seconds before checkpoints and
+7.51/7.49 seconds with checkpoints. One fuel-40 comparison took 35.28 versus
+35.86 seconds and 116.03 versus 116.52 user CPU seconds. All runs reported
+UNKNOWN. Fuel-40 peak RSS was 2,277,376 versus 2,359,296 bytes.
 Structural fuel bounds recursion and backtracking, while the game horizon
 stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
 A detached run can stage the compiled binary and

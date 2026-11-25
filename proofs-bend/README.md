@@ -37,11 +37,14 @@ runs successive Bend search budgets, starting at `SEARCH_FUEL` and increasing
 by four after each completed UNKNOWN. The whole run has an eight-hour wall cap,
 four native threads and a 6 GiB observed RSS cap by default. This structural
 budget is separate from the fixed eight-bag game horizon. The runner prints
-the receipt path at startup and records each attempt, its final result and
-one memory sample per minute while it runs. Follow the receipt with
-`tail -f <receipt-path>` from a second terminal. The search currently reports
-progress at attempt boundaries. The receipt contains no placements.
-A cap hit or UNKNOWN leaves closure unresolved.
+the receipt path at startup. Follow it with `tail -f <receipt-path>`.
+The native search reports solved and pending roots, the current root's height,
+first placements tried and queued, and the status of all seven first-piece
+branches. The watchdog reports elapsed time, CPU time and sampled memory once
+a minute.
+First placement counts cover the current root and fuel attempt. The receipt
+contains counts only, with no move records. A cap hit or UNKNOWN leaves
+closure unresolved.
 
 ## Source layout
 

@@ -41,6 +41,8 @@ import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Tetris/ReturnRounds.bend as ReturnRounds
+import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
 # 01. Game setup and shapes
@@ -2085,3 +2087,20 @@ law return_search_entry_choices:
   for +prior: +List<ReturnSearch.Choice>
   {ReturnSearch.choices(tree, Game.init(), prior) ==
     ReturnSearch.choices(tree, Game.State{Game.empty(), 0}, prior) : +List<ReturnSearch.Choice>}
+
+# Guarantees: the first-piece checkpoint starts with the original draw result.
+# Why it matters: telemetry does not change bag choice, move order or fuel.
+law return_rounds_start_equiv:
+  for +fuel: Nat
+  for +piece: Game.Piece
+  for +state: Game.State
+  {ReturnRoundsProof.remaining(ReturnRounds.lane(piece, 1n+fuel, state)) ==
+    ReturnSearch.solve(fuel, ReturnSearch.Drawn{piece, Game.draw(state, piece), ReturnSearch.placement_cap()}) : ReturnSearch.Answer}
+
+# Guarantees: every checkpoint batch preserves the exact pending branch answer.
+# Why it matters: stopping to report work does not change the return tree.
+law return_rounds_batch_equiv:
+  for +steps: Nat
+  for +lane: ReturnRounds.Lane
+  {ReturnRoundsProof.remaining(ReturnRounds.lane_batch(steps, lane)) ==
+    ReturnRoundsProof.remaining(lane) : ReturnSearch.Answer}

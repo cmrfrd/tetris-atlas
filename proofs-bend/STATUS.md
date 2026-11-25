@@ -41,7 +41,10 @@ A native pilot at structural fuel 32 returned UNKNOWN on one and four threads.
 Four threads reduced wall time from 7.32 to 2.30 seconds, with peak RSS 1.67
 versus 2.21 MB. The eight-hour runner now tries successive fuel values so a
 time-limited run retains completed-budget evidence. It reports elapsed time
-and sampled RSS every minute during long attempts. The present search
+and sampled RSS every minute during long attempts. Live Bend progress also
+records root counts and heights, first-piece branch status, and placements
+tried and queued at the first move of each root. The subtree solver runs as
+before, with checked equivalence for the batch checkpoints. The present search
 recomputes overlapping subgames and can retain large response trees. The
 eight-bag depth cap gives no practical fixed memory guarantee.
 
