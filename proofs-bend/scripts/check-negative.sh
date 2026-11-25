@@ -169,12 +169,12 @@ cat > "$scratch/return-budget-without-cap.bend" <<'BEND'
 import Base
 import ../../proofs-bend/Tetris/State.bend as S
 import ../../proofs-bend/Tetris/History.bend as H
-import ../../proofs-bend/Tetris/ReturnBudget.bend as B
+import ../../proofs-bend/Tetris/Potential.bend as B
 import ../../proofs-bend/Examples/ReturnBudget.bend as E
 law omit_terminal_cap:
   S.BoardValid(S.state_board(E.start())) &
   H.GameHistory(E.records(),E.start(),E.end()) &
-  {B.prunable(S.state_board(E.start()),1n,1n) == False{} : Bool}
+  {B.prunable_to(S.state_board(E.start()),1n,1n) == False{} : Bool}
 def omit_terminal_cap():
   (({==},{==}),({==},{==}),{==})
 BEND

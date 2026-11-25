@@ -13,6 +13,20 @@ type Step is Data:
   Reached{state: Game.State}
   Advanced{state: Game.State, cursor: Cursor}
 
+def length(rows: +List<Dag.DagNode>) -> Nat:
+  List.length(&2,Dag.DagNode,rows)
+
+# Position zero is the newest row; retain its suffix for checked continuation.
+def at(offset: Nat, rows: +List<Dag.DagNode>) -> Maybe<&2, Cursor>:
+  match offset rows:
+    case _ Nil{}: None{}
+    case 0n Con{row, older}: Some{Cursor{row, older}}
+    case 1n+p Con{row, older}: at(p, older)
+
+# Fixed-width files put the oldest row in byte slot zero.
+def byte_offset(zero_based_id: Nat) -> Nat:
+  Nat.mul(104n, zero_based_id)
+
 def node(cursor: Cursor) -> Dag.DagNode:
   Cursor{row, older} = cursor
   row

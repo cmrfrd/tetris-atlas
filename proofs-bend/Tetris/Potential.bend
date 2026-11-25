@@ -51,8 +51,12 @@ def deficits(+mask: U32, board: G.Board) -> G.Board:
 def value_spec(+board: G.Board) -> Nat:
   C.total(deficits(required_spec(board),board))
 
+# Necessary budget for histories whose terminal potential is at most cap.
+def prunable_to(board: G.Board, depth: Nat, cap: Nat) -> Bool:
+  Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),value(board))
+
 def prunable(board: G.Board, depth: Nat) -> Bool:
-  Nat.is_lt(Nat.mul(depth,4n),value(board))
+  prunable_to(board,depth,0n)
 
 def cleared_value(cleared: G.Board & Nat) -> Nat:
   (board, count) = cleared

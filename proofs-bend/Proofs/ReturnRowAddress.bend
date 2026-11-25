@@ -4,7 +4,6 @@ import ../Tetris/Policy.bend as Policy
 import ../Tetris/Return.bend as Return
 import ../Tetris/ReturnCursor.bend as Cursor
 import ../Tetris/ReturnDag.bend as Dag
-import ../Tetris/ReturnRowAddress.bend as Row
 import ./Arithmetic.bend as Arithmetic
 import ./Equality.bend as Equality
 import ./ReturnDag.bend as DagProof
@@ -12,19 +11,19 @@ import ./ReturnDag.bend as DagProof
 def HeadId(rows: +List<Dag.DagNode>) -> Type:
   match rows:
     case Nil{}: Unit
-    case Con{head, older}: {Dag.identity(head) == 1n+Row.length(older) : Nat}
+    case Con{head, older}: {Dag.identity(head) == 1n+Cursor.length(older) : Nat}
 
 def succ(n: Nat) -> Nat:
   1n+n
 
 def next_id(+id: Nat, +older: +List<Dag.DagNode>, ordered: {Dag.ordered(id, older) == True{} : Bool},
-  previous: HeadId(older)) -> {id == 1n+Row.length(older) : Nat}:
+  previous: HeadId(older)) -> {id == 1n+Cursor.length(older) : Nat}:
   match id older:
-    case 0n _: Empty.absurd({0n == 1n+Row.length(older) : Nat}, Arithmetic.false_true(ordered))
+    case 0n _: Empty.absurd({0n == 1n+Cursor.length(older) : Nat}, Arithmetic.false_true(ordered))
     case 1n+ +p Nil{}: Equal.cong(Nat, Nat, n => 1n+n, p, 0n, DagProof.nat_sound(p, 0n, ordered))
     case 1n+ +p Con{+head, +rest}:
       +old = Dag.identity(head)
-      +length = succ(Row.length(rest))
+      +length = succ(Cursor.length(rest))
       Equal.cong(Nat, Nat, n => 1n+n, p, length,
         Equal.trans(Nat, p, old, length, DagProof.nat_sound(p, old, ordered), previous))
 
@@ -66,13 +65,13 @@ def smaller_different(+id: Nat, +skip: Nat) -> {Nat.is_eq(id, 1n+Nat.add(skip, i
       smaller_different(p, skip)
 
 def positional(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.ReturnTarget,
-  +checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Row.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
-  {Cursor.find(rows, 1n+id) == Row.at(skip, rows) : Maybe<&2, Cursor.Cursor>}:
+  +checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Cursor.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
+  {Cursor.find(rows, 1n+id) == Cursor.at(skip, rows) : Maybe<&2, Cursor.Cursor>}:
   match skip rows:
     case _ Nil{}: {==}
     case 0n Con{+head, +older}:
       +key = Dag.identity(head)
-      +count = succ(Row.length(older))
+      +count = succ(Cursor.length(older))
       +known = Equal.trans(Nat, key, count, 1n+id, head_id(Con{head, older}, goal, checked), sized)
       %Equal.sym(Nat, key, 1n+id, known) :
         {Cursor.choose(Nat.is_eq(1n+id, _), Cursor.Cursor{head, older}, unit => Cursor.find(older, 1n+id)) ==
@@ -83,15 +82,15 @@ def positional(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.Re
       {==}
     case 1n+ +p Con{+head, +older}:
       +key = Dag.identity(head)
-      +count = succ(Row.length(older))
+      +count = succ(Cursor.length(older))
       +target = succ(Nat.add(p, 1n+id))
       +known = Equal.trans(Nat, key, count, target, head_id(Con{head, older}, goal, checked), sized)
       %Equal.sym(Nat, key, target, known) :
         {Cursor.choose(Nat.is_eq(1n+id, _), Cursor.Cursor{head, older}, unit => Cursor.find(older, 1n+id)) ==
-          Row.at(p, older) : Maybe<&2, Cursor.Cursor>}
+          Cursor.at(p, older) : Maybe<&2, Cursor.Cursor>}
       %Equal.sym(Bool, Nat.is_eq(1n+id, target), False{}, smaller_different(1n+id, p)) :
         {Cursor.choose(_, Cursor.Cursor{head, older}, unit => Cursor.find(older, 1n+id)) ==
-          Row.at(p, older) : Maybe<&2, Cursor.Cursor>}
+          Cursor.at(p, older) : Maybe<&2, Cursor.Cursor>}
       positional(p, older, id, goal, Equality.and_right(Dag.local(head, older, goal), Dag.check(older, goal), checked),
         Equal.cong(Nat, Nat, n => Arithmetic.predecessor(n), count, target, sized))
 
@@ -111,10 +110,10 @@ def subtract_added(+skip: Nat, +id: Nat) -> {Nat.sub(Nat.add(skip, id), id) == s
       subtract_added(skip, p)
 
 def address(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.ReturnTarget,
-  checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Row.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
-  {Cursor.find(rows, 1n+id) == Row.at(Nat.sub(Row.length(rows), 1n+id), rows) : Maybe<&2, Cursor.Cursor>}:
-  %Equal.sym(Nat, Row.length(rows), Nat.add(skip, 1n+id), sized) :
-    {Cursor.find(rows, 1n+id) == Row.at(Nat.sub(_, 1n+id), rows) : Maybe<&2, Cursor.Cursor>}
+  checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Cursor.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
+  {Cursor.find(rows, 1n+id) == Cursor.at(Nat.sub(Cursor.length(rows), 1n+id), rows) : Maybe<&2, Cursor.Cursor>}:
+  %Equal.sym(Nat, Cursor.length(rows), Nat.add(skip, 1n+id), sized) :
+    {Cursor.find(rows, 1n+id) == Cursor.at(Nat.sub(_, 1n+id), rows) : Maybe<&2, Cursor.Cursor>}
   %Equal.sym(Nat, Nat.sub(Nat.add(skip, 1n+id), 1n+id), skip, subtract_added(skip, 1n+id)) :
-    {Cursor.find(rows, 1n+id) == Row.at(_, rows) : Maybe<&2, Cursor.Cursor>}
+    {Cursor.find(rows, 1n+id) == Cursor.at(_, rows) : Maybe<&2, Cursor.Cursor>}
   positional(skip, rows, id, goal, checked, sized)

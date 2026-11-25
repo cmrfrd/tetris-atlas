@@ -3,7 +3,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/History.bend as H
 import ../Tetris/State.bend as S
 import ../Tetris/Potential.bend as P
-import ../Tetris/ReturnBudget.bend as B
 
 def start() -> G.State:
   G.State{G.Board{2,7,3,3,1,1,1,1,0,0},2}
@@ -21,8 +20,8 @@ law tight_nonzero_endpoint:
   H.GameHistory(records(),start(),end()) &
   {P.value(S.state_board(start())) == 6n : Nat} &
   {P.value(S.state_board(end())) == 2n : Nat} &
-  {B.prunable(S.state_board(start()),1n,2n) == False{} : Bool} &
-  {B.prunable(S.state_board(start()),1n,1n) == True{} : Bool}
+  {P.prunable_to(S.state_board(start()),1n,2n) == False{} : Bool} &
+  {P.prunable_to(S.state_board(start()),1n,1n) == True{} : Bool}
 
 def tight_nonzero_endpoint():
   (({==},{==}),({==},{==}),{==},{==},{==},{==})

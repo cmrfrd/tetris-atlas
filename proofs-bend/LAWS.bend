@@ -26,13 +26,11 @@ import ./Tetris/Return.bend as Return
 import ./Tetris/ReturnDag.bend as ReturnDag
 import ./Tetris/ReturnBank.bend as ReturnBank
 import ./Tetris/ReturnCursor.bend as ReturnCursor
-import ./Tetris/ReturnRowAddress.bend as ReturnRowAddress
 import ./Tetris/ReturnGraphBank.bend as ReturnGraphBank
 import ./Tetris/SharedReturnGraph.bend as SharedReturnGraph
 import ./Tetris/BoundedReturnDag.bend as BoundedReturnDag
 import ./Tetris/Solid.bend as Solid
 import ./Tetris/Potential.bend as Potential
-import ./Tetris/ReturnBudget.bend as ReturnBudget
 import ./Proofs/RegionalBudget.bend as RegionalBudget
 import ./Proofs/FloorBarrier.bend as FloorBarrier
 import ./Tetris/BoundaryKey.bend as BoundaryKey
@@ -1367,9 +1365,9 @@ law return_graph_row_address:
   for +zero_based_id: Nat
   for +goal: Return.ReturnTarget
   for checked: {ReturnDag.check(rows, goal) == True{} : Bool}
-  for sized: {ReturnRowAddress.length(rows) == Nat.add(newer, 1n+zero_based_id) : Nat}
+  for sized: {ReturnCursor.length(rows) == Nat.add(newer, 1n+zero_based_id) : Nat}
   {ReturnCursor.find(rows, 1n+zero_based_id) ==
-    ReturnRowAddress.at(Nat.sub(ReturnRowAddress.length(rows), 1n+zero_based_id), rows) : Maybe<&2, ReturnCursor.Cursor>}
+    ReturnCursor.at(Nat.sub(ReturnCursor.length(rows), 1n+zero_based_id), rows) : Maybe<&2, ReturnCursor.Cursor>}
 
 # Guarantees: Every accepted bounded graph yields a nonempty checked online return tree from the exact requested state, with structural depth at most the supplied bound.
 # Why it matters: Early admitted target leaves may save work; existence of a finite return still does not establish safe-family closure.
@@ -1510,7 +1508,7 @@ law return_budget_sound:
   for history: History.GameHistory(records,start,end)
   for terminal: {Nat.is_le(Potential.value(State.state_board(end)),cap) == True{} : Bool}
   for within: {Nat.is_le(History.plays(records),depth) == True{} : Bool}
-  {ReturnBudget.prunable(State.state_board(start),depth,cap) == False{} : Bool}
+  {Potential.prunable_to(State.state_board(start),depth,cap) == False{} : Bool}
 
 # Guarantees: On every raw board and natural depth/cap, the filter is exactly cap plus four times depth strictly below the physical potential specification.
 # Why it matters: Equality remains unpruned, and an always-false filter must not satisfy only the no-false-rejection claim.
@@ -1518,14 +1516,14 @@ law return_budget_exact:
   for +board: Game.Board
   for +depth: Nat
   for +cap: Nat
-  {ReturnBudget.prunable(board,depth,cap) == Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),Potential.value_spec(board)) : Bool}
+  {Potential.prunable_to(board,depth,cap) == Nat.is_lt(Nat.add(cap,Nat.mul(depth,4n)),Potential.value_spec(board)) : Bool}
 
 # Guarantees: At terminal cap zero the new filter equals the existing solid-return potential cutoff on every raw board and depth.
 # Why it matters: The generalized interface preserves the earlier proved pruning contract.
 law return_budget_zero:
   for +board: Game.Board
   for +depth: Nat
-  {ReturnBudget.prunable(board,depth,0n) == Potential.prunable(board,depth) : Bool}
+  {Potential.prunable_to(board,depth,0n) == Potential.prunable(board,depth) : Bool}
 
 # Guarantees: Every natural-number local height/cell/deficit tuple satisfying the density equation and caps 40/48 has height at most seventeen.
 # Why it matters: This establishes the numeric local bound; deriving that contract from a regional controller and embedding it in Game remain separate obligations.

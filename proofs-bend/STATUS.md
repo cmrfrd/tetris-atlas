@@ -44,7 +44,9 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
-Maintenance in progress: reduced action enumeration now drives both native
+Maintenance in progress: two small modules were consolidated into ReturnCursor
+and Potential; their focused proofs and seven relocated mutation controls passed,
+along with 112,183 finite budget controls. Reduced action enumeration now drives both native
 producers. The new public completeness law, supporting proofs, five focused
 mutation controls, and exact 64-board/seven-piece successor comparisons passed.
 The native integration run reached DAG controls but hit a Bun worker crash on a

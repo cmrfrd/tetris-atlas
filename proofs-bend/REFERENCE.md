@@ -222,6 +222,11 @@ verdict or parsing failure as a rejected mathematical claim. Ordinary gates use
 For focused edit checks, `python3 scripts/check-mutations.py --match 'reduced-*'`
 runs only matching controls with fresh baselines; it does not replace `make test`.
 
+The cursor module also owns positional row access, row counts (through Base's
+list length), and fixed-width byte offsets. `Potential.prunable_to(board, depth,
+cap)` owns the endpoint-aware budget; `prunable(board, depth)` is its zero-cap
+specialization. Their proof subjects remain separately navigable in Proofs.
+
 ### Action enumeration
 
 `Predecessor.columns` supplies ascending column ranges. `candidates()` remains
