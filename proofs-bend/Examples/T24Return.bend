@@ -71,7 +71,7 @@ def t24_prefix_reaches():
 
 
 def absent(+depth: Nat) -> Q.EdgeProof(target(),None{},depth):
-  (R.ReturnEdge{P.AtlasMove{G.R0{},0n},G.init(),R.Finish{}},({==},{==}))
+  Q.absent(target(),depth)
 
 def leaf_state_1() -> G.State:
   G.State{G.Board{0,0,0,0,3,7,7,7,15,7},0}
@@ -1406,24 +1406,12 @@ def state_362() -> G.State:
   G.State{G.Board{0,0,0,0,1,3,1,0,0,0},111}
 
 def program_1() -> Q.TreeProof(target(),state_1(),1n):
-  Q.assemble_tree(state_1(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,1,1,3,7,3,1,1,7},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,3,1,1,7},0,G.J{}},17n,target(),0n,(leaf_state_7(),(0n,({==},leaf_7())))))
 
 def program_2() -> Q.TreeProof(target(),state_2(),1n):
-  Q.assemble_tree(state_2(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,15,7,7,31,15},0,G.L{}},0n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,3,7,15,7,7,31,15},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,15,7,7,31,15},0,G.L{}},0n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))))
 
 def program_3() -> Q.TreeProof(target(),state_3(),2n):
   Q.assemble_tree(state_3(),target(),1n,{==},
@@ -1436,14 +1424,8 @@ def program_3() -> Q.TreeProof(target(),state_3(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,15,7,3,3,15},32,G.J{}},17n,target(),1n,(state_2(),(0n,({==},program_2())))))
 
 def program_4() -> Q.TreeProof(target(),state_4(),1n):
-  Q.assemble_tree(state_4(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,0,1,15,7,7,31,15},0,G.Z{}},13n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,0,1,15,7,7,31,15},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,0,1,15,7,7,31,15},0,G.Z{}},13n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))))
 
 def program_5() -> Q.TreeProof(target(),state_5(),2n):
   Q.assemble_tree(state_5(),target(),1n,{==},
@@ -1476,14 +1458,8 @@ def program_7() -> Q.TreeProof(target(),state_7(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,15,7,3,3,15},40,G.J{}},17n,target(),2n,(state_6(),(0n,({==},program_6())))))
 
 def program_8() -> Q.TreeProof(target(),state_8(),1n):
-  Q.assemble_tree(state_8(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,1,0,3,15,7},0,G.S{}},15n,target(),0n,(leaf_state_7(),(0n,({==},leaf_7())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,1,1,3,1,0,3,15,7},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,1,0,3,15,7},0,G.S{}},15n,target(),0n,(leaf_state_7(),(0n,({==},leaf_7())))))
 
 def program_9() -> Q.TreeProof(target(),state_9(),2n):
   Q.assemble_tree(state_9(),target(),1n,{==},
@@ -1556,14 +1532,8 @@ def program_15() -> Q.TreeProof(target(),state_15(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,3,3,15},44,G.J{}},17n,target(),3n,(state_14(),(0n,({==},program_14())))))
 
 def program_16() -> Q.TreeProof(target(),state_16(),1n):
-  Q.assemble_tree(state_16(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,15,7,7,31,0},0,G.I{}},19n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,7,15,7,7,31,0},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,15,7,7,31,0},0,G.I{}},19n,target(),0n,(leaf_state_7(),(1n,({==},leaf_7())))))
 
 def program_17() -> Q.TreeProof(target(),state_17(),2n):
   Q.assemble_tree(state_17(),target(),1n,{==},
@@ -1720,24 +1690,12 @@ def opening_o() -> Q.EdgeProof(target(),Some{G.Turn{G.Board{0,0,0,0,1,3,1,0,0,0}
   Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,0,0,0},110,G.O{}},7n,target(),5n,(state_31(),(0n,({==},program_31()))))
 
 def program_32() -> Q.TreeProof(target(),state_32(),1n):
-  Q.assemble_tree(state_32(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{1,1,3,0,3,7,3,1,1,1},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{1,1,3,0,3,7,3,1,1,1},0,G.J{}},33n,target(),0n,(leaf_state_8(),(1n,({==},leaf_8())))))
 
 def program_33() -> Q.TreeProof(target(),state_33(),1n):
-  Q.assemble_tree(state_33(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,7,7,7,3,1,1,1},0,G.L{}},0n,target(),0n,(leaf_state_8(),(1n,({==},leaf_8())))),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,7,7,7,3,1,1,1},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,7,7,7,3,1,1,1},0,G.L{}},0n,target(),0n,(leaf_state_8(),(1n,({==},leaf_8())))))
 
 def program_34() -> Q.TreeProof(target(),state_34(),2n):
   Q.assemble_tree(state_34(),target(),1n,{==},
@@ -1750,24 +1708,12 @@ def program_34() -> Q.TreeProof(target(),state_34(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,3,7,3,1,1,1},32,G.J{}},33n,target(),1n,(state_33(),(0n,({==},program_33())))))
 
 def program_35() -> Q.TreeProof(target(),state_35(),1n):
-  Q.assemble_tree(state_35(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{7,3,3,1,0,1,3,1,1,1},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{7,3,3,1,0,1,3,1,1,1},0,G.J{}},7n,target(),0n,(leaf_state_37(),(0n,({==},leaf_37())))))
 
 def program_36() -> Q.TreeProof(target(),state_36(),1n):
-  Q.assemble_tree(state_36(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,1,3,7,3,3},0,G.Z{}},1n,target(),0n,(leaf_state_37(),(0n,({==},leaf_37())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,0,0,1,3,7,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,1,3,7,3,3},0,G.Z{}},1n,target(),0n,(leaf_state_37(),(0n,({==},leaf_37())))))
 
 def program_37() -> Q.TreeProof(target(),state_37(),2n):
   Q.assemble_tree(state_37(),target(),1n,{==},
@@ -1780,24 +1726,12 @@ def program_37() -> Q.TreeProof(target(),state_37(),2n):
     Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,1,3,1,1,1},8,G.J{}},7n,target(),1n,(state_36(),(0n,({==},program_36())))))
 
 def program_38() -> Q.TreeProof(target(),state_38(),1n):
-  Q.assemble_tree(state_38(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,3,7,7,1,3,1,1,1},0,G.L{}},10n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,3,7,7,1,3,1,1,1},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,3,7,7,1,3,1,1,1},0,G.L{}},10n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))))
 
 def program_39() -> Q.TreeProof(target(),state_39(),1n):
-  Q.assemble_tree(state_39(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,1,7,1,3,1,1,1},0,G.Z{}},12n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,1,7,1,3,1,1,1},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,1,7,1,3,1,1,1},0,G.Z{}},12n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))))
 
 def program_40() -> Q.TreeProof(target(),state_40(),2n):
   Q.assemble_tree(state_40(),target(),1n,{==},
@@ -1820,14 +1754,8 @@ def program_41() -> Q.TreeProof(target(),state_41(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,3,1,1,1},40,G.J{}},13n,target(),2n,(state_40(),(0n,({==},program_40())))))
 
 def program_42() -> Q.TreeProof(target(),state_42(),1n):
-  Q.assemble_tree(state_42(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,15,15,15,1,0,3,3},0,G.S{}},16n,target(),0n,(leaf_state_8(),(2n,({==},leaf_8())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,15,15,15,1,0,3,3},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,15,15,15,1,0,3,3},0,G.S{}},16n,target(),0n,(leaf_state_8(),(2n,({==},leaf_8())))))
 
 def program_43() -> Q.TreeProof(target(),state_43(),2n):
   Q.assemble_tree(state_43(),target(),1n,{==},
@@ -1860,24 +1788,12 @@ def program_45() -> Q.TreeProof(target(),state_45(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,7,15,1,0,3,3},36,G.J{}},33n,target(),2n,(state_44(),(0n,({==},program_44())))))
 
 def program_46() -> Q.TreeProof(target(),state_46(),1n):
-  Q.assemble_tree(state_46(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{1,7,15,3,7,15,7,0,3,3},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{1,7,15,3,7,15,7,0,3,3},0,G.J{}},37n,target(),0n,(leaf_state_13(),(1n,({==},leaf_13())))))
 
 def program_47() -> Q.TreeProof(target(),state_47(),1n):
-  Q.assemble_tree(state_47(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,3,3,3,1},0,G.Z{}},11n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,1,1,3,7,3,3,3,1},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,3,3,3,1},0,G.Z{}},11n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))))
 
 def program_48() -> Q.TreeProof(target(),state_48(),2n):
   Q.assemble_tree(state_48(),target(),1n,{==},
@@ -1890,14 +1806,8 @@ def program_48() -> Q.TreeProof(target(),state_48(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,15,7,0,3,3},8,G.J{}},37n,target(),1n,(state_47(),(1n,({==},program_47())))))
 
 def program_49() -> Q.TreeProof(target(),state_49(),1n):
-  Q.assemble_tree(state_49(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,1,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,1,3,1,0,3,3,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,1,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))))
 
 def program_50() -> Q.TreeProof(target(),state_50(),2n):
   Q.assemble_tree(state_50(),target(),1n,{==},
@@ -1930,14 +1840,8 @@ def program_52() -> Q.TreeProof(target(),state_52(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,3,1,0,3,3},12,G.J{}},37n,target(),2n,(state_51(),(1n,({==},program_51())))))
 
 def program_53() -> Q.TreeProof(target(),state_53(),1n):
-  Q.assemble_tree(state_53(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,3,7,15,15,3,1,0,3,3},0,G.S{}},16n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,7,15,15,3,1,0,3,3},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,7,15,15,3,1,0,3,3},0,G.S{}},16n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))))
 
 def program_54() -> Q.TreeProof(target(),state_54(),2n):
   Q.assemble_tree(state_54(),target(),1n,{==},
@@ -1980,24 +1884,12 @@ def program_57() -> Q.TreeProof(target(),state_57(),4n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,3,1,0,3,3},44,G.J{}},13n,target(),3n,(state_56(),(0n,({==},program_56())))))
 
 def program_58() -> Q.TreeProof(target(),state_58(),1n):
-  Q.assemble_tree(state_58(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{1,1,3,3,3,3,3,1,1,0},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,3,3,1,1,0},0,G.J{}},27n,target(),0n,(leaf_state_5(),(1n,({==},leaf_5())))))
 
 def program_59() -> Q.TreeProof(target(),state_59(),1n):
-  Q.assemble_tree(state_59(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,1,7,7,15,15,15,3,2},0,G.L{}},0n,target(),0n,(leaf_state_20(),(1n,({==},leaf_20())))),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,1,7,7,15,15,15,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,1,7,7,15,15,15,3,2},0,G.L{}},0n,target(),0n,(leaf_state_20(),(1n,({==},leaf_20())))))
 
 def program_60() -> Q.TreeProof(target(),state_60(),2n):
   Q.assemble_tree(state_60(),target(),1n,{==},
@@ -2010,24 +1902,12 @@ def program_60() -> Q.TreeProof(target(),state_60(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,7,7,7,7,3,3,2},32,G.J{}},25n,target(),1n,(state_59(),(0n,({==},program_59())))))
 
 def program_61() -> Q.TreeProof(target(),state_61(),1n):
-  Q.assemble_tree(state_61(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{15,3,1,7,7,7,7,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{15,3,1,7,7,7,7,3,3,2},0,G.J{}},32n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))))
 
 def program_62() -> Q.TreeProof(target(),state_62(),1n):
-  Q.assemble_tree(state_62(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,3,15,15,7,3,1,1,3,2},0,G.Z{}},5n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,15,15,7,3,1,1,3,2},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,15,15,7,3,1,1,3,2},0,G.Z{}},5n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))))
 
 def program_63() -> Q.TreeProof(target(),state_63(),2n):
   Q.assemble_tree(state_63(),target(),1n,{==},
@@ -2040,14 +1920,8 @@ def program_63() -> Q.TreeProof(target(),state_63(),2n):
     Q.edge_from_success(G.Turn{G.Board{15,3,1,7,7,3,1,1,3,2},8,G.J{}},32n,target(),1n,(state_62(),(0n,({==},program_62())))))
 
 def program_64() -> Q.TreeProof(target(),state_64(),1n):
-  Q.assemble_tree(state_64(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,7,7,3,3,2},0,G.L{}},10n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,15,15,7,7,7,3,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,7,7,3,3,2},0,G.L{}},10n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))))
 
 def program_65() -> Q.TreeProof(target(),state_65(),2n):
   Q.assemble_tree(state_65(),target(),1n,{==},
@@ -2070,24 +1944,12 @@ def program_66() -> Q.TreeProof(target(),state_66(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,7,7,3,1,1,3,2},40,G.J{}},32n,target(),2n,(state_65(),(0n,({==},program_65())))))
 
 def program_67() -> Q.TreeProof(target(),state_67(),1n):
-  Q.assemble_tree(state_67(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{1,1,15,15,7,7,7,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,7,7,3,3,2},0,G.J{}},10n,target(),0n,(leaf_state_22(),(1n,({==},leaf_22())))))
 
 def program_68() -> Q.TreeProof(target(),state_68(),1n):
-  Q.assemble_tree(state_68(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,15,15,15,3,2},0,G.O{}},0n,target(),0n,(leaf_state_24(),(1n,({==},leaf_24())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,7,15,15,15,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,15,15,15,3,2},0,G.O{}},0n,target(),0n,(leaf_state_24(),(1n,({==},leaf_24())))))
 
 def program_69() -> Q.TreeProof(target(),state_69(),2n):
   Q.assemble_tree(state_69(),target(),1n,{==},
@@ -2120,14 +1982,8 @@ def program_71() -> Q.TreeProof(target(),state_71(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,7,7,3,3,2},33,G.J{}},25n,target(),2n,(state_70(),(0n,({==},program_70())))))
 
 def program_72() -> Q.TreeProof(target(),state_72(),1n):
-  Q.assemble_tree(state_72(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,15,15,15,7,3,1,1,3,2},0,G.Z{}},5n,target(),0n,(leaf_state_22(),(1n,({==},leaf_22())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,15,15,15,7,3,1,1,3,2},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,15,15,15,7,3,1,1,3,2},0,G.Z{}},5n,target(),0n,(leaf_state_22(),(1n,({==},leaf_22())))))
 
 def program_73() -> Q.TreeProof(target(),state_73(),2n):
   Q.assemble_tree(state_73(),target(),1n,{==},
@@ -2140,24 +1996,12 @@ def program_73() -> Q.TreeProof(target(),state_73(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,3,1,1,3,2},8,G.J{}},10n,target(),1n,(state_72(),(0n,({==},program_72())))))
 
 def program_74() -> Q.TreeProof(target(),state_74(),1n):
-  Q.assemble_tree(state_74(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,1,1,7,1,0},0,G.Z{}},4n,target(),0n,(leaf_state_25(),(0n,({==},leaf_25())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,1,1,3,1,1,7,1,0},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,1,1,7,1,0},0,G.Z{}},4n,target(),0n,(leaf_state_25(),(0n,({==},leaf_25())))))
 
 def program_75() -> Q.TreeProof(target(),state_75(),1n):
-  Q.assemble_tree(state_75(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,15,15,7,15,3,2},0,G.O{}},0n,target(),0n,(leaf_state_25(),(1n,({==},leaf_25())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,15,15,7,15,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,15,15,7,15,3,2},0,G.O{}},0n,target(),0n,(leaf_state_25(),(1n,({==},leaf_25())))))
 
 def program_76() -> Q.TreeProof(target(),state_76(),2n):
   Q.assemble_tree(state_76(),target(),1n,{==},
@@ -2180,24 +2024,12 @@ def program_77() -> Q.TreeProof(target(),state_77(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,3,3,7,3,1,1,3,2},9,G.J{}},16n,target(),2n,(state_76(),(0n,({==},program_76())))))
 
 def program_78() -> Q.TreeProof(target(),state_78(),1n):
-  Q.assemble_tree(state_78(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,3,7,7,3,2},0,G.L{}},10n,target(),0n,(leaf_state_35(),(1n,({==},leaf_35())))),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,15,15,7,3,7,7,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,3,7,7,3,2},0,G.L{}},10n,target(),0n,(leaf_state_35(),(1n,({==},leaf_35())))))
 
 def program_79() -> Q.TreeProof(target(),state_79(),1n):
-  Q.assemble_tree(state_79(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,3,1,1,1,3,3,1,0},0,G.Z{}},2n,target(),0n,(leaf_state_35(),(0n,({==},leaf_35())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,3,1,1,1,3,3,1,0},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,3,1,1,1,3,3,1,0},0,G.Z{}},2n,target(),0n,(leaf_state_35(),(0n,({==},leaf_35())))))
 
 def program_80() -> Q.TreeProof(target(),state_80(),2n):
   Q.assemble_tree(state_80(),target(),1n,{==},
@@ -2210,24 +2042,12 @@ def program_80() -> Q.TreeProof(target(),state_80(),2n):
     absent(1n))
 
 def program_81() -> Q.TreeProof(target(),state_81(),1n):
-  Q.assemble_tree(state_81(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,7,15,15,7,7,3,3,2},0,G.L{}},10n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,7,15,15,7,7,3,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,7,15,15,7,7,3,3,2},0,G.L{}},10n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))))
 
 def program_82() -> Q.TreeProof(target(),state_82(),1n):
-  Q.assemble_tree(state_82(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,1,7,3,15,15,15,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_27(),(1n,({==},leaf_27())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,7,3,15,15,15,3,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,7,3,15,15,15,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_27(),(1n,({==},leaf_27())))))
 
 def program_83() -> Q.TreeProof(target(),state_83(),2n):
   Q.assemble_tree(state_83(),target(),1n,{==},
@@ -2240,24 +2060,12 @@ def program_83() -> Q.TreeProof(target(),state_83(),2n):
     absent(1n))
 
 def program_84() -> Q.TreeProof(target(),state_84(),1n):
-  Q.assemble_tree(state_84(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,3,1,1,1,7,1,1,0},0,G.Z{}},2n,target(),0n,(leaf_state_28(),(0n,({==},leaf_28())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,3,1,1,1,7,1,1,0},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,3,1,1,1,7,1,1,0},0,G.Z{}},2n,target(),0n,(leaf_state_28(),(0n,({==},leaf_28())))))
 
 def program_85() -> Q.TreeProof(target(),state_85(),1n):
-  Q.assemble_tree(state_85(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,3,15,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_28(),(1n,({==},leaf_28())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,15,15,7,3,15,3,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,15,15,7,3,15,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_28(),(1n,({==},leaf_28())))))
 
 def program_86() -> Q.TreeProof(target(),state_86(),2n):
   Q.assemble_tree(state_86(),target(),1n,{==},
@@ -2290,24 +2098,12 @@ def program_88() -> Q.TreeProof(target(),state_88(),4n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,3,1,1,3,2},41,G.J{}},2n,target(),3n,(state_87(),(0n,({==},program_87())))))
 
 def program_89() -> Q.TreeProof(target(),state_89(),1n):
-  Q.assemble_tree(state_89(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,1,1,3,7,7,1,3,1},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,7,1,3,1},0,G.J{}},10n,target(),0n,(leaf_state_11(),(1n,({==},leaf_11())))))
 
 def program_90() -> Q.TreeProof(target(),state_90(),1n):
-  Q.assemble_tree(state_90(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,7,0,0,0,7,7,1,3,1},0,G.L{}},2n,target(),0n,(leaf_state_11(),(1n,({==},leaf_11())))),
-    absent(0n))
+  Q.assemble_single(G.Board{1,7,0,0,0,7,7,1,3,1},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,7,0,0,0,7,7,1,3,1},0,G.L{}},2n,target(),0n,(leaf_state_11(),(1n,({==},leaf_11())))))
 
 def program_91() -> Q.TreeProof(target(),state_91(),2n):
   Q.assemble_tree(state_91(),target(),1n,{==},
@@ -2320,14 +2116,8 @@ def program_91() -> Q.TreeProof(target(),state_91(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,7,7,1,3,1},32,G.J{}},10n,target(),1n,(state_90(),(0n,({==},program_90())))))
 
 def program_92() -> Q.TreeProof(target(),state_92(),1n):
-  Q.assemble_tree(state_92(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,15,3,3,7,15,15,3,1,0},0,G.S{}},18n,target(),0n,(leaf_state_11(),(2n,({==},leaf_11())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,15,3,3,7,15,15,3,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,15,3,3,7,15,15,3,1,0},0,G.S{}},18n,target(),0n,(leaf_state_11(),(2n,({==},leaf_11())))))
 
 def program_93() -> Q.TreeProof(target(),state_93(),2n):
   Q.assemble_tree(state_93(),target(),1n,{==},
@@ -2360,24 +2150,12 @@ def program_95() -> Q.TreeProof(target(),state_95(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,15,15,3,1,0},36,G.J{}},10n,target(),2n,(state_94(),(0n,({==},program_94())))))
 
 def program_96() -> Q.TreeProof(target(),state_96(),1n):
-  Q.assemble_tree(state_96(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,0,3,3,3,3,7,3,1},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,3,3,7,3,1},0,G.J{}},4n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))))
 
 def program_97() -> Q.TreeProof(target(),state_97(),1n):
-  Q.assemble_tree(state_97(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,3,1,1,3,3,7,3,1},0,G.O{}},3n,target(),0n,(leaf_state_9(),(0n,({==},leaf_9())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,3,1,1,3,3,7,3,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,3,1,1,3,3,7,3,1},0,G.O{}},3n,target(),0n,(leaf_state_9(),(0n,({==},leaf_9())))))
 
 def program_98() -> Q.TreeProof(target(),state_98(),2n):
   Q.assemble_tree(state_98(),target(),1n,{==},
@@ -2390,24 +2168,12 @@ def program_98() -> Q.TreeProof(target(),state_98(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,3,3,7,3,1},1,G.J{}},2n,target(),1n,(state_97(),(0n,({==},program_97())))))
 
 def program_99() -> Q.TreeProof(target(),state_99(),1n):
-  Q.assemble_tree(state_99(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,7,3,3,3,1},0,G.L{}},0n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,3,3,7,3,3,3,1},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,7,3,3,3,1},0,G.L{}},0n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))))
 
 def program_100() -> Q.TreeProof(target(),state_100(),1n):
-  Q.assemble_tree(state_100(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,3,3,3,1},0,G.O{}},0n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,1,1,3,7,3,3,3,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,7,3,3,3,1},0,G.O{}},0n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))))
 
 def program_101() -> Q.TreeProof(target(),state_101(),2n):
   Q.assemble_tree(state_101(),target(),1n,{==},
@@ -2430,14 +2196,8 @@ def program_102() -> Q.TreeProof(target(),state_102(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,1,1,3,1},33,G.J{}},5n,target(),2n,(state_101(),(0n,({==},program_101())))))
 
 def program_103() -> Q.TreeProof(target(),state_103(),1n):
-  Q.assemble_tree(state_103(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,1,7,31,15,15,15,1,0},0,G.S{}},18n,target(),0n,(leaf_state_2(),(1n,({==},leaf_2())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,1,7,31,15,15,15,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,1,7,31,15,15,15,1,0},0,G.S{}},18n,target(),0n,(leaf_state_2(),(1n,({==},leaf_2())))))
 
 def program_104() -> Q.TreeProof(target(),state_104(),2n):
   Q.assemble_tree(state_104(),target(),1n,{==},
@@ -2450,14 +2210,8 @@ def program_104() -> Q.TreeProof(target(),state_104(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,7,7,7,7,15,1,0},4,G.J{}},4n,target(),1n,(state_103(),(0n,({==},program_103())))))
 
 def program_105() -> Q.TreeProof(target(),state_105(),1n):
-  Q.assemble_tree(state_105(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,7,15,15,7,7,15,1,0},0,G.S{}},18n,target(),0n,(leaf_state_9(),(1n,({==},leaf_9())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,7,15,15,7,7,15,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,7,15,15,7,7,15,1,0},0,G.S{}},18n,target(),0n,(leaf_state_9(),(1n,({==},leaf_9())))))
 
 def program_106() -> Q.TreeProof(target(),state_106(),2n):
   Q.assemble_tree(state_106(),target(),1n,{==},
@@ -2480,14 +2234,8 @@ def program_107() -> Q.TreeProof(target(),state_107(),3n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,7,7,15,1,0},5,G.J{}},2n,target(),2n,(state_106(),(0n,({==},program_106())))))
 
 def program_108() -> Q.TreeProof(target(),state_108(),1n):
-  Q.assemble_tree(state_108(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,7,1,0},0,G.S{}},18n,target(),0n,(leaf_state_6(),(2n,({==},leaf_6())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,7,7,15,7,7,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,7,1,0},0,G.S{}},18n,target(),0n,(leaf_state_6(),(2n,({==},leaf_6())))))
 
 def program_109() -> Q.TreeProof(target(),state_109(),2n):
   Q.assemble_tree(state_109(),target(),1n,{==},
@@ -2500,14 +2248,8 @@ def program_109() -> Q.TreeProof(target(),state_109(),2n):
     absent(1n))
 
 def program_110() -> Q.TreeProof(target(),state_110(),1n):
-  Q.assemble_tree(state_110(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,7,3,3,7,15,7,7,1,0},0,G.S{}},18n,target(),0n,(leaf_state_17(),(2n,({==},leaf_17())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,7,3,3,7,15,7,7,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,7,3,3,7,15,7,7,1,0},0,G.S{}},18n,target(),0n,(leaf_state_17(),(2n,({==},leaf_17())))))
 
 def program_111() -> Q.TreeProof(target(),state_111(),2n):
   Q.assemble_tree(state_111(),target(),1n,{==},
@@ -2540,24 +2282,12 @@ def program_113() -> Q.TreeProof(target(),state_113(),4n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,3,3,3,1,0},37,G.J{}},5n,target(),3n,(state_112(),(0n,({==},program_112())))))
 
 def program_114() -> Q.TreeProof(target(),state_114(),1n):
-  Q.assemble_tree(state_114(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,0,0,3,7,0,3,15,7},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,3,7,0,3,15,7},0,G.J{}},36n,target(),0n,(leaf_state_1(),(0n,({==},leaf_1())))))
 
 def program_115() -> Q.TreeProof(target(),state_115(),1n):
-  Q.assemble_tree(state_115(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,7,7,15,7},0,G.Z{}},14n,target(),0n,(leaf_state_1(),(0n,({==},leaf_1())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,0,0,1,7,7,15,7},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,7,7,15,7},0,G.Z{}},14n,target(),0n,(leaf_state_1(),(0n,({==},leaf_1())))))
 
 def program_116() -> Q.TreeProof(target(),state_116(),2n):
   Q.assemble_tree(state_116(),target(),1n,{==},
@@ -2570,14 +2300,8 @@ def program_116() -> Q.TreeProof(target(),state_116(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,0,3,15,7},8,G.J{}},36n,target(),1n,(state_115(),(0n,({==},program_115())))))
 
 def program_117() -> Q.TreeProof(target(),state_117(),1n):
-  Q.assemble_tree(state_117(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,3,7,7,7,3,1},0,G.S{}},18n,target(),0n,(leaf_state_1(),(0n,({==},leaf_1())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,0,3,7,7,7,3,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,3,7,7,7,3,1},0,G.S{}},18n,target(),0n,(leaf_state_1(),(0n,({==},leaf_1())))))
 
 def program_118() -> Q.TreeProof(target(),state_118(),2n):
   Q.assemble_tree(state_118(),target(),1n,{==},
@@ -2610,24 +2334,12 @@ def program_120() -> Q.TreeProof(target(),state_120(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,0,3,3,1},12,G.J{}},36n,target(),2n,(state_119(),(0n,({==},program_119())))))
 
 def program_121() -> Q.TreeProof(target(),state_121(),1n):
-  Q.assemble_tree(state_121(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,0,3,3,1,3,7,3,3},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,1,3,7,3,3},0,G.J{}},0n,target(),0n,(leaf_state_14(),(1n,({==},leaf_14())))))
 
 def program_122() -> Q.TreeProof(target(),state_122(),1n):
-  Q.assemble_tree(state_122(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,1,1,3,3,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_14(),(1n,({==},leaf_14())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,1,1,3,3,1,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,1,1,3,3,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_14(),(1n,({==},leaf_14())))))
 
 def program_123() -> Q.TreeProof(target(),state_123(),2n):
   Q.assemble_tree(state_123(),target(),1n,{==},
@@ -2640,14 +2352,8 @@ def program_123() -> Q.TreeProof(target(),state_123(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,1,0,1,3,3},8,G.J{}},0n,target(),1n,(state_122(),(0n,({==},program_122())))))
 
 def program_124() -> Q.TreeProof(target(),state_124(),1n):
-  Q.assemble_tree(state_124(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,3,1,1,1,3,7,3,3},0,G.O{}},0n,target(),0n,(leaf_state_18(),(1n,({==},leaf_18())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,3,1,1,1,3,7,3,3},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,3,1,1,1,3,7,3,3},0,G.O{}},0n,target(),0n,(leaf_state_18(),(1n,({==},leaf_18())))))
 
 def program_125() -> Q.TreeProof(target(),state_125(),2n):
   Q.assemble_tree(state_125(),target(),1n,{==},
@@ -2660,14 +2366,8 @@ def program_125() -> Q.TreeProof(target(),state_125(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,3,7,3,3},1,G.J{}},2n,target(),1n,(state_124(),(0n,({==},program_124())))))
 
 def program_126() -> Q.TreeProof(target(),state_126(),1n):
-  Q.assemble_tree(state_126(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,3,1,1,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_18(),(1n,({==},leaf_18())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,3,1,1,1,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,3,1,1,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_18(),(1n,({==},leaf_18())))))
 
 def program_127() -> Q.TreeProof(target(),state_127(),2n):
   Q.assemble_tree(state_127(),target(),1n,{==},
@@ -2690,14 +2390,8 @@ def program_128() -> Q.TreeProof(target(),state_128(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,0,1,3,3},9,G.J{}},2n,target(),2n,(state_127(),(0n,({==},program_127())))))
 
 def program_129() -> Q.TreeProof(target(),state_129(),1n):
-  Q.assemble_tree(state_129(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,15,7,7,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,3,15,7,7,1,0,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,15,7,7,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))))
 
 def program_130() -> Q.TreeProof(target(),state_130(),2n):
   Q.assemble_tree(state_130(),target(),1n,{==},
@@ -2710,14 +2404,8 @@ def program_130() -> Q.TreeProof(target(),state_130(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,3,3,1,0,1},4,G.J{}},4n,target(),1n,(state_129(),(0n,({==},program_129())))))
 
 def program_131() -> Q.TreeProof(target(),state_131(),1n):
-  Q.assemble_tree(state_131(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,3,7,7,3,3,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_9(),(0n,({==},leaf_9())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,3,7,7,3,3,1,0,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,3,7,7,3,3,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_9(),(0n,({==},leaf_9())))))
 
 def program_132() -> Q.TreeProof(target(),state_132(),2n):
   Q.assemble_tree(state_132(),target(),1n,{==},
@@ -2740,24 +2428,12 @@ def program_133() -> Q.TreeProof(target(),state_133(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,3,3,1,0,1},5,G.J{}},2n,target(),2n,(state_132(),(0n,({==},program_132())))))
 
 def program_134() -> Q.TreeProof(target(),state_134(),1n):
-  Q.assemble_tree(state_134(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,15,7,3,1,1,1},0,G.Z{}},6n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,3,15,7,3,1,1,1},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,15,7,3,1,1,1},0,G.Z{}},6n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))))
 
 def program_135() -> Q.TreeProof(target(),state_135(),1n):
-  Q.assemble_tree(state_135(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,1,7,7,3,1},0,G.S{}},14n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,3,3,1,7,7,3,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,3,3,1,7,7,3,1},0,G.S{}},14n,target(),0n,(leaf_state_2(),(0n,({==},leaf_2())))))
 
 def program_136() -> Q.TreeProof(target(),state_136(),2n):
   Q.assemble_tree(state_136(),target(),1n,{==},
@@ -2770,24 +2446,12 @@ def program_136() -> Q.TreeProof(target(),state_136(),2n):
     absent(1n))
 
 def program_137() -> Q.TreeProof(target(),state_137(),1n):
-  Q.assemble_tree(state_137(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,3,1,3,3,3,1,1,1},0,G.Z{}},6n,target(),0n,(leaf_state_12(),(0n,({==},leaf_12())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,3,1,3,3,3,1,1,1},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,3,1,3,3,3,1,1,1},0,G.Z{}},6n,target(),0n,(leaf_state_12(),(0n,({==},leaf_12())))))
 
 def program_138() -> Q.TreeProof(target(),state_138(),1n):
-  Q.assemble_tree(state_138(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,1,3,3,7,7,3,1},0,G.O{}},1n,target(),0n,(leaf_state_12(),(0n,({==},leaf_12())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,1,3,3,7,7,3,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,1,3,3,7,7,3,1},0,G.O{}},1n,target(),0n,(leaf_state_12(),(0n,({==},leaf_12())))))
 
 def program_139() -> Q.TreeProof(target(),state_139(),2n):
   Q.assemble_tree(state_139(),target(),1n,{==},
@@ -2830,24 +2494,12 @@ def program_142() -> Q.TreeProof(target(),state_142(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,0,1,0,0,0,1},13,G.J{}},6n,target(),3n,(state_141(),(0n,({==},program_141())))))
 
 def program_143() -> Q.TreeProof(target(),state_143(),1n):
-  Q.assemble_tree(state_143(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,1,3,3,3,7,3,3},0,G.L{}},0n,target(),0n,(leaf_state_3(),(1n,({==},leaf_3())))),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,1,3,3,3,7,3,3},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,1,3,3,3,7,3,3},0,G.L{}},0n,target(),0n,(leaf_state_3(),(1n,({==},leaf_3())))))
 
 def program_144() -> Q.TreeProof(target(),state_144(),1n):
-  Q.assemble_tree(state_144(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,1,3,3,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_3(),(1n,({==},leaf_3())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,1,3,3,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,1,3,3,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_3(),(1n,({==},leaf_3())))))
 
 def program_145() -> Q.TreeProof(target(),state_145(),2n):
   Q.assemble_tree(state_145(),target(),1n,{==},
@@ -2860,14 +2512,8 @@ def program_145() -> Q.TreeProof(target(),state_145(),2n):
     absent(1n))
 
 def program_146() -> Q.TreeProof(target(),state_146(),1n):
-  Q.assemble_tree(state_146(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,1,3,7,3,3},0,G.S{}},0n,target(),0n,(leaf_state_10(),(1n,({==},leaf_10())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,1,1,3,1,3,7,3,3},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,1,1,3,1,3,7,3,3},0,G.S{}},0n,target(),0n,(leaf_state_10(),(1n,({==},leaf_10())))))
 
 def program_147() -> Q.TreeProof(target(),state_147(),2n):
   Q.assemble_tree(state_147(),target(),1n,{==},
@@ -2880,14 +2526,8 @@ def program_147() -> Q.TreeProof(target(),state_147(),2n):
     absent(1n))
 
 def program_148() -> Q.TreeProof(target(),state_148(),1n):
-  Q.assemble_tree(state_148(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,3,3,1,3,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_10(),(1n,({==},leaf_10())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,3,3,1,3,1,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,3,3,1,3,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_10(),(1n,({==},leaf_10())))))
 
 def program_149() -> Q.TreeProof(target(),state_149(),2n):
   Q.assemble_tree(state_149(),target(),1n,{==},
@@ -2910,14 +2550,8 @@ def program_150() -> Q.TreeProof(target(),state_150(),3n):
     absent(2n))
 
 def program_151() -> Q.TreeProof(target(),state_151(),1n):
-  Q.assemble_tree(state_151(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,7,3,1,0,0},0,G.Z{}},7n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,3,7,3,1,0,0},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,7,3,1,0,0},0,G.Z{}},7n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))))
 
 def program_152() -> Q.TreeProof(target(),state_152(),2n):
   Q.assemble_tree(state_152(),target(),1n,{==},
@@ -2930,14 +2564,8 @@ def program_152() -> Q.TreeProof(target(),state_152(),2n):
     absent(1n))
 
 def program_153() -> Q.TreeProof(target(),state_153(),1n):
-  Q.assemble_tree(state_153(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,7,3,1,0,0},0,G.Z{}},7n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,1,1,3,7,3,1,0,0},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,7,3,1,0,0},0,G.Z{}},7n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))))
 
 def program_154() -> Q.TreeProof(target(),state_154(),2n):
   Q.assemble_tree(state_154(),target(),1n,{==},
@@ -2960,14 +2588,8 @@ def program_155() -> Q.TreeProof(target(),state_155(),3n):
     absent(2n))
 
 def program_156() -> Q.TreeProof(target(),state_156(),1n):
-  Q.assemble_tree(state_156(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,3,1,0,3,3,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_6(),(1n,({==},leaf_6())))))
 
 def program_157() -> Q.TreeProof(target(),state_157(),2n):
   Q.assemble_tree(state_157(),target(),1n,{==},
@@ -2980,14 +2602,8 @@ def program_157() -> Q.TreeProof(target(),state_157(),2n):
     absent(1n))
 
 def program_158() -> Q.TreeProof(target(),state_158(),1n):
-  Q.assemble_tree(state_158(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,1,1,3,1,0,3,3,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,1,1,3,1,0,3,3,1},0,G.S{}},15n,target(),0n,(leaf_state_17(),(1n,({==},leaf_17())))))
 
 def program_159() -> Q.TreeProof(target(),state_159(),2n):
   Q.assemble_tree(state_159(),target(),1n,{==},
@@ -3040,24 +2656,12 @@ def program_163() -> Q.TreeProof(target(),state_163(),5n):
     Q.edge_from_success(G.Turn{G.Board{1,1,1,1,1,3,1,0,0,0},45,G.J{}},7n,target(),4n,(state_162(),(1n,({==},program_162())))))
 
 def program_164() -> Q.TreeProof(target(),state_164(),1n):
-  Q.assemble_tree(state_164(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{15,0,3,3,7,15,15,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{15,0,3,3,7,15,15,3,3,2},0,G.J{}},31n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))))
 
 def program_165() -> Q.TreeProof(target(),state_165(),1n):
-  Q.assemble_tree(state_165(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,7,15,1,1,3,2},0,G.L{}},16n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))),
-    absent(0n))
+  Q.assemble_single(G.Board{15,7,7,3,7,15,1,1,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,7,15,1,1,3,2},0,G.L{}},16n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))))
 
 def program_166() -> Q.TreeProof(target(),state_166(),2n):
   Q.assemble_tree(state_166(),target(),1n,{==},
@@ -3070,14 +2674,8 @@ def program_166() -> Q.TreeProof(target(),state_166(),2n):
     Q.edge_from_success(G.Turn{G.Board{15,0,3,3,7,15,1,1,3,2},32,G.J{}},31n,target(),1n,(state_165(),(0n,({==},program_165())))))
 
 def program_167() -> Q.TreeProof(target(),state_167(),1n):
-  Q.assemble_tree(state_167(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,1,3,15,3,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,7,7,3,1,3,15,3,3,2},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,1,3,15,3,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))))
 
 def program_168() -> Q.TreeProof(target(),state_168(),2n):
   Q.assemble_tree(state_168(),target(),1n,{==},
@@ -3110,14 +2708,8 @@ def program_170() -> Q.TreeProof(target(),state_170(),3n):
     Q.edge_from_success(G.Turn{G.Board{15,0,3,3,1,3,1,1,3,2},40,G.J{}},31n,target(),2n,(state_169(),(0n,({==},program_169())))))
 
 def program_171() -> Q.TreeProof(target(),state_171(),1n):
-  Q.assemble_tree(state_171(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,7,15,15,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,7,7,3,7,15,15,3,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,7,15,15,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_39(),(1n,({==},leaf_39())))))
 
 def program_172() -> Q.TreeProof(target(),state_172(),2n):
   Q.assemble_tree(state_172(),target(),1n,{==},
@@ -3190,24 +2782,12 @@ def program_178() -> Q.TreeProof(target(),state_178(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,3,3,1,3,1,1,3,2},42,G.J{}},31n,target(),3n,(state_177(),(0n,({==},program_177())))))
 
 def program_179() -> Q.TreeProof(target(),state_179(),1n):
-  Q.assemble_tree(state_179(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{3,7,7,15,1,7,7,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{3,7,7,15,1,7,7,3,3,2},0,G.J{}},34n,target(),0n,(leaf_state_21(),(1n,({==},leaf_21())))))
 
 def program_180() -> Q.TreeProof(target(),state_180(),1n):
-  Q.assemble_tree(state_180(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,0,15,15,15,7,3,3,2},0,G.L{}},31n,target(),0n,(leaf_state_21(),(1n,({==},leaf_21())))),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,0,15,15,15,7,3,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,0,15,15,15,7,3,3,2},0,G.L{}},31n,target(),0n,(leaf_state_21(),(1n,({==},leaf_21())))))
 
 def program_181() -> Q.TreeProof(target(),state_181(),2n):
   Q.assemble_tree(state_181(),target(),1n,{==},
@@ -3220,24 +2800,12 @@ def program_181() -> Q.TreeProof(target(),state_181(),2n):
     Q.edge_from_success(G.Turn{G.Board{3,3,0,15,1,7,7,3,3,2},32,G.J{}},34n,target(),1n,(state_180(),(0n,({==},program_180())))))
 
 def program_182() -> Q.TreeProof(target(),state_182(),1n):
-  Q.assemble_tree(state_182(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{3,3,2,2,3,3,3,1,1,0},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{3,3,2,2,3,3,3,1,1,0},0,G.J{}},7n,target(),0n,(leaf_state_16(),(1n,({==},leaf_16())))))
 
 def program_183() -> Q.TreeProof(target(),state_183(),1n):
-  Q.assemble_tree(state_183(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,0,0,3,3,3,3,3,3},0,G.I{}},0n,target(),0n,(leaf_state_15(),(1n,({==},leaf_15())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,0,0,3,3,3,3,3,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,0,0,3,3,3,3,3,3},0,G.I{}},0n,target(),0n,(leaf_state_15(),(1n,({==},leaf_15())))))
 
 def program_184() -> Q.TreeProof(target(),state_184(),2n):
   Q.assemble_tree(state_184(),target(),1n,{==},
@@ -3250,14 +2818,8 @@ def program_184() -> Q.TreeProof(target(),state_184(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,0,0,3,3,3,1,1,0},2,G.J{}},27n,target(),1n,(state_183(),(0n,({==},program_183())))))
 
 def program_185() -> Q.TreeProof(target(),state_185(),1n):
-  Q.assemble_tree(state_185(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,7,7,0,15,15,7,3,3,2},0,G.I{}},13n,target(),0n,(leaf_state_21(),(1n,({==},leaf_21())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,7,7,0,15,15,7,3,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,7,7,0,15,15,7,3,3,2},0,G.I{}},13n,target(),0n,(leaf_state_21(),(1n,({==},leaf_21())))))
 
 def program_186() -> Q.TreeProof(target(),state_186(),2n):
   Q.assemble_tree(state_186(),target(),1n,{==},
@@ -3280,24 +2842,12 @@ def program_187() -> Q.TreeProof(target(),state_187(),3n):
     Q.edge_from_success(G.Turn{G.Board{3,3,0,0,1,7,7,3,3,2},34,G.J{}},34n,target(),2n,(state_186(),(0n,({==},program_186())))))
 
 def program_188() -> Q.TreeProof(target(),state_188(),1n):
-  Q.assemble_tree(state_188(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{7,7,3,15,1,7,7,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{7,7,3,15,1,7,7,3,3,2},0,G.J{}},34n,target(),0n,(leaf_state_26(),(1n,({==},leaf_26())))))
 
 def program_189() -> Q.TreeProof(target(),state_189(),1n):
-  Q.assemble_tree(state_189(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,15,15,15,7,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_26(),(1n,({==},leaf_26())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,15,15,15,7,3,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,15,15,15,7,3,3,2},0,G.O{}},0n,target(),0n,(leaf_state_26(),(1n,({==},leaf_26())))))
 
 def program_190() -> Q.TreeProof(target(),state_190(),2n):
   Q.assemble_tree(state_190(),target(),1n,{==},
@@ -3310,14 +2860,8 @@ def program_190() -> Q.TreeProof(target(),state_190(),2n):
     Q.edge_from_success(G.Turn{G.Board{1,1,3,15,1,7,7,3,3,2},1,G.J{}},34n,target(),1n,(state_189(),(0n,({==},program_189())))))
 
 def program_191() -> Q.TreeProof(target(),state_191(),1n):
-  Q.assemble_tree(state_191(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{1,0,0,7,7,7,3,1,1,0},0,G.O{}},1n,target(),0n,(leaf_state_21(),(0n,({==},leaf_21())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,0,0,7,7,7,3,1,1,0},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,0,0,7,7,7,3,1,1,0},0,G.O{}},1n,target(),0n,(leaf_state_21(),(0n,({==},leaf_21())))))
 
 def program_192() -> Q.TreeProof(target(),state_192(),2n):
   Q.assemble_tree(state_192(),target(),1n,{==},
@@ -3340,24 +2884,12 @@ def program_193() -> Q.TreeProof(target(),state_193(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,15,1,7,7,3,3,2},33,G.J{}},34n,target(),2n,(state_192(),(0n,({==},program_192())))))
 
 def program_194() -> Q.TreeProof(target(),state_194(),1n):
-  Q.assemble_tree(state_194(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{15,7,7,3,1,7,7,3,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{15,7,7,3,1,7,7,3,3,2},0,G.J{}},34n,target(),0n,(leaf_state_40(),(1n,({==},leaf_40())))))
 
 def program_195() -> Q.TreeProof(target(),state_195(),1n):
-  Q.assemble_tree(state_195(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,15,15,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_40(),(1n,({==},leaf_40())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,7,7,3,15,15,7,3,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,15,15,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_40(),(1n,({==},leaf_40())))))
 
 def program_196() -> Q.TreeProof(target(),state_196(),2n):
   Q.assemble_tree(state_196(),target(),1n,{==},
@@ -3370,14 +2902,8 @@ def program_196() -> Q.TreeProof(target(),state_196(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,7,7,3,1,7,7,3,3,2},2,G.J{}},34n,target(),1n,(state_195(),(0n,({==},program_195())))))
 
 def program_197() -> Q.TreeProof(target(),state_197(),1n):
-  Q.assemble_tree(state_197(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{15,1,1,3,15,15,7,3,3,2},0,G.O{}},1n,target(),0n,(leaf_state_40(),(1n,({==},leaf_40())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,1,1,3,15,15,7,3,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,1,1,3,15,15,7,3,3,2},0,G.O{}},1n,target(),0n,(leaf_state_40(),(1n,({==},leaf_40())))))
 
 def program_198() -> Q.TreeProof(target(),state_198(),2n):
   Q.assemble_tree(state_198(),target(),1n,{==},
@@ -3430,24 +2956,12 @@ def program_202() -> Q.TreeProof(target(),state_202(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,7,7,3,3,2},35,G.J{}},34n,target(),3n,(state_201(),(0n,({==},program_201())))))
 
 def program_203() -> Q.TreeProof(target(),state_203(),1n):
-  Q.assemble_tree(state_203(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{15,1,1,3,7,15,7,7,3,2},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{15,1,1,3,7,15,7,7,3,2},0,G.J{}},11n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))))
 
 def program_204() -> Q.TreeProof(target(),state_204(),1n):
-  Q.assemble_tree(state_204(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,3,15,3,1,3,7,7,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,15,3,1,3,7,7,3,2},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,15,3,1,3,7,7,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))))
 
 def program_205() -> Q.TreeProof(target(),state_205(),2n):
   Q.assemble_tree(state_205(),target(),1n,{==},
@@ -3460,14 +2974,8 @@ def program_205() -> Q.TreeProof(target(),state_205(),2n):
     Q.edge_from_success(G.Turn{G.Board{15,1,1,3,1,3,7,7,3,2},8,G.J{}},11n,target(),1n,(state_204(),(0n,({==},program_204())))))
 
 def program_206() -> Q.TreeProof(target(),state_206(),1n):
-  Q.assemble_tree(state_206(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,15,3,7,15,7,7,3,2},0,G.I{}},10n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,15,3,7,15,7,7,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,15,3,7,15,7,7,3,2},0,G.I{}},10n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))))
 
 def program_207() -> Q.TreeProof(target(),state_207(),2n):
   Q.assemble_tree(state_207(),target(),1n,{==},
@@ -3500,24 +3008,12 @@ def program_209() -> Q.TreeProof(target(),state_209(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,1,1,3,1,3,7,7,3,2},10,G.J{}},11n,target(),2n,(state_208(),(0n,({==},program_208())))))
 
 def program_210() -> Q.TreeProof(target(),state_210(),1n):
-  Q.assemble_tree(state_210(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,1,3,3,15,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,7,7,3,1,3,3,15,3,2},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,7,7,3,1,3,3,15,3,2},0,G.Z{}},14n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))))
 
 def program_211() -> Q.TreeProof(target(),state_211(),1n):
-  Q.assemble_tree(state_211(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{15,1,1,3,7,15,3,15,3,2},0,G.O{}},1n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,1,1,3,7,15,3,15,3,2},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,1,1,3,7,15,3,15,3,2},0,G.O{}},1n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))))
 
 def program_212() -> Q.TreeProof(target(),state_212(),2n):
   Q.assemble_tree(state_212(),target(),1n,{==},
@@ -3540,14 +3036,8 @@ def program_213() -> Q.TreeProof(target(),state_213(),3n):
     Q.edge_from_success(G.Turn{G.Board{15,1,1,3,1,3,1,1,3,2},9,G.J{}},16n,target(),2n,(state_212(),(0n,({==},program_212())))))
 
 def program_214() -> Q.TreeProof(target(),state_214(),1n):
-  Q.assemble_tree(state_214(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,7,15,3,15,3,2},0,G.I{}},10n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,7,7,3,7,15,3,15,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,7,15,3,15,3,2},0,G.I{}},10n,target(),0n,(leaf_state_38(),(1n,({==},leaf_38())))))
 
 def program_215() -> Q.TreeProof(target(),state_215(),2n):
   Q.assemble_tree(state_215(),target(),1n,{==},
@@ -3590,14 +3080,8 @@ def program_218() -> Q.TreeProof(target(),state_218(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,1,1,3,1,3,1,1,3,2},11,G.J{}},16n,target(),3n,(state_217(),(0n,({==},program_217())))))
 
 def program_219() -> Q.TreeProof(target(),state_219(),1n):
-  Q.assemble_tree(state_219(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,3,1,1,7,15,7,7,3,2},0,G.L{}},12n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,1,1,7,15,7,7,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,1,1,7,15,7,7,3,2},0,G.L{}},12n,target(),0n,(leaf_state_34(),(1n,({==},leaf_34())))))
 
 def program_220() -> Q.TreeProof(target(),state_220(),2n):
   Q.assemble_tree(state_220(),target(),1n,{==},
@@ -3630,24 +3114,12 @@ def program_222() -> Q.TreeProof(target(),state_222(),3n):
     absent(2n))
 
 def program_223() -> Q.TreeProof(target(),state_223(),1n):
-  Q.assemble_tree(state_223(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,3,7,7,1,7,7,3,3,2},0,G.L{}},33n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,7,7,1,7,7,3,3,2},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,7,7,1,7,7,3,3,2},0,G.L{}},33n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))))
 
 def program_224() -> Q.TreeProof(target(),state_224(),1n):
-  Q.assemble_tree(state_224(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{7,1,1,1,3,3,3,1,1,0},0,G.O{}},2n,target(),0n,(leaf_state_36(),(0n,({==},leaf_36())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,1,1,3,3,3,1,1,0},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,1,1,3,3,3,1,1,0},0,G.O{}},2n,target(),0n,(leaf_state_36(),(0n,({==},leaf_36())))))
 
 def program_225() -> Q.TreeProof(target(),state_225(),2n):
   Q.assemble_tree(state_225(),target(),1n,{==},
@@ -3680,14 +3152,8 @@ def program_227() -> Q.TreeProof(target(),state_227(),3n):
     absent(2n))
 
 def program_228() -> Q.TreeProof(target(),state_228(),1n):
-  Q.assemble_tree(state_228(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,15,7,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,15,15,7,7,3,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,15,7,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_33(),(1n,({==},leaf_33())))))
 
 def program_229() -> Q.TreeProof(target(),state_229(),2n):
   Q.assemble_tree(state_229(),target(),1n,{==},
@@ -3700,14 +3166,8 @@ def program_229() -> Q.TreeProof(target(),state_229(),2n):
     absent(1n))
 
 def program_230() -> Q.TreeProof(target(),state_230(),1n):
-  Q.assemble_tree(state_230(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,15,15,7,7,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,15,15,7,7,7,3,3,2},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,15,15,7,7,7,3,3,2},0,G.I{}},10n,target(),0n,(leaf_state_36(),(1n,({==},leaf_36())))))
 
 def program_231() -> Q.TreeProof(target(),state_231(),2n):
   Q.assemble_tree(state_231(),target(),1n,{==},
@@ -3770,24 +3230,12 @@ def program_236() -> Q.TreeProof(target(),state_236(),5n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,1,3,2},43,G.J{}},1n,target(),4n,(state_235(),(0n,({==},program_235())))))
 
 def program_237() -> Q.TreeProof(target(),state_237(),1n):
-  Q.assemble_tree(state_237(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{3,3,0,3,7,15,7,15,7,1},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{3,3,0,3,7,15,7,15,7,1},0,G.J{}},32n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))))
 
 def program_238() -> Q.TreeProof(target(),state_238(),1n):
-  Q.assemble_tree(state_238(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,15,0,0},0,G.L{}},18n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,7,7,15,7,15,0,0},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,15,0,0},0,G.L{}},18n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))))
 
 def program_239() -> Q.TreeProof(target(),state_239(),2n):
   Q.assemble_tree(state_239(),target(),1n,{==},
@@ -3800,14 +3248,8 @@ def program_239() -> Q.TreeProof(target(),state_239(),2n):
     Q.edge_from_success(G.Turn{G.Board{3,3,0,3,7,15,7,15,0,0},32,G.J{}},32n,target(),1n,(state_238(),(0n,({==},program_238())))))
 
 def program_240() -> Q.TreeProof(target(),state_240(),1n):
-  Q.assemble_tree(state_240(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,0,7,3,0},0,G.S{}},15n,target(),0n,(leaf_state_19(),(0n,({==},leaf_19())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,3,1,0,7,3,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,0,7,3,0},0,G.S{}},15n,target(),0n,(leaf_state_19(),(0n,({==},leaf_19())))))
 
 def program_241() -> Q.TreeProof(target(),state_241(),2n):
   Q.assemble_tree(state_241(),target(),1n,{==},
@@ -3840,14 +3282,8 @@ def program_243() -> Q.TreeProof(target(),state_243(),3n):
     Q.edge_from_success(G.Turn{G.Board{3,3,0,3,7,3,1,15,0,0},36,G.J{}},32n,target(),2n,(state_242(),(0n,({==},program_242())))))
 
 def program_244() -> Q.TreeProof(target(),state_244(),1n):
-  Q.assemble_tree(state_244(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,7,7,7,15,7,15,7,1},0,G.O{}},0n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,7,7,7,15,7,15,7,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,7,7,7,15,7,15,7,1},0,G.O{}},0n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))))
 
 def program_245() -> Q.TreeProof(target(),state_245(),2n):
   Q.assemble_tree(state_245(),target(),1n,{==},
@@ -3920,14 +3356,8 @@ def program_251() -> Q.TreeProof(target(),state_251(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,3,1,15,0,0},37,G.J{}},32n,target(),3n,(state_250(),(0n,({==},program_250())))))
 
 def program_252() -> Q.TreeProof(target(),state_252(),1n):
-  Q.assemble_tree(state_252(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,0,7,1},0,G.I{}},17n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,7,7,15,7,0,7,1},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,15,7,0,7,1},0,G.I{}},17n,target(),0n,(leaf_state_19(),(1n,({==},leaf_19())))))
 
 def program_253() -> Q.TreeProof(target(),state_253(),2n):
   Q.assemble_tree(state_253(),target(),1n,{==},
@@ -4030,24 +3460,12 @@ def program_262() -> Q.TreeProof(target(),state_262(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,3,1,0,7,1},7,G.J{}},32n,target(),3n,(state_261(),(0n,({==},program_261())))))
 
 def program_263() -> Q.TreeProof(target(),state_263(),1n):
-  Q.assemble_tree(state_263(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,7,7,3,3,1,1,0,0,0},0,G.L{}},17n,target(),0n,(leaf_state_29(),(0n,({==},leaf_29())))),
-    absent(0n))
+  Q.assemble_single(G.Board{3,7,7,3,3,1,1,0,0,0},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,7,7,3,3,1,1,0,0,0},0,G.L{}},17n,target(),0n,(leaf_state_29(),(0n,({==},leaf_29())))))
 
 def program_264() -> Q.TreeProof(target(),state_264(),1n):
-  Q.assemble_tree(state_264(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,1,7,1,0},0,G.S{}},0n,target(),0n,(leaf_state_29(),(0n,({==},leaf_29())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,1,3,3,3,1,1,7,1,0},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,1,3,3,3,1,1,7,1,0},0,G.S{}},0n,target(),0n,(leaf_state_29(),(0n,({==},leaf_29())))))
 
 def program_265() -> Q.TreeProof(target(),state_265(),2n):
   Q.assemble_tree(state_265(),target(),1n,{==},
@@ -4060,24 +3478,12 @@ def program_265() -> Q.TreeProof(target(),state_265(),2n):
     absent(1n))
 
 def program_266() -> Q.TreeProof(target(),state_266(),1n):
-  Q.assemble_tree(state_266(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,3,7,3,0,15},0,G.L{}},37n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,7,7,3,7,3,0,15},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,3,7,3,0,15},0,G.L{}},37n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))))
 
 def program_267() -> Q.TreeProof(target(),state_267(),1n):
-  Q.assemble_tree(state_267(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,3,7,7,7,0},0,G.I{}},19n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{3,3,7,7,7,3,7,7,7,0},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{3,3,7,7,7,3,7,7,7,0},0,G.I{}},19n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))))
 
 def program_268() -> Q.TreeProof(target(),state_268(),2n):
   Q.assemble_tree(state_268(),target(),1n,{==},
@@ -4100,14 +3506,8 @@ def program_269() -> Q.TreeProof(target(),state_269(),3n):
     absent(2n))
 
 def program_270() -> Q.TreeProof(target(),state_270(),1n):
-  Q.assemble_tree(state_270(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,0,7,7,7,3,7,7,7,15},0,G.O{}},0n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,7,7,7,3,7,7,7,15},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,7,7,7,3,7,7,7,15},0,G.O{}},0n,target(),0n,(leaf_state_4(),(2n,({==},leaf_4())))))
 
 def program_271() -> Q.TreeProof(target(),state_271(),2n):
   Q.assemble_tree(state_271(),target(),1n,{==},
@@ -4160,14 +3560,8 @@ def program_275() -> Q.TreeProof(target(),state_275(),5n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,3,1,0,0,0},39,G.J{}},32n,target(),4n,(state_274(),(0n,({==},program_274())))))
 
 def program_276() -> Q.TreeProof(target(),state_276(),1n):
-  Q.assemble_tree(state_276(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,7,15,15,15,31,15},0,G.I{}},0n,target(),0n,(leaf_state_1(),(1n,({==},leaf_1())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,0,0,0,7,15,15,15,31,15},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,0,0,0,7,15,15,15,31,15},0,G.I{}},0n,target(),0n,(leaf_state_1(),(1n,({==},leaf_1())))))
 
 def program_277() -> Q.TreeProof(target(),state_277(),2n):
   Q.assemble_tree(state_277(),target(),1n,{==},
@@ -4240,24 +3634,12 @@ def program_283() -> Q.TreeProof(target(),state_283(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,7,7,3},14,G.J{}},36n,target(),3n,(state_282(),(0n,({==},program_282())))))
 
 def program_284() -> Q.TreeProof(target(),state_284(),1n):
-  Q.assemble_tree(state_284(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{15,0,3,3,1,3,7,15,7,7},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{15,0,3,3,1,3,7,15,7,7},0,G.J{}},31n,target(),0n,(leaf_state_37(),(1n,({==},leaf_37())))))
 
 def program_285() -> Q.TreeProof(target(),state_285(),1n):
-  Q.assemble_tree(state_285(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,3,3,1,0,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_37(),(0n,({==},leaf_37())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,3,3,1,0,1,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,3,3,1,0,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_37(),(0n,({==},leaf_37())))))
 
 def program_286() -> Q.TreeProof(target(),state_286(),2n):
   Q.assemble_tree(state_286(),target(),1n,{==},
@@ -4270,14 +3652,8 @@ def program_286() -> Q.TreeProof(target(),state_286(),2n):
     Q.edge_from_success(G.Turn{G.Board{15,0,3,3,1,3,1,3,7,7},8,G.J{}},31n,target(),1n,(state_285(),(1n,({==},program_285())))))
 
 def program_287() -> Q.TreeProof(target(),state_287(),1n):
-  Q.assemble_tree(state_287(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,1,3,7,15,7,7},0,G.I{}},10n,target(),0n,(leaf_state_37(),(1n,({==},leaf_37())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,7,7,3,1,3,7,15,7,7},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,7,7,3,1,3,7,15,7,7},0,G.I{}},10n,target(),0n,(leaf_state_37(),(1n,({==},leaf_37())))))
 
 def program_288() -> Q.TreeProof(target(),state_288(),2n):
   Q.assemble_tree(state_288(),target(),1n,{==},
@@ -4310,24 +3686,12 @@ def program_290() -> Q.TreeProof(target(),state_290(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,3,3,1,3,1,3,7,7},10,G.J{}},31n,target(),2n,(state_289(),(0n,({==},program_289())))))
 
 def program_291() -> Q.TreeProof(target(),state_291(),1n):
-  Q.assemble_tree(state_291(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,7,1,3,7,15,7,7},0,G.I{}},10n,target(),0n,(leaf_state_31(),(1n,({==},leaf_31())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,7,1,3,7,15,7,7},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,7,1,3,7,15,7,7},0,G.I{}},10n,target(),0n,(leaf_state_31(),(1n,({==},leaf_31())))))
 
 def program_292() -> Q.TreeProof(target(),state_292(),1n):
-  Q.assemble_tree(state_292(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,1,3,7,3,3},0,G.O{}},2n,target(),0n,(leaf_state_31(),(0n,({==},leaf_31())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,0,0,1,3,7,3,3},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,1,3,7,3,3},0,G.O{}},2n,target(),0n,(leaf_state_31(),(0n,({==},leaf_31())))))
 
 def program_293() -> Q.TreeProof(target(),state_293(),2n):
   Q.assemble_tree(state_293(),target(),1n,{==},
@@ -4350,14 +3714,8 @@ def program_294() -> Q.TreeProof(target(),state_294(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,7,15,7,7},3,G.J{}},1n,target(),2n,(state_293(),(0n,({==},program_293())))))
 
 def program_295() -> Q.TreeProof(target(),state_295(),1n):
-  Q.assemble_tree(state_295(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,3,3,0,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_31(),(0n,({==},leaf_31())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,3,3,0,1,0,1,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,3,3,0,1,0,1,3,3},0,G.Z{}},16n,target(),0n,(leaf_state_31(),(0n,({==},leaf_31())))))
 
 def program_296() -> Q.TreeProof(target(),state_296(),2n):
   Q.assemble_tree(state_296(),target(),1n,{==},
@@ -4400,13 +3758,7 @@ def program_299() -> Q.TreeProof(target(),state_299(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,3,7,7},11,G.J{}},1n,target(),3n,(state_298(),(0n,({==},program_298())))))
 
 def program_300() -> Q.TreeProof(target(),state_300(),1n):
-  Q.assemble_tree(state_300(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
+  Q.assemble_single(G.Board{0,0,15,3,7,15,7,7,7,3},G.J{},target(),{==},
     Q.edge_from_success(G.Turn{G.Board{0,0,15,3,7,15,7,7,7,3},0,G.J{}},10n,target(),0n,(leaf_state_13(),(1n,({==},leaf_13())))))
 
 def program_301() -> Q.TreeProof(target(),state_301(),2n):
@@ -4420,14 +3772,8 @@ def program_301() -> Q.TreeProof(target(),state_301(),2n):
     Q.edge_from_success(G.Turn{G.Board{0,0,15,3,7,3,1,7,7,3},4,G.J{}},10n,target(),1n,(state_49(),(1n,({==},program_49())))))
 
 def program_302() -> Q.TreeProof(target(),state_302(),1n):
-  Q.assemble_tree(state_302(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{1,7,0,3,7,15,7,7,7,3},0,G.I{}},12n,target(),0n,(leaf_state_13(),(1n,({==},leaf_13())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{1,7,0,3,7,15,7,7,7,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{1,7,0,3,7,15,7,7,7,3},0,G.I{}},12n,target(),0n,(leaf_state_13(),(1n,({==},leaf_13())))))
 
 def program_303() -> Q.TreeProof(target(),state_303(),2n):
   Q.assemble_tree(state_303(),target(),1n,{==},
@@ -4460,14 +3806,8 @@ def program_305() -> Q.TreeProof(target(),state_305(),3n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,3,1,7,7,3},6,G.J{}},10n,target(),2n,(state_304(),(0n,({==},program_304())))))
 
 def program_306() -> Q.TreeProof(target(),state_306(),1n):
-  Q.assemble_tree(state_306(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,1,3,7,3,0,0,1},0,G.O{}},7n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,1,3,7,3,0,0,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,1,3,7,3,0,0,1},0,G.O{}},7n,target(),0n,(leaf_state_13(),(0n,({==},leaf_13())))))
 
 def program_307() -> Q.TreeProof(target(),state_307(),2n):
   Q.assemble_tree(state_307(),target(),1n,{==},
@@ -4540,24 +3880,12 @@ def program_313() -> Q.TreeProof(target(),state_313(),4n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,3,7,3,1,1,1,3},7,G.J{}},10n,target(),3n,(state_312(),(0n,({==},program_312())))))
 
 def program_314() -> Q.TreeProof(target(),state_314(),1n):
-  Q.assemble_tree(state_314(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,1,3,3,3,3,0,1},0,G.Z{}},12n,target(),0n,(leaf_state_32(),(0n,({==},leaf_32())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,1,3,3,3,3,0,1},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,1,3,3,3,3,0,1},0,G.Z{}},12n,target(),0n,(leaf_state_32(),(0n,({==},leaf_32())))))
 
 def program_315() -> Q.TreeProof(target(),state_315(),1n):
-  Q.assemble_tree(state_315(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,3,3,1,0,1,3,3,0,1},0,G.S{}},13n,target(),0n,(leaf_state_41(),(0n,({==},leaf_41())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,3,3,1,0,1,3,3,0,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,3,3,1,0,1,3,3,0,1},0,G.S{}},13n,target(),0n,(leaf_state_41(),(0n,({==},leaf_41())))))
 
 def program_316() -> Q.TreeProof(target(),state_316(),2n):
   Q.assemble_tree(state_316(),target(),1n,{==},
@@ -4570,14 +3898,8 @@ def program_316() -> Q.TreeProof(target(),state_316(),2n):
     absent(1n))
 
 def program_317() -> Q.TreeProof(target(),state_317(),1n):
-  Q.assemble_tree(state_317(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,7,7,7,7,1,3},0,G.I{}},10n,target(),0n,(leaf_state_32(),(1n,({==},leaf_32())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,15,7,7,7,7,1,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,7,7,7,7,1,3},0,G.I{}},10n,target(),0n,(leaf_state_32(),(1n,({==},leaf_32())))))
 
 def program_318() -> Q.TreeProof(target(),state_318(),2n):
   Q.assemble_tree(state_318(),target(),1n,{==},
@@ -4590,14 +3912,8 @@ def program_318() -> Q.TreeProof(target(),state_318(),2n):
     absent(1n))
 
 def program_319() -> Q.TreeProof(target(),state_319(),1n):
-  Q.assemble_tree(state_319(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,7,7,15,7,3,7,7,1,3},0,G.I{}},10n,target(),0n,(leaf_state_41(),(1n,({==},leaf_41())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,7,7,15,7,3,7,7,1,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,7,7,15,7,3,7,7,1,3},0,G.I{}},10n,target(),0n,(leaf_state_41(),(1n,({==},leaf_41())))))
 
 def program_320() -> Q.TreeProof(target(),state_320(),2n):
   Q.assemble_tree(state_320(),target(),1n,{==},
@@ -4620,24 +3936,12 @@ def program_321() -> Q.TreeProof(target(),state_321(),3n):
     absent(2n))
 
 def program_322() -> Q.TreeProof(target(),state_322(),1n):
-  Q.assemble_tree(state_322(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,3,3,3,3,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_30(),(0n,({==},leaf_30())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,3,3,3,3,1,0,1},G.S{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,3,3,3,3,1,0,1},0,G.S{}},17n,target(),0n,(leaf_state_30(),(0n,({==},leaf_30())))))
 
 def program_323() -> Q.TreeProof(target(),state_323(),1n):
-  Q.assemble_tree(state_323(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,3,3,7,3,1},0,G.O{}},3n,target(),0n,(leaf_state_30(),(0n,({==},leaf_30())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,0,0,0,3,3,7,3,1},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,0,0,0,3,3,7,3,1},0,G.O{}},3n,target(),0n,(leaf_state_30(),(0n,({==},leaf_30())))))
 
 def program_324() -> Q.TreeProof(target(),state_324(),2n):
   Q.assemble_tree(state_324(),target(),1n,{==},
@@ -4660,14 +3964,8 @@ def program_325() -> Q.TreeProof(target(),state_325(),3n):
     absent(2n))
 
 def program_326() -> Q.TreeProof(target(),state_326(),1n):
-  Q.assemble_tree(state_326(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,1,7,7,7,7,15,7,3},0,G.I{}},10n,target(),0n,(leaf_state_30(),(1n,({==},leaf_30())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,1,7,7,7,7,15,7,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,1,7,7,7,7,15,7,3},0,G.I{}},10n,target(),0n,(leaf_state_30(),(1n,({==},leaf_30())))))
 
 def program_327() -> Q.TreeProof(target(),state_327(),2n):
   Q.assemble_tree(state_327(),target(),1n,{==},
@@ -4720,24 +4018,12 @@ def program_331() -> Q.TreeProof(target(),state_331(),5n):
     Q.edge_from_success(G.Turn{G.Board{0,0,0,0,1,3,1,1,1,3},15,G.J{}},1n,target(),4n,(state_330(),(0n,({==},program_330())))))
 
 def program_332() -> Q.TreeProof(target(),state_332(),1n):
-  Q.assemble_tree(state_332(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{7,1,3,3,0,1,3,1,1,1},0,G.L{}},33n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))),
-    absent(0n))
+  Q.assemble_single(G.Board{7,1,3,3,0,1,3,1,1,1},G.L{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{7,1,3,3,0,1,3,1,1,1},0,G.L{}},33n,target(),0n,(leaf_state_23(),(1n,({==},leaf_23())))))
 
 def program_333() -> Q.TreeProof(target(),state_333(),1n):
-  Q.assemble_tree(state_333(),target(),0n,{==},
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{15,0,1,15,15,3,7,3,3,3},0,G.Z{}},11n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,0,1,15,15,3,7,3,3,3},G.Z{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,0,1,15,15,3,7,3,3,3},0,G.Z{}},11n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))))
 
 def program_334() -> Q.TreeProof(target(),state_334(),2n):
   Q.assemble_tree(state_334(),target(),1n,{==},
@@ -4780,14 +4066,8 @@ def program_337() -> Q.TreeProof(target(),state_337(),3n):
     absent(2n))
 
 def program_338() -> Q.TreeProof(target(),state_338(),1n):
-  Q.assemble_tree(state_338(),target(),0n,{==},
-    absent(0n),
-    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,15,3,7,3,3,3},0,G.I{}},10n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{0,3,7,15,15,3,7,3,3,3},G.I{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{0,3,7,15,15,3,7,3,3,3},0,G.I{}},10n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))))
 
 def program_339() -> Q.TreeProof(target(),state_339(),2n):
   Q.assemble_tree(state_339(),target(),1n,{==},
@@ -4860,14 +4140,8 @@ def program_345() -> Q.TreeProof(target(),state_345(),4n):
     absent(3n))
 
 def program_346() -> Q.TreeProof(target(),state_346(),1n):
-  Q.assemble_tree(state_346(),target(),0n,{==},
-    Q.edge_from_success(G.Turn{G.Board{15,3,7,15,15,3,7,3,0,0},0,G.O{}},8n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n),
-    absent(0n))
+  Q.assemble_single(G.Board{15,3,7,15,15,3,7,3,0,0},G.O{},target(),{==},
+    Q.edge_from_success(G.Turn{G.Board{15,3,7,15,15,3,7,3,0,0},0,G.O{}},8n,target(),0n,(leaf_state_23(),(2n,({==},leaf_23())))))
 
 def program_347() -> Q.TreeProof(target(),state_347(),2n):
   Q.assemble_tree(state_347(),target(),1n,{==},

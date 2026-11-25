@@ -103,3 +103,9 @@ restored all six focused T24 mutation rejections under the existing limits.
 Symbolic targets and direct move constructors did not yield a useful standalone
 speedup; a Boolean-edge composition variant exhausted its budget. These
 experiments remain outside the maintained proof closure.
+
+A subsequent aggregate check still reached T24's CPU cap. Factoring the
+one-piece bag case into `assemble_single` removed repeated unavailable-draw
+checks from 127 nodes and reduced the maintained Bend source by 31,303 bytes
+across this pass. The helper's mutation removes the required O response and must
+fail at the helper itself. Final ordinary limits and witness claims are unchanged.

@@ -225,3 +225,20 @@ def assemble_tree(+state: G.State, +goal: R.ReturnTarget, +p: Nat, valid: {P.nod
   lp: EdgeProof(goal,G.draw(state,G.L{}),p),
   jp: EdgeProof(goal,G.draw(state,G.J{}),p)) -> TreeProof(goal,state,1n+p):
   forget(goal,state,1n+p,assemble(state,goal,p,valid,op,ip,sp,zp,tp,lp,jp))
+
+def absent(+goal: R.ReturnTarget, +depth: Nat) -> EdgeProof(goal,None{},depth):
+  (R.ReturnEdge{P.AtlasMove{G.R0{},0n},G.init(),R.Finish{}},({==},{==}))
+
+# With exactly one bag piece remaining, only that response is required.
+def assemble_single(+board: G.Board, +piece: G.Piece, +goal: R.ReturnTarget,
+  valid: {P.node_valid(G.State{board,G.piece_mask(piece)}) == True{} : Bool},
+  response: EdgeProof(goal,Some{G.Turn{board,0,piece}},0n)) ->
+  TreeProof(goal,G.State{board,G.piece_mask(piece)},1n):
+  match piece:
+    case G.O{}: assemble_tree(G.State{board,G.piece_mask(G.O{})},goal,0n,valid,response,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n))
+    case G.I{}: assemble_tree(G.State{board,G.piece_mask(G.I{})},goal,0n,valid,absent(goal,0n),response,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n))
+    case G.S{}: assemble_tree(G.State{board,G.piece_mask(G.S{})},goal,0n,valid,absent(goal,0n),absent(goal,0n),response,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n))
+    case G.Z{}: assemble_tree(G.State{board,G.piece_mask(G.Z{})},goal,0n,valid,absent(goal,0n),absent(goal,0n),absent(goal,0n),response,absent(goal,0n),absent(goal,0n),absent(goal,0n))
+    case G.T{}: assemble_tree(G.State{board,G.piece_mask(G.T{})},goal,0n,valid,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),response,absent(goal,0n),absent(goal,0n))
+    case G.L{}: assemble_tree(G.State{board,G.piece_mask(G.L{})},goal,0n,valid,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),response,absent(goal,0n))
+    case G.J{}: assemble_tree(G.State{board,G.piece_mask(G.J{})},goal,0n,valid,absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),absent(goal,0n),response)

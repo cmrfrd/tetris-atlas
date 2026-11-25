@@ -25,6 +25,9 @@ key_round_prefix = """law boundary_key_round_trip:
   for +state: Game.State
   for exhausted: {State.state_bag(state) == 0 : U32}"""
 mutations = [
+    ('single-piece-omit-response', 'case G.O{}: assemble_tree(G.State{board,G.piece_mask(G.O{})},goal,0n,valid,response,',
+     'case G.O{}: assemble_tree(G.State{board,G.piece_mask(G.O{})},goal,0n,valid,absent(goal,0n),',
+     'assemble_single', 'Proofs/ReturnDag.bend', 'Proofs/ReturnDag.bend'),
     ('reduced-omit-o', 'case G.O{}: [G.R0{}]', 'case G.O{}: []', 'rotation_present', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
     ('reduced-omit-last-column', 'Nat.sub(11n, width)', 'Nat.sub(10n, width)', 'canonical_bound', 'Proofs/Predecessor.bend', 'Tetris/Predecessor.bend'),
     ('catalog-cell-count', 'U32.popcount(G.nibble(a))', '0n', 'catalog', 'Proofs/Geometry.bend', 'Tetris/Geometry.bend'),
