@@ -1,65 +1,44 @@
 # Tetris proofs in Bend2
 
-Prove that an online strategy can play forever from an empty 20×10 board using
-hard drop only, no hold, no lookahead, and every legal ordering of every 7-bag.
-The current library proves game properties and conditional certificate soundness.
-**No closed survival policy with guaranteed entry from empty has been established.**
-Research is paused; documentation and maintenance do not resume it.
+This project studies infinite safe play from an empty 20×10 board with hard
+drop only, no hold, no lookahead and every ordering of every seven-piece bag.
+The current Bend library proves game properties and conditional policy
+soundness. **It does not yet contain a closed survival policy or guaranteed
+entry from empty.** Research is paused.
 
-## Read the project
+## Worktree
 
-| File | Owns |
-| --- | --- |
-| [STATUS.md](STATUS.md) | Current result, validation checkpoint and research frontier |
-| [OBLIGATIONS.md](OBLIGATIONS.md) | Open claims, dependencies and completion criteria |
-| [REFERENCE.md](REFERENCE.md) | Game semantics, proof map, certificate contracts and commands |
-| [AGENTS.md](AGENTS.md) | Stable development, verification and reporting rules |
-| [HISTORY.md](HISTORY.md) | Settled/rejected routes and recovery of historical reports |
-| [EVIDENCE.json](EVIDENCE.json) | Current claim IDs, scoped outcomes and exact receipt identities |
-
-These six Markdown files are the maintained documentation surface. Historical
-experiment narratives live in Git, not in parallel progress documents. Large
-certificates, databases, generated code and logs remain under ignored
-`../artifacts/`; the evidence registry contains references, not those payloads.
-
-## Setup and checks
-
-Use this worktree, `tetris-proofs-bend`, on `feat/tetris-proofs-bend`. This is the
-Bend initiative, separate from the Lean worktrees and root Rust project. The
-base was Tetris Atlas main at `d3c22f6d`; setup and dependencies are pinned in
-[toolchain.env](toolchain.env): Bend 2.0.40 and Bun 1.3.9.
-
-From the repository root, with the pinned Bun available:
+The project lives in `tetris-proofs-bend` on `feat/tetris-proofs-bend`.
+[STATUS.md](STATUS.md) records the current result,
+[OBLIGATIONS.md](OBLIGATIONS.md) the missing claims,
+[REFERENCE.md](REFERENCE.md) the game and proof interfaces, and
+[AGENTS.md](AGENTS.md) the working rules.
 
 ```sh
 make -C proofs-bend bootstrap
-make -C proofs-bend version
-make -C proofs-bend guide
 make -C proofs-bend check
 make -C proofs-bend test
 ```
 
-Bootstrap fetches the pinned compiler into ignored artifacts; it does not install
-Bun or an additional prover. The check wrapper requires `timeout` or `gtimeout`.
-`make check` checks every pure source through four entries. `make test` also runs
-negative/mutation controls and finite integrations. Optional `make verdict`
-requires BendTT or its separate Lean 4.34.0 toolchain; ordinary checking is not a
-kernel verdict. See [validation](REFERENCE.md#validation-and-tools).
+`bootstrap` fetches the pinned Bend2 compiler into ignored `artifacts/toolchains`.
+The compiler is written in TypeScript and launched by the pinned Bun runtime;
+produced native programs also need the compiler's native backend. The tracked
+Tetris implementation and proofs are Bend source. Shell scripts only launch and
+bound the compiler checks. There is no project JavaScript, Python, SQLite vendor,
+or active search pipeline in this clean slate.
+
+`make check` checks the two Bend entries under 10 CPU / 60 wall seconds each.
+`make test` adds two small negative controls. Optional `make verdict` requests
+independent kernel checking and needs its separate backend. These checks do not
+prove correspondence with [the canonical Rust engine](../crates/tetris-game).
 
 ## Source layout
 
-- [Tetris/Game.bend](Tetris/Game.bend): fixed-column executable core, `init`, `draw`, `play`.
-- `Tetris/`: game observations, state/history definitions and executable certificate checkers.
-- [LAWS.bend](LAWS.bend): public statements and their assumptions.
-- [PROOF.bend](PROOF.bend), `Proofs/`: proof wiring, reusable arguments and their proof-only predicates.
-- `Examples/`: finite literal witnesses and controls, including separately checked large entries.
-- `research/`, `scripts/`: offline discovery, replay, storage, orchestration and gates.
-- `vendor/`: pinned SQLite sources and licensing; foreign effects stay outside proofs.
+- [Tetris/Game.bend](Tetris/Game.bend) implements `init`, `draw` and `play`.
+- `Tetris/` holds game observations and certificate definitions.
+- [LAWS.bend](LAWS.bend) states public properties; [PROOF.bend](PROOF.bend)
+  supplies their proofs using `Proofs/`.
+- `Examples/` holds finite Bend witnesses and the other check entry.
 
-LAWS and PROOF use matching subject sections and declaration order: game rules,
-histories, geometry, online policies, certificates, budgets, inverse transitions
-and witnesses. Follow the same named entry between them, then follow its imports.
-
-The canonical Rust engine is [crates/tetris-game](../crates/tetris-game).
-Formal correspondence to it remains an open obligation. This library reasons
-about the actual Bend game, rather than trusting an unproved second game model.
+Historical experiments and results remain recoverable from Git history. This
+checkout starts future computation work from the Bend proof library.

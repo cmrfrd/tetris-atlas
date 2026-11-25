@@ -1,9 +1,0 @@
-# Keep this pinned source dependency visible despite the root vendor/ rule.
-!vendor/
-vendor/*
-!vendor/bend-over-sqlite/
-!vendor/bend-over-sqlite/**
-!vendor/bend-over-sqlite.upstream.json
-
-# Python's local module bytecode cache; proof evidence stays under artifacts/.
-scripts/__pycache__/
