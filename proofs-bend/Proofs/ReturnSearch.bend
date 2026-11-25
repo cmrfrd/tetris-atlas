@@ -11,6 +11,8 @@ import ./Arithmetic.bend as Arithmetic
 import ../Tetris/Equality.bend as Exact
 import ../Tetris/Predecessor.bend as Pre
 import ./ReturnDag.bend as DagProof
+import ../Tetris/ReturnBank.bend as Bank
+import ./ReturnBank.bend as BankProof
 
 # The scan without an action list has the same ordered results as the reference.
 def columns_scan(+count: Nat, +column: Nat, +rotation: G.Rotation,
@@ -104,32 +106,47 @@ def replay(+tree: R.ReturnTree, +state: G.State,
 
 def checked_entry(+roots: +List<S.RootWitness>,
   checked: {S.verified(S.Candidate{roots}) == True{} : Bool}) -> {S.entry(roots) == True{} : Bool}:
-  E.and_left(S.entry(roots), Bool.and(S.check_roots(roots, S.root_boards(roots)),
+  E.and_left(S.entry(roots), Bool.and(S.check_roots(roots, S.root_target(roots)),
     S.consistent(S.all_choices(roots, []))), checked)
 
 def checked_roots(+roots: +List<S.RootWitness>,
   checked: {S.verified(S.Candidate{roots}) == True{} : Bool}) ->
-  {S.check_roots(roots, S.root_boards(roots)) == True{} : Bool}:
-  E.and_left(S.check_roots(roots, S.root_boards(roots)), S.consistent(S.all_choices(roots, [])),
-    E.and_right(S.entry(roots), Bool.and(S.check_roots(roots, S.root_boards(roots)),
+  {S.check_roots(roots, S.root_target(roots)) == True{} : Bool}:
+  E.and_left(S.check_roots(roots, S.root_target(roots)), S.consistent(S.all_choices(roots, [])),
+    E.and_right(S.entry(roots), Bool.and(S.check_roots(roots, S.root_target(roots)),
       S.consistent(S.all_choices(roots, []))), checked))
 
-def roots_are_low(+roots: +List<S.RootWitness>, +boards: +List<G.Board>,
-  +checked: {S.check_roots(roots, boards) == True{} : Bool}) ->
-  {S.low_roots(roots) == True{} : Bool}:
+def join_root_checks(+low: Bool, +row: Bool, +rest_low: Bool, +rest_bank: Bool,
+  low_ok: {low == True{} : Bool}, row_ok: {row == True{} : Bool},
+  tail: {rest_low == True{} : Bool} & {rest_bank == True{} : Bool}) ->
+  {Bool.and(low, rest_low) == True{} : Bool} & {Bool.and(row, rest_bank) == True{} : Bool}:
+  (left, right) = tail
+  (PolicyProof.and_intro(low, rest_low, low_ok, left),
+    PolicyProof.and_intro(row, rest_bank, row_ok, right))
+
+def root_checks(+roots: +List<S.RootWitness>, +goal: R.ReturnTarget,
+  +checked: {S.check_roots(roots, goal) == True{} : Bool}) ->
+  {S.low_roots(roots) == True{} : Bool} & {Bank.check(S.root_rows(roots), goal) == True{} : Bool}:
   match roots:
-    case Nil{}: {==}
+    case Nil{}: ({==}, {==})
     case Con{S.RootWitness{+board, +tree}, +rest}:
-      +root = S.low_boundary(G.State{board, 0})
-      +accepted = S.accept(tree, G.State{board, 0})
-      +members = S.all_in(S.leaf_boards(tree, G.State{board, 0}), boards)
-      +remaining = S.check_roots(rest, boards)
-      +root_ok = E.and_left(root, Bool.and(accepted, Bool.and(members, remaining)), checked)
-      +tail = E.and_right(root, Bool.and(accepted, Bool.and(members, remaining)), checked)
-      +tail2 = E.and_right(accepted, Bool.and(members, remaining), tail)
-      +tail_ok = E.and_right(members, remaining, tail2)
-      PolicyProof.and_intro(root, S.low_roots(rest), root_ok,
-        roots_are_low(rest, boards, tail_ok))
+      +state : G.State = G.State{board, 0}
+      +low = S.low_boundary(state)
+      +envelope = S.inside_envelope(tree, state)
+      +row = Bank.check_row(tree, goal, state)
+      +remaining = S.check_roots(rest, goal)
+      +low_ok = E.and_left(low, Bool.and(envelope, Bool.and(row, remaining)), checked)
+      +suffix = E.and_right(low, Bool.and(envelope, Bool.and(row, remaining)), checked)
+      +replay = E.and_right(envelope, Bool.and(row, remaining), suffix)
+      +row_ok = E.and_left(row, remaining, replay)
+      join_root_checks(low, row, S.low_roots(rest), Bank.check(S.root_rows(rest), goal),
+        low_ok, row_ok, root_checks(rest, goal, E.and_right(row, remaining, replay)))
+
+def roots_are_low(+roots: +List<S.RootWitness>, +goal: R.ReturnTarget,
+  checked: {S.check_roots(roots, goal) == True{} : Bool}) -> {S.low_roots(roots) == True{} : Bool}:
+  Pair.fst({S.low_roots(roots) == True{} : Bool}, {Bank.check(S.root_rows(roots), goal) == True{} : Bool},
+    root_checks(roots, goal, checked))
+
 
 def choose_board(+board: G.Board, +head: G.Board, +tail: +List<G.Board>, same: Bool,
   aligned: {Exact.board_same(board, head) == same : Bool},
@@ -153,6 +170,18 @@ def contains_sound(+board: G.Board, +boards: +List<G.Board>,
 def checked_choices(+roots: +List<S.RootWitness>,
   checked: {S.verified(S.Candidate{roots}) == True{} : Bool}) ->
   {S.consistent(S.all_choices(roots, [])) == True{} : Bool}:
-  E.and_right(S.check_roots(roots, S.root_boards(roots)), S.consistent(S.all_choices(roots, [])),
-    E.and_right(S.entry(roots), Bool.and(S.check_roots(roots, S.root_boards(roots)),
+  E.and_right(S.check_roots(roots, S.root_target(roots)), S.consistent(S.all_choices(roots, [])),
+    E.and_right(S.entry(roots), Bool.and(S.check_roots(roots, S.root_target(roots)),
       S.consistent(S.all_choices(roots, []))), checked))
+
+def new_game(+pieces: +List<G.Piece>, +roots: +List<S.RootWitness>,
+  +verified: {S.verified(S.Candidate{roots}) == True{} : Bool}) ->
+  {Bank.run(pieces, S.root_rows(roots), S.entry_tree(roots))(G.init()) == True{} : Bool}:
+  +goal = S.root_target(roots)
+  +tree = S.entry_tree(roots)
+  closed = Pair.snd({S.low_roots(roots) == True{} : Bool}, {Bank.closed(S.root_rows(roots)) == True{} : Bool},
+    root_checks(roots, goal, checked_roots(roots, verified)))
+  +replay = E.and_right(S.inside_envelope(tree, G.init()), Bank.check_row(tree, goal, G.init()),
+    checked_entry(roots, verified))
+  BankProof.run_closed(pieces, S.root_rows(roots), tree, G.init(), closed,
+    E.and_right(D.nonempty(tree), R.check(tree, goal, G.init()), replay))

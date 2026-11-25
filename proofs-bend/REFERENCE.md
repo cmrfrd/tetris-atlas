@@ -60,9 +60,12 @@ leaf membership and consistent moves for repeated visible turns.
 eight-hour wall limit, monitors aggregate process RSS against 6 GiB, and uses
 four Bend CPU threads by default. It starts at `SEARCH_FUEL`, then increments
 the structural budget by four after each completed UNKNOWN. Its receipt under
-ignored `../artifacts/` records each completed budget, terminal result, elapsed
-time and sampled peak RSS, not a placement log. Structural fuel bounds recursion
-and backtracking, while the game horizon stays eight bags in Bend. A killed run,
+ignored `../artifacts/` records each started budget, terminal result, elapsed
+time and sampled peak RSS. The path and these events stream to the terminal.
+Each long attempt also prints current and peak sampled RSS every minute.
+Structural fuel bounds recursion and backtracking, while the game horizon
+stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
+A killed run,
 missing answer or `UNKNOWN` leaves the exact question unresolved. The observed
 RSS cap is polled, so a rapid transient allocation can exceed it between polls.
 
@@ -99,12 +102,13 @@ existing exact return meaning, the root/edge height checks, nonempty progress,
 the 56-placement cap, and the three final verifier components. They also prove
 that a positive duplicate comparison entails exact successor and line-count
 equality, and that a positive board lookup entails exact list membership.
-They do not yet prove that all verified return trees compose to one
-infinite-play strategy; that is a named obligation in
-[OBLIGATIONS.md](OBLIGATIONS.md). The current proof
-checker checks statements; `Examples/ReturnSearch.bend` contains an accepted
-one-piece, two-line return and several rejected cases. A new root-domain law
-also proves every verified root has exhausted bag state and height at most one;
-a working return tree rooted at height two is rejected from that family. Native
-Bend parallel execution alone is not a proof.
-Host shell remains only for bounded invocation and the external compiler.
+Placement coverage and uniqueness prove precisely one representative for each
+complete successful result inside the height envelope. The verifier replays
+each legal leaf directly against the exact starting states of the return bank.
+Every root starts with an exhausted bag and height at most one. The composition
+law connects verified families to the existing return-bank induction for all
+finite legal draw prefixes from the actual initial state. The policy lookup law
+shows one function of the visible turn reproduces each recorded choice.
+`Examples/ReturnSearch.bend` checks a two-line return and rejects using the same
+board with the wrong bag as the restart state. A concrete verified family and
+the Rust engine bridge remain open.

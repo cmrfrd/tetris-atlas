@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
+import ../Tetris/ReturnBank.bend as Bank
 import ../Tetris/ReturnSearch.bend as S
 
 # One remaining O completes two rows. The other six draw branches are absent.
@@ -14,6 +15,16 @@ law one_o_return_accepted:
   {S.accept(one_o_return(), G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == True{} : Bool}
 def one_o_return_accepted():
   {==}
+
+# The return board is empty after the O clears two rows. Full-bag empty is
+# the same board but is the wrong restart state.
+law restart_requires_exact_state:
+  {Bank.check_row(one_o_return(), R.Atlas{[G.State{G.empty(), 0}]},
+    G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == True{} : Bool} &
+  {Bank.check_row(one_o_return(), R.Atlas{[G.init()]},
+    G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == False{} : Bool}
+def restart_requires_exact_state():
+  ({==}, {==})
 
 # A forged successor for the same hard drop must fail exact replay.
 def forged_o_return() -> R.ReturnTree:
@@ -30,7 +41,7 @@ def forged_o_return_rejected():
 law tall_return_root_rejected:
   {S.check_roots([
     S.RootWitness{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, one_o_return()}],
-    [G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}]) == False{} : Bool}
+    R.Atlas{[G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 0}]}) == False{} : Bool}
 def tall_return_root_rejected():
   {==}
 

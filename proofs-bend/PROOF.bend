@@ -82,7 +82,9 @@ import ./Examples/FiveBag.bend as FiveBagExamples
 import ./Proofs/FiveBag.bend as FiveBagProof
 import ./Tetris/FiveBag.bend as FiveBagSpec
 import ./Proofs/ReturnSearch.bend as ReturnSearchProof
+import ./Proofs/ReturnPlacement.bend as ReturnPlacement
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Proofs/ReturnChoice.bend as ReturnChoice
 
 # 01. Game setup and shapes
 
@@ -852,7 +854,7 @@ def Laws.return_search_verified_roots(roots, checked):
   ReturnSearchProof.checked_roots(roots, checked)
 
 def Laws.return_search_verified_low_roots(roots, checked):
-  ReturnSearchProof.roots_are_low(roots, ReturnSearch.root_boards(roots),
+  ReturnSearchProof.roots_are_low(roots, ReturnSearch.root_target(roots),
     ReturnSearchProof.checked_roots(roots, checked))
 
 def Laws.return_search_contains_exact(board, boards, checked):
@@ -860,3 +862,16 @@ def Laws.return_search_contains_exact(board, boards, checked):
 
 def Laws.return_search_verified_choices(roots, checked):
   ReturnSearchProof.checked_choices(roots, checked)
+
+def Laws.return_search_placement_coverage(board, bag, piece, rotation, column, state, lines, valid, played, fits):
+  ReturnPlacement.legal_covered(board, bag, piece, rotation, column, state, lines, valid, played, fits)
+
+def Laws.return_search_placement_unique(turn, piece):
+  ReturnPlacement.unique(turn, piece)
+
+def Laws.return_search_verified_new_game(pieces, roots, checked):
+  ReturnSearchProof.new_game(pieces, roots, checked)
+
+def Laws.return_search_verified_lookup(roots, turn, move, checked, recorded):
+  ReturnChoice.choose_member(ReturnSearch.all_choices(roots, []), turn, move,
+    ReturnSearchProof.checked_choices(roots, checked), recorded)

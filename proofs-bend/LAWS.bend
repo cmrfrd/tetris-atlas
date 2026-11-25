@@ -41,6 +41,7 @@ import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Proofs/ReturnChoice.bend as ReturnChoice
 
 # 01. Game setup and shapes
 
@@ -2012,7 +2013,7 @@ law return_search_verified_entry:
 law return_search_verified_roots:
   for +roots: +List<ReturnSearch.RootWitness>
   for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
-  {ReturnSearch.check_roots(roots, ReturnSearch.root_boards(roots)) == True{} : Bool}
+  {ReturnSearch.check_roots(roots, ReturnSearch.root_target(roots)) == True{} : Bool}
 
 # Guarantees: every verified return root is an exhausted-bag board of height at most one.
 # Why it matters: a valid return program rooted above the target band cannot silently enter the renewal family.
@@ -2035,3 +2036,43 @@ law return_search_verified_choices:
   for +roots: +List<ReturnSearch.RootWitness>
   for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
   {ReturnSearch.consistent(ReturnSearch.all_choices(roots, [])) == True{} : Bool}
+
+# Guarantees: each horizontally legal successful move inside the height budget retains its complete outcome.
+# Why it matters: the reduced catalog and deduplication cannot discard that successor.
+law return_search_placement_coverage:
+  for +board: Game.Board
+  for +bag: U32
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +state: Game.State
+  for +lines: Nat
+  for valid: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  for played: {Game.play(Game.Turn{board, bag, piece}, rotation, column) == Game.Played{state, lines} : Game.Outcome}
+  for fits: {ReturnSearch.within(state) == True{} : Bool}
+  {ReturnSearch.seen(state, lines, ReturnSearch.unique_placements(Game.Turn{board, bag, piece}, piece)) == True{} : Bool}
+
+# Guarantees: the placement list contains no repeated complete successor and line count.
+# Why it matters: the search expands each result only once for each visible turn.
+law return_search_placement_unique:
+  for +turn: Game.Turn
+  for +piece: Game.Piece
+  {ReturnSearch.distinct(ReturnSearch.unique_placements(turn, piece)) == True{} : Bool}
+
+# Guarantees: one verified return bank plays every finite legal draw prefix from actual new game.
+# Why it matters: each completed return finds a nonempty checked continuation for its exact state.
+law return_search_verified_new_game:
+  for +pieces: +List<Game.Piece>
+  for +roots: +List<ReturnSearch.RootWitness>
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  {ReturnBank.run(pieces, ReturnSearch.root_rows(roots), ReturnSearch.entry_tree(roots))(Game.init()) == True{} : Bool}
+
+# Guarantees: a single first-match policy reproduces every recorded move in a verified family.
+# Why it matters: its selected placement depends only on the board, remaining bag and current piece.
+law return_search_verified_lookup:
+  for +roots: +List<ReturnSearch.RootWitness>
+  for +turn: Game.Turn
+  for +move: Policy.AtlasMove
+  for checked: {ReturnSearch.verified(ReturnSearch.Candidate{roots}) == True{} : Bool}
+  for recorded: EqualitySpec.Member(ReturnSearch.Choice, ReturnSearch.Choice{turn, move}, ReturnSearch.all_choices(roots, []))
+  {Policy.choose(ReturnChoice.rules(ReturnSearch.all_choices(roots, [])), turn) == move : Policy.AtlasMove}

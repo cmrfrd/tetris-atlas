@@ -24,22 +24,26 @@ pieces, searches one move after seeing each piece, and deduplicates exact
 successors. Its separate Bend acceptance pass replays every branch, enforces
 the 56-placement bound, checks entry from `Game.init()`, requires every leaf
 board to have a solved root, and rejects conflicting choices for the same
-visible turn. There is **no checked return candidate yet**. The finite search
-can report UNKNOWN; a generic proof that a verified family composes into
-infinite play is still open.
+visible turn. There is **no checked return candidate yet**. Bend checks that
+any verified family composes into safe play for every finite legal prefix
+from the actual initial state. A companion law proves that one lookup on the
+visible turn reproduces every recorded placement.
 
 The verifier now requires every root board to lie in the height-one return
 target, and a checked Bend law extracts this property for the whole family.
 Further checked laws prove exact board-membership lookup, exact successor and
 clear-count equality before treating two placements as duplicates, and equality
-of the direct move scan with the reference action-list scan.
+of the direct move scan with the reference action-list scan. The placement
+coverage and uniqueness laws establish exactly one representative per
+successful outcome within the envelope.
 
 A native pilot at structural fuel 32 returned UNKNOWN on one and four threads.
 Four threads reduced wall time from 7.32 to 2.30 seconds, with peak RSS 1.67
 versus 2.21 MB. The eight-hour runner now tries successive fuel values so a
-time-limited run retains completed-budget evidence. The present search still
-recomputes overlapping subgames and can allocate large successful response
-trees; this pilot does not establish overnight feasibility at eight bags.
+time-limited run retains completed-budget evidence. It reports elapsed time
+and sampled RSS every minute during long attempts. The present search
+recomputes overlapping subgames and can retain large response trees. The
+eight-bag depth cap gives no practical fixed memory guarantee.
 
 Sorting moves by a fixed height/clear/move score slowed a paired fuel-32 run
 from 2.24–2.25 to 4.17–4.69 seconds, so the active search retains its canonical

@@ -25,6 +25,7 @@ import ./Policy.bend as P
 import ./Predecessor.bend as Pre
 import ./Return.bend as R
 import ./ReturnDag.bend as D
+import ./ReturnBank.bend as Bank
 import ./Equality.bend as E
 
 def bag_cap() -> Nat:
@@ -298,22 +299,14 @@ def close(work_left: Nat, +search_fuel: Nat, work: ClosureWork) -> Closure:
 def start(search_fuel: Nat) -> Closure:
   close(4096n, search_fuel, Queue{[G.empty()], [G.empty()], []})
 
-def root_boards(roots: +List<RootWitness>) -> +List<G.Board>:
+def root_rows(roots: +List<RootWitness>) -> +List<Bank.Row>:
   match roots:
     case Nil{}: []
-    case Con{RootWitness{board, tree}, rest}: Con{board, root_boards(rest)}
+    case Con{RootWitness{board, tree}, rest}:
+      Con{Bank.Row{G.State{board, 0}, tree}, root_rows(rest)}
 
-def all_in(todo: +List<G.Board>, +roots: +List<G.Board>) -> Bool:
-  match todo:
-    case Nil{}: True{}
-    case Con{board, rest}: Bool.and(contains(board, roots), all_in(rest, roots))
-
-def known_of(found: Discovery) -> +List<G.Board>:
-  Discovery{known, pending} = found
-  known
-
-def leaf_boards(tree: R.ReturnTree, state: G.State) -> +List<G.Board>:
-  known_of(leaves(tree, state, Discovery{[], []}))
+def root_target(roots: +List<RootWitness>) -> R.ReturnTarget:
+  R.Atlas{Bank.starts(root_rows(roots))}
 
 def low_roots(roots: +List<RootWitness>) -> Bool:
   match roots:
@@ -321,19 +314,25 @@ def low_roots(roots: +List<RootWitness>) -> Bool:
     case Con{RootWitness{board, tree}, rest}:
       Bool.and(low_boundary(G.State{board, 0}), low_roots(rest))
 
-def check_roots(roots: +List<RootWitness>, +boards: +List<G.Board>) -> Bool:
+def inside_envelope(+tree: R.ReturnTree, state: G.State) -> Bool:
+  Bool.and(within(state), Bool.and(edges_within(tree), D.bounded(tree, placement_cap())))
+
+# The bank replay checks membership at each reachable leaf. Root admission
+# makes every member of that target an exhausted board of height at most one.
+def check_roots(roots: +List<RootWitness>, +goal: R.ReturnTarget) -> Bool:
   match roots:
     case Nil{}: True{}
     case Con{RootWitness{+board, +tree}, rest}:
-      Bool.and(low_boundary(G.State{board, 0}),
-        Bool.and(accept(tree, G.State{board, 0}),
-          Bool.and(all_in(leaf_boards(tree, G.State{board, 0}), boards), check_roots(rest, boards))))
+      +state : G.State = G.State{board, 0}
+      Bool.and(low_boundary(state), Bool.and(inside_envelope(tree, state),
+        Bool.and(Bank.check_row(tree, goal, state), check_roots(rest, goal))))
 
-def entry(roots: +List<RootWitness>) -> Bool:
-  match roots:
-    case Nil{}: False{}
-    case Con{RootWitness{board, tree}, rest}:
-      Bool.or(Bool.and(E.board_same(board, G.empty()), accept(tree, G.init())), entry(rest))
+def entry_tree(roots: +List<RootWitness>) -> R.ReturnTree:
+  Bank.lookup(root_rows(roots), G.State{G.empty(), 0})
+
+def entry(+roots: +List<RootWitness>) -> Bool:
+  +tree = entry_tree(roots)
+  Bool.and(inside_envelope(tree, G.init()), Bank.check_row(tree, root_target(roots), G.init()))
 
 type Choice is Data:
   Choice{turn: G.Turn, move: P.AtlasMove}
@@ -390,6 +389,5 @@ def verified(result: Closure) -> Bool:
   match result:
     case Unknown{}: False{}
     case Candidate{+roots}:
-      +boards = root_boards(roots)
-      Bool.and(entry(roots), Bool.and(check_roots(roots, boards),
+      Bool.and(entry(roots), Bool.and(check_roots(roots, root_target(roots)),
         consistent(all_choices(roots, []))))
