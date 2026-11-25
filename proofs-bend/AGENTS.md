@@ -38,6 +38,24 @@ Batch independent inspections/commands and inspect combined output. Keep edits,
 checks and commits sequential. Use focused independently checkable commits.
 Report outcome and evidence, not a running list of commands or nominal order counts.
 
+## Execution direction
+
+For new large research computations, put game transitions, search decisions,
+pruning and certificate acceptance logic in Bend. Compile and run native Bend;
+partition independent work with Bend's parallel calls when their costs are
+reasonably balanced. Measure one thread against multiple threads on the same
+bounded workload, with identical decisions and accepted certificates. Try GPU
+execution only on work that suits it and retain it only after a measured gain.
+
+Use host scripts for launching bounded jobs, file and database effects, format
+conversion and digest-bound receipts. Existing Bun/Python searches and audits
+remain historical evidence; migrate an active path by checking equivalence on
+the same frozen inputs before replacing it. A host computation does not become
+a Bend proof merely because it calls the Bend game. Keep the independent
+certificate check and its soundness argument separate from the producer. The
+ordinary Bend proof checker validates laws; parallel native execution does not
+replace that gate. Research remains paused until the user resumes it.
+
 ## Documentation ownership
 
 Maintain exactly the six top-level Markdown guides linked from README. Do not

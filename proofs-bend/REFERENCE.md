@@ -130,6 +130,16 @@ lookahead. Accepted finite programs must cover every available draw at each
 node, exact complete successors, strict rank descent and all target leaves.
 All-order replay is a cross-check of that fixed online program.
 
+The execution path is currently mixed. `research/NativeSearch.bend` and
+`research/NativeDag.bend` contain native Bend producers, but their current
+search machines advance sequentially. The older `research/return-search.mjs`
+and `research/parallel-return.mjs` perform search in JavaScript using a
+Bend-compiled game module; `research/check-bag-closure.py` checks finite
+catalog-pruning ranks with SQLite. These host results have their recorded
+finite scopes. Future large computations should use native Bend parallel work
+where measured, with host code handling storage and receipts. Preserve exact
+input/output and verifier agreement when moving an existing path.
+
 The literal/pure representations live in `Tetris/Policy.bend`, `Tetris/Return.bend`,
 `Tetris/ReturnDag.bend`, `Tetris/ReturnCursor.bend`, `Tetris/ReturnGraphBank.bend` and
 `Tetris/SharedReturnGraph.bend`. Exact and bounded durations use different
