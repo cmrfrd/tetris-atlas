@@ -1,4 +1,4 @@
-# Synthetic successor evaluation on varied normalized boards, all pieces/columns.
+# Synthetic normalized boards: sampled single moves or complete board expansion.
 # This is a runtime workload, not a policy or a reachability proof.
 import Base
 import ../Tetris/Game.bend as G
@@ -51,7 +51,36 @@ def run(fuel: Nat, +seed: U32, checksum: U32) -> U32:
     case 1n+p:
       run(p, B.mix(seed), U32.add(checksum, digest(attempt(seed))))
 
+# Reuse each board across every piece and all forty action codes.
+def columns(count: Nat, +board: G.Board, +piece: G.Piece, +rotation: G.Rotation, checksum: U32) -> U32:
+  match count:
+    case 0n: checksum
+    case 1n+ +p: columns(p,board,piece,rotation,U32.add(checksum,digest(G.play(G.Turn{board,0,piece},rotation,p))))
+
+def pieces(count: Nat, +board: G.Board, checksum: U32) -> U32:
+  match count:
+    case 0n: checksum
+    case 1n+ +p:
+      +current = piece(p)
+      pieces(p,board,columns(10n,board,current,G.R0{},columns(10n,board,current,G.R90{},
+        columns(10n,board,current,G.R180{},columns(10n,board,current,G.R270{},checksum)))))
+
+def expand(count: Nat, +seed: U32, checksum: U32) -> U32:
+  match count:
+    case 0n: checksum
+    case 1n+p: expand(p,B.mix(seed),pieces(7n,board(seed),checksum))
+
+def selected(batch: Bool, count: Nat) -> U32:
+  match batch:
+    case True{}: expand(count,1937245,0)
+    case False{}: run(count,1937245,0)
+
+def from_args(args: List<String>) -> U32:
+  match args:
+    case _ <> count <> mode <> _: selected(String.eq(mode,"expand"),B.count_or(Nat.read(count)))
+    case _: run(B.count(args),1937245,0)
+
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<String> <- IO.args()
-    IO.print(U32.show(run(B.count(args), 1937245, 0)))
+    IO.print(U32.show(from_args(args)))

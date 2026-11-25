@@ -247,10 +247,15 @@ From this directory, representative longer commands are:
 ```sh
 python3 scripts/bench.py --steps 10000000 --runs 5
 python3 scripts/bench.py --workload successors --steps 10000000 --runs 5
+python3 scripts/bench.py --workload expansion --steps 20000 --runs 5
 python3 scripts/compare.py --steps 50000000 --blocks 3
 ```
 
-Keep both advancing-game and independent-successor workloads, JS/native output
+`expansion` measures boards, with 280 transition attempts per iteration; the
+report gives both iteration and transition rates. Runs use unique artifact
+directories, or an explicit fresh `--out` path; accepted outputs are never replaced.
+
+Keep advancing-game, independent-successor and same-board expansion workloads, JS/native output
 agreement, paired ABBA and identical-baseline controls. Timing includes process
 startup/output but excludes compilation. Synthetic boards need not be reachable.
 Source/gzip size, generated code, allocations, RSS and throughput are separate.

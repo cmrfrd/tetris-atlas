@@ -46,7 +46,9 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 Maintenance in progress: two small modules were consolidated into ReturnCursor
 and Potential; their focused proofs and seven relocated mutation controls passed,
-along with 112,183 finite budget controls. Reduced action enumeration now drives both native
+along with 112,183 finite budget controls. The same-board expansion benchmark
+passed native/JS agreement over 2,000 boards and now uses immutable output runs.
+Reduced action enumeration now drives both native
 producers. The new public completeness law, supporting proofs, five focused
 mutation controls, and exact 64-board/seven-piece successor comparisons passed.
 The native integration run reached DAG controls but hit a Bun worker crash on a
