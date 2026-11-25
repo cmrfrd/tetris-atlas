@@ -51,8 +51,9 @@ passed native/JS agreement over 2,000 boards and now uses immutable output runs.
 Reduced action enumeration now drives both native
 producers. The new public completeness law, supporting proofs, five focused
 mutation controls, and exact 64-board/seven-piece successor comparisons passed.
-The native integration run reached DAG controls but hit a Bun worker crash on a
-malformed-bag negative case; this is not a passing rejection.
+An initial malformed-bag negative case exposed a Bun worker teardown crash.
+Workers now report verification errors explicitly, and the full native return,
+exact/bounded DAG and frontier integration gate passed after that fix.
 
 Public-law mutation checks now retain exact selected
 statements/bodies and only their required imports. Ten harness controls passed;

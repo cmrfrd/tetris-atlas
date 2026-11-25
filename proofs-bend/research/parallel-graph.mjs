@@ -30,10 +30,16 @@ function checkRange(G, fd, report, first, end) {
 
 if (!isMainThread) {
   const {engine, report, first, end} = workerData;
-  const {default: G} = await import(pathToFileURL(engine).href);
-  const fd = openSync(report.table.file, "r");
-  try { parentPort.postMessage(checkRange(G, fd, report, first, end)); }
-  finally { closeSync(fd); parentPort.close(); }
+  let fd;
+  try {
+    const {default: G} = await import(pathToFileURL(engine).href);
+    fd = openSync(report.table.file, "r");
+    parentPort.postMessage(checkRange(G, fd, report, first, end));
+  } catch (error) {
+    // Report invalid certificates without an uncaught worker exception during
+    // teardown (which can crash the pinned Bun runtime).
+    parentPort.postMessage({first, end, error: String(error.message ?? error)});
+  } finally { if (fd !== undefined) closeSync(fd); parentPort.close(); }
 }
 
 // The caller validates the report, engine identity and table size.
@@ -56,6 +62,10 @@ export async function checkParallel(G, fd, report, total, count, engine) {
         worker.on("error", reject);
         worker.on("exit", code => {
           live.delete(worker);
+          if (code === 0 && message?.first === first && message?.end === end && typeof message?.error === "string") {
+            reject(Error(message.error));
+            return;
+          }
           if (code !== 0 || !message || message.first !== first || message.end !== end || message.rows !== end - first ||
               ![message.edges, message.terminalEdges].every(n => Number.isSafeInteger(n) && n >= 0) ||
               message.edges > message.rows * 7 || message.terminalEdges > message.edges ||
