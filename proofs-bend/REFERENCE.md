@@ -184,6 +184,29 @@ opening draws open. The direct-scan histogram around 30 seconds recorded
 47,207,414 horizon cutoffs, zero fuel cutoffs and 444 target hits at bag eight.
 These pilots measure throughput and where the search spends work.
 
+The diagnostic evaluator checks for a low exhausted-bag board before testing
+the placement horizon. A return ends that path immediately at any bag boundary.
+The early-boundary fixture checks the same finish for every remaining placement
+budget. The other legal draws still need their own witnesses.
+
+Four 60-second pilots at width four, four threads and fuel 1,024 compared the
+baseline and three isolated changes. Nonterminal expansions per second were
+607,052 for the baseline, 1,202,270 with a final-piece row-deficit check,
+824,668 when skipping terminal ranking if no candidate could return, and
+569,700 when caching column heights and rotation shapes. The two pruning
+trials skipped terminal work without changing the comparison's expansion
+unit. All four runs reached the horizon and left all seven opening draws open.
+
+For the row check, all but at most one occupied row must clear to finish at
+height one. The missing cells in those rows cannot exceed the four cells of
+the final piece. A native audit enumerated canonical representative drops on
+135,276 sampled final turns. The row check rejected 133,097 turns and missed
+none of the 30 turns with a canonical return. A separate audit found zero
+false rejections from the rank skip across 136,459 sampled final turns.
+The geometry trial's fixed-slice counters and histograms matched the baseline.
+The candidates and receipts stay in the ignored trial directory. The two
+pruning pilots have finite audit evidence and no universal Bend pruning proof.
+
 ### Search trials
 
 At structural fuel 32, the native first-piece split gave the same UNKNOWN on

@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Return.bend as R
 import ../Tetris/ReturnSearch.bend as S
 import ../Tetris/ReturnDiagnostics.bend as D
 import ./ReturnSearch.bend as Fixtures
@@ -26,6 +27,19 @@ def tail_machine(fuel: Nat) -> D.Machine:
 law diagnostics_preserves_tail_tree:
   {finish_steps(64n, 1n, tail_machine(8n)) == Some{S.Tree{Fixtures.one_o_return()}} : Maybe<&2, S.Answer>}
 def diagnostics_preserves_tail_tree():
+  {==}
+
+# A low boundary closes the episode even with more bags in the budget.
+def low_board() -> G.State:
+  G.State{G.Board{1,1,0,0,0,0,0,0,0,0}, 0}
+
+def reached_boundary(+left: Nat) -> D.Machine:
+  D.Eval{2n, S.Node{low_board(), True{}, left}, D.state_pos(low_board(), left), False{}, []}
+
+law diagnostics_stops_at_reached_boundary:
+  for left: Nat
+  {finish_steps(3n, 4n, reached_boundary(left)) == Some{S.Tree{R.Finish{}}} : Maybe<&2, S.Answer>}
+def diagnostics_stops_at_reached_boundary(left):
   {==}
 
 law diagnostics_preserves_fuel_failure:
