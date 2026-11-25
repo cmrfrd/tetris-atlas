@@ -27,14 +27,17 @@ def read_receipt(path):
     run = None
     attempts = defaultdict(list)
     histograms = defaultdict(dict)
-    with path.open(encoding="utf-8") as receipt:
+    with path.open("rb") as receipt:
         for number, line in enumerate(receipt, 1):
             if not line.strip():
                 continue
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError as error:
-                raise ValueError(f"invalid JSON on line {number}: {error.msg}") from error
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                # A live receipt can end in the middle of the writer's current line.
+                if not line.endswith(b"\n"):
+                    break
+                raise ValueError(f"invalid JSON on line {number}: {error}") from error
             match row["event"]:
                 case "run":
                     run = row
@@ -164,7 +167,9 @@ def plot_overview(run, attempts, output):
                title=f"Placement funnel · {suffix}")
 
     last_root = roots[-1] if roots else {}
-    caption = f"Beam {run['beam_width']} · {run['threads']} threads · budget {run['wall_seconds']} s"
+    wall = run["wall_seconds"]
+    budget = f"wall budget {wall} s" if wall else "no wall limit"
+    caption = f"Beam {run['beam_width']} · {run['threads']} threads · {budget}"
     if last_root:
         caption += f" · known roots {last_root['discovered_roots']}"
     if limit:

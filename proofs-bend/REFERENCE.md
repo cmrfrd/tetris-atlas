@@ -64,10 +64,11 @@ recursive node, and the checked join law preserves its exact answer. The
 independent verifier still covers every legal draw of every accepted tree.
 
 `make overnight-return SEARCH_FUEL=32 BEAM_WIDTH=4` compiles the native
-[RunReturnSearch.bend](RunReturnSearch.bend) entry. The shell runner applies an
-eight-hour wall limit, monitors the native process RSS against 6 GiB, and
+[RunReturnSearch.bend](RunReturnSearch.bend) entry. The shell runner defaults
+to an eight-hour wall limit, monitors the native process RSS against 6 GiB, and
 defaults to the host CPU count capped at eight threads. Override it with
-`BEND_SEARCH_THREADS`. It starts at `SEARCH_FUEL`, then increments
+`BEND_SEARCH_THREADS`. Set `BEND_SEARCH_WALL_SECONDS=0` to disable the wall
+cutoff and retain the RSS watchdog. It starts at `SEARCH_FUEL`, then increments
 the structural budget by four after each completed UNKNOWN. Its receipt under
 ignored `../artifacts/` records each started budget, terminal result, elapsed
 time and sampled peak RSS. These events stream to the terminal in JSON Lines.
@@ -156,7 +157,8 @@ throughput, local returns, draw obligations, remaining fuel and the placement
 funnel. Throughput uses differences between whole-root checkpoints. The
 bottleneck heatmaps use the newest available histogram per lane
 and root from the most recent attempt with histograms. A timed-out attempt
-can have partial coverage or no histogram samples.
+can have partial coverage or no histogram samples. The plotter can read a
+live receipt and skips a partially written record at its end.
 
 The timed entry has no diagnostic evaluator or counters. At fuel 72 and width
 four on eight threads, a fast/diagnostic/fast trial returned UNKNOWN each time

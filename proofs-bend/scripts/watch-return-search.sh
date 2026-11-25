@@ -20,9 +20,8 @@ esac
 case "$fuel:$step:$threads:$rss_mb:$wall_seconds:$beam" in
     *[!0-9:]*|:*|*::*|*:) echo "expected integer fuel, step, threads, RSS MiB, wall seconds, and beam width" >&2; exit 2 ;;
 esac
-if [ "$fuel" -eq 0 ] || [ "$step" -eq 0 ] || [ "$threads" -eq 0 ] ||
-   [ "$rss_mb" -eq 0 ] || [ "$wall_seconds" -eq 0 ]; then
-    echo "limits must be positive" >&2
+if [ "$fuel" -eq 0 ] || [ "$step" -eq 0 ] || [ "$threads" -eq 0 ] || [ "$rss_mb" -eq 0 ]; then
+    echo "fuel, step, threads, and RSS limit must be positive" >&2
     exit 2
 fi
 receipt=$(mktemp "$artifact_dir/return-search.XXXXXX")
@@ -62,9 +61,13 @@ record "receipt=$receipt"
 record "revision=$revision initial_fuel=$fuel step=$step threads=$threads rss_mib=$rss_mb wall_seconds=$wall_seconds beam_width=$beam"
 started=$(date +%s)
 
+wall_limit_reached() {
+    [ "$wall_seconds" -gt 0 ] && [ $(($1 - started)) -ge "$wall_seconds" ]
+}
+
 while :; do
     now=$(date +%s)
-    if [ $((now - started)) -ge "$wall_seconds" ]; then
+    if wall_limit_reached "$now"; then
         record "UNKNOWN: total wall limit reached"
         exit 3
     fi
@@ -95,7 +98,7 @@ while :; do
                 kill -KILL "$child" 2>/dev/null || :
                 exit 0
             fi
-            if [ $((now - started)) -ge "$wall_seconds" ]; then
+            if wall_limit_reached "$now"; then
                 printf 'WALL_LIMIT peak_kib=%s\n' "$peak" > "$reason"
                 kill -TERM "$child" 2>/dev/null || :
                 sleep 2

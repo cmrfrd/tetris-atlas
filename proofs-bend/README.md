@@ -70,8 +70,18 @@ seven opening draws as isolated processes to measure CPU time per lane. Use
 `overnight-return` for throughput measurements. It compiles the uninstrumented
 search. See [REFERENCE.md](REFERENCE.md) for field definitions and timing.
 
+Set `BEND_SEARCH_WALL_SECONDS=0` to run without a wall limit:
+
+```sh
+BEND_SEARCH_WALL_SECONDS=0 BEND_SEARCH_THREADS=4 make -C proofs-bend diagnostic-return SEARCH_FUEL=1024 BEAM_WIDTH=4
+```
+
+The memory watchdog stays active, and each attempt retains the eight-bag
+search horizon. JSON receives checkpoints throughout the run.
+
 Use the path from the diagnostic run's `json_receipt` event to plot its JSON
-Lines file with uv. The script's inline metadata supplies Matplotlib:
+Lines file with uv while the search runs or after it stops. The script's inline
+metadata supplies Matplotlib:
 
 ```sh
 uv run --script proofs-bend/scripts/plot-return-search.py "$json_receipt"
