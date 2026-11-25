@@ -86,5 +86,7 @@ existing exact return meaning, the root/edge height checks, nonempty progress,
 the 56-placement cap, and the three final verifier components. They do not yet
 prove that all verified return trees compose to one infinite-play strategy;
 that is a named obligation in [OBLIGATIONS.md](OBLIGATIONS.md). The current proof
-checker checks statements; native Bend parallel execution alone is not a proof.
+checker checks statements; `Examples/ReturnSearch.bend` contains an accepted
+one-piece, two-line return and several rejected cases. Native Bend parallel
+execution alone is not a proof.
 Host shell remains only for bounded invocation and the external compiler.

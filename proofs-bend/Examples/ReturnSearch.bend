@@ -4,6 +4,28 @@ import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
 import ../Tetris/ReturnSearch.bend as S
 
+# One remaining O completes two rows. The other six draw branches are absent.
+def one_o_return() -> R.ReturnTree:
+  R.Respond{
+    R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.State{G.empty(), 0}, R.Finish{}},
+    S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy()}
+
+law one_o_return_accepted:
+  {S.accept(one_o_return(), G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == True{} : Bool}
+def one_o_return_accepted():
+  {==}
+
+# A forged successor for the same hard drop must fail exact replay.
+def forged_o_return() -> R.ReturnTree:
+  R.Respond{
+    R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.State{G.Board{1, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0}, R.Finish{}},
+    S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy(), S.dummy()}
+
+law forged_o_return_rejected:
+  {S.accept(forged_o_return(), G.State{G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3}, 1}) == False{} : Bool}
+def forged_o_return_rejected():
+  {==}
+
 # The empty target at time zero is not a return program.
 law empty_cannot_finish_immediately:
   {S.accept(R.Finish{}, G.State{G.empty(), 0}) == False{} : Bool}
