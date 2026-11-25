@@ -1,9 +1,9 @@
 # Current status
 
-The scoped Bend renewal experiment is prepared for an overnight run. The previous
-JavaScript/Python search pipeline, vendored SQLite layer and ignored research
-artifacts were removed. Historical finite search counts are no longer active
-inputs or current certificates; they remain in Git history where tracked.
+The scoped Bend renewal experiment completed its first metered overnight run
+on 2026-11-25. The previous JavaScript/Python search pipeline, vendored SQLite
+layer and ignored research artifacts were removed. Historical finite search
+counts remain in Git history where tracked.
 
 The retained Bend library has ordinary proofs for geometry, hard-drop placement,
 clearing, bag accounting, successful histories, and conditional online-policy
@@ -59,6 +59,18 @@ times from 8.47/8.48 to 7.11/7.13 seconds and user CPU time from 28.34/28.36
 to 23.65/23.66 seconds. The result stayed UNKNOWN, and a separate RSS sample
 reported 2,277,376 bytes for both versions. This does not establish performance
 at the full eight-bag horizon.
+
+The eight-hour run used revision `28f8ab60`, four low priority native threads
+and a 1 GiB sampled RSS cutoff. Fuel 32, 36, 40, 44, 48 and 52 finished with
+UNKNOWN in 3 s, 8 s, 43 s, 4m 11s, 22m 44s and 1h 51m 35s, respectively.
+They tried 99, 111, 117, 123, 129 and 135 distinct first placements at the empty
+root. No root was solved. Fuel 56 received the wall cutoff after 5h 40m 37s
+without finishing the first batch. Peak sampled RSS was 2,272 KiB. Structural
+fuel counts solver calls and backtracking. Reaching a return after two bags
+requires fuel 57 even if every placement is the first choice. The full
+eight-bag placement cap remains unexplored. Closure remains unresolved.
+The local ignored receipt and plots are under
+`../artifacts/return-renewal-20261125/`.
 
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
