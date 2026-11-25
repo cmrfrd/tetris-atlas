@@ -215,3 +215,13 @@ def sound(+nodes: +List<D.DagNode>, +goal: R.ReturnTarget, +id: Nat, +state: G.S
     Q.and_right(D.check(nodes,goal),D.root_matches(state,depth,D.lookup(id,nodes)),checked),
     lookup_program(id,nodes,goal,programs(nodes,goal,
       Q.and_left(D.check(nodes,goal),D.root_matches(state,depth,D.lookup(id,nodes)),checked))))
+
+def assemble_tree(+state: G.State, +goal: R.ReturnTarget, +p: Nat, valid: {P.node_valid(state) == True{} : Bool},
+  op: EdgeProof(goal,G.draw(state,G.O{}),p),
+  ip: EdgeProof(goal,G.draw(state,G.I{}),p),
+  sp: EdgeProof(goal,G.draw(state,G.S{}),p),
+  zp: EdgeProof(goal,G.draw(state,G.Z{}),p),
+  tp: EdgeProof(goal,G.draw(state,G.T{}),p),
+  lp: EdgeProof(goal,G.draw(state,G.L{}),p),
+  jp: EdgeProof(goal,G.draw(state,G.J{}),p)) -> TreeProof(goal,state,1n+p):
+  forget(goal,state,1n+p,assemble(state,goal,p,valid,op,ip,sp,zp,tp,lp,jp))

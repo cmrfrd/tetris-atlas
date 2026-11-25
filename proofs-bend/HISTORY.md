@@ -95,3 +95,11 @@ but 0.27× for middle hits and 0.17× for misses in a 256-row list). Their sourc
 and logs remain in artifacts; neither experiment changes the maintained kernel
 or reference checker. An attempted child-proof packaging helper did not bring
 the unchanged T24 witness under the CPU cap and was also left out.
+
+The next check-cost pass removed 822 discarded intermediate nonempty-proof
+conversions from the two literal T24 witnesses. Their final claims, states,
+actions and leaf families are preserved. Moving the opening checks earlier
+restored all six focused T24 mutation rejections under the existing limits.
+Symbolic targets and direct move constructors did not yield a useful standalone
+speedup; a Boolean-edge composition variant exhausted its budget. These
+experiments remain outside the maintained proof closure.

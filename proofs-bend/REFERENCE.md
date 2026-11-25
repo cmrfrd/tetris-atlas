@@ -94,6 +94,13 @@ instead of maintaining separate recursive implementations.
 
 ## Evidence and trust
 
+Literal return witnesses compose intermediate nodes with
+`Proofs/ReturnDag.assemble_tree`: they carry acceptance and a depth bound, which
+are exactly the facts a parent consumes. Only the final root needs the stronger
+nonempty `Program` result. T24 checks its opening before the suffix and its first
+O response as soon as that response's child is available, so a broken early move
+does not require checking the remaining unrelated branches to report failure.
+
 An ordinary Bend theorem, a compiled checker acceptance, a host finite audit
 and a search heuristic are different evidence classes. A certificate is the
 witness; a receipt records a check on particular bytes. A digest identifies

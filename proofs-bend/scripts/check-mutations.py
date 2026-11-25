@@ -179,7 +179,7 @@ mutations = [
     ('t24-leaf-j-o-response', '62,G.O{}},5n,target(),5n,', '62,G.O{}},6n,target(),5n,', 'program_63', 'Examples/T24LeafJReturn.bend', 'Examples/T24LeafJReturn.bend'),
     ('t24-prefix-first-drop', 'H.PlayRecord{G.T{},G.R180{},4n,', 'H.PlayRecord{G.T{},G.R180{},5n,', 't24_prefix_reaches', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
     ('t24-target-leaf', '[G.State{G.Board{0,0,0,0,3,7,7,7,15,7},0},', '[G.State{G.Board{0,0,0,0,2,7,7,7,15,7},0},', 'leaf_1', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
-    ('t24-first-o-response', '110,G.O{}},7n,target(),5n,', '110,G.O{}},8n,target(),5n,', 'program_362', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
+    ('t24-first-o-response', '110,G.O{}},7n,target(),5n,', '110,G.O{}},8n,target(),5n,', 'opening_o', 'Examples/T24Return.bend', 'Examples/T24Return.bend'),
     ('j-suffix-first-response', 'D.DagEdge{4n,3n}', 'D.DagEdge{5n,3n}', 'captured_j_suffix_accepted', 'Examples/JReturn.bend', 'Examples/JReturn.bend'),
     ('j-suffix-target-leaf', 'G.Board{7,1,3,3,1,1,7,7,3,0}', 'G.Board{6,1,3,3,1,1,7,7,3,0}', 'captured_j_suffix_accepted', 'Examples/JReturn.bend', 'Examples/JReturn.bend'),
     ('j-prefix-first-drop', 'H.PlayRecord{G.J{},G.R0{},4n,', 'H.PlayRecord{G.J{},G.R0{},5n,', 'captured_j_prefix_reaches', 'Examples/JReturn.bend', 'Examples/JReturn.bend'),
