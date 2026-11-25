@@ -7,6 +7,8 @@ from proof_cases import run_mutations
 options = argparse.ArgumentParser(description=__doc__)
 options.add_argument("--positive-per-mutation", action="store_true",
                      help="repeat the positive check for every mutant (comparison mode)")
+options.add_argument("--whole-public", action="store_true",
+                     help="check all public laws for each public mutant (comparison mode)")
 args = options.parse_args()
 
 project = Path(__file__).resolve().parents[1]
@@ -339,4 +341,4 @@ def absent_piece_rejected():
 """
 
 
-run_mutations(project, mutations, {"Control.bend": absent_control.encode()}, args.positive_per_mutation)
+run_mutations(project, mutations, {"Control.bend": absent_control.encode()}, args.positive_per_mutation, args.whole_public)

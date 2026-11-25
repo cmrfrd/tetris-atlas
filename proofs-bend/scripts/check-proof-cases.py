@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from proof_cases import accepted, rejected, require_case, source_files, write_case
+from proof_cases import accepted, rejected, require_case, source_files, write_case, public_slice
 
 project = Path(__file__).resolve().parents[1]
 scratch = Path(tempfile.mkdtemp(prefix="bend-proof-cases-", dir=project.parent / "artifacts"))
@@ -64,6 +64,30 @@ for kind in ("changed", "missing", "extra"):
         victim.unlink()
     else:
         victim.write_bytes(files["LAWS.bend"])
+
+# Slicing retains exact bodies, follows public dependencies, and removes unused imports.
+extra = files | {
+    "LAWS.bend": files["LAWS.bend"] + b"law dependent:\n  for +x: Nat\n  {G.identity(x) == x : Nat}\n",
+    "PROOF.bend": files["PROOF.bend"].replace(b"import Base", b"import Base\nimport ./Unused.bend as Unused")
+        + b"def Laws.dependent(x):\n  Laws.identity_exact(x)\n",
+}
+sliced = public_slice(extra, "identity_exact")
+assert b"Unused" not in sliced["PROOF.bend"] and b"dependent" not in sliced["LAWS.bend"]
+assert b"def Laws.identity_exact(x): {==}" in sliced["PROOF.bend"]
+assert b"{G.identity(x) == x : Nat}" in sliced["LAWS.bend"]
+assert b"law identity_exact:" in public_slice(extra, "dependent")["LAWS.bend"]
+assert b"def Laws.dependent(x):" in public_slice(extra, "dependent")["PROOF.bend"]
+checks.append("exact public slices retain dependencies and drop unrelated imports")
+for invalid, law in ((extra, "missing"),
+                     (extra | {"LAWS.bend": extra["LAWS.bend"] + b"law orphan: Unit\n"}, "identity_exact"),
+                     (extra | {"PROOF.bend": extra["PROOF.bend"] + b"def helper() -> Nat: 0n\n"}, "identity_exact")):
+    try:
+        public_slice(invalid, law)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("invalid public slice accepted")
+checks.append("missing, unmatched and unsupported public declarations rejected")
 
 bad_import = files["PROOF.bend"] + b'import ../outside.bend as Outside\n'
 (fixture / "PROOF.bend").write_bytes(bad_import)

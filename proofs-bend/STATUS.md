@@ -44,6 +44,14 @@ graph or exclude a precisely stated route, not merely increase a database count.
 
 ## Latest validation
 
+Maintenance in progress: public-law mutation checks now retain exact selected
+statements/bodies and only their required imports. Ten harness controls passed;
+the first mutation run rejected 122 cases before the unchanged T24 positive
+baseline reached the 10 CPU-second limit. The unchanged aggregate PROOF entry
+also reached that limit on this busy host. These attempts are retained under
+`artifacts/check-runtime-slim/`; they are not a new full-suite pass. The receipt
+below remains the previous validated source snapshot until final validation.
+
 - The layout review makes LAWS declaration-only and aligns all 202 laws with
   their proofs in thirteen subject sections. Shape observations live in Geometry;
   four catalog case splits share one proof. Sprite and paired-column observations

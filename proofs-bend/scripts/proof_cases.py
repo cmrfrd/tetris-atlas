@@ -2,6 +2,7 @@
 import hashlib
 import json
 import posixpath
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -67,7 +68,64 @@ def rejected(result, location):
             and f"Location: {location}" in lines)
 
 
-def run_mutations(project, mutations, extra_files, repeat_positives=False):
+def public_sections(data, kind):
+    """Accept only the declaration-only root format; never guess at new syntax."""
+    imports_by_alias, sections = {}, {}
+    current = None
+    for line in data.decode().splitlines(keepends=True):
+        code = line.split("#", 1)[0].rstrip()
+        if not code.strip():
+            if current is not None:
+                sections[current] += line
+            continue
+        if line[0].isspace():
+            if current is None:
+                raise RuntimeError("Indented text outside a public declaration.")
+            sections[current] += line
+            continue
+        imported = re.fullmatch(r"import (Base|\S+ as [A-Za-z_][A-Za-z_0-9]*)", code)
+        if imported and current is None:
+            alias = "Base" if code == "import Base" else code.split()[-1]
+            if alias in imports_by_alias:
+                raise RuntimeError(f"Duplicate public import: {alias}")
+            imports_by_alias[alias] = line
+            continue
+        pattern = r"law ([A-Za-z_][A-Za-z_0-9]*):" if kind == "law" else r"def Laws\.([A-Za-z_][A-Za-z_0-9]*)\(.*"
+        declared = re.fullmatch(pattern, code)
+        if not declared or declared[1] in sections:
+            raise RuntimeError(f"Unsupported or duplicate public declaration: {code}")
+        current = declared[1]
+        sections[current] = line
+    return imports_by_alias, sections
+
+
+def public_slice(files, law):
+    """Copy exact public statements/bodies, retaining referenced public laws too."""
+    law_imports, laws = public_sections(files["LAWS.bend"], "law")
+    proof_imports, proofs = public_sections(files["PROOF.bend"], "proof")
+    if laws.keys() != proofs.keys():
+        raise RuntimeError("Public statements and implementations do not match.")
+    selected, pending = set(), [law]
+    while pending:
+        name = pending.pop()
+        if name in selected:
+            continue
+        if name not in laws:
+            raise RuntimeError(f"Missing public law: {name}")
+        selected.add(name)
+        pending.extend(re.findall(r"\bLaws\.([A-Za-z_][A-Za-z_0-9]*)", laws[name] + proofs[name]))
+
+    def render(imports_by_alias, sections):
+        body = "\n".join(text for name, text in sections.items() if name in selected)
+        needed = set(re.findall(r"\b([A-Za-z_][A-Za-z_0-9]*)\.", body)) | {"Base"}
+        return ("".join(text for alias, text in imports_by_alias.items() if alias in needed)
+                + "\n" + body).encode()
+
+    return files | {"LAWS.bend": render(law_imports, laws),
+                    "PROOF.bend": render(proof_imports, proofs)}
+
+
+def run_mutations(project, mutations, extra_files, repeat_positives=False, whole_public=False):
     """Check fresh per-entry baselines and every isolated mutant, retaining evidence."""
     scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 
@@ -103,7 +161,7 @@ def run_mutations(project, mutations, extra_files, repeat_positives=False):
         if target_sources[relative].count(old) != 1 or old == new:
             raise RuntimeError(f"Mutation {name} needs one changed site; update it for the final core.")
 
-    report = {"status": "RUNNING", "positivePerMutation": repeat_positives,
+    report = {"status": "RUNNING", "positivePerMutation": repeat_positives, "wholePublic": whole_public,
               "sources": file_identities(files), "checker": file_identities(checker_files),
               "baselines": [], "mutations": []}
     started = time.monotonic()
@@ -118,41 +176,49 @@ def run_mutations(project, mutations, extra_files, repeat_positives=False):
     try:
         for name, old, new, law, entry, *changed_file in mutations:
             relative = changed_file[0] if changed_file else "Tetris/Game.bend"
-            baseline_key = name if repeat_positives else entry
+            focused = entry == "PROOF.bend" and not whole_public
+            case_files = public_slice(files, law) if focused else files
+            baseline_key = name if repeat_positives else (f"public/{law}" if focused else entry)
             if baseline_key not in baselines:
                 baseline = scratch / "baselines" / baseline_key.removesuffix(".bend")
-                write_case(baseline, files)
+                write_case(baseline, case_files)
                 got, seconds = check(baseline, entry)
                 log = baseline / "positive.log"
                 log.write_text(got.stdout)
                 if not accepted(got):
                     raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}")
-                require_case(baseline, files)
-                receipt = {"entry": entry, "case": str(baseline.relative_to(scratch)),
+                require_case(baseline, case_files)
+                receipt = {"entry": entry, "law": law if focused else None,
+                           "generated": file_identities({key: case_files[key] for key in ("LAWS.bend", "PROOF.bend")}) if focused else {},
+                           "case": str(baseline.relative_to(scratch)),
                            "seconds": seconds, "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()}
                 baselines[baseline_key] = receipt
                 report["baselines"].append(receipt)
             positive = baselines[baseline_key]
-            require_case(scratch / positive["case"], files)
+            require_case(scratch / positive["case"], case_files)
 
             # Independent full copies and exact byte comparison keep a stale or
             # incomplete case from borrowing another entry's positive verdict.
             case = scratch / name
-            write_case(case, files)
             mutated = target_sources[relative].replace(old, new, 1).encode()
-            (case / relative).write_bytes(mutated)
-            require_case(case, files | {relative: mutated})
+            mutated_files = files | {relative: mutated}
+            if focused:
+                mutated_files = public_slice(mutated_files, law)
+            if mutated_files == case_files:
+                raise RuntimeError(f"Mutation {name} disappeared from the selected law.")
+            write_case(case, mutated_files)
             got, seconds = check(case, entry)
             log = case / "rejection.log"
             log.write_text(got.stdout)
             location = "Laws." + law if entry == "PROOF.bend" else law
             if not rejected(got, location):
                 raise RuntimeError(f"Mutation {name} was not rejected at {location}:\n{got.stdout}")
-            require_case(case, files | {relative: mutated})
+            require_case(case, mutated_files)
             kind = "certificate" if changed_file else "core"
             report["mutations"].append({"name": name, "entry": entry, "target": relative,
                 "kind": kind, "expectedLocation": location, "positive": positive["case"],
-                "seconds": seconds, "mutatedSha256": hashlib.sha256(mutated).hexdigest(),
+                "seconds": seconds, "mutatedSha256": hashlib.sha256(mutated_files[relative]).hexdigest(),
+                "sourceMutationSha256": hashlib.sha256(mutated).hexdigest(),
                 "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()})
             save_report()
             print(f"Rejected {kind} mutation {name}: {law}", flush=True)
@@ -164,7 +230,7 @@ def run_mutations(project, mutations, extra_files, repeat_positives=False):
             if (project / name).read_bytes() != data:
                 raise RuntimeError(f"Checker input changed during the run: {name}")
         for positive in baselines.values():
-            require_case(scratch / positive["case"], files)
+            require_case(scratch / positive["case"], public_slice(files, positive["law"]) if positive["law"] else files)
         report["status"] = "PASS_ALL_ISOLATED_MUTATIONS"
     except BaseException as error:
         report["status"] = "FAILED"

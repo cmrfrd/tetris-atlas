@@ -209,8 +209,13 @@ paths or target identities.
 
 `scripts/check-proof-entries.py` checks PROOF, Examples/ALL, T24Return and
 T24LeafJReturn, and rejects uncovered pure sources. `scripts/proof_cases.py`
-freezes source/checker bytes, checks a fresh baseline per entry and demands an
-expected diagnostic for each isolated mutation. Never count a timeout, missing
+freezes source/checker bytes, checks a fresh baseline per entry (per selected
+public law for PROOF) and demands an expected diagnostic for each isolated
+mutation. Public cases retain exact law/proof blocks and referenced public laws,
+with only their used imports. Unknown root declaration forms fail closed. The
+complete four-entry gate still checks the entire library. `--whole-public` on
+`check-mutations.py` retains the original whole-root comparison mode; neither
+mode reuses a positive verdict from an earlier run. Never count a timeout, missing
 verdict or parsing failure as a rejected mathematical claim. Ordinary gates use
 10 CPU / 60 wall seconds. External lawcheck/statechart tools are not bundled.
 
