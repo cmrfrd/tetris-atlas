@@ -65,6 +65,10 @@ time and sampled peak RSS. The path and these events stream to the terminal.
 Each long attempt also prints current and peak sampled RSS every minute.
 Structural fuel bounds recursion and backtracking, while the game horizon
 stays eight bags in Bend. Each higher fuel attempt restarts from the empty board.
+A detached run can stage the compiled binary and
+`scripts/watch-return-search.sh` together in a private local directory.
+The watchdog takes the binary path, source revision, and initial fuel.
+This lets macOS launch a background job without Desktop folder access.
 A killed run,
 missing answer or `UNKNOWN` leaves the exact question unresolved. The observed
 RSS cap is polled, so a rapid transient allocation can exceed it between polls.

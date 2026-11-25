@@ -65,5 +65,6 @@ equivalent coverage. On 2026-11-25, `make test` passed: both entries reported
 60 wall-second limit. An earlier run hit the CPU cap on `PROOF.bend`; a bounded
 retry and the full final run passed, so this check remains close to its cap.
 The optional `make verdict` was attempted but hit the fixed 10 CPU-second cap
-on `PROOF.bend` before producing a result. The Rust correspondence was not run
-or established.
+on `PROOF.bend` before producing a result. Focused verdict attempts confirmed
+that the kernel build requires Lean 4.34.0, which is unavailable on this host.
+The Rust correspondence remains open.
