@@ -123,6 +123,10 @@ rate of direct target hits. Combining it with exact terminal probing and
 skipping unavailable draws raised the measured rate from about 1.77 to
 6.79 hits per second. The empty root still had zero solved opening draws.
 
+The follow-up retained a direct fixed-column cell count, a six-placement
+scoring window, and a tighter final-piece cell budget. Repeat trials reached
+9.95–9.99 hits per second and left all seven opening draws unresolved.
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

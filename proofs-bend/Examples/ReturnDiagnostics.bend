@@ -64,6 +64,12 @@ law diagnostics_final_cell_cut:
 def diagnostics_final_cell_cut():
   {==}
 
+law diagnostics_final_equality_cut:
+  {reason_of(D.step(4n, last_o(G.Board{3, 3, 3, 0, 0, 0, 0, 0, 0, 0}))) ==
+    D.At{D.Pos{1n, 0}, D.RowDeficit{}} : D.Observation}
+def diagnostics_final_equality_cut():
+  {==}
+
 def shortcut_reason(observation: D.Observation) -> Bool:
   match observation:
     case D.At{pos, D.RankSkipped{}}: True{}

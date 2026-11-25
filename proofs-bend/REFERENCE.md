@@ -234,10 +234,11 @@ evidence.
 The diagnostic evaluator now uses a proved conservative cell budget on the
 final piece. If the board is packed, live, normalized, and within the low band,
 its height `h` requires at least `h - 1` clears to reach height one. The cutoff
-grants every existing cell plus four to those clears. This grants a full
-budget even when some cells would have to survive. The six-bit column proof
-checks that the native population count gives the exact physical cell count
-on this domain.
+grants every existing cell plus four to those clears. An allowance equal to
+the cost of `h - 1` clears is also insufficient. Clearing only `h - 1` rows
+leaves an occupied row, which requires a surviving cell. Clearing any
+additional row costs ten more cells. The six-bit column proof checks that
+the native population count gives the exact physical count on this domain.
 
 If the budget permits a scan, ranking stops when the full distinct successor
 list has no target. Bend checks that the original solver returns `Missing`
@@ -257,15 +258,32 @@ expansions per second. The checked native count supplies the faster result.
 The final-piece cell budget and late occupied-row score count occupied cells
 directly on the ten board fields. The `return_fixed_cell_count` law equates
 that result to the previous native popcount over a temporary list for every
-board. The first matched 60-second check at the five-bag width-four settings
-raised throughput from 1.09M to 1.34M expansions per second and direct hits
-from 6.57 to 7.94 per second. This pass changes the cost of scoring and
-pruning, with the score and cutoff answers preserved.
+board. The fixed-round receipts agreed exactly before and after the change.
 
-Using the occupied-row score from two through six placements remaining
-raised the trial rate to 9.21 hits per second on the direct-count build.
-Starting the score at five or seven placements remaining yielded 8.28 and
-8.47, respectively. Beam width and the five-bag return cap stayed fixed.
+The follow-up trials used the five-bag width-four benchmark with a height-one
+target, four native threads, fuel 1024 and 60-second wall cutoffs. Rates are
+from the last complete checkpoints at about 58 seconds. The existing live
+search ran on the same host during measurement.
+
+| Trial | Expansions/s | Hits/s |
+| --- | ---: | ---: |
+| Prior build, two controls | 1,078,720–1,093,726 | 6.56–6.57 |
+| Direct ten-column count | 1,339,097 | 7.94 |
+| Reject height before board validity | 1,060,643 | 6.52 |
+| Extend row-gap scoring through the final bag, original count | 1,076,567 | 7.43 |
+| Direct count and score from five placements remaining | 1,352,962 | 8.28 |
+| Direct count and score from six placements remaining, two trials | 1,307,391–1,344,109 | 9.21–9.54 |
+| Direct count and score from seven placements remaining | 1,259,898 | 8.47 |
+| Direct count and score across the final two bags | 1,332,062 | 7.55 |
+| Direct count and bottom-row tie-break | 1,300,225 | 7.37 |
+| Direct count and split opening-rank work within each lane | 1,322,424 | 7.89 |
+| Fuse score and count into one column pass with the six-placement window | 1,259,120 | 9.10 |
+| Tighten the final budget with the direct count and six-placement window, two trials | 1,394,255–1,398,263 | 9.95–9.99 |
+
+The retained combination found 579 and 582 direct hits, with roughly 7.8 MiB
+peak sampled RSS. All trials ended UNKNOWN with zero solved opening draws.
+Candidate sources and receipts are in ignored
+`../artifacts/return-next-passes.8vhmn5rx/`.
 
 The five-bag optimization trials all used fair scheduling, four native
 threads, beam width four, starting fuel 1024 and 60-second wall cutoffs.

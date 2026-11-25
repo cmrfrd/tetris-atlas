@@ -1,6 +1,6 @@
 # Final-piece cutoff. A packed board of height h needs at least h - 1 clears
-# to reach height one. Give every existing cell and all four new cells to
-# those clears, even if some of them would have to survive.
+# to reach height one. If exactly h - 1 rows clear, at least one cell must
+# survive. A budget that only pays for those rows is insufficient.
 import Base
 import ./Game.bend as G
 import ./Occupancy.bend as O
@@ -20,7 +20,7 @@ def board_cells(board: G.Board) -> Nat:
         Nat.add(U32.popcount(j), 0n))))))))))
 
 def cell_budget(count: Nat, height: Nat) -> Bool:
-  Nat.is_lt(Nat.add(count, 4n), Nat.mul(Nat.sub(height, 1n), 10n))
+  Nat.is_le(Nat.add(count, 4n), Nat.mul(Nat.sub(height, 1n), 10n))
 
 def on_height(in_band: Bool, board: G.Board, height: Nat) -> Bool:
   match in_band:
