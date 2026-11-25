@@ -30,7 +30,6 @@ import ./ReturnDag.bend as D
 import ./ReturnBank.bend as Bank
 import ./Equality.bend as E
 import ./Occupancy.bend as O
-import ./Cells.bend as C
 import ./ReturnDeficit.bend as Deficit
 
 def bag_cap() -> Nat:
@@ -185,7 +184,7 @@ def with_gap(gap: Nat, ranked: RankedPlacement) -> RankedPlacement:
 
 def gap_rank(+placement: Placement) -> RankedPlacement:
   Placement{move, G.State{+board, bag}, lines} = placement
-  with_gap(Nat.sub(Nat.mul(10n, U32.popcount(O.rows(board))), Deficit.cells(C.columns(board))), rank(placement))
+  with_gap(Nat.sub(Nat.mul(10n, U32.popcount(O.rows(board))), Deficit.board_cells(board)), rank(placement))
 
 def rank_gaps(+width: Nat, choices: +List<Placement>, beam: +List<RankedPlacement>) -> +List<RankedPlacement>:
   match choices:

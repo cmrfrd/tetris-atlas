@@ -3,7 +3,6 @@
 # those clears, even if some of them would have to survive.
 import Base
 import ./Game.bend as G
-import ./Cells.bend as C
 import ./Occupancy.bend as O
 import ./Solid.bend as Solid
 
@@ -12,13 +11,21 @@ def cells(columns: +List<U32>) -> Nat:
     case Nil{}: 0n
     case Con{column, rest}: Nat.add(U32.popcount(column), cells(rest))
 
+# The runtime board has exactly ten columns. Count directly from its fields.
+def board_cells(board: G.Board) -> Nat:
+  G.Board{a,b,c,d,e,f,g,h,i,j} = board
+  Nat.add(U32.popcount(a), Nat.add(U32.popcount(b), Nat.add(U32.popcount(c),
+    Nat.add(U32.popcount(d), Nat.add(U32.popcount(e), Nat.add(U32.popcount(f),
+      Nat.add(U32.popcount(g), Nat.add(U32.popcount(h), Nat.add(U32.popcount(i),
+        Nat.add(U32.popcount(j), 0n))))))))))
+
 def cell_budget(count: Nat, height: Nat) -> Bool:
   Nat.is_lt(Nat.add(count, 4n), Nat.mul(Nat.sub(height, 1n), 10n))
 
 def on_height(in_band: Bool, board: G.Board, height: Nat) -> Bool:
   match in_band:
     case False{}: False{}
-    case True{}: cell_budget(cells(C.columns(board)), height)
+    case True{}: cell_budget(board_cells(board), height)
 
 def on_packed(packed: Bool, board: G.Board, +height: Nat) -> Bool:
   match packed:

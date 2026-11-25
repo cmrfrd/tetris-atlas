@@ -2316,3 +2316,9 @@ law return_diag_keeps_draws:
     ReturnDiagnostics.next_draw(1n+fuel, state, left, Con{piece, todo}, edges, stack) : ReturnDiagnostics.Machine} &
   {ReturnDiagnosticsProof.original_draw(0n, state, left, piece, todo, edges, stack) ==
     ReturnDiagnostics.next_draw(0n, state, left, Con{piece, todo}, edges, stack) : ReturnDiagnostics.Machine}
+
+# Guarantees: the direct ten-field cell count equals the original list-based native count.
+# Why it matters: scoring and the final-piece cutoff can avoid allocating a column list.
+law return_fixed_cell_count:
+  for +board: Game.Board
+  {ReturnDeficit.board_cells(board) == ReturnDeficit.cells(Cells.columns(board)) : Nat}

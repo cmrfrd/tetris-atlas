@@ -97,6 +97,10 @@ def packed_sound(+turn: G.Turn, +rotation: G.Rotation, +column: Nat, +next: G.St
         play_balance(board, G.play(G.Turn{board, bag, piece}, rotation, column), next, lines, played,
           Conservation.play(G.Turn{board, bag, piece}, rotation, column, valid)))
 
+def fixed_count(+board: G.Board) -> {D.board_cells(board) == D.cells(C.columns(board)) : Nat}:
+  match board:
+    case G.Board{a,b,c,d,e,f,g,h,i,j}: {==}
+
 def height_checked(+flag: Bool, +turn: G.Turn, rotation: G.Rotation, column: Nat, +next: G.State, +lines: Nat,
   observed: {flag == Nat.is_le(G.height(O.rows(State.turn_board(turn))), 6n) : Bool},
   valid: State.BoardValid(State.turn_board(turn)),
@@ -111,7 +115,9 @@ def height_checked(+flag: Bool, +turn: G.Turn, rotation: G.Rotation, column: Nat
       +h = G.height(O.rows(board))
       height = A.le_left(h, R.board_height(board), 6n, Height.exact(board),
         Equal.sym(Bool, True{}, Nat.is_le(h, 6n), observed))
-      %Equal.sym(Nat, D.cells(C.columns(board)), C.total(board), Count.exact(board, height)) :
+      %Equal.sym(Nat, D.board_cells(board), C.total(board),
+        Equal.trans(Nat, D.board_cells(board), D.cells(C.columns(board)), C.total(board),
+          fixed_count(board), Count.exact(board, height))) :
         {D.cell_budget(_, h) == False{} : Bool}
       packed_sound(turn, rotation, column, next, lines, valid, packed, played, low)
 

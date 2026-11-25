@@ -254,6 +254,14 @@ expansions per second. The checked native count supplies the faster result.
 
 ### Search trials
 
+The final-piece cell budget and late occupied-row score count occupied cells
+directly on the ten board fields. The `return_fixed_cell_count` law equates
+that result to the previous native popcount over a temporary list for every
+board. The first matched 60-second check at the five-bag width-four settings
+raised throughput from 1.09M to 1.34M expansions per second and direct hits
+from 6.57 to 7.94 per second. This pass changes the cost of scoring and
+pruning, with the score and cutoff answers preserved.
+
 The five-bag optimization trials all used fair scheduling, four native
 threads, beam width four, starting fuel 1024 and 60-second wall cutoffs.
 Rates use the last complete checkpoints at about 58 seconds. The live search

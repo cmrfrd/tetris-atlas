@@ -948,3 +948,6 @@ def Laws.return_diag_skip_absent_draw(fuel, beam, state, left, piece, todo, edge
 def Laws.return_diag_keeps_draws(fuel, state, left, piece, todo, edges, stack, turn, present):
   (ReturnDiagnosticsProof.keeps_drawn(fuel, state, left, piece, todo, edges, stack, turn, present),
    ReturnDiagnosticsProof.keeps_zero_draw(state, left, piece, todo, edges, stack))
+
+def Laws.return_fixed_cell_count(board):
+  ReturnDeficitProof.fixed_count(board)
