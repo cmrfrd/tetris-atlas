@@ -6,8 +6,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
-from proof_cases import accepted, rejected, require_case, source_files, write_case, public_slice
+from proof_cases import accepted, rejected, require_case, source_files, write_case, public_slice, bounded_map
 
 project = Path(__file__).resolve().parents[1]
 scratch = Path(tempfile.mkdtemp(prefix="bend-proof-cases-", dir=project.parent / "artifacts"))
@@ -38,10 +40,11 @@ import argparse
 from proof_cases import run_mutations
 p=argparse.ArgumentParser()
 p.add_argument('--positive-per-mutation',action='store_true')
+p.add_argument('--jobs',type=int,choices=(1,2),default=2)
 a=p.parse_args()
 run_mutations(Path(__file__).resolve().parents[1],[
  ('zero','def identity(x: Nat) -> Nat:\\n  x','def identity(x: Nat) -> Nat:\\n  0n','identity_exact','PROOF.bend'),
- ('increment','def identity(x: Nat) -> Nat:\\n  x','def identity(x: Nat) -> Nat:\\n  1n+x','identity_exact','PROOF.bend')],{},a.positive_per_mutation)
+ ('increment','def identity(x: Nat) -> Nat:\\n  x','def identity(x: Nat) -> Nat:\\n  1n+x','identity_exact','PROOF.bend')],{},a.positive_per_mutation,jobs=a.jobs)
 """)
 files = source_files(fixture, {})
 case = scratch / "snapshot"
@@ -110,8 +113,49 @@ for result in (subprocess.CompletedProcess([], 0, "SOME PROOFS FAIL\nLocation: L
     assert not rejected(result, "Laws.identity_exact")
 checks.append("wrong exit/banner/location rejections refused")
 
+# Exercise scheduling limits and ordered results without weakening checker work.
+active = 0
+peak = 0
+lock = threading.Lock()
+both = threading.Event()
+def scheduled(value):
+    global active, peak
+    with lock:
+        active += 1
+        peak = max(peak, active)
+        if active == 2:
+            both.set()
+    try:
+        assert both.wait(2), "two workers never overlapped"
+        time.sleep(0.01 * (4 - value))
+        return value
+    finally:
+        with lock:
+            active -= 1
+assert list(bounded_map(scheduled, range(4), 2)) == list(range(4))
+assert peak == 2 and active == 0
+checks.append("parallel scheduling bounds active work and preserves result order")
+
+def fails(value):
+    if value == 0:
+        raise RuntimeError("worker failure")
+    return value
+try:
+    list(bounded_map(fails, range(4), 2))
+except RuntimeError as error:
+    assert str(error) == "worker failure"
+else:
+    raise AssertionError("parallel error swallowed")
+try:
+    list(bounded_map(fails, [], 3))
+except ValueError:
+    pass
+else:
+    raise AssertionError("unbounded jobs accepted")
+checks.append("parallel worker failures propagate and excessive jobs are refused")
+
 reports = []
-for mode in ([], ["--positive-per-mutation"], []):
+for mode in (["--jobs", "1"], ["--jobs", "2"], ["--positive-per-mutation", "--jobs", "2"], ["--jobs", "2"]):
     got = subprocess.run([sys.executable, str(fixture / "scripts/check-mutations.py"), *mode],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     path = max((scratch / "artifacts").glob("bend-mutations-*/report.json"), key=lambda p: p.stat().st_mtime_ns)
@@ -119,10 +163,10 @@ for mode in ([], ["--positive-per-mutation"], []):
     report = json.loads(path.read_text())
     assert got.returncode == 0, got.stdout
     assert report["status"] == "PASS_ALL_ISOLATED_MUTATIONS"
-    assert len(report["baselines"]) == (2 if mode else 1)
+    assert len(report["baselines"]) == (2 if "--positive-per-mutation" in mode else 1)
     assert len(report["mutations"]) == 2
     reports.append({"report": str(path), "positiveChecks": len(report["baselines"]), "mutations": 2})
-checks.append("cached and repeated-positive modes agree; next run checks a fresh positive")
+checks.append("serial, parallel and repeated-positive modes agree; next run checks a fresh positive")
 
 # An invalid unmodified baseline must stop before any mutant can borrow it.
 (fixture / "PROOF.bend").write_text("import Base\nimport ./LAWS.bend as Laws\ndef Laws.identity_exact(x): 0n\n")

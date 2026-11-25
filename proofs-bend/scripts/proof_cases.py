@@ -1,4 +1,6 @@
 """Frozen, independently checked source trees for ordinary Bend proof controls."""
+from concurrent.futures import ThreadPoolExecutor
+
 import hashlib
 import json
 import posixpath
@@ -7,6 +9,21 @@ from pathlib import Path
 import subprocess
 import tempfile
 import time
+
+
+def bounded_map(function, values, jobs):
+    """Keep at most two bounded checker subprocesses active; preserve input order."""
+    if jobs not in (1, 2):
+        raise ValueError("Proof jobs must be 1 or 2.")
+    if jobs == 1:
+        yield from map(function, values)
+        return
+    pool = ThreadPoolExecutor(max_workers=jobs)
+    try:
+        yield from pool.map(function, values)
+    finally:
+        # On an error, cancel queued work and join the at-most-two bounded checks.
+        pool.shutdown(wait=True, cancel_futures=True)
 
 
 def imports(name, data):
@@ -125,7 +142,7 @@ def public_slice(files, law):
                     "PROOF.bend": render(proof_imports, proofs)}
 
 
-def run_mutations(project, mutations, extra_files, repeat_positives=False, whole_public=False):
+def run_mutations(project, mutations, extra_files, repeat_positives=False, whole_public=False, jobs=1):
     """Check fresh per-entry baselines and every isolated mutant, retaining evidence."""
     scratch = Path(tempfile.mkdtemp(prefix="bend-mutations-", dir=project.parent / "artifacts"))
 
@@ -161,7 +178,7 @@ def run_mutations(project, mutations, extra_files, repeat_positives=False, whole
         if target_sources[relative].count(old) != 1 or old == new:
             raise RuntimeError(f"Mutation {name} needs one changed site; update it for the final core.")
 
-    report = {"status": "RUNNING", "positivePerMutation": repeat_positives, "wholePublic": whole_public,
+    report = {"status": "RUNNING", "jobs": jobs, "positivePerMutation": repeat_positives, "wholePublic": whole_public,
               "sources": file_identities(files), "checker": file_identities(checker_files),
               "baselines": [], "mutations": []}
     started = time.monotonic()
@@ -172,56 +189,75 @@ def run_mutations(project, mutations, extra_files, repeat_positives=False, whole
         (scratch / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
+    baseline_cases = {}
+    prepared = []
+    for mutation in mutations:
+        name, old, new, law, entry, *changed_file = mutation
+        focused = entry == "PROOF.bend" and not whole_public
+        key = name if repeat_positives else (f"public/{law}" if focused else entry)
+        if key not in baseline_cases:
+            case_files = public_slice(files, law) if focused else files
+            baseline_cases[key] = (name, entry, law if focused else None, case_files)
+        prepared.append((mutation, key))
+
+    def positive(item):
+        key, (name, entry, law, case_files) = item
+        baseline = scratch / "baselines" / key.removesuffix(".bend")
+        write_case(baseline, case_files)
+        got, seconds = check(baseline, entry)
+        log = baseline / "positive.log"
+        log.write_text(got.stdout)
+        if not accepted(got):
+            raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}")
+        require_case(baseline, case_files)
+        return key, {"entry": entry, "law": law,
+                     "generated": file_identities({key: case_files[key] for key in ("LAWS.bend", "PROOF.bend")}) if law else {},
+                     "case": str(baseline.relative_to(scratch)),
+                     "seconds": seconds, "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()}
+
+    def negative(item):
+        mutation, key = item
+        name, old, new, law, entry, *changed_file = mutation
+        relative = changed_file[0] if changed_file else "Tetris/Game.bend"
+        case_files = baseline_cases[key][3]
+        positive = baselines[key]
+        require_case(scratch / positive["case"], case_files)
+        # Every worker gets a full independent copy; no source or receipt is shared
+        # mutably. Only the coordinator below updates the report.
+        case = scratch / name
+        mutated = target_sources[relative].replace(old, new, 1).encode()
+        mutated_files = files | {relative: mutated}
+        if entry == "PROOF.bend" and not whole_public:
+            mutated_files = public_slice(mutated_files, law)
+        if mutated_files == case_files:
+            raise RuntimeError(f"Mutation {name} disappeared from the selected law.")
+        write_case(case, mutated_files)
+        got, seconds = check(case, entry)
+        log = case / "rejection.log"
+        log.write_text(got.stdout)
+        location = "Laws." + law if entry == "PROOF.bend" else law
+        if not rejected(got, location):
+            raise RuntimeError(f"Mutation {name} was not rejected at {location}:\n{got.stdout}")
+        require_case(case, mutated_files)
+        return {"name": name, "entry": entry, "target": relative,
+                "kind": "certificate" if changed_file else "core", "expectedLocation": location,
+                "positive": positive["case"], "seconds": seconds,
+                "mutatedSha256": hashlib.sha256(mutated_files[relative]).hexdigest(),
+                "sourceMutationSha256": hashlib.sha256(mutated).hexdigest(),
+                "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()}
+
     save_report()
     try:
-        for name, old, new, law, entry, *changed_file in mutations:
-            relative = changed_file[0] if changed_file else "Tetris/Game.bend"
-            focused = entry == "PROOF.bend" and not whole_public
-            case_files = public_slice(files, law) if focused else files
-            baseline_key = name if repeat_positives else (f"public/{law}" if focused else entry)
-            if baseline_key not in baselines:
-                baseline = scratch / "baselines" / baseline_key.removesuffix(".bend")
-                write_case(baseline, case_files)
-                got, seconds = check(baseline, entry)
-                log = baseline / "positive.log"
-                log.write_text(got.stdout)
-                if not accepted(got):
-                    raise RuntimeError(f"Positive control {name} failed:\n{got.stdout}")
-                require_case(baseline, case_files)
-                receipt = {"entry": entry, "law": law if focused else None,
-                           "generated": file_identities({key: case_files[key] for key in ("LAWS.bend", "PROOF.bend")}) if focused else {},
-                           "case": str(baseline.relative_to(scratch)),
-                           "seconds": seconds, "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()}
-                baselines[baseline_key] = receipt
-                report["baselines"].append(receipt)
-            positive = baselines[baseline_key]
-            require_case(scratch / positive["case"], case_files)
-
-            # Independent full copies and exact byte comparison keep a stale or
-            # incomplete case from borrowing another entry's positive verdict.
-            case = scratch / name
-            mutated = target_sources[relative].replace(old, new, 1).encode()
-            mutated_files = files | {relative: mutated}
-            if focused:
-                mutated_files = public_slice(mutated_files, law)
-            if mutated_files == case_files:
-                raise RuntimeError(f"Mutation {name} disappeared from the selected law.")
-            write_case(case, mutated_files)
-            got, seconds = check(case, entry)
-            log = case / "rejection.log"
-            log.write_text(got.stdout)
-            location = "Laws." + law if entry == "PROOF.bend" else law
-            if not rejected(got, location):
-                raise RuntimeError(f"Mutation {name} was not rejected at {location}:\n{got.stdout}")
-            require_case(case, mutated_files)
-            kind = "certificate" if changed_file else "core"
-            report["mutations"].append({"name": name, "entry": entry, "target": relative,
-                "kind": kind, "expectedLocation": location, "positive": positive["case"],
-                "seconds": seconds, "mutatedSha256": hashlib.sha256(mutated_files[relative]).hexdigest(),
-                "sourceMutationSha256": hashlib.sha256(mutated).hexdigest(),
-                "logSha256": hashlib.sha256(log.read_bytes()).hexdigest()})
+        # Complete fresh positives before any mutant can borrow them. The map is
+        # immutable during the negative phase, including for shared-entry cases.
+        for key, receipt in bounded_map(positive, baseline_cases.items(), jobs):
+            baselines[key] = receipt
+            report["baselines"].append(receipt)
             save_report()
-            print(f"Rejected {kind} mutation {name}: {law}", flush=True)
+        for receipt in bounded_map(negative, prepared, jobs):
+            report["mutations"].append(receipt)
+            save_report()
+            print(f"Rejected {receipt['kind']} mutation {receipt['name']}: {receipt['expectedLocation']}", flush=True)
 
         # A source or checker edit while the suite runs invalidates this run.
         if source_files(project, extra_files) != files:

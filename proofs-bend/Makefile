@@ -3,14 +3,16 @@
 bootstrap:
 	./scripts/bootstrap.sh
 
+CHECK_JOBS ?= 2
+
 check:
-	python3 ./scripts/check-proof-entries.py
+	python3 ./scripts/check-proof-entries.py --jobs $(CHECK_JOBS)
 
 test: check test-proof-cases test-proof-entries test-compact-board-index
 	python3 ./research/check-inverse-carrier.py
 	python3 ./research/check-inverse-programs.py
 	./scripts/check-negative.sh
-	python3 ./scripts/check-mutations.py
+	python3 ./scripts/check-mutations.py --jobs $(CHECK_JOBS)
 	./scripts/check-game.sh
 	./scripts/check-solid.sh
 	./scripts/check-potential.sh

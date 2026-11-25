@@ -11,6 +11,7 @@ options.add_argument("--positive-per-mutation", action="store_true",
 options.add_argument("--whole-public", action="store_true",
                      help="check all public laws for each public mutant (comparison mode)")
 options.add_argument("--match", default="*", help="run mutation names matching this glob; default runs all")
+options.add_argument("--jobs", type=int, choices=(1, 2), default=2, help="bounded checker processes (default: 2)")
 args = options.parse_args()
 
 project = Path(__file__).resolve().parents[1]
@@ -348,4 +349,4 @@ def absent_piece_rejected():
 selected = [mutation for mutation in mutations if fnmatchcase(mutation[0], args.match)]
 if not selected:
     options.error("no mutations match the requested pattern")
-run_mutations(project, selected, {"Control.bend": absent_control.encode()}, args.positive_per_mutation, args.whole_public)
+run_mutations(project, selected, {"Control.bend": absent_control.encode()}, args.positive_per_mutation, args.whole_public, jobs=args.jobs)

@@ -226,6 +226,18 @@ mode reuses a positive verdict from an earlier run. Never count a timeout, missi
 verdict or parsing failure as a rejected mathematical claim. Ordinary gates use
 10 CPU / 60 wall seconds. External lawcheck/statechart tools are not bundled.
 
+`make check` and the mutation phase of `make test` run at most two independent
+checker processes. Each retains its own 10 CPU / 60 wall-second limit. Use
+`make check CHECK_JOBS=1` or `make test CHECK_JOBS=1` for serial scheduling;
+the underlying scripts also accept `--jobs 1`. Do not overlap these commands
+with other proof/compute batches beyond the working rules' worker cap.
+
+Mutation checks finish all fresh positive baselines before starting negatives.
+Workers write separate frozen cases; only the coordinator writes the ordered
+receipt. Serial and parallel modes check the same cases and failure locations.
+A worker exception cancels queued work and waits for the active bounded checks;
+it cannot produce a passing receipt.
+
 For focused edit checks, `python3 scripts/check-mutations.py --match 'reduced-*'`
 runs only matching controls with fresh baselines; it does not replace `make test`.
 
