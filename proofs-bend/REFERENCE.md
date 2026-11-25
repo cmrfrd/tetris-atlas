@@ -162,6 +162,16 @@ and root from the most recent attempt with histograms. A timed-out attempt
 can have partial coverage or no histogram samples. The plotter can read a
 live receipt and skips a partially written record at its end.
 
+The target-hit plot uses whole-root checkpoints from the latest attempt.
+It fits cumulative direct hits against elapsed time using a line through the
+origin and a power law with exponent from 0.10 to 3.00 in steps of 0.01.
+Both minimize squared error over the first 75% of the recorded elapsed time.
+The remaining checkpoints report mean absolute error on the cumulative count.
+The lower panel divides each interval's new hits by its placement trials, so
+throughput changes can be distinguished from changes in how often a trial hits
+the target. The fits describe the observed counters and do not forecast
+witnesses or closure.
+
 The timed entry has no diagnostic evaluator or counters. At fuel 72 and width
 four on eight threads, a fast/diagnostic/fast trial returned UNKNOWN each time
 in 2.74/10.46/2.00 wall seconds. The diagnostic process used 6.93 MB peak RSS

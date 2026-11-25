@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["matplotlib>=3.8,<4"]
+# dependencies = ["matplotlib>=3.8,<4", "numpy>=1.26,<3"]
 # ///
 """Plot a diagnostic Bend return-search JSON Lines receipt."""
 
@@ -11,11 +11,12 @@ from itertools import groupby
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
-from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 
 
 LANES = ("O", "I", "S", "Z", "T", "L", "J")
@@ -71,7 +72,7 @@ def attempt_series(events):
     series = defaultdict(list)
     deepest_bag = 0
     series["time"].append(offset)
-    series["rate_samples"].append((offset, 0))
+    series["checkpoints"].append((offset, 0, 0))
     for field in ("tried", "low_returns", "completed_placements", "deepest_bag"):
         series[field].append(0)
     for tick, group in groupby(lanes, key=lambda row: row["tick_ms"]):
@@ -87,7 +88,7 @@ def attempt_series(events):
             series[field].append(totals[field])
         series["deepest_bag"].append(deepest_bag)
         if tick in draw_ticks:
-            series["rate_samples"].append((time_at(tick), totals["tried"]))
+            series["checkpoints"].append((time_at(tick), totals["tried"], totals["low_returns"]))
 
     roots = [row for row in events if row["event"] == "diag_root"]
     limit = next((row for row in events if row["event"] == "attempt_stop"), {})
@@ -120,10 +121,10 @@ def plot_overview(run, attempts, output):
                         textcoords="offset points", ha="right", fontsize=8, color=color)
         # Between draw checkpoints, an individual lane can report its completion early.
         # Derive throughput only from joins with a whole-root report.
-        samples = series["rate_samples"]
+        samples = series["checkpoints"]
         intervals = [
             ((t1 + t2) / 2, (b - a) / (t2 - t1) / 1e6)
-            for (t1, a), (t2, b) in zip(samples, samples[1:])
+            for (t1, a, _), (t2, b, _) in zip(samples, samples[1:])
             if t2 > t1
         ]
         if intervals:
@@ -184,6 +185,75 @@ def plot_overview(run, attempts, output):
     plt.close(fig)
 
 
+def fit_hit_power(time, hits, exponents):
+    # At a fixed exponent, the least-squares scale has a closed form.
+    best_error = float("inf")
+    for exponent in exponents:
+        basis = time ** exponent
+        scale = (basis @ hits) / (basis @ basis)
+        residual = hits - scale * basis
+        error = residual @ residual
+        if error < best_error:
+            best_error = error
+            best = scale, exponent
+    return best
+
+
+def plot_hit_fit(axis, elapsed, hits):
+    # Fit on early wall time and compare on later whole-root checkpoints.
+    split = np.searchsorted(elapsed, 0.75 * elapsed[-1], side="right")
+    if split < 4 or len(elapsed) - split < 3 or hits[split - 1] == 0:
+        return "Need more checkpoints with hits to fit growth."
+    fit_seconds = elapsed[split - 1]
+    time = elapsed / fit_seconds
+    models = (
+        ("Linear", "#15666c", (1.0,)),
+        ("Power", "#685491", np.arange(10, 301) / 100),
+    )
+    axis.axvspan(elapsed[split] / 60, elapsed[-1] / 60, color="#eedfd1", alpha=0.45,
+                 label="Holdout", zorder=0)
+    summaries = []
+    for name, color, exponents in models:
+        scale, exponent = fit_hit_power(time[:split], hits[:split], exponents)
+        prediction = scale * time ** exponent
+        mae = np.mean(np.abs(prediction[split:] - hits[split:]))
+        parameter = f"{scale / fit_seconds:,.2f} hits/s" if name == "Linear" else f"p={exponent:.2f}"
+        label = f"{name} · {parameter} · holdout MAE {mae:,.1f}"
+        axis.plot(elapsed / 60, prediction, linestyle="--", color=color, label=label)
+        summaries.append(label)
+    return " | ".join(summaries)
+
+
+def plot_target_hits(fuel, checkpoints, output):
+    elapsed, trials, hits = np.array(checkpoints, dtype=float).T
+    elapsed = elapsed - elapsed[0]
+    fig, (curve, efficiency) = plt.subplots(2, 1, figsize=(10, 7), sharex=True, layout="constrained")
+    curve.plot(elapsed / 60, hits, color="#bf562e", linewidth=2, label="Observed direct hits")
+    summary = plot_hit_fit(curve, elapsed, hits)
+    curve.set(ylabel="Cumulative hits", title="Observed hits and growth fits")
+    curve.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    curve.legend(loc="upper left", fontsize=9)
+
+    if len(elapsed) > 1 and trials[-1] > 0:
+        edges = np.linspace(0, len(elapsed) - 1, min(len(elapsed), 13), dtype=int)
+        work = np.diff(trials[edges])
+        rates = np.divide(1e6 * np.diff(hits[edges]), work,
+                          out=np.full(len(work), np.nan), where=work > 0)
+        efficiency.stairs(rates, elapsed[edges] / 60, baseline=None, color="#bf562e", label="Interval hit rate")
+        mean = 1e6 * hits[-1] / trials[-1]
+        efficiency.axhline(mean, color="#15666c", linestyle="--", label=f"Run mean {mean:,.2f}")
+        efficiency.legend(loc="upper left", fontsize=9)
+    efficiency.set(xlabel="Attempt time (minutes)", ylabel="Hits per million trials",
+                   title="Hit rate normalized by placement trials")
+    for axis in (curve, efficiency):
+        axis.grid(alpha=0.2)
+    fig.suptitle(f"Direct target hits · fuel {fuel} · {int(hits[-1]):,} hits after {elapsed[-1] / 60:.1f} min",
+                 fontsize=14)
+    fig.savefig(output, dpi=150)
+    plt.close(fig)
+    return f"{int(hits[-1]):,} hits in {elapsed[-1] / 60:.1f} min | {summary}"
+
+
 def plot_histograms(histograms, output):
     fuel, lanes = next(reversed(histograms.items()))
     counts = Counter()
@@ -228,6 +298,11 @@ def main():
         overview = directory / "overview.png"
         plot_overview(run, attempts, overview)
         print(overview)
+        fuel, data = next(reversed(attempts.items()))
+        target_hits = directory / "target-hits.png"
+        summary = plot_target_hits(fuel, data[0]["checkpoints"], target_hits)
+        print(target_hits)
+        print(f"Direct-hit growth fit · {summary}")
         bottlenecks = directory / "bottlenecks.png"
         if histograms and plot_histograms(histograms, bottlenecks):
             print(bottlenecks)

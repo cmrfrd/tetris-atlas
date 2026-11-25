@@ -91,9 +91,11 @@ metadata supplies Matplotlib:
 uv run --script proofs-bend/scripts/plot-return-search.py "$json_receipt"
 ```
 
-The script writes `overview.png` and, when histogram samples exist,
-`bottlenecks.png` beside the receipt in a `.plots` directory. Use
-`--output-dir` to choose another directory. To convert a saved text receipt:
+The script writes `overview.png`, `target-hits.png`, and, when histogram
+samples exist, `bottlenecks.png` beside the receipt in a `.plots` directory.
+The target-hit plot compares linear and power-law fits and shows hits per
+million placement trials. Use `--output-dir` to choose another directory.
+To convert a saved text receipt:
 
 ```sh
 awk -f proofs-bend/scripts/return-receipt-json.awk "$text_receipt" > "$text_receipt.jsonl"
