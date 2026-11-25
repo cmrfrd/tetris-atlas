@@ -122,6 +122,7 @@ The watchdog also saves a text receipt that can be converted with AWK. Set
 | --- | --- |
 | `diag_root` | Known, solved and pending return roots when a root begins. Pending includes the active root. |
 | `diag_draws` | Open and solved first-draw lanes for the active root. The first and last observed completion times and their difference use the native clock at joins. |
+| `diag_openings` | Fair schedule only. Open tasks, completed witnesses, exhausted tasks and tasks discarded after publication for each first-draw lane. |
 | `diag_lane` | Remaining structural fuel at the checkpoint, cumulative entered and expanded recursive nodes, mean expansions per second, and recursive placement trials. The funnel counts generated hard drops, surviving height checks, distinct exact successors and retained beam choices. It also counts visited bag boundaries, low returns and completed placements and reports the deepest completed bag. |
 | `diag_hist` | Cumulative `completed-bags/pieces-remaining/reason=count` bins for node visits, expansions, scanned turns, low returns, completed placements, structural fuel limits, horizon limits, no surviving placements, exhausted beams, failed draws and final-turn shortcuts. |
 | `diag_beam` | One sampled turn per lane and root when the beam width is one through seven and an eligible turn is reached. Replays the configured width and width eight with the same bounded search budget and reports each first successful rank, or `none` when the replay found no success. |
@@ -234,6 +235,32 @@ An initial implementation with the structural cell count processed 531,340
 expansions per second. The checked native count supplies the faster result.
 
 ### Search trials
+
+`make fair-return` uses the diagnostic evaluator and gives each ranked
+opening move its own resumable job. Each miss in the reference consumes two
+fuel units before the next rank. The partition supplies that same fuel to each
+job up front. Per opening draw and slice, the earliest pending job gets half
+of 32,768 evaluator steps and the others divide the rest. A sole remaining
+job gets the whole slice. The seven opening draws are still evaluated in
+parallel. Per-job events use names such as `O.1`, with the number denoting the
+rank. Opening move generation itself happens once per draw before the jobs
+begin and is excluded from the per-job placement funnel. The fair pilot
+disables the optional wider-beam replays at checkpoints.
+
+The Bend laws check job seeding, exact partition of the original bounded
+opening computation, and ordered publication from partial reports aligned
+with the isolated job answers. A completed lower-ranked witness can appear
+in the receipt while the lane waits for an earlier pending job. The tests
+exercise a failed first worker and a winning second worker. The original
+closure verifier still checks any positive result.
+
+In matched 60-second trials at fuel 1024, width four, and four native threads,
+fair scheduling explored all 28 opening jobs versus seven with ordered search.
+Rank one received 50.1% of placement trials. At the final checkpoints, fair
+search recorded 1.33 million expansions per second and 14,129 local returns.
+Ordered search recorded 1.15 million and 11,975. Both runs ended UNKNOWN with
+all seven opening draws still unresolved. The rates describe different
+subtrees explored during the pilot.
 
 At structural fuel 32, the native first-piece split gave the same UNKNOWN on
 one and four threads: 7.32 versus 2.30 wall seconds, 6.90 versus 7.19 CPU

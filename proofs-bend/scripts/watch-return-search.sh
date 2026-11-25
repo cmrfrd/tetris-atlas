@@ -7,6 +7,7 @@ artifact_dir=$(dirname -- "$binary")
 
 fuel=${3:-32}
 beam=${4:-4}
+extra=${5:-}
 step=${BEND_SEARCH_FUEL_STEP:-4}
 threads=${BEND_SEARCH_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '4')}
 if [ -z "${BEND_SEARCH_THREADS:-}" ] && [ "$threads" -gt 8 ] 2>/dev/null; then threads=8; fi
@@ -78,7 +79,7 @@ while :; do
     record "attempt fuel=$fuel run_seconds=$((now - started))"
     tee -a "$receipt" "$attempt" < "$stream" &
     logger=$!
-    "$binary" "$fuel" "$beam" +RTS --threads "$threads" > "$stream" 2>&1 &
+    "$binary" "$fuel" "$beam" ${extra:+"$extra"} +RTS --threads "$threads" > "$stream" 2>&1 &
     child=$!
     attempt_started=$(date +%s)
     (

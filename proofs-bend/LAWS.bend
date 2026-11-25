@@ -41,11 +41,13 @@ import ./Tetris/ParentRestore.bend as ParentRestore
 import ./Tetris/Submasks.bend as Submasks
 import ./Tetris/InverseGrid.bend as Inverse
 import ./Tetris/ReturnSearch.bend as ReturnSearch
+import ./Tetris/ReturnSchedule.bend as ReturnSchedule
 import ./Tetris/ReturnDeficit.bend as ReturnDeficit
 import ./Tetris/ReturnRounds.bend as ReturnRounds
 import ./Tetris/ReturnDiagnostics.bend as ReturnDiagnostics
 import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
 import ./Proofs/ReturnTerminal.bend as ReturnTerminalProof
+import ./Proofs/ReturnSchedule.bend as ReturnScheduleProof
 import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -2220,3 +2222,34 @@ law return_final_prepare_preserves_answer:
   {ReturnTerminalProof.prepared_answer(beam, ReturnDiagnostics.generate(3n+fuel, beam, turn, piece, 1n, at, stack)) ==
     ReturnSearch.solve(3n+fuel, beam, ReturnSearch.Moves{ReturnSearch.search_placements(beam, turn, piece), 1n}) :
     ReturnSearch.Answer}
+
+# Guarantees: independently resolving the opening jobs in rank order produces the original draw answer.
+# Why it matters: lower ranks must use exactly the fuel remaining after every earlier miss.
+law return_opening_partition:
+  for +fuel: Nat
+  for +beam: Nat
+  for +piece: Game.Piece
+  for +state: Game.State
+  {ReturnSchedule.reference_plan(beam, ReturnSchedule.plan(fuel, beam, piece, state)) ==
+    ReturnSearch.solve(Nat.sub(fuel, 1n), beam, ReturnSearch.Drawn{piece, Game.draw(state, piece), ReturnSearch.placement_cap()}) :
+    ReturnSearch.Answer}
+
+# Guarantees: a fresh diagnostic opening job starts at the one-placement reference computation.
+# Why it matters: the job partition must match the actual resumable worker's initial search.
+law return_opening_seed:
+  for +beam: Nat
+  for position: ReturnDiagnostics.Position
+  for +job: ReturnSchedule.Job
+  {ReturnTerminalProof.pending_answer(beam, ReturnSchedule.seed(position, job)) ==
+    ReturnSchedule.reference(beam, job) : ReturnSearch.Answer}
+
+# Guarantees: an ordered publication from aligned partial reports equals the unsplit move answer.
+# Why it matters: a fast lower-ranked witness must wait for unresolved higher-ranked placements.
+law return_opening_publication:
+  for +fuel: Nat
+  for +beam: Nat
+  for +choices: +List<ReturnSearch.Placement>
+  for +reports: +List<Maybe<&2, ReturnSearch.Answer>>
+  for aligned: ReturnScheduleProof.Aligned(reports, ReturnSchedule.reference_list(beam, ReturnSchedule.jobs(fuel, choices)))
+  ReturnScheduleProof.Publication(ReturnSchedule.ordered(reports),
+    ReturnSearch.solve(fuel, beam, ReturnSearch.Moves{choices, ReturnSearch.placement_cap()}))

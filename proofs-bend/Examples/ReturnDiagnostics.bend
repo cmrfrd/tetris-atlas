@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Return.bend as R
+import ../Tetris/ReturnSchedule.bend as Q
 import ../Tetris/ReturnSearch.bend as S
 import ../Tetris/ReturnDiagnostics.bend as D
 import ./ReturnSearch.bend as Fixtures
@@ -70,6 +71,40 @@ law diagnostics_final_winning_move_preserved:
   {finish_steps(8n, 4n, last_o(G.Board{0, 0, 3, 3, 3, 3, 3, 3, 3, 3})) ==
     Some{S.Edge{R.ReturnEdge{P.AtlasMove{G.R0{}, 0n}, G.State{G.empty(), 0}, R.Finish{}}}} : Maybe<&2, S.Answer>}
 def diagnostics_final_winning_move_preserved():
+  {==}
+
+def opening_miss() -> S.Placement:
+  S.Placement{P.AtlasMove{G.R0{}, 0n}, G.State{G.Board{3, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0}, 0n}
+
+def opening_return() -> S.Placement:
+  S.Placement{P.AtlasMove{G.R0{}, 1n}, low_board(), 0n}
+
+def opening_edge() -> S.Answer:
+  S.Edge{R.ReturnEdge{P.AtlasMove{G.R0{}, 1n}, low_board(), R.Finish{}}}
+
+law diagnostics_opening_fuel_partition:
+  {Q.jobs(5n, [opening_miss(), opening_return()]) ==
+    [Q.Job{5n, opening_miss()}, Q.Job{3n, opening_return()}] : +List<Q.Job>}
+def diagnostics_opening_fuel_partition():
+  {==}
+
+law diagnostics_later_witness_waits:
+  {Q.ordered([None{}, Some{opening_edge()}]) == None{} : Maybe<&2, S.Answer>}
+def diagnostics_later_witness_waits():
+  {==}
+
+def finish_job(job: Q.Job) -> Maybe<&2, S.Answer>:
+  finish_steps(32n, 4n, Q.seed(D.Pos{S.placement_cap(), 126}, job))
+
+law diagnostics_opening_job_join:
+  {Q.ordered([finish_job(Q.Job{5n, opening_miss()}), finish_job(Q.Job{3n, opening_return()})]) ==
+    Some{opening_edge()} : Maybe<&2, S.Answer>}
+def diagnostics_opening_job_join():
+  {==}
+
+law diagnostics_four_opening_slices:
+  {(Q.primary(4n), Q.secondary(4n)) == (16384n, 5461n) : Nat & Nat}
+def diagnostics_four_opening_slices():
   {==}
 
 law diagnostics_preserves_fuel_failure:

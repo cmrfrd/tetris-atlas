@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test guide version verdict overnight-return diagnostic-return profile-return-lanes
+.PHONY: bootstrap check test guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes
 
 ENTRIES = PROOF.bend Examples/ALL.bend
 SEARCH_FUEL ?= 32
@@ -27,6 +27,9 @@ overnight-return:
 
 diagnostic-return:
 	@./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)" diagnostics
+
+fair-return:
+	@./scripts/run-return-search.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)" fair
 
 profile-return-lanes:
 	./scripts/profile-return-lanes.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"

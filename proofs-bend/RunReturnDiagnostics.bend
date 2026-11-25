@@ -3,6 +3,7 @@ import Base
 import ./Tetris/Game.bend as G
 import ./Tetris/ReturnSearch.bend as S
 import ./Tetris/ReturnDiagnostics.bend as D
+import ./Tetris/ReturnSchedule.bend as Q
 import ./Tetris/Return.bend as R
 import ./RunReturnSearch.bend as Fast
 
@@ -11,6 +12,8 @@ type Clock is Data:
 
 type Slot is Type:
   Slot{lane: D.Lane, ended: Nat, sampled: Bool}
+  Ranked{jobs: List<Slot>, active: Nat}
+  Joined{answer: S.Answer, ended: Nat}
 
 def Round() -> Type:
   List<Slot>
@@ -127,19 +130,89 @@ def inspect(emit: Bool, name: String, clock: Clock, machine: D.Machine,
     case True{}: details(name, clock, machine, answer, ended, sampled, metrics)
     case False{}: IO.pure(Readout, Readout{Slot{D.Lane{machine, metrics}, ended, sampled}, answer, ended})
 
-def read_lane(periodic: Bool, name: String, +clock: Clock, slot: Slot) -> IO(Readout):
-  match clock slot:
-    case Clock{root, beam, began, +tick, due} Slot{D.Lane{+machine, metrics}, 0n, sampled}:
+def read_single(periodic: Bool, name: String, +clock: Clock, lane: D.Lane, ended: Nat, sampled: Bool) -> IO(Readout):
+  match clock lane ended:
+    case Clock{root, beam, began, +tick, due} D.Lane{+machine, metrics} 0n:
       +answer = D.result(machine)
       +done = end_at(answer, tick)
       inspect(Bool.or(periodic, Nat.is_lt(0n, done)), name, clock, machine, answer, done, sampled, metrics)
-    case _ Slot{D.Lane{+machine, metrics}, 1n+ +end, sampled}:
+    case _ D.Lane{+machine, metrics} 1n+ +end:
       IO.pure(Readout, Readout{Slot{D.Lane{machine, metrics}, 1n+end, sampled}, D.result(machine), 1n+end})
+
+type JobReports is Type:
+  JobReports{jobs: Round(), answers: +List<Maybe<&2, S.Answer>>}
+
+def report_job(readout: Readout, more: JobReports) -> JobReports:
+  Readout{slot, answer, ended} = readout
+  JobReports{rest, answers} = more
+  JobReports{Con{slot, rest}, Con{answer, answers}}
+
+def read_jobs(jobs: Round(), +periodic: Bool, +name: String, +clock: Clock, +rank: Nat) -> IO(JobReports):
+  match jobs:
+    case Nil{}: IO.pure(JobReports, JobReports{[], []})
+    case Con{Slot{lane, ended, sampled}, rest}:
+      do IO<JobReports>:
+        current : Readout <- read_single(periodic, name ++ "." ++ Nat.show(rank), clock, lane, ended, sampled)
+        more : JobReports <- read_jobs(rest, periodic, name, clock, 1n+rank)
+        return report_job(current, more)
+    case Con{slot, rest}: IO.die(JobReports, 2, "expected an opening job")
+
+def count_witnesses(reports: +List<Maybe<&2, S.Answer>>) -> Nat:
+  match reports:
+    case Nil{}: 0n
+    case Con{Some{S.Edge{edge}}, rest}: 1n+count_witnesses(rest)
+    case Con{head, rest}: count_witnesses(rest)
+
+def joined(answer: Maybe<&2, S.Answer>, jobs: Round(), open: Nat, +tick: Nat) -> Readout:
+  match answer:
+    case None{}: Readout{Ranked{jobs, open}, None{}, 0n}
+    case Some{+result}: Readout{Joined{result, tick}, Some{result}, tick}
+
+def opening_report(emit: Bool, root: Nat, +tick: Nat, name: String, +open: Nat, +solved: Nat, +total: Nat,
+  +answer: Maybe<&2, S.Answer>, readout: Readout) -> IO(Readout):
+  match emit:
+    case False{}: IO.pure(Readout, readout)
+    case True{}:
+      +finished = Nat.is_lt(0n, end_at(answer, tick))
+      do IO<Readout>:
+        IO.print_err("diag_openings root=" ++ Nat.show(root) ++ " lane=" ++ name ++ " tick_ms=" ++ Nat.show(tick) ++
+          " total=" ++ Nat.show(total) ++ " open=" ++ Nat.show(Bool.pick(Nat, finished, 0n, open)) ++
+          " discarded=" ++ Nat.show(Bool.pick(Nat, finished, open, 0n)) ++ " witnesses=" ++ Nat.show(solved) ++
+          " exhausted=" ++ Nat.show(Nat.sub(total, Nat.add(open, solved))) ++ " status=" ++ status(answer))
+        return readout
+
+def combine_jobs(periodic: Bool, name: String, clock: Clock, reported: JobReports) -> IO(Readout):
+  Clock{root, beam, began, +tick, due} = clock
+  JobReports{jobs, +answers} = reported
+  +open = Q.open_tasks(answers)
+  +result = Q.ordered(answers)
+  opening_report(Bool.or(periodic, Nat.is_lt(0n, end_at(result, tick))), root, tick, name,
+    open, count_witnesses(answers), List.length(&2, Maybe<&2, S.Answer>, answers), result,
+    joined(result, jobs, open, tick))
+
+def read_lane(+periodic: Bool, +name: String, +clock: Clock, slot: Slot) -> IO(Readout):
+  match slot:
+    case Slot{lane, ended, sampled}: read_single(periodic, name, clock, lane, ended, sampled)
+    case Joined{+answer, +ended}: IO.pure(Readout, Readout{Joined{answer, ended}, Some{answer}, ended})
+    case Ranked{jobs, active}:
+      do IO<Readout>:
+        reported : JobReports <- read_jobs(jobs, periodic, name, clock, 1n)
+        combine_jobs(periodic, name, clock, reported)
+
+def advance_jobs(jobs: Round(), +beam: Nat, +lead: Nat, +follow: Nat, +first: Bool) -> Round():
+  match jobs:
+    case Nil{}: []
+    case Con{Slot{lane, 0n, sampled}, rest}:
+      Con{Slot{D.advance(Bool.pick(Nat, first, lead, follow), beam, lane), 0n, sampled},
+        advance_jobs(rest, beam, lead, follow, False{})}
+    case Con{slot, rest}: Con{slot, advance_jobs(rest, beam, lead, follow, first)}
 
 def slice(beam: Nat, slot: Slot) -> Slot:
   match slot:
     case Slot{lane, 0n, sampled}: Slot{D.advance(32768n, beam, lane), 0n, sampled}
     case Slot{lane, 1n+end, sampled}: Slot{lane, 1n+end, sampled}
+    case Ranked{jobs, +active}: Ranked{advance_jobs(jobs, beam, Q.primary(active), Q.secondary(active), True{}), active}
+    case Joined{answer, ended}: Joined{answer, ended}
 
 def slice_one(beam: Nat, slot: Slot) -> Round():
   [slice(beam, slot)]
@@ -187,18 +260,6 @@ def all_answers(answers: +List<Maybe<&2, S.Answer>>) -> Maybe<&2, S.Answer>:
       Some{S.assemble(a,b,c,d,e,f,g)}
     case _: None{}
 
-def pending(answers: +List<Maybe<&2, S.Answer>>) -> Nat:
-  match answers:
-    case Nil{}: 0n
-    case Con{None{}, rest}: 1n+pending(rest)
-    case Con{Some{a}, rest}: pending(rest)
-
-def solved(answers: +List<Maybe<&2, S.Answer>>) -> Nat:
-  match answers:
-    case Nil{}: 0n
-    case Con{Some{S.Edge{edge}}, rest}: 1n+solved(rest)
-    case Con{head, rest}: solved(rest)
-
 def earlier(+first: Nat, +last: Nat) -> Nat:
   match first last:
     case 0n _: last
@@ -221,7 +282,7 @@ def read_round(names: +List<String>, +emit: Bool, +clock: Clock, round: Round(),
         return next
     case _ _:
       IO.pure(Snapshot, Snapshot{List.reverse(&1, Slot, prior),
-        all_answers(answers), pending(answers), solved(answers), first, last})
+        all_answers(answers), Q.open_tasks(answers), count_witnesses(answers), first, last})
 
 def report_root(emit: Bool, root: Nat, +tick: Nat, last_report: Nat, open: Nat,
   solved_count: Nat, +first: Nat, +last: Nat) -> IO(Nat):
@@ -269,15 +330,32 @@ def rounds(limit: Nat, +root: Nat, +beam: Nat, +began: Nat, +last_report: Nat,
 def start(+fuel: Nat, +board: G.Board, piece: G.Piece) -> Slot:
   Slot{D.opening(piece, fuel, G.State{board, 0}), 0n, False{}}
 
-def root_search(+fuel: Nat, beam: Nat, root: Nat, +board: G.Board) -> IO(S.Answer):
+def job_slots(+position: D.Position, jobs: +List<Q.Job>) -> Round():
+  match jobs:
+    case Nil{}: []
+    case Con{job, rest}: Con{Slot{D.fresh(Q.seed(position, job)), 0n, True{}}, job_slots(position, rest)}
+
+def from_plan(plan: Q.Plan) -> Slot:
+  match plan:
+    case Q.Immediate{answer}: Slot{D.fresh(D.Finished{answer}), 0n, True{}}
+    case Q.Ranked{position, +jobs}: Ranked{job_slots(position, jobs), List.length(&2, Q.Job, jobs)}
+
+def opening_slot(fair: Bool, fuel: Nat, beam: Nat, board: G.Board, piece: G.Piece) -> Slot:
+  match fair:
+    case False{}: start(fuel, board, piece)
+    case True{}: from_plan(Q.plan(fuel, beam, piece, G.State{board, 0}))
+
+def root_search(+fair: Bool, +fuel: Nat, +beam: Nat, root: Nat, +board: G.Board) -> IO(S.Answer):
   do IO<S.Answer>:
     +began : Nat <- IO.now()
     result : S.Answer <- rounds(4294967295n, root, beam, began, began, began,
-      [start(fuel, board, G.O{}), start(fuel, board, G.I{}), start(fuel, board, G.S{}),
-        start(fuel, board, G.Z{}), start(fuel, board, G.T{}), start(fuel, board, G.L{}), start(fuel, board, G.J{})])
+      [opening_slot(fair, fuel, beam, board, G.O{}), opening_slot(fair, fuel, beam, board, G.I{}),
+        opening_slot(fair, fuel, beam, board, G.S{}), opening_slot(fair, fuel, beam, board, G.Z{}),
+        opening_slot(fair, fuel, beam, board, G.T{}), opening_slot(fair, fuel, beam, board, G.L{}),
+        opening_slot(fair, fuel, beam, board, G.J{})])
     return result
 
-def roots(limit: Nat, +beam: Nat, +fuel: Nat, +solved_count: Nat, action: Fast.AfterRoot) -> IO(S.Closure):
+def roots(limit: Nat, +fair: Bool, +beam: Nat, +fuel: Nat, +solved_count: Nat, action: Fast.AfterRoot) -> IO(S.Closure):
   match limit action:
     case _ Fast.Stop{result}: IO.pure(S.Closure, result)
     case _ Fast.ContinueRoots{S.Discovery{known, Nil{}}, done}: IO.pure(S.Closure, S.Candidate{done})
@@ -287,16 +365,17 @@ def roots(limit: Nat, +beam: Nat, +fuel: Nat, +solved_count: Nat, action: Fast.A
         IO.print_err("diag_root root=" ++ Nat.show(1n+solved_count) ++ " solved_roots=" ++ Nat.show(solved_count) ++
           " discovered_roots=" ++ Nat.show(List.length(&2, G.Board, known)) ++
           " pending_roots=" ++ Nat.show(1n+List.length(&2, G.Board, pending)) ++ " draws_open=7")
-        answer : S.Answer <- root_search(fuel, beam, 1n+solved_count, board)
-        result : S.Closure <- roots(more, beam, fuel, 1n+solved_count,
+        answer : S.Answer <- root_search(fair, fuel, beam, 1n+solved_count, board)
+        result : S.Closure <- roots(more, fair, beam, fuel, 1n+solved_count,
           Fast.keep_root(board, answer, S.Discovery{known,pending}, done))
         return result
 
-def run(config: Fast.Config) -> IO(Unit):
+def run(+fair: Bool, config: Fast.Config) -> IO(Unit):
   Fast.Config{+fuel, +beam} = config
   do IO<Unit>:
-    IO.print_err("diag_begin fuel=" ++ Nat.show(fuel) ++ " beam=" ++ Nat.show(beam) ++ " slice_steps=32768")
-    result : S.Closure <- roots(1365n, beam, fuel, 0n,
+    IO.print_err("diag_begin fuel=" ++ Nat.show(fuel) ++ " beam=" ++ Nat.show(beam) ++
+      " slice_steps=32768 opening_schedule=" ++ Bool.pick(String, fair, "fair", "ordered"))
+    result : S.Closure <- roots(1365n, fair, beam, fuel, 0n,
       Fast.ContinueRoots{S.Discovery{[G.empty()], [G.empty()]}, []})
     IO.print(Fast.result_text(result))
 
@@ -338,16 +417,21 @@ def choose_lane(config: Fast.Config, lane: Maybe<&2, Nat>) -> IO(Unit):
     case Fast.Config{fuel, beam} Some{7n}: profile(fuel, beam, G.J{}, "J")
     case _ _: IO.die(Unit, 2, "lane must be 1..7 (O I S Z T L J)")
 
+def extra_mode(fair: Bool, config: Fast.Config, token: String) -> IO(Unit):
+  match fair:
+    case True{}: run(True{}, config)
+    case False{}: choose_lane(config, Nat.read(token))
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
-    case Con{program, Con{fuel, Con{beam, Con{lane, Nil{}}}}}:
+    case Con{program, Con{fuel, Con{beam, Con{+extra, Nil{}}}}}:
       do IO<Unit>:
         config : Fast.Config <- Fast.parsed(Nat.read(fuel), Nat.read(beam))
-        choose_lane(config, Nat.read(lane))
+        extra_mode(String.eq(extra, "fair"), config, extra)
     case _:
       do IO<Unit>:
         config : Fast.Config <- Fast.arguments(args)
-        run(config)
+        run(False{}, config)
 
 def main() -> IO(Unit):
   do IO<Unit>:

@@ -147,7 +147,9 @@ def plot_overview(run, attempts, output):
     # The final attempt can be incomplete, so label every panel with that snapshot's fuel.
     suffix = f"fuel {fuel}, last checkpoint"
     latest_root = lanes[-1]["root"]
-    for lane in LANES:
+    ranked_openings = any("." in row["lane"] for row in lanes)
+    fuel_lanes = [f"{piece}.1" for piece in LANES] if ranked_openings else LANES
+    for lane in fuel_lanes:
         samples = [
             (time_at(row["tick_ms"]), row["fuel_left"])
             for row in lanes
@@ -155,7 +157,8 @@ def plot_overview(run, attempts, output):
         ]
         if samples:
             fuel_left.plot(*zip(*samples), marker=".", label=lane)
-    fuel_left.set_title(f"Remaining fuel by lane · {suffix}")
+    name = "Fuel by first-ranked opening" if ranked_openings else "Remaining fuel by lane"
+    fuel_left.set_title(f"{name} · {suffix}")
     if fuel_left.lines:
         fuel_left.legend(ncols=4, fontsize=8)
     else:

@@ -88,6 +88,7 @@ import ./Proofs/ReturnRounds.bend as ReturnRoundsProof
 import ./Proofs/ReturnDiagnostics.bend as ReturnDiagnosticsProof
 import ./Proofs/ReturnDeficit.bend as ReturnDeficitProof
 import ./Proofs/ReturnTerminal.bend as ReturnTerminalProof
+import ./Proofs/ReturnSchedule.bend as ReturnScheduleProof
 import ./Proofs/ReturnBeam.bend as ReturnBeamProof
 import ./Proofs/ReturnChoice.bend as ReturnChoice
 
@@ -922,3 +923,12 @@ def Laws.return_final_skip_deficit(fuel, beam, turn, piece, rejected):
 
 def Laws.return_final_prepare_preserves_answer(fuel, beam, turn, piece, at, stack):
   ReturnTerminalProof.prepare(fuel, beam, turn, piece, at, stack)
+
+def Laws.return_opening_partition(fuel, beam, piece, state):
+  ReturnScheduleProof.opening(fuel, beam, piece, state)
+
+def Laws.return_opening_seed(beam, position, job):
+  ReturnScheduleProof.seeded(beam, position, job)
+
+def Laws.return_opening_publication(fuel, beam, choices, reports, aligned):
+  ReturnScheduleProof.schedule(fuel, beam, choices, reports, aligned)

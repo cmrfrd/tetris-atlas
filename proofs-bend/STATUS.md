@@ -106,6 +106,13 @@ width four and eight threads, the diagnostic executable returned the same
 UNKNOWN in 10.46 seconds, between fast controls at 2.74 and 2.00 seconds.
 The generator equivalence proof and the finite diagnostic comparisons passed.
 
+The fair opening scheduler now runs the ranked placements as resumable jobs
+within each first-draw lane. The ordinary Bend checks passed the fuel
+partition, initial worker state and ordered publication laws. A matched
+60-second pilot reached all 28 opening jobs at width four. Neither schedule
+solved any of the seven opening draws. A longer search uses the fair schedule.
+See [the trial results](REFERENCE.md#search-trials).
+
 The active check surface is two pure Bend entries plus two Bend negative
 controls. The prior 237-mutation host harness and finite integration suite were
 removed as part of this reset; the smaller `make test` must not be described as

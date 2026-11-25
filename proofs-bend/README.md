@@ -64,6 +64,10 @@ BEND_SEARCH_WALL_SECONDS=20 make -C proofs-bend diagnostic-return SEARCH_FUEL=72
 make -C proofs-bend profile-return-lanes SEARCH_FUEL=72 BEAM_WIDTH=4
 ```
 
+Use `fair-return` to give lower-ranked opening placements work while the
+highest-ranked unfinished placement is still searching. The same JSON receipt
+and plotting command work for both schedules.
+
 `diagnostic-return` reports recursive work, failure locations, the placement
 funnel, and open draw and root obligations. `profile-return-lanes` runs the
 seven opening draws as isolated processes to measure CPU time per lane. Use
