@@ -34,7 +34,7 @@ existing CPU budget.
 
 Run `make proof-index` to list public laws by subject with both source
 locations. Search by law name, subject or guarantee, for example
-`make proof-index QUERY="controlled predecessor"`. For the underlying proofs,
+`make proof-index QUERY="controllable predecessor"`. For the underlying proofs,
 follow the call at the indexed proof location. To find internal definitions,
 run `rg -n 'def prefix' Proofs/ Tetris/`. The index is generated from the
 declarations and reports an unmatched law or proof as an error.

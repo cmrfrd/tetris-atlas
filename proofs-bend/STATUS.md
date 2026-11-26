@@ -142,6 +142,8 @@ public index links 255 laws to their proof bodies across 15 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
-The check closure includes all pure Bend files. The independent kernel
+The check closure includes all pure Bend files. The value check also rejected
+two scratch mutations, replacing the minimum over draws with a maximum and
+accepting initial entry unconditionally. The independent kernel
 requires Lean 4.34.0, which is unavailable on this host. The Rust
 correspondence remains open.
