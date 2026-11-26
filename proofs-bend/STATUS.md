@@ -28,6 +28,14 @@ arithmetic form for binary indicators, and the
 natural-rank bound on target-free transitions. Finding a compact score with
 closure and entry from the actual empty board remains open.
 
+The [linear policy](Tetris/Linear.bend) uses raw board bits, with one affine
+form per action in each observed piece and bag context. Bend checks its
+maximum score, tie rule, and conditional closure and empty-board entry
+theorem. The local example distinguishes replaying the selected move from
+finding some preserving move. The checker rejected scratch mutations of the
+tie comparison and the selected-move check. A concrete linear candidate
+that passes both closure and entry remains open.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -137,8 +145,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks five entries and two negative controls. The
-public index links 255 laws to their proof bodies across 15 subjects. The
+The ordinary Bend suite checks six entries and two negative controls. The
+public index links 260 laws to their proof bodies across 16 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

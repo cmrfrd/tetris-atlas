@@ -397,21 +397,19 @@ def key_member(+keys: V.Keys(), +turn: G.Turn, passing: V.AtLeast(1n, V.indicato
       key_branch(turn, key, rest, or_pick(Nat.is_le(1n, head), Nat.is_le(1n, tail), either),
         good => key_member(rest, turn, good))
 
-def key_rating(+keys: V.Keys(), turn: G.Turn) -> Nat:
-  V.continuation(~V.Keys(), ~V.score_keys, keys, 1n, turn)
-
-def keys_supported(+todo: V.Keys(), +keys: V.Keys(), +turn: G.Turn,
-  +checked: {V.keys_closed(keys, todo) == True{} : Bool}, member: Keys.Member(G.Turn, turn, todo)) ->
-  V.AtLeast(1n, key_rating(keys, turn)):
+def checked_key(~D: Data, ~accept: D -> G.Turn -> Bool, +todo: V.Keys(), +context: D, +turn: G.Turn,
+  +checked: {V.check_keys(~D, ~accept, context, todo) == True{} : Bool}, member: Keys.Member(G.Turn, turn, todo)) ->
+  {accept(context, turn) == True{} : Bool}:
   match todo:
-    case Nil{}: Empty.absurd(V.AtLeast(1n, key_rating(keys, turn)), member)
+    case Nil{}: Empty.absurd({accept(context, turn) == True{} : Bool}, member)
     case Con{+key, +rest}:
       match member:
         case Inl{same}:
-          %Equal.sym(G.Turn, turn, key, same) : V.AtLeast(1n, key_rating(keys, _))
-          E.and_left(Nat.is_le(1n, key_rating(keys, key)), V.keys_closed(keys, rest), checked)
+          %Equal.sym(G.Turn, turn, key, same) : {accept(context, _) == True{} : Bool}
+          E.and_left(accept(context, key), V.check_keys(~D, ~accept, context, rest), checked)
         case Inr{later}:
-          keys_supported(rest, keys, turn, E.and_right(Nat.is_le(1n, key_rating(keys, key)), V.keys_closed(keys, rest), checked), later)
+          checked_key(~D, ~accept, rest, context, turn,
+            E.and_right(accept(context, key), V.check_keys(~D, ~accept, context, rest), checked), later)
 
 def KeysChecked(keys: V.Keys(), level: Nat) -> Data:
   +support = keys
@@ -424,7 +422,7 @@ def keys_invariant(+keys: V.Keys(), +level: Nat, +turn: G.Turn,
   +score = V.score_keys(keys, turn)
   %Equal.sym(Nat, level, 1n, same) : V.SafeOutcome(V.score_keys(keys), _, P.play_move(turn, V.choose_key(keys, turn)))
   score_choice(~V.Keys(), ~V.score_keys, keys, 0n, turn,
-    keys_supported(keys, keys, turn, closed, key_member(keys, turn, A.le_left(level, 1n, score, same, scored))))
+    checked_key(~V.Keys(), ~V.key_can_continue, keys, keys, turn, closed, key_member(keys, turn, A.le_left(level, 1n, score, same, scored))))
 
 # Public law bodies
 

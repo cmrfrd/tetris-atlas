@@ -30,6 +30,7 @@ existing CPU budget.
 | Online policies, return certificates, bounds and inverse transitions | [StrategyLaws](Proofs/StrategyLaws.bend) | [StrategyVerification](Proofs/StrategyVerification.bend) |
 | Bounded low-band renewal experiment | [ReturnSearchLaws](Proofs/ReturnSearchLaws.bend) | [ReturnSearchVerification](Proofs/ReturnSearchVerification.bend) |
 | Value functions and safety | [ValueLaws](Proofs/ValueLaws.bend) | [Value](Proofs/Value.bend) |
+| Raw-bit linear policy | [LinearLaws](Proofs/LinearLaws.bend) | [Linear](Proofs/Linear.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -45,6 +46,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
 | What certifies online safety or entry? | [Policy](Tetris/Policy.bend), [Predecessor](Tetris/Predecessor.bend), [PolicyEntry](Tetris/PolicyEntry.bend), laws 08–09 |
 | How does a value threshold certify safety? | [Value](Tetris/Value.bend), [ValueLaws](Proofs/ValueLaws.bend), laws 15 |
+| How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
@@ -165,6 +167,40 @@ outside-to-outside transition, and allow the rank to reset after reaching the
 target. With successful steps guaranteed, a starting rank `r` then forces
 entry within `r` completed placements. This permits bounded renewal while
 keeping the safety proof independent of the choice of target.
+
+## Linear policy on raw board bits
+
+[Linear](Tetris/Linear.bend) uses the first context matching the current
+piece and the post-draw bag mask. Its score vector is in
+`Predecessor.actions(piece)` order. That list covers the in-bounds placements
+with rotation representatives. Missing contexts and scores use zero. Equal
+scores go to the earliest action. The selector ranks the current board, and
+the verifier plays the action that wins the ranking.
+
+A form has a bias and sparse weighted cell tests. All scores use exact
+naturals. An occupied test contributes `w * x`, where `x` is a board bit.
+An empty test contributes `w * (1 - x)`. A negative coefficient `-w * x`
+therefore uses an empty test and a bias adjustment of `-w`. Shifting all
+biases in one context by the same constant makes them nonnegative and
+preserves every ranking. Cells outside the playable 20×10 board read empty.
+
+To verify a candidate, supply its coefficients and a list of exact visible
+turns. `Value.keys_entry` checks all seven opening draws. `Linear.closed`
+replays the argmax for every listed turn, requires an admitted successor,
+and checks every legal next draw against the same support.
+`linear_verified_new_game` gives universal finite-prefix safety when both
+checks pass. A finite example checks that the verifier rejects a scored
+move leaving the support even when another candidate could preserve it.
+[Selector examples](Examples/Linear.bend)
+
+For a prescribed move, requiring its score to exceed each rival score by
+one is a system of linear inequalities on the coefficients. If a safe set
+permits multiple choices, a fit needs one preserving move to outrank the
+unsafe ones under the actual tie rule. The verifier checks that condition
+by replaying the fixed policy. It never searches for a replacement move
+during acceptance. The policy uses one affine form per action and context.
+The larger construction with a bank of nearest-key forms can represent
+arbitrary finite policies, and its size can grow with the support.
 
 ## Bounded renewal experiment
 

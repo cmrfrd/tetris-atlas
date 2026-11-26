@@ -169,11 +169,16 @@ def score_keys(keys: Keys(), turn: G.Turn) -> Nat:
 def choose_key(keys: Keys(), turn: G.Turn) -> P.AtlasMove:
   choose_scored(~Keys(), ~score_keys, keys, 1n, turn)
 
-def keys_closed(+keys: Keys(), todo: Keys()) -> Bool:
+def check_keys(~D: Data, ~accept: D -> G.Turn -> Bool, +context: D, todo: Keys()) -> Bool:
   match todo:
     case Nil{}: True{}
-    case Con{head, rest}:
-      Bool.and(Nat.is_le(1n, continuation(~Keys(), ~score_keys, keys, 1n, head)), keys_closed(keys, rest))
+    case Con{head, rest}: Bool.and(accept(context, head), check_keys(~D, ~accept, context, rest))
+
+def key_can_continue(keys: Keys(), turn: G.Turn) -> Bool:
+  Nat.is_le(1n, continuation(~Keys(), ~score_keys, keys, 1n, turn))
+
+def keys_closed(keys: Keys(), todo: Keys()) -> Bool:
+  check_keys(~Keys(), ~key_can_continue, keys, todo)
 
 def keys_entry(keys: Keys()) -> Bool:
   Nat.is_le(1n, floor(~Keys(), ~score_keys, keys, 1n, G.pieces(), G.init()))

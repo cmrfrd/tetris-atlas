@@ -26,3 +26,4 @@ import ./ReturnGraphBank.bend as ReturnGraphBankExamples
 import ./SharedReturnGraph.bend as SharedReturnGraphExamples
 import ./ReturnSearch.bend as ReturnSearchExamples
 import ./ReturnDiagnostics.bend as ReturnDiagnosticsExamples
+import ./Linear.bend as Linear
