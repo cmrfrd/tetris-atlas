@@ -46,5 +46,5 @@ END {
     }
     exit status
 }
-' PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend \
-    LAWS.bend Proofs/StrategyLaws.bend Proofs/ReturnSearchLaws.bend Proofs/ValueLaws.bend Proofs/LinearLaws.bend Proofs/MarkovLaws.bend Proofs/ProcessLaws.bend
+' PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend \
+    LAWS.bend Proofs/StrategyLaws.bend Proofs/ReturnSearchLaws.bend Proofs/ValueLaws.bend Proofs/LinearLaws.bend Proofs/MarkovLaws.bend Proofs/ProcessLaws.bend Proofs/ChoiceLaws.bend

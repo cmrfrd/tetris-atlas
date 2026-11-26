@@ -102,6 +102,64 @@ separately, even though their intersection is empty. The current piece
 is chosen before the player responds, so whole-target operations cannot
 generally be substituted for local move choices.
 
+### Finite horizons and their limit
+
+Let `S₀ = A` and `Sₙ₊₁ = F(Sₙ)`. `Process.survives` evaluates these
+predicates. The horizon law checks exact agreement with the choice table,
+and the prefix law checks `Sₙ₊₁ ⊆ Sₙ`. The adversary's defeat test is its
+exact complement. From an admitted losing state at positive depth, there
+is a legal draw for which every reply either fails outright or lands in a
+state that loses at a smaller horizon. Consequently the first failed
+horizon serves as a mathematical rank for a positional adversary.
+Writing this rank as `r(s)`, with `0` outside the arena or for a failed
+placement and `∞` when every horizon passes, gives
+`r(s) = 1 + min_draw max_reply r(successor)` on admitted states. Taking
+the least horizon that fails the exact step equation gives this identity.
+The equation and boundary values determine the rank uniquely. The test
+`r(s) > n` agrees with `Sₙ` by induction on `n`, and all such tests together
+distinguish the extended natural numbers. This gives a canonical exact
+value for the game.
+
+For a fixed legal draw, if every candidate has a finite failure depth,
+take their maximum. The prefix law makes all those failures persist to
+that common depth. `choice_uniform_reply_cutoff` checks this argument on
+any finite list of replies, and `choice_uniform_draw_cutoff` lifts it to
+the full hard-drop catalogue at an actual state. The adversary gets one
+more turn to make the specified draw. The [checked shaft example](Examples/Choice.bend)
+survives one turn and loses within two because O can be drawn after refill.
+The example is stated on an admitted board.
+
+Mathematically, the same finiteness argument shows that `Pre` preserves
+intersections of descending sequences of targets. Fix a legal draw. If no
+reply reaches the intersection, each successful reply leaves some target
+in the sequence. At the largest of those stages all replies have failed.
+Thus a draw with a reply into every stage has one reply into their entire
+intersection. The reverse inclusion follows from monotonicity. This gives
+an existence argument for the infinite game using only finite branching at
+each turn. For `W = ⋂ₙ Sₙ`, it implies `F(W) = ⋂ₙ Sₙ₊₁ = W`. Every safety
+invariant is contained in every `Sₙ`, so `W` is the greatest one. On `W`
+one can fix a single preserving reply per visible turn. The Bend cutoff
+laws check the finite-refutation step of the argument from supplied finite
+miss proofs. The intersection argument uses classical logic to infer such
+misses from exclusion from an infinite intersection. Finiteness of the
+reply list matters. An infinite row could offer one move that lasts `k`
+turns for every `k`, with no move that lasts forever.
+
+### The 35-turn safety operator
+
+On the graph reachable from init, write `Rᵢ` for its phase-`i` states. A
+successful move takes `Rᵢ` to `Rᵢ₊₁ mod 35`. For targets in `Rᵢ₊₁`, let
+`Preᵢ` be the restriction of `Pre` to starts in `Rᵢ`. The 35-turn operator
+`Q = Pre₀ ∘ Pre₁ ∘ … ∘ Pre₃₄` maps subsets of `R₀` to subsets of `R₀`.
+The full safety theorem is equivalent to finding `K ⊆ R₀` with
+`init ∈ K ⊆ Q(K)`. To lift such a `K`, form the other 34 layers by
+working backwards from `K` through `Pre₃₄` down to `Pre₁`. Each layer has
+a reply into the next for every draw. The phase is already in the state,
+so these local replies give a positional policy. Conversely, intersect
+the winning region with `R₀` to get such a `K`. This mathematical reduction
+puts the earlier 35-turn arithmetic to work without requiring a return to
+empty or to a specified height.
+
 ## Proofs
 
 Game and certificate definitions live in `Tetris/`, reusable proofs in
@@ -118,6 +176,7 @@ existing CPU budget.
 | Raw-bit linear policy | [LinearLaws](Proofs/LinearLaws.bend) | [Linear](Proofs/Linear.bend) |
 | Markov state and positional safety | [MarkovLaws](Proofs/MarkovLaws.bend) | [Markov](Proofs/Markov.bend) |
 | Tetris as a controlled process | [ProcessLaws](Proofs/ProcessLaws.bend) | [Process](Proofs/Process.bend) |
+| Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -130,6 +189,7 @@ declarations and reports an unmatched law or proof as an error.
 | Question | Start here |
 | --- | --- |
 | What is the underlying mathematical process? | [Process](Tetris/Process.bend), laws 18 and the section above |
+| How do finite choice obligations lead to the infinite game? | [Finite horizons and their limit](#finite-horizons-and-their-limit), laws 19 |
 | What exactly does the engine do? | [Game](Tetris/Game.bend), [State](Tetris/State.bend), [Placement](Tetris/Placement.bend), laws 01–06 |
 | How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
 | Why can a safety strategy ignore its history? | [Markov](Proofs/Markov.bend), [Predecessor](Tetris/Predecessor.bend), laws 17 |

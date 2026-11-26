@@ -69,6 +69,16 @@ init. These results apply independently of any proposed strategy. The
 ordinary check rejected both a universal replacement for the adversary's
 draw quantifier and counting refills at outgoing masks.
 
+The [horizon choice laws](Proofs/ChoiceLaws.bend) check that finite survival
+iterates the exact choice operator, that surviving regions are nested, and
+that player and adversary tests are complementary at every depth. From
+finite failure evidence for each reply to a legal draw, they construct
+one horizon at which that draw defeats every reply. A checked shaft
+example survives one turn and loses within two. The reference derives the
+infinite-horizon fixed point and 35-turn phase reduction mathematically.
+The ordinary checker rejected mutations that made draws existential or
+used the minimum reply cutoff as the common bound.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -178,8 +188,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks eight entries and two negative controls. The
-public index links 278 laws to their proof bodies across 18 subjects. The
+The ordinary Bend suite checks nine entries and two negative controls. The
+public index links 283 laws to their proof bodies across 19 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
