@@ -19,13 +19,13 @@ The exact Bend statements and current source prevail over historical Git records
 
 Before adding a theorem, run `make proof-index QUERY="topic"` and follow the
 matching proof bodies. Keep public laws under the numbered subject headings
-in `LAWS.bend` and put each new guarantee beside its declaration. The index
-uses those headings and declarations directly.
+in the appropriate law file and put each new guarantee beside its declaration.
+The index uses those headings and declarations directly.
 
 
 Keep the game in `Tetris/`, reusable proof arguments in `Proofs/`, finite literal
-witnesses in `Examples/`, public statements in `LAWS.bend`, and matching proof
-wiring in `PROOF.bend`. Preserve the fixed rules, complete state, exact bag
+witnesses in `Examples/`, and paired statements and proof bodies in the check entries listed in
+[REFERENCE.md](REFERENCE.md). Preserve the fixed rules, complete state, exact bag
 consumption/refill, clear-before-loss, and the direct `init`, `draw`, `play`
 interface. Keep statements and proof bodies free of holes, unsafe definitions,
 foreign effects and unproved assumptions. A claimed engine correspondence needs
@@ -66,7 +66,7 @@ The renewal theorem applies once a concrete family passes independent replay.
 
 Run `make test` after code changes. Each Bend check must exit successfully with
 `ALL PROOFS CHECK` under 10 CPU / 60 wall seconds. Keep all pure source files
-reachable from the two check entries; inspect imports when files change. The
+reachable from the check entries; inspect imports when files change. The
 small Bend negative controls are a smoke check, not the removed mutation suite.
 Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Do not raise limits to make

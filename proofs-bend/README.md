@@ -105,12 +105,12 @@ awk -f proofs-bend/scripts/return-receipt-json.awk "$text_receipt" > "$text_rece
 
 - [Tetris/Game.bend](Tetris/Game.bend) implements `init`, `draw` and `play`.
 - `Tetris/` holds game observations and certificate definitions.
-- [LAWS.bend](LAWS.bend) states public properties; [PROOF.bend](PROOF.bend)
-  supplies their proofs using `Proofs/`.
-- `Examples/` holds finite Bend witnesses and the other check entry.
+- `make proof-index QUERY="online policies"` locates each public law and its
+  checked body. [REFERENCE.md](REFERENCE.md) maps the check entries.
+- `Examples/` holds finite Bend witnesses.
 - [Tetris/ReturnSearch.bend](Tetris/ReturnSearch.bend) contains the bounded
   renewal search, exact successor deduplication and independent acceptance
-  check; its public laws are in `LAWS.bend`.
+  check. Its public laws live in [ReturnSearchLaws](Proofs/ReturnSearchLaws.bend).
 - [Tetris/ReturnDiagnostics.bend](Tetris/ReturnDiagnostics.bend) contains the
   resumable diagnostic evaluator and counter definitions.
 

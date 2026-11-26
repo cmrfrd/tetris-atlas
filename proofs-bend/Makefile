@@ -1,6 +1,8 @@
 .PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes
 
-ENTRIES = PROOF.bend Examples/ALL.bend
+ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
+          Examples/ALL.bend
+export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
 
@@ -14,10 +16,11 @@ check:
 	done
 
 test: check
+	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
 proof-index:
-	@./scripts/proof-index.sh "$(QUERY)"
+	@./scripts/proof-index.sh
 
 guide:
 	./scripts/bend guide

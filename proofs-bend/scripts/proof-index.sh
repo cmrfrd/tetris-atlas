@@ -3,8 +3,8 @@
 set -eu
 cd -- "$(dirname -- "$0")/.."
 
-PROOF_QUERY=${1-} awk '
-FNR == NR && /^def Laws\.[[:alnum:]_]+/ {
+PROOF_QUERY=${1-${QUERY-}} awk '
+/^def Laws\.[[:alnum:]_]+/ {
     name = $2
     sub(/^Laws\./, "", name)
     sub(/[^[:alnum:]_].*$/, "", name)
@@ -46,4 +46,5 @@ END {
     }
     exit status
 }
-' PROOF.bend LAWS.bend
+' PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
+    LAWS.bend Proofs/StrategyLaws.bend Proofs/ReturnSearchLaws.bend

@@ -19,19 +19,24 @@ still required.
 
 ## Proofs
 
-[LAWS.bend](LAWS.bend) holds public statements. [PROOF.bend](PROOF.bend) supplies
-matching proof bodies and imports reusable arguments from `Proofs/`. Game and
-certificate definitions live in `Tetris/`. Finite witnesses live in `Examples/`.
-The public library includes geometry, hard-drop contact and descent, clearing,
-bag and history invariants, conservation, online policy conditions, finite
-return certificates, bounds, inverse transitions and reflection. A conditional
-soundness theorem says what an accepted certificate implies; it does not
-produce a closed survival family.
+Game and certificate definitions live in `Tetris/`, reusable proofs in
+`Proofs/`, and finite witnesses in `Examples/`. Law statements and proof
+bodies are grouped into independently checked entries so each fits the
+existing CPU budget.
+
+| Subject | Laws | Check entry |
+| --- | --- | --- |
+| Engine and reflection | [LAWS](LAWS.bend) | [PROOF](PROOF.bend) |
+| Online policies, return certificates, bounds and inverse transitions | [StrategyLaws](Proofs/StrategyLaws.bend) | [StrategyVerification](Proofs/StrategyVerification.bend) |
+| Bounded low-band renewal experiment | [ReturnSearchLaws](Proofs/ReturnSearchLaws.bend) | [ReturnSearchVerification](Proofs/ReturnSearchVerification.bend) |
+| Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
 locations. Search by law name, subject or guarantee, for example
 `make proof-index QUERY="controlled predecessor"`. For the underlying proofs,
-follow the call in `PROOF.bend`. The index is generated from the declarations
+follow the call at the indexed proof location. To find internal definitions,
+run `rg -n 'def prefix' Proofs/ Tetris/`.
+The index is generated from the declarations
 and reports an unmatched law or proof as an error.
 
 | Question | Start here |
@@ -43,16 +48,15 @@ and reports an unmatched law or proof as an error.
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
-The two ordinary check entries are `PROOF.bend` and `Examples/ALL.bend`.
 An import can be essential coverage even when it has no qualified call.
-Inspect their import closure when adding a pure Bend source.
+Inspect the check entries’ import closure when adding a pure Bend source.
 
 ## Toolchain and checks
 
 [toolchain.env](toolchain.env) pins Bend2 and Bun. `scripts/bend` launches the
 pinned external compiler using Bun; `scripts/check.sh` enforces 10 CPU and 60
 wall seconds for each proof entry and requires `ALL PROOFS CHECK`. Run `make
-check` for both entries or `make test` to add two Bend negative controls.
+check` for all entries or `make test` to add two Bend negative controls.
 `make verdict` is the optional independent kernel gate and needs its separate
 backend. The small controls do not replace the removed mutation and runtime
 integration suites. A missing verdict, cap hit or parser error is unresolved.
@@ -434,7 +438,7 @@ one-thread direct-scan run at fuel 36 also returned the same UNKNOWN in 24.23
 wall seconds, with 1,671,168 bytes peak RSS; no complete candidate existed for
 serial/parallel certificate comparison.
 
-The public ReturnSearch laws in `LAWS.bend` prove that acceptance entails the
+The [public ReturnSearch laws](Proofs/ReturnSearchLaws.bend) prove that acceptance entails the
 existing exact return meaning, the root/edge height checks, nonempty progress,
 the 35-placement cap, and the three final verifier components. The horizon
 law checks that a low exhausted-bag state still finishes at zero placements
