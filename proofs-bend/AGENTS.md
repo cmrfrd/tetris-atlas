@@ -17,6 +17,12 @@ The exact Bend statements and current source prevail over historical Git records
 
 ## Source and research rules
 
+Before adding a theorem, run `make proof-index QUERY="topic"` and follow the
+matching proof bodies. Keep public laws under the numbered subject headings
+in `LAWS.bend` and put each new guarantee beside its declaration. The index
+uses those headings and declarations directly.
+
+
 Keep the game in `Tetris/`, reusable proof arguments in `Proofs/`, finite literal
 witnesses in `Examples/`, public statements in `LAWS.bend`, and matching proof
 wiring in `PROOF.bend`. Preserve the fixed rules, complete state, exact bag

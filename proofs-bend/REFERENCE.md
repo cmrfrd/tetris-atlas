@@ -28,6 +28,21 @@ return certificates, bounds, inverse transitions and reflection. A conditional
 soundness theorem says what an accepted certificate implies; it does not
 produce a closed survival family.
 
+Run `make proof-index` to list public laws by subject with both source
+locations. Search by law name, subject or guarantee, for example
+`make proof-index QUERY="controlled predecessor"`. For the underlying proofs,
+follow the call in `PROOF.bend`. The index is generated from the declarations
+and reports an unmatched law or proof as an error.
+
+| Question | Start here |
+| --- | --- |
+| What exactly does the engine do? | [Game](Tetris/Game.bend), [State](Tetris/State.bend), [Placement](Tetris/Placement.bend), laws 01–06 |
+| How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
+| What certifies online safety or entry? | [Policy](Tetris/Policy.bend), [Predecessor](Tetris/Predecessor.bend), [PolicyEntry](Tetris/PolicyEntry.bend), laws 08–09 |
+| How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
+| What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
+| How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
+
 The two ordinary check entries are `PROOF.bend` and `Examples/ALL.bend`.
 An import can be essential coverage even when it has no qualified call.
 Inspect their import closure when adding a pure Bend source.

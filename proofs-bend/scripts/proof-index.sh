@@ -1,0 +1,49 @@
+#!/bin/sh
+# Join public Bend declarations to their checked bodies using their names.
+set -eu
+cd -- "$(dirname -- "$0")/.."
+
+PROOF_QUERY=${1-} awk '
+FNR == NR && /^def Laws\.[[:alnum:]_]+/ {
+    name = $2
+    sub(/^Laws\./, "", name)
+    sub(/[^[:alnum:]_].*$/, "", name)
+    body[name] = FILENAME ":" FNR
+    next
+}
+/^# [0-9][0-9]\. / {
+    section = substr($0, 3)
+    guarantee = ""
+}
+/^# Guarantees: / { guarantee = substr($0, 15) }
+/^law [[:alnum:]_]+:/ {
+    name = $2
+    sub(/:$/, "", name)
+    key = name
+    gsub(/_/, " ", key)
+    if (name in body) {
+        location = body[name]
+        delete body[name]
+    } else {
+        location = "missing proof body"
+        status = 1
+    }
+    if (index(tolower(section " " key " " name " " guarantee), tolower(ENVIRON["PROOF_QUERY"]))) {
+        if (section != previous) {
+            if (previous != "") print ""
+            print section
+            previous = section
+        }
+        printf "%s  %s  %s\n", FILENAME ":" FNR, location, name
+        if (guarantee != "") printf "  %s\n", guarantee
+    }
+    guarantee = ""
+}
+END {
+    for (name in body) {
+        print body[name] "  missing law declaration: " name
+        status = 1
+    }
+    exit status
+}
+' PROOF.bend LAWS.bend

@@ -1,4 +1,4 @@
-.PHONY: bootstrap check test guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes
 
 ENTRIES = PROOF.bend Examples/ALL.bend
 SEARCH_FUEL ?= 32
@@ -15,6 +15,9 @@ check:
 
 test: check
 	./scripts/check-negative.sh
+
+proof-index:
+	@./scripts/proof-index.sh "$(QUERY)"
 
 guide:
 	./scripts/bend guide
