@@ -17,6 +17,91 @@ Placement clears rows before testing loss. The canonical Rust engine is
 [crates/tetris-game](../crates/tetris-game); a formal correspondence proof is
 still required.
 
+## The mathematical process
+
+The game is an alternating, labelled transition system. A pre-draw state
+is an exact board and bag mask. The environment supplies a piece label;
+`Game.draw` either rejects it or produces a visible turn. The player then
+supplies a rotation and column. An invalid action supplies no successful
+edge, a top-out terminates play, and `Played` gives the exact next state and
+a cleared-line count. Two raw pre-draw masks, zero and full, have the same
+draw behavior on the same board by `draw_refills`.
+
+A successful play is a path of these edges. Histories compose at a common
+complete state by `markov_history_splice`. Their placement counts and
+cleared-line counts add under composition by `process_trace_grade_adds`.
+The successful-history validity and bag projection laws connect the
+physical board and bag coordinates of the same path. The legal piece
+language is recognized by the bag automaton. Board reachability also
+requires the placement geometry of each edge. Reflection preserves the
+transition relation when the board, piece, rotation, and column labels
+are reflected together, as checked by `reflection_draw` and
+`reflection_play`.
+
+### Conservation and phase
+
+Write `n` for successful placements, `r` for cleared rows, and `f` for
+automatic refills. Write `c₀,c₁` for the endpoint cell counts and `m₀,m₁`
+for the endpoint bag cardinalities. The two balances are
+
+```text
+c₁ + 10r = c₀ + 4n
+n + m₁   = m₀ + 7f
+```
+
+The first comes from `game_history_conserves_cells`. The second comes from
+`process_bag_balance` on the exact bag projection of the same path. A refill
+counts when an accepted draw starts from zero, including a draw at the
+beginning of a supplied trace, and exhaustion at the end does not count
+another refill.
+
+On successful paths from init these equations determine a phase from the
+endpoint. Modulo five, `n ≡ 4c₁`. Modulo seven, `n ≡ -m₁`. The two
+residues determine `n mod 35`, even when two histories reaching the same
+state are unrelated. Thus the reachable state graph has 35 phase classes,
+and every successful edge advances the phase by one modulo 35. The
+checked law `process_exact_cycle_multiple_35`
+directly proves that every successful exact state cycle has length
+divisible by 35, including cycles that start partway through a bag. A
+cycle of length 35 would consume five refills and clear fourteen rows.
+The equations impose necessary conditions on paths. The raw full mask
+at init is a special initial representation. At a later fresh boundary
+the saved mask is zero, with equivalent next-draw behavior.
+
+### The algebra of choices
+
+For a target state predicate `X`, form a table with one row per legal
+draw and one column per placement candidate for that draw. A cell is
+true precisely when that placement yields a `Played` successor in `X`.
+The target can be a symbolic predicate. `process_table_cpre_exact`
+connects a list-membership instance to the existing predecessor check.
+
+The player can force a successor in `X` when every row contains a true
+cell. The environment can force a miss when some row is entirely false.
+`process_choice_duality` proves that these Boolean answers are complements.
+`process_choice_monotone` proves that preserving all successful cells
+preserves the player's guarantee. The empty table has no legal draw and
+passes vacuously. The safety operator applies to admitted states, where the
+valid bag always supplies a draw.
+
+On admitted states `A`, let `F(X) = A ∩ Pre(X)`. This monotone operator's
+greatest fixed point is the winning region. The local closure and
+positional safety laws justify why remaining inside such a region suffices.
+The Boolean identities give the two quantifier orders behind the safety
+and adversary arguments. The greatest-fixed-point characterization is a
+mathematical consequence of those orders and the finite game, and can be
+used without running the iteration.
+[Standard safety-game result](https://www.react.uni-saarland.de/teaching/infinite-games-16/lecture-notes.pdf)
+
+The [process examples](Examples/Process.bend), reached through the process
+check entry, check two ways that reasoning
+about targets can fail. From init, a target that keeps O and one that
+consumes O each omit a legal first draw. Their union covers every first draw.
+With only O available, the player can hit either of two disjoint targets
+separately, even though their intersection is empty. The current piece
+is chosen before the player responds, so whole-target operations cannot
+generally be substituted for local move choices.
+
 ## Proofs
 
 Game and certificate definitions live in `Tetris/`, reusable proofs in
@@ -32,6 +117,7 @@ existing CPU budget.
 | Value functions and safety | [ValueLaws](Proofs/ValueLaws.bend) | [Value](Proofs/Value.bend) |
 | Raw-bit linear policy | [LinearLaws](Proofs/LinearLaws.bend) | [Linear](Proofs/Linear.bend) |
 | Markov state and positional safety | [MarkovLaws](Proofs/MarkovLaws.bend) | [Markov](Proofs/Markov.bend) |
+| Tetris as a controlled process | [ProcessLaws](Proofs/ProcessLaws.bend) | [Process](Proofs/Process.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -43,6 +129,7 @@ declarations and reports an unmatched law or proof as an error.
 
 | Question | Start here |
 | --- | --- |
+| What is the underlying mathematical process? | [Process](Tetris/Process.bend), laws 18 and the section above |
 | What exactly does the engine do? | [Game](Tetris/Game.bend), [State](Tetris/State.bend), [Placement](Tetris/Placement.bend), laws 01–06 |
 | How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
 | Why can a safety strategy ignore its history? | [Markov](Proofs/Markov.bend), [Predecessor](Tetris/Predecessor.bend), laws 17 |

@@ -22,6 +22,10 @@ matching proof bodies. Keep public laws under the numbered subject headings
 in the appropriate law file and put each new guarantee beside its declaration.
 The index uses those headings and declarations directly.
 
+For foundational work, start with the [mathematical process](REFERENCE.md#the-mathematical-process).
+Keep exact transition, path, and reachability laws explicit so they can be
+reused across candidate strategies.
+
 Keep the game in `Tetris/`, reusable proof arguments in `Proofs/`, finite literal
 witnesses in `Examples/`, and paired statements and proof bodies in the check
 entries listed in [REFERENCE.md](REFERENCE.md). Preserve the fixed rules, complete state, exact bag
