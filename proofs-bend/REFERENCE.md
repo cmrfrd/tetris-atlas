@@ -227,8 +227,7 @@ the final piece. A native audit enumerated canonical representative drops on
 none of the 30 turns with a canonical return. A separate audit found zero
 false rejections from the rank skip across 136,459 sampled final turns.
 The geometry trial's fixed-slice counters and histograms matched the baseline.
-The candidate sources and receipts stay in the ignored trial directory. The
-maximum-gap subtraction in the original row-deficit trial has finite audit
+The maximum-gap subtraction in the original row-deficit trial has finite audit
 evidence.
 
 The diagnostic evaluator now uses a proved conservative cell budget on the
@@ -282,8 +281,7 @@ search ran on the same host during measurement.
 
 The retained combination found 579 and 582 direct hits, with roughly 7.8 MiB
 peak sampled RSS. All trials ended UNKNOWN with zero solved opening draws.
-Candidate sources and receipts are in ignored
-`../artifacts/return-next-passes.8vhmn5rx/`.
+The local trial files were subsequently deleted.
 
 The five-bag optimization trials all used fair scheduling, four native
 threads, beam width four, starting fuel 1024 and 60-second wall cutoffs.
@@ -306,8 +304,7 @@ and applies the late occupied-row score. The ordinary Bend checks cover
 the two quiet steps removed from unavailable draws, exact final preparation,
 the beam bound, and agreement of the diagnostic and timed selection.
 The combined pilot recorded 967 completed placements, 7.4 MiB peak sampled
-RSS, and zero solved opening draws. Every trial ended UNKNOWN. Sources and
-receipts are under ignored `../artifacts/return-five-passes.gh4awtcs/`.
+RSS, and zero solved opening draws. Every trial ended UNKNOWN.
 
 `make fair-return` uses the diagnostic evaluator and gives each ranked
 opening move its own resumable job. Each miss in the reference consumes two
@@ -385,8 +382,7 @@ seven serial opening lanes at fuel 72, width four, uncached runs took
 and 4,273,775 writes. A deeper T-only probe at fuel 80 took 8.29–8.58 seconds
 with no cache, 9.54 seconds with 16,384 slots, and 9.53 seconds with
 65,536 slots. The 65,536-slot trial had 8,707 hits against 2,465,594
-writes. The cache was left out of the runner. The prototype and timing
-harness are in the local ignored `artifacts/` directory.
+writes. The cache was left out of the runner.
 
 On eight threads at fuel 76 and width four, paired controls for the
 combined scheduling and early rejection change took 6.27/6.61 seconds,

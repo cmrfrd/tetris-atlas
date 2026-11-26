@@ -5,6 +5,10 @@ on 2026-11-25. The previous JavaScript/Python search pipeline, vendored SQLite
 layer and ignored research artifacts were removed. Historical finite search
 counts remain in Git history where tracked.
 
+The forward bag-return experiment was stopped and its local run files and
+benchmark artifacts were deleted. The historical measurements below record
+what the trials observed.
+
 The retained Bend library has ordinary proofs for geometry, hard-drop placement,
 clearing, bag accounting, successful histories, and conditional online-policy
 and return-certificate soundness. Two literal fixed-stream families and other
@@ -69,8 +73,6 @@ without finishing the first batch. Peak sampled RSS was 2,272 KiB. Structural
 fuel counts solver calls and backtracking. Reaching a return after two bags
 requires fuel 57 even if every placement is the first choice. This run did
 not reach its eight-bag placement cap. Closure remained unresolved.
-The local ignored receipt and plots are under
-`../artifacts/return-renewal-20261125/`.
 
 The search now offers a placement beam with default width four. It limits the
 player's choices at each revealed turn and keeps all legal draw obligations.
