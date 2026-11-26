@@ -202,6 +202,45 @@ during acceptance. The policy uses one affine form per action and context.
 The larger construction with a bank of nearest-key forms can represent
 arbitrary finite policies, and its size can grow with the support.
 
+### Obstructions to a raw-bit affine policy
+
+For a fixed current piece and post-draw bag mask, compare two actions in
+catalogue order. Write `D(board)` for the earlier action's score minus the
+later action's score. If the raw bit vectors satisfy `A + B = C + E`
+coordinatewise, the affine difference has equal sums over the two diagonals.
+Requiring the earlier action at A and B imposes a nonnegative sum. Requiring
+the later action at C and E imposes a strictly negative sum, because
+the earlier action wins a tie. One strict inequality on the second diagonal
+already suffices. The proof also covers scores with complement terms,
+arbitrary biases and repeated coordinates.
+
+`linear_balanced_diagonals` proves equal score sums from per-cell balance.
+`linear_opposite_diagonals_impossible` proves the contradiction under two
+forms' balance premises. `linear_first_column_swap_impossible` constructs
+balance for arbitrary original boards and affine forms when C and E
+are formed by swapping the first columns of A and B. The local algebra applies
+to the raw pre-placement board scores, with the same two forms at all four
+turns. `linear_zero_scores_lose` checks one concrete instance from empty,
+where the zero-score policy loses on two full bags in standard piece order.
+
+A global negative result would require, for every fixed coefficient assignment,
+a legal draw prefix from empty that defeats its actual choices. A four-board
+obstruction can prune assignments only when the relevant surviving paths
+actually require those comparisons in the same draw context. Alternative
+surviving moves and strategies avoiding the rectangle have to be covered too.
+An exact certificate could partition assignments by selected action, with
+leaves containing a checked ranking contradiction or a replayed loss. Each
+branch must follow the actual draw, drop and bag transitions, and the
+partition must cover every assignment.
+
+There is a finite horizon for that question in principle. A fixed policy's
+shortest legal loss prefix cannot visit a live pre-draw state twice: remove
+the segment between equal board-and-mask states and replay the same suffix.
+The raw representation bounds the number of live states by `2^200 × 128`.
+Thus failure of any fixed policy has a legal prefix of at most that many
+placements, counting the losing attempt. This counting argument alone
+does not exhibit a loss or make full enumeration practical.
+
 ## Bounded renewal experiment
 
 [Tetris/ReturnSearch.bend](Tetris/ReturnSearch.bend) contains the actual Bend

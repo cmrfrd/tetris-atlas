@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Linear.bend as L
 import ../Tetris/Policy.bend as P
+import ../Tetris/Value.bend as V
 
 def board_bit_policy() -> +List<L.Context>:
   [L.Context{G.O{}, 16, [L.Affine{1n, []}, L.Affine{0n, [L.Term{9n, 0n, True{}, 2n}]}]}]
@@ -31,3 +32,11 @@ law linear_checks_the_selected_move:
 
 def linear_checks_the_selected_move():
   ({==}, {==})
+
+# Zero scores select the first in-bounds action on every draw.
+law linear_zero_scores_lose:
+  {V.run(~L.Certificate, ~L.choose_cert, L.Certificate{[], []},
+    List.append(&2, G.Piece, G.pieces(), G.pieces()))(G.init()) == False{} : Bool}
+
+def linear_zero_scores_lose():
+  {==}

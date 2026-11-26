@@ -36,6 +36,13 @@ finding some preserving move. The checker rejected scratch mutations of the
 tie comparison and the selected-move check. A concrete linear candidate
 that passes both closure and entry remains open.
 
+Three [affine obstruction laws](Proofs/LinearLaws.bend) rule out opposing
+action rankings on balanced board diagonals, including a rectangle formed
+by swapping the first columns of any two boards. The zero-score policy
+loses on a checked two-bag prefix from empty. A scratch mutation weakening
+the strict inequality failed the proof check. A legal adversary certificate
+covering all coefficient assignments remains open.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -146,7 +153,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks six entries and two negative controls. The
-public index links 260 laws to their proof bodies across 16 subjects. The
+public index links 263 laws to their proof bodies across 16 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

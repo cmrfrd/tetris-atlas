@@ -22,13 +22,17 @@ type Rated is Data:
 type Certificate is Data:
   Certificate{contexts: +List<Context>, keys: V.Keys()}
 
-def window_cell(window: G.Window4, row: Nat, playable: Bool) -> Bool:
-  match window playable:
-    case G.Window4{first, second, third, fourth} True{}: Cells.cell(first, row)
-    case _ False{}: False{}
+def first_word(window: G.Window4) -> U32:
+  G.Window4{first, second, third, fourth} = window
+  first
+
+def playable_cell(word: U32, row: Nat, playable: Bool) -> Bool:
+  match playable:
+    case True{}: Cells.cell(word, row)
+    case False{}: False{}
 
 def occupancy(board: G.Board, column: Nat, +row: Nat) -> Bool:
-  window_cell(G.read_window(column, board), row, Nat.is_lt(row, G.rows()))
+  playable_cell(first_word(G.read_window(column, board)), row, Nat.is_lt(row, G.rows()))
 
 def contribution(expected: Bool, bit: Bool, weight: Nat) -> Nat:
   match expected bit:

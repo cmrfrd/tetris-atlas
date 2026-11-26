@@ -45,3 +45,75 @@ law linear_verified_new_game:
   for closed: {Linear.closed(cert) == True{} : Bool}
   for entry: {Value.keys_entry(Linear.keys(cert)) == True{} : Bool}
   {Value.run(~Linear.Certificate, ~Linear.choose_cert, cert, pieces)(Game.init()) == True{} : Bool}
+
+# An affine rectangle is presented as two diagonals. A cell is balanced when
+# both diagonals have the same pair of bits, in either order.
+type Diagonals is Data:
+  Diagonals{a: Game.Board, b: Game.Board, c: Game.Board, d: Game.Board}
+
+def EqualBitPairs(+a: Bool, +b: Bool, +c: Bool, +d: Bool) -> Data:
+  Either<&2, &2,
+    Sigma<&2, &2, {a == c : Bool}, _ => {b == d : Bool}>,
+    Sigma<&2, &2, {a == d : Bool}, _ => {b == c : Bool}>>
+
+def CellBalance(boards: Diagonals, +column: Nat, +row: Nat) -> Data:
+  Diagonals{a, b, c, d} = boards
+  EqualBitPairs(Linear.occupancy(a, column, row), Linear.occupancy(b, column, row),
+    Linear.occupancy(c, column, row), Linear.occupancy(d, column, row))
+
+def TermsBalance(+boards: Diagonals, terms: +List<Linear.Term>) -> Data:
+  match terms:
+    case Nil{}: Unit
+    case Con{Linear.Term{column, row, expected, weight}, rest}:
+      Sigma<&2, &2, CellBalance(boards, column, row), _ => TermsBalance(boards, rest)>
+
+def FormBalance(boards: Diagonals, form: Linear.Affine) -> Data:
+  Linear.Affine{bias, terms} = form
+  TermsBalance(boards, terms)
+
+# Guarantees: balancing the bits on the two diagonals gives equal sums of affine scores.
+# Why it matters: the law applies to arbitrary biases, occupied and empty tests, and repeated terms.
+law linear_balanced_diagonals:
+  for +a: Game.Board
+  for +b: Game.Board
+  for +c: Game.Board
+  for +d: Game.Board
+  for +form: Linear.Affine
+  for balanced: FormBalance(Diagonals{a, b, c, d}, form)
+  {Nat.add(Linear.score(a, form), Linear.score(b, form)) ==
+    Nat.add(Linear.score(c, form), Linear.score(d, form)) : Nat}
+
+# Guarantees: two balanced affine forms cannot satisfy opposite ranking demands on the two diagonals when any demand is strict.
+# Why it matters: with a fixed tie break, switching the winner on the opposite diagonal introduces strict preference.
+law linear_opposite_diagonals_impossible:
+  for +a: Game.Board
+  for +b: Game.Board
+  for +c: Game.Board
+  for +d: Game.Board
+  for +earlier: Linear.Affine
+  for +later: Linear.Affine
+  for first_balanced: FormBalance(Diagonals{a, b, c, d}, earlier)
+  for second_balanced: FormBalance(Diagonals{a, b, c, d}, later)
+  for on_a: {Nat.is_le(Linear.score(a, later), Linear.score(a, earlier)) == True{} : Bool}
+  for on_b: {Nat.is_le(Linear.score(b, later), Linear.score(b, earlier)) == True{} : Bool}
+  for on_c: {Nat.is_lt(Linear.score(c, earlier), Linear.score(c, later)) == True{} : Bool}
+  for on_d: {Nat.is_le(Linear.score(d, earlier), Linear.score(d, later)) == True{} : Bool}
+  Empty
+
+def first_column_from(source: Game.Board, rest: Game.Board) -> Game.Board:
+  Game.Board{a, b, c, d, e, f, g, h, i, j} = source
+  Game.Board{k, l, m, n, o, p, q, r, s, t} = rest
+  Game.Board{a, l, m, n, o, p, q, r, s, t}
+
+# Guarantees: exchanging the first columns of any two boards gives a concrete rectangle that defeats opposite preferences.
+# Why it matters: these four boards require no additional premise about feature balance.
+law linear_first_column_swap_impossible:
+  for +a: Game.Board
+  for +b: Game.Board
+  for +earlier: Linear.Affine
+  for +later: Linear.Affine
+  for on_a: {Nat.is_le(Linear.score(a, later), Linear.score(a, earlier)) == True{} : Bool}
+  for on_b: {Nat.is_le(Linear.score(b, later), Linear.score(b, earlier)) == True{} : Bool}
+  for on_c: {Nat.is_lt(Linear.score(first_column_from(b, a), earlier), Linear.score(first_column_from(b, a), later)) == True{} : Bool}
+  for on_d: {Nat.is_le(Linear.score(first_column_from(a, b), earlier), Linear.score(first_column_from(a, b), later)) == True{} : Bool}
+  Empty

@@ -5,6 +5,8 @@ import ../Tetris/Linear.bend as L
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
 import ./Arithmetic.bend as A
+import ./Addition.bend as Addition
+import ./PotentialCount.bend as Count
 import ./Policy.bend as Policy
 import ./Value.bend as Value
 
@@ -106,3 +108,124 @@ def Laws.linear_verified_new_game(cert, pieces, closed, entry):
   Value.prefix(~L.Certificate, ~L.key_score, ~L.choose_cert, ~AtOne, ~invariant, cert, 1n, pieces, init, ({==}, closed),
     (Policy.node_valid_sound(init, {==}),
      Value.floor_sound(~L.Certificate, ~L.key_score, cert, 1n, G.pieces(), init, entry)))
+
+# Affine ranking obstructions
+
+def sum_same(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
+  first: {a == c : Nat}, second: {b == d : Nat}) ->
+  {Nat.add(a, b) == Nat.add(c, d) : Nat}:
+  %first : {Nat.add(a, b) == Nat.add(_, d) : Nat}
+  %second : {Nat.add(a, b) == Nat.add(a, _) : Nat}
+  {==}
+
+def pair_score(expected: Bool, weight: Nat, a: Bool, b: Bool) -> Nat:
+  +sign = expected
+  +value = weight
+  Nat.add(L.contribution(sign, a, value), L.contribution(sign, b, value))
+
+def balanced_pair(+expected: Bool, +weight: Nat, +a: Bool, +b: Bool, +c: Bool, +d: Bool,
+  same: Laws.EqualBitPairs(a, b, c, d)) ->
+  {pair_score(expected, weight, a, b) == pair_score(expected, weight, c, d) : Nat}:
+  match same:
+    case Inl{(first, second)}:
+      %first : {pair_score(expected, weight, a, b) == pair_score(expected, weight, _, d) : Nat}
+      %second : {pair_score(expected, weight, a, b) == pair_score(expected, weight, a, _) : Nat}
+      {==}
+    case Inr{(first, second)}:
+      %first : {pair_score(expected, weight, a, b) == pair_score(expected, weight, c, _) : Nat}
+      %second : {pair_score(expected, weight, a, b) == pair_score(expected, weight, _, a) : Nat}
+      A.add_comm(L.contribution(expected, a, weight), L.contribution(expected, b, weight))
+
+def distribute(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat, +g: Nat, +h: Nat,
+  heads: {Nat.add(a, b) == Nat.add(e, f) : Nat}, tails: {Nat.add(c, d) == Nat.add(g, h) : Nat}) ->
+  {Nat.add(Nat.add(a, c), Nat.add(b, d)) == Nat.add(Nat.add(e, g), Nat.add(f, h)) : Nat}:
+  +left = Nat.add(Nat.add(a, b), Nat.add(c, d))
+  +right = Nat.add(Nat.add(e, f), Nat.add(g, h))
+  +target = Nat.add(Nat.add(e, g), Nat.add(f, h))
+  Equal.trans(Nat, Nat.add(Nat.add(a, c), Nat.add(b, d)), left, target,
+    Addition.regroup(a, c, b, d),
+    Equal.trans(Nat, left, right, target,
+      sum_same(Nat.add(a, b), Nat.add(c, d), Nat.add(e, f), Nat.add(g, h), heads, tails),
+      Equal.sym(Nat, target, right, Addition.regroup(e, g, f, h))))
+
+def balanced_dot(+terms: +List<L.Term>, +a: G.Board, +b: G.Board, +c: G.Board, +d: G.Board,
+  balanced: Laws.TermsBalance(Laws.Diagonals{a, b, c, d}, terms)) ->
+  {Nat.add(L.dot(a, terms), L.dot(b, terms)) == Nat.add(L.dot(c, terms), L.dot(d, terms)) : Nat}:
+  match terms:
+    case Nil{}: {==}
+    case Con{L.Term{+column, +row, +expected, +weight}, +rest}:
+      (cell, tail) = balanced
+      +aa = L.occupancy(a, column, row)
+      +bb = L.occupancy(b, column, row)
+      +cc = L.occupancy(c, column, row)
+      +dd = L.occupancy(d, column, row)
+      distribute(L.contribution(expected, aa, weight), L.contribution(expected, bb, weight), L.dot(a, rest), L.dot(b, rest),
+        L.contribution(expected, cc, weight), L.contribution(expected, dd, weight), L.dot(c, rest), L.dot(d, rest),
+        balanced_pair(expected, weight, aa, bb, cc, dd, cell), balanced_dot(rest, a, b, c, d, tail))
+
+def Laws.linear_balanced_diagonals(a, b, c, d, form, balanced):
+  match form:
+    case L.Affine{+bias, +terms}:
+      distribute(bias, bias, L.dot(a, terms), L.dot(b, terms), bias, bias, L.dot(c, terms), L.dot(d, terms),
+        {==}, balanced_dot(terms, a, b, c, d, balanced))
+
+def successor_not_le_self(+n: Nat, impossible: V.AtLeast(1n+n, n)) -> Empty:
+  match n:
+    case 0n: A.false_true(impossible)
+    case 1n+p: successor_not_le_self(p, impossible)
+
+def contradictory_sums(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat, +g: Nat, +h: Nat,
+  first: {Nat.add(a, b) == Nat.add(c, d) : Nat},
+  second: {Nat.add(e, f) == Nat.add(g, h) : Nat},
+  at_a: V.AtLeast(e, a), at_b: V.AtLeast(f, b),
+  at_c: {Nat.is_lt(c, g) == True{} : Bool}, at_d: V.AtLeast(d, h)) -> Empty:
+  +on_first = Count.add_both(e, a, f, b, at_a, at_b)
+  +on_second = Count.add_both(1n+c, g, d, h, Value.lt_succ_le(c, g, at_c), at_d)
+  +start = Nat.add(e, f)
+  +mid = Nat.add(a, b)
+  +end = Nat.add(g, h)
+  +shifted = Equal.cong(Nat, Nat, n => 1n+n, mid, Nat.add(c, d), first)
+  +upper = A.le_left(1n+Nat.add(c, d), 1n+mid, end, Equal.sym(Nat, 1n+mid, 1n+Nat.add(c, d), shifted), on_second)
+  +cycle = A.le_trans(1n+start, 1n+mid, end, on_first, upper)
+  successor_not_le_self(end, A.le_left(1n+start, 1n+end, end,
+    Equal.cong(Nat, Nat, n => 1n+n, start, end, second), cycle))
+
+def Laws.linear_opposite_diagonals_impossible(a, b, c, d, earlier, later, first_balanced, second_balanced, on_a, on_b, on_c, on_d):
+  contradictory_sums(L.score(a, earlier), L.score(b, earlier), L.score(c, earlier), L.score(d, earlier),
+    L.score(a, later), L.score(b, later), L.score(c, later), L.score(d, later),
+    Laws.linear_balanced_diagonals(a, b, c, d, earlier, first_balanced),
+    Laws.linear_balanced_diagonals(a, b, c, d, later, second_balanced),
+    on_a, on_b, on_c, on_d)
+
+def swapped_cell(+a: G.Board, +b: G.Board, +column: Nat, +row: Nat) ->
+  Laws.CellBalance(Laws.Diagonals{a, b, Laws.first_column_from(b, a), Laws.first_column_from(a, b)}, column, row):
+  match a b:
+    case G.Board{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9} G.Board{b0, b1, b2, b3, b4, b5, b6, b7, b8, b9}:
+      match column:
+        case 0n: Inr{({==}, {==})}
+        case 1n: Inl{({==}, {==})}
+        case 2n: Inl{({==}, {==})}
+        case 3n: Inl{({==}, {==})}
+        case 4n: Inl{({==}, {==})}
+        case 5n: Inl{({==}, {==})}
+        case 6n: Inl{({==}, {==})}
+        case 7n: Inl{({==}, {==})}
+        case 8n: Inl{({==}, {==})}
+        case 9n: Inl{({==}, {==})}
+        case 10n+rest: Inl{({==}, {==})}
+
+def swapped_terms(terms: +List<L.Term>, +a: G.Board, +b: G.Board) ->
+  Laws.TermsBalance(Laws.Diagonals{a, b, Laws.first_column_from(b, a), Laws.first_column_from(a, b)}, terms):
+  match terms:
+    case Nil{}: Unit{}
+    case Con{L.Term{column, row, occupied, weight}, rest}:
+      (swapped_cell(a, b, column, row), swapped_terms(rest, a, b))
+
+def swapped_form(form: L.Affine, +a: G.Board, +b: G.Board) ->
+  Laws.FormBalance(Laws.Diagonals{a, b, Laws.first_column_from(b, a), Laws.first_column_from(a, b)}, form):
+  match form:
+    case L.Affine{bias, terms}: swapped_terms(terms, a, b)
+
+def Laws.linear_first_column_swap_impossible(a, b, earlier, later, on_a, on_b, on_c, on_d):
+  Laws.linear_opposite_diagonals_impossible(a, b, Laws.first_column_from(b, a), Laws.first_column_from(a, b), earlier, later,
+    swapped_form(earlier, a, b), swapped_form(later, a, b), on_a, on_b, on_c, on_d)
