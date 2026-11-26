@@ -192,3 +192,29 @@ def mask_injective(+left: G.Piece, +right: G.Piece,
   %mask_roundtrip(left) : {_ == right : G.Piece}
   %mask_roundtrip(right) : {decode_mask(G.piece_mask(left)) == _ : G.Piece}
   Equal.cong(U32,G.Piece,decode_mask,G.piece_mask(left),G.piece_mask(right),same)
+
+def piece_case(-claim: G.Piece -> Type, piece: G.Piece,
+  cases: claim(G.O{}) & claim(G.I{}) & claim(G.S{}) & claim(G.Z{}) & claim(G.T{}) & claim(G.L{}) & claim(G.J{})) ->
+  claim(piece):
+  match piece:
+    case G.O{}:
+      (a, b, c, d, e, f, g) = cases
+      a
+    case G.I{}:
+      (a, b, c, d, e, f, g) = cases
+      b
+    case G.S{}:
+      (a, b, c, d, e, f, g) = cases
+      c
+    case G.Z{}:
+      (a, b, c, d, e, f, g) = cases
+      d
+    case G.T{}:
+      (a, b, c, d, e, f, g) = cases
+      e
+    case G.L{}:
+      (a, b, c, d, e, f, g) = cases
+      f
+    case G.J{}:
+      (a, b, c, d, e, f, g) = cases
+      g

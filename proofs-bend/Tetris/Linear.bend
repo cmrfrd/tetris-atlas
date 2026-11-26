@@ -51,18 +51,29 @@ def score(board: G.Board, form: Affine) -> Nat:
   Affine{bias, terms} = form
   Nat.add(bias, dot(board, terms))
 
-def scored(form: Maybe<&2, Affine>, board: G.Board) -> Nat:
+def affine_score(form: Affine, board: G.Board) -> Nat:
+  score(board, form)
+
+def bank_score(forms: +List<Affine>, board: G.Board) -> Nat:
+  match forms:
+    case Nil{}: 0n
+    case Con{form, rest}:
+      +visible = board
+      Nat.max(score(visible, form), bank_score(rest, visible))
+
+def scored(~F: Data, ~value: F -> G.Board -> Nat, form: Maybe<&2, F>, board: G.Board) -> Nat:
   match form:
     case None{}: 0n
-    case Some{weights}: score(board, weights)
+    case Some{weights}: value(weights, board)
 
-def rate(moves: +List<P.AtlasMove>, +board: G.Board, forms: +List<Affine>) -> +List<Rated>:
+def rate_with(~F: Data, ~value: F -> G.Board -> Nat,
+  moves: +List<P.AtlasMove>, +board: G.Board, forms: +List<F>) -> +List<Rated>:
   match moves:
     case Nil{}: Nil{}
     case Con{move, rest}:
       +rows = forms
-      Rated{move, scored(List.head(&2, Affine, rows), board)} <>
-        rate(rest, board, List.tail(&2, Affine, rows))
+      Rated{move, scored(~F, ~value, List.head(&2, F, rows), board)} <>
+        rate_with(~F, ~value, rest, board, List.tail(&2, F, rows))
 
 def first_or_other(first: Rated, other: Rated, keep_first: Bool) -> Rated:
   match keep_first:
@@ -103,9 +114,24 @@ def move_from_rank(result: Maybe<&2, Rated>) -> P.AtlasMove:
     case None{}: P.AtlasMove{G.R0{}, 10n}
     case Some{Rated{move, points}}: move
 
+def choose_forms(forms: +List<Affine>, turn: G.Turn) -> P.AtlasMove:
+  G.Turn{board, remaining, piece} = turn
+  move_from_rank(argmax(rate_with(~Affine, ~affine_score, C.actions(piece), board, forms)))
+
 def choose(contexts: +List<Context>, turn: G.Turn) -> P.AtlasMove:
   G.Turn{board, +remaining, +piece} = turn
-  move_from_rank(argmax(rate(C.actions(piece), board, find_forms(contexts, piece, remaining))))
+  choose_forms(find_forms(contexts, piece, remaining), G.Turn{board, remaining, piece})
+
+def singleton_banks(forms: +List<Affine>) -> +List<+List<Affine>>:
+  match forms:
+    case Nil{}: Nil{}
+    case Con{form, rest}: Con{[form], singleton_banks(rest)}
+
+# A context can supply several real affine forms per action. The same
+# catalogue and tie rule apply to their pointwise maximum.
+def choose_banks(banks: +List<+List<Affine>>, turn: G.Turn) -> P.AtlasMove:
+  G.Turn{board, remaining, piece} = turn
+  move_from_rank(argmax(rate_with(~List<&2, Affine>, ~bank_score, C.actions(piece), board, banks)))
 
 def keys(cert: Certificate) -> V.Keys():
   Certificate{contexts, support} = cert

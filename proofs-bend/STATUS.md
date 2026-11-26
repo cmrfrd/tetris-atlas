@@ -51,6 +51,15 @@ cannot cover all four turns. A scratch mutation skipping the forced O
 reply failed the proof check. Their reachability or forcing from empty
 still needs proof.
 
+The [Markov laws](Proofs/MarkovLaws.bend) check exact-state transition
+equality, history splicing, and deterministic positional play from an
+existentially closed family. The mathematical projection from a winning
+history-dependent strategy is documented in REFERENCE. A maximum over two
+affine forms repairs the T→O witness while retaining fixed visible-turn
+selection. The exact one-form embedding and the bank's Markov choice both
+check. The proof suite rejected always choosing column zero and ignoring
+later forms in the bank. Winning entry and closure remain open.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -160,8 +169,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks six entries and two negative controls. The
-public index links 264 laws to their proof bodies across 16 subjects. The
+The ordinary Bend suite checks seven entries and two negative controls. The
+public index links 272 laws to their proof bodies across 17 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

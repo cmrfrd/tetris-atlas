@@ -31,6 +31,7 @@ existing CPU budget.
 | Bounded low-band renewal experiment | [ReturnSearchLaws](Proofs/ReturnSearchLaws.bend) | [ReturnSearchVerification](Proofs/ReturnSearchVerification.bend) |
 | Value functions and safety | [ValueLaws](Proofs/ValueLaws.bend) | [Value](Proofs/Value.bend) |
 | Raw-bit linear policy | [LinearLaws](Proofs/LinearLaws.bend) | [Linear](Proofs/Linear.bend) |
+| Markov state and positional safety | [MarkovLaws](Proofs/MarkovLaws.bend) | [Markov](Proofs/Markov.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -44,6 +45,7 @@ declarations and reports an unmatched law or proof as an error.
 | --- | --- |
 | What exactly does the engine do? | [Game](Tetris/Game.bend), [State](Tetris/State.bend), [Placement](Tetris/Placement.bend), laws 01–06 |
 | How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
+| Why can a safety strategy ignore its history? | [Markov](Proofs/Markov.bend), [Predecessor](Tetris/Predecessor.bend), laws 17 |
 | What certifies online safety or entry? | [Policy](Tetris/Policy.bend), [Predecessor](Tetris/Predecessor.bend), [PolicyEntry](Tetris/PolicyEntry.bend), laws 08–09 |
 | How does a value threshold certify safety? | [Value](Tetris/Value.bend), [ValueLaws](Proofs/ValueLaws.bend), laws 15 |
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
@@ -168,6 +170,46 @@ target. With successful steps guaranteed, a starting rank `r` then forces
 entry within `r` completed placements. This permits bounded renewal while
 keeping the safety proof independent of the choice of target.
 
+## Markov state and positional safety
+
+Before a draw the state is the board and the remaining bag mask. It determines
+exactly which next pieces are legal, including refill when the mask is zero.
+After a draw the decision state is the board, the updated mask and the current
+piece. Given the chosen rotation and column, these data determine the complete
+outcome. `markov_same_state_same_step` checks the exact draw and outcome
+congruence. `markov_history_splice` lets any certified successful suffix
+follow any successful history ending at its starting state. The
+[examples](Examples/Markov.bend) reach exactly the same state by playing
+O then I or I then O, then play the same T. Another example shows how
+different masks on the same board change the legal draws.
+
+For any winning history-dependent strategy, take the complete states it
+reaches under all legal draws. For each such state, select one of its
+histories. The strategy after that history gives a successful action for
+each possible current piece and lands in the same reachable set. Matching
+states have the same successors, so a fixed selector can choose the first
+successful move into that set. Starting from init, all its legal prefixes
+stay in the set. The finite board and mask let this set be represented by a
+list. Thus history adds no power for indefinite safety if a winning strategy
+exists. This is the positional-strategy argument for this safety game.
+See [Finkbeiner, Infinite Games, §3.2](https://finkbeiner.groups.cispa.de/teaching/infinite-games-16/lecture-notes.pdf).
+
+In Bend, `Predecessor.closed` checks a supplied list for admission and an
+in-set reply to each legal draw. `markov_selector_closed_step` proves that
+`choose_in_set` selects such a reply, and `markov_positional_from_closed`
+checks all finite legal prefixes from any member. In an admitted state at
+least one piece can be drawn because a nonzero valid mask contains a live
+piece and zero refills. The theorem checks the constructive part for a
+supplied family. The passage from an arbitrary winning strategy to a finite
+family is the mathematical argument above. A concrete winning family
+containing `Game.init()` remains open.
+
+Here the Markov statement concerns the game's available transitions.
+An adversary may choose among those transitions using history. Under
+independent uniform bag shuffles the next-piece distribution is uniform on
+the effective remaining mask, so the same state also determines the
+conditional transition probabilities for that draw model.
+
 ## Linear policy on raw board bits
 
 [Linear](Tetris/Linear.bend) uses the first context matching the current
@@ -201,6 +243,30 @@ by replaying the fixed policy. It never searches for a replacement move
 during acceptance. The policy uses one affine form per action and context.
 The larger construction with a bank of nearest-key forms can represent
 arbitrary finite policies, and its size can grow with the support.
+
+### Refinement by taking the maximum of affine forms
+
+Each action can use a short list of affine forms and score its board by the
+maximum. The single-form case preserves the exact move, including ties and
+missing slots, by `linear_singleton_banks_same_move`. With a fixed bank
+configuration, `linear_banks_markov_choice` checks that equal visible turns
+select the same move. A context-dependent policy must choose its bank
+configuration from the visible piece and bag, and keep those tables fixed.
+
+The four-board T→O witness below is repairable with only one extra form.
+Let `x` be row 17 of column 0, and `y` row 19 of column 2. Score the 90°
+move by `max(x + 1 - y, 1 - x + y)`, and the 270° move by 2.
+When the bits differ the scores tie at 2 and the earlier 90° move wins.
+When the bits agree the 270° move wins. The
+[checked repair](Examples/LinearTail.bend) ranks the full T catalogue
+and selects the required surviving move on all four boards. The models
+still read raw board bits and constants. The max adds a piecewise-affine
+decision boundary.
+
+A search for compact policies can start with one form per move and use an
+obstruction to identify where more forms are needed. A proposed bank must
+still be checked using the actual selected move over a closed family and
+all seven initial draws. The local repair covers the two-drop witness.
 
 ### Obstructions to a raw-bit affine policy
 

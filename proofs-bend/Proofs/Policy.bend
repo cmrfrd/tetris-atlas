@@ -57,28 +57,7 @@ def local_complete(+policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state: 
 
 def pick(+policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state: G.State, +piece: G.Piece, local: P.Local(policy, nodes, state)) ->
   P.GoodDraw(policy, nodes, G.draw(state, piece)):
-  match piece:
-    case G.O{}:
-      (a, b, c, d, e, f, g) = local
-      a
-    case G.I{}:
-      (a, b, c, d, e, f, g) = local
-      b
-    case G.S{}:
-      (a, b, c, d, e, f, g) = local
-      c
-    case G.Z{}:
-      (a, b, c, d, e, f, g) = local
-      d
-    case G.T{}:
-      (a, b, c, d, e, f, g) = local
-      e
-    case G.L{}:
-      (a, b, c, d, e, f, g) = local
-      f
-    case G.J{}:
-      (a, b, c, d, e, f, g) = local
-      g
+  Bag.piece_case(current => P.GoodDraw(policy, nodes, G.draw(state, current)), piece, local)
 
 def member_choose(+state: G.State, +head: G.State, +tail: +List<G.State>, same: Bool,
   aligned: {E.state_same(state, head) == same : Bool}, checked: {P.member_next(same, unit => P.member(state, tail)) == True{} : Bool},
@@ -150,10 +129,10 @@ def advance_good(+policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state: G.
   P.StepGood(nodes, P.advance(policy, state, piece)):
   advance_good_draw(policy, nodes, G.draw(state, piece), closed_piece(policy, nodes, state, piece, checked, membership))
 
-def resume_sound(+tail: +List<G.Piece>, +policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +step: Maybe<&2, G.Outcome>,
+def resume_sound(-continuation: G.State -> Bool, +nodes: +List<G.State>, +step: Maybe<&2, G.Outcome>,
   good: P.StepGood(nodes, step),
-  child: @next: G.State -> {P.member(next, nodes) == True{} : Bool} -> {P.run(tail, policy)(next) == True{} : Bool}) ->
-  {P.resume(P.run(tail, policy), step) == True{} : Bool}:
+  child: @next: G.State -> {P.member(next, nodes) == True{} : Bool} -> {continuation(next) == True{} : Bool}) ->
+  {P.resume(continuation, step) == True{} : Bool}:
   match step:
     case None{}: {==}
     case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool}, good)
@@ -166,7 +145,7 @@ def safe(+pieces: +List<G.Piece>, +policy: +List<P.AtlasRule>, +nodes: +List<G.S
   match pieces:
     case Nil{}: {==}
     case Con{+piece, +tail}:
-      resume_sound(tail, policy, nodes, P.advance(policy, state, piece), advance_good(policy, nodes, state, piece, checked, membership),
+      resume_sound(P.run(tail, policy), nodes, P.advance(policy, state, piece), advance_good(policy, nodes, state, piece, checked, membership),
         next => included => safe(tail, policy, nodes, next, checked, included))
 
 def not_true(+bit: Bool, proof: {Bool.not(bit) == True{} : Bool}) -> {bit == False{} : Bool}:

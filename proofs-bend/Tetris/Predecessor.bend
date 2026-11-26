@@ -83,3 +83,23 @@ def Meaning(+nodes: +List<G.State>, +state: G.State) -> Type:
 
 def ActionMember(+move: P.AtlasMove, moves: +List<P.AtlasMove>) -> Data:
   E.Member(P.AtlasMove, move, moves)
+
+# The first successful placement into the same candidate set. The fallback is
+# invalid; the controlled-predecessor proof rules it out on admitted draws.
+def first_in_set(moves: +List<P.AtlasMove>, +nodes: +List<G.State>, +turn: G.Turn) -> P.AtlasMove:
+  match moves:
+    case Nil{}: P.AtlasMove{G.R0{}, 10n}
+    case Con{+move, rest}:
+      P.choose_if(move, unit => first_in_set(rest, nodes, turn), P.good_outcome(nodes, P.play_move(turn, move)))
+
+def choose_in_set(nodes: +List<G.State>, turn: G.Turn) -> P.AtlasMove:
+  first_in_set(candidates(), nodes, turn)
+
+def check_nodes(todo: +List<G.State>, +nodes: +List<G.State>) -> Bool:
+  match todo:
+    case Nil{}: True{}
+    case Con{+head, rest}:
+      Bool.and(Bool.and(P.node_valid(head), cpre(nodes, head)), check_nodes(rest, nodes))
+
+def closed(+nodes: +List<G.State>) -> Bool:
+  check_nodes(nodes, nodes)

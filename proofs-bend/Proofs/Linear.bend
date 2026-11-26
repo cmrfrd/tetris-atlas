@@ -2,6 +2,7 @@ import Base
 import ../Examples/LinearTail.bend as Tail
 import ./LinearLaws.bend as Laws
 import ../Tetris/Game.bend as G
+import ../Tetris/Predecessor.bend as Candidates
 import ../Tetris/Linear.bend as L
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
@@ -278,3 +279,44 @@ def Laws.linear_tail_affine_pair_impossible(earlier, later, a, b, c, d):
   on_d = strictly_above(ld, ed, forces_later(board_d, Nat.is_le(ld, ed), {==}, d))
   Laws.linear_first_column_swap_impossible(board_a, board_b, earlier, later, on_a, on_b, on_c,
     A.le_trans(ed, 1n+ed, ld, A.le_step(ed, ed, A.le_refl(ed)), Value.lt_succ_le(ed, ld, on_d)))
+
+def Laws.linear_markov_choice(contexts, left, right, same):
+  +equal = Policy.turn_sound(left, right, same)
+  (Equal.cong(G.Turn, P.AtlasMove, turn => L.choose(contexts, turn), left, right, equal),
+   Equal.cong(G.Turn, G.Outcome, +turn => P.play_move(turn, L.choose(contexts, turn)), left, right, equal))
+
+def Laws.linear_singleton_bank(board, form):
+  +score = L.score(board, form)
+  Equal.sym(Nat, score, Nat.max(score, 0n), max_zero(score))
+
+def same_ratings(+moves: +List<P.AtlasMove>, +board: G.Board, +forms: +List<L.Affine>) ->
+  {L.rate_with(~List<&2, L.Affine>, ~L.bank_score, moves, board, L.singleton_banks(forms)) ==
+    L.rate_with(~L.Affine, ~L.affine_score, moves, board, forms) : +List<L.Rated>}:
+  match moves:
+    case Nil{}: {==}
+    case Con{+move, +rest}:
+      match forms:
+        case Nil{}:
+          Equal.cong(+List<L.Rated>, +List<L.Rated>, tail => Con{L.Rated{move, 0n}, tail},
+            L.rate_with(~List<&2, L.Affine>, ~L.bank_score, rest, board, []),
+            L.rate_with(~L.Affine, ~L.affine_score, rest, board, []),
+            same_ratings(rest, board, []))
+        case Con{+form, +more}:
+          +points = L.score(board, form)
+          +bank_tail = L.rate_with(~List<&2, L.Affine>, ~L.bank_score, rest, board, L.singleton_banks(more))
+          +flat_tail = L.rate_with(~L.Affine, ~L.affine_score, rest, board, more)
+          %max_zero(points) : {Con{L.Rated{move, _}, bank_tail} == Con{L.Rated{move, points}, flat_tail} : +List<L.Rated>}
+          Equal.cong(+List<L.Rated>, +List<L.Rated>, tail => Con{L.Rated{move, points}, tail},
+            bank_tail, flat_tail, same_ratings(rest, board, more))
+
+def Laws.linear_singleton_banks_same_move(forms, turn):
+  match turn:
+    case G.Turn{+board, remaining, +piece}:
+      +moves = Candidates.actions(piece)
+      Equal.cong(+List<L.Rated>, P.AtlasMove, rated => L.move_from_rank(L.argmax(rated)),
+        L.rate_with(~List<&2, L.Affine>, ~L.bank_score, moves, board, L.singleton_banks(forms)),
+        L.rate_with(~L.Affine, ~L.affine_score, moves, board, forms),
+        same_ratings(moves, board, forms))
+
+def Laws.linear_banks_markov_choice(banks, left, right, same):
+  Equal.cong(G.Turn, P.AtlasMove, turn => L.choose_banks(banks, turn), left, right, Policy.turn_sound(left, right, same))

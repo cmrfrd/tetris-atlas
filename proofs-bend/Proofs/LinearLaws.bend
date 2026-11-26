@@ -136,3 +136,38 @@ law linear_tail_affine_pair_impossible:
   for c: {pair_passes(Tail.lower_front_swapped(), earlier, later) == True{} : Bool}
   for d: {pair_passes(Tail.upper_front_swapped(), earlier, later) == True{} : Bool}
   Empty
+
+# Guarantees: two matching visible turns produce the same affine move and the same complete played outcome.
+# Why it matters: no history flag or prior placement can affect a fixed affine policy once the visible turn agrees.
+law linear_markov_choice:
+  for +contexts: +List<Linear.Context>
+  for +left: Game.Turn
+  for +right: Game.Turn
+  for same: {Policy.turn_same(left, right) == True{} : Bool}
+  {Linear.choose(contexts, left) == Linear.choose(contexts, right) : Policy.AtlasMove} &
+  {Policy.play_move(left, Linear.choose(contexts, left)) ==
+    Policy.play_move(right, Linear.choose(contexts, right)) : Game.Outcome}
+
+# Guarantees: a bank containing one affine form scores every board exactly as that form does.
+# Why it matters: a maximum over several forms extends the raw affine model while retaining its single-form case.
+law linear_singleton_bank:
+  for +board: Game.Board
+  for +form: Linear.Affine
+  {Linear.bank_score([form], board) == Linear.score(board, form) : Nat}
+
+# Guarantees: replacing each action's affine form with its singleton bank preserves the chosen move exactly.
+# Why it matters: score banks extend the existing model with identical action order, defaults, and ties.
+law linear_singleton_banks_same_move:
+  for +forms: +List<Linear.Affine>
+  for +turn: Game.Turn
+  {Linear.choose_banks(Linear.singleton_banks(forms), turn) ==
+    Linear.choose_forms(forms, turn) : Policy.AtlasMove}
+
+# Guarantees: matching visible turns give identical choices under the same score banks.
+# Why it matters: adding piecewise-affine scores requires no history or extra observation.
+law linear_banks_markov_choice:
+  for +banks: +List<+List<Linear.Affine>>
+  for +left: Game.Turn
+  for +right: Game.Turn
+  for same: {Policy.turn_same(left, right) == True{} : Bool}
+  {Linear.choose_banks(banks, left) == Linear.choose_banks(banks, right) : Policy.AtlasMove}

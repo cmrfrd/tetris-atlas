@@ -3,6 +3,7 @@
 # positions differ only by exchanging column zero of the originals.
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Linear.bend as L
 import ../Tetris/State.bend as State
 import ../Tetris/Policy.bend as P
 import ../Tetris/Predecessor.bend as C
@@ -104,4 +105,27 @@ law linear_tail_candidate_order:
   {List.get(&2, P.AtlasMove, C.actions(G.T{}), 25n) == Some{P.AtlasMove{G.R270{}, 0n}} : Maybe<&2, P.AtlasMove>}
 
 def linear_tail_candidate_order():
+  ({==}, {==}, {==}, {==})
+
+# x is row 17 of column zero. y is row 19 of column two.
+# At R90 use max(x + 1 - y, 1 - x + y). At R270 use 2.
+# The stable tie prefers R90 exactly when the bits differ.
+def repaired_t_banks() -> +List<+List<L.Affine>>:
+  +x_not_y = {L.Affine{0n, [L.Term{0n, 17n, True{}, 1n}, L.Term{2n, 19n, False{}, 1n}]} : L.Affine}
+  +y_not_x = {L.Affine{0n, [L.Term{0n, 17n, False{}, 1n}, L.Term{2n, 19n, True{}, 1n}]} : L.Affine}
+  +unscored_before = List.replicate(List<&2, L.Affine>, 8n, [])
+  +unscored_between = List.replicate(List<&2, L.Affine>, 16n, [])
+  List.append(&2, List<&2, L.Affine>, unscored_before,
+    Con{[x_not_y, y_not_x], List.append(&2, List<&2, L.Affine>, unscored_between, [[L.Affine{2n, []}]])})
+
+def repaired_choice(board: G.Board) -> P.AtlasMove:
+  L.choose_banks(repaired_t_banks(), board_turn(board))
+
+law linear_tail_score_bank_repair:
+  {repaired_choice(lower_front_original()) == P.AtlasMove{G.R90{}, 0n} : P.AtlasMove} &
+  {repaired_choice(upper_front_original()) == P.AtlasMove{G.R90{}, 0n} : P.AtlasMove} &
+  {repaired_choice(lower_front_swapped()) == P.AtlasMove{G.R270{}, 0n} : P.AtlasMove} &
+  {repaired_choice(upper_front_swapped()) == P.AtlasMove{G.R270{}, 0n} : P.AtlasMove}
+
+def linear_tail_score_bank_repair():
   ({==}, {==}, {==}, {==})
