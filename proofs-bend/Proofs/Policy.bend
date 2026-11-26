@@ -5,6 +5,7 @@ import ../Tetris/Equality.bend as E
 import ./Equality.bend as Equality
 import ./Arithmetic.bend as A
 import ./FullClear.bend as FullClear
+import ./Bag.bend as Bag
 
 def outcome_sound(+nodes: +List<G.State>, +outcome: G.Outcome, checked: {P.good_outcome(nodes, outcome) == True{} : Bool}) -> P.GoodOutcome(nodes, outcome):
   match outcome:
@@ -186,3 +187,20 @@ def closed_admitted(+policy: +List<P.AtlasRule>, +nodes: +List<G.State>, +state:
   checked: {P.closed_check(policy, nodes) == True{} : Bool}, membership: {P.member(state, nodes) == True{} : Bool}) -> P.Admitted(state):
   node_valid_sound(state, Equality.and_left(P.node_valid(state), P.predecessor(policy, nodes, state),
     entries_sound(nodes, policy, nodes, state, checked, member_sound(nodes, state, membership))))
+
+def turn_sound(+left: G.Turn, +right: G.Turn, +same: {P.turn_same(left,right) == True{} : Bool}) ->
+  {left == right : G.Turn}:
+  match left right:
+    case G.Turn{+a,+am,+ap} G.Turn{+b,+bm,+bp}:
+      +boards = E.board_same(a,b)
+      +bags = E.column_same(am,bm)
+      +pieces = E.column_same(G.piece_mask(ap),G.piece_mask(bp))
+      +state = Equality.and_left(Bool.and(boards,bags),pieces,same)
+      %Equality.board_sound(a,b,Equality.and_left(boards,bags,state)) :
+        {G.Turn{a,am,ap} == G.Turn{_,bm,bp} : G.Turn}
+      %Equality.column_sound(am,bm,Equality.and_right(boards,bags,state)) :
+        {G.Turn{a,am,ap} == G.Turn{a,_,bp} : G.Turn}
+      %Bag.mask_injective(ap,bp,Equality.column_sound(G.piece_mask(ap),G.piece_mask(bp),
+        Equality.and_right(Bool.and(boards,bags),pieces,same))) :
+        {G.Turn{a,am,ap} == G.Turn{a,am,_} : G.Turn}
+      {==}

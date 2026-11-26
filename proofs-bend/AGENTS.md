@@ -22,10 +22,9 @@ matching proof bodies. Keep public laws under the numbered subject headings
 in the appropriate law file and put each new guarantee beside its declaration.
 The index uses those headings and declarations directly.
 
-
 Keep the game in `Tetris/`, reusable proof arguments in `Proofs/`, finite literal
-witnesses in `Examples/`, and paired statements and proof bodies in the check entries listed in
-[REFERENCE.md](REFERENCE.md). Preserve the fixed rules, complete state, exact bag
+witnesses in `Examples/`, and paired statements and proof bodies in the check
+entries listed in [REFERENCE.md](REFERENCE.md). Preserve the fixed rules, complete state, exact bag
 consumption/refill, clear-before-loss, and the direct `init`, `draw`, `play`
 interface. Keep statements and proof bodies free of holes, unsafe definitions,
 foreign effects and unproved assumptions. A claimed engine correspondence needs

@@ -17,12 +17,12 @@ def opening_representatives() -> +List<G.State>:
    G.State{G.Board{1, 1, 3, 0, 0, 0, 0, 0, 0, 0}, 95}]
 
 law reflected_opening_replies_cover_all_draws:
-  {R.check_draws(R.pieces(), opening_policy(), opening_representatives(), G.init()) == True{} : Bool}
+  {R.check_draws(G.pieces(), opening_policy(), opening_representatives(), G.init()) == True{} : Bool}
 def reflected_opening_replies_cover_all_draws():
   {==}
 
 law reflected_opening_rejects_missing_orbit:
-  {R.check_draws(R.pieces(), opening_policy(), [G.init()], G.init()) == False{} : Bool}
+  {R.check_draws(G.pieces(), opening_policy(), [G.init()], G.init()) == False{} : Bool}
 def reflected_opening_rejects_missing_orbit():
   {==}
 

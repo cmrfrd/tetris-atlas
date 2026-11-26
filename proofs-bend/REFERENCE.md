@@ -29,21 +29,22 @@ existing CPU budget.
 | Engine and reflection | [LAWS](LAWS.bend) | [PROOF](PROOF.bend) |
 | Online policies, return certificates, bounds and inverse transitions | [StrategyLaws](Proofs/StrategyLaws.bend) | [StrategyVerification](Proofs/StrategyVerification.bend) |
 | Bounded low-band renewal experiment | [ReturnSearchLaws](Proofs/ReturnSearchLaws.bend) | [ReturnSearchVerification](Proofs/ReturnSearchVerification.bend) |
+| Value functions and safety | [ValueLaws](Proofs/ValueLaws.bend) | [Value](Proofs/Value.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
 locations. Search by law name, subject or guarantee, for example
 `make proof-index QUERY="controlled predecessor"`. For the underlying proofs,
 follow the call at the indexed proof location. To find internal definitions,
-run `rg -n 'def prefix' Proofs/ Tetris/`.
-The index is generated from the declarations
-and reports an unmatched law or proof as an error.
+run `rg -n 'def prefix' Proofs/ Tetris/`. The index is generated from the
+declarations and reports an unmatched law or proof as an error.
 
 | Question | Start here |
 | --- | --- |
 | What exactly does the engine do? | [Game](Tetris/Game.bend), [State](Tetris/State.bend), [Placement](Tetris/Placement.bend), laws 01–06 |
 | How do we transfer between reflected states? | [Reflection](Tetris/Reflection.bend), [ReflectionPolicy](Tetris/ReflectionPolicy.bend), laws 07–08 |
 | What certifies online safety or entry? | [Policy](Tetris/Policy.bend), [Predecessor](Tetris/Predecessor.bend), [PolicyEntry](Tetris/PolicyEntry.bend), laws 08–09 |
+| How does a value threshold certify safety? | [Value](Tetris/Value.bend), [ValueLaws](Proofs/ValueLaws.bend), laws 15 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
@@ -60,6 +61,110 @@ check` for all entries or `make test` to add two Bend negative controls.
 `make verdict` is the optional independent kernel gate and needs its separate
 backend. The small controls do not replace the removed mutation and runtime
 integration suites. A missing verdict, cap hit or parser error is unresolved.
+
+## Value functions for online safety
+
+Let `t` be the current `Game.Turn`, which contains the exact board, the
+remaining bag after the draw, and the revealed piece. For a pure score `F(t)` and a positive
+threshold `c`, admit a pre-draw state when it is valid and every legal draw
+leads to a turn with `F(t) ≥ c`. An exhausted bag refills on the next draw.
+The proof obligation at a qualifying turn is
+
+```text
+For every qualifying turn t:
+  choose one legal hard drop a using t alone.
+  Its exact successor s must be valid.
+  For every p that can legally be drawn from s:
+    F(draw(s, p)) ≥ c.
+```
+
+For an action, take the minimum of the successor turn scores, capped at `c`.
+An invalid placement, top-out or inadmissible successor gives zero. Then
+take the maximum over the placement representatives for the *current*
+piece. Call this continuation operator `T_c`. The inequality
+`F(t) ≥ c ⇒ T_c(F)(t) ≥ c` supplies the local obligation. Scores can vary within the region as long as
+every step preserves the threshold. Any fixed tie rule among passing moves works. Choosing a separate move for each later
+draw would reverse the quantifiers and give the policy lookahead.
+
+The finite-prefix induction starts at an admitted pre-draw state. For actual
+new-game survival, every first draw from `Game.init()` must pass the
+threshold. After a legal draw, local closure supplies a successful placement
+and puts its complete successor back in the pre-draw region. The same
+argument applies to each remaining draw. Every loss would appear in a finite
+prefix, so all-prefix safety gives survival for every legal infinite stream.
+
+### Ten refinements
+
+| Pass | Result and entry |
+| --- | --- |
+| 1. Score domain | `Game.Turn` is the observed state. `value_indicator_exact` proves that a Boolean region fits a numeric score with threshold one. |
+| 2. Adversary | `value_min_threshold` gives conjunction over scores. |
+| 3. Player | `value_max_threshold` gives existence of a passing option. |
+| 4. Bag and refill | `value_next_draw_floor_exact` connects the capped minimum to accepted draws in the actual bag transition. Rejected draws contribute no obligation. |
+| 5. Real moves | `value_continuation_exact` and `value_score_selects_safe_successor` connect the threshold test to actual placement, admission, and deterministic choice. |
+| 6. Closed region | `value_atlas_region` and `value_atlas_step` embed a checked finite Atlas as a binary value. A reusable prefix proof can also be specialized to a different score and a checked local closure theorem. |
+| 7. Entry | `value_atlas_all_prefixes` applies the induction from the actual init. `value_keys_verified_new_game` checks the same implication from exact turn keys and derives each move from the score. |
+| 8. Algebraic representation | `value_polynomial_union` proves OR on numeric indicators. Exact key tests and this operation express any finite support. |
+| 9. Return | `value_rank_bounds_outside_steps` bounds consecutive transitions whose natural-number rank strictly decreases. An application must prove the decrease and successful play for each outside transition. |
+| 10. Limits and discovery | `value_piece_changes_one_step_survival` distinguishes two otherwise identical turns. Finite-horizon elimination below explains how to discover the exact region in principle. |
+
+For an explicit value support `keys`, `keys_entry(keys)` checks all seven
+first draws. `keys_closed(keys, keys)` checks closure at every listed turn.
+The resulting player derives each move from the score. It stores no placements.
+`value_empty_support_rejects_entry` checks that vacuous closure on an empty list
+cannot supply initial coverage. This list implementation is a reference verifier
+for exact support.
+
+The template arguments to the evaluator and prefix proof allow a concrete
+Bend function to be checked with its own separately proved closure argument.
+The public floor and continuation laws exercise these templates with the
+Atlas evaluator. The general statements about winning sets and expression
+size below are mathematical arguments.
+
+### Exact values, algebraic values, and finding a compact candidate
+
+There are at most `7 × 2^6 × 2^200` visible turns in the admitted game graph.
+The revealed piece cannot also be in the remaining mask. Define the Boolean
+horizon score from the top value `F_0 = 1`, then iterate `F_{n+1} = T_1(F_n)`. Each iteration
+keeps exactly the turns with a successful move against all next draws of
+the previous layer. By induction this characterizes survival for another
+`n+1` completed placements. The operator is monotone because increasing
+scores can only raise minima and maxima. The Boolean layers therefore
+descend and stabilize after at most the number of visible turns with
+distinct removals. At the fixed point, any first qualifying move is a
+positional strategy. Every winning turn lies in every finite layer, since
+its winning strategy also survives each finite horizon. These two arguments
+give the exact winning region, even if the original winning strategy used
+history. A finite layer may still include turns that fail a longer horizon.
+For the general safety-game argument, see
+[Finkbeiner, Infinite Games, §3.2](https://finkbeiner.groups.cispa.de/teaching/infinite-games-16/lecture-notes.pdf).
+
+The exact winning-region value can therefore use only 0 and 1. Any finite
+support can be expressed as an OR of full-turn equality indicators. For
+bits, replace OR with `x + y - xy`. For a full key encoded by bits, its
+equality indicator is the product of the matching literals `x_i` or
+`1 - x_i`. This yields a finite algebraic expression over board, mask and
+piece bits whenever there is a winning region. It can be as large as a
+table. A small codomain says nothing about expression size, evaluation
+cost, or whether init belongs to the winning region.
+
+A compact sufficient score may describe a smaller invariant. To verify one,
+prove closure symbolically, or enumerate a finite carrier and prove that it
+covers all turns the score admits in the claimed domain. Check every legal
+next draw after one deterministic placement. A sampling miss, a good mean
+score, or long survival on a finite stream supplies no universal premise.
+For example, on the same shaft board with the same post-draw bag mask, a
+vertical I survives and an O has no successful placement. A score that
+ignores the piece cannot encode both one-step labels exactly. The shaft
+comparison is on a constructed board.
+
+An invariant may stay at the same score indefinitely. If the objective also
+requires a return to a chosen target, add a separate natural rank on the
+outside states, require positive outside rank and strict decrease on each
+outside-to-outside transition, and allow the rank to reset after reaching the
+target. With successful steps guaranteed, a starting rank `r` then forces
+entry within `r` completed placements. This permits bounded renewal while
+keeping the safety proof independent of the choice of target.
 
 ## Bounded renewal experiment
 

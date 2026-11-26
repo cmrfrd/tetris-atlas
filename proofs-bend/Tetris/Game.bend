@@ -53,6 +53,9 @@ def cols() -> Nat:
 def piece_count() -> Nat:
   7n
 
+def pieces() -> +List<Piece>:
+  [O{}, I{}, S{}, Z{}, T{}, L{}, J{}]
+
 def empty() -> Board:
   Board{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 

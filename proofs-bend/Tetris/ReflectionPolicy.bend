@@ -45,9 +45,6 @@ def good_draw(+policy: +List<Policy.AtlasRule>, +representatives: +List<Game.Sta
     case None{}: True{}
     case Some{turn}: good_outcome(representatives, Policy.respond(policy, turn))
 
-def pieces() -> +List<Game.Piece>:
-  [Game.O{}, Game.I{}, Game.S{}, Game.Z{}, Game.T{}, Game.L{}, Game.J{}]
-
 def check_draws(todo: +List<Game.Piece>, +policy: +List<Policy.AtlasRule>,
   +representatives: +List<Game.State>, +state: Game.State) -> Bool:
   match todo:
@@ -60,7 +57,7 @@ def check_entries(todo: +List<Game.State>, +policy: +List<Policy.AtlasRule>,
   match todo:
     case Nil{}: True{}
     case Con{state, rest}:
-      Bool.and(check_draws(pieces(), policy, representatives, state), check_entries(rest, policy, representatives))
+      Bool.and(check_draws(Game.pieces(), policy, representatives, state), check_entries(rest, policy, representatives))
 
 def closed(+policy: +List<Policy.AtlasRule>, +representatives: +List<Game.State>) -> Bool:
   check_entries(representatives, policy, representatives)

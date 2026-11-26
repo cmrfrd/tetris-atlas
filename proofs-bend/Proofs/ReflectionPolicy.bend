@@ -1,4 +1,6 @@
 import Base
+import ./Bag.bend as StandardBag
+import ../Tetris/Equality.bend as Keys
 import ../Tetris/Game.bend as Game
 import ../Tetris/Reflection.bend as Reflection
 import ../Tetris/ReflectionPolicy.bend as Policy
@@ -161,25 +163,10 @@ def mirror_draw(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.St
       +proxy = Reflection.turn(turn)
       mirror_outcome(representatives, turn, Atlas.choose(policy, proxy), Atlas.respond(policy, proxy), {==}, checked)
 
-def PieceMember(+piece: Game.Piece, pieces: +List<Game.Piece>) -> Data:
-  match pieces:
-    case Nil{}: Empty
-    case Con{head, rest}: Either<&2, &2, {piece == head : Game.Piece}, PieceMember(piece, rest)>
-
-def piece_member(piece: Game.Piece) -> PieceMember(piece, Policy.pieces()):
-  match piece:
-    case Game.O{}: Inl{{==}}
-    case Game.I{}: Inr{Inl{{==}}}
-    case Game.S{}: Inr{Inr{Inl{{==}}}}
-    case Game.Z{}: Inr{Inr{Inr{Inl{{==}}}}}
-    case Game.T{}: Inr{Inr{Inr{Inr{Inl{{==}}}}}}
-    case Game.L{}: Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}
-    case Game.J{}: Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}
-
 def draw_checked(+todo: +List<Game.Piece>, +policy: +List<Atlas.AtlasRule>,
   +representatives: +List<Game.State>, +state: Game.State, +piece: Game.Piece,
   checked: {Policy.check_draws(todo, policy, representatives, state) == True{} : Bool},
-  membership: PieceMember(piece, todo)) ->
+  membership: Keys.Member(Game.Piece,piece,todo)) ->
   {Policy.good_draw(policy, representatives, Game.draw(state, piece)) == True{} : Bool}:
   match todo:
     case Nil{}: Empty.absurd({Policy.good_draw(policy, representatives, Game.draw(state, piece)) == True{} : Bool}, membership)
@@ -196,26 +183,26 @@ def entry_checked(+todo: +List<Game.State>, +policy: +List<Atlas.AtlasRule>,
   +representatives: +List<Game.State>, +state: Game.State,
   checked: {Policy.check_entries(todo, policy, representatives) == True{} : Bool},
   membership: Atlas.Member(state, todo)) ->
-  {Policy.check_draws(Policy.pieces(), policy, representatives, state) == True{} : Bool}:
+  {Policy.check_draws(Game.pieces(), policy, representatives, state) == True{} : Bool}:
   match todo:
-    case Nil{}: Empty.absurd({Policy.check_draws(Policy.pieces(), policy, representatives, state) == True{} : Bool}, membership)
+    case Nil{}: Empty.absurd({Policy.check_draws(Game.pieces(), policy, representatives, state) == True{} : Bool}, membership)
     case Con{+head, +rest}:
       match membership:
         case Inl{same}:
           %Equal.sym(Game.State, state, head, same) :
-            {Policy.check_draws(Policy.pieces(), policy, representatives, _) == True{} : Bool}
-          Equality.and_left(Policy.check_draws(Policy.pieces(), policy, representatives, head), Policy.check_entries(rest, policy, representatives), checked)
+            {Policy.check_draws(Game.pieces(), policy, representatives, _) == True{} : Bool}
+          Equality.and_left(Policy.check_draws(Game.pieces(), policy, representatives, head), Policy.check_entries(rest, policy, representatives), checked)
         case Inr{tail}:
-          entry_checked(rest, policy, representatives, state, Equality.and_right(Policy.check_draws(Policy.pieces(), policy, representatives, head), Policy.check_entries(rest, policy, representatives), checked), tail)
+          entry_checked(rest, policy, representatives, state, Equality.and_right(Policy.check_draws(Game.pieces(), policy, representatives, head), Policy.check_entries(rest, policy, representatives), checked), tail)
 
 def check_piece(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>, +local: +List<Game.State>,
   +state: Game.State, +piece: Game.Piece,
   checked: {Policy.check_entries(local, policy, representatives) == True{} : Bool},
   member: {Atlas.member(state, local) == True{} : Bool}) ->
   {Policy.good_draw(policy, representatives, Game.draw(state, piece)) == True{} : Bool}:
-  draw_checked(Policy.pieces(), policy, representatives, state, piece,
+  draw_checked(Game.pieces(), policy, representatives, state, piece,
     entry_checked(local, policy, representatives, state, checked, AtlasProof.member_sound(local, state, member)),
-    piece_member(piece))
+    StandardBag.piece_member(piece))
 
 def advance_with(+policy: +List<Atlas.AtlasRule>, +representatives: +List<Game.State>, +local: +List<Game.State>,
   +state: Game.State, +piece: Game.Piece, direct: Bool,

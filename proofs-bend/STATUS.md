@@ -20,6 +20,14 @@ family covering every legal next piece, and no guaranteed online entry from the
 empty initial state. Independent kernel checking and a formal bridge to the
 canonical Rust game are also open.
 
+The [value laws](Proofs/ValueLaws.bend) give a threshold formulation of online
+safety. They check the minimum over legal next draws, the maximum over one
+placement after the current draw, threshold closure and finite-prefix safety
+for a certified Atlas or exact turn support without stored placements, an
+arithmetic form for binary indicators, and the
+natural-rank bound on target-free transitions. Finding a compact score with
+closure and entry from the actual empty board remains open.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -129,14 +137,11 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The active check surface is two pure Bend entries plus two Bend negative
-controls. The prior 237-mutation host harness and finite integration suite were
-removed as part of this reset; the smaller `make test` must not be described as
-equivalent coverage. On 2026-11-25, `make test` passed: both entries reported
-`ALL PROOFS CHECK` and both negative controls were rejected under the 10 CPU /
-60 wall-second limit. An earlier run hit the CPU cap on `PROOF.bend`; a bounded
-retry and the full final run passed, so this check remains close to its cap.
-The optional `make verdict` was attempted but hit the fixed 10 CPU-second cap
-on `PROOF.bend` before producing a result. Focused verdict attempts confirmed
-that the kernel build requires Lean 4.34.0, which is unavailable on this host.
-The Rust correspondence remains open.
+The ordinary Bend suite checks five entries and two negative controls. The
+public index links 255 laws to their proof bodies across 15 subjects. The
+original monolithic proof entry exceeded its 10-second CPU cap during the value
+work. Splitting strategy and bounded-search laws preserved all 241 existing
+statements and proof bodies and kept each check within the original caps.
+The check closure includes all pure Bend files. The independent kernel
+requires Lean 4.34.0, which is unavailable on this host. The Rust
+correspondence remains open.

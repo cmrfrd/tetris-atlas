@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Equality.bend as Keys
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as R
 import ./Bits.bend as B
@@ -157,3 +158,37 @@ def draw_other(board: G.Board, +mask: U32, +piece: G.Piece, +other: G.Piece,
   R.OtherPiece(G.refill(mask, U32.is_zero(mask)), other, G.draw(G.State{board, mask}, piece)):
   +bag = G.refill(mask, U32.is_zero(mask))
   draw_other_if(board, bag, piece, other, different, G.available(bag, piece))
+
+def piece_member(piece: G.Piece) -> Keys.Member(G.Piece,piece,G.pieces()):
+  match piece:
+    case G.O{}: Inl{{==}}
+    case G.I{}: Inr{Inl{{==}}}
+    case G.S{}: Inr{Inr{Inl{{==}}}}
+    case G.Z{}: Inr{Inr{Inr{Inl{{==}}}}}
+    case G.T{}: Inr{Inr{Inr{Inr{Inl{{==}}}}}}
+    case G.L{}: Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}
+    case G.J{}: Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}
+
+def first_piece(option: Maybe<&2,G.Piece>) -> G.Piece:
+  match option:
+    case None{}: G.O{}
+    case Some{piece}: piece
+
+def decode_mask(mask: U32) -> G.Piece:
+  first_piece(List.get(&2,G.Piece,G.pieces(),U32.ctz(mask)))
+
+def mask_roundtrip(piece: G.Piece) -> {decode_mask(G.piece_mask(piece)) == piece : G.Piece}:
+  match piece:
+    case G.O{}: {==}
+    case G.I{}: {==}
+    case G.S{}: {==}
+    case G.Z{}: {==}
+    case G.T{}: {==}
+    case G.L{}: {==}
+    case G.J{}: {==}
+
+def mask_injective(+left: G.Piece, +right: G.Piece,
+  same: {G.piece_mask(left) == G.piece_mask(right) : U32}) -> {left == right : G.Piece}:
+  %mask_roundtrip(left) : {_ == right : G.Piece}
+  %mask_roundtrip(right) : {decode_mask(G.piece_mask(left)) == _ : G.Piece}
+  Equal.cong(U32,G.Piece,decode_mask,G.piece_mask(left),G.piece_mask(right),same)
