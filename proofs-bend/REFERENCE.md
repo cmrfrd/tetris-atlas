@@ -223,6 +223,45 @@ to the raw pre-placement board scores, with the same two forms at all four
 turns. `linear_zero_scores_lose` checks one concrete instance from empty,
 where the zero-score policy loses on two full bags in standard piece order.
 
+#### A two-drop witness in the actual engine
+
+[LinearTail](Examples/LinearTail.bend) supplies four admitted boards with
+52 occupied cells each. The pre-draw mask is 17, so drawing T legally leaves
+only O. The two swapped boards exchange column zero of the originals.
+The ordinary check of `Proofs/Linear.bend` imports the fixture and checks
+all 34 representative T moves, followed by all nine O placements as
+needed. The surviving T moves are:
+
+| Boards | Only T move allowing an O placement |
+| --- | --- |
+| Both originals | 90° rotation, column 0 |
+| Both first-column swaps | 270° rotation, column 0 |
+
+On the lower-front swapped board, the 90° move survives T and strands O.
+The witness therefore exercises the forced next draw. It grants the
+player any successful O placement after T, regardless of its score.
+
+`linear_tail_affine_pair_impossible` proves that comparing the two T forms
+cannot pass on all four boards. In a full argmax, every surviving first
+move must be the indicated singleton, and that move would also win the
+ordered comparison with the other rotation. Both forms are fixed because
+all four turns share the same visible piece and mask. Thus one affine
+form per action cannot cover all four admitted turns, even for this
+two-drop horizon. Reachability and adversarial forcing from empty remain
+open. Area conservation gives a lower bound on reachability. If `b` bags
+have finished before this T draw, then `7b + 5` pieces have been played.
+For `r` cleared rows, `4(7b + 5) - 10r = 52`, so `b ≡ 4 (mod 5)`.
+The first possible history therefore has 33 placements.
+
+The fixture came from a bounded native Bend probe. The first four columns
+varied over patterns in rows 16–19. The other six were fixed to row 19 or
+to rows 18–19. The scan held a pair of column-zero patterns fixed while
+enumerating the other three columns, and sought a reversal of distinct
+singleton winners. A single-drop scan completed that domain without a
+witness. The two-drop scan fixed O as the remaining piece and stopped at
+the first witness for T. Padding some lower cells gave all four boards
+equal area, and Bend replayed the padded boards independently.
+
 A global negative result would require, for every fixed coefficient assignment,
 a legal draw prefix from empty that defeats its actual choices. A four-board
 obstruction can prune assignments only when the relevant surviving paths

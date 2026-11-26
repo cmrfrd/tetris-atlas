@@ -43,6 +43,14 @@ loses on a checked two-bag prefix from empty. A scratch mutation weakening
 the strict inequality failed the proof check. A legal adversary certificate
 covering all coefficient assignments remains open.
 
+A [four-board T→O witness](Examples/LinearTail.bend) makes the affine
+obstruction concrete in the Bend engine. Each original has one surviving
+T placement over the two drops, and swapping the first columns forces the
+opposite rotation on both swapped boards. One affine form per action
+cannot cover all four turns. A scratch mutation skipping the forced O
+reply failed the proof check. Their reachability or forcing from empty
+still needs proof.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -153,7 +161,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks six entries and two negative controls. The
-public index links 263 laws to their proof bodies across 16 subjects. The
+public index links 264 laws to their proof bodies across 16 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

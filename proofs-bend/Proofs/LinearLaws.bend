@@ -1,4 +1,5 @@
 import Base
+import ../Examples/LinearTail.bend as Tail
 import ../Tetris/Game.bend as Game
 import ../Tetris/Linear.bend as Linear
 import ../Tetris/Policy.bend as Policy
@@ -116,4 +117,22 @@ law linear_first_column_swap_impossible:
   for on_b: {Nat.is_le(Linear.score(b, later), Linear.score(b, earlier)) == True{} : Bool}
   for on_c: {Nat.is_lt(Linear.score(first_column_from(b, a), earlier), Linear.score(first_column_from(b, a), later)) == True{} : Bool}
   for on_d: {Nat.is_le(Linear.score(first_column_from(a, b), earlier), Linear.score(first_column_from(a, b), later)) == True{} : Bool}
+  Empty
+
+def tail_passes(+board: Game.Board, earlier_wins: Bool) -> Bool:
+  Tail.completes_tail(Policy.play_move(Tail.board_turn(board),
+    Policy.choose_if(Policy.AtlasMove{Game.R90{}, 0n}, unit => Policy.AtlasMove{Game.R270{}, 0n}, earlier_wins)))
+
+def pair_passes(+board: Game.Board, earlier: Linear.Affine, later: Linear.Affine) -> Bool:
+  tail_passes(board, Nat.is_le(Linear.score(board, later), Linear.score(board, earlier)))
+
+# Guarantees: no pair of raw affine forms for the two required T placements completes the bag tail on all four boards.
+# Why it matters: the completed T and O drops supply the conflicting ranking requirements.
+law linear_tail_affine_pair_impossible:
+  for +earlier: Linear.Affine
+  for +later: Linear.Affine
+  for a: {pair_passes(Tail.lower_front_original(), earlier, later) == True{} : Bool}
+  for b: {pair_passes(Tail.upper_front_original(), earlier, later) == True{} : Bool}
+  for c: {pair_passes(Tail.lower_front_swapped(), earlier, later) == True{} : Bool}
+  for d: {pair_passes(Tail.upper_front_swapped(), earlier, later) == True{} : Bool}
   Empty

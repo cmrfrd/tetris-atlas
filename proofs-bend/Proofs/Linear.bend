@@ -1,4 +1,5 @@
 import Base
+import ../Examples/LinearTail.bend as Tail
 import ./LinearLaws.bend as Laws
 import ../Tetris/Game.bend as G
 import ../Tetris/Linear.bend as L
@@ -229,3 +230,51 @@ def swapped_form(form: L.Affine, +a: G.Board, +b: G.Board) ->
 def Laws.linear_first_column_swap_impossible(a, b, earlier, later, on_a, on_b, on_c, on_d):
   Laws.linear_opposite_diagonals_impossible(a, b, Laws.first_column_from(b, a), Laws.first_column_from(a, b), earlier, later,
     swapped_form(earlier, a, b), swapped_form(later, a, b), on_a, on_b, on_c, on_d)
+
+def forces_earlier(+board: G.Board, +wins: Bool,
+  rejected: {Laws.tail_passes(board, False{}) == False{} : Bool},
+  passed: {Laws.tail_passes(board, wins) == True{} : Bool}) ->
+  {wins == True{} : Bool}:
+  match wins:
+    case True{}: {==}
+    case False{}:
+      Equal.trans(Bool, False{}, Laws.tail_passes(board, False{}), True{},
+        Equal.sym(Bool, Laws.tail_passes(board, False{}), False{}, rejected), passed)
+
+def forces_later(+board: G.Board, +wins: Bool,
+  rejected: {Laws.tail_passes(board, True{}) == False{} : Bool},
+  passed: {Laws.tail_passes(board, wins) == True{} : Bool}) ->
+  {wins == False{} : Bool}:
+  match wins:
+    case False{}: {==}
+    case True{}:
+      Equal.trans(Bool, True{}, Laws.tail_passes(board, True{}), False{},
+        Equal.sym(Bool, Laws.tail_passes(board, True{}), True{}, passed), rejected)
+
+def strictly_above(+left: Nat, +right: Nat, rejected: {Nat.is_le(left, right) == False{} : Bool}) ->
+  {Nat.is_lt(right, left) == True{} : Bool}:
+  match left right:
+    case 0n 0n: Equal.sym(Bool, True{}, False{}, rejected)
+    case 0n 1n+p: Equal.sym(Bool, True{}, False{}, rejected)
+    case 1n+p 0n: {==}
+    case 1n+p 1n+q: strictly_above(p, q, rejected)
+
+def Laws.linear_tail_affine_pair_impossible(earlier, later, a, b, c, d):
+  +board_a = Tail.lower_front_original()
+  +board_b = Tail.upper_front_original()
+  +board_c = Tail.lower_front_swapped()
+  +board_d = Tail.upper_front_swapped()
+  +ea = L.score(board_a, earlier)
+  +la = L.score(board_a, later)
+  +eb = L.score(board_b, earlier)
+  +lb = L.score(board_b, later)
+  +ec = L.score(board_c, earlier)
+  +lc = L.score(board_c, later)
+  +ed = L.score(board_d, earlier)
+  +ld = L.score(board_d, later)
+  on_a = forces_earlier(board_a, Nat.is_le(la, ea), {==}, a)
+  on_b = forces_earlier(board_b, Nat.is_le(lb, eb), {==}, b)
+  on_c = strictly_above(lc, ec, forces_later(board_c, Nat.is_le(lc, ec), {==}, c))
+  on_d = strictly_above(ld, ed, forces_later(board_d, Nat.is_le(ld, ed), {==}, d))
+  Laws.linear_first_column_swap_impossible(board_a, board_b, earlier, later, on_a, on_b, on_c,
+    A.le_trans(ed, 1n+ed, ld, A.le_step(ed, ed, A.le_refl(ed)), Value.lt_succ_le(ed, ld, on_d)))
