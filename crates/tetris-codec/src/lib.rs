@@ -26,7 +26,7 @@
 //! assert!(COUNT > 0);
 //! assert_eq!(BYTES, u128::from(COUNT) * 8);
 //! let board = TetrisBoard::<{ StandardTetris::COLS }, { StandardTetris::ROWS }>::from_limbs([3, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-//! let id: u16 = CODEC.id(&board)?;
+//! let id = CODEC.id(&board)?;
 //! assert_eq!(CODEC.board_from_id(id)?, board);
 //! # Ok::<(), tetris_codec::Error>(())
 //! ```

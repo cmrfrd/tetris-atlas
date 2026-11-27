@@ -748,7 +748,7 @@ where
     }
 }
 
-/// Encoding and decoding with the configuration's automatically selected integer ID type.
+/// Encoding and decoding with IDs tied to this codec configuration.
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
 where
     GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
@@ -756,7 +756,7 @@ where
     /// Storage width of the selected integer, independent of packed `ID_BITS`.
     pub const ID_BYTES: usize = std::mem::size_of::<crate::BoardId<C, ROWS, MAX_HOLES>>();
 
-    /// Encodes using this configuration's smallest supported integer type.
+    /// Encodes a board into a range-checked ID belonging to this configuration.
     #[inline_conditioned]
     pub fn id(
         &self,
@@ -766,22 +766,16 @@ where
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
-        Self::narrow_id(self.id_u64(board)?)
+        crate::BoardId::try_from(self.id_u64(board)?)
     }
 
-    /// Encodes bottom-first rows using the selected integer type.
+    /// Encodes bottom-first rows into an ID belonging to this configuration.
     #[inline_conditioned]
     pub fn id_rows(&self, rows: &[u16; ROWS]) -> Result<crate::BoardId<C, ROWS, MAX_HOLES>, Error> {
-        Self::narrow_id(self.id_rows_u64(rows)?)
+        crate::BoardId::try_from(self.id_rows_u64(rows)?)
     }
 
-    /// Converts a validated ID into the configured native integer type.
-    #[inline_conditioned]
-    fn narrow_id(id: u64) -> Result<crate::BoardId<C, ROWS, MAX_HOLES>, Error> {
-        crate::BoardId::<C, ROWS, MAX_HOLES>::try_from(id).map_err(|_| Error::InvalidId)
-    }
-
-    /// Recovers the exact native board from this configuration's integer type.
+    /// Recovers the exact native board from an ID belonging to this configuration.
     #[inline_conditioned]
     pub fn board_from_id(
         &self,
@@ -794,7 +788,7 @@ where
         self.board_from_u64(id.into())
     }
 
-    /// Recovers bottom-first rows from this configuration's integer type.
+    /// Recovers bottom-first rows from an ID belonging to this configuration.
     #[inline_conditioned]
     pub fn rows_from_id(
         &self,

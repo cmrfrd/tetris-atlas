@@ -10,7 +10,7 @@ IDs fill the range `0..BOARD_COUNT` without gaps. The empty board has ID `0`.
                    decode
 ```
 
-The compiler builds the decision graph and selects the ID type.
+The compiler builds the decision graph and selects the ID backing integer.
 Runtime queries read shared tables and do not allocate memory.
 
 The codec rejects boards that break its rules. Some boards that pass these rules can still be unreachable during play.
@@ -32,7 +32,7 @@ fn main() -> Result<(), tetris_codec::Error> {
     const CODEC: Codec = Codec::new();
 
     let board = TetrisBoard::from_limbs([3, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
-    let id: u32 = CODEC.id(&board)?;
+    let id = CODEC.id(&board)?;
     let restored = CODEC.board_from_id(id)?;
 
     assert_eq!(restored, board);
@@ -66,7 +66,7 @@ Large hole limits can make compilation slow or exceed those limits.
 
 ## IDs and sizes
 
-The codec selects the smallest supported integer that holds every ID.
+Each ID wraps the smallest supported integer that holds every ID.
 For example, 256 boards need IDs `0..=255`, which fit in `u8`.
 
 ```text
@@ -77,15 +77,24 @@ For example, 256 boards need IDs `0..=255`, which fit in `u8`.
     BYTES = 1, 2, 4, or 8
              |
              v
-    BoardId = u8, u16, u32, or u64
+    u8, u16, u32, or u64
+             |
+             v
+    BoardId<C, ROWS, MAX_HOLES>
+    private integer + zero-sized marker
 ```
 
-`BoardId<C, ROWS, MAX_HOLES>` names that integer type.
+`BoardId<C, ROWS, MAX_HOLES>` ties the integer to one codec configuration.
 `board_id_type!(C, ROWS, MAX_HOLES)` names the same type.
-These are integer aliases. They do not prevent mixing IDs from configurations with the same integer type.
-Decoding checks the ID range.
+Rust rejects IDs from another game configuration, height cap, or hole limit, even when both IDs use `u32` storage.
+The wrapper has the same size and alignment as its backing integer.
 
-| Columns | Height cap | Hole cap | Boards | ID bits | ID type |
+Encoding creates valid IDs. `BoardId::try_from(raw_u64)` checks the configuration and the dense range before creating an ID.
+`id.get()` returns the backing integer. `u64::from(id)` returns its numeric value as `u64`.
+Both operations return a copy and provide no mutable access to the stored integer.
+Raw data still needs the correct configuration and encoding version when stored or read.
+
+| Columns | Height cap | Hole cap | Boards | ID bits | Backing integer |
 |---:|---:|---:|---:|---:|---|
 | 10 | 2 | 0 | 25,635 | 15 | `u16` |
 | 10 | 4 | 1 | 58,149,719 | 26 | `u32` |
@@ -94,12 +103,12 @@ Decoding checks the ID range.
 | 10 | 6 | 1 | 2,551,894,523 | 32 | `u32` |
 | 10 | 20 | 0 | 3,219,940,489,101 | 42 | `u64` |
 
-ID bits describe the minimum packed width. The native integer can use more bits.
+ID bits describe the minimum packed width. The backing integer can use more bits.
 For example, a 29-bit ID uses a four-byte `u32`.
 
 | API | Purpose |
 |---|---|
-| `id` / `board_from_id` | Convert native engine boards with the selected ID type. |
+| `id` / `board_from_id` | Convert native engine boards with configuration-specific IDs. |
 | `id_rows` / `rows_from_id` | Convert bottom-first `[u16; ROWS]` row masks. |
 | Methods ending in `_u64` | Convert with explicit `u64` IDs. |
 | `BOARD_COUNT` | Number of represented boards. |
@@ -182,7 +191,7 @@ The compiler constructs each required configuration. It does not construct every
 The packed node formats use different integer widths for child indices and branch counts.
 The graph selects a format that stores both without loss.
 `Decision` gives traversal code the same access to each format.
-`Source` supplies the graph data for packing. `IdConfig` selects the returned ID type from the board count.
+`Source` supplies the graph data for packing. `IdConfig` selects the backing integer from the board count.
 These traits connect compile-time data to the runtime API.
 
 The compiled tables retain the packed records and optional traversal arrays.
@@ -206,7 +215,7 @@ Its type supplies the shared tables. Creating another handle does not rebuild th
       |----------------->| rank board cells   |
       |                  |------------------->|
       |                  |<----- u64 rank ----|
-      |                  | convert ID type    |
+      |                  | wrap rank in ID    |
       |<---- Ok(id) -----|                    |
       |                  |                    |
       | board_from_id(id)|                    |
