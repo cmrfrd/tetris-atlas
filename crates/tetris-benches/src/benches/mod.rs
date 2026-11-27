@@ -2,7 +2,6 @@
 
 mod bag;
 mod bits;
-mod board_codec;
 mod expansion;
 mod game;
 mod heaps;

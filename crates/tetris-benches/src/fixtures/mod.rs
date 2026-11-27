@@ -1,6 +1,5 @@
 //! Deterministic input data and generators shared by benchmark collections.
 
-pub(crate) mod codec;
 pub(crate) mod game;
 pub(crate) mod utils;
 

@@ -1,7 +1,7 @@
 #![feature(generic_const_exprs)]
 #![allow(
     long_running_const_eval,
-    reason = "Bounded codec construction exceeds the default const evaluation threshold."
+    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
 )]
 
 use tetris_codec::BoardCodec;

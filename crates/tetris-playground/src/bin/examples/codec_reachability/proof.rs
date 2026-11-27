@@ -222,12 +222,6 @@ impl Prover {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "Fixtures use bounded board dimensions and case counts, or deliberately select low bits from deterministic random words."
-)]
 mod tests {
     use super::*;
 

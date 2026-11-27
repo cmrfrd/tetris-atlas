@@ -1,4 +1,4 @@
-//! Compile-time integer selection. Table generation does not choose Rust ID types.
+//! Compile-time selection of native board-ID integer types.
 //!
 //! The width predicate and bridge types must be public because they occur in the
 //! public `IdConfig::Id` definition. This module stays private; callers use `BoardId`.
@@ -113,20 +113,13 @@ macro_rules! board_id_type {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "Fixtures use bounded board dimensions and case counts, or deliberately select low bits from deterministic random words."
-)]
 mod tests {
-    use super::*;
+    use super::{BoardId, id_bytes};
     use crate::{BoardCodec, board::tests::Game};
     use tetris_game::StandardTetris;
 
     #[test]
     fn integer_selection_handles_exact_capacity_boundaries() {
-        use crate::id::id_bytes;
         for (count, bytes) in [
             (1, 1),
             (u8::MAX as u64, 1),

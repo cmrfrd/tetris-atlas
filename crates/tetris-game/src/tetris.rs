@@ -345,7 +345,7 @@ impl TetrisPiece {
     #[must_use]
     #[allow(
         clippy::cast_possible_truncation,
-        reason = "Piece widths are at most four; orientation and placement counts are compile-time bounded by their packed u8 representation, and sampled indices stay within those catalogs."
+        reason = "Piece widths are at most four, so the returned width fits u8."
     )]
     pub const fn shape_cols(&self, rotation: Rotation) -> ([BackingColType; 4], u8) {
         let mut cols = [0; 4];

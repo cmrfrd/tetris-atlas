@@ -449,9 +449,7 @@ pub(crate) fn state_lookup(keys: &[StateKey]) -> (StateMap, Vec<StateKey>) {
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "Fixture casts use explicitly bounded board dimensions and case counts, or deliberately extract test bits."
+    reason = "Fixture indices fit u32, and bag membership counts fit u8."
 )]
 mod tests {
     use super::*;

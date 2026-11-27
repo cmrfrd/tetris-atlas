@@ -1,12 +1,17 @@
 //! Declare and register benchmark callbacks together.
 
+/// A benchmark callback registered with the suite.
 pub struct Benchmark {
-    pub(crate) name: &'static str,
+    /// Unique declaration name used to order callbacks.
+    pub name: &'static str,
+
+    /// Runs the collection with the supplied Criterion configuration.
     pub run: fn(&mut criterion::Criterion),
 }
 
 inventory::collect!(Benchmark);
 
+/// Returns registered callbacks in declaration-name order.
 pub fn registered() -> Vec<&'static Benchmark> {
     let mut benchmarks: Vec<_> = inventory::iter::<Benchmark>.into_iter().collect();
     benchmarks.sort_unstable_by_key(|benchmark| benchmark.name);
@@ -19,7 +24,9 @@ pub fn registered() -> Vec<&'static Benchmark> {
     benchmarks
 }
 
-// Attributes apply to the callback and its registration as one declaration.
+/// Declares a benchmark callback and registers it with the suite.
+/// Attributes apply to both the callback and its registration.
+#[macro_export]
 macro_rules! tetris_bench {
     ($(#[$meta:meta])* fn $name:ident($context:ident: $context_type:ty) $body:block) => {
         $(#[$meta])*

@@ -74,10 +74,6 @@ impl Sources {
             codec: fingerprint(&[
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/arithmetic.rs"
-                )),
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/decision.rs"
                 )),
                 include_bytes!(concat!(
@@ -462,12 +458,6 @@ pub fn verify(directory: &Path, prover: &Prover, recheck_engine: bool) -> Result
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "Fixtures use bounded board dimensions and case counts, or deliberately select low bits from deterministic random words."
-)]
 mod tests {
     use super::*;
 

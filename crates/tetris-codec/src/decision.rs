@@ -1,15 +1,25 @@
 //! Rule-derived, reduced decision diagram. All construction runs in const evaluation.
 #![allow(
     long_running_const_eval,
-    reason = "Bounded codec graph construction may exceed the const evaluator progress threshold."
+    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
 )]
 
 use crate::board::{
     MediumNode, Nodes, PREFIX_BITS, PrefixJump, SmallNode, WideNode, occupancy_modulus,
 };
-use crate::{CompiledConfig, Dimensions, Tables, arithmetic, private};
+use crate::{CompiledConfig, Dimensions, Tables, private};
 use tetris_game::{Rotation, TetrisPiece};
 
+/// Largest width whose canonical engine placement catalog fits in a byte.
+pub(crate) const MAX_COLS: usize = 14;
+
+/// Scratch entries covering every cell in the symbolic dimension range.
+const MAX_VARS: usize = MAX_COLS * 31;
+
+/// A construction node whose child edges may be complemented.
+///
+/// An edge stores the node index above its low complement bit. Edges 0 and 1
+/// represent false and true; nonterminal children refer to earlier nodes.
 #[derive(Clone, Copy)]
 struct Raw {
     var: u16,
@@ -25,6 +35,10 @@ impl Raw {
     };
 }
 
+/// A counted node after complemented edges have been expanded into direct indices.
+///
+/// Indices 0 and 1 are the false and true terminals. `zero_count` includes any
+/// free variables skipped between this decision and its zero-branch child.
 #[derive(Clone, Copy)]
 pub(crate) struct Node {
     pub zero: u32,
@@ -42,43 +56,68 @@ impl Node {
     };
 }
 
-/// Returns the bounded symbolic node capacity for these dimensions.
-pub const fn capacity(c: usize, r: usize, h: usize) -> usize {
-    assert!(r >= 2, "codec requires at least two rows");
+/// Estimates symbolic workspace size, clamped to the construction node budget.
+///
+/// This is scratch capacity, not the number of admitted boards. The builder
+/// checks actual node usage; an estimate above the budget still permits a build.
+pub const fn capacity(cols: usize, rows: usize, max_holes: usize) -> usize {
+    // Validate geometry before estimating scratch storage.
+    assert!(rows >= 2, "codec requires at least two rows");
     assert!(
-        c >= 1 && c <= 12 && r <= 31,
+        cols >= 1 && cols <= MAX_COLS && rows <= 31,
         "codec dimensions out of range"
     );
 
-    let h = if h < c * (r - 1) { h } else { c * (r - 1) };
-    let width = if c > 6 { 1 << (c - 6) } else { 1 };
-    let complexity = if h >= 4 { 2 } else { 1 };
-    let n = (c * r * (h + 1) * 32 * width * complexity).next_power_of_two();
-    let minimum = if c > 4 && r >= 3 { 32768 } else { 8192 };
-    let n = if n < minimum { minimum } else { n };
-    assert!(
-        n <= 1_048_576,
-        "codec exceeds the symbolic workspace budget"
-    );
-    n
+    // Budgets above the maximum possible hole count need no extra storage.
+    let holes = if max_holes < cols * (rows - 1) {
+        max_holes
+    } else {
+        cols * (rows - 1)
+    };
+
+    // Scale the estimate for wider boards and larger hole budgets.
+    let width_scale = if cols > 6 { 1 << (cols - 6) } else { 1 };
+    let hole_scale = if holes >= 4 {
+        4
+    } else if holes >= 3 {
+        2
+    } else {
+        1
+    };
+
+    let estimate = (cols * rows * (holes + 1) * 32 * width_scale * hole_scale).next_power_of_two();
+    let minimum = if cols > 4 && rows >= 3 { 32_768 } else { 8_192 };
+    let capacity = if estimate < minimum {
+        minimum
+    } else {
+        estimate
+    };
+
+    // An estimate above the budget does not establish that the actual diagram is too large.
+    // Attempt construction within the budget; node insertion checks the actual capacity.
+    if capacity > 1_048_576 {
+        1_048_576
+    } else {
+        capacity
+    }
 }
 
 /// Returns the size of the symbolic unique-node hash table.
-pub const fn slots(c: usize, r: usize, h: usize) -> usize {
-    capacity(c, r, h) * 2
+pub const fn slots(cols: usize, rows: usize, max_holes: usize) -> usize {
+    capacity(cols, rows, max_holes) * 2
 }
 
 /// Mixes a node key for indexing a power-of-two hash table.
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "Hash indexing intentionally retains the low bits of the target pointer width."
+    reason = "The shifted product fits in 32 bits; hash indexing permits truncation on narrower targets."
 )]
-const fn mix(mut x: u64) -> usize {
-    x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-    x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
-    (x ^ (x >> 31)) as usize
+const fn mix(x: u64) -> usize {
+    // Use upper product bits to mix nearby keys without a multi-round finalizer.
+    (x.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32) as usize
 }
 
+/// A suspended intersection with its zero-branch result and one-branch inputs.
 #[derive(Clone, Copy)]
 struct Frame {
     key: u64,
@@ -100,28 +139,34 @@ impl Frame {
     };
 }
 
+/// Owns the scratch graph and caches used during symbolic construction.
 struct Builder<const N: usize, const M: usize> {
     nodes: [Raw; N],
     len: usize,
     unique: [u32; M],
+
+    // Memoized intersections require both a complete key and the current epoch.
     keys: [u64; M],
     values: [u32; M],
     stamps: [u32; M],
     epoch: u32,
-    cached: usize,
+
     map: [u32; N],
     cols: usize,
     rows: usize,
-    frames: [Frame; 373],
+
+    // Positive literal edges use zero as empty and stay valid until collection.
+    literals: [u32; MAX_VARS],
+    frames: [Frame; MAX_VARS + 1],
 }
 
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "The bounded workspace holds at most 2^20 nodes and board variables are below 12 * 31; node indices fit u32 and variables fit u16."
+    reason = "Bounded nodes fit u32 even with a complement bit; cell indices fit u16."
 )]
 impl<const N: usize, const M: usize> Builder<N, M> {
     /// Creates an empty symbolic builder for the requested dimensions.
-    const fn new(c: usize, r: usize) -> Self {
+    const fn new(cols: usize, rows: usize) -> Self {
         Self {
             nodes: [Raw::EMPTY; N],
             len: 1,
@@ -130,29 +175,27 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             values: [0; M],
             stamps: [0; M],
             epoch: 1,
-            cached: 0,
             map: [0; N],
-            cols: c,
-            rows: r,
-            frames: [Frame::EMPTY; 373],
+            cols,
+            rows,
+            literals: [0; MAX_VARS],
+            frames: [Frame::EMPTY; MAX_VARS + 1],
         }
-    }
-
-    /// Clears memoized Boolean operations without discarding live nodes.
-    const fn clear_cache(&mut self) {
-        self.epoch += 1;
-        self.cached = 0;
     }
 
     /// Interns a decision node, reducing identical branches.
     const fn node(&mut self, var: u16, zero: u32, one: u32) -> u32 {
+        // Skip a decision when both cell values lead to the same result.
         if zero == one {
             return zero;
         }
 
+        // Normalize the zero edge so a node and its complement share one record.
         let sign = zero & 1;
         let zero = zero ^ sign;
         let one = one ^ sign;
+
+        // Reuse an identical node, probing past unrelated hash collisions.
         let mut at =
             mix(((zero as u64) << 32 | one as u64) ^ (var as u64).wrapping_mul(0x9e3779b97f4a7c15))
                 & (M - 1);
@@ -165,6 +208,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             at = (at + 1) & (M - 1);
         }
 
+        // Insert a new canonical record and restore the requested complement bit.
         assert!(self.len < N, "codec rule diagram exceeds node budget");
 
         let i = self.len;
@@ -176,10 +220,12 @@ impl<const N: usize, const M: usize> Builder<N, M> {
 
     /// Computes the intersection of two symbolic board languages.
     const fn and(&mut self, mut a: u32, mut b: u32) -> u32 {
+        // Use explicit frames to evaluate intersections without recursive calls.
         let mut depth = 0;
         let mut returning = false;
         let mut result = 0;
         loop {
+            // Resume the parent after finishing one of its branches.
             if returning {
                 if depth == 0 {
                     return result;
@@ -187,6 +233,8 @@ impl<const N: usize, const M: usize> Builder<N, M> {
 
                 let at = depth - 1;
                 let frame = self.frames[at];
+
+                // Save the zero result first, then combine both completed branches.
                 if !frame.returning_high {
                     self.frames[at].low = result;
                     self.frames[at].returning_high = true;
@@ -195,27 +243,19 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                     returning = false;
                 } else {
                     result = self.node(frame.var, frame.low, result);
-                    if self.cached >= M * 3 / 4 {
-                        self.clear_cache();
-                    }
 
-                    let mut at = mix(frame.key) & (M - 1);
-                    while self.stamps[at] == self.epoch && self.keys[at] != frame.key {
-                        at = (at + 1) & (M - 1);
-                    }
-
-                    if self.stamps[at] != self.epoch {
-                        self.cached += 1;
-                    }
-
+                    // Collisions replace a hint; only a complete key match is a hit.
+                    let at = mix(frame.key) & (M - 1);
                     self.stamps[at] = self.epoch;
                     self.keys[at] = frame.key;
                     self.values[at] = result;
+
                     depth -= 1;
                 }
                 continue;
             }
 
+            // Resolve terminal, identical, and complementary inputs immediately.
             if a == 0 || b == 0 {
                 result = 0;
                 returning = true;
@@ -240,27 +280,23 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                 continue;
             }
 
+            // Canonicalize the input pair because intersection is commutative.
             if a > b {
                 let t = a;
                 a = b;
                 b = t;
             }
 
+            // Reuse a result only when both the full key and cache epoch match.
             let key = (a as u64) << 32 | b as u64;
-            let mut at = mix(key) & (M - 1);
-            while self.stamps[at] == self.epoch {
-                if self.keys[at] == key {
-                    break;
-                }
-                at = (at + 1) & (M - 1);
-            }
-
-            if self.stamps[at] == self.epoch {
+            let at = mix(key) & (M - 1);
+            if self.stamps[at] == self.epoch && self.keys[at] == key {
                 result = self.values[at];
                 returning = true;
                 continue;
             }
 
+            // Split both inputs at the earliest variable, preserving complement bits.
             let an = self.nodes[(a / 2) as usize];
             let bn = self.nodes[(b / 2) as usize];
             let var = if an.var < bn.var { an.var } else { bn.var };
@@ -276,6 +312,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                 (b, b)
             };
 
+            // Save the one-branch inputs and evaluate the zero branch first.
             assert!(depth < self.frames.len());
             self.frames[depth] = Frame {
                 key,
@@ -293,18 +330,32 @@ impl<const N: usize, const M: usize> Builder<N, M> {
 
     /// Computes the union of two symbolic board languages.
     const fn or(&mut self, a: u32, b: u32) -> u32 {
+        // De Morgan's law reuses intersection with complemented edges.
         self.and(a ^ 1, b ^ 1) ^ 1
     }
 
     /// Returns the Boolean variable for one board cell.
     const fn bit(&mut self, x: usize, y: usize) -> u32 {
-        self.node((x * self.rows + self.rows - 1 - y) as u16, 0, 1)
+        // Order cells by column, visiting each column from top to bottom.
+        let var = x * self.rows + self.rows - 1 - y;
+        let cached = self.literals[var];
+        if cached != 0 {
+            return cached;
+        }
+
+        // Intern a positive cell literal and cache it until the next collection.
+        let edge = self.node(var as u16, 0, 1);
+        self.literals[var] = edge;
+        edge
     }
 
-    /// Builds the predicate that a row is entirely occupied or entirely empty.
+    /// Tests whether all cells are occupied (`all`) or at least one cell is occupied.
     const fn row(&mut self, y: usize, all: bool) -> u32 {
+        // Start with the identity for intersection (all) or union (any).
         let mut f = if all { 1 } else { 0 };
         let mut x = 0;
+
+        // Combine the occupancy predicates across this row.
         while x < self.cols {
             let b = self.bit(x, y);
             f = if all { self.and(f, b) } else { self.or(f, b) };
@@ -317,12 +368,11 @@ impl<const N: usize, const M: usize> Builder<N, M> {
     /// Compacts nodes reachable from two roots and returns their relocated indices.
     const fn collect(&mut self, a: u32, b: u32) -> (u32, u32) {
         let old_len = self.len;
-        let mut i = 0;
-        while i < old_len {
-            self.map[i] = 0;
-            i += 1;
-        }
 
+        // Bulk initialization avoids interpreting a separate write for every entry.
+        self.map = [0; N];
+
+        // Keep both roots, then mark their descendants in reverse construction order.
         if a >= 2 {
             self.map[(a / 2) as usize] = 1;
         }
@@ -331,7 +381,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             self.map[(b / 2) as usize] = 1;
         }
 
-        i = old_len;
+        let mut i = old_len;
         while i > 1 {
             i -= 1;
             if self.map[i] != 0 {
@@ -346,6 +396,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             }
         }
 
+        // Copy live nodes forward and relocate children before their parents.
         let mut len = 1;
         i = 1;
         while i < old_len {
@@ -362,6 +413,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             i += 1;
         }
 
+        // Relocate the roots while preserving their complement bits.
         let a = self.map[(a / 2) as usize] ^ (a & 1);
         let b = self.map[(b / 2) as usize] ^ (b & 1);
         self.len = len;
@@ -369,6 +421,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         // Bulk initialization avoids interpreting a slot-by-slot clearing loop in const evaluation.
         self.unique = [0; M];
 
+        // Rebuild the unique-node table using the compacted indices.
         i = 1;
         while i < len {
             let n = self.nodes[i];
@@ -383,12 +436,15 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             i += 1;
         }
 
-        self.clear_cache();
+        // Relocated edges invalidate both cached literals and memoized intersections.
+        self.literals = [0; MAX_VARS];
+        self.epoch += 1;
         (a, b)
     }
 
     /// Builds the structural board language for the given hole budget.
     const fn carrier(&mut self, holes: usize) -> u32 {
+        // Track occupied-cell counts modulo the placement and row-clear constraint.
         let modulus = occupancy_modulus(self.cols);
         let mut residues = [0; 4];
         residues[0] = 1;
@@ -406,13 +462,14 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         let mut f = residues[0];
 
         // Threshold q means at least q holes. Update backwards so each hole is counted once.
-        let mut thresholds = [0u32; 373];
+        let mut thresholds = [0u32; MAX_VARS + 1];
         thresholds[0] = 1;
         if holes < self.cols * (self.rows - 1) {
             let mut x = 0;
             while x < self.cols {
                 let mut y = 0;
                 while y + 1 < self.rows {
+                    // An empty cell is a hole when its column has an occupied cell above.
                     let mut above = 0;
                     let mut z = y + 1;
                     while z < self.rows {
@@ -433,11 +490,16 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                 }
                 x += 1;
             }
+
+            // Reject boards reaching the first forbidden hole threshold.
             f = self.and(f, thresholds[holes + 1] ^ 1);
         }
 
+        // Solid columns have no internal empty rows, and a full row implies a full floor.
+        let checked_rows = if holes == 0 { 1 } else { self.rows };
         let mut y = 0;
-        while y < self.rows {
+        while y < checked_rows {
+            // Reject uncleared full rows and gaps between nonempty rows.
             let full = self.row(y, true);
             f = self.and(f, full ^ 1);
             if y > 0 {
@@ -452,13 +514,21 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         // At width three a full L/J row above the cap can clear while leaving
         // a new unsupported cell beside an existing unsupported top run.
         // At width four the only such full row is an I, which clears entirely.
-        if self.cols >= 4 {
+        // Each unsupported top cell needs its own hole, so one hole cannot violate the limit.
+        if self.cols >= 4 && holes > 1 {
             let mut unsupported = [0u32; 2];
             let mut long = 0;
             let mut a = 0;
             while a < self.cols {
+                // Every unsupported cell consumes a distinct hole below the cap.
+                let limit = if holes < self.cols - a {
+                    a + holes
+                } else {
+                    self.cols
+                };
                 let mut end = a + 1;
-                while end <= self.cols {
+                while end <= limit {
+                    // Describe one maximal top run with no occupied cell directly below.
                     let mut term = 1;
                     let mut x = a;
                     let mut below = 0;
@@ -480,6 +550,8 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                         term = self.and(term, b ^ 1);
                     }
                     term = self.and(term, below ^ 1);
+
+                    // Track runs that are too long or occur more than once.
                     if end - a > 3 {
                         long = self.or(long, term);
                     } else {
@@ -491,6 +563,8 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                 }
                 a += 1;
             }
+
+            // Exclude the unsupported-run patterns forbidden by capped play.
             f = self.and(f, long ^ 1);
             f = self.and(f, unsupported[1] ^ 1);
         }
@@ -499,7 +573,8 @@ impl<const N: usize, const M: usize> Builder<N, M> {
     }
 
     /// Builds the predicate for a legal zero-clear predecessor with this footprint.
-    const fn removable(&mut self, cells: &[u32; 12]) -> u32 {
+    const fn removable(&mut self, cells: &[u32; MAX_COLS]) -> u32 {
+        // Match the piece footprint and empty space above it in each used column.
         let mut term = 1;
         let mut support = 0;
         let mut floor = false;
@@ -509,6 +584,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             let col = cells[x];
             occupied_rows |= col;
             if col != 0 {
+                // A resting piece touches the floor or has support below a used column.
                 let low = col.trailing_zeros() as usize;
                 floor |= low == 0;
                 if low > 0 {
@@ -526,6 +602,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             x += 1;
         }
 
+        // Require support only when the footprint does not touch the floor.
         if !floor {
             term = self.and(term, support);
         }
@@ -552,13 +629,112 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         term
     }
 
-    /// Removes boards that violate the proved capped-history predecessor condition.
+    /// Matches one column against an exact playable-cell mask.
+    const fn column_pattern(&mut self, x: usize, mask: u32) -> u32 {
+        // Require every playable cell in this column to match the mask.
+        let mut term = 1;
+        let mut y = 0;
+        while y < self.rows {
+            let bit = self.bit(x, y);
+            term = self.and(term, if mask & (1 << y) == 0 { bit ^ 1 } else { bit });
+            y += 1;
+        }
+
+        term
+    }
+
+    /// Builds the isolated cap-column family with exactly one hole.
+    ///
+    /// Cap columns are nonadjacent. The hole lies above the floor in the top four rows; every
+    /// other column is solid and reaches at most the hole row or exactly the cap.
+    /// A zero-clear predecessor remains in this family, so it cannot originate
+    /// from the empty board.
+    const fn isolated_cap_family(&mut self) -> u32 {
+        // State bits track cap adjacency, the unique hole, and another cap column.
+        const PREVIOUS_CAP: usize = 1;
+        const HOLE_USED: usize = 2;
+        const OTHER_CAP_USED: usize = 4;
+
+        // Union the family over eligible hole rows near the height cap.
+        let mut excluded = 0;
+        let mut y = if self.rows > 5 { self.rows - 4 } else { 1 };
+        while y + 1 < self.rows {
+            let mut states = [0; 8];
+            states[0] = 1;
+            let mut x = 0;
+            while x < self.cols {
+                // Build the allowed low, solid-cap, and one-hole column patterns.
+                let mut low = 0;
+                let mut height = 0;
+                while height <= y {
+                    let column = self.column_pattern(x, (1 << height) - 1);
+                    low = self.or(low, column);
+                    height += 1;
+                }
+
+                let cap = self.column_pattern(x, (1 << self.rows) - 1);
+                let hole = self.column_pattern(x, ((1 << self.rows) - 1) ^ (1 << y));
+                let mut next = [0; 8];
+
+                // Extend each partial board while enforcing nonadjacent cap columns.
+                let mut state = 0;
+                while state < 8 {
+                    if states[state] != 0 {
+                        let lower = self.and(states[state], low);
+                        next[state & !PREVIOUS_CAP] = self.or(next[state & !PREVIOUS_CAP], lower);
+                        if state & PREVIOUS_CAP == 0 {
+                            let solid = self.and(states[state], cap);
+                            next[state | PREVIOUS_CAP | OTHER_CAP_USED] =
+                                self.or(next[state | PREVIOUS_CAP | OTHER_CAP_USED], solid);
+                            if state & HOLE_USED == 0 {
+                                let distinguished = self.and(states[state], hole);
+                                next[state | PREVIOUS_CAP | HOLE_USED] =
+                                    self.or(next[state | PREVIOUS_CAP | HOLE_USED], distinguished);
+                            }
+                        }
+                    }
+                    state += 1;
+                }
+                states = next;
+                x += 1;
+            }
+
+            // Keep completed boards with exactly one hole and at least two cap columns.
+            let family = self.or(
+                states[HOLE_USED | OTHER_CAP_USED],
+                states[PREVIOUS_CAP | HOLE_USED | OTHER_CAP_USED],
+            );
+            excluded = self.or(excluded, family);
+            y += 1;
+        }
+
+        excluded
+    }
+
+    /// Applies the shared structural, impossible-family and predecessor restrictions.
     const fn rules(&mut self, holes: usize) -> u32 {
+        // Start with structural constraints and remove the isolated cap family.
         let mut carrier = self.carrier(holes);
-        if self.cols <= 4 || self.rows > 28 {
+        if self.cols > 4 && self.rows >= 4 && self.rows <= 28 && holes > 0 {
+            carrier = self.collect(carrier, 0).0;
+            let excluded = self.isolated_cap_family();
+            carrier = self.and(carrier, excluded ^ 1);
+            carrier = self.collect(carrier, 0).0;
+        }
+
+        // With at most one hole, a separated cap has a solid column whose top four
+        // cells form a removable I. A nonempty predecessor follows from the other
+        // cap columns or the isolated-family exclusion. At height four, the sole
+        // exception has seven cells and a floor hole; even widths reject its parity.
+        let simple_predecessor =
+            self.rows >= 4 && holes <= 1 && (holes == 0 || self.rows > 4 || self.cols & 1 == 0);
+
+        // Skip predecessor filtering outside its domain or when it is redundant.
+        if self.cols <= 4 || self.rows > 28 || simple_predecessor {
             return self.collect(carrier, 0).0;
         }
 
+        // Identify boards with at least two separated occupied runs at the cap.
         let mut prev = 0;
         let mut one = 0;
         let mut two = 0;
@@ -573,13 +749,15 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             x += 1;
         }
 
+        // Treat those boards as candidates for exclusion until a predecessor is found.
         let mut bad = self.and(carrier, two);
         let roots = self.collect(carrier, bad);
         carrier = roots.0;
         bad = roots.1;
         let pieces = TetrisPiece::all();
         let mut pass = 0;
-        let mut since_collect = 0;
+        let mut batch_len = 0;
+        let mut covered = 0;
 
         // Vertical I first: it proves removability cheaply for many solid columns.
         while pass < 2 && bad != 0 {
@@ -594,6 +772,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                     let height = piece.height(rotation_value) as usize;
                     let vertical = width == 1 && height == 4;
                     if width <= self.cols && height <= self.rows && vertical == (pass == 0) {
+                        // Normalize engine masks and check the geometry used by the rule.
                         let mut shift = 32;
                         let mut i = 0;
                         let mut cells = 0;
@@ -636,12 +815,13 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                             yy += 1;
                         }
 
+                        // Try every fitting translation as a removable last-piece footprint.
                         let mut dy = self.rows - height + 1;
                         while dy > 0 && bad != 0 {
                             dy -= 1;
                             let mut dx = 0;
                             while dx + width <= self.cols && bad != 0 {
-                                let mut shape = [0; 12];
+                                let mut shape = [0; MAX_COLS];
                                 i = 0;
                                 while i < width {
                                     shape[dx + i] = (raw[i] >> shift) << dy;
@@ -649,13 +829,17 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                                 }
 
                                 let possible = self.removable(&shape);
-                                bad = self.and(bad, possible ^ 1);
-                                since_collect += 1;
-                                if since_collect == 16 {
+                                covered = self.or(covered, possible);
+                                batch_len += 1;
+
+                                // Intersect the large language once per batch of small predicates.
+                                if batch_len == 16 || self.len >= N / 2 {
+                                    bad = self.and(bad, covered ^ 1);
+                                    covered = 0;
                                     let roots = self.collect(carrier, bad);
                                     carrier = roots.0;
                                     bad = roots.1;
-                                    since_collect = 0;
+                                    batch_len = 0;
                                 }
                                 dx += 1;
                             }
@@ -668,12 +852,18 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             pass += 1;
         }
 
+        // Apply the final batch and remove candidates with no matching predecessor.
+        bad = self.and(bad, covered ^ 1);
         let roots = self.collect(carrier, bad);
         let result = self.and(roots.0, roots.1 ^ 1);
         self.collect(result, 0).0
     }
 }
 
+/// A counted diagram with reserved terminal slots and a live prefix of node storage.
+///
+/// Only `nodes[..len]` are used. Remaining entries are construction workspace;
+/// runtime packing retains the live records and any required auxiliary tables.
 pub struct Diagram<const N: usize> {
     pub nodes: [Node; N],
     pub len: usize,
@@ -684,7 +874,7 @@ pub struct Diagram<const N: usize> {
 /// Counts satisfying assignments, including skipped board variables.
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "The preceding assertion checks that the shifted u128 count fits u64."
+    reason = "The shifted u128 count is checked against u64::MAX before narrowing."
 )]
 const fn assignments<const N: usize>(
     diagram: &Diagram<N>,
@@ -693,10 +883,12 @@ const fn assignments<const N: usize>(
     level: usize,
     vars: usize,
 ) -> u64 {
+    // The false terminal accepts no assignments, regardless of skipped variables.
     if edge == 0 {
         return 0;
     }
 
+    // Each skipped variable doubles the stored suffix count.
     let (count, free) = if edge == 1 {
         (1, vars - level)
     } else {
@@ -708,6 +900,7 @@ const fn assignments<const N: usize>(
 
     assert!(free < 64, "codec count exceeds u64");
 
+    // Check the expanded count before narrowing it to the public u64 range.
     let v = (count as u128) << free;
     assert!(v <= u64::MAX as u128, "codec count exceeds u64");
     v as u64
@@ -719,13 +912,20 @@ const fn assignments<const N: usize>(
     reason = "Workspace indices fit u32; every u128 completion total is checked against u64::MAX before narrowing."
 )]
 pub const fn build<const N: usize, const M: usize, const OUT: usize>(
-    c: usize,
-    r: usize,
-    h: usize,
+    cols: usize,
+    rows: usize,
+    max_holes: usize,
 ) -> Diagram<OUT> {
-    let holes = if h < c * (r - 1) { h } else { c * (r - 1) };
-    let mut b = Builder::<N, M>::new(c, r);
-    let root = b.rules(holes);
+    // Construct the symbolic rule predicate with a geometry-bounded hole budget.
+    let holes = if max_holes < cols * (rows - 1) {
+        max_holes
+    } else {
+        cols * (rows - 1)
+    };
+    let mut builder = Builder::<N, M>::new(cols, rows);
+    let root = builder.rules(holes);
+
+    // Reserve separate false and true terminals in the runtime diagram.
     let mut result = Diagram {
         nodes: [Node::EMPTY; OUT],
         len: 2,
@@ -733,15 +933,16 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
         count: 0,
     };
 
+    // Mark reachable positive and complemented forms before expanding either.
     let mut seen = [0u8; N];
     if root >= 2 {
         seen[(root / 2) as usize] |= 1 << (root & 1);
     }
 
-    let mut at = b.len;
+    let mut at = builder.len;
     while at > 1 {
         at -= 1;
-        let node = b.nodes[at];
+        let node = builder.nodes[at];
         let mut sign = 0;
         while sign < 2 {
             if seen[at] & (1 << sign) != 0 {
@@ -759,21 +960,24 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
         }
     }
 
+    // Expand live edge forms into direct nodes and count their suffix assignments.
     let mut map = [0u32; OUT];
     map[1] = 1;
     let mut totals = [0u64; OUT];
     totals[1] = 1;
     let mut i = 1;
-    while i < b.len {
+    while i < builder.len {
         let mut sign = 0;
         while sign < 2 {
             if seen[i] & (1 << sign) != 0 {
-                let n = b.nodes[i];
-                let zero = map[(n.zero ^ sign) as usize];
-                let one = map[(n.one ^ sign) as usize];
-                let z = assignments(&result, &totals, zero, n.var as usize + 1, c * r);
-                let o = assignments(&result, &totals, one, n.var as usize + 1, c * r);
-                let count = z as u128 + o as u128;
+                let node = builder.nodes[i];
+                let zero = map[(node.zero ^ sign) as usize];
+                let one = map[(node.one ^ sign) as usize];
+                let zero_count =
+                    assignments(&result, &totals, zero, node.var as usize + 1, cols * rows);
+                let one_count =
+                    assignments(&result, &totals, one, node.var as usize + 1, cols * rows);
+                let count = zero_count as u128 + one_count as u128;
                 assert!(count <= u64::MAX as u128, "codec count exceeds u64");
 
                 let at = result.len;
@@ -782,8 +986,8 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
                 result.nodes[at] = Node {
                     zero,
                     one,
-                    zero_count: z,
-                    var: n.var,
+                    zero_count,
+                    var: node.var,
                 };
                 totals[at] = count as u64;
                 map[i * 2 + sign as usize] = at as u32;
@@ -792,24 +996,27 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
         }
         i += 1;
     }
+
+    // Include any variables skipped before the root in the total board count.
     result.root = map[root as usize];
-    result.count = assignments(&result, &totals, result.root, 0, c * r);
+    result.count = assignments(&result, &totals, result.root, 0, cols * rows);
     assert!(result.count > 0);
 
-    if occupancy_modulus(c) > 1 {
+    // Residue-constrained diagrams must visit every variable on accepting paths.
+    if occupancy_modulus(cols) > 1 {
         assert!(result.root >= 2 && result.nodes[result.root as usize].var == 0);
 
         let mut at = 2;
         while at < result.len {
-            let n = result.nodes[at];
-            let children = [n.zero, n.one];
+            let node = result.nodes[at];
+            let children = [node.zero, node.one];
             let mut j = 0;
             while j < 2 {
                 let child = children[j];
                 if child == 1 {
-                    assert!(n.var as usize + 1 == c * r);
+                    assert!(node.var as usize + 1 == cols * rows);
                 } else if child > 1 {
-                    assert!(result.nodes[child as usize].var == n.var + 1);
+                    assert!(result.nodes[child as usize].var == node.var + 1);
                 }
                 j += 1;
             }
@@ -820,6 +1027,7 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
     result
 }
 
+/// Shares one uncompressed diagram across the count and storage projections.
 pub struct Configuration<const C: usize, const R: usize, const H: usize>;
 
 impl<const C: usize, const R: usize, const H: usize> Configuration<C, R, H>
@@ -828,30 +1036,33 @@ where
     [(); slots(C, R, H)]:,
     [(); capacity(C, R, H) * 2]:,
 {
-    // Generic-const normalization can visit GRAPH even when Source selects arithmetic.
-    // Guard construction here too, so those configurations never run the graph builder.
-    pub const GRAPH: Diagram<{ capacity(C, R, H) * 2 }> = if arithmetic::applies(C, R, H) {
-        Diagram {
-            nodes: [Node::EMPTY; capacity(C, R, H) * 2],
-            len: 0,
-            root: 0,
-            count: arithmetic::board_count(R),
-        }
-    } else {
-        build::<{ capacity(C, R, H) }, { slots(C, R, H) }, { capacity(C, R, H) * 2 }>(C, R, H)
-    };
+    /// The rule-derived diagram before runtime records are packed.
+    pub const GRAPH: Diagram<{ capacity(C, R, H) * 2 }> =
+        build::<{ capacity(C, R, H) }, { slots(C, R, H) }, { capacity(C, R, H) * 2 }>(C, R, H);
 }
 
+/// Projects a shared diagram into the lengths and data needed for runtime packing.
 pub(crate) trait Source: private::Sealed {
+    /// Hole budget clamped to the configured geometry.
     const HOLES: usize;
+    /// Uncompressed node storage, including entries beyond the live prefix.
     const NODES: &'static [Node];
+    /// Live record count, including the two reserved terminal slots.
     const LEN: usize;
+    /// Direct index of the root decision or terminal.
     const ROOT: u32;
+    /// Number of assignments accepted by the root.
     const COUNT: u64;
+
+    /// Live record count when u16 children and counts are selected; otherwise zero.
     const SMALL: usize;
+    /// Live record count when u16 children and u32 counts are selected; otherwise zero.
     const MEDIUM: usize;
+    /// Live record count when u32 children and u64 counts are selected; otherwise zero.
     const WIDE: usize;
+    /// Decision-level entries needed when variables can be skipped; otherwise zero.
     const LEVELS: usize;
+    /// Encoding-prefix entries when the prefix optimization applies; otherwise zero.
     const PREFIX: usize;
 }
 
@@ -864,29 +1075,11 @@ where
     [(); capacity(C, R, H) * 2]:,
 {
     const HOLES: usize = if H < C * (R - 1) { H } else { C * (R - 1) };
-    const NODES: &'static [Node] = if arithmetic::applies(C, R, H) {
-        &[]
-    } else {
-        &Configuration::<C, R, H>::GRAPH.nodes
-    };
 
-    const LEN: usize = if arithmetic::applies(C, R, H) {
-        0
-    } else {
-        Configuration::<C, R, H>::GRAPH.len
-    };
-
-    const ROOT: u32 = if arithmetic::applies(C, R, H) {
-        0
-    } else {
-        Configuration::<C, R, H>::GRAPH.root
-    };
-
-    const COUNT: u64 = if arithmetic::applies(C, R, H) {
-        arithmetic::board_count(R)
-    } else {
-        Configuration::<C, R, H>::GRAPH.count
-    };
+    const NODES: &'static [Node] = &Configuration::<C, R, H>::GRAPH.nodes;
+    const LEN: usize = Configuration::<C, R, H>::GRAPH.len;
+    const ROOT: u32 = Configuration::<C, R, H>::GRAPH.root;
+    const COUNT: u64 = Configuration::<C, R, H>::GRAPH.count;
 
     const SMALL: usize = if storage_kind(Self::LEN, Self::COUNT) == 0 {
         Self::LEN
@@ -906,15 +1099,12 @@ where
         0
     };
 
-    const PREFIX: usize = if occupancy_modulus(C) > 1
-        && !arithmetic::applies(C, R, H)
-        && C * R >= PREFIX_BITS
-        && C * R <= u64::BITS as usize
-    {
-        1 << PREFIX_BITS
-    } else {
-        0
-    };
+    const PREFIX: usize =
+        if occupancy_modulus(C) > 1 && C * R >= PREFIX_BITS && C * R <= u64::BITS as usize {
+            1 << PREFIX_BITS
+        } else {
+            0
+        };
 
     const LEVELS: usize = if occupancy_modulus(C) == 1 {
         Self::LEN
@@ -923,7 +1113,9 @@ where
     };
 }
 
-/// Selects the narrowest lossless node representation.
+/// Selects small (0), medium (1), or wide (2) records from index and count bounds.
+///
+/// The total board count provides a conservative bound on zero-branch weights.
 const fn storage_kind(len: usize, count: u64) -> usize {
     if len <= u16::MAX as usize + 1 && count <= u16::MAX as u64 {
         0
@@ -945,6 +1137,8 @@ const fn small<const N: usize>(nodes: &[Node]) -> [SmallNode; N] {
         one: 0,
         weight: 0,
     }; N];
+
+    // Retain only the live records in the selected runtime representation.
     let mut i = 0;
     while i < N {
         let n = nodes[i];
@@ -975,6 +1169,8 @@ const fn medium<const N: usize>(nodes: &[Node]) -> [MediumNode; N] {
         one: 0,
         weight: 0,
     }; N];
+
+    // Retain only the live records in the selected runtime representation.
     let mut i = 0;
     while i < N {
         let n = nodes[i];
@@ -1001,6 +1197,8 @@ const fn wide<const N: usize>(nodes: &[Node]) -> [WideNode; N] {
         one: 0,
         weight: 0,
     }; N];
+
+    // Retain only the live records in the selected runtime representation.
     let mut i = 0;
     while i < N {
         let n = nodes[i];
@@ -1018,6 +1216,8 @@ const fn wide<const N: usize>(nodes: &[Node]) -> [WideNode; N] {
 /// Extracts decision levels for diagrams with skipped variables.
 const fn levels<const N: usize>(nodes: &[Node]) -> [u16; N] {
     let mut out = [0; N];
+
+    // Preserve variable positions for traversal across skipped decisions.
     let mut i = 0;
     while i < N {
         out[i] = nodes[i].var;
@@ -1027,10 +1227,12 @@ const fn levels<const N: usize>(nodes: &[Node]) -> [u16; N] {
     out
 }
 
-/// Compiles the first decisions into a small encoding jump table.
+/// Builds prefix jumps from the first `PREFIX_BITS` significant board decisions.
 const fn prefix<const N: usize>(nodes: &[Node], root: u32) -> [PrefixJump; N] {
     let mut out = [PrefixJump { edge: 0, rank: 0 }; N];
     let mut index = 0;
+
+    // Precompute the destination and accumulated rank for each leading bit pattern.
     while index < N {
         let mut edge = root;
         let mut rank = 0;
@@ -1089,6 +1291,62 @@ mod tests {
         Column, Rotation, TetrisBoard, TetrisPiece, TetrisPieceOrientation, TetrisPiecePlacement,
     };
 
+    /// Exhausts the 20-cell boundary case against an independent column-mask predicate.
+    #[test]
+    fn isolated_cap_family_matches_all_five_column_four_row_boards() {
+        let mut builder = super::Builder::<4096, 8192>::new(5, 4);
+        let root = builder.isolated_cap_family();
+        let mut matches = 0;
+        for bits in 0u32..1 << 20 {
+            let columns: [u32; 5] = std::array::from_fn(|x| (bits >> ((4 - x) * 4)) & 15);
+            let heights = columns.map(|column| 32 - column.leading_zeros());
+            let holes: u32 = columns
+                .iter()
+                .zip(heights)
+                .map(|(&column, height)| height - column.count_ones())
+                .sum();
+            let expected = if holes == 1 {
+                let hole_col = columns
+                    .iter()
+                    .zip(heights)
+                    .position(|(&column, height)| column.count_ones() != height)
+                    .expect("one hole has a column");
+                let hole_row =
+                    (((1u32 << heights[hole_col]) - 1) ^ columns[hole_col]).trailing_zeros();
+                let caps = heights.iter().enumerate().fold(0u32, |mask, (x, &height)| {
+                    mask | (u32::from(height == 4) << x)
+                });
+                heights[hole_col] == 4
+                    && hole_row > 0
+                    && caps.count_ones() > 1
+                    && caps & (caps << 1) == 0
+                    && heights
+                        .iter()
+                        .all(|&height| height == 4 || height <= hole_row)
+            } else {
+                false
+            };
+
+            let mut edge = root;
+            while edge > 1 {
+                let node = builder.nodes[(edge / 2) as usize];
+                let one = bits & (1 << (19 - node.var)) != 0;
+                edge = (if one { node.one } else { node.zero }) ^ (edge & 1);
+            }
+            assert_eq!(edge == 1, expected, "columns={columns:?}");
+            matches += u32::from(expected);
+        }
+        assert!(matches > 0, "the family check must not be vacuous");
+    }
+
+    /// Checks the geometry boundary independently of the workspace estimate.
+    #[test]
+    fn large_estimates_attempt_construction_within_the_workspace_budget() {
+        assert_eq!(super::capacity(14, 10, 0), 1_048_576);
+        assert_eq!(super::capacity(10, 6, 4), 1_048_576);
+        assert_eq!(TetrisPiecePlacement::<14>::NUM_PLACEMENTS, 238);
+    }
+
     /// Exhausts three-variable Boolean functions and every pairwise intersection and union.
     #[test]
     fn boolean_operations_match_all_three_variable_truth_tables() {
@@ -1130,6 +1388,10 @@ mod tests {
 
         let initial_epoch = builder.epoch;
         for (a, &left) in roots.iter().enumerate() {
+            if a.is_multiple_of(17) {
+                builder.epoch += 1;
+            }
+
             assert_eq!(usize::from(evaluate(&builder, left)), a);
             assert_eq!(
                 evaluate(&builder, left ^ 1),
@@ -1215,11 +1477,12 @@ mod tests {
             let discarded = builder.bit(3, 0);
             let _discarded_root = builder.or(root, discarded);
             let old_len = builder.len;
+            let old_epoch = builder.epoch;
             (root, complement) = builder.collect(root, complement);
 
             assert!(builder.len < old_len);
             assert_eq!(complement, root ^ 1);
-            assert_eq!(builder.cached, 0);
+            assert!(builder.epoch > old_epoch);
             assert!(
                 builder
                     .unique
@@ -1238,6 +1501,34 @@ mod tests {
             let retained_len = builder.len;
             assert_eq!(builder.and(first, second), root);
             assert_eq!(builder.len, retained_len);
+        }
+    }
+
+    /// Checks that compaction invalidates literals whose indices moved or were discarded.
+    #[test]
+    fn collection_invalidates_cached_literals() {
+        let mut builder = super::Builder::<32, 64>::new(1, 3);
+        let _discarded = builder.bit(0, 2);
+        let kept = builder.bit(0, 0);
+        let (kept, _) = builder.collect(kept, 0);
+
+        let recreated = builder.bit(0, 2);
+        assert_eq!(builder.nodes[(recreated / 2) as usize].var, 0);
+        assert_eq!(builder.bit(0, 0), kept);
+
+        for assignment in 0..8 {
+            for (mut edge, var) in [(kept, 2), (recreated, 0)] {
+                while edge > 1 {
+                    let node = builder.nodes[(edge / 2) as usize];
+                    edge = (if assignment & (1 << node.var) == 0 {
+                        node.zero
+                    } else {
+                        node.one
+                    }) ^ (edge & 1);
+                }
+
+                assert_eq!(edge == 1, assignment & (1 << var) != 0);
+            }
         }
     }
 

@@ -107,7 +107,7 @@ tetris_bench! {
 }
 
 tetris_bench! {
-    #[allow(clippy::cast_possible_truncation, reason = "Fixture line counts are modulo five and GAMEPLAY_MOVES is a small fixed benchmark constant.")]
+    #[allow(clippy::cast_possible_truncation, reason = "Scoring fixture line counts are in 0..=4 and fit u32.")]
     fn bench_scores(c: &mut Criterion) {
         for (name, boards) in fixtures::board_cases()
             .into_iter()
@@ -200,7 +200,7 @@ fn play_game(search: &mut ProductionBeam, mut game: TetrisGame) -> Option<Tetris
 }
 
 tetris_bench! {
-    #[allow(clippy::cast_possible_truncation, reason = "Fixture line counts are modulo five and GAMEPLAY_MOVES is a small fixed benchmark constant.")]
+    #[allow(clippy::cast_possible_truncation, reason = "GAMEPLAY_MOVES is 16, so fixture piece counts fit u32.")]
     fn bench_gameplay(c: &mut Criterion) {
         let input = GAMEPLAY_SEEDS.map(<TetrisGame>::new_with_seed);
         let mut search = Box::new(ProductionBeam::new(height_mse_beam_tetris_score));
@@ -235,9 +235,7 @@ tetris_bench! {
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "Fixture casts use explicitly bounded board dimensions and case counts, or deliberately extract test bits."
+    reason = "GAMEPLAY_MOVES is 16, so fixture piece counts fit u32."
 )]
 mod tests {
     use super::*;

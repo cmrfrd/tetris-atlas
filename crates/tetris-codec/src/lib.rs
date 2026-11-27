@@ -1,7 +1,7 @@
 #![feature(generic_const_exprs)]
 #![allow(
     long_running_const_eval,
-    reason = "Bounded codec graph construction may exceed the const evaluator progress threshold."
+    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
 )]
 #![doc(test(attr(
     feature(generic_const_exprs),
@@ -10,9 +10,9 @@
 //! Reversible, dense integer IDs for bounded families of canonical engine boards.
 //!
 //! [`BoardCodec<C, ROWS, MAX_HOLES>`] uses `C::COLS` and accepts native
-//! [`tetris_game::TetrisBoard`] values. Counts are evaluated by the compiler. Ten-column, one-hole codecs at heights
-//! 4–6 rank algebraically; other configurations use compiled decision graphs.
-//! Construction and lookup allocate nothing.
+//! [`tetris_game::TetrisBoard`] values. Counts are evaluated by the compiler.
+//! Every configuration uses a compiled decision graph with shared admission rules.
+//! Runtime construction and lookup do not allocate.
 //! Height caps must be at least two. Counts describe admissible patterns, not
 //! proven reachable or winning states.
 //!
@@ -31,7 +31,6 @@
 //! # Ok::<(), tetris_codec::Error>(())
 //! ```
 
-mod arithmetic;
 pub mod board;
 mod decision;
 mod id;

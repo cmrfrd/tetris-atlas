@@ -2,6 +2,7 @@
 
 use crate::fixtures::codec::SixColumnTetris;
 use criterion::Criterion;
+use tetris_benches::tetris_bench;
 
 tetris_bench! {
     /// Registers narrow-board coverage independently of Standard Tetris.

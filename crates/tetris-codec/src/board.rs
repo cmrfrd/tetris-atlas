@@ -2,7 +2,7 @@
 
 use tetris_macros::inline_conditioned;
 
-use crate::{IdConfig, arithmetic, private};
+use crate::{IdConfig, private};
 use std::{fmt, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
@@ -52,8 +52,7 @@ pub(crate) const fn top_supported(top: u16, below: u16, cols: usize) -> bool {
     true
 }
 
-/// All failures preserve the caller's board and codec.
-/// Reports invalid configurations, malformed boards and out-of-range IDs.
+/// Reports invalid codec configurations, malformed boards and out-of-range IDs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     /// The codec height cap does not fit a supported game configuration.
@@ -113,11 +112,11 @@ pub trait CompiledConfig: private::Sealed {
 
     /// Shared rule storage used by [`BoardCodec`].
     ///
-    /// Algebraic families use the count and an empty node slice; graph families
-    /// additionally retain packed decision records and, when needed, their levels.
+    /// Retains packed decision records and optional level and encoding-prefix tables.
     const TABLES: &'static Tables;
 }
 
+/// Decision record with u16 child indices and completion counts.
 #[derive(Clone, Copy)]
 pub(crate) struct SmallNode {
     pub zero: u16,
@@ -125,7 +124,9 @@ pub(crate) struct SmallNode {
     pub weight: u16,
 }
 
-/// Eight-byte records aligned for combined child/count loads.
+/// Decision record with u16 children and u32 completion counts.
+///
+/// Eight-byte alignment permits combined child/count loads.
 #[derive(Clone, Copy)]
 #[repr(align(8))]
 pub(crate) struct MediumNode {
@@ -134,6 +135,7 @@ pub(crate) struct MediumNode {
     pub weight: u32,
 }
 
+/// Decision record with u32 child indices and u64 completion counts.
 #[derive(Clone, Copy)]
 pub(crate) struct WideNode {
     pub zero: u32,
@@ -141,6 +143,7 @@ pub(crate) struct WideNode {
     pub weight: u64,
 }
 
+/// Reads packed fields using the traversal's index and count types.
 trait Decision: Copy {
     /// Returns the zero-branch child index.
     fn zero(self) -> u32;
@@ -152,7 +155,7 @@ trait Decision: Copy {
     fn weight(self) -> u64;
 }
 
-macro_rules! access {
+macro_rules! impl_decision {
     ($($ty:ty),+) => {
         $(impl Decision for $ty {
             /// Returns the zero-branch child index.
@@ -176,8 +179,9 @@ macro_rules! access {
     };
 }
 
-access!(SmallNode, MediumNode, WideNode);
+impl_decision!(SmallNode, MediumNode, WideNode);
 
+/// Borrows the losslessly packed records selected during construction.
 #[derive(Clone, Copy)]
 pub(crate) enum Nodes {
     Small(&'static [SmallNode]),
@@ -195,7 +199,7 @@ pub(crate) struct PrefixJump {
     pub rank: u64,
 }
 
-/// Shared completion counts and optional packed decision records.
+/// Compiled decision records, completion counts and optional traversal tables.
 ///
 /// Fields are private because their layout depends on the carrier. Use
 /// [`BoardCodec`] for encoding, decoding, counts, and storage statistics.
@@ -458,11 +462,16 @@ impl Tables {
     }
 }
 
-/// Dense IDs. Arithmetic configurations order by hole metadata and column heights;
-/// other configurations order lexicographically by column, top cell first.
-/// Rules and completion counts are compiled from COLS, ROWS and MAX_HOLES.
-/// Configurations remain necessary-condition carriers, rather than exact reachable sets.
+/// Dense board IDs for a game's width, a history height cap and a target hole budget.
+///
+/// `C` supplies the native board dimensions. `ROWS` is the assumed cap on every
+/// post-clear board in a history; `MAX_HOLES` limits only the encoded target.
+/// The rules consider all seven tetrominoes, even if `C::PIECE_SET` is smaller.
+/// Admission checks necessary conditions and does not establish reachability.
+///
+/// IDs order boards lexicographically by column, top cell first.
 /// Codec values are zero-sized; their type supplies the shared compiled tables.
+/// Symbolic workspace or count overflows can fail const evaluation before construction.
 ///
 /// Height caps below two are rejected by the type's compiled-configuration bound,
 /// including when the type is named without constructing a value:
@@ -521,7 +530,8 @@ where
     /// Creates a codec whose rules and counts are evaluated at compile time.
     ///
     /// # Panics
-    /// Panics if the history cap does not fit the configured game.
+    ///
+    /// Panics if `ROWS > C::ROWS`, `ROWS > 28`, or `C::ROWS > 28`.
     #[inline_conditioned]
     pub const fn new() -> Self {
         assert!(
@@ -533,7 +543,12 @@ where
         }
     }
 
-    /// Creates a codec, returning an error for an unsupported game or history cap.
+    /// Creates a codec after checking the game and history height bounds.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidConfiguration`] if `ROWS > C::ROWS`, `ROWS > 28`,
+    /// or `C::ROWS > 28`. Compile-time dimension and workspace checks still apply.
     #[inline_conditioned]
     pub const fn try_new() -> Result<Self, Error> {
         if !Self::VALID_CONFIGURATION {
@@ -543,7 +558,7 @@ where
         Ok(Self::new())
     }
 
-    /// Returns the whole-byte storage needed for one fixed-size entry per board.
+    /// Returns total bytes for densely packed entries of `bits_per_entry` bits per board.
     #[inline_conditioned]
     pub const fn required_bytes(bits_per_entry: u32) -> u128 {
         (Self::BOARD_COUNT as u128 * bits_per_entry as u128).div_ceil(8)
@@ -567,13 +582,15 @@ where
         Self::ID_BITS
     }
 
-    /// Returns the hole budget clamped to its physical maximum.
+    /// Returns the hole budget clamped to the geometric bound `C::COLS * (ROWS - 1)`.
     #[inline_conditioned]
     pub const fn effective_max_holes(&self) -> usize {
         Self::TABLES.holes
     }
 
-    /// Returns retained node, level and prefix bytes, excluding compiler scratch space.
+    /// Returns the retained bytes of the node, level and prefix arrays.
+    ///
+    /// Excludes table metadata and compiler scratch space.
     #[inline_conditioned]
     pub fn table_payload_bytes(&self) -> usize {
         let nodes = match Self::TABLES.nodes {
@@ -581,6 +598,7 @@ where
             Nodes::Medium(n) => std::mem::size_of_val(n),
             Nodes::Wide(n) => std::mem::size_of_val(n),
         };
+
         nodes
             + std::mem::size_of_val(Self::TABLES.levels)
             + std::mem::size_of_val(Self::TABLES.prefix)
@@ -608,14 +626,10 @@ where
             let code = cols
                 .iter()
                 .fold(0u64, |code, &col| (code << ROWS) | u64::from(col));
-            if arithmetic::applies(C::COLS, ROWS, MAX_HOLES) {
-                arithmetic::rank(ROWS, code)
-            } else {
-                Self::TABLES.rank(
-                    |level| code & (1 << (C::COLS * ROWS - 1 - level)) != 0,
-                    C::COLS * ROWS,
-                )
-            }
+            Self::TABLES.rank(
+                |level| code & (1 << (C::COLS * ROWS - 1 - level)) != 0,
+                C::COLS * ROWS,
+            )
         } else {
             Self::TABLES.rank(
                 |level| cols[level / ROWS] & (1 << (ROWS - 1 - level % ROWS)) != 0,
@@ -640,18 +654,6 @@ where
         let full = (1u16 << C::COLS) - 1;
         if rows.iter().any(|&row| row & !full != 0) {
             return Err(Error::InvalidRowMask);
-        }
-
-        if arithmetic::applies(C::COLS, ROWS, MAX_HOLES) {
-            let code = (0..C::COLS).fold(0u64, |code, x| {
-                let col = rows
-                    .iter()
-                    .enumerate()
-                    .fold(0u64, |col, (y, row)| col | (u64::from((row >> x) & 1) << y));
-                (code << ROWS) | col
-            });
-
-            return arithmetic::rank(ROWS, code).ok_or_else(|| self.rejection(rows));
         }
 
         Self::TABLES
@@ -713,16 +715,10 @@ where
         [(); C::ROWS]:,
     {
         if C::COLS * ROWS <= 64 {
-            let code = if arithmetic::applies(C::COLS, ROWS, MAX_HOLES) {
-                arithmetic::select(ROWS, id).ok_or(Error::InvalidId)?
-            } else {
-                let mut code = 0u64;
-                Self::TABLES.select(id, C::COLS * ROWS, |_, one| {
-                    code = (code << 1) | u64::from(one)
-                })?;
-
-                code
-            };
+            let mut code = 0u64;
+            Self::TABLES.select(id, C::COLS * ROWS, |_, one| {
+                code = (code << 1) | u64::from(one)
+            })?;
 
             Ok(TetrisBoard::<{ C::COLS }, { C::ROWS }>::from_limbs(
                 std::array::from_fn(|x| {
@@ -743,15 +739,6 @@ where
     /// Decodes a range-checked ID into bottom-first row masks.
     #[inline_conditioned]
     pub fn rows_from_u64(&self, id: u64) -> Result<[u16; ROWS], Error> {
-        if arithmetic::applies(C::COLS, ROWS, MAX_HOLES) {
-            let code = arithmetic::select(ROWS, id).ok_or(Error::InvalidId)?;
-            return Ok(std::array::from_fn(|y| {
-                (0..C::COLS).fold(0u16, |row, x| {
-                    row | ((((code >> ((C::COLS - 1 - x) * ROWS + y)) & 1) as u16) << x)
-                })
-            }));
-        }
-
         let mut rows = [0; ROWS];
         Self::TABLES.select(id, C::COLS * ROWS, |level, one| {
             rows[ROWS - 1 - level % ROWS] |= u16::from(one) << (level / ROWS)
@@ -761,8 +748,7 @@ where
     }
 }
 
-/// Native integer entry points. Selection depends only on the dimension count,
-/// so even formatting a rejected constructor does not evaluate guarded constants.
+/// Encoding and decoding with the configuration's automatically selected integer ID type.
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
 where
     GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
@@ -851,10 +837,11 @@ where
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    reason = "Fixtures use bounded board dimensions and case counts, or deliberately select low bits from deterministic random words."
+    reason = "Test dimensions are bounded; random-word casts intentionally retain low bits."
 )]
 pub(crate) mod tests {
     use super::*;
+    use std::sync::LazyLock;
     use tetris_game::{
         StandardTetris, TetrisGame, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement,
     };
@@ -871,7 +858,6 @@ pub(crate) mod tests {
 
     type Standard = BoardCodec<StandardTetris, 4, 2>;
     const CODEC: Standard = Standard::new();
-    use std::sync::LazyLock;
 
     /// Checks that typed codec handles retain no per-instance configuration storage.
     #[test]
@@ -1041,17 +1027,17 @@ pub(crate) mod tests {
 
     /// A canonical placement applied to an empty standard board.
     struct Footprint {
-        placement: TetrisPiecePlacement<10>,
-        columns: [u32; 10],
+        placement: TetrisPiecePlacement<{ crate::decision::MAX_COLS }>,
+        columns: [u32; crate::decision::MAX_COLS],
         height: usize,
     }
     static FOOTPRINTS: LazyLock<Vec<Footprint>> = LazyLock::new(|| {
-        TetrisPiecePlacement::<10>::ALL_PLACEMENTS
+        TetrisPiecePlacement::<{ crate::decision::MAX_COLS }>::ALL_PLACEMENTS
             .iter()
             .copied()
             .map(|placement| {
                 let mut b =
-                    TetrisBoard::<{ StandardTetris::COLS }, { StandardTetris::ROWS }>::new();
+                    TetrisBoard::<{ crate::decision::MAX_COLS }, { StandardTetris::ROWS }>::new();
                 b.apply_piece_placement(placement);
                 Footprint {
                     placement,
@@ -1157,6 +1143,35 @@ pub(crate) mod tests {
             return false;
         }
 
+        if C::COLS > 4 && R >= 4 && holes == 1 {
+            let columns: [u32; C::COLS] = std::array::from_fn(|x| {
+                rows.iter().enumerate().fold(0, |column, (y, row)| {
+                    column | (u32::from((row >> x) & 1) << y)
+                })
+            });
+            let hole_col = columns
+                .iter()
+                .position(|&column| column.count_ones() < 32 - column.leading_zeros())
+                .expect("one hole has a column");
+            let hole_height = (32 - columns[hole_col].leading_zeros()) as usize;
+            let hole_row =
+                (((1u32 << hole_height) - 1) ^ columns[hole_col]).trailing_zeros() as usize;
+            let mut cap_mask = 0u16;
+            let mut family = hole_height == R && hole_row > 0 && hole_row + 4 >= R;
+            for (x, &column) in columns.iter().enumerate() {
+                let column_height = (32 - column.leading_zeros()) as usize;
+                if column_height == R {
+                    cap_mask |= 1 << x;
+                } else {
+                    family &= column_height <= hole_row;
+                }
+            }
+
+            if family && cap_mask.count_ones() > 1 && cap_mask & (cap_mask << 1) == 0 {
+                return false;
+            }
+        }
+
         if C::COLS >= 4 && height == R && R >= 2 {
             let mut unsupported = 0;
             let mut x = 0;
@@ -1188,15 +1203,15 @@ pub(crate) mod tests {
             && !has_predecessor::<C, R>(rows))
     }
 
-    /// Checks the public arithmetic wrappers, typed IDs and retained node payload.
-    fn arithmetic_api<const R: usize>(count: u64, bits: u32)
+    /// Checks known one-hole counts, typed IDs and graph traversal boundaries.
+    fn one_hole_api<const R: usize>(count: u64, bits: u32)
     where
         GameDimensions<StandardTetris, R, 1>: IdConfig,
     {
         let codec = BoardCodec::<StandardTetris, R, 1>::new();
         assert_eq!(codec.len(), count);
         assert_eq!(codec.id_bits(), bits);
-        assert_eq!(codec.table_payload_bytes(), 0);
+        assert!(codec.table_payload_bytes() > 0);
         assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BYTES, 4);
 
         let mut seed = 0xb38a_8f21_0731_c42d;
@@ -1206,19 +1221,17 @@ pub(crate) mod tests {
         {
             let board = codec
                 .board_from_u64(id)
-                .expect("valid fixture in arithmetic_api");
+                .expect("valid fixture in one_hole_api");
             let rows = codec
                 .rows_from_u64(id)
-                .expect("valid fixture in arithmetic_api");
+                .expect("valid fixture in one_hole_api");
             assert_eq!(codec.id_u64(&board), Ok(id));
             assert_eq!(codec.id_rows_u64(&rows), Ok(id));
 
-            let typed = codec.id(&board).expect("valid fixture in arithmetic_api");
+            let typed = codec.id(&board).expect("valid fixture in one_hole_api");
             assert_eq!(codec.board_from_id(typed), Ok(board));
 
-            let typed_rows = codec
-                .id_rows(&rows)
-                .expect("valid fixture in arithmetic_api");
+            let typed_rows = codec.id_rows(&rows).expect("valid fixture in one_hole_api");
             assert_eq!(codec.rows_from_id(typed_rows), Ok(rows));
         }
 
@@ -1233,13 +1246,56 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn public_arithmetic_codecs_use_dense_u32_ids_without_node_payload() {
-        arithmetic_api::<4>(58_149_719, 26);
-        arithmetic_api::<5>(459_948_915, 29);
-        arithmetic_api::<6>(2_551_894_523, 32);
+    fn one_hole_graphs_preserve_counts_and_use_dense_u32_ids() {
+        one_hole_api::<4>(58_149_719, 26);
+        one_hole_api::<5>(459_948_915, 29);
+        one_hole_api::<6>(2_551_894_523, 32);
         let codec = BoardCodec::<StandardTetris, 4, 1>::new();
         let impossible = TetrisBoard::from_limbs([11, 0, 15, 0, 3, 3, 0, 0, 1, 0]);
         assert_eq!(codec.id_u64(&impossible), Err(Error::ImpossibleBoard));
+    }
+
+    /// Checks the shared family across hole budgets using a small even-width game.
+    fn closed_family<const H: usize>()
+    where
+        GameDimensions<Game<6, 20>, 4, H>: IdConfig,
+    {
+        let codec = BoardCodec::<Game<6, 20>, 4, H>::new();
+        let before = [11, 0, 15, 1, 0, 0];
+        let target = [11, 0, 15, 1, 3, 3];
+        for columns in [before, target] {
+            let board = TetrisBoard::from_limbs(columns);
+            assert_eq!(codec.id_u64(&board), Err(Error::ImpossibleBoard));
+        }
+
+        // A legal final move does not establish that its predecessor is reachable.
+        let action = TetrisPiecePlacement::<6>::ALL_PLACEMENTS
+            .iter()
+            .copied()
+            .find(|p| p.piece == TetrisPiece::O && usize::from(p.orientation.column.inner()) == 4)
+            .expect("O placement at column four exists");
+        let mut replay = TetrisBoard::<6, 20>::from_limbs(before);
+        assert_eq!(replay.apply_piece_placement(action).lines_cleared, 0);
+        assert_eq!(*replay.as_limbs(), target);
+    }
+
+    #[test]
+    fn closed_family_rejection_is_shared_across_hole_budgets() {
+        closed_family::<1>();
+        closed_family::<2>();
+        closed_family::<3>();
+        closed_family::<4>();
+    }
+
+    #[test]
+    fn odd_width_floor_hole_still_requires_a_nonempty_predecessor() {
+        let codec = BoardCodec::<Game<5, 20>, 4, 1>::new();
+        let board = TetrisBoard::from_limbs([14, 0, 15, 0, 0]);
+        assert_eq!(codec.id_u64(&board), Err(Error::ImpossibleBoard));
+
+        let reachable = TetrisBoard::from_limbs([3, 3, 0, 0, 0]);
+        let id = codec.id_u64(&reachable).expect("a floor O is admitted");
+        assert_eq!(codec.board_from_u64(id), Ok(reachable));
     }
 
     /// Advances the fixed-seed xorshift stream used by mutation tests.
@@ -1288,7 +1344,9 @@ pub(crate) mod tests {
         exhaustive::<Game<3, 20>, 3, 2>();
         exhaustive::<Game<4, 20>, 2, 1>();
         exhaustive::<Game<5, 20>, 2, 1>();
+        exhaustive::<Game<5, 20>, 2, 4>();
         exhaustive::<Game<6, 20>, 2, 1>();
+        exhaustive::<Game<5, 20>, 4, 1>();
     }
 
     /// Checks deterministic ID round-trips and exact board mirrors.
@@ -1333,6 +1391,8 @@ pub(crate) mod tests {
         sampled::<Game<6, 20>, 4, 2>();
         sampled::<Game<9, 20>, 20, 0>();
         sampled::<StandardTetris, 20, 0>();
+        sampled::<Game<7, 20>, 7, 1>();
+        sampled::<Game<14, 20>, 10, 0>();
     }
 
     #[test]
@@ -1341,7 +1401,7 @@ pub(crate) mod tests {
         assert_eq!(Minimum::BOARD_COUNT, 25_635);
         assert_eq!(Minimum::ID_BITS, 15);
         assert_eq!(Minimum::ID_BYTES, 2);
-        assert_eq!(Standard::BOARD_COUNT, 392_431_346);
+        assert_eq!(Standard::BOARD_COUNT, 392_054_014);
         assert_eq!(Standard::ID_BITS, 29);
         assert_eq!(Standard::ID_BYTES, 4);
         assert_eq!(BoardCodec::<Game<6, 20>, 3, 2>::BOARD_COUNT, 26_365);
@@ -1351,7 +1411,7 @@ pub(crate) mod tests {
         );
         assert!(CODEC.table_payload_bytes() <= 384_424);
         assert_eq!(std::mem::size_of::<Standard>(), 0);
-        assert_eq!(Standard::required_bytes(64), 3_139_450_768);
+        assert_eq!(Standard::required_bytes(64), 3_136_432_112);
         assert_eq!(CODEC.id_rows_u64(&[0; 4]), Ok(0));
     }
 
@@ -1664,8 +1724,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    #[ignore = "fixed-seed canonical engine audit of the arithmetic specializations"]
-    fn arithmetic_legal_histories_have_no_false_exclusions() {
+    #[ignore = "fixed-seed canonical engine audit of the one-hole graph configurations"]
+    fn one_hole_legal_histories_have_no_false_exclusions() {
         legal_histories::<StandardTetris, 4, 1>();
         legal_histories::<StandardTetris, 5, 1>();
         legal_histories::<StandardTetris, 6, 1>();
@@ -2114,5 +2174,105 @@ pub(crate) mod tests {
                 .is_ok()
         );
         eprintln!("HIGHER_HISTORY_LOW_TARGET seed={seed} max_height=2 target_height=1");
+    }
+    /// Checks the impossible-family geometry against local engine footprints.
+    fn local_engine_geometry<const R: usize>() {
+        use tetris_game::{TetrisBoard, TetrisPiecePlacement};
+        let mut checked = 0;
+        for action in TetrisPiecePlacement::<10>::ALL_PLACEMENTS.iter().copied() {
+            if usize::from(action.orientation.column.inner()) != 3 {
+                continue;
+            }
+
+            let width = usize::from(action.piece.width(action.orientation.rotation));
+            let mut shape =
+                TetrisBoard::<{ StandardTetris::COLS }, { StandardTetris::ROWS }>::new();
+            shape.apply_piece_placement(action);
+            let height = shape.height() as usize;
+            let mask = shape.as_limbs().to_owned();
+            for y in R - 4..R - 1 {
+                for raw in 0..(y + 3).pow(width as u32) {
+                    let mut raw = raw;
+                    let mut cols = [0u32; 10];
+                    let mut hole = 0;
+                    let mut holes = 0;
+                    let mut caps = 0u16;
+                    for (x, col) in cols.iter_mut().enumerate().skip(3).take(width) {
+                        let digit = raw % (y + 3);
+                        raw /= y + 3;
+                        *col = if digit <= y {
+                            (1 << digit) - 1
+                        } else if digit == y + 1 {
+                            (1 << R) - 1
+                        } else {
+                            hole = x;
+                            holes += 1;
+                            ((1 << R) - 1) ^ (1 << y)
+                        };
+
+                        if digit > y {
+                            caps |= 1 << x;
+                        }
+                    }
+
+                    if holes > 1 || caps & (caps << 1) != 0 {
+                        continue;
+                    }
+                    cols[0] = if holes == 0 {
+                        ((1 << R) - 1) ^ (1 << y)
+                    } else {
+                        (1 << R) - 1
+                    };
+                    cols[9] = (1 << R) - 1;
+                    let target = TetrisBoard::<{ StandardTetris::COLS }, { StandardTetris::ROWS }>::from_limbs(cols);
+                    for dy in 0..=R - height {
+                        let cells = mask.map(|c| c << dy);
+                        if !(3..3 + width).all(|x| cols[x] & cells[x] == cells[x]) {
+                            continue;
+                        }
+
+                        let before = std::array::from_fn(|x| cols[x] & !cells[x]);
+                        let mut replay = TetrisBoard::<
+                            { StandardTetris::COLS },
+                            { StandardTetris::ROWS },
+                        >::from_limbs(before);
+                        let result = replay.apply_piece_placement(action);
+                        if result.lines_cleared != 0 || replay != target {
+                            continue;
+                        }
+
+                        assert_eq!(
+                            before[hole], cols[hole],
+                            "hole fragment removed R={R} y={y} action={action:?}"
+                        );
+
+                        for (x, &column) in before.iter().enumerate().skip(3).take(width) {
+                            if x == hole {
+                                continue;
+                            }
+
+                            let h = (32 - column.leading_zeros()) as usize;
+                            assert!(
+                                h <= y || h == R,
+                                "intermediate column created R={R} y={y} action={action:?}"
+                            );
+                            assert_eq!(column, (1 << h) - 1);
+                        }
+                        checked += 1;
+                    }
+                }
+            }
+        }
+
+        assert!(checked > 0);
+    }
+
+    #[test]
+    fn every_local_engine_footprint_preserves_the_impossible_family_geometry() {
+        local_engine_geometry::<4>();
+        local_engine_geometry::<5>();
+        local_engine_geometry::<6>();
+        local_engine_geometry::<7>();
+        local_engine_geometry::<8>();
     }
 }

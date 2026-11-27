@@ -1,7 +1,7 @@
 #![feature(generic_const_exprs)]
 #![allow(
     long_running_const_eval,
-    reason = "Bounded codec construction exceeds the default const evaluation threshold."
+    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
 )]
 //! Continuous codec reachability research. See `crates/tetris-codec/README.md`.
 
