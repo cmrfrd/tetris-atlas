@@ -1,7 +1,7 @@
-.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot
 
 ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
-          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Examples/ALL.bend
+          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Examples/ALL.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -39,6 +39,12 @@ fair-return:
 
 profile-return-lanes:
 	./scripts/profile-return-lanes.sh "$(SEARCH_FUEL)" "$(BEAM_WIDTH)"
+
+codec-snapshot:
+	mkdir -p ../artifacts/codec
+	./scripts/bend Examples/EmitCodecCatalog.bend -o ../artifacts/codec/emit-catalog
+	../artifacts/codec/emit-catalog > ../artifacts/codec/Generated.bend
+	./scripts/check.sh ../artifacts/codec/Generated.bend
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

@@ -160,6 +160,47 @@ the winning region with `R₀` to get such a `K`. This mathematical reduction
 puts the earlier 35-turn arithmetic to work without requiring a return to
 empty or to a specified height.
 
+## Board codec snapshots
+
+The codec has a build stage and a configured query stage. A key consists of
+`TetrisConfig` (board width and playable height), `MAX_ROWS`, and
+`MAX_NUM_HOLES`. The supported geometry is 1–14 columns and
+`2 ≤ MAX_ROWS ≤ playable height ≤ 28`. The codec's board is a word of
+exactly `columns × MAX_ROWS` bits. Its order matches the Rust reference
+crate at `34c8be5f`: columns left to right, each column top to bottom.
+A `BoardId<key>` carries the complete tuple in its type. Persisted ranks
+also need the exact snapshot or rule version that assigned them.
+
+`Tetris/BoardCodec.bend` builds a counted binary decision table from a
+pure board predicate. A zero decision occupies the first interval of IDs.
+A one decision adds the zero child's count to the suffix rank.
+`BoardCodecLaws` checks rule agreement, every stored count, both range
+checks, and both inverse laws for arbitrary finite counted tables.
+`CodecCatalogLaws` checks that precomputation supplies the exact valid
+requested keys, that a selected table is the specified build for its key,
+and that the specialized typed API inherits both inverse laws.
+
+`make codec-snapshot` compiles a Bend generator and emits a checked
+`../artifacts/codec/Generated.bend` with literal table slots. A caller
+selects a generated slot by its complete key at specialization time. For
+the fixture with two columns, twenty playable rows, height two, and one
+hole, the query expressions are
+
+```bend
+Codec.encode(~Generated.key_c2_p20_r2_h1(), ~Generated.slot_c2_p20_r2_h1(), board)
+Codec.decode(~Generated.key_c2_p20_r2_h1(), ~Generated.slot_c2_p20_r2_h1(), id)
+```
+
+The generated module contains literal table roots and no builder calls.
+Bend's template substitution alone can leave a closed builder expression
+in the native query path. Use a materialized slot for this separation.
+The supplied example emits two small tables of three and five boards.
+The first concrete rules cover full rows, internal empty rows, target
+hole count, and the cell-count modulus. The builder enumerates bit words
+and serves as a reference for a future reduced decision graph. The full
+Rust exclusion language, large-scale table generation, packed native
+storage, and the bridge from raw engine boards remain open.
+
 ## Proofs
 
 Game and certificate definitions live in `Tetris/`, reusable proofs in
@@ -177,6 +218,7 @@ existing CPU budget.
 | Markov state and positional safety | [MarkovLaws](Proofs/MarkovLaws.bend) | [Markov](Proofs/Markov.bend) |
 | Tetris as a controlled process | [ProcessLaws](Proofs/ProcessLaws.bend) | [Process](Proofs/Process.bend) |
 | Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
+| Dense board codec and snapshots | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -198,6 +240,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–21 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.
