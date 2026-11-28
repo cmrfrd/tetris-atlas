@@ -152,20 +152,37 @@ def prepare(key: C.Key, budget: Nat) -> P.Cache:
   cap = Nat.min(holes, Nat.mul(columns, rows))
   P.prepare(rows, columns, modulus, cap, budget)
 
+def plan_with(+key: C.Key, +cache: P.Cache) -> Codec<key>:
+  +rules = R.rules(key)
+  +initial = R.initial(key)
+  Plan{rules, initial, count_with(rules, C.width(key), initial, cache), cache}
+
 def guarded(+key: C.Key, fits: Bool, budget: Nat) -> Maybe<&2, Codec<key>>:
   match fits:
     case False{}: None{}
-    case True{}:
-      +rules = R.rules(key)
-      +initial = R.initial(key)
-      +cache = prepare(key, budget)
-      Some{Plan{rules, initial, count_with(rules, C.width(key), initial, cache), cache}}
+    case True{}: Some{plan_with(key, prepare(key, budget))}
 
 def compile_cached(+key: C.Key, budget: Nat) -> Maybe<&2, Codec<key>>:
   guarded(key, within_native(key), budget)
 
 def compile(key: C.Key) -> Maybe<&2, Codec<key>>:
   compile_cached(key, 0n)
+
+def with_holes(key: C.Key, holes: Nat) -> C.Key:
+  C.CodecKey{game, rows, former} = key
+  C.CodecKey{game, rows, holes}
+
+def reuse_if(-key: C.Key, allowed: Bool, fit: Unit -> Codec<key>) -> Maybe<&2, Codec<key>>:
+  match allowed:
+    case False{}: None{}
+    case True{}: Some{fit(Unit{})}
+
+# Reuse a plan built for this geometry at a smaller hole budget.
+def restrict_holes(source: C.Key, +holes: Nat, codec: Codec<source>) -> Maybe<&2, Codec<with_holes(source, holes)>>:
+  C.CodecKey{game, rows, maximum} = source
+  Plan{rules, initial, total, cache} = codec
+  +key = {C.CodecKey{game, rows, holes} : C.Key}
+  reuse_if(key, Bool.and(Nat.is_le(holes, maximum), within_native(key)), unit => plan_with(key, cache))
 
 def capacity(-key: C.Key, codec: Codec<key>) -> Nat:
   Plan{rules, initial, total, cache} = codec

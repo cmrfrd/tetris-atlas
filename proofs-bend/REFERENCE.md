@@ -442,10 +442,25 @@ hole budget or exceeding it.
 The table-free path uses cumulative coefficients for canonical query
 residues. Its exact-product branch supplies a direct comparison, and
 the checked law equates the two executable branches for normalized
-factors. The cache can use a larger cap than the table-free path.
-Independence from excess cap, the meaning of a generated column
-polynomial, and the connection to residual board counts remain open.
-The native suffix audit covers both products for the 10×4 fixtures.
+factors. The [cap laws](Proofs/CodecCapLaws.bend) prove that trimming
+the cap filters the generated term list in order and that one or
+many multiplications preserve all coefficient positions through the
+smaller cap. The product law combines this with budgeted height,
+row-choice, and exponent lookup. For a smaller query cap and a
+canonical residue, the product agrees with on-demand computation
+whether or not the larger table fits the preparation budget.
+
+`CodecFactored.restrict_holes(source_key, holes, source)` creates a
+codec for `CodecFactored.with_holes(source_key, holes)` from a source
+returned by the constructor. It reuses the same cache at the same
+geometry and recomputes capacity from the new initial state. The
+requested budget must be at most the source key's. Each resulting
+codec uses the dense order for its own key. `make codec-factored`
+compares reused zero- and one-hole plans from the same two-hole
+cache against the 10×4 reference. The proof that every reachable
+production query satisfies the cap premise, the meaning of the
+generated column polynomial, and the connection to residual board
+counts remain open.
 
 ### Memoized structural compiler
 
@@ -650,6 +665,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
 | Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |
 | Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |
 | Factored row exclusion | [CodecFactoredLaws](Proofs/CodecFactoredLaws.bend) | [CodecFactored](Proofs/CodecFactored.bend) |
