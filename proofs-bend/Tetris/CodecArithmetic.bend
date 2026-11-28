@@ -18,11 +18,18 @@ def lookup(available: Counts, odd: Bool, need_empty: Bool) -> Nat:
     case Counts{e, o, ne, no} False{} True{}: ne
     case Counts{e, o, ne, no} True{} True{}: no
 
-def height_sum(rows: Nat, zero: Nat, +even: Nat, +odd: Nat) -> Nat:
-  match rows:
+def odd_tail(extra: Nat, zero: Nat, odd: Nat) -> Nat:
+  match extra:
     case 0n: zero
-    case 1n: Nat.add(odd, zero)
-    case 2n+r: Nat.add(Nat.add(even, odd), height_sum(r, zero, even, odd))
+    case 1n+r: Nat.add(odd, zero)
+
+def height_mass(split: Nat & Nat, zero: Nat, even: Nat, +odd: Nat) -> Nat:
+  (pairs, extra) = split
+  unpaired = odd_tail(extra, zero, odd)
+  Nat.add(Nat.mul(pairs, Nat.add(even, odd)), unpaired)
+
+def height_sum(rows: Nat, zero: Nat, even: Nat, odd: Nat) -> Nat:
+  height_mass(Nat.divmod(rows, 2n), zero, even, odd)
 
 def column_count(rows: Nat, +prior: Counts, +odd: Bool, +need_empty: Bool) -> Nat:
   height_sum(rows, lookup(prior, odd, False{}), lookup(prior, odd, need_empty), lookup(prior, Bool.not(odd), need_empty))
@@ -72,8 +79,11 @@ def zero(cap: Nat, left: Nat, lower: Suffixes, odd: Bool, need: Bool) -> Cursor:
     case 0n: enter(cap, lower, odd, False{})
     case 1n+r: Column{cap, 1n+r, lower, odd, need, False{}}
 
+def odd_rows(rows: Nat) -> Bool:
+  Nat.is_lt(0n, Nat.mod(rows, 2n))
+
 def first_one(cap: Nat, +left: Nat, lower: Suffixes, odd: Bool, need: Bool) -> Cursor:
-  advance(cap, left, lower, H.flip(odd, H.parity(1n+left)), need, True{})
+  advance(cap, left, lower, H.flip(odd, odd_rows(1n+left)), need, True{})
 
 def step(remaining: Nat, state: Cursor, bit: Bool) -> Cursor:
   match state bit:

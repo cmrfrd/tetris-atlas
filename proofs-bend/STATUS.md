@@ -140,6 +140,20 @@ away some repeated-query throughput on these workloads. The ordinary
 checker rejected separate mutations to the height sum and the empty-column
 transition.
 
+The closed-form height sum now finds the total weight of all possible
+positive heights with division and multiplication. The modulo-based
+parity toggle also agrees with the recursive reference at every
+height. In a 12-process interleaved comparison with 30,000 checked
+round trips per process, the updated provider reached 444,000 round
+trips/s at 10×4 and 117,000 at 10×20. The prior count-only implementation
+reached 424,000 and 102,000, and the shared tree reached 466,000 and
+109,000. The profile stores the same count values per column. At 10×20
+the updated native probe reached 1,622,016 bytes of peak process RSS in
+all three samples. The fixtures preserve the dense IDs, and the universal
+laws rejected separate wrong-divisor and wrong-modulus mutations.
+A candidate with special cases for caps below four was slower at both
+shapes and was discarded.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -266,7 +280,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks thirteen entries and two negative controls. The
-public index links 319 laws to their proof bodies across 26 subjects. The
+public index links 320 laws to their proof bodies across 26 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

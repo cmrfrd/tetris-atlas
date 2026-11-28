@@ -9,6 +9,12 @@ def masses(+n: Nat, layer: H.Layer<n>) -> A.Counts:
   H.Layer{dead, even, odd, need_even, need_odd} = layer
   A.Counts{C.count(n, even), C.count(n, odd), C.count(n, need_even), C.count(n, need_odd)}
 
+# Guarantees: arithmetic height parity equals the reference toggle for every natural height.
+# Why it matters: fixing a column height can update parity without a loop over its rows.
+law codec_arithmetic_height_parity:
+  for +rows: Nat
+  {A.odd_rows(rows) == H.parity(rows) : Bool}
+
 # Guarantees: all four count-only suffix modes equal the corresponding shared tree masses.
 # Why it matters: the counts can be built and stored without retaining a decision table.
 law codec_arithmetic_boundary_exact:

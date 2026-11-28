@@ -106,6 +106,52 @@ def involution(bit: Bool) -> {Bool.not(Bool.not(bit)) == bit : Bool}:
 def parity_pair(n: Nat) -> {H.parity(2n+n) == H.parity(n) : Bool}:
   involution(H.parity(n))
 
+def next_pair(split: Nat & Nat) -> Nat & Nat:
+  (pairs, extra) = split
+  (1n+pairs, extra)
+
+def division_pair(+r: Nat, +pairs: Nat) ->
+  {Nat.divmod.go(r, 1n, 1n+pairs, 0n) == next_pair(Nat.divmod.go(r, 1n, pairs, 0n)) : Nat & Nat}:
+  match r:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n+k: division_pair(k, 1n+pairs)
+
+def same_remainder(split: Nat & Nat) ->
+  {Nat.mod.go(next_pair(split)) == Nat.mod.go(split) : Nat}:
+  (pairs, extra) = split
+  {==}
+
+def remainder_pair(+r: Nat) -> {Nat.mod(2n+r, 2n) == Nat.mod(r, 2n) : Nat}:
+  Equal.trans(Nat, Nat.mod(2n+r, 2n), Nat.mod.go(next_pair(Nat.divmod(r, 2n))), Nat.mod(r, 2n),
+    Equal.cong(Nat & Nat, Nat, Nat.mod.go, Nat.divmod(2n+r, 2n), next_pair(Nat.divmod(r, 2n)),
+      division_pair(r, 0n)),
+    same_remainder(Nat.divmod(r, 2n)))
+
+def Laws.codec_arithmetic_height_parity(rows):
+  match rows:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n+r:
+      Equal.trans(Bool, A.odd_rows(2n+r), A.odd_rows(r), H.parity(2n+r),
+        Equal.cong(Nat, Bool, rem => Nat.is_lt(0n, rem), Nat.mod(2n+r, 2n), Nat.mod(r, 2n), remainder_pair(r)),
+        Equal.trans(Bool, A.odd_rows(r), H.parity(r), H.parity(2n+r), Laws.codec_arithmetic_height_parity(r),
+          Equal.sym(Bool, H.parity(2n+r), H.parity(r), parity_pair(r))))
+
+def mass_pair(split: Nat & Nat, +zero: Nat, +even: Nat, +odd: Nat) ->
+  {A.height_mass(next_pair(split), zero, even, odd) ==
+    Nat.add(Nat.add(even, odd), A.height_mass(split, zero, even, odd)) : Nat}:
+  (pairs, extra) = split
+  N.add_assoc(Nat.add(even, odd), Nat.mul(pairs, Nat.add(even, odd)), A.odd_tail(extra, zero, odd))
+
+def height_sum_pair(+r: Nat, +zero: Nat, +even: Nat, +odd: Nat) ->
+  {A.height_sum(2n+r, zero, even, odd) == Nat.add(Nat.add(even, odd), A.height_sum(r, zero, even, odd)) : Nat}:
+  Equal.trans(Nat, A.height_sum(2n+r, zero, even, odd), A.height_mass(next_pair(Nat.divmod(r, 2n)), zero, even, odd),
+    Nat.add(Nat.add(even, odd), A.height_sum(r, zero, even, odd)),
+    Equal.cong(Nat & Nat, Nat, mass => A.height_mass(mass, zero, even, odd), Nat.divmod(2n+r, 2n), next_pair(Nat.divmod(r, 2n)),
+      division_pair(r, 0n)),
+    mass_pair(Nat.divmod(r, 2n), zero, even, odd))
+
 def pairs_exact(+r: Nat, +zero: Nat, +even: Nat, +odd: Nat) ->
   {scan(r, zero, even, odd, H.parity(r)) == A.height_sum(r, zero, even, odd) : Nat}:
   match r:
@@ -117,11 +163,14 @@ def pairs_exact(+r: Nat, +zero: Nat, +even: Nat, +odd: Nat) ->
       +smaller = scan(k, zero, even, odd, flag)
       +pair_scan = scan(2n+k, zero, even, odd, H.parity(2n+k))
       +sum = A.height_sum(k, zero, even, odd)
-      Equal.trans(Nat, pair_scan, Nat.add(pair, smaller), Nat.add(pair, sum),
-        Equal.trans(Nat, pair_scan, scan(2n+k, zero, even, odd, flag), Nat.add(pair, smaller),
-          Equal.cong(Bool, Nat, bit => scan(2n+k, zero, even, odd, bit), H.parity(2n+k), flag, parity_pair(k)),
-          scan_pair(k, zero, even, odd, flag)),
-        Equal.cong(Nat, Nat, tail => Nat.add(pair, tail), smaller, sum, pairs_exact(k, zero, even, odd)))
+      +combined = Nat.add(pair, sum)
+      Equal.trans(Nat, pair_scan, combined, A.height_sum(2n+k, zero, even, odd),
+        Equal.trans(Nat, pair_scan, Nat.add(pair, smaller), combined,
+          Equal.trans(Nat, pair_scan, scan(2n+k, zero, even, odd, flag), Nat.add(pair, smaller),
+            Equal.cong(Bool, Nat, bit => scan(2n+k, zero, even, odd, bit), H.parity(2n+k), flag, parity_pair(k)),
+            scan_pair(k, zero, even, odd, flag)),
+          Equal.cong(Nat, Nat, tail => Nat.add(pair, tail), smaller, sum, pairs_exact(k, zero, even, odd))),
+        Equal.sym(Nat, A.height_sum(2n+k, zero, even, odd), combined, height_sum_pair(k, zero, even, odd)))
 
 def copies_zero(+rows: Nat) -> {P.copies(rows, 0n) == 0n : Nat}:
   match rows:

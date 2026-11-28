@@ -258,15 +258,19 @@ The builder stores up to four natural counts per column boundary.
 Terminal counts are implicit, and a ten-column build computes at most 40
 count values. A zero-height column fulfills the empty-column requirement.
 Each pair of positive heights contributes one even and one odd choice.
-For a partly read column, an undecided height uses the same sum with a
-smaller cap. Once a one sets the height, only the forced ones can
-complete the column.
+For `r` possible positive heights, the implementation multiplies the
+pair weight by `r / 2` and adds one odd-height weight when `r % 2 = 1`.
+The zero-height weight is included in either case. The same formula
+handles a partly read column by substituting the remaining cap. Once
+a one sets the height, only the forced ones can complete the column.
+The parity toggle uses the remainder modulo two.
 
 The [arithmetic laws](Proofs/CodecArithmeticLaws.bend) check all four
 boundary counts and the initial cursor count against the shared
-zero-hole tree for every width and row cap. The fixture compares every
-word and every in-range ID, and the first out-of-range ID, at 2×0, 2×2
-and 2×3. The universal correspondence for all reachable query cursors
+zero-hole tree for every width and row cap. They also check the
+modulo-based parity toggle against the reference toggle for every
+natural height. The fixture compares every word, every in-range ID and
+the first out-of-range ID at 2×0, 2×2 and 2×3. The universal correspondence for all reachable query cursors
 is still open. Run `make codec-arithmetic` for native probes at 10×4 and
 10×20. The supported language here uses even occupancy and zero holes.
 
@@ -277,7 +281,11 @@ requirement is satisfied and `S(x) = P(x)^c - Q(x)^c` when it is pending.
 The even count is `(S(1) + S(-1))/2` and the odd count is
 `(S(1) - S(-1))/2`, since evaluation at `-1` subtracts the odd
 coefficients. This is a candidate for a table-free implementation or a
-tiny table of powers. The current provider uses the checked recurrence.
+tiny table of powers. The current provider uses a recurrence across
+columns and the closed form within each column. For another occupancy
+modulus `m`, each full group of `m` positive heights contributes one of
+every residue. This gives the same partial-height count method with
+`r / m` complete groups and at most `m - 1` remaining heights.
 
 ### Memoized structural compiler
 
