@@ -13,15 +13,24 @@ import ./Game.bend as Game
 type Product is Data:
   Factors{height: Nat, modulus: Nat, suffix_columns: Nat, cap: Nat, need_residue: Nat, fixed_ones: U32, fixed_zeros: U32}
 
-def product_mass(+height: Nat, +modulus: Nat, columns: Nat, +cap: Nat, residue: Nat,
+def uncached_product(cumulative: Bool, +modulus: Nat, +cap: Nat, residue: Nat, columns: Nat,
+  first: +List<P.Term>, full: +List<P.Term>) -> Nat:
+  match cumulative:
+    case False{}:
+      +length = P.buckets(cap, modulus)
+      initial = P.advance(length, modulus, first, P.unit(length))
+      P.at_most(cap, modulus, residue, P.power(columns, length, modulus, full, initial))
+    case True{}:
+      +length = P.buckets(cap, modulus)
+      initial = P.prefix(length, 0n, modulus, P.unit(length))
+      P.convolution(modulus, cap, residue, P.power(columns, length, modulus, full, initial), first)
+
+def product_mass(height: Nat, +modulus: Nat, columns: Nat, +cap: Nat, +residue: Nat,
   on: U32, off: U32, first: +List<P.Term>, cached: Maybe<&2, +List<Nat>>) -> Nat:
   match cached:
     case Some{tail}: P.convolution(modulus, cap, residue, tail, first)
     case None{}:
-      +length = P.buckets(cap, modulus)
-      initial = P.advance(length, modulus, first, P.unit(length))
-      full = P.column(height, modulus, cap, on, off)
-      P.at_most(cap, modulus, residue, P.power(columns, length, modulus, full, initial))
+      uncached_product(Nat.is_lt(residue, modulus), modulus, cap, residue, columns, first, P.column(height, modulus, cap, on, off))
 
 def constrained_product(valid: Bool, +height: Nat, +modulus: Nat, +columns: Nat, +cap: Nat,
   residue: Nat, required: U32, forbidden: U32, +on: U32, +off: U32, node: P.RowFactors) -> Nat:

@@ -432,11 +432,20 @@ returns the prefix of the corresponding exact-hole power. The
 convolution and prefix table builders share one indexed tabulation
 function.
 
-The proof allows arbitrary input coefficient lists and uses the
-implemented residue adjustment. Repeated products with the partial
-column moved to the end, the meaning of a generated column polynomial,
-and the bridge to residual board counts remain open. The native
-suffix audit covers both products for the 10×4 fixtures.
+The [factor-order laws](Proofs/CodecFactorOrderLaws.bend) prove that a
+column factor can move across any number of repeated factors at a
+common table cap. The residue calculation implements backward steps
+around the residue cycle. The generated terms have canonical
+residues, and the monomial proof accounts for spending the entire
+hole budget or exceeding it.
+
+The table-free path uses cumulative coefficients for canonical query
+residues. Its exact-product branch supplies a direct comparison, and
+the checked law equates the two executable branches for normalized
+factors. The cache can use a larger cap than the table-free path.
+Independence from excess cap, the meaning of a generated column
+polynomial, and the connection to residual board counts remain open.
+The native suffix audit covers both products for the 10×4 fixtures.
 
 ### Memoized structural compiler
 
@@ -641,6 +650,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |
 | Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |
 | Factored row exclusion | [CodecFactoredLaws](Proofs/CodecFactoredLaws.bend) | [CodecFactored](Proofs/CodecFactored.bend) |
 | Wide zero-hole counts and construction | [CodecWideLaws](Proofs/CodecWideLaws.bend) | [CodecWide](Proofs/CodecWide.bend) |
