@@ -154,6 +154,31 @@ laws rejected separate wrong-divisor and wrong-modulus mutations.
 A candidate with special cases for caps below four was slower at both
 shapes and was discarded.
 
+The [modular codec](Tetris/CodecModular.bend) supports zero holes for
+all three occupancy moduli. It stores two sets of residue counts per
+column boundary and uses grouped arithmetic to pick one height per
+column. The [grouped-count law](Proofs/CodecModularLaws.bend) checks the
+sum for all caps and weight values. Complete Bend fixtures match every
+word and ID with the structural builder at 3×2, 2×3 and 4×2.
+The native suite also compares all 65,536 words at 4×4 and compares
+the boards returned for 30,000 IDs per shape at 10×4 and 10×20 with
+the earlier arithmetic codec. The count law or the fixtures caught
+separate mutations to the group remainder and residue order.
+
+In a 12-process interleaved benchmark with 30,000 checked round trips
+per process, the guarded modular API reached 690,000 round trips/s
+at 10×4 and 366,000 at 10×20. The previous arithmetic codec reached
+439,000 and 117,000, while the shared tree reached 458,000 and 108,000.
+At width ten the modular profile stores four counts per boundary,
+including the terminal boundary.
+
+The guarded native builder accepts 10×26 and rejects 10×27 under its
+conservative 48-bit bound. The native probes also confirm rejection
+of invalid geometry, positive hole budgets, and out-of-range IDs.
+Universal query equivalence, checked native bounds, and the compact
+positive-hole path remain open. Independent kernel verification of
+the new law requires the unavailable Lean 4.34.0 toolchain.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -279,8 +304,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks thirteen entries and two negative controls. The
-public index links 320 laws to their proof bodies across 26 subjects. The
+The ordinary Bend suite checks fourteen entries and two negative controls. The
+public index links 321 laws to their proof bodies across 27 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

@@ -287,6 +287,42 @@ modulus `m`, each full group of `m` positive heights contributes one of
 every residue. This gives the same partial-height count method with
 `r / m` complete groups and at most `m - 1` remaining heights.
 
+### Modular zero-hole codec
+
+`CodecModular.compile(key)` returns a reusable `Compiled<key>` for a
+supported zero-hole key. Its occupancy modulus comes from the catalog
+rule for the width. Use `capacity(key, compiled)`,
+`encode(key, compiled, board)` and `decode(key, compiled, id)`. Boards
+use the same column-major, top-first word order. The compiled type
+retains the full key, including the playable height.
+
+The profile holds two sets of `m` counts per column boundary, one for
+each empty-column requirement. A height `h` sends the remaining
+required residue `r` to `(r - h) mod m`. All positive heights in one
+group of length `m` visit each residue once. Rank reads one solid-column
+height, then skips every smaller height using the grouped sum. Select
+routes the zero height first, divides by the total positive group mass
+to skip complete groups, and scans at most `m` weights to select a
+height. The query still reads or writes the cells of the returned word.
+Neither profile construction nor the query enumerates boards.
+
+The [grouped-count law](Proofs/CodecModularLaws.bend) checks that the
+closed-form sum equals a sequential sum for every cap and every choice
+of one, two, or four weights. Complete small word and ID comparisons
+cover all three moduli. The general board-language bridge and universal
+rank/select equivalence remain open.
+
+The guarded builder first checks the catalog geometry and zero-hole
+budget. It then divides the native 48-bit limit successively by
+`MAX_ROWS + 1`, admitting a key only when the full height-vector count
+fits. This bound is conservative. The low-level `build` function is for
+callers that already know the counts fit. The public decoder rejects an
+out-of-range ID before computing any height offsets.
+
+`make codec-modular` probes all three moduli, tests adjacent row caps
+at the capacity guard, and compares actual IDs with the scalar
+structural builder at 4×4 and the arithmetic codec at 10×4 and 10×20.
+
 ### Memoized structural compiler
 
 `CodecMemo.build(key)` builds a counted root for the streaming structural
@@ -395,6 +431,7 @@ existing CPU budget.
 | Shared hole-free codec | [CodecHoleFreeLaws](Proofs/CodecHoleFreeLaws.bend) | [CodecHoleFree](Proofs/CodecHoleFree.bend) |
 | Count-driven rank and select | [CodecCountingLaws](Proofs/CodecCountingLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
+| Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
@@ -417,7 +454,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–26 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–27 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.
