@@ -112,6 +112,34 @@ wall time was 4.22 ms for 10×4 and 4.31 ms for 10×20. This covers startup,
 one build and the ID probes. The 10×20 process reached 2,162,688 bytes
 of peak RSS in the three resource-measured invocations.
 
+The [count-driven codec](Tetris/CodecCounting.bend) specializes rank
+and select on a suffix count provider. The [generic
+laws](Proofs/CodecCountingLaws.bend) check both queries against an
+ordered reference tree given exact suffix counts. The [arithmetic
+provider](Tetris/CodecArithmetic.bend) computes up to four count values
+per column for the even-occupancy, zero-hole model. The [arithmetic
+laws](Proofs/CodecArithmeticLaws.bend) check all four boundary counts and
+the initial cursor count against the shared tree for arbitrary widths
+and row caps. Complete 2×0, 2×2 and 2×3 fixtures check all words, all valid
+IDs and the first out-of-range ID. Native 10×4 and 10×20 counts and
+endpoint probes pass. The general proof of query-cursor correspondence
+and support for positive holes are open. The independent BendTT exporter
+reports the generic exact-count premise as out of scope in two query laws.
+The ordinary Bend checker accepts both laws.
+
+In 16 interleaved process invocations per implementation and shape,
+median startup, build and endpoint query time was 3.38 ms for arithmetic
+and 3.49 ms for the shared tree at 10×4. At 10×20 it was 3.41 ms and
+4.09 ms, respectively. At 10×20 the arithmetic process reached
+1,605,632 bytes of peak RSS against 2,195,456 bytes for the shared tree
+in each of three runs. An eight-process interleaved query comparison
+per implementation and shape ran 30,000 round trips on one root per process.
+The arithmetic profile reached about 425,000 versus 467,000 round trips/s
+at 10×4 and 102,000 versus 110,000 at 10×20. The smaller profile trades
+away some repeated-query throughput on these workloads. The ordinary
+checker rejected separate mutations to the height sum and the empty-column
+transition.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -237,8 +265,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twelve entries and two negative controls. The
-public index links 314 laws to their proof bodies across 24 subjects. The
+The ordinary Bend suite checks thirteen entries and two negative controls. The
+public index links 319 laws to their proof bodies across 26 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

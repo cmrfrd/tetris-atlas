@@ -235,6 +235,50 @@ roots. The runner checks their counts against the Rust reference
 and rejects the first ID outside it. Native resource and count-width
 coverage for other configurations has yet to be established.
 
+### Count-driven rank and select
+
+`CodecCounting.rank` and `CodecCounting.select` specialize on a state type,
+a bit transition, a terminal predicate, and a suffix-count function. The
+transition receives the number of bits remaining after the next bit.
+Rank adds the zero-branch count when it takes a one. Select uses that
+same count as the split point. A provider can use arithmetic, a finite
+table, or a combination of both. The query order remains column-major,
+top-first and zero-first for the board providers.
+
+The [counting laws](Proofs/CodecCountingLaws.bend) show that an exact
+terminal count and an additive branch recurrence determine the count
+at every suffix. With exact suffix counts, rank and select return the
+same results as the full ordered reference tree, including rejection.
+
+`CodecArithmetic.initial(columns, rows)` builds a small reusable profile
+for the even-occupancy, zero-hole language. Pass it to
+`CodecArithmetic.rank(bits, profile, word)` or
+`CodecArithmetic.select(bits, profile, id)`, where `bits = columns × rows`.
+The builder stores up to four natural counts per column boundary.
+Terminal counts are implicit, and a ten-column build computes at most 40
+count values. A zero-height column fulfills the empty-column requirement.
+Each pair of positive heights contributes one even and one odd choice.
+For a partly read column, an undecided height uses the same sum with a
+smaller cap. Once a one sets the height, only the forced ones can
+complete the column.
+
+The [arithmetic laws](Proofs/CodecArithmeticLaws.bend) check all four
+boundary counts and the initial cursor count against the shared
+zero-hole tree for every width and row cap. The fixture compares every
+word and every in-range ID, and the first out-of-range ID, at 2×0, 2×2
+and 2×3. The universal correspondence for all reachable query cursors
+is still open. Run `make codec-arithmetic` for native probes at 10×4 and
+10×20. The supported language here uses even occupancy and zero holes.
+
+A closed-form option follows from the same height generating polynomial.
+For cap `r`, let `P(x) = 1 + x + … + x^r` and `Q(x) = P(x) - 1`.
+For `c` remaining columns, use `S(x) = P(x)^c` when the empty-column
+requirement is satisfied and `S(x) = P(x)^c - Q(x)^c` when it is pending.
+The even count is `(S(1) + S(-1))/2` and the odd count is
+`(S(1) - S(-1))/2`, since evaluation at `-1` subtracts the odd
+coefficients. This is a candidate for a table-free implementation or a
+tiny table of powers. The current provider uses the checked recurrence.
+
 ### Memoized structural compiler
 
 `CodecMemo.build(key)` builds a counted root for the streaming structural
@@ -289,10 +333,9 @@ The next implementation passes have distinct targets.
 1. **Build from rule states.** The zero-hole compiler uses this argument on ten columns. Each
    column is completely described by its height. The rows have no gaps,
    a full row exists exactly when every column is nonempty, and the sum
-   of heights must be even. A packed count-only representation can use just the
-   number of remaining columns, the required parity, and whether an
-   empty column is still required. There are at most 44 such states
-   for a fixed height cap. The current shared tree also retains branch nodes. Heights in ascending order have the current
+   of heights must be even. The count-only implementation uses the
+   remaining columns, the required parity, and whether an empty column
+   is still required. Heights in ascending order have the current
    top-first, zero-before-one cell order.
 
    The streaming compiler already memoizes those residual rule states
@@ -320,9 +363,8 @@ ID order. Record generation wall time, CPU time and peak memory,
 retained bytes and node counts, then warmed encode and decode throughput
 separately. Keep a rejected configuration or out-of-range rank in the
 controls. Retain the exhaustive builder as the oracle on domains where
-it fits. The shared zero-hole compiler is the first construction result.
-The packed count table, shared snapshot format, and warmed query
-throughput comparisons remain open.
+it fits. The count-only codec gives a compact zero-hole profile. A packed
+positive-hole count provider and shared snapshot format remain open.
 
 ## Proofs
 
@@ -343,6 +385,8 @@ existing CPU budget.
 | Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
 | Dense board codec, snapshots and optimization | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend), [CodecOptimizationLaws](Proofs/CodecOptimizationLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
 | Shared hole-free codec | [CodecHoleFreeLaws](Proofs/CodecHoleFreeLaws.bend) | [CodecHoleFree](Proofs/CodecHoleFree.bend) |
+| Count-driven rank and select | [CodecCountingLaws](Proofs/CodecCountingLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
+| Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
@@ -365,7 +409,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–24 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–26 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.
