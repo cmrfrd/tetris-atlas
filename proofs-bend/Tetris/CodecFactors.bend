@@ -60,13 +60,20 @@ def coefficient(found: Maybe<&2, Nat>) -> Nat:
     case None{}: 0n
     case Some{value}: value
 
+def residue_needed(+modulus: Nat, residue: Nat, occupied: Nat) -> Nat:
+  Nat.mod(Nat.sub(Nat.add(residue, modulus), occupied), modulus)
+
+def bucket_index(modulus: Nat, holes: Nat, residue: Nat) -> Nat:
+  Nat.add(Nat.mul(holes, modulus), residue)
+
+def bucket(modulus: Nat, holes: Nat, residue: Nat, table: +List<Nat>) -> Nat:
+  coefficient(List.get(&2, Nat, table, bucket_index(modulus, holes, residue)))
+
 def use_term(fits: Bool, +modulus: Nat, holes: Nat, residue: Nat, prior: +List<Nat>, used: Nat, row: Nat, weight: Nat) -> Nat:
   match fits:
     case False{}: 0n
     case True{}:
-      needed = Nat.mod(Nat.sub(Nat.add(residue, modulus), row), modulus)
-      index = Nat.add(Nat.mul(Nat.sub(holes, used), modulus), needed)
-      Nat.mul(weight, coefficient(List.get(&2, Nat, prior, index)))
+      Nat.mul(weight, bucket(modulus, Nat.sub(holes, used), residue_needed(modulus, residue, row), prior))
 
 def convolution_term(modulus: Nat, +holes: Nat, residue: Nat, prior: +List<Nat>, term: Term) -> Nat:
   Monomial{+used, row, weight} = term
@@ -78,15 +85,23 @@ def convolution(+modulus: Nat, +holes: Nat, +residue: Nat, +prior: +List<Nat>, t
     case Con{term, tail}:
       Nat.add(convolution_term(modulus, holes, residue, prior, term), convolution(modulus, holes, residue, prior, tail))
 
-def convolve_bucket(modulus: Nat, prior: +List<Nat>, terms: +List<Term>, parts: Nat & Nat) -> Nat:
-  (holes, residue) = parts
-  convolution(modulus, holes, residue, prior, terms)
-
-def product_table(size: Nat, +index: Nat, +modulus: Nat, +prior: +List<Nat>, +terms: +List<Term>) -> +List<Nat>:
+def tabulate(~D: Data, ~value: Nat -> (Nat & Nat) -> D -> Nat,
+  size: Nat, +index: Nat, +modulus: Nat, +context: D) -> +List<Nat>:
   match size:
     case 0n: []
     case 1n+k:
-      Con{convolve_bucket(modulus, prior, terms, Nat.divmod(index, modulus)), product_table(k, 1n+index, modulus, prior, terms)}
+      Con{value(modulus, Nat.divmod(index, modulus), context), tabulate(~D, ~value, k, 1n+index, modulus, context)}
+
+type ProductInputs is Data:
+  CoefficientProduct{prior: +List<Nat>, terms: +List<Term>}
+
+def convolve_bucket(modulus: Nat, bucket: Nat & Nat, context: ProductInputs) -> Nat:
+  (holes, residue) = bucket
+  CoefficientProduct{prior, terms} = context
+  convolution(modulus, holes, residue, prior, terms)
+
+def product_table(size: Nat, index: Nat, modulus: Nat, prior: +List<Nat>, terms: +List<Term>) -> +List<Nat>:
+  tabulate(~ProductInputs, ~convolve_bucket, size, index, modulus, CoefficientProduct{prior, terms})
 
 def zeroes(size: Nat) -> +List<Nat>:
   match size:
@@ -100,9 +115,9 @@ def power(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, table
 
 def at_most(cap: Nat, +modulus: Nat, +residue: Nat, +table: +List<Nat>) -> Nat:
   match cap:
-    case 0n: coefficient(List.get(&2, Nat, table, residue))
+    case 0n: bucket(modulus, 0n, residue, table)
     case 1n++k:
-      value = coefficient(List.get(&2, Nat, table, Nat.add(Nat.mul(1n+k, modulus), residue)))
+      value = bucket(modulus, 1n+k, residue, table)
       Nat.add(value, at_most(k, modulus, residue, table))
 
 def buckets(cap: Nat, modulus: Nat) -> Nat:
@@ -115,15 +130,12 @@ def advance(length: Nat, modulus: Nat, terms: +List<Term>, prior: +List<Nat>) ->
   product_table(length, 0n, modulus, prior, terms)
 
 # Prefix sums make an inclusive hole cap a single coefficient lookup.
-def prefix_coefficient(modulus: Nat, table: +List<Nat>, bucket: Nat & Nat) -> Nat:
+def prefix_coefficient(modulus: Nat, bucket: Nat & Nat, table: +List<Nat>) -> Nat:
   (holes, residue) = bucket
   at_most(holes, modulus, residue, table)
 
-def prefix(size: Nat, +index: Nat, +modulus: Nat, +table: +List<Nat>) -> +List<Nat>:
-  match size:
-    case 0n: []
-    case 1n+k:
-      Con{prefix_coefficient(modulus, table, Nat.divmod(index, modulus)), prefix(k, 1n+index, modulus, table)}
+def prefix(size: Nat, index: Nat, modulus: Nat, table: +List<Nat>) -> +List<Nat>:
+  tabulate(~(+List<Nat>), ~prefix_coefficient, size, index, modulus, table)
 
 # power_list shares intermediate powers while building. It retains one
 # cumulative row for each exponent, with no raw polynomial left in the table.

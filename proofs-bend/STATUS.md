@@ -248,6 +248,18 @@ from 1.83 to 1.84 MiB. The table-free medians were 2.12 and 2.11
 seconds. The universal correspondence between the cached dot product
 and the residual board count remains open.
 
+Four [convolution laws](Proofs/CodecConvolutionLaws.bend) connect
+the cached coefficient representation to one exact column
+multiplication. They show that summing through the hole cap before or
+after that multiplication gives the same coefficient, including in
+the executable flat layout. The checker rejected skipping the zero-hole
+bucket and shifting the prefix table by one slot. Four interleaved
+runs per revision at 10×4 with two holes showed the same cached median
+of 0.08 seconds and table-free medians near 2.10 seconds for 512 round
+trips. Peak process RSS was unchanged in both modes. The binomial
+column rule, reordering repeated products, and full residual board
+counts remain separate obligations.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -445,8 +457,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks nineteen entries and two negative controls. The
-public index links 350 laws to their proof bodies across 32 subjects. The
+The ordinary Bend suite checks twenty entries and two negative controls. The
+public index links 354 laws to their proof bodies across 33 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

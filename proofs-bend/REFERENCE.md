@@ -414,9 +414,23 @@ direct repeated multiplication for the selected masks and exponent.
 They cover both outcomes of budgeted construction. A fitted cache
 returns the direct vector and an over-budget cache misses. The reported
 coefficient count equals the actual payload length and respects the
-budget. The universal connection from a cached coefficient vector to
-the residual board count remains open. The native suffix audit
-covers both cached and uncached products for the 10×4 fixtures.
+budget.
+
+The [convolution laws](Proofs/CodecConvolutionLaws.bend) prove the
+arithmetic step used by the cache. Summing exact-hole products through
+a cap gives the same result as reading the cumulative suffix
+coefficients for each first-column term. The proof covers a term that
+spends exactly the cap and therefore needs the zero-hole suffix
+bucket. It verifies indexed reads from the actual flat table and
+checks that taking cumulative hole counts commutes with one column
+product at every in-range hole and residue bucket. The convolution and
+prefix table builders share one indexed tabulation function.
+
+The proof allows arbitrary input coefficient lists and uses the
+implemented residue adjustment. Repeated products with the partial
+column moved to the end, the meaning of a generated column polynomial,
+and the bridge to residual board counts remain open. The native
+suffix audit covers both products for the 10×4 fixtures.
 
 ### Memoized structural compiler
 
@@ -621,6 +635,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |
 | Factored row exclusion | [CodecFactoredLaws](Proofs/CodecFactoredLaws.bend) | [CodecFactored](Proofs/CodecFactored.bend) |
 | Wide zero-hole counts and construction | [CodecWideLaws](Proofs/CodecWideLaws.bend) | [CodecWide](Proofs/CodecWide.bend) |
 | Checked packed image loading | [CodecImageCheckLaws](Proofs/CodecImageCheckLaws.bend) | [CodecImageCheck](Proofs/CodecImageCheck.bend) |
