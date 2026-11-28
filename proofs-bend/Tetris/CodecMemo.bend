@@ -4,7 +4,7 @@ import Base
 import ./BoardCodec.bend as C
 import ./CodecResidual.bend as R
 import ./CodecCatalog.bend as Catalog
-import ../Proofs/Equality.bend as E
+import ../Proofs/CodecStateSame.bend as State
 
 # Up to six rows, three masks use six bits each. Seven bits cover the
 # hole budget of a supported width, and two bits hold the cell residue.
@@ -23,38 +23,6 @@ def key(rules: R.Rules, state: R.State) -> String:
     case R.Rules{rows, modulus} R.Rejected{}: ""
     case R.Rules{rows, modulus} R.Live{a, b, c, d, e}:
       live_key(Nat.is_le(rows, 6n), a, b, c, d, e)
-
-def prove_word(+a: U32, +b: U32, equal: Bool, observed: {U32.is_eq(a, b) == equal : Bool}) ->
-  Maybe<&2, {a == b : U32}>:
-  match equal:
-    case False{}: None{}
-    case True{}: Some{E.column_sound(a, b, observed)}
-
-def match_words(+a: U32, +b: U32) -> Maybe<&2, {a == b : U32}>:
-  prove_word(a, b, U32.is_eq(a, b), {==})
-
-def match_live(+a: U32, +b: U32, +c: U32, +d: U32, +e: U32,
-  +v: U32, +w: U32, +x: U32, +y: U32, +z: U32,
-  m1: Maybe<&2, {a == v : U32}>, m2: Maybe<&2, {b == w : U32}>, m3: Maybe<&2, {c == x : U32}>,
-  m4: Maybe<&2, {d == y : U32}>, m5: Maybe<&2, {e == z : U32}>) ->
-  Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{v, w, x, y, z} : R.State}>:
-  match m1 m2 m3 m4 m5:
-    case Some{u1} Some{u2} Some{u3} Some{u4} Some{u5}:
-      %u1 : Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{_, w, x, y, z} : R.State}>
-      %u2 : Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{a, _, x, y, z} : R.State}>
-      %u3 : Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{a, b, _, y, z} : R.State}>
-      %u4 : Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{a, b, c, _, z} : R.State}>
-      %u5 : Maybe<&2, {R.Live{a, b, c, d, e} == R.Live{a, b, c, d, _} : R.State}>
-      Some{{==}}
-    case _ _ _ _ _: None{}
-
-def match_state(+first: R.State, +second: R.State) -> Maybe<&2, {first == second : R.State}>:
-  match first second:
-    case R.Rejected{} R.Rejected{}: Some{{==}}
-    case R.Live{+a, +b, +c, +d, +e} R.Live{+v, +w, +x, +y, +z}:
-      match_live(a, b, c, d, e, v, w, x, y, z,
-        match_words(a, v), match_words(b, w), match_words(c, x), match_words(d, y), match_words(e, z))
-    case _ _: None{}
 
 type Entry<-n: Nat, -rules: R.Rules> is Data:
   Cached{state: R.State, table: C.Table<n>, exact: {table == R.reference(n, rules, state) : C.Table<n>}}
@@ -75,26 +43,22 @@ def empty(n: Nat, -rules: R.Rules) -> Memo(n, rules):
     case 0n: Unit{}
     case 1n+k: Level{Map.new(&2, Maybe<&2, Entry<1n+k, rules>>), empty(k, rules)}
 
-def transport(-n: Nat, -rules: R.Rules, +state: R.State, +saved: R.State, table: C.Table<n>,
-  exact: {table == R.reference(n, rules, saved) : C.Table<n>}, same: {saved == state : R.State}, cache: Memo(n, rules)) ->
-  Build<n, rules, state>:
-  %same : Build<n, rules, _>
-  Built{cache, table, exact}
-
 def when_equal(-n: Nat, -rules: R.Rules, +state: R.State, +saved: R.State,
   table: C.Table<n>, exact: {table == R.reference(n, rules, saved) : C.Table<n>},
-  same: Maybe<&2, {saved == state : R.State}>, cache: Memo(n, rules),
+  matches: Bool, observed: {State.same(saved, state) == matches : Bool}, cache: Memo(n, rules),
   miss: Memo(n, rules) -> Build<n, rules, state>) -> Build<n, rules, state>:
-  match same:
-    case None{}: miss(cache)
-    case Some{proof}: transport(n, rules, state, saved, table, exact, proof, cache)
+  match matches:
+    case False{}: miss(cache)
+    case True{}:
+      %State.sound(saved, state, observed) : Build<n, rules, _>
+      Built{cache, table, exact}
 
 def checked_hit(-n: Nat, -rules: R.Rules, +state: R.State, value: Maybe<&2, Entry<n, rules>>, cache: Memo(n, rules),
   miss: Memo(n, rules) -> Build<n, rules, state>) -> Build<n, rules, state>:
   match value:
     case None{}: miss(cache)
     case Some{Cached{+saved, table, exact}}:
-      when_equal(n, rules, state, saved, table, exact, match_state(saved, state), cache, miss)
+      when_equal(n, rules, state, saved, table, exact, State.same(saved, state), {==}, cache, miss)
 
 def after_get(-n: Nat, -rules: R.Rules, +state: R.State,
   found: Map<&2, Maybe<&2, Entry<1n+n, rules>>> & Maybe<&2, Entry<1n+n, rules>>,

@@ -3,6 +3,7 @@ import ./CodecArithmeticLaws.bend as Laws
 import ../Examples/CodecArithmetic.bend as Fixture
 import ./Arithmetic.bend as N
 import ./CodecCounting.bend as Counting
+import ./CodecQuery.bend as Query
 import ./CodecOptimization.bend as Optimization
 import ./CodecOptimizationLaws.bend as Rewrite
 import ../Tetris/CodecArithmetic.bend as A
@@ -26,8 +27,8 @@ def one_masses(+n: Nat, +pair: H.Forced<n>, +good: Nat, counts: two_masses(n, pa
   two_masses(1n+n, H.add_one(n, pair), good):
   H.Forced{table, dead} = pair
   (live, +zero) = counts
-  (Counting.sum_exact(C.count(n, dead), C.count(n, table), 0n, good, zero, live),
-    Counting.sum_exact(C.count(n, dead), C.count(n, dead), 0n, 0n, zero, zero))
+  (Query.sum_exact(C.count(n, dead), C.count(n, table), 0n, good, zero, live),
+    Query.sum_exact(C.count(n, dead), C.count(n, dead), 0n, 0n, zero, zero))
 
 def forced_masses(+r: Nat, +n: Nat, +table: C.Table<n>, +dead: C.Table<n>,
   zero: {C.count(n, dead) == 0n : Nat}) ->
@@ -76,7 +77,7 @@ def count_column(+r: Nat, +n: Nat, +layer: H.Layer<n>, +odd: Bool, +need: Bool, 
       +forced = H.force_ones(k, n, good, empty)
       +right = C.count(width, H.forced(width, forced))
       +expected = by_parity(flag, A.lookup(m, odd, need), A.lookup(m, Bool.not(odd), need))
-      Counting.sum_exact(left, right,
+      Query.sum_exact(left, right,
         scan(k, A.lookup(m, odd, False{}), A.lookup(m, odd, need), A.lookup(m, Bool.not(odd), need), Bool.not(flag)), expected,
         count_column(k, n, layer, odd, need, Bool.not(flag), dead),
         Equal.trans(Nat, right, C.count(n, good), expected,
@@ -176,7 +177,7 @@ def copies_zero(+rows: Nat) -> {P.copies(rows, 0n) == 0n : Nat}:
   match rows:
     case 0n: {==}
     case 1n+r:
-      Counting.sum_exact(P.copies(r, 0n), P.copies(r, 0n), 0n, 0n, copies_zero(r), copies_zero(r))
+      Query.sum_exact(P.copies(r, 0n), P.copies(r, 0n), 0n, 0n, copies_zero(r), copies_zero(r))
 
 def dead_mass(+columns: Nat, +rows: Nat) ->
   {C.count(Nat.mul(columns, rows), H.rejected(Nat.mul(columns, rows), H.layers(columns, rows))) == 0n : Nat}:

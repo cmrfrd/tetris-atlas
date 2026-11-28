@@ -72,6 +72,15 @@ def reference(+n: Nat, +rules: Rules, +state: State) -> C.Table<n>:
       +live = {Live{a, b, c, d, e} : State}
       C.fork(k, reference(k, rules, step(rules, k, live, False{})), reference(k, rules, step(rules, k, live, True{})))
 
+# The scalar count specification prunes rejection without building a tree.
+def mass(+n: Nat, +rules: Rules, +state: State) -> Nat:
+  match n state:
+    case _ Rejected{}: 0n
+    case 0n current: C.size(accepts(current))
+    case 1n+k Live{a, b, c, d, e}:
+      +live = {Live{a, b, c, d, e} : State}
+      Nat.add(mass(k, rules, step(rules, k, live, False{})), mass(k, rules, step(rules, k, live, True{})))
+
 def evaluate(+n: Nat, +rules: Rules, state: State, word: Word(n)) -> Bool:
   match n word:
     case 0n WNil{}: accepts(state)

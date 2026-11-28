@@ -361,6 +361,37 @@ compiled program has no call to the scalar reference builder. A native
 probe for larger shapes needs resource and count-width bounds. A compact
 serialized DAG is still needed to retain sharing across staged builds.
 
+### Count-only structural codec
+
+`CodecMass.build(key)` compiles suffix counts for the streaming
+structural rule, including positive hole budgets and every catalog
+occupancy modulus. Use `size(key, codec)`, `encode(key, codec, word)`
+and `decode(key, codec, id)` with the same full key. A build visits
+residual states indexed by remaining word length and reuses their
+counts. It retains the maps and omits decision nodes and child links.
+Terminal and rejected states are computed directly.
+
+Each stored count carries an equality to its saved state's scalar
+count. Lookup compares all five live-state fields before reusing a
+value. A miss or mismatched entry recomputes the needed count using
+the lower memo levels. Both builders use the same Boolean state
+comparison. The proof that it implies state equality is used only
+in a rewrite and is erased from native code. The query reads the
+map without reconstructing its lookup path.
+
+The [count-only laws](Proofs/CodecMassLaws.bend) establish exact
+count, rank and select agreement with the scalar residual tree for
+every well-typed memo. The public capacity, encoder and decoder
+laws specialize those agreements to the compiled key. They
+preserve the same dense IDs and rejection behavior as the
+memoized graph for the streaming language.
+
+Use `make codec-mass` for the native 10×4 probes and explicit ID
+comparisons. This builder uses native `Nat` and currently expects
+the caller to choose a key whose exact counts fit in 48 bits.
+The API uses the same catalog key as the modular zero-hole codec.
+A unified guarded builder and a packed count snapshot remain open.
+
 ### Optimizing the codec
 
 The [optimization laws](Proofs/CodecOptimizationLaws.bend) fix three
@@ -407,8 +438,9 @@ ID order. Record generation wall time, CPU time and peak memory,
 retained bytes and node counts, then warmed encode and decode throughput
 separately. Keep a rejected configuration or out-of-range rank in the
 controls. Retain the exhaustive builder as the oracle on domains where
-it fits. The count-only codec gives a compact zero-hole profile. A packed
-positive-hole count provider and shared snapshot format remain open.
+it fits. The modular codec gives a compact zero-hole profile. The count-only
+positive-hole profile reduces build memory. Packing it for faster
+repeated queries and publishing a shared snapshot remain open.
 
 ## Proofs
 
@@ -432,6 +464,7 @@ existing CPU budget.
 | Count-driven rank and select | [CodecCountingLaws](Proofs/CodecCountingLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
+| Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
@@ -454,7 +487,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–27 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–28 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

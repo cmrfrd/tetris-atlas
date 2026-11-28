@@ -1,7 +1,7 @@
-.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass
 
 ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
-          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Examples/ALL.bend
+          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Proofs/CodecMass.bend Examples/ALL.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -68,6 +68,13 @@ codec-modular:
 	mkdir -p ../artifacts/codec
 	./scripts/bend Examples/RunCodecModular.bend -o ../artifacts/codec/modular
 	(ulimit -t 10 && ../artifacts/codec/modular)
+
+codec-mass:
+	mkdir -p ../artifacts/codec
+	./scripts/bend Examples/RunCodecMass.bend -o ../artifacts/codec/mass
+	(ulimit -t 10 && ../artifacts/codec/mass)
+	(ulimit -t 10 && ../artifacts/codec/mass two)
+	(ulimit -t 10 && ../artifacts/codec/mass compare)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

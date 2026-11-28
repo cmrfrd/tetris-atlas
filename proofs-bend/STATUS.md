@@ -175,8 +175,8 @@ including the terminal boundary.
 The guarded native builder accepts 10×26 and rejects 10×27 under its
 conservative 48-bit bound. The native probes also confirm rejection
 of invalid geometry, positive hole budgets, and out-of-range IDs.
-Universal query equivalence, checked native bounds, and the compact
-positive-hole path remain open. Independent kernel verification of
+Universal modular query equivalence and checked native bounds remain
+open. Independent kernel verification of
 the new law requires the unavailable Lean 4.34.0 toolchain.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
@@ -194,6 +194,28 @@ detected deliberate omissions of the hole charge and cell residue.
 The two final 10×4 runs used 5,901 and 11,564 entries in the build cache.
 These are memo entries, before any merging of distinct states that
 have equal decision subgraphs.
+
+The [count-only compiler](Tetris/CodecMass.bend) retains exact suffix
+counts for the streaming structural language, including positive hole
+budgets. Six [laws](Proofs/CodecMassLaws.bend) check exact count, rank and
+select for every well-typed cache and at the public capacity, encode
+and decode entry points. The checker also accepted a fixture with an
+entry stored under a different state's key and rejected scratch
+changes to the branch sum and whole-state comparison. Full small-word
+comparisons against the structural builder cover moduli one, two and
+four. Native 10×4 tests compare 2,000 decoded IDs for each of one and
+two holes against the graph. Independent kernel verification requires
+Lean 4.34.0, which is unavailable on this host.
+
+Both builders now erase the cost of proving cache-hit equality. In
+12 interleaved process runs per configuration, the graph's 10×4
+two-hole startup, build and endpoint probes fell from 114.78 ms to
+22.12 ms. The count-only builder took 19.71 ms and used 3.69 MiB peak
+process RSS against 5.72 MiB for the graph. For one hole the updated
+graph and count-only variants took 12.59 ms and 11.42 ms, with peaks
+of 3.77 MiB and 2.67 MiB. Adding 2,000 checked round trips at two holes
+took 33.57 ms end to end with the updated graph and 91.33 ms with
+counts. The graph remains faster for repeated queries.
 
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
@@ -304,8 +326,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks fourteen entries and two negative controls. The
-public index links 321 laws to their proof bodies across 27 subjects. The
+The ordinary Bend suite checks fifteen entries and two negative controls. The
+public index links 327 laws to their proof bodies across 28 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
