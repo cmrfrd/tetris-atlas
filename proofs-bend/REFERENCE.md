@@ -323,6 +323,31 @@ out-of-range ID before computing any height offsets.
 at the capacity guard, and compares actual IDs with the scalar
 structural builder at 4×4 and the arithmetic codec at 10×4 and 10×20.
 
+### Zero-hole codecs beyond 48 bits
+
+`CodecZero.compile(key)` is the unified zero-hole constructor. It uses
+the native codec when its guard accepts the key and the wide codec
+otherwise. The returned keyed codec has one interface for
+`capacity`, `encode` and `decode`. Counts and IDs use
+`CodecWideCount.Count{high, low}`, denoting `high × 2^40 + low`.
+A supplied ID must have `low < 2^40`. `from_nat`, `to_native` and
+`show` bridge native values and decimal display.
+
+The wide builder stores two residue profiles at each column boundary
+and sums height groups with a two-limb scale and add. Unranking first
+chooses whether to use the empty column, skips whole groups of positive
+heights, and scans at most four weights to finish that column. The
+group quotient uses native division when both operands fit. For a
+wider operand it uses bounded binary search on the number of groups.
+
+The [wide laws](Proofs/CodecWideLaws.bend) establish exact arithmetic,
+canonical normalization, successful zero-hole construction at every
+valid catalog geometry and the height-vector bound `32^14`.
+These laws use mathematical naturals. Full wide-rank and select
+equivalence and complete native intermediate bounds remain open.
+`make codec-wide` exercises counts and IDs above 48 bits and both
+backends of the unified constructor.
+
 ### Memoized structural compiler
 
 `CodecMemo.build(key)` builds a counted root for the streaming structural
@@ -526,6 +551,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Wide zero-hole counts and construction | [CodecWideLaws](Proofs/CodecWideLaws.bend) | [CodecWide](Proofs/CodecWide.bend) |
 | Checked packed image loading | [CodecImageCheckLaws](Proofs/CodecImageCheckLaws.bend) | [CodecImageCheck](Proofs/CodecImageCheck.bend) |
 | Packed structural query image | [CodecPackedLaws](Proofs/CodecPackedLaws.bend) | [CodecPacked](Proofs/CodecPacked.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
@@ -550,7 +576,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–30 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–31 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.
