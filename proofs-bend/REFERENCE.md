@@ -457,10 +457,24 @@ geometry and recomputes capacity from the new initial state. The
 requested budget must be at most the source key's. Each resulting
 codec uses the dense order for its own key. `make codec-factored`
 compares reused zero- and one-hole plans from the same two-hole
-cache against the 10×4 reference. The proof that every reachable
-production query satisfies the cap premise, the meaning of the
-generated column polynomial, and the connection to residual board
-counts remain open.
+cache against the 10×4 reference.
+
+Every live suffix query checks the prepared table's height, suffix
+exponent, hole cap and modulus once before the row sieve. An
+uncovered query computes the suffix on demand. The modulus must be
+positive and must match the stored modulus for a cache hit. The
+[cache domain laws](Proofs/CodecCacheDomainLaws.bend) prove that
+the row sieve preserves both tally components and that any cache
+returned by preparation gives the same suffix count on every state.
+The equality extends to `plan_with` capacity, encode and decode.
+Thus a reused table preserves the on-demand codec's answers,
+including out-of-range rejection. `CodecFactored.compile_reusing(key,
+source_key, source)` binds a different supported geometry to the
+table in a constructed source plan and applies the same query guard.
+Compatible smaller rectangles can use the shared table. Each plan
+computes the capacity and ID order of its own key. The laws compare
+factored evaluations. Correct interpretation of the reconstructed column
+prefix, generated weights, and residual board counts remains open.
 
 ### Memoized structural compiler
 
@@ -665,6 +679,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
 | Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |
 | Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |

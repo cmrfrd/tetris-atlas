@@ -299,8 +299,25 @@ logical coefficient positions from 118,044 to 52,464, median retired
 instructions by 41%, and peak process RSS from 4.36 to 2.75 MiB.
 Both wall-time medians rounded to 0.01 seconds. The checker rejected a
 discarded cache-hit result, and the native probe rejected a version
-that permitted raising the cap. The reachable-prefix bound and
-structural board-count interpretation remain open.
+that permitted raising the cap.
+
+The [cache domain laws](Proofs/CodecCacheDomainLaws.bend) complete
+the comparison between cached and table-free factored queries.
+The executable guard rejects cached lookups outside the prepared
+height, exponent, hole cap, or positive matching modulus. Bend checks
+the signed row tally and suffix count, then capacity, encode and
+decode for plans built with any prepared table. The native coverage
+probe checks fallback from tables with the wrong modulus or too
+little height, exponent, or hole cap. Removing the hole-cap check
+was rejected by both the checker and the native probe.
+The `compile_reusing` constructor also reuses tables across
+geometries. Its native audit shares the 10×4 two-hole table with a
+6×3 one-hole plan and matches 9,879 IDs, every stored reference
+suffix count, and sampled rank and select results. For 512 checked
+10×4 two-hole round trips, four interleaved runs per revision left the
+cached wall-time median at 0.08 seconds and peak process RSS unchanged.
+The guard raised median retired instructions in cached mode by 0.3%.
+Exactness against the structural board language remains open.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
@@ -499,8 +516,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-two entries and two negative controls. The
-public index links 369 laws to their proof bodies across 35 subjects. The
+The ordinary Bend suite checks twenty-three entries and two negative controls. The
+public index links 375 laws to their proof bodies across 36 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

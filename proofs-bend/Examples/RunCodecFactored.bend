@@ -149,16 +149,20 @@ def cli(tall: Bool, cached: Bool, +command: String) -> IO(Unit):
     case False{} False{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 0n, 0n)
     case False{} True{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 7260n, 7260n)
 
-def reuse_checked(keeps_table: Bool, +holes: Nat, expected: Nat, plan: F.Codec<Probe.fixture(holes)>) -> IO(Unit):
+def reuse_checked(keeps_table: Bool, +key: C.Key, expected: Nat, plan: F.Codec<key>) -> IO(Unit):
   match keeps_table:
     case False{}: Probe.report(False{}, 0n)
-    case True{}: compare(Probe.fixture(holes), Some{plan}, expected)
+    case True{}: compare(key, Some{plan}, expected)
 
-def reused_case(+holes: Nat, +expected: Nat, plan: Maybe<&2, F.Codec<Probe.fixture(holes)>>) -> IO(Unit):
+def reused_case(+key: C.Key, +expected: Nat, plan: Maybe<&2, F.Codec<key>>) -> IO(Unit):
   match plan:
     case None{}: Probe.report(False{}, 0n)
     case Some{+compiled}:
-      reuse_checked(Nat.is_eq(F.coefficients(Probe.fixture(holes), compiled), 7260n), holes, expected, compiled)
+      reuse_checked(Nat.is_eq(F.coefficients(key, compiled), 7260n), key, expected, compiled)
+
+def reused_geometry(source: F.Codec<Probe.fixture(2n)>) -> IO(Unit):
+  +key = Fixtures.key(6n, 3n, 1n)
+  reused_case(key, 9879n, F.compile_reusing(key, Probe.fixture(2n), source))
 
 def require_rejection(rejected: Bool) -> IO(Unit):
   match rejected:
@@ -171,23 +175,37 @@ def reuse_suite(source: Maybe<&2, F.Codec<Probe.fixture(2n)>>) -> IO(Unit):
     case Some{+plan}:
       do IO<Unit>:
         require_rejection(guard_rejects(Probe.fixture(3n), F.restrict_holes(Probe.fixture(2n), 3n, plan)))
-        reused_case(0n, 4358525n, F.restrict_holes(Probe.fixture(2n), 0n, plan))
-        reused_case(1n, 58623895n, F.restrict_holes(Probe.fixture(2n), 1n, plan))
+        reused_case(Probe.fixture(0n), 4358525n, F.restrict_holes(Probe.fixture(2n), 0n, plan))
+        reused_case(Probe.fixture(1n), 58623895n, F.restrict_holes(Probe.fixture(2n), 1n, plan))
+        reused_geometry(plan)
 
-def dispatch(reuse: Bool, cached: Bool, +command: String) -> IO(Unit):
-  match reuse:
-    case True{}: reuse_suite(F.compile_cached(Probe.fixture(2n), 7260n))
-    case False{}: cli(String.eq(command, "tall"), cached, command)
+def rejected_cache(+cache: P.Cache) -> Bool:
+  +key = Probe.fixture(2n)
+  Bool.and(Nat.is_lt(0n, P.stored(cache)),
+    Nat.is_eq(F.count_with(R.rules(key), C.width(key), R.initial(key), cache), 396487310n))
+
+def coverage_probe() -> IO(Unit):
+  +pass = Bool.and(rejected_cache(P.prepare(4n, 10n, 2n, 0n, 7260n)),
+    Bool.and(rejected_cache(P.prepare(4n, 10n, 3n, 2n, 10890n)),
+      Bool.and(rejected_cache(P.prepare(3n, 10n, 2n, 2n, 7260n)),
+        rejected_cache(P.prepare(4n, 9n, 2n, 2n, 7260n)))))
+  Probe.report(pass, 396487310n)
+
+def dispatch(coverage: Bool, reuse: Bool, cached: Bool, +command: String) -> IO(Unit):
+  match coverage reuse:
+    case True{} _: coverage_probe()
+    case False{} True{}: reuse_suite(F.compile_cached(Probe.fixture(2n), 7260n))
+    case False{} False{}: cli(String.eq(command, "tall"), cached, command)
 
 def launch_option(fallback: Bool, +option: String, +command: String) -> IO(Unit):
   match fallback:
     case True{}: measure_two(0n, 7259n, 0n)
-    case False{}: dispatch(String.eq(command, "reuse"), String.eq(option, "cached"), command)
+    case False{}: dispatch(String.eq(command, "coverage"), String.eq(command, "reuse"), String.eq(option, "cached"), command)
 
 def launch(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{command, Con{+option, rest}}}: launch_option(String.eq(option, "fallback"), option, command)
-    case Con{exe, Con{+command, rest}}: dispatch(String.eq(command, "reuse"), False{}, command)
+    case Con{exe, Con{+command, rest}}: dispatch(String.eq(command, "coverage"), String.eq(command, "reuse"), False{}, command)
     case _: on_basics(basics(), False{}, 0n)
 
 def main() -> IO(Unit):

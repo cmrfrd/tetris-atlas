@@ -199,9 +199,12 @@ def leaf_power(exponent: Nat, node: RowFactors) -> Maybe<&2, +List<Nat>>:
     case WholeColumns{powers}: List.get(&2, +List<Nat>, powers, exponent)
     case _: None{}
 
+type Coverage is Data:
+  Covers{height: Nat, exponent: Nat, modulus: Nat, holes: Nat}
+
 type Cache is Data:
   OnDemand{}
-  Prepared{by_height: +List<RowFactors>, coefficients: Nat}
+  Prepared{by_height: +List<RowFactors>, coefficients: Nat, coverage: Coverage}
 
 def row_coefficients(rows: Nat, +per_leaf: Nat) -> Nat:
   match rows:
@@ -216,10 +219,10 @@ def height_coefficients(height: Nat, +per_leaf: Nat, prior: Nat) -> Nat:
     case 1n++k:
       height_coefficients(k, per_leaf, Nat.add(row_coefficients(1n+k, per_leaf), prior))
 
-def prepare_fits(fits: Bool, rows: Nat, suffix: Nat, modulus: Nat, cap: Nat, size: Nat) -> Cache:
+def prepare_fits(fits: Bool, +rows: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, size: Nat) -> Cache:
   match fits:
     case False{}: OnDemand{}
-    case True{}: Prepared{height_factors(rows, suffix, modulus, cap, []), size}
+    case True{}: Prepared{height_factors(rows, suffix, modulus, cap, []), size, Covers{rows, suffix, modulus, cap}}
 
 def required_coefficients(height: Nat, columns: Nat, modulus: Nat, cap: Nat) -> Nat:
   height_coefficients(height, Nat.mul(columns, buckets(cap, modulus)), 0n)
@@ -234,7 +237,7 @@ def prepare(+height: Nat, columns: Nat, +modulus: Nat, +cap: Nat, budget: Nat) -
 def stored(cache: Cache) -> Nat:
   match cache:
     case OnDemand{}: 0n
-    case Prepared{by_height, size}: size
+    case Prepared{by_height, size, coverage}: size
 
 def available(found: Maybe<&2, RowFactors>) -> RowFactors:
   match found:
@@ -244,7 +247,26 @@ def available(found: Maybe<&2, RowFactors>) -> RowFactors:
 def root(height: Nat, cache: Cache) -> RowFactors:
   match cache:
     case OnDemand{}: MissingFactors{}
-    case Prepared{by_height, size}: available(List.get(&2, RowFactors, by_height, height))
+    case Prepared{by_height, size, coverage}: available(List.get(&2, RowFactors, by_height, height))
 
 def start_profile(height: Nat, cache: Cache) -> Profile:
   RowProfile{0, 0, root(height, cache)}
+
+# Skip lookup for requests outside the rectangle or modulus of the table.
+def covers_query(height: Nat, exponent: Nat, +modulus: Nat, holes: Nat, built: Coverage) -> Bool:
+  Covers{rows, suffix, stored_modulus, cap} = built
+  Bool.and(Nat.is_lt(0n, modulus), Bool.and(Nat.is_eq(modulus, stored_modulus),
+    Bool.and(Nat.is_le(height, rows), Bool.and(Nat.is_le(exponent, suffix), Nat.is_le(holes, cap)))))
+
+def usable(height: Nat, exponent: Nat, modulus: Nat, holes: Nat, cache: Cache) -> Bool:
+  match cache:
+    case OnDemand{}: False{}
+    case Prepared{by_height, size, coverage}: covers_query(height, exponent, modulus, holes, coverage)
+
+def choose_for_query(fits: Bool, cache: Cache) -> Cache:
+  match fits:
+    case False{}: OnDemand{}
+    case True{}: cache
+
+def for_query(height: Nat, exponent: Nat, modulus: Nat, holes: Nat, +cache: Cache) -> Cache:
+  choose_for_query(usable(height, exponent, modulus, holes, cache), cache)

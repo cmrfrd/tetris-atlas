@@ -107,6 +107,11 @@ def heights(height: Nat, +prefix: Prefix) -> SignedMass:
     case 0n: one_height(0n, prefix)
     case 1n++k: sum_terms(one_height(1n+k, prefix), heights(k, prefix))
 
+def checked_heights(+height: Nat, prefix: Prefix) -> SignedMass:
+  TailFactors{+modulus, +columns, +cap, need, ones, zeros, common, occupied, cache} = prefix
+  heights(height, TailFactors{modulus, columns, cap, need, ones, zeros, common, occupied,
+    P.for_query(height, columns, modulus, cap, cache)})
+
 def prefix_factors(+rows: Nat, +modulus: Nat, columns: Nat, +open: Nat, common: U32, occupied: U32,
   +current: U32, left: U32, residue: U32, cache: P.Cache) -> Prefix:
   +seen_cells = U32.popcount(current)
@@ -123,7 +128,7 @@ def net(tally: SignedMass) -> Nat:
 def in_column(+rows: Nat, modulus: U32, common: U32, occupied: U32, current: U32, left: U32, residue: U32,
   remaining: Nat & Nat, cache: P.Cache) -> Nat:
   (columns, open) = remaining
-  net(heights(rows, prefix_factors(rows, U32.to_nat(modulus), columns, 1n+open, common, occupied, current, left, residue, cache)))
+  net(checked_heights(rows, prefix_factors(rows, U32.to_nat(modulus), columns, 1n+open, common, occupied, current, left, residue, cache)))
 
 def live_count(remaining: Nat, rules: R.Rules, common: U32, occupied: U32, current: U32, left: U32, residue: U32, cache: P.Cache) -> Nat:
   R.Rules{+rows, modulus} = rules
@@ -176,6 +181,11 @@ def reuse_if(-key: C.Key, allowed: Bool, fit: Unit -> Codec<key>) -> Maybe<&2, C
   match allowed:
     case False{}: None{}
     case True{}: Some{fit(Unit{})}
+
+# Bind another key to the same table. Query coverage determines when it is usable.
+def compile_reusing(+key: C.Key, -source: C.Key, codec: Codec<source>) -> Maybe<&2, Codec<key>>:
+  Plan{rules, initial, total, cache} = codec
+  reuse_if(key, within_native(key), unit => plan_with(key, cache))
 
 # Reuse a plan built for this geometry at a smaller hole budget.
 def restrict_holes(source: C.Key, +holes: Nat, codec: Codec<source>) -> Maybe<&2, Codec<with_holes(source, holes)>>:

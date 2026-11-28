@@ -101,7 +101,7 @@ def roots_coefficients(trees: +List<P.RowFactors>) -> Nat:
 def actual_coefficients(cache: P.Cache) -> Nat:
   match cache:
     case P.OnDemand{}: 0n
-    case P.Prepared{roots, reported}: roots_coefficients(roots)
+    case P.Prepared{roots, reported, coverage}: roots_coefficients(roots)
 
 # Guarantees: the cache's reported coefficient count equals the number of coefficient positions it actually stores.
 # Why it matters: the resource budget applies to the table's numeric payload rather than just a size field.
