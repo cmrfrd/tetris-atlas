@@ -8,6 +8,9 @@ type Term is Data:
 def window(rows: Nat) -> U32:
   U32.sub(U32.shln(1, rows), 1)
 
+def next_choose(weight: Nat, remaining: Nat, picked: Nat) -> Nat:
+  Nat.div(Nat.mul(weight, remaining), 1n+picked)
+
 # C(free,j+1) from C(free,j). The loop stops before subtraction can go negative.
 def binomial_terms(left: Nat, +free: Nat, +height: Nat, +modulus: Nat, +extra: Nat, +holes: Nat,
   +choose: Nat, coefficients: +List<Term>) -> +List<Term>:
@@ -16,7 +19,7 @@ def binomial_terms(left: Nat, +free: Nat, +height: Nat, +modulus: Nat, +extra: N
     case 1n+k:
       next : +List<Term> = Con{Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose}, coefficients}
       binomial_terms(k, free, height, modulus, 1n+extra, 1n+holes,
-        Nat.div(Nat.mul(choose, Nat.sub(free, extra)), 1n+extra), next)
+        next_choose(choose, Nat.sub(free, extra), extra), next)
 
 def write_terms(+free: Nat, +holes: Nat, cap: Nat, height: Nat, modulus: Nat, prior: +List<Term>) -> +List<Term>:
   binomial_terms(Nat.min(free, Nat.sub(cap, holes)), free, height, modulus, 0n, holes, 1n, prior)

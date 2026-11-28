@@ -1,7 +1,7 @@
-.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored codec-row-sweep
 
 ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
-          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Proofs/CodecMass.bend Proofs/CodecPacked.bend Proofs/CodecImageCheck.bend Proofs/CodecWide.bend Proofs/CodecFactored.bend Proofs/CodecConvolution.bend Proofs/CodecFactorOrder.bend Proofs/CodecCap.bend Proofs/CodecCacheDomain.bend Proofs/CodecBinomial.bend Examples/ALL.bend
+          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Proofs/CodecMass.bend Proofs/CodecPacked.bend Proofs/CodecImageCheck.bend Proofs/CodecWide.bend Proofs/CodecFactored.bend Proofs/CodecConvolution.bend Proofs/CodecFactorOrder.bend Proofs/CodecCap.bend Proofs/CodecCacheDomain.bend Proofs/CodecBinomial.bend Proofs/CodecRowSweep.bend Examples/ALL.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -106,6 +106,14 @@ codec-factored:
 	(ulimit -t 10 && ../artifacts/codec/factored tall)
 	(ulimit -t 10 && ../artifacts/codec/factored reuse)
 	(ulimit -t 10 && ../artifacts/codec/factored coverage)
+
+codec-row-sweep:
+	mkdir -p ../artifacts/codec
+	./scripts/bend Examples/RunCodecRowSweep.bend -o ../artifacts/codec/row-sweep-check
+	(ulimit -t 10 && ../artifacts/codec/row-sweep-check small)
+	(ulimit -t 10 && ../artifacts/codec/row-sweep-check)
+	(ulimit -t 10 && ../artifacts/codec/row-sweep-check tall)
+	(ulimit -t 10 && ../artifacts/codec/row-sweep-check larger)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

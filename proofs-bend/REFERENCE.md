@@ -491,6 +491,36 @@ The remaining correspondence must show that the bit masks and
 reconstructed prefixes supply the right free and forced cells, and
 that the combined factors count the structural board language.
 
+### Row-sweep compiler
+
+`CodecRowSweep.compile(key)` binds the existing count-driven rank and
+select routines to an unsigned row transfer. The queries traverse
+cells in column-major, top-first order. For a suffix query, the completed columns give
+bounds on each row through their union and intersection. The first
+unfinished column has a partially fixed mask, and every later column
+is interchangeable for counting purposes. For each row, choose how
+many already-started untouched columns get a hole and how many
+unstarted columns receive a first cell. The independent choices
+multiply their binomial weights.
+
+The query stores two layers of `2 × (suffix + 1) × (cap + 1) × modulus`
+logical counts each, rounded up to a power of two per layer. The factor
+of two tracks whether the distinguished column has started. The
+constructor keeps the initial residual state and its capacity. With
+the cap clipped to the board area, a layer has at most
+`2 × 14 × 48 × 4 = 5,376` logical counts under the current native
+guard. The transfer rejects a full row or an empty row below an
+occupied row. The two local
+row rules and the product multiplicity check in Bend.
+
+The current native constructor admits catalog keys with at most 47
+cells. Using unsigned counts removes the signed row-sieve factor
+from the mathematical count bound. The full catalog needs wider
+counts. For example, at 14×28 with cap 392, fix one column full and
+one empty. The remaining 336 cells can vary subject only to even
+occupancy, giving at least `2^335` valid boards. Universal
+correspondence and native index and count bounds remain open.
+
 ### Memoized structural compiler
 
 `CodecMemo.build(key)` builds a counted root for the streaming structural
@@ -696,6 +726,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Grouped row-sweep counts | [CodecRowSweepLaws](Proofs/CodecRowSweepLaws.bend) | [CodecRowSweep](Proofs/CodecRowSweep.bend) |
 | Binomial weights for free column cells | [CodecBinomialLaws](Proofs/CodecBinomialLaws.bend) | [CodecBinomial](Proofs/CodecBinomial.bend) |
 | Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |
 | Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |

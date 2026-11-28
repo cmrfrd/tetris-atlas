@@ -20,17 +20,19 @@ board for every legal sequence of seven-piece bags.
 | Board codec correspondence | Prove the streaming structural rule agrees generally with the original Bend predicate. Add the remaining Rust exclusions and prove raw-board packing and exact Rust rank agreement. Keep reachability and snapshot compatibility explicit. |
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 
-For a polynomial-space alternative to the row sieve, sweep rows from
-top to bottom. In the untouched suffix, count how many columns have
-begun. If `a` of `s` suffix columns have begun, choosing `k` occupied
-cells among those `a` and opening `j` more columns has multiplicity
-`C(a, k) × C(s − a, j)` and spends `a − k` holes. Track the first
-partially fixed column separately and remember whether any higher row
-was occupied. The completed-column masks and the current row totals
-decide emptiness and fullness. Two rolling row layers would track
-column counts, the hole budget, and the cell residue. Prove this
-grouped count against the column-major residual language before
-using it as another suffix-count function for rank and select.
+The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
+rolling layers of grouped counts. Its local laws check binomial
+multiplicity and the empty and full row decisions. Prove that
+each reachable column-major prefix reconstructs the intended
+masks and remaining budgets, that grouped transfer preserves
+the count of labelled row histories, and that the rolling table
+represents those counts. Then lift the exact suffix count through
+the existing rank and select combinators. To cover every catalog
+key, prove a native bound for table indices and extend the count
+arithmetic well beyond two native limbs. Eleven base-`2^37` limbs
+would cover the conservative `2^392` assignment bound. Each
+binomial factor is at most `C(13, 6) = 1,716`, so multiplying
+one factor at a time leaves room for carry in a 48-bit word.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

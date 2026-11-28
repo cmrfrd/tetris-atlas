@@ -328,6 +328,28 @@ The remaining bridge must prove that the column masks supply the
 correct free-cell counts and that the combined factors count precisely
 the completed boards in the residual language.
 
+The [row sweep](Tetris/CodecRowSweep.bend) now provides an unsigned
+suffix count with two rolling layers and a fixed-size prepared plan.
+Its [local laws](Proofs/CodecRowSweepLaws.bend) check the binomial
+step, product multiplicity and the empty and full row decisions.
+The native probe checks rank on every board and select on every ID
+in four tiny fixtures. It also checks 128 sampled IDs plus the
+boundaries and every stored reference suffix count on each of 10×4
+with two holes, 6×6 with three holes and 9×5 with two holes. The
+last has 1,145,436,868 IDs and extends beyond the signed factored
+backend's native guard. The 10×4 audit rejected a scratch version
+that ignored holes in the first unfinished column. Universal
+suffix-count correspondence and support for keys exceeding 47
+cells remain open.
+
+Six interleaved runs per mode measured 512 checked 10×4 two-hole
+round trips, including startup and construction. The row sweep took
+a median 0.21 s at 1.77 MiB peak RSS. On the same workload, table-free
+inclusion–exclusion took 2.00 s at 1.69 MiB and the 7,260-coefficient
+cache took 0.08 s at 1.81 MiB. Skipping empty states and rejected
+writes before indexing reduced the row sweep's retired instructions
+by 7.3% from its first implementation.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -525,8 +547,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-four entries and two negative controls. The
-public index links 380 laws to their proof bodies across 37 subjects. The
+The ordinary Bend suite checks twenty-five entries and two negative controls. The
+public index links 384 laws to their proof bodies across 38 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
