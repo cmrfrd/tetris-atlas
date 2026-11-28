@@ -139,20 +139,25 @@ def mode(capacity: Bool, queries: Bool, two: Bool, budget: Nat, slots: Nat) -> I
     case False{} True{}: measure_two(512n, budget, slots)
     case False{} False{}: on_basics(basics(), two, budget)
 
-def cli(cached: Bool, +command: String) -> IO(Unit):
-  match cached:
-    case False{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 0n, 0n)
-    case True{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 7260n, 7260n)
+def tall_fixture() -> IO(Unit):
+  +key = Fixtures.key(6n, 6n, 3n)
+  measure(key, 24n, F.compile_cached(key, 52464n), 18955444n, 52464n)
 
-def launch_option(fallback: Bool, +option: String, command: String) -> IO(Unit):
+def cli(tall: Bool, cached: Bool, +command: String) -> IO(Unit):
+  match tall cached:
+    case True{} _: tall_fixture()
+    case False{} False{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 0n, 0n)
+    case False{} True{}: mode(String.eq(command, "capacity"), String.eq(command, "queries"), String.eq(command, "two"), 7260n, 7260n)
+
+def launch_option(fallback: Bool, +option: String, +command: String) -> IO(Unit):
   match fallback:
     case True{}: measure_two(0n, 7259n, 0n)
-    case False{}: cli(String.eq(option, "cached"), command)
+    case False{}: cli(String.eq(command, "tall"), String.eq(option, "cached"), command)
 
 def launch(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{command, Con{+option, rest}}}: launch_option(String.eq(option, "fallback"), option, command)
-    case Con{exe, Con{command, rest}}: cli(False{}, command)
+    case Con{exe, Con{+command, rest}}: cli(String.eq(command, "tall"), False{}, command)
     case _: on_basics(basics(), False{}, 0n)
 
 def main() -> IO(Unit):

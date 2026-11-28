@@ -2,6 +2,8 @@ import Base
 import ./Arithmetic.bend as N
 import ./CodecQuery.bend as Q
 import ./CodecFactoredLaws.bend as Laws
+import ./CodecConvolution.bend as Conv
+import ./CodecConvolutionLaws.bend as Convolution
 import ../Tetris/CodecFactored.bend as F
 import ../Tetris/CodecFactors.bend as P
 
@@ -71,25 +73,16 @@ def Laws.codec_factored_cache_budget(height, columns, modulus, cap, budget):
       +size = P.required_coefficients(height, 1n+tail, modulus, cap)
       budget_bound(Nat.is_le(size, budget), height, tail, modulus, cap, size, budget, {==})
 
-def prefix_slots(+length: Nat, +index: Nat, +modulus: Nat, +table: +List<Nat>) ->
-  {List.length(&2, Nat, P.prefix(length, index, modulus, table)) == length : Nat}:
-  match length:
-    case 0n: {==}
-    case 1n+k:
-      Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, Nat, P.prefix(k, 1n+index, modulus, table)), k,
-        prefix_slots(k, 1n+index, modulus, table))
-
-def power_slots(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<P.Term>, +initial: +List<Nat>) ->
+def power_slots(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<P.Term>, +initial: +List<Nat>,
+  seed_slots: {List.length(&2, Nat, initial) == length : Nat}) ->
   {Laws.coefficients(P.power_list(exponent, length, modulus, terms, initial)) == Nat.mul(1n+exponent, length) : Nat}:
   match exponent:
-    case 0n:
-      Q.sum_exact(List.length(&2, Nat, P.prefix(length, 0n, modulus, initial)), 0n, length, 0n,
-        prefix_slots(length, 0n, modulus, initial), {==})
+    case 0n: Q.sum_exact(List.length(&2, Nat, initial), 0n, length, 0n, seed_slots, {==})
     case 1n++k:
       +after = P.advance(length, modulus, terms, initial)
-      Q.sum_exact(List.length(&2, Nat, P.prefix(length, 0n, modulus, initial)),
-        Laws.coefficients(P.power_list(k, length, modulus, terms, after)), length, Nat.mul(1n+k, length),
-        prefix_slots(length, 0n, modulus, initial), power_slots(k, length, modulus, terms, after))
+      Q.sum_exact(List.length(&2, Nat, initial), Laws.coefficients(P.power_list(k, length, modulus, terms, after)),
+        length, Nat.mul(1n+k, length), seed_slots, power_slots(k, length, modulus, terms, after,
+          Conv.tabulate_slots(~P.ProductInputs, ~P.convolve_bucket, length, 0n, modulus, P.CoefficientProduct{initial, terms})))
 
 def three_slots(-a: Nat, -b: Nat, -c: Nat, -expected: Nat,
   a_size: {a == expected : Nat}, b_size: {b == expected : Nat}, c_size: {c == expected : Nat}) ->
@@ -103,7 +96,9 @@ def tree_slots(+rows: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat,
   match rows:
     case 0n:
       +length = P.buckets(cap, modulus)
-      power_slots(suffix, length, modulus, P.column(height, modulus, cap, on, off), P.unit(length))
+      +unit = P.unit(length)
+      power_slots(suffix, length, modulus, P.column(height, modulus, cap, on, off), P.prefix(length, 0n, modulus, unit),
+        Conv.tabulate_slots(~(+List<Nat>), ~P.prefix_coefficient, length, 0n, modulus, unit))
     case 1n++k:
       +bit = U32.shln(1, k)
       +ones = U32.or(on, bit)
@@ -218,7 +213,15 @@ def power_ready(+height: Nat, +exponent: Nat, +extra: Nat, +modulus: Nat, +cap: 
     Some{Laws.direct_power(height, exponent, modulus, cap, profile)} : Maybe<&2, +List<Nat>>}:
   P.RowProfile{on, off, node} = profile
   +length = P.buckets(cap, modulus)
-  Laws.codec_factored_power_lookup(exponent, extra, length, modulus, P.column(height, modulus, cap, on, off), P.unit(length))
+  +term_list = P.column(height, modulus, cap, on, off)
+  +unit = P.unit(length)
+  +seed = P.prefix(length, 0n, modulus, unit)
+  +got = P.power(exponent, length, modulus, term_list, seed)
+  +want = Laws.direct_power(height, exponent, modulus, cap, P.RowProfile{on, off, node})
+  Equal.trans(Maybe<&2, +List<Nat>>, List.get(&2, +List<Nat>, P.power_list(Nat.add(exponent, extra), length, modulus, term_list, seed), exponent),
+    Some{got}, Some{want}, Laws.codec_factored_power_lookup(exponent, extra, length, modulus, term_list, seed),
+    Equal.cong(+List<Nat>, Maybe<&2, +List<Nat>>, xs => Some{xs}, got, want,
+      Convolution.codec_factored_cumulative_power(exponent, cap, modulus, unit, term_list)))
 
 def path_power(+choices: +List<P.RowChoice>, +height: Nat, +exponent: Nat, +extra: Nat, +modulus: Nat, +cap: Nat, +profile: P.Profile) ->
   {Laws.coefficient_result(exponent, Laws.scan_rows(choices,

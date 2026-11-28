@@ -400,10 +400,11 @@ the cell modulus. This takes one coefficient lookup per monomial. The row sieve 
 the height root once and descends the same trie as it collects the row
 masks, avoiding a separate traversal for each final assignment.
 
-The stored payload count is
+The number of logical coefficient positions is
 `(1 + 3 + ... + 3^rows) × columns × (holes + 1) × modulus`,
-using the hole cap clipped to the board area. The budget is in
-coefficients and excludes trie, list and runtime overhead. If the full
+using the hole cap clipped to the board area. The budget counts
+positions even when two vectors share storage and excludes trie, list
+and runtime overhead. If the full
 coefficient table exceeds the budget, construction uses the table-free
 path. At 10×4 with two holes the full table takes 7,260 coefficients.
 The native guard for the underlying arithmetic still applies.
@@ -422,9 +423,14 @@ a cap gives the same result as reading the cumulative suffix
 coefficients for each first-column term. The proof covers a term that
 spends exactly the cap and therefore needs the zero-hole suffix
 bucket. It verifies indexed reads from the actual flat table and
-checks that taking cumulative hole counts commutes with one column
-product at every in-range hole and residue bucket. The convolution and
-prefix table builders share one indexed tabulation function.
+checks that taking cumulative hole counts commutes with a column
+product across the entire coefficient table. Induction extends the
+equality to any exponent. Cache construction now computes subsequent
+powers directly from the cumulative seed and shares that seed across
+the row assignments of a height. The checked power lookup still
+returns the prefix of the corresponding exact-hole power. The
+convolution and prefix table builders share one indexed tabulation
+function.
 
 The proof allows arbitrary input coefficient lists and uses the
 implemented residue adjustment. Repeated products with the partial

@@ -260,6 +260,19 @@ trips. Peak process RSS was unchanged in both modes. The binomial
 column rule, reordering repeated products, and full residual board
 counts remain separate obligations.
 
+The cache now builds powers directly from a cumulative seed. Two
+more [laws](Proofs/CodecConvolutionLaws.bend) prove identical
+coefficients across the entire table after one or any number of
+multiplications. The [prepared lookup law](Proofs/CodecFactoredLaws.bend)
+uses that result to retain the same exact coefficient contract. The
+native 6×6 three-hole probe checks a 52,464-coefficient table,
+24 round trips, and 18,955,444 IDs, matching the certified count-only
+builder's capacity. Six interleaved process runs per revision measured
+39% fewer median retired instructions for construction and capacity
+reporting. Peak process RSS fell from 2.98 to 2.73 MiB. Both wall-time
+medians rounded to 0.01 seconds. The checker rejected a mutation
+that advanced the seed before storing exponent zero.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -458,7 +471,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks twenty entries and two negative controls. The
-public index links 354 laws to their proof bodies across 33 subjects. The
+public index links 356 laws to their proof bodies across 33 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

@@ -117,6 +117,15 @@ def Laws.codec_factored_cumulative_convolution(holes, modulus, residue, table, t
           Laws.codec_factored_cumulative_monomial(holes, modulus, residue, table, term),
           Laws.codec_factored_cumulative_convolution(holes, modulus, residue, table, rest)))
 
+def tabulate_slots(~D: Data, ~read: Nat -> (Nat & Nat) -> D -> Nat,
+  +length: Nat, +index: Nat, +modulus: Nat, +context: D) ->
+  {List.length(&2, Nat, P.tabulate(~D, ~read, length, index, modulus, context)) == length : Nat}:
+  match length:
+    case 0n: {==}
+    case 1n+k:
+      Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, Nat, P.tabulate(~D, ~read, k, 1n+index, modulus, context)), k,
+        tabulate_slots(~D, ~read, k, 1n+index, modulus, context))
+
 def tabulate_at(~D: Data, ~value: Nat -> (Nat & Nat) -> D -> Nat,
   +offset: Nat, +extra: Nat, +start: Nat, +modulus: Nat, +context: D) ->
   {List.get(&2, Nat, P.tabulate(~D, ~value, Nat.add(1n+offset, extra), start, modulus, context), offset) ==
@@ -244,3 +253,111 @@ def Laws.codec_factored_cumulative_product(quota, table_cap, holes, residue, tab
   Equal.trans(Nat, P.at_most(holes, base, residue, P.advance(length, base, terms, table)), summed, cut,
     exact_sum(holes, quota, table_cap, residue, table, terms, in_range, residue_ok),
     Equal.sym(Nat, cut, summed, Laws.codec_factored_materialized_convolution(quota, table_cap, holes, residue, table, terms, in_range)))
+
+def above_cap(+holes: Nat, +cap: Nat, misses: {Nat.is_le(holes, cap) == False{} : Bool}) ->
+  {Nat.is_le(1n+cap, holes) == True{} : Bool}:
+  match holes cap:
+    case 0n k: Empty.absurd({Nat.is_le(1n+k, 0n) == True{} : Bool}, impossible(Nat.is_le(0n, k), N.zero_le(k), misses))
+    case 1n+h 0n: N.zero_le(h)
+    case 1n+h 1n+k: above_cap(h, k, misses)
+
+def no_successor_le(value: Nat) -> {Nat.is_le(1n+value, value) == False{} : Bool}:
+  match value:
+    case 0n: {==}
+    case 1n+k: no_successor_le(k)
+
+def packed_input_bound(+base: Nat, +holes: Nat, +residue: Nat, +index: Nat,
+  packed: {W.collapse(base, (holes, residue)) == index : Nat}) -> {Nat.is_le(Nat.mul(holes, base), index) == True{} : Bool}:
+  +upper = Nat.mul(holes, base)
+  %packed : {Nat.is_le(upper, _) == True{} : Bool}
+  N.le_left(Nat.add(upper, 0n), upper, Nat.add(upper, residue), N.add_zero(upper),
+    K.add_left(upper, 0n, residue, N.zero_le(residue)))
+
+def quotient_bound(+fits: Bool, +base: Nat, +cap: Nat, +holes: Nat, +residue: Nat, +index: Nat,
+  test: {Nat.is_le(holes, cap) == fits : Bool}, in_range: {Nat.is_le(1n+index, P.buckets(cap, base)) == True{} : Bool},
+  packed: {W.collapse(base, (holes, residue)) == index : Nat}) -> {Nat.is_le(holes, cap) == True{} : Bool}:
+  match fits:
+    case True{}: test
+    case False{}:
+      +length = P.buckets(cap, base)
+      +upper = Nat.mul(holes, base)
+      before_columns = K.mul_right(1n+cap, holes, base, above_cap(holes, cap, test))
+      +within = N.le_trans(length, upper, index, before_columns, packed_input_bound(base, holes, residue, index, packed))
+      Empty.absurd({Nat.is_le(holes, cap) == True{} : Bool},
+        impossible(Nat.is_le(1n+index, index), N.le_trans(1n+index, length, index, in_range, within), no_successor_le(index)))
+
+def commute_bucket(+quota: Nat, +cap: Nat, +index: Nat, +table: +List<Nat>, +terms: +List<P.Term>, bucket: Nat & Nat,
+  in_range: {Nat.is_le(1n+index, P.buckets(cap, 1n+quota)) == True{} : Bool},
+  packed: {W.collapse(1n+quota, bucket) == index : Nat}, residue_ok: {Nat.is_le(Nat.mod.go(bucket), quota) == True{} : Bool}) ->
+  {P.convolve_bucket(1n+quota, bucket,
+      P.CoefficientProduct{P.prefix(P.buckets(cap, 1n+quota), 0n, 1n+quota, table), terms}) ==
+    P.prefix_coefficient(1n+quota, bucket, P.advance(P.buckets(cap, 1n+quota), 1n+quota, terms, table)) : Nat}:
+  (+holes, +residue) = bucket
+  +base = {1n+quota : Nat}
+  +length = P.buckets(cap, base)
+  holes_ok = quotient_bound(Nat.is_le(holes, cap), base, cap, holes, residue, index, {==}, in_range, packed)
+  Equal.sym(Nat, P.at_most(holes, base, residue, P.advance(length, base, terms, table)),
+    P.convolution(base, holes, residue, P.prefix(length, 0n, base, table), terms),
+    Laws.codec_factored_cumulative_product(quota, cap, holes, residue, table, terms, holes_ok, residue_ok))
+
+def cons_exact(-a: Nat, -b: Nat, -left: +List<Nat>, -right: +List<Nat>,
+  same_head: {a == b : Nat}, same_tail: {left == right : +List<Nat>}) -> {Con{a, left} == Con{b, right} : +List<Nat>}:
+  %same_head : {Con{a, left} == Con{_, right} : +List<Nat>}
+  %same_tail : {Con{a, left} == Con{a, _} : +List<Nat>}
+  {==}
+
+# The invariant bounds this slice of the flat rectangular table.
+def commute_slice(+size: Nat, +start: Nat, +quota: Nat, +cap: Nat, +table: +List<Nat>, +terms: +List<P.Term>,
+  +within: {Nat.is_le(Nat.add(size, start), P.buckets(cap, 1n+quota)) == True{} : Bool}) ->
+  {P.tabulate(~P.ProductInputs, ~P.convolve_bucket, size, start, 1n+quota,
+      P.CoefficientProduct{P.prefix(P.buckets(cap, 1n+quota), 0n, 1n+quota, table), terms}) ==
+    P.prefix(size, start, 1n+quota, P.advance(P.buckets(cap, 1n+quota), 1n+quota, terms, table)) : +List<Nat>}:
+  match size:
+    case 0n: {==}
+    case 1n++k:
+      +base = {1n+quota : Nat}
+      +length = P.buckets(cap, base)
+      +input = {P.CoefficientProduct{P.prefix(length, 0n, base, table), terms} : P.ProductInputs}
+      +output = P.advance(length, base, terms, table)
+      head_in = N.le_trans(1n+start, Nat.add(1n+k, start), length, W.le_right_term(k, start), within)
+      tail_in = N.le_left(Nat.add(1n+k, start), Nat.add(k, 1n+start), length,
+        Equal.sym(Nat, Nat.add(k, 1n+start), 1n+Nat.add(k, start), N.add_succ(k, start)), within)
+      cons_exact(P.convolve_bucket(base, Nat.divmod(start, base), input), P.prefix_coefficient(base, Nat.divmod(start, base), output),
+        P.tabulate(~P.ProductInputs, ~P.convolve_bucket, k, 1n+start, base, input), P.prefix(k, 1n+start, base, output),
+        commute_bucket(quota, cap, start, table, terms, Nat.divmod(start, base), head_in, W.division_exact(quota, start),
+          W.low_bound(start, quota, 0n, 0n, quota, N.add_zero(quota))),
+        commute_slice(k, 1n+start, quota, cap, table, terms, tail_in))
+
+def mul_zero(count: Nat) -> {Nat.mul(count, 0n) == 0n : Nat}:
+  match count:
+    case 0n: {==}
+    case 1n+k: mul_zero(k)
+
+def no_columns_claim(+length: Nat, +table: +List<Nat>, +terms: +List<P.Term>) -> Type:
+  {P.advance(length, 0n, terms, P.prefix(length, 0n, 0n, table)) ==
+    P.prefix(length, 0n, 0n, P.advance(length, 0n, terms, table)) : +List<Nat>}
+
+def zero_buckets(+length: Nat, +table: +List<Nat>, +terms: +List<P.Term>, empty: {length == 0n : Nat}) ->
+  no_columns_claim(length, table, terms):
+  %Equal.sym(Nat, length, 0n, empty) : no_columns_claim(_, table, terms)
+  {==}
+
+def Laws.codec_factored_cumulative_table(table_cap, modulus, table, terms):
+  match modulus:
+    case 0n: zero_buckets(P.buckets(table_cap, 0n), table, terms, mul_zero(1n+table_cap))
+    case 1n+quota:
+      +length = P.buckets(table_cap, 1n+quota)
+      commute_slice(length, 0n, quota, table_cap, table, terms,
+        N.le_left(length, Nat.add(length, 0n), length, Equal.sym(Nat, Nat.add(length, 0n), length, N.add_zero(length)), N.le_refl(length)))
+
+def Laws.codec_factored_cumulative_power(exponent, table_cap, modulus, table, terms):
+  match exponent:
+    case 0n: {==}
+    case 1n++k:
+      +length = P.buckets(table_cap, modulus)
+      +prefixed = P.prefix(length, 0n, modulus, table)
+      +next = P.advance(length, modulus, terms, table)
+      %Equal.sym(+List<Nat>, P.advance(length, modulus, terms, prefixed), P.prefix(length, 0n, modulus, next),
+        Laws.codec_factored_cumulative_table(table_cap, modulus, table, terms)) :
+        {P.power(k, length, modulus, terms, _) == P.prefix(length, 0n, modulus, P.power(k, length, modulus, terms, next)) : +List<Nat>}
+      Laws.codec_factored_cumulative_power(k, table_cap, modulus, next, terms)

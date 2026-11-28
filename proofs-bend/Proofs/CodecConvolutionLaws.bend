@@ -77,3 +77,28 @@ law codec_factored_cumulative_product:
   for residue_ok: {Nat.is_le(residue, quota) == True{} : Bool}
   {P.at_most(holes, 1n+quota, residue, P.advance(P.buckets(table_cap, 1n+quota), 1n+quota, terms, table)) ==
     P.convolution(1n+quota, holes, residue, P.prefix(P.buckets(table_cap, 1n+quota), 0n, 1n+quota, table), terms) : Nat}
+
+# Guarantees: prefixing a complete product table equals multiplying the prefixed input table once.
+# Why it matters: entire rectangular coefficient tables can be updated in cumulative form.
+law codec_factored_cumulative_table:
+  for +table_cap: Nat
+  for +modulus: Nat
+  for +table: +List<Nat>
+  for +terms: +List<P.Term>
+  {P.advance(P.buckets(table_cap, modulus), modulus, terms,
+      P.prefix(P.buckets(table_cap, modulus), 0n, modulus, table)) ==
+    P.prefix(P.buckets(table_cap, modulus), 0n, modulus,
+      P.advance(P.buckets(table_cap, modulus), modulus, terms, table)) : +List<Nat>}
+
+# Guarantees: every cumulative power table equals the prefix of the same power computed with exact-hole coefficients.
+# Why it matters: the cache can build all exponent tables directly from a cumulative seed.
+law codec_factored_cumulative_power:
+  for +exponent: Nat
+  for +table_cap: Nat
+  for +modulus: Nat
+  for +table: +List<Nat>
+  for +terms: +List<P.Term>
+  {P.power(exponent, P.buckets(table_cap, modulus), modulus, terms,
+      P.prefix(P.buckets(table_cap, modulus), 0n, modulus, table)) ==
+    P.prefix(P.buckets(table_cap, modulus), 0n, modulus,
+      P.power(exponent, P.buckets(table_cap, modulus), modulus, terms, table)) : +List<Nat>}

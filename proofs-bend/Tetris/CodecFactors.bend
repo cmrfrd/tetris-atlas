@@ -137,29 +137,32 @@ def prefix_coefficient(modulus: Nat, bucket: Nat & Nat, table: +List<Nat>) -> Na
 def prefix(size: Nat, index: Nat, modulus: Nat, table: +List<Nat>) -> +List<Nat>:
   tabulate(~(+List<Nat>), ~prefix_coefficient, size, index, modulus, table)
 
-# power_list shares intermediate powers while building. It retains one
-# cumulative row for each exponent, with no raw polynomial left in the table.
+# A cumulative seed stays cumulative under convolution. Keep every
+# resulting power for lookup without materializing exact-hole powers.
 def power_list(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, +prior: +List<Nat>) -> +List<+List<Nat>>:
   match exponent:
-    case 0n: [prefix(length, 0n, modulus, prior)]
-    case 1n+k: Con{prefix(length, 0n, modulus, prior), power_list(k, length, modulus, terms,
-      advance(length, modulus, terms, prior))}
+    case 0n: [prior]
+    case 1n+k: Con{prior, power_list(k, length, modulus, terms, advance(length, modulus, terms, prior))}
 
 type RowFactors is Data:
   MissingFactors{}
   WholeColumns{by_exponent: +List<+List<Nat>>}
   RowBranches{free: RowFactors, on: RowFactors, off: RowFactors}
 
-def row_factors(rows: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +on: U32, +off: U32) -> RowFactors:
+def row_factors_seeded(rows: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat,
+  +on: U32, +off: U32, +seed: +List<Nat>) -> RowFactors:
   match rows:
     case 0n:
-      +length = buckets(cap, modulus)
-      WholeColumns{power_list(suffix, length, modulus, column(height, modulus, cap, on, off), unit(length))}
+      WholeColumns{power_list(suffix, buckets(cap, modulus), modulus, column(height, modulus, cap, on, off), seed)}
     case 1n++k:
       +bit = U32.shln(1, k)
-      RowBranches{row_factors(k, height, suffix, modulus, cap, on, off),
-        row_factors(k, height, suffix, modulus, cap, U32.or(on, bit), off),
-        row_factors(k, height, suffix, modulus, cap, on, U32.or(off, bit))}
+      RowBranches{row_factors_seeded(k, height, suffix, modulus, cap, on, off, seed),
+        row_factors_seeded(k, height, suffix, modulus, cap, U32.or(on, bit), off, seed),
+        row_factors_seeded(k, height, suffix, modulus, cap, on, U32.or(off, bit), seed)}
+
+def row_factors(rows: Nat, height: Nat, suffix: Nat, +modulus: Nat, +cap: Nat, on: U32, off: U32) -> RowFactors:
+  +length = buckets(cap, modulus)
+  row_factors_seeded(rows, height, suffix, modulus, cap, on, off, prefix(length, 0n, modulus, unit(length)))
 
 def height_factors(height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +acc: +List<RowFactors>) -> +List<RowFactors>:
   match height:

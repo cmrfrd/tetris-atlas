@@ -59,8 +59,8 @@ law codec_factored_weighted_mass:
   for +completions: +List<WeightedCompletion>
   balanced(all_weights(completions), legal_weight(completions))
 
-# Guarantees: a cached exponent selects the same cumulative coefficients as independently multiplying the factor that many times.
-# Why it matters: storing all powers together cannot shift the meaning of the exponent or change the resulting coefficients.
+# Guarantees: a cached exponent selects the result of independently multiplying the supplied coefficient seed that many times.
+# Why it matters: the same recurrence applies to exact seeds and cumulative seeds.
 law codec_factored_power_lookup:
   for +exponent: Nat
   for +extra: Nat
@@ -69,7 +69,7 @@ law codec_factored_power_lookup:
   for +terms: +List<P.Term>
   for +initial: +List<Nat>
   {List.get(&2, +List<Nat>, P.power_list(Nat.add(exponent, extra), length, modulus, terms, initial), exponent) ==
-    Some{P.prefix(length, 0n, modulus, P.power(exponent, length, modulus, terms, initial))} : Maybe<&2, +List<Nat>>}
+    Some{P.power(exponent, length, modulus, terms, initial)} : Maybe<&2, +List<Nat>>}
 
 # Guarantees: the prepared cache reports a coefficient count within the supplied budget.
 # Why it matters: deciding to use the table is independent of query values.
