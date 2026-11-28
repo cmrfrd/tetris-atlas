@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/CodecFactored.bend as F
+import ../Tetris/CodecFactors.bend as P
 
 # 32. Algebraic row constraints for dense codecs
 
@@ -57,3 +58,57 @@ def legal_weight(completions: +List<WeightedCompletion>) -> Nat:
 law codec_factored_weighted_mass:
   for +completions: +List<WeightedCompletion>
   balanced(all_weights(completions), legal_weight(completions))
+
+# Guarantees: a cached exponent selects the same cumulative coefficients as independently multiplying the factor that many times.
+# Why it matters: storing all powers together cannot shift the meaning of the exponent or change the resulting coefficients.
+law codec_factored_power_lookup:
+  for +exponent: Nat
+  for +extra: Nat
+  for +length: Nat
+  for +modulus: Nat
+  for +terms: +List<P.Term>
+  for +initial: +List<Nat>
+  {List.get(&2, +List<Nat>, P.power_list(Nat.add(exponent, extra), length, modulus, terms, initial), exponent) ==
+    Some{P.prefix(length, 0n, modulus, P.power(exponent, length, modulus, terms, initial))} : Maybe<&2, +List<Nat>>}
+
+# Guarantees: the prepared cache reports a coefficient count within the supplied budget.
+# Why it matters: deciding to use the table is independent of query values.
+law codec_factored_cache_budget:
+  for +height: Nat
+  for +columns: Nat
+  for +modulus: Nat
+  for +cap: Nat
+  for +budget: Nat
+  {Nat.is_le(P.stored(P.prepare(height, columns, modulus, cap, budget)), budget) == True{} : Bool}
+
+def coefficients(vectors: +List<+List<Nat>>) -> Nat:
+  match vectors:
+    case []: 0n
+    case Con{values, rest}: Nat.add(List.length(&2, Nat, values), coefficients(rest))
+
+def tree_coefficients(tree: P.RowFactors) -> Nat:
+  match tree:
+    case P.WholeColumns{vectors}: coefficients(vectors)
+    case P.RowBranches{free, on, off}:
+      Nat.add(tree_coefficients(free), Nat.add(tree_coefficients(on), tree_coefficients(off)))
+
+def roots_coefficients(trees: +List<P.RowFactors>) -> Nat:
+  match trees:
+    case []: 0n
+    case Con{first, rest}: Nat.add(tree_coefficients(first), roots_coefficients(rest))
+
+def actual_coefficients(cache: P.Cache) -> Nat:
+  match cache:
+    case P.OnDemand{}: 0n
+    case P.Prepared{roots, reported}: roots_coefficients(roots)
+
+# Guarantees: the cache's reported coefficient count equals the number of coefficient positions it actually stores.
+# Why it matters: the resource budget applies to the table's numeric payload rather than just a size field.
+law codec_factored_cache_size:
+  for +height: Nat
+  for +columns: Nat
+  for +modulus: Nat
+  for +cap: Nat
+  for +budget: Nat
+  {actual_coefficients(P.prepare(height, columns, modulus, cap, budget)) ==
+    P.stored(P.prepare(height, columns, modulus, cap, budget)) : Nat}

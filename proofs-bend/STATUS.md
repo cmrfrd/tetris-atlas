@@ -221,6 +221,23 @@ round trips at 1.66 MiB peak process RSS. Universal equivalence of the
 executable count, support for larger geometry, and independent kernel
 verification remain open.
 
+The optional algebraic power table stores 7,260 coefficients for
+10×4 with two holes. Four interleaved native runs per backend measured
+a median of 0.11 seconds for 512 checked round trips, including process
+startup and construction, at 1.83 MiB peak process RSS. The current
+table-free path took 2.12 seconds and 1.64 MiB, versus 1.70 seconds
+and 1.66 MiB for the previous table-free revision. Bypassing cache
+lookup in the inner function did not recover that slowdown.
+
+Three additional [laws](Proofs/CodecFactoredLaws.bend)
+cover lookup by exponent, the exact payload size and the budget bound.
+The native probes audit all stored suffix counts for one- and two-hole
+10×4 keys with and without the table. A budget of 7,259 coefficients
+takes the table-free path for the two-hole key. A wrong exponent
+was rejected by the native probe. A false payload size was rejected
+by the ordinary checker. The universal correspondence for row-index lookup and coefficient arithmetic remains
+open.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -419,7 +436,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks nineteen entries and two negative controls. The
-public index links 344 laws to their proof bodies across 32 subjects. The
+public index links 347 laws to their proof bodies across 32 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

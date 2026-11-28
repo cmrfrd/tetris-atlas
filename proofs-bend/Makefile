@@ -100,6 +100,9 @@ codec-factored:
 	./scripts/bend Examples/RunCodecFactored.bend -o ../artifacts/codec/factored
 	(ulimit -t 10 && ../artifacts/codec/factored)
 	(ulimit -t 10 && ../artifacts/codec/factored two)
+	(ulimit -t 10 && ../artifacts/codec/factored one cached)
+	(ulimit -t 10 && ../artifacts/codec/factored two cached)
+	(ulimit -t 10 && ../artifacts/codec/factored capacity fallback)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

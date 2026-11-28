@@ -369,7 +369,7 @@ cells. Multiply the first partial-column polynomial by one full-column
 factor for each remaining column. Convolution adds hole degrees and
 combines cell counts modulo the configured residue modulus.
 
-The compiled plan has constant-sized persistent data. Each term uses
+The default compiled plan has constant-sized persistent data. Each term uses
 coefficient vectors of length `(holes + 1) × modulus`, plus its
 column monomials and recursion stack. This evaluates row constraints
 and coefficient products without listing boards or all residual
@@ -389,13 +389,30 @@ graph, and all stored 10×4 suffix counts against the count-only builder.
 The universal count theorem is still needed before using this backend
 for production IDs.
 
-A small-table variant can store the powers of each full-column factor
-by final height and remaining column count. The partial-column factor
-still comes from the queried prefix. At 10×4 with two holes, caching
-only factors with unconstrained rows takes at most 300 coefficients.
-Caching all ternary row assignments through height four takes at most
-7,260 coefficients. These are design bounds for a proposed table and
-exclude container overhead.
+The optional `CodecFactored.compile_cached(key, coefficient_budget)`
+stores cumulative polynomial powers for each final height, row
+assignment and count of remaining full columns. It keeps the same
+`capacity`, `encode` and `decode` interface. Only the first,
+partially constrained column is generated at query time. With `j`
+holes and residue `r` in that column, the lookup reads the suffix
+number for at most `cap - j` holes and residue `need - r` modulo
+the cell modulus. This takes one coefficient lookup per monomial.
+
+The stored payload count is
+`(1 + 3 + ... + 3^rows) × columns × (holes + 1) × modulus`,
+using the hole cap clipped to the board area. The budget is in
+coefficients and excludes trie, list and runtime overhead. If the full
+coefficient table exceeds the budget, construction uses the table-free
+path. At 10×4 with two holes the full table takes 7,260 coefficients.
+The native guard for the underlying arithmetic still applies.
+
+The [cache laws](Proofs/CodecFactoredLaws.bend) prove that reading an
+in-range exponent from the stored power list returns the coefficients
+of direct repeated multiplication. They also prove that the reported
+coefficient count equals the actual payload length and respects the
+budget. The full row lookup and product-factorization correspondence
+are exercised by the native suffix audit. Their general theorems
+remain open.
 
 ### Memoized structural compiler
 

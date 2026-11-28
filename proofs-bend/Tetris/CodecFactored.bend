@@ -1,4 +1,4 @@
-# A table-free compiled plan for positive hole budgets. For each exact board
+# An algebraic compiled plan for positive hole budgets. For each exact board
 # height, inclusion-exclusion enforces nonempty rows below it and forbids full
 # rows. Each resulting pair of row masks gives a product of column polynomials.
 # The degrees track holes and occupied-cell residue. Only one product is live.
@@ -6,132 +6,37 @@ import Base
 import ./BoardCodec.bend as B
 import ./CodecCatalog.bend as C
 import ./CodecCounting.bend as F
+import ./CodecFactors.bend as P
 import ./CodecResidual.bend as R
 import ./Game.bend as Game
 
-type Term is Data:
-  Monomial{holes: Nat, residue: Nat, weight: Nat}
-
-def window(rows: Nat) -> U32:
-  U32.sub(U32.shln(1, rows), 1)
-
-# C(free,j+1) from C(free,j). The loop stops before subtraction can go negative.
-def binomial_terms(left: Nat, +free: Nat, +height: Nat, +modulus: Nat, +extra: Nat, +holes: Nat,
-  +choose: Nat, coefficients: +List<Term>) -> +List<Term>:
-  match left:
-    case 0n: Con{Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose}, coefficients}
-    case 1n+k:
-      next : +List<Term> = Con{Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose}, coefficients}
-      binomial_terms(k, free, height, modulus, 1n+extra, 1n+holes,
-        Nat.div(Nat.mul(choose, Nat.sub(free, extra)), 1n+extra), next)
-
-def write_terms(+free: Nat, +holes: Nat, cap: Nat, height: Nat, modulus: Nat, prior: +List<Term>) -> +List<Term>:
-  binomial_terms(Nat.min(free, Nat.sub(cap, holes)), free, height, modulus, 0n, holes, 1n, prior)
-
-def include_zero(allowed: Bool, prior: +List<Term>) -> +List<Term>:
-  match allowed:
-    case False{}: prior
-    case True{}: Con{Monomial{0n, 0n, 1n}, prior}
-
-def include_height(allowed: Bool, free: Nat, +holes: Nat, cap: Nat, height: Nat, modulus: Nat,
-  prior: +List<Term>) -> +List<Term>:
-  match allowed:
-    case False{}: prior
-    case True{}: write_terms(free, holes, cap, height, modulus, prior)
-
-def occupied_height(allowed: Bool, +below: Nat, modulus: Nat, +cap: Nat, required: U32,
-  +forbidden: U32, prior: +List<Term>) -> +List<Term>:
-  match allowed:
-    case False{}: prior
-    case True{}:
-      +lower = window(below)
-      +holes = U32.popcount(U32.and(lower, forbidden))
-      free = U32.popcount(U32.and(lower, U32.not(U32.or(required, forbidden))))
-      include_height(Nat.is_le(holes, cap), free, holes, cap, 1n+below, modulus, prior)
-
-def at_height(height: Nat, modulus: Nat, cap: Nat, +required: U32, +forbidden: U32, prior: +List<Term>) -> +List<Term>:
-  match height:
-    case 0n: include_zero(U32.is_zero(required), prior)
-    case 1n++below:
-      top = U32.shln(1, below)
-      occupied_height(Bool.and(U32.is_zero(U32.shrn(required, 1n+below)), U32.is_zero(U32.and(top, forbidden))),
-        below, modulus, cap, required, forbidden, prior)
-
-def column(+height: Nat, +modulus: Nat, +cap: Nat, +required: U32, +forbidden: U32) -> +List<Term>:
-  match height:
-    case 0n: at_height(0n, modulus, cap, required, forbidden, [])
-    case 1n+k: at_height(1n+k, modulus, cap, required, forbidden, column(k, modulus, cap, required, forbidden))
-
-def coefficient(found: Maybe<&2, Nat>) -> Nat:
-  match found:
-    case None{}: 0n
-    case Some{value}: value
-
-def use_term(fits: Bool, +modulus: Nat, holes: Nat, residue: Nat, prior: +List<Nat>, used: Nat, row: Nat, weight: Nat) -> Nat:
-  match fits:
-    case False{}: 0n
-    case True{}:
-      needed = Nat.mod(Nat.sub(Nat.add(residue, modulus), row), modulus)
-      index = Nat.add(Nat.mul(Nat.sub(holes, used), modulus), needed)
-      Nat.mul(weight, coefficient(List.get(&2, Nat, prior, index)))
-
-def convolution_term(modulus: Nat, +holes: Nat, residue: Nat, prior: +List<Nat>, term: Term) -> Nat:
-  Monomial{+used, row, weight} = term
-  use_term(Nat.is_le(used, holes), modulus, holes, residue, prior, used, row, weight)
-
-def convolution(+modulus: Nat, +holes: Nat, +residue: Nat, +prior: +List<Nat>, terms: +List<Term>) -> Nat:
-  match terms:
-    case Nil{}: 0n
-    case Con{term, tail}:
-      Nat.add(convolution_term(modulus, holes, residue, prior, term), convolution(modulus, holes, residue, prior, tail))
-
-def convolve_bucket(modulus: Nat, prior: +List<Nat>, terms: +List<Term>, parts: Nat & Nat) -> Nat:
-  (holes, residue) = parts
-  convolution(modulus, holes, residue, prior, terms)
-
-def product_table(size: Nat, +index: Nat, +modulus: Nat, +prior: +List<Nat>, +terms: +List<Term>) -> +List<Nat>:
-  match size:
-    case 0n: []
-    case 1n+k:
-      Con{convolve_bucket(modulus, prior, terms, Nat.divmod(index, modulus)), product_table(k, 1n+index, modulus, prior, terms)}
-
-def zeroes(size: Nat) -> +List<Nat>:
-  match size:
-    case 0n: []
-    case 1n+k: Con{0n, zeroes(k)}
-
-def power(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, table: +List<Nat>) -> +List<Nat>:
-  match exponent:
-    case 0n: table
-    case 1n+k: power(k, length, modulus, terms, product_table(length, 0n, modulus, table, terms))
-
-def at_most(cap: Nat, +modulus: Nat, +residue: Nat, +table: +List<Nat>) -> Nat:
-  match cap:
-    case 0n: coefficient(List.get(&2, Nat, table, residue))
-    case 1n++k:
-      value = coefficient(List.get(&2, Nat, table, Nat.add(Nat.mul(1n+k, modulus), residue)))
-      Nat.add(value, at_most(k, modulus, residue, table))
-
 type Product is Data:
-  Factors{height: Nat, modulus: Nat, suffix_columns: Nat, cap: Nat, need_residue: Nat, fixed_ones: U32, fixed_zeros: U32}
+  Factors{height: Nat, modulus: Nat, suffix_columns: Nat, cap: Nat, need_residue: Nat, fixed_ones: U32, fixed_zeros: U32, cache: P.Cache}
 
-def constrained_product(valid: Bool, +height: Nat, +modulus: Nat, columns: Nat, +cap: Nat,
-  residue: Nat, required: U32, forbidden: U32, on: U32, off: U32) -> Nat:
+def product_mass(+height: Nat, +modulus: Nat, columns: Nat, +cap: Nat, residue: Nat,
+  on: U32, off: U32, first: +List<P.Term>, cached: Maybe<&2, +List<Nat>>) -> Nat:
+  match cached:
+    case Some{tail}: P.convolution(modulus, cap, residue, tail, first)
+    case None{}:
+      +length = P.buckets(cap, modulus)
+      initial = P.advance(length, modulus, first, P.unit(length))
+      full = P.column(height, modulus, cap, on, off)
+      P.at_most(cap, modulus, residue, P.power(columns, length, modulus, full, initial))
+
+def constrained_product(valid: Bool, +height: Nat, +modulus: Nat, +columns: Nat, +cap: Nat,
+  residue: Nat, required: U32, forbidden: U32, +on: U32, +off: U32, cache: P.Cache) -> Nat:
   match valid:
     case False{}: 0n
     case True{}:
-      +length = Nat.mul(1n+cap, modulus)
-      first = column(height, modulus, cap, required, forbidden)
-      full = column(height, modulus, cap, on, off)
-      prior = product_table(length, 0n, modulus, Con{1n, zeroes(Nat.sub(length, 1n))}, first)
-      at_most(cap, modulus, residue, power(columns, length, modulus, full, prior))
+      first = P.column(height, modulus, cap, required, forbidden)
+      product_mass(height, modulus, columns, cap, residue, on, off, first, P.fetch(cache, height, columns, on, off))
 
 def constrained(product: Product, +on: U32, +off: U32) -> Nat:
-  Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros} = product
+  Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros, cache} = product
   +required = U32.or(on, fixed_ones)
   +forbidden = U32.or(off, fixed_zeros)
   constrained_product(U32.is_zero(U32.and(required, forbidden)), height, modulus, columns, cap, residue,
-    required, forbidden, on, off)
+    required, forbidden, on, off, cache)
 
 type SignedMass is Data:
   Tally{positive: Nat, negative: Nat}
@@ -168,24 +73,24 @@ def exclude(rows: Nat, +product: Product, +common: U32, +occupied: U32, +on: U32
       filter_row(regular, empty, full)
 
 def restrict_height(allowed: Bool, +height: Nat, modulus: Nat, columns: Nat, cap: Nat, residue: Nat, +fixed_ones: U32,
-  +fixed_zeros: U32, common: U32, occupied: U32) -> SignedMass:
+  +fixed_zeros: U32, common: U32, occupied: U32, cache: P.Cache) -> SignedMass:
   match allowed:
     case False{}: Tally{0n, 0n}
     case True{}:
-      exclude(height, Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros},
+      exclude(height, Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros, cache},
         U32.and(common, U32.not(fixed_zeros)), U32.or(occupied, fixed_ones), 0, 0)
 
 def height_term(+height: Nat, modulus: Nat, columns: Nat, cap: Nat, residue: Nat, +fixed_ones: U32, fixed_zeros: U32,
-  common: U32, +occupied: U32) -> SignedMass:
+  common: U32, +occupied: U32, cache: P.Cache) -> SignedMass:
   restrict_height(U32.is_zero(U32.shrn(U32.or(occupied, fixed_ones), height)), height, modulus, columns, cap, residue, fixed_ones,
-    fixed_zeros, common, occupied)
+    fixed_zeros, common, occupied, cache)
 
 type Prefix is Data:
-  TailFactors{modulus: Nat, columns: Nat, cap: Nat, need: Nat, ones: U32, zeros: U32, common: U32, occupied: U32}
+  TailFactors{modulus: Nat, columns: Nat, cap: Nat, need: Nat, ones: U32, zeros: U32, common: U32, occupied: U32, cache: P.Cache}
 
 def one_height(height: Nat, prefix: Prefix) -> SignedMass:
-  TailFactors{modulus, columns, cap, need, ones, zeros, common, occupied} = prefix
-  height_term(height, modulus, columns, cap, need, ones, zeros, common, occupied)
+  TailFactors{modulus, columns, cap, need, ones, zeros, common, occupied, cache} = prefix
+  height_term(height, modulus, columns, cap, need, ones, zeros, common, occupied, cache)
 
 def heights(height: Nat, +prefix: Prefix) -> SignedMass:
   match height:
@@ -193,74 +98,91 @@ def heights(height: Nat, +prefix: Prefix) -> SignedMass:
     case 1n++k: sum_terms(one_height(1n+k, prefix), heights(k, prefix))
 
 def prefix_factors(+rows: Nat, +modulus: Nat, columns: Nat, +open: Nat, common: U32, occupied: U32,
-  +current: U32, left: U32, residue: U32) -> Prefix:
+  +current: U32, left: U32, residue: U32, cache: P.Cache) -> Prefix:
   +seen_cells = U32.popcount(current)
   partial_holes = Nat.sub(Game.height(current), seen_cells)
   +ones = U32.shln(current, open)
-  zeros = U32.and(U32.xor(window(rows), window(open)), U32.not(ones))
+  zeros = U32.and(U32.xor(P.window(rows), P.window(open)), U32.not(ones))
   need = Nat.mod(Nat.sub(Nat.add(seen_cells, modulus), U32.to_nat(residue)), modulus)
-  TailFactors{modulus, columns, Nat.add(U32.to_nat(left), partial_holes), need, ones, zeros, common, occupied}
+  TailFactors{modulus, columns, Nat.add(U32.to_nat(left), partial_holes), need, ones, zeros, common, occupied, cache}
 
 def net(tally: SignedMass) -> Nat:
   Tally{p, n} = tally
   Nat.sub(p, n)
 
 def in_column(+rows: Nat, modulus: U32, common: U32, occupied: U32, current: U32, left: U32, residue: U32,
-  remaining: Nat & Nat) -> Nat:
+  remaining: Nat & Nat, cache: P.Cache) -> Nat:
   (columns, open) = remaining
-  net(heights(rows, prefix_factors(rows, U32.to_nat(modulus), columns, 1n+open, common, occupied, current, left, residue)))
+  net(heights(rows, prefix_factors(rows, U32.to_nat(modulus), columns, 1n+open, common, occupied, current, left, residue, cache)))
 
-def live_count(remaining: Nat, rules: R.Rules, common: U32, occupied: U32, current: U32, left: U32, residue: U32) -> Nat:
+def live_count(remaining: Nat, rules: R.Rules, common: U32, occupied: U32, current: U32, left: U32, residue: U32, cache: P.Cache) -> Nat:
   R.Rules{+rows, modulus} = rules
-  in_column(rows, modulus, common, occupied, current, left, residue, Nat.divmod(remaining, rows))
+  in_column(rows, modulus, common, occupied, current, left, residue, Nat.divmod(remaining, rows), cache)
 
-def count(rules: R.Rules, remaining: Nat, state: R.State) -> Nat:
+def count_with(rules: R.Rules, remaining: Nat, state: R.State, cache: P.Cache) -> Nat:
   match remaining state:
     case _ R.Rejected{}: 0n
     case 0n live: B.size(R.accepts(live))
     case 1n+k R.Live{common, occupied, current, left, residue}:
-      live_count(k, rules, common, occupied, current, left, residue)
+      live_count(k, rules, common, occupied, current, left, residue, cache)
+
+def count(rules: R.Rules, remaining: Nat, state: R.State) -> Nat:
+  count_with(rules, remaining, state, P.OnDemand{})
 
 type Codec<-key: C.Key> is Data:
-  Plan{rules: R.Rules, initial: R.State, size: Nat}
+  Plan{rules: R.Rules, initial: R.State, size: Nat, cache: P.Cache}
 
 def within_native(+key: C.Key) -> Bool:
   C.CodecKey{game, rows, holes} = key
   Bool.and(C.valid(key), Nat.is_le(Nat.add(C.width(key), Nat.mul(2n, rows)), 48n))
 
-def guarded(+key: C.Key, fits: Bool) -> Maybe<&2, Codec<key>>:
+def prepare(key: C.Key, budget: Nat) -> P.Cache:
+  C.CodecKey{C.Dimensions{+columns, playable}, +rows, holes} = key
+  modulus = C.cell_modulus(Nat.mod(columns, 4n))
+  cap = Nat.min(holes, Nat.mul(columns, rows))
+  P.prepare(rows, columns, modulus, cap, budget)
+
+def guarded(+key: C.Key, fits: Bool, budget: Nat) -> Maybe<&2, Codec<key>>:
   match fits:
     case False{}: None{}
     case True{}:
       +rules = R.rules(key)
       +initial = R.initial(key)
-      Some{Plan{rules, initial, count(rules, C.width(key), initial)}}
+      +cache = prepare(key, budget)
+      Some{Plan{rules, initial, count_with(rules, C.width(key), initial, cache), cache}}
 
-def compile(+key: C.Key) -> Maybe<&2, Codec<key>>:
-  guarded(key, within_native(key))
+def compile_cached(+key: C.Key, budget: Nat) -> Maybe<&2, Codec<key>>:
+  guarded(key, within_native(key), budget)
+
+def compile(key: C.Key) -> Maybe<&2, Codec<key>>:
+  compile_cached(key, 0n)
 
 def capacity(-key: C.Key, codec: Codec<key>) -> Nat:
-  Plan{rules, initial, total} = codec
+  Plan{rules, initial, total, cache} = codec
   total
 
+def coefficients(-key: C.Key, codec: Codec<key>) -> Nat:
+  Plan{rules, initial, total, cache} = codec
+  P.stored(cache)
+
 type Cursor is Data:
-  At{rules: R.Rules, state: R.State}
+  At{rules: R.Rules, state: R.State, cache: P.Cache}
 
 def step(n: Nat, cursor: Cursor, bit: Bool) -> Cursor:
-  At{+rules, state} = cursor
-  At{rules, R.step(rules, n, state, bit)}
+  At{+rules, state, cache} = cursor
+  At{rules, R.step(rules, n, state, bit), cache}
 
 def accepts(cursor: Cursor) -> Bool:
-  At{rules, state} = cursor
+  At{rules, state, cache} = cursor
   R.accepts(state)
 
 def mass(n: Nat, cursor: Cursor) -> Nat:
-  At{rules, state} = cursor
-  count(rules, n, state)
+  At{rules, state, cache} = cursor
+  count_with(rules, n, state, cache)
 
 def encode(+key: C.Key, codec: Codec<key>, word: C.Board(key)) -> Maybe<&2, Nat>:
-  Plan{rules, initial, total} = codec
-  F.rank(~Cursor, ~step, ~accepts, ~mass, C.width(key), At{rules, initial}, word)
+  Plan{rules, initial, total, cache} = codec
+  F.rank(~Cursor, ~step, ~accepts, ~mass, C.width(key), At{rules, initial, cache}, word)
 
 def decode_fits(+n: Nat, cursor: Cursor, id: Nat, fits: Bool) -> Maybe<&2, Word(n)>:
   match fits:
@@ -268,5 +190,5 @@ def decode_fits(+n: Nat, cursor: Cursor, id: Nat, fits: Bool) -> Maybe<&2, Word(
     case True{}: F.select(~Cursor, ~step, ~accepts, ~mass, n, cursor, id)
 
 def decode(+key: C.Key, codec: Codec<key>, +id: Nat) -> Maybe<&2, C.Board(key)>:
-  Plan{rules, initial, total} = codec
-  decode_fits(C.width(key), At{rules, initial}, id, Nat.is_lt(id, total))
+  Plan{rules, initial, total, cache} = codec
+  decode_fits(C.width(key), At{rules, initial, cache}, id, Nat.is_lt(id, total))

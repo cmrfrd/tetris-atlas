@@ -1,0 +1,218 @@
+# Column generating functions. Coefficients track holes and occupied-cell
+# residue. A power represents whole columns under the same row constraints.
+import Base
+
+type Term is Data:
+  Monomial{holes: Nat, residue: Nat, weight: Nat}
+
+def window(rows: Nat) -> U32:
+  U32.sub(U32.shln(1, rows), 1)
+
+# C(free,j+1) from C(free,j). The loop stops before subtraction can go negative.
+def binomial_terms(left: Nat, +free: Nat, +height: Nat, +modulus: Nat, +extra: Nat, +holes: Nat,
+  +choose: Nat, coefficients: +List<Term>) -> +List<Term>:
+  match left:
+    case 0n: Con{Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose}, coefficients}
+    case 1n+k:
+      next : +List<Term> = Con{Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose}, coefficients}
+      binomial_terms(k, free, height, modulus, 1n+extra, 1n+holes,
+        Nat.div(Nat.mul(choose, Nat.sub(free, extra)), 1n+extra), next)
+
+def write_terms(+free: Nat, +holes: Nat, cap: Nat, height: Nat, modulus: Nat, prior: +List<Term>) -> +List<Term>:
+  binomial_terms(Nat.min(free, Nat.sub(cap, holes)), free, height, modulus, 0n, holes, 1n, prior)
+
+def include_zero(allowed: Bool, prior: +List<Term>) -> +List<Term>:
+  match allowed:
+    case False{}: prior
+    case True{}: Con{Monomial{0n, 0n, 1n}, prior}
+
+def include_height(allowed: Bool, free: Nat, +holes: Nat, cap: Nat, height: Nat, modulus: Nat,
+  prior: +List<Term>) -> +List<Term>:
+  match allowed:
+    case False{}: prior
+    case True{}: write_terms(free, holes, cap, height, modulus, prior)
+
+def occupied_height(allowed: Bool, +below: Nat, modulus: Nat, +cap: Nat, required: U32,
+  +forbidden: U32, prior: +List<Term>) -> +List<Term>:
+  match allowed:
+    case False{}: prior
+    case True{}:
+      +lower = window(below)
+      +holes = U32.popcount(U32.and(lower, forbidden))
+      free = U32.popcount(U32.and(lower, U32.not(U32.or(required, forbidden))))
+      include_height(Nat.is_le(holes, cap), free, holes, cap, 1n+below, modulus, prior)
+
+def at_height(height: Nat, modulus: Nat, cap: Nat, +required: U32, +forbidden: U32, prior: +List<Term>) -> +List<Term>:
+  match height:
+    case 0n: include_zero(U32.is_zero(required), prior)
+    case 1n++below:
+      top = U32.shln(1, below)
+      occupied_height(Bool.and(U32.is_zero(U32.shrn(required, 1n+below)), U32.is_zero(U32.and(top, forbidden))),
+        below, modulus, cap, required, forbidden, prior)
+
+def column(+height: Nat, +modulus: Nat, +cap: Nat, +required: U32, +forbidden: U32) -> +List<Term>:
+  match height:
+    case 0n: at_height(0n, modulus, cap, required, forbidden, [])
+    case 1n+k: at_height(1n+k, modulus, cap, required, forbidden, column(k, modulus, cap, required, forbidden))
+
+def coefficient(found: Maybe<&2, Nat>) -> Nat:
+  match found:
+    case None{}: 0n
+    case Some{value}: value
+
+def use_term(fits: Bool, +modulus: Nat, holes: Nat, residue: Nat, prior: +List<Nat>, used: Nat, row: Nat, weight: Nat) -> Nat:
+  match fits:
+    case False{}: 0n
+    case True{}:
+      needed = Nat.mod(Nat.sub(Nat.add(residue, modulus), row), modulus)
+      index = Nat.add(Nat.mul(Nat.sub(holes, used), modulus), needed)
+      Nat.mul(weight, coefficient(List.get(&2, Nat, prior, index)))
+
+def convolution_term(modulus: Nat, +holes: Nat, residue: Nat, prior: +List<Nat>, term: Term) -> Nat:
+  Monomial{+used, row, weight} = term
+  use_term(Nat.is_le(used, holes), modulus, holes, residue, prior, used, row, weight)
+
+def convolution(+modulus: Nat, +holes: Nat, +residue: Nat, +prior: +List<Nat>, terms: +List<Term>) -> Nat:
+  match terms:
+    case Nil{}: 0n
+    case Con{term, tail}:
+      Nat.add(convolution_term(modulus, holes, residue, prior, term), convolution(modulus, holes, residue, prior, tail))
+
+def convolve_bucket(modulus: Nat, prior: +List<Nat>, terms: +List<Term>, parts: Nat & Nat) -> Nat:
+  (holes, residue) = parts
+  convolution(modulus, holes, residue, prior, terms)
+
+def product_table(size: Nat, +index: Nat, +modulus: Nat, +prior: +List<Nat>, +terms: +List<Term>) -> +List<Nat>:
+  match size:
+    case 0n: []
+    case 1n+k:
+      Con{convolve_bucket(modulus, prior, terms, Nat.divmod(index, modulus)), product_table(k, 1n+index, modulus, prior, terms)}
+
+def zeroes(size: Nat) -> +List<Nat>:
+  match size:
+    case 0n: []
+    case 1n+k: Con{0n, zeroes(k)}
+
+def power(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, table: +List<Nat>) -> +List<Nat>:
+  match exponent:
+    case 0n: table
+    case 1n+k: power(k, length, modulus, terms, product_table(length, 0n, modulus, table, terms))
+
+def at_most(cap: Nat, +modulus: Nat, +residue: Nat, +table: +List<Nat>) -> Nat:
+  match cap:
+    case 0n: coefficient(List.get(&2, Nat, table, residue))
+    case 1n++k:
+      value = coefficient(List.get(&2, Nat, table, Nat.add(Nat.mul(1n+k, modulus), residue)))
+      Nat.add(value, at_most(k, modulus, residue, table))
+
+def buckets(cap: Nat, modulus: Nat) -> Nat:
+  Nat.mul(1n+cap, modulus)
+
+def unit(length: Nat) -> +List<Nat>:
+  Con{1n, zeroes(Nat.sub(length, 1n))}
+
+def advance(length: Nat, modulus: Nat, terms: +List<Term>, prior: +List<Nat>) -> +List<Nat>:
+  product_table(length, 0n, modulus, prior, terms)
+
+# Prefix sums make an inclusive hole cap a single coefficient lookup.
+def prefix_coefficient(modulus: Nat, table: +List<Nat>, bucket: Nat & Nat) -> Nat:
+  (holes, residue) = bucket
+  at_most(holes, modulus, residue, table)
+
+def prefix(size: Nat, +index: Nat, +modulus: Nat, +table: +List<Nat>) -> +List<Nat>:
+  match size:
+    case 0n: []
+    case 1n+k:
+      Con{prefix_coefficient(modulus, table, Nat.divmod(index, modulus)), prefix(k, 1n+index, modulus, table)}
+
+# power_list shares intermediate powers while building. It retains one
+# cumulative row for each exponent, with no raw polynomial left in the table.
+def power_list(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, +prior: +List<Nat>) -> +List<+List<Nat>>:
+  match exponent:
+    case 0n: [prefix(length, 0n, modulus, prior)]
+    case 1n+k: Con{prefix(length, 0n, modulus, prior), power_list(k, length, modulus, terms,
+      advance(length, modulus, terms, prior))}
+
+type RowFactors is Data:
+  WholeColumns{by_exponent: +List<+List<Nat>>}
+  RowBranches{free: RowFactors, on: RowFactors, off: RowFactors}
+
+def row_factors(rows: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +on: U32, +off: U32) -> RowFactors:
+  match rows:
+    case 0n:
+      +length = buckets(cap, modulus)
+      WholeColumns{power_list(suffix, length, modulus, column(height, modulus, cap, on, off), unit(length))}
+    case 1n++k:
+      +bit = U32.shln(1, k)
+      RowBranches{row_factors(k, height, suffix, modulus, cap, on, off),
+        row_factors(k, height, suffix, modulus, cap, U32.or(on, bit), off),
+        row_factors(k, height, suffix, modulus, cap, on, U32.or(off, bit))}
+
+def height_factors(height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +acc: +List<RowFactors>) -> +List<RowFactors>:
+  match height:
+    case 0n: Con{row_factors(0n, 0n, suffix, modulus, cap, 0, 0), acc}
+    case 1n++k: height_factors(k, suffix, modulus, cap,
+      Con{row_factors(1n+k, 1n+k, suffix, modulus, cap, 0, 0), acc})
+
+def choose_row(on: Bool, off: Bool, free: RowFactors, ones: RowFactors, zeros: RowFactors) -> RowFactors:
+  match on off:
+    case True{} _: ones
+    case False{} True{}: zeros
+    case False{} False{}: free
+
+def read_rows(rows: Nat, exponent: Nat, +on: U32, +off: U32, table: RowFactors) -> Maybe<&2, +List<Nat>>:
+  match rows table:
+    case 0n WholeColumns{powers}: List.get(&2, +List<Nat>, powers, exponent)
+    case 1n++k RowBranches{free, ones, zeros}:
+      +bit = U32.shln(1, k)
+      read_rows(k, exponent, on, off, choose_row(U32.is_ne(U32.and(bit, on), 0), U32.is_ne(U32.and(bit, off), 0),
+        free, ones, zeros))
+    case _ _: None{}
+
+def read_height(height: Nat, exponent: Nat, on: U32, off: U32, found: Maybe<&2, RowFactors>) -> Maybe<&2, +List<Nat>>:
+  match found:
+    case None{}: None{}
+    case Some{table}: read_rows(height, exponent, on, off, table)
+
+type Cache is Data:
+  OnDemand{}
+  Prepared{by_height: +List<RowFactors>, coefficients: Nat}
+
+def row_coefficients(rows: Nat, +per_leaf: Nat) -> Nat:
+  match rows:
+    case 0n: per_leaf
+    case 1n+k:
+      +child = row_coefficients(k, per_leaf)
+      Nat.add(child, Nat.add(child, child))
+
+def height_coefficients(height: Nat, +per_leaf: Nat, prior: Nat) -> Nat:
+  match height:
+    case 0n: Nat.add(per_leaf, prior)
+    case 1n++k:
+      height_coefficients(k, per_leaf, Nat.add(row_coefficients(1n+k, per_leaf), prior))
+
+def prepare_fits(fits: Bool, rows: Nat, suffix: Nat, modulus: Nat, cap: Nat, size: Nat) -> Cache:
+  match fits:
+    case False{}: OnDemand{}
+    case True{}: Prepared{height_factors(rows, suffix, modulus, cap, []), size}
+
+def required_coefficients(height: Nat, columns: Nat, modulus: Nat, cap: Nat) -> Nat:
+  height_coefficients(height, Nat.mul(columns, buckets(cap, modulus)), 0n)
+
+def prepare(+height: Nat, columns: Nat, +modulus: Nat, +cap: Nat, budget: Nat) -> Cache:
+  match columns:
+    case 0n: OnDemand{}
+    case 1n++tail:
+      +size = required_coefficients(height, 1n+tail, modulus, cap)
+      prepare_fits(Nat.is_le(size, budget), height, tail, modulus, cap, size)
+
+def stored(cache: Cache) -> Nat:
+  match cache:
+    case OnDemand{}: 0n
+    case Prepared{by_height, size}: size
+
+def fetch(cache: Cache, +height: Nat, exponent: Nat, on: U32, off: U32) -> Maybe<&2, +List<Nat>>:
+  match cache:
+    case OnDemand{}: None{}
+    case Prepared{by_height, size}:
+      read_height(height, exponent, on, off, List.get(&2, RowFactors, by_height, height))
