@@ -473,8 +473,23 @@ source_key, source)` binds a different supported geometry to the
 table in a constructed source plan and applies the same query guard.
 Compatible smaller rectangles can use the shared table. Each plan
 computes the capacity and ID order of its own key. The laws compare
-factored evaluations. Correct interpretation of the reconstructed column
-prefix, generated weights, and residual board counts remains open.
+factored evaluations.
+
+For a fixed legal column height, choose the hole positions among the
+free lower cells. The [binomial laws](Proofs/CodecBinomialLaws.bend)
+show that filling `free` cells with `j` holes has exactly
+`C(free, j)` distinct bit words. Starting from `C(free, 0) = 1`,
+the executable column writer obtains the next weight by multiplying
+by `free − j` and dividing by `j + 1`. Bend checks the quotient and
+zero remainder, plus the ordered list of terms through the clipped
+hole cap. The reference choice table appears only in the proofs.
+The executable generator uses a single running coefficient and the
+output term list. The column path checks that forced holes already fit
+the cap before invoking the writer.
+
+The remaining correspondence must show that the bit masks and
+reconstructed prefixes supply the right free and forced cells, and
+that the combined factors count the structural board language.
 
 ### Memoized structural compiler
 
@@ -681,6 +696,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Binomial weights for free column cells | [CodecBinomialLaws](Proofs/CodecBinomialLaws.bend) | [CodecBinomial](Proofs/CodecBinomial.bend) |
 | Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |
 | Cumulative column convolution | [CodecConvolutionLaws](Proofs/CodecConvolutionLaws.bend) | [CodecConvolution](Proofs/CodecConvolution.bend) |
 | Factored row exclusion | [CodecFactoredLaws](Proofs/CodecFactoredLaws.bend) | [CodecFactored](Proofs/CodecFactored.bend) |

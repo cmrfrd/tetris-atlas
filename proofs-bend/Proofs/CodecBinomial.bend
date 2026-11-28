@@ -1,0 +1,188 @@
+import Base
+import ./Arithmetic.bend as N
+import ./CodecQuery.bend as Q
+import ./CodecFactorOrder.bend as Order
+import ./CodecWide.bend as Wide
+import ./CodecPackedLaws.bend as Packed
+import ./CodecBinomialLaws.bend as Laws
+import ../Tetris/BoardCodec.bend as Board
+import ../Tetris/CodecCounting.bend as Count
+import ../Tetris/CodecFactors.bend as P
+
+def overflow_table(+n: Nat) -> Board.Table<n>:
+  Count.expand(~Laws.HoleChoice, ~Laws.pick_step, ~Laws.pick_done, n, Laws.PickOverflow{})
+
+def overflow_language(+n: Nat, +word: Word(n)) -> {Board.accepted(n, overflow_table(n), word) == False{} : Bool}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{False{}, tail}: overflow_language(k, tail)
+    case 1n+k WCon{True{}, tail}: overflow_language(k, tail)
+
+def Laws.codec_binomial_choice_language(length, holes, word):
+  match length holes word:
+    case 0n 0n WNil{}: {==}
+    case 0n 1n+h WNil{}: {==}
+    case 1n+k 0n WCon{False{}, tail}: overflow_language(k, tail)
+    case 1n+k 1n+h WCon{False{}, tail}: Laws.codec_binomial_choice_language(k, h, tail)
+    case 1n+k 0n WCon{True{}, tail}: Laws.codec_binomial_choice_language(k, 0n, tail)
+    case 1n+k 1n+h WCon{True{}, tail}: Laws.codec_binomial_choice_language(k, 1n+h, tail)
+
+def overflow_count(+n: Nat) -> {Board.count(n, overflow_table(n)) == 0n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n++k:
+      +mass = Board.count(k, overflow_table(k))
+      Q.sum_exact(mass, mass, 0n, 0n, overflow_count(k), overflow_count(k))
+
+def choice_mass(n: Nat, holes: Nat) -> Nat:
+  Board.count(n, Laws.choice_table(n, holes))
+
+def full_count(+n: Nat) -> {choice_mass(n, 0n) == 1n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n++k:
+      Q.sum_exact(Board.count(k, overflow_table(k)), choice_mass(k, 0n), 0n, 1n, overflow_count(k), full_count(k))
+
+def too_many(+n: Nat, +holes: Nat, +exceeds: {Nat.is_le(1n+n, holes) == True{} : Bool}) ->
+  {choice_mass(n, holes) == 0n : Nat}:
+  match n holes:
+    case k 0n: Empty.absurd({choice_mass(k, 0n) == 0n : Nat}, N.false_true(exceeds))
+    case 0n 1n+h: {==}
+    case 1n++k 1n++h:
+      Q.sum_exact(choice_mass(k, h), choice_mass(k, 1n+h), 0n, 0n, too_many(k, h, exceeds),
+        too_many(k, 1n+h, N.le_step(1n+k, h, exceeds)))
+
+def zero_spare(picked: Nat) -> {Laws.choices(picked, 0n) == 1n : Nat}:
+  match picked:
+    case 0n: {==}
+    case 1n+k: {==}
+
+def Laws.codec_binomial_choice_count(picked, spare):
+  match picked spare:
+    case 0n s: full_count(s)
+    case 1n++k 0n:
+      +n = Nat.add(k, 0n)
+      +exceeds = N.le_left(1n+k, 1n+n, 1n+k,
+        Equal.cong(Nat, Nat, x => 1n+x, k, n, Equal.sym(Nat, n, k, N.add_zero(k))), N.le_refl(1n+k))
+      Q.sum_exact(choice_mass(n, k), choice_mass(n, 1n+k), 1n, 0n,
+        Equal.trans(Nat, choice_mass(n, k), Laws.choices(k, 0n), 1n,
+          Laws.codec_binomial_choice_count(k, 0n), zero_spare(k)), too_many(n, 1n+k, exceeds))
+    case 1n++k 1n++s:
+      +n = Nat.add(k, 1n+s)
+      +m = {1n+Nat.add(k, s) : Nat}
+      Q.sum_exact(choice_mass(n, k), choice_mass(n, 1n+k), Laws.choices(k, 1n+s), Laws.choices(1n+k, s),
+        Laws.codec_binomial_choice_count(k, 1n+s),
+        Equal.trans(Nat, choice_mass(n, 1n+k), choice_mass(m, 1n+k), Laws.choices(1n+k, s),
+          Equal.cong(Nat, Nat, x => choice_mass(x, 1n+k), n, m, N.add_succ(k, s)),
+          Laws.codec_binomial_choice_count(1n+k, s)))
+
+def one_picked(+spare: Nat) -> {Laws.choices(1n, spare) == 1n+spare : Nat}:
+  match spare:
+    case 0n: {==}
+    case 1n++s: Equal.cong(Nat, Nat, x => 1n+x, Laws.choices(1n, s), 1n+s, one_picked(s))
+
+def one_spare(+picked: Nat) -> {Laws.choices(picked, 1n) == 1n+picked : Nat}:
+  match picked:
+    case 0n: {==}
+    case 1n++k:
+      %Equal.sym(Nat, Laws.choices(k, 1n), 1n+k, one_spare(k)) : {Nat.add(_, 1n) == 2n+k : Nat}
+      %Equal.sym(Nat, Nat.add(k, 1n), 1n+Nat.add(k, 0n), N.add_succ(k, 0n)) : {1n+_ == 2n+k : Nat}
+      Equal.cong(Nat, Nat, x => 2n+x, Nat.add(k, 0n), k, N.add_zero(k))
+
+def scale_sum(+step: Nat, +common: Nat, +adjacent: Nat, +other: Nat,
+  next: {Nat.mul(1n+step, adjacent) == Nat.mul(other, common) : Nat}) ->
+  {Nat.mul(1n+step, Nat.add(common, adjacent)) ==
+    Nat.add(common, Nat.add(Nat.mul(step, common), Nat.mul(other, common))) : Nat}:
+  %Equal.sym(Nat, Nat.mul(1n+step, Nat.add(common, adjacent)),
+    Nat.add(Nat.mul(1n+step, common), Nat.mul(1n+step, adjacent)), Wide.mul_right_sum(1n+step, common, adjacent)) :
+    {_ == Nat.add(common, Nat.add(Nat.mul(step, common), Nat.mul(other, common))) : Nat}
+  %Equal.sym(Nat, Nat.mul(1n+step, adjacent), Nat.mul(other, common), next) :
+    {Nat.add(Nat.mul(1n+step, common), _) == Nat.add(common, Nat.add(Nat.mul(step, common), Nat.mul(other, common))) : Nat}
+  N.add_assoc(common, Nat.mul(step, common), Nat.mul(other, common))
+
+def pascal_ratio(+picked: Nat, +spare: Nat) ->
+  {Nat.mul(1n+picked, Laws.choices(1n+picked, spare)) == Nat.mul(1n+spare, Laws.choices(picked, 1n+spare)) : Nat}:
+  match picked spare:
+    case 0n 0n: {==}
+    case 0n 1n++s:
+      +x = Laws.choices(1n, 1n+s)
+      Equal.trans(Nat, Nat.add(x, 0n), 2n+s, Nat.mul(2n+s, 1n),
+        Equal.trans(Nat, Nat.add(x, 0n), x, 2n+s, N.add_zero(x), one_picked(1n+s)),
+        Equal.sym(Nat, Nat.mul(2n+s, 1n), 2n+s, Order.mul_one(2n+s)))
+    case 1n++k 0n:
+      +x = Laws.choices(1n+k, 1n)
+      Equal.trans(Nat, Nat.mul(2n+k, 1n), 2n+k, Nat.add(x, 0n), Order.mul_one(2n+k),
+        Equal.sym(Nat, Nat.add(x, 0n), 2n+k,
+          Equal.trans(Nat, Nat.add(x, 0n), x, 2n+k, N.add_zero(x), one_spare(1n+k))))
+    case 1n++k 1n++s:
+      +b = Laws.choices(1n+k, 1n+s)
+      +a = Laws.choices(k, 2n+s)
+      +c = Laws.choices(2n+k, s)
+      +u = Nat.mul(1n+k, b)
+      +v = Nat.mul(1n+s, b)
+      +right = Nat.mul(2n+s, Nat.add(a, b))
+      +swapped = Nat.mul(2n+s, Nat.add(b, a))
+      +normal = Nat.add(b, Nat.add(u, v))
+      +commuted = Nat.add(b, Nat.add(v, u))
+      left_scaled = scale_sum(1n+k, b, c, 1n+s, pascal_ratio(1n+k, s))
+      right_scaled = scale_sum(1n+s, b, a, 1n+k, Equal.sym(Nat, u, Nat.mul(2n+s, a), pascal_ratio(k, 1n+s)))
+      swap_sum = Equal.cong(Nat, Nat, x => Nat.mul(2n+s, x), Nat.add(a, b), Nat.add(b, a), N.add_comm(a, b))
+      swap_products = Equal.cong(Nat, Nat, x => Nat.add(b, x), Nat.add(v, u), Nat.add(u, v), N.add_comm(v, u))
+      right_normal = Equal.trans(Nat, right, swapped, normal, swap_sum,
+        Equal.trans(Nat, swapped, commuted, normal, right_scaled, swap_products))
+      Equal.trans(Nat, Nat.mul(2n+k, Nat.add(b, c)), normal, right, left_scaled,
+        Equal.sym(Nat, right, normal, right_normal))
+
+def Laws.codec_binomial_step_exact(picked, spare):
+  +a = Laws.choices(picked, 1n+spare)
+  +b = Laws.choices(1n+picked, spare)
+  +num = Nat.mul(b, 1n+picked)
+  +m = {1n+picked : Nat}
+  %Equal.sym(Nat, Nat.mul(a, 1n+spare), Nat.mul(1n+spare, a), Order.mul_comm(a, 1n+spare)) :
+    {Nat.divmod(_, m) == (b, 0n) : Nat & Nat}
+  %pascal_ratio(picked, spare) : {Nat.divmod(_, m) == (b, 0n) : Nat & Nat}
+  %Equal.sym(Nat, Nat.mul(m, b), num, Order.mul_comm(m, b)) : {Nat.divmod(_, m) == (b, 0n) : Nat & Nat}
+  %N.add_zero(num) : {Nat.divmod(_, m) == (b, 0n) : Nat & Nat}
+  Packed.codec_packed_links_exact(picked, 0n, b, N.zero_le(picked))
+
+def sub_shared_left(+used: Nat, +spare: Nat) -> {Nat.sub(Nat.add(used, spare), used) == spare : Nat}:
+  match used:
+    case 0n: Order.sub_zero(spare)
+    case 1n+k: sub_shared_left(k, spare)
+
+def next_terms(+left: Nat, +picked: Nat, +spare: Nat, +height: Nat, +modulus: Nat, +holes: Nat,
+  prior: +List<P.Term>, choose: Nat, exact: {choose == Laws.choices(1n+picked, spare) : Nat},
+  rest: {P.binomial_terms(left, 1n+Nat.add(picked, spare), height, modulus, 1n+picked, holes, Laws.choices(1n+picked, spare), prior) ==
+    Laws.weighted_fillings(left, 1n+picked, spare, height, modulus, holes, prior) : +List<P.Term>}) ->
+  {P.binomial_terms(left, Nat.add(picked, 1n+spare), height, modulus, 1n+picked, holes, choose, prior) ==
+    Laws.weighted_fillings(left, 1n+picked, spare, height, modulus, holes, prior) : +List<P.Term>}:
+  %Equal.sym(Nat, choose, Laws.choices(1n+picked, spare), exact) :
+    {P.binomial_terms(left, Nat.add(picked, 1n+spare), height, modulus, 1n+picked, holes, _, prior) ==
+      Laws.weighted_fillings(left, 1n+picked, spare, height, modulus, holes, prior) : +List<P.Term>}
+  %Equal.sym(Nat, Nat.add(picked, 1n+spare), 1n+Nat.add(picked, spare), N.add_succ(picked, spare)) :
+    {P.binomial_terms(left, _, height, modulus, 1n+picked, holes, Laws.choices(1n+picked, spare), prior) ==
+      Laws.weighted_fillings(left, 1n+picked, spare, height, modulus, holes, prior) : +List<P.Term>}
+  rest
+
+def Laws.codec_factored_binomial_terms_exact(left, picked, spare, height, modulus, holes, prior, within):
+  match left spare:
+    case 0n s: {==}
+    case 1n+k 0n:
+      Empty.absurd({P.binomial_terms(1n+k, Nat.add(picked, 0n), height, modulus, picked, holes,
+        Laws.choices(picked, 0n), prior) == Laws.weighted_fillings(1n+k, picked, 0n, height, modulus, holes, prior) : +List<P.Term>},
+        N.false_true(within))
+    case 1n++k 1n++s:
+      +choose = Laws.choices(picked, 1n+s)
+      +remaining = Nat.sub(Nat.add(picked, 1n+s), picked)
+      +next = Nat.div(Nat.mul(choose, remaining), 1n+picked)
+      +term = {P.Monomial{holes, Nat.mod(Nat.sub(height, holes), modulus), choose} : P.Term}
+      next_terms(k, picked, s, height, modulus, 1n+holes, Con{term, prior}, next,
+        Equal.trans(Nat, next, Nat.div(Nat.mul(choose, 1n+s), 1n+picked), Laws.choices(1n+picked, s),
+          Equal.cong(Nat, Nat, x => Nat.div(Nat.mul(choose, x), 1n+picked), remaining, 1n+s, sub_shared_left(picked, 1n+s)),
+          Equal.cong(Nat & Nat, Nat, Nat.div.go, Nat.divmod(Nat.mul(choose, 1n+s), 1n+picked),
+            (Laws.choices(1n+picked, s), 0n), Laws.codec_binomial_step_exact(picked, s))),
+        Laws.codec_factored_binomial_terms_exact(k, 1n+picked, s, height, modulus, 1n+holes, Con{term, prior}, within))
+
+def Laws.codec_factored_written_binomial_terms_exact(free, holes, cap, height, modulus, prior):
+  Laws.codec_factored_binomial_terms_exact(Nat.min(free, Nat.sub(cap, holes)), 0n, free, height, modulus, holes, prior,
+    N.min_le_l(free, Nat.sub(cap, holes)))

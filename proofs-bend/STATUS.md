@@ -319,6 +319,15 @@ cached wall-time median at 0.08 seconds and peak process RSS unchanged.
 The guard raised median retired instructions in cached mode by 0.3%.
 Exactness against the structural board language remains open.
 
+The [binomial laws](Proofs/CodecBinomialLaws.bend) count distinct
+free-cell words with exactly the requested holes. They connect the
+Pascal coefficient to the generated ordered list of column terms and
+check that the executable multiplicative step has zero remainder.
+The writer evaluates the recurrence with one running coefficient.
+The remaining bridge must prove that the column masks supply the
+correct free-cell counts and that the combined factors count precisely
+the completed boards in the residual language.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -516,8 +525,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-three entries and two negative controls. The
-public index links 375 laws to their proof bodies across 36 subjects. The
+The ordinary Bend suite checks twenty-four entries and two negative controls. The
+public index links 380 laws to their proof bodies across 37 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
