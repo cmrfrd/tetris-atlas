@@ -201,6 +201,40 @@ and serves as a reference for a future reduced decision graph. The full
 Rust exclusion language, large-scale table generation, packed native
 storage, and the bridge from raw engine boards remain open.
 
+### Shared zero-hole compiler
+
+`CodecHoleFree.build(columns, rows)` constructs a reusable counted root
+for the even-occupancy, zero-hole language with at least one empty column.
+For positive dimensions, solid columns ensure there are no internal
+empty rows. The empty column prevents every full row. The root uses the
+usual column-major, top-first bit order and the existing rank and select
+functions. This construction targets the even modulus used at standard
+width ten.
+
+Each layer builds four suffix modes for even/odd occupancy and whether
+an empty column is required, plus a shared rejecting table. A zero before
+the first one leaves the column height undecided. The first one fixes the
+height, forces the lower cells to one, and reuses the corresponding suffix
+mode. The compiler iterates over columns and heights, so no board-word
+enumeration is needed. The current forced-column constructor rebuilds a
+short chain for each height. The native runner builds the shared root once
+and reuses it. The generic snapshot emitter still expands shared nodes in
+its output.
+
+The [hole-free laws](Proofs/CodecHoleFreeLaws.bend) check all stored counts,
+exact acceptance against a column parser, and the dense rank and select
+contracts for any width and height in the even-occupancy model. Complete
+2×2 and 2×3 fixtures check the same acceptance leaves as the original
+structural predicate, which determines the same fixed-order IDs. The
+general structural-predicate bridge and the full Rust exclusion rules
+are separate work.
+
+Run `make codec-hole-free` to build and exercise 10×4 and 10×20 zero-hole
+roots. The runner checks their counts against the Rust reference
+(4,358,525 and 3,219,940,489,101), round-trips both ends of the interval,
+and rejects the first ID outside it. Native resource and count-width
+coverage for other configurations has yet to be established.
+
 ### Optimizing the codec
 
 The [optimization laws](Proofs/CodecOptimizationLaws.bend) fix three
@@ -214,17 +248,17 @@ gives an admitted board whose unchanged ID cannot fit.
 
 The next implementation passes have distinct targets.
 
-1. **Build from rule states.** Start with zero holes on ten columns. Each
+1. **Build from rule states.** The zero-hole compiler uses this argument on ten columns. Each
    column is completely described by its height. The rows have no gaps,
    a full row exists exactly when every column is nonempty, and the sum
-   of heights must be even. A count table can therefore use just the
+   of heights must be even. A packed count-only representation can use just the
    number of remaining columns, the required parity, and whether an
    empty column is still required. There are at most 44 such states
-   for a fixed height cap. Heights in ascending order have the current
+   for a fixed height cap. The current shared tree also retains branch nodes. Heights in ascending order have the current
    top-first, zero-before-one cell order.
 
-   For positive hole budgets, keep the current column, the row union and intersection, the hole
-   count, and the occupied-cell residue. A zero seen below the first one in
+   For positive hole budgets, keep the current column, the row union and
+   intersection, the hole count, and the occupied-cell residue. A zero seen below the first one in
    a column consumes one hole. Two prefixes at the same position can use
    one residual state once proved equivalent for every suffix. Construct
    one result per position and residual state, and prune a prefix when a
@@ -251,8 +285,9 @@ ID order. Record generation wall time, CPU time and peak memory,
 retained bytes and node counts, then warmed encode and decode throughput
 separately. Keep a rejected configuration or out-of-range rank in the
 controls. Retain the exhaustive builder as the oracle on domains where
-it fits. These laws establish equivalence and capacity, and the reduced
-builder and prefix table performance remain to be measured.
+it fits. The shared zero-hole compiler is the first construction result.
+The packed count table, positive hole budgets, and query throughput
+comparisons remain open.
 
 ## Proofs
 
@@ -272,6 +307,7 @@ existing CPU budget.
 | Tetris as a controlled process | [ProcessLaws](Proofs/ProcessLaws.bend) | [Process](Proofs/Process.bend) |
 | Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
 | Dense board codec, snapshots and optimization | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend), [CodecOptimizationLaws](Proofs/CodecOptimizationLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
+| Shared hole-free codec | [CodecHoleFreeLaws](Proofs/CodecHoleFreeLaws.bend) | [CodecHoleFree](Proofs/CodecHoleFree.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -293,7 +329,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–22 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–23 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

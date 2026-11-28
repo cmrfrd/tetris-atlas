@@ -99,6 +99,19 @@ and lookup performance work follows the staged plan in
 The fixture checks rejected dropping the prefix offset or counting only
 one assignment of a skipped bit.
 
+The [hole-free compiler](Tetris/CodecHoleFree.bend) builds the even-cell,
+zero-hole codec from shared column suffix states. The counted root and
+its dense inverse laws check universally for that word language. The
+compiled probe builds and checks 10×4 and 10×20 without visiting all
+boards, with counts matching the Rust fixtures. The full language
+and ID comparison to the original Bend structural rule is checked for
+the complete 2×2 and 2×3 fixtures.
+Both fixture controls detected the deliberate admission of a hole or a
+full floor. In 12 interleaved native invocations per key, median process
+wall time was 4.22 ms for 10×4 and 4.31 ms for 10×20. This covers startup,
+one build and the ID probes. The 10×20 process reached 2,162,688 bytes
+of peak RSS in the three resource-measured invocations.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -208,8 +221,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks ten entries and two negative controls. The
-public index links 303 laws to their proof bodies across 22 subjects. The
+The ordinary Bend suite checks eleven entries and two negative controls. The
+public index links 308 laws to their proof bodies across 23 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
