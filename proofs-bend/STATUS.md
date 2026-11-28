@@ -203,6 +203,24 @@ Universal query correspondence, wider positive-hole counts, and
 native arithmetic bounds beyond these checks remain open. The
 independent kernel requires unavailable Lean 4.34.0.
 
+The [factored codec](Tetris/CodecFactored.bend) implements the algebraic
+constructor with a constant-sized persistent plan. It counts suffixes
+by binomial column factors and inclusion–exclusion on rows. The
+[row laws](Proofs/CodecFactoredLaws.bend) check both pointwise cancellation
+and exact total weight over any finite collection of completions. The
+checker rejected a scratch mutation that added the full-row terms.
+Complete fixtures of sizes 1×2, 2×2, 3×3 and 4×2 match the original
+structural predicate, rank and select. At 10×4 the native probe matches
+58,623,895 IDs for one hole and 396,487,310 for two holes, checks both
+ends and the first out-of-range ID, and matches 128 sampled decoded
+boards per key against the graph. The sample also checks rank after
+decoding. Every stored suffix count in the certified count-only
+builder agrees for both 10×4 configurations. Three isolated native
+runs of the two-hole codec took a median of 1.69 seconds for 512 checked
+round trips at 1.66 MiB peak process RSS. Universal equivalence of the
+executable count, support for larger geometry, and independent kernel
+verification remain open.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
@@ -400,8 +418,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks eighteen entries and two negative controls. The
-public index links 342 laws to their proof bodies across 31 subjects. The
+The ordinary Bend suite checks nineteen entries and two negative controls. The
+public index links 344 laws to their proof bodies across 32 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

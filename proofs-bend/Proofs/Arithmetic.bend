@@ -162,3 +162,12 @@ def le_antisymm(+a: Nat, +b: Nat,
     case 0n 1n+p: Empty.absurd({0n == 1n+p : Nat}, false_true(ba))
     case 1n+p 0n: Empty.absurd({1n+p == 0n : Nat}, false_true(ab))
     case 1n+p 1n+q: Equal.cong(Nat, Nat, value => 1n+value, p, q, le_antisymm(p, q, ab, ba))
+
+def regroup(+a: Nat, +b: Nat, +c: Nat, +d: Nat) ->
+  {Nat.add(Nat.add(a, b), Nat.add(c, d)) == Nat.add(Nat.add(a, c), Nat.add(b, d)) : Nat}:
+  %Equal.sym(Nat, Nat.add(Nat.add(a, b), Nat.add(c, d)), Nat.add(a, Nat.add(b, Nat.add(c, d))),
+    add_assoc(a, b, Nat.add(c, d))) : {_ == Nat.add(Nat.add(a, c), Nat.add(b, d)) : Nat}
+  %Equal.sym(Nat, Nat.add(Nat.add(a, c), Nat.add(b, d)), Nat.add(a, Nat.add(c, Nat.add(b, d))),
+    add_assoc(a, c, Nat.add(b, d))) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == _ : Nat}
+  %add_swap(b, c, d) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == Nat.add(a, _) : Nat}
+  {==}

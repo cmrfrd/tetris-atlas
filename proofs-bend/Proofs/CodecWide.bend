@@ -58,15 +58,6 @@ def division_exact(+quota: Nat, +value: Nat) ->
   {collapse(1n+quota, Nat.divmod(value, 1n+quota)) == value : Nat}:
   walk(value, quota, 0n, 0n, quota, N.add_zero(quota))
 
-def regroup(+a: Nat, +b: Nat, +c: Nat, +d: Nat) ->
-  {Nat.add(Nat.add(a, b), Nat.add(c, d)) == Nat.add(Nat.add(a, c), Nat.add(b, d)) : Nat}:
-  %Equal.sym(Nat, Nat.add(Nat.add(a, b), Nat.add(c, d)), Nat.add(a, Nat.add(b, Nat.add(c, d))),
-    N.add_assoc(a, b, Nat.add(c, d))) : {_ == Nat.add(Nat.add(a, c), Nat.add(b, d)) : Nat}
-  %Equal.sym(Nat, Nat.add(Nat.add(a, c), Nat.add(b, d)), Nat.add(a, Nat.add(c, Nat.add(b, d))),
-    N.add_assoc(a, c, Nat.add(b, d))) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == _ : Nat}
-  %N.add_swap(b, c, d) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == Nat.add(a, _) : Nat}
-  {==}
-
 def mul_left_sum(+a: Nat, +b: Nat, +value: Nat) ->
   {Nat.mul(Nat.add(a, b), value) == Nat.add(Nat.mul(a, value), Nat.mul(b, value)) : Nat}:
   match a:
@@ -87,7 +78,7 @@ def mul_right_sum(+factor: Nat, +a: Nat, +b: Nat) ->
       +left = Nat.mul(k, a)
       +right = Nat.mul(k, b)
       %Equal.sym(Nat, Nat.add(Nat.add(a, left), Nat.add(b, right)), Nat.add(Nat.add(a, b), Nat.add(left, right)),
-        regroup(a, left, b, right)) : {Nat.add(Nat.add(a, b), Nat.mul(k, Nat.add(a, b))) == _ : Nat}
+        N.regroup(a, left, b, right)) : {Nat.add(Nat.add(a, b), Nat.mul(k, Nat.add(a, b))) == _ : Nat}
       Equal.cong(Nat, Nat, t => Nat.add(Nat.add(a, b), t), Nat.mul(k, Nat.add(a, b)), Nat.add(left, right),
         mul_right_sum(k, a, b))
 
@@ -132,7 +123,7 @@ def Laws.codec_wide_add_exact(quota, a, b):
     Nat.add(Nat.add(ap, al), Nat.add(bp, bl)), Laws.codec_wide_normalize_exact(quota, hi, lo),
     Equal.trans(Nat, join(base, hi, lo), Nat.add(Nat.add(ap, bp), lo), Nat.add(Nat.add(ap, al), Nat.add(bp, bl)),
       Equal.cong(Nat, Nat, part => Nat.add(part, lo), Nat.mul(hi, base), Nat.add(ap, bp), mul_left_sum(ah, bh, base)),
-      regroup(ap, bp, al, bl)))
+      N.regroup(ap, bp, al, bl)))
 
 def Laws.codec_wide_scale_exact(quota, factor, value):
   W.Count{+high, +low} = value
@@ -171,7 +162,7 @@ def value_sum(+base: Nat, +ah: Nat, +al: Nat, +bh: Nat, +bl: Nat) ->
   +bp = Nat.mul(bh, base)
   +lo = Nat.add(al, bl)
   Equal.trans(Nat, Nat.add(Nat.add(ap, al), Nat.add(bp, bl)), Nat.add(Nat.add(ap, bp), lo),
-    join(base, Nat.add(ah, bh), lo), regroup(ap, al, bp, bl),
+    join(base, Nat.add(ah, bh), lo), N.regroup(ap, al, bp, bl),
     Equal.cong(Nat, Nat, v => Nat.add(v, lo), Nat.add(ap, bp), Nat.mul(Nat.add(ah, bh), base),
       Equal.sym(Nat, Nat.mul(Nat.add(ah, bh), base), Nat.add(ap, bp), mul_left_sum(ah, bh, base))))
 

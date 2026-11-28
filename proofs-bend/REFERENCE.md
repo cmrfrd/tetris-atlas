@@ -348,6 +348,55 @@ equivalence and complete native intermediate bounds remain open.
 `make codec-wide` exercises counts and IDs above 48 bits and both
 backends of the unified constructor.
 
+### Factored codec without a board table
+
+`CodecFactored.compile(key)` binds the dimensions and hole budget. The
+keyed plan stores the rules, initial state and capacity. Its `encode` and
+`decode` specialize the same higher-order [count-driven rank and select](Tetris/CodecCounting.bend)
+on a different suffix-count function. IDs retain the column-major,
+top-first order. A compile-time key can be bound by a Bend template
+without creating a generated catalog.
+
+For each candidate final height, force all higher cells to zero. Use
+inclusion–exclusion on empty and full rows at or below that height.
+A term in this sum fixes selected whole rows to zero or one. Previously
+completed columns and fixed partial-column cells disable impossible row events. For every term the
+remaining columns are independent once hole counts and occupancy
+residues are tracked. At column height `h`, the top cell is fixed.
+With `b` forced holes below it and `f` free cells, exactly
+`choose(f, j)` completions have `b + j` holes and `h - b - j` filled
+cells. Multiply the first partial-column polynomial by one full-column
+factor for each remaining column. Convolution adds hole degrees and
+combines cell counts modulo the configured residue modulus.
+
+The compiled plan has constant-sized persistent data. Each term uses
+coefficient vectors of length `(holes + 1) × modulus`, plus its
+column monomials and recursion stack. This evaluates row constraints
+and coefficient products without listing boards or all residual
+prefixes. The worst-case number of row terms is exponential in the
+height. The native constructor currently uses the conservative guard
+`columns × rows + 2 × rows ≤ 48`. For catalog heights at least two,
+the total number of signed terms over candidate heights is bounded by
+`4^rows`, and each term counts at most `2^(columns × rows)` words.
+These arithmetic bounds describe the design of the guard. Their Bend
+proof and the partial-prefix and convolution correspondence are open.
+
+The [row laws](Proofs/CodecFactoredLaws.bend) check pointwise cancellation
+for any number of rows and lift it to sums of weighted completions.
+`make codec-factored` checks complete small fixtures against the
+original structural predicate, 10×4 ID samples against the residual
+graph, and all stored 10×4 suffix counts against the count-only builder.
+The universal count theorem is still needed before using this backend
+for production IDs.
+
+A small-table variant can store the powers of each full-column factor
+by final height and remaining column count. The partial-column factor
+still comes from the queried prefix. At 10×4 with two holes, caching
+only factors with unconstrained rows takes at most 300 coefficients.
+Caching all ternary row assignments through height four takes at most
+7,260 coefficients. These are design bounds for a proposed table and
+exclude container overhead.
+
 ### Memoized structural compiler
 
 `CodecMemo.build(key)` builds a counted root for the streaming structural
@@ -551,6 +600,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Factored row exclusion | [CodecFactoredLaws](Proofs/CodecFactoredLaws.bend) | [CodecFactored](Proofs/CodecFactored.bend) |
 | Wide zero-hole counts and construction | [CodecWideLaws](Proofs/CodecWideLaws.bend) | [CodecWide](Proofs/CodecWide.bend) |
 | Checked packed image loading | [CodecImageCheckLaws](Proofs/CodecImageCheckLaws.bend) | [CodecImageCheck](Proofs/CodecImageCheck.bend) |
 | Packed structural query image | [CodecPackedLaws](Proofs/CodecPackedLaws.bend) | [CodecPacked](Proofs/CodecPacked.bend) |

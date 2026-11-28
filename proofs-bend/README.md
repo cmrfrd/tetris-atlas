@@ -28,7 +28,11 @@ Tetris implementation and proofs are Bend source. Shell scripts launch and
 bound the checks and experiments. The Python script below plots diagnostic
 receipts offline.
 
-`make check` checks the two Bend entries under 10 CPU / 60 wall seconds each.
+`make check` checks the Bend entries under 10 CPU / 60 wall seconds each.
+
+`make -C proofs-bend codec-factored` runs the algebraic board-codec probes.
+The [codec reference](REFERENCE.md#factored-codec-without-a-board-table)
+describes the constructor, supported keys and proof status.
 `make test` adds two small negative controls. Optional `make verdict` requests
 independent kernel checking and needs its separate backend. These checks do not
 prove correspondence with [the canonical Rust engine](../crates/tetris-game).
