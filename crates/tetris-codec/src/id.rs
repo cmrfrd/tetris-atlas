@@ -81,6 +81,16 @@ where
 /// the same size and alignment as that integer. Fields are private so safe callers
 /// create IDs through encoding or checked conversion from `u64`.
 ///
+/// ```
+/// use tetris_codec::BoardId;
+/// use tetris_game::StandardTetris;
+/// let id: BoardId<StandardTetris, 2, 0> = 0u64.try_into()?;
+/// let raw: u16 = id.get();
+/// assert_eq!(raw, 0);
+/// assert_eq!(std::mem::size_of_val(&id), 2);
+/// # Ok::<(), tetris_codec::Error>(())
+/// ```
+///
 /// Changing the hole limit produces a different type, even with the same backing width:
 ///
 /// ```compile_fail
@@ -127,6 +137,25 @@ where
 ///     value: 0u16,
 ///     config: std::marker::PhantomData,
 /// };
+/// ```
+///
+/// ID types also reject one-row configurations at compile time:
+///
+/// ```compile_fail
+/// use tetris_codec::BoardId;
+/// use tetris_game::StandardTetris;
+/// let _: Option<BoardId<StandardTetris, 1, 0>> = None;
+/// ```
+///
+/// The default decoder requires a configuration-specific ID; use `board_from_u64` for an
+/// external `u64` value, which is range-checked before decoding.
+///
+/// ```compile_fail
+/// use tetris_codec::BoardCodec;
+/// use tetris_game::StandardTetris;
+/// let codec = BoardCodec::<StandardTetris, 2, 0>::new();
+/// let external_id: u64 = 0;
+/// codec.board_from_id(external_id).expect("ID zero represents the empty board");
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
@@ -198,43 +227,6 @@ where
     }
 }
 
-/// Names a codec's configuration-specific ID type.
-///
-/// ```
-/// use tetris_codec::board_id_type;
-/// use tetris_game::StandardTetris;
-/// let id: board_id_type!(StandardTetris, 2, 0) = 0u64.try_into()?;
-/// let raw: u16 = id.get();
-/// assert_eq!(raw, 0);
-/// assert_eq!(std::mem::size_of_val(&id), 2);
-/// # Ok::<(), tetris_codec::Error>(())
-/// ```
-///
-/// ID types also reject one-row configurations at compile time:
-///
-/// ```compile_fail
-/// use tetris_codec::board_id_type;
-/// use tetris_game::StandardTetris;
-/// let _: Option<board_id_type!(StandardTetris, 1, 0)> = None;
-/// ```
-///
-/// The default decoder requires a configuration-specific ID; use `board_from_u64` for an
-/// external `u64` value, which is range-checked before decoding.
-///
-/// ```compile_fail
-/// use tetris_codec::BoardCodec;
-/// use tetris_game::StandardTetris;
-/// let codec = BoardCodec::<StandardTetris, 2, 0>::new();
-/// let external_id: u64 = 0;
-/// codec.board_from_id(external_id).expect("valid fixture in id_bytes");
-/// ```
-#[macro_export]
-macro_rules! board_id_type {
-    ($game:ty, $rows:expr, $max_holes:expr $(,)?) => {
-        $crate::BoardId<$game, { $rows }, { $max_holes }>
-    };
-}
-
 #[cfg(test)]
 mod tests {
     use super::{BoardId, id_bytes};
@@ -284,8 +276,7 @@ mod tests {
 
         let byte = BoardId::<Game<1, 2>, 2, 0>::try_from(0).expect("empty board ID fits");
         let small = BoardId::<Game<6, 12>, 3, 2>::try_from(159).expect("small ID fits");
-        let medium: board_id_type!(StandardTetris, 4, 2) =
-            2559u64.try_into().expect("medium ID fits");
+        let medium: BoardId<StandardTetris, 4, 2> = 2559u64.try_into().expect("medium ID fits");
         let large = BoardId::<StandardTetris, 20, 0>::try_from(3_219_940_489_100)
             .expect("last tall-board ID fits");
         let _: u8 = byte.get();

@@ -576,18 +576,6 @@ where
         Self::BOARD_COUNT == 0
     }
 
-    /// Returns the minimum number of packed bits needed for an ID.
-    #[inline_conditioned]
-    pub const fn id_bits(&self) -> u32 {
-        Self::ID_BITS
-    }
-
-    /// Returns the hole budget clamped to the geometric bound `C::COLS * (ROWS - 1)`.
-    #[inline_conditioned]
-    pub const fn effective_max_holes(&self) -> usize {
-        Self::TABLES.holes
-    }
-
     /// Returns the retained bytes of the node, level and prefix arrays.
     ///
     /// Excludes table metadata and compiler scratch space.
@@ -1204,7 +1192,7 @@ pub(crate) mod tests {
     {
         let codec = BoardCodec::<StandardTetris, R, 1>::new();
         assert_eq!(codec.len(), count);
-        assert_eq!(codec.id_bits(), bits);
+        assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BITS, bits);
         assert!(codec.table_payload_bytes() > 0);
         assert_eq!(BoardCodec::<StandardTetris, R, 1>::ID_BYTES, 4);
 

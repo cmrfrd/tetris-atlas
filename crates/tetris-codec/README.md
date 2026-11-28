@@ -85,7 +85,6 @@ For example, 256 boards need IDs `0..=255`, which fit in `u8`.
 ```
 
 `BoardId<C, ROWS, MAX_HOLES>` ties the integer to one codec configuration.
-`board_id_type!(C, ROWS, MAX_HOLES)` names the same type.
 Rust rejects IDs from another game configuration, height cap, or hole limit, even when both IDs use `u32` storage.
 The wrapper has the same size and alignment as its backing integer.
 
