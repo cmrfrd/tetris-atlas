@@ -1331,6 +1331,100 @@ pub(crate) mod tests {
         exhaustive::<Game<5, 20>, 4, 1>();
     }
 
+    /// Audits admission, dense ranks, and decoding without another const-generated carrier.
+    #[test]
+    fn runtime_graphs_match_engine_admission_across_hole_budgets() {
+        // The bounded builder uses fixed scratch arrays larger than the test runner's stack.
+        std::thread::Builder::new()
+            .stack_size(32 * 1024 * 1024)
+            .spawn(|| {
+                let predicates: [fn(&[u16; 3]) -> bool; 5] = [
+                    admitted::<Game<5, 20>, 3, 0>,
+                    admitted::<Game<5, 20>, 3, 1>,
+                    admitted::<Game<5, 20>, 3, 2>,
+                    admitted::<Game<5, 20>, 3, 3>,
+                    admitted::<Game<5, 20>, 3, 4>,
+                ];
+
+                for (holes, admitted) in predicates.into_iter().enumerate() {
+                    // A local call executes at test runtime, avoiding const graph instantiation.
+                    let graph = crate::decision::build::<32_768, 65_536, 65_536>(5, 3, holes);
+                    let nodes: Vec<WideNode> = graph.nodes[..graph.len]
+                        .iter()
+                        .map(|node| WideNode {
+                            zero: node.zero,
+                            one: node.one,
+                            weight: node.zero_count,
+                        })
+                        .collect();
+                    let levels: Vec<u16> = graph.nodes[..graph.len]
+                        .iter()
+                        .map(|node| node.var)
+                        .collect();
+                    let mut next_id = 0;
+
+                    // Numeric bit order is the codec's column-major lexicographic rank order.
+                    for code in 0u32..1 << 15 {
+                        let rows = std::array::from_fn(|y| {
+                            (0..5).fold(0u16, |row, x| {
+                                row | ((((code >> ((4 - x) * 3 + y)) & 1) as u16) << x)
+                            })
+                        });
+                        let actual = rank_nodes(
+                            &nodes,
+                            &levels,
+                            graph.root,
+                            graph.count,
+                            15,
+                            &[],
+                            |level| code & (1 << (14 - level)) != 0,
+                        );
+
+                        if !admitted(&rows) {
+                            assert_eq!(actual, None, "holes={holes}, rows={rows:?}");
+                            continue;
+                        }
+
+                        assert_eq!(actual, Some(next_id), "holes={holes}, rows={rows:?}");
+
+                        let mut decoded = 0u32;
+                        select_nodes(
+                            &nodes,
+                            &levels,
+                            graph.root,
+                            graph.count,
+                            next_id,
+                            15,
+                            |level, one| decoded |= u32::from(one) << (14 - level),
+                        )
+                        .expect("an admitted board has a decodable rank");
+                        assert_eq!(decoded, code, "holes={holes}, id={next_id}");
+                        next_id += 1;
+                    }
+
+                    assert_eq!(next_id, graph.count, "holes={holes}");
+
+                    let mut emitted = false;
+                    assert_eq!(
+                        select_nodes(
+                            &nodes,
+                            &levels,
+                            graph.root,
+                            graph.count,
+                            graph.count,
+                            15,
+                            |_, _| emitted = true,
+                        ),
+                        Err(Error::InvalidId)
+                    );
+                    assert!(!emitted, "an invalid ID must not emit partial board bits");
+                }
+            })
+            .expect("graph audit thread starts")
+            .join()
+            .expect("graph audit succeeds");
+    }
+
     /// Checks deterministic ID round-trips and exact board mirrors.
     fn sampled<C: TetrisGameConfig, const R: usize, const H: usize>()
     where

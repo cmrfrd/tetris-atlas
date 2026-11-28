@@ -121,6 +121,8 @@ const fn mix(x: u64) -> usize {
 #[derive(Clone, Copy)]
 struct Frame {
     key: u64,
+    /// Memo slot chosen before either branch is evaluated.
+    slot: usize,
     var: u16,
     low: u32,
     high_a: u32,
@@ -131,6 +133,7 @@ struct Frame {
 impl Frame {
     const EMPTY: Self = Self {
         key: 0,
+        slot: 0,
         var: 0,
         low: 0,
         high_a: 0,
@@ -245,7 +248,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
                     result = self.node(frame.var, frame.low, result);
 
                     // Collisions replace a hint; only a complete key match is a hit.
-                    let at = mix(frame.key) & (M - 1);
+                    let at = frame.slot;
                     self.stamps[at] = self.epoch;
                     self.keys[at] = frame.key;
                     self.values[at] = result;
@@ -316,6 +319,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             assert!(depth < self.frames.len());
             self.frames[depth] = Frame {
                 key,
+                slot: at,
                 var,
                 low: 0,
                 high_a: ao,
@@ -1455,6 +1459,35 @@ mod tests {
         }
     }
 
+    /// Checks that child intersections cannot change the parent's memo destination.
+    #[test]
+    fn completed_intersections_use_the_original_lookup_slot() {
+        let mut builder = super::Builder::<32, 64>::new(4, 2);
+        let variables = [0, 1, 2, 3].map(|x| builder.bit(x, 0));
+        let left = builder.or(variables[0], variables[1]);
+        let right = builder.or(variables[2], variables[3]);
+        let key = (u64::from(left.min(right)) << 32) | u64::from(left.max(right));
+        let slot = super::mix(key) & 63;
+
+        let root = builder.and(left, right);
+        assert_eq!(builder.stamps[slot], builder.epoch);
+        assert_eq!(builder.keys[slot], key);
+        assert_eq!(builder.values[slot], root);
+        assert_eq!(builder.and(right, left), root);
+
+        for assignment in 0..1 << 8 {
+            let mut edge = root;
+            while edge > 1 {
+                let node = builder.nodes[(edge / 2) as usize];
+                let one = assignment & (1 << node.var) != 0;
+                edge = (if one { node.one } else { node.zero }) ^ (edge & 1);
+            }
+
+            let expected = assignment & 0b0000_1010 != 0 && assignment & 0b1010_0000 != 0;
+            assert_eq!(edge == 1, expected, "assignment={assignment:08b}");
+        }
+    }
+
     /// Checks that repeated compaction preserves truth tables and unique retained nodes.
     #[test]
     fn collection_preserves_complements_and_reinterns_retained_nodes() {
@@ -1529,6 +1562,45 @@ mod tests {
 
                 assert_eq!(edge == 1, assignment & (1 << var) != 0);
             }
+        }
+    }
+
+    /// Checks that recycled input indices cannot reuse an intersection from an earlier epoch.
+    #[test]
+    fn collection_invalidates_intersections_when_node_indices_are_reused() {
+        let mut builder = super::Builder::<64, 128>::new(3, 2);
+        let kept = builder.bit(0, 0);
+        let first = builder.bit(1, 0);
+        let second = builder.bit(2, 0);
+        let discarded = builder.and(first, second);
+        let old_epoch = builder.epoch;
+
+        // Drop both inputs and their cached result, retaining only the first variable.
+        let (kept, _) = builder.collect(kept, 0);
+        assert_eq!(builder.len, 2);
+        assert!(builder.epoch > old_epoch);
+        assert_eq!(builder.bit(0, 0), kept);
+
+        // Reuse the same numeric inputs for different variables.
+        let replacement_first = builder.bit(1, 1);
+        let replacement_second = builder.bit(2, 1);
+        assert_eq!(replacement_first, first);
+        assert_eq!(replacement_second, second);
+
+        let root = builder.and(replacement_first, replacement_second);
+        assert_eq!(root, discarded, "the result index is also recycled");
+        assert!(((root / 2) as usize) < builder.len);
+
+        for assignment in 0..1 << 6 {
+            let mut edge = root;
+            while edge > 1 {
+                let node = builder.nodes[(edge / 2) as usize];
+                let one = assignment & (1 << node.var) != 0;
+                edge = (if one { node.one } else { node.zero }) ^ (edge & 1);
+            }
+
+            let expected = assignment & 0b010100 == 0b010100;
+            assert_eq!(edge == 1, expected, "assignment={assignment:06b}");
         }
     }
 
