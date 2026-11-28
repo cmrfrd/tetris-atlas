@@ -112,6 +112,22 @@ wall time was 4.22 ms for 10×4 and 4.31 ms for 10×20. This covers startup,
 one build and the ID probes. The 10×20 process reached 2,162,688 bytes
 of peak RSS in the three resource-measured invocations.
 
+The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
+nonenumerating construction to positive hole budgets and all three
+cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
+bijection against the streaming rule. Complete small fixtures match
+the original structural language and rank order. The 10×4 native
+probes pass for one and two holes. A packed index and reuse of the dead
+suffix reduced individual process peak RSS samples from 4,554,752 to
+3,932,160 bytes and from 7,110,656 to 5,980,160 bytes, respectively.
+The interleaved median wall times were 50.39 ms and 112.53 ms with the
+final builder, including process startup, the build, and the ID probes.
+The wall-time comparison did not establish a speedup. The fixtures
+detected deliberate omissions of the hole charge and cell residue.
+The two final 10×4 runs used 5,901 and 11,564 entries in the build cache.
+These are memo entries, before any merging of distinct states that
+have equal decision subgraphs.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -221,8 +237,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks eleven entries and two negative controls. The
-public index links 308 laws to their proof bodies across 23 subjects. The
+The ordinary Bend suite checks twelve entries and two negative controls. The
+public index links 314 laws to their proof bodies across 24 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

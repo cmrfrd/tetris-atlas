@@ -235,6 +235,44 @@ roots. The runner checks their counts against the Rust reference
 and rejects the first ID outside it. Native resource and count-width
 coverage for other configurations has yet to be established.
 
+### Memoized structural compiler
+
+`CodecMemo.build(key)` builds a counted root for the streaming structural
+language. It reads cells in the existing column-major, top-first order.
+The state holds the completed columns' row intersection and union, the
+current column, the remaining hole budget, and the cell-count residue.
+Column boundaries follow from the cell position. A zero after the first one
+in a column consumes a hole. Exceeding the budget enters a rejecting state
+without exploring further assignments along that prefix. A rejecting
+branch shares the cached shorter rejecting suffix. The modulus is
+1, 2, or 4 according to the key's width.
+
+The builder creates a map for each remaining word length and reuses a
+matching state's compiled table. Each entry contains an equality proof
+to the scalar reference for its exact state. A cache hit checks the state
+even when the index matches. At heights up to six the index uses one
+packed word, and at greater heights it uses the five field values. On
+supported small shapes the five fields fit disjoint bit ranges. The
+exact comparison protects the result even if a cache entry was indexed
+under a different key. A fixture exercises that case.
+
+The [memo laws](Proofs/CodecResidualLaws.bend) establish prefix
+composition, equality to the scalar reference, exact acceptance and
+subtree counts, and both inverse laws. Whole-language comparisons
+against the original structural builder cover 2×2 with zero holes,
+2×3 and 3×2 with one hole, and 4×2 with two holes. These cover all three
+moduli. Agreement on every leaf determines the same dense IDs on those
+fixtures. The general bridge to the original structural predicate is
+open. Rust's additional exclusions are outside this streaming rule.
+
+Run `make codec-memo` to build the 10×4 structural roots for one and two
+holes. The native probe checks 58,623,895 and 396,487,310 IDs,
+respectively, round-trips the first, middle, and last IDs, and rejects
+the first out-of-range ID. This runs the builder once per root. The
+compiled program has no call to the scalar reference builder. A native
+probe for larger shapes needs resource and count-width bounds. A compact
+serialized DAG is still needed to retain sharing across staged builds.
+
 ### Optimizing the codec
 
 The [optimization laws](Proofs/CodecOptimizationLaws.bend) fix three
@@ -257,13 +295,10 @@ The next implementation passes have distinct targets.
    for a fixed height cap. The current shared tree also retains branch nodes. Heights in ascending order have the current
    top-first, zero-before-one cell order.
 
-   For positive hole budgets, keep the current column, the row union and
-   intersection, the hole count, and the occupied-cell residue. A zero seen below the first one in
-   a column consumes one hole. Two prefixes at the same position can use
-   one residual state once proved equivalent for every suffix. Construct
-   one result per position and residual state, and prune a prefix when a
-   proved rule prevents any completion. This addresses the reference
-   builder's enumeration of all bit words.
+   The streaming compiler already memoizes those residual rule states
+   for positive hole budgets. A next step is to intern equivalent
+   suffixes whose raw states differ, and release construction maps after
+   storing a flat graph.
 2. **Reduce and share.** Intern exact `(level, zero child, one child)`
    triples, remove equal-child decisions using the skip weights, and
    retain one root per key. Once the reduced graph is implemented, prove
@@ -286,8 +321,8 @@ retained bytes and node counts, then warmed encode and decode throughput
 separately. Keep a rejected configuration or out-of-range rank in the
 controls. Retain the exhaustive builder as the oracle on domains where
 it fits. The shared zero-hole compiler is the first construction result.
-The packed count table, positive hole budgets, and query throughput
-comparisons remain open.
+The packed count table, shared snapshot format, and warmed query
+throughput comparisons remain open.
 
 ## Proofs
 
@@ -308,6 +343,7 @@ existing CPU budget.
 | Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
 | Dense board codec, snapshots and optimization | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend), [CodecOptimizationLaws](Proofs/CodecOptimizationLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
 | Shared hole-free codec | [CodecHoleFreeLaws](Proofs/CodecHoleFreeLaws.bend) | [CodecHoleFree](Proofs/CodecHoleFree.bend) |
+| Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -329,7 +365,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–23 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–24 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

@@ -1,7 +1,7 @@
-.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo
 
 ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
-          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Examples/ALL.bend
+          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Examples/ALL.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -51,6 +51,12 @@ codec-hole-free:
 	./scripts/bend Examples/RunCodecHoleFree.bend -o ../artifacts/codec/hole-free
 	(ulimit -t 10 && ../artifacts/codec/hole-free)
 	(ulimit -t 10 && ../artifacts/codec/hole-free tall)
+
+codec-memo:
+	mkdir -p ../artifacts/codec
+	./scripts/bend Examples/RunCodecMemo.bend -o ../artifacts/codec/memo
+	(ulimit -t 10 && ../artifacts/codec/memo)
+	(ulimit -t 10 && ../artifacts/codec/memo two)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:
