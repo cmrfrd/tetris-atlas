@@ -1,6 +1,7 @@
 import Base
 import ../Examples/EmitCodecCatalog.bend as Examples
 import ./BoardCodec.bend as CheckedRank
+import ./CodecOptimization.bend as Optimization
 import ./BoardCodecLaws.bend as Rank
 import ./CodecCatalogLaws.bend as Laws
 import ../Tetris/BoardCodec.bend as Board

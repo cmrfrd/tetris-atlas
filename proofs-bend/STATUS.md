@@ -90,6 +90,15 @@ an ignored hole cap. These proofs describe the accepted board language.
 Reachability, the full Rust rule set and exact ID correspondence are
 separate obligations.
 
+The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
+fixed-order counted-tree uniqueness, prefix rank and local decode
+equivalence, the exact weight of skipped levels, and the least dense ID
+capacity with a witness for every smaller capacity. The construction
+and lookup performance work follows the staged plan in
+[REFERENCE.md](REFERENCE.md#optimizing-the-codec).
+The fixture checks rejected dropping the prefix offset or counting only
+one assignment of a skipped bit.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -200,7 +209,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks ten entries and two negative controls. The
-public index links 294 laws to their proof bodies across 21 subjects. The
+public index links 303 laws to their proof bodies across 22 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

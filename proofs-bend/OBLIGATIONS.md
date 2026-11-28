@@ -15,7 +15,7 @@ board for every legal sequence of seven-piece bags.
 | Search completeness | Move enumeration and deduplication retain exactly one representative of every in-bounds successful outcome within the height envelope. Positive beam widths prune that list and support only witness discovery. Even with width zero, the search commits to a first successful local tree. An impossibility result would require exhaustive coverage across conflicting roots and visible turns. |
 | Certificate soundness at scale | Keep producer and checker separate. Bind exact inputs, all moves, all draw branches, endpoints and output bytes. UNKNOWN or capped work cannot certify a negative. |
 | Independent kernel check | Run the optional `make verdict` backend on the current proof closure. Ordinary Bend checking is a distinct result. |
-| Scalable board codec | Replace the reference tree builder with shared, counted nodes. Check membership and ID order against the reference on supported keys, then emit packed tables for standard-board configurations. |
+| Scalable board codec | Compile equivalent residual rule states directly into shared, counted nodes. Use the checked prefix, skip and capacity laws to validate the reduced graph and packed query against the reference. |
 | Board codec correspondence | Prove raw-board packing and exact Rust rule and rank agreement. Keep reachability soundness and compatibility of serialized snapshots explicit. |
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 

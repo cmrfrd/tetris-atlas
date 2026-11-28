@@ -201,6 +201,59 @@ and serves as a reference for a future reduced decision graph. The full
 Rust exclusion language, large-scale table generation, packed native
 storage, and the bridge from raw engine boards remain open.
 
+### Optimizing the codec
+
+The [optimization laws](Proofs/CodecOptimizationLaws.bend) fix three
+contracts. A fixed-order full tree is determined by its acceptance leaves
+and exact counts. A prefix cache preserves the rank and the decoded word
+on its local interval. Restoring omitted equal-child decisions doubles
+completion count at each level and preserves the weighted prefix offsets.
+The dense capacity laws also make the ID width exact. For `b` bits use
+capacity `2^b`. If it is smaller than the count, selecting that capacity
+gives an admitted board whose unchanged ID cannot fit.
+
+The next implementation passes have distinct targets.
+
+1. **Build from rule states.** Start with zero holes on ten columns. Each
+   column is completely described by its height. The rows have no gaps,
+   a full row exists exactly when every column is nonempty, and the sum
+   of heights must be even. A count table can therefore use just the
+   number of remaining columns, the required parity, and whether an
+   empty column is still required. There are at most 44 such states
+   for a fixed height cap. Heights in ascending order have the current
+   top-first, zero-before-one cell order.
+
+   For positive hole budgets, keep the current column, the row union and intersection, the hole
+   count, and the occupied-cell residue. A zero seen below the first one in
+   a column consumes one hole. Two prefixes at the same position can use
+   one residual state once proved equivalent for every suffix. Construct
+   one result per position and residual state, and prune a prefix when a
+   proved rule prevents any completion. This addresses the reference
+   builder's enumeration of all bit words.
+2. **Reduce and share.** Intern exact `(level, zero child, one child)`
+   triples, remove equal-child decisions using the skip weights, and
+   retain one root per key. Once the reduced graph is implemented, prove
+   equivalence to the reference's fixed-order language and counts. For
+   ordinary ordered Boolean decision diagrams, the reduced graph has
+   the minimum node count at the fixed order. That is the target graph
+   theorem. Packed bytes and query costs also depend on the record format.
+   [Bryant's reduction and minimality theorem](https://www.cs.tufts.edu/comp/150FP/archive/randall-bryant/bdds.pdf#page=5)
+3. **Pack and specialize.** Measure index and count widths, then check
+   packing round trips and overflow bounds. Use packed columns for I/O,
+   and try prefix tables only after they agree with scalar rank/select.
+   Vary jump length and layout independently. The same logical ranks
+   must survive every change in the query representation.
+
+Use the small fixture keys for complete comparisons. Advance through
+standard-width height two, then four, using zero, one, and two holes where
+supported. Compare only builders with the same admission language and
+ID order. Record generation wall time, CPU time and peak memory,
+retained bytes and node counts, then warmed encode and decode throughput
+separately. Keep a rejected configuration or out-of-range rank in the
+controls. Retain the exhaustive builder as the oracle on domains where
+it fits. These laws establish equivalence and capacity, and the reduced
+builder and prefix table performance remain to be measured.
+
 ## Proofs
 
 Game and certificate definitions live in `Tetris/`, reusable proofs in
@@ -218,7 +271,7 @@ existing CPU budget.
 | Markov state and positional safety | [MarkovLaws](Proofs/MarkovLaws.bend) | [Markov](Proofs/Markov.bend) |
 | Tetris as a controlled process | [ProcessLaws](Proofs/ProcessLaws.bend) | [Process](Proofs/Process.bend) |
 | Choice across horizons | [ChoiceLaws](Proofs/ChoiceLaws.bend) | [Choice](Proofs/Choice.bend) |
-| Dense board codec and snapshots | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
+| Dense board codec, snapshots and optimization | [BoardCodecLaws](Proofs/BoardCodecLaws.bend), [CodecCatalogLaws](Proofs/CodecCatalogLaws.bend), [CodecOptimizationLaws](Proofs/CodecOptimizationLaws.bend) | [CodecCatalog](Proofs/CodecCatalog.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
 Run `make proof-index` to list public laws by subject with both source
@@ -240,7 +293,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–21 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–22 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

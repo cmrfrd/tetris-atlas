@@ -3,12 +3,12 @@ import ../Tetris/BoardCodec.bend as Codec
 
 # 20. Dense board codec
 
-def Counted(+length: Nat, table: Codec.Table<length>) -> Type:
+def Counted(+length: Nat, table: Codec.Table<length>) -> Data:
   match length table:
     case 0n Codec.Table{total, bit}: {total == Codec.size(bit) : Nat}
     case 1n+n Codec.Table{total, Codec.Fork{+zero, +one}}:
-      {total == Nat.add(Codec.count(n, zero), Codec.count(n, one)) : Nat} &
-      Counted(n, zero) & Counted(n, one)
+      Sigma<&2, &2, {total == Nat.add(Codec.count(n, zero), Codec.count(n, one)) : Nat},
+        _ => Sigma<&2, &2, Counted(n, zero), _ => Counted(n, one)>>
 
 def Encoding(+length: Nat, +table: Codec.Table<length>, +board: Word(length), result: Maybe<&2, Nat>) -> Type:
   match result:
