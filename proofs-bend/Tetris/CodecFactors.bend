@@ -134,6 +134,7 @@ def power_list(exponent: Nat, +length: Nat, +modulus: Nat, +terms: +List<Term>, 
       advance(length, modulus, terms, prior))}
 
 type RowFactors is Data:
+  MissingFactors{}
   WholeColumns{by_exponent: +List<+List<Nat>>}
   RowBranches{free: RowFactors, on: RowFactors, off: RowFactors}
 
@@ -154,25 +155,34 @@ def height_factors(height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +acc: +L
     case 1n++k: height_factors(k, suffix, modulus, cap,
       Con{row_factors(1n+k, 1n+k, suffix, modulus, cap, 0, 0), acc})
 
-def choose_row(on: Bool, off: Bool, free: RowFactors, ones: RowFactors, zeros: RowFactors) -> RowFactors:
-  match on off:
-    case True{} _: ones
-    case False{} True{}: zeros
-    case False{} False{}: free
+type RowChoice is Data:
+  UnconstrainedRow{}
+  RequireOne{}
+  RequireZero{}
 
-def read_rows(rows: Nat, exponent: Nat, +on: U32, +off: U32, table: RowFactors) -> Maybe<&2, +List<Nat>>:
-  match rows table:
-    case 0n WholeColumns{powers}: List.get(&2, +List<Nat>, powers, exponent)
-    case 1n++k RowBranches{free, ones, zeros}:
-      +bit = U32.shln(1, k)
-      read_rows(k, exponent, on, off, choose_row(U32.is_ne(U32.and(bit, on), 0), U32.is_ne(U32.and(bit, off), 0),
-        free, ones, zeros))
-    case _ _: None{}
+def child(choice: RowChoice, node: RowFactors) -> RowFactors:
+  match choice node:
+    case UnconstrainedRow{} RowBranches{free, on, off}: free
+    case RequireOne{} RowBranches{free, on, off}: on
+    case RequireZero{} RowBranches{free, on, off}: off
+    case _ _: MissingFactors{}
 
-def read_height(height: Nat, exponent: Nat, on: U32, off: U32, found: Maybe<&2, RowFactors>) -> Maybe<&2, +List<Nat>>:
-  match found:
-    case None{}: None{}
-    case Some{table}: read_rows(height, exponent, on, off, table)
+type Profile is Data:
+  RowProfile{on: U32, off: U32, node: RowFactors}
+
+def descend(choice: RowChoice, +flag: U32, profile: Profile) -> Profile:
+  match choice profile:
+    case UnconstrainedRow{} RowProfile{on, off, node}:
+      RowProfile{on, off, child(UnconstrainedRow{}, node)}
+    case RequireOne{} RowProfile{on, off, node}:
+      RowProfile{U32.or(on, flag), off, child(RequireOne{}, node)}
+    case RequireZero{} RowProfile{on, off, node}:
+      RowProfile{on, U32.or(off, flag), child(RequireZero{}, node)}
+
+def leaf_power(exponent: Nat, node: RowFactors) -> Maybe<&2, +List<Nat>>:
+  match node:
+    case WholeColumns{powers}: List.get(&2, +List<Nat>, powers, exponent)
+    case _: None{}
 
 type Cache is Data:
   OnDemand{}
@@ -211,8 +221,15 @@ def stored(cache: Cache) -> Nat:
     case OnDemand{}: 0n
     case Prepared{by_height, size}: size
 
-def fetch(cache: Cache, +height: Nat, exponent: Nat, on: U32, off: U32) -> Maybe<&2, +List<Nat>>:
+def available(found: Maybe<&2, RowFactors>) -> RowFactors:
+  match found:
+    case None{}: MissingFactors{}
+    case Some{node}: node
+
+def root(height: Nat, cache: Cache) -> RowFactors:
   match cache:
-    case OnDemand{}: None{}
-    case Prepared{by_height, size}:
-      read_height(height, exponent, on, off, List.get(&2, RowFactors, by_height, height))
+    case OnDemand{}: MissingFactors{}
+    case Prepared{by_height, size}: available(List.get(&2, RowFactors, by_height, height))
+
+def start_profile(height: Nat, cache: Cache) -> Profile:
+  RowProfile{0, 0, root(height, cache)}

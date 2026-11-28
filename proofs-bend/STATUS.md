@@ -224,7 +224,7 @@ verification remain open.
 The optional algebraic power table stores 7,260 coefficients for
 10×4 with two holes. Four interleaved native runs per backend measured
 a median of 0.11 seconds for 512 checked round trips, including process
-startup and construction, at 1.83 MiB peak process RSS. The current
+startup and construction, at 1.83 MiB peak process RSS. That revision's
 table-free path took 2.12 seconds and 1.64 MiB, versus 1.70 seconds
 and 1.66 MiB for the previous table-free revision. Bypassing cache
 lookup in the inner function did not recover that slowdown.
@@ -235,8 +235,18 @@ The native probes audit all stored suffix counts for one- and two-hole
 10×4 keys with and without the table. A budget of 7,259 coefficients
 takes the table-free path for the two-hole key. A wrong exponent
 was rejected by the native probe. A false payload size was rejected
-by the ordinary checker. The universal correspondence for row-index lookup and coefficient arithmetic remains
-open.
+by the ordinary checker.
+
+The subsequent traversal follows the cached trie during the row sieve
+itself. Three more laws check height lookup, the coefficient vector
+after any complete path, and the cache-miss outcome when the
+coefficient budget does not fit. The checker rejected swapped row
+branches and an off-by-one height lookup. Four interleaved runs per
+revision at 10×4 with two holes reduced median wall time for 512
+cached round trips from 0.10 to 0.08 seconds. Peak process RSS rose
+from 1.83 to 1.84 MiB. The table-free medians were 2.12 and 2.11
+seconds. The universal correspondence between the cached dot product
+and the residual board count remains open.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
@@ -436,7 +446,7 @@ scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
 The ordinary Bend suite checks nineteen entries and two negative controls. The
-public index links 347 laws to their proof bodies across 32 subjects. The
+public index links 350 laws to their proof bodies across 32 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

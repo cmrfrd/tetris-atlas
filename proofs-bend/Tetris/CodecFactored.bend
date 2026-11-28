@@ -11,7 +11,7 @@ import ./CodecResidual.bend as R
 import ./Game.bend as Game
 
 type Product is Data:
-  Factors{height: Nat, modulus: Nat, suffix_columns: Nat, cap: Nat, need_residue: Nat, fixed_ones: U32, fixed_zeros: U32, cache: P.Cache}
+  Factors{height: Nat, modulus: Nat, suffix_columns: Nat, cap: Nat, need_residue: Nat, fixed_ones: U32, fixed_zeros: U32}
 
 def product_mass(+height: Nat, +modulus: Nat, columns: Nat, +cap: Nat, residue: Nat,
   on: U32, off: U32, first: +List<P.Term>, cached: Maybe<&2, +List<Nat>>) -> Nat:
@@ -24,19 +24,20 @@ def product_mass(+height: Nat, +modulus: Nat, columns: Nat, +cap: Nat, residue: 
       P.at_most(cap, modulus, residue, P.power(columns, length, modulus, full, initial))
 
 def constrained_product(valid: Bool, +height: Nat, +modulus: Nat, +columns: Nat, +cap: Nat,
-  residue: Nat, required: U32, forbidden: U32, +on: U32, +off: U32, cache: P.Cache) -> Nat:
+  residue: Nat, required: U32, forbidden: U32, +on: U32, +off: U32, node: P.RowFactors) -> Nat:
   match valid:
     case False{}: 0n
     case True{}:
       first = P.column(height, modulus, cap, required, forbidden)
-      product_mass(height, modulus, columns, cap, residue, on, off, first, P.fetch(cache, height, columns, on, off))
+      product_mass(height, modulus, columns, cap, residue, on, off, first, P.leaf_power(columns, node))
 
-def constrained(product: Product, +on: U32, +off: U32) -> Nat:
-  Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros, cache} = product
+def constrained(product: Product, profile: P.Profile) -> Nat:
+  Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros} = product
+  P.RowProfile{+on, +off, node} = profile
   +required = U32.or(on, fixed_ones)
   +forbidden = U32.or(off, fixed_zeros)
   constrained_product(U32.is_zero(U32.and(required, forbidden)), height, modulus, columns, cap, residue,
-    required, forbidden, on, off, cache)
+    required, forbidden, on, off, node)
 
 type SignedMass is Data:
   Tally{positive: Nat, negative: Nat}
@@ -60,16 +61,16 @@ def filter_row(keep: SignedMass, subtract_empty: SignedMass, subtract_full: Sign
 
 # A row already occupied cannot be empty. A row absent from the completed
 # column intersection cannot be full. The two violations are disjoint.
-def exclude(rows: Nat, +product: Product, +common: U32, +occupied: U32, +on: U32, +off: U32) -> SignedMass:
+def exclude(rows: Nat, +product: Product, +common: U32, +occupied: U32, +profile: P.Profile) -> SignedMass:
   match rows:
-    case 0n: Tally{constrained(product, on, off), 0n}
+    case 0n: Tally{constrained(product, profile), 0n}
     case 1n++k:
       +flag = U32.shln(1, k)
-      regular = exclude(k, product, common, occupied, on, off)
+      regular = exclude(k, product, common, occupied, P.descend(P.UnconstrainedRow{}, flag, profile))
       empty = term_enabled(U32.is_zero(U32.and(occupied, flag)),
-        unit => exclude(k, product, common, occupied, on, U32.or(off, flag)))
+        unit => exclude(k, product, common, occupied, P.descend(P.RequireZero{}, flag, profile)))
       full = term_enabled(U32.is_ne(U32.and(common, flag), 0),
-        unit => exclude(k, product, common, occupied, U32.or(on, flag), off))
+        unit => exclude(k, product, common, occupied, P.descend(P.RequireOne{}, flag, profile)))
       filter_row(regular, empty, full)
 
 def restrict_height(allowed: Bool, +height: Nat, modulus: Nat, columns: Nat, cap: Nat, residue: Nat, +fixed_ones: U32,
@@ -77,8 +78,8 @@ def restrict_height(allowed: Bool, +height: Nat, modulus: Nat, columns: Nat, cap
   match allowed:
     case False{}: Tally{0n, 0n}
     case True{}:
-      exclude(height, Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros, cache},
-        U32.and(common, U32.not(fixed_zeros)), U32.or(occupied, fixed_ones), 0, 0)
+      exclude(height, Factors{height, modulus, columns, cap, residue, fixed_ones, fixed_zeros},
+        U32.and(common, U32.not(fixed_zeros)), U32.or(occupied, fixed_ones), P.start_profile(height, cache))
 
 def height_term(+height: Nat, modulus: Nat, columns: Nat, cap: Nat, residue: Nat, +fixed_ones: U32, fixed_zeros: U32,
   common: U32, +occupied: U32, cache: P.Cache) -> SignedMass:

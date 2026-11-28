@@ -88,6 +88,7 @@ def coefficients(vectors: +List<+List<Nat>>) -> Nat:
 
 def tree_coefficients(tree: P.RowFactors) -> Nat:
   match tree:
+    case P.MissingFactors{}: 0n
     case P.WholeColumns{vectors}: coefficients(vectors)
     case P.RowBranches{free, on, off}:
       Nat.add(tree_coefficients(free), Nat.add(tree_coefficients(on), tree_coefficients(off)))
@@ -112,3 +113,74 @@ law codec_factored_cache_size:
   for +budget: Nat
   {actual_coefficients(P.prepare(height, columns, modulus, cap, budget)) ==
     P.stored(P.prepare(height, columns, modulus, cap, budget)) : Nat}
+
+def scan_rows(choices: +List<P.RowChoice>, profile: P.Profile) -> P.Profile:
+  match choices:
+    case []: profile
+    case Con{choice, +rest}:
+      scan_rows(rest, P.descend(choice, U32.shln(1, List.length(&2, P.RowChoice, rest)), profile))
+
+def coefficient_result(exponent: Nat, profile: P.Profile) -> Maybe<&2, +List<Nat>>:
+  P.RowProfile{on, off, node} = profile
+  P.leaf_power(exponent, node)
+
+def direct_power(height: Nat, exponent: Nat, +modulus: Nat, +cap: Nat, profile: P.Profile) -> +List<Nat>:
+  P.RowProfile{on, off, node} = profile
+  +length = P.buckets(cap, modulus)
+  P.prefix(length, 0n, modulus, P.power(exponent, length, modulus, P.column(height, modulus, cap, on, off), P.unit(length)))
+
+# Guarantees: a prepared cache selects the exact row trie at each height from zero through the configured cap.
+# Why it matters: height indexing cannot accidentally use coefficients for a different board height.
+law codec_factored_height_lookup:
+  for +height: Nat
+  for +extra_height: Nat
+  for +suffix: Nat
+  for +modulus: Nat
+  for +cap: Nat
+  for +size: Nat
+  {P.root(height, P.prepare_fits(True{}, Nat.add(extra_height, height), suffix, modulus, cap, size)) ==
+    P.row_factors(height, height, suffix, modulus, cap, 0, 0) : P.RowFactors}
+
+# Guarantees: following any complete row assignment and in-range exponent yields the direct power for that assignment's masks and exact height.
+# Why it matters: the cache can be traversed along the same row choices as the inclusion–exclusion search.
+law codec_factored_prepared_lookup:
+  for +choices: +List<P.RowChoice>
+  for +extra_height: Nat
+  for +exponent: Nat
+  for +extra_columns: Nat
+  for +modulus: Nat
+  for +cap: Nat
+  for +size: Nat
+  {coefficient_result(exponent, scan_rows(choices,
+      P.start_profile(List.length(&2, P.RowChoice, choices),
+        P.prepare_fits(True{}, Nat.add(extra_height, List.length(&2, P.RowChoice, choices)),
+          Nat.add(exponent, extra_columns), modulus, cap, size)))) ==
+    Some{direct_power(List.length(&2, P.RowChoice, choices), exponent, modulus, cap,
+      scan_rows(choices, P.RowProfile{0, 0, P.MissingFactors{}}))} : Maybe<&2, +List<Nat>>}
+
+def prepared_answer(fits: Bool, height: Nat, exponent: Nat, modulus: Nat, cap: Nat, profile: P.Profile) ->
+  Maybe<&2, +List<Nat>>:
+  match fits:
+    case False{}: None{}
+    case True{}: Some{direct_power(height, exponent, modulus, cap, profile)}
+
+def budgeted_claim(+choices: +List<P.RowChoice>, +height: Nat, +extra_height: Nat, +exponent: Nat, +extra_columns: Nat,
+  +modulus: Nat, +cap: Nat, +budget: Nat) -> Type:
+  {coefficient_result(exponent, scan_rows(choices, P.start_profile(height,
+      P.prepare(Nat.add(extra_height, height), 1n+Nat.add(exponent, extra_columns), modulus, cap, budget)))) ==
+    prepared_answer(Nat.is_le(P.required_coefficients(Nat.add(extra_height, height), 1n+Nat.add(exponent, extra_columns), modulus, cap), budget),
+      height, exponent, modulus, cap, scan_rows(choices, P.RowProfile{0, 0, P.MissingFactors{}})) : Maybe<&2, +List<Nat>>}
+
+# Guarantees: a budgeted lookup either returns the direct power for an in-range path or reports a cache miss when the table exceeds the budget.
+# Why it matters: the public cache builder's fallback and prepared cases agree with the same row and exponent contract.
+law codec_factored_budgeted_lookup:
+  for +choices: +List<P.RowChoice>
+  for +height: Nat
+  for +extra_height: Nat
+  for +exponent: Nat
+  for +extra_columns: Nat
+  for +modulus: Nat
+  for +cap: Nat
+  for +budget: Nat
+  for length_ok: {List.length(&2, P.RowChoice, choices) == height : Nat}
+  budgeted_claim(choices, height, extra_height, exponent, extra_columns, modulus, cap, budget)

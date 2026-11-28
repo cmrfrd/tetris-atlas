@@ -396,7 +396,9 @@ assignment and count of remaining full columns. It keeps the same
 partially constrained column is generated at query time. With `j`
 holes and residue `r` in that column, the lookup reads the suffix
 number for at most `cap - j` holes and residue `need - r` modulo
-the cell modulus. This takes one coefficient lookup per monomial.
+the cell modulus. This takes one coefficient lookup per monomial. The row sieve selects
+the height root once and descends the same trie as it collects the row
+masks, avoiding a separate traversal for each final assignment.
 
 The stored payload count is
 `(1 + 3 + ... + 3^rows) × columns × (holes + 1) × modulus`,
@@ -406,13 +408,15 @@ coefficient table exceeds the budget, construction uses the table-free
 path. At 10×4 with two holes the full table takes 7,260 coefficients.
 The native guard for the underlying arithmetic still applies.
 
-The [cache laws](Proofs/CodecFactoredLaws.bend) prove that reading an
-in-range exponent from the stored power list returns the coefficients
-of direct repeated multiplication. They also prove that the reported
+The [cache laws](Proofs/CodecFactoredLaws.bend) prove that the height
+root and every complete row-choice path yield the coefficients of
+direct repeated multiplication for the selected masks and exponent.
+They cover both outcomes of budgeted construction. A fitted cache
+returns the direct vector and an over-budget cache misses. The reported
 coefficient count equals the actual payload length and respects the
-budget. The full row lookup and product-factorization correspondence
-are exercised by the native suffix audit. Their general theorems
-remain open.
+budget. The universal connection from a cached coefficient vector to
+the residual board count remains open. The native suffix audit
+covers both cached and uncached products for the 10×4 fixtures.
 
 ### Memoized structural compiler
 

@@ -148,3 +148,126 @@ def Laws.codec_factored_cache_size(height, columns, modulus, cap, budget):
     case 0n: {==}
     case 1n++tail:
       actual_when(Nat.is_le(P.required_coefficients(height, 1n+tail, modulus, cap), budget), height, tail, modulus, cap)
+
+def height_suffix(+built: Nat, +index: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +acc: +List<P.RowFactors>) ->
+  {List.get(&2, P.RowFactors, P.height_factors(built, suffix, modulus, cap, acc), Nat.add(1n+built, index)) ==
+    List.get(&2, P.RowFactors, acc, index) : Maybe<&2, P.RowFactors>}:
+  match built:
+    case 0n: {==}
+    case 1n++k:
+      +next : +List<P.RowFactors> = Con{P.row_factors(1n+k, 1n+k, suffix, modulus, cap, 0, 0), acc}
+      %N.add_succ(1n+k, index) :
+        {List.get(&2, P.RowFactors, P.height_factors(k, suffix, modulus, cap, next), _) ==
+          List.get(&2, P.RowFactors, acc, index) : Maybe<&2, P.RowFactors>}
+      height_suffix(k, 1n+index, suffix, modulus, cap, next)
+
+def highest(+height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, acc: +List<P.RowFactors>) ->
+  {List.get(&2, P.RowFactors, P.height_factors(height, suffix, modulus, cap, acc), height) ==
+    Some{P.row_factors(height, height, suffix, modulus, cap, 0, 0)} : Maybe<&2, P.RowFactors>}:
+  match height:
+    case 0n: {==}
+    case 1n++k:
+      +next : +List<P.RowFactors> = Con{P.row_factors(1n+k, 1n+k, suffix, modulus, cap, 0, 0), acc}
+      %N.add_zero(1n+k) :
+        {List.get(&2, P.RowFactors, P.height_factors(k, suffix, modulus, cap, next), _) ==
+          Some{P.row_factors(1n+k, 1n+k, suffix, modulus, cap, 0, 0)} : Maybe<&2, P.RowFactors>}
+      height_suffix(k, 0n, suffix, modulus, cap, next)
+
+def stored_height(extra: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, acc: +List<P.RowFactors>) ->
+  {List.get(&2, P.RowFactors, P.height_factors(Nat.add(extra, height), suffix, modulus, cap, acc), height) ==
+    Some{P.row_factors(height, height, suffix, modulus, cap, 0, 0)} : Maybe<&2, P.RowFactors>}:
+  match extra:
+    case 0n: highest(height, suffix, modulus, cap, acc)
+    case 1n++k:
+      +upper = Nat.add(k, height)
+      stored_height(k, height, suffix, modulus, cap, Con{P.row_factors(1n+upper, 1n+upper, suffix, modulus, cap, 0, 0), acc})
+
+def Laws.codec_factored_height_lookup(height, extra_height, suffix, modulus, cap, size):
+  Equal.cong(Maybe<&2, P.RowFactors>, P.RowFactors, P.available,
+    List.get(&2, P.RowFactors, P.height_factors(Nat.add(extra_height, height), suffix, modulus, cap, []), height),
+    Some{P.row_factors(height, height, suffix, modulus, cap, 0, 0)}, stored_height(extra_height, height, suffix, modulus, cap, []))
+
+def rebuild(rows: Nat, height: Nat, suffix: Nat, modulus: Nat, cap: Nat, profile: P.Profile) -> P.Profile:
+  P.RowProfile{+on, +off, node} = profile
+  P.RowProfile{on, off, P.row_factors(rows, height, suffix, modulus, cap, on, off)}
+
+def descend_agrees(+choice: P.RowChoice, +rows: Nat, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +profile: P.Profile) ->
+  {P.descend(choice, U32.shln(1, rows), rebuild(1n+rows, height, suffix, modulus, cap, profile)) ==
+    rebuild(rows, height, suffix, modulus, cap, P.descend(choice, U32.shln(1, rows), profile)) : P.Profile}:
+  match choice profile:
+    case P.UnconstrainedRow{} P.RowProfile{on, off, node}: {==}
+    case P.RequireOne{} P.RowProfile{on, off, node}: {==}
+    case P.RequireZero{} P.RowProfile{on, off, node}: {==}
+
+def scan_agrees(+choices: +List<P.RowChoice>, +height: Nat, +suffix: Nat, +modulus: Nat, +cap: Nat, +profile: P.Profile) ->
+  {Laws.scan_rows(choices, rebuild(List.length(&2, P.RowChoice, choices), height, suffix, modulus, cap, profile)) ==
+    rebuild(0n, height, suffix, modulus, cap, Laws.scan_rows(choices, profile)) : P.Profile}:
+  match choices:
+    case []: {==}
+    case Con{+choice, +more}:
+      +rows = List.length(&2, P.RowChoice, more)
+      +flag = U32.shln(1, rows)
+      +next = P.descend(choice, flag, profile)
+      %Equal.sym(P.Profile, P.descend(choice, flag, rebuild(1n+rows, height, suffix, modulus, cap, profile)),
+        rebuild(rows, height, suffix, modulus, cap, next), descend_agrees(choice, rows, height, suffix, modulus, cap, profile)) :
+        {Laws.scan_rows(more, _) == rebuild(0n, height, suffix, modulus, cap, Laws.scan_rows(more, next)) : P.Profile}
+      scan_agrees(more, height, suffix, modulus, cap, next)
+
+def power_ready(+height: Nat, +exponent: Nat, +extra: Nat, +modulus: Nat, +cap: Nat, +profile: P.Profile) ->
+  {Laws.coefficient_result(exponent, rebuild(0n, height, Nat.add(exponent, extra), modulus, cap, profile)) ==
+    Some{Laws.direct_power(height, exponent, modulus, cap, profile)} : Maybe<&2, +List<Nat>>}:
+  P.RowProfile{on, off, node} = profile
+  +length = P.buckets(cap, modulus)
+  Laws.codec_factored_power_lookup(exponent, extra, length, modulus, P.column(height, modulus, cap, on, off), P.unit(length))
+
+def path_power(+choices: +List<P.RowChoice>, +height: Nat, +exponent: Nat, +extra: Nat, +modulus: Nat, +cap: Nat, +profile: P.Profile) ->
+  {Laws.coefficient_result(exponent, Laws.scan_rows(choices,
+    rebuild(List.length(&2, P.RowChoice, choices), height, Nat.add(exponent, extra), modulus, cap, profile))) ==
+    Some{Laws.direct_power(height, exponent, modulus, cap, Laws.scan_rows(choices, profile))} : Maybe<&2, +List<Nat>>}:
+  +suffix = Nat.add(exponent, extra)
+  +scanned = Laws.scan_rows(choices, profile)
+  %Equal.sym(P.Profile,
+    Laws.scan_rows(choices, rebuild(List.length(&2, P.RowChoice, choices), height, suffix, modulus, cap, profile)),
+    rebuild(0n, height, suffix, modulus, cap, scanned), scan_agrees(choices, height, suffix, modulus, cap, profile)) :
+    {Laws.coefficient_result(exponent, _) == Some{Laws.direct_power(height, exponent, modulus, cap, scanned)} : Maybe<&2, +List<Nat>>}
+  power_ready(height, exponent, extra, modulus, cap, scanned)
+
+def Laws.codec_factored_prepared_lookup(choices, extra_height, exponent, extra_columns, modulus, cap, size):
+  +height = List.length(&2, P.RowChoice, choices)
+  +suffix = Nat.add(exponent, extra_columns)
+  +empty = {P.RowProfile{0, 0, P.MissingFactors{}} : P.Profile}
+  +built = P.prepare_fits(True{}, Nat.add(extra_height, height), suffix, modulus, cap, size)
+  %Equal.sym(P.RowFactors, P.root(height, built), P.row_factors(height, height, suffix, modulus, cap, 0, 0),
+    Laws.codec_factored_height_lookup(height, extra_height, suffix, modulus, cap, size)) :
+    {Laws.coefficient_result(exponent, Laws.scan_rows(choices, P.RowProfile{0, 0, _})) ==
+      Some{Laws.direct_power(height, exponent, modulus, cap, Laws.scan_rows(choices, empty))} : Maybe<&2, +List<Nat>>}
+  path_power(choices, height, exponent, extra_columns, modulus, cap, empty)
+
+def missing_path(choices: +List<P.RowChoice>, +exponent: Nat, +on: U32, +off: U32) ->
+  {Laws.coefficient_result(exponent, Laws.scan_rows(choices, P.RowProfile{on, off, P.MissingFactors{}})) ==
+    None{} : Maybe<&2, +List<Nat>>}:
+  match choices:
+    case []: {==}
+    case Con{P.UnconstrainedRow{}, more}: missing_path(more, exponent, on, off)
+    case Con{P.RequireOne{}, +more}:
+      missing_path(more, exponent, U32.or(on, U32.shln(1, List.length(&2, P.RowChoice, more))), off)
+    case Con{P.RequireZero{}, +more}:
+      missing_path(more, exponent, on, U32.or(off, U32.shln(1, List.length(&2, P.RowChoice, more))))
+
+def fitted_path(fits: Bool, +choices: +List<P.RowChoice>, +extra_height: Nat, +exponent: Nat, +extra_columns: Nat,
+  +modulus: Nat, +cap: Nat, +size: Nat) ->
+  {Laws.coefficient_result(exponent, Laws.scan_rows(choices,
+      P.start_profile(List.length(&2, P.RowChoice, choices),
+        P.prepare_fits(fits, Nat.add(extra_height, List.length(&2, P.RowChoice, choices)),
+          Nat.add(exponent, extra_columns), modulus, cap, size)))) ==
+    Laws.prepared_answer(fits, List.length(&2, P.RowChoice, choices), exponent, modulus, cap,
+      Laws.scan_rows(choices, P.RowProfile{0, 0, P.MissingFactors{}})) : Maybe<&2, +List<Nat>>}:
+  match fits:
+    case False{}: missing_path(choices, exponent, 0, 0)
+    case True{}: Laws.codec_factored_prepared_lookup(choices, extra_height, exponent, extra_columns, modulus, cap, size)
+
+def Laws.codec_factored_budgeted_lookup(choices, height, extra_height, exponent, extra_columns, modulus, cap, budget, length_ok):
+  %length_ok : Laws.budgeted_claim(choices, _, extra_height, exponent, extra_columns, modulus, cap, budget)
+  +size = P.required_coefficients(Nat.add(extra_height, List.length(&2, P.RowChoice, choices)),
+    1n+Nat.add(exponent, extra_columns), modulus, cap)
+  fitted_path(Nat.is_le(size, budget), choices, extra_height, exponent, extra_columns, modulus, cap, size)
