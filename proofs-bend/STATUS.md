@@ -243,6 +243,30 @@ kernel check requires Lean 4.34.0, which is unavailable here.
 The proof of whole-image agreement, broader native count bounds and
 a validated persisted image remain open.
 
+The [image checker](Tetris/CodecImageCheck.bend) replays both branches
+of a packed array against the streaming residual rules. A present
+result carries an exact count, and its [law](Proofs/CodecImageCheckLaws.bend)
+connects that count to the reference tree. The [versioned row
+snapshot](Tetris/CodecPackedSnapshot.bend) supports independent
+loading through replay, with limits on records and visits. Checked
+fixtures reject a forged dead root, a wrong branch count, an address
+that would wrap during array access, mismatched key or version,
+row-count mismatches and exhausted budgets. Three separate mutants
+triggered the branch-count, address and full-key fixtures.
+
+The 10×4 native runs replay 5,864 states for one hole and 11,528 for
+two holes. Direct replay and snapshot load each compare 2,000 decoded
+IDs per key against the graph. Across 12 interleaved runs per mode,
+the two-hole median was 20.5 ms to verify an existing array and
+21 ms to hydrate and verify a row snapshot. The interval excludes
+the original build and query probes. A 10×5 two-hole snapshot also
+loaded, checking 38,975 states for 4,310,476,895 IDs. A load-only native
+probe decoded a precomputed literal. Its generated C includes no
+codec builder or scalar reference function. The universal theorem
+for complete loaded-image query equivalence and a byte-level file
+format remain open. The independent kernel requires Lean 4.34.0,
+which is unavailable here.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -352,8 +376,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks sixteen entries and two negative controls. The
-public index links 331 laws to their proof bodies across 29 subjects. The
+The ordinary Bend suite checks seventeen entries and two negative controls. The
+public index links 332 laws to their proof bodies across 30 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

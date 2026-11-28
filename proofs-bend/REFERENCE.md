@@ -421,8 +421,36 @@ graph and probe rejection and the maximal packed word.
 
 The packing guard enforces the 24-bit address space. Build input
 must also satisfy the native count width for the residual compiler.
-Serializing this image and validating a loaded image are separate
-obligations.
+The in-memory loader below validates reusable row snapshots. A file
+representation remains open.
+
+### Checked snapshot loading
+
+`CodecPackedSnapshot.freeze(key, codec)` produces a version-one Bend
+value containing the full key, root address, claimed count and populated
+rows. Sentinel addresses and array padding are implicit. To reuse that
+value, call `load(key, snapshot, max_records, max_visits)`. Loading checks
+the full key, schema, record budget and row count before replay. It
+rebuilds the array from the rows. The successful result owns the array
+for `CodecImageCheck.codec(key, verified)` and the packed query API.
+
+`CodecImageCheck.verify(key, codec, max_visits)` handles an existing
+array directly. It starts from the rule's initial residual state and
+checks both branches from each reached state and address. The checker
+memoizes by remaining depth and residual state, and checks the address
+again on a hit. It recomputes leaf acceptance, verifies earlier child
+links, checks the recorded zero-child count and compares the computed
+root count to the header. A live state at address zero must replay to
+zero accepted suffixes. Each uncached internal read or synthetic
+address-zero read consumes a visit credit. Extra slots outside the
+reachable image are outside replay coverage.
+
+The [capacity law](Proofs/CodecImageCheckLaws.bend) proves the count in
+every verified result equals the scalar residual tree's count. Replay
+checks the branch data operationally. Universal equivalence from a
+successful loaded image to every packed encode and decode result
+remains open. `make codec-image` exercises direct replay, freeze and
+load, and sample ID equality against the memoized graph.
 
 ### Optimizing the codec
 
@@ -498,6 +526,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Checked packed image loading | [CodecImageCheckLaws](Proofs/CodecImageCheckLaws.bend) | [CodecImageCheck](Proofs/CodecImageCheck.bend) |
 | Packed structural query image | [CodecPackedLaws](Proofs/CodecPackedLaws.bend) | [CodecPacked](Proofs/CodecPacked.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
@@ -521,7 +550,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–29 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–30 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

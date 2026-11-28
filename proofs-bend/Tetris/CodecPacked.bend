@@ -160,12 +160,16 @@ def root_at(+key: Catalog.Key, count: Nat, built: Maybe<&1, Work>) -> Maybe<&1, 
     case Some{Work{Pool{table, used, limit}, addresses}}:
       root_result(key, table, Nat.sub(used, 2n), count, child(Catalog.width(key), R.rules(key), R.initial(key), addresses))
 
+# The callers account for both sentinel addresses before sizing the array.
+def slot_depth(capacity: Nat) -> Nat:
+  1n+U32.log2(U32.from_nat(Nat.sub(capacity, 1n)))
+
 def allocate(+key: Catalog.Key, memo: M.Memo(Catalog.width(key), R.rules(key)), count: Nat, +capacity: Nat, fits: Bool) ->
   Maybe<&1, Codec<key>>:
   match fits:
     case False{}: None{}
     case True{}:
-      depth = {1n+U32.log2(U32.from_nat(Nat.sub(capacity, 1n))) : Nat}
+      depth = slot_depth(capacity)
       root_at(key, count, pack_levels(Catalog.width(key), R.rules(key), memo, Pool{Array.new(Slot, depth, Slot{0n, 0n}), 2n, capacity}))
 
 def pack(+key: Catalog.Key, codec: M.Codec<key>) -> Maybe<&1, Codec<key>>:
