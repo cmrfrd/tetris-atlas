@@ -98,22 +98,6 @@ def count_of(-n: Nat, -rules: R.Rules, -state: R.State, built: Built<n, rules, s
   Built{memo, count, exact} = built
   count
 
-# The native query consumes the lookup result, not a rebuilt path through
-# the map. The state check is authoritative even for a mis-keyed leaf.
-def follow(-n: Nat, -rules: R.Rules, right: Bool, lo: Unit -> Maybe<&2, Entry<n, rules>>,
-  hi: Unit -> Maybe<&2, Entry<n, rules>>) -> Maybe<&2, Entry<n, rules>>:
-  match right:
-    case False{}: lo(Unit{})
-    case True{}: hi(Unit{})
-
-def read(-n: Nat, -rules: R.Rules, tree: Entries(n, rules), +key: String) -> Maybe<&2, Entry<n, rules>>:
-  match tree:
-    case MTip{}: None{}
-    case MLeaf{at, entry}: entry
-    case MNode{+pos, lo, hi}:
-      follow(n, rules, Map.get.bit(Map.get.skip(Nat.div(pos, 33n), key), Nat.mod(pos, 33n)),
-        _ => read(n, rules, lo, key), _ => read(n, rules, hi, key))
-
 type Exact<-n: Nat, -rules: R.Rules, -state: R.State> is Data:
   Exact{count: Nat, proof: {count == R.mass(n, rules, state) : Nat}}
 
@@ -146,7 +130,7 @@ def query(+n: Nat, +rules: R.Rules, +state: R.State, memo: Memo(n, rules)) -> Ex
     case 1n+k R.Rejected{} _: Exact{0n, {==}}
     case 1n+k R.Live{a, b, c, d, e} Level{+here, down}:
       +state = {R.Live{a, b, c, d, e} : R.State}
-      read_count(1n+k, rules, state, read(1n+k, rules, here, Key.key(rules, state)),
+      read_count(1n+k, rules, state, Key.peek(Entry<1n+k, rules>, here, Key.key(rules, state)),
         _ => certify_built(1n+k, rules, state, compile(1n+k, rules, state, Level{here, down})))
 
 def exact_count(-n: Nat, -rules: R.Rules, -state: R.State, result: Exact<n, rules, state>) -> Nat:

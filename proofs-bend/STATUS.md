@@ -217,6 +217,32 @@ of 3.77 MiB and 2.67 MiB. Adding 2,000 checked round trips at two holes
 took 33.57 ms end to end with the updated graph and 91.33 ms with
 counts. The graph remains faster for repeated queries.
 
+The [packed query image](Tetris/CodecPacked.bend) projects the count
+memo into a native array with two machine words per internal slot.
+Terminal and rejecting suffixes share reserved addresses. The builder
+checks each residual link and its count, and writes only backward
+links. The [packed laws](Proofs/CodecPackedLaws.bend) prove link
+encoding, the packed value bound, and exact rank and select edge
+steps. A separate audit confirmed their scope. The native probe
+matches 2,000 decoded IDs per 10×4 key for one and two holes and
+checks rejection and maximal link values. The 10×4 keys use 5,333
+and 10,625 populated records. Native array payloads are 128 KiB
+and 256 KiB, including capacity rounded to a power of two.
+
+In the 10×4 two-hole interleaved comparison, packing used 3.92 MiB
+peak process RSS versus 5.72 MiB for the graph. Startup, build and
+endpoint probes took 34.25 ms for the packed image, 21.39 ms for
+the graph and 18.87 ms for the count map. With 2,000 checked round
+trips included, those times were 47.47 ms, 32.47 ms and 88.09 ms.
+A 30,000-round-trip comparison including construction measured
+233.28 ms for the packed image and 181.76 ms for the graph, with
+4.39 MiB and 6.21 MiB peak RSS. The proof checker rejected a swapped
+link encoding and an incorrect one-edge route. The independent
+kernel check requires Lean 4.34.0, which is unavailable here.
+
+The proof of whole-image agreement, broader native count bounds and
+a validated persisted image remain open.
+
 The new [ReturnSearch.bend](Tetris/ReturnSearch.bend) searches from the empty
 board and each discovered exhausted-bag board of height at most one. It requires
 every completed board to remain at height at most six and every branch to reach
@@ -326,8 +352,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks fifteen entries and two negative controls. The
-public index links 327 laws to their proof bodies across 28 subjects. The
+The ordinary Bend suite checks sixteen entries and two negative controls. The
+public index links 331 laws to their proof bodies across 29 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

@@ -392,6 +392,38 @@ the caller to choose a key whose exact counts fit in 48 bits.
 The API uses the same catalog key as the modular zero-hole codec.
 A unified guarded builder and a packed count snapshot remain open.
 
+### Packed structural query image
+
+`CodecPacked.build(key)` builds an in-memory query image from the
+count-only residual memo. `CodecPacked.pack(key, codec)` accepts an
+already built count-only codec. Projection proceeds from shorter to
+longer suffixes. It checks each child's complete residual state, the
+sum of both child counts, and that both addresses precede the new
+record. The temporary maps are released after projection.
+
+Address zero rejects at any depth. Address one accepts the empty
+suffix. Every positive-count internal state uses two native words.
+The first holds its zero child's count. The second holds two 24-bit
+addresses. A rank accumulates the zero-child count when it follows
+a one. Select uses the same count to choose an address and adjust the
+local ID. The native array rounds its slot capacity up to a power
+of two.
+
+Call `encode(key, codec, word)` and `decode(key, codec, id)` with the
+same key. Each call returns the codec alongside the result because
+the native array has linear ownership in Bend. Queries traverse the
+packed records directly. The [packed laws](Proofs/CodecPackedLaws.bend)
+check exact link encoding, the packed word bound, and preservation
+of both kinds of query step with explicit links. The universal
+construction and whole-query correspondence laws remain open.
+Use `make codec-packed` to compare sampled IDs with the memoized
+graph and probe rejection and the maximal packed word.
+
+The packing guard enforces the 24-bit address space. Build input
+must also satisfy the native count width for the residual compiler.
+Serializing this image and validating a loaded image are separate
+obligations.
+
 ### Optimizing the codec
 
 The [optimization laws](Proofs/CodecOptimizationLaws.bend) fix three
@@ -439,8 +471,9 @@ retained bytes and node counts, then warmed encode and decode throughput
 separately. Keep a rejected configuration or out-of-range rank in the
 controls. Retain the exhaustive builder as the oracle on domains where
 it fits. The modular codec gives a compact zero-hole profile. The count-only
-positive-hole profile reduces build memory. Packing it for faster
-repeated queries and publishing a shared snapshot remain open.
+positive-hole profile reduces build memory. The packed query image trades
+a projection pass for faster queries than the residual count map. Interchange
+and verification of serialized images remain open.
 
 ## Proofs
 
@@ -465,6 +498,7 @@ existing CPU budget.
 | Arithmetic zero-hole counts | [CodecArithmeticLaws](Proofs/CodecArithmeticLaws.bend) | [CodecArithmetic](Proofs/CodecArithmetic.bend) |
 | Modular zero-hole codec | [CodecModularLaws](Proofs/CodecModularLaws.bend) | [CodecModular](Proofs/CodecModular.bend) |
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
+| Packed structural query image | [CodecPackedLaws](Proofs/CodecPackedLaws.bend) | [CodecPacked](Proofs/CodecPacked.bend) |
 | Memoized structural codec | [CodecResidualLaws](Proofs/CodecResidualLaws.bend) | [CodecResidual](Proofs/CodecResidual.bend) |
 | Finite examples | | [ALL](Examples/ALL.bend) |
 
@@ -487,7 +521,7 @@ declarations and reports an unmatched law or proof as an error.
 | How do raw-bit scores choose a move? | [Linear](Tetris/Linear.bend), [LinearLaws](Proofs/LinearLaws.bend), laws 16 |
 | How do bounded returns compose? | [Return](Tetris/Return.bend), [ReturnBank](Tetris/ReturnBank.bend), laws 09 and 14 |
 | What necessary conditions prune a state? | [Potential](Tetris/Potential.bend), [FiveBag](Tetris/FiveBag.bend), [RegionalBudget](Proofs/RegionalBudget.bend), laws 10 and 13 |
-| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–28 |
+| How do we specialize a board codec? | [Board codec snapshots](#board-codec-snapshots), laws 20–29 |
 | How do we reconstruct and encode predecessors? | [InverseState](Tetris/InverseState.bend), [InversePartition](Tetris/InversePartition.bend), laws 11–12 |
 
 An import can be essential coverage even when it has no qualified call.

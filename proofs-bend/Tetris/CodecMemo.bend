@@ -24,6 +24,21 @@ def key(rules: R.Rules, state: R.State) -> String:
     case R.Rules{rows, modulus} R.Live{a, b, c, d, e}:
       live_key(Nat.is_le(rows, 6n), a, b, c, d, e)
 
+# Read a candidate without reconstructing its path. Callers check the
+# full residual state before using the candidate.
+def peek_branch(-V: Data, side: Bool, lo: Unit -> Maybe<&2, V>, hi: Unit -> Maybe<&2, V>) -> Maybe<&2, V>:
+  match side:
+    case False{}: lo(Unit{})
+    case True{}: hi(Unit{})
+
+def peek(-V: Data, tree: Map<&2, Maybe<&2, V>>, +key: String) -> Maybe<&2, V>:
+  match tree:
+    case MTip{}: None{}
+    case MLeaf{code, entry}: entry
+    case MNode{+pos, lo, hi}:
+      peek_branch(V, Map.get.bit(Map.get.skip(Nat.div(pos, 33n), key), Nat.mod(pos, 33n)),
+        _ => peek(V, lo, key), _ => peek(V, hi, key))
+
 type Entry<-n: Nat, -rules: R.Rules> is Data:
   Cached{state: R.State, table: C.Table<n>, exact: {table == R.reference(n, rules, state) : C.Table<n>}}
 
