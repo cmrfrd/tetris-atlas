@@ -2179,7 +2179,7 @@ impl<const COLS: usize, const ROWS: usize> TetrisBoard<COLS, ROWS> {
             cleared <= 4,
             "a placement cannot complete more than four rows"
         );
-        repeat_idx_unroll!(4, _ROW, {
+        tetris_utils::repeat_exact_idx!(4, _ROW, {
             let pos = filled_rows_mask.trailing_zeros();
             let pivot = (1 as BackingColType) << pos;
             let keep = pivot - 1;
@@ -5178,50 +5178,75 @@ mod tests {
             }
         }
 
+        /// Checks cellwise compaction across supported unroll widths and all backing rows.
         #[test]
         fn row_collapse_matches_cellwise_reference_for_up_to_four_full_rows() {
-            let mut rng = TetrisGameRng::new(0xc011a95e);
-            let masks = [0, 1, 0xf, 0x0101_0101, 0x8000_0007, 0xa000_0005];
-            let random_masks = (0..128u32).map(|case| {
-                let mut mask = rng.next_u64() as u32;
-                while mask.count_ones() > case % 5 {
-                    mask &= mask - 1;
-                }
-                mask
-            });
-            let rotated_masks = (0..=u8::MAX)
-                .filter(|mask| mask.count_ones() <= 4)
-                .flat_map(|mask| {
-                    (0..BackingColType::BITS)
-                        .map(move |offset| (mask as BackingColType).rotate_left(offset))
-                });
-            for mask in masks.into_iter().chain(random_masks).chain(rotated_masks) {
-                let columns: [u32; StandardTetris::COLS] = std::array::from_fn(|col| {
-                    // Each non-full row has some occupied cells and some gaps.
-                    let survivors = if col % 2 == 0 {
-                        0x5555_5555
-                    } else {
-                        0xaaaa_aaaa
-                    };
-                    mask | survivors
-                });
-                let mut expected = [0; StandardTetris::COLS];
-                let mut destination = 0;
-                for row in 0..BackingColType::BITS {
-                    if columns.iter().all(|col| col & (1 << row) != 0) {
-                        continue;
+            /// Runs the backing-row corpus at one column width.
+            fn check<const COLS: usize>() {
+                let mut rng = TetrisGameRng::new(0xc011a95e);
+                let masks = [0, 1, 0xf, 0x0101_0101, 0x8000_0007, 0xa000_0005];
+                let random_masks = (0..128u32).map(|case| {
+                    let mut mask = rng.next_u64() as u32;
+                    while mask.count_ones() > case % 5 {
+                        mask &= mask - 1;
                     }
-                    for col in 0..StandardTetris::COLS {
-                        expected[col] |= ((columns[col] >> row) & 1) << destination;
+                    mask
+                });
+                let rotated_masks = (0..=u8::MAX)
+                    .filter(|mask| mask.count_ones() <= 4)
+                    .flat_map(|mask| {
+                        (0..BackingColType::BITS)
+                            .map(move |offset| (mask as BackingColType).rotate_left(offset))
+                    });
+
+                for mask in masks.into_iter().chain(random_masks).chain(rotated_masks) {
+                    let columns: [BackingColType; COLS] = std::array::from_fn(|col| {
+                        // A one-column board cannot retain cells outside its full rows.
+                        let survivors = if COLS == 1 {
+                            0
+                        } else if col % 2 == 0 {
+                            0x5555_5555
+                        } else {
+                            0xaaaa_aaaa
+                        };
+                        mask | survivors
+                    });
+
+                    let mut expected = [0; COLS];
+                    let mut destination = 0;
+                    for row in 0..BackingColType::BITS {
+                        if columns.iter().all(|col| col & (1 << row) != 0) {
+                            continue;
+                        }
+
+                        for col in 0..COLS {
+                            expected[col] |= ((columns[col] >> row) & 1) << destination;
+                        }
+                        destination += 1;
                     }
-                    destination += 1;
+
+                    let mut board =
+                        TetrisBoard::<COLS, { StandardTetris::ROWS }>::from_limbs(columns);
+                    assert_eq!(board.clear_and_collapse_rows(), mask.count_ones());
+                    assert_eq!(
+                        board.as_limbs(),
+                        &expected,
+                        "columns={COLS}, full row mask={mask:#010x}"
+                    );
+                    assert_eq!(board.clear_and_collapse_rows(), 0);
+                    assert_eq!(board.as_limbs(), &expected);
                 }
-                let mut board = Board::from_limbs(columns);
-                assert_eq!(board.clear_and_collapse_rows(), mask.count_ones());
-                assert_eq!(board.as_limbs(), &expected, "full row mask={mask:#010x}");
-                assert_eq!(board.clear_and_collapse_rows(), 0);
-                assert_eq!(board.as_limbs(), &expected);
             }
+
+            check::<1>();
+            check::<2>();
+            check::<3>();
+            check::<4>();
+            check::<6>();
+            check::<10>();
+            check::<14>();
+            check::<32>();
+            check::<64>();
         }
 
         #[test]
