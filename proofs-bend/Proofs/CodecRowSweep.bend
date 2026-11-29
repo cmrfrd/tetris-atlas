@@ -14,6 +14,7 @@ import ./CodecRowSweepLaws.bend as Laws
 import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecCounting.bend as Count
 import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecPacked.bend as Slots
 import ../Tetris/CodecRowSweep.bend as Sweep
@@ -310,6 +311,49 @@ def Laws.codec_row_sweep_choose_exact(picked, spare):
   Equal.cong(Nat & Nat, Nat, Nat.div.go,
     Nat.divmod(Nat.mul(Binomial.choices(picked, 1n+spare), 1n+spare), 1n+picked),
     (Binomial.choices(1n+picked, spare), 0n), Binomial.codec_binomial_step_exact(picked, spare))
+
+def Laws.codec_row_sweep_choice_walk_exact(steps, spare, picked, within):
+  match steps spare:
+    case 0n s:
+      Equal.cong(Nat, Nat, n => Binomial.choices(picked, n), s, Nat.sub(s, 0n),
+        Equal.sym(Nat, Nat.sub(s, 0n), s, Factor.sub_zero(s)))
+    case 1n+n 0n:
+      Empty.absurd({Binomial.choices(picked, 0n) == Binomial.choices(Nat.add(1n+n, picked), 0n) : Nat}, N.false_true(within))
+    case 1n++n 1n++s:
+      +old = Binomial.choices(picked, 1n+s)
+      +new = Binomial.choices(1n+picked, s)
+      +next = Factors.next_choose(old, 1n+s, picked)
+      +a = Nat.add(n, 1n+picked)
+      +b = {1n+Nat.add(n, picked) : Nat}
+      +left = Nat.sub(s, n)
+      Equal.trans(Nat, Laws.walk_weight(n, s, 1n+picked, next), Laws.walk_weight(n, s, 1n+picked, new),
+        Binomial.choices(b, left),
+        Equal.cong(Nat, Nat, w => Laws.walk_weight(n, s, 1n+picked, w), next, new, Laws.codec_row_sweep_choose_exact(picked, s)),
+        Equal.trans(Nat, Laws.walk_weight(n, s, 1n+picked, new), Binomial.choices(a, left), Binomial.choices(b, left),
+          Laws.codec_row_sweep_choice_walk_exact(n, s, 1n+picked, within),
+          Equal.cong(Nat, Nat, k => Binomial.choices(k, left), a, b, N.add_succ(n, picked))))
+
+def initial_walk_bounded(+steps: Nat, +width: Nat, +within: {Nat.is_le(steps, width) == True{} : Bool},
+  width_ok: {Nat.is_le(width, 13n) == True{} : Bool}) ->
+  {Nat.is_le(Laws.walk_weight(steps, width, 0n, 1n), 1716n) == True{} : Bool}:
+  +count = Nat.add(steps, 0n)
+  +spare = Nat.sub(width, steps)
+  +weight = Binomial.choices(count, spare)
+  total = Equal.trans(Nat, Nat.add(count, spare), Nat.add(steps, spare), width,
+    Equal.cong(Nat, Nat, n => Nat.add(n, spare), count, steps, N.add_zero(steps)),
+    Equal.trans(Nat, Nat.add(steps, spare), Nat.add(spare, steps), width, N.add_comm(steps, spare), BinomialProof.rebuild_spare(steps, width, within)))
+  N.le_left(weight, Laws.walk_weight(steps, width, 0n, 1n), 1716n,
+    Equal.sym(Nat, Laws.walk_weight(steps, width, 0n, 1n), weight, Laws.codec_row_sweep_choice_walk_exact(steps, width, 0n, within)),
+    Binomial.codec_binomial_catalog_factor_bounded(count, spare,
+      N.le_left(width, Nat.add(count, spare), 13n, Equal.sym(Nat, Nat.add(count, spare), width, total), width_ok)))
+
+def Laws.codec_row_sweep_group_walk_weights_bounded(suffix, cap, active, first, holes, residue, opened, dropped,
+  suffix_ok, active_ok, opened_ok, dropped_ok):
+  +open_group = Nat.sub(suffix, active)
+  +budget = Nat.sub(cap, holes)
+  (initial_walk_bounded(opened, open_group, opened_ok, N.le_trans(open_group, suffix, 13n, N.sub_le(suffix, active), suffix_ok)),
+    initial_walk_bounded(dropped, active, N.le_trans(dropped, Nat.min(active, budget), active, dropped_ok, N.min_le_l(active, budget)),
+      N.le_trans(active, suffix, 13n, active_ok, suffix_ok)))
 
 def Laws.codec_row_sweep_group_weight(old_zero, old_one, new_zero, new_one):
   +left = Nat.add(old_zero, old_one)

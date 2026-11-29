@@ -106,6 +106,40 @@ law codec_row_sweep_tracked_address_exact:
   {U32.to_nat(Sweep.address(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue})) ==
     Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue}) : Nat}
 
+def walk_weight(steps: Nat, spare: Nat, +picked: Nat, weight: Nat) -> Nat:
+  match steps spare:
+    case 0n _: weight
+    case 1n+k 0n: weight
+    case 1n+k 1n++s: walk_weight(k, s, 1n+picked, Factors.next_choose(weight, 1n+s, picked))
+
+# Guarantees: following the two grouped loops' coefficient recurrence advances the exact Pascal weight at each reachable selection size.
+# Why it matters: the inner loop consumes all spare columns, and the outer loop consumes a cap-limited subset of the same steps.
+law codec_row_sweep_choice_walk_exact:
+  for +steps: Nat
+  for +spare: Nat
+  for +picked: Nat
+  for within: {Nat.is_le(steps, spare) == True{} : Bool}
+  {walk_weight(steps, spare, picked, Binomial.choices(picked, spare)) ==
+    Binomial.choices(Nat.add(steps, picked), Nat.sub(spare, steps)) : Nat}
+
+# Guarantees: both grouped loops' coefficient walks stay within the direct multiplier's binomial factor limit at the catalog width.
+# Why it matters: active columns and still-unstarted columns split the same bounded pool of untouched columns.
+law codec_row_sweep_group_walk_weights_bounded:
+  for +suffix: Nat
+  for +cap: Nat
+  for +active: Nat
+  for +first: Bool
+  for +holes: Nat
+  for +residue: Nat
+  for +opened: Nat
+  for +dropped: Nat
+  for +suffix_ok: {Nat.is_le(suffix, 13n) == True{} : Bool}
+  for active_ok: {Nat.is_le(active, suffix) == True{} : Bool}
+  for opened_ok: {Nat.is_le(opened, Nat.sub(suffix, active)) == True{} : Bool}
+  for dropped_ok: {Nat.is_le(dropped, Sweep.room(cap, Sweep.State{active, first, holes, residue})) == True{} : Bool}
+  {Nat.is_le(walk_weight(opened, Nat.sub(suffix, active), 0n, 1n), 1716n) == True{} : Bool}
+  & {Nat.is_le(walk_weight(dropped, active, 0n, 1n), 1716n) == True{} : Bool}
+
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:
     case False{}: Residual.rejected(width)

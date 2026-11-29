@@ -574,6 +574,15 @@ verification needs the pinned Lean toolchain.
     symbolic word widths to avoid expanding large numerals.
     All 29 ordinary checks passed.
 
+17. Prove that both grouped coefficient walks produce exact
+    Pascal weights after any allowed number of steps, and each
+    weight is at most 1,716 at catalog width. The
+    [walk laws](Proofs/CodecRowSweepLaws.bend) model the shared
+    recurrence. Two isolated benchmarks rejected first-row
+    seeding and bit-mask residue updates. On the 10×4 repeated
+    queries they increased instructions by 4.6% and 1.5%,
+    respectively. All 29 ordinary checks passed.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
