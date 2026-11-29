@@ -201,6 +201,40 @@ and serves as a reference for a future reduced decision graph. The full
 Rust exclusion language, large-scale table generation, packed native
 storage, and the bridge from raw engine boards remain open.
 
+### Reachability sampling
+
+The [predecessor scan](Tetris/CodecReachability.bend) takes a target board
+and a parent height cap. It enumerates the existing inverse grid,
+including all relevant line-clear masks, then replays each qualifying
+parent with the Bend game kernel. A qualifying parent has no full rows
+or internal empty rows and fits both the supplied cap and the playable
+height. The scan ignores bag restrictions, so a missing parent can
+exclude a board even under relaxed draws. A found parent shows a single
+drop and leaves the history from empty unresolved.
+
+The [reachability laws](Proofs/CodecReachabilityLaws.bend) connect scan
+failure for a nonempty board to the impossibility of a history from empty.
+At cap 20, all successful histories supply the required parent invariants.
+At a lower cap, the histories must satisfy that cap at every parent.
+Neither claim assumes the target hole budget held on earlier boards.
+The [five-row control](Examples/CodecReachability.bend) checks an actual
+clearing drop down to a four-row layout whose scan has no capped parent.
+For any normalized board with contiguous occupied rows and height 1–19, a geometric
+one-drop predecessor can be made by adding a row above the board with a
+four-cell gap that overlaps a top cell. The top cell supports a horizontal
+I that completes and removes the extra row. This local construction
+explains why counting one-step exclusions cannot give the full reachable
+count below the top row.
+
+Run `make codec-reachability` to compile the probe and run the capped
+negative and reachable O-piece controls. Run
+`../artifacts/codec/reachability/sample` from this directory for 4,096
+uniform draws with replacement from the 10×4 two-hole ID range. The probe
+rejects out-of-range random words before reducing them modulo the capacity.
+The CSV records each drawn ID and whether a parent was found at cap 4,
+only at cap 20, or at neither. The empty board has a separate result.
+The `smoke` argument runs 64 draws.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root
@@ -857,6 +891,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Codec reachability exclusions | [CodecReachabilityLaws](Proofs/CodecReachabilityLaws.bend) | [CodecReachability](Proofs/CodecReachability.bend) |
 | Streaming prefix charges | [CodecPrefixChargeLaws](Proofs/CodecPrefixChargeLaws.bend) | [CodecPrefixCharge](Proofs/CodecPrefixCharge.bend) |
 | Codec hole bounds and cap erasure | [CodecHoleBoundLaws](Proofs/CodecHoleBoundLaws.bend) | [CodecHoleBound](Proofs/CodecHoleBound.bend) |
 | Unrestricted row counting | [CodecFreeRowsLaws](Proofs/CodecFreeRowsLaws.bend) | [CodecFreeRows](Proofs/CodecFreeRows.bend) |

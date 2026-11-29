@@ -1,4 +1,5 @@
 import Base
+import ./CodecReachability.bend as CodecReachabilityExamples
 import ./InverseState.bend as InverseStateExamples
 import ./InverseGrid.bend as InverseGridExamples
 import ./Submasks.bend as SubmasksExamples

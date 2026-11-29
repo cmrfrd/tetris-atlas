@@ -1,0 +1,56 @@
+import Base
+import ./Equality.bend as E
+import ./Game.bend as G
+import ./InverseGrid.bend as Grid
+import ./Occupancy.bend as Occupancy
+import ./Policy.bend as P
+
+def fits(cap: Nat, board: G.Board) -> Bool:
+  Bool.not(U32.is_ne(U32.shrn(Occupancy.rows(board), cap), 0))
+
+def parent_allowed(cap: Nat, +board: G.Board) -> Bool:
+  Bool.and(fits(cap, board),
+    Bool.and(U32.is_zero(G.full_rows(board)),
+      Bool.and(Bool.not(G.is_lost(board)), Occupancy.packed(board))))
+
+def matches(child: G.Board, outcome: G.Outcome) -> Bool:
+  match outcome:
+    case G.Played{G.State{board, bag}, lines}: E.board_same(board, child)
+    case _: False{}
+
+def replay_if(child: G.Board, parent: G.Board, piece: G.Piece, move: P.AtlasMove, allowed: Bool) -> Bool:
+  match allowed:
+    case False{}: False{}
+    case True{}: matches(child, P.play_move(G.Turn{parent, 0, piece}, move))
+
+def any(~A: Data, ~D: Data, ~test: @+context: D -> @+value: A -> Bool, +context: D, values: +List<A>) -> Bool:
+  match values:
+    case Nil{}: False{}
+    case Con{head, rest}: List.any.if(unit => any(~A, ~D, ~test, context, rest), test(context, head))
+
+type Target is Data:
+  Target{cap: Nat, child: G.Board}
+
+type PieceQuery is Data:
+  PieceQuery{target: Target, piece: G.Piece}
+
+type MoveQuery is Data:
+  MoveQuery{query: PieceQuery, move: P.AtlasMove}
+
+def candidate(+query: MoveQuery, +parent: G.Board) -> Bool:
+  MoveQuery{PieceQuery{Target{cap, child}, piece}, move} = query
+  replay_if(child, parent, piece, move, parent_allowed(cap, parent))
+
+def shift_has_parent(+query: MoveQuery, +shift: Nat) -> Bool:
+  MoveQuery{PieceQuery{Target{cap, child}, piece}, move} = query
+  any(~G.Board, ~MoveQuery, ~candidate, query, Grid.parents(child, piece, move, shift))
+
+def move_has_parent(+query: PieceQuery, +move: P.AtlasMove) -> Bool:
+  any(~Nat, ~MoveQuery, ~shift_has_parent, MoveQuery{query, move}, Grid.shifts())
+
+def piece_has_parent(+target: Target, +piece: G.Piece) -> Bool:
+  any(~P.AtlasMove, ~PieceQuery, ~move_has_parent, PieceQuery{target, piece}, Grid.actions())
+
+# Ignore bag restrictions to test a superset of actual last drops.
+def scan(cap: Nat, child: G.Board, pieces: +List<G.Piece>) -> Bool:
+  any(~G.Piece, ~Target, ~piece_has_parent, Target{cap, child}, pieces)

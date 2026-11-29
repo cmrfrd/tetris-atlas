@@ -1,0 +1,323 @@
+import Base
+import ../Tetris/CodecReachability.bend as Reach
+import ../Tetris/Equality.bend as E
+import ../Tetris/Game.bend as G
+import ../Tetris/InverseGrid.bend as Grid
+import ../Tetris/Placement.bend as Place
+import ../Tetris/Policy.bend as P
+import ../Tetris/State.bend as S
+import ../Tetris/History.bend as H
+import ../Tetris/Occupancy.bend as O
+import ./Arithmetic.bend as A
+import ./Bag.bend as Bag
+import ./Equality.bend as Eq
+import ./InverseGrid.bend as Geometry
+import ./GameHistory.bend as GameHistory
+import ./OccupancyDrop.bend as Packed
+import ./StateHistory.bend as StateHistory
+import ./CodecReachabilityLaws.bend as Laws
+
+def any_left(rest: Unit -> Bool, hit: Bool, ok: {hit == True{} : Bool}) ->
+  {List.any.if(rest, hit) == True{} : Bool}:
+  match hit:
+    case True{}: {==}
+    case False{}: Empty.absurd({List.any.if(rest, False{}) == True{} : Bool}, A.false_true(ok))
+
+def any_right(rest: Unit -> Bool, hit: Bool, found: {rest(Unit{}) == True{} : Bool}) ->
+  {List.any.if(rest, hit) == True{} : Bool}:
+  match hit:
+    case True{}: {==}
+    case False{}: found
+
+def any_member(~X: Data, ~D: Data, ~test: @+context: D -> @+value: X -> Bool, +context: D,
+  +value: X, +values: +List<X>, member: E.Member(X, value, values),
+  yes: {test(context, value) == True{} : Bool}) ->
+  {Reach.any(~X, ~D, ~test, context, values) == True{} : Bool}:
+  match values:
+    case Nil{}: Empty.absurd({Reach.any(~X, ~D, ~test, context, []) == True{} : Bool}, member)
+    case Con{+head, +rest}:
+      match member:
+        case Inl{same}:
+          %same : {Reach.any(~X, ~D, ~test, context, Con{_, rest}) == True{} : Bool}
+          any_left(unit => Reach.any(~X, ~D, ~test, context, rest), test(context, value), yes)
+        case Inr{in_tail}:
+          any_right(unit => Reach.any(~X, ~D, ~test, context, rest), test(context, head),
+            any_member(~X, ~D, ~test, context, value, rest, in_tail, yes))
+
+def all_pieces(piece: G.Piece) -> E.Member(G.Piece, piece, G.pieces()):
+  match piece:
+    case G.O{}: Inl{{==}}
+    case G.I{}: Inr{Inl{{==}}}
+    case G.S{}: Inr{Inr{Inl{{==}}}}
+    case G.Z{}: Inr{Inr{Inr{Inl{{==}}}}}
+    case G.T{}: Inr{Inr{Inr{Inr{Inl{{==}}}}}}
+    case G.L{}: Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}
+    case G.J{}: Inr{Inr{Inr{Inr{Inr{Inr{Inl{{==}}}}}}}}
+
+def finish_ignores_bag(+target: G.Board, +bag: U32, +board: G.Board, +lines: Nat, lost: Bool) ->
+  {Reach.matches(target, G.finish_if(board, bag, lines, lost)) ==
+    Reach.matches(target, G.finish_if(board, 0, lines, lost)) : Bool}:
+  match lost:
+    case True{}: {==}
+    case False{}: {==}
+
+def cleared_ignores_bag(+target: G.Board, +bag: U32, cleared: G.Board & Nat) ->
+  {Reach.matches(target, G.finish(bag, cleared)) == Reach.matches(target, G.finish(0, cleared)) : Bool}:
+  (+board, lines) = cleared
+  finish_ignores_bag(target, bag, board, lines, G.is_lost(board))
+
+def place_ignores_bag(+target: G.Board, +board: G.Board, +bag: U32, +shape: G.Shape, +column: Nat, valid: Bool) ->
+  {Reach.matches(target, G.play_if(board, bag, shape, column, valid)) ==
+    Reach.matches(target, G.play_if(board, 0, shape, column, valid)) : Bool}:
+  match valid:
+    case False{}: {==}
+    case True{}:
+      +merged = G.merge(board, shape, column)
+      +rows = G.full_rows(merged)
+      cleared_ignores_bag(target, bag, G.clear(4n, rows, merged, 0n, U32.is_zero(rows)))
+
+def shape_ignores_bag(+target: G.Board, +board: G.Board, +bag: U32, +shape: G.Shape, +column: Nat) ->
+  {Reach.matches(target, G.play_shape(board, bag, shape, column)) ==
+    Reach.matches(target, G.play_shape(board, 0, shape, column)) : Bool}:
+  match shape:
+    case G.Shape{a, b, c, d, +width}:
+      place_ignores_bag(target, board, bag, G.Shape{a, b, c, d, width}, column, Nat.is_le(column, Nat.sub(10n, width)))
+
+def admissible_normal(+cap: Nat, +board: G.Board, allowed: {Reach.parent_allowed(cap, board) == True{} : Bool}) ->
+  {G.full_rows(board) == 0 : U32}:
+  +fits = Reach.fits(cap, board)
+  +zero = U32.is_zero(G.full_rows(board))
+  +extra = Bool.and(Bool.not(G.is_lost(board)), O.packed(board))
+  Eq.column_sound(G.full_rows(board), 0, Eq.and_left(zero, extra, Eq.and_right(fits, Bool.and(zero, extra), allowed)))
+
+def not_not_false(flag: Bool, ok: {Bool.not(flag) == True{} : Bool}) -> {flag == False{} : Bool}:
+  match flag:
+    case True{}: Empty.absurd({True{} == False{} : Bool}, A.false_true(ok))
+    case False{}: {==}
+
+def admissible_live(+cap: Nat, +board: G.Board, allowed: {Reach.parent_allowed(cap, board) == True{} : Bool}) ->
+  {G.is_lost(board) == False{} : Bool}:
+  +fits = Reach.fits(cap, board)
+  +zero = U32.is_zero(G.full_rows(board))
+  +not_lost = Bool.not(G.is_lost(board))
+  +packed = O.packed(board)
+  not_not_false(G.is_lost(board), Eq.and_left(not_lost, packed,
+    Eq.and_right(zero, Bool.and(not_lost, packed), Eq.and_right(fits, Bool.and(zero, Bool.and(not_lost, packed)), allowed))))
+
+def replay_match(+parent: G.Board, +bag: U32, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +child: G.State, +lines: Nat,
+  replay: {G.play(G.Turn{parent, bag, piece}, rotation, column) == G.Played{child, lines} : G.Outcome}) ->
+  {Reach.matches(S.state_board(child), G.play(G.Turn{parent, 0, piece}, rotation, column)) == True{} : Bool}:
+  match child:
+    case G.State{+child_board, child_bag}:
+      +original = G.play(G.Turn{parent, bag, piece}, rotation, column)
+      +target = G.play(G.Turn{parent, 0, piece}, rotation, column)
+      %shape_ignores_bag(child_board, parent, bag, G.shape(piece, rotation), column) : {_ == True{} : Bool}
+      %Equal.sym(G.Outcome, original, G.Played{G.State{child_board, child_bag}, lines}, replay) :
+        {Reach.matches(child_board, _) == True{} : Bool}
+      Eq.board_refl(child_board)
+
+def replay_candidate(+cap: Nat, +parent: G.Board, +piece: G.Piece, +move: P.AtlasMove, +child: G.Board,
+  allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
+  matches: {Reach.matches(child, P.play_move(G.Turn{parent, 0, piece}, move)) == True{} : Bool}) ->
+  {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}:
+  %Equal.sym(Bool, Reach.parent_allowed(cap, parent), True{}, allowed) :
+    {Reach.replay_if(child, parent, piece, move, _) == True{} : Bool}
+  matches
+
+def at_shift(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
+  board: Grid.BoardMember(parent, Grid.parents(child, piece, move, shift)),
+  replay: {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
+  {Reach.shift_has_parent(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, shift) == True{} : Bool}:
+  any_member(~G.Board, ~Reach.MoveQuery, ~Reach.candidate, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move},
+    parent, Grid.parents(child, piece, move, shift), board, replay)
+
+def at_move(+query: Reach.PieceQuery, +move: P.AtlasMove, +shift: Nat,
+  landing: Grid.ShiftMember(shift, Grid.shifts()),
+  found: {Reach.shift_has_parent(Reach.MoveQuery{query, move}, shift) == True{} : Bool}) ->
+  {Reach.move_has_parent(query, move) == True{} : Bool}:
+  any_member(~Nat, ~Reach.MoveQuery, ~Reach.shift_has_parent, Reach.MoveQuery{query, move}, shift, Grid.shifts(), landing, found)
+
+def at_piece(+target: Reach.Target, +piece: G.Piece, +move: P.AtlasMove,
+  action: E.Member(P.AtlasMove, move, Grid.actions()),
+  found: {Reach.move_has_parent(Reach.PieceQuery{target, piece}, move) == True{} : Bool}) ->
+  {Reach.piece_has_parent(target, piece) == True{} : Bool}:
+  any_member(~P.AtlasMove, ~Reach.PieceQuery, ~Reach.move_has_parent, Reach.PieceQuery{target, piece}, move, Grid.actions(), action, found)
+
+def at_target(+cap: Nat, +child: G.Board, +piece: G.Piece, +pieces: +List<G.Piece>,
+  member: E.Member(G.Piece, piece, pieces),
+  found: {Reach.piece_has_parent(Reach.Target{cap, child}, piece) == True{} : Bool}) ->
+  {Reach.scan(cap, child, pieces) == True{} : Bool}:
+  any_member(~G.Piece, ~Reach.Target, ~Reach.piece_has_parent, Reach.Target{cap, child}, piece, pieces, member, found)
+
+def found(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
+  coverage: Grid.Covered(child, piece, parent, move, shift),
+  matches: {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
+  {Reach.scan(cap, child, G.pieces()) == True{} : Bool}:
+  (action, landing, board) = coverage
+  at_target(cap, child, piece, G.pieces(), all_pieces(piece), at_piece(Reach.Target{cap, child}, piece, move, action,
+    at_move(Reach.PieceQuery{Reach.Target{cap, child}, piece}, move, shift, landing,
+      at_shift(cap, child, piece, parent, move, shift, board, matches))))
+
+def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay):
+  match move:
+    case P.AtlasMove{+rotation, +column}:
+      +move = {P.AtlasMove{rotation, column} : P.AtlasMove}
+      found(cap, S.state_board(child), piece, parent, move,
+        Place.landing_shift(G.read_window(column, parent), G.shape(piece, rotation)),
+        Geometry.covered(parent, bag, piece, rotation, column, child, lines, admissible_live(cap, parent, allowed),
+          admissible_normal(cap, parent, allowed), replay),
+        replay_candidate(cap, parent, piece, move, S.state_board(child), allowed,
+          replay_match(parent, bag, piece, rotation, column, child, lines, replay)))
+
+type LastDrop<-cap: Nat, -child: G.State> is Type:
+  LastDrop{parent: G.Board, bag: U32, piece: G.Piece, move: P.AtlasMove, lines: Nat,
+    allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
+    replay: {P.play_move(G.Turn{parent, bag, piece}, move) == G.Played{child, lines} : G.Outcome}}
+
+def through_draw(+cap: Nat, +parent: G.Board, +drawn: Maybe<&2, G.Turn>, +rotation: G.Rotation, +column: Nat,
+  +child: G.State, +lines: Nat,
+  allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
+  effect: GameHistory.DrawBoard(parent, drawn),
+  accepted: {S.play_draw(drawn, rotation, column) == G.Played{child, lines} : G.Outcome}) -> LastDrop<cap, child>:
+  match drawn:
+    case None{}:
+      Empty.absurd(LastDrop<cap, child>,
+        A.false_true(Equal.cong(G.Outcome, Bool, GameHistory.played, G.Invalid{}, G.Played{child, lines}, accepted)))
+    case Some{G.Turn{+actual, bag, piece}}:
+      +same = {effect : {actual == parent : G.Board}}
+      LastDrop{actual, bag, piece, P.AtlasMove{rotation, column}, lines,
+        Equal.trans(Bool, Reach.parent_allowed(cap, actual), Reach.parent_allowed(cap, parent), True{},
+          Equal.cong(G.Board, Bool, board => Reach.parent_allowed(cap, board), actual, parent, same), allowed), accepted}
+
+def entry_allowed(+cap: Nat, +board: G.Board, valid: S.BoardValid(board),
+  fits: {Reach.fits(cap, board) == True{} : Bool},
+  packed: {O.packed(board) == True{} : Bool}) -> {Reach.parent_allowed(cap, board) == True{} : Bool}:
+  (normalized, live) = valid
+  %Equal.sym(Bool, Reach.fits(cap, board), True{}, fits) :
+    {Bool.and(_, Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(G.is_lost(board)), O.packed(board)))) == True{} : Bool}
+  %Equal.sym(U32, G.full_rows(board), 0, normalized) :
+    {Bool.and(U32.is_zero(_), Bool.and(Bool.not(G.is_lost(board)), O.packed(board))) == True{} : Bool}
+  %Equal.sym(Bool, G.is_lost(board), False{}, live) :
+    {Bool.and(Bool.not(_), O.packed(board)) == True{} : Bool}
+  packed
+
+def actual_last(+cap: Nat, +start: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +child: G.State, +lines: Nat, valid: S.StateValid(start),
+  fits: {Reach.fits(cap, S.state_board(start)) == True{} : Bool},
+  packed: {O.packed(S.state_board(start)) == True{} : Bool},
+  accepted: {S.play_draw(G.draw(start, piece), rotation, column) == G.Played{child, lines} : G.Outcome}) ->
+  LastDrop<cap, child>:
+  match start:
+    case G.State{+board, +bag}:
+      (board_valid, bag_valid) = valid
+      +drawn = G.draw(G.State{board, bag}, piece)
+      through_draw(cap, board, drawn, rotation, column, child, lines, entry_allowed(cap, board, board_valid, fits, packed),
+        GameHistory.draw_board(board, piece, drawn, Bag.draw_effect(board, bag, piece)), accepted)
+
+def LastResult(+cap: Nat, records: +List<H.PlayRecord>, +end: G.State) -> Type:
+  match records:
+    case Nil{}: Unit
+    case Con{head, tail}: LastDrop<cap, end>
+
+def FitsPath(+cap: Nat, full_height: Bool, +start: G.State, records: +List<H.PlayRecord>) -> Type:
+  match full_height:
+    case True{}: {cap == 20n : Nat}
+    case False{}: Laws.ParentsFit(cap, start, records)
+
+def live_fits(+board: G.Board, live: {G.is_lost(board) == False{} : Bool}) ->
+  {Reach.fits(20n, board) == True{} : Bool}:
+  match board:
+    case G.Board{a, b, c, d, e, f, g, h, i, j}:
+      Equal.cong(Bool, Bool, flag => Bool.not(flag), G.is_lost(G.Board{a, b, c, d, e, f, g, h, i, j}), False{}, live)
+
+def using_fit(+cap: Nat, +full_height: Bool, +start: G.State, +first: H.PlayRecord, +tail: +List<H.PlayRecord>,
+  live: {G.is_lost(S.state_board(start)) == False{} : Bool}, proof: FitsPath(cap, full_height, start, Con{first, tail}),
+  -result: Type, next: {Reach.fits(cap, S.state_board(start)) == True{} : Bool} ->
+    FitsPath(cap, full_height, Laws.record_next(first), tail) -> result) -> result:
+  match full_height:
+    case True{}:
+      +at_full = {proof : {cap == 20n : Nat}}
+      next(Equal.trans(Bool, Reach.fits(cap, S.state_board(start)), Reach.fits(20n, S.state_board(start)), True{},
+        Equal.cong(Nat, Bool, h => Reach.fits(h, S.state_board(start)), cap, 20n, at_full),
+        live_fits(S.state_board(start), live)), at_full)
+    case False{}:
+      (fit, rest) = proof
+      next(fit, rest)
+
+def using_valid(+state: G.State, valid: S.StateValid(state), -result: Type,
+  next: {G.full_rows(S.state_board(state)) == 0 : U32} -> {G.is_lost(S.state_board(state)) == False{} : Bool} ->
+    S.BagValid(S.state_bag(state)) -> result) -> result:
+  match state:
+    case G.State{board, bag}:
+      ((normal, live), bag_valid) = valid
+      next(normal, live, bag_valid)
+
+def join_valid(+state: G.State, normal: {G.full_rows(S.state_board(state)) == 0 : U32},
+  live: {G.is_lost(S.state_board(state)) == False{} : Bool}, bag: S.BagValid(S.state_bag(state))) -> S.StateValid(state):
+  match state:
+    case G.State{board, remaining}: ((normal, live), bag)
+
+def last_record(+cap: Nat, +full_height: Bool, +records: +List<H.PlayRecord>, +start: G.State, +end: G.State,
+  normalized: {G.full_rows(S.state_board(start)) == 0 : U32},
+  +live: {G.is_lost(S.state_board(start)) == False{} : Bool},
+  bag_valid: S.BagValid(S.state_bag(start)), +packed: {O.packed(S.state_board(start)) == True{} : Bool},
+  fits: FitsPath(cap, full_height, start, records),
+  history: H.GameHistory(records, start, end)) -> LastResult(cap, records, end):
+  match records:
+    case Nil{}: Unit{}
+    case Con{H.PlayRecord{+piece, +rotation, +column, +next, +lines}, +tail}:
+      match tail:
+        case Nil{}:
+          (accepted, rest) = history
+          %rest : LastDrop<cap, _>
+          +first = {H.PlayRecord{piece, rotation, column, next, lines} : H.PlayRecord}
+          using_fit(cap, full_height, start, first, [], live, fits, LastDrop<cap, next>,
+            fit => unused => actual_last(cap, start, piece, rotation, column, next, lines, join_valid(start, normalized, live, bag_valid), fit, packed, accepted))
+        case Con{head, rest_records}:
+          (+accepted, rest) = history
+          +first = {H.PlayRecord{piece, rotation, column, next, lines} : H.PlayRecord}
+          using_fit(cap, full_height, start, first, tail, live, fits, LastDrop<cap, end>, unused => fits_rest =>
+            using_valid(next, StateHistory.step(start, piece, rotation, column, next, lines, join_valid(start, normalized, live, bag_valid), accepted),
+              LastDrop<cap, end>, next_normal => next_live => next_bag =>
+                last_record(cap, full_height, tail, next, end, next_normal, next_live, next_bag,
+                  Packed.step(start, piece, rotation, column, next, lines, packed, accepted), fits_rest, rest)))
+
+def deny(+flag: Bool, no: {flag == False{} : Bool}, yes: {flag == True{} : Bool}) -> Empty:
+  match flag:
+    case False{}: A.false_true(yes)
+    case True{}: A.false_true(Equal.sym(Bool, True{}, False{}, no))
+
+def missing_contradiction(+cap: Nat, +child: G.State, last: LastDrop<cap, child>,
+  missing: {Reach.scan(cap, S.state_board(child), G.pieces()) == False{} : Bool}) -> Empty:
+  LastDrop{parent, bag, piece, move, lines, allowed, replay} = last
+  deny(Reach.scan(cap, S.state_board(child), G.pieces()), missing,
+    Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay))
+
+type RootResult<-cap: Nat, -end: G.State> is Type:
+  Initial{same: {G.init() == end : G.State}}
+  Arrived{last: LastDrop<cap, end>}
+
+def root_result(+cap: Nat, full_height: Bool, +records: +List<H.PlayRecord>, +end: G.State,
+  fits: FitsPath(cap, full_height, G.init(), records),
+  history: H.GameHistory(records, G.init(), end)) -> RootResult<cap, end>:
+  match records:
+    case Nil{}: Initial{history}
+    case Con{head, tail}:
+      Arrived{last_record(cap, full_height, records, G.init(), end, {==}, {==}, {==}, {==}, fits, history)}
+
+def exclude(+cap: Nat, +end: G.State, result: RootResult<cap, end>,
+  different: {E.board_same(S.state_board(end), G.empty()) == False{} : Bool},
+  missing: {Reach.scan(cap, S.state_board(end), G.pieces()) == False{} : Bool}) -> Empty:
+  match result:
+    case Initial{same}:
+      deny(E.board_same(S.state_board(end), G.empty()), different,
+        Equal.sym(Bool, True{}, E.board_same(S.state_board(end), G.empty()),
+          Equal.cong(G.State, Bool, state => E.board_same(S.state_board(state), G.empty()), G.init(), end, same)))
+    case Arrived{last}: missing_contradiction(cap, end, last, missing)
+
+def Laws.codec_no_capped_parent_unreachable(cap, records, end, different, missing, fits, history):
+  exclude(cap, end, root_result(cap, False{}, records, end, fits, history), different, missing)
+
+def Laws.codec_no_parent_unreachable(records, end, different, missing, history):
+  exclude(20n, end, root_result(20n, True{}, records, end, {==}, history), different, missing)

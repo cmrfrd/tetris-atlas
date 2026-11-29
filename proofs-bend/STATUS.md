@@ -90,6 +90,22 @@ an ignored hole cap. These proofs describe the accepted board language.
 Reachability, the full Rust rule set and exact ID correspondence are
 separate obligations.
 
+The [reachability probe](Examples/RunCodecReachability.bend) sampled
+4,096 IDs uniformly with replacement from the 396,487,310-board 10×4
+two-hole carrier. The scan found no parent at cap 4 for 25 distinct IDs.
+All 25 had a parent at cap 20. The other 4,071 had a cap-4 parent. The
+estimated share excluded by the cap-4 scan is 0.61%, or about 2.42 million
+IDs, with a 95% Wilson sampling interval of about 1.64 to 3.57 million.
+This estimates only the capped no-parent class. The run took 195 s
+elapsed and peaked at 5.75 MiB process RSS. The final executable
+replayed all 25 findings. A separate native control at ID 340211224
+also has no cap-4 parent. The Bend proof checks an actual five-row
+clearing predecessor for that control and rejects a mutation that
+ignores clearing moves. The optional kernel check requires the
+unavailable pinned Lean 4.34.0. The raw CSV is retained under
+`artifacts/codec/reachability/`. The [scope and reproduction commands](REFERENCE.md#reachability-sampling)
+cover the capped-history premise.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
