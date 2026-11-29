@@ -4,6 +4,7 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
 
 # 42. Streaming prefix charges
@@ -22,6 +23,51 @@ def prefix_debit(+n: Nat, +started: Bool, prefix: Word(n)) -> Nat:
     case 0n WNil{}: 0n
     case 1n+k WCon{+bit, tail}:
       Nat.add(debit(started, bit), prefix_debit(k, Bool.or(bit, started), tail))
+
+# Guarantees: every continuation of the first unfinished column spends at most its unread-cell bound.
+# Why it matters: a column with no cells placed must use at least one unread cell as its top before it can incur any holes.
+law codec_column_pending_holes_bounded:
+  for +open: Nat
+  for +started: Bool
+  for +tail: Word(open)
+  {Nat.is_le(prefix_debit(open, started, tail), Sweep.column_pending(open, started)) == True{} : Bool}
+
+# Guarantees: an already started column can spend its entire unread-cell bound.
+# Why it matters: each unread cell can be a hole below an occupied cell.
+law codec_column_started_bound_attained:
+  for +open: Nat
+  {prefix_debit(open, True{}, Word.zero(open)) == Sweep.column_pending(open, True{}) : Nat}
+
+# Guarantees: a nonempty continuation of an unstarted column can spend its entire unread-cell bound.
+# Why it matters: placing its top cell first makes every later unread cell a hole.
+law codec_column_empty_bound_attained:
+  for +after_top: Nat
+  {prefix_debit(1n+after_top, False{}, WCon{True{}, Word.zero(after_top)}) ==
+    Sweep.column_pending(1n+after_top, False{}) : Nat}
+
+# Guarantees: the unread-cell cutoff disables tracking exactly when the residual budget covers its bound.
+# Why it matters: the shortcut activates at equality, including a last unread cell in a column that has not started.
+law codec_sweep_pending_cutoff_exact:
+  for +rows: Nat
+  for +suffix: Nat
+  for +open: Nat
+  for +started: Bool
+  for +left: Nat
+  {Sweep.tracks_pending_holes(rows, suffix, open, started, left) ==
+    Bool.not(Nat.is_le(Sweep.pending_holes(rows, suffix, open, started), left)) : Bool}
+
+# Guarantees: if the unread-cell cutoff disables tracking, every first-column continuation and untouched suffix together fit the residual budget.
+# Why it matters: the counter can erase hole tracking on this path without discarding an allowed completion or admitting a hole-budget violation.
+law codec_sweep_pending_completion_budget:
+  for +rows: Nat
+  for +suffix: Nat
+  for +open: Nat
+  for +started: Bool
+  for +left: Nat
+  for +tail: Word(open)
+  for +bits: +List<Bool>
+  for untracked: {Sweep.tracks_pending_holes(rows, suffix, open, started, left) == False{} : Bool}
+  {Nat.is_le(Nat.add(prefix_debit(open, started, tail), Bound.board_holes(suffix, rows, bits)), left) == True{} : Bool}
 
 # Guarantees: a bit enters the lowest slot and the old column shifts upward by one whenever it fits.
 # Why it matters: the packed word scanned by the codec is the same prefix read in top-first order.

@@ -185,20 +185,37 @@ def count_rows(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -
 def tracks_holes(rows: Nat, suffix: Nat, cap: Nat) -> Bool:
   Nat.is_lt(cap, Nat.mul(1n+suffix, Nat.sub(rows, 1n)))
 
+def column_pending_empty(open: Nat) -> Nat:
+  match open:
+    case 0n: 0n
+    case 1n+k: k
+
+def column_pending(+open: Nat, started: Bool) -> Nat:
+  match started:
+    case True{}: open
+    case False{}: column_pending_empty(open)
+
+def pending_holes(rows: Nat, suffix: Nat, open: Nat, started: Bool) -> Nat:
+  Nat.add(column_pending(open, started), Nat.mul(suffix, Nat.sub(rows, 1n)))
+
+def tracks_pending_holes(rows: Nat, suffix: Nat, open: Nat, started: Bool, left: Nat) -> Bool:
+  Nat.is_lt(left, pending_holes(rows, suffix, open, started))
+
 def count_prefix(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
-  +rows: Nat, prefix: Factored.Prefix) -> D:
+  +rows: Nat, open: Nat, started: Bool, left: Nat, prefix: Factored.Prefix) -> D:
   Factored.TailFactors{+modulus, +suffix, +cap, need, ones, zeros, common, occupied, cache} = prefix
-  # An unfinished column spends at most rows - 1 holes.
-  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, tracks_holes(rows, suffix, cap),
+  # The restored rectangle bound and the unread-cell bound each suffice.
+  constrained = Bool.and(tracks_holes(rows, suffix, cap), tracks_pending_holes(rows, suffix, open, started, left))
+  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, constrained,
     rows, Limits{suffix, cap, modulus}, need, ones, zeros, common, occupied)
 
 def live_count(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   suffix_and_offset: Nat & Nat, +rules: Residual.Rules, common: U32, occupied: U32,
-  current: U32, left: U32, residue: U32) -> D:
-  (suffix, offset) = suffix_and_offset
+  +current: U32, +left: U32, residue: U32) -> D:
+  (suffix, +offset) = suffix_and_offset
   Residual.Rules{+rows, modulus} = rules
-  count_prefix(~D, ~add, ~scale, ~is_zero, ~lift, rows, Factored.prefix_factors(rows, U32.to_nat(modulus), suffix, 1n+offset, common, occupied,
-    current, left, residue, Factors.OnDemand{}))
+  count_prefix(~D, ~add, ~scale, ~is_zero, ~lift, rows, 1n+offset, U32.is_ne(current, 0), U32.to_nat(left),
+    Factored.prefix_factors(rows, U32.to_nat(modulus), suffix, 1n+offset, common, occupied, current, left, residue, Factors.OnDemand{}))
 
 def count_with(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   rules: Residual.Rules, remaining: Nat, state: Residual.State) -> D:

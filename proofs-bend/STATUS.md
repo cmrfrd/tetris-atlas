@@ -426,6 +426,27 @@ the 512 checked 10×4 two-hole round trips took a median of
 The 14×28 unrestricted fixture measured 0.025 s versus 0.02 s
 for construction and three checked round trips.
 
+The row sweep now also skips the rolling tables when the remaining
+budget covers the holes that the unread cells can still spend.
+The first-column limit is attained by an all-empty tail below an
+occupied cell, or by a top cell followed by empty cells in an
+unstarted column. Five checked [laws](Proofs/CodecPrefixChargeLaws.bend)
+establish those witnesses, the general first-column bound, the
+cutoff at equality and the combined budget guarantee with untouched
+columns. The checker rejected lowering the started-column bound
+by one and delaying the cutoff at equality. A native 10×20 probe
+after 19 leading zeros in the first column agrees with an
+independent parity count at the unread-cell bound of 171 holes.
+Six interleaved runs per revision took a median of 14 million
+retired instructions for that single prefix count, down from
+781 million. Median peak memory footprint fell from 1.52 to
+1.13 MiB. The 512 checked 10×4 two-hole round trips still took
+0.22 s, with 0.19% more retired instructions. The standard
+10×20 two-hole and saturated 14×28 fixtures retained their
+median times of 0.27 s and 0.03 s. Both native row-sweep suites
+and the ordinary proof suite passed. Independent kernel
+verification needs the pinned Lean toolchain.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense

@@ -12,7 +12,52 @@ import ./CodecPrefixChargeLaws.bend as Laws
 import ./Support.bend as Support
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
+
+def empty_pending_within_open(+open: Nat) -> {Nat.is_le(Sweep.column_pending_empty(open), open) == True{} : Bool}:
+  match open:
+    case 0n: {==}
+    case 1n+k: N.le_step(k, k, N.le_refl(k))
+
+def Laws.codec_column_pending_holes_bounded(open, started, tail):
+  match open started tail:
+    case 0n False{} WNil{}: {==}
+    case 0n True{} WNil{}: {==}
+    case 1n++k True{} WCon{False{}, rest}: Laws.codec_column_pending_holes_bounded(k, True{}, rest)
+    case 1n++k True{} WCon{True{}, +rest}:
+      N.le_step(Laws.prefix_debit(k, True{}, rest), k, Laws.codec_column_pending_holes_bounded(k, True{}, rest))
+    case 1n++k False{} WCon{True{}, rest}: Laws.codec_column_pending_holes_bounded(k, True{}, rest)
+    case 1n++k False{} WCon{False{}, +rest}:
+      N.le_trans(Laws.prefix_debit(k, False{}, rest), Sweep.column_pending_empty(k), k,
+        Laws.codec_column_pending_holes_bounded(k, False{}, rest), empty_pending_within_open(k))
+
+def Laws.codec_column_started_bound_attained(open):
+  match open:
+    case 0n: {==}
+    case 1n++k:
+      Equal.cong(Nat, Nat, n => 1n+n, Laws.prefix_debit(k, True{}, Word.zero(k)), k,
+        Laws.codec_column_started_bound_attained(k))
+
+def Laws.codec_column_empty_bound_attained(after_top):
+  Laws.codec_column_started_bound_attained(after_top)
+
+def Laws.codec_sweep_pending_cutoff_exact(rows, suffix, open, started, left):
+  HoleBound.lt_complement(left, Sweep.pending_holes(rows, suffix, open, started))
+
+def Laws.codec_sweep_pending_completion_budget(rows, suffix, open, started, left, tail, bits, untracked):
+  +first = Laws.prefix_debit(open, started, tail)
+  +after = Bound.board_holes(suffix, rows, bits)
+  +first_bound = Sweep.column_pending(open, started)
+  +after_bound = Nat.mul(suffix, Nat.sub(rows, 1n))
+  +limit = Sweep.pending_holes(rows, suffix, open, started)
+  +fits = Nat.is_le(limit, left)
+  not_less = Equal.trans(Bool, Bool.not(fits), Sweep.tracks_pending_holes(rows, suffix, open, started, left), False{},
+    Equal.sym(Bool, Sweep.tracks_pending_holes(rows, suffix, open, started, left), Bool.not(fits),
+      Laws.codec_sweep_pending_cutoff_exact(rows, suffix, open, started, left)), untracked)
+  N.le_trans(Nat.add(first, after), limit, left,
+    Order.add_both(first, first_bound, after, after_bound, Laws.codec_column_pending_holes_bounded(open, started, tail),
+      Bound.codec_catalog_holes_bounded(suffix, rows, bits)), HoleBound.true_from_not_false(fits, not_less))
 
 def shift_into_pad(+n: Nat, +word: Word(n), +bit: Bool) ->
   {Word.shl.put(1n+n, bit, Word.shr.pad(n, word)) == WCon{bit, word} : Word(1n+n)}:

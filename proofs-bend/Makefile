@@ -122,6 +122,7 @@ codec-row-sweep-wide:
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check)
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check grid)
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check standard)
+	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check pending)
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check zero)
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check catalog)
 	(ulimit -t 10 && ../artifacts/codec/row-sweep-wide-check four)

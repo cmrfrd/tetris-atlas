@@ -31,9 +31,9 @@ the scalar and wide rank and select routines. The wide constructor
 uses short base-`2^37` counts and can construct every valid catalog
 key. Prove table-index and native limb bounds, exact comparison
 and borrow, scalar-count safety on short reachable suffixes,
-and exact accounting on reachable prefixes. The geometric
-cutoff, per-bit charge, live budget payment and restored balance
-across a step now check. Induct from the compiler's initial state
+and exact accounting on reachable prefixes. The geometric and
+unread-cell cutoffs, per-bit charge, live budget payment and restored
+balance across a step now check. Induct from the compiler's initial state
 to identify each reachable packed column with the consumed bits,
 prove the remaining-length calculation locates the column
 boundary, and relate the reconstructed row masks and residue to

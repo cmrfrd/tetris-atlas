@@ -3,6 +3,7 @@ import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecMemo.bend as Memo
+import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/CodecWide.bend as ZeroHole
 import ../Tetris/CodecWideCount.bend as Legacy
@@ -113,6 +114,15 @@ def standard_fixture() -> IO(Unit):
   +key = Fixtures.key(10n, 20n, 2n)
   regular(key, Wide.compile(key))
 
+# After 19 leading zeros in the first column only its bottom cell remains.
+# The nine untouched columns can spend at most 171 holes. Each nonempty
+# row above the bottom has 255 even and 256 odd masks. The bottom has
+# 510 even and 512 odd masks after excluding the empty and full masks.
+def pending_fixture() -> IO(Unit):
+  +key = Fixtures.key(10n, 20n, 171n)
+  +actual = Wide.count(Residual.rules(key), 181n, Residual.initial(key))
+  report(String.eq(Digits.show(actual), "1476619933109410664201668947637474490803978636220165121"), actual)
+
 def old_count(count: Legacy.Count) -> Digits.Number:
   Legacy.Count{high, low} = count
   Digits.add(power_of_two(40n, Digits.from_nat(high)), Digits.from_nat(low))
@@ -163,6 +173,7 @@ def dispatch(args: List<String>) -> IO(Unit):
     case Con{exe, Con{"four", more}}: catalog_four()
     case Con{exe, Con{"zero", more}}: zero_hole_fixture()
     case Con{exe, Con{"standard", more}}: standard_fixture()
+    case Con{exe, Con{"pending", more}}: pending_fixture()
     case Con{exe, Con{"grid", more}}: grid_report(grid_columns(14n))
     case Con{exe, Con{"queries", more}}:
       +key = Probe.fixture(2n)

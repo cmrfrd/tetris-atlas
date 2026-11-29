@@ -521,7 +521,12 @@ limits is 44,016 counts. If the restored cap already permits
 The prepared plan stores the initial cursor and capacity.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
-the restored cap is at least that bound. Row choices then depend on the
+the restored cap is at least that bound, or when the residual balance
+covers all holes that the unread cells can still spend. Each untouched
+column contributes at most `rows − 1` to the latter bound. A started
+first column can spend one hole for each unread cell. An unstarted
+first column must reserve a cell for its top, so its bound is one
+less, with saturation at zero. Row choices then depend on the
 fixed bits and the completed-column masks. The binomial weights
 form a polynomial indexed by occupied-cell residue.
 Its cyclic product advances the four or fewer counts of histories
@@ -561,9 +566,12 @@ For an unfinished column, the paid debit and the new packed
 charge cancel in the restored budget. Closing the column starts
 the next column with the paid balance. The transition folds
 the finished word into the intersection and union and sets the
-current word to zero. A full correspondence still requires the
-reachable prefix invariants and the proof that the row sweep
-counts the reference language.
+current word to zero. The same laws prove the unread-cell bound for
+every continuation, give tails that attain the first-column bound, and show that
+disabling tracking at the cutoff covers the combined hole charge
+of the first-column continuation and the untouched columns.
+A full correspondence still requires the reachable prefix invariants
+and the proof that the row sweep counts the reference language.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies
