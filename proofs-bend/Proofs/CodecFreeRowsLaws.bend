@@ -25,6 +25,30 @@ law codec_free_row_coefficients_exact:
   {Free.coefficients(spare, chosen, Binomial.choices(chosen, spare), width, modulus, row, values) ==
     exact_coefficients(spare, chosen, width, modulus, row, values) : Free.Bins<Nat>}
 
+def total_weight(values: Free.Bins<Nat>) -> Nat:
+  Free.Bins{a, b, c, d} = values
+  Nat.add(a, Nat.add(b, Nat.add(c, d)))
+
+# Guarantees: all buckets produced by the actual unrestricted coefficient loop sum to at most the number of binary row fillings.
+# Why it matters: the same input bound covers every multiplication driven by these residue weights.
+law codec_free_row_total_weight_bounded:
+  for +suffix: Nat
+  for +modulus: Nat
+  for +row: Free.Row
+  {Nat.is_le(total_weight(Free.coefficients(suffix, 0n, 1n, 1n+suffix, modulus, row, Free.zero_bins(~Nat, 0n))),
+    Nat.pow(2n, 1n+suffix)) == True{} : Bool}
+
+# Guarantees: each unrestricted row weight used by the catalog fits the multiplier's factor limit.
+# Why it matters: the upper bound applies to each weight passed to wide scaling, for all rows and residues.
+law codec_free_row_catalog_weight_bounded:
+  for +suffix: Nat
+  for +modulus: Nat
+  for +row: Free.Row
+  for +residue: Nat
+  for width_ok: {Nat.is_le(suffix, 13n) == True{} : Bool}
+  {Nat.is_le(Free.bin(~Nat, residue, Free.coefficients(suffix, 0n, 1n, 1n+suffix, modulus, row, Free.zero_bins(~Nat, 0n))),
+    Nat.pow(2n, 14n)) == True{} : Bool}
+
 # Guarantees: a valid row is either nonempty or a zero row with no occupied row above it.
 # Why it matters: the transfer can keep the empty history outside the residue vector.
 law codec_free_row_gate_exact:

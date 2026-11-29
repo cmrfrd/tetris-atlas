@@ -516,6 +516,12 @@ verification needs the pinned Lean toolchain.
    combination of occupied and empty cells. All 29 ordinary
    checks passed, and the checker rejected dropping a weight
    from the sum.
+9. Bound the weights produced by the unrestricted residue loop.
+   The [row laws](Proofs/CodecFreeRowsLaws.bend) give one budget
+   for all four bins and bound each bin by 16,384 for widths
+   through 14. The budget holds for arbitrary row flags and
+   moduli. The checker rejected doubling a deposit. All 29
+   ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

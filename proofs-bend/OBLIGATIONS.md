@@ -42,8 +42,10 @@ the same completion language. Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
 The split multiplier checks both stage bounds and the outgoing
-carry. Prove the factor bounds of the executable row loops and
-connect the arithmetic model to native word operations.
+carry. The unrestricted row loop's weights are bounded at widths
+through 14. Connect that width bound to every live query, prove
+the grouped transfer's factor bound, and relate the arithmetic
+model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

@@ -562,6 +562,10 @@ The [binomial total law](Proofs/CodecBinomialLaws.bend) proves that
 the full row of weights sums to `2^n` for `n` free cells. A partial
 sum over the remainder of a Pascal row obeys the same addition
 rule as an individual coefficient.
+Each iteration can deposit its coefficient at most twice, for
+the empty and filled choices in the first unfinished column.
+The unrestricted row laws connect that budget to the executable
+loop and bound each returned weight by `2^14` at widths up to 14.
 
 The [hole-bound laws](Proofs/CodecHoleBoundLaws.bend) check the
 cutoff against the catalog's actual mask builder and hole
@@ -606,9 +610,10 @@ keeps the outgoing carry below the factor. For a normalized limb
 and a catalog weight at most `2^14`, its bounds put the partial
 products below `2^38` and `2^27`, respectively. The native probe
 checks both maximal and alternating digit patterns at every factor
-through `2^14`. A formal derivation of the weight bound from the
-executable row loop, comparison and borrow laws, and universal
-board-language correspondence remain open.
+through `2^14`. The remaining arithmetic bridge ties the catalog
+width bound to each live count query and proves the bound on
+the grouped transfer's factors. Comparison and borrow laws and
+universal board-language correspondence remain open.
 
 ### Memoized structural compiler
 
