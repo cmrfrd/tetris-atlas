@@ -106,6 +106,19 @@ unavailable pinned Lean 4.34.0. The raw CSV is retained under
 `artifacts/codec/reachability/`. The [scope and reproduction commands](REFERENCE.md#reachability-sampling)
 cover the capped-history premise.
 
+#### Reachability exclusion iterations
+
+1. Establish a counterexample under the full 20-row game. The
+   [control](Examples/CodecReachability.bend) has a solid column and a
+   separated height-20 column with two holes. Bend checks acceptance by
+   both the original structural predicate and the streaming rules. The
+   wide executable round-trips ID 12700963026976256 for the 10×20
+   two-hole key, and the complete native predecessor scan returns false
+   at cap 20. The checked scan soundness law supplies the exclusion
+   implication. This result identifies one concrete ID in the
+   unrestricted history model. A compact proof and exact prefix count
+   for the broader family are open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

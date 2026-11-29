@@ -227,7 +227,9 @@ explains why counting one-step exclusions cannot give the full reachable
 count below the top row.
 
 Run `make codec-reachability` to compile the probe and run the capped
-negative and reachable O-piece controls. Run
+negative, reachable O-piece, and full-height controls. The full-height
+control checks that the 10×20 two-hole wide codec still assigns an ID
+to a board with no predecessor even at cap 20. Run
 `../artifacts/codec/reachability/sample` from this directory for 4,096
 uniform draws with replacement from the 10×4 two-hole ID range. The probe
 rejects out-of-range random words before reducing them modulo the capacity.

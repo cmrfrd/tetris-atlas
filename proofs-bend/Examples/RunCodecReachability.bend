@@ -1,11 +1,14 @@
 import Base
 import ../Tetris/BoardCodec.bend as C
 import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/CodecMemo.bend as Memo
 import ../Tetris/CodecReachability.bend as Reach
 import ../Tetris/Equality.bend as E
 import ../Tetris/Game.bend as G
 import ./RunCodecMemo.bend as Probe
+import ./CodecArithmetic.bend as Compare
 import ./CodecReachability.bend as Control
 
 def board(columns: +List<U32>) -> Maybe<&2, G.Board>:
@@ -96,8 +99,27 @@ def controls(decoded: Maybe<&2, G.Board>) -> IO(Unit):
     case None{}: IO.die(Unit, 1, "Invalid control geometry")
     case Some{+target}: control_board(target, E.board_same(target, Control.gapped_target()))
 
+def record_full_id(id: Digits.Number, decoded: Bool, parent: Bool) -> IO(Unit):
+  match decoded parent:
+    case True{} False{}:
+      IO.print(String.append("full-height predecessor exclusion control ID ", Digits.show(id)))
+    case _ _: IO.die(Unit, 1, "Full-height control failed")
+
+def full_id(plan: Wide.Codec<Control.full_key()>, ranked: Maybe<&2, Digits.Number>) -> IO(Unit):
+  match ranked:
+    case None{}: IO.die(Unit, 1, "Full-height control is missing from the codec")
+    case Some{+id}:
+      record_full_id(id, Compare.same_word(200n, Some{Control.full_word()}, Wide.decode(Control.full_key(), plan, id)),
+        Reach.scan(20n, Control.full_target(), G.pieces()))
+
+def full_control(plan: Maybe<&2, Wide.Codec<Control.full_key()>>) -> IO(Unit):
+  match plan:
+    case None{}: IO.die(Unit, 1, "Full-height control codec did not compile")
+    case Some{+prepared}: full_id(prepared, Wide.encode(Control.full_key(), prepared, Control.full_word()))
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
+    case Con{exe, Con{"full-control", rest}}: full_control(Wide.compile(Control.full_key()))
     case Con{exe, Con{"controls", rest}}: controls(word_board(control_word()))
     case Con{exe, Con{"smoke", rest}}: measure(Memo.build(Probe.fixture(2n)), 64n)
     case _: measure(Memo.build(Probe.fixture(2n)), 4096n)

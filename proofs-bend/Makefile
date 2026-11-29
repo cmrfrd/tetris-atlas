@@ -132,6 +132,7 @@ codec-reachability:
 	mkdir -p ../artifacts/codec/reachability
 	./scripts/bend Examples/RunCodecReachability.bend -o ../artifacts/codec/reachability/sample
 	(ulimit -t 10 && ../artifacts/codec/reachability/sample controls)
+	(ulimit -t 10 && ../artifacts/codec/reachability/sample full-control)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:
