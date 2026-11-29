@@ -3,6 +3,7 @@ import ../Examples/RunCodecRowSweepWide.bend as Native
 import ./Arithmetic.bend as N
 import ./CodecWide.bend as Wide
 import ./CodecConvolution.bend as Conv
+import ./Equality.bend as E
 import ./CodecFactorOrder.bend as Factor
 import ./CodecPacked.bend as PackedOrder
 import ./CodecPackedLaws.bend as Packed
@@ -494,6 +495,70 @@ def compare_packed(+order: Cmp, +quota: Nat, +left_high: Nat, +right_high: Nat, 
 def Laws.codec_digits_packed_compare_exact(quota, left_high, right_high, left_low, right_low, left_ok, right_ok):
   compare_packed(Nat.cmp(left_high, right_high), quota, left_high, right_high, left_low, right_low,
     natural_evidence(left_high, right_high), left_ok, right_ok)
+
+def digit_bounded(+quota: Nat, +low: Nat, +above: Digits.Number,
+  valid: {Digits.digit_valid_at(1n+quota, above, low) == True{} : Bool}) ->
+  {Nat.is_le(low, quota) == True{} : Bool}:
+  match above:
+    case Digits.NumberZero{}:
+      +cap = Nat.is_lt(low, 1n+quota)
+      N.lt_succ_le(low, 1n+quota, E.and_right(Nat.is_lt(0n, low), cap, valid))
+    case Digits.NumberDigit{head, tail}: N.lt_succ_le(low, 1n+quota, valid)
+
+def positive_join(+quota: Nat, +above: Nat, +low: Nat, positive: {Nat.is_le(1n, above) == True{} : Bool}) ->
+  {Nat.is_le(1n, Wide.join(1n+quota, above, low)) == True{} : Bool}:
+  +base = {1n+quota : Nat}
+  +product = Nat.mul(above, base)
+  N.le_trans(1n, base, Nat.add(product, low), N.zero_le(quota),
+    N.le_trans(base, product, Nat.add(product, low),
+      N.le_left(Nat.mul(1n, base), base, product, N.add_zero(base), PackedOrder.mul_right(1n, above, base, positive)),
+      Wide.le_append(product, low)))
+
+def digits_positive(+quota: Nat, +fuel: Nat, +low: Nat, +above: Digits.Number,
+  valid: {Digits.valid_through_at(1n+quota, fuel, Digits.NumberDigit{low, above}) == True{} : Bool}) ->
+  {Nat.is_le(1n, Laws.value(1n+quota, Digits.NumberDigit{low, above})) == True{} : Bool}:
+  match fuel above:
+    case 0n _:
+      Empty.absurd({Nat.is_le(1n, Laws.value(1n+quota, Digits.NumberDigit{low, above})) == True{} : Bool}, N.false_true(valid))
+    case 1n+k Digits.NumberZero{}:
+      +positive = Nat.is_lt(0n, low)
+      +bound = Nat.is_lt(low, 1n+quota)
+      N.lt_succ_le(0n, low, E.and_left(positive, bound,
+        E.and_left(Bool.and(positive, bound), Digits.valid_through_at(1n+quota, k, Digits.NumberZero{}), valid)))
+    case 1n++k Digits.NumberDigit{+head, +tail}:
+      +base = {1n+quota : Nat}
+      +high = {Digits.NumberDigit{head, tail} : Digits.Number}
+      positive_join(quota, Laws.value(base, high), low,
+        digits_positive(quota, k, head, tail,
+          E.and_right(Digits.digit_valid_at(base, high, low), Digits.valid_through_at(base, k, high), valid)))
+
+def Laws.codec_digits_compare_exact(quota, fuel, left, right, left_ok, right_ok):
+  match fuel left right:
+    case _ Digits.NumberZero{} Digits.NumberZero{}: {==}
+    case k Digits.NumberZero{} Digits.NumberDigit{+low, +above}:
+      +value = Laws.value(1n+quota, Digits.NumberDigit{low, above})
+      Equal.sym(Cmp, Nat.cmp(0n, value), LT{}, compare_step_up(0n, value, digits_positive(quota, k, low, above, right_ok)))
+    case k Digits.NumberDigit{+low, +above} Digits.NumberZero{}:
+      +value = Laws.value(1n+quota, Digits.NumberDigit{low, above})
+      Equal.sym(Cmp, Nat.cmp(value, 0n), GT{}, compare_step_down(value, 0n, digits_positive(quota, k, low, above, left_ok)))
+    case 0n Digits.NumberDigit{low, above} Digits.NumberDigit{other, upper}:
+      Empty.absurd({Digits.cmp(Digits.NumberDigit{low, above}, Digits.NumberDigit{other, upper}) ==
+        Nat.cmp(Laws.value(1n+quota, Digits.NumberDigit{low, above}), Laws.value(1n+quota, Digits.NumberDigit{other, upper})) : Cmp},
+        N.false_true(left_ok))
+    case 1n++k Digits.NumberDigit{+low, +above} Digits.NumberDigit{+other, +upper}:
+      +base = {1n+quota : Nat}
+      +a = Laws.value(base, above)
+      +b = Laws.value(base, upper)
+      +av = Digits.digit_valid_at(base, above, low)
+      +bv = Digits.digit_valid_at(base, upper, other)
+      +ar = Digits.valid_through_at(base, k, above)
+      +br = Digits.valid_through_at(base, k, upper)
+      Equal.trans(Cmp, Digits.low_order(Digits.cmp(above, upper), low, other), Digits.low_order(Nat.cmp(a, b), low, other),
+        Nat.cmp(Wide.join(base, a, low), Wide.join(base, b, other)),
+        Equal.cong(Cmp, Cmp, order => Digits.low_order(order, low, other), Digits.cmp(above, upper), Nat.cmp(a, b),
+          Laws.codec_digits_compare_exact(quota, k, above, upper, E.and_right(av, ar, left_ok), E.and_right(bv, br, right_ok))),
+        Laws.codec_digits_packed_compare_exact(quota, a, b, low, other,
+          digit_bounded(quota, low, above, E.and_left(av, ar, left_ok)), digit_bounded(quota, other, upper, E.and_left(bv, br, right_ok))))
 
 def lifted_pair(+base: Nat, parts: Nat & Nat) ->
   {Laws.value(base, Digits.lift_pair(parts)) == Wide.collapse(base, parts) : Nat}:

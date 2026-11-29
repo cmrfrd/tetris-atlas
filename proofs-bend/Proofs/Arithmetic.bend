@@ -103,6 +103,14 @@ def le_refl(n: Nat) -> {Nat.is_le(n, n) == True{} : Bool}:
     case 0n: {==}
     case 1n+p: le_refl(p)
 
+def lt_succ_le(+left: Nat, +right: Nat, less: {Nat.is_lt(left, right) == True{} : Bool}) ->
+  {Nat.is_le(1n+left, right) == True{} : Bool}:
+  match left right:
+    case 0n 0n: less
+    case 0n 1n+k: zero_le(k)
+    case 1n+k 0n: less
+    case 1n+k 1n+r: lt_succ_le(k, r, less)
+
 def sub_le(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.sub(a, b), a) == True{} : Bool}:
   match a b:
     case 0n 0n: {==}

@@ -29,8 +29,9 @@ the count of labelled row histories, and that the rolling table
 represents those counts. Then lift the exact suffix count through
 the scalar and wide rank and select routines. The wide constructor
 uses short base-`2^37` counts and can construct every valid catalog
-key. Prove table-index and native limb bounds, exact comparison
-and borrow, scalar-count safety on short reachable suffixes,
+key. Prove table-index and native limb bounds, that reachable
+counts satisfy the checked comparison's digit validity premise,
+exact borrow, scalar-count safety on short reachable suffixes,
 and exact accounting on reachable prefixes. The geometric and
 unread-cell cutoffs, per-bit charge, live budget payment and restored
 balance across a step now check. Induct from the compiler's initial state

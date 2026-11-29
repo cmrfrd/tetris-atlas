@@ -115,6 +115,17 @@ law codec_digits_packed_compare_exact:
   {Digits.low_order(Nat.cmp(left_high, right_high), left_low, right_low) ==
     Nat.cmp(Radix.join(1n+quota, left_high, left_low), Radix.join(1n+quota, right_high, right_low)) : Cmp}
 
+# Guarantees: comparing valid wide numbers gives the same order as comparing their natural values.
+# Why it matters: wide decoding can use that order to choose an ID interval.
+law codec_digits_compare_exact:
+  for +quota: Nat
+  for +fuel: Nat
+  for +left: Digits.Number
+  for +right: Digits.Number
+  for +left_ok: {Digits.valid_through_at(1n+quota, fuel, left) == True{} : Bool}
+  for +right_ok: {Digits.valid_through_at(1n+quota, fuel, right) == True{} : Bool}
+  {Digits.cmp(left, right) == Nat.cmp(value(1n+quota, left), value(1n+quota, right)) : Cmp}
+
 # Guarantees: lifting a scalar count into the digit representation preserves its value.
 # Why it matters: short suffixes can use the native row transfer and return an exact wide count.
 law codec_digits_lift_exact:

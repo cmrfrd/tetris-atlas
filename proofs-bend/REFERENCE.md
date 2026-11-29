@@ -249,6 +249,10 @@ The [counting laws](Proofs/CodecCountingLaws.bend) show that an exact
 terminal count and an additive branch recurrence determine the count
 at every suffix. With exact suffix counts, rank and select return the
 same results as the full ordered reference tree, including rejection.
+Each prefix owns a consecutive range of IDs with one position per admitted
+completion. The zero-branch count sets the boundary inside that range.
+This lets a compact count provider represent the same ordering as the full
+tree without storing either the boards or their assigned IDs.
 
 `CodecArithmetic.initial(columns, rows)` builds a small reusable profile
 for the even-occupancy, zero-hole language. Pass it to
@@ -641,11 +645,12 @@ checks both maximal and alternating digit patterns at every factor
 through `2^14`. The remaining arithmetic bridge connects every
 reachable grouped loop call to the checked walk and relates the
 arithmetic to native word operations.
-Comparison and borrow laws and universal board-language
-correspondence remain open.
-The [packed order law](Proofs/CodecDigitsLaws.bend) handles one
-high part and one bounded low digit at any positive radix. This
-formalizes how disjoint consecutive ID intervals compare.
+Borrow and universal board-language correspondence remain open.
+The [packed and wide order laws](Proofs/CodecDigitsLaws.bend)
+formalize how disjoint consecutive ID intervals compare. A
+bounded low digit cannot reverse the order of distinct high
+parts. Induction applies that fact to complete wide values
+accepted by the validity check.
 
 ### Memoized structural compiler
 

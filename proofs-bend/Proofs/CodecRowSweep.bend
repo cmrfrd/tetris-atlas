@@ -206,14 +206,6 @@ def predecessor_rows(+rows: Nat, fits: {Nat.is_le(rows, 28n) == True{} : Bool}) 
     case 0n: {==}
     case 1n++k: N.le_left(k, Nat.sub(k, 0n), 27n, Equal.sym(Nat, Nat.sub(k, 0n), k, Factor.sub_zero(k)), fits)
 
-def strict_limit(+x: Nat, +y: Nat, less: {Nat.is_lt(x, y) == True{} : Bool}) ->
-  {Nat.is_le(1n+x, y) == True{} : Bool}:
-  match x y:
-    case 0n 0n: less
-    case 0n 1n+n: N.zero_le(n)
-    case 1n+k 0n: less
-    case 1n+k 1n+n: strict_limit(k, n, less)
-
 def table_by_bits(+g: Nat, +h: Nat, +r: Nat, +suffix: Nat, +cap: Nat, +modulus: Nat,
   group_ok: {Nat.is_le(Sweep.groups(suffix), Bits.word_range(g)) == True{} : Bool},
   cap_ok: {Nat.is_le(1n+cap, Bits.word_range(h)) == True{} : Bool},
@@ -239,7 +231,7 @@ def Laws.codec_row_sweep_tracked_table_bounded(rows, suffix, cap, modulus, rows_
   +a = Bits.word_range(5n)
   +b = Bits.word_range(9n)
   +width_ok = suffix_ok
-  cap_ok = N.le_trans(1n+cap, upper, b, strict_limit(cap, upper, tracked),
+  cap_ok = N.le_trans(1n+cap, upper, b, N.lt_succ_le(cap, upper, tracked),
     N.le_trans(upper, Nat.mul(14n, 27n), b, scale_bounds(width, height, 14n, 27n, width_ok, predecessor_rows(rows, rows_ok)), {==}))
   groups_ok = N.le_trans(groups, Nat.mul(14n, 2n), a, PackedOrder.mul_right(width, 14n, 2n, width_ok), {==})
   table_by_bits(5n, 9n, 2n, suffix, cap, modulus, groups_ok, cap_ok, modulus_ok)

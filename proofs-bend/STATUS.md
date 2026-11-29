@@ -597,6 +597,23 @@ verification needs the pinned Lean toolchain.
     at any positive radix for bounded low digits. All 29
     ordinary checks passed. Swapping the low-digit comparison
     fails the checker.
+20. Prove that the executable wide comparison agrees with
+    natural numeric order for every pair accepted by the
+    validity check at a positive radix. The
+    [comparison law](Proofs/CodecDigitsLaws.bend) reuses packed
+    order and descends through the digit chains. The production
+    validity check uses the native radix and eleven-digit limit.
+    All 29 ordinary checks and both native row-sweep suites passed.
+    Boundary witnesses crossed a digit boundary and rejected a redundant
+    zero. The checker rejected reversing the order of zero and a
+    positive number. The optional kernel check requires Lean 4.34.0.
+
+Compared with the pre-iteration baseline at `6471165f`, the final native
+wide binary retired 19.7% fewer instructions on the saturated 14×28 probe
+and 2.9% fewer on the saturated 12×28 probe. The 10×4 repeated-query,
+standard 10×20 and zero-hole 14×28 probes stayed within 0.1%. Each median
+uses six runs per revision with interleaved order. Median peak footprint
+differed by 16 KiB across the probes.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

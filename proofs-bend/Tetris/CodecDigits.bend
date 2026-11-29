@@ -148,19 +148,19 @@ def subtract(left: Number, right: Number, carry: Nat) -> Number:
     case NumberDigit{low, high} NumberDigit{other, upper}:
       spend(low, Nat.add(other, carry), next => subtract(high, upper, next))
 
-def digit_valid(more: Number, +low: Nat) -> Bool:
+def digit_valid_at(base: Nat, more: Number, +low: Nat) -> Bool:
   match more:
-    case NumberZero{}: Bool.and(Nat.is_lt(0n, low), Nat.is_lt(low, radix()))
-    case NumberDigit{lower, high}: Nat.is_lt(low, radix())
+    case NumberZero{}: Bool.and(Nat.is_lt(0n, low), Nat.is_lt(low, base))
+    case NumberDigit{lower, high}: Nat.is_lt(low, base)
 
-def valid_through(fuel: Nat, value: Number) -> Bool:
+def valid_through_at(+base: Nat, fuel: Nat, value: Number) -> Bool:
   match fuel value:
     case _ NumberZero{}: True{}
     case 0n NumberDigit{low, high}: False{}
-    case 1n+k NumberDigit{+low, +high}: Bool.and(digit_valid(high, low), valid_through(k, high))
+    case 1n+k NumberDigit{+low, +high}: Bool.and(digit_valid_at(base, high, low), valid_through_at(base, k, high))
 
 def canonical(value: Number) -> Bool:
-  valid_through(11n, value)
+  valid_through_at(radix(), 11n, value)
 
 def div_pair(upper: Number, parts: Nat & Nat) -> Number & Nat:
   (low, left) = parts
