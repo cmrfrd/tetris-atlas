@@ -9,6 +9,16 @@ def retreat(quota: Nat, residue: Nat) -> Nat:
     case 0n: quota
     case 1n+k: k
 
+def retreat_quotient(quotient: Nat, remainder: Nat) -> Nat:
+  match remainder:
+    case 0n: Nat.sub(quotient, 1n)
+    case 1n+k: quotient
+
+# The input pair represents a positive length at radix quota + 1.
+def previous_split(quota: Nat, parts: Nat & Nat) -> Nat & Nat:
+  (quotient, +remainder) = parts
+  (retreat_quotient(quotient, remainder), retreat(quota, remainder))
+
 def rewind(count: Nat, +quota: Nat, residue: Nat) -> Nat:
   match count:
     case 0n: residue

@@ -472,6 +472,15 @@ verification needs the pinned Lean toolchain.
    result follows by projecting the same proof. The checker rejected
    failing to decrement within a column and failing to borrow at
    the column boundary. All 29 ordinary check entries passed.
+4. Compare a native cursor carrying both coordinates with the
+   existing division-based cursor. Six interleaved runs per variant
+   preserved the checked counts and round trips across the 10×4
+   queries, standard 10×20, and the zero-hole and saturated 14×28
+   probes. Median retired instructions differed by at most 0.05%
+   and median peak memory footprint was identical. Keep the
+   smaller runtime cursor and share the decrement operation with
+   the proof library's existing remainder retreat. All 29 ordinary
+   checks passed, including both isolated decrement mutations being rejected.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
