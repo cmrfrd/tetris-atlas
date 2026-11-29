@@ -316,6 +316,10 @@ def low_bound(+n: Nat, +room: Nat, +done: Nat, +used: Nat, +quota: Nat, invarian
       low_bound(k, q, done, 1n+used, quota,
         Equal.trans(Nat, Nat.add(q, 1n+used), 1n+Nat.add(q, used), quota, N.add_succ(q, used), invariant))
 
+def division_remainder_fits(+quota: Nat, +value: Nat) ->
+  {Nat.is_le(Nat.mod.go(Nat.divmod(value, 1n+quota)), quota) == True{} : Bool}:
+  low_bound(value, quota, 0n, 0n, quota, N.add_zero(quota))
+
 def carry_low(base: Nat, pair: Nat & Nat) ->
   {Laws.low_limb(W.carry(base, pair)) == Nat.mod.go(pair) : Nat}:
   (q, r) = pair
@@ -325,7 +329,7 @@ def Laws.codec_wide_normalize_low_canonical(quota, high, value):
   +base = {1n+quota : Nat}
   %Equal.sym(Nat, Laws.low_limb(W.normalized_at(base, high, value)), Nat.mod(value, base),
     carry_low(high, Nat.divmod(value, base))) : {Nat.is_le(_, quota) == True{} : Bool}
-  low_bound(value, quota, 0n, 0n, quota, N.add_zero(quota))
+  division_remainder_fits(quota, value)
 
 def Laws.codec_wide_from_native_exact(quota, number):
   Laws.codec_wide_normalize_exact(quota, 0n, number)

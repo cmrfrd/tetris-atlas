@@ -35,7 +35,8 @@ and exact accounting on reachable prefixes. The geometric and
 unread-cell cutoffs, per-bit charge, live budget payment and restored
 balance across a step now check. Induct from the compiler's initial state
 to identify each reachable packed column with the consumed bits
-and its remaining length with the checked column decomposition.
+and show that adjacent cursor states follow the checked column
+decomposition as each cell is consumed.
 Relate the reconstructed row masks and residue to
 the same completion language. Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees

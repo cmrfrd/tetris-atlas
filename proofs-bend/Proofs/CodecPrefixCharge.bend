@@ -10,6 +10,7 @@ import ./Height.bend as Height
 import ./OccupancyDrop.bend as Drop
 import ./PotentialCount.bend as Order
 import ./CodecQuery.bend as Query
+import ./CodecWide.bend as Division
 import ./CodecPrefixChargeLaws.bend as Laws
 import ./Support.bend as Support
 import ../Tetris/Cells.bend as Cells
@@ -19,6 +20,12 @@ import ../Tetris/Game.bend as Game
 
 def Laws.codec_residual_split_remaining_exact(quota, suffix, after, fits):
   Packed.codec_packed_links_exact(quota, after, suffix, fits)
+
+def Laws.codec_residual_split_reconstructs(quota, length):
+  Division.division_exact(quota, length)
+
+def Laws.codec_residual_split_offset_fits(quota, length):
+  Division.division_remainder_fits(quota, length)
 
 def Laws.codec_residual_closes_column_exact(quota, suffix, after, fits):
   +rows = {1n+quota : Nat}

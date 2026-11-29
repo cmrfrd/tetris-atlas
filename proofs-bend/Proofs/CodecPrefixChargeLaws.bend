@@ -1,5 +1,6 @@
 import Base
 import ./CodecHoleBoundLaws.bend as Bound
+import ./CodecWide.bend as Division
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFactors.bend as Factors
@@ -17,6 +18,20 @@ law codec_residual_split_remaining_exact:
   for +after: Nat
   for fits: {Nat.is_le(after, quota) == True{} : Bool}
   {Residual.split_remaining(1n+quota, Nat.add(Nat.mul(suffix, 1n+quota), after)) == (suffix, after) : Nat & Nat}
+
+# Guarantees: every remaining length reconstructs exactly from the executable split.
+# Why it matters: the split represents the same length even for empty suffixes and exact column multiples.
+law codec_residual_split_reconstructs:
+  for +quota: Nat
+  for +length: Nat
+  {Division.collapse(1n+quota, Residual.split_remaining(1n+quota, length)) == length : Nat}
+
+# Guarantees: every executable split leaves fewer than one column of unread cells.
+# Why it matters: one plus the returned offset always lies within the height of the current column.
+law codec_residual_split_offset_fits:
+  for +quota: Nat
+  for +length: Nat
+  {Nat.is_le(Nat.mod.go(Residual.split_remaining(1n+quota, length)), quota) == True{} : Bool}
 
 # Guarantees: the streaming transition closes a column exactly when its current cell is the last cell of that column.
 # Why it matters: the completion updates can use the same geometry as the suffix counters.

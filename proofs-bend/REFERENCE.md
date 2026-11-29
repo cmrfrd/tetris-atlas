@@ -517,7 +517,10 @@ The sweep and factor counter use the quotient as the suffix width
 and one plus the remainder as the open height. The residual update
 closes the column on a zero remainder. The
 [geometry laws](Proofs/CodecPrefixChargeLaws.bend) check both results
-for any positive height and in-range offset.
+for any positive height and in-range offset. They also show that
+every remaining length splits into an in-range offset and a whole
+column count that reconstruct the length. This is the same quotient
+and remainder relationship used to unpack the digits of a wide ID.
 
 Each of two rolling layers has `2 × (suffix + 1) × (cap + 1) × modulus`
 logical counts, rounded up to a power of two. The factor of two

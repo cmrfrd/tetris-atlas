@@ -458,6 +458,13 @@ verification needs the pinned Lean toolchain.
    All 29 ordinary entries and the scalar, wide, and factored native
    suites passed. Median retired instructions differed by less than
    0.1% across the 10×4 query, 10×20 and 14×28 probes.
+2. Prove the split works for every remaining length at a positive
+   column height. Rejoining its result recovers the input exactly,
+   and the returned offset always fits inside a column.
+   The proofs reuse the same arithmetic as the wide ID digits.
+   All 29 ordinary check entries passed. Isolated negative controls
+   rejected dropping the whole-column count and returning an offset
+   that preserves the length while overflowing the current column.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
