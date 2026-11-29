@@ -339,8 +339,7 @@ with two holes, 6×6 with three holes and 9×5 with two holes. The
 last has 1,145,436,868 IDs and extends beyond the signed factored
 backend's native guard. The 10×4 audit rejected a scratch version
 that ignored holes in the first unfinished column. Universal
-suffix-count correspondence and support for keys exceeding 47
-cells remain open.
+suffix-count correspondence remains open.
 
 Six interleaved runs per mode measured 512 checked 10×4 two-hole
 round trips, including startup and construction. The row sweep took
@@ -349,6 +348,29 @@ inclusion–exclusion took 2.00 s at 1.69 MiB and the 7,260-coefficient
 cache took 0.08 s at 1.81 MiB. Skipping empty states and rejected
 writes before indexing reduced the row sweep's retired instructions
 by 7.3% from its first implementation.
+
+The [wide row sweep](Tetris/CodecRowSweepWide.bend) accepts the full
+catalog and stores counts beyond the 48-bit native word size. Three [digit laws](Proofs/CodecDigitsLaws.bend)
+check value-preserving addition, scaling, and scalar lifting.
+Removing an incoming carry was rejected by the ordinary checker.
+The native checks matched all 378 zero-hole capacities against
+the dedicated height codec. They checked 128 10×4 two-hole IDs
+against the memoized structural codec and checked wide round
+trips at 10×20 with two holes. The 14×28 saturated-cap count
+matched a separate parity calculation with 8,190 even and 8,192
+odd allowed row masks. It has a 391-bit capacity and round-trips
+ID `2^335` and the last ID. The 14×28 zero-hole probe also
+matched the reference capacity and checked IDs at and beyond
+the scalar boundary. Universal board-language correspondence
+and the machine-checked native bounds remain open.
+
+Six interleaved 10×4 two-hole runs per mode with 512 checked
+round trips measured a 0.225 s median for the hybrid wide
+constructor and 1.305 s when using limbs for every suffix. The
+scalar median was 0.23 s after sharing the transfer and 0.22 s
+before. Peak RSS for the hybrid was 1.80 MiB. An isolated 14×28
+saturated-cap probe completed construction and three checked
+round trips in 5.00 s at 1.81 MiB peak RSS.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
@@ -547,8 +569,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-five entries and two negative controls. The
-public index links 384 laws to their proof bodies across 38 subjects. The
+The ordinary Bend suite checks twenty-six entries and two negative controls. The
+public index links 387 laws to their proof bodies across 39 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

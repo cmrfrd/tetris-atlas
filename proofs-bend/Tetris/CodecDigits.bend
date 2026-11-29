@@ -1,0 +1,149 @@
+# Exact native counts and IDs. Digits are little-endian in base 2^37.
+# A row step multiplies by one small binomial factor at a time.
+import Base
+
+type Number is Data:
+  NumberZero{}
+  NumberDigit{low: Nat, high: Number}
+
+def radix() -> Nat:
+  Nat.mul(131072n, 1048576n)
+
+def single(low: Nat) -> Number:
+  match low:
+    case 0n: NumberZero{}
+    case 1n+k: NumberDigit{1n+k, NumberZero{}}
+
+def digit(low: Nat, high: Number) -> Number:
+  match low high:
+    case 0n NumberZero{}: NumberZero{}
+    case low high: NumberDigit{low, high}
+
+def lift_pair(parts: Nat & Nat) -> Number:
+  (high, low) = parts
+  digit(low, single(high))
+
+def from_nat_at(base: Nat, value: Nat) -> Number:
+  lift_pair(Nat.divmod(value, base))
+
+def from_nat(value: Nat) -> Number:
+  from_nat_at(radix(), value)
+
+def is_zero(value: Number) -> Bool:
+  match value:
+    case NumberZero{}: True{}
+    case NumberDigit{low, high}: False{}
+
+def link(parts: Nat & Nat, upper: Nat -> Number) -> Number:
+  (carry, low) = parts
+  digit(low, upper(carry))
+
+def add_carry(+base: Nat, left: Number, right: Number, carry: Nat) -> Number:
+  match left right:
+    case NumberZero{} NumberZero{}: single(carry)
+    case NumberDigit{low, high} NumberZero{}:
+      link(Nat.divmod(Nat.add(low, carry), base), next => add_carry(base, high, NumberZero{}, next))
+    case NumberZero{} NumberDigit{low, high}:
+      link(Nat.divmod(Nat.add(low, carry), base), next => add_carry(base, NumberZero{}, high, next))
+    case NumberDigit{low, high} NumberDigit{other, upper}:
+      link(Nat.divmod(Nat.add(Nat.add(low, other), carry), base), next => add_carry(base, high, upper, next))
+
+def add_at(base: Nat, left: Number, right: Number) -> Number:
+  match left right:
+    case NumberZero{} r: r
+    case l NumberZero{}: l
+    case NumberDigit{a, high} NumberDigit{b, upper}:
+      add_carry(base, NumberDigit{a, high}, NumberDigit{b, upper}, 0n)
+
+def add(left: Number, right: Number) -> Number:
+  add_at(radix(), left, right)
+
+def scale_carry(+base: Nat, +factor: Nat, value: Number, carry: Nat) -> Number:
+  match value:
+    case NumberZero{}: single(carry)
+    case NumberDigit{low, high}:
+      link(Nat.divmod(Nat.add(Nat.mul(factor, low), carry), base), next => scale_carry(base, factor, high, next))
+
+def scale_at(base: Nat, factor: Nat, value: Number) -> Number:
+  match factor:
+    case 0n: NumberZero{}
+    case 1n: value
+    case 2n+k: scale_carry(base, 2n+k, value, 0n)
+
+def scale(factor: Nat, value: Number) -> Number:
+  scale_at(radix(), factor, value)
+
+def low_order(above: Cmp, left: Nat, right: Nat) -> Cmp:
+  match above:
+    case EQ{}: Nat.cmp(left, right)
+    case other: other
+
+def cmp(left: Number, right: Number) -> Cmp:
+  match left right:
+    case NumberZero{} NumberZero{}: EQ{}
+    case NumberZero{} NumberDigit{low, high}: LT{}
+    case NumberDigit{low, high} NumberZero{}: GT{}
+    case NumberDigit{a, left} NumberDigit{b, right}: low_order(cmp(left, right), a, b)
+
+def lt(left: Number, right: Number) -> Bool:
+  Cmp.is_lt(cmp(left, right))
+
+def subtract_digit(borrow: Bool, low: Nat, used: Nat, next: Nat -> Number) -> Number:
+  match borrow:
+    case False{}: digit(Nat.sub(low, used), next(0n))
+    case True{}: digit(Nat.sub(Nat.add(radix(), low), used), next(1n))
+
+def spend(+low: Nat, +used: Nat, next: Nat -> Number) -> Number:
+  subtract_digit(Nat.is_lt(low, used), low, used, next)
+
+# Precondition: the two operands are canonical and left is at least right.
+def subtract(left: Number, right: Number, carry: Nat) -> Number:
+  match left right:
+    case NumberZero{} _: NumberZero{}
+    case NumberDigit{low, high} NumberZero{}:
+      spend(low, carry, next => subtract(high, NumberZero{}, next))
+    case NumberDigit{low, high} NumberDigit{other, upper}:
+      spend(low, Nat.add(other, carry), next => subtract(high, upper, next))
+
+def digit_valid(more: Number, +low: Nat) -> Bool:
+  match more:
+    case NumberZero{}: Bool.and(Nat.is_lt(0n, low), Nat.is_lt(low, radix()))
+    case NumberDigit{lower, high}: Nat.is_lt(low, radix())
+
+def valid_through(fuel: Nat, value: Number) -> Bool:
+  match fuel value:
+    case _ NumberZero{}: True{}
+    case 0n NumberDigit{low, high}: False{}
+    case 1n+k NumberDigit{+low, +high}: Bool.and(digit_valid(high, low), valid_through(k, high))
+
+def canonical(value: Number) -> Bool:
+  valid_through(11n, value)
+
+def div_pair(upper: Number, parts: Nat & Nat) -> Number & Nat:
+  (low, left) = parts
+  (digit(low, upper), left)
+
+def div_ten_limb(low: Nat, above: Number & Nat) -> Number & Nat:
+  (high, rem) = above
+  div_pair(high, Nat.divmod(Nat.add(Nat.mul(rem, radix()), low), 10n))
+
+def div_ten(value: Number) -> Number & Nat:
+  match value:
+    case NumberZero{}: (NumberZero{}, 0n)
+    case NumberDigit{low, high}: div_ten_limb(low, div_ten(high))
+
+def show_next(prefix: String, step: Number & Nat, next: String -> Number -> String) -> String:
+  (rest, digit) = step
+  next(SCon{Chr{U32.from_nat(Nat.add(48n, digit))}, prefix}, rest)
+
+def show_digits(fuel: Nat, prefix: String, value: Number) -> String:
+  match fuel value:
+    case 0n _: prefix
+    case _ NumberZero{}: prefix
+    case 1n+k NumberDigit{low, high}:
+      show_next(prefix, div_ten(NumberDigit{low, high}), p => r => show_digits(k, p, r))
+
+def show(value: Number) -> String:
+  match value:
+    case NumberZero{}: "0"
+    case NumberDigit{low, high}: show_digits(124n, "", NumberDigit{low, high})

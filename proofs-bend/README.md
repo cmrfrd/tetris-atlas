@@ -32,7 +32,8 @@ receipts offline.
 
 `make -C proofs-bend codec-factored` runs the algebraic board-codec probes.
 `make -C proofs-bend codec-row-sweep` checks the rolling row-count backend
-against the structural codec.
+against the structural codec. `make -C proofs-bend codec-row-sweep-wide`
+also checks IDs beyond the native word size.
 The [codec reference](REFERENCE.md#factored-codec-without-a-board-table)
 describes the constructor, supported keys and proof status.
 `make test` adds two small negative controls. Optional `make verdict` requests

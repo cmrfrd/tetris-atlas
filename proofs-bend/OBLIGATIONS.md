@@ -16,7 +16,7 @@ board for every legal sequence of seven-piece bags.
 | Certificate soundness at scale | Keep producer and checker separate. Bind exact inputs, all moves, all draw branches, endpoints and output bytes. UNKNOWN or capped work cannot certify a negative. |
 | Independent kernel check | Run the optional `make verdict` backend on the current proof closure. Ordinary Bend checking is a distinct result. |
 | Scalable board codec | Prove universal modular height rank/select equivalence and the count bounds for guarded native construction. Prove that every successful packed image replay gives exact rank and select, establish builder acceptance under explicit size bounds, and add a checked byte-level interchange format. Extend the wide representation to positive-hole keys, verify the wide query path and its native bounds, unify the positive-hole and zero-hole builders, and resolve the independent kernel export of the generic exact-count premise. |
-| Compact algebraic board codec | Bind a valid configuration once to construct dense encode and decode functions, with an explicit memory bound and no board enumeration. Use the checked binomial weights and cache transparency to prove that required and forbidden masks, reconstructed prefixes, and the column convolution count exactly the residual board language. Prove the native arithmetic bounds. Assess sparse tables and faster queries across the supported shape range. Extend exact arithmetic and construction coverage to every catalog key. |
+| Compact algebraic board codec | Bind a valid configuration once to construct dense encode and decode functions, with an explicit memory bound and no board enumeration. Use the checked binomial weights and cache transparency to prove that required and forbidden masks, reconstructed prefixes, and the column convolution count exactly the residual board language. Prove the native arithmetic bounds. Assess sparse tables and faster queries across the supported shape range. Verify exact arithmetic and construction across the catalog. |
 | Board codec correspondence | Prove the streaming structural rule agrees generally with the original Bend predicate. Add the remaining Rust exclusions and prove raw-board packing and exact Rust rank agreement. Keep reachability and snapshot compatibility explicit. |
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 
@@ -27,12 +27,14 @@ each reachable column-major prefix reconstructs the intended
 masks and remaining budgets, that grouped transfer preserves
 the count of labelled row histories, and that the rolling table
 represents those counts. Then lift the exact suffix count through
-the existing rank and select combinators. To cover every catalog
-key, prove a native bound for table indices and extend the count
-arithmetic well beyond two native limbs. Eleven base-`2^37` limbs
-would cover the conservative `2^392` assignment bound. Each
-binomial factor is at most `C(13, 6) = 1,716`, so multiplying
-one factor at a time leaves room for carry in a 48-bit word.
+the scalar and wide rank and select routines. The wide constructor
+uses short base-`2^37` counts and can construct every valid catalog
+key. Prove table-index and native limb bounds, exact comparison
+and borrow, scalar-count safety on short reachable suffixes,
+and the saturated hole-cap shortcut. Under that shortcut,
+individual rows require only the higher-occupancy flag and cell
+residue. Counting each row's free cells directly could also remove
+the started-column axis for those queries.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

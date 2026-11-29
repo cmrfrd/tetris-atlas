@@ -1,0 +1,94 @@
+# The row-sweep constructor for the entire catalog. The transfer is shared
+# with the scalar backend. Only count arithmetic and ID routing differ.
+import Base
+import ./CodecCatalog.bend as Catalog
+import ./CodecDigits.bend as Digits
+import ./CodecResidual.bend as Residual
+import ./CodecRowSweep.bend as Sweep
+
+def count_using(scalar: Bool, rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Digits.Number:
+  match scalar:
+    case True{}: Digits.from_nat(Sweep.count(rules, remaining, state))
+    case False{}:
+      Sweep.count_with(~Digits.Number, ~Digits.add, ~Digits.scale, ~Digits.is_zero, ~Digits.from_nat, rules, remaining, state)
+
+def count(rules: Residual.Rules, +remaining: Nat, state: Residual.State) -> Digits.Number:
+  count_using(Nat.is_le(remaining, 47n), rules, remaining, state)
+
+def mass(remaining: Nat, cursor: Sweep.Cursor) -> Digits.Number:
+  Sweep.Cursor{rules, state} = cursor
+  count(rules, remaining, state)
+
+def leaf_rank(valid: Bool) -> Maybe<&2, Digits.Number>:
+  match valid:
+    case False{}: None{}
+    case True{}: Some{Digits.NumberZero{}}
+
+def offset(weight: Digits.Number, rank: Maybe<&2, Digits.Number>) -> Maybe<&2, Digits.Number>:
+  match rank:
+    case None{}: None{}
+    case Some{id}: Some{Digits.add(weight, id)}
+
+def rank(+n: Nat, +cursor: Sweep.Cursor, word: Word(n)) -> Maybe<&2, Digits.Number>:
+  match n word:
+    case 0n WNil{}: leaf_rank(Sweep.accepts(cursor))
+    case 1n+k WCon{False{}, tail}: rank(k, Sweep.step(k, cursor, False{}), tail)
+    case 1n++k WCon{True{}, tail}:
+      offset(mass(k, Sweep.step(k, cursor, False{})), rank(k, Sweep.step(k, cursor, True{}), tail))
+
+def leaf_select(inside: Bool) -> Maybe<&2, Word(0n)>:
+  match inside:
+    case False{}: None{}
+    case True{}: Some{WNil{}}
+
+def prepend(-n: Nat, bit: Bool, rest: Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
+  match rest:
+    case None{}: None{}
+    case Some{word}: Some{WCon{bit, word}}
+
+def branch(-n: Nat, inside_left: Bool, id: Digits.Number, left: Digits.Number,
+  zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
+  match inside_left:
+    case True{}: prepend(n, False{}, zero(id))
+    case False{}: prepend(n, True{}, one(Digits.subtract(id, left, 0n)))
+
+def choose(-n: Nat, +id: Digits.Number, +left: Digits.Number,
+  zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
+  branch(n, Digits.lt(id, left), id, left, zero, one)
+
+def select(+n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  match n:
+    case 0n: leaf_select(Bool.and(Digits.is_zero(id), Sweep.accepts(cursor)))
+    case 1n++k:
+      +zero = Sweep.step(k, cursor, False{})
+      choose(k, id, mass(k, zero), i => select(k, zero, i), i => select(k, Sweep.step(k, cursor, True{}), i))
+
+type Codec<-key: Catalog.Key> is Data:
+  WidePlan{initial: Sweep.Cursor, size: Digits.Number}
+
+def compile_if(+key: Catalog.Key, valid: Bool) -> Maybe<&2, Codec<key>>:
+  match valid:
+    case False{}: None{}
+    case True{}:
+      +initial = {Sweep.Cursor{Residual.rules(key), Residual.initial(key)} : Sweep.Cursor}
+      Some{WidePlan{initial, mass(Catalog.width(key), initial)}}
+
+def compile(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_if(key, Catalog.valid(key))
+
+def capacity(-key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
+  WidePlan{initial, size} = codec
+  size
+
+def encode(key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
+  WidePlan{initial, size} = codec
+  rank(Catalog.width(key), initial, word)
+
+def decode_if(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
+  match allowed:
+    case False{}: None{}
+    case True{}: select(n, cursor, id)
+
+def decode(key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
+  WidePlan{initial, size} = codec
+  decode_if(Catalog.width(key), initial, id, Bool.and(Digits.canonical(id), Digits.lt(id, size)))
