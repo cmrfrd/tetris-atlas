@@ -43,8 +43,8 @@ partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
 The split multiplier checks both stage bounds and the outgoing
 carry. The unrestricted row loop's weights are bounded at widths
-through 14. Connect that width bound to every live query, prove
-the grouped transfer's factor bound, and relate the arithmetic
+through 14, and a valid in-range nonempty query fits that width.
+Prove the grouped transfer's factor bound and relate the arithmetic
 model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every

@@ -522,6 +522,16 @@ verification needs the pinned Lean toolchain.
    through 14. The budget holds for arbitrary row flags and
    moduli. The checker rejected doubling a deposit. All 29
    ordinary checks passed.
+10. Tie the row-weight budget to the catalog query width.
+    The [suffix law](Proofs/CodecPrefixChargeLaws.bend) proves
+    at most thirteen untouched columns for every valid key
+    and in-range nonempty query. A boundary witness reaches
+    thirteen on a 14-column board and produces fourteen one
+    cell beyond the range. All 29 ordinary checks passed.
+    An isolated profile precomputation matched the benchmark
+    counts. It reduced retired instructions by 3.5% on saturated
+    14×28 and raised them by about 1% on saturated 12×28 and
+    the standard and zero-hole probes. Keep the existing loop.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

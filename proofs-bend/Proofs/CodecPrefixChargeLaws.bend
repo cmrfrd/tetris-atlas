@@ -3,6 +3,7 @@ import ./CodecFactorOrderLaws.bend as Position
 import ./CodecHoleBoundLaws.bend as Bound
 import ./CodecWide.bend as Division
 import ../Tetris/Cells.bend as Cells
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecResidual.bend as Residual
@@ -33,6 +34,19 @@ law codec_residual_split_offset_fits:
   for +quota: Nat
   for +length: Nat
   {Nat.is_le(Nat.mod.go(Residual.split_remaining(1n+quota, length)), quota) == True{} : Bool}
+
+def catalog_suffix(key: Catalog.Key, after_cell: Nat) -> Nat:
+  Catalog.CodecKey{game, rows, holes} = key
+  Nat.div.go(Residual.split_remaining(rows, after_cell))
+
+# Guarantees: any nonempty query within a valid catalog board has at most thirteen complete untouched columns.
+# Why it matters: the current cell already occupies one column of a board at most fourteen columns wide.
+law codec_residual_catalog_suffix_bounded:
+  for +key: Catalog.Key
+  for +after_cell: Nat
+  for valid: {Catalog.valid(key) == True{} : Bool}
+  for fits: {Nat.is_le(1n+after_cell, Catalog.width(key)) == True{} : Bool}
+  {Nat.is_le(catalog_suffix(key, after_cell), 13n) == True{} : Bool}
 
 # Guarantees: decrementing a positive length's column split gives exactly the split of the shortened length.
 # Why it matters: a codec cursor can update its column position as it consumes a cell.

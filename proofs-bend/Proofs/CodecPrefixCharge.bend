@@ -1,12 +1,16 @@
 import Base
 import ./Arithmetic.bend as N
 import ./Bits.bend as Bits
+import ./CodecConvolution.bend as Conv
+import ./CodecDigits.bend as Digits
 import ./CodecFactorOrder.bend as FactorOrder
+import ./CodecFreeRows.bend as FreeProof
 import ./CodecHoleBound.bend as HoleBound
 import ./CodecHoleBoundLaws.bend as Bound
 import ./CodecPacked.bend as PackedProof
 import ./CodecPackedLaws.bend as Packed
 import ./Count.bend as Count
+import ./Equality.bend as E
 import ./Height.bend as Height
 import ./OccupancyDrop.bend as Drop
 import ./PotentialCount.bend as Order
@@ -15,6 +19,7 @@ import ./CodecWide.bend as Division
 import ./CodecPrefixChargeLaws.bend as Laws
 import ./Support.bend as Support
 import ../Tetris/Cells.bend as Cells
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
@@ -27,6 +32,28 @@ def Laws.codec_residual_split_reconstructs(quota, length):
 
 def Laws.codec_residual_split_offset_fits(quota, length):
   Division.division_remainder_fits(quota, length)
+
+def catalog_columns_fit(+columns: Nat, +playable: Nat, +rows: Nat, holes: Nat,
+  valid: {Catalog.valid(Catalog.CodecKey{Catalog.Dimensions{columns, playable}, rows, holes}) == True{} : Bool}) ->
+  {Nat.is_le(columns, 14n) == True{} : Bool}:
+  +rows_fit = Bool.and(Nat.is_le(2n, rows), Bool.and(Nat.is_le(rows, playable), Nat.is_le(playable, 28n)))
+  +width_fit = Nat.is_le(columns, 14n)
+  E.and_left(width_fit, rows_fit, E.and_right(Nat.is_le(1n, columns), Bool.and(width_fit, rows_fit), valid))
+
+def Laws.codec_residual_catalog_suffix_bounded(key, after_cell, valid, fits):
+  match key:
+    case Catalog.CodecKey{Catalog.Dimensions{0n, playable}, rows, holes}:
+      Empty.absurd({Nat.is_le(Nat.div(after_cell, rows), 13n) == True{} : Bool}, N.false_true(fits))
+    case Catalog.CodecKey{Catalog.Dimensions{1n+columns, playable}, 0n, holes}:
+      Empty.absurd({Nat.is_le(Nat.div(after_cell, 0n), 13n) == True{} : Bool},
+        N.false_true(FreeProof.replace_limit(1n+after_cell, Nat.mul(1n+columns, 0n), 0n, Conv.mul_zero(1n+columns), fits)))
+    case Catalog.CodecKey{Catalog.Dimensions{1n++columns, playable}, 1n++rows, holes}:
+      +base = {1n+rows : Nat}
+      +tail = Nat.div.go(Residual.split_remaining(base, after_cell))
+      N.le_trans(tail, columns, 13n,
+        Digits.bounded_quotient(base, columns, after_cell, Residual.split_remaining(base, after_cell),
+          Laws.codec_residual_split_reconstructs(rows, after_cell), fits),
+        catalog_columns_fit(1n+columns, playable, base, holes, valid))
 
 def Laws.codec_residual_previous_split_exact(quota, length):
   FactorOrder.division_previous(quota, length)
