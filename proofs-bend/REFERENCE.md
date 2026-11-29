@@ -239,6 +239,15 @@ The CSV records each drawn ID and whether a parent was found at cap 4,
 only at cap 20, or at neither. The empty board has a separate result.
 The `smoke` argument runs 64 draws.
 
+The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
+gapped column's unread slots as an upper group and a lower group.
+If exactly two holes are needed and one must fall in the upper group,
+count pairs with both holes in the upper group plus the product of
+the group sizes. The checked recurrence counts the same pairs by
+their higher hole. At the 20-row root the groups contain three and
+sixteen slots. This law covers the hole-mask arithmetic for an
+exclusion provider.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root
@@ -895,6 +904,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Isolated cap hole counts | [CodecCapGapLaws](Proofs/CodecCapGapLaws.bend) | [CodecCapGap](Proofs/CodecCapGap.bend) |
 | Codec reachability exclusions | [CodecReachabilityLaws](Proofs/CodecReachabilityLaws.bend) | [CodecReachability](Proofs/CodecReachability.bend) |
 | Streaming prefix charges | [CodecPrefixChargeLaws](Proofs/CodecPrefixChargeLaws.bend) | [CodecPrefixCharge](Proofs/CodecPrefixCharge.bend) |
 | Codec hole bounds and cap erasure | [CodecHoleBoundLaws](Proofs/CodecHoleBoundLaws.bend) | [CodecHoleBound](Proofs/CodecHoleBound.bend) |

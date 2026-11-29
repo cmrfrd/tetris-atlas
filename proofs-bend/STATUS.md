@@ -130,6 +130,18 @@ cover the capped-history premise.
    The ordinary suite, native controls, and a deliberate missing-action
    mutation checked as expected.
 
+3. Prove the hole-mask factor for an isolated pair of height-20
+   columns. Choosing two holes with at least one of them in the three
+   rows below the top gives 51 masks. The
+   [pair-count law](Proofs/CodecCapGapLaws.bend) equates grouping pairs
+   by upper-only and mixed choices with counting by the higher hole.
+   There are 72 ordered nonadjacent column pairs and 3,672 candidate
+   boards. The native scan ruled out all 122 distinct probes that varied
+   each axis independently. The full cross-product scan is separate.
+   The counting factor runs without a board table. All 31 ordinary
+   checks passed, and the checker rejected dropping the upper-only
+   pair term.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
