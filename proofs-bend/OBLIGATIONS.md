@@ -44,8 +44,9 @@ with the grouped transfer whenever the cap cutoff holds.
 The split multiplier checks both stage bounds and the outgoing
 carry. The unrestricted row loop's weights are bounded at widths
 through 14, and a valid in-range nonempty query fits that width.
-Prove the grouped transfer's factor bound and relate the arithmetic
-model to native word operations.
+The binomial factors are bounded for groups up to thirteen cells.
+Prove that the grouped loops maintain those group sizes and exact
+weights, then relate the arithmetic model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

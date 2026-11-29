@@ -47,6 +47,68 @@ def Laws.codec_binomial_total_exact(free):
         Q.sum_exact(sum, sum, power, Nat.add(power, 0n), exact,
           Equal.trans(Nat, sum, power, Nat.add(power, 0n), exact, Equal.sym(Nat, Nat.add(power, 0n), power, N.add_zero(power)))))
 
+def grow_one(+picked: Nat, +spare: Nat) -> {Nat.is_le(Laws.choices(picked, spare), Laws.choices(picked, 1n+spare)) == True{} : Bool}:
+  match picked:
+    case 0n: {==}
+    case 1n++k: Wide.le_right_term(Laws.choices(k, 1n+spare), Laws.choices(1n+k, spare))
+
+def grow_spare(+extra: Nat, +picked: Nat, +spare: Nat) ->
+  {Nat.is_le(Laws.choices(picked, spare), Laws.choices(picked, Nat.add(extra, spare))) == True{} : Bool}:
+  match extra:
+    case 0n: N.le_refl(Laws.choices(picked, spare))
+    case 1n++k:
+      +middle = Nat.add(k, spare)
+      N.le_trans(Laws.choices(picked, spare), Laws.choices(picked, middle), Laws.choices(picked, 1n+middle),
+        grow_spare(k, picked, spare), grow_one(picked, middle))
+
+def rebuild_spare(+smaller: Nat, +larger: Nat, fits: {Nat.is_le(smaller, larger) == True{} : Bool}) ->
+  {Nat.add(Nat.sub(larger, smaller), smaller) == larger : Nat}:
+  match smaller larger:
+    case 0n 0n: {==}
+    case 0n 1n+k: N.add_zero(1n+k)
+    case 1n+k 0n: Empty.absurd({Nat.add(Nat.sub(0n, 1n+k), 1n+k) == 0n : Nat}, N.false_true(fits))
+    case 1n++k 1n++n:
+      +gap = Nat.sub(n, k)
+      Equal.trans(Nat, Nat.add(gap, 1n+k), 1n+Nat.add(gap, k), 1n+n, N.add_succ(gap, k),
+        Equal.cong(Nat, Nat, total => 1n+total, Nat.add(gap, k), n, rebuild_spare(k, n, fits)))
+
+def wider_coefficient(+picked: Nat, +smaller: Nat, +larger: Nat, fits: {Nat.is_le(smaller, larger) == True{} : Bool}) ->
+  {Nat.is_le(Laws.choices(picked, smaller), Laws.choices(picked, larger)) == True{} : Bool}:
+  +extra = Nat.sub(larger, smaller)
+  N.le_right(Laws.choices(picked, smaller), Laws.choices(picked, Nat.add(extra, smaller)), Laws.choices(picked, larger),
+    Equal.cong(Nat, Nat, rest => Laws.choices(picked, rest), Nat.add(extra, smaller), larger, rebuild_spare(smaller, larger, fits)),
+    grow_spare(extra, picked, smaller))
+
+def largest_diagonal(+picked: Nat, fits: {Nat.is_le(picked, 13n) == True{} : Bool}) ->
+  {Nat.is_le(Laws.choices(picked, Nat.sub(13n, picked)), 1716n) == True{} : Bool}:
+  match picked:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n: {==}
+    case 3n: {==}
+    case 4n: {==}
+    case 5n: {==}
+    case 6n: {==}
+    case 7n: {==}
+    case 8n: {==}
+    case 9n: {==}
+    case 10n: {==}
+    case 11n: {==}
+    case 12n: {==}
+    case 13n: {==}
+    case 14n+k: Empty.absurd({Nat.is_le(Laws.choices(14n+k, Nat.sub(13n, 14n+k)), 1716n) == True{} : Bool}, N.false_true(fits))
+
+def Laws.codec_binomial_catalog_factor_bounded(picked, spare, width_ok):
+  +remaining = Nat.sub(13n, picked)
+  +possible = Nat.add(picked, spare)
+  +width_ok_flipped = N.le_left(possible, Nat.add(spare, picked), 13n, N.add_comm(picked, spare), width_ok)
+  N.le_trans(Laws.choices(picked, spare), Laws.choices(picked, remaining), 1716n,
+    wider_coefficient(picked, spare, remaining, N.le_sub(picked, 13n, spare, width_ok_flipped)),
+    largest_diagonal(picked, N.le_trans(picked, Nat.add(spare, picked), 13n, Wide.le_right_term(spare, picked), width_ok_flipped)))
+
+def Laws.codec_binomial_catalog_factor_attained():
+  {==}
+
 def overflow_table(+n: Nat) -> Board.Table<n>:
   Count.expand(~Laws.HoleChoice, ~Laws.pick_step, ~Laws.pick_done, n, Laws.PickOverflow{})
 

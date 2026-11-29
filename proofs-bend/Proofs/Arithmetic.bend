@@ -115,6 +115,11 @@ def le_left(+a: Nat, +b: Nat, +c: Nat, eq: {a == b : Nat}, proof: {Nat.is_le(a, 
   %eq : {Nat.is_le(_, c) == True{} : Bool}
   proof
 
+def le_right(+a: Nat, +b: Nat, +c: Nat, eq: {b == c : Nat}, proof: {Nat.is_le(a, b) == True{} : Bool}) ->
+  {Nat.is_le(a, c) == True{} : Bool}:
+  %eq : {Nat.is_le(a, _) == True{} : Bool}
+  proof
+
 def le_sub(+b: Nat, +c: Nat, +a: Nat, proof: {Nat.is_le(Nat.add(a, b), c) == True{} : Bool}) ->
   {Nat.is_le(a, Nat.sub(c, b)) == True{} : Bool}:
   match b c:

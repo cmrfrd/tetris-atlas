@@ -4,7 +4,6 @@ import ./Bits.bend as Bits
 import ./CodecConvolution.bend as Conv
 import ./CodecDigits.bend as Digits
 import ./CodecFactorOrder.bend as FactorOrder
-import ./CodecFreeRows.bend as FreeProof
 import ./CodecHoleBound.bend as HoleBound
 import ./CodecHoleBoundLaws.bend as Bound
 import ./CodecPacked.bend as PackedProof
@@ -46,7 +45,7 @@ def Laws.codec_residual_catalog_suffix_bounded(key, after_cell, valid, fits):
       Empty.absurd({Nat.is_le(Nat.div(after_cell, rows), 13n) == True{} : Bool}, N.false_true(fits))
     case Catalog.CodecKey{Catalog.Dimensions{1n+columns, playable}, 0n, holes}:
       Empty.absurd({Nat.is_le(Nat.div(after_cell, 0n), 13n) == True{} : Bool},
-        N.false_true(FreeProof.replace_limit(1n+after_cell, Nat.mul(1n+columns, 0n), 0n, Conv.mul_zero(1n+columns), fits)))
+        N.false_true(N.le_right(1n+after_cell, Nat.mul(1n+columns, 0n), 0n, Conv.mul_zero(1n+columns), fits)))
     case Catalog.CodecKey{Catalog.Dimensions{1n++columns, playable}, 1n++rows, holes}:
       +base = {1n+rows : Nat}
       +tail = Nat.div.go(Residual.split_remaining(base, after_cell))

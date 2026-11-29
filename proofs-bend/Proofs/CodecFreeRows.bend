@@ -104,11 +104,6 @@ def sum_budget(+head: Nat, +tail: Nat, +mass: Nat) ->
       Equal.cong(Nat, Nat, n => Nat.add(n, mass), Nat.add(right, left), total,
         Equal.sym(Nat, total, Nat.add(right, left), Wide.mul_right_sum(2n, head, tail)))))
 
-def replace_limit(+actual: Nat, +limit: Nat, +new: Nat, eq: {limit == new : Nat},
-  fits: {Nat.is_le(actual, limit) == True{} : Bool}) -> {Nat.is_le(actual, new) == True{} : Bool}:
-  %eq : {Nat.is_le(actual, _) == True{} : Bool}
-  fits
-
 def coefficients_bound(+spare: Nat, +chosen: Nat, +width: Nat, +modulus: Nat, +row: Free.Row, +values: Free.Bins<Nat>) ->
   {Nat.is_le(Laws.total_weight(Laws.exact_coefficients(spare, chosen, width, modulus, row, values)),
     Nat.add(Nat.mul(2n, Binomial.suffix_weight(spare, chosen)), Laws.total_weight(values))) == True{} : Bool}:
@@ -116,7 +111,7 @@ def coefficients_bound(+spare: Nat, +chosen: Nat, +width: Nat, +modulus: Nat, +r
     case 0n:
       +w = Binomial.choices(chosen, 0n)
       +initial = Laws.total_weight(values)
-      replace_limit(Laws.total_weight(Free.nonempty(width, modulus, chosen, w, row, values)),
+      N.le_right(Laws.total_weight(Free.nonempty(width, modulus, chosen, w, row, values)),
         Nat.add(w, Nat.add(w, initial)), Nat.add(Nat.mul(2n, w), initial), twice_plus(w, initial),
         row_bound(width, modulus, chosen, w, row, values))
     case 1n++k:
@@ -129,7 +124,7 @@ def coefficients_bound(+spare: Nat, +chosen: Nat, +width: Nat, +modulus: Nat, +r
       +end = Laws.total_weight(Laws.exact_coefficients(k, 1n+chosen, width, modulus, row, next))
       +small = Nat.add(w, Nat.add(w, initial))
       +goal = Nat.add(Nat.mul(2n, Nat.add(w, rest)), initial)
-      replace_limit(end, Nat.add(future, small), goal, sum_budget(w, rest, initial),
+      N.le_right(end, Nat.add(future, small), goal, sum_budget(w, rest, initial),
         N.le_trans(end, Nat.add(future, start), Nat.add(future, small), coefficients_bound(k, 1n+chosen, width, modulus, row, next),
           Order.add_left(future, start, small, row_bound(width, modulus, chosen, w, row, values))))
 
@@ -145,13 +140,13 @@ def Laws.codec_free_row_total_weight_bounded(suffix, modulus, row):
   +proof = Laws.codec_free_row_coefficients_exact(suffix, 0n, width, modulus, row, bins)
   N.le_left(mass, Laws.total_weight(executable), target,
     Equal.cong(Free.Bins<Nat>, Nat, Laws.total_weight, spec, executable, Equal.sym(Free.Bins<Nat>, executable, spec, proof)),
-    replace_limit(mass, Nat.add(limit, 0n), target,
+    N.le_right(mass, Nat.add(limit, 0n), target,
       Equal.trans(Nat, Nat.add(limit, 0n), limit, target, N.add_zero(limit),
         Equal.cong(Nat, Nat, n => Nat.mul(2n, n), total, Nat.pow(2n, suffix), Binomial.codec_binomial_total_exact(suffix))),
       coefficients_bound(suffix, 0n, width, modulus, row, bins)))
 
 def head_within(+head: Nat, +tail: Nat) -> {Nat.is_le(head, Nat.add(head, tail)) == True{} : Bool}:
-  replace_limit(head, Nat.add(tail, head), Nat.add(head, tail), N.add_comm(tail, head), Wide.le_right_term(tail, head))
+  N.le_right(head, Nat.add(tail, head), Nat.add(head, tail), N.add_comm(tail, head), Wide.le_right_term(tail, head))
 
 def with_prefix(+actual: Nat, +prefix: Nat, +tail: Nat, within: {Nat.is_le(actual, tail) == True{} : Bool}) ->
   {Nat.is_le(actual, Nat.add(prefix, tail)) == True{} : Bool}:

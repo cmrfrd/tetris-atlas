@@ -602,6 +602,10 @@ and the proof that the row sweep counts the reference language.
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies
 one binomial factor at a time, bounded by `C(13, 6) = 1,716`.
+The [binomial laws](Proofs/CodecBinomialLaws.bend) prove this
+is the exact maximum for any group of at most thirteen untouched
+cells. They lift smaller groups to the widest Pascal row using
+monotonicity in the number of spare cells.
 A normalized limb multiplied by such a factor, plus its carry,
 fits in a 48-bit word. The [digit laws](Proofs/CodecDigitsLaws.bend)
 check the numerical values of addition, scaling, and scalar lifting
@@ -614,9 +618,11 @@ keeps the outgoing carry below the factor. For a normalized limb
 and a catalog weight at most `2^14`, its bounds put the partial
 products below `2^38` and `2^27`, respectively. The native probe
 checks both maximal and alternating digit patterns at every factor
-through `2^14`. The remaining arithmetic bridge includes the
-grouped transfer's factors and native word operations. Comparison and borrow laws and
-universal board-language correspondence remain open.
+through `2^14`. The remaining arithmetic bridge proves that
+every grouped loop index supplies a binomial factor within its
+width bound and relates the arithmetic to native word operations.
+Comparison and borrow laws and universal board-language
+correspondence remain open.
 
 ### Memoized structural compiler
 

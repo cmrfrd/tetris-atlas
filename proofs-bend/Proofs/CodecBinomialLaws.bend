@@ -48,6 +48,19 @@ law codec_binomial_total_exact:
   for +free: Nat
   {suffix_weight(free, 0n) == Nat.pow(2n, free) : Nat}
 
+# Guarantees: any single binomial weight for at most thirteen free cells is at most 1,716.
+# Why it matters: each grouped row factor uses only the untouched columns and fits direct wide scaling.
+law codec_binomial_catalog_factor_bounded:
+  for +picked: Nat
+  for +spare: Nat
+  for width_ok: {Nat.is_le(Nat.add(picked, spare), 13n) == True{} : Bool}
+  {Nat.is_le(choices(picked, spare), 1716n) == True{} : Bool}
+
+# Guarantees: one coefficient at the widest untouched group attains the limit.
+# Why it matters: the upper bound is exact across the supported group sizes.
+law codec_binomial_catalog_factor_attained:
+  {choices(6n, 7n) == 1716n : Nat}
+
 # Guarantees: the reference choice table accepts exactly words with the requested number of holes.
 # Why it matters: its counted leaves represent free-cell fillings with their exact hole count.
 law codec_binomial_choice_language:

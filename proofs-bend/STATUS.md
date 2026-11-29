@@ -532,6 +532,13 @@ verification needs the pinned Lean toolchain.
     counts. It reduced retired instructions by 3.5% on saturated
     14×28 and raised them by about 1% on saturated 12×28 and
     the standard and zero-hole probes. Keep the existing loop.
+11. Bound each individual grouped factor by 1,716 for at most
+    thirteen untouched columns. The [binomial laws](Proofs/CodecBinomialLaws.bend)
+    prove this exact maximum, with six picked and seven spare cells
+    reaching it. A fourteen-cell witness reaches 3,432 and makes
+    the width premise material. Share the arithmetic helper for
+    transporting an upper limit across equality. All 29 ordinary
+    checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
