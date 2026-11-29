@@ -117,6 +117,49 @@ def Laws.codec_row_sweep_slot_bounded(suffix, cap, modulus_tail, active, first, 
     Equal.sym(Nat, capacity, packed_capacity, positive_table_shape(suffix, cap, modulus)),
     Digits.joined_bound(modulus_tail, table_limit, residue, nested, residue_ok, base_fits))
 
+def digit_bit(+digit: Nat, fits: {Nat.is_le(digit, 1n) == True{} : Bool}) ->
+  {Free.flag(Sweep.read_bit(digit)) == digit : Nat}:
+  match digit:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n+k: Empty.absurd({Free.flag(Sweep.read_bit(2n+k)) == 2n+k : Nat}, N.false_true(fits))
+
+def repack_group(+suffix: Nat, +cap: Nat, +modulus: Nat, +holes: Nat, +residue: Nat, pair: Nat & Nat,
+  fits: {Nat.is_le(Nat.mod.go(pair), 1n) == True{} : Bool}) ->
+  {Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.recover_group(holes, residue, pair)) ==
+    Slots.join_links(modulus, residue, Slots.join_links(1n+cap, holes, Wide.collapse(2n, pair))) : Nat}:
+  (+active, +first) = pair
+  Equal.cong(Nat, Nat, bit => Slots.join_links(modulus, residue, Slots.join_links(1n+cap, holes, Slots.join_links(2n, bit, active))),
+    Free.flag(Sweep.read_bit(first)), first, digit_bit(first, fits))
+
+def repack_holes(+suffix: Nat, +cap: Nat, +modulus: Nat, +residue: Nat, pair: Nat & Nat) ->
+  {Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.recover_holes(residue, pair)) ==
+    Slots.join_links(modulus, residue, Wide.collapse(1n+cap, pair)) : Nat}:
+  (+group, +holes) = pair
+  +bound = {Sweep.Limits{suffix, cap, modulus} : Sweep.Bounds}
+  +joined = Wide.collapse(2n, Nat.divmod(group, 2n))
+  +pack = Slots.join_links(modulus, residue, Slots.join_links(1n+cap, holes, joined))
+  Equal.trans(Nat, Sweep.slot(bound, Sweep.recover_holes(residue, (group, holes))), pack,
+    Slots.join_links(modulus, residue, Slots.join_links(1n+cap, holes, group)),
+    repack_group(suffix, cap, modulus, holes, residue, Nat.divmod(group, 2n), Wide.division_remainder_fits(1n, group)),
+    Equal.cong(Nat, Nat, value => Slots.join_links(modulus, residue, Slots.join_links(1n+cap, holes, value)),
+      joined, group, Wide.division_exact(1n, group)))
+
+def repack_entry(+suffix: Nat, +cap: Nat, +modulus: Nat, pair: Nat & Nat) ->
+  {Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.recover(cap, pair)) == Wide.collapse(modulus, pair) : Nat}:
+  (+base, +residue) = pair
+  +bound = {Sweep.Limits{suffix, cap, modulus} : Sweep.Bounds}
+  +joined = Wide.collapse(1n+cap, Nat.divmod(base, 1n+cap))
+  Equal.trans(Nat, Sweep.slot(bound, Sweep.recover(cap, (base, residue))), Slots.join_links(modulus, residue, joined),
+    Slots.join_links(modulus, residue, base), repack_holes(suffix, cap, modulus, residue, Nat.divmod(base, 1n+cap)),
+    Equal.cong(Nat, Nat, value => Slots.join_links(modulus, residue, value), joined, base, Wide.division_exact(cap, base)))
+
+def Laws.codec_row_sweep_repack_exact(suffix, cap, modulus_tail, index):
+  +modulus = {1n+modulus_tail : Nat}
+  Equal.trans(Nat, Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.recover(cap, Nat.divmod(index, modulus))),
+    Wide.collapse(modulus, Nat.divmod(index, modulus)), index,
+    repack_entry(suffix, cap, modulus, Nat.divmod(index, modulus)), Wide.division_exact(modulus_tail, index))
+
 def rejected_mass(n: Nat) -> {Board.count(n, Residual.rejected(n)) == 0n : Nat}:
   match n:
     case 0n: {==}

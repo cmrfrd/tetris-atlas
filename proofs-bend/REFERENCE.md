@@ -541,7 +541,8 @@ that the active count, hole count, and residue recovered this way
 each fit their coordinates. The forward pack uses the same
 quotient-and-remainder layout. Packing bounded coordinates fits
 inside the table, and decoding this natural slot recovers all four
-fields. The executable address uses that slot as its input to
+fields. Repacking a decoded index also recovers the index, so the
+logical slots and bounded row states are in bijection. The native address uses that slot as its input to
 `U32.from_nat`.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when

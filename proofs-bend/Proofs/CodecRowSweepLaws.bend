@@ -54,6 +54,15 @@ law codec_row_sweep_slot_bounded:
   {Nat.is_le(1n+Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue}),
     Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
 
+# Guarantees: recovering and repacking a natural index reproduces it exactly at a positive modulus.
+# Why it matters: paired with the forward round trip, every logical slot corresponds to exactly one bounded state.
+law codec_row_sweep_repack_exact:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +index: Nat
+  {Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.recover(cap, Nat.divmod(index, 1n+modulus_tail))) == index : Nat}
+
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:
     case False{}: Residual.rejected(width)

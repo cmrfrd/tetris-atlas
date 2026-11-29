@@ -556,6 +556,11 @@ verification needs the pinned Lean toolchain.
     passed. Six interleaved runs per variant showed less than
     0.1% change in median instructions and equal median peak
     memory footprint across the four probes.
+14. Prove the reverse slot round trip at every positive modulus.
+    Repacking a decoded natural index recovers that index.
+    Together with the forward bounds and inverse, this gives a
+    bijection between bounded row states and logical table slots.
+    All 29 ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
