@@ -51,6 +51,16 @@ def place_zero(hole: Bool, budget_empty: Bool, close: Bool, common: U32, occupie
 def split_remaining(rows: Nat, after_cell: Nat) -> Nat & Nat:
   Nat.divmod(after_cell, rows)
 
+def previous_cell(quota: Nat, suffix: Nat, after: Nat) -> Nat & Nat:
+  match after:
+    case 0n: (Nat.sub(suffix, 1n), quota)
+    case 1n+k: (suffix, k)
+
+# Move the split of a positive length back by one cell.
+def previous_split(quota: Nat, parts: Nat & Nat) -> Nat & Nat:
+  (suffix, after) = parts
+  previous_cell(quota, suffix, after)
+
 def closes_column(rows: Nat, after_cell: Nat) -> Bool:
   Nat.is_eq(Nat.mod(after_cell, rows), 0n)
 

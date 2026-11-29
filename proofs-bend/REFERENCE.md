@@ -521,6 +521,11 @@ for any positive height and in-range offset. They also show that
 every remaining length splits into an in-range offset and a whole
 column count that reconstruct the length. This is the same quotient
 and remainder relationship used to unpack the digits of a wide ID.
+For a positive split length, decreasing the offset by one has the
+same result as dividing the shorter length again. At offset zero,
+the same law decreases the whole-column count and sets the offset
+to one less than the column height. The factor-order residue proof
+uses the second coordinate of this identity.
 
 Each of two rolling layers has `2 × (suffix + 1) × (cap + 1) × modulus`
 logical counts, rounded up to a power of two. The factor of two

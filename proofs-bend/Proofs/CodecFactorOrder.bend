@@ -7,13 +7,18 @@ import ./CodecPackedLaws.bend as Packed
 import ./CodecWide.bend as W
 import ./CodecFactorOrderLaws.bend as Laws
 import ../Tetris/CodecFactors.bend as P
+import ../Tetris/CodecResidual.bend as Residual
+
+def split_bucket(+quota: Nat, +high: Nat, +low: Nat, +index: Nat,
+  bound: {Nat.is_le(low, quota) == True{} : Bool}, packed: {P.bucket_index(1n+quota, high, low) == index : Nat}) ->
+  {Nat.divmod(index, 1n+quota) == (high, low) : Nat & Nat}:
+  %packed : {Nat.divmod(_, 1n+quota) == (high, low) : Nat & Nat}
+  Packed.codec_packed_links_exact(quota, low, high, bound)
 
 def packed_residue(+quota: Nat, +high: Nat, +low: Nat, +index: Nat,
   bound: {Nat.is_le(low, quota) == True{} : Bool}, packed: {P.bucket_index(1n+quota, high, low) == index : Nat}) ->
   {Nat.mod(index, 1n+quota) == low : Nat}:
-  %packed : {Nat.mod(_, 1n+quota) == low : Nat}
-  Equal.cong(Nat & Nat, Nat, Nat.mod.go, Nat.divmod(P.bucket_index(1n+quota, high, low), 1n+quota), (high, low),
-    Packed.codec_packed_links_exact(quota, low, high, bound))
+  Equal.cong(Nat & Nat, Nat, Nat.mod.go, Nat.divmod(index, 1n+quota), (high, low), split_bucket(quota, high, low, index, bound, packed))
 
 def previous_index(+index: Nat, +before: Nat, +encoded: Nat, ahead: {encoded == 1n+index : Nat},
   reads: {encoded == 1n+before : Nat}) -> {before == index : Nat}:
@@ -31,36 +36,57 @@ def wrapped_index(+quota: Nat, +high: Nat) ->
 def impossible_zero(+index: Nat, eq: {0n == 1n+index : Nat}) -> Empty:
   N.false_true(Equal.cong(Nat, Bool, n => Nat.is_lt(0n, n), 0n, 1n+index, eq))
 
+def sub_zero(value: Nat) -> {Nat.sub(value, 0n) == value : Nat}:
+  match value:
+    case 0n: {==}
+    case 1n+k: {==}
+
 def predecessor_bucket(+quota: Nat, +index: Nat, +high: Nat, +low: Nat,
   bound: {Nat.is_le(low, quota) == True{} : Bool}, packed: {P.bucket_index(1n+quota, high, low) == 1n+index : Nat}) ->
-  {Nat.mod(index, 1n+quota) == Laws.retreat(quota, low) : Nat}:
+  {Nat.divmod(index, 1n+quota) == Residual.previous_cell(quota, high, low) : Nat & Nat}:
   match high low:
-    case 0n 0n: Empty.absurd({Nat.mod(index, 1n+quota) == quota : Nat}, impossible_zero(index, packed))
+    case 0n 0n:
+      Empty.absurd({Nat.divmod(index, 1n+quota) == (0n, quota) : Nat & Nat}, impossible_zero(index, packed))
     case 1n+h 0n:
-      packed_residue(quota, h, quota, index, N.le_refl(quota),
+      %Equal.sym(Nat, Nat.sub(1n+h, 1n), h, sub_zero(h)) : {Nat.divmod(index, 1n+quota) == (_, quota) : Nat & Nat}
+      split_bucket(quota, h, quota, index, N.le_refl(quota),
         previous_index(index, P.bucket_index(1n+quota, h, quota), P.bucket_index(1n+quota, 1n+h, 0n),
           packed, wrapped_index(quota, h)))
     case h 1n+r:
       +base = {1n+quota : Nat}
-      packed_residue(quota, h, r, index, N.le_trans(r, 1n+r, quota, N.le_step(r, r, N.le_refl(r)), bound),
+      split_bucket(quota, h, r, index, N.le_trans(r, 1n+r, quota, N.le_step(r, r, N.le_refl(r)), bound),
         previous_index(index, P.bucket_index(base, h, r), P.bucket_index(base, h, 1n+r),
           packed, N.add_succ(Nat.mul(h, base), r)))
 
 def from_next(+quota: Nat, +index: Nat, pair: Nat & Nat,
   reading: {W.collapse(1n+quota, pair) == 1n+index : Nat}, fits: {Nat.is_le(Nat.mod.go(pair), quota) == True{} : Bool}) ->
-  {Nat.mod(index, 1n+quota) == Laws.retreat(quota, Nat.mod.go(pair)) : Nat}:
+  {Nat.divmod(index, 1n+quota) == Residual.previous_split(quota, pair) : Nat & Nat}:
   (high, low) = pair
   predecessor_bucket(quota, index, high, low, fits, reading)
 
-def mod_previous(+quota: Nat, +index: Nat) ->
-  {Nat.mod(index, 1n+quota) == Laws.retreat(quota, Nat.mod(1n+index, 1n+quota)) : Nat}:
+def division_previous(+quota: Nat, +index: Nat) ->
+  {Nat.divmod(index, 1n+quota) == Residual.previous_split(quota, Nat.divmod(1n+index, 1n+quota)) : Nat & Nat}:
   from_next(quota, index, Nat.divmod(1n+index, 1n+quota), W.division_exact(quota, 1n+index),
-    W.low_bound(1n+index, quota, 0n, 0n, quota, N.add_zero(quota)))
+    W.division_remainder_fits(quota, 1n+index))
 
-def sub_zero(value: Nat) -> {Nat.sub(value, 0n) == value : Nat}:
-  match value:
+def retreat_low(+quota: Nat, +high: Nat, +low: Nat) ->
+  {Nat.mod.go(Residual.previous_cell(quota, high, low)) == Laws.retreat(quota, low) : Nat}:
+  match low:
     case 0n: {==}
     case 1n+k: {==}
+
+def retreat_offset(+quota: Nat, parts: Nat & Nat) ->
+  {Nat.mod.go(Residual.previous_split(quota, parts)) == Laws.retreat(quota, Nat.mod.go(parts)) : Nat}:
+  (high, low) = parts
+  retreat_low(quota, high, low)
+
+def mod_previous(+quota: Nat, +index: Nat) ->
+  {Nat.mod(index, 1n+quota) == Laws.retreat(quota, Nat.mod(1n+index, 1n+quota)) : Nat}:
+  +rows = {1n+quota : Nat}
+  +previous_offset = Nat.mod.go(Residual.previous_split(quota, Nat.divmod(1n+index, rows)))
+  Equal.trans(Nat, Nat.mod(index, rows), previous_offset, Laws.retreat(quota, Nat.mod(1n+index, rows)),
+    Equal.cong(Nat & Nat, Nat, Nat.mod.go, Nat.divmod(index, rows), Residual.previous_split(quota, Nat.divmod(1n+index, rows)),
+      division_previous(quota, index)), retreat_offset(quota, Nat.divmod(1n+index, rows)))
 
 def walk_back(+count: Nat, +value: Nat, +quota: Nat, fits: {Nat.is_le(count, value) == True{} : Bool}) ->
   {Nat.mod(Nat.sub(value, count), 1n+quota) == Laws.rewind(count, quota, Nat.mod(value, 1n+quota)) : Nat}:

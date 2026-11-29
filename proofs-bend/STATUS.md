@@ -465,6 +465,13 @@ verification needs the pinned Lean toolchain.
    All 29 ordinary check entries passed. Isolated negative controls
    rejected dropping the whole-column count and returning an offset
    that preserves the length while overflowing the current column.
+3. Generalize the factor-order proof for taking one step backward.
+   The [cursor law](Proofs/CodecPrefixChargeLaws.bend) checks both
+   coordinates after consuming a cell, including the step from an
+   exact column boundary into the next column. The residue-only
+   result follows by projecting the same proof. The checker rejected
+   failing to decrement within a column and failing to borrow at
+   the column boundary. All 29 ordinary check entries passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

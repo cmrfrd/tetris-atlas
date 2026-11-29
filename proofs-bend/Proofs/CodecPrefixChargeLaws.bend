@@ -33,6 +33,14 @@ law codec_residual_split_offset_fits:
   for +length: Nat
   {Nat.is_le(Nat.mod.go(Residual.split_remaining(1n+quota, length)), quota) == True{} : Bool}
 
+# Guarantees: decrementing a positive length's column split gives exactly the split of the shortened length.
+# Why it matters: a codec cursor can update its column position as it consumes a cell.
+law codec_residual_previous_split_exact:
+  for +quota: Nat
+  for +length: Nat
+  {Residual.split_remaining(1n+quota, length) ==
+    Residual.previous_split(quota, Residual.split_remaining(1n+quota, 1n+length)) : Nat & Nat}
+
 # Guarantees: the streaming transition closes a column exactly when its current cell is the last cell of that column.
 # Why it matters: the completion updates can use the same geometry as the suffix counters.
 law codec_residual_closes_column_exact:

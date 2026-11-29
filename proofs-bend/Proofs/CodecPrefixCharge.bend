@@ -1,6 +1,7 @@
 import Base
 import ./Arithmetic.bend as N
 import ./Bits.bend as Bits
+import ./CodecFactorOrder.bend as FactorOrder
 import ./CodecHoleBound.bend as HoleBound
 import ./CodecHoleBoundLaws.bend as Bound
 import ./CodecPacked.bend as PackedProof
@@ -26,6 +27,9 @@ def Laws.codec_residual_split_reconstructs(quota, length):
 
 def Laws.codec_residual_split_offset_fits(quota, length):
   Division.division_remainder_fits(quota, length)
+
+def Laws.codec_residual_previous_split_exact(quota, length):
+  FactorOrder.division_previous(quota, length)
 
 def Laws.codec_residual_closes_column_exact(quota, suffix, after, fits):
   +rows = {1n+quota : Nat}
