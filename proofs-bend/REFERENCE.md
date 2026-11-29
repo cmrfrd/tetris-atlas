@@ -548,6 +548,9 @@ natural slot whenever it fits in 32 bits. For the tracked branch,
 the height, suffix, modulus, and hole cutoff imply a sixteen-bit
 table range. The composed address law shows that bounded states
 in that branch preserve their slot through the native conversion.
+The [final lane laws](Proofs/CodecRowSweepLaws.bend) recover the
+ordinal and residue from each index in the tally and show that the
+stride visits every in-range slot of the requested residue once.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
 the restored cap is at least that bound, or when the residual balance

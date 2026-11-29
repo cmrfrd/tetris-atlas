@@ -271,6 +271,51 @@ def Laws.codec_row_sweep_tracked_address_exact(rows, suffix, cap, modulus_tail, 
     Laws.codec_row_sweep_slot_bounded(suffix, cap, modulus_tail, active, first, holes, residue, active_ok, hole_ok, residue_ok),
     Laws.codec_row_sweep_tracked_table_bounded(rows, suffix, cap, 1n+modulus_tail, rows_ok, suffix_ok, modulus_ok, tracked)))
 
+def Laws.codec_row_sweep_finish_index_step(need, modulus, ordinal):
+  +base = Nat.mul(ordinal, modulus)
+  +old = Nat.add(base, need)
+  +next = Nat.add(modulus, base)
+  Equal.trans(Nat, Nat.add(old, modulus), Nat.add(base, Nat.add(need, modulus)), Nat.add(next, need),
+    N.add_assoc(base, need, modulus),
+    Equal.trans(Nat, Nat.add(base, Nat.add(need, modulus)), Nat.add(base, Nat.add(modulus, need)), Nat.add(next, need),
+      Equal.cong(Nat, Nat, n => Nat.add(base, n), Nat.add(need, modulus), Nat.add(modulus, need), N.add_comm(need, modulus)),
+      Equal.trans(Nat, Nat.add(base, Nat.add(modulus, need)), Nat.add(modulus, old), Nat.add(next, need),
+        N.add_swap(base, modulus, need), Equal.sym(Nat, Nat.add(next, need), Nat.add(modulus, old), N.add_assoc(modulus, base, need)))))
+
+def last_ordinal_exact(+suffix: Nat, +cap: Nat) -> {Laws.finish_last(suffix, cap) == table_group_limit(suffix, cap) : Nat}:
+  Factor.sub_zero(table_group_limit(suffix, cap))
+
+def Laws.codec_row_sweep_finish_index_bounded(suffix, cap, modulus_tail, need, ordinal, need_ok, ordinal_ok):
+  +modulus = {1n+modulus_tail : Nat}
+  +index = Laws.finish_index(need, modulus, ordinal)
+  +limit = table_group_limit(suffix, cap)
+  +size = Sweep.size(Sweep.Limits{suffix, cap, modulus})
+  +product = Nat.mul(1n+limit, modulus)
+  bounded = N.le_right(ordinal, Laws.finish_last(suffix, cap), limit, last_ordinal_exact(suffix, cap), ordinal_ok)
+  (Packed.codec_packed_links_exact(modulus_tail, need, ordinal, need_ok),
+    N.le_right(1n+index, product, size,
+      Equal.sym(Nat, size, product, positive_table_shape(suffix, cap, modulus)),
+      Digits.joined_bound(modulus_tail, limit, need, ordinal, need_ok, bounded)))
+
+def repack_lane(+need: Nat, +modulus: Nat, pair: Nat & Nat, same: {Nat.mod.go(pair) == need : Nat}) ->
+  {Laws.finish_index(need, modulus, Nat.div.go(pair)) == Wide.collapse(modulus, pair) : Nat}:
+  (+ordinal, +residue) = pair
+  Equal.cong(Nat, Nat, n => Laws.finish_index(n, modulus, ordinal), need, residue, Equal.sym(Nat, residue, need, same))
+
+def Laws.codec_row_sweep_finish_index_complete(suffix, cap, modulus_tail, need, index, within, same_residue):
+  +modulus = {1n+modulus_tail : Nat}
+  +limit = table_group_limit(suffix, cap)
+  +size = Sweep.size(Sweep.Limits{suffix, cap, modulus})
+  +product = Nat.mul(1n+limit, modulus)
+  +ordinal = Nat.div(index, modulus)
+  +expected = Wide.collapse(modulus, Nat.divmod(index, modulus))
+  digits_ok = N.le_right(1n+index, size, product, positive_table_shape(suffix, cap, modulus), within)
+  (N.le_right(ordinal, limit, Laws.finish_last(suffix, cap),
+    Equal.sym(Nat, Laws.finish_last(suffix, cap), limit, last_ordinal_exact(suffix, cap)),
+    Digits.bounded_quotient(modulus, limit, index, Nat.divmod(index, modulus), Wide.division_exact(modulus_tail, index), digits_ok)),
+    Equal.trans(Nat, Laws.finish_index(need, modulus, ordinal), expected, index,
+      repack_lane(need, modulus, Nat.divmod(index, modulus), same_residue), Wide.division_exact(modulus_tail, index)))
+
 def rejected_mass(n: Nat) -> {Board.count(n, Residual.rejected(n)) == 0n : Nat}:
   match n:
     case 0n: {==}

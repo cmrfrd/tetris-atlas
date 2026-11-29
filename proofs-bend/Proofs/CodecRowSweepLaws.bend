@@ -5,6 +5,7 @@ import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecFreeRows.bend as Free
+import ../Tetris/CodecPacked.bend as Slots
 import ../Tetris/CodecRowSweep.bend as Sweep
 
 # 38. Row-sweep counting
@@ -139,6 +140,47 @@ law codec_row_sweep_group_walk_weights_bounded:
   for dropped_ok: {Nat.is_le(dropped, Sweep.room(cap, Sweep.State{active, first, holes, residue})) == True{} : Bool}
   {Nat.is_le(walk_weight(opened, Nat.sub(suffix, active), 0n, 1n), 1716n) == True{} : Bool}
   & {Nat.is_le(walk_weight(dropped, active, 0n, 1n), 1716n) == True{} : Bool}
+
+def finish_index(need: Nat, modulus: Nat, ordinal: Nat) -> Nat:
+  Slots.join_links(modulus, need, ordinal)
+
+def finish_last(suffix: Nat, cap: Nat) -> Nat:
+  Nat.sub(Nat.mul(Sweep.groups(suffix), 1n+cap), 1n)
+
+# Guarantees: the final tally starts at the requested residue and each stride advances by one ordinal.
+# Why it matters: the executable tally's initial index and stride describe one arithmetic progression.
+law codec_row_sweep_finish_index_step:
+  for +need: Nat
+  for +modulus: Nat
+  for +ordinal: Nat
+  {Nat.add(finish_index(need, modulus, ordinal), modulus) == finish_index(need, modulus, 1n+ordinal) : Nat}
+
+# Guarantees: every selected ordinal reads an in-range slot with exactly the requested residue.
+# Why it matters: the final tally traverses a single residue lane of the logical table.
+law codec_row_sweep_finish_index_bounded:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +need: Nat
+  for +ordinal: Nat
+  for +need_ok: {Nat.is_le(need, modulus_tail) == True{} : Bool}
+  for ordinal_ok: {Nat.is_le(ordinal, finish_last(suffix, cap)) == True{} : Bool}
+  {Nat.divmod(finish_index(need, 1n+modulus_tail, ordinal), 1n+modulus_tail) == (ordinal, need) : Nat & Nat}
+  & {Nat.is_le(1n+finish_index(need, 1n+modulus_tail, ordinal),
+    Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
+
+# Guarantees: every in-range slot of the requested residue occurs in the final tally progression.
+# Why it matters: the selected lane covers all and only the logical slots with that residue.
+law codec_row_sweep_finish_index_complete:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +need: Nat
+  for +index: Nat
+  for within: {Nat.is_le(1n+index, Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
+  for same_residue: {Nat.mod(index, 1n+modulus_tail) == need : Nat}
+  {Nat.is_le(Nat.div(index, 1n+modulus_tail), finish_last(suffix, cap)) == True{} : Bool}
+  & {finish_index(need, 1n+modulus_tail, Nat.div(index, 1n+modulus_tail)) == index : Nat}
 
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:

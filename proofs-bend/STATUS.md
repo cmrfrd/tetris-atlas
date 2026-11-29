@@ -583,6 +583,15 @@ verification needs the pinned Lean toolchain.
     queries they increased instructions by 4.6% and 1.5%,
     respectively. All 29 ordinary checks passed.
 
+18. Prove the final tally's arithmetic progression enumerates
+    exactly the logical slots in the requested residue. The
+    [lane laws](Proofs/CodecRowSweepLaws.bend) prove the stride,
+    in-range indexing, and decompose any member back to its
+    ordinal. A prototype that filtered last-row writes increased
+    instructions for repeated 10×4 queries by 18.4%, so the
+    production tally keeps its existing transfer. All 29 ordinary
+    checks passed.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
