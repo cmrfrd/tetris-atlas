@@ -1,4 +1,5 @@
 import Base
+import ./Bits.bend as Bits
 import ./CodecBinomialLaws.bend as Binomial
 import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecFactors.bend as Factors
@@ -62,6 +63,14 @@ law codec_row_sweep_repack_exact:
   for +modulus_tail: Nat
   for +index: Nat
   {Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.recover(cap, Nat.divmod(index, 1n+modulus_tail))) == index : Nat}
+
+# Guarantees: reading a representable native table address gives its exact natural slot.
+# Why it matters: the fixed-width conversion preserves the slot number whenever it fits.
+law codec_row_sweep_address_exact:
+  for +bounds: Sweep.Bounds
+  for +state: Sweep.State
+  for fits: {Nat.is_le(1n+Sweep.slot(bounds, state), Bits.word_range(32n)) == True{} : Bool}
+  {U32.to_nat(Sweep.address(bounds, state)) == Sweep.slot(bounds, state) : Nat}
 
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:

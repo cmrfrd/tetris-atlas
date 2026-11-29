@@ -543,7 +543,8 @@ quotient-and-remainder layout. Packing bounded coordinates fits
 inside the table, and decoding this natural slot recovers all four
 fields. Repacking a decoded index also recovers the index, so the
 logical slots and bounded row states are in bijection. The native address uses that slot as its input to
-`U32.from_nat`.
+`U32.from_nat`. The address law proves conversion preserves the
+natural slot whenever it fits in 32 bits.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
 the restored cap is at least that bound, or when the residual balance

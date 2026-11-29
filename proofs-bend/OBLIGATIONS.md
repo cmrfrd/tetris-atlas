@@ -49,8 +49,9 @@ Decoding an in-range natural table index bounds the active columns,
 holes, and residue. Prove that the grouped loops maintain those
 group sizes and exact weights. Natural packing and decoding are
 mutual inverses on the logical table. Verify native address
-conversion and relate the limb arithmetic model to native word
-operations.
+capacity for every live table. The checked conversion preserves
+natural indices that fit in 32 bits. Relate the limb arithmetic
+model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

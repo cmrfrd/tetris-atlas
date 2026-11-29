@@ -561,6 +561,12 @@ verification needs the pinned Lean toolchain.
     Together with the forward bounds and inverse, this gives a
     bijection between bounded row states and logical table slots.
     All 29 ordinary checks passed.
+15. Prove that a representable natural slot survives conversion
+    through the executable U32 address. The proof uses generic
+    word-increment and conversion lemmas, then instantiates the
+    result at 32 bits. A boundary check covered a packed slot,
+    and a three-bit wrap witness checked the need for the range
+    premise. All 29 ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

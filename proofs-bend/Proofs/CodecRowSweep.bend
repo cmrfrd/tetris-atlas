@@ -1,6 +1,7 @@
 import Base
 import ../Examples/RunCodecRowSweep.bend as Native
 import ./Arithmetic.bend as N
+import ./Bits.bend as Bits
 import ./CodecBinomial.bend as BinomialProof
 import ./CodecBinomialLaws.bend as Binomial
 import ./CodecDigits.bend as Digits
@@ -159,6 +160,9 @@ def Laws.codec_row_sweep_repack_exact(suffix, cap, modulus_tail, index):
   Equal.trans(Nat, Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.recover(cap, Nat.divmod(index, modulus))),
     Wide.collapse(modulus, Nat.divmod(index, modulus)), index,
     repack_entry(suffix, cap, modulus, Nat.divmod(index, modulus)), Wide.division_exact(modulus_tail, index))
+
+def Laws.codec_row_sweep_address_exact(bounds, state, fits):
+  Bits.u32_from_nat_exact(Sweep.slot(bounds, state), fits)
 
 def rejected_mass(n: Nat) -> {Board.count(n, Residual.rejected(n)) == 0n : Nat}:
   match n:

@@ -1,6 +1,69 @@
 # Generic bit-vector lemmas, proved by structural induction, not sampled words.
 import Base
+import ./Arithmetic.bend as A
 import ./WordEquality.bend as WordEq
+
+def word_range(n: Nat) -> Nat:
+  match n:
+    case 0n: 1n
+    case 1n+k: Nat.double(word_range(k))
+
+def odd_successor_fits(+value: Nat, +range: Nat,
+  within: {Nat.is_le(3n+Nat.double(value), Nat.double(range)) == True{} : Bool}) ->
+  {Nat.is_le(2n+value, range) == True{} : Bool}:
+  match value range:
+    case 0n 0n: Empty.absurd({Nat.is_le(2n, 0n) == True{} : Bool}, A.false_true(within))
+    case 0n 1n: Empty.absurd({Nat.is_le(2n, 1n) == True{} : Bool}, A.false_true(within))
+    case 0n 2n+k: A.zero_le(k)
+    case 1n+k 0n: Empty.absurd({Nat.is_le(3n+k, 0n) == True{} : Bool}, A.false_true(within))
+    case 1n+k 1n+r: odd_successor_fits(k, r, within)
+
+def word_increment_exact(+n: Nat, +word: Word(n),
+  within: {Nat.is_le(2n+Word.to_nat(n, word), word_range(n)) == True{} : Bool}) ->
+  {Word.to_nat(n, Word.inc(n, word)) == 1n+Word.to_nat(n, word) : Nat}:
+  match n word:
+    case 0n WNil{}: Empty.absurd({0n == 1n : Nat}, A.false_true(within))
+    case 1n+k WCon{False{}, tail}: {==}
+    case 1n++k WCon{True{}, +tail}:
+      +value = Word.to_nat(k, tail)
+      Equal.cong(Nat, Nat, Nat.double, Word.to_nat(k, Word.inc(k, tail)), 1n+value,
+        word_increment_exact(k, tail, odd_successor_fits(value, word_range(k), within)))
+
+def zero_word_value(+n: Nat) -> {Word.to_nat(n, Word.zero(n)) == 0n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n++k: Equal.cong(Nat, Nat, Nat.double, Word.to_nat(k, Word.zero(k)), 0n, zero_word_value(k))
+
+def word_from_nat(+n: Nat, value: Nat) -> Word(n):
+  match value:
+    case 0n: Word.zero(n)
+    case 1n+k: Word.inc(n, word_from_nat(n, k))
+
+def word_from_nat_exact(+n: Nat, +value: Nat, +within: {Nat.is_le(1n+value, word_range(n)) == True{} : Bool}) ->
+  {Word.to_nat(n, word_from_nat(n, value)) == value : Nat}:
+  match value:
+    case 0n: zero_word_value(n)
+    case 1n++k:
+      +word = word_from_nat(n, k)
+      +stored = Word.to_nat(n, word)
+      +limit = word_range(n)
+      +exact = word_from_nat_exact(n, k, A.le_trans(1n+k, 2n+k, limit, A.le_step(1n+k, 1n+k, A.le_refl(1n+k)), within))
+      fresh = A.le_left(2n+k, 2n+stored, limit,
+        Equal.cong(Nat, Nat, t => 2n+t, k, stored, Equal.sym(Nat, stored, k, exact)), within)
+      Equal.trans(Nat, Word.to_nat(n, word_from_nat(n, 1n+k)), 1n+stored, 1n+k,
+        word_increment_exact(n, word, fresh), Equal.cong(Nat, Nat, t => 1n+t, stored, k, exact))
+
+def u32_from_nat_word(+value: Nat) -> {U32.from_nat(value) == U32{word_from_nat(32n, value)} : U32}:
+  match value:
+    case 0n: {==}
+    case 1n++k:
+      Equal.cong(U32, U32, U32.inc, U32.from_nat(k), U32{word_from_nat(32n, k)}, u32_from_nat_word(k))
+
+def u32_from_nat_exact(+value: Nat, within: {Nat.is_le(1n+value, word_range(32n)) == True{} : Bool}) ->
+  {U32.to_nat(U32.from_nat(value)) == value : Nat}:
+  Equal.trans(Nat, U32.to_nat(U32.from_nat(value)), Word.to_nat(32n, word_from_nat(32n, value)), value,
+    Equal.cong(U32, Nat, U32.to_nat, U32.from_nat(value), U32{word_from_nat(32n, value)}, u32_from_nat_word(value)),
+    word_from_nat_exact(32n, value, within))
 
 def and_ones(+n: Nat, +word: Word(n)) -> {Word.and(n, word, Word.not(n, Word.zero(n))) == word : Word(n)}:
   match n:
