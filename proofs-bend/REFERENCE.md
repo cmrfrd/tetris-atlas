@@ -551,9 +551,19 @@ completed charge fits the restored budget used by the sweep.
 The catalog's entire counted reference tree is equal with a
 saturated cap or with its cap erased. This equality covers every
 prefix count and ID in the reference.
-The remaining bridge must identify the packed prefix charge and
-reconstructed masks with the reachable residual state and prove
-the executable row sweep counts that reference language.
+The [streaming charge laws](Proofs/CodecPrefixChargeLaws.bend) prove
+that a top-first prefix which fits in the packed word incurs
+exactly the measured charge from that word. The factor builder
+uses the structural population count in that measure. The
+residual transition pays the same zero-or-one debit with its
+actual packed budget, or rejects if the debit exceeds the budget.
+For an unfinished column, the paid debit and the new packed
+charge cancel in the restored budget. Closing the column starts
+the next column with the paid balance. The transition folds
+the finished word into the intersection and union and sets the
+current word to zero. A full correspondence still requires the
+reachable prefix invariants and the proof that the row sweep
+counts the reference language.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies
@@ -769,6 +779,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Streaming prefix charges | [CodecPrefixChargeLaws](Proofs/CodecPrefixChargeLaws.bend) | [CodecPrefixCharge](Proofs/CodecPrefixCharge.bend) |
 | Codec hole bounds and cap erasure | [CodecHoleBoundLaws](Proofs/CodecHoleBoundLaws.bend) | [CodecHoleBound](Proofs/CodecHoleBound.bend) |
 | Unrestricted row counting | [CodecFreeRowsLaws](Proofs/CodecFreeRowsLaws.bend) | [CodecFreeRows](Proofs/CodecFreeRows.bend) |
 | Multi-digit codec arithmetic | [CodecDigitsLaws](Proofs/CodecDigitsLaws.bend) | [CodecDigits](Proofs/CodecDigits.bend) |

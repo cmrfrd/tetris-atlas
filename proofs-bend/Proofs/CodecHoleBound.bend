@@ -227,7 +227,7 @@ def Laws.codec_restored_hole_budget_equiv(completion, paid, left):
           Equal.sym(Nat, Nat.add(left, 1n+p), 1n+restored, N.add_succ(left, p))))
 
 def Laws.codec_sweep_restored_budget_exact(rows, suffix, modulus, open, common, occupied, current, left, residue, bits, untracked):
-  +paid = Laws.already_paid(current)
+  +paid = Laws.packed_holes(current)
   +budget = U32.to_nat(left)
   +full = Laws.board_holes(1n+suffix, rows, bits)
   %Equal.sym(Bool, Nat.is_le(Nat.sub(full, paid), budget), Nat.is_le(full, Nat.add(budget, paid)),

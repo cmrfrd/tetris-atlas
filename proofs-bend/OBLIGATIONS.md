@@ -32,12 +32,14 @@ uses short base-`2^37` counts and can construct every valid catalog
 key. Prove table-index and native limb bounds, exact comparison
 and borrow, scalar-count safety on short reachable suffixes,
 and exact accounting on reachable prefixes. The geometric
-cutoff and restoration arithmetic now check against the catalog's
-hole measurement. Relate the packed prefix's height and population
-count to actual streaming hole debits, including at a column
-boundary. Lift the checked nonempty/empty partition to complete
-row histories and show its count agrees with the grouped transfer
-whenever the cap cutoff holds.
+cutoff, per-bit charge, live budget payment and restored balance
+across a step now check. Induct from the compiler's initial state
+to identify each reachable packed column with the consumed bits,
+prove the remaining-length calculation locates the column
+boundary, and relate the reconstructed row masks and residue to
+the same completion language. Lift the checked nonempty/empty
+partition to complete row histories and show its count agrees
+with the grouped transfer whenever the cap cutoff holds.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

@@ -3,6 +3,7 @@
 # rows. Each resulting pair of row masks gives a product of column polynomials.
 # The degrees track holes and occupied-cell residue. Only one product is live.
 import Base
+import ./Cells.bend as Cells
 import ./BoardCodec.bend as B
 import ./CodecCatalog.bend as C
 import ./CodecCounting.bend as F
@@ -114,7 +115,7 @@ def checked_heights(+height: Nat, prefix: Prefix) -> SignedMass:
 
 def prefix_factors(+rows: Nat, +modulus: Nat, columns: Nat, +open: Nat, common: U32, occupied: U32,
   +current: U32, left: U32, residue: U32, cache: P.Cache) -> Prefix:
-  +seen_cells = U32.popcount(current)
+  +seen_cells = Cells.column_count(current)
   partial_holes = Nat.sub(Game.height(current), seen_cells)
   +ones = U32.shln(current, open)
   zeros = U32.and(U32.xor(P.window(rows), P.window(open)), U32.not(ones))

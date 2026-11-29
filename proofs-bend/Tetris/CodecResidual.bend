@@ -34,12 +34,17 @@ def one_residue(+residue: U32, modulus: U32) -> U32:
   +next = U32.add(residue, 1)
   inc_residue(U32.is_eq(next, modulus), next)
 
+def append_cell(bit: Bool, column: U32) -> U32:
+  match bit:
+    case False{}: U32.shln(column, 1n)
+    case True{}: U32.or(U32.shln(column, 1n), 1)
+
 def place_zero(hole: Bool, budget_empty: Bool, close: Bool, common: U32, occupied: U32,
   current: U32, left: U32, residue: U32) -> State:
   match hole budget_empty:
-    case False{} _: complete_column(close, common, occupied, U32.shln(current, 1n), left, residue)
+    case False{} _: complete_column(close, common, occupied, append_cell(False{}, current), left, residue)
     case True{} True{}: Rejected{}
-    case True{} False{}: complete_column(close, common, occupied, U32.shln(current, 1n), U32.sub(left, 1), residue)
+    case True{} False{}: complete_column(close, common, occupied, append_cell(False{}, current), U32.sub(left, 1), residue)
 
 def step(rules: Rules, remaining: Nat, state: State, bit: Bool) -> State:
   match rules state bit:
@@ -49,7 +54,7 @@ def step(rules: Rules, remaining: Nat, state: State, bit: Bool) -> State:
         common, occupied, current, left, residue)
     case Rules{rows, modulus} Live{common, occupied, current, left, residue} True{}:
       complete_column(Nat.is_eq(Nat.mod(remaining, rows), 0n), common, occupied,
-        U32.or(U32.shln(current, 1n), 1), left, one_residue(residue, modulus))
+        append_cell(True{}, current), left, one_residue(residue, modulus))
 
 def accepts(state: State) -> Bool:
   match state:

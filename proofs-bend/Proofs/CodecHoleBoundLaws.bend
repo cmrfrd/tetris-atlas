@@ -33,9 +33,6 @@ def restored_cap(prefix: Factored.Prefix) -> Nat:
   Factored.TailFactors{modulus, suffix, cap, need, ones, zeros, common, occupied, cache} = prefix
   cap
 
-def already_paid(+current: U32) -> Nat:
-  Nat.sub(Game.height(current), U32.popcount(current))
-
 # Guarantees: the catalog's mask builder never produces a column taller than the requested rows.
 # Why it matters: every column built from board input is subject to the same geometric bound.
 law codec_catalog_mask_height:
@@ -128,4 +125,4 @@ law codec_sweep_restored_budget_exact:
   for +bits: +List<Bool>
   for untracked: {Sweep.tracks_holes(rows, suffix, restored_cap(Factored.prefix_factors(rows, modulus, suffix, open,
     common, occupied, current, left, residue, Factors.OnDemand{}))) == False{} : Bool}
-  {Nat.is_le(Nat.sub(board_holes(1n+suffix, rows, bits), already_paid(current)), U32.to_nat(left)) == True{} : Bool}
+  {Nat.is_le(Nat.sub(board_holes(1n+suffix, rows, bits), packed_holes(current)), U32.to_nat(left)) == True{} : Bool}

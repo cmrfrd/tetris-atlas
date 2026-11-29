@@ -404,9 +404,27 @@ unfinished rectangle after subtracting the packed prefix
 charge. The checker rejected a cutoff one hole early or late
 and a restored budget with an extra hole. The restoration law
 is an arithmetic result about the measured completion.
-Connecting that charge to reachable prefix states
-and proving executable suffix-count correspondence remain open,
-as do the native arithmetic bounds.
+The reachable state and executable count still need an
+end-to-end correspondence, including the native arithmetic bounds.
+
+The [streaming charge laws](Proofs/CodecPrefixChargeLaws.bend)
+check the actual packed-cell append, exact hole charge over any
+fitting top-first prefix, and restoration of that charge in the
+factor builder. They also check the executable 32-bit debit and
+rejection against natural-number payment. The local restored
+balance persists while a column remains open. Closing it retains
+the paid balance, updates the row intersection and union, and
+clears the exact current word. The induction from a full board
+prefix to its reachable row masks, geometry and residue remains
+open, as does the complete row-count proof. The checker rejected
+a dropped debit, a reset to a nonzero word, and a lost occupied bit.
+
+This change uses the proved physical population count in the
+factor builder. In six interleaved native runs per revision,
+the 512 checked 10×4 two-hole round trips took a median of
+0.22 s versus 0.21 s, with retired instructions up 2.3%.
+The 14×28 unrestricted fixture measured 0.025 s versus 0.02 s
+for construction and three checked round trips.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
@@ -605,8 +623,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-eight entries and two negative controls. The
-public index links 402 laws to their proof bodies across 41 subjects. The
+The ordinary Bend suite checks twenty-nine entries and two negative controls. The
+public index links 409 laws to their proof bodies across 42 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.

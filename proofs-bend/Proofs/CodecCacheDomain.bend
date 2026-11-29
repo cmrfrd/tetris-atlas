@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ./Arithmetic.bend as N
 import ./Equality.bend as E
 import ./CodecQuery.bend as Q
@@ -226,7 +227,7 @@ def query_at_start(+rows: Nat, +modulus: U32, +common: U32, +occupied: U32, +cur
     case 1n++suffix:
       (+exponent, +open) = parts
       +base = U32.to_nat(modulus)
-      +cells = U32.popcount(current)
+      +cells = Cells.column_count(current)
       +small = Nat.add(U32.to_nat(left), Nat.sub(Game.height(current), cells))
       +before_mod = Nat.sub(Nat.add(cells, base), U32.to_nat(residue))
       +ones = U32.shln(current, 1n+open)
