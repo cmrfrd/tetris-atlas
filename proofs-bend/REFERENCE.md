@@ -534,6 +534,11 @@ largest possible logical layer bound using the separate catalog
 limits is 44,016 counts. If the restored cap already permits
 `(suffix + 1) × (rows − 1)` holes, every column fits the budget.
 The prepared plan stores the initial cursor and capacity.
+Each in-range natural table index decodes by successively dividing
+by the residue modulus, the number of hole levels, and two.
+The [row-sweep bounds law](Proofs/CodecRowSweepLaws.bend) checks
+that the active count, hole count, and residue recovered this way
+each fit their coordinates.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
 the restored cap is at least that bound, or when the residual balance

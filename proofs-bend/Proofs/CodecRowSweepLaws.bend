@@ -4,8 +4,24 @@ import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecFreeRows.bend as Free
+import ../Tetris/CodecRowSweep.bend as Sweep
 
 # 38. Row-sweep counting
+
+def decoded_bounds(suffix: Nat, cap: Nat, modulus_tail: Nat, state: Sweep.State) -> Type:
+  Sweep.State{active, first, holes, residue} = state
+  {Nat.is_le(active, suffix) == True{} : Bool}
+  & ({Nat.is_le(holes, cap) == True{} : Bool} & {Nat.is_le(residue, modulus_tail) == True{} : Bool})
+
+# Guarantees: every in-range rolling-table index decodes to bounded column, hole, and residue coordinates.
+# Why it matters: the grouped transfer needs the active column count to fit its remaining geometry.
+law codec_row_sweep_recovered_state_bounded:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +index: Nat
+  for fits: {Nat.is_le(1n+index, Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
+  decoded_bounds(suffix, cap, modulus_tail, Sweep.recover(cap, Nat.divmod(index, 1n+modulus_tail)))
 
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:

@@ -45,8 +45,11 @@ The split multiplier checks both stage bounds and the outgoing
 carry. The unrestricted row loop's weights are bounded at widths
 through 14, and a valid in-range nonempty query fits that width.
 The binomial factors are bounded for groups up to thirteen cells.
-Prove that the grouped loops maintain those group sizes and exact
-weights, then relate the arithmetic model to native word operations.
+Decoding an in-range natural table index bounds the active columns,
+holes, and residue. Prove that the grouped loops maintain those
+group sizes and exact weights. Check the forward address and its
+native conversion, then relate the limb arithmetic model to native
+word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

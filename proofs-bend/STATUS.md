@@ -539,6 +539,13 @@ verification needs the pinned Lean toolchain.
     the width premise material. Share the arithmetic helper for
     transporting an upper limit across equality. All 29 ordinary
     checks passed.
+12. Prove the state decoded from every natural index inside
+    the rolling table's logical size has bounded active columns,
+    holes, and residue. The [row-sweep law](Proofs/CodecRowSweepLaws.bend)
+    reuses quotient and remainder bounds at each radix. Literal
+    witnesses exercise the last slot and the first index outside
+    the table. Increasing the decoded column count fails the
+    checker. All 29 ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
