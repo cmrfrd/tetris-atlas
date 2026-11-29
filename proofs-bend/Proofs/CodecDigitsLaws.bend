@@ -1,4 +1,5 @@
 import Base
+import ./CodecWide.bend as Radix
 import ../Tetris/CodecDigits.bend as Digits
 
 # 39. Multi-digit codec arithmetic
@@ -26,6 +27,50 @@ law codec_digits_scale_exact:
   {value(1n+quota, Digits.scale_at(1n+quota, factor, number)) ==
     Nat.mul(factor, value(1n+quota, number)) : Nat}
 
+# Guarantees: scaling through two digit parts yields exactly the original digit times its factor plus the incoming carry.
+# Why it matters: each product can fit a native word even when the combined product is too large.
+law codec_digits_partitioned_product_exact:
+  for +lower_quota: Nat
+  for +upper_quota: Nat
+  for +factor: Nat
+  for +digit: Nat
+  for +carry: Nat
+  {Radix.collapse(Nat.mul(1n+upper_quota, 1n+lower_quota),
+      Digits.scale_partitioned(1n+lower_quota, 1n+upper_quota, factor, carry, digit)) ==
+    Nat.add(Nat.mul(factor, digit), carry) : Nat}
+
+# Guarantees: the two-part product returns the same carry and digit as direct division at the combined base.
+# Why it matters: preserving both fields preserves the original digit encoding and the carry for the next digit.
+law codec_digits_partitioned_pair_exact:
+  for +lower_quota: Nat
+  for +upper_quota: Nat
+  for +factor: Nat
+  for +digit: Nat
+  for +carry: Nat
+  {Digits.scale_partitioned(1n+lower_quota, 1n+upper_quota, factor, carry, digit) ==
+    Nat.divmod(Nat.add(Nat.mul(factor, digit), carry), Nat.mul(1n+upper_quota, 1n+lower_quota)) : Nat & Nat}
+
+# Guarantees: a bounded part times a positive factor plus a smaller carry stays strictly below base times factor.
+# Why it matters: the same bound applies to both partial products and to the direct small-factor product.
+law codec_digits_partial_product_bounded:
+  for +quota: Nat
+  for +factor_tail: Nat
+  for +digit: Nat
+  for +carry: Nat
+  for digit_ok: {Nat.is_le(digit, quota) == True{} : Bool}
+  for carry_ok: {Nat.is_le(carry, factor_tail) == True{} : Bool}
+  {Nat.is_le(1n+Nat.add(Nat.mul(1n+factor_tail, digit), carry), Nat.mul(1n+factor_tail, 1n+quota)) == True{} : Bool}
+
+# Guarantees: the next carry from a bounded digit and smaller incoming carry is smaller than the factor.
+# Why it matters: the bound persists through a chain of digit operations.
+law codec_digits_partial_carry_fits:
+  for +quota: Nat
+  for +factor_tail: Nat
+  for +digit: Nat
+  for +carry: Nat
+  for digit_ok: {Nat.is_le(digit, quota) == True{} : Bool}
+  for carry_ok: {Nat.is_le(carry, factor_tail) == True{} : Bool}
+  {Nat.is_le(Nat.div(Nat.add(Nat.mul(1n+factor_tail, digit), carry), 1n+quota), factor_tail) == True{} : Bool}
 
 # Guarantees: lifting a scalar count into the digit representation preserves its value.
 # Why it matters: short suffixes can use the native row transfer and return an exact wide count.

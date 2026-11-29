@@ -594,8 +594,12 @@ one binomial factor at a time, bounded by `C(13, 6) = 1,716`.
 A normalized limb multiplied by such a factor, plus its carry,
 fits in a 48-bit word. The [digit laws](Proofs/CodecDigitsLaws.bend)
 check the numerical values of addition, scaling, and scalar lifting
-at any positive radix. Formal native bounds, comparison and borrow
-laws, and universal board-language correspondence remain open.
+at any positive radix. They also prove that multiplying a digit in
+two parts returns exactly the carry and remainder of direct division
+at the product of the two bases. The bounded product law propagates
+a carry smaller than the factor. Applying these bounds across the
+native traversal, comparison and borrow laws, and universal
+board-language correspondence remain open.
 
 ### Memoized structural compiler
 

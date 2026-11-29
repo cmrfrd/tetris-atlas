@@ -481,6 +481,14 @@ verification needs the pinned Lean toolchain.
    smaller runtime cursor and share the decrement operation with
    the proof library's existing remainder retreat. All 29 ordinary
    checks passed, including both isolated decrement mutations being rejected.
+5. Prove [wide multiplication by splitting a digit](Proofs/CodecDigitsLaws.bend).
+   The two-part operation returns the same value, digit and carry
+   as direct division at the combined radix. For a bounded digit
+   and a carry smaller than a positive factor, the product plus
+   carry fits below radix times factor and the outgoing carry
+   stays smaller than the factor. All 29 ordinary checks passed.
+   The checker rejected losing the incoming carry to the upper
+   product or dropping the place value of the upper remainder.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

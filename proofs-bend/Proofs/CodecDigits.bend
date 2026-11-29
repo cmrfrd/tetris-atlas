@@ -3,6 +3,10 @@ import ../Examples/RunCodecRowSweepWide.bend as Native
 import ./Arithmetic.bend as N
 import ./CodecWide.bend as Wide
 import ./CodecConvolution.bend as Conv
+import ./CodecFactorOrder.bend as Factor
+import ./CodecPacked.bend as PackedOrder
+import ./CodecPackedLaws.bend as Packed
+import ./PotentialCount.bend as Order
 import ./CodecDigitsLaws.bend as Laws
 import ../Tetris/CodecDigits.bend as Digits
 
@@ -166,6 +170,177 @@ def Laws.codec_digits_scale_exact(quota, factor, number):
       +scaled = Nat.mul(2n+k, Laws.value(base, number))
       Equal.trans(Nat, Laws.value(base, Digits.scale_at(base, 2n+k, number)), Nat.add(scaled, 0n), scaled,
         scale_exact(quota, 2n+k, number, 0n), N.add_zero(scaled))
+
+def joined_parts(+lower_base: Nat, +upper_base: Nat, +lower: Nat, upper: Nat & Nat) ->
+  {Wide.collapse(Nat.mul(upper_base, lower_base), Digits.join_scaled(lower_base, lower, upper)) ==
+    Wide.join(lower_base, Wide.collapse(upper_base, upper), lower) : Nat}:
+  (+carry, +high) = upper
+  +big = Nat.mul(carry, upper_base)
+  +a = Nat.mul(big, lower_base)
+  +b = Nat.mul(high, lower_base)
+  +want = Wide.join(lower_base, Wide.join(upper_base, carry, high), lower)
+  %Wide.mul_assoc(carry, upper_base, lower_base) : {Nat.add(_, Nat.add(b, lower)) == want : Nat}
+  %N.add_assoc(a, b, lower) : {_ == want : Nat}
+  %Wide.mul_left_sum(big, high, lower_base) : {Nat.add(_, lower) == want : Nat}
+  {==}
+
+def exact_join(+base: Nat, +product: Nat, +carry: Nat, +low: Nat) ->
+  {Wide.join(base, Nat.add(product, carry), low) == Nat.add(Nat.mul(product, base), Wide.join(base, carry, low)) : Nat}:
+  %N.add_assoc(Nat.mul(product, base), Nat.mul(carry, base), low) : {Wide.join(base, Nat.add(product, carry), low) == _ : Nat}
+  %Wide.mul_left_sum(product, carry, base) : {Wide.join(base, Nat.add(product, carry), low) == Nat.add(_, low) : Nat}
+  {==}
+
+def checked_upper(+lower_base: Nat, +upper_quota: Nat, +factor: Nat, +high: Nat, lower: Nat & Nat) ->
+  {Wide.collapse(Nat.mul(1n+upper_quota, lower_base), Digits.scale_upper(lower_base, 1n+upper_quota, factor, high, lower)) ==
+    Nat.add(Nat.mul(Nat.mul(factor, high), lower_base), Wide.collapse(lower_base, lower)) : Nat}:
+  (+carry, +low) = lower
+  +base = {1n+upper_quota : Nat}
+  +product = Nat.mul(factor, high)
+  +sum = Nat.add(product, carry)
+  +collapse = Wide.collapse(base, Nat.divmod(sum, base))
+  +result = Wide.collapse(Nat.mul(base, lower_base), Digits.scale_upper(lower_base, base, factor, high, (carry, low)))
+  +target = Nat.add(Nat.mul(product, lower_base), Wide.join(lower_base, carry, low))
+  Equal.trans(Nat, result, Wide.join(lower_base, collapse, low), target, joined_parts(lower_base, base, low, Nat.divmod(sum, base)),
+    Equal.trans(Nat, Wide.join(lower_base, collapse, low), Wide.join(lower_base, sum, low), target,
+      Equal.cong(Nat, Nat, high => Wide.join(lower_base, high, low), collapse, sum, Wide.division_exact(upper_quota, sum)),
+      exact_join(lower_base, product, carry, low)))
+
+def checked_split(+lower_quota: Nat, +upper_quota: Nat, +factor: Nat, +carry: Nat, digit: Nat & Nat) ->
+  {Wide.collapse(Nat.mul(1n+upper_quota, 1n+lower_quota),
+      Digits.scale_split(1n+lower_quota, 1n+upper_quota, factor, carry, digit)) ==
+    Nat.add(Nat.mul(factor, Wide.collapse(1n+lower_quota, digit)), carry) : Nat}:
+  (+high, +low) = digit
+  +a = {1n+lower_quota : Nat}
+  +b = {1n+upper_quota : Nat}
+  +sum = Nat.add(Nat.mul(factor, low), carry)
+  +result = Wide.collapse(Nat.mul(b, a), Digits.scale_split(a, b, factor, carry, (high, low)))
+  +value = Nat.add(Nat.mul(Nat.mul(factor, high), a), sum)
+  first = checked_upper(a, upper_quota, factor, high, Nat.divmod(sum, a))
+  Equal.trans(Nat, result, value, Nat.add(Nat.mul(factor, Wide.join(a, high, low)), carry),
+    Equal.trans(Nat, result, Nat.add(Nat.mul(Nat.mul(factor, high), a), Wide.collapse(a, Nat.divmod(sum, a))), value,
+      first, Equal.cong(Nat, Nat, n => Nat.add(Nat.mul(Nat.mul(factor, high), a), n),
+        Wide.collapse(a, Nat.divmod(sum, a)), sum, Wide.division_exact(lower_quota, sum))),
+    reorder_scale(a, factor, high, low, carry))
+
+def Laws.codec_digits_partitioned_product_exact(lower_quota, upper_quota, factor, digit, carry):
+  +a = {1n+lower_quota : Nat}
+  +b = {1n+upper_quota : Nat}
+  +joined = Wide.collapse(a, Nat.divmod(digit, a))
+  Equal.trans(Nat, Wide.collapse(Nat.mul(b, a), Digits.scale_partitioned(a, b, factor, carry, digit)),
+    Nat.add(Nat.mul(factor, joined), carry), Nat.add(Nat.mul(factor, digit), carry),
+    checked_split(lower_quota, upper_quota, factor, carry, Nat.divmod(digit, a)),
+    Equal.cong(Nat, Nat, n => Nat.add(Nat.mul(factor, n), carry), joined, digit, Wide.division_exact(lower_quota, digit)))
+
+def combined_quota(+lower: Nat, upper: Nat) -> Nat:
+  Nat.add(lower, Nat.mul(upper, 1n+lower))
+
+def joined_bound(+lower_quota: Nat, +upper_quota: Nat, +low: Nat, +high: Nat,
+  low_ok: {Nat.is_le(low, lower_quota) == True{} : Bool}, high_ok: {Nat.is_le(high, upper_quota) == True{} : Bool}) ->
+  {Nat.is_le(Wide.join(1n+lower_quota, high, low), combined_quota(lower_quota, upper_quota)) == True{} : Bool}:
+  +base = {1n+lower_quota : Nat}
+  +max_high = Nat.mul(upper_quota, base)
+  %N.add_comm(max_high, lower_quota) : {Nat.is_le(Wide.join(base, high, low), _) == True{} : Bool}
+  Order.add_both(Nat.mul(high, base), max_high, low, lower_quota, PackedOrder.mul_right(high, upper_quota, base, high_ok), low_ok)
+
+def joined_offset_fits(+lower_quota: Nat, +upper_quota: Nat, +low: Nat, upper: Nat & Nat,
+  low_ok: {Nat.is_le(low, lower_quota) == True{} : Bool}, high_ok: {Nat.is_le(Nat.mod.go(upper), upper_quota) == True{} : Bool}) ->
+  {Nat.is_le(Nat.mod.go(Digits.join_scaled(1n+lower_quota, low, upper)), combined_quota(lower_quota, upper_quota)) == True{} : Bool}:
+  (carry, high) = upper
+  joined_bound(lower_quota, upper_quota, low, high, low_ok, high_ok)
+
+def upper_offset_fits(+lower_quota: Nat, +upper_quota: Nat, +factor: Nat, +high: Nat, lower: Nat & Nat,
+  low_ok: {Nat.is_le(Nat.mod.go(lower), lower_quota) == True{} : Bool}) ->
+  {Nat.is_le(Nat.mod.go(Digits.scale_upper(1n+lower_quota, 1n+upper_quota, factor, high, lower)),
+    combined_quota(lower_quota, upper_quota)) == True{} : Bool}:
+  (+carry, low) = lower
+  +sum = Nat.add(Nat.mul(factor, high), carry)
+  joined_offset_fits(lower_quota, upper_quota, low, Nat.divmod(sum, 1n+upper_quota), low_ok,
+    Wide.division_remainder_fits(upper_quota, sum))
+
+def split_offset_fits(+lower_quota: Nat, +upper_quota: Nat, +factor: Nat, +carry: Nat, digit: Nat & Nat) ->
+  {Nat.is_le(Nat.mod.go(Digits.scale_split(1n+lower_quota, 1n+upper_quota, factor, carry, digit)),
+    combined_quota(lower_quota, upper_quota)) == True{} : Bool}:
+  (high, +low) = digit
+  +sum = Nat.add(Nat.mul(factor, low), carry)
+  upper_offset_fits(lower_quota, upper_quota, factor, high, Nat.divmod(sum, 1n+lower_quota),
+    Wide.division_remainder_fits(lower_quota, sum))
+
+def split_repacked(+quota: Nat, parts: Nat & Nat, fits: {Nat.is_le(Nat.mod.go(parts), quota) == True{} : Bool}) ->
+  {Nat.divmod(Wide.collapse(1n+quota, parts), 1n+quota) == parts : Nat & Nat}:
+  (high, low) = parts
+  Packed.codec_packed_links_exact(quota, low, high, fits)
+
+def Laws.codec_digits_partitioned_pair_exact(lower_quota, upper_quota, factor, digit, carry):
+  +a = {1n+lower_quota : Nat}
+  +b = {1n+upper_quota : Nat}
+  +base = Nat.mul(b, a)
+  +sum = Nat.add(Nat.mul(factor, digit), carry)
+  +value = Wide.collapse(base, Digits.scale_partitioned(a, b, factor, carry, digit))
+  Equal.trans(Nat & Nat, Digits.scale_partitioned(a, b, factor, carry, digit), Nat.divmod(value, base), Nat.divmod(sum, base),
+    Equal.sym(Nat & Nat, Nat.divmod(value, base), Digits.scale_partitioned(a, b, factor, carry, digit),
+      split_repacked(combined_quota(lower_quota, upper_quota), Digits.scale_partitioned(a, b, factor, carry, digit),
+        split_offset_fits(lower_quota, upper_quota, factor, carry, Nat.divmod(digit, a)))),
+    Equal.cong(Nat, Nat & Nat, n => Nat.divmod(n, base), value, sum,
+      Laws.codec_digits_partitioned_product_exact(lower_quota, upper_quota, factor, digit, carry)))
+
+def expand_digit_limit(+factor: Nat, +quota: Nat) ->
+  {Nat.add(Nat.mul(factor, quota), factor) == Nat.mul(factor, 1n+quota) : Nat}:
+  +product = Nat.mul(factor, quota)
+  +unit = Nat.mul(factor, 1n)
+  +limit = Nat.mul(factor, 1n+quota)
+  Equal.trans(Nat, Nat.add(product, factor), Nat.add(factor, product), limit, N.add_comm(product, factor),
+    Equal.trans(Nat, Nat.add(factor, product), Nat.add(unit, product), limit,
+      Equal.cong(Nat, Nat, n => Nat.add(n, product), factor, unit, Equal.sym(Nat, unit, factor, Factor.mul_one(factor))),
+      Equal.sym(Nat, limit, Nat.add(unit, product), Wide.mul_right_sum(factor, 1n, quota))))
+
+def Laws.codec_digits_partial_product_bounded(quota, factor_tail, digit, carry, digit_ok, carry_ok):
+  +factor = {1n+factor_tail : Nat}
+  +product = Nat.mul(factor, digit)
+  +limit = Nat.mul(factor, quota)
+  %expand_digit_limit(factor, quota) : {Nat.is_le(1n+Nat.add(product, carry), _) == True{} : Bool}
+  %N.add_succ(product, carry) : {Nat.is_le(_, Nat.add(limit, factor)) == True{} : Bool}
+  Order.add_both(product, limit, 1n+carry, factor, Wide.mul_fixed(factor, digit, quota, digit_ok), carry_ok)
+
+def cancel_limit(+base: Nat, +x: Nat, +y: Nat, bound: {Nat.is_le(Nat.add(base, x), Nat.add(base, y)) == True{} : Bool}) ->
+  {Nat.is_le(x, y) == True{} : Bool}:
+  match base:
+    case 0n: bound
+    case 1n+k: cancel_limit(k, x, y, bound)
+
+def strip_quotient(+base: Nat, +q: Nat, +r: Nat, +limit: Nat,
+  fits: {Nat.is_le(1n+Wide.join(base, 1n+q, r), Nat.add(base, limit)) == True{} : Bool}) ->
+  {Nat.is_le(1n+Wide.join(base, q, r), limit) == True{} : Bool}:
+  +product = Nat.mul(q, base)
+  +joined = Nat.add(product, r)
+  +before = {1n+Wide.join(base, 1n+q, r) : Nat}
+  +after = Nat.add(base, 1n+joined)
+  related = Equal.trans(Nat, before, 1n+Nat.add(base, joined), after,
+    Equal.cong(Nat, Nat, n => 1n+n, Nat.add(Nat.add(base, product), r), Nat.add(base, joined), N.add_assoc(base, product, r)),
+    Equal.sym(Nat, after, 1n+Nat.add(base, joined), N.add_succ(base, joined)))
+  cancel_limit(base, 1n+joined, limit, N.le_left(before, after, Nat.add(base, limit), related, fits))
+
+def quotient_limit(+base: Nat, +factor_tail: Nat, +q: Nat, +r: Nat,
+  fits: {Nat.is_le(1n+Wide.join(base, q, r), Nat.mul(1n+factor_tail, base)) == True{} : Bool}) ->
+  {Nat.is_le(q, factor_tail) == True{} : Bool}:
+  match factor_tail q:
+    case f 0n: N.zero_le(f)
+    case 0n 1n+k: Empty.absurd({Nat.is_le(1n+k, 0n) == True{} : Bool}, N.false_true(strip_quotient(base, k, r, 0n, fits)))
+    case 1n+f 1n+k: quotient_limit(base, f, k, r, strip_quotient(base, k, r, Nat.mul(1n+f, base), fits))
+
+def bounded_quotient(+base: Nat, +factor_tail: Nat, +product: Nat, parts: Nat & Nat,
+  exact: {Wide.collapse(base, parts) == product : Nat},
+  fits: {Nat.is_le(1n+product, Nat.mul(1n+factor_tail, base)) == True{} : Bool}) ->
+  {Nat.is_le(Nat.div.go(parts), factor_tail) == True{} : Bool}:
+  (+q, +r) = parts
+  +limit = Nat.mul(1n+factor_tail, base)
+  quotient_limit(base, factor_tail, q, r, N.le_left(1n+product, 1n+Wide.join(base, q, r), limit,
+    Equal.cong(Nat, Nat, n => 1n+n, product, Wide.join(base, q, r), Equal.sym(Nat, Wide.join(base, q, r), product, exact)), fits))
+
+def Laws.codec_digits_partial_carry_fits(quota, factor_tail, digit, carry, digit_ok, carry_ok):
+  +base = {1n+quota : Nat}
+  +product = Nat.add(Nat.mul(1n+factor_tail, digit), carry)
+  bounded_quotient(base, factor_tail, product, Nat.divmod(product, base), Wide.division_exact(quota, product),
+    Laws.codec_digits_partial_product_bounded(quota, factor_tail, digit, carry, digit_ok, carry_ok))
 
 
 def lifted_pair(+base: Nat, parts: Nat & Nat) ->

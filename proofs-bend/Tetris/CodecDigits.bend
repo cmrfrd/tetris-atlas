@@ -73,6 +73,22 @@ def scale_at(base: Nat, factor: Nat, value: Number) -> Number:
 def scale(factor: Nat, value: Number) -> Number:
   scale_at(radix(), factor, value)
 
+# The lower and upper bases multiply to the original digit radix.
+def join_scaled(+lower_base: Nat, lower: Nat, upper: Nat & Nat) -> Nat & Nat:
+  (carry, high) = upper
+  (carry, Nat.add(Nat.mul(high, lower_base), lower))
+
+def scale_upper(lower_base: Nat, upper_base: Nat, factor: Nat, high: Nat, lower: Nat & Nat) -> Nat & Nat:
+  (carry, low) = lower
+  join_scaled(lower_base, low, Nat.divmod(Nat.add(Nat.mul(factor, high), carry), upper_base))
+
+def scale_split(+lower_base: Nat, upper_base: Nat, +factor: Nat, carry: Nat, digit: Nat & Nat) -> Nat & Nat:
+  (high, low) = digit
+  scale_upper(lower_base, upper_base, factor, high, Nat.divmod(Nat.add(Nat.mul(factor, low), carry), lower_base))
+
+def scale_partitioned(+lower_base: Nat, upper_base: Nat, factor: Nat, carry: Nat, digit: Nat) -> Nat & Nat:
+  scale_split(lower_base, upper_base, factor, carry, Nat.divmod(digit, lower_base))
+
 def low_order(above: Cmp, left: Nat, right: Nat) -> Cmp:
   match above:
     case EQ{}: Nat.cmp(left, right)
