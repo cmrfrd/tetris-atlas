@@ -72,6 +72,16 @@ law codec_digits_partial_carry_fits:
   for carry_ok: {Nat.is_le(carry, factor_tail) == True{} : Bool}
   {Nat.is_le(Nat.div(Nat.add(Nat.mul(1n+factor_tail, digit), carry), 1n+quota), factor_tail) == True{} : Bool}
 
+# Guarantees: weighting a wide count returns the same digit sequence as exact direct scaling.
+# Why it matters: the faster row transfer preserves every wide count and ID in the original representation.
+law codec_digits_scale_weight_exact:
+  for +lower_quota: Nat
+  for +upper_quota: Nat
+  for +factor: Nat
+  for +number: Digits.Number
+  {Digits.scale_weight_at(lower_quota, upper_quota, factor, number) ==
+    Digits.scale_at(Nat.mul(1n+upper_quota, 1n+lower_quota), factor, number) : Digits.Number}
+
 # Guarantees: lifting a scalar count into the digit representation preserves its value.
 # Why it matters: short suffixes can use the native row transfer and return an exact wide count.
 law codec_digits_lift_exact:

@@ -172,12 +172,12 @@ def finish(~D: Data, ~add: D -> D -> D, +bounds: Bounds, +need: Nat, table: Arra
   Limits{suffix, cap, modulus} = bounds
   total(~D, ~add, Nat.sub(Nat.mul(groups(suffix), 1n+cap), 1n), modulus, need, Array.get(D, table, U32.from_nat(need)), zero)
 
-def count_rows(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
+def count_rows(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~free_scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   constrained: Bool, rows: Nat, +bounds: Bounds, need: Nat, ones: U32, zeros: U32, common: U32, occupied: U32) -> D:
   match constrained:
     case False{}:
       Limits{suffix, cap, modulus} = bounds
-      Free.count(~D, ~add, ~scale, ~lift, rows, suffix, modulus, need, ones, zeros, common, occupied)
+      Free.count(~D, ~add, ~free_scale, ~lift, rows, suffix, modulus, need, ones, zeros, common, occupied)
     case True{}:
       initial = Array.set(D, Array.new(D, Packed.slot_depth(size(bounds)), lift(0n)), 0, lift(1n))
       finish(~D, ~add, bounds, need, scan(~D, ~add, ~scale, ~is_zero, ~lift, rows, bounds, ones, zeros, common, occupied, initial), lift(0n))
@@ -201,29 +201,29 @@ def pending_holes(rows: Nat, suffix: Nat, open: Nat, started: Bool) -> Nat:
 def tracks_pending_holes(rows: Nat, suffix: Nat, open: Nat, started: Bool, left: Nat) -> Bool:
   Nat.is_lt(left, pending_holes(rows, suffix, open, started))
 
-def count_prefix(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
+def count_prefix(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~free_scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   +rows: Nat, open: Nat, started: Bool, left: Nat, prefix: Factored.Prefix) -> D:
   Factored.TailFactors{+modulus, +suffix, +cap, need, ones, zeros, common, occupied, cache} = prefix
   # The restored rectangle bound and the unread-cell bound each suffice.
   constrained = Bool.and(tracks_holes(rows, suffix, cap), tracks_pending_holes(rows, suffix, open, started, left))
-  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, constrained,
+  count_rows(~D, ~add, ~scale, ~free_scale, ~is_zero, ~lift, constrained,
     rows, Limits{suffix, cap, modulus}, need, ones, zeros, common, occupied)
 
-def live_count(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
+def live_count(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~free_scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   suffix_and_offset: Nat & Nat, +rules: Residual.Rules, common: U32, occupied: U32,
   +current: U32, +left: U32, residue: U32) -> D:
   (suffix, +offset) = suffix_and_offset
   Residual.Rules{+rows, modulus} = rules
-  count_prefix(~D, ~add, ~scale, ~is_zero, ~lift, rows, 1n+offset, U32.is_ne(current, 0), U32.to_nat(left),
+  count_prefix(~D, ~add, ~scale, ~free_scale, ~is_zero, ~lift, rows, 1n+offset, U32.is_ne(current, 0), U32.to_nat(left),
     Factored.prefix_factors(rows, U32.to_nat(modulus), suffix, 1n+offset, common, occupied, current, left, residue, Factors.OnDemand{}))
 
-def count_with(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
+def count_with(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~free_scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   rules: Residual.Rules, remaining: Nat, state: Residual.State) -> D:
   match rules remaining state:
     case Residual.Rules{rows, modulus} _ Residual.Rejected{}: lift(0n)
     case Residual.Rules{rows, modulus} 0n live: lift(Board.size(Residual.accepts(live)))
     case Residual.Rules{+rows, +modulus} 1n++k Residual.Live{common, occupied, current, left, residue}:
-      live_count(~D, ~add, ~scale, ~is_zero, ~lift, Residual.split_remaining(rows, k),
+      live_count(~D, ~add, ~scale, ~free_scale, ~is_zero, ~lift, Residual.split_remaining(rows, k),
         Residual.Rules{rows, modulus}, common, occupied, current, left, residue)
 
 def scalar(value: Nat) -> Nat:
@@ -239,7 +239,7 @@ def scalar_scale(factor: Nat, value: Nat) -> Nat:
   Nat.mul(factor, value)
 
 def count(rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Nat:
-  count_with(~Nat, ~scalar_add, ~scalar_scale, ~scalar_zero, ~scalar, rules, remaining, state)
+  count_with(~Nat, ~scalar_add, ~scalar_scale, ~scalar_scale, ~scalar_zero, ~scalar, rules, remaining, state)
 
 type Cursor is Data:
   Cursor{rules: Residual.Rules, state: Residual.State}

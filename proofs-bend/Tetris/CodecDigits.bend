@@ -6,8 +6,14 @@ type Number is Data:
   NumberZero{}
   NumberDigit{low: Nat, high: Number}
 
+def lower_quota() -> Nat:
+  16777215n
+
+def upper_quota() -> Nat:
+  8191n
+
 def radix() -> Nat:
-  Nat.mul(131072n, 1048576n)
+  Nat.mul(1n+upper_quota(), 1n+lower_quota())
 
 def single(low: Nat) -> Number:
   match low:
@@ -88,6 +94,27 @@ def scale_split(+lower_base: Nat, upper_base: Nat, +factor: Nat, carry: Nat, dig
 
 def scale_partitioned(+lower_base: Nat, upper_base: Nat, factor: Nat, carry: Nat, digit: Nat) -> Nat & Nat:
   scale_split(lower_base, upper_base, factor, carry, Nat.divmod(digit, lower_base))
+
+def scale_partitioned_carry(+lower: Nat, +upper: Nat, +factor: Nat, value: Number, carry: Nat) -> Number:
+  match value:
+    case NumberZero{}: single(carry)
+    case NumberDigit{low, high}:
+      link(scale_partitioned(lower, upper, factor, carry, low), next => scale_partitioned_carry(lower, upper, factor, high, next))
+
+def scale_weight_by(direct: Bool, lower_quota: Nat, upper_quota: Nat, factor: Nat, value: Number) -> Number:
+  match direct:
+    case True{}: scale_carry(Nat.mul(1n+upper_quota, 1n+lower_quota), factor, value, 0n)
+    case False{}: scale_partitioned_carry(1n+lower_quota, 1n+upper_quota, factor, value, 0n)
+
+def scale_weight_at(lower_quota: Nat, upper_quota: Nat, factor: Nat, value: Number) -> Number:
+  match factor:
+    case 0n: NumberZero{}
+    case 1n: value
+    case 2n++k: scale_weight_by(Nat.is_le(2n+k, 2048n), lower_quota, upper_quota, 2n+k, value)
+
+def scale_weight(factor: Nat, value: Number) -> Number:
+  # Catalog row weights are at most 2^14.
+  scale_weight_at(lower_quota(), upper_quota(), factor, value)
 
 def low_order(above: Cmp, left: Nat, right: Nat) -> Cmp:
   match above:

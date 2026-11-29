@@ -549,15 +549,14 @@ that have an occupied row. One Boolean records the all-empty
 history, which can start an occupied row or remain empty if the
 current row permits it. Each row creates its coefficients from
 the unfinished suffix width. This path uses no count arrays.
-A large residue coefficient is split into quotient and remainder
-at 1024 before scaling. The largest row has at most 16,384
-assignments, so quotient, remainder and place value each fit
-the existing per-limb multiplication budget.
+The transfer scales each count once. For a wide count, factors up to 2,048 use direct
+limb multiplication. Larger factors split each 37-bit limb into
+24-bit and 13-bit parts and pass the carry between them within
+the base-`2^37` digit format.
 
 The [unrestricted row laws](Proofs/CodecFreeRowsLaws.bend) check
 the Pascal weight loop, the partition into eligible empty and
-nonempty rows, split scalar scaling and the matching limb formula,
-all four cyclic output lanes modulo four, and the all-empty
+nonempty rows, all four cyclic output lanes modulo four, and the all-empty
 contribution to the final count.
 
 The [hole-bound laws](Proofs/CodecHoleBoundLaws.bend) check the
@@ -596,9 +595,15 @@ fits in a 48-bit word. The [digit laws](Proofs/CodecDigitsLaws.bend)
 check the numerical values of addition, scaling, and scalar lifting
 at any positive radix. They also prove that multiplying a digit in
 two parts returns exactly the carry and remainder of direct division
-at the product of the two bases. The bounded product law propagates
-a carry smaller than the factor. Applying these bounds across the
-native traversal, comparison and borrow laws, and universal
+at the product of the two bases. An induction then shows that choosing
+either multiplication path yields the exact same digit sequence.
+The bounded product law propagates a carry smaller than the factor.
+The catalog permits at most 14 cells in a row, so at most `2^14`
+row masks contribute to any one weight. Each partial product must
+stay below `2^38` or `2^27` at that maximum. The native probe
+checks both maximal and alternating digit patterns at every factor
+through `2^14`. A formal derivation of the weight bound from the
+executable row loop, comparison and borrow laws, and universal
 board-language correspondence remain open.
 
 ### Memoized structural compiler

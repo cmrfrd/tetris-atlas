@@ -489,6 +489,20 @@ verification needs the pinned Lean toolchain.
    stays smaller than the factor. All 29 ordinary checks passed.
    The checker rejected losing the incoming carry to the upper
    product or dropping the place value of the upper remainder.
+6. Use one pass through the wide count for a large row weight.
+   The [digit law](Proofs/CodecDigitsLaws.bend) equates the whole
+   result with direct scaling, including its digit representation.
+   Removing factor splitting makes the scalar convolution proof
+   reduce directly. The native suite checks 32,770 products
+   against the former scaling formula, covering every factor
+   through 16,384 on maximal and alternating three-digit counts.
+   An incorrect starting carry fails the checker. In six interleaved
+   runs per revision, the saturated 14×28 probe retired 19.7% fewer
+   instructions and saturated 12×28 retired 2.9% fewer. The 10×4
+   repeated-query, standard 10×20 and zero-hole 14×28 probes stayed
+   within 0.1% of baseline instructions. Median peak memory
+   footprint was identical in all five comparisons. Both native
+   row-sweep suites and all 29 ordinary entries passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

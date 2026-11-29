@@ -114,6 +114,29 @@ def standard_fixture() -> IO(Unit):
   +key = Fixtures.key(10n, 20n, 2n)
   regular(key, Wide.compile(key))
 
+def scale_reference(+value: Digits.Number, parts: Nat & Nat) -> Digits.Number:
+  (high, low) = parts
+  Digits.add(Digits.scale(low, value), Digits.scale(1024n, Digits.scale(high, value)))
+
+def weight_matches(+factor: Nat, +value: Digits.Number) -> Bool:
+  same(scale_reference(value, Nat.divmod(factor, 1024n)), Digits.scale_weight(factor, value))
+
+def weight_grid(factor: Nat, +value: Digits.Number) -> Bool:
+  match factor:
+    case 0n: weight_matches(0n, value)
+    case 1n++k: Bool.and(weight_matches(1n+k, value), weight_grid(k, value))
+
+def report_weights(ok: Bool) -> IO(Unit):
+  match ok:
+    case False{}: report(False{}, Digits.NumberZero{})
+    case True{}: IO.print("32770 native wide weight products match")
+
+def weight_fixture() -> IO(Unit):
+  +limit = Nat.sub(Digits.radix(), 1n)
+  +maximal = {Digits.NumberDigit{limit, Digits.NumberDigit{limit, Digits.NumberDigit{limit, Digits.NumberZero{}}}} : Digits.Number}
+  +alternating = {Digits.NumberDigit{limit, Digits.NumberDigit{0n, Digits.NumberDigit{limit, Digits.NumberZero{}}}} : Digits.Number}
+  report_weights(Bool.and(weight_grid(16384n, maximal), weight_grid(16384n, alternating)))
+
 # After 19 leading zeros in the first column only its bottom cell remains.
 # The nine untouched columns can spend at most 171 holes. Each nonempty
 # row above the bottom has 255 even and 256 odd masks. The bottom has
@@ -173,6 +196,7 @@ def dispatch(args: List<String>) -> IO(Unit):
     case Con{exe, Con{"four", more}}: catalog_four()
     case Con{exe, Con{"zero", more}}: zero_hole_fixture()
     case Con{exe, Con{"standard", more}}: standard_fixture()
+    case Con{exe, Con{"weights", more}}: weight_fixture()
     case Con{exe, Con{"pending", more}}: pending_fixture()
     case Con{exe, Con{"grid", more}}: grid_report(grid_columns(14n))
     case Con{exe, Con{"queries", more}}:

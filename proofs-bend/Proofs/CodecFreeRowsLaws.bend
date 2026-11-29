@@ -1,7 +1,5 @@
 import Base
 import ./CodecBinomialLaws.bend as Binomial
-import ./CodecDigitsLaws.bend as DigitValue
-import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecRowSweep.bend as Sweep
 
@@ -38,26 +36,6 @@ law codec_free_row_gate_exact:
   {Free.allows_row(1n+suffix, filled, full, seen, above) ==
     Bool.or(Free.allows_row(1n+suffix, filled, full, seen, True{}),
       Bool.and(Bool.not(above), Bool.and(Bool.not(seen), Nat.is_eq(filled, 0n)))) : Bool}
-
-# Guarantees: decomposing a large residue weight agrees with direct scalar multiplication.
-# Why it matters: a residue weight can exceed the safe per-limb scale factor.
-law codec_free_row_scale_scalar_exact:
-  for +factor: Nat
-  for +value: Nat
-  {Free.times(~Nat, ~Sweep.scalar_add, ~Sweep.scalar_scale, factor, value) == Nat.mul(factor, value) : Nat}
-
-def scaled_digits(+base: Nat, +value: Digits.Number, parts: Nat & Nat) -> Digits.Number:
-  (high, low) = parts
-  Digits.add_at(base, Digits.scale_at(base, low, value), Digits.scale_at(base, 1024n, Digits.scale_at(base, high, value)))
-
-# Guarantees: the split scaling formula preserves the exact value at any positive limb radix.
-# Why it matters: both parts can be multiplied separately with the checked limb arithmetic.
-law codec_free_row_scale_digits_exact:
-  for +quota: Nat
-  for +factor: Nat
-  for +value: Digits.Number
-  {DigitValue.value(1n+quota, scaled_digits(1n+quota, value, Nat.divmod(factor, 1024n))) ==
-    Nat.mul(factor, DigitValue.value(1n+quota, value)) : Nat}
 
 def rotation(+target: Nat, source: Nat, weights: Free.Bins<Nat>) -> Nat:
   Free.bin(~Nat, Nat.mod(Nat.sub(Nat.add(4n, target), source), 4n), weights)

@@ -342,6 +342,47 @@ def Laws.codec_digits_partial_carry_fits(quota, factor_tail, digit, carry, digit
   bounded_quotient(base, factor_tail, product, Nat.divmod(product, base), Wide.division_exact(quota, product),
     Laws.codec_digits_partial_product_bounded(quota, factor_tail, digit, carry, digit_ok, carry_ok))
 
+def equal_tail(+a: Nat, +b: Nat, +factor: Nat, +above: Digits.Number, parts: Nat & Nat,
+  same: @+next: Nat -> {Digits.scale_partitioned_carry(a, b, factor, above, next) ==
+    Digits.scale_carry(Nat.mul(b, a), factor, above, next) : Digits.Number}) ->
+  {Digits.link(parts, next => Digits.scale_partitioned_carry(a, b, factor, above, next)) ==
+    Digits.link(parts, next => Digits.scale_carry(Nat.mul(b, a), factor, above, next)) : Digits.Number}:
+  (+next, low) = parts
+  Equal.cong(Digits.Number, Digits.Number, rest => Digits.digit(low, rest),
+    Digits.scale_partitioned_carry(a, b, factor, above, next), Digits.scale_carry(Nat.mul(b, a), factor, above, next), same(next))
+
+def partitioned_chain_exact(+lower_quota: Nat, +upper_quota: Nat, +factor: Nat, +number: Digits.Number, +carry: Nat) ->
+  {Digits.scale_partitioned_carry(1n+lower_quota, 1n+upper_quota, factor, number, carry) ==
+    Digits.scale_carry(Nat.mul(1n+upper_quota, 1n+lower_quota), factor, number, carry) : Digits.Number}:
+  match number:
+    case Digits.NumberZero{}: {==}
+    case Digits.NumberDigit{+low, +above}:
+      +a = {1n+lower_quota : Nat}
+      +b = {1n+upper_quota : Nat}
+      +base = Nat.mul(b, a)
+      +product = Nat.add(Nat.mul(factor, low), carry)
+      Equal.trans(Digits.Number, Digits.scale_partitioned_carry(a, b, factor, Digits.NumberDigit{low, above}, carry),
+        Digits.link(Nat.divmod(product, base), next => Digits.scale_partitioned_carry(a, b, factor, above, next)),
+        Digits.scale_carry(base, factor, Digits.NumberDigit{low, above}, carry),
+        Equal.cong(Nat & Nat, Digits.Number, parts => Digits.link(parts, next => Digits.scale_partitioned_carry(a, b, factor, above, next)),
+          Digits.scale_partitioned(a, b, factor, carry, low), Nat.divmod(product, base),
+          Laws.codec_digits_partitioned_pair_exact(lower_quota, upper_quota, factor, low, carry)),
+        equal_tail(a, b, factor, above, Nat.divmod(product, base),
+          +next => partitioned_chain_exact(lower_quota, upper_quota, factor, above, next)))
+
+def branch_exact(direct: Bool, +lower_quota: Nat, +upper_quota: Nat, +factor: Nat, +number: Digits.Number) ->
+  {Digits.scale_weight_by(direct, lower_quota, upper_quota, factor, number) ==
+    Digits.scale_carry(Nat.mul(1n+upper_quota, 1n+lower_quota), factor, number, 0n) : Digits.Number}:
+  match direct:
+    case True{}: {==}
+    case False{}: partitioned_chain_exact(lower_quota, upper_quota, factor, number, 0n)
+
+def Laws.codec_digits_scale_weight_exact(lower_quota, upper_quota, factor, number):
+  match factor:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n++k: branch_exact(Nat.is_le(2n+k, 2048n), lower_quota, upper_quota, 2n+k, number)
+
 
 def lifted_pair(+base: Nat, parts: Nat & Nat) ->
   {Laws.value(base, Digits.lift_pair(parts)) == Wide.collapse(base, parts) : Nat}:

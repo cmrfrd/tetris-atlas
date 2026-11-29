@@ -61,33 +61,18 @@ def coefficients(left: Nat, +chosen: Nat, +weight: Nat, +width: Nat, +modulus: N
       coefficients(k, 1n+chosen, Factors.next_choose(weight, 1n+k, chosen), width, modulus, row,
         nonempty(width, modulus, chosen, weight, row, values))
 
-# A residue bucket can have more choices than a single binomial coefficient.
-# Split it before scaling so each factor remains at most 1024.
-def scale_parts(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, +value: D, parts: Nat & Nat) -> D:
-  (high, low) = parts
-  add(scale(low, value), scale(1024n, scale(high, value)))
-
-def weighted(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, +factor: Nat, value: D, small: Bool) -> D:
-  match small:
-    case True{}: scale(factor, value)
-    case False{}: scale_parts(~D, ~add, ~scale, value, Nat.divmod(factor, 1024n))
-
-def times(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, +factor: Nat, value: D) -> D:
-  weighted(~D, ~add, ~scale, factor, value, Nat.is_lt(factor, 1024n))
-
 def dot_four(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, source: Bins<D>, a: Nat, b: Nat, c: Nat, d: Nat) -> D:
   Bins{w, x, y, z} = source
-  add(add(times(~D, ~add, ~scale, a, w), times(~D, ~add, ~scale, b, x)),
-    add(times(~D, ~add, ~scale, c, y), times(~D, ~add, ~scale, d, z)))
+  add(add(scale(a, w), scale(b, x)), add(scale(c, y), scale(d, z)))
 
 def convolve(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, modulus: Nat, +source: Bins<D>, weights: Bins<Nat>, +zero: D) ->
   Bins<D>:
   match modulus weights:
     case 1n Bins{a, b, c, d}:
-      Bins{times(~D, ~add, ~scale, a, bin(~D, 0n, source)), zero, zero, zero}
+      Bins{scale(a, bin(~D, 0n, source)), zero, zero, zero}
     case 2n Bins{+a, +b, c, d}:
-      Bins{add(times(~D, ~add, ~scale, a, bin(~D, 0n, source)), times(~D, ~add, ~scale, b, bin(~D, 1n, source))),
-        add(times(~D, ~add, ~scale, b, bin(~D, 0n, source)), times(~D, ~add, ~scale, a, bin(~D, 1n, source))), zero, zero}
+      Bins{add(scale(a, bin(~D, 0n, source)), scale(b, bin(~D, 1n, source))),
+        add(scale(b, bin(~D, 0n, source)), scale(a, bin(~D, 1n, source))), zero, zero}
     case _ Bins{+a, +b, +c, +d}:
       Bins{dot_four(~D, ~add, ~scale, source, a, d, c, b),
         dot_four(~D, ~add, ~scale, source, b, a, d, c),
