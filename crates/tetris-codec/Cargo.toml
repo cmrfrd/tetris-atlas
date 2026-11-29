@@ -12,5 +12,14 @@ never-inline = []
 tetris-game.workspace = true
 tetris-macros.workspace = true
 
+[build-dependencies]
+anyhow.workspace = true
+sha2 = "0.10.9"
+tetris-game.workspace = true
+
 [lints]
 workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+sha2 = "0.10.9"

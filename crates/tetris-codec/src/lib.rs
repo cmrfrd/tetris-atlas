@@ -1,7 +1,7 @@
 #![feature(generic_const_exprs)]
 #![allow(
     long_running_const_eval,
-    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
+    reason = "Unregistered configurations use a const fallback that can exceed the progress threshold."
 )]
 #![doc(test(attr(
     feature(generic_const_exprs),
@@ -10,7 +10,7 @@
 //! Reversible, dense integer IDs for bounded families of canonical engine boards.
 //!
 //! [`BoardCodec<C, ROWS, MAX_HOLES>`] uses `C::COLS` and accepts native
-//! [`tetris_game::TetrisBoard`] values. Counts are evaluated by the compiler.
+//! [`tetris_game::TetrisBoard`] values. Counts are available as compile-time constants.
 //! Every configuration uses a compiled decision graph with shared admission rules.
 //! Runtime construction and lookup do not allocate.
 //! Height caps must be at least two. Counts describe admissible patterns, not
@@ -32,8 +32,19 @@
 //! ```
 
 pub mod board;
+
+#[cfg(test)]
+#[path = "../codegen/cache.rs"]
+mod cache;
+
+#[cfg(test)]
+#[path = "../codegen/configurations.rs"]
+mod configurations;
+
+mod construction;
 mod decision;
 mod id;
+mod packing;
 
 pub use board::{BoardCodec, CompiledConfig, Dimensions, Error, GameDimensions, Tables};
 pub use id::{BoardId, IdConfig};

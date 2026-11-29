@@ -2,22 +2,10 @@
 
 use tetris_macros::inline_conditioned;
 
-use crate::{IdConfig, private};
+use crate::packing::{MediumNode, PREFIX_BITS, PrefixJump, SmallNode, WideNode};
+use crate::{IdConfig, construction::occupancy_modulus, private};
 use std::{fmt, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
-
-/// Returns `gcd(4, cols)`, the cell-count modulus preserved by play.
-///
-/// A tetromino adds four cells; each cleared line removes `cols` cells.
-pub(crate) const fn occupancy_modulus(cols: usize) -> usize {
-    if cols.is_multiple_of(4) {
-        4
-    } else if cols.is_multiple_of(2) {
-        2
-    } else {
-        1
-    }
-}
 
 /// Checks the top-row support restriction at the capped-history boundary.
 ///
@@ -116,33 +104,6 @@ pub trait CompiledConfig: private::Sealed {
     const TABLES: &'static Tables;
 }
 
-/// Decision record with u16 child indices and completion counts.
-#[derive(Clone, Copy)]
-pub(crate) struct SmallNode {
-    pub zero: u16,
-    pub one: u16,
-    pub weight: u16,
-}
-
-/// Decision record with u16 children and u32 completion counts.
-///
-/// Eight-byte alignment permits combined child/count loads.
-#[derive(Clone, Copy)]
-#[repr(align(8))]
-pub(crate) struct MediumNode {
-    pub zero: u16,
-    pub one: u16,
-    pub weight: u32,
-}
-
-/// Decision record with u32 child indices and u64 completion counts.
-#[derive(Clone, Copy)]
-pub(crate) struct WideNode {
-    pub zero: u32,
-    pub one: u32,
-    pub weight: u64,
-}
-
 /// Reads packed fields using the traversal's index and count types.
 trait Decision: Copy {
     /// Returns the zero-branch child index.
@@ -187,16 +148,6 @@ pub(crate) enum Nodes {
     Small(&'static [SmallNode]),
     Medium(&'static [MediumNode]),
     Wide(&'static [WideNode]),
-}
-
-/// Number of leading decisions covered by the encoding jump table.
-pub(crate) const PREFIX_BITS: usize = 8;
-
-/// A compiled decision prefix and its preceding completion count.
-#[derive(Clone, Copy)]
-pub(crate) struct PrefixJump {
-    pub edge: u32,
-    pub rank: u64,
 }
 
 /// Compiled decision records, completion counts and optional traversal tables.
@@ -1009,17 +960,19 @@ pub(crate) mod tests {
 
     /// A canonical placement applied to an empty standard board.
     struct Footprint {
-        placement: TetrisPiecePlacement<{ crate::decision::MAX_COLS }>,
-        columns: [u32; crate::decision::MAX_COLS],
+        placement: TetrisPiecePlacement<{ crate::construction::MAX_COLS }>,
+        columns: [u32; crate::construction::MAX_COLS],
         height: usize,
     }
     static FOOTPRINTS: LazyLock<Vec<Footprint>> = LazyLock::new(|| {
-        TetrisPiecePlacement::<{ crate::decision::MAX_COLS }>::ALL_PLACEMENTS
+        TetrisPiecePlacement::<{ crate::construction::MAX_COLS }>::ALL_PLACEMENTS
             .iter()
             .copied()
             .map(|placement| {
-                let mut b =
-                    TetrisBoard::<{ crate::decision::MAX_COLS }, { StandardTetris::ROWS }>::new();
+                let mut b = TetrisBoard::<
+                    { crate::construction::MAX_COLS },
+                    { StandardTetris::ROWS },
+                >::new();
                 b.apply_piece_placement(placement);
                 Footprint {
                     placement,
@@ -1348,7 +1301,7 @@ pub(crate) mod tests {
 
                 for (holes, admitted) in predicates.into_iter().enumerate() {
                     // A local call executes at test runtime, avoiding const graph instantiation.
-                    let graph = crate::decision::build::<32_768, 65_536, 65_536>(5, 3, holes);
+                    let graph = crate::construction::build::<32_768, 65_536, 65_536>(5, 3, holes);
                     let nodes: Vec<WideNode> = graph.nodes[..graph.len]
                         .iter()
                         .map(|node| WideNode {
@@ -2097,15 +2050,21 @@ pub(crate) mod tests {
     fn profile_parity_traversal() -> Result<(), String> {
         use std::{hint::black_box, time::Instant};
 
-        type D = GameDimensions<StandardTetris, 4, 2>;
-        let levels: Vec<_> = <D as crate::decision::Source>::NODES
-            [..<D as crate::decision::Source>::LEN]
-            .iter()
-            .map(|n| n.var)
-            .collect();
         let Nodes::Medium(nodes) = Standard::TABLES.nodes else {
             return Err("expected medium nodes".into());
         };
+
+        // Parity graphs visit every level; recover levels from their direct child edges.
+        let mut levels = vec![u16::MAX; nodes.len()];
+        levels[Standard::TABLES.root as usize] = 0;
+        for index in (2..nodes.len()).rev() {
+            let node = nodes[index];
+            for child in [node.zero, node.one] {
+                if child > 1 {
+                    levels[usize::from(child)] = levels[index] + 1;
+                }
+            }
+        }
 
         let mut seed = 0xb04d_c0de;
         let mut codes = Vec::new();

@@ -71,7 +71,28 @@ impl Sources {
                 )),
             ]),
 
+            // Both construction paths and packing determine the recorded codec IDs.
             codec: fingerprint(&[
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/construction.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/packing.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/build.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/codegen/cache.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/codegen/configurations.rs"
+                )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/decision.rs"

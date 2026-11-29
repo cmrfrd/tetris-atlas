@@ -10,7 +10,8 @@ IDs fill the range `0..BOARD_COUNT` without gaps. The empty board has ID `0`.
                    decode
 ```
 
-The compiler builds the decision graph and selects the ID backing integer.
+The build generates common configurations natively and caches their tables.
+The compiler selects the ID backing integer. Other configurations use the same constructor in const evaluation.
 Runtime queries read shared tables and do not allocate memory.
 
 The codec rejects boards that break its rules. Some boards that pass these rules can still be unreachable during play.
@@ -152,51 +153,62 @@ It also applies top-support, predecessor, and isolated-column restrictions where
 These restrictions assume the stated height cap. They do not establish exact reachability from an empty board.
 The canonical engine supplies the piece geometry and game behavior.
 
-### Compile-time construction
+### Build-time construction
 
-The compiler constructs each required configuration. It does not construct every possible parameter combination.
+The crate generates a fixed set of configurations for the examples, tests, and benchmarks.
+This set includes 10 columns, heights 4 through 6, and hole limits 0 through 4.
+It also includes narrow and tall boundary cases.
 
 ```text
+    rules + canonical piece geometry
+                   |
+           native graph builder
+                   |
+        pack each configuration separately
+                   |
+       checked cache in Cargo OUT_DIR
+                   |
+                   v
     GameDimensions<C, ROWS, MAX_HOLES>
-                     |
-                     v
-    Dimensions<C::COLS, ROWS, MAX_HOLES>
-                     |
-                     v
-    Configuration::GRAPH
-                     |
-          Builder: temporary scratch
-          +-- Raw[]: shared Boolean decisions
-          +-- Frame[]: pending intersections
-          +-- caches and relocation map
-                     |
-             combine rules and reduce
-                     |
-                     v
-          Diagram containing Node[]
-          direct children + completion counts
-                     |
-                pack live nodes
-                     |
-                     v
-          CompiledConfig::TABLES
-          +-- Nodes::Small  -> SmallNode[]
-          |   or Medium    -> MediumNode[]
-          |   or Wide      -> WideNode[]
-          +-- optional cell levels
-          +-- optional PrefixJump[]
+                   |
+          configuration registered?
+             /             \
+           yes              no
+            |                |
+      cached records    const graph builder
+            |                |
+            |           pack live records
+             \              /
+              v            v
+           CompiledConfig::TABLES
+           +-- Small, Medium, or Wide records
+           +-- optional cell levels
+           +-- optional encoding prefixes
+                   |
+            compiled board count
+                   |
+            smallest ID integer
 ```
 
-The packed node formats use different integer widths for child indices and branch counts.
-The graph selects a format that stores both without loss.
-`Decision` gives traversal code the same access to each format.
-`Source` supplies the graph data for packing. `IdConfig` selects the backing integer from the board count.
-These traits connect compile-time data to the runtime API.
+Both paths use the same graph constructor and packing rules. They produce the same IDs.
+A type-level switch prevents cached configurations from instantiating the const constructor.
+The fallback preserves support for other parameters without a registration requirement.
 
-The compiled tables retain the packed records and optional traversal arrays.
-Runtime queries do not use the construction scratch arrays.
-The crate uses no build script or excluded-board list.
-Separate consumer crates can each evaluate their configured graphs.
+Each configuration has independent runtime arrays. The linker can discard unused tables.
+The build does not create a universal pool or an excluded-board list.
+Runtime queries do not use construction scratch arrays.
+
+The cache lives under `target/`, in Cargo's private build output directory.
+It checks generated-source digests before reuse, then stages a verified compiler input.
+Unchanged inputs keep their timestamps so they do not cause another build. Changes to generator inputs or linked engine
+code select a new cache entry. Library-only edits reuse the generated graphs.
+Deleting Cargo's build outputs removes the cache; it is not stored in the repository.
+
+Unregistered configurations can still take a long time in const evaluation and emit progress
+warnings. Add frequently used configurations to the crate's native generation set when needed.
+The set is bounded: generating every possible parameter combination is not practical.
+Two package-specific Cargo profile overrides optimize the native generator in development and
+release builds. Graph and cache logic stays in the codec crate.
 
 ### Runtime queries
 

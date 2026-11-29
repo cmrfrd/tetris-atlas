@@ -3726,6 +3726,8 @@ dependencies = [
 name = "tetris-codec"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "sha2",
  "tetris-game",
  "tetris-macros",
 ]
