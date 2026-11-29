@@ -18,17 +18,20 @@ type State is Data:
   State{active: Nat, first: Bool, holes: Nat, residue: Nat}
 
 def groups(+suffix: Nat) -> Nat:
-  Nat.mul(2n, 1n+suffix)
+  Nat.mul(1n+suffix, 2n)
 
 def size(bounds: Bounds) -> Nat:
   Limits{suffix, cap, modulus} = bounds
   Nat.mul(groups(suffix), Nat.mul(1n+cap, modulus))
 
-def address(bounds: Bounds, state: State) -> U32:
+def slot(bounds: Bounds, state: State) -> Nat:
   Limits{suffix, cap, modulus} = bounds
   State{active, first, holes, residue} = state
-  group = Nat.add(Nat.mul(2n, active), Free.flag(first))
-  U32.from_nat(Nat.add(Nat.mul(Nat.add(Nat.mul(group, 1n+cap), holes), modulus), residue))
+  group = Packed.join_links(2n, Free.flag(first), active)
+  Packed.join_links(modulus, residue, Packed.join_links(1n+cap, holes, group))
+
+def address(bounds: Bounds, state: State) -> U32:
+  U32.from_nat(slot(bounds, state))
 
 def read_bit(bit: Nat) -> Bool:
   Nat.is_eq(bit, 1n)

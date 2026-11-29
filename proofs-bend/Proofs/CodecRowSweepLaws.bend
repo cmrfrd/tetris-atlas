@@ -23,6 +23,37 @@ law codec_row_sweep_recovered_state_bounded:
   for fits: {Nat.is_le(1n+index, Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
   decoded_bounds(suffix, cap, modulus_tail, Sweep.recover(cap, Nat.divmod(index, 1n+modulus_tail)))
 
+# Guarantees: decomposing a packed natural slot recovers all four coordinates.
+# Why it matters: two states with bounded hole and residue coordinates cannot collide under the natural layout.
+law codec_row_sweep_slot_roundtrip:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +active: Nat
+  for +first: Bool
+  for +holes: Nat
+  for +residue: Nat
+  for hole_ok: {Nat.is_le(holes, cap) == True{} : Bool}
+  for residue_ok: {Nat.is_le(residue, modulus_tail) == True{} : Bool}
+  {Sweep.recover(cap, Nat.divmod(Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue}),
+    1n+modulus_tail)) == Sweep.State{active, first, holes, residue} : Sweep.State}
+
+# Guarantees: packing a bounded state yields a natural slot within the table's logical size.
+# Why it matters: the proof isolates the remaining native representation obligation to the final U32 conversion.
+law codec_row_sweep_slot_bounded:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +active: Nat
+  for +first: Bool
+  for +holes: Nat
+  for +residue: Nat
+  for active_ok: {Nat.is_le(active, suffix) == True{} : Bool}
+  for hole_ok: {Nat.is_le(holes, cap) == True{} : Bool}
+  for residue_ok: {Nat.is_le(residue, modulus_tail) == True{} : Bool}
+  {Nat.is_le(1n+Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue}),
+    Sweep.size(Sweep.Limits{suffix, cap, 1n+modulus_tail})) == True{} : Bool}
+
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:
     case False{}: Residual.rejected(width)

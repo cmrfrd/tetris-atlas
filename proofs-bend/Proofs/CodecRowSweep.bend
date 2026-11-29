@@ -4,13 +4,15 @@ import ./Arithmetic.bend as N
 import ./CodecBinomial.bend as BinomialProof
 import ./CodecBinomialLaws.bend as Binomial
 import ./CodecDigits.bend as Digits
-import ./CodecFactorOrder.bend as Factor
+import ./CodecPackedLaws.bend as Packed
 import ./CodecQuery.bend as Query
 import ./CodecWide.bend as Wide
 import ./CodecRowSweepLaws.bend as Laws
 import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecCounting.bend as Count
 import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecFreeRows.bend as Free
+import ../Tetris/CodecPacked.bend as Slots
 import ../Tetris/CodecRowSweep.bend as Sweep
 
 def group_limit(+suffix: Nat) -> Nat:
@@ -21,12 +23,9 @@ def table_group_limit(+suffix: Nat, +cap: Nat) -> Nat:
 
 def positive_table_shape(+suffix: Nat, +cap: Nat, +modulus: Nat) ->
   {Sweep.size(Sweep.Limits{suffix, cap, modulus}) == Nat.mul(1n+table_group_limit(suffix, cap), modulus) : Nat}:
-  +stride = Nat.mul(1n+cap, modulus)
-  +groups = Sweep.groups(suffix)
   +positive = {1n+group_limit(suffix) : Nat}
-  Equal.trans(Nat, Nat.mul(groups, stride), Nat.mul(positive, stride), Nat.mul(1n+table_group_limit(suffix, cap), modulus),
-    Equal.cong(Nat, Nat, n => Nat.mul(n, stride), groups, positive, Factor.mul_comm(2n, 1n+suffix)),
-    Equal.sym(Nat, Nat.mul(Nat.mul(positive, 1n+cap), modulus), Nat.mul(positive, stride), Wide.mul_assoc(positive, 1n+cap, modulus)))
+  Equal.sym(Nat, Nat.mul(Nat.mul(positive, 1n+cap), modulus), Nat.mul(positive, Nat.mul(1n+cap, modulus)),
+    Wide.mul_assoc(positive, 1n+cap, modulus))
 
 def decoded_group(+suffix: Nat, +cap: Nat, +modulus_tail: Nat, +holes: Nat, +residue: Nat, group: Nat & Nat,
   active_ok: {Nat.is_le(Nat.div.go(group), suffix) == True{} : Bool},
@@ -60,6 +59,63 @@ def Laws.codec_row_sweep_recovered_state_bounded(suffix, cap, modulus_tail, inde
   decoded_entry(suffix, cap, modulus_tail, Nat.divmod(index, modulus),
     Digits.bounded_quotient(modulus, quota, index, Nat.divmod(index, modulus), Wide.division_exact(modulus_tail, index), within),
     Wide.division_remainder_fits(modulus_tail, index))
+
+def flag_bounded(+first: Bool) -> {Nat.is_le(Free.flag(first), 1n) == True{} : Bool}:
+  match first:
+    case False{}: {==}
+    case True{}: {==}
+
+def read_flag(+active: Nat, first: Bool, holes: Nat, residue: Nat) ->
+  {Sweep.recover_group(holes, residue, (active, Free.flag(first))) == Sweep.State{active, first, holes, residue} : Sweep.State}:
+  match first:
+    case False{}: {==}
+    case True{}: {==}
+
+def recover_slot_group(+active: Nat, +first: Bool, +holes: Nat, +residue: Nat) ->
+  {Sweep.recover_group(holes, residue, Nat.divmod(Slots.join_links(2n, Free.flag(first), active), 2n)) ==
+    Sweep.State{active, first, holes, residue} : Sweep.State}:
+  +flag = Free.flag(first)
+  +group = Slots.join_links(2n, flag, active)
+  Equal.trans(Sweep.State, Sweep.recover_group(holes, residue, Nat.divmod(group, 2n)),
+    Sweep.recover_group(holes, residue, (active, flag)), Sweep.State{active, first, holes, residue},
+    Equal.cong(Nat & Nat, Sweep.State, parts => Sweep.recover_group(holes, residue, parts), Nat.divmod(group, 2n), (active, flag),
+      Packed.codec_packed_links_exact(1n, flag, active, flag_bounded(first))), read_flag(active, first, holes, residue))
+
+def recover_slot_holes(+cap: Nat, +active: Nat, +first: Bool, +holes: Nat, +residue: Nat,
+  hole_ok: {Nat.is_le(holes, cap) == True{} : Bool}) ->
+  {Sweep.recover_holes(residue, Nat.divmod(Slots.join_links(1n+cap, holes, Slots.join_links(2n, Free.flag(first), active)), 1n+cap)) ==
+    Sweep.State{active, first, holes, residue} : Sweep.State}:
+  +group = Slots.join_links(2n, Free.flag(first), active)
+  +parts = Wide.join(1n+cap, group, holes)
+  Equal.trans(Sweep.State, Sweep.recover_holes(residue, Nat.divmod(parts, 1n+cap)), Sweep.recover_holes(residue, (group, holes)),
+    Sweep.State{active, first, holes, residue},
+    Equal.cong(Nat & Nat, Sweep.State, pair => Sweep.recover_holes(residue, pair), Nat.divmod(parts, 1n+cap), (group, holes),
+      Packed.codec_packed_links_exact(cap, holes, group, hole_ok)), recover_slot_group(active, first, holes, residue))
+
+def Laws.codec_row_sweep_slot_roundtrip(suffix, cap, modulus_tail, active, first, holes, residue, hole_ok, residue_ok):
+  +base = {1n+modulus_tail : Nat}
+  +nested = Slots.join_links(1n+cap, holes, Slots.join_links(2n, Free.flag(first), active))
+  +slot = Sweep.slot(Sweep.Limits{suffix, cap, base}, Sweep.State{active, first, holes, residue})
+  Equal.trans(Sweep.State, Sweep.recover(cap, Nat.divmod(slot, base)), Sweep.recover(cap, (nested, residue)),
+    Sweep.State{active, first, holes, residue},
+    Equal.cong(Nat & Nat, Sweep.State, parts => Sweep.recover(cap, parts), Nat.divmod(slot, base), (nested, residue),
+      Packed.codec_packed_links_exact(modulus_tail, residue, nested, residue_ok)),
+    recover_slot_holes(cap, active, first, holes, residue, hole_ok))
+
+def Laws.codec_row_sweep_slot_bounded(suffix, cap, modulus_tail, active, first, holes, residue, active_ok, hole_ok, residue_ok):
+  +group_limit = group_limit(suffix)
+  +table_limit = table_group_limit(suffix, cap)
+  +group = Slots.join_links(2n, Free.flag(first), active)
+  +nested = Slots.join_links(1n+cap, holes, group)
+  +modulus = {1n+modulus_tail : Nat}
+  +slot = Sweep.slot(Sweep.Limits{suffix, cap, modulus}, Sweep.State{active, first, holes, residue})
+  +capacity = Sweep.size(Sweep.Limits{suffix, cap, modulus})
+  +packed_capacity = Nat.mul(1n+table_limit, modulus)
+  groups_fit = Digits.joined_bound(1n, suffix, Free.flag(first), active, flag_bounded(first), active_ok)
+  base_fits = Digits.joined_bound(cap, group_limit, holes, group, hole_ok, groups_fit)
+  N.le_right(1n+slot, packed_capacity, capacity,
+    Equal.sym(Nat, capacity, packed_capacity, positive_table_shape(suffix, cap, modulus)),
+    Digits.joined_bound(modulus_tail, table_limit, residue, nested, residue_ok, base_fits))
 
 def rejected_mass(n: Nat) -> {Board.count(n, Residual.rejected(n)) == 0n : Nat}:
   match n:

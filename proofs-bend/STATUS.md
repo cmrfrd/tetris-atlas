@@ -546,6 +546,16 @@ verification needs the pinned Lean toolchain.
     witnesses exercise the last slot and the first index outside
     the table. Increasing the decoded column count fails the
     checker. All 29 ordinary checks passed.
+13. Use the [natural slot](Tetris/CodecRowSweep.bend) as the
+    input to the native address conversion. The
+    [slot laws](Proofs/CodecRowSweepLaws.bend) prove that packing
+    bounded coordinates stays inside the logical table and that
+    decoding the packed slot recovers the original state. The
+    checker rejected exchanging the hole and residue fields.
+    All 29 ordinary checks and both native row-sweep suites
+    passed. Six interleaved runs per variant showed less than
+    0.1% change in median instructions and equal median peak
+    memory footprint across the four probes.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

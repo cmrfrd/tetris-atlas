@@ -538,7 +538,11 @@ Each in-range natural table index decodes by successively dividing
 by the residue modulus, the number of hole levels, and two.
 The [row-sweep bounds law](Proofs/CodecRowSweepLaws.bend) checks
 that the active count, hole count, and residue recovered this way
-each fit their coordinates.
+each fit their coordinates. The forward pack uses the same
+quotient-and-remainder layout. Packing bounded coordinates fits
+inside the table, and decoding this natural slot recovers all four
+fields. The executable address uses that slot as its input to
+`U32.from_nat`.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
 the restored cap is at least that bound, or when the residual balance
