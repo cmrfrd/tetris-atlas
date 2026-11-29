@@ -223,7 +223,8 @@ def count_with(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -
     case Residual.Rules{rows, modulus} _ Residual.Rejected{}: lift(0n)
     case Residual.Rules{rows, modulus} 0n live: lift(Board.size(Residual.accepts(live)))
     case Residual.Rules{+rows, +modulus} 1n++k Residual.Live{common, occupied, current, left, residue}:
-      live_count(~D, ~add, ~scale, ~is_zero, ~lift, Nat.divmod(k, rows), Residual.Rules{rows, modulus}, common, occupied, current, left, residue)
+      live_count(~D, ~add, ~scale, ~is_zero, ~lift, Residual.split_remaining(rows, k),
+        Residual.Rules{rows, modulus}, common, occupied, current, left, residue)
 
 def scalar(value: Nat) -> Nat:
   value

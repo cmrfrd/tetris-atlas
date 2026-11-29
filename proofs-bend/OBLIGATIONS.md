@@ -34,9 +34,9 @@ and borrow, scalar-count safety on short reachable suffixes,
 and exact accounting on reachable prefixes. The geometric and
 unread-cell cutoffs, per-bit charge, live budget payment and restored
 balance across a step now check. Induct from the compiler's initial state
-to identify each reachable packed column with the consumed bits,
-prove the remaining-length calculation locates the column
-boundary, and relate the reconstructed row masks and residue to
+to identify each reachable packed column with the consumed bits
+and its remaining length with the checked column decomposition.
+Relate the reconstructed row masks and residue to
 the same completion language. Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.

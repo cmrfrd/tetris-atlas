@@ -511,6 +511,13 @@ unstarted columns receive a first cell. The independent choices
 multiply their binomial weights. The transfer rejects a full
 row or an empty row below an occupied row. Rank and select
 traverse cells in column-major, top-first order.
+A nonempty query splits the length after the current cell into full
+untouched columns and the cells that follow it in its own column.
+The sweep and factor counter use the quotient as the suffix width
+and one plus the remainder as the open height. The residual update
+closes the column on a zero remainder. The
+[geometry laws](Proofs/CodecPrefixChargeLaws.bend) check both results
+for any positive height and in-range offset.
 
 Each of two rolling layers has `2 × (suffix + 1) × (cap + 1) × modulus`
 logical counts, rounded up to a power of two. The factor of two

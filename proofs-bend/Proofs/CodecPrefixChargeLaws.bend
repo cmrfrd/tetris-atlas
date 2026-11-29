@@ -9,6 +9,24 @@ import ../Tetris/Game.bend as Game
 
 # 42. Streaming prefix charges
 
+# Guarantees: the suffix counters recover the full column count and the cells still unread after the current cell.
+# Why it matters: prefix reconstruction needs one plus the latter value for the unfinished column mask.
+law codec_residual_split_remaining_exact:
+  for +quota: Nat
+  for +suffix: Nat
+  for +after: Nat
+  for fits: {Nat.is_le(after, quota) == True{} : Bool}
+  {Residual.split_remaining(1n+quota, Nat.add(Nat.mul(suffix, 1n+quota), after)) == (suffix, after) : Nat & Nat}
+
+# Guarantees: the streaming transition closes a column exactly when its current cell is the last cell of that column.
+# Why it matters: the completion updates can use the same geometry as the suffix counters.
+law codec_residual_closes_column_exact:
+  for +quota: Nat
+  for +suffix: Nat
+  for +after: Nat
+  for fits: {Nat.is_le(after, quota) == True{} : Bool}
+  {Residual.closes_column(1n+quota, Nat.add(Nat.mul(suffix, 1n+quota), after)) == Nat.is_eq(after, 0n) : Bool}
+
 def debit(started: Bool, bit: Bool) -> Nat:
   Cells.weight(Bool.and(started, Bool.not(bit)))
 

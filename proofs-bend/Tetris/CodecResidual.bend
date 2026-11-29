@@ -46,14 +46,22 @@ def place_zero(hole: Bool, budget_empty: Bool, close: Bool, common: U32, occupie
     case True{} True{}: Rejected{}
     case True{} False{}: complete_column(close, common, occupied, append_cell(False{}, current), U32.sub(left, 1), residue)
 
+# Split the cells after the current cell into untouched columns and
+# unread cells in its column. The count queries also include the current cell.
+def split_remaining(rows: Nat, after_cell: Nat) -> Nat & Nat:
+  Nat.divmod(after_cell, rows)
+
+def closes_column(rows: Nat, after_cell: Nat) -> Bool:
+  Nat.is_eq(Nat.mod(after_cell, rows), 0n)
+
 def step(rules: Rules, remaining: Nat, state: State, bit: Bool) -> State:
   match rules state bit:
     case Rules{rows, modulus} Rejected{} _: Rejected{}
     case Rules{rows, modulus} Live{common, occupied, +current, +left, residue} False{}:
-      place_zero(U32.is_ne(current, 0), U32.is_zero(left), Nat.is_eq(Nat.mod(remaining, rows), 0n),
+      place_zero(U32.is_ne(current, 0), U32.is_zero(left), closes_column(rows, remaining),
         common, occupied, current, left, residue)
     case Rules{rows, modulus} Live{common, occupied, current, left, residue} True{}:
-      complete_column(Nat.is_eq(Nat.mod(remaining, rows), 0n), common, occupied,
+      complete_column(closes_column(rows, remaining), common, occupied,
         append_cell(True{}, current), left, one_residue(residue, modulus))
 
 def accepts(state: State) -> Bool:

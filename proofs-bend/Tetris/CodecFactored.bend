@@ -133,7 +133,7 @@ def in_column(+rows: Nat, modulus: U32, common: U32, occupied: U32, current: U32
 
 def live_count(remaining: Nat, rules: R.Rules, common: U32, occupied: U32, current: U32, left: U32, residue: U32, cache: P.Cache) -> Nat:
   R.Rules{+rows, modulus} = rules
-  in_column(rows, modulus, common, occupied, current, left, residue, Nat.divmod(remaining, rows), cache)
+  in_column(rows, modulus, common, occupied, current, left, residue, R.split_remaining(rows, remaining), cache)
 
 def count_with(rules: R.Rules, remaining: Nat, state: R.State, cache: P.Cache) -> Nat:
   match remaining state:

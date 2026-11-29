@@ -3,6 +3,8 @@ import ./Arithmetic.bend as N
 import ./Bits.bend as Bits
 import ./CodecHoleBound.bend as HoleBound
 import ./CodecHoleBoundLaws.bend as Bound
+import ./CodecPacked.bend as PackedProof
+import ./CodecPackedLaws.bend as Packed
 import ./Count.bend as Count
 import ./Height.bend as Height
 import ./OccupancyDrop.bend as Drop
@@ -14,6 +16,15 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
+
+def Laws.codec_residual_split_remaining_exact(quota, suffix, after, fits):
+  Packed.codec_packed_links_exact(quota, after, suffix, fits)
+
+def Laws.codec_residual_closes_column_exact(quota, suffix, after, fits):
+  +rows = {1n+quota : Nat}
+  +cells = Nat.add(Nat.mul(suffix, rows), after)
+  Equal.cong(Nat & Nat, Bool, parts => Nat.is_eq(Nat.mod.go(parts), 0n),
+    Residual.split_remaining(rows, cells), (suffix, after), Laws.codec_residual_split_remaining_exact(quota, suffix, after, fits))
 
 def empty_pending_within_open(+open: Nat) -> {Nat.is_le(Sweep.column_pending_empty(open), open) == True{} : Bool}:
   match open:

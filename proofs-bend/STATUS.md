@@ -447,6 +447,18 @@ median times of 0.27 s and 0.03 s. Both native row-sweep suites
 and the ordinary proof suite passed. Independent kernel
 verification needs the pinned Lean toolchain.
 
+#### Board codec iterations
+
+1. Share the remaining-length geometry between the residual transition
+   and both suffix counters. The [geometry laws](Proofs/CodecPrefixChargeLaws.bend)
+   recover the untouched columns and unread cells from a valid decomposition
+   and check that the transition closes exactly on the last cell.
+   Both proofs reuse the existing quotient-and-remainder law.
+   The checker rejected an off-by-one change in each calculation.
+   All 29 ordinary entries and the scalar, wide, and factored native
+   suites passed. Median retired instructions differed by less than
+   0.1% across the 10×4 query, 10×20 and 14×28 probes.
+
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
 cell moduli. Six [laws](Proofs/CodecResidualLaws.bend) check its dense
