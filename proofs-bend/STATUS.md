@@ -509,6 +509,13 @@ verification needs the pinned Lean toolchain.
    partial products against their own radices and keeps the
    final carry below the factor. Small boundary witnesses show
    why both input conditions matter. All 29 ordinary checks passed.
+8. Prove the entire Pascal row weighs exactly `2^n` for `n`
+   free cells. The [binomial law](Proofs/CodecBinomialLaws.bend)
+   follows from a recurrence for any tail of a Pascal row. The
+   result gives the residue counters a single budget for every
+   combination of occupied and empty cells. All 29 ordinary
+   checks passed, and the checker rejected dropping a weight
+   from the sum.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

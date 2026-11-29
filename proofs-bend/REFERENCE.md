@@ -558,6 +558,10 @@ The [unrestricted row laws](Proofs/CodecFreeRowsLaws.bend) check
 the Pascal weight loop, the partition into eligible empty and
 nonempty rows, all four cyclic output lanes modulo four, and the all-empty
 contribution to the final count.
+The [binomial total law](Proofs/CodecBinomialLaws.bend) proves that
+the full row of weights sums to `2^n` for `n` free cells. A partial
+sum over the remainder of a Pascal row obeys the same addition
+rule as an individual coefficient.
 
 The [hole-bound laws](Proofs/CodecHoleBoundLaws.bend) check the
 cutoff against the catalog's actual mask builder and hole

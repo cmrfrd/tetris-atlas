@@ -9,6 +9,44 @@ import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecCounting.bend as Count
 import ../Tetris/CodecFactors.bend as P
 
+def suffix_pascal(+spare: Nat, +picked: Nat) ->
+  {Laws.suffix_weight(1n+spare, 1n+picked) ==
+    Nat.add(Laws.suffix_weight(1n+spare, picked), Laws.suffix_weight(spare, 1n+picked)) : Nat}:
+  match spare:
+    case 0n: {==}
+    case 1n++k:
+      +a = Laws.choices(picked, 2n+k)
+      +b = Laws.choices(1n+picked, 1n+k)
+      +x = Laws.suffix_weight(1n+k, 1n+picked)
+      +y = Laws.suffix_weight(k, 2n+picked)
+      Equal.trans(Nat, Nat.add(Nat.add(a, b), Laws.suffix_weight(1n+k, 2n+picked)),
+        Nat.add(Nat.add(a, b), Nat.add(x, y)), Nat.add(Nat.add(a, x), Nat.add(b, y)),
+        Equal.cong(Nat, Nat, wt => Nat.add(Nat.add(a, b), wt), Laws.suffix_weight(1n+k, 2n+picked), Nat.add(x, y),
+          suffix_pascal(k, 1n+picked)), N.regroup(a, b, x, y))
+
+def total_doubles(+free: Nat) ->
+  {Laws.suffix_weight(1n+free, 0n) ==
+    Nat.add(Laws.suffix_weight(free, 0n), Laws.suffix_weight(free, 0n)) : Nat}:
+  match free:
+    case 0n: {==}
+    case 1n++k:
+      +head = Laws.suffix_weight(1n+k, 0n)
+      +tail = Laws.suffix_weight(k, 1n)
+      Equal.trans(Nat, 1n+Laws.suffix_weight(1n+k, 1n), 1n+Nat.add(head, tail), Nat.add(head, 1n+tail),
+        Equal.cong(Nat, Nat, v => 1n+v, Laws.suffix_weight(1n+k, 1n), Nat.add(head, tail), suffix_pascal(k, 0n)),
+        Equal.sym(Nat, Nat.add(head, 1n+tail), 1n+Nat.add(head, tail), N.add_succ(head, tail)))
+
+def Laws.codec_binomial_total_exact(free):
+  match free:
+    case 0n: {==}
+    case 1n++k:
+      +sum = Laws.suffix_weight(k, 0n)
+      +power = Nat.pow(2n, k)
+      +exact = Laws.codec_binomial_total_exact(k)
+      Equal.trans(Nat, Laws.suffix_weight(1n+k, 0n), Nat.add(sum, sum), Nat.pow(2n, 1n+k), total_doubles(k),
+        Q.sum_exact(sum, sum, power, Nat.add(power, 0n), exact,
+          Equal.trans(Nat, sum, power, Nat.add(power, 0n), exact, Equal.sym(Nat, Nat.add(power, 0n), power, N.add_zero(power)))))
+
 def overflow_table(+n: Nat) -> Board.Table<n>:
   Count.expand(~Laws.HoleChoice, ~Laws.pick_step, ~Laws.pick_done, n, Laws.PickOverflow{})
 

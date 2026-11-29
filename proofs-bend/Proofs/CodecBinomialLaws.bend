@@ -37,6 +37,17 @@ def choices(picked: Nat, spare: Nat) -> Nat:
     case 1n+k 0n: 1n
     case 1n++k 1n++s: Nat.add(choices(k, 1n+s), choices(1n+k, s))
 
+def suffix_weight(spare: Nat, +picked: Nat) -> Nat:
+  match spare:
+    case 0n: choices(picked, 0n)
+    case 1n++k: Nat.add(choices(picked, 1n+k), suffix_weight(k, 1n+picked))
+
+# Guarantees: the entire Pascal row has weight two raised to the number of free cells.
+# Why it matters: summing binomial choices across row groups has a fixed budget.
+law codec_binomial_total_exact:
+  for +free: Nat
+  {suffix_weight(free, 0n) == Nat.pow(2n, free) : Nat}
+
 # Guarantees: the reference choice table accepts exactly words with the requested number of holes.
 # Why it matters: its counted leaves represent free-cell fillings with their exact hole count.
 law codec_binomial_choice_language:
