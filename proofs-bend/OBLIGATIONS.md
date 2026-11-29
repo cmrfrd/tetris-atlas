@@ -31,10 +31,11 @@ the scalar and wide rank and select routines. The wide constructor
 uses short base-`2^37` counts and can construct every valid catalog
 key. Prove table-index and native limb bounds, exact comparison
 and borrow, scalar-count safety on short reachable suffixes,
-and the saturated hole-cap shortcut. Under that shortcut,
-individual rows require only the higher-occupancy flag and cell
-residue. Counting each row's free cells directly could also remove
-the started-column axis for those queries.
+and the saturated hole-cap shortcut. The unrestricted path now
+counts with the higher-occupancy flag and cell residues alone.
+Lift the checked nonempty/empty partition to complete row
+histories and show its count agrees with the grouped transfer
+whenever the cap cutoff holds.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

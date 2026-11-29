@@ -92,6 +92,12 @@ def catalog_fixture() -> IO(Unit):
   expect_large(key, Wide.compile(key),
     "5026553627308918991946554375069881839897967151521136814384321024096066367321041337277964299352899104937239898978634411", 335n)
 
+# Width 12 has [990, 1024, 1056, 1024] allowed masks by residue.
+def catalog_four() -> IO(Unit):
+  +key = {Catalog.CodecKey{Catalog.Dimensions{12n, 28n}, 28n, 336n} : Catalog.Key}
+  expect_large(key, Wide.compile(key),
+    "34529125193224107217992259998515800150109170796721807914196762307216941003660054016279628318278442891", 300n)
+
 def zero_hole_fixture() -> IO(Unit):
   +key = {Catalog.CodecKey{Catalog.Dimensions{14n, 28n}, 28n, 0n} : Catalog.Key}
   expect_large(key, Wide.compile(key), "57749556422928464669", 48n)
@@ -154,6 +160,7 @@ def measure(+key: Catalog.Key, source: Maybe<&2, Wide.Codec<key>>) -> IO(Unit):
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{"catalog", more}}: catalog_fixture()
+    case Con{exe, Con{"four", more}}: catalog_four()
     case Con{exe, Con{"zero", more}}: zero_hole_fixture()
     case Con{exe, Con{"standard", more}}: standard_fixture()
     case Con{exe, Con{"grid", more}}: grid_report(grid_columns(14n))

@@ -9,30 +9,10 @@ import ./CodecFactored.bend as Factored
 import ./CodecResidual.bend as Residual
 import ./CodecFactors.bend as Factors
 import ./CodecPacked.bend as Packed
+import ./CodecFreeRows.bend as Free
 
 type Bounds is Data:
-  Limits{suffix: Nat, cap: Nat, modulus: Nat, track_holes: Bool}
-
-type Row is Data:
-  Row{
-    allow_zero: Bool, allow_one: Bool,
-    completed_full: Bool, completed_occupied: Bool, completed_above: Bool
-  }
-
-def allows_row(+width: Nat, +occupied: Nat, full: Bool, seen_here: Bool, seen_above: Bool) -> Bool:
-  Bool.and(Bool.not(Bool.and(full, Nat.is_eq(occupied, width))),
-    Bool.or(Bool.or(seen_here, Nat.is_lt(0n, occupied)), Bool.not(seen_above)))
-
-def row_masks(+row: Nat, ones: U32, zeros: U32, common: U32, +occupied: U32) -> Row:
-  +bit = U32.shln(1, row)
-  Row{U32.is_zero(U32.and(ones, bit)), U32.is_zero(U32.and(zeros, bit)),
-    U32.is_ne(U32.and(common, bit), 0), U32.is_ne(U32.and(occupied, bit), 0),
-    U32.is_ne(U32.shrn(occupied, 1n+row), 0)}
-
-def flag(bit: Bool) -> Nat:
-  match bit:
-    case False{}: 0n
-    case True{}: 1n
+  Limits{suffix: Nat, cap: Nat, modulus: Nat}
 
 type State is Data:
   State{active: Nat, first: Bool, holes: Nat, residue: Nat}
@@ -41,13 +21,13 @@ def groups(+suffix: Nat) -> Nat:
   Nat.mul(2n, 1n+suffix)
 
 def size(bounds: Bounds) -> Nat:
-  Limits{suffix, cap, modulus, track} = bounds
+  Limits{suffix, cap, modulus} = bounds
   Nat.mul(groups(suffix), Nat.mul(1n+cap, modulus))
 
 def address(bounds: Bounds, state: State) -> U32:
-  Limits{suffix, cap, modulus, track} = bounds
+  Limits{suffix, cap, modulus} = bounds
   State{active, first, holes, residue} = state
-  group = Nat.add(Nat.mul(2n, active), flag(first))
+  group = Nat.add(Nat.mul(2n, active), Free.flag(first))
   U32.from_nat(Nat.add(Nat.mul(Nat.add(Nat.mul(group, 1n+cap), holes), modulus), residue))
 
 def read_bit(bit: Nat) -> Bool:
@@ -80,38 +60,33 @@ def land(~D: Data, ~add: D -> D -> D, allowed: Bool, +bounds: Bounds, active: Na
   match allowed:
     case False{}: target
     case True{}:
-      Limits{suffix, cap, modulus, track} = bounds
+      Limits{suffix, cap, modulus} = bounds
       add_mass(~D, ~add, address(bounds, State{active, first, holes, Nat.mod(Nat.add(residue, cells), modulus)}), mass, target)
 
-def hole_charge(track: Bool, holes: Nat) -> Nat:
-  match track:
-    case False{}: 0n
-    case True{}: holes
-
-def transfer(~D: Data, ~add: D -> D -> D, allowed: Bool, +bounds: Bounds, row: Row, state: State, change: Change<D>,
+def transfer(~D: Data, ~add: D -> D -> D, allowed: Bool, +bounds: Bounds, row: Free.Row, state: State, change: Change<D>,
   +fill_first: Bool, target: Array<D>) -> Array<D>:
   match allowed:
     case False{}: target
     case True{}:
-      Limits{suffix, cap, modulus, track} = bounds
-      Row{allow_zero, allow_one, full, seen, above} = row
+      Limits{suffix, cap, modulus} = bounds
+      Free.Row{allow_zero, allow_one, full, seen, above} = row
       State{+active, +first, holes, residue} = state
       Change{next, cells, debit, ways} = change
-      +spent = hole_charge(track, Nat.add(Nat.add(holes, debit), flag(Bool.and(first, Bool.not(fill_first)))))
-      +occupied = Nat.add(cells, flag(fill_first))
+      +spent = Nat.add(Nat.add(holes, debit), Free.flag(Bool.and(first, Bool.not(fill_first))))
+      +occupied = Nat.add(cells, Free.flag(fill_first))
       seen_above = Bool.or(above, Bool.or(first, Nat.is_lt(0n, active)))
-      fits = Bool.and(Nat.is_le(spent, cap), allows_row(1n+suffix, occupied, full, seen, seen_above))
+      fits = Bool.and(Nat.is_le(spent, cap), Free.allows_row(1n+suffix, occupied, full, seen, seen_above))
       land(~D, ~add, fits, bounds, next, Bool.or(first, fill_first), spent, occupied, residue, ways, target)
 
-def transfer_first(~D: Data, ~add: D -> D -> D, +bounds: Bounds, +row: Row, +state: State, +change: Change<D>, target: Array<D>) -> Array<D>:
-  Row{zero, one, full, seen, above} = row
+def transfer_first(~D: Data, ~add: D -> D -> D, +bounds: Bounds, +row: Free.Row, +state: State, +change: Change<D>, target: Array<D>) -> Array<D>:
+  Free.Row{zero, one, full, seen, above} = row
   after_zero = transfer(~D, ~add, zero, bounds, row, state, change, False{}, target)
   transfer(~D, ~add, one, bounds, row, state, change, True{}, after_zero)
 
 # Choose how many of the not-yet-started columns receive their first cell.
 def start_columns(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D,
   left: Nat, +opened: Nat, +weight: Nat, +kept: Nat, +dropped: Nat, +mass: D,
-  +bounds: Bounds, +row: Row, +state: State, target: Array<D>) -> Array<D>:
+  +bounds: Bounds, +row: Free.Row, +state: State, target: Array<D>) -> Array<D>:
   match left:
     case 0n:
       State{active, first, holes, residue} = state
@@ -126,47 +101,42 @@ def start_columns(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D,
 # Choose holes among the already-started columns, through the available cap.
 def use_columns(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D,
   left: Nat, +dropped: Nat, +weight: Nat, +mass: D,
-  +bounds: Bounds, +row: Row, +state: State, target: Array<D>) -> Array<D>:
+  +bounds: Bounds, +row: Free.Row, +state: State, target: Array<D>) -> Array<D>:
   match left:
     case 0n:
-      Limits{suffix, cap, modulus, track} = bounds
+      Limits{suffix, cap, modulus} = bounds
       State{+active, first, holes, residue} = state
       start_columns(~D, ~add, ~scale, Nat.sub(suffix, active), 0n, 1n, Nat.sub(active, dropped), dropped, scale(weight, mass),
         bounds, row, state, target)
     case 1n+k:
-      Limits{suffix, cap, modulus, track} = bounds
+      Limits{suffix, cap, modulus} = bounds
       State{+active, first, holes, residue} = state
       +kept = Nat.sub(active, dropped)
       written = start_columns(~D, ~add, ~scale, Nat.sub(suffix, active), 0n, 1n, kept, dropped, scale(weight, mass),
         bounds, row, state, target)
       use_columns(~D, ~add, ~scale, k, 1n+dropped, Factors.next_choose(weight, kept, dropped), mass, bounds, row, state, written)
 
-def room(track: Bool, cap: Nat, state: State) -> Nat:
-  match track:
-    case False{}:
-      State{active, first, holes, residue} = state
-      active
-    case True{}:
-      State{active, first, holes, residue} = state
-      Nat.min(active, Nat.sub(cap, holes))
+def room(cap: Nat, state: State) -> Nat:
+  State{active, first, holes, residue} = state
+  Nat.min(active, Nat.sub(cap, holes))
 
 def distribute(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D,
-  empty: Bool, mass: D, index: Nat, +bounds: Bounds, row: Row, target: Array<D>) -> Array<D>:
+  empty: Bool, mass: D, index: Nat, +bounds: Bounds, row: Free.Row, target: Array<D>) -> Array<D>:
   match empty:
     case True{}: target
     case False{}:
-      Limits{suffix, +cap, modulus, track} = bounds
+      Limits{suffix, +cap, modulus} = bounds
       +state = recover(cap, Nat.divmod(index, modulus))
-      use_columns(~D, ~add, ~scale, room(track, cap, state), 0n, 1n, mass, bounds, row, state, target)
+      use_columns(~D, ~add, ~scale, room(cap, state), 0n, 1n, mass, bounds, row, state, target)
 
 def distribute_source(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool,
-  index: Nat, bounds: Bounds, row: Row, entry: Array<D> & D, target: Array<D>) ->
+  index: Nat, bounds: Bounds, row: Free.Row, entry: Array<D> & D, target: Array<D>) ->
   Array<D> & Array<D>:
   (rest, +mass) = entry
   (rest, distribute(~D, ~add, ~scale, is_zero(mass), mass, index, bounds, row, target))
 
 def advance(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool,
-  left: Nat, +index: Nat, +bounds: Bounds, +row: Row, layers: Array<D> & Array<D>) -> Array<D>:
+  left: Nat, +index: Nat, +bounds: Bounds, +row: Free.Row, layers: Array<D> & Array<D>) -> Array<D>:
   match left:
     case 0n:
       (source, target) = layers
@@ -184,7 +154,7 @@ def scan(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool
     case 0n: source
     case 1n++k:
       +slots = size(bounds)
-      next = advance(~D, ~add, ~scale, ~is_zero, slots, 0n, bounds, row_masks(k, ones, zeros, common, occupied),
+      next = advance(~D, ~add, ~scale, ~is_zero, slots, 0n, bounds, Free.row_masks(k, ones, zeros, common, occupied),
         (source, Array.new(D, Packed.slot_depth(slots), lift(0n))))
       scan(~D, ~add, ~scale, ~is_zero, ~lift, k, bounds, ones, zeros, common, occupied, next)
 
@@ -199,21 +169,25 @@ def total(~D: Data, ~add: D -> D -> D, left: Nat, +stride: Nat, +index: Nat, ent
       total(~D, ~add, k, stride, next, Array.get(D, rest, U32.from_nat(next)), add(acc, value))
 
 def finish(~D: Data, ~add: D -> D -> D, +bounds: Bounds, +need: Nat, table: Array<D>, zero: D) -> D:
-  Limits{suffix, cap, modulus, track} = bounds
+  Limits{suffix, cap, modulus} = bounds
   total(~D, ~add, Nat.sub(Nat.mul(groups(suffix), 1n+cap), 1n), modulus, need, Array.get(D, table, U32.from_nat(need)), zero)
 
-def limits(track: Bool, suffix: Nat, cap: Nat, modulus: Nat) -> Bounds:
-  match track:
-    case False{}: Limits{suffix, 0n, modulus, False{}}
-    case True{}: Limits{suffix, cap, modulus, True{}}
+def count_rows(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
+  constrained: Bool, rows: Nat, +bounds: Bounds, need: Nat, ones: U32, zeros: U32, common: U32, occupied: U32) -> D:
+  match constrained:
+    case False{}:
+      Limits{suffix, cap, modulus} = bounds
+      Free.count(~D, ~add, ~scale, ~lift, rows, suffix, modulus, need, ones, zeros, common, occupied)
+    case True{}:
+      initial = Array.set(D, Array.new(D, Packed.slot_depth(size(bounds)), lift(0n)), 0, lift(1n))
+      finish(~D, ~add, bounds, need, scan(~D, ~add, ~scale, ~is_zero, ~lift, rows, bounds, ones, zeros, common, occupied, initial), lift(0n))
 
 def count_prefix(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   +rows: Nat, prefix: Factored.Prefix) -> D:
   Factored.TailFactors{+modulus, +suffix, +cap, need, ones, zeros, common, occupied, cache} = prefix
-  # A column spends at most rows - 1 holes. At the bound, drop that axis.
-  +bounds = limits(Nat.is_lt(cap, Nat.mul(1n+suffix, Nat.sub(rows, 1n))), suffix, cap, modulus)
-  initial = Array.set(D, Array.new(D, Packed.slot_depth(size(bounds)), lift(0n)), 0, lift(1n))
-  finish(~D, ~add, bounds, need, scan(~D, ~add, ~scale, ~is_zero, ~lift, rows, bounds, ones, zeros, common, occupied, initial), lift(0n))
+  # An unfinished column spends at most rows - 1 holes.
+  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, Nat.is_lt(cap, Nat.mul(1n+suffix, Nat.sub(rows, 1n))),
+    rows, Limits{suffix, cap, modulus}, need, ones, zeros, common, occupied)
 
 def live_count(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   suffix_and_offset: Nat & Nat, +rules: Residual.Rules, common: U32, occupied: U32,

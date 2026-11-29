@@ -53,6 +53,22 @@ def small_fixture(+key: Catalog.Key, compiled: Maybe<&2, Sweep.Codec<key>>) -> B
 def small(+key: Catalog.Key) -> Bool:
   small_fixture(key, Sweep.compile(key))
 
+def at_boundary(+columns: Nat, +cap: Nat) -> Bool:
+  Bool.and(small(Fixtures.key(columns, 3n, cap)), small(Fixtures.key(columns, 3n, Nat.sub(cap, 1n))))
+
+# On a 2x2 board the first column 01 leaves exactly one legal
+# second column at cap one. That column, 10, requires a hole.
+def after_first_column(holes: Nat, expected: Nat) -> Bool:
+  +key = Fixtures.key(2n, 2n, holes)
+  +rules = Residual.rules(key)
+  prefix = Residual.step(rules, 2n, Residual.step(rules, 3n, Residual.initial(key), False{}), True{})
+  Nat.is_eq(Sweep.count(rules, 2n, prefix), expected)
+
+def saturation() -> Bool:
+  Bool.and(after_first_column(0n, 0n), Bool.and(after_first_column(1n, 1n),
+    Bool.and(at_boundary(2n, 4n), Bool.and(at_boundary(3n, 6n), at_boundary(4n, 8n)))))
+
+
 def rejected(-key: Catalog.Key, candidate: Maybe<&2, Sweep.Codec<key>>) -> Bool:
   match candidate:
     case None{}: True{}
@@ -132,6 +148,7 @@ def run(args: List<String>) -> IO(Unit):
   match args:
     case Nil{}: compare(Probe.fixture(2n))
     case Con{"small", tail}: report_basics(basics())
+    case Con{"saturation", tail}: report_basics(saturation())
     case Con{+command, tail}: cli(String.eq(command, "queries"), String.eq(command, "larger"), String.eq(command, "tall"))
 
 def skip_program(args: List<String>) -> IO(Unit):

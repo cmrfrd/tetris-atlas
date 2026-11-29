@@ -3,7 +3,7 @@ import ./CodecBinomialLaws.bend as Binomial
 import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecResidual.bend as Residual
-import ../Tetris/CodecRowSweep.bend as Sweep
+import ../Tetris/CodecFreeRows.bend as Free
 
 # 38. Row-sweep counting
 
@@ -52,7 +52,7 @@ law codec_row_sweep_empty_row:
   for +remaining: Nat
   for +above: Bool
   for +completed_full: Bool
-  {Sweep.allows_row(1n+remaining, 0n, completed_full, False{}, above) == Bool.not(above) : Bool}
+  {Free.allows_row(1n+remaining, 0n, completed_full, False{}, above) == Bool.not(above) : Bool}
 
 # Guarantees: a row with every column occupied is rejected.
 # Why it matters: completed boards have already cleared every full row.
@@ -60,4 +60,4 @@ law codec_row_sweep_full_row:
   for +remaining: Nat
   for +above: Bool
   for +completed_occupied: Bool
-  {Sweep.allows_row(1n+remaining, 1n+remaining, True{}, completed_occupied, above) == False{} : Bool}
+  {Free.allows_row(1n+remaining, 1n+remaining, True{}, completed_occupied, above) == False{} : Bool}

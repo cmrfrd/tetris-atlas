@@ -517,12 +517,32 @@ logical counts, rounded up to a power of two. The factor of two
 tracks whether the first unfinished column has started. The
 largest possible logical layer bound using the separate catalog
 limits is 44,016 counts. If the restored cap already permits
-`(suffix + 1) × (rows − 1)` holes, every column fits the budget and
-the query drops the hole axis. The prepared plan stores the
-initial cursor and capacity.
+`(suffix + 1) × (rows − 1)` holes, every column fits the budget.
+The prepared plan stores the initial cursor and capacity.
+
+The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
+the restored cap is at least that bound. Row choices then depend on the
+fixed bits and the completed-column masks. The binomial weights
+form a polynomial indexed by occupied-cell residue.
+Its cyclic product advances the four or fewer counts of histories
+that have an occupied row. One Boolean records the all-empty
+history, which can start an occupied row or remain empty if the
+current row permits it. Each row creates its coefficients from
+the unfinished suffix width. This path uses no count arrays.
+A large residue coefficient is split into quotient and remainder
+at 1024 before scaling. The largest row has at most 16,384
+assignments, so quotient, remainder and place value each fit
+the existing per-limb multiplication budget.
+
+The [unrestricted row laws](Proofs/CodecFreeRowsLaws.bend) check
+the Pascal weight loop, the partition into eligible empty and
+nonempty rows, split scalar scaling and the matching limb formula,
+all four cyclic output lanes modulo four, and the all-empty
+contribution to the final count. The cutoff and whole-sweep
+correspondence remain open in Bend.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
-can hold the `2^392` assignment bound. Each transfer multiplies
+can hold the `2^392` assignment bound. The grouped transfer multiplies
 one binomial factor at a time, bounded by `C(13, 6) = 1,716`.
 A normalized limb multiplied by such a factor, plus its carry,
 fits in a 48-bit word. The [digit laws](Proofs/CodecDigitsLaws.bend)
@@ -735,6 +755,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Unrestricted row counting | [CodecFreeRowsLaws](Proofs/CodecFreeRowsLaws.bend) | [CodecFreeRows](Proofs/CodecFreeRows.bend) |
 | Multi-digit codec arithmetic | [CodecDigitsLaws](Proofs/CodecDigitsLaws.bend) | [CodecDigits](Proofs/CodecDigits.bend) |
 | Grouped row-sweep counts | [CodecRowSweepLaws](Proofs/CodecRowSweepLaws.bend) | [CodecRowSweep](Proofs/CodecRowSweep.bend) |
 | Binomial weights for free column cells | [CodecBinomialLaws](Proofs/CodecBinomialLaws.bend) | [CodecBinomial](Proofs/CodecBinomial.bend) |
