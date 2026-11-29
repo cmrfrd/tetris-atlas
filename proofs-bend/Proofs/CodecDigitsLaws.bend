@@ -102,6 +102,19 @@ law codec_digits_partitioned_products_fit:
   & ({Nat.is_le(1n+upper_product(1n+lower_quota, 1n+factor_tail, digit, carry), Nat.mul(1n+factor_tail, 1n+upper_quota)) == True{} : Bool}
     & {Nat.is_le(Nat.div.go(Digits.scale_partitioned(1n+lower_quota, 1n+upper_quota, 1n+factor_tail, carry, digit)), factor_tail) == True{} : Bool})
 
+# Guarantees: packed pairs compare by their high parts, with the low part breaking ties.
+# Why it matters: bounded low digits cannot reverse the order of unequal high values.
+law codec_digits_packed_compare_exact:
+  for +quota: Nat
+  for +left_high: Nat
+  for +right_high: Nat
+  for +left_low: Nat
+  for +right_low: Nat
+  for left_ok: {Nat.is_le(left_low, quota) == True{} : Bool}
+  for right_ok: {Nat.is_le(right_low, quota) == True{} : Bool}
+  {Digits.low_order(Nat.cmp(left_high, right_high), left_low, right_low) ==
+    Nat.cmp(Radix.join(1n+quota, left_high, left_low), Radix.join(1n+quota, right_high, right_low)) : Cmp}
+
 # Guarantees: lifting a scalar count into the digit representation preserves its value.
 # Why it matters: short suffixes can use the native row transfer and return an exact wide count.
 law codec_digits_lift_exact:

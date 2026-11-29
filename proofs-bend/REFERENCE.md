@@ -643,6 +643,9 @@ reachable grouped loop call to the checked walk and relates the
 arithmetic to native word operations.
 Comparison and borrow laws and universal board-language
 correspondence remain open.
+The [packed order law](Proofs/CodecDigitsLaws.bend) handles one
+high part and one bounded low digit at any positive radix. This
+formalizes how disjoint consecutive ID intervals compare.
 
 ### Memoized structural compiler
 

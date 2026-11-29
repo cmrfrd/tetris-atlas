@@ -591,6 +591,12 @@ verification needs the pinned Lean toolchain.
     instructions for repeated 10×4 queries by 18.4%, so the
     production tally keeps its existing transfer. All 29 ordinary
     checks passed.
+19. Prove that comparing two packed numbers first compares
+    their high parts and uses their low parts only to break
+    a tie. The [order law](Proofs/CodecDigitsLaws.bend) holds
+    at any positive radix for bounded low digits. All 29
+    ordinary checks passed. Swapping the low-digit comparison
+    fails the checker.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

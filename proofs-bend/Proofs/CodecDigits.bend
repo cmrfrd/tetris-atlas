@@ -411,6 +411,90 @@ def Laws.codec_digits_partitioned_products_fit(lower_quota, upper_quota, factor_
       partitioned_carry_fits(lower_quota, upper_quota, factor_tail, digit, carry, digit_ok, carry_ok)))
 
 
+def comparison_evidence(order: Cmp, +left: Nat, +right: Nat) -> Type:
+  match order:
+    case LT{}: {Nat.is_le(1n+left, right) == True{} : Bool}
+    case EQ{}: {left == right : Nat}
+    case GT{}: {Nat.is_le(1n+right, left) == True{} : Bool}
+
+def raise_evidence(+order: Cmp, +left: Nat, +right: Nat, proof: comparison_evidence(order, left, right)) ->
+  comparison_evidence(order, 1n+left, 1n+right):
+  match order:
+    case LT{}: proof
+    case EQ{}: Equal.cong(Nat, Nat, x => 1n+x, left, right, proof)
+    case GT{}: proof
+
+def natural_evidence(+left: Nat, +right: Nat) -> comparison_evidence(Nat.cmp(left, right), left, right):
+  match left right:
+    case 0n 0n: {==}
+    case 0n 1n+k: N.zero_le(k)
+    case 1n+k 0n: N.zero_le(k)
+    case 1n++a 1n++b: raise_evidence(Nat.cmp(a, b), a, b, natural_evidence(a, b))
+
+def compare_step_up(+left: Nat, +right: Nat, less: {Nat.is_le(1n+left, right) == True{} : Bool}) ->
+  {Nat.cmp(left, right) == LT{} : Cmp}:
+  match left right:
+    case 0n 1n+k: {==}
+    case 1n+a 1n+b: compare_step_up(a, b, less)
+    case a 0n: Empty.absurd({Nat.cmp(a, 0n) == LT{} : Cmp}, N.false_true(less))
+
+def compare_step_down(+left: Nat, +right: Nat, less: {Nat.is_le(1n+right, left) == True{} : Bool}) ->
+  {Nat.cmp(left, right) == GT{} : Cmp}:
+  match left right:
+    case 1n+k 0n: {==}
+    case 1n+a 1n+b: compare_step_down(a, b, less)
+    case 0n b: Empty.absurd({Nat.cmp(0n, b) == GT{} : Cmp}, N.false_true(less))
+
+def shared_prefix_cmp(+prefix: Nat, +left: Nat, +right: Nat) ->
+  {Nat.cmp(left, right) == Nat.cmp(Nat.add(prefix, left), Nat.add(prefix, right)) : Cmp}:
+  match prefix:
+    case 0n: {==}
+    case 1n+k: shared_prefix_cmp(k, left, right)
+
+def below_next_high(+quota: Nat, +high: Nat, +low: Nat, fits: {Nat.is_le(low, quota) == True{} : Bool}) ->
+  {Nat.is_le(1n+Wide.join(1n+quota, high, low), Nat.mul(1n+high, 1n+quota)) == True{} : Bool}:
+  +base = {1n+quota : Nat}
+  +prefix = Nat.mul(high, base)
+  +a = Nat.add(prefix, 1n+low)
+  +b = {1n+Nat.add(prefix, low) : Nat}
+  +c = Nat.add(prefix, base)
+  +d = Nat.add(base, prefix)
+  N.le_right(b, c, d, N.add_comm(prefix, base),
+    N.le_left(a, b, c, N.add_succ(prefix, low), Order.add_left(prefix, 1n+low, base, fits)))
+
+def packed_less(+quota: Nat, +left_high: Nat, +right_high: Nat, +left_low: Nat, +right_low: Nat,
+  high_less: {Nat.is_le(1n+left_high, right_high) == True{} : Bool}, low_ok: {Nat.is_le(left_low, quota) == True{} : Bool}) ->
+  {Nat.is_le(1n+Wide.join(1n+quota, left_high, left_low), Wide.join(1n+quota, right_high, right_low)) == True{} : Bool}:
+  +base = {1n+quota : Nat}
+  +prefix = Nat.mul(right_high, base)
+  +a = {1n+Wide.join(base, left_high, left_low) : Nat}
+  +b = Nat.mul(1n+left_high, base)
+  N.le_trans(a, b, Wide.join(base, right_high, right_low), below_next_high(quota, left_high, left_low, low_ok),
+    N.le_trans(b, prefix, Nat.add(prefix, right_low), PackedOrder.mul_right(1n+left_high, right_high, base, high_less),
+      Wide.le_append(prefix, right_low)))
+
+def compare_packed(+order: Cmp, +quota: Nat, +left_high: Nat, +right_high: Nat, +left_low: Nat, +right_low: Nat,
+  high_order: comparison_evidence(order, left_high, right_high),
+  left_ok: {Nat.is_le(left_low, quota) == True{} : Bool}, right_ok: {Nat.is_le(right_low, quota) == True{} : Bool}) ->
+  {Digits.low_order(order, left_low, right_low) ==
+    Nat.cmp(Wide.join(1n+quota, left_high, left_low), Wide.join(1n+quota, right_high, right_low)) : Cmp}:
+  match order:
+    case LT{}:
+      +a = Wide.join(1n+quota, left_high, left_low)
+      +b = Wide.join(1n+quota, right_high, right_low)
+      Equal.sym(Cmp, Nat.cmp(a, b), LT{}, compare_step_up(a, b, packed_less(quota, left_high, right_high, left_low, right_low, high_order, left_ok)))
+    case EQ{}:
+      %high_order : {Nat.cmp(left_low, right_low) == Nat.cmp(Wide.join(1n+quota, left_high, left_low), Wide.join(1n+quota, _, right_low)) : Cmp}
+      shared_prefix_cmp(Nat.mul(left_high, 1n+quota), left_low, right_low)
+    case GT{}:
+      +a = Wide.join(1n+quota, left_high, left_low)
+      +b = Wide.join(1n+quota, right_high, right_low)
+      Equal.sym(Cmp, Nat.cmp(a, b), GT{}, compare_step_down(a, b, packed_less(quota, right_high, left_high, right_low, left_low, high_order, right_ok)))
+
+def Laws.codec_digits_packed_compare_exact(quota, left_high, right_high, left_low, right_low, left_ok, right_ok):
+  compare_packed(Nat.cmp(left_high, right_high), quota, left_high, right_high, left_low, right_low,
+    natural_evidence(left_high, right_high), left_ok, right_ok)
+
 def lifted_pair(+base: Nat, parts: Nat & Nat) ->
   {Laws.value(base, Digits.lift_pair(parts)) == Wide.collapse(base, parts) : Nat}:
   (+high, +low) = parts
