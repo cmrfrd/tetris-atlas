@@ -538,8 +538,22 @@ The [unrestricted row laws](Proofs/CodecFreeRowsLaws.bend) check
 the Pascal weight loop, the partition into eligible empty and
 nonempty rows, split scalar scaling and the matching limb formula,
 all four cyclic output lanes modulo four, and the all-empty
-contribution to the final count. The cutoff and whole-sweep
-correspondence remain open in Bend.
+contribution to the final count.
+
+The [hole-bound laws](Proofs/CodecHoleBoundLaws.bend) check the
+cutoff against the catalog's actual mask builder and hole
+measurement. A packed column within `rows` contributes at most
+`rows − 1` holes, with saturation at zero for empty geometry.
+At that bound summed over the unfinished columns, every measured
+completion fits. Subtracting the packed prefix charge from the
+completed charge fits the original budget exactly when the
+completed charge fits the restored budget used by the sweep.
+The catalog's entire counted reference tree is equal with a
+saturated cap or with its cap erased. This equality covers every
+prefix count and ID in the reference.
+The remaining bridge must identify the packed prefix charge and
+reconstructed masks with the reachable residual state and prove
+the executable row sweep counts that reference language.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies
@@ -755,6 +769,7 @@ existing CPU budget.
 | Count-only structural codec | [CodecMassLaws](Proofs/CodecMassLaws.bend) | [CodecMass](Proofs/CodecMass.bend) |
 | Prepared cache coverage and queries | [CodecCacheDomainLaws](Proofs/CodecCacheDomainLaws.bend) | [CodecCacheDomain](Proofs/CodecCacheDomain.bend) |
 | Factored cap restriction | [CodecCapLaws](Proofs/CodecCapLaws.bend) | [CodecCap](Proofs/CodecCap.bend) |
+| Codec hole bounds and cap erasure | [CodecHoleBoundLaws](Proofs/CodecHoleBoundLaws.bend) | [CodecHoleBound](Proofs/CodecHoleBound.bend) |
 | Unrestricted row counting | [CodecFreeRowsLaws](Proofs/CodecFreeRowsLaws.bend) | [CodecFreeRows](Proofs/CodecFreeRows.bend) |
 | Multi-digit codec arithmetic | [CodecDigitsLaws](Proofs/CodecDigitsLaws.bend) | [CodecDigits](Proofs/CodecDigits.bend) |
 | Grouped row-sweep counts | [CodecRowSweepLaws](Proofs/CodecRowSweepLaws.bend) | [CodecRowSweep](Proofs/CodecRowSweep.bend) |

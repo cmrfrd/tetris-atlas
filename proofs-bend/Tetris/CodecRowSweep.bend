@@ -182,11 +182,14 @@ def count_rows(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -
       initial = Array.set(D, Array.new(D, Packed.slot_depth(size(bounds)), lift(0n)), 0, lift(1n))
       finish(~D, ~add, bounds, need, scan(~D, ~add, ~scale, ~is_zero, ~lift, rows, bounds, ones, zeros, common, occupied, initial), lift(0n))
 
+def tracks_holes(rows: Nat, suffix: Nat, cap: Nat) -> Bool:
+  Nat.is_lt(cap, Nat.mul(1n+suffix, Nat.sub(rows, 1n)))
+
 def count_prefix(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,
   +rows: Nat, prefix: Factored.Prefix) -> D:
   Factored.TailFactors{+modulus, +suffix, +cap, need, ones, zeros, common, occupied, cache} = prefix
   # An unfinished column spends at most rows - 1 holes.
-  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, Nat.is_lt(cap, Nat.mul(1n+suffix, Nat.sub(rows, 1n))),
+  count_rows(~D, ~add, ~scale, ~is_zero, ~lift, tracks_holes(rows, suffix, cap),
     rows, Limits{suffix, cap, modulus}, need, ones, zeros, common, occupied)
 
 def live_count(~D: Data, ~add: D -> D -> D, ~scale: Nat -> D -> D, ~is_zero: D -> Bool, ~lift: Nat -> D,

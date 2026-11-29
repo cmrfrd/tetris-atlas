@@ -392,8 +392,21 @@ median wall time at 1.75 MiB peak RSS for construction and three
 checked round trips. The preceding grouped sweep took 4.87 s at
 1.83 MiB. Median retired instructions fell by a factor of 160.
 On 512 checked 10×4 two-hole round trips the medians were 0.21 s
-and 0.22 s, respectively. Universal suffix-count correspondence,
-native bounds and the formal cap cutoff are still outstanding.
+and 0.22 s, respectively.
+
+The [hole-bound laws](Proofs/CodecHoleBoundLaws.bend) prove the
+catalog's per-column and whole-board hole bounds from its actual
+32-bit masks. A saturated cap gives exactly the same counted
+reference tree as erasing the cap, including the same dense
+rank and select order. The executable cutoff checks in both
+directions, and its restored budget admits every measured
+unfinished rectangle after subtracting the packed prefix
+charge. The checker rejected a cutoff one hole early or late
+and a restored budget with an extra hole. The restoration law
+is an arithmetic result about the measured completion.
+Connecting that charge to reachable prefix states
+and proving executable suffix-count correspondence remain open,
+as do the native arithmetic bounds.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three
@@ -592,8 +605,8 @@ The follow-up retained a direct fixed-column cell count, a six-placement
 scoring window, and a tighter final-piece cell budget. Repeat trials reached
 9.95–9.99 hits per second and left all seven opening draws unresolved.
 
-The ordinary Bend suite checks twenty-seven entries and two negative controls. The
-public index links 393 laws to their proof bodies across 40 subjects. The
+The ordinary Bend suite checks twenty-eight entries and two negative controls. The
+public index links 402 laws to their proof bodies across 41 subjects. The
 original monolithic proof entry exceeded its 10-second CPU cap during the value
 work. Splitting strategy and bounded-search laws preserved all 241 existing
 statements and proof bodies and kept each check within the original caps.
