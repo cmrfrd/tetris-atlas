@@ -5,6 +5,8 @@ import ./Bits.bend as Bits
 import ./CodecBinomial.bend as BinomialProof
 import ./CodecBinomialLaws.bend as Binomial
 import ./CodecDigits.bend as Digits
+import ./CodecFactorOrder.bend as Factor
+import ./CodecPacked.bend as PackedOrder
 import ./CodecPackedLaws.bend as Packed
 import ./CodecQuery.bend as Query
 import ./CodecWide.bend as Wide
@@ -163,6 +165,110 @@ def Laws.codec_row_sweep_repack_exact(suffix, cap, modulus_tail, index):
 
 def Laws.codec_row_sweep_address_exact(bounds, state, fits):
   Bits.u32_from_nat_exact(Sweep.slot(bounds, state), fits)
+
+def double_sum(+value: Nat) -> {Nat.add(value, value) == Nat.double(value) : Nat}:
+  match value:
+    case 0n: {==}
+    case 1n++k:
+      Equal.trans(Nat, 1n+Nat.add(k, 1n+k), 2n+Nat.add(k, k), 2n+Nat.double(k),
+        Equal.cong(Nat, Nat, n => 1n+n, Nat.add(k, 1n+k), 1n+Nat.add(k, k), N.add_succ(k, k)),
+        Equal.cong(Nat, Nat, n => 2n+n, Nat.add(k, k), Nat.double(k), double_sum(k)))
+
+def twice_scale(+value: Nat) -> {Nat.mul(2n, value) == Nat.double(value) : Nat}:
+  Equal.trans(Nat, Nat.mul(2n, value), Nat.add(value, value), Nat.double(value),
+    Equal.cong(Nat, Nat, n => Nat.add(value, n), Nat.add(value, 0n), value, N.add_zero(value)), double_sum(value))
+
+def word_range_product(+left: Nat, +right: Nat) ->
+  {Nat.mul(Bits.word_range(left), Bits.word_range(right)) == Bits.word_range(Nat.add(left, right)) : Nat}:
+  match left:
+    case 0n: N.add_zero(Bits.word_range(right))
+    case 1n++k:
+      +a = Bits.word_range(k)
+      +b = Bits.word_range(right)
+      +product = Nat.mul(a, b)
+      +bits = Bits.word_range(Nat.add(k, right))
+      Equal.trans(Nat, Nat.mul(Nat.double(a), b), Nat.mul(Nat.mul(2n, a), b), Nat.double(bits),
+        Equal.cong(Nat, Nat, n => Nat.mul(n, b), Nat.double(a), Nat.mul(2n, a),
+          Equal.sym(Nat, Nat.mul(2n, a), Nat.double(a), twice_scale(a))),
+        Equal.trans(Nat, Nat.mul(Nat.mul(2n, a), b), Nat.mul(2n, product), Nat.double(bits), Wide.mul_assoc(2n, a, b),
+          Equal.trans(Nat, Nat.mul(2n, product), Nat.double(product), Nat.double(bits), twice_scale(product),
+            Equal.cong(Nat, Nat, Nat.double, product, bits, word_range_product(k, right)))))
+
+def scale_bounds(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
+  a_ok: {Nat.is_le(a, c) == True{} : Bool}, b_ok: {Nat.is_le(b, d) == True{} : Bool}) ->
+  {Nat.is_le(Nat.mul(a, b), Nat.mul(c, d)) == True{} : Bool}:
+  N.le_trans(Nat.mul(a, b), Nat.mul(c, b), Nat.mul(c, d), PackedOrder.mul_right(a, c, b, a_ok), Wide.mul_fixed(c, b, d, b_ok))
+
+def predecessor_rows(+rows: Nat, fits: {Nat.is_le(rows, 28n) == True{} : Bool}) ->
+  {Nat.is_le(Nat.sub(rows, 1n), 27n) == True{} : Bool}:
+  match rows:
+    case 0n: {==}
+    case 1n++k: N.le_left(k, Nat.sub(k, 0n), 27n, Equal.sym(Nat, Nat.sub(k, 0n), k, Factor.sub_zero(k)), fits)
+
+def strict_limit(+x: Nat, +y: Nat, less: {Nat.is_lt(x, y) == True{} : Bool}) ->
+  {Nat.is_le(1n+x, y) == True{} : Bool}:
+  match x y:
+    case 0n 0n: less
+    case 0n 1n+n: N.zero_le(n)
+    case 1n+k 0n: less
+    case 1n+k 1n+n: strict_limit(k, n, less)
+
+def table_by_bits(+g: Nat, +h: Nat, +r: Nat, +suffix: Nat, +cap: Nat, +modulus: Nat,
+  group_ok: {Nat.is_le(Sweep.groups(suffix), Bits.word_range(g)) == True{} : Bool},
+  cap_ok: {Nat.is_le(1n+cap, Bits.word_range(h)) == True{} : Bool},
+  modulus_ok: {Nat.is_le(modulus, Bits.word_range(r)) == True{} : Bool}) ->
+  {Nat.is_le(Sweep.size(Sweep.Limits{suffix, cap, modulus}), Bits.word_range(Nat.add(g, Nat.add(h, r)))) == True{} : Bool}:
+  +a = Bits.word_range(g)
+  +b = Bits.word_range(h)
+  +c = Bits.word_range(r)
+  +tail = Nat.mul(b, c)
+  +rest = Bits.word_range(Nat.add(h, r))
+  +limit = Bits.word_range(Nat.add(g, Nat.add(h, r)))
+  shape = Equal.trans(Nat, Nat.mul(a, tail), Nat.mul(a, rest), limit,
+    Equal.cong(Nat, Nat, n => Nat.mul(a, n), tail, rest, word_range_product(h, r)),
+    word_range_product(g, Nat.add(h, r)))
+  N.le_right(Sweep.size(Sweep.Limits{suffix, cap, modulus}), Nat.mul(a, tail), limit, shape,
+    scale_bounds(Sweep.groups(suffix), Nat.mul(1n+cap, modulus), a, tail, group_ok, scale_bounds(1n+cap, modulus, b, c, cap_ok, modulus_ok)))
+
+def Laws.codec_row_sweep_tracked_table_bounded(rows, suffix, cap, modulus, rows_ok, suffix_ok, modulus_ok, tracked):
+  +height = Nat.sub(rows, 1n)
+  +width = {1n+suffix : Nat}
+  +groups = Sweep.groups(suffix)
+  +upper = Nat.mul(width, height)
+  +a = Bits.word_range(5n)
+  +b = Bits.word_range(9n)
+  +width_ok = suffix_ok
+  cap_ok = N.le_trans(1n+cap, upper, b, strict_limit(cap, upper, tracked),
+    N.le_trans(upper, Nat.mul(14n, 27n), b, scale_bounds(width, height, 14n, 27n, width_ok, predecessor_rows(rows, rows_ok)), {==}))
+  groups_ok = N.le_trans(groups, Nat.mul(14n, 2n), a, PackedOrder.mul_right(width, 14n, 2n, width_ok), {==})
+  table_by_bits(5n, 9n, 2n, suffix, cap, modulus, groups_ok, cap_ok, modulus_ok)
+
+def widen_range(+extra: Nat, +bits: Nat, +value: Nat, within: {Nat.is_le(value, Bits.word_range(bits)) == True{} : Bool}) ->
+  {Nat.is_le(value, Bits.word_range(Nat.add(extra, bits))) == True{} : Bool}:
+  match extra:
+    case 0n: within
+    case 1n++k:
+      +smaller = Bits.word_range(Nat.add(k, bits))
+      N.le_trans(value, smaller, Nat.double(smaller), widen_range(k, bits, value, within),
+        N.le_right(smaller, Nat.add(smaller, smaller), Nat.double(smaller), double_sum(smaller), Wide.le_right_term(smaller, smaller)))
+
+def bounded_native_slot(+bits: Nat, +padding: Nat, +native: Nat, +index: Nat, +size: Nat,
+  width_ok: {Nat.add(padding, bits) == native : Nat},
+  slot_ok: {Nat.is_le(1n+index, size) == True{} : Bool}, size_ok: {Nat.is_le(size, Bits.word_range(bits)) == True{} : Bool}) ->
+  {Nat.is_le(1n+index, Bits.word_range(native)) == True{} : Bool}:
+  +larger = Nat.add(padding, bits)
+  N.le_right(1n+index, Bits.word_range(larger), Bits.word_range(native),
+    Equal.cong(Nat, Nat, Bits.word_range, larger, native, width_ok),
+    widen_range(padding, bits, 1n+index, N.le_trans(1n+index, size, Bits.word_range(bits), slot_ok, size_ok)))
+
+def Laws.codec_row_sweep_tracked_address_exact(rows, suffix, cap, modulus_tail, active, first, holes, residue,
+  rows_ok, suffix_ok, modulus_ok, tracked, active_ok, hole_ok, residue_ok):
+  +limits = {Sweep.Limits{suffix, cap, 1n+modulus_tail} : Sweep.Bounds}
+  +state = {Sweep.State{active, first, holes, residue} : Sweep.State}
+  +index = Sweep.slot(limits, state)
+  Laws.codec_row_sweep_address_exact(limits, state, bounded_native_slot(Nat.add(5n, Nat.add(9n, 2n)), 16n, 32n, index, Sweep.size(limits), {==},
+    Laws.codec_row_sweep_slot_bounded(suffix, cap, modulus_tail, active, first, holes, residue, active_ok, hole_ok, residue_ok),
+    Laws.codec_row_sweep_tracked_table_bounded(rows, suffix, cap, 1n+modulus_tail, rows_ok, suffix_ok, modulus_ok, tracked)))
 
 def rejected_mass(n: Nat) -> {Board.count(n, Residual.rejected(n)) == 0n : Nat}:
   match n:

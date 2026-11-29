@@ -48,10 +48,10 @@ The binomial factors are bounded for groups up to thirteen cells.
 Decoding an in-range natural table index bounds the active columns,
 holes, and residue. Prove that the grouped loops maintain those
 group sizes and exact weights. Natural packing and decoding are
-mutual inverses on the logical table. Verify native address
-capacity for every live table. The checked conversion preserves
-natural indices that fit in 32 bits. Relate the limb arithmetic
-model to native word operations.
+mutual inverses on the logical table. The tracked table and its
+native addresses fit for bounded states at catalog dimensions.
+Show that reachable transfers preserve the coordinate bounds and
+relate the limb arithmetic model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

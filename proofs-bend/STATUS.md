@@ -567,6 +567,12 @@ verification needs the pinned Lean toolchain.
     result at 32 bits. A boundary check covered a packed slot,
     and a three-bit wrap witness checked the need for the range
     premise. All 29 ordinary checks passed.
+16. Bound the tracked table at catalog dimensions by a
+    sixteen-bit range and discharge the U32 conversion
+    premise for bounded row states. The cutoff itself bounds
+    the cap whenever the table is used. The proof composes
+    symbolic word widths to avoid expanding large numerals.
+    All 29 ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

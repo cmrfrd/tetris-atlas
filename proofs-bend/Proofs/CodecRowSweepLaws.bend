@@ -72,6 +72,40 @@ law codec_row_sweep_address_exact:
   for fits: {Nat.is_le(1n+Sweep.slot(bounds, state), Bits.word_range(32n)) == True{} : Bool}
   {U32.to_nat(Sweep.address(bounds, state)) == Sweep.slot(bounds, state) : Nat}
 
+# Guarantees: the grouped table fits within a sixteen-bit index range at the catalog's height, width, and modulus bounds.
+# Why it matters: an unrestricted hole cap bypasses this table, so the allocated index range is controlled by the geometry.
+law codec_row_sweep_tracked_table_bounded:
+  for +rows: Nat
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus: Nat
+  for rows_ok: {Nat.is_le(rows, 28n) == True{} : Bool}
+  for suffix_ok: {Nat.is_le(suffix, 13n) == True{} : Bool}
+  for modulus_ok: {Nat.is_le(modulus, 4n) == True{} : Bool}
+  for tracked: {Sweep.tracks_holes(rows, suffix, cap) == True{} : Bool}
+  {Nat.is_le(Sweep.size(Sweep.Limits{suffix, cap, modulus}), Bits.word_range(Nat.add(5n, Nat.add(9n, 2n)))) == True{} : Bool}
+
+# Guarantees: the tracked table's native address preserves the exact slot for bounded states at catalog dimensions.
+# Why it matters: the allocation bound and the state bound discharge the range premise of conversion together.
+law codec_row_sweep_tracked_address_exact:
+  for +rows: Nat
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +active: Nat
+  for +first: Bool
+  for +holes: Nat
+  for +residue: Nat
+  for rows_ok: {Nat.is_le(rows, 28n) == True{} : Bool}
+  for suffix_ok: {Nat.is_le(suffix, 13n) == True{} : Bool}
+  for modulus_ok: {Nat.is_le(modulus_tail, 3n) == True{} : Bool}
+  for tracked: {Sweep.tracks_holes(rows, suffix, cap) == True{} : Bool}
+  for active_ok: {Nat.is_le(active, suffix) == True{} : Bool}
+  for hole_ok: {Nat.is_le(holes, cap) == True{} : Bool}
+  for residue_ok: {Nat.is_le(residue, modulus_tail) == True{} : Bool}
+  {U32.to_nat(Sweep.address(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue})) ==
+    Sweep.slot(Sweep.Limits{suffix, cap, 1n+modulus_tail}, Sweep.State{active, first, holes, residue}) : Nat}
+
 def attach(allowed: Bool, +width: Nat, right: Board.Table<width>) -> Board.Table<width>:
   match allowed:
     case False{}: Residual.rejected(width)

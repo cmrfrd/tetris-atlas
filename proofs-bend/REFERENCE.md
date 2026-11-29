@@ -544,7 +544,10 @@ inside the table, and decoding this natural slot recovers all four
 fields. Repacking a decoded index also recovers the index, so the
 logical slots and bounded row states are in bijection. The native address uses that slot as its input to
 `U32.from_nat`. The address law proves conversion preserves the
-natural slot whenever it fits in 32 bits.
+natural slot whenever it fits in 32 bits. For the tracked branch,
+the height, suffix, modulus, and hole cutoff imply a sixteen-bit
+table range. The composed address law shows that bounded states
+in that branch preserve their slot through the native conversion.
 
 The [unrestricted transfer](Tetris/CodecFreeRows.bend) applies when
 the restored cap is at least that bound, or when the residual balance
