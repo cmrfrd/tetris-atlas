@@ -119,6 +119,17 @@ cover the capped-history premise.
    unrestricted history model. A compact proof and exact prefix count
    for the broader family are open.
 
+2. Use the existing unique, in-bounds placements in the predecessor
+   scan. The completeness proof maps any successful rotation to its
+   equal-shape representative and reuses inverse shift and board
+   coverage. Six interleaved runs per revision reduced median retired
+   instructions by 37.2% for each exhaustive negative control at cap
+   4 and cap 20. The early positive control differed by less than
+   0.1%, and peak RSS was unchanged. A separate short-circuit prototype
+   saved 1.5–2.0% instructions on the negative controls and was left out.
+   The ordinary suite, native controls, and a deliberate missing-action
+   mutation checked as expected.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

@@ -5,6 +5,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/InverseGrid.bend as Grid
 import ../Tetris/Placement.bend as Place
 import ../Tetris/Policy.bend as P
+import ../Tetris/Predecessor.bend as Placements
 import ../Tetris/State.bend as S
 import ../Tetris/History.bend as H
 import ../Tetris/Occupancy.bend as O
@@ -14,6 +15,7 @@ import ./Equality.bend as Eq
 import ./InverseGrid.bend as Geometry
 import ./GameHistory.bend as GameHistory
 import ./OccupancyDrop.bend as Packed
+import ./Predecessor.bend as Legal
 import ./StateHistory.bend as StateHistory
 import ./CodecReachabilityLaws.bend as Laws
 
@@ -139,10 +141,10 @@ def at_move(+query: Reach.PieceQuery, +move: P.AtlasMove, +shift: Nat,
   any_member(~Nat, ~Reach.MoveQuery, ~Reach.shift_has_parent, Reach.MoveQuery{query, move}, shift, Grid.shifts(), landing, found)
 
 def at_piece(+target: Reach.Target, +piece: G.Piece, +move: P.AtlasMove,
-  action: E.Member(P.AtlasMove, move, Grid.actions()),
+  action: Placements.ActionMember(move, Placements.actions(piece)),
   found: {Reach.move_has_parent(Reach.PieceQuery{target, piece}, move) == True{} : Bool}) ->
   {Reach.piece_has_parent(target, piece) == True{} : Bool}:
-  any_member(~P.AtlasMove, ~Reach.PieceQuery, ~Reach.move_has_parent, Reach.PieceQuery{target, piece}, move, Grid.actions(), action, found)
+  any_member(~P.AtlasMove, ~Reach.PieceQuery, ~Reach.move_has_parent, Reach.PieceQuery{target, piece}, move, Placements.actions(piece), action, found)
 
 def at_target(+cap: Nat, +child: G.Board, +piece: G.Piece, +pieces: +List<G.Piece>,
   member: E.Member(G.Piece, piece, pieces),
@@ -151,10 +153,11 @@ def at_target(+cap: Nat, +child: G.Board, +piece: G.Piece, +pieces: +List<G.Piec
   any_member(~G.Piece, ~Reach.Target, ~Reach.piece_has_parent, Reach.Target{cap, child}, piece, pieces, member, found)
 
 def found(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
-  coverage: Grid.Covered(child, piece, parent, move, shift),
+  action: Placements.ActionMember(move, Placements.actions(piece)),
+  landing: Grid.ShiftMember(shift, Grid.shifts()),
+  board: Grid.BoardMember(parent, Grid.parents(child, piece, move, shift)),
   matches: {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
   {Reach.scan(cap, child, G.pieces()) == True{} : Bool}:
-  (action, landing, board) = coverage
   at_target(cap, child, piece, G.pieces(), all_pieces(piece), at_piece(Reach.Target{cap, child}, piece, move, action,
     at_move(Reach.PieceQuery{Reach.Target{cap, child}, piece}, move, shift, landing,
       at_shift(cap, child, piece, parent, move, shift, board, matches))))
@@ -162,13 +165,22 @@ def found(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: 
 def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay):
   match move:
     case P.AtlasMove{+rotation, +column}:
-      +move = {P.AtlasMove{rotation, column} : P.AtlasMove}
+      +canonical = Placements.representative_rotation(piece, rotation)
+      +move = {P.AtlasMove{canonical, column} : P.AtlasMove}
+      +shape = G.shape(piece, canonical)
+      +live = admissible_live(cap, parent, allowed)
+      +selected = Equal.trans(G.Outcome,
+        G.play(G.Turn{parent, bag, piece}, canonical, column),
+        G.play(G.Turn{parent, bag, piece}, rotation, column),
+        G.Played{child, lines}, Legal.play_representative(parent, bag, piece, rotation, column), replay)
       found(cap, S.state_board(child), piece, parent, move,
-        Place.landing_shift(G.read_window(column, parent), G.shape(piece, rotation)),
-        Geometry.covered(parent, bag, piece, rotation, column, child, lines, admissible_live(cap, parent, allowed),
-          admissible_normal(cap, parent, allowed), replay),
+        Place.landing_shift(G.read_window(column, parent), shape),
+        Legal.actions_complete(piece, rotation, column,
+          Geometry.play_shape_fits(parent, bag, G.shape(piece, rotation), column, child, lines, replay)),
+        Geometry.live_shift(parent, piece, canonical, column, live),
+        Geometry.bucket_contains(parent, bag, piece, canonical, column, child, lines, live, admissible_normal(cap, parent, allowed), selected),
         replay_candidate(cap, parent, piece, move, S.state_board(child), allowed,
-          replay_match(parent, bag, piece, rotation, column, child, lines, replay)))
+          replay_match(parent, bag, piece, canonical, column, child, lines, selected)))
 
 type LastDrop<-cap: Nat, -child: G.State> is Type:
   LastDrop{parent: G.Board, bag: U32, piece: G.Piece, move: P.AtlasMove, lines: Nat,

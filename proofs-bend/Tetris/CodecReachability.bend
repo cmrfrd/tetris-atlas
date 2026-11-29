@@ -4,6 +4,7 @@ import ./Game.bend as G
 import ./InverseGrid.bend as Grid
 import ./Occupancy.bend as Occupancy
 import ./Policy.bend as P
+import ./Predecessor.bend as Placements
 
 def fits(cap: Nat, board: G.Board) -> Bool:
   Bool.not(U32.is_ne(U32.shrn(Occupancy.rows(board), cap), 0))
@@ -49,7 +50,7 @@ def move_has_parent(+query: PieceQuery, +move: P.AtlasMove) -> Bool:
   any(~Nat, ~MoveQuery, ~shift_has_parent, MoveQuery{query, move}, Grid.shifts())
 
 def piece_has_parent(+target: Target, +piece: G.Piece) -> Bool:
-  any(~P.AtlasMove, ~PieceQuery, ~move_has_parent, PieceQuery{target, piece}, Grid.actions())
+  any(~P.AtlasMove, ~PieceQuery, ~move_has_parent, PieceQuery{target, piece}, Placements.actions(piece))
 
 # Ignore bag restrictions to test a superset of actual last drops.
 def scan(cap: Nat, child: G.Board, pieces: +List<G.Piece>) -> Bool:

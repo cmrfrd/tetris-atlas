@@ -204,9 +204,11 @@ storage, and the bridge from raw engine boards remain open.
 ### Reachability sampling
 
 The [predecessor scan](Tetris/CodecReachability.bend) takes a target board
-and a parent height cap. It enumerates the existing inverse grid,
-including all relevant line-clear masks, then replays each qualifying
-parent with the Bend game kernel. A qualifying parent has no full rows
+and a parent height cap. It enumerates the inverse grid using one
+in-bounds placement per distinct shape and horizontal position.
+The completeness proof transports replay to the equal-shape
+representative. The grid includes all relevant line-clear masks.
+The scan replays each qualifying parent with the Bend game kernel. A qualifying parent has no full rows
 or internal empty rows and fits both the supplied cap and the playable
 height. The scan ignores bag restrictions, so a missing parent can
 exclude a board even under relaxed draws. A found parent shows a single
