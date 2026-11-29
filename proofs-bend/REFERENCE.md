@@ -597,10 +597,10 @@ at any positive radix. They also prove that multiplying a digit in
 two parts returns exactly the carry and remainder of direct division
 at the product of the two bases. An induction then shows that choosing
 either multiplication path yields the exact same digit sequence.
-The bounded product law propagates a carry smaller than the factor.
-The catalog permits at most 14 cells in a row, so at most `2^14`
-row masks contribute to any one weight. Each partial product must
-stay below `2^38` or `2^27` at that maximum. The native probe
+The bounded product law checks both multiplication stages and
+keeps the outgoing carry below the factor. For a normalized limb
+and a catalog weight at most `2^14`, its bounds put the partial
+products below `2^38` and `2^27`, respectively. The native probe
 checks both maximal and alternating digit patterns at every factor
 through `2^14`. A formal derivation of the weight bound from the
 executable row loop, comparison and borrow laws, and universal

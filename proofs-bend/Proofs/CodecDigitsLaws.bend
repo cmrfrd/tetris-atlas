@@ -82,6 +82,26 @@ law codec_digits_scale_weight_exact:
   {Digits.scale_weight_at(lower_quota, upper_quota, factor, number) ==
     Digits.scale_at(Nat.mul(1n+upper_quota, 1n+lower_quota), factor, number) : Digits.Number}
 
+def lower_product(base: Nat, factor: Nat, digit: Nat, carry: Nat) -> Nat:
+  Nat.add(Nat.mul(factor, Nat.mod(digit, base)), carry)
+
+def upper_product(+base: Nat, +factor: Nat, +digit: Nat, carry: Nat) -> Nat:
+  Nat.add(Nat.mul(factor, Nat.div(digit, base)), Nat.div(lower_product(base, factor, digit, carry), base))
+
+# Guarantees: the lower and upper intermediate products fit their separate radix-times-factor bounds, and the outgoing carry fits the input carry bound.
+# Why it matters: a normalized limb can be scaled without forming a machine-wide product of the combined radix.
+law codec_digits_partitioned_products_fit:
+  for +lower_quota: Nat
+  for +upper_quota: Nat
+  for +factor_tail: Nat
+  for +digit: Nat
+  for +carry: Nat
+  for +digit_ok: {Nat.is_le(digit, Nat.add(lower_quota, Nat.mul(upper_quota, 1n+lower_quota))) == True{} : Bool}
+  for +carry_ok: {Nat.is_le(carry, factor_tail) == True{} : Bool}
+  {Nat.is_le(1n+lower_product(1n+lower_quota, 1n+factor_tail, digit, carry), Nat.mul(1n+factor_tail, 1n+lower_quota)) == True{} : Bool}
+  & ({Nat.is_le(1n+upper_product(1n+lower_quota, 1n+factor_tail, digit, carry), Nat.mul(1n+factor_tail, 1n+upper_quota)) == True{} : Bool}
+    & {Nat.is_le(Nat.div.go(Digits.scale_partitioned(1n+lower_quota, 1n+upper_quota, 1n+factor_tail, carry, digit)), factor_tail) == True{} : Bool})
+
 # Guarantees: lifting a scalar count into the digit representation preserves its value.
 # Why it matters: short suffixes can use the native row transfer and return an exact wide count.
 law codec_digits_lift_exact:

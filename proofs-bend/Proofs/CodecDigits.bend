@@ -383,6 +383,33 @@ def Laws.codec_digits_scale_weight_exact(lower_quota, upper_quota, factor, numbe
     case 1n: {==}
     case 2n++k: branch_exact(Nat.is_le(2n+k, 2048n), lower_quota, upper_quota, 2n+k, number)
 
+def partitioned_carry_fits(+lower_quota: Nat, +upper_quota: Nat, +factor_tail: Nat, +digit: Nat, +carry: Nat,
+  digit_ok: {Nat.is_le(digit, combined_quota(lower_quota, upper_quota)) == True{} : Bool},
+  carry_ok: {Nat.is_le(carry, factor_tail) == True{} : Bool}) ->
+  {Nat.is_le(Nat.div.go(Digits.scale_partitioned(1n+lower_quota, 1n+upper_quota, 1n+factor_tail, carry, digit)), factor_tail) == True{} : Bool}:
+  +factor = {1n+factor_tail : Nat}
+  +a = {1n+lower_quota : Nat}
+  +b = {1n+upper_quota : Nat}
+  +product = Nat.add(Nat.mul(factor, digit), carry)
+  %Equal.cong(Nat & Nat, Nat, Nat.div.go, Nat.divmod(product, Nat.mul(b, a)), Digits.scale_partitioned(a, b, factor, carry, digit),
+    Equal.sym(Nat & Nat, Digits.scale_partitioned(a, b, factor, carry, digit), Nat.divmod(product, Nat.mul(b, a)),
+      Laws.codec_digits_partitioned_pair_exact(lower_quota, upper_quota, factor, digit, carry))) :
+    {Nat.is_le(_, factor_tail) == True{} : Bool}
+  Laws.codec_digits_partial_carry_fits(combined_quota(lower_quota, upper_quota), factor_tail, digit, carry, digit_ok, carry_ok)
+
+def Laws.codec_digits_partitioned_products_fit(lower_quota, upper_quota, factor_tail, digit, carry, digit_ok, carry_ok):
+  +base = {1n+lower_quota : Nat}
+  +low = Nat.mod(digit, base)
+  +high = Nat.div(digit, base)
+  +lower_product = Laws.lower_product(base, 1n+factor_tail, digit, carry)
+  +next = Nat.div(lower_product, base)
+  +low_ok = Wide.division_remainder_fits(lower_quota, digit)
+  high_ok = bounded_quotient(base, upper_quota, digit, Nat.divmod(digit, base), Wide.division_exact(lower_quota, digit), digit_ok)
+  next_ok = Laws.codec_digits_partial_carry_fits(lower_quota, factor_tail, low, carry, low_ok, carry_ok)
+  (Laws.codec_digits_partial_product_bounded(lower_quota, factor_tail, low, carry, low_ok, carry_ok),
+    (Laws.codec_digits_partial_product_bounded(upper_quota, factor_tail, high, next, high_ok, next_ok),
+      partitioned_carry_fits(lower_quota, upper_quota, factor_tail, digit, carry, digit_ok, carry_ok)))
+
 
 def lifted_pair(+base: Nat, parts: Nat & Nat) ->
   {Laws.value(base, Digits.lift_pair(parts)) == Wide.collapse(base, parts) : Nat}:

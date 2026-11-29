@@ -503,6 +503,12 @@ verification needs the pinned Lean toolchain.
    within 0.1% of baseline instructions. Median peak memory
    footprint was identical in all five comparisons. Both native
    row-sweep suites and all 29 ordinary entries passed.
+7. Apply the carry bound to both stages of a split product.
+   For a normalized input digit and a carry below the factor,
+   the [bounds law](Proofs/CodecDigitsLaws.bend) checks the two
+   partial products against their own radices and keeps the
+   final carry below the factor. Small boundary witnesses show
+   why both input conditions matter. All 29 ordinary checks passed.
 
 The [memoized structural compiler](Tetris/CodecMemo.bend) extends the
 nonenumerating construction to positive hole budgets and all three

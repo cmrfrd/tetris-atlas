@@ -41,10 +41,9 @@ Relate the reconstructed row masks and residue to
 the same completion language. Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
-The split multiplier returns the same digits as direct scaling
-and propagates a bounded carry. Connect the symbolic bounds to
-every weight produced by the executable row loops and the native
-word operations.
+The split multiplier checks both stage bounds and the outgoing
+carry. Prove the factor bounds of the executable row loops and
+connect the arithmetic model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion
