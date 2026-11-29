@@ -245,8 +245,12 @@ If exactly two holes are needed and one must fall in the upper group,
 count pairs with both holes in the upper group plus the product of
 the group sizes. The checked recurrence counts the same pairs by
 their higher hole. At the 20-row root the groups contain three and
-sixteen slots. This law covers the hole-mask arithmetic for an
-exclusion provider.
+sixteen slots. For two separated columns, shift the right column by
+one to obtain an ordinary pair from one fewer column slot. The
+position law checks validity in both coordinate systems and the
+same count by the rightmost column. Either column can hold the
+holes. The product gives 3,672 candidate layouts at 10×20 with two
+holes. These count laws describe the pattern's size.
 
 ### Shared zero-hole compiler
 

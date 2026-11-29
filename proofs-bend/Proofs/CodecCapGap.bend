@@ -25,3 +25,25 @@ def Laws.codec_cap_gap_pair_count_exact(upper, lower):
 
 def Laws.codec_cap_gap_20_hole_masks():
   {==}
+
+def double_add(+a: Nat, +b: Nat) -> {Nat.double(Nat.add(a, b)) == Nat.add(Nat.double(a), Nat.double(b)) : Nat}:
+  match a:
+    case 0n: {==}
+    case 1n+k:
+      %double_add(k, b) : {2n+Nat.double(Nat.add(k, b)) == 2n+_ : Nat}
+      {==}
+
+def Laws.codec_cap_gap_placement_count_exact(columns):
+  match columns:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n++left:
+      %Laws.codec_cap_gap_placement_count_exact(1n+left) :
+        {Gap.placements(2n+left) == Nat.add(Nat.double(left), _) : Nat}
+      double_add(left, Gap.pair_count(left))
+
+def Laws.codec_cap_gap_10x20_family_count():
+  {==}
+
+def Laws.codec_cap_gap_shifted_positions_exact(left, right, remaining):
+  {==}

@@ -142,6 +142,14 @@ cover the capped-history premise.
    checks passed, and the checker rejected dropping the upper-only
    pair term.
 
+4. Prove the position factor for two labelled nonadjacent columns at
+   any width. Shifting the right column by one reduces the separation
+   and board-edge tests to the bounds of an ordinary pair. The
+   compressed count agrees with counting both role orders for each
+   possible rightmost column. Multiplying by the hole-mask factor
+   checks the 3,672 candidate layouts algebraically. All 31 ordinary
+   checks passed. Counting adjacent columns fails the position law.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
