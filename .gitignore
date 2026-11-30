@@ -30,3 +30,7 @@ data/
 
 # local scripts
 scripts/*.py
+
+# local agent tooling
+/.codex/
+/.claude/
