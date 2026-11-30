@@ -631,9 +631,14 @@ leaves. The [layer support laws](Proofs/CodecRoofLayerSupportLaws.bend)
 use them for the common hole bound on every occupied slot. The
 bound starts at zero in the seed, survives actual coefficient
 merges, and grows by at most seven at a column transfer. A shift
-with a total bound of 70 admits every terminal address. The layer
-recurrence must carry the bound throughout the schedule and relate
-its weighted transfers to the reference board count.
+with a total bound of 70 admits every terminal address.
+The [scan proof](Proofs/CodecRoofScanSupportLaws.bend) obtains the
+bound for each native source read and delivers it to the destination
+through the whole grouped scan. The
+[prefix schedule law](Proofs/CodecRoofScheduleBytesLaws.bend) provides
+a seven-hole bound for every byte in each actual mask-derived stage.
+The scheduler still needs to compose those results through the ten
+stages and relate the weighted transfers to the reference count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

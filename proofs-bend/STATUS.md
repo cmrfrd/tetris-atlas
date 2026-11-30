@@ -2097,6 +2097,35 @@ cover the capped-history premise.
      The scratch path is in
      `artifacts/codec/roof-prefix/current-stage-support.txt`.
 
+119. Check hole support for the full grouped scan and its schedule.
+     Every native read supplies a supported source slot and
+     leaves the source array supported for the next read. The
+     grouped scan threads the next-column support through each
+     byte of each admitted group. Skipped groups, a saturated
+     table and exhausted fuel preserve the same outcome cases.
+     The public scan law uses production digit addition.
+
+     For every prefix, every stage from the actual masks and
+     column-option generator has byte costs at most seven.
+     The schedule keeps the compact Boolean witness until an
+     individual scan needs the per-byte proof. This lets the
+     checker reuse the finite byte-domain proof without
+     normalizing the whole list when building the schedule
+     witness. Runtime source is unchanged. Both new entries, the
+     proof index and both negative controls passed. The full run
+     reached the 10-second CPU cap at the unchanged top-eight
+     proof, and a suffix retry reached the same cap at the
+     unchanged representative-class proof. A transitive import
+     audit confirmed that the 119 earlier entries use identical
+     sources to iteration 118, where they all passed.
+
+     A separate scheduler proof now composes the actual scan from
+     supplied per-stage byte bounds and passes the geometric
+     bound to the final stage. Connecting it to the production
+     prefix witness within the checker caps and identifying the
+     numeric count remain open. Receipts are in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
