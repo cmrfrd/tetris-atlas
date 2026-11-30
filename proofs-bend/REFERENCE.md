@@ -544,6 +544,11 @@ gives the exact wide coefficient of the mixed-row class when the
 relaxed, empty, and full receipts count the same underlying domain.
 It proves the penalty fits the relaxed count and the returned digits
 fit the counter's representation.
+The [histogram deposit law](Proofs/CodecHistogramLaws.bend) relates
+`CodecRowSweep.add_mass` to a single leaf update at the array's
+masked address. It also returns the original array and the bin's
+old value as observed by `Array.get`. This is the local operation
+shared by the upper histogram and lower coefficient transfer.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

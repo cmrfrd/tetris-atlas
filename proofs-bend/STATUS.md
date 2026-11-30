@@ -1692,6 +1692,20 @@ cover the capped-history premise.
      kernel verdict requires Lean 4.34.0, which is unavailable
      here. Receipts are in `artifacts/codec/roof-prefix/`.
 
+105. Check the shared native histogram deposit. The proof
+     shows that reading a bin returns the original table
+     and its old value, and that adding a contribution
+     rewrites only the selected leaf. The checker rejected a
+     mutation that wrote the deposit to the neighboring bin.
+
+     The law uses the native masked address. Proving the
+     coefficient ranges and lifting the update through both
+     loops are separate steps. An attempted direct
+     specialization of the generic proof with the large
+     fixed digit radix exceeded Bend's normalization stack.
+     All 102 ordinary checks and both negative controls passed.
+     Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
