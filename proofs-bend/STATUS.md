@@ -1421,8 +1421,11 @@ cover the capped-history premise.
     `2640471081675413486930183749282820986927611683106221099012`
     and a retained count of
     `199252564630200977888297862685940632313514844439698971791592`.
-    This falls inside the independently reproduced interval.
-    It removes 1.307856% of the structural capacity.
+    The checked-in `roof-exact` separately reproduced both integers
+    in 786.51 s CPU with approximately 201 MiB maximum RSS. The
+    count falls inside the independently reproduced interval and
+    removes 1.307856% of structural capacity. This completes the
+    native empty-prefix count for this family and key.
 
     A separate scratch run reused the same upper spectra and
     applied lower-row coefficients for three hole budgets. Native
