@@ -469,15 +469,22 @@ sequential groups preserves the native accumulator. A direct
 full-board enumeration confirms the supplied nine-column fixture.
 The [merge counter](Tetris/CodecRoofMerge.bend) keeps two bounded
 layers indexed by geometry. Each key contains the last three
-five-bit representatives, the ceiling run state, and both row
-summaries. Each entry carries [sparse weights](Tetris/CodecRoofWeights.bend)
+[roof column representatives](Tetris/CodecRoofClass.bend), the
+ceiling run state, and both row summaries. Each entry carries [sparse weights](Tetris/CodecRoofWeights.bend)
 by hole count, with an even and an odd cell count in each bin.
 Appending a byte shifts the hole charges and swaps the parity
 lanes when its occupied-cell count is odd. The original byte
 still supplies row observations and charges. The
-[geometry laws](Proofs/CodecRoofMergeLaws.bend) check equality,
-representative height and slice, and the window, successor,
-parity and terminal projections. The
+[geometry laws](Proofs/CodecRoofMergeLaws.bend) check key
+equality and the window, successor, parity and terminal
+projections. A representative keeps the column height and up to
+five consecutive occupied cells from the top. The guard compares
+lane fit and, for a fitting lane, the remaining hard-drop distance
+against the proposed shift. It checks all eight canonical lane
+masks and shifts from zero through 32, and keeps the original
+column if any check disagrees. The [class laws](Proofs/CodecRoofClassLaws.bend)
+show that these observations preserve the canonical candidate test
+on any four-column window. The
 [coefficient laws](Proofs/CodecRoofWeightsLaws.bend) check that an
 equal-key merge adds every coefficient and that a column shift
 moves exactly the expected weights under the hole cap. A hash
@@ -487,9 +494,10 @@ returns `Deferred`. Peak keys and bins are reported per layer.
 
 `make codec-roof-count` exercises native merges, collisions, budget
 cutoffs, and the direct prefix fixtures. The runner also accepts
-`six`, `six-zero`, `six-one`, `seven`, and `root` for the
-10×20, 85-hole key. Each prints the count or deferral, transitions,
-peak keys and peak bins. The six-column fixture fixes 120 bits,
+`three`, `four`, `five`, `six`, `six-zero`, `six-one`,
+`seven`, and `root` for the 10×20, 85-hole key. Each prints the
+count or deferral, transitions, peak keys and peak bins. The
+six-column fixture fixes 120 bits,
 and its two child modes fix the next bit. The full array and prefix
 correspondence, empty-prefix count, and filtered rank/select
 remain open.

@@ -1298,10 +1298,54 @@ cover the capped-history premise.
     1,733,750 transitions with 763,381 peak keys and about
     344 MiB peak footprint. A general proof of the native
     arrays and prefix counts, the retained codec and any
-    bit-width savings remain open. The native suite passed
+    bit-width savings remain open. All 89 ordinary checks, both
+    built-in negative controls and the native suite passed.
     Bend rejected scratch mutants that removed the parity
     swap or dropped the right odd coefficient. The optional
     verdict requires the unavailable Lean 4.34.0 kernel.
+
+94. Replace the geometry's five-bit slice with a guarded capped top run.
+    A column keeps its height and up to five consecutive filled cells
+    from the top. Each check compares geometric fit and, when the lane
+    fits, the residual drop distance relative to the proposed shift.
+    The original column is used when the check fails. Bend checks
+    coverage of all canonical shape lanes and all possible shifts,
+    then applies the checked per-lane equality to the original window
+    candidate test. The unmodified byte still determines the row
+    observations and the hole and parity charges. The guard passed
+    all 240 upper-byte options in the native fixture.
+
+    The six-column result stayed 12,908,185,896,768,686,282,195.
+    Transitions fell from 53,959,926 to 1,393,686 and CPU time from
+    97.89 s to 2.32 s under the same table depth. Peak footprint
+    fell from about 343 to 261 MiB. The seven-column fixture stayed
+    exact and fell from 1.82 to 0.22 s CPU. The three-column
+    fixture, with 60 fixed bits, returned
+    7,213,751,262,199,923,152,454,759,722,830,871,403,514 in
+    15.75 s CPU at depth 18 using about 117 MiB peak footprint.
+
+    The empty prefix still deferred at depth 17. In a depth-20
+    experiment it used 16,997,894 transitions before it reached
+    the default bin budget. Raising that budget from two to six
+    bins per table slot in scratch reached the 140 s CPU cutoff
+    at about 903 MiB peak footprint. Both first-bit shards also
+    reached the 155 s CPU cutoff, at about 880 and 784 MiB.
+    Neither returned a count.
+
+    A scratch pass evaluating placement eligibility once per
+    representative and then threading all its original byte
+    choices kept the three-, six- and seven-column counts.
+    The three-column query used 12.62 s CPU against 15.75 s for
+    the checked-in path. This pilot leaves the table and bin
+    limits unchanged and the grouped path remains experimental.
+
+    All 90 ordinary checks, both built-in negative controls and the
+    native fixtures passed. Bend rejected scratch mutations
+    that bypassed the guard or identified two distance outcomes.
+    The optional verdict reached the 10 CPU second limit. Lean
+    4.34.0 is also absent from the installed toolchains. The global
+    exact count, native array correspondence, retained ID path
+    and bit-width savings remain open.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took

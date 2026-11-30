@@ -5,6 +5,7 @@ import ./CodecCatalog.bend as Catalog
 import ./CodecDigits.bend as Digits
 import ./CodecPacked.bend as Packed
 import ./CodecRoofBandCount.bend as Band
+import ./CodecRoofClass.bend as Class
 import ./CodecRoofFrontier.bend as Frontier
 import ./CodecRoofUpper.bend as Upper
 import ./CodecRoofWeights.bend as Weights
@@ -119,31 +120,13 @@ def offer(+plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -
   Layout{_, _, _, _, mask} = plan
   insert(128n, U32.and(hash(key), mask), plan, key, weights, layer)
 
-def crop(+raw: U32) -> U32:
-  +cut = Nat.sub(Game.height(raw), 5n)
-  U32.shln(U32.shrn(raw, cut), cut)
-
-def same_band(+raw: U32, +candidate: U32) -> Bool:
-  +height = Game.height(raw)
-  +cut = Nat.sub(height, 5n)
-  Bool.and(Nat.is_eq(height, Game.height(candidate)), U32.is_eq(U32.shrn(raw, cut), U32.shrn(candidate, cut)))
-
-def select_band(valid: Bool, raw: U32, candidate: U32) -> U32:
-  match valid:
-    case True{}: candidate
-    case False{}: raw
-
-def representative(+raw: U32) -> U32:
-  +candidate = crop(raw)
-  select_band(same_band(raw, candidate), raw, candidate)
-
 type Choice is Data:
   Choice{column: U32, raw: Upper.Byte}
 
 def choices(raw: +List<Upper.Byte>) -> +List<Choice>:
   match raw:
     case Nil{}: []
-    case Con{+byte, tail}: Con{Choice{representative(Upper.physical(byte)), byte}, choices(tail)}
+    case Con{+byte, tail}: Con{Choice{Class.representative(Upper.physical(byte)), byte}, choices(tail)}
 
 type Target is Type:
   More{layer: Layer}

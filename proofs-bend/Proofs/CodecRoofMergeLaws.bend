@@ -28,17 +28,6 @@ law codec_roof_merge_column_exact:
   {Merge.key(Upper.with_column(Merge.cursor(Merge.key(before)), column, byte)) ==
     Merge.key(Upper.with_column(before, column, byte)) : Merge.Key}
 
-def SameBand(+raw: U32, +candidate: U32) -> Type:
-  +cut = Nat.sub(Game.height(raw), 5n)
-  {Game.height(raw) == Game.height(candidate) : Nat} &
-    {U32.shrn(raw, cut) == U32.shrn(candidate, cut) : U32}
-
-# Guarantees: each selected geometry representative preserves the height and upper slice used by the roof laws.
-# Why it matters: replacing geometric detail can create more merge opportunities while preserving placement checks.
-law codec_roof_merge_representative_exact:
-  for +raw: U32
-  SameBand(raw, Merge.representative(raw))
-
 def restore(key: Merge.Key, holes: Nat, cells: Nat) -> Upper.Cursor:
   Merge.Geometry{tail, runs, common, occupied} = key
   Upper.Cursor{tail, runs, common, occupied, holes, cells}

@@ -1,6 +1,8 @@
 import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofClass.bend as Class
+import ../Tetris/CodecRoofProfile.bend as Profile
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -88,8 +90,16 @@ def canonical_fixture() -> IO(Unit):
   +before : Upper.Cursor = Upper.Cursor{Upper.Tail{0,0,0}, Frontier.Separated{}, 0, 255, 0n, 0n}
   +a : Upper.Byte = Upper.Byte{129, 6n, 2n}
   +b : Upper.Byte = Upper.Byte{130, 6n, 2n}
-  Check.check("distinct_bytes_merge", truth(Merge.same(Merge.key(Upper.with_column(before, Merge.representative(Upper.physical(a)), a)),
-    Merge.key(Upper.with_column(before, Merge.representative(Upper.physical(b)), b)))), "same")
+  Check.check("distinct_bytes_merge", truth(Merge.same(Merge.key(Upper.with_column(before, Class.representative(Upper.physical(a)), a)),
+    Merge.key(Upper.with_column(before, Class.representative(Upper.physical(b)), b)))), "same")
+
+def allowed_bytes(+left: Nat) -> Nat:
+  match left:
+    case 0n: 0n
+    case 1n+k:
+      +raw = U32.shln(U32.from_nat(16n+k), 12n)
+      +candidate = Profile.filled(Profile.read(raw))
+      Check.add_if(Class.agrees(raw, candidate), allowed_bytes(k))
 
 def defaults() -> IO(Unit):
   +nine = Fixture.front(9n, 89983)
@@ -101,6 +111,7 @@ def defaults() -> IO(Unit):
     collision_fixture()
     bin_fixture()
     canonical_fixture()
+    Check.check("approved_upper_bytes", Nat.show(allowed_bytes(240n)), "240")
     check("nine", "323602", Merge.count(Fixture.key(), nine, 4n, 1000n))
     check("zero", "155289", Merge.count(Fixture.key(), zero, 4n, 1000n))
     check("one", "168313", Merge.count(Fixture.key(), one, 4n, 1000n))
@@ -120,6 +131,9 @@ def dispatch(args: List<String>) -> IO(Unit):
     case Con{_, Con{"six", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(6n, 89983), 20n, 85000000n))
     case Con{_, Con{"six-zero", Nil{}}}: describe(six_child(False{}))
     case Con{_, Con{"six-one", Nil{}}}: describe(six_child(True{}))
+    case Con{_, Con{"five", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(5n, 89983), 17n, 90000000n))
+    case Con{_, Con{"four", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(4n, 89983), 17n, 90000000n))
+    case Con{_, Con{"three", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(3n, 89983), 18n, 90000000n))
     case _: defaults()
 
 def main() -> IO(Unit):

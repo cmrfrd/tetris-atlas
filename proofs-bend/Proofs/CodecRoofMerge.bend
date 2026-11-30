@@ -2,9 +2,7 @@ import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
-import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
-import ./CodecRoofBandDecision.bend as Band
 import ./CodecRoofUpper.bend as UpperProofs
 import ./CodecRoofMergeLaws.bend as Laws
 import ./Equality.bend as Eq
@@ -67,25 +65,6 @@ def Laws.codec_roof_merge_column_exact(before, column, byte):
   Upper.Cursor{Upper.Tail{_, _, _}, _, _, _, _, _} = before
   Upper.Byte{_, _, _} = byte
   {==}
-
-def selected(+raw: U32, +candidate: U32, flag: Bool, +agrees: {Merge.same_band(raw, candidate) == flag : Bool}) ->
-  Laws.SameBand(raw, Merge.select_band(flag, raw, candidate)):
-  match flag:
-    case False{}: ({==}, {==})
-    case True{}:
-      +height = Game.height(raw)
-      +other = Game.height(candidate)
-      +cut = Nat.sub(height, 5n)
-      +top = U32.shrn(raw, cut)
-      +rest = U32.shrn(candidate, cut)
-      +h = Nat.is_eq(height, other)
-      +bits = U32.is_eq(top, rest)
-      (Band.eq_nat_sound(height, other, Eq.and_left(h, bits, agrees)), Eq.column_sound(top, rest, Eq.and_right(h, bits, agrees)))
-
-def Laws.codec_roof_merge_representative_exact(raw):
-  +candidate = Merge.crop(raw)
-  selected(raw, candidate, Merge.same_band(raw, candidate), {==})
-
 
 def zero_fits(+cap: Nat) -> {Nat.is_le(0n,cap) == True{} : Bool}:
   match cap:
