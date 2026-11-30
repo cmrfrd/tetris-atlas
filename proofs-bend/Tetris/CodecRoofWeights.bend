@@ -50,10 +50,18 @@ def merge_at(+left: +List<Bin>, +right: +List<Bin>, +base: Nat) -> +List<Bin>:
 def add(left: +List<Bin>, right: +List<Bin>) -> +List<Bin>:
   merge_at(left, right, Digits.radix())
 
-def emit(bins: +List<Bin>, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
+def deposit_pair(~add: Digits.Number -> Digits.Number -> Digits.Number,
+  +holes: Nat, even: Digits.Number, odd: Digits.Number, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
+  +index = U32.from_nat(Nat.mul(holes, 2n))
+  updated = Sweep.add_mass(~Digits.Number, ~add, index, even, histogram)
+  Sweep.add_mass(~Digits.Number, ~add, U32.add(index, 1), odd, updated)
+
+def emit_with(~add: Digits.Number -> Digits.Number -> Digits.Number,
+  bins: +List<Bin>, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
   match bins:
     case Nil{}: histogram
     case Con{Bin{holes, even, odd}, rest}:
-      +index = U32.from_nat(Nat.mul(holes, 2n))
-      updated = Sweep.add_mass(~Digits.Number, ~Digits.add, index, even, histogram)
-      emit(rest, Sweep.add_mass(~Digits.Number, ~Digits.add, U32.add(index, 1), odd, updated))
+      emit_with(~add,rest,deposit_pair(~add,holes,even,odd,histogram))
+
+def emit(bins: +List<Bin>, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
+  emit_with(~Digits.add,bins,histogram)

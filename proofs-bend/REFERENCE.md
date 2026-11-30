@@ -610,8 +610,17 @@ compose stage equality and preservation from the actual seed
 through the final histogram. The public merge query with native
 coefficient addition returns exactly the report from the same
 scheduler using a full-table scan. This preserves the count or
-cutoff, work and peak sizes. Correspondence of the weighted
-transfers to the reference board count remains open.
+cutoff, work and peak sizes. The [numeric deposit law](Proofs/CodecHistogramIndexLaws.bend)
+checks the logical address as well as the native read after a
+deposit or replacement. The
+[weighted emission laws](Proofs/CodecRoofEmitMassLaws.bend) show
+that a selected bucket gains exactly its reference coefficient at a
+symbolic positive digit radix, including multiple sparse terms at the
+same address. The [support laws](Proofs/CodecRoofEmitBoundsLaws.bend)
+check the actual terminal allocation and derive admissible addresses
+from the cap and an input geometric bound. The layer recurrence must
+still supply that bound throughout the whole run and identify its
+weighted transfers with the reference board count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

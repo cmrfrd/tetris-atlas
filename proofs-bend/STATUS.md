@@ -2000,6 +2000,42 @@ cover the capped-history premise.
      correspondence remains open. Receipts are in
      `artifacts/codec/roof-prefix/`.
 
+116. Verify weighted emission at an exact histogram bucket.
+     For in-range native addresses, the physical deposit and
+     replacement tests agree with numeric slot equality. The
+     emission proof follows both
+     writes for every sparse term, including repeated terms
+     at the same hole and parity index. At a symbolic positive
+     radix, the read value increases by exactly the reference
+     coefficient. The native emitter uses the same two-write
+     loop instantiated with `Digits.add`.
+
+     The terminal allocation always covers the at-most-142
+     reserved slots at depth eight or less. If the input hole
+     bound plus the column charge is at most 70, the actual
+     cap and shift supply valid addresses for every emitted
+     parity pair. Shifts preserve the increased geometric
+     bound, and coefficient merges preserve a shared bound
+     for any digit radix. The native loop must still carry
+     those bounds through every stage. Direct composition
+     with the fixed production radix hits the checker's
+     evaluation-stack limit.
+
+     An isolated mutation that moved the odd write by one slot
+     failed the read proof. Native exact-count and cutoff
+     fixtures reproduced their previous reports. The paired
+     six-fixed-column workload ran at 1.53–1.54 s CPU before
+     and 1.54 s after with identical peak footprint. All 115
+     ordinary checks and both negative controls passed. The
+     aggregate examples passed in isolation after hitting the
+     suite's 10 s CPU cap. A checked scratch proof relates
+     terminal term extraction to the
+     ordered reads and decodes the hole/parity address by
+     division and remainder. Separate checked scratch proofs
+     preserve byte bounds under grouping and bound the actual
+     prefix-derived schedule to ten stages. Receipts are in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
