@@ -704,7 +704,15 @@ zero, and an exhausted run produces no counted layer. The
 counts each original byte once with its representative's gate.
 The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
 the same additions through every native read in an intermediate
-scan. The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
+scan. The [weighted spectrum laws](Proofs/CodecRoofWeightedLaws.bend)
+let each hole and parity label carry any natural-number weight.
+The actual capped shift evaluates that weight at the successor label,
+and the sparse merge adds weighted sums under additive digit valuation.
+The [layer observation laws](Proofs/CodecRoofLayerObservationLaws.bend)
+carry the same reasoning through the actual seed, offers and native hash
+inserts. One observation proof covers each byte, group and source span.
+The former per-label proofs specialize it to a single label.
+The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
 carries both its numeric total and its physical depth through a
 native update. The [terminal choice law](Proofs/CodecRoofTerminalChoiceMassLaws.bend)
 adds the guarded original-byte contributions, and the

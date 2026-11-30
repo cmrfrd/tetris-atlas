@@ -5,29 +5,22 @@ import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/Game.bend as Game
-import ./CodecArrayMassLaws.bend as ArrayMass
+import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofInsertMassLaws.bend as Mass
 
 # 138. Exact coefficient addition when extending an intermediate roof layer
 
 def layer_mass(~mass: Digits.Number -> Nat,+wanted: Merge.Key,+holes: Nat,+odd: Bool,layer: Merge.Layer) -> Nat:
-  Merge.Layer{table,_,_} = layer
-  ArrayMass.total(~Merge.Slot,~Mass.contribution(~mass,wanted,holes,odd),table)
+  Observe.layer_amount(~Mass.Label,~Mass.selected(~mass),Mass.Label{wanted,holes,odd},layer)
 
 def MoreDelta(~mass: Digits.Number -> Nat,+wanted: Merge.Key,+holes: Nat,+odd: Bool,+amount: Nat,
   -before: Merge.Layer, result: Merge.Metered) -> Data:
-  match result:
-    case Merge.Running{_,Merge.More{after}}:
-      {layer_mass(~mass,wanted,holes,odd,after) == Nat.add(layer_mass(~mass,wanted,holes,odd,before),amount) : Nat}
-    case Merge.Running{_,Merge.Last{_}}: Empty
-    case _: Unit
+  Observe.MoreDelta(~Mass.Label,~Mass.selected(~mass),Mass.Label{wanted,holes,odd},amount,before,result)
 
 def shifted_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +wanted: Merge.Key,+holes: Nat,+odd: Bool,+cap: Nat,
   +cursor: Upper.Cursor,+column: U32,+byte: Upper.Byte,bins: +List<Weights.Bin>) -> Nat:
-  Upper.Byte{_,cost,cells} = byte
-  +key = project(Upper.with_column(cursor,column,byte))
-  Mass.increment(~mass,wanted,key,holes,odd,Weights.shift(bins,cost,Nat.is_eq(Nat.mod(cells,2n),1n),cap))
+  Observe.shifted_amount(~Mass.Label,~Mass.selected(~mass),~project,Mass.Label{wanted,holes,odd},cap,cursor,column,byte,bins)
 
 # Guarantees: a running intermediate transfer adds the shifted, capped coefficient at the projected key.
 # Why it matters: an accepted original byte has a precise contribution even after grouping or merging.

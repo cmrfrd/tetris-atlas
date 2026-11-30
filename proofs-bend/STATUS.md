@@ -2377,6 +2377,28 @@ cover the capped-history premise.
      under the existing arithmetic premise. The directory is
      recorded in `current-roof-observation-shift.txt`.
 
+130. Verify additive observations through a complete native layer.
+     A sparse bin fold now handles both per-label counts and
+     arbitrary label-weighted sums. A capped shift evaluates the
+     score at the shifted holes and parity. The sparse merge
+     adds the observations when the digit arithmetic is additive.
+     The shared table proof checks the fresh and seeded allocations,
+     each successful insert and byte transfer, and every completed
+     grouped scan across its source span. Old per-bucket proofs
+     reuse the same argument. Changing the parity of a weighted
+     term or dropping the remaining original bytes rejected the
+     corresponding proof in scratch.
+
+     In paired A/B/B/A checks of `CodecRoofSpanMass`, the new
+     proof took 6.05–6.09 user CPU seconds and used 558–565 MiB
+     peak RSS. The baseline took 6.47–6.64 seconds and used
+     597–615 MiB. These timings cover proof checking.
+     All 142 entries, the proof index and both negative controls
+     passed. The aggregate example reached the CPU limit once
+     and passed its retry with the same limit. The final
+     weighted arithmetic entry also passed after reusing the
+     common multiplication law.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -4,7 +4,7 @@ import ../Tetris/CodecRoofWeights.bend as Weights
 import ./Arithmetic.bend as A
 import ./CodecDigits.bend as Add
 import ./CodecDigitsLaws.bend as Numbers
-import ./CodecRoofBandDecision.bend as Band
+import ./CodecRoofBinFold.bend as Fold
 import ./CodecRoofWeightsLaws.bend as Laws
 
 def Laws.codec_roof_weights_mass_congr(left,right,base,other,same,holes,odd,bins):
@@ -44,78 +44,53 @@ def digit_pair(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.N
       gated_sum(Nat.is_eq(n, holes), mass(radix(index),b), mass(radix(index),d),
         mass(radix(index),each(radix(index), b, d)), sum(index,b,d))
 
-def equal_holes(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
-  ~radix: C -> Nat,~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat},
-  +index: C, +holes: Nat, +odd: Bool, +n: Nat, +m: Nat,
-  +a: Digits.Number, +b: Digits.Number, +c: Digits.Number, +d: Digits.Number, same: {n == m : Nat}) ->
-  {Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index), n, Weights.Bin{n,a,b}, Weights.Bin{m,c,d})) ==
-    Nat.add(Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,a,b}),
-      Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{m,c,d})) : Nat}:
-  +first = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,a,b})
-  +second = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,c,d})
-  +other = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{m,c,d})
-  +joined = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index), n, Weights.Bin{n,a,b}, Weights.Bin{m,c,d}))
-  Equal.trans(Nat, joined, Nat.add(first,second), Nat.add(first,other),
-    digit_pair(~C,~each,~mass,~radix,~sum,index,odd,holes,n,a,b,c,d),
-    Equal.cong(Nat, Nat, k => Nat.add(first,Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{k,c,d})), n,m,same))
+type Selection<-C: Data> is Data:
+  Select{scheme: C,holes: Nat,odd: Bool}
 
-def merge_step(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
-  ~radix: C -> Nat,~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
+def selected_base(~C: Data,~radix: C -> Nat,selection: Selection<C>) -> Nat:
+  Select{scheme,_,_} = selection
+  radix(scheme)
+
+def selected_bin(~C: Data,~radix: C -> Nat,~mass: @+base: Nat -> Digits.Number -> Nat,+selection: Selection<C>,+bin: Weights.Bin) -> Nat:
+  Select{scheme,holes,odd} = selection
+  Laws.coefficient_mass(~mass,radix(scheme),holes,odd,bin)
+
+def selected_join(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,
+  ~radix: C -> Nat,~mass: @+base: Nat -> Digits.Number -> Nat,
+  ~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
     {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat},
-  +index: C, +order: Cmp, +holes: Nat, +odd: Bool,
-  +n: Nat, +m: Nat, +x: Digits.Number, +y: Digits.Number, +u: Digits.Number, +v: Digits.Number,
-  +ls: +List<Weights.Bin>, +rs: +List<Weights.Bin>,
-  +take_l: +List<Weights.Bin>, +take_both: +List<Weights.Bin>, +take_r: +List<Weights.Bin>,
-  +cmp: {Nat.cmp(n,m) == order : Cmp},
-  l_ok: {Laws.total_mass(~mass,radix(index), holes, odd, take_l) == Nat.add(Laws.total_mass(~mass,radix(index), holes, odd, ls), Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{m,u,v},rs})) : Nat},
-  both_ok: {Laws.total_mass(~mass,radix(index), holes, odd, take_both) == Nat.add(Laws.total_mass(~mass,radix(index), holes, odd, ls), Laws.total_mass(~mass,radix(index), holes, odd, rs)) : Nat},
-  r_ok: {Laws.total_mass(~mass,radix(index), holes, odd, take_r) == Nat.add(Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{n,x,y},ls}), Laws.total_mass(~mass,radix(index), holes, odd, rs)) : Nat}) ->
-  {Laws.total_mass(~mass,radix(index), holes, odd, Weights.merge_head_with(~each,order,radix(index), n, Weights.Bin{n,x,y}, Weights.Bin{m,u,v},
-      _ => take_l, _ => take_both, _ => take_r)) ==
-    Nat.add(Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{n,x,y},ls}), Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{m,u,v},rs})) : Nat}:
-  match order:
-    case LT{}:
-      +a = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,x,y})
-      +b = Laws.total_mass(~mass,radix(index), holes, odd, ls)
-      +c = Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{m,u,v},rs})
-      Equal.trans(Nat, Nat.add(a, Laws.total_mass(~mass,radix(index),holes,odd,take_l)), Nat.add(a,Nat.add(b,c)), Nat.add(Nat.add(a,b),c),
-        Equal.cong(Nat,Nat, n => Nat.add(a,n), Laws.total_mass(~mass,radix(index),holes,odd,take_l), Nat.add(b,c), l_ok),
-        Equal.sym(Nat, Nat.add(Nat.add(a,b),c), Nat.add(a,Nat.add(b,c)), A.add_assoc(a,b,c)))
-    case GT{}:
-      +a = Laws.total_mass(~mass,radix(index), holes, odd, Con{Weights.Bin{n,x,y},ls})
-      +b = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{m,u,v})
-      +c = Laws.total_mass(~mass,radix(index), holes, odd, rs)
-      Equal.trans(Nat, Nat.add(b, Laws.total_mass(~mass,radix(index),holes,odd,take_r)), Nat.add(b,Nat.add(a,c)), Nat.add(a,Nat.add(b,c)),
-        Equal.cong(Nat,Nat, n => Nat.add(b,n), Laws.total_mass(~mass,radix(index),holes,odd,take_r), Nat.add(a,c), r_ok),
-        A.add_swap(b,a,c))
-    case EQ{}:
-      +same = Band.eq_nat_sound(n,m,Equal.cong(Cmp,Bool,order => Cmp.is_eq(order),Nat.cmp(n,m),EQ{},cmp))
-      +a = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,x,y})
-      +b = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{m,u,v})
-      +c = Laws.total_mass(~mass,radix(index), holes, odd, ls)
-      +d = Laws.total_mass(~mass,radix(index), holes, odd, rs)
-      +joined = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index),n,Weights.Bin{n,x,y},Weights.Bin{m,u,v}))
-      +tail = Laws.total_mass(~mass,radix(index), holes, odd, take_both)
-      Equal.trans(Nat, Nat.add(joined,tail), Nat.add(Nat.add(a,b),Nat.add(c,d)), Nat.add(Nat.add(a,c),Nat.add(b,d)),
-        Equal.trans(Nat, Nat.add(joined,tail), Nat.add(joined,Nat.add(c,d)), Nat.add(Nat.add(a,b),Nat.add(c,d)),
-          Equal.cong(Nat,Nat, n => Nat.add(joined,n), tail, Nat.add(c,d), both_ok),
-          Equal.cong(Nat,Nat, n => Nat.add(n,Nat.add(c,d)), joined, Nat.add(a,b),
-            equal_holes(~C,~each,~mass,~radix,~sum,index, holes, odd, n, m, x, y, u, v, same))),
-        A.regroup(a,b,c,d))
+  +selection: Selection<C>,+label: Nat,+a: Digits.Number,+b: Digits.Number,+c: Digits.Number,+d: Digits.Number) ->
+  {selected_bin(~C,~radix,~mass,selection,
+      Weights.add_bin_with(~each,selected_base(~C,~radix,selection),label,Weights.Bin{label,a,b},Weights.Bin{label,c,d})) ==
+    Nat.add(selected_bin(~C,~radix,~mass,selection,Weights.Bin{label,a,b}),
+      selected_bin(~C,~radix,~mass,selection,Weights.Bin{label,c,d})) : Nat}:
+  Select{scheme,holes,odd} = selection
+  digit_pair(~C,~each,~mass,~radix,~sum,scheme,odd,holes,label,a,b,c,d)
+
+def selection_total(~C: Data,~radix: C -> Nat,~mass: @+base: Nat -> Digits.Number -> Nat,
+  +scheme: C,+holes: Nat,+odd: Bool,+bins: +List<Weights.Bin>) ->
+  {Fold.fold(~Selection<C>,~selected_bin(~C,~radix,~mass),Select{scheme,holes,odd},bins) ==
+    Laws.total_mass(~mass,radix(scheme),holes,odd,bins) : Nat}:
+  match bins:
+    case Nil{}: {==}
+    case Con{+head,+tail}:
+      +first = Laws.coefficient_mass(~mass,radix(scheme),holes,odd,head)
+      Equal.cong(Nat,Nat,n => Nat.add(first,n),
+        Fold.fold(~Selection<C>,~selected_bin(~C,~radix,~mass),Select{scheme,holes,odd},tail),
+        Laws.total_mass(~mass,radix(scheme),holes,odd,tail),selection_total(~C,~radix,~mass,scheme,holes,odd,tail))
 
 def Laws.codec_roof_weights_merge_mass(C,each,mass,radix,sum,index,holes,odd,left,right):
-  match left right:
-    case Nil{} Nil{}: {==}
-    case Nil{} Con{_,_}: {==}
-    case Con{_,_} Nil{}: Equal.sym(Nat, Nat.add(Laws.total_mass(~mass,radix(index),holes,odd,left),0n), Laws.total_mass(~mass,radix(index),holes,odd,left),
-      A.add_zero(Laws.total_mass(~mass,radix(index),holes,odd,left)))
-    case Con{Weights.Bin{+n,+a,+b},+ls} Con{Weights.Bin{+m,+c,+d},+rs}:
-      merge_step(~C,~each,~mass,~radix,~sum,index,Nat.cmp(n,m), holes, odd, n, m, a, b, c, d, ls, rs,
-        Weights.merge_with(~each,ls,right,radix(index)), Weights.merge_with(~each,ls,rs,radix(index)), Weights.merge_with(~each,left,rs,radix(index)), {==},
-        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,ls,right),
-        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,ls,rs),
-        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,left,rs))
+  +merged = Weights.merge_with(~each,left,right,radix(index))
+  +a = Laws.total_mass(~mass,radix(index),holes,odd,left)
+  +b = Laws.total_mass(~mass,radix(index),holes,odd,right)
+  %selection_total(~C,~radix,~mass,index,holes,odd,merged) : {_ == Nat.add(a,b) : Nat}
+  %selection_total(~C,~radix,~mass,index,holes,odd,left) :
+    {Fold.fold(~Selection<C>,~selected_bin(~C,~radix,~mass),Select{index,holes,odd},merged) == Nat.add(_,b) : Nat}
+  %selection_total(~C,~radix,~mass,index,holes,odd,right) :
+    {Fold.fold(~Selection<C>,~selected_bin(~C,~radix,~mass),Select{index,holes,odd},merged) ==
+      Nat.add(Fold.fold(~Selection<C>,~selected_bin(~C,~radix,~mass),Select{index,holes,odd},left),_) : Nat}
+  Fold.merge_fold(~Selection<C>,~each,~selected_base(~C,~radix),~selected_bin(~C,~radix,~mass),~selected_join(~C,~each,~radix,~mass,~sum),
+    Select{index,holes,odd},left,right)
 
 def Laws.codec_roof_weights_merge_exact(quota, holes, odd, left, right):
   Laws.codec_roof_weights_merge_mass(~Nat,~Digits.add_at,~Numbers.value,~(n => 1n+n),~Numbers.codec_digits_add_exact,quota,holes,odd,left,right)
