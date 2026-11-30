@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
+import ./Tetris/Placement.bend as Placement
 import ./Proofs/Bag.bend as Bag
 import ./Proofs/Clearing.bend as Clearing
 import ./Proofs/Loss.bend as Loss
@@ -538,3 +539,11 @@ def Laws.row_run_zero_suffix(count, bits):
 
 def Laws.row_run_right_truncation(count, bits, run):
   RowRunLists.one_run_take(count, bits, run)
+
+def Laws.row_run_window_embedding(column, window, row, sprite_run):
+  RowRunLists.window_row_embeds_one_run(column, window, row, sprite_run)
+
+def Laws.row_run_canonical_sprite_placement(piece, rotation, shift, column, row):
+  RowRunLists.window_row_embeds_one_run(column,
+    Placement.sprite_window(Game.shape(piece, rotation), shift), row,
+    SpriteRows.exact_shifted(piece, rotation, shift, row))

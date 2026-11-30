@@ -34,6 +34,10 @@ def sprite_row_run(window: G.Window4, +row: Nat) -> Bool:
   G.Window4{a, b, c, d} = window
   contiguous_row4(cell(a, row), cell(b, row), cell(c, row), cell(d, row))
 
+def window_row_bits(window: G.Window4, +row: Nat) -> +List<Bool>:
+  G.Window4{a, b, c, d} = window
+  [cell(a, row), cell(b, row), cell(c, row), cell(d, row)]
+
 # Rows 28 through 31 are the high four physical bits of the packed sprite.
 def sprite_row_runs(+window: G.Window4) -> SpriteRowRuns:
   SpriteRowRuns{sprite_row_run(window, 28n), sprite_row_run(window, 29n),

@@ -69,6 +69,10 @@ The horizontal row laws use `Cells.row_at_most_one_run` for lists.
 On four bits it agrees with the sprite predicate. Empty margins on
 either side leave it unchanged, and keeping only a prefix preserves
 a row with at most one occupied run.
+`row_run_window_embedding` applies those laws to the board's actual
+window update. `row_run_canonical_sprite_placement` combines that
+embedding with the canonical sprite law across all shifts, rows and
+column selectors.
 
 ## The mathematical process
 

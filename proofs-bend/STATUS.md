@@ -358,6 +358,14 @@ cover the capped-history premise.
     count equalities once and lives with the reusable attribution
     proof. Independent review confirmed the positive-line premise.
 
+30. Lift the four-lane row predicate through the actual ten-column
+    window update. The proof describes each board observation as
+    empty padding around the sprite followed by a ten-column prefix.
+    It covers right-edge clipping and selectors beyond the board.
+    Every canonical sprite placed after any vertical shift therefore
+    has at most one occupied run in each row. Independent statement
+    review confirmed the generic window premise and selector scope.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

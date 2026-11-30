@@ -1151,3 +1151,23 @@ law row_run_right_truncation:
   for +bits: +List<Bool>
   for run: {Cells.row_at_most_one_run(bits) == True{} : Bool}
   {Cells.row_at_most_one_run(Cells.row_take(count, bits)) == True{} : Bool}
+
+# Guarantees: a four-lane row with at most one run stays contiguous in the ten-column window placement.
+# Why it matters: every horizontal selector, including right-edge clipping and columns beyond the board, preserves the sprite-row shape.
+law row_run_window_embedding:
+  for +column: Nat
+  for +window: Game.Window4
+  for +row: Nat
+  for sprite_run: {Cells.sprite_row_run(window, row) == True{} : Bool}
+  {Cells.row_at_most_one_run(Cells.row_observation(Game.put_window(column, Game.empty(), window), row)) == True{} : Bool}
+
+# Guarantees: every shifted canonical sprite row remains contiguous after horizontal placement.
+# Why it matters: overflow-row shape can be transported through hard drop and each board-edge selector.
+law row_run_canonical_sprite_placement:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +shift: Nat
+  for +column: Nat
+  for +row: Nat
+  {Cells.row_at_most_one_run(Cells.row_observation(
+    Placement.sprite_board(Game.shape(piece, rotation), column, shift), row)) == True{} : Bool}
