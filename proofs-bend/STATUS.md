@@ -643,6 +643,17 @@ cover the capped-history premise.
     decodes to the full 20-row mask. These are universal
     column facts for the three buckets.
 
+59. Transfer the full-height reachability proof to the production
+    filter. The typed column split preserves the whole-board
+    parser. Its accepting role sequence yields the actual cap
+    positions, their separation, and the height bound on
+    every ordinary column of the decoded ten-column board.
+    The same witness supplies both ceiling cells and the
+    selected gap. The combined cursor's acceptance therefore
+    contradicts every successful game history from empty with
+    the decoded board as its endpoint. The proof allows all
+    20 rows throughout that history.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

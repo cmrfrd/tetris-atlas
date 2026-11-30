@@ -452,8 +452,8 @@ ID format for the same applicable keys. They sum the three fixed-hole
 bucket masses, use the common rank and select subtraction, and fall
 back to the structural path when a prefix has zero exclusions.
 The plan keeps the structural cursor and a format tag. Bend checks disjointness through the equivalent whole-board grammar.
-Terminal board-predicate correspondence and the end-to-end dense
-codec proof remain open. Use the family format
+The whole-board witness connects accepted words to the full-height
+geometry. The end-to-end dense codec proof remains open. Use the family format
 for experiments and record the entry point used whenever IDs are saved.
 
 `make codec-cap-gap` checks both formats. `make codec-cap-family-bench`
@@ -552,8 +552,12 @@ right-to-left column list. The [gapped-cap law](Proofs/CodecCapPhysicalLaws.bend
 uses the exact upper-mask and lower-hole witness to establish
 row 19 occupancy and the designated missing cell in the decoded mask.
 The same physical laws give the exact full solid-cap mask and the
-low-bit mask and height bound for each ordinary column. The full-board
-bridge must still recover the two cap positions from the grammar.
+low-bit mask and height bound for each ordinary column. The
+[geometry witness](Proofs/CodecCapGeometryLaws.bend) recovers both cap
+positions and the bound on all ordinary columns on the decoded board.
+The [filter history law](Proofs/CodecCapHistoryLaws.bend) applies the
+full-height backward-closure result directly to the production cursor.
+Structural inclusion and the exact retained rank and select remain open.
 
 ### Shared zero-hole compiler
 
