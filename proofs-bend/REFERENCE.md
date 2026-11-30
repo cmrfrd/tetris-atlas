@@ -712,6 +712,12 @@ The [layer observation laws](Proofs/CodecRoofLayerObservationLaws.bend)
 carry the same reasoning through the actual seed, offers and native hash
 inserts. One observation proof covers each byte, group and source span.
 The former per-label proofs specialize it to a single label.
+The [weighted layer laws](Proofs/CodecRoofWeightedLayerLaws.bend)
+instantiate the scan with arbitrary continuation counts by key, holes
+and parity. The seed has the score of one empty word. The byte law
+evaluates a successor score on its original coefficients using the
+actual shift and cap. The terminal indicator selects the same admitted
+coefficient as the native histogram.
 The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
 carries both its numeric total and its physical depth through a
 native update. The [terminal choice law](Proofs/CodecRoofTerminalChoiceMassLaws.bend)
@@ -723,10 +729,11 @@ hole/parity label. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
-hole/parity coefficient at that radix. The open scheduler obligation
-is to identify the weighted native layers with the representative
-forward counts. The native addition wrapper still needs an exact
-arithmetic witness.
+hole/parity coefficient at that radix. The scheduler proof still needs
+to identify the source-span contribution sum with the whole source layer
+observed under the pulled-back continuation score, then compose it with
+the representative recurrence. The native addition wrapper still needs
+an exact arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

@@ -2399,6 +2399,27 @@ cover the capped-history premise.
      weighted arithmetic entry also passed after reusing the
      common multiplication law.
 
+131. Use continuation scores on the actual native intermediate scan.
+     A completed scan into a fresh layer preserves the exact weighted
+     sum over its source span, using any score by geometry key,
+     holes and parity. A byte's contribution is computed from its
+     source spectrum using the score at the actual successor key
+     and shifted label. The same observation gives the score of
+     one empty word at the native seed when zero and one have
+     their usual digit values. At a terminal key, the indicator
+     for a hole and parity label gives exactly the coefficient
+     admitted by the histogram's terminal predicate.
+     Selecting the opposite terminal parity failed the proof
+     in a scratch mutation. The new entry, the proof index and
+     both negative controls passed in 8.16 user CPU seconds
+     through the focused `make test` run. The other 142
+     entries retain the import closures from step 130.
+
+     The scheduler proof still needs to connect the source-span
+     sum to the whole-layer observation at the pulled-back score
+     and compose it with the representative recurrence. Production
+     digit addition still needs its arithmetic witness.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
