@@ -2457,6 +2457,19 @@ cover the capped-history premise.
      controls passed. The remaining span proof must compose these laws
      over the visited positions and open slots outside the span.
 
+134. Verify the weighted source-span sum against the whole table.
+     The list view covers exactly the table capacity and carries the
+     native read witness for every slot. With a valid span and open
+     slots outside it, the native weighted sum equals the full table
+     observed by that stage's slot contribution. The proof covers an
+     empty span, either end of a nonempty span, and both padding ranges.
+     All three affected check entries, the index, and both negative
+     controls passed. A scratch proof with one extra interior position
+     failed. The other 143 entries retained their prior import closures.
+     The remaining stage proof must express each slot's contribution
+     with the combined continuation score for the admitted bytes, then
+     compose the stages with the representative recurrence.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -151,3 +151,40 @@ def enumerate_snapshot(~T: Data,-table: Array<T>,+depth: Nat,+index: U32,
 
 def Laws.codec_array_read_in_order(T,table,depth,index,scope,in_range,perfect):
   enumerate_snapshot(~T,table,depth,index,scope,in_range,U.snapshot(T,table))(perfect)
+
+def list_ones(~T: Data,items: List<T>) ->
+  {List.length(&1,T,items) == Laws.list_sum(~T,~(_ => 1n),items) : Nat}:
+  match items:
+    case Nil{}: {==}
+    case Con{_,tail}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&1,T,tail),Laws.list_sum(~T,~(_ => 1n),tail),list_ones(~T,tail))
+
+def tree_ones(~T: Data,+depth: Nat,+tree: U.Tree<T>,perfect: Addr.AtDepth(T,depth,U.build(T,tree))) ->
+  {Mass.total(~T,~(_ => 1n),U.build(T,tree)) == Bits.word_range(depth) : Nat}:
+  match depth tree:
+    case 0n U.Tip{_}: {==}
+    case 0n U.Fork{_,_}: Empty.absurd({Mass.total(~T,~(_ => 1n),U.build(T,tree)) == 1n : Nat},perfect)
+    case 1n+k U.Tip{_}: Empty.absurd({1n == Bits.word_range(1n+k) : Nat},perfect)
+    case 1n++k U.Fork{left,right}:
+      (lo,hi) = perfect
+      +a = Mass.total(~T,~(_ => 1n),U.build(T,left))
+      +b = Mass.total(~T,~(_ => 1n),U.build(T,right))
+      +half = Bits.word_range(k)
+      Equal.trans(Nat,Nat.add(a,b),Nat.add(half,b),Bits.word_range(1n+k),
+        Equal.cong(Nat,Nat,n => Nat.add(n,b),a,half,tree_ones(~T,k,left,lo)),
+        Equal.trans(Nat,Nat.add(half,b),Nat.add(half,half),Bits.word_range(1n+k),
+          Equal.cong(Nat,Nat,n => Nat.add(half,n),b,half,tree_ones(~T,k,right,hi)),double_sum(half)))
+
+def length_snapshot(~T: Data,-table: Array<T>,+depth: Nat,snapshot: U.Snapshot(T,table)) ->
+  @+perfect: Addr.AtDepth(T,depth,table) -> {List.length(&1,T,Array.to_list(~T,table)) == Bits.word_range(depth) : Nat}:
+  (+tree,same) = snapshot
+  %same : @+perfect: Addr.AtDepth(T,depth,_) -> {List.length(&1,T,Array.to_list(~T,_)) == Bits.word_range(depth) : Nat}
+  perfect =>
+    Equal.trans(Nat,List.length(&1,T,values(~T,[tree])),Laws.list_sum(~T,~(_ => 1n),values(~T,[tree])),Bits.word_range(depth),
+      list_ones(~T,values(~T,[tree])),
+      Equal.trans(Nat,Laws.list_sum(~T,~(_ => 1n),values(~T,[tree])),
+        Mass.total(~T,~(_ => 1n),U.build(T,tree)),Bits.word_range(depth),
+        Laws.codec_array_list_total(~T,~(_ => 1n),U.build(T,tree)),tree_ones(~T,depth,tree,perfect)))
+
+def Laws.codec_array_list_length(T,table,depth,perfect):
+  length_snapshot(~T,table,depth,U.snapshot(T,table))(perfect)

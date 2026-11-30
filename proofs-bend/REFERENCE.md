@@ -706,8 +706,13 @@ The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
 the same additions through every native read in an intermediate
 scan. The [array order laws](Proofs/CodecArrayOrderLaws.bend) connect
 a native in-range read on a perfect table to the corresponding element
-of the table's list view. The weighted sum of that list equals the
-whole-table sum. The [weighted spectrum laws](Proofs/CodecRoofWeightedLaws.bend)
+of the table's list view. Its length equals the array capacity and its
+weighted sum equals the whole-table sum. The
+[ordered slot law](Proofs/CodecRoofSpanOrderLaws.bend) packages all native
+reads in that order. The [span total law](Proofs/CodecRoofSpanTotalLaws.bend)
+then checks that the weighted native span sum equals the full table's
+sum when the table has the expected depth and every outside slot is open.
+The [weighted spectrum laws](Proofs/CodecRoofWeightedLaws.bend)
 let each hole and parity label carry any natural-number weight.
 The actual capped shift is equivalent to one fold over the source bins
 with the continuation score evaluated at the shifted hole count and
@@ -736,9 +741,9 @@ checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
 hole/parity coefficient at that radix. The scheduler proof still needs
-to identify the source-span contribution sum with the whole source layer
-observed under the pulled-back continuation score, then compose it with
-the representative recurrence. The native addition wrapper still needs
+to combine the accepted bytes' continuation scores into a single score
+at each source label and compose that score with the representative
+recurrence. The native addition wrapper still needs
 an exact arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

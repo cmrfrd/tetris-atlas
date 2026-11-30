@@ -32,3 +32,12 @@ law codec_array_read_in_order:
   for in_range: {Nat.is_lt(U32.to_nat(index),Bits.word_range(depth)) == True{} : Bool}
   for +perfect: Address.AtDepth(T,depth,table)
   InOrder(T,table,index)
+
+# Guarantees: the list view of a perfect native array has exactly its capacity in entries.
+# Why it matters: matching every in-range read covers the entire list view.
+law codec_array_list_length:
+  for ~T: Data
+  for table: Array<T>
+  for +depth: Nat
+  for +perfect: Address.AtDepth(T,depth,table)
+  {List.length(&1,T,Array.to_list(~T,table)) == Bits.word_range(depth) : Nat}
