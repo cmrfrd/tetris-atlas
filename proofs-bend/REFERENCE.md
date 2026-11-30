@@ -359,6 +359,15 @@ native differential and the three bucket counts. The codec uses the
 smaller audited exclusion while the larger closure and its prefix
 counts remain open.
 
+At a whole-column boundary, the [cap-role laws](Proofs/CodecCapGapLaws.bend)
+factor a larger candidate weight into the number of remaining labelled
+cap arrangements and a bounded height-word count on the ordinary slots.
+The first-column partition accounts for the gap multiplicity and resets
+cap adjacency after an ordinary column. The native height-count target
+also checks these weights against an exhaustive option enumerator over
+bounds and gap counts 0–2 and widths 0–4, for every role, parity and
+empty-column state.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

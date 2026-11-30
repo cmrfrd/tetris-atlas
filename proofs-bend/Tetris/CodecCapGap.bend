@@ -23,12 +23,6 @@ def family_count(columns: Nat, upper: Nat, lower: Nat) -> Nat:
 def height_word_count(+bound: Nat, +columns: Nat, odd: Bool, need_empty: Bool) -> Nat:
   Arithmetic.lookup(Arithmetic.count_only(columns, bound), odd, need_empty)
 
-# For the candidate 10x20 family, only rows y=16,17,18 are in scope. The
-# second hole has y choices below the highest hole, and the other columns use
-# an even height sum with at least one empty column.
-def height_family_bucket(+y: Nat) -> Nat:
-  Nat.mul(placements(10n), Nat.mul(y, height_word_count(y, 8n, False{}, True{})))
-
 type Holes is Data:
   Impossible{}
   NoneLeft{}
@@ -93,6 +87,67 @@ def column_count(columns: Nat, roles: Roles, gap_masks: Nat) -> Nat:
     case NeedGap{near}: Nat.mul(available(near, columns), gap_masks)
     case Complete{}: 1n
     case Rejected{}: 0n
+
+# Completion weight for a whole-column prefix of the labelled cap family.
+# `gap_choices` is the number of choices for the lower hole of a gapped cap
+# whose highest hole is fixed; for the candidate bucket this is y. The ordinary
+# columns have heights in 0..bound and inherit the current parity/empty state.
+def weighted_height_count(+bound: Nat, +cap_choices: Nat, +ordinary_columns: Nat,
+  odd: Bool, need_empty: Bool) -> Nat:
+  match cap_choices:
+    case 0n: 0n
+    case 1n+remaining:
+      Nat.mul(cap_choices, height_word_count(bound, ordinary_columns, odd, need_empty))
+
+def height_completion_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
+  match columns roles:
+    case 0n NeedBoth{}: 0n
+    case 1n NeedBoth{}: 0n
+    case 2n+remaining NeedBoth{}:
+      weighted_height_count(bound, column_count(columns, roles, gap_choices),
+        remaining, odd, need_empty)
+    case 0n NeedSolid{_}: 0n
+    case 1n+remaining NeedSolid{_}:
+      weighted_height_count(bound, column_count(columns, roles, gap_choices),
+        remaining, odd, need_empty)
+    case 0n NeedGap{_}: 0n
+    case 1n+remaining NeedGap{_}:
+      weighted_height_count(bound, column_count(columns, roles, gap_choices),
+        remaining, odd, need_empty)
+    case _ Complete{}:
+      weighted_height_count(bound, column_count(columns, roles, gap_choices), columns, odd, need_empty)
+    case _ Rejected{}: 0n
+
+# Branch factor when the first whole column is ordinary. Its role placements
+# are chosen among the remaining slots after resetting adjacency, while the
+# bounded height word includes this first ordinary column.
+def ordinary_first_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
+  match columns roles:
+    case 0n NeedBoth{}: 0n
+    case 1n NeedBoth{}: 0n
+    case 2n+remaining NeedBoth{}:
+      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
+        1n+remaining, odd, need_empty)
+    case 0n NeedSolid{_}: 0n
+    case 1n+remaining NeedSolid{_}:
+      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
+        1n+remaining, odd, need_empty)
+    case 0n NeedGap{_}: 0n
+    case 1n+remaining NeedGap{_}:
+      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
+        1n+remaining, odd, need_empty)
+    case _ Complete{}:
+      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
+        1n+columns, odd, need_empty)
+    case _ Rejected{}: 0n
+
+# For the 10×20 candidate family, only rows y=16,17,18 are in scope. The
+# second hole has y choices below the highest hole, and the other columns use
+# an even height sum with at least one empty column.
+def height_family_bucket(+y: Nat) -> Nat:
+  height_completion_weight(y, y, 10n, NeedBoth{}, False{}, True{})
 
 type Column is Data:
   EmptyRun{}

@@ -297,6 +297,15 @@ cover the capped-history premise.
     This is a pre-clear identity with a live-board premise. Independent
     statement review confirmed its scope.
 
+22. Factor whole-column candidate completions into remaining cap
+    arrangements and a bounded ordinary-height count. The laws cover
+    every role and adjacency state, including too few slots to place
+    the required caps. The first column partitions into solid cap,
+    gapped cap with its hole multiplicity, and ordinary height.
+    The native option enumerator agreed on 1,260 small states and
+    the 10×20 bucket totals. The bit-prefix cursor for this larger
+    pattern and its backward closure remain open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

@@ -198,3 +198,97 @@ law codec_cap_gap_cursor_terminal_exact:
   for +roles: Gap.Roles
   {Gap.cursor_count(upper, lower, Gap.Across{0n, roles}) ==
     Bool.pick(Nat, Gap.accept(Gap.Across{0n, roles}), 1n, 0n) : Nat}
+
+# 46. Whole-column cap-role and height weights
+
+# Guarantees: multiplying the number of labelled cap completions by the bounded ordinary-height profile gives the exact scalar completion weight.
+# Why it matters: a whole-column prefix can be weighed without building a suffix table or enumerating boards.
+law codec_cap_gap_weighted_height_count_exact:
+  for +bound: Nat
+  for +cap_choices: Nat
+  for +ordinary_columns: Nat
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.weighted_height_count(bound, cap_choices, ordinary_columns, odd, need_empty) ==
+    Nat.mul(cap_choices, Gap.height_word_count(bound, ordinary_columns, odd, need_empty)) : Nat}
+
+def factorized_height_completion(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Gap.Roles, odd: Bool, need_empty: Bool) -> Nat:
+  match columns roles:
+    case 0n Gap.NeedBoth{}: 0n
+    case 1n Gap.NeedBoth{}: 0n
+    case 2n+remaining Gap.NeedBoth{}:
+      Nat.mul(Gap.column_count(columns, roles, gap_choices),
+        Gap.height_word_count(bound, remaining, odd, need_empty))
+    case 0n Gap.NeedSolid{_}: 0n
+    case 1n+remaining Gap.NeedSolid{_}:
+      Nat.mul(Gap.column_count(columns, roles, gap_choices),
+        Gap.height_word_count(bound, remaining, odd, need_empty))
+    case 0n Gap.NeedGap{_}: 0n
+    case 1n+remaining Gap.NeedGap{_}:
+      Nat.mul(Gap.column_count(columns, roles, gap_choices),
+        Gap.height_word_count(bound, remaining, odd, need_empty))
+    case _ Gap.Complete{}:
+      Nat.mul(Gap.column_count(columns, roles, gap_choices),
+        Gap.height_word_count(bound, columns, odd, need_empty))
+    case _ Gap.Rejected{}: 0n
+
+def factorized_ordinary_first(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Gap.Roles, odd: Bool, need_empty: Bool) -> Nat:
+  match columns roles:
+    case 0n Gap.NeedBoth{}: 0n
+    case 1n Gap.NeedBoth{}: 0n
+    case 2n+remaining Gap.NeedBoth{}:
+      Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
+        Gap.height_word_count(bound, 1n+remaining, odd, need_empty))
+    case 0n Gap.NeedSolid{_}: 0n
+    case 1n+remaining Gap.NeedSolid{_}:
+      Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
+        Gap.height_word_count(bound, 1n+remaining, odd, need_empty))
+    case 0n Gap.NeedGap{_}: 0n
+    case 1n+remaining Gap.NeedGap{_}:
+      Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
+        Gap.height_word_count(bound, 1n+remaining, odd, need_empty))
+    case _ Gap.Complete{}:
+      Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
+        Gap.height_word_count(bound, 1n+columns, odd, need_empty))
+    case _ Gap.Rejected{}: 0n
+
+# Guarantees: each role state factors into its existing disjoint cap arrangements and exactly N-k bounded ordinary heights; fewer than k slots yield zero.
+# Why it matters: the factors compose the cap-placement counter with the table-free parity/empty recurrence.
+law codec_cap_gap_height_completion_factor_exact:
+  for +bound: Nat
+  for +gap_choices: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.height_completion_weight(bound, gap_choices, columns, roles, odd, need_empty) ==
+    factorized_height_completion(bound, gap_choices, columns, roles, odd, need_empty) : Nat}
+
+# Guarantees: after choosing an ordinary first column, the role counter sees the remaining slots with adjacency reset and the height profile includes that first ordinary column.
+# Why it matters: this is the ordinary branch of the whole-column partition, including the state transition from NeedSolid/NeedGap adjacent flags.
+law codec_cap_gap_ordinary_first_factor_exact:
+  for +bound: Nat
+  for +gap_choices: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty) ==
+    factorized_ordinary_first(bound, gap_choices, columns, roles, odd, need_empty) : Nat}
+
+# Guarantees: splitting the next full column into solid cap, one of the labelled gapped-cap choices, or an ordinary height preserves the exact completion weight for every role, parity and empty-column state.
+# Why it matters: it exposes a symbolic first-column partition, including the adjacency reset after an ordinary column.
+law codec_cap_gap_height_completion_first_column_exact:
+  for +bound: Nat
+  for +gap_choices: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.height_completion_weight(bound, gap_choices, 1n+columns, roles, odd, need_empty) ==
+    Nat.add(Gap.height_completion_weight(bound, gap_choices, columns, Gap.solid_column(roles), odd, need_empty),
+      Nat.add(Nat.mul(gap_choices,
+        Gap.height_completion_weight(bound, gap_choices, columns, Gap.gap_column(roles), odd, need_empty)),
+        Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty))) : Nat}

@@ -48,6 +48,95 @@ def small_oracle(+bound: Nat) -> Bool:
     case 1n+remaining:
       Bool.and(profiles_through(1n+remaining, 6n), small_oracle(remaining))
 
+# Independent whole-column expansion: digits 0..bound denote ordinary heights,
+# the next digit is the solid cap, and each remaining digit is a distinct
+# labelled gapped-cap choice. This does not use the factorized role counter.
+def accepted(roles: Gap.Roles, odd: Bool, need_empty: Bool) -> Nat:
+  match roles odd need_empty:
+    case Gap.Complete{} False{} False{}: 1n
+    case _ _ _: 0n
+
+def ordinary_option(bound: Nat, option: Nat) -> Bool:
+  Nat.is_lt(option, 1n+bound)
+
+def solid_option(bound: Nat, option: Nat) -> Bool:
+  Nat.is_eq(option, 1n+bound)
+
+def gap_option(bound: Nat, option: Nat) -> Bool:
+  Nat.is_lt(1n+bound, option)
+
+def option_word_valid(+columns: Nat, +base: Nat, +bound: Nat, +code: Nat,
+  +roles: Gap.Roles, +odd: Bool, +need_empty: Bool) -> Nat:
+  match columns:
+    case 0n: accepted(roles, odd, need_empty)
+    case 1n+remaining:
+      +option = Nat.mod(code, base)
+      +tail = Nat.div(code, base)
+      Nat.add(
+        Bool.pick(Nat, ordinary_option(bound, option),
+          option_word_valid(remaining, base, bound, tail, Gap.empty_column(roles),
+            flip(odd, Nat.is_eq(Nat.mod(option, 2n), 1n)),
+            Bool.and(need_empty, Nat.is_ne(option, 0n))), 0n),
+        Nat.add(Bool.pick(Nat, solid_option(bound, option),
+            option_word_valid(remaining, base, bound, tail, Gap.solid_column(roles), odd, need_empty), 0n),
+          Bool.pick(Nat, gap_option(bound, option),
+            option_word_valid(remaining, base, bound, tail, Gap.gap_column(roles), odd, need_empty), 0n)))
+
+def enumerate_option_codes(+codes: Nat, +columns: Nat, +base: Nat, +bound: Nat,
+  +roles: Gap.Roles, +odd: Bool, +need_empty: Bool) -> Nat:
+  match codes:
+    case 0n: 0n
+    case 1n+remaining:
+      Nat.add(enumerate_option_codes(remaining, columns, base, bound,
+          roles, odd, need_empty),
+        option_word_valid(columns, base, bound, remaining, roles, odd, need_empty))
+
+def expanded_options(+columns: Nat, +bound: Nat, +gap_choices: Nat,
+  roles: Gap.Roles, odd: Bool, need_empty: Bool) -> Nat:
+  +base = Nat.add(Nat.add(bound, 2n), gap_choices)
+  enumerate_option_codes(Nat.pow(base, columns), columns, base, bound,
+    roles, odd, need_empty)
+
+def option_profile_matches(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Gap.Roles) -> Bool:
+  Bool.and(Nat.is_eq(Gap.height_completion_weight(bound, gap_choices, columns,
+      roles, False{}, False{}), expanded_options(columns, bound, gap_choices, roles, False{}, False{})),
+    Bool.and(Nat.is_eq(Gap.height_completion_weight(bound, gap_choices, columns,
+        roles, False{}, True{}), expanded_options(columns, bound, gap_choices, roles, False{}, True{})),
+      Bool.and(Nat.is_eq(Gap.height_completion_weight(bound, gap_choices, columns,
+          roles, True{}, False{}), expanded_options(columns, bound, gap_choices, roles, True{}, False{})),
+        Nat.is_eq(Gap.height_completion_weight(bound, gap_choices, columns,
+          roles, True{}, True{}), expanded_options(columns, bound, gap_choices, roles, True{}, True{})))))
+
+def option_all_roles(+bound: Nat, +gap_choices: Nat, +columns: Nat) -> Bool:
+  Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.NeedBoth{}),
+    Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.NeedSolid{False{}}),
+      Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.NeedSolid{True{}}),
+        Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.NeedGap{False{}}),
+          Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.NeedGap{True{}}),
+            Bool.and(option_profile_matches(bound, gap_choices, columns, Gap.Complete{}),
+              option_profile_matches(bound, gap_choices, columns, Gap.Rejected{})))))))
+
+def options_through_columns(+bound: Nat, +gap_choices: Nat, +columns: Nat) -> Bool:
+  match columns:
+    case 0n: option_all_roles(bound, gap_choices, columns)
+    case 1n+remaining:
+      Bool.and(option_all_roles(bound, gap_choices, columns),
+        options_through_columns(bound, gap_choices, remaining))
+
+def options_through_gaps(+bound: Nat, +gap_choices: Nat) -> Bool:
+  match gap_choices:
+    case 0n: options_through_columns(bound, gap_choices, 4n)
+    case 1n+remaining:
+      Bool.and(options_through_columns(bound, gap_choices, 4n),
+        options_through_gaps(bound, remaining))
+
+def options_through_bounds(+bound: Nat) -> Bool:
+  match bound:
+    case 0n: options_through_gaps(bound, 2n)
+    case 1n+remaining:
+      Bool.and(options_through_gaps(bound, 2n), options_through_bounds(remaining))
+
 # Decimal ground values are written once here. Large outputs use bounded
 # literals and Nat operations because Bend source Nat literals are U32-sized.
 def expected_lower(+highest_hole: Nat) -> Nat:
@@ -98,7 +187,7 @@ def show_bucket(+height: Nat) -> IO(Unit):
 
 def finish(check: Bool) -> IO(Unit):
   match check:
-    case True{}: IO.print(String.concat(["small expansion, edge cases and 10x20 total agree: ", Nat.show(expected_total())]))
+    case True{}: IO.print(String.concat(["height and role-option expansions agree; 10x20 total=", Nat.show(expected_total())]))
     case False{}: IO.die(Unit, 1, "Height-count differential failed")
 
 def main() -> IO(Unit):
@@ -106,5 +195,6 @@ def main() -> IO(Unit):
     show_bucket(16n)
     show_bucket(17n)
     show_bucket(18n)
-    finish(Bool.and(small_oracle(4n), Bool.and(edge_cases(),
-      Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root())))))
+    finish(Bool.and(small_oracle(4n), Bool.and(options_through_bounds(2n),
+      Bool.and(edge_cases(),
+        Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root()))))))
