@@ -480,8 +480,12 @@ fixes one role and the other cap stays filled at that row. Each cap
 has one hole, the ordinary constraints stay the same, and the two
 caps together cover every row. The same choices of labelled cap
 positions, lower hole and ordinary heights give the same bucket
-sizes by a direct counting argument. The split-hole pattern has
-no runtime filter yet.
+sizes by a direct counting argument. The [split prefix
+laws](Proofs/CodecCapSplitLaws.bend) verify a cursor that swaps the
+two branches at the highest-hole role bit and reuses the standard
+counter. The native `make codec-cap-prefix` oracle compares complete
+masks and checks every prefix in both reduced buckets. The whole-word
+physical bridge, disjointness and filtered codec integration remain open.
 `codec_one_hole_two_cap_unreachable` applies the same geometry
 to the solid cap and a cap with only the designated hole.
 The ordinary heights must sum to an odd number to yield even

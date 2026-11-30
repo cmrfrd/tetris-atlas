@@ -572,8 +572,8 @@ cover the capped-history premise.
     labelled positions, lower-hole choices and ordinary height
     words give the same candidate total as the original family.
     The combined projection is 0.120154% of the raw 10×20 two-hole
-    key, still 54 fixed-width bits. The split-hole prefix counts
-    and codec integration remain open. All 39 ordinary entries
+    key, still 54 fixed-width bits. The later prefix-count pass checks
+    the split-hole cursor; codec integration remains open. All 39 ordinary entries
     and both negative controls passed.
 
 53. Test the denser part of the ID space near the O-lift witness.
@@ -800,6 +800,21 @@ cover the capped-history premise.
     split radix factors. The direct closed native instance reaches
     the checker's normalization limit. This compares numeric
     backends. Residual-language count correspondence remains open.
+
+75. Implement the split-hole prefix cursor by swapping the cap-role
+    bit at the highest-hole row and reusing every other transition
+    and count. Bend checks that the swap only permutes the two
+    children and that every initialized split prefix has its exact
+    continuation count. An independent mask oracle matches all
+    prefixes in the two 4×4 buckets. Full-height controls check both
+    cap orientations and rejection of the original family witness.
+    The two families project to 15,767,203,680,144 exclusions and
+    13,106,722,467,637,702 retained IDs on the 10×20 two-hole key.
+    That is 0.120154% fewer IDs, with 54 fixed-width bits. A checked
+    physical-language bridge and dense codec integration remain open.
+    All 59 ordinary entries and both negative controls passed. The
+    focused checker also rejected a role step that duplicated one
+    child instead of swapping the two.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took

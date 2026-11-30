@@ -65,3 +65,10 @@ def full_target_structural() ->
 def full_target_streaming() ->
   {Residual.evaluate(200n, Residual.rules(full_key()), Residual.initial(full_key()), full_word()) == True{} : Bool}:
   {==}
+
+
+def split_right_gap() -> G.Board:
+  G.Board{1048573, 0, 786431, 0, 3, 3, 0, 0, 0, 0}
+
+def split_left_gap() -> G.Board:
+  G.Board{0, 0, 0, 0, 3, 3, 0, 983039, 0, 1048574}

@@ -1,4 +1,7 @@
 import Base
+import ../Tetris/CodecCapGapWide.bend as Filter
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/Cells.bend as C
 import ../Tetris/CodecCapPrefix.bend as Prefix
 import ../Tetris/Game.bend as G
@@ -24,20 +27,34 @@ def matches_ordinary(+hole: Nat, +left: U32, +right: U32) -> Bool:
       Bool.and(Bool.and(Nat.is_le(left_height, hole), Nat.is_le(right_height, hole)),
         Nat.is_eq(Nat.mod(Nat.add(left_height, right_height), 2n), 0n))))
 
-def matches_pair(+rows: Nat, +hole: Nat, +left: U32, +right: U32, a: U32, b: U32) -> Bool:
-  +mask = row_mask(rows)
-  Bool.and(matches_ordinary(hole, a, b),
-    Bool.or(Bool.and(U32.is_eq(left, mask), matches_gap(rows, hole, right)),
-      Bool.and(U32.is_eq(right, mask), matches_gap(rows, hole, left))))
+def matches_split_role(+rows: Nat, +hole: Nat, +high: U32, +low: U32) -> Bool:
+  +above = U32.shrn(high, 1n+hole)
+  +at_lower_cap = U32.shrn(low, hole)
+  +expected = Nat.sub(rows, 1n)
+  Bool.and(U32.is_eq(above, row_mask(Nat.sub(rows, 1n+hole))),
+    Bool.and(Bool.not(C.cell(high, hole)), Bool.and(U32.is_eq(at_lower_cap, row_mask(Nat.sub(rows, hole))),
+      Bool.and(Nat.is_eq(C.column_count(high), expected), Nat.is_eq(C.column_count(low), expected)))))
 
-def belongs(+rows: Nat, +hole: Nat, +word: U32) -> Bool:
+def cap_pair(split: Bool, +rows: Nat, +hole: Nat, +left: U32, +right: U32) -> Bool:
+  match split:
+    case False{}:
+      +mask = row_mask(rows)
+      Bool.or(Bool.and(U32.is_eq(left, mask), matches_gap(rows, hole, right)),
+        Bool.and(U32.is_eq(right, mask), matches_gap(rows, hole, left)))
+    case True{}:
+      Bool.or(matches_split_role(rows, hole, left, right), matches_split_role(rows, hole, right, left))
+
+def matches_pair(+split: Bool, +rows: Nat, +hole: Nat, +left: U32, +right: U32, a: U32, b: U32) -> Bool:
+  Bool.and(matches_ordinary(hole, a, b), cap_pair(split, rows, hole, left, right))
+
+def belongs(+split: Bool, +rows: Nat, +hole: Nat, +word: U32) -> Bool:
   +mask = row_mask(rows)
   +a = U32.and(U32.shrn(word, Nat.mul(3n, rows)), mask)
   +b = U32.and(U32.shrn(word, Nat.double(rows)), mask)
   +c = U32.and(U32.shrn(word, rows), mask)
   +d = U32.and(word, mask)
-  Bool.or(matches_pair(rows, hole, a, c, b, d),
-    Bool.or(matches_pair(rows, hole, a, d, b, c), matches_pair(rows, hole, b, d, a, c)))
+  Bool.or(matches_pair(split, rows, hole, a, c, b, d),
+    Bool.or(matches_pair(split, rows, hole, a, d, b, c), matches_pair(split, rows, hole, b, d, a, c)))
 
 type Receipt is Data:
   Receipt{count: Nat, exact: Bool}
@@ -53,37 +70,37 @@ def combine(cursor: Prefix.Cursor, zero: Receipt, one: Receipt) -> Receipt:
   +total = Nat.add(a, b)
   Receipt{total, Bool.and(Nat.is_eq(Prefix.mass(cursor), total), Bool.and(a_ok, b_ok))}
 
-def exhaustive(+remaining: Nat, +rows: Nat, +hole: Nat, +cursor: Prefix.Cursor, +word: U32) -> Receipt:
+def exhaustive(~step: Prefix.Cursor -> Bool -> Prefix.Cursor, +split: Bool, +remaining: Nat, +rows: Nat, +hole: Nat, +cursor: Prefix.Cursor, +word: U32) -> Receipt:
   match remaining:
-    case 0n: leaf(cursor, belongs(rows, hole, word))
+    case 0n: leaf(cursor, belongs(split, rows, hole, word))
     case 1n+n:
       +left = U32.shl(word)
       combine(cursor,
-        exhaustive(n, rows, hole, Prefix.step(cursor, False{}), left),
-        exhaustive(n, rows, hole, Prefix.step(cursor, True{}), U32.or(left, 1)))
+        exhaustive(~step, split, n, rows, hole, step(cursor, False{}), left),
+        exhaustive(~step, split, n, rows, hole, step(cursor, True{}), U32.or(left, 1)))
 
-def print_result(hole: Nat, receipt: Receipt) -> IO(Unit):
+def print_result(form: String, hole: Nat, receipt: Receipt) -> IO(Unit):
   match receipt:
     case Receipt{count, True{}}:
-      IO.print(String.concat(["exact at every reduced-board prefix, hole ", Nat.show(hole), " layouts ", Nat.show(count)]))
+      IO.print(String.concat([form, " exact at every reduced-board prefix, hole ", Nat.show(hole), " layouts ", Nat.show(count)]))
     case Receipt{count, False{}}: IO.die(Unit, 1, "Prefix cursor disagreed with explicit mask enumeration")
 
 def leaf_matches(+cursor: Prefix.Cursor, +expected: Bool) -> Bool:
   Bool.and(Nat.is_eq(Prefix.mass(cursor), Bool.pick(Nat, expected, 1n, 0n)),
     Bool.pick(Bool, expected, Prefix.accept(cursor), Bool.not(Prefix.accept(cursor))))
 
-def full_path(+fuel: Nat, +remaining: Nat, +column: U32, +rest: +List<U32>,
+def full_path(~step: Prefix.Cursor -> Bool -> Prefix.Cursor, +fuel: Nat, +remaining: Nat, +column: U32, +rest: +List<U32>,
   +cursor: Prefix.Cursor, +expected: Bool) -> Bool:
   match fuel remaining rest:
     case _ 0n Nil{}: leaf_matches(cursor, expected)
     case 0n _ _: False{}
     case 1n+f 0n Con{head, tail}:
-      full_path(f, 20n, head, tail, cursor, expected)
+      full_path(~step, f, 20n, head, tail, cursor, expected)
     case 1n+f 1n+n cols:
-      +zero = Prefix.step(cursor, False{})
-      +one = Prefix.step(cursor, True{})
+      +zero = step(cursor, False{})
+      +one = step(cursor, True{})
       Bool.and(Nat.is_eq(Prefix.mass(cursor), Nat.add(Prefix.mass(zero), Prefix.mass(one))),
-        full_path(f, n, column, cols, Bool.pick(Prefix.Cursor, C.cell(column, n), one, zero), expected))
+        full_path(~step, f, n, column, cols, Bool.pick(Prefix.Cursor, C.cell(column, n), one, zero), expected))
 
 def full_checks() -> Bool:
   +upper16 = C.columns(G.Board{0, 0, 0, 0, 3, 3, 0, 983038, 0, 1048575})
@@ -92,19 +109,44 @@ def full_checks() -> Bool:
   +a = Prefix.start(20n, 16n, 10n)
   +b = Prefix.start(20n, 17n, 10n)
   +c = Prefix.start(20n, 18n, 10n)
-  Bool.and(full_path(210n, 0n, 0, upper16, a, True{}),
-    Bool.and(full_path(210n, 0n, 0, upper17, b, True{}),
-      Bool.and(full_path(210n, 0n, 0, upper18, c, True{}),
-        Bool.and(full_path(210n, 0n, 0, upper18, a, False{}),
-          full_path(210n, 0n, 0, upper16, b, False{})))))
+  Bool.and(full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, upper16, a, True{}),
+    Bool.and(full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, upper17, b, True{}),
+      Bool.and(full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, upper18, c, True{}),
+        Bool.and(full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, upper18, a, False{}),
+          full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, upper16, b, False{})))))
 
 def report_full(ok: Bool) -> IO(Unit):
   match ok:
     case True{}: IO.print("10x20 controls preserve every prefix split and the selected highest hole")
     case False{}: IO.die(Unit, 1, "Full-height prefix control disagreed")
 
+def split_full_checks() -> Bool:
+  +left = C.columns(Fixture.split_left_gap())
+  +right = C.columns(Fixture.split_right_gap())
+  +normal = C.columns(Fixture.full_target_o_lift())
+  +a = Prefix.start(20n, 16n, 10n)
+  +c = Prefix.start(20n, 18n, 10n)
+  Bool.and(full_path(~(cursor => bit => Prefix.split_step(cursor, bit)), 210n, 0n, 0, left, a, True{}),
+    Bool.and(full_path(~(cursor => bit => Prefix.split_step(cursor, bit)), 210n, 0n, 0, right, c, True{}),
+      Bool.and(full_path(~(cursor => bit => Prefix.split_step(cursor, bit)), 210n, 0n, 0, normal, c, False{}),
+        full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, right, c, False{}))))
+
+def report_projection(plan: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Unit):
+  match plan:
+    case None{}: IO.die(Unit, 1, "Could not compile the structural key")
+    case Some{codec}:
+      +raw = Wide.capacity(Fixture.full_key(), codec)
+      +per_family = Filter.family_mass(Filter.family_start())
+      +combined = Nat.double(per_family)
+      +projected = Filter.subtract_count(raw, combined)
+      IO.print(String.concat(["raw=", Digits.show(raw), " per_family=", Nat.show(per_family), " projected_removed=",
+        Nat.show(combined), " projected_retained=", Digits.show(projected)]))
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    print_result(1n, exhaustive(16n, 4n, 1n, Prefix.start(4n, 1n, 4n), 0))
-    print_result(2n, exhaustive(16n, 4n, 2n, Prefix.start(4n, 2n, 4n), 0))
-    report_full(full_checks())
+    print_result("original", 1n, exhaustive(~(cursor => bit => Prefix.step(cursor, bit)), False{}, 16n, 4n, 1n, Prefix.start(4n, 1n, 4n), 0))
+    print_result("original", 2n, exhaustive(~(cursor => bit => Prefix.step(cursor, bit)), False{}, 16n, 4n, 2n, Prefix.start(4n, 2n, 4n), 0))
+    print_result("split", 1n, exhaustive(~(cursor => bit => Prefix.split_step(cursor, bit)), True{}, 16n, 4n, 1n, Prefix.start(4n, 1n, 4n), 0))
+    print_result("split", 2n, exhaustive(~(cursor => bit => Prefix.split_step(cursor, bit)), True{}, 16n, 4n, 2n, Prefix.start(4n, 2n, 4n), 0))
+    report_full(Bool.and(full_checks(), split_full_checks()))
+    report_projection(Wide.compile(Fixture.full_key()))

@@ -103,3 +103,20 @@ def accept(cursor: Cursor) -> Bool:
   match cursor:
     case Cursor{_, _, Boundary{Suffix{0n, Gap.Complete{}, False{}, False{}}}}: True{}
     case _: False{}
+
+# Swap the lower-hole obligation between the two caps by reversing the
+# role bit at the highest-hole row. The unchanged cursor still consumes
+# every other bit directly.
+def split_flip(scan: Scan) -> Bool:
+  match scan:
+    case Cap{Gap.Above{0n}, _}: True{}
+    case _: False{}
+
+def split_bit(flip: Bool, bit: Bool) -> Bool:
+  match flip:
+    case False{}: bit
+    case True{}: Bool.not(bit)
+
+def split_step(cursor: Cursor, bit: Bool) -> Cursor:
+  Cursor{+rows, +hole, +scan} = cursor
+  Cursor{rows, hole, scan_step(rows, hole, scan, split_bit(split_flip(scan), bit))}
