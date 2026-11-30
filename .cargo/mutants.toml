@@ -1,12 +1,10 @@
-# Keep mutation generation and test execution within the initial two-crate scope.
-examine_globs = ["crates/tetris-game/src/**/*.rs", "crates/tetris-utils/src/**/*.rs"]
-# Engine tests also exercise mutated utility code.
+examine_globs = [
+    "crates/tetris-game/src/**/*.rs",
+    "crates/tetris-utils/src/**/*.rs",
+]
 test_package = ["tetris-game", "tetris-utils"]
 additional_cargo_args = ["--locked"]
-# Mutants can leave imports or helpers unused; let tests judge those changes.
-# This only caps lints inside cargo-mutants builds, not ordinary Cargo checks.
 cap_lints = true
-# Fallback limits for direct `cargo mutants` calls; `cargo mutate` uses fixed limits.
 build_timeout_multiplier = 5.0
 timeout_multiplier = 5.0
 minimum_test_timeout = 30.0
