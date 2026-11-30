@@ -2532,6 +2532,24 @@ cover the capped-history premise.
      The checker rejected a scratch lookup that returns one for an
      omitted bin. The other 149 entries retained their import closures.
 
+139. Compose the full native upper schedule from its actual seed.
+     The backward score applies each column to the continuation for
+     its suffix. The production scheduler preserves the table and
+     geometric support witnesses and yields that score at every
+     reserved label it returns on completion. The proof starts at the
+     actual one-history seed and uses the prefix's real column masks.
+     It takes additive witnesses for both intermediate digit merging
+     and terminal deposits. Identifying those wrappers directly causes
+     a checker stack overflow when it expands the radix. The proof
+     states each premise on the exact operation used. The shared
+     schedule budget reuses the same seven-hole bound throughout.
+     The new scheduler entry checked in 8.19 user CPU seconds.
+     All five affected entries, the proof index and both negative
+     controls passed. A scratch score that dropped the suffix was
+     rejected. The other 150 entries retained their prior import
+     closures. The comparison with the representative word count and the
+     native arithmetic witnesses remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

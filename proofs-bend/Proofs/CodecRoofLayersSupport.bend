@@ -4,13 +4,11 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
-import ./Arithmetic.bend as A
 import ./CodecArrayUpdate.bend as U
 import ./CodecRoofLayerSupport.bend as Support
 import ./CodecRoofLayerSupportLaws.bend as S
 import ./CodecRoofScanSupport.bend as ScanProof
 import ./CodecRoofScanSupportLaws.bend as Scan
-import ./CodecPacked.bend as Packed
 import ./CodecRoofSchedule.bend as ScheduleProof
 import ./CodecRoofScheduleLaws.bend as Schedule
 import ./CodecRoofScheduleBytes.bend as BytesProof
@@ -18,19 +16,7 @@ import ./CodecRoofScheduleBytesLaws.bend as Bytes
 import ./CodecArrayAll.bend as All
 import ./CodecRoofLayersSupportLaws.bend as Laws
 
-def charge(stages: +List<Upper.Stage>) -> Nat:
-  Nat.mul(List.length(&2,Upper.Stage,stages),7n)
-
-def Fits(+limit: Nat,+stages: +List<Upper.Stage>) -> Data:
-  {Nat.is_le(Nat.add(limit,charge(stages)),70n) == True{} : Bool}
-
-def after_charge(+limit: Nat,+head: Upper.Stage,+rest: +List<Upper.Stage>,fits: Fits(limit,Con{head,rest})) ->
-  Fits(Nat.add(limit,7n),rest):
-  +later = charge(rest)
-  A.le_left(Nat.add(limit,7n+later),Nat.add(Nat.add(limit,7n),later),70n,
-    Equal.sym(Nat,Nat.add(Nat.add(limit,7n),later),Nat.add(limit,7n+later),A.add_assoc(limit,7n,later)),fits)
-
-def before_terminal(+limit: Nat,+stage: Upper.Stage,fits: Fits(limit,[stage])) ->
+def before_terminal(+limit: Nat,+stage: Upper.Stage,fits: Schedule.Fits(limit,[stage])) ->
   {Nat.is_le(Nat.add(limit,7n),70n) == True{} : Bool}:
   fits
 
@@ -74,7 +60,7 @@ def layers_supported(~project: Upper.Cursor -> Merge.Key,~Claim: Merge.Spectrum 
   ~cutoff: @remaining: Nat -> @width: Merge.Sizes -> Claim(Merge.Cutoff{remaining,width}),
   +schedule: +List<Upper.Stage>,+depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,
   +limit: Nat,source: Merge.Layer,+fuel: Nat,+peak: Merge.Sizes,+depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},
-  +bounded: Bytes.StageFit(schedule),+fits: Fits(limit,schedule),prior: S.LayerSupport(limit,source),
+  +bounded: Bytes.StageFit(schedule),+fits: Schedule.Fits(limit,schedule),prior: S.LayerSupport(limit,source),
   final: Laws.FinalStep(~project,~Claim,depth,allowance,cap,border)) ->
   Claim(Merge.layers(~Merge.scan_layer(~Weights.add,~project),schedule,Merge.layout_limited(depth,allowance),cap,border,source,fuel,peak)):
   match schedule source:
@@ -86,7 +72,7 @@ def layers_supported(~project: Upper.Cursor -> Merge.Key,~Claim: Merge.Spectrum 
       (+head,+later) = bounded
       +suffix : +List<Upper.Stage> = Con{next,rest}
       +plan = Merge.layout_limited(depth,allowance)
-      +charge_ok = after_charge(limit,Upper.Stage{raw,shapes},suffix,fits)
+      +charge_ok = ScheduleProof.after_charge(limit,Upper.Stage{raw,shapes},suffix,fits)
       supported_layer(~project,~Claim,depth,allowance,cap,border,limit,raw,shapes,table,sizes,span,fuel,peak,
         depth_ok,head,prior,U.snapshot(Merge.Slot,table),
         layer => fuel => width => Merge.layers(~Merge.scan_layer(~Weights.add,~project),suffix,plan,cap,border,layer,fuel,width),
@@ -94,15 +80,10 @@ def layers_supported(~project: Upper.Cursor -> Merge.Key,~Claim: Merge.Spectrum 
           Nat.add(limit,7n),layer,fuel,width,depth_ok,later,charge_ok,checked,final),
         cutoff)
 
-def prefix_budget(+prefix: +List<Bool>,+plans: +List<+List<Game.Shape>>) ->
-  Fits(0n,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)):
-  +stages = Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)
-  Packed.mul_right(List.length(&2,Upper.Stage,stages),10n,7n,Schedule.codec_roof_prefix_stages_bounded(prefix,plans))
-
 def Laws.codec_roof_prefix_scheduler_support(project,Claim,cutoff,prefix,depth,allowance,cap,border,plans,fuel,depth_ok,final):
   +plan = Merge.layout_limited(depth,allowance)
   +key = project(Upper.initial())
   layers_supported(~project,~Claim,~cutoff,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans),
     depth,allowance,cap,border,0n,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n},depth_ok,
-    Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),prefix_budget(prefix,plans),
+    Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),ScheduleProof.prefix_budget(prefix,plans),
     S.codec_roof_seeded_support(plan,key,0n),final)

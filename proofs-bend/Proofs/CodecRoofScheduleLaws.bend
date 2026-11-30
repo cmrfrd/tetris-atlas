@@ -12,6 +12,12 @@ import ./CodecRoofLayerLaws.bend as Ready
 
 # 122. Full-table correspondence of the native roof scheduler
 
+def charge(stages: +List<Upper.Stage>) -> Nat:
+  Nat.mul(List.length(&2,Upper.Stage,stages),7n)
+
+def Fits(+limit: Nat,+stages: +List<Upper.Stage>) -> Data:
+  {Nat.is_le(Nat.add(limit,charge(stages)),70n) == True{} : Bool}
+
 def full_scan(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   plan: Merge.Layout,options: +List<Upper.Byte>,shapes: +List<Game.Shape>,cap: Nat,border: Frontier.Border,
   source: Merge.Layer,fuel: Nat,target: Merge.Target) -> Merge.Metered:

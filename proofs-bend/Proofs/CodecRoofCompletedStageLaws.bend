@@ -2,7 +2,6 @@ import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
-import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofGroups.bend as Groups
 import ./CodecRoofGroupMassLaws.bend as Group
@@ -13,30 +12,28 @@ import ./CodecRoofWholeSourceLaws.bend as Whole
 
 # 162. The continuation recurrence for a completed native layer
 
-def run(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~base: Nat,~project: Upper.Cursor -> Merge.Key,
+def run(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   +cap: Nat,+depth: Nat,+allowance: Nat,+border: Frontier.Border,stage: Upper.Stage,source: Merge.Layer,fuel: Nat) -> Merge.Metered:
   Upper.Stage{raw,shapes} = stage
   +plan = Merge.layout_limited(depth,allowance)
-  Merge.scan_layer(~(a => b => Weights.merge_with(~each,a,b,base)),~project,plan,raw,shapes,cap,border,source,fuel,Merge.More{Merge.fresh(plan)})
+  Merge.scan_layer(~join,~project,plan,raw,shapes,cap,border,source,fuel,Merge.More{Merge.fresh(plan)})
 
-def Count(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,
-  ~mass: Digits.Number -> Nat,~score: Label.Score(~C),~base: Nat,~project: Upper.Cursor -> Merge.Key,
+def Count(~C: Data,~join: Merge.CoefficientJoin(),
+  ~mass: Digits.Number -> Nat,~score: Label.Score(~C),~project: Upper.Cursor -> Merge.Key,
   +context: C,+cap: Nat,+depth: Nat,+allowance: Nat,+border: Frontier.Border,+stage: Upper.Stage,
   source: Merge.Layer,+fuel: Nat) -> Data:
   Group.RunningTotal(~Observe.layer_amount(~C,~Label.measure(~C,~mass,~score),context),
     Whole.layer_before(~C,~mass,~score,~project,~Groups.representative,Whole.Column{context,cap,stage},source),
-    run(~each,~base,~project,cap,depth,allowance,border,stage,source,fuel))
+    run(~join,~project,cap,depth,allowance,border,stage,source,fuel))
 
 # Guarantees: a completed native intermediate scan observes the destination under the given score exactly as the source under its pulled-back score.
 # Why it matters: the verified recurrence applies without modeling one entry per original upper word.
 law codec_roof_completed_stage_score:
   for ~C: Data
-  for ~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number
+  for ~join: Merge.CoefficientJoin()
   for ~mass: Digits.Number -> Nat
   for ~score: Label.Score(~C)
-  for ~base: Nat
-  for ~sum: @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(each(base,a,b)) == Nat.add(mass(a),mass(b)) : Nat}
+  for ~adds: Observe.JoinAdds(~C,~join,~Label.measure(~C,~mass,~score))
   for ~project: Upper.Cursor -> Merge.Key
   for +context: C
   for +cap: Nat
@@ -48,4 +45,4 @@ law codec_roof_completed_stage_score:
   for +fuel: Nat
   for +scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for +ready: Ready.Ready(depth,source)
-  Count(~C,~each,~mass,~score,~base,~project,context,cap,depth,allowance,border,stage,source,fuel)
+  Count(~C,~join,~mass,~score,~project,context,cap,depth,allowance,border,stage,source,fuel)

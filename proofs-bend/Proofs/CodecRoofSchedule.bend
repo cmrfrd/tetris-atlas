@@ -10,6 +10,7 @@ import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/Game.bend as Game
 import ../Tetris/CodecRoofCount.bend as Count
 import ./Arithmetic.bend as A
+import ./CodecPacked.bend as Bound
 import ./CodecRoofSpanScan.bend as Proof
 import ./CodecRoofSpanScanLaws.bend as Scan
 import ./CodecRoofSpanLaws.bend as Span
@@ -190,3 +191,14 @@ def Laws.codec_roof_prefix_stages_bounded(prefix,plans):
   +fixed_count = List.length(&2,Count.Fixed,fixed)
   +length = Equal.trans(Nat,count,fixed_count,10n,columns_length(fixed),masks_length(10n,prefix))
   A.le_right(List.length(&2,Upper.Stage,stages),count,10n,length,stages_bounded(columns,plans))
+
+def after_charge(+limit: Nat,+head: Upper.Stage,+rest: +List<Upper.Stage>,fits: Laws.Fits(limit,Con{head,rest})) ->
+  Laws.Fits(Nat.add(limit,7n),rest):
+  +later = Laws.charge(rest)
+  A.le_left(Nat.add(limit,7n+later),Nat.add(Nat.add(limit,7n),later),70n,
+    Equal.sym(Nat,Nat.add(Nat.add(limit,7n),later),Nat.add(limit,7n+later),A.add_assoc(limit,7n,later)),fits)
+
+def prefix_budget(+prefix: +List<Bool>,+plans: +List<+List<Game.Shape>>) ->
+  Laws.Fits(0n,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)):
+  +stages = Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)
+  Bound.mul_right(List.length(&2,Upper.Stage,stages),10n,7n,Laws.codec_roof_prefix_stages_bounded(prefix,plans))

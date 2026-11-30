@@ -753,14 +753,21 @@ layer's continuation count under the same backward score recurrence.
 The [sparse-spectrum lookup law](Proofs/CodecRoofTermSelectLaws.bend)
 recovers the exact digit at each reserved histogram label even when
 zero bins are omitted. The one-column scheduler uses this law to give
-the exact preceding score in its returned spectrum. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
+the exact preceding score in its returned spectrum. The
+[backward score](Proofs/CodecRoofBackwardLaws.bend) applies the column
+score to the continuation for each remaining suffix. The
+[native scheduler law](Proofs/CodecRoofSchedulerScoreLaws.bend) carries
+the table and hole-support certificates through each actual stage,
+then evaluates that recursive score on the original seed. It applies
+to completed spectra under the exact arithmetic premises for the
+intermediate merge and terminal deposit. The
+[factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
-hole/parity coefficient at that radix. The scheduler proof still needs
-to iterate the recurrence from the actual seed and compare with the
-representative word count. The native addition wrapper still needs
-an exact arithmetic witness.
+hole/parity coefficient at that radix. Compare the seeded backward
+score with the representative word count and discharge the additive
+premises at the actual digit operations.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
