@@ -619,6 +619,22 @@ cover the capped-history premise.
     rejecting branches. The theorem calls the production
     `family_start`, `family_step` and `family_mass` functions.
 
+57. Connect the gapped-cap classification to exact physical
+    mask coordinates. The catalog mask proof checks low-first
+    list interpretation, truncation and zero padding. The
+    column-boundary laws show how top-down word chunks become
+    right-to-left catalog masks. A gapped classification yields
+    a constructive word with a filled upper part, the designated
+    zero and exactly one lower zero. Bend checks that its decoded
+    mask occupies row 19 and leaves row 16, 17 or 18 empty as
+    appropriate. The disjointness proof now reuses that same
+    word witness. Solid-cap and ordinary-mask facts, the placement
+    of the two caps in the physical board, and the structural
+    carrier proof remain open. A scratch mutation that interpreted
+    the designated zero as a solid-cap decision failed the
+    fixed-hole partition law. The native 4×4 differential and
+    both 10×20 codec controls passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

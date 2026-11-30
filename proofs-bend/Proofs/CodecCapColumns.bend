@@ -106,3 +106,59 @@ def Laws.codec_cap_column_exact(a, y, columns, roles, odd, need, word):
           upper => Language.read_prefix(1n+Nat.add(a, y), rows, y, Prefix.Cap{Gap.Above{upper}, suffix}, tail),
           above, a, A.subtract_added(a, y)),
         cap_read(a, rows, y, suffix, tail))
+
+def gated_non_gap(+ok: Bool, +form: Laws.Form, no_gap: {Laws.gapped(form) == False{} : Bool}) ->
+  {Laws.gapped(Laws.if_form(ok, form)) == False{} : Bool}:
+  match ok:
+    case False{}: {==}
+    case True{}: no_gap
+
+def ordinary_non_gap(+n: Nat, +y: Nat, +word: Word(n)) ->
+  {Laws.gapped(Laws.ordinary(n, y, word)) == False{} : Bool}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+r WCon{False{}, tail}: ordinary_non_gap(r, y, tail)
+    case 1n+r WCon{True{}, tail}:
+      gated_non_gap(Bool.and(Nat.is_le(1n+r, y), Nat.is_eq(Laws.holes(r, tail), 0n)),
+        Laws.Ordinary{1n+r}, {==})
+
+
+def gap_conflict(+form: Laws.Form, no: {Laws.gapped(form) == False{} : Bool},
+  yes: {Laws.gapped(form) == True{} : Bool}) -> Empty:
+  A.false_true(Equal.trans(Bool, False{}, Laws.gapped(form), True{},
+    Equal.sym(Bool, Laws.gapped(form), False{}, no), yes))
+
+def one_hole(+n: Nat, +word: Word(n), ok: Bool, same: {Nat.is_eq(Laws.holes(n, word), 1n) == ok : Bool},
+  accepted: {Laws.gapped(Laws.if_form(ok, Laws.GappedCap{})) == True{} : Bool}) ->
+  {Nat.is_eq(Laws.holes(n, word), 1n) == True{} : Bool}:
+  match ok:
+    case False{}: Empty.absurd({Nat.is_eq(Laws.holes(n, word), 1n) == True{} : Bool}, A.false_true(accepted))
+    case True{}: same
+
+def above_gap(+a: Nat, +y: Nat, +word: Word(1n+Nat.add(a, y)),
+  shape: Laws.GapShape<a, y, word>) -> Laws.GapShape<1n+a, y, WCon{True{}, word}>:
+  match shape:
+    case Laws.ExactGap{+lower, same, hole}:
+      +n : Nat = 1n+Nat.add(a, y)
+      Laws.ExactGap{lower, Equal.cong(Word(n), Word(1n+n), tail => WCon{True{}, tail},
+        word, Laws.gapped_word(a, y, lower), same), hole}
+
+def locate_gap(+a: Nat, +y: Nat, +word: Word(1n+Nat.add(a, y)),
+  accepted: {Laws.gapped(Laws.cap(a, y, word)) == True{} : Bool}) -> Laws.GapShape<a, y, word>:
+  match a word:
+    case 0n WCon{False{}, +lower}:
+      Laws.ExactGap{lower, {==}, one_hole(y, lower, Nat.is_eq(Laws.holes(y, lower), 1n), {==}, accepted)}
+    case 0n WCon{True{}, +lower}:
+      +ok = Nat.is_eq(Laws.holes(y, lower), 0n)
+      Empty.absurd(Laws.GapShape<a, y, word>,
+        gap_conflict(Laws.if_form(ok, Laws.SolidCap{}), gated_non_gap(ok, Laws.SolidCap{}, {==}), accepted))
+    case 1n+k WCon{False{}, _}: Empty.absurd(Laws.GapShape<a, y, word>, A.false_true(accepted))
+    case 1n+k WCon{True{}, +tail}: above_gap(k, y, tail, locate_gap(k, y, tail, accepted))
+
+def Laws.codec_classified_gap_shape(a, y, word, accepted):
+  match word:
+    case WCon{False{}, +tail}:
+      +height = {1n+Nat.add(a, y) : Nat}
+      Empty.absurd(Laws.GapShape<1n+a, y, word>,
+        gap_conflict(Laws.ordinary(height, y, tail), ordinary_non_gap(height, y, tail), accepted))
+    case WCon{True{}, +tail}: above_gap(a, y, tail, locate_gap(a, y, tail, accepted))

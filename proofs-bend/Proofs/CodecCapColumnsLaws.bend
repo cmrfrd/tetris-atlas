@@ -13,6 +13,11 @@ type Form is Data:
   SolidCap{}
   GappedCap{}
 
+def gapped(form: Form) -> Bool:
+  match form:
+    case GappedCap{}: True{}
+    case _: False{}
+
 def holes(+n: Nat, word: Word(n)) -> Nat:
   match n word:
     case 0n WNil{}: 0n
@@ -67,3 +72,22 @@ law codec_cap_column_exact:
   {Language.read_prefix(2n+Nat.add(a, y), 2n+Nat.add(a, y), y,
       Prefix.Boundary{Prefix.Suffix{1n+columns, roles, odd, need}}, word) ==
     apply_form(classify(a, y, word), Prefix.Suffix{columns, roles, odd, need}) : Prefix.Scan}
+
+# The upper argument includes every cell above the chosen hole.
+def gapped_word(+upper: Nat, +y: Nat, lower: Word(y)) -> Word(1n+Nat.add(upper, y)):
+  match upper:
+    case 0n: WCon{False{}, lower}
+    case 1n+a: WCon{True{}, gapped_word(a, y, lower)}
+
+type GapShape<-upper: Nat, -y: Nat, -word: Word(1n+Nat.add(upper, y))> is Data:
+  ExactGap{lower: Word(y), shape: {word == gapped_word(upper, y, lower) : Word(1n+Nat.add(upper, y))},
+    one_lower: {Nat.is_eq(holes(y, lower), 1n) == True{} : Bool}}
+
+# Guarantees: a classified gapped column has only filled cells above the designated empty cell and exactly one empty cell below it.
+# Why it matters: the accepted bit language fixes the physical ceiling and gap coordinates and the number of holes.
+law codec_classified_gap_shape:
+  for +a: Nat
+  for +y: Nat
+  for +word: Word(2n+Nat.add(a, y))
+  for accepted: {gapped(classify(a, y, word)) == True{} : Bool}
+  GapShape<1n+a, y, word>

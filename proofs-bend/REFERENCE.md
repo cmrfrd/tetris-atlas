@@ -546,9 +546,13 @@ The [disjointness proof](Proofs/CodecCapDisjointLaws.bend) shows
 that two different highest-hole buckets cannot accept the same
 word. The [combined count law](Proofs/CodecCapUnionLaws.bend)
 checks the executable sum against the union language at every
-prefix of the actual 200-bit cursor. Agreement with
-`counted_member` still requires the bridge
-from accepted column forms to physical masks and cap positions.
+prefix of the actual 200-bit cursor. The [catalog mask laws](Proofs/CodecMaskLayoutLaws.bend)
+connect top-down word chunks to the decoder's physical bits and
+right-to-left column list. The [gapped-cap law](Proofs/CodecCapPhysicalLaws.bend)
+uses the exact upper-mask and lower-hole witness to establish
+row 19 occupancy and the designated missing cell in the decoded mask.
+The remaining bridge to `counted_member` needs the solid and ordinary
+mask facts and the cap positions in the full board.
 
 ### Shared zero-hole compiler
 

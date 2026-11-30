@@ -6,77 +6,37 @@ import ./Arithmetic.bend as A
 import ../Tetris/CodecPrefix.bend as Words
 import ./CodecCapBoard.bend as BoardProofs
 import ./CodecCapBoardLaws.bend as Board
+import ./CodecCapColumns.bend as ColumnProofs
 import ./CodecCapColumnsLaws.bend as Column
 import ./CodecCapDisjointLaws.bend as Laws
 
-def gated_non_gap(+ok: Bool, +form: Column.Form, no_gap: {Laws.gapped(form) == False{} : Bool}) ->
-  {Laws.gapped(Column.if_form(ok, form)) == False{} : Bool}:
-  match ok:
-    case False{}: {==}
-    case True{}: no_gap
-
-def ordinary_non_gap(+n: Nat, +y: Nat, +word: Word(n)) ->
-  {Laws.gapped(Column.ordinary(n, y, word)) == False{} : Bool}:
-  match n word:
-    case 0n WNil{}: {==}
-    case 1n+r WCon{False{}, tail}: ordinary_non_gap(r, y, tail)
-    case 1n+r WCon{True{}, tail}:
-      gated_non_gap(Bool.and(Nat.is_le(1n+r, y), Nat.is_eq(Column.holes(r, tail), 0n)),
-        Column.Ordinary{1n+r}, {==})
-
-def gap_contradiction(+form: Column.Form,
-  no: {Laws.gapped(form) == False{} : Bool}, yes: {Laws.gapped(form) == True{} : Bool}) -> Empty:
-  A.false_true(Equal.trans(Bool, False{}, Laws.gapped(form), True{},
-    Equal.sym(Bool, Laws.gapped(form), False{}, no), yes))
-
-def rejected_higher_than_16(+word: Word(20n), gap: {Laws.gapped(Board.classify(Board.Hole16{}, word)) == True{} : Bool}) ->
+def Higher16(+word: Word(20n)) -> Type:
   {Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form} &
-  {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}:
-  match word:
-    case WCon{False{}, +tail}:
-      Empty.absurd(
-        {Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form} &
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form},
-        gap_contradiction(Column.ordinary(19n, 16n, tail), ordinary_non_gap(19n, 16n, tail), gap))
-    case WCon{True{}, WCon{False{}, _}}:
-      Empty.absurd(
-        {Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form} &
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, A.false_true(gap))
-    case WCon{True{}, WCon{True{}, WCon{False{}, _}}}:
-      Empty.absurd(
-        {Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form} &
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, A.false_true(gap))
-    case WCon{True{}, WCon{True{}, WCon{True{}, WCon{False{}, _}}}}: ({==}, {==})
-    case WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, +tail}}}}:
-      +ok = Nat.is_eq(Column.holes(16n, tail), 0n)
-      Empty.absurd(
-        {Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form} &
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form},
-        gap_contradiction(Column.if_form(ok, Column.SolidCap{}), gated_non_gap(ok, Column.SolidCap{}, {==}), gap))
+  {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}
 
-def rejected_higher_than_17(+word: Word(20n), gap: {Laws.gapped(Board.classify(Board.Hole17{}, word)) == True{} : Bool}) ->
+def reject_above_16(+word: Word(20n), shape: Column.GapShape<3n, 16n, word>) -> Higher16(word):
+  match shape:
+    case Column.ExactGap{+lower, same, count}:
+      %Equal.sym(Word(20n), word, Column.gapped_word(3n, 16n, lower), same) : Higher16(_)
+      ({==}, {==})
+
+def reject_above_17(+word: Word(20n), shape: Column.GapShape<2n, 17n, word>) ->
   {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}:
-  match word:
-    case WCon{False{}, +tail}:
-      Empty.absurd({Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form},
-        gap_contradiction(Column.ordinary(19n, 17n, tail), ordinary_non_gap(19n, 17n, tail), gap))
-    case WCon{True{}, WCon{False{}, _}}:
-      Empty.absurd({Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, A.false_true(gap))
-    case WCon{True{}, WCon{True{}, WCon{False{}, _}}}: {==}
-    case WCon{True{}, WCon{True{}, WCon{True{}, +tail}}}:
-      +ok = Nat.is_eq(Column.holes(17n, tail), 0n)
-      Empty.absurd({Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form},
-        gap_contradiction(Column.if_form(ok, Column.SolidCap{}), gated_non_gap(ok, Column.SolidCap{}, {==}), gap))
+  match shape:
+    case Column.ExactGap{+lower, same, count}:
+      %Equal.sym(Word(20n), word, Column.gapped_word(2n, 17n, lower), same) :
+        {Board.classify(Board.Hole18{}, _) == Column.Invalid{} : Column.Form}
+      {==}
 
 def Laws.codec_cap_column_conflicting_hole(low, high, word, ordered, gap):
   match low high:
     case Board.Hole16{} Board.Hole17{}:
       Pair.fst({Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form},
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, rejected_higher_than_16(word, gap))
+        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, reject_above_16(word, Column.codec_classified_gap_shape(2n, 16n, word, gap)))
     case Board.Hole16{} Board.Hole18{}:
       Pair.snd({Board.classify(Board.Hole17{}, word) == Column.Invalid{} : Column.Form},
-        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, rejected_higher_than_16(word, gap))
-    case Board.Hole17{} Board.Hole18{}: rejected_higher_than_17(word, gap)
+        {Board.classify(Board.Hole18{}, word) == Column.Invalid{} : Column.Form}, reject_above_16(word, Column.codec_classified_gap_shape(2n, 16n, word, gap)))
+    case Board.Hole17{} Board.Hole18{}: reject_above_17(word, Column.codec_classified_gap_shape(1n, 17n, word, gap))
     case Board.Hole16{} Board.Hole16{}: Empty.absurd({Board.classify(high, word) == Column.Invalid{} : Column.Form}, A.false_true(ordered))
     case Board.Hole17{} Board.Hole16{}: Empty.absurd({Board.classify(high, word) == Column.Invalid{} : Column.Form}, A.false_true(ordered))
     case Board.Hole17{} Board.Hole17{}: Empty.absurd({Board.classify(high, word) == Column.Invalid{} : Column.Form}, A.false_true(ordered))
@@ -115,7 +75,7 @@ def pending_after_solid(+roles: Gap.Roles, prior: {pending_role(roles) == True{}
     case Gap.Complete{}: Empty.absurd({pending_role(Gap.solid_column(roles)) == True{} : Bool}, A.false_true(prior))
 
 def pending_after(+phase: Board.Phase, +form: Column.Form, prior: {pending(phase) == True{} : Bool},
-  no_gap: {Laws.gapped(form) == False{} : Bool}) ->
+  no_gap: {Column.gapped(form) == False{} : Bool}) ->
   {pending(Board.apply_column(phase, form)) == True{} : Bool}:
   match phase form:
     case Board.Rejected{} _: {==}
@@ -151,7 +111,7 @@ type StepCase<-low: Board.Phase, -high: Board.Phase> is Data:
 
 def advance_case(+low: Board.Bucket, +high: Board.Bucket, +l: Board.Phase, +h: Board.Phase, +word: Word(20n),
   +ordered: {Laws.earlier(low, high) == True{} : Bool}, prior: {pending(l) == True{} : Bool},
-  found: Bool, exact: {Laws.gapped(Board.classify(low, word)) == found : Bool}) ->
+  found: Bool, exact: {Column.gapped(Board.classify(low, word)) == found : Bool}) ->
   StepCase<Board.apply_word(low, l, word), Board.apply_word(high, h, word)>:
   match found:
     case False{}: GapNeeded{pending_after(l, Board.classify(low, word), prior, exact)}
@@ -237,7 +197,7 @@ def before_gap(+c: Nat, +low: Board.Bucket, +high: Board.Bucket, +l: Board.Phase
           Board.parse(k, high, Board.apply_word(high, h, head), tail)),
         +_ => +_ => False{},
         +head => +tail => after_step(k, low, high, Board.apply_word(low, l, head), Board.apply_word(high, h, head),
-          tail, advance_case(low, high, l, h, head, ordered, prior, Laws.gapped(Board.classify(low, head)), {==}),
+          tail, advance_case(low, high, l, h, head, ordered, prior, Column.gapped(Board.classify(low, head)), {==}),
           need => before_gap(k, low, high, Board.apply_word(low, l, head), Board.apply_word(high, h, head), tail, ordered, need)))
       Equal.trans(Bool, both(left, right), split, False{},
         split_both(20n, n, word, +head => +tail => Board.parse(k, low, Board.apply_word(low, l, head), tail),

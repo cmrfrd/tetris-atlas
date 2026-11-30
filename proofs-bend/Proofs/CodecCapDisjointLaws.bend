@@ -6,11 +6,6 @@ import ./CodecCapColumnsLaws.bend as Column
 
 # 56. Disjoint highest-hole buckets
 
-def gapped(form: Column.Form) -> Bool:
-  match form:
-    case Column.GappedCap{}: True{}
-    case _: False{}
-
 def earlier(+low: Board.Bucket, +high: Board.Bucket) -> Bool:
   Nat.is_lt(Board.highest(low), Board.highest(high))
 
@@ -21,7 +16,7 @@ law codec_cap_column_conflicting_hole:
   for +high: Board.Bucket
   for +word: Word(20n)
   for ordered: {earlier(low, high) == True{} : Bool}
-  for gap: {gapped(Board.classify(low, word)) == True{} : Bool}
+  for gap: {Column.gapped(Board.classify(low, word)) == True{} : Bool}
   {Board.classify(high, word) == Column.Invalid{} : Column.Form}
 
 # Guarantees: no whole board is accepted by two distinct fixed-highest-hole buckets in ascending order.
