@@ -600,6 +600,16 @@ cover the capped-history premise.
     widths and suffix states in scope. This establishes the
     column step needed to compare whole-board acceptance.
 
+55. Verify the whole-board grammar and disjoint highest-hole
+    buckets. The grammar consumes complete 20-cell columns and
+    agrees with the runtime bit cursor for all three buckets and
+    every word of the given width. To accept, the lower bucket
+    must read a gapped cap. That same column fails the higher
+    bucket: its designated hole cell is filled and its lower
+    suffix contains the lower bucket's hole. The proof also
+    covers rejection before either cap is reached. The board-mask
+    correspondence and combined codec proof remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

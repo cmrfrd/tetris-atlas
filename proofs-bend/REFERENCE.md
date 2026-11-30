@@ -451,9 +451,9 @@ The opt-in `compile_family` and `prepare_family` select a distinct
 ID format for the same applicable keys. They sum the three fixed-hole
 bucket masses, use the common rank and select subtraction, and fall
 back to the structural path when a prefix has zero exclusions.
-The plan keeps the structural cursor and a format tag. The proof of
-disjointness and terminal board-predicate correspondence remains open,
-as does the complete end-to-end dense codec proof. Use the family format
+The plan keeps the structural cursor and a format tag. Bend checks disjointness through the equivalent whole-board grammar.
+Terminal board-predicate correspondence and the end-to-end dense
+codec proof remain open. Use the family format
 for experiments and record the entry point used whenever IDs are saved.
 
 `make codec-cap-gap` checks both formats. `make codec-cap-family-bench`
@@ -540,9 +540,12 @@ with exhaustive decision-tree counts at every prefix for any fitting
 rectangle and fixed hole row. The [whole-column law](Proofs/CodecCapColumnsLaws.bend) checks
 the bit cursor against a direct word classifier. The class records
 a bounded ordinary height, a solid cap, a cap with two holes at the
-required levels, or rejection. Agreement with `counted_member` still
-requires tracking whole-board roles and relating words to physical
-column masks.
+required levels, or rejection. The [whole-board grammar](Proofs/CodecCapBoardLaws.bend)
+composes the column form with the labelled roles, vacancy and parity.
+The [disjointness proof](Proofs/CodecCapDisjointLaws.bend) shows
+that two different highest-hole buckets cannot accept the same
+word. Agreement with `counted_member` still requires the bridge
+from accepted column forms to physical masks and cap positions.
 
 ### Shared zero-hole compiler
 
