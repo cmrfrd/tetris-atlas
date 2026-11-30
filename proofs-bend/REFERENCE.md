@@ -665,6 +665,12 @@ witness and the [array sum law](Proofs/CodecArrayMassLaws.bend).
 The [intermediate advance law](Proofs/CodecRoofAdvanceMassLaws.bend)
 adds the original byte's shifted and capped spectrum to the exact
 projected key and fixes the totals of fresh and seeded layers. The
+[shifted coefficient law](Proofs/CodecRoofShiftPreimageLaws.bend)
+identifies the source of a destination label. The destination hole
+count must cover the byte's charge and fit the cap. The source
+label subtracts that charge and XORs the parity with the byte's
+parity change. The equality holds for any digit valuation and
+every sparse spectrum. The
 [group expansion law](Proofs/CodecRoofGroupMassLaws.bend) composes
 the running count through every admitted original byte and every
 group of one occupied source slot. A blocked group contributes

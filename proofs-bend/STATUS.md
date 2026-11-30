@@ -2303,6 +2303,19 @@ cover the capped-history premise.
      Composing the source-layer coefficients with the raw-word
      recurrence and proving native digit additivity remain open.
 
+126. Express a shifted roof coefficient by its exact prior label.
+     A destination bucket above the hole cap or below the byte
+     charge receives zero. Otherwise its contribution is exactly
+     the source bucket at the remaining holes and XOR-adjusted
+     parity. The Bend proof follows the actual sparse shift for
+     any valuation of the digits, including spectra with repeated
+     labels. A scratch mutation that skipped the source parity
+     reversal failed this law. This supplies the per-byte
+     coefficient for the pending whole-layer recurrence.
+     The new entry, the full proof index and both negative controls
+     passed through `make test ENTRIES=Proofs/CodecRoofShiftPreimage.bend`.
+     The other 135 entries have the same import closures as stage 125.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
