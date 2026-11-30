@@ -72,6 +72,9 @@ def Laws.shape_geometry(piece, rotation):
 def Laws.shape_sprite_rows_contiguous(piece, rotation):
   SpriteRows.exact(piece, rotation)
 
+def Laws.shape_sprite_row_contiguous_after_shift(piece, rotation, shift, row):
+  SpriteRows.exact_shifted(piece, rotation, shift, row)
+
 def Laws.shape_cells(piece, rotation):
   GeometryProof.cells(piece, rotation, GeometryProof.catalog(piece, rotation))
 

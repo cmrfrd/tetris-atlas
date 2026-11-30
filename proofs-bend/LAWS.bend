@@ -52,6 +52,16 @@ law shape_sprite_rows_contiguous:
   {Cells.sprite_row_runs(Placement.sprite_window(Game.shape(piece, rotation), 0n))
     == Cells.SpriteRowRuns{True{}, True{}, True{}, True{}} : Cells.SpriteRowRuns}
 
+# Guarantees: every row of every vertically shifted canonical sprite has no gap between occupied lanes.
+# Why it matters: post-clear source rows can be arbitrary original indices, not only the four packed rows.
+law shape_sprite_row_contiguous_after_shift:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +shift: Nat
+  for +row: Nat
+  {Cells.sprite_row_run(Placement.sprite_window(Game.shape(piece, rotation), shift), row)
+    == True{} : Bool}
+
 # Guarantees: every tetromino and rotation contains exactly four occupied cells.
 # Why it matters: cell conservation and line-clear arithmetic use this fact.
 law shape_cells:

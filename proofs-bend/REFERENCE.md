@@ -52,6 +52,10 @@ row of the canonical zero-shift sprite window contains at most one
 occupied horizontal run. It covers the four lanes in rows 28–31 and
 every piece and rotation. The predicate accepts an empty row and
 rejects an occupied pair that straddles an empty lane.
+`shape_sprite_row_contiguous_after_shift` carries that result
+through any vertical shift and any natural row index. The proof
+reads all four lanes at the same original row and uses the shared
+packed-cell mask outside rows 28–31.
 
 ## The mathematical process
 

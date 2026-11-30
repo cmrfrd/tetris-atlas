@@ -320,6 +320,13 @@ cover the capped-history premise.
     proof specification, removing 46 lines across the three source
     files. The differential runner and the 10×20 bucket totals agree.
 
+25. Lift the finite sprite catalog proof to every vertical shift and
+    row. Each shifted lane reads the same original row index. That
+    index either lies in the checked four-row catalog or outside the
+    packed-cell band, where the row predicate accepts the empty
+    support. The law covers arbitrary natural shifts and row indices.
+    The four-lane observation still needs its board embedding.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
