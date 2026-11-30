@@ -47,3 +47,34 @@ def Laws.codec_cap_gap_10x20_family_count():
 
 def Laws.codec_cap_gap_shifted_positions_exact(left, right, remaining):
   {==}
+
+def Laws.codec_cap_gap_suffix_terminal_exact(need, seen):
+  match need seen:
+    case Gap.Impossible{} _: {==}
+    case Gap.NoneLeft{} False{}: {==}
+    case Gap.NoneLeft{} True{}: {==}
+    case Gap.OneLeft{} False{}: {==}
+    case Gap.OneLeft{} True{}: {==}
+    case Gap.TwoLeft{} False{}: {==}
+    case Gap.TwoLeft{} True{}: {==}
+
+def Laws.codec_cap_gap_suffix_upper_step_exact(upper, lower, need, seen):
+  match need seen:
+    case Gap.Impossible{} _: {==}
+    case Gap.NoneLeft{} False{}: {==}
+    case Gap.NoneLeft{} True{}: {==}
+    case Gap.OneLeft{} False{}: {==}
+    case Gap.OneLeft{} True{}: {==}
+    case Gap.TwoLeft{} False{}:
+      exchange(lower, Nat.mul(upper, lower), upper, Gap.pair_count(upper))
+    case Gap.TwoLeft{} True{}: {==}
+
+def Laws.codec_cap_gap_suffix_lower_step_exact(lower, need, seen):
+  match need seen:
+    case Gap.Impossible{} _: {==}
+    case Gap.NoneLeft{} False{}: {==}
+    case Gap.NoneLeft{} True{}: {==}
+    case Gap.OneLeft{} False{}: {==}
+    case Gap.OneLeft{} True{}: {==}
+    case Gap.TwoLeft{} False{}: {==}
+    case Gap.TwoLeft{} True{}: {==}

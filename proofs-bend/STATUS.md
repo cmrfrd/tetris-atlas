@@ -150,6 +150,19 @@ cover the capped-history premise.
    checks the 3,672 candidate layouts algebraically. All 31 ordinary
    checks passed. Counting adjacent columns fails the position law.
 
+5. Count the rest of a partially read gapped column from the
+   unread upper and lower slots, remaining hole quota, and whether
+   an upper gap has already been seen. The terminal and branch
+   laws check every quota state. A hole in the upper group satisfies
+   the required gap, and a hole in the lower group only spends
+   quota. This gives the correction count at intermediate prefixes
+   without listing hole masks. The focused checks passed, and the
+   checker rejected counting lower holes as upper gaps. The suite
+   hit the CPU limit in unchanged entries. Row-sweep checking also
+   hit the limit in a separate baseline checkout, and the unrestricted
+   row check passed when isolated. The independent kernel still
+   requires Lean 4.34.0.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

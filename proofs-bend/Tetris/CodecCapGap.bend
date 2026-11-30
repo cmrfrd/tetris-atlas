@@ -16,3 +16,25 @@ def placements(columns: Nat) -> Nat:
 
 def family_count(columns: Nat, upper: Nat, lower: Nat) -> Nat:
   Nat.mul(placements(columns), gap_pairs(upper, lower))
+
+type Holes is Data:
+  Impossible{}
+  NoneLeft{}
+  OneLeft{}
+  TwoLeft{}
+
+def after_hole(holes: Holes) -> Holes:
+  match holes:
+    case TwoLeft{}: OneLeft{}
+    case OneLeft{}: NoneLeft{}
+    case _: Impossible{}
+
+def suffix_count(upper: Nat, lower: Nat, holes: Holes, seen: Bool) -> Nat:
+  match holes seen:
+    case Impossible{} _: 0n
+    case NoneLeft{} False{}: 0n
+    case NoneLeft{} True{}: 1n
+    case OneLeft{} False{}: upper
+    case OneLeft{} True{}: Nat.add(upper, lower)
+    case TwoLeft{} False{}: gap_pairs(upper, lower)
+    case TwoLeft{} True{}: pair_count(Nat.add(upper, lower))

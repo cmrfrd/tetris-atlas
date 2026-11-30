@@ -47,3 +47,36 @@ law codec_cap_gap_shifted_positions_exact:
   for +remaining: Nat
   {Bool.and(Nat.is_lt(1n+left, 1n+right), Nat.is_lt(1n+right, 1n+remaining)) ==
     Bool.and(Nat.is_lt(left, right), Nat.is_lt(right, remaining)) : Bool}
+
+def finished(holes: Gap.Holes, seen: Bool) -> Nat:
+  match holes seen:
+    case Gap.NoneLeft{} True{}: 1n
+    case _ _: 0n
+
+# Guarantees: at the end of the column there is one completion exactly if no holes remain and an upper hole was seen.
+# Why it matters: the counter gives the correct weight to every terminal prefix.
+law codec_cap_gap_suffix_terminal_exact:
+  for +need: Gap.Holes
+  for +seen: Bool
+  {Gap.suffix_count(0n, 0n, need, seen) == finished(need, seen) : Nat}
+
+# Guarantees: a count with an unread upper cell is the sum of counts for leaving a hole there or filling it.
+# Why it matters: upper holes discharge the required upper gap in the corresponding child count.
+law codec_cap_gap_suffix_upper_step_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +need: Gap.Holes
+  for +seen: Bool
+  {Gap.suffix_count(1n+upper, lower, need, seen) ==
+    Nat.add(Gap.suffix_count(upper, lower, Gap.after_hole(need), True{}),
+      Gap.suffix_count(upper, lower, need, seen)) : Nat}
+
+# Guarantees: a count with an unread lower cell is the sum of counts for leaving a hole there or filling it.
+# Why it matters: a lower hole consumes quota while preserving the original upper-gap condition.
+law codec_cap_gap_suffix_lower_step_exact:
+  for +lower: Nat
+  for +need: Gap.Holes
+  for +seen: Bool
+  {Gap.suffix_count(0n, 1n+lower, need, seen) ==
+    Nat.add(Gap.suffix_count(0n, lower, Gap.after_hole(need), seen),
+      Gap.suffix_count(0n, lower, need, seen)) : Nat}

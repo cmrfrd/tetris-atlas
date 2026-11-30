@@ -250,7 +250,10 @@ one to obtain an ordinary pair from one fewer column slot. The
 position law checks validity in both coordinate systems and the
 same count by the rightmost column. Either column can hold the
 holes. The product gives 3,672 candidate layouts at 10×20 with two
-holes. These count laws describe the pattern's size.
+holes. These count laws describe the pattern's size. For a partial
+column the counter also keeps a hole quota of at most two and a flag
+for a previous upper gap. Its two branch laws and terminal law pin
+the exact number of suffix completions for each of those states.
 
 ### Shared zero-hole compiler
 
