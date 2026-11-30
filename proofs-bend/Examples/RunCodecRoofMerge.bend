@@ -1,5 +1,7 @@
 import Base
 import ../Tetris/Cells.bend as Cells
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofClass.bend as Class
 import ../Tetris/CodecRoofProfile.bend as Profile
@@ -101,6 +103,50 @@ def allowed_bytes(+left: Nat) -> Nat:
       +candidate = Profile.filled(Profile.read(raw))
       Check.add_if(Class.agrees(raw, candidate), allowed_bytes(k))
 
+def six_child(bit: Bool) -> Merge.Report:
+  +prefix = List.append(&2, Bool, Fixture.front(6n, 89983), [bit])
+  Merge.count(Fixture.key(), prefix, 20n, 60000000n)
+
+def when_fit(needs_more: Bool, used: Nat, next: Unit -> Nat) -> Nat:
+  match needs_more:
+    case False{}: used
+    case True{}: next(Unit{})
+
+def width_scan(fuel: Nat, +power: Digits.Number, +capacity: Digits.Number, +used: Nat) -> Nat:
+  match fuel:
+    case 0n: used
+    case 1n+k:
+      when_fit(Digits.lt(power,capacity),used,unit => width_scan(k,Digits.add(power,power),capacity,1n+used))
+
+def fixed_width(board_bits: Nat, capacity: Digits.Number) -> Nat:
+  width_scan(board_bits,Digits.single(1n),capacity,0n)
+
+def compare_sizes(in_range: Bool, +board_bits: Nat, +structural: Digits.Number, +removed: Digits.Number) -> IO(Unit):
+  match in_range:
+    case False{}: IO.die(Unit,1,"Exclusion exceeds the structural capacity")
+    case True{}:
+      +retained = Digits.subtract(structural,removed,0n)
+      IO.print(String.concat(["structural=",Digits.show(structural),",excluded=",Digits.show(removed),",retained=",Digits.show(retained),
+        ",old_bits=",Nat.show(fixed_width(board_bits,structural)),",new_bits=",Nat.show(fixed_width(board_bits,retained))]))
+
+def record_capacity(+key: Catalog.Key, plan: Maybe<&2, Wide.Codec<key>>, result: Upper.Receipt) -> IO(Unit):
+  match plan result:
+    case Some{codec} Upper.Exact{+removed}:
+      +structural = Wide.capacity(key,codec)
+      compare_sizes(Bool.not(Digits.lt(structural,removed)),Catalog.width(key),structural,removed)
+    case Some{_} _: IO.pure(Unit,Unit{})
+    case None{} _: IO.die(Unit,1,"Invalid structural key")
+
+def record_full(+key: Catalog.Key, +report: Merge.Report) -> IO(Unit):
+  Merge.Report{result,_,_} = report
+  do IO<Unit>:
+    describe(report)
+    record_capacity(key,Wide.compile(key),result)
+
+def full() -> IO(Unit):
+  +key = Fixture.key()
+  record_full(key,Merge.count_limited(key, [], 20n, 8n, 2000000000n))
+
 def defaults() -> IO(Unit):
   +nine = Fixture.front(9n, 89983)
   +eight = Fixture.front(8n, 89983)
@@ -112,6 +158,9 @@ def defaults() -> IO(Unit):
     bin_fixture()
     canonical_fixture()
     Check.check("approved_upper_bytes", Nat.show(allowed_bytes(240n)), "240")
+    Check.check("capacity_width", Nat.show(fixed_width(3n,Digits.single(4n))), "2")
+    Check.check("capacity_round_up", Nat.show(fixed_width(3n,Digits.single(5n))), "3")
+    check("bin_limit_guard", "unsupported", Merge.count_limited(Fixture.key(), nine, 4n, 9n, 1000n))
     check("nine", "323602", Merge.count(Fixture.key(), nine, 4n, 1000n))
     check("zero", "155289", Merge.count(Fixture.key(), zero, 4n, 1000n))
     check("one", "168313", Merge.count(Fixture.key(), one, 4n, 1000n))
@@ -120,12 +169,9 @@ def defaults() -> IO(Unit):
     check("transition_budget", "deferred", Merge.count(Fixture.key(), nine, 4n, 200n))
     check("fully_fixed", "1", Merge.count(Fixture.key(), Fixture.front(10n, 89983), 2n, 10n))
 
-def six_child(bit: Bool) -> Merge.Report:
-  +prefix = List.append(&2, Bool, Fixture.front(6n, 89983), [bit])
-  Merge.count(Fixture.key(), prefix, 20n, 60000000n)
-
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
+    case Con{_, Con{"root-full", Nil{}}}: full()
     case Con{_, Con{"root", Nil{}}}: describe(Merge.count(Fixture.key(), [], 17n, 1000000n))
     case Con{_, Con{"seven", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(7n, 89983), 17n, 15000000n))
     case Con{_, Con{"six", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(6n, 89983), 20n, 85000000n))

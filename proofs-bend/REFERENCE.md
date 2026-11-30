@@ -484,8 +484,11 @@ against the proposed shift. It checks all eight canonical lane
 masks and shifts from zero through 32, and keeps the original
 column if any check disagrees. The [class laws](Proofs/CodecRoofClassLaws.bend)
 show that these observations preserve the canonical candidate test
-on any four-column window. The
-[coefficient laws](Proofs/CodecRoofWeightsLaws.bend) check that an
+on any four-column window. [Choice grouping](Proofs/CodecRoofGroupsLaws.bend)
+runs that placement test once per representative. The group
+retains each original byte and its label-specific contribution.
+A rejected group's fuel charge equals its number of original
+choices. The [coefficient laws](Proofs/CodecRoofWeightsLaws.bend) check that an
 equal-key merge adds every coefficient and that a column shift
 moves exactly the expected weights under the hole cap. A hash
 collision requires a probe. A full table, exhausted probe
@@ -496,7 +499,11 @@ returns `Deferred`. Peak keys and bins are reported per layer.
 cutoffs, and the direct prefix fixtures. The runner also accepts
 `three`, `four`, `five`, `six`, `six-zero`, `six-one`,
 `seven`, and `root` for the 10×20, 85-hole key. Each prints the
-count or deferral, transitions, peak keys and peak bins. The
+count or deferral, transitions, peak keys and peak bins.
+The separate `root-full` mode uses a depth-20 table, up to
+eight bins per slot across each layer, and two billion transition
+units. If it completes, the runner compares the structural and
+retained capacities and reports their fixed-width ID sizes. The
 six-column fixture fixes 120 bits,
 and its two child modes fix the next bit. The full array and prefix
 correspondence, empty-prefix count, and filtered rank/select

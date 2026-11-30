@@ -1347,6 +1347,37 @@ cover the capped-history premise.
     exact count, native array correspondence, retained ID path
     and bit-width savings remain open.
 
+95. Check a placement once per column representative and retain the
+    original byte choices under it. Bend checks that summing any
+    contribution of a representative and labeled byte gives the
+    same total before and after grouping. It separately checks the
+    byte count stored for fuel accounting. The runner can set a
+    separate limit on bins while using bounded table depth and fuel.
+
+    Native fixtures and the three-, six- and seven-column counts
+    agreed with the previous counter. The three-column case fell
+    from 15.75 to 12.70 s CPU with about 117 MiB peak footprint.
+    A scratch alternative further combined repeated charges once
+    both row summaries had reached their final values. It matched
+    these fixtures and used 4.71 s CPU on the three-column case.
+    That alternative has no checked equivalence yet.
+
+    The 10×20, 85-hole empty-prefix run at depth 20 and eight bins
+    per slot reached 258,603,361 transitions in 461.75 s CPU. Its
+    last successful insertions held 734,607 keys and 8,388,600
+    bins, just below the bin limit. The process used about 1.7 GiB
+    peak footprint and returned `Deferred` with no exclusion
+    count. The current structural counter put the exact 197-bit
+    break-even removal at
+    1,025,780,179,502,606,932,482,784,892,578,127,985,167,081,899,956,088,477,932
+    IDs, approximately 0.508081% of structural capacity. The
+    retained capacity and fixed-width savings remain open.
+
+    All 91 ordinary checks and the native suite passed. The
+    grouping and fuel laws rejected scratch mutations that
+    dropped a byte or failed to increment the group size. The
+    optional kernel check requires the unavailable Lean 4.34.0.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
