@@ -23,18 +23,8 @@ import ./RowSupport.bend as RowSupport
 import ./CapCoverage.bend as CapCoverage
 import ./Predecessor.bend as Predecessor
 
-def RowCut(+row: Nat, +height: Nat) -> Data:
-  Either<&2, &2, {Nat.is_lt(row, height) == True{} : Bool},
-    {Nat.is_le(height, row) == True{} : Bool}>
-
-def cut(+row: Nat, +height: Nat) -> RowCut(row, height):
-  match row height:
-    case _ 0n: Inr{{==}}
-    case 0n 1n+h: Inl{{==}}
-    case 1n+r 1n+h: cut(r, h)
-
 def sprite_cell_absent(+old: U32, +sprite: U32, +row: Nat,
-  side: RowCut(row, G.height(old)),
+  side: A.RowCut(row, G.height(old)),
   land: LandedSupport.ColumnSupport(old, sprite),
   bounded: {Nat.is_le(G.height(U32.or(old, sprite)), G.height(old)) == True{} : Bool}) ->
   {C.cell(sprite, row) == False{} : Bool}:
@@ -62,7 +52,7 @@ def unchanged_if(+old: U32, +sprite: U32, +zero: Bool,
       Merge.column_zero(old)
     case False{}:
       +row = U32.ctz(sprite)
-      +absent = sprite_cell_absent(old, sprite, row, cut(row, G.height(old)), land, bounded)
+      +absent = sprite_cell_absent(old, sprite, row, A.cut(row, G.height(old)), land, bounded)
       Empty.absurd({U32.or(old, sprite) == old : U32},
         A.false_true(Equal.trans(Bool, False{}, C.cell(sprite, row), True{},
           Equal.sym(Bool, C.cell(sprite, row), False{}, absent), Scan.selected(sprite, flag))))
@@ -107,7 +97,7 @@ def height_at(+index: Nat, +board: G.Board, heights: P.Heights(board)) ->
       selected
     case 10n+k G.Board{a, b, c, d, e, f, g, h, i, j}: {==}
 
-def cell_lifts_height_if(+bits: U32, +row: Nat, side: RowCut(row, G.height(bits)),
+def cell_lifts_height_if(+bits: U32, +row: Nat, side: A.RowCut(row, G.height(bits)),
   present: {C.cell(bits, row) == True{} : Bool}) ->
   {Nat.is_le(1n+row, G.height(bits)) == True{} : Bool}:
   match side:
@@ -120,7 +110,7 @@ def cell_lifts_height_if(+bits: U32, +row: Nat, side: RowCut(row, G.height(bits)
 
 def cell_lifts_height(+bits: U32, +row: Nat, present: {C.cell(bits, row) == True{} : Bool}) ->
   {Nat.is_le(1n+row, G.height(bits)) == True{} : Bool}:
-  cell_lifts_height_if(bits, row, cut(row, G.height(bits)), present)
+  cell_lifts_height_if(bits, row, A.cut(row, G.height(bits)), present)
 
 def successor_column_union(+parent: G.Board, +sprite: G.Board, +child: G.Board, +index: Nat,
   child_union: {child == P.or_board(parent, sprite) : G.Board}) ->

@@ -124,12 +124,9 @@ def columns_member(+count: Nat, +offset: Nat, +start: Nat, +rotation: G.Rotation
         C.ActionMember(P.AtlasMove{rotation, _}, C.columns(1n+p, start, rotation, tail))
       Inr{columns_member(p, q, 1n+start, rotation, tail, within)}
 
-def le_lt(+column: Nat, +limit: Nat, within: {Nat.is_le(column,limit) == True{} : Bool}) ->
-  {Nat.is_lt(column,1n+limit) == True{} : Bool}:
-  match column limit:
-    case 0n _: {==}
-    case 1n+p 0n: Empty.absurd({Nat.is_lt(1n+p,1n) == True{} : Bool}, A.false_true(within))
-    case 1n+p 1n+q: le_lt(p,q,within)
+def le_lt(+column: Nat, +limit: Nat, within: {Nat.is_le(column, limit) == True{} : Bool}) ->
+  {Nat.is_lt(column, 1n+limit) == True{} : Bool}:
+  A.le_lt(column, limit, within)
 
 def catalog_contains(+rotation: G.Rotation, +column: Nat, valid: {Nat.is_le(column, 9n) == True{} : Bool}) ->
   C.ActionMember(P.AtlasMove{rotation, column}, C.candidates()):

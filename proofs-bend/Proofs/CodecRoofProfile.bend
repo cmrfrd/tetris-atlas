@@ -3,11 +3,9 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
-import ./CapPersistence.bend as Order
 import ./CodecRoofProfileLaws.bend as Laws
 import ./FilterIndex.bend as Index
 import ./Height.bend as Height
-import ./Predecessor.bend as NatOrder
 import ./Rows.bend as Rows
 import ./Scan.bend as Scan
 import ./WordEquality.bend as WordEq
@@ -91,7 +89,7 @@ def and_right_zero(+a: Bool) -> {Bool.and(a, False{}) == False{} : Bool}:
 def less_bound(+a: Nat, +b: Nat, +c: Nat,
   below: {Nat.is_lt(a, b) == True{} : Bool}, bound: {Nat.is_le(b, c) == True{} : Bool}) ->
   {Nat.is_lt(a, c) == True{} : Bool}:
-  NatOrder.le_lt(1n+a, c, A.le_trans(1n+a, b, c, A.lt_succ_le(a, b, below), bound))
+  A.le_lt(1n+a, c, A.le_trans(1n+a, b, c, A.lt_succ_le(a, b, below), bound))
 
 def absent_at(+a: Bool, +b: Bool, +mask: Bool, zero: {mask == False{} : Bool}) ->
   {Bool.and(a, mask) == Bool.and(b, mask) : Bool}:
@@ -101,7 +99,7 @@ def absent_at(+a: Bool, +b: Bool, +mask: Bool, zero: {mask == False{} : Bool}) -
 
 def masked_at(+left: U32, +right: U32, +mask: U32, +cut: Nat, +row: Nat,
   +upper: {U32.shrn(left, cut) == U32.shrn(right, cut) : U32}, +low: {Nat.is_le(cut, U32.ctz(mask)) == True{} : Bool},
-  side: Order.RowCut(row, cut)) ->
+  side: A.RowCut(row, cut)) ->
   {Cells.cell(U32.and(left, mask), row) == Cells.cell(U32.and(right, mask), row) : Bool}:
   match side:
     case Inl{below}:
@@ -121,7 +119,7 @@ def equal_u32(+a: U32, +b: U32, bits: @+row: Nat -> {Cells.cell(a, row) == Cells
 def Laws.codec_roof_fit_above_cut(left, right, sprite, cut, height, upper, bottom):
   +a = U32.and(left, sprite)
   +b = U32.and(right, sprite)
-  +agree = equal_u32(a, b, (+row => masked_at(left, right, sprite, cut, row, upper, bottom, Order.cut(row, cut))))
+  +agree = equal_u32(a, b, (+row => masked_at(left, right, sprite, cut, row, upper, bottom, A.cut(row, cut))))
   +left_height = Game.height(left)
   +right_height = Game.height(right)
   +same_mask = Bool.or(U32.is_zero(sprite), Bool.and(Nat.is_eq(left_height, Game.height(sprite)), U32.is_eq(b, sprite)))

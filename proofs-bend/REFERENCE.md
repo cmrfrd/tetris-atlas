@@ -407,7 +407,16 @@ parts of the profile reduction. Equal-height columns with the same
 upper slice give the same fit result for a sprite contained in that
 slice. After erasing a sprite, the same slice also determines the
 comparison of the remaining height with a contact height strictly
-above the cut. The all-shape five-cell reduction remains open.
+above the cut. The [packed lane laws](Proofs/CodecRoofBandLaws.bend)
+verify those bounds for every landed canonical lane. The
+[window law](Proofs/CodecRoofWindowLaws.bend) preserves the actual
+candidate decision, including the minimum of the four lane distances.
+The [board law](Proofs/CodecRoofBoardLaws.bend) preserves the actual
+exclusion decision on a playable-height board when each column keeps
+its height and the five bits immediately below that height, including
+the highest occupied bit. This covers every piece, rotation, origin,
+and the ceiling-gap check. The smaller alphabet that stores only a
+capped run still needs its own law.
 
 The [fixed-profile counter](Tetris/CodecRoofCount.bend) accepts a
 column profile and optional fixed-one and fixed-zero masks for each

@@ -1073,6 +1073,27 @@ cover the capped-history premise.
     The independent verdict for the upper-slice proof could not
     start without Lean 4.34.0.
 
+87. Prove that on any playable-height board, the executable
+    gapped-ceiling exclusion depends only on the height and upper
+    five bits of each column. A landed lane is contained in this
+    slice, and its contact threshold is strictly above any
+    nonzero slice cut. The proof preserves lane fit, comparisons
+    against the inferred landing shift, the canonical four-lane
+    minimum, placement enumeration and the ceiling-gap check.
+
+    A native pilot pinned one excluded 10×20 board's five-bit
+    slices and obtained 113,049,796,047,276,049,766,794,917,694,637,393,343,252
+    completions at an 85-hole cap. This is one profile class from
+    the native counter. An independent row-pattern enumeration
+    agreed. For the same board, pinning only each capped run and
+    its first gap gave a class over 54 million times as large.
+    That larger class still needs a transfer proof. Exact aggregation
+    over all excluded classes and array correspondence remain open.
+    All 79 ordinary checks and both standard negative controls passed.
+    The focused check also rejected a scratch mutation changing the
+    cut from five cells to four. The optional independent verdict
+    reached the 10 CPU second limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

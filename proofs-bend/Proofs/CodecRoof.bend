@@ -66,7 +66,7 @@ def max_right(+a: Nat, +b: Nat, ordered: {Nat.is_le(a, b) == True{} : Bool}) ->
       Equal.cong(Nat, Nat, x => 1n+x, Nat.max(a, b), b, max_right(a, b, ordered))
 
 def lane_height(+old: U32, +sprite: U32, +touched: {U32.is_zero(sprite) == False{} : Bool},
-  support: Support.ColumnSupport(old, sprite), side: Geometry.RowCut(Game.height(sprite), Game.height(old))) ->
+  support: Support.ColumnSupport(old, sprite), side: NatProofs.RowCut(Game.height(sprite), Game.height(old))) ->
   {Game.height(U32.or(old, sprite)) == Game.height(sprite) : Nat}:
   match side:
     case Inr{ordered}:
@@ -139,7 +139,7 @@ def Laws.codec_roof_successor_height(parent, piece, rotation, origin, next, line
     Geometry.successor_column_union(old, sprite, merged, column, Merge.actual(old, shape, origin)))
   +exact_height = Equal.trans(Nat, Game.height(before), Game.height(joined), Game.height(landed), merge_height,
     lane_height(prior, landed, touched, Support.at(column, old, sprite, Support.actual(old, piece, rotation, origin, live)),
-      Geometry.cut(Game.height(landed), Game.height(prior))))
+      NatProofs.cut(Game.height(landed), Game.height(prior))))
   NatProofs.le_right(Game.height(Column.at(child, column)), Game.height(before), Game.height(landed),
     exact_height, height)
 
@@ -159,4 +159,4 @@ def Laws.codec_gapped_ceiling_landed_lane_height_exact(parent, piece, rotation, 
       Geometry.successor_column_union(old, sprite, child, column,
         Inverse.successful_zero_clear_union(parent, piece, rotation, origin, next, normalized, zero))),
     lane_height(prior, landed, touched, Support.at(column, old, sprite, Support.actual(old, piece, rotation, origin, live)),
-      Geometry.cut(Game.height(landed), Game.height(prior))))
+      NatProofs.cut(Game.height(landed), Game.height(prior))))

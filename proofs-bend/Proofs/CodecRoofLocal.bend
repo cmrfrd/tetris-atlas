@@ -7,7 +7,6 @@ import ../Tetris/Policy.bend as Move
 import ../Tetris/Predecessor.bend as Actions
 import ../Tetris/State.bend as State
 import ./Arithmetic.bend as A
-import ./CapPersistence.bend as Cut
 import ./CodecReachability.bend as History
 import ./CodecReachabilityLaws.bend as HistoryLaws
 import ./CodecRoof.bend as Height
@@ -64,7 +63,7 @@ def matching_lane(+old: U32, +lane: U32, +zero: Bool, +flag: {U32.is_zero(lane) 
       %Equal.sym(Bool, U32.is_zero(lane), False{}, flag) :
         {Bool.or(_, Bool.and(Nat.is_eq(Game.height(U32.or(old, lane)), Game.height(lane)),
           U32.is_eq(U32.and(U32.or(old, lane), lane), lane))) == True{} : Bool}
-      +same = Height.lane_height(old, lane, flag, support, Cut.cut(Game.height(lane), Game.height(old)))
+      +same = Height.lane_height(old, lane, flag, support, A.cut(Game.height(lane), Game.height(old)))
       Logic.and_intro(Nat.is_eq(Game.height(U32.or(old, lane)), Game.height(lane)), U32.is_eq(U32.and(U32.or(old, lane), lane), lane),
         Equal.trans(Bool, Nat.is_eq(Game.height(U32.or(old, lane)), Game.height(lane)), Nat.is_eq(Game.height(lane), Game.height(lane)), True{},
           Equal.cong(Nat, Bool, h => Nat.is_eq(h, Game.height(lane)), Game.height(U32.or(old, lane)), Game.height(lane), same), eq_nat(Game.height(lane))),
@@ -156,13 +155,6 @@ def shift_recovery(+height: Nat, +shift: Nat, within: {Nat.is_le(shift, height) 
   %A.sub_partition(height, shift, within) : {Nat.sub(_, left) == shift : Nat}
   A.subtract_added(shift, left)
 
-def positive_difference(+height: Nat, +shift: Nat, within: {Nat.is_le(1n+shift, height) == True{} : Bool}) ->
-  {Nat.is_lt(0n, Nat.sub(height, shift)) == True{} : Bool}:
-  match height shift:
-    case 0n _: within
-    case 1n+k 0n: {==}
-    case 1n+k 1n+j: positive_difference(k, j, within)
-
 def left_union(+old: Game.Window4, +sprite: Game.Window4) ->
   {Roof.left_lane(Place.or_window(old, sprite)) == U32.or(Roof.left_lane(old), Roof.left_lane(sprite)) : U32}:
   match old sprite:
@@ -192,7 +184,7 @@ def anchor_height(+old: Game.Window4, +sprite: Game.Window4,
   Equal.trans(Nat, Game.height(Roof.left_lane(Place.or_window(old, sprite))), Game.height(joined), Game.height(landed),
     Equal.cong(U32, Nat, column => Game.height(column), Roof.left_lane(Place.or_window(old, sprite)), joined, left_union(old, sprite)),
     Height.lane_height(prior, landed, height_nonzero(landed, U32.is_zero(landed), {==}, positive),
-      left_support(old, sprite, support), Cut.cut(Game.height(landed), Game.height(prior))))
+      left_support(old, sprite, support), A.cut(Game.height(landed), Game.height(prior))))
 
 def actual_candidate(+old: Game.Window4, +piece: Game.Piece, +rotation: Game.Rotation,
   anchor_heights: Place.WindowHeights(old), fit_heights: Place.WindowHeights(old), contact_heights: Place.WindowHeights(old)) ->
@@ -210,7 +202,7 @@ def actual_candidate(+old: Game.Window4, +piece: Game.Piece, +rotation: Game.Rot
     Equal.cong(U32, Nat, c => Game.height(c), landed, U32.shrn(raw, shift), head_window(shape, shift)), WordHeight.shrn(shift, raw))
   +limit = Place.empty_shift(shape)
   +within = A.le_trans(1n+shift, 1n+limit, raw_height, Shift.upper(old, shape), anchor_limit(piece, rotation))
-  +positive = positive_difference(raw_height, shift, within)
+  +positive = A.positive_difference(raw_height, shift, within)
   +sprite_positive = Equal.trans(Bool, Nat.is_lt(0n, Game.height(landed)), Nat.is_lt(0n, Nat.sub(raw_height, shift)), True{},
     Equal.cong(Nat, Bool, h => Nat.is_lt(0n, h), Game.height(landed), Nat.sub(raw_height, shift), exact), positive)
   +matched = Equal.trans(Nat, height, Game.height(landed), Nat.sub(raw_height, shift),

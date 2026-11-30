@@ -161,6 +161,30 @@ def sub_partition(+height: Nat, +shift: Nat, within: {Nat.is_le(shift, height) =
     case 1n+k 1n+j:
       Equal.cong(Nat, Nat, n => 1n+n, Nat.add(j, Nat.sub(k, j)), k, sub_partition(k, j, within))
 
+def positive_difference(+height: Nat, +shift: Nat, within: {Nat.is_le(1n+shift, height) == True{} : Bool}) ->
+  {Nat.is_lt(0n, Nat.sub(height, shift)) == True{} : Bool}:
+  match height shift:
+    case 0n _: within
+    case 1n+k 0n: {==}
+    case 1n+k 1n+j: positive_difference(k, j, within)
+
+def le_lt(+column: Nat, +limit: Nat, within: {Nat.is_le(column,limit) == True{} : Bool}) ->
+  {Nat.is_lt(column,1n+limit) == True{} : Bool}:
+  match column limit:
+    case 0n _: {==}
+    case 1n+p 0n: Empty.absurd({Nat.is_lt(1n+p,1n) == True{} : Bool}, false_true(within))
+    case 1n+p 1n+q: le_lt(p,q,within)
+
+def RowCut(+row: Nat, +height: Nat) -> Data:
+  Either<&2, &2, {Nat.is_lt(row, height) == True{} : Bool},
+    {Nat.is_le(height, row) == True{} : Bool}>
+
+def cut(+row: Nat, +height: Nat) -> RowCut(row, height):
+  match row height:
+    case _ 0n: Inr{{==}}
+    case 0n 1n+h: Inl{{==}}
+    case 1n+r 1n+h: cut(r, h)
+
 def le_left(+a: Nat, +b: Nat, +c: Nat, eq: {a == b : Nat}, proof: {Nat.is_le(a, c) == True{} : Bool}) ->
   {Nat.is_le(b, c) == True{} : Bool}:
   %eq : {Nat.is_le(_, c) == True{} : Bool}
