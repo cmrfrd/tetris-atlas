@@ -36,12 +36,13 @@ law codec_roof_weights_mass_congr:
 # Guarantees: joining two spectra adds their per-label totals under any additive valuation.
 # Why it matters: the hash insert and histogram proofs can share one count model.
 law codec_roof_weights_merge_mass:
+  for ~C: Data
   for ~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number
   for ~mass: @+base: Nat -> Digits.Number -> Nat
-  for ~radix: Nat -> Nat
-  for ~sum: @+index: Nat -> @+a: Digits.Number -> @+b: Digits.Number ->
+  for ~radix: C -> Nat
+  for ~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
     {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat}
-  for +index: Nat
+  for +index: C
   for +holes: Nat
   for +odd: Bool
   for +left: +List<Weights.Bin>

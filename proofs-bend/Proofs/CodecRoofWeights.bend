@@ -28,10 +28,10 @@ def gated_sum(fits: Bool, +a: Nat, +b: Nat, +sum: Nat, +exact: {sum == Nat.add(a
     case False{}: {==}
     case True{}: exact
 
-def digit_pair(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
-  ~radix: Nat -> Nat,~sum: @+index: Nat -> @+a: Digits.Number -> @+b: Digits.Number ->
+def digit_pair(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
+  ~radix: C -> Nat,~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
     {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat},
-  +index: Nat, odd: Bool, +holes: Nat, +n: Nat,
+  +index: C, odd: Bool, +holes: Nat, +n: Nat,
   +a: Digits.Number, +b: Digits.Number, +c: Digits.Number, +d: Digits.Number) ->
   {Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index), n, Weights.Bin{n,a,b}, Weights.Bin{n,c,d})) ==
     Nat.add(Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,a,b}),
@@ -44,10 +44,10 @@ def digit_pair(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~ma
       gated_sum(Nat.is_eq(n, holes), mass(radix(index),b), mass(radix(index),d),
         mass(radix(index),each(radix(index), b, d)), sum(index,b,d))
 
-def equal_holes(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
-  ~radix: Nat -> Nat,~sum: @+index: Nat -> @+a: Digits.Number -> @+b: Digits.Number ->
+def equal_holes(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
+  ~radix: C -> Nat,~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
     {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat},
-  +index: Nat, +holes: Nat, +odd: Bool, +n: Nat, +m: Nat,
+  +index: C, +holes: Nat, +odd: Bool, +n: Nat, +m: Nat,
   +a: Digits.Number, +b: Digits.Number, +c: Digits.Number, +d: Digits.Number, same: {n == m : Nat}) ->
   {Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index), n, Weights.Bin{n,a,b}, Weights.Bin{m,c,d})) ==
     Nat.add(Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{n,a,b}),
@@ -57,13 +57,13 @@ def equal_holes(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~m
   +other = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{m,c,d})
   +joined = Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.add_bin_with(~each,radix(index), n, Weights.Bin{n,a,b}, Weights.Bin{m,c,d}))
   Equal.trans(Nat, joined, Nat.add(first,second), Nat.add(first,other),
-    digit_pair(~each,~mass,~radix,~sum,index,odd,holes,n,a,b,c,d),
+    digit_pair(~C,~each,~mass,~radix,~sum,index,odd,holes,n,a,b,c,d),
     Equal.cong(Nat, Nat, k => Nat.add(first,Laws.coefficient_mass(~mass,radix(index), holes, odd, Weights.Bin{k,c,d})), n,m,same))
 
-def merge_step(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
-  ~radix: Nat -> Nat,~sum: @+index: Nat -> @+a: Digits.Number -> @+b: Digits.Number ->
+def merge_step(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~mass: @+base: Nat -> Digits.Number -> Nat,
+  ~radix: C -> Nat,~sum: @+index: C -> @+a: Digits.Number -> @+b: Digits.Number ->
     {mass(radix(index),each(radix(index),a,b)) == Nat.add(mass(radix(index),a),mass(radix(index),b)) : Nat},
-  +index: Nat, +order: Cmp, +holes: Nat, +odd: Bool,
+  +index: C, +order: Cmp, +holes: Nat, +odd: Bool,
   +n: Nat, +m: Nat, +x: Digits.Number, +y: Digits.Number, +u: Digits.Number, +v: Digits.Number,
   +ls: +List<Weights.Bin>, +rs: +List<Weights.Bin>,
   +take_l: +List<Weights.Bin>, +take_both: +List<Weights.Bin>, +take_r: +List<Weights.Bin>,
@@ -101,24 +101,24 @@ def merge_step(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~ma
         Equal.trans(Nat, Nat.add(joined,tail), Nat.add(joined,Nat.add(c,d)), Nat.add(Nat.add(a,b),Nat.add(c,d)),
           Equal.cong(Nat,Nat, n => Nat.add(joined,n), tail, Nat.add(c,d), both_ok),
           Equal.cong(Nat,Nat, n => Nat.add(n,Nat.add(c,d)), joined, Nat.add(a,b),
-            equal_holes(~each,~mass,~radix,~sum,index, holes, odd, n, m, x, y, u, v, same))),
+            equal_holes(~C,~each,~mass,~radix,~sum,index, holes, odd, n, m, x, y, u, v, same))),
         A.regroup(a,b,c,d))
 
-def Laws.codec_roof_weights_merge_mass(each,mass,radix,sum,index,holes,odd,left,right):
+def Laws.codec_roof_weights_merge_mass(C,each,mass,radix,sum,index,holes,odd,left,right):
   match left right:
     case Nil{} Nil{}: {==}
     case Nil{} Con{_,_}: {==}
     case Con{_,_} Nil{}: Equal.sym(Nat, Nat.add(Laws.total_mass(~mass,radix(index),holes,odd,left),0n), Laws.total_mass(~mass,radix(index),holes,odd,left),
       A.add_zero(Laws.total_mass(~mass,radix(index),holes,odd,left)))
     case Con{Weights.Bin{+n,+a,+b},+ls} Con{Weights.Bin{+m,+c,+d},+rs}:
-      merge_step(~each,~mass,~radix,~sum,index,Nat.cmp(n,m), holes, odd, n, m, a, b, c, d, ls, rs,
+      merge_step(~C,~each,~mass,~radix,~sum,index,Nat.cmp(n,m), holes, odd, n, m, a, b, c, d, ls, rs,
         Weights.merge_with(~each,ls,right,radix(index)), Weights.merge_with(~each,ls,rs,radix(index)), Weights.merge_with(~each,left,rs,radix(index)), {==},
-        Laws.codec_roof_weights_merge_mass(~each,~mass,~radix,~sum,index,holes,odd,ls,right),
-        Laws.codec_roof_weights_merge_mass(~each,~mass,~radix,~sum,index,holes,odd,ls,rs),
-        Laws.codec_roof_weights_merge_mass(~each,~mass,~radix,~sum,index,holes,odd,left,rs))
+        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,ls,right),
+        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,ls,rs),
+        Laws.codec_roof_weights_merge_mass(~C,~each,~mass,~radix,~sum,index,holes,odd,left,rs))
 
 def Laws.codec_roof_weights_merge_exact(quota, holes, odd, left, right):
-  Laws.codec_roof_weights_merge_mass(~Digits.add_at,~Numbers.value,~(n => 1n+n),~Numbers.codec_digits_add_exact,quota,holes,odd,left,right)
+  Laws.codec_roof_weights_merge_mass(~Nat,~Digits.add_at,~Numbers.value,~(n => 1n+n),~Numbers.codec_digits_add_exact,quota,holes,odd,left,right)
 
 def flipped(+flip: Bool, +odd: Bool, +base: Nat, +wanted: Nat, +holes: Nat, +a: Digits.Number, +b: Digits.Number) ->
   {Laws.coefficient(base,wanted,odd,Weights.shift_one(flip,holes,a,b)) ==

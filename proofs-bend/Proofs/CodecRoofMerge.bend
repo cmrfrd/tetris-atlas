@@ -2,60 +2,8 @@ import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
-import ./Arithmetic.bend as A
 import ./CodecRoofUpper.bend as UpperProofs
 import ./CodecRoofMergeLaws.bend as Laws
-import ./Equality.bend as Eq
-
-# The state discriminator has four distinct literal codes.
-def run_sound(+a: Frontier.RunState, +b: Frontier.RunState,
-  same: {U32.is_eq(Merge.run_code(a), Merge.run_code(b)) == True{} : Bool}) -> {a == b : Frontier.RunState}:
-  match a b:
-    case Frontier.Leading{} Frontier.Leading{}: {==}
-    case Frontier.Leading{} Frontier.FirstRun{}: Empty.absurd({Frontier.Leading{} == Frontier.FirstRun{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Leading{} Frontier.Gap{}: Empty.absurd({Frontier.Leading{} == Frontier.Gap{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Leading{} Frontier.Separated{}: Empty.absurd({Frontier.Leading{} == Frontier.Separated{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.FirstRun{} Frontier.Leading{}: Empty.absurd({Frontier.FirstRun{} == Frontier.Leading{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.FirstRun{} Frontier.FirstRun{}: {==}
-    case Frontier.FirstRun{} Frontier.Gap{}: Empty.absurd({Frontier.FirstRun{} == Frontier.Gap{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.FirstRun{} Frontier.Separated{}: Empty.absurd({Frontier.FirstRun{} == Frontier.Separated{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Gap{} Frontier.Leading{}: Empty.absurd({Frontier.Gap{} == Frontier.Leading{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Gap{} Frontier.FirstRun{}: Empty.absurd({Frontier.Gap{} == Frontier.FirstRun{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Gap{} Frontier.Gap{}: {==}
-    case Frontier.Gap{} Frontier.Separated{}: Empty.absurd({Frontier.Gap{} == Frontier.Separated{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Separated{} Frontier.Leading{}: Empty.absurd({Frontier.Separated{} == Frontier.Leading{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Separated{} Frontier.FirstRun{}: Empty.absurd({Frontier.Separated{} == Frontier.FirstRun{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Separated{} Frontier.Gap{}: Empty.absurd({Frontier.Separated{} == Frontier.Gap{} : Frontier.RunState}, A.false_true(same))
-    case Frontier.Separated{} Frontier.Separated{}: {==}
-
-def tail_sound(+a: Upper.Tail, +b: Upper.Tail, +same: {Merge.tail_same(a, b) == True{} : Bool}) -> {a == b : Upper.Tail}:
-  match a b:
-    case Upper.Tail{+x,+y,+z} Upper.Tail{+p,+q,+r}:
-      +left = U32.is_eq(x,p)
-      +center = U32.is_eq(y,q)
-      +right = U32.is_eq(z,r)
-      +rest = Eq.and_right(left, Bool.and(center, right), same)
-      %Eq.column_sound(x,p,Eq.and_left(left, Bool.and(center, right), same)) : {Upper.Tail{x,y,z} == Upper.Tail{_,q,r} : Upper.Tail}
-      %Eq.column_sound(y,q,Eq.and_left(center, right, rest)) : {Upper.Tail{x,y,z} == Upper.Tail{x,_,r} : Upper.Tail}
-      %Eq.column_sound(z,r,Eq.and_right(center, right, rest)) : {Upper.Tail{x,y,z} == Upper.Tail{x,y,_} : Upper.Tail}
-      {==}
-
-def Laws.codec_roof_merge_same_sound(left, right, yes):
-  match left right:
-    case Merge.Geometry{+a,+p,+x,+y} Merge.Geometry{+b,+q,+u,+v}:
-      +tail = Merge.tail_same(a,b)
-      +run = U32.is_eq(Merge.run_code(p), Merge.run_code(q))
-      +full = U32.is_eq(x,u)
-      +covered = U32.is_eq(y,v)
-      +rows = Bool.and(full, covered)
-      +rest = Bool.and(run, rows)
-      +without_tail = Eq.and_right(tail, rest, yes)
-      +without_run = Eq.and_right(run, rows, without_tail)
-      %tail_sound(a,b,Eq.and_left(tail, rest, yes)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{_,q,u,v} : Merge.Key}
-      %run_sound(p,q,Eq.and_left(run, rows, without_tail)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,_,u,v} : Merge.Key}
-      %Eq.column_sound(x,u,Eq.and_left(full, covered, without_run)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,p,_,v} : Merge.Key}
-      %Eq.column_sound(y,v,Eq.and_right(full, covered, without_run)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,p,x,_} : Merge.Key}
-      {==}
 
 def Laws.codec_roof_merge_window_exact(before, column):
   Upper.Cursor{Upper.Tail{_, _, _}, _, _, _, _, _} = before

@@ -651,8 +651,14 @@ that a successful insertion increases each observed geometry key
 and hole/parity label by exactly the incoming weight at that label,
 assuming additive digit valuation. It uses the actual native probe
 witness and the [array sum law](Proofs/CodecArrayMassLaws.bend).
-The remaining count correspondence needs the production arithmetic
-and the composition of these local transfers into a whole scan.
+The [intermediate advance law](Proofs/CodecRoofAdvanceMassLaws.bend)
+adds the original byte's shifted and capped spectrum to the exact
+projected key and fixes the totals of fresh and seeded layers. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
+checks addition at the explicit 2^37 radix. The
+[factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
+threads those factors through the full sparse merge and checks every
+hole/parity coefficient at that radix. Composition through the
+native addition wrapper and through a whole grouped scan remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

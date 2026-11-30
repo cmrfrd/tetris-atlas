@@ -2179,6 +2179,44 @@ cover the capped-history premise.
      law is reusable with any additive coefficient operation.
      Actual grouped-scan count composition remains open.
 
+122. Verify exact arithmetic at the factored radix and one native advance.
+     The digit law checks natural-value addition at the product
+     of two positive factors. Its explicit 2^37 specialization
+     checks without expanding the result as a unary natural.
+     Applying this law through the existing addition wrapper
+     or through a larger template still hits the checker stack
+     limit. That makes the scalar result a usable reference
+     for a later specialization, with the production bridge
+     still open.
+
+     An intermediate native advance now has a count law. It
+     shifts the actual incoming hole labels, flips parity when
+     required, applies the cap, computes the projected key, and
+     adds exactly the resulting coefficient there. An empty
+     shifted spectrum adds zero. The proof covers the actual
+     starting address and the collision probes. Fresh layers
+     have zero total at each label. The seeded layer
+     contributes the initial spectrum through one real array
+     write. The grouped scan and terminal accumulation still
+     need to compose these deltas.
+
+     The full explicit-radix spectrum merge checks at the fixed
+     radix when the factors are passed as ordinary data. The
+     public law covers every hole/parity label and arbitrary
+     input spectra. This avoids substituting the large natural
+     into a proof template. The default runtime wrappers still
+     need the corresponding proof.
+
+     Moving key equality into the insertion proof removed the
+     advance law's dependency on the upper-histogram proofs.
+     The advance check used 6.42 CPU seconds after two attempts
+     at the previous dependency layout hit the 10-second cap.
+     All 128 ordinary entries, the proof index and both negative
+     controls passed. The original suite stopped at its aggregate
+     example under the CPU cap. The example passed in isolation,
+     and the eleven entries affected by the final edits passed
+     under the original caps. Runtime source is unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

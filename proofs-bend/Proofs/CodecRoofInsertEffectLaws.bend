@@ -5,6 +5,14 @@ import ./CodecRoofSpanInsertLaws.bend as Insert
 
 # 129. Exact edit made by the native roof hash insertion
 
+# Guarantees: a successful merge comparison makes the geometry keys equal.
+# Why it matters: hash collisions alone cannot authorize a join, and the key preserves the geometry and row observations used by later stages.
+law codec_roof_merge_same_sound:
+  for +left: Merge.Key
+  for +right: Merge.Key
+  for +yes: {Merge.same(left, right) == True{} : Bool}
+  {left == right : Merge.Key}
+
 def may_write(+key: Merge.Key, prior: Merge.Slot) -> Bool:
   match prior:
     case Merge.Open{}: True{}

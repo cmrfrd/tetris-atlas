@@ -4,15 +4,7 @@ import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 
-# 100. Exact state equality and weighted roof merging
-
-# Guarantees: a successful merge comparison makes the geometry keys equal.
-# Why it matters: hash collisions alone cannot authorize a join, and the key preserves the geometry and row observations used by later stages.
-law codec_roof_merge_same_sound:
-  for +left: Merge.Key
-  for +right: Merge.Key
-  for +yes: {Merge.same(left, right) == True{} : Bool}
-  {left == right : Merge.Key}
+# 100. Geometry and parity through roof merging
 
 # Guarantees: forgetting the accumulated hole count and parity preserves the next placement window.
 law codec_roof_merge_window_exact:
