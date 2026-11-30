@@ -530,6 +530,16 @@ cover the capped-history premise.
     needs the universal partition and board-predicate proofs. All
     36 ordinary entries and both negative controls passed.
 
+49. Prove the local count equations for the fixed-bucket cursor.
+    An exhausted boundary or rejected prefix counts its acceptance
+    bit exactly. A fresh column, an undecided or fixed ordinary
+    suffix, and every readable cap suffix each split into the sum
+    of their two bit continuations. The ordinary proof handles
+    both clipping above the height limit and closing an empty
+    column. The cap proof includes closure into the next column.
+    The next theorem must link the cursor's remaining cell count
+    to those equations to obtain exact masses at every depth.
+
 The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
 Subtracting the whole 7,883,601,840,072-layout candidate would leave
 13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities

@@ -508,8 +508,10 @@ all three buckets. [CodecCapPrefix](Tetris/CodecCapPrefix.bend)
 threads those states through whole-board prefixes in the codec's
 top-first column order. Run `make codec-cap-prefix` to compare each
 prefix against explicit mask enumeration on both 4×4 buckets and
-check five paths at 10×20. These checks are finite. The universal
-partition and correspondence with `counted_member` remain open.
+check five paths at 10×20. The [prefix laws](Proofs/CodecCapPrefixLaws.bend) check the
+terminal count and every readable local split, including clipping
+above the height limit and closing a completed column. The remaining
+cell invariant and correspondence with `counted_member` remain open.
 
 ### Shared zero-hole compiler
 
