@@ -45,38 +45,47 @@ def checked_shift(+count: Nat, +left: U32, +right: U32, +raw: U32, +shift: Nat,
       select_shift(shift,k,A.cut(shift,k),left,right,raw,limit,Eq.and_left(top,lower,checked),
         small => checked_shift(k,left,right,raw,shift,small,Eq.and_right(top,lower,checked)))
 
-def checked_lane(+entries: +List<U32>, +left: U32, +right: U32, +raw: U32, +shift: Nat,
-  member: In.Member(U32,raw,entries), +limit: {Nat.is_lt(shift,33n) == True{} : Bool},
-  +yes: {Class.compare_lanes(entries,left,right) == True{} : Bool}) -> Laws.Observation(left,right,raw,shift):
+def checked_lane(+count: Nat,+entries: +List<U32>, +left: U32, +right: U32, +raw: U32, +shift: Nat,
+  member: In.Member(U32,raw,entries), +limit: {Nat.is_lt(shift,count) == True{} : Bool},
+  +yes: {Class.compare_lanes(count,entries,left,right) == True{} : Bool}) -> Laws.Observation(left,right,raw,shift):
   match entries member:
     case Nil{} _: Empty.absurd(Laws.Observation(left,right,raw,shift),member)
     case Con{+head,+rest} Inl{+at}:
-      +checked = Eq.and_left(Class.shifts(33n,left,right,head),Class.compare_lanes(rest,left,right),yes)
-      +same = checked_shift(33n,left,right,head,shift,limit,checked)
+      +checked = Eq.and_left(Class.shifts(count,left,right,head),Class.compare_lanes(count,rest,left,right),yes)
+      +same = checked_shift(count,left,right,head,shift,limit,checked)
       Equal.trans(U32, Class.observe(left, raw, shift), Class.observe(left, head, shift), Class.observe(right, raw, shift),
         Equal.cong(U32,U32,lane => Class.observe(left,lane,shift),raw,head,at),
         Equal.trans(U32, Class.observe(left, head, shift), Class.observe(right, head, shift), Class.observe(right, raw, shift),
           same, Equal.cong(U32,U32,lane => Class.observe(right,lane,shift),head,raw,Equal.sym(U32,raw,head,at))))
     case Con{+head,+rest} Inr{next}:
-      checked_lane(rest,left,right,raw,shift,next,limit,
-        Eq.and_right(Class.shifts(33n,left,right,head),Class.compare_lanes(rest,left,right),yes))
+      checked_lane(count,rest,left,right,raw,shift,next,limit,
+        Eq.and_right(Class.shifts(count,left,right,head),Class.compare_lanes(count,rest,left,right),yes))
 
-def checked_columns(+left: U32, +right: U32, +yes: {Class.agrees(left,right) == True{} : Bool}) -> Laws.Column(left,right):
-  +height = Nat.is_eq(Game.height(left), Game.height(right))
-  +lanes = Class.compare_lanes(Class.lanes(),left,right)
-  (NatProof.eq_nat_sound(Game.height(left),Game.height(right),Eq.and_left(height,lanes,yes)),
+def checked_columns(+count: Nat,+left: U32,+right: U32,
+  heights: {Nat.is_eq(Game.height(left),Game.height(right)) == True{} : Bool},
+  observations: {Class.compare_lanes(count,Class.lanes(),left,right) == True{} : Bool}) -> Laws.ColumnAt(count,left,right):
+  (NatProof.eq_nat_sound(Game.height(left),Game.height(right),heights),
     +raw => +shift => member => limit =>
-      checked_lane(Class.lanes(),left,right,raw,shift,member,limit,Eq.and_right(height,lanes,yes)))
+      checked_lane(count,Class.lanes(),left,right,raw,shift,member,limit,observations))
 
-def selected(+flag: Bool, +left: U32, +right: U32, +seen: {Class.agrees(left,right) == flag : Bool}) ->
-  Laws.Column(left, Class.select(flag,left,right)):
+def selected(+count: Nat,+flag: Bool,+left: U32,+right: U32,
+  +seen: {Bool.and(Nat.is_eq(Game.height(left),Game.height(right)),Class.compare_lanes(count,Class.lanes(),left,right)) == flag : Bool}) ->
+  Laws.ColumnAt(count,left,Class.select(flag,left,right)):
   match flag:
     case False{}: ({==}, raw => shift => member => limit => {==})
-    case True{}: checked_columns(left,right,seen)
+    case True{}:
+      checked_columns(count,left,right,
+        Eq.and_left(Nat.is_eq(Game.height(left),Game.height(right)),Class.compare_lanes(count,Class.lanes(),left,right),seen),
+        Eq.and_right(Nat.is_eq(Game.height(left),Game.height(right)),Class.compare_lanes(count,Class.lanes(),left,right),seen))
+
+def choose_exact(+count: Nat,+raw: U32,+candidate: U32) -> Laws.ColumnAt(count,raw,Class.choose(count,raw,candidate)):
+  selected(count,Class.agrees_at(count,raw,candidate),raw,candidate,{==})
+
+def representative_at(+count: Nat,+raw: U32) -> Laws.ColumnAt(count,raw,Class.representative_at(count,raw)):
+  choose_exact(count,raw,Reader.filled(Reader.read(raw)))
 
 def Laws.codec_roof_class_representative_exact(raw):
-  +rep = Reader.filled(Reader.read(raw))
-  selected(Class.agrees(raw,rep),raw,rep,{==})
+  representative_at(33n,raw)
 
 def active(code: U32) -> Bool:
   Bool.not(U32.is_zero(code))
@@ -290,8 +299,22 @@ def anchor_same(+l: Game.Window4, +r: Game.Window4, +shape: Game.Shape,
 def Laws.codec_roof_class_candidate_exact(left, right, piece, rotation, same):
   anchor_same(left,right,Game.shape(piece,rotation),canonical(piece,rotation),lead_height(left,right,same))
 
-def Laws.codec_roof_class_reduce_exact(window, piece, rotation):
+def restrict_observations(+largest: Nat,+raw: U32,+enough: {Nat.is_le(32n,largest) == True{} : Bool},
+  observed: Laws.ColumnAt(1n+largest,raw,Class.representative_at(1n+largest,raw))) ->
+  Laws.Column(raw,Class.representative_at(1n+largest,raw)):
+  (height,test) = observed
+  (height,+lane => +shift => member => below => test(lane,shift,member,
+    A.le_lt(shift,largest,A.le_trans(shift,32n,largest,A.lt_succ_le(shift,33n,below),enough))))
+
+def enough_observations(+largest: Nat,+raw: U32,+enough: {Nat.is_le(32n,largest) == True{} : Bool}) ->
+  Laws.Column(raw,Class.representative_at(1n+largest,raw)):
+  restrict_observations(largest,raw,enough,representative_at(1n+largest,raw))
+
+def Laws.codec_roof_class_reduce_at_exact(largest,window,piece,rotation,enough):
   Game.Window4{+a,+b,+c,+d} = window
-  Laws.codec_roof_class_candidate_exact(window,Laws.reduce_window(window),piece,rotation,
-    (Laws.codec_roof_class_representative_exact(a), Laws.codec_roof_class_representative_exact(b),
-      Laws.codec_roof_class_representative_exact(c), Laws.codec_roof_class_representative_exact(d)))
+  Laws.codec_roof_class_candidate_exact(window,Laws.map_window(1n+largest,window),piece,rotation,
+    (enough_observations(largest,a,enough),enough_observations(largest,b,enough),
+      enough_observations(largest,c,enough),enough_observations(largest,d,enough)))
+
+def Laws.codec_roof_class_reduce_exact(window,piece,rotation):
+  Laws.codec_roof_class_reduce_at_exact(32n,window,piece,rotation,{==})

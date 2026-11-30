@@ -2273,6 +2273,36 @@ cover the capped-history premise.
      correspondence between the staged sums and the reference
      word count are the next dependencies.
 
+125. Preserve raw geometry checks through column representatives.
+     The mapped cursor starts at the same zero window and
+     commutes with every raw byte transition. It retains the raw
+     row observations, hole charges and parity. The single-shape
+     class proof lifts to every compiled interior check and all
+     three right-wall checks at the production shift bound.
+     Replacing a byte's representative by the zero column fails
+     the transition law.
+
+     The shift bound is now passed through the representative
+     predicate. This avoids expanding 33 shifts for every
+     canonical lane during proof conversion. In A/B/B/A checks,
+     both baseline class proofs reached the 10-second CPU cap.
+     The new class proof checked in 4.10 and 4.05 user CPU seconds.
+     The native fixtures reproduced the default output and the
+     six-fixed-column count, work and peak sizes. In eight
+     interleaved runs the baseline used 1.56–1.57 user CPU seconds
+     and the final candidate used 1.54–1.58. Candidate peak RSS
+     rose by 16 KiB.
+
+     The 135-entry suite passed 132 entries, the proof index and
+     both negative controls. The roof-board, roof-top and cap-select
+     entries reached the CPU cap again on isolated retry. Each has
+     the same source and transitive imports as its previous pass.
+     All affected entries passed.
+
+     These equalities connect placement and terminal decisions.
+     Composing the source-layer coefficients with the raw-word
+     recurrence and proving native digit additivity remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

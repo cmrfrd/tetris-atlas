@@ -18,6 +18,9 @@ def group_add(groups: +List<Choice>, +column: U32, +byte: Upper.Byte) -> +List<C
     case Con{Choice{+old,n,bytes},+tail}:
       group_step(U32.is_eq(column,old),old,n,bytes,byte,tail,unit => group_add(tail,column,byte))
 
+def representative_at(count: Nat, byte: Upper.Byte) -> U32:
+  Class.representative_at(count, Upper.physical(byte))
+
 def representative(byte: Upper.Byte) -> U32:
   Class.representative(Upper.physical(byte))
 

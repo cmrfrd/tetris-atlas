@@ -575,6 +575,17 @@ masked routes select the same leaf. The proof uses an immutable
 tree view of the array. Production reads and writes reuse their
 existing affine array operations.
 
+The [representative geometry laws](Proofs/CodecRoofRepresentativeLaws.bend)
+connect the native geometry groups to the raw upper bytes. The initial
+cursor is fixed by the mapping. Mapping a raw successor gives the
+same complete cursor as advancing the mapped predecessor with the
+byte's representative. The original byte still supplies row
+observations, hole costs and parity. The class observation law lifts
+from one canonical shape to each interior list built by
+`Frontier.assemble` and to its three right-wall checks. These
+placement and terminal equalities hold when at least 33 shifts
+are checked, including the production bound of 33.
+
 The merge counter tracks the inclusive first and last occupied
 addresses of each hash layer. It scans that interval in ascending
 order. The [occupied-span laws](Proofs/CodecRoofSpanLaws.bend) check

@@ -32,19 +32,27 @@ def shifts(+count: Nat, +left: U32, +right: U32, +raw: U32) -> Bool:
 def lanes() -> +List<U32>:
   [0, Game.col_1000(), Game.col_1100(), Game.col_0100(), Game.col_1111(), Game.col_0110(), Game.col_1110(), Game.col_0010()]
 
-def compare_lanes(raws: +List<U32>, +left: U32, +right: U32) -> Bool:
+def compare_lanes(+count: Nat, raws: +List<U32>, +left: U32, +right: U32) -> Bool:
   match raws:
     case Nil{}: True{}
-    case Con{raw, rest}: Bool.and(shifts(33n, left, right, raw), compare_lanes(rest, left, right))
+    case Con{raw, rest}: Bool.and(shifts(count, left, right, raw), compare_lanes(count, rest, left, right))
 
-def agrees(+left: U32, +right: U32) -> Bool:
-  Bool.and(Nat.is_eq(Game.height(left), Game.height(right)), compare_lanes(lanes(), left, right))
+def agrees_at(count: Nat, +left: U32, +right: U32) -> Bool:
+  Bool.and(Nat.is_eq(Game.height(left), Game.height(right)), compare_lanes(count, lanes(), left, right))
+
+def agrees(left: U32, right: U32) -> Bool:
+  agrees_at(33n, left, right)
 
 def select(checked: Bool, left: U32, right: U32) -> U32:
   match checked:
     case True{}: right
     case False{}: left
 
-def representative(+raw: U32) -> U32:
-  +candidate = Profile.filled(Profile.read(raw))
-  select(agrees(raw, candidate), raw, candidate)
+def choose(count: Nat, +raw: U32, +candidate: U32) -> U32:
+  select(agrees_at(count, raw, candidate), raw, candidate)
+
+def representative_at(count: Nat, +raw: U32) -> U32:
+  choose(count, raw, Profile.filled(Profile.read(raw)))
+
+def representative(raw: U32) -> U32:
+  representative_at(33n, raw)
