@@ -551,10 +551,18 @@ partition. The allowance applies to each counter invocation. An
 individual row-correction query can run multiple masked passes.
 The [interval laws](Proofs/CodecRoofDenseLaws.bend) check the exact
 canonical arithmetic and the branch guards when supplied exact
-canonical partition counts. Universal prefix correspondence and the
-full codec round-trip proof remain open. Run `make codec-roof-dense`
-for the native nine-column checks and its `roof`, `structural`,
-`roof-eight`, and `structural-eight` runner modes for timings.
+canonical partition counts. The [selection laws](Proofs/CodecRoofDenseSelectLaws.bend)
+use those counts to build fork evidence and verify the complete
+native selection walk, including its capacity guard for canonical
+IDs. The [rank laws](Proofs/CodecRoofDenseRankLaws.bend) verify returned
+numeric IDs and rejection against the same retained reference.
+Universal native prefix correspondence, readiness for the actual
+codec plan, and the public digit bound on encoder output remain open.
+Run `make codec-roof-dense` for the native nine-column checks,
+or `make codec-roof-dense-exhaustive` to compare all 16,384
+completions of the mixed 14-bit suffix with direct board
+classification. The `roof`, `structural`, `roof-eight`, and
+`structural-eight` runner modes reproduce the timing comparisons.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

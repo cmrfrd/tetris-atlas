@@ -69,9 +69,12 @@ type Cursor is Data:
 type Plan<-n: Nat> is Data:
   Plan{key: Catalog.Key, fuel: Nat, root: Cursor}
 
-def capacity(-n: Nat, plan: Plan<n>) -> Digits.Number:
+def capacity_at(base: Nat, -n: Nat, plan: Plan<n>) -> Digits.Number:
   Plan{_,_,Cursor{_,_,counts}} = plan
-  kept(Digits.radix(),counts)
+  kept(base,counts)
+
+def capacity(-n: Nat, plan: Plan<n>) -> Digits.Number:
+  capacity_at(Digits.radix(),n,plan)
 
 def restrict(remaining: Nat, cursor: Sweep.Cursor, prefix: +List<Bool>) -> Sweep.Cursor:
   match remaining prefix:
@@ -121,64 +124,86 @@ def focus(n: Nat, key: Catalog.Key, prefix: +List<Bool>, fuel: Nat) -> Outcome<P
 def compile(+key: Catalog.Key, fuel: Nat) -> Outcome<Plan<Catalog.width(key)>>:
   focus(Catalog.width(key),key,[],fuel)
 
-def children(~count: Counter(), +n: Nat,
+def children_at(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, base: Nat, +n: Nat,
   key: Catalog.Key, fuel: Nat, cursor: Sweep.Cursor, reversed: +List<Bool>, whole: Mass) -> Outcome<Fork>:
-  +left = Wide.mass(n,cursor)
-  split_at(Digits.radix(),whole,left,query(~count,key,Con{False{},reversed},fuel,Digits.is_zero(left)))
+  +left = weight(n,cursor)
+  split_at(base,whole,left,query(~count,key,Con{False{},reversed},fuel,Digits.is_zero(left)))
 
-def descend(-D: Data, +n: Nat, +cursor: Sweep.Cursor, +reversed: +List<Bool>, +bit: Bool, fork: Fork,
-  visit: Cursor -> Digits.Number -> Outcome<D>) -> Outcome<D>:
+def rank_fork(+base: Nat, n: Nat, cursor: Sweep.Cursor, reversed: +List<Bool>, bit: Bool, fork: Fork, offset: Digits.Number,
+  visit: Cursor -> Digits.Number -> Outcome<Digits.Number>) -> Outcome<Digits.Number>:
   match bit fork:
     case False{} Fork{zero,_}:
-      visit(Cursor{Sweep.step(n,cursor,False{}),Con{False{},reversed},zero},Digits.NumberZero{})
-    case True{} Fork{+zero,one}:
-      visit(Cursor{Sweep.step(n,cursor,True{}),Con{True{},reversed},one},kept(Digits.radix(),zero))
+      visit(Cursor{Sweep.step(n,cursor,False{}),Con{False{},reversed},zero},offset)
+    case True{} Fork{left,one}:
+      visit(Cursor{Sweep.step(n,cursor,True{}),Con{True{},reversed},one},Digits.add_at(base,offset,kept(base,left)))
 
-def rank(~count: Counter(), +n: Nat, +key: Catalog.Key, +fuel: Nat,
-  cursor: Cursor, word: Word(n), +offset: Digits.Number) -> Outcome<Digits.Number>:
+def rank_at(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +key: Catalog.Key, +fuel: Nat,
+  cursor: Cursor, word: Word(n), offset: Digits.Number) -> Outcome<Digits.Number>:
   match n cursor word:
     case m Cursor{structural,_,Mass{_,Digits.NumberZero{}}} board:
-      lift(Digits.Number,Wide.offset_at(Digits.radix(),offset,Wide.rank(m,structural,board)))
+      lift(Digits.Number,Wide.offset_at(base,offset,Wide.rank_at(~weight,base,m,structural,board)))
     case 0n _ WNil{}: Missing{}
-    case 1n++k Cursor{+structural,+reversed,+mass} WCon{+bit,tail}:
-      bind(Fork,Digits.Number,children(~count,k,key,fuel,Sweep.step(k,structural,False{}),reversed,mass),
-        +fork => descend(Digits.Number,k,structural,reversed,bit,fork,
-          next => skip => rank(~count,k,key,fuel,next,tail,Digits.add(offset,skip))))
+    case 1n++k Cursor{+structural,+reversed,+mass} WCon{bit,tail}:
+      bind(Fork,Digits.Number,children_at(~count,~weight,base,k,key,fuel,Sweep.step(k,structural,False{}),reversed,mass),
+        +fork => rank_fork(base,k,structural,reversed,bit,fork,offset,
+          next => amount => rank_at(~count,~weight,base,k,key,fuel,next,tail,amount)))
 
 def prepend(-n: Nat, bit: Bool, word: Outcome<Word(n)>) -> Outcome<Word(1n+n)>:
   bind(Word(n),Word(1n+n),word,+tail => Found{WCon{bit,tail}})
 
-def route(+id: Digits.Number, +fork: Fork) -> Bool:
-  Fork{zero,_} = fork
-  Bool.not(Digits.lt(id,kept(Digits.radix(),zero)))
+def choose_branch(-n: Nat, base: Nat, inside: Bool, id: Digits.Number, left: Digits.Number,
+  zero: Digits.Number -> Outcome<Word(n)>, one: Digits.Number -> Outcome<Word(n)>) -> Outcome<Word(1n+n)>:
+  match inside:
+    case True{}: prepend(n,False{},zero(id))
+    case False{}: prepend(n,True{},one(Digits.subtract_at(base,id,left,0n)))
 
-def select(~count: Counter(), +n: Nat, +key: Catalog.Key, +fuel: Nat,
-  cursor: Cursor, +id: Digits.Number) -> Outcome<Word(n)>:
+def choose_at(-n: Nat, base: Nat, +id: Digits.Number, +left: Digits.Number,
+  zero: Digits.Number -> Outcome<Word(n)>, one: Digits.Number -> Outcome<Word(n)>) -> Outcome<Word(1n+n)>:
+  choose_branch(n,base,Digits.lt(id,left),id,left,zero,one)
+
+def select_fork(-n: Nat, +base: Nat, id: Digits.Number, fork: Fork,
+  zero: Mass -> Digits.Number -> Outcome<Word(n)>, one: Mass -> Digits.Number -> Outcome<Word(n)>) -> Outcome<Word(1n+n)>:
+  Fork{+l,r} = fork
+  choose_at(n,base,id,kept(base,l),zero(l),one(r))
+
+def select_at(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +key: Catalog.Key,
+  +fuel: Nat, cursor: Cursor, id: Digits.Number) -> Outcome<Word(n)>:
   match n cursor:
     case m Cursor{structural,_,Mass{_,Digits.NumberZero{}}}:
-      lift(Word(m),Wide.select(m,structural,id))
+      lift(Word(m),Wide.select_at(~weight,base,m,structural,id))
     case 0n _: Missing{}
     case 1n++k Cursor{+structural,+reversed,+mass}:
-      bind(Fork,Word(1n+k),children(~count,k,key,fuel,Sweep.step(k,structural,False{}),reversed,mass),
-        +fork =>
-          +bit = route(id,fork)
-          prepend(k,bit,descend(Word(k),k,structural,reversed,bit,fork,
-            next => skip => select(~count,k,key,fuel,next,Digits.subtract(id,skip,0n)))))
+      +zero = Sweep.step(k,structural,False{})
+      bind(Fork,Word(1n+k),children_at(~count,~weight,base,k,key,fuel,zero,reversed,mass),
+        +fork => select_fork(k,base,id,fork,
+          parts => i => select_at(~count,~weight,base,k,key,fuel,Cursor{zero,Con{False{},reversed},parts},i),
+          parts => i => select_at(~count,~weight,base,k,key,fuel,
+            Cursor{Sweep.step(k,structural,True{}),Con{True{},reversed},parts},i)))
 
-def encode_with(~count: Counter(), +n: Nat, plan: Plan<n>, word: Word(n)) -> Outcome<Digits.Number>:
+def encode_with_at(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, base: Nat, n: Nat, plan: Plan<n>,
+  word: Word(n)) -> Outcome<Digits.Number>:
   Plan{key,fuel,root} = plan
-  rank(~count,n,key,fuel,root,word,Digits.NumberZero{})
+  rank_at(~count,~weight,base,n,key,fuel,root,word,Digits.NumberZero{})
+
+def encode_with(~count: Counter(), n: Nat, plan: Plan<n>, word: Word(n)) -> Outcome<Digits.Number>:
+  encode_with_at(~count,~Wide.mass,Digits.radix(),n,plan,word)
 
 def encode(n: Nat, plan: Plan<n>, word: Word(n)) -> Outcome<Digits.Number>:
   encode_with(~Bound.exact,n,plan,word)
 
-def decode_if(~count: Counter(), +n: Nat, plan: Plan<n>, id: Digits.Number, allowed: Bool) -> Outcome<Word(n)>:
+def decode_at_if(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, base: Nat, n: Nat,
+  plan: Plan<n>, id: Digits.Number, allowed: Bool) -> Outcome<Word(n)>:
   match plan allowed:
     case _ False{}: Missing{}
-    case Plan{key,fuel,root} True{}: select(~count,n,key,fuel,root,id)
+    case Plan{key,fuel,root} True{}: select_at(~count,~weight,base,n,key,fuel,root,id)
 
-def decode_with(~count: Counter(), +n: Nat, +plan: Plan<n>, +id: Digits.Number) -> Outcome<Word(n)>:
-  decode_if(~count,n,plan,id,Bool.and(Digits.canonical(id),Digits.lt(id,capacity(n,plan))))
+def decode_with_at(~count: Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat,
+  +plan: Plan<n>, +id: Digits.Number) -> Outcome<Word(n)>:
+  decode_at_if(~count,~weight,base,n,plan,id,
+    Bool.and(Digits.valid_through_at(base,11n,id),Digits.lt(id,capacity_at(base,n,plan))))
+
+def decode_with(~count: Counter(), n: Nat, plan: Plan<n>, id: Digits.Number) -> Outcome<Word(n)>:
+  decode_with_at(~count,~Wide.mass,Digits.radix(),n,plan,id)
 
 def decode(n: Nat, plan: Plan<n>, id: Digits.Number) -> Outcome<Word(n)>:
   decode_with(~Bound.exact,n,plan,id)

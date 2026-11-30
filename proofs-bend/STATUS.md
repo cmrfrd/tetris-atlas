@@ -1511,6 +1511,64 @@ cover the capped-history premise.
     `artifacts/codec/roof-dense/`. All 94 ordinary checks, both
     negative controls, and both roof native targets passed.
 
+99. Check the complete native encoder and decoder against the
+    same retained reference. The two walks share a recursive
+    interval and leaf invariant. The fork proof derives the branch
+    decision and retained weight from an exact zero-child receipt
+    and canonical parent counts. It takes evidence for both child
+    walks. The decoder proof covers every canonical ID, including
+    IDs outside the public capacity. The encoder proof covers both
+    missing words and the numeric value of each returned ID.
+
+    The native code skips subtracting a zero offset when selecting
+    the zero child and skips adding zero when ranking that child.
+    Four runs on each side of the eight-column benchmark had
+    overlapping timings (176–180 ms for each six-board batch)
+    and at most 2.27 MiB maximum RSS. Recounting prefixes remains
+    the dominant cost on that workload. In isolated scratch
+    checks, changing the selected right bit or dropping the
+    right child's rank offset failed the relevant proof.
+
+    The exhaustive native fixture fixed 186 bits and compared all
+    16,384 completions to the direct catalog and roof predicates.
+    It checked rejection for every omitted suffix, and both the
+    expected consecutive rank and the decoded word for each of the
+    2,036 retained suffixes. The reported capacity was 2,036,
+    with zero disagreements in 12.85 s wall and 1.97 MiB maximum
+    RSS. Run `make codec-roof-dense-exhaustive`. Native receipts
+    are in `artifacts/codec/roof-dense/` under `walk-*.log`.
+
+    At seven fixed columns, a separate six-board probe took
+    134 ms to prepare, 3.62 s each to encode and decode, and
+    18.31 MiB maximum RSS. The structural probe took 2 ms, 25 ms,
+    and 43 ms, respectively. Prefix counting remains the cost
+    center as fewer columns are fixed.
+
+    A scratch Bend law checks that the adaptive counter gives zero
+    exclusions at prefix `0000` for every hole cap and fuel at
+    10×20. The prefix means the first column is shorter than
+    17 and occupies the first contiguous ID interval. At hole
+    cap 85, the structural counter puts 8.6318203% of the whole
+    structural ID space in this interval. The two counts used
+    0.24 s user CPU at 1.97 MiB maximum RSS. Both interval
+    endpoints decoded to the same boards as the full structural
+    codec and re-encoded to their original IDs. The three queries
+    per endpoint took 33.92 s total user CPU at 2.42 MiB maximum
+    RSS. This is a candidate shortcut for leading full-root IDs.
+    The measurements and scratch law are retained with the other
+    native receipts.
+
+    The full retry passed all 96 ordinary checks and both negative
+    controls. An unchanged cap-rank proof hit the CPU limit on the
+    first suite and passed on its standalone retry. The two roof
+    native targets and exhaustive audit passed. Independent kernel
+    verification requires the unavailable Lean 4.34.0.
+
+    These laws need corresponding prefix counts and terminal
+    decisions for the actual plan. Universal native counter
+    correspondence and an eleven-digit bound on encoder output
+    remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

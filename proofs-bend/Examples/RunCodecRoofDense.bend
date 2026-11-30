@@ -1,6 +1,9 @@
 import Base
+import ../Tetris/Cells.bend as Cells
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRowSweep.bend as Sweep
@@ -147,12 +150,43 @@ def run_bench(+n: Nat, columns: Nat, fuel: Nat, roof: Bool, boards: +List<Word(n
         +root : Sweep.Cursor = cursor(columns)
         bench_wide(n,start,root,Wide.mass(n,root),boards)
 
+def audit_word(keep: Bool, +plan: Dense.Plan<14n>, +word: Word(14n), +id: Digits.Number, rank: Dense.Outcome<Digits.Number>) -> Bool:
+  match keep rank:
+    case False{} Dense.Missing{}: True{}
+    case True{} Dense.Found{actual}:
+      Bool.and(Cmp.is_eq(Digits.cmp(actual,id)),Nat.is_eq(matches(14n,word,Dense.decode(14n,plan,id)),1n))
+    case _ _: False{}
+
+def audit(+plan: Dense.Plan<14n>, left: Nat, +last: Nat, +rank: Nat, +failed: Nat) -> IO(Unit):
+  match left:
+    case 0n:
+      do IO<Unit>:
+        Check.check("exhaustive_retained",Nat.show(rank),"2036")
+        Check.check("exhaustive_capacity",Digits.show(Dense.capacity(14n,plan)),Nat.show(rank))
+        Check.check("exhaustive_failures",Nat.show(failed),"0")
+    case 1n+k:
+      +mask = U32.from_nat(last)
+      +board = Fixture.sample(mask)
+      +keep = Bool.and(Catalog.accepts_stats(10n,85n,Catalog.measure(Cells.columns(board))),Bool.not(Roof.excluded(board)))
+      +word = Bits.prepend_column(14n,0n,mask,WNil{})
+      +ok = audit_word(keep,plan,word,Digits.single(rank),Dense.encode(14n,plan,word))
+      audit(plan,k,1n+last,Nat.add(rank,Bool.pick(Nat,keep,1n,0n)),Nat.add(failed,Bool.pick(Nat,ok,0n,1n)))
+
+# This prefix spans two distinct terminal roof decisions. Scan every last
+# column in increasing order, using the physical filter and structural rule.
+def audit_plan(plan: Dense.Outcome<Dense.Plan<14n>>) -> IO(Unit):
+  match plan:
+    case Dense.Found{ready}: audit(ready,16384n,114688n,0n,0n)
+    case _: IO.die(Unit,1,"Exhaustive dense codec setup failed")
+
 def dispatch(args: List<String>, +boards: +List<Word(20n)>) -> IO(Unit):
   match args:
     case Con{_,Con{"roof",Nil{}}}: run_bench(20n,9n,240n,True{},boards)
     case Con{_,Con{"structural",Nil{}}}: run_bench(20n,9n,240n,False{},boards)
     case Con{_,Con{"roof-eight",Nil{}}}: run_bench(40n,8n,57600n,True{},extend(boards))
     case Con{_,Con{"structural-eight",Nil{}}}: run_bench(40n,8n,57600n,False{},extend(boards))
+    case Con{_,Con{"exhaustive",Nil{}}}:
+      audit_plan(Dense.focus(14n,Fixture.key(),List.take(&2,Bool,Fixture.front(10n,114688),186n),240n))
     case _:
       do IO<Unit>:
         Check.check("root_deferred",missing_count(Dense.focus(20n,Fixture.key(),Fixture.front(9n,89983),0n)),"deferred")
