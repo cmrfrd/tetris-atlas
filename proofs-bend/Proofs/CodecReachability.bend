@@ -411,6 +411,47 @@ def Laws.codec_no_escape_scan_backward_closed(excluded, no_escape):
     scanner_closed_step(~excluded, ~no_escape, parent, piece, rotation, column, next, lines,
       normalized, live, bag, packed, replay, in_family)
 
+def pair_right_true(+left: Bool, +right: Bool,
+  left_false: {left == False{} : Bool}, member: {Bool.or(left, right) == True{} : Bool}) ->
+  {right == True{} : Bool}:
+  match left:
+    case True{}: Empty.absurd({right == True{} : Bool}, A.false_true(Equal.sym(Bool, True{}, False{}, left_false)))
+    case False{}: member
+
+def pair_test_choose(~left: G.Board, ~right: G.Board, ~test: G.Board -> Bool, +child: G.Board,
+  +left_same: Bool, left_matches: {E.board_same(child, left) == left_same : Bool},
+  member: {Bool.or(left_same, E.board_same(child, right)) == True{} : Bool},
+  left_missing: {test(left) == False{} : Bool},
+  right_missing: {test(right) == False{} : Bool}) ->
+  {test(child) == False{} : Bool}:
+  match left_same:
+    case True{}:
+      +same_flag = Equal.trans(Bool, E.board_same(child, left), left_same, True{}, left_matches, {==})
+      +same = Eq.board_sound(child, left, same_flag)
+      +test_same = Equal.cong(G.Board, Bool, test, child, left, same)
+      Equal.trans(Bool, test(child), test(left), False{}, test_same, left_missing)
+    case False{}:
+      +right_same = pair_right_true(left_same, E.board_same(child, right), {==}, member)
+      +same = Eq.board_sound(child, right, right_same)
+      +test_same = Equal.cong(G.Board, Bool, test, child, right, same)
+      Equal.trans(Bool, test(child), test(right), False{}, test_same, right_missing)
+
+def pair_test_member(~left: G.Board, ~right: G.Board, ~test: G.Board -> Bool, +child: G.Board,
+  member: {Reach.pair_member(left, right, child) == True{} : Bool},
+  left_missing: {test(left) == False{} : Bool},
+  right_missing: {test(right) == False{} : Bool}) ->
+  {test(child) == False{} : Bool}:
+  match child:
+    case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
+      +board = {G.Board{a, b, c, d, e, f, g, h, i, j} : G.Board}
+      +left_same = E.board_same(board, left)
+      pair_test_choose(~left, ~right, ~test, child, left_same, {==}, member, left_missing, right_missing)
+
+def Laws.codec_two_board_pair_scan_reduction(left, right, left_missing, right_missing):
+  child => member => pair_test_member(~left, ~right,
+        ~(target => Reach.scan_where(~Laws.escaping_parent(~Laws.pair_family(left, right)), 20n, target, G.pieces())),
+    child, member, left_missing, right_missing)
+
 def outside_history(~excluded: G.Board -> Bool, ~closed: Laws.BackwardClosed(~excluded),
   +records: +List<H.PlayRecord>, +start: G.State, +end: G.State,
   +normalized: {G.full_rows(S.state_board(start)) == 0 : U32},

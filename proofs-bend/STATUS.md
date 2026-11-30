@@ -263,6 +263,14 @@ cover the capped-history premise.
     independent statement review confirmed the mask premises. The
     link to the actual top row after a game clear is a separate step.
 
+17. Reduce the escape obligation for any two-board family to one scan
+    per named member. The checked [example](Examples/CodecReachability.bend)
+    starts with the audited cap-gap board and adds an O drop at
+    columns 4 and 5. Bend checks the exact replay and the empty seed.
+    Both native escape scans return false and the ordinary scan finds
+    a parent for the board with the O. The native scans supply the
+    example's two premises separately from ordinary proof checking.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

@@ -83,7 +83,7 @@ def BackwardClosed(~excluded: G.Board -> Bool) -> Type:
   {excluded(S.state_board(parent)) == True{} : Bool}
 
 def escaping_parent(~excluded: G.Board -> Bool, +target: G.Board, +parent: G.Board) -> Bool:
-  Bool.not(excluded(parent))
+  Reach.escaping_parent(~excluded, target, parent)
 
 # For every target board in the family, the full-height scan finds no parent outside it.
 def NoEscapingPredecessors(~excluded: G.Board -> Bool) -> Type:
@@ -91,12 +91,24 @@ def NoEscapingPredecessors(~excluded: G.Board -> Bool) -> Type:
   @in_family: {excluded(child) == True{} : Bool} ->
   {Reach.scan_where(~escaping_parent(~excluded), 20n, child, G.pieces()) == False{} : Bool}
 
+def pair_family(~left: G.Board, ~right: G.Board) -> G.Board -> Bool:
+  board => Reach.pair_member(left, right, board)
+
 # Guarantees: if every excluded child has no scanned parent outside the family, the family is backward-closed under admitted plays.
 # Why it matters: a generic scan exclusion can discharge the predecessor-closure premise of history avoidance.
 law codec_no_escape_scan_backward_closed:
   for ~excluded: G.Board -> Bool
   for ~no_escape: NoEscapingPredecessors(~excluded)
   BackwardClosed(~excluded)
+
+# Guarantees: two scan-negative facts establish no escaping predecessor for an exact two-board pair predicate.
+# Why it matters: this generic reducer turns a universal family premise into exhaustive checks of its named members.
+law codec_two_board_pair_scan_reduction:
+  for ~left: G.Board
+  for ~right: G.Board
+  for base_missing: {Reach.scan_where(~escaping_parent(~pair_family(left, right)), 20n, left, G.pieces()) == False{} : Bool}
+  for right_missing: {Reach.scan_where(~escaping_parent(~pair_family(left, right)), 20n, right, G.pieces()) == False{} : Bool}
+  NoEscapingPredecessors(~pair_family(left, right))
 
 # Guarantees: if the empty board lies outside a backward-closed family, every board reached from it lies outside the family.
 # Why it matters: a board can be impossible even when it has legal local predecessors inside the same family.

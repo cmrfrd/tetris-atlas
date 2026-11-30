@@ -133,6 +133,7 @@ codec-reachability:
 	./scripts/bend Examples/RunCodecReachability.bend -o ../artifacts/codec/reachability/sample
 	(ulimit -t 10 && ../artifacts/codec/reachability/sample controls)
 	(ulimit -t 10 && ../artifacts/codec/reachability/sample full-control)
+	(ulimit -t 10 && ../artifacts/codec/reachability/sample pair-control)
 
 codec-cap-gap:
 	mkdir -p ../artifacts/codec/cap-gap

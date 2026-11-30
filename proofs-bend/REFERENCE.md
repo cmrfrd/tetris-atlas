@@ -320,7 +320,11 @@ escape scan for every member of a supplied family. It converts that
 premise into backward closure for normalized, live, packed parents
 with valid bag masks. Combined with an empty board outside the family,
 `codec_game_history_avoids_closed_family` then rules out reaching that
-family from a new game.
+family from a new game. For a pair of named boards,
+`codec_two_board_pair_scan_reduction` reduces the premise to the two
+endpoint scans. The native pair control replays an O drop between its
+members and finds no outside parent for either. The ordinary check
+covers the exact replay and the conditional reduction.
 
 The larger candidate pattern has two nonadjacent height-20 columns, one
 solid and one with two holes. The highest hole is at row `y` in 16–18.

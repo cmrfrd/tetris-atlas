@@ -41,6 +41,15 @@ type MoveQuery is Data:
 def all_parents(+target: G.Board, +parent: G.Board) -> Bool:
   True{}
 
+def pair_member(+left: G.Board, +right: G.Board, board: G.Board) -> Bool:
+  match board:
+    case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
+      Bool.or(E.board_same(G.Board{a, b, c, d, e, f, g, h, i, j}, left),
+        E.board_same(G.Board{a, b, c, d, e, f, g, h, i, j}, right))
+
+def escaping_parent(~excluded: G.Board -> Bool, +target: G.Board, +parent: G.Board) -> Bool:
+  Bool.not(excluded(parent))
+
 def keep_hit(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, child: G.Board, parent: G.Board, hit: Bool) -> Bool:
   match hit:
     case False{}: False{}

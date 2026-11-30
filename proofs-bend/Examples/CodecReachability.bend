@@ -2,6 +2,7 @@ import Base
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecReachability.bend as Reach
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as S
@@ -24,6 +25,23 @@ def full_key() -> Catalog.Key:
 # Two separated caps. The left column is solid and the right has two holes.
 def full_target() -> G.Board:
   G.Board{1048575, 0, 786429, 0, 0, 0, 0, 0, 0, 0}
+
+# The board after a legal floor O drop in columns 4 and 5 of full_target.
+# The native control checks this literal against the actual draw/play replay.
+def full_target_o_lift() -> G.Board:
+  G.Board{1048575, 0, 786429, 0, 3, 3, 0, 0, 0, 0}
+
+def full_target_pair_family(board: G.Board) -> Bool:
+  Reach.pair_member(full_target(), full_target_o_lift(), board)
+
+def full_target_pair_empty() -> {full_target_pair_family(G.empty()) == False{} : Bool}:
+  {==}
+
+# Actual draw and O replay, with the four added cells represented by two low-row bits.
+def full_target_o_replay() ->
+  {S.play_draw(G.draw(G.State{full_target(), 127}, G.O{}), G.R0{}, 4n) ==
+    G.Played{G.State{full_target_o_lift(), 126}, 0n} : G.Outcome}:
+  {==}
 
 def prepend_column(rows: Nat, +rest: Nat, +column: U32, suffix: Word(rest)) -> Word(Nat.add(rows, rest)):
   match rows:

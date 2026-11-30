@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/BoardCodec.bend as C
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRowSweepWide.bend as Wide
@@ -7,6 +8,7 @@ import ../Tetris/CodecMemo.bend as Memo
 import ../Tetris/CodecReachability.bend as Reach
 import ../Tetris/Equality.bend as E
 import ../Tetris/Game.bend as G
+import ../Tetris/State.bend as S
 import ./RunCodecMemo.bend as Probe
 import ./CodecArithmetic.bend as Compare
 import ./CodecReachability.bend as Control
@@ -145,9 +147,42 @@ def full_control(plan: Maybe<&2, Wide.Codec<Control.full_key()>>) -> IO(Unit):
     case None{}: IO.die(Unit, 1, "Full-height control codec did not compile")
     case Some{+prepared}: full_id(prepared, Wide.encode(Control.full_key(), prepared, Control.full_word()))
 
+def pair_replay_ok(+outcome: G.Outcome, +lifted: G.Board) -> Bool:
+  match outcome:
+    case G.Played{G.State{board, remaining}, lines}:
+      Bool.and(E.board_same(board, lifted),
+        Bool.and(U32.is_eq(remaining, 126), Nat.is_eq(lines, 0n)))
+    case _: False{}
+
+def reject_pair_parent(+target: G.Board, +parent: G.Board) -> Bool:
+  Reach.escaping_parent(~Control.full_target_pair_family, target, parent)
+
+def pair_control_ok() -> Bool:
+  +base = Control.full_target()
+  +lifted = Control.full_target_o_lift()
+  +empty_in_pair = Control.full_target_pair_family(G.empty())
+  +base_escape = Reach.scan_where(~reject_pair_parent, 20n, base, G.pieces())
+  +lifted_escape = Reach.scan_where(~reject_pair_parent, 20n, lifted, G.pieces())
+  +ordinary_lift = Reach.scan(20n, lifted, G.pieces())
+  +four_added = Nat.is_eq(Nat.sub(Cells.total(lifted), Cells.total(base)), 4n)
+  +replay = pair_replay_ok(S.play_draw(G.draw(G.State{base, 127}, G.O{}), G.R0{}, 4n), lifted)
+  Bool.and(Bool.not(empty_in_pair), Bool.and(Bool.not(base_escape),
+    Bool.and(Bool.not(lifted_escape), Bool.and(ordinary_lift, Bool.and(four_added, replay)))))
+
+def pair_control_result(ok: Bool) -> IO(Unit):
+  match ok:
+    case True{}:
+      IO.print("Both escape scans returned false. Empty lies outside the pair. The O replay and ordinary predecessor scan passed.")
+    case False{}:
+      IO.die(Unit, 1, "Two-board pair scan control failed")
+
+def pair_control() -> IO(Unit):
+  pair_control_result(pair_control_ok())
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{"full-control", rest}}: full_control(Wide.compile(Control.full_key()))
+    case Con{exe, Con{"pair-control", rest}}: pair_control()
     case Con{exe, Con{"controls", rest}}: controls(word_board(control_word()))
     case Con{exe, Con{"smoke", rest}}: measure(Memo.build(Probe.fixture(2n)), 64n)
     case _: measure(Memo.build(Probe.fixture(2n)), 4096n)
