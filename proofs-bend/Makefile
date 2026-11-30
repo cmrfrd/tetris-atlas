@@ -1,7 +1,7 @@
-.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored codec-row-sweep codec-row-sweep-wide codec-reachability codec-cap-gap codec-height-count
+.PHONY: bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored codec-row-sweep codec-row-sweep-wide codec-reachability codec-cap-gap codec-height-count codec-cap-prefix
 
 ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerification.bend \
-          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Proofs/CodecMass.bend Proofs/CodecPacked.bend Proofs/CodecImageCheck.bend Proofs/CodecWide.bend Proofs/CodecFactored.bend Proofs/CodecConvolution.bend Proofs/CodecFactorOrder.bend Proofs/CodecCap.bend Proofs/CodecCacheDomain.bend Proofs/CodecBinomial.bend Proofs/CodecRowSweep.bend Proofs/CodecDigits.bend Proofs/CodecFreeRows.bend Proofs/CodecHoleBound.bend Proofs/CodecPrefixCharge.bend Proofs/CodecReachability.bend Proofs/CodecCapGap.bend Proofs/CodecDifference.bend Examples/RunCodecReachability.bend Examples/RunCodecCapGapWide.bend Examples/RunCodecHeightCount.bend Examples/ALL.bend
+          Proofs/Value.bend Proofs/Linear.bend Proofs/Markov.bend Proofs/Process.bend Proofs/Choice.bend Proofs/CodecCatalog.bend Proofs/CodecHoleFree.bend Proofs/CodecResidual.bend Proofs/CodecArithmetic.bend Proofs/CodecModular.bend Proofs/CodecMass.bend Proofs/CodecPacked.bend Proofs/CodecImageCheck.bend Proofs/CodecWide.bend Proofs/CodecFactored.bend Proofs/CodecConvolution.bend Proofs/CodecFactorOrder.bend Proofs/CodecCap.bend Proofs/CodecCacheDomain.bend Proofs/CodecBinomial.bend Proofs/CodecRowSweep.bend Proofs/CodecDigits.bend Proofs/CodecFreeRows.bend Proofs/CodecHoleBound.bend Proofs/CodecPrefixCharge.bend Proofs/CodecReachability.bend Proofs/CodecCapGap.bend Proofs/CodecDifference.bend Examples/RunCodecReachability.bend Examples/RunCodecCapGapWide.bend Examples/RunCodecHeightCount.bend Examples/RunCodecCapPrefix.bend Examples/ALL.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -144,6 +144,11 @@ codec-height-count:
 	mkdir -p ../artifacts/codec/height-count
 	./scripts/bend Examples/RunCodecHeightCount.bend -o ../artifacts/codec/height-count/check
 	(ulimit -t 10 && ../artifacts/codec/height-count/check)
+
+codec-cap-prefix:
+	mkdir -p ../artifacts/codec/cap-prefix
+	./scripts/bend Examples/RunCodecCapPrefix.bend -o ../artifacts/codec/cap-prefix/check
+	(ulimit -t 10 && ../artifacts/codec/cap-prefix/check)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

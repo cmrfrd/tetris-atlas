@@ -446,8 +446,8 @@ parity and empty-column counts without saving a suffix chain. The
 [arithmetic laws](Proofs/CodecArithmeticLaws.bend) connect its weights
 to the checked hole-free table. Run `make codec-height-count` for the
 native differential and the three bucket counts. The codec uses the
-smaller audited exclusion while the larger prefix cursor and
-its dense subtraction remain open.
+smaller audited exclusion while the fixed-bucket cursor awaits a
+universal correctness proof and integration with dense subtraction.
 
 `codec_two_cap_geometry_backward_closed` proves that the broader
 geometry is closed under full-height predecessors. Its fixed positions
@@ -504,7 +504,12 @@ prefix. The checked `codec_cap_gap_fixed_y_top_bit_partition_exact`
 takes both continuation weights from the existing role-aware
 height count. In a 20-row column, the cap's top one leaves
 `18 - y` forced rows above the role bit. The native runner checks
-all three buckets. A full candidate prefix cursor remains open.
+all three buckets. [CodecCapPrefix](Tetris/CodecCapPrefix.bend)
+threads those states through whole-board prefixes in the codec's
+top-first column order. Run `make codec-cap-prefix` to compare each
+prefix against explicit mask enumeration on both 4×4 buckets and
+check five paths at 10×20. These checks are finite. The universal
+partition and correspondence with `counted_member` remain open.
 
 ### Shared zero-hole compiler
 

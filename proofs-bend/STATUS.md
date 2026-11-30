@@ -520,6 +520,16 @@ cover the capped-history premise.
     All 35 ordinary checks and both negative controls passed.
     The focused reachability entry checks both cap orientations.
 
+48. Implement a top-down, column-major exclusion cursor for a
+    fixed highest-hole bucket. The native Bend oracle independently
+    tests complete masks and agrees on the count and acceptance at
+    every prefix of both 4×4 buckets, with 6 and 36 matching boards.
+    Full-height controls exercise every split along five paths,
+    including both cap orientations, all three highest-hole rows,
+    and two wrong-bucket rejections. The executable cursor still
+    needs the universal partition and board-predicate proofs. All
+    36 ordinary entries and both negative controls passed.
+
 The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
 Subtracting the whole 7,883,601,840,072-layout candidate would leave
 13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities
