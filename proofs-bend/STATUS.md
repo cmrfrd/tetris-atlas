@@ -2316,6 +2316,24 @@ cover the capped-history premise.
      passed through `make test ENTRIES=Proofs/CodecRoofShiftPreimage.bend`.
      The other 135 entries have the same import closures as stage 125.
 
+127. Prove the native raw histogram's count of accepted words.
+     An observed bin of a perfect histogram receives a deposit
+     exactly when the masked indices agree. For two in-range
+     addresses this is ordinary index equality. The raw count
+     theorem follows the native array through each admitted and
+     rejected branch and preserves its depth. The observed bin
+     gains precisely the scalar recurrence's total, with the
+     initial value carried through arbitrary prefilled arrays.
+     From a fresh allocation the initial value is zero.
+     Dropping the remaining choices from the recurrence failed
+     the proof in a scratch mutation.
+
+     Both new entries, the proof index and both negative controls
+     passed through the focused `make test` run in 3.86 user CPU
+     seconds. Existing check entry imports are unchanged. The
+     native merge scheduler still needs correspondence to the
+     word recurrence.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

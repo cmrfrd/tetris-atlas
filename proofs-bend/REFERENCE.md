@@ -553,7 +553,17 @@ The [upper deposit laws](Proofs/CodecRoofUpperLaws.bend) bound all
 240 native upper-byte choices to seven holes per column. They
 follow the actual cursor and verify that an accepted word with up
 to ten bounded choices has an exact in-range hole and parity
-address and deposits one unit in its masked leaf. The [small array laws](Proofs/CodecArrayAddressLaws.bend)
+address and deposits one unit in its masked leaf. The
+[masked deposit law](Proofs/CodecHistogramMaskedLaws.bend) identifies
+the exact equality test for observing an update on a perfect tree,
+including wrapped indices. It reduces to ordinary index equality
+for in-range addresses. The
+[raw word count laws](Proofs/CodecRoofRawCountLaws.bend) prove that
+every read of the actual depth-first upper enumeration gains the
+sum of the accepted raw byte-word completions routed to its bin.
+The proof follows the initialized or prefilled histogram, preserves
+its depth, and adds one per accepted leaf across the whole schedule.
+The [small array laws](Proofs/CodecArrayAddressLaws.bend)
 verify the production depth calculation through 201 slots. A symbolic
 proof covers native mask-and-descent addressing through depth 31,
 including all supported merge depths. An in-range address keeps its
