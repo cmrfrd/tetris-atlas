@@ -1200,6 +1200,34 @@ cover the capped-history premise.
     empty choice list as a leaf failed the split law. The independent
     verdict did not run because Lean 4.34.0 is unavailable.
 
+91. Compile the canonical roof candidates by origin and check
+    each four-column window when its last column arrives. The
+    compiled plan agrees with the original scan at each origin,
+    and any hit allows a branch to stop. Bend verifies that
+    scanning the ten origins gives the original candidate result,
+    that the rolling sequence including the three padded right-wall
+    windows matches it, and that four ceiling states detect exactly
+    a second occupied run. A separate law checks that accumulating
+    only cell parity preserves the upper residue after each column.
+
+    The native upper counter now keeps three columns, the ceiling
+    state, row coverage and intersection, holes, and cell parity.
+    It reproduced the direct fixture and both next-bit counts.
+    A/B/B/A on the 144-bit prefix returned 2,523,148,557,947,938
+    for every run. CPU time was 8.43–8.48 s for the guarded
+    reference and 1.67 s for the rolling counter, with the same
+    1.22 MiB peak memory footprint. At seven complete columns,
+    the rolling counter and the earlier fixed-context cache both
+    returned 34,920,648,410,017,019. The rolling run took 17.21 s
+    CPU with a 1.23 MiB peak, and the cache took 2.70 s CPU with a
+    3.27 MiB peak. Counting still uses the bounded branch traversal.
+    Exact state merging and the empty prefix count remain open.
+
+    All 86 ordinary checks, both standard negative controls and
+    the native probes passed. A scratch mutant that dropped the
+    origin-9 wall check failed the rolling proof. The independent
+    verdict reached the 10 CPU second limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

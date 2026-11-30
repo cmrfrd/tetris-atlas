@@ -454,10 +454,15 @@ the terminal test and exact product value. `make codec-roof-count`
 compares the join against exhaustive 4×4 enumeration and wide
 closed-form counts. The [bounded upper counter](Tetris/CodecRoofUpper.bend)
 interprets a column-major, top-first prefix as fixed masks. It
-visits each compatible tuple of upper bytes, checks the eight-row
-structural gate and the actual roof filter, and groups accepted
-tuples by holes and cell parity. The lower table supplies the
-multiplicity for each group. It returns a deferred result if the
+walks the compatible upper bytes and groups accepted tuples by
+holes and cell parity. The [rolling scan](Tetris/CodecRoofFrontier.bend)
+compiles the original canonical moves by origin. A branch ends as soon
+as a finalized window supplies a roof candidate. The last three windows
+are checked with right-wall padding. The cursor holds only the last three
+columns, the ceiling run state, row coverage and intersection, holes,
+and occupied-cell parity. The [frontier laws](Proofs/CodecRoofFrontierLaws.bend)
+verify exact origin plans, equivalence of the whole rolling scan, and the
+ceiling run test. The lower table supplies the multiplicity for each group. It returns a deferred result if the
 upper Cartesian product exceeds its leaf allowance. The upper
 [partition law](Proofs/CodecRoofUpperLaws.bend) checks that visiting
 sequential groups preserves the native accumulator. A direct

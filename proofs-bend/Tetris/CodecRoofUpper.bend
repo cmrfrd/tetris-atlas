@@ -1,10 +1,11 @@
 # Reference spectrum for the height-17, 10x20 roof exclusion. Enumerate only
 # the upper bytes. A common lower table supplies their completion counts.
 import Base
+import ./Cells.bend as Cells
 import ./CodecCatalog.bend as Catalog
 import ./CodecDigits.bend as Digits
 import ./CodecPacked.bend as Packed
-import ./CodecRoof.bend as Roof
+import ./CodecRoofFrontier.bend as Frontier
 import ./CodecRoofBandCount.bend as Band
 import ./CodecRoofCount.bend as Count
 import ./Game.bend as Game
@@ -73,22 +74,28 @@ def within(options: +List<+List<Byte>>, fuel: Nat) -> Bool:
     case Nil{}: Nat.is_lt(0n, fuel)
     case Con{head, rest}: within(rest, Nat.div(fuel, List.length(&2, Byte, head)))
 
-# The cursor retains the reverse list of upper bytes and upper row coverage.
-# Each counter bucket stores one exact (upper holes, cell parity) frequency.
+# After processing a window only its last three columns can appear again.
+type Tail is Data:
+  Tail{a: U32, b: U32, c: U32}
+
 type Cursor is Data:
-  Cursor{bytes: +List<U32>, common: U32, occupied: U32, holes: Nat, cells: Nat}
+  Cursor{tail: Tail, runs: Frontier.RunState, common: U32, occupied: U32, holes: Nat, cells: Nat}
 
-def join(+cursor: Cursor, byte: Byte) -> Cursor:
-  Cursor{bytes, common, occupied, holes, cells} = cursor
+def window(cursor: Cursor, byte: Byte) -> Game.Window4:
+  Cursor{Tail{a,b,c}, _, _, _, _, _} = cursor
+  Byte{bits, _, _} = byte
+  Game.Window4{a,b,c,U32.shln(bits, 12n)}
+
+def join(cursor: Cursor, byte: Byte) -> Cursor:
+  Cursor{Tail{_,b,c}, runs, common, occupied, holes, cells} = cursor
   Byte{+bits, more_holes, more_cells} = byte
-  Cursor{Con{U32.shln(bits, 12n), bytes}, U32.and(common, bits), U32.or(occupied, bits),
-    Nat.add(holes, more_holes), Nat.add(cells, more_cells)}
+  +column = U32.shln(bits, 12n)
+  Cursor{Tail{b,c,column}, Frontier.mark(runs, Cells.cell(column, 19n)), U32.and(common, bits), U32.or(occupied, bits),
+    Nat.add(holes, more_holes), Nat.mod(Nat.add(cells, more_cells), 2n)}
 
-def upper_board(reversed: +List<U32>) -> Game.Board:
-  match reversed:
-    case Con{j, Con{i, Con{h, Con{g, Con{f, Con{e, Con{d, Con{c, Con{b, Con{a, Nil{}}}}}}}}}}}:
-      Game.Board{a,b,c,d,e,f,g,h,i,j}
-    case _: Game.empty()
+def at_wall(tail: Tail, border: Frontier.Border) -> Bool:
+  Tail{a,b,c} = tail
+  Frontier.wall(Game.Window4{0,a,b,c}, border)
 
 def bucket(+holes: Nat, cells: Nat) -> Nat:
   Nat.add(Nat.mul(holes, 2n), Nat.mod(cells, 2n))
@@ -102,24 +109,39 @@ def add_if(ok: Bool, +slot: U32, counts: Array<Nat>) -> Array<Nat>:
     case False{}: counts
     case True{}: revise(slot, Array.get(Nat, counts, slot))
 
-def complete(cursor: Cursor, cap: Nat, counts: Array<Nat>) -> Array<Nat>:
-  Cursor{bytes, common, occupied, +holes, cells} = cursor
+def complete(cursor: Cursor, cap: Nat, border: Frontier.Border, counts: Array<Nat>) -> Array<Nat>:
+  Cursor{tail, runs, common, occupied, +holes, cells} = cursor
   +rows = Bool.and(U32.is_zero(common), U32.is_eq(occupied, 255))
-  +accept = Bool.and(rows, Bool.and(Nat.is_le(holes, cap), Roof.excluded(upper_board(bytes))))
+  +accept = Bool.and(rows, Bool.and(Nat.is_le(holes, cap),
+    Bool.and(Frontier.separated(runs), Bool.not(at_wall(tail, border)))))
   add_if(accept, U32.from_nat(bucket(holes, cells)), counts)
 
-def head_options(schedule: +List<+List<Byte>>) -> +List<Byte>:
+type Stage is Data:
+  Stage{options: +List<Byte>, shapes: +List<Game.Shape>}
+
+def stages(schedule: +List<+List<Byte>>, plans: +List<+List<Game.Shape>>) -> +List<Stage>:
+  match schedule plans:
+    case Con{options, rest} Con{shapes, later}: Con{Stage{options, shapes}, stages(rest, later)}
+    case _ _: []
+
+def head_options(schedule: +List<Stage>) -> +List<Byte>:
   match schedule:
     case Nil{}: []
-    case Con{head, _}: head
+    case Con{Stage{options, _}, _}: options
 
-def count_words(+schedule: +List<+List<Byte>>, options: +List<Byte>, +cursor: Cursor, +cap: Nat, counts: Array<Nat>) -> Array<Nat>:
+def continue_if(blocked: Bool, counts: Array<Nat>, descend: Array<Nat> -> Array<Nat>) -> Array<Nat>:
+  match blocked:
+    case True{}: counts
+    case False{}: descend(counts)
+
+def count_words(+schedule: +List<Stage>, options: +List<Byte>, +cursor: Cursor, +cap: Nat, +border: Frontier.Border, counts: Array<Nat>) -> Array<Nat>:
   match schedule options:
-    case Nil{} _: complete(cursor, cap, counts)
+    case Nil{} _: complete(cursor, cap, border, counts)
     case Con{_, _} Nil{}: counts
-    case Con{+all, +tail} Con{head, rest}:
-      after = count_words(tail, head_options(tail), join(cursor, head), cap, counts)
-      count_words(Con{all, tail}, rest, cursor, cap, after)
+    case Con{Stage{+all,+shapes}, +tail} Con{+head, rest}:
+      after = continue_if(Frontier.possible(window(cursor, head), shapes), counts,
+        table => count_words(tail, head_options(tail), join(cursor, head), cap, border, table))
+      count_words(Con{Stage{all, shapes}, tail}, rest, cursor, cap, border, after)
 
 def include_term(amount: Nat, +slot: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:
@@ -135,10 +157,16 @@ def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) 
       (counts, amount) = at
       terms(k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(amount, slot, more))
 
-def spectrum(+schedule: +List<+List<Byte>>, +cap: Nat) -> +List<Band.Upper>:
+def frontier_spectrum(schedule: +List<+List<Byte>>, +cap: Nat, plan: Frontier.Plan) -> +List<Band.Upper>:
+  Frontier.Plan{layers, border} = plan
+  +steps = stages(schedule, layers)
   +bound = Nat.mul(2n, 1n+Nat.min(70n, cap))
-  counts = count_words(schedule, head_options(schedule), Cursor{[], 255, 0, 0n, 0n}, cap, Array.new(Nat, Packed.slot_depth(bound), 0n))
+  +initial : Cursor = Cursor{Tail{0,0,0}, Frontier.Leading{}, 255, 0, 0n, 0n}
+  counts = count_words(steps, head_options(steps), initial, cap, border, Array.new(Nat, Packed.slot_depth(bound), 0n))
   terms(Nat.sub(bound, 1n), 0n, Array.get(Nat, counts, 0), [])
+
+def spectrum(schedule: +List<+List<Byte>>, cap: Nat) -> +List<Band.Upper>:
+  frontier_spectrum(schedule, cap, Frontier.compile())
 
 type Receipt is Data:
   Exact{mass: Digits.Number}
