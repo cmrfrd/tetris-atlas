@@ -313,6 +313,13 @@ cover the capped-history premise.
     clear result. The bridge to the accepted draw-and-play outcome
     and its line count remains open.
 
+24. Share the whole-column and ordinary-first height profiles. One
+    structural role match now supplies the ordinary suffix width.
+    The ordinary-first branch adds one height and resets adjacency.
+    The exact product and first-column partition use the same
+    proof specification, removing 46 lines across the three source
+    files. The differential runner and the 10×20 bucket totals agree.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

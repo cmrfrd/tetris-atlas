@@ -99,49 +99,37 @@ def weighted_height_count(+bound: Nat, +cap_choices: Nat, +ordinary_columns: Nat
     case 1n+remaining:
       Nat.mul(cap_choices, height_word_count(bound, ordinary_columns, odd, need_empty))
 
-def height_completion_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
-  +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
+def height_weight_at(+ordinary_prefix_count: Nat, +bound: Nat, +gap_choices: Nat,
+  +columns: Nat, +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
   match columns roles:
     case 0n NeedBoth{}: 0n
     case 1n NeedBoth{}: 0n
     case 2n+remaining NeedBoth{}:
       weighted_height_count(bound, column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
     case 0n NeedSolid{_}: 0n
     case 1n+remaining NeedSolid{_}:
       weighted_height_count(bound, column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
     case 0n NeedGap{_}: 0n
     case 1n+remaining NeedGap{_}:
       weighted_height_count(bound, column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
     case _ Complete{}:
-      weighted_height_count(bound, column_count(columns, roles, gap_choices), columns, odd, need_empty)
+      weighted_height_count(bound, column_count(columns, roles, gap_choices),
+        Nat.add(ordinary_prefix_count, columns), odd, need_empty)
     case _ Rejected{}: 0n
+
+def height_completion_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
+  height_weight_at(0n, bound, gap_choices, columns, roles, odd, need_empty)
 
 # Branch factor when the first whole column is ordinary. Its role placements
 # are chosen among the remaining slots after resetting adjacency, while the
 # bounded height word includes this first ordinary column.
 def ordinary_first_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
   +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
-  match columns roles:
-    case 0n NeedBoth{}: 0n
-    case 1n NeedBoth{}: 0n
-    case 2n+remaining NeedBoth{}:
-      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case 0n NeedSolid{_}: 0n
-    case 1n+remaining NeedSolid{_}:
-      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case 0n NeedGap{_}: 0n
-    case 1n+remaining NeedGap{_}:
-      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case _ Complete{}:
-      weighted_height_count(bound, column_count(columns, empty_column(roles), gap_choices),
-        1n+columns, odd, need_empty)
-    case _ Rejected{}: 0n
+  height_weight_at(1n, bound, gap_choices, columns, empty_column(roles), odd, need_empty)
 
 # For the 10×20 candidate family, only rows y=16,17,18 are in scope. The
 # second hole has y choices below the highest hole, and the other columns use

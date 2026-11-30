@@ -270,6 +270,34 @@ def Laws.codec_cap_gap_weighted_height_count_exact(bound, cap_choices, ordinary_
     case 0n: {==}
     case 1n+remaining: {==}
 
+def height_weight_at_factor_exact(+ordinary_prefix_count: Nat, +bound: Nat, +gap_choices: Nat,
+  +columns: Nat, +roles: Gap.Roles, +odd: Bool, +need_empty: Bool) ->
+  {Gap.height_weight_at(ordinary_prefix_count, bound, gap_choices, columns, roles, odd, need_empty) ==
+    Laws.factorized_height_weight_at(ordinary_prefix_count, bound, gap_choices, columns,
+      roles, odd, need_empty) : Nat}:
+  match columns roles:
+    case 0n Gap.NeedBoth{}: {==}
+    case 1n Gap.NeedBoth{}: {==}
+    case 2n+remaining Gap.NeedBoth{}:
+      Laws.codec_cap_gap_weighted_height_count_exact(bound,
+        Gap.column_count(columns, roles, gap_choices),
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
+    case 0n Gap.NeedSolid{_}: {==}
+    case 1n+remaining Gap.NeedSolid{_}:
+      Laws.codec_cap_gap_weighted_height_count_exact(bound,
+        Gap.column_count(columns, roles, gap_choices),
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
+    case 0n Gap.NeedGap{_}: {==}
+    case 1n+remaining Gap.NeedGap{_}:
+      Laws.codec_cap_gap_weighted_height_count_exact(bound,
+        Gap.column_count(columns, roles, gap_choices),
+        Nat.add(ordinary_prefix_count, remaining), odd, need_empty)
+    case _ Gap.Complete{}:
+      Laws.codec_cap_gap_weighted_height_count_exact(bound,
+        Gap.column_count(columns, roles, gap_choices),
+        Nat.add(ordinary_prefix_count, columns), odd, need_empty)
+    case _ Gap.Rejected{}: {==}
+
 def gap_scale_swap(+a: Nat, +b: Nat, +c: Nat) ->
   {Nat.mul(a, Nat.mul(b, c)) == Nat.mul(b, Nat.mul(a, c)) : Nat}:
   Equal.trans(Nat, Nat.mul(a, Nat.mul(b, c)), Nat.mul(Nat.mul(a, b), c), Nat.mul(b, Nat.mul(a, c)),
@@ -391,51 +419,22 @@ def lifted_completion_split(+bound: Nat, +gap_choices: Nat, +columns: Nat, +role
           Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices), weight), ordinary_factor))))
 
 def Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns, roles, odd, need_empty):
-  match columns roles:
-    case 0n Gap.NeedBoth{}: {==}
-    case 1n Gap.NeedBoth{}: {==}
-    case 2n+remaining Gap.NeedBoth{}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
-    case 0n Gap.NeedSolid{_}: {==}
-    case 1n+remaining Gap.NeedSolid{_}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
-    case 0n Gap.NeedGap{_}: {==}
-    case 1n+remaining Gap.NeedGap{_}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, roles, gap_choices),
-        remaining, odd, need_empty)
-    case _ Gap.Complete{}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, roles, gap_choices), columns, odd, need_empty)
-    case _ Gap.Rejected{}: {==}
+  height_weight_at_factor_exact(0n, bound, gap_choices, columns, roles, odd, need_empty)
 
-def Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns, roles, odd, need_empty):
-  match columns roles:
-    case 0n Gap.NeedBoth{}: {==}
-    case 1n Gap.NeedBoth{}: {==}
-    case 2n+remaining Gap.NeedBoth{}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case 0n Gap.NeedSolid{_}: {==}
-    case 1n+remaining Gap.NeedSolid{_}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case 0n Gap.NeedGap{_}: {==}
-    case 1n+remaining Gap.NeedGap{_}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
-        1n+remaining, odd, need_empty)
-    case _ Gap.Complete{}:
-      Laws.codec_cap_gap_weighted_height_count_exact(bound,
-        Gap.column_count(columns, Gap.empty_column(roles), gap_choices),
-        1n+columns, odd, need_empty)
-    case _ Gap.Rejected{}: {==}
+def ordinary_first_factor_from_prefix(+bound: Nat, +gap_choices: Nat, +columns: Nat,
+  +roles: Gap.Roles, +odd: Bool, +need_empty: Bool, weight: Nat,
+  profile_exact: {Laws.factorized_height_weight_at(1n, bound, gap_choices, columns,
+    Gap.empty_column(roles), odd, need_empty) ==
+    Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices), weight) : Nat}) ->
+  {Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty) ==
+    Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices), weight) : Nat}:
+  +prefix_factor = height_weight_at_factor_exact(1n, bound, gap_choices, columns,
+    Gap.empty_column(roles), odd, need_empty)
+  Equal.trans(Nat, Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty),
+    Laws.factorized_height_weight_at(1n, bound, gap_choices, columns,
+      Gap.empty_column(roles), odd, need_empty),
+    Nat.mul(Gap.column_count(columns, Gap.empty_column(roles), gap_choices), weight),
+    prefix_factor, profile_exact)
 
 def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, columns, roles, odd, need_empty):
   match columns roles:
@@ -452,8 +451,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.NeedGap{True{}}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.NeedSolid{True{}}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.NeedBoth{}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.NeedBoth{}, odd, need_empty, weight, {==}))
     case 0n Gap.NeedSolid{False{}}:
       +weight = Gap.height_word_count(bound, 0n, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedSolid{False{}}, odd, need_empty, weight,
@@ -463,8 +462,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Complete{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, 0n,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, 0n,
-          Gap.NeedSolid{False{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, 0n,
+          Gap.NeedSolid{False{}}, odd, need_empty, weight, {==}))
     case 0n Gap.NeedSolid{True{}}:
       +weight = Gap.height_word_count(bound, 0n, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedSolid{True{}}, odd, need_empty, weight,
@@ -474,8 +473,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, 0n,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, 0n,
-          Gap.NeedSolid{True{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, 0n,
+          Gap.NeedSolid{True{}}, odd, need_empty, weight, {==}))
     case 1n+remaining Gap.NeedSolid{False{}}:
       +weight = Gap.height_word_count(bound, 1n+remaining, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedSolid{False{}}, odd, need_empty, weight,
@@ -485,8 +484,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Complete{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.NeedSolid{False{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.NeedSolid{False{}}, odd, need_empty, weight, {==}))
     case 1n+remaining Gap.NeedSolid{True{}}:
       +weight = Gap.height_word_count(bound, 1n+remaining, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedSolid{True{}}, odd, need_empty, weight,
@@ -496,8 +495,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.NeedSolid{True{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.NeedSolid{True{}}, odd, need_empty, weight, {==}))
     case 0n Gap.NeedGap{False{}}:
       +weight = Gap.height_word_count(bound, 0n, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedGap{False{}}, odd, need_empty, weight,
@@ -507,8 +506,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, 0n,
           Gap.Complete{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, 0n,
-          Gap.NeedGap{False{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, 0n,
+          Gap.NeedGap{False{}}, odd, need_empty, weight, {==}))
     case 0n Gap.NeedGap{True{}}:
       +weight = Gap.height_word_count(bound, 0n, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedGap{True{}}, odd, need_empty, weight,
@@ -518,8 +517,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, 0n,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, 0n,
-          Gap.NeedGap{True{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, 0n,
+          Gap.NeedGap{True{}}, odd, need_empty, weight, {==}))
     case 1n+remaining Gap.NeedGap{False{}}:
       +weight = Gap.height_word_count(bound, 1n+remaining, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedGap{False{}}, odd, need_empty, weight,
@@ -529,8 +528,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Complete{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.NeedGap{False{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.NeedGap{False{}}, odd, need_empty, weight, {==}))
     case 1n+remaining Gap.NeedGap{True{}}:
       +weight = Gap.height_word_count(bound, 1n+remaining, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.NeedGap{True{}}, odd, need_empty, weight,
@@ -540,8 +539,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.NeedGap{True{}}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.NeedGap{True{}}, odd, need_empty, weight, {==}))
     case _ Gap.Complete{}:
       +weight = Gap.height_word_count(bound, 1n+columns, odd, need_empty)
       lifted_completion_split(bound, gap_choices, columns, Gap.Complete{}, odd, need_empty, weight,
@@ -551,8 +550,8 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.Complete{}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.Complete{}, odd, need_empty, weight, {==}))
     case _ Gap.Rejected{}:
       +weight = {0n : Nat}
       lifted_completion_split(bound, gap_choices, columns, Gap.Rejected{}, odd, need_empty, weight,
@@ -562,5 +561,5 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         Laws.codec_cap_gap_height_completion_factor_exact(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty),
-        Laws.codec_cap_gap_ordinary_first_factor_exact(bound, gap_choices, columns,
-          Gap.Rejected{}, odd, need_empty))
+        ordinary_first_factor_from_prefix(bound, gap_choices, columns,
+          Gap.Rejected{}, odd, need_empty, weight, {==}))
