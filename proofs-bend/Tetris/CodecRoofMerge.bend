@@ -168,10 +168,10 @@ def placed(remaining: Nat, width: Sizes, next: Maybe<&1, Layer>) -> Metered:
     case None{}: Full{remaining, width}
     case Some{layer}: Running{remaining, More{layer}}
 
-def terminal(accept: Bool, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, cap: Nat, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
+def terminal(~add: Digits.Number -> Digits.Number -> Digits.Number, accept: Bool, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, cap: Nat, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
   match accept:
     case False{}: histogram
-    case True{}: Weights.emit(Weights.shift(bins, holes, odd, cap), histogram)
+    case True{}: Weights.emit_with(~add,Weights.shift(bins, holes, odd, cap), histogram)
 
 def offer_shifted(~join: CoefficientJoin(),
   bins: +List<Weights.Bin>, remaining: Nat, plan: Layout, key: Key, layer: Layer) -> Metered:
@@ -187,7 +187,7 @@ def emit(~join: CoefficientJoin(),
     case More{layer} Step{plan, _, cap, _}:
       offer_shifted(~join,Weights.shift(bins, holes, odd, cap), remaining, plan, key, layer)
     case Last{histogram} Step{_, _, +cap, border}:
-      Running{remaining, Last{terminal(Upper.terminal(cursor(key), cap, border), bins, holes, odd, cap, histogram)}}
+      Running{remaining, Last{terminal(~Digits.add,Upper.terminal(cursor(key), cap, border), bins, holes, odd, cap, histogram)}}
 
 def advance(~join: CoefficientJoin(),
   ~project: Upper.Cursor -> Key, step: ScanStep, before: Upper.Cursor, column: U32, +byte: Upper.Byte, bins: +List<Weights.Bin>, remaining: Nat, target: Target) -> Metered:

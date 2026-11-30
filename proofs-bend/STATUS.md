@@ -2239,6 +2239,40 @@ cover the capped-history premise.
      The unchanged roof-board entry reached the CPU cap, and
      it passed when the suite resumed under the same caps.
 
+124. Verify exact totals through the full terminal scan.
+     The native terminal runner now supplies digit addition
+     explicitly to its existing emitter. This lets the proof
+     verify histogram depth without expanding the fixed
+     radix. The final native scan adds the exact guarded sum
+     for each reserved bin. The proof follows both the
+     grouped original-byte loops and all source-span reads.
+     It uses the actual per-slot hole support and acquires
+     each exact physical read from its hole/parity label.
+     A fresh terminal histogram has the designated zero digit
+     at every address. A rejected gate adds zero, and a
+     mutation depositing through that gate failed the count law.
+
+     The three new entries checked in 6.13–6.97 CPU seconds.
+     Across the split suite, 131 of 134 entries passed, including
+     every entry whose imports changed. The proof index and both
+     negative controls passed. `CodecRoofTop`, `CodecRoofClass`
+     and `CodecCapRank` reached the 10-second CPU limit on retry.
+     Their source and transitive imports are byte-identical to
+     stage 123, where all three passed.
+
+     The native fixture match covers default output and the
+     six-fixed-column receipt, including count, work and peak
+     sizes. In A/B/B/A comparisons, the previous build used
+     1.53–1.55 seconds of user CPU and the new build used
+     1.54 seconds on both runs. Peak RSS was 274,546,688 bytes
+     in every run. The binary text changed and the integrated
+     build matches the tested candidate's text.
+
+     The count laws use an additive valuation for the default
+     digit operation as a premise. The arithmetic witness and
+     correspondence between the staged sums and the reference
+     word count are the next dependencies.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

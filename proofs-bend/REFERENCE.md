@@ -662,12 +662,19 @@ zero, and an exhausted run produces no counted layer. The
 counts each original byte once with its representative's gate.
 The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
 the same additions through every native read in an intermediate
-scan. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
+scan. The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
+carries both its numeric total and its physical depth through a
+native update. The [terminal choice law](Proofs/CodecRoofTerminalChoiceMassLaws.bend)
+adds the guarded original-byte contributions, and the
+[terminal source-span law](Proofs/CodecRoofTerminalSpanMassLaws.bend)
+extends that result to the actual final scan. It uses the per-slot
+geometric support and verifies the read address for any reserved
+hole/parity label. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
 hole/parity coefficient at that radix. Composition through the
-native addition wrapper and through a whole grouped scan remains open.
+native addition wrapper and through the scheduler's semantic recurrence remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

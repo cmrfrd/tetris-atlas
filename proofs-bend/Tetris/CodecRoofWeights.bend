@@ -82,6 +82,3 @@ def emit_with(~add: Digits.Number -> Digits.Number -> Digits.Number,
     case Nil{}: histogram
     case Con{Bin{holes, even, odd}, rest}:
       emit_with(~add,rest,deposit_pair(~add,holes,even,odd,histogram))
-
-def emit(bins: +List<Bin>, histogram: Array<Digits.Number>) -> Array<Digits.Number>:
-  emit_with(~Digits.add,bins,histogram)

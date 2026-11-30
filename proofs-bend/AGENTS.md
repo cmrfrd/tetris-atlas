@@ -75,6 +75,10 @@ Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Do not raise limits to make
 a proof pass.
 
+Periodically revisit native runtime and proof-check performance during proof
+research. Compare representative workloads with the previous build, check
+that outputs agree, and record timing and peak memory in STATUS.
+
 Keep documentation limited to README, AGENTS, STATUS, OBLIGATIONS and REFERENCE.
 Update the relevant file in the same commit as the change. Generated outputs go
 under ignored `../artifacts/`. The pinned compiler lives there; old research
