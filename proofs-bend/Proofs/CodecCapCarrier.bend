@@ -85,20 +85,27 @@ def same_reverse(+n: Nat, +layout: Geometry.Columns(n), +acc: +List<U32>) ->
     case 0n Unit{}: {==}
     case 1n+k Geometry.ColumnCons{head, tail}: same_reverse(k, tail, Con{Mask.word_mask(20n, head), acc})
 
-def Laws.codec_cap_catalog_masks_exact(word):
+def catalog_masks_for_split(+word: Word(200n)) ->
+  {Catalog.columns(10n, 20n, Codec.collect(200n, [], word)) ==
+    Laws.reverse_masks(10n, Geometry.split_columns(10n, word), []) : +List<U32>}:
   +layout = Geometry.split_columns(10n, word)
-  +board = Geometry.decode_columns(layout)
   +from = Laws.flatten(10n, layout)
   +raw = Catalog.columns(10n, 20n, Codec.collect(200n, [], word))
   +rebuilt = Catalog.columns(10n, 20n, Codec.collect(200n, [], from))
-  +masks = Geometry.masks(10n, layout)
-  +finish = List.reverse(&2, U32, Cells.columns(board))
-  Equal.trans(+List<U32>, raw, rebuilt, finish,
+  Equal.trans(+List<U32>, raw, rebuilt, Laws.reverse_masks(10n, layout, []),
     Equal.cong(Word(200n), +List<U32>, bits => Catalog.columns(10n, 20n, Codec.collect(200n, [], bits)),
       word, from, Equal.sym(Word(200n), from, word, flatten_split(10n, word))),
-    Equal.trans(+List<U32>, rebuilt, Laws.reverse_masks(10n, layout, []), finish,
-      scan_reversed(10n, 0n, layout, []),
-      Equal.trans(+List<U32>, Laws.reverse_masks(10n, layout, []), List.reverse(&2, U32, masks), finish,
-        same_reverse(10n, layout, []),
-        Equal.cong(+List<U32>, +List<U32>, cols => List.reverse(&2, U32, cols), masks, Cells.columns(board),
-          Equal.sym(+List<U32>, Cells.columns(board), masks, GeometryProofs.decoded_masks(layout))))))
+    scan_reversed(10n, 0n, layout, []))
+
+def Laws.codec_cap_catalog_masks_exact(word):
+  +layout = Geometry.split_columns(10n, word)
+  +board = Geometry.decode_columns(layout)
+  +raw = Catalog.columns(10n, 20n, Codec.collect(200n, [], word))
+  +masks = Geometry.masks(10n, layout)
+  +finish = List.reverse(&2, U32, Cells.columns(board))
+  Equal.trans(+List<U32>, raw, Laws.reverse_masks(10n, layout, []), finish,
+    catalog_masks_for_split(word),
+    Equal.trans(+List<U32>, Laws.reverse_masks(10n, layout, []), List.reverse(&2, U32, masks), finish,
+      same_reverse(10n, layout, []),
+      Equal.cong(+List<U32>, +List<U32>, cols => List.reverse(&2, U32, cols), masks, Cells.columns(board),
+        Equal.sym(+List<U32>, Cells.columns(board), masks, GeometryProofs.decoded_masks(layout)))))

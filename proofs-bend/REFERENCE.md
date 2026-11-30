@@ -560,8 +560,10 @@ full-height backward-closure result directly to the production cursor.
 The [catalog mask agreement](Proofs/CodecCapCarrierLaws.bend) verifies
 that the structural catalog reads these same physical columns in
 reverse. The exact height and population of each classified form are
-checked. The aggregate structural rule and retained rank and select
-proofs remain open.
+checked. The [structural inclusion law](Proofs/CodecCapStatsLaws.bend)
+uses the complete grammar and its accumulated statistics to establish
+that every accepted word is in the base catalog. Exact retained rank
+and select in the native backend remain open.
 
 ### Shared zero-hole compiler
 

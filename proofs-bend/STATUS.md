@@ -663,6 +663,14 @@ cover the capped-history premise.
     These results supply the carrier proof's geometry and
     arithmetic inputs.
 
+61. Verify structural inclusion for the production two-cap filter.
+    The accepting parser's running statistics establish an
+    empty common mask, a completely occupied row union through
+    row 19, an even number of cells and exactly two holes.
+    The proof applies to all 200-bit words and every applicable
+    hole cap. This supplies the subset premise needed to
+    subtract the exact exclusion mass from the base codec.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
