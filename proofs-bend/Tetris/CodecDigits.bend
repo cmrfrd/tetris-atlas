@@ -12,8 +12,11 @@ def lower_quota() -> Nat:
 def upper_quota() -> Nat:
   8191n
 
+def radix_at(upper: Nat, lower: Nat) -> Nat:
+  Nat.mul(1n+upper, 1n+lower)
+
 def radix() -> Nat:
-  Nat.mul(1n+upper_quota(), 1n+lower_quota())
+  radix_at(upper_quota(), lower_quota())
 
 def single(low: Nat) -> Number:
   match low:

@@ -591,8 +591,9 @@ counts and matching leaf acceptance as explicit premises. The
 two-cap walk against the retained table, including empty exclusions
 and right-branch subtraction. It derives the descendant subtraction
 bounds from the checked partition and a two-digit bound at the start.
-Native row-sweep counts, leaf agreement and the starting bound remain
-to be discharged.
+The [root width law](Proofs/CodecCapBoundLaws.bend) establishes that
+bound for the actual starting cursor and radix. Native row-sweep counts
+and catalog leaf agreement remain to be discharged.
 
 ### Shared zero-hole compiler
 

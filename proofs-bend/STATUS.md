@@ -763,6 +763,17 @@ cover the capped-history premise.
     6 ms and peak RSS was identical. Whole-process retired
     instructions increased by 0.33% in both workloads.
 
+71. Discharge the two-digit bound for the actual production root.
+    Each bucket has at most 72 ordered cap placements, 18 lower-hole
+    choices and at most 20 heights for each of eight ordinary columns.
+    The three buckets together are bounded by `3888 * 20^8`.
+    A symbolic product comparison places this strictly below the
+    square of the native radix. The checked bound is indexed by the
+    executable starting cursor and both native radix factors. The
+    filtered selection proof carries this bound to each descendant.
+    In paired 36-board runs, mean query times differed by at most
+    3 ms and peak RSS rose by 16 KiB after naming the radix product.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
