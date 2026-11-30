@@ -9,6 +9,7 @@ import ./BoardCodec.bend as Dense
 import ./CodecCapDifference.bend as DiffProofs
 import ./CodecCapDifferenceLaws.bend as Diff
 import ./CodecCapEarlier.bend as Earlier
+import ./CodecExclusionWalk.bend as Walk
 import ./CodecCapLanguage.bend as Language
 import ./CodecCapRank.bend as RankProofs
 import ./CodecCapRankLaws.bend as Rank
@@ -85,9 +86,9 @@ def clean_table(+n: Nat, +state: Diff.State, +empty: {DiffProofs.dropped_count(n
       +one = Diff.step(k, state, True{})
       +zd = DiffProofs.dropped_count(k, zero)
       +od = DiffProofs.dropped_count(k, one)
-      %clean_table(k, zero, Earlier.zero_left(zd, od, empty)) :
+      %clean_table(k, zero, Walk.zero_left(zd, od, empty)) :
         {Codec.fork(k, Diff.base_table(k, zero), Diff.base_table(k, one)) == Codec.fork(k, _, Diff.keep_table(k, one)) : Codec.Table<1n+k>}
-      %clean_table(k, one, Earlier.zero_right(zd, od, empty)) :
+      %clean_table(k, one, Walk.zero_right(zd, od, empty)) :
         {Codec.fork(k, Diff.base_table(k, zero), Diff.base_table(k, one)) == Codec.fork(k, Diff.base_table(k, zero), _) : Codec.Table<1n+k>}
       {==}
 
@@ -171,7 +172,7 @@ def walk(~weight: Nat -> Sweep.Cursor -> Digits.Number, +quota: Nat, +fuel: Nat,
       +left_exact = same_mass(k, zero_state, z_weight)
       +sum = Equal.trans(Nat, Nat.add(removed_left, o_count), Nat.add(z_count, o_count), 1n+r,
         Equal.cong(Nat, Nat, part => Nat.add(part, o_count), removed_left, z_count, left_exact), exact)
-      +right_exact = Earlier.remaining(removed_left, o_count, 1n+r, sum)
+      +right_exact = Walk.remaining(removed_left, o_count, 1n+r, sum)
       +small_left = bounded_child(base, removed_left, Nat.add(removed_left, o_count), 1n+r, sum, NatWide.le_append(removed_left, o_count), small)
       small_right = rewrite_small(base, o_count, removed_right, right_exact, bounded_child(base, o_count, Nat.add(removed_left, o_count), 1n+r, sum, NatWide.le_right_term(removed_left, o_count), small))
       +left = Filter.subtract_count_at(base, weight(k, zero), removed_left)

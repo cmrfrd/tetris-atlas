@@ -5,18 +5,14 @@ import ../Tetris/CodecDigits.bend as Digits
 import ./CodecDigitsLaws.bend as Values
 import ./CodecCapDifferenceLaws.bend as Difference
 import ./CodecCapEarlierLaws.bend as Earlier
+import ./CodecExclusionReference.bend as Walk
 
 # 66. Rank correction for the two-cap codec
-
-def correct(base: Maybe<&2, Nat>, earlier: Filter.Earlier) -> Maybe<&2, Nat>:
-  match base earlier:
-    case Some{id} Filter.Before{skipped}: Some{Nat.sub(id, skipped)}
-    case _ _: None{}
 
 def corrected(+n: Nat, +p: Nat, +extra: Nat, +prefix: Word(p), +word: Word(n)) -> Maybe<&2, Nat>:
   +state = Difference.at_prefix(p, extra, prefix)
   +cursor = Earlier.at(p, prefix)
-  correct(Codec.rank(n, Difference.base_table(n, state), word),
+  Walk.correct(Codec.rank(n, Difference.base_table(n, state), word),
     Earlier.native(n, cursor, Filter.family_mass(cursor), word))
 
 # Guarantees: correcting the exact structural rank with the production exclusion walk gives the dense retained reference rank at every valid prefix.

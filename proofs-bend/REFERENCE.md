@@ -507,8 +507,12 @@ check the sum of the six bucket counts at every prefix, and the
 union to structural membership and full-height unreachability.
 The [dense reference laws](Proofs/CodecCapMixedDifferenceLaws.bend)
 check exact structural subtraction and inverse rank and select for
-the retained language. End-to-end native equivalence to that
-reference remains open. Run `make codec-cap-gap` for native controls
+the retained language. The [native query laws](Proofs/CodecCapMixedQueryLaws.bend)
+connect the mixed skip walk and its natural-number rank correction
+to that reference at every valid prefix. Both codec formats use
+the same [counted exclusion walk proof](Proofs/CodecExclusionWalkLaws.bend).
+Full native equivalence still requires the base row-sweep
+correspondence and the fitted digit and selection bridges. Run `make codec-cap-gap` for native controls
 and `make codec-cap-mixed-bench` for structural vs mixed queries on
 identical boards.
 The same physical geometry permits one hole in a shorter ordinary

@@ -102,21 +102,29 @@ def subtract_exact(+base: Nat, +mass: Nat, +removed: Nat, +kept: Nat,
   %Equal.sym(Nat, base, Nat.add(removed, kept), partitions) : {Nat.sub(_, removed) == kept : Nat}
   DenseProofs.shifted_sub(removed, kept)
 
-def Laws.codec_cap_mixed_retained_prefix_mass_exact(p, n, extra, word, width):
-  +state = Laws.at(p, extra, word)
+def kept_count(+n: Nat, state: Laws.State) -> Nat:
+  Codec.count(n, Laws.kept_table(n, state))
+
+def Partition(+n: Nat, +state: Laws.State) -> Data:
+  {base_count(n, state) == Nat.add(mixed_count(n, state), kept_count(n, state)) : Nat}
+
+def partition(+n: Nat, +state: Laws.State, valid: Valid<n, state>) -> Partition(n, state):
   +base = base_count(n, state)
   +expanded = expanded_base(n, state)
-  +kept = Codec.count(n, Laws.kept_table(n, state))
+  +kept = kept_count(n, state)
   +removed = dropped_count(n, state)
   +raw = mixed_count(n, state)
-  +mass = Filter.mixed_mass(Mixed.at(p, word))
   +exact = Difference.codec_state_difference_partition(~Laws.State, ~(n => state => bit => Laws.step(n, state, bit)), ~Laws.base, ~Laws.drop,
-    ~(n => state => Valid<n, state>), ~descend, ~inside, n, state, Valid{extra, p, word, width, {==}})
-  +mass_eq = Equal.trans(Nat, mass, raw, removed, Mixed.codec_cap_mixed_prefix_count_exact(n, p, word, width),
-    Equal.sym(Nat, removed, raw, drop_counts_agree(n, state)))
-  subtract_exact(base, mass, removed, kept, mass_eq,
-    Equal.trans(Nat, base, expanded, Nat.add(removed, kept),
-      Equal.sym(Nat, expanded, base, base_counts_agree(n, state)), exact))
+    ~(n => state => Valid<n, state>), ~descend, ~inside, n, state, valid)
+  Equal.trans(Nat, base, expanded, Nat.add(raw, kept),
+    Equal.sym(Nat, expanded, base, base_counts_agree(n, state)),
+    Equal.trans(Nat, expanded, Nat.add(removed, kept), Nat.add(raw, kept), exact,
+      Equal.cong(Nat, Nat, count => Nat.add(count, kept), removed, raw, drop_counts_agree(n, state))))
+
+def Laws.codec_cap_mixed_retained_prefix_mass_exact(p, n, extra, word, width):
+  +state = Laws.at(p, extra, word)
+  subtract_exact(base_count(n, state), Filter.mixed_mass(Mixed.at(p, word)), mixed_count(n, state), kept_count(n, state),
+    Mixed.codec_cap_mixed_prefix_count_exact(n, p, word, width), partition(n, state, Valid{extra, p, word, width, {==}}))
 
 def counted(+n: Nat, +state: Laws.State) -> Dense.Counted(n, Laws.kept_table(n, state)):
   match n:

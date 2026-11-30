@@ -1,7 +1,7 @@
 import Base
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCapGapWide.bend as Filter
-import ../Tetris/CodecCounting.bend as Count
+import ./CodecExclusionReference.bend as Walk
 import ./CodecCapUnionLaws.bend as Original
 
 # 79. Exact union of the original and split-hole exclusions
@@ -10,11 +10,8 @@ def accepts(cursor: Filter.MixedCursor) -> Bool:
   Filter.Mixed{original, split} = cursor
   Bool.or(Original.accepts_family(original), Original.accepts_family(split))
 
-def step(n: Nat, cursor: Filter.MixedCursor, bit: Bool) -> Filter.MixedCursor:
-  Filter.mixed_step(cursor, bit)
-
 def tree(+n: Nat, cursor: Filter.MixedCursor) -> Codec.Table<n>:
-  Count.expand(~Filter.MixedCursor, ~step, ~accepts, n, cursor)
+  Walk.tree(~Filter.MixedCursor, ~(s => b => Filter.mixed_step(s, b)), ~accepts, n, cursor)
 
 def read(+p: Nat, +cursor: Filter.MixedCursor, word: Word(p)) -> Filter.MixedCursor:
   match p word:

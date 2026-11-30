@@ -898,6 +898,19 @@ cover the capped-history premise.
     equivalence remains open, including the base row-sweep count
     correspondence.
 
+81. Verify the native mixed skip walk and natural-number rank
+    correction for every valid prefix. The walk's zero-mass
+    exit returns a zero offset. A positive branch uses the
+    exact zero-child mass and derives the remaining mass by
+    subtraction. One generic proof serves the original and
+    mixed counters, and rank correction uses the same
+    arithmetic in both formats. All 69 ordinary checks and
+    both negative controls passed. A mutant returning a nonzero
+    skip on the zero-mass exit was rejected. The independent
+    BendTT check cannot model the dependent template callbacks
+    in this proof. The base row-sweep rank and full native
+    digit and decode equivalence remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
