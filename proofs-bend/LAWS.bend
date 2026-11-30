@@ -366,6 +366,14 @@ law filter_row_provenance:
   {Cells.bit(n, Cells.filter(n, word, mask),
     Nat.sub(row, Cells.count(n, mask))) == Cells.bit(n, word, row) : Bool}
 
+# Guarantees: reading a shifted column at a row reads the original bit at that row plus the shift count.
+# Why it matters: shape-window row scans can use absolute row indices without a separate shifted-word encoding.
+law u32_shrn_cell_index:
+  for +column: U32
+  for +row: Nat
+  for +shift: Nat
+  {Cells.cell(U32.shrn(column, shift), row) == Cells.cell(column, Nat.add(row, shift)) : Bool}
+
 # Guarantees: deleting a full physical row reduces the board's occupied-cell count by exactly ten.
 # Why it matters: this is the line-removal term in Tetris cell conservation.
 law collapse_full_row_count:

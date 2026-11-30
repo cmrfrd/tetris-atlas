@@ -36,6 +36,11 @@ full-row mask has `k >= 1` marks, the ten bits at row 19 after clearing
 equal those at row `19 + k` before clearing. The source stays inside
 the 32-bit column representation by the four-row clear bound.
 
+`u32_shrn_cell_index` reads a right-shifted column at index `r` by
+reading its original bit at `r + shift`. The law includes zero
+shift and indices outside the column word, where the bit reader
+returns false.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state

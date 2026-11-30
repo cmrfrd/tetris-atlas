@@ -278,6 +278,13 @@ cover the capped-history premise.
     confirmed its source-row scope. Attributing those cells to the
     dropped piece and proving their horizontal shape remain open.
 
+19. Prove that reading a shifted column at row `r` reads its
+    original bit at row `r + shift`. The law covers all native
+    column words and natural row and shift indices, including reads
+    beyond the word. The proof shares the high-zero padding lemma
+    with stable filtering. This supplies the bit correspondence
+    needed to lift piece geometry through a hard-drop shift.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

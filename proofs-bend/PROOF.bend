@@ -262,6 +262,9 @@ def Laws.filter_column_count(column, mask):
 def Laws.filter_row_provenance(n, word, mask, row, within, retained, below):
   FilterIndex.exact(n, word, mask, row, within, retained, below)
 
+def Laws.u32_shrn_cell_index(column, row, shift):
+  FilterIndex.shrn_cell_index(column, shift, row)
+
 def Laws.collapse_full_row_count(board, row, full):
   Count.board_full(board, row, full)
 

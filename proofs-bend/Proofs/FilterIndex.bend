@@ -35,6 +35,53 @@ def pad_bit(+n: Nat, +word: Word(n), +row: Nat) ->
             case 0n: {==}
             case 1n+r: pad_bit(p, tail, r)
 
+def drop_head_bit(+n: Nat, +head: Bool, +tail: Word(n), +row: Nat) ->
+  {C.bit(1n+n, WCon{head, tail}, 1n+row) == C.bit(n, tail, row) : Bool}:
+  match n tail row:
+    case 0n WNil{} 0n: {==}
+    case 0n WNil{} 1n+r: {==}
+    case 1n+p WCon{tail_head, tail_tail} 0n: {==}
+    case 1n+p WCon{tail_head, tail_tail} 1n+r: {==}
+
+def shift_one_cell(+column: U32, +row: Nat) ->
+  {C.cell(U32.shr(column), row) == C.cell(column, 1n+row) : Bool}:
+  match column:
+    case U32{+bits}:
+      match bits:
+        case WCon{head, tail}:
+          +shifted = pad_bit(31n, tail, row)
+          +source = drop_head_bit(31n, head, tail, row)
+          Equal.trans(Bool,
+            C.cell(U32.shr(U32{WCon{head, tail}}), row),
+            C.bit(31n, tail, row),
+            C.cell(U32{WCon{head, tail}}, 1n+row),
+            shifted,
+            Equal.sym(Bool, C.cell(U32{WCon{head, tail}}, 1n+row),
+              C.bit(31n, tail, row), source))
+
+def shrn_cell_index(+column: U32, +shift: Nat, +row: Nat) ->
+  {C.cell(U32.shrn(column, shift), row) == C.cell(column, Nat.add(row, shift)) : Bool}:
+  match shift:
+    case 0n:
+      Equal.cong(Nat, Bool, index => C.cell(column, index), row, Nat.add(row, 0n),
+        Equal.sym(Nat, Nat.add(row, 0n), row, A.add_zero(row)))
+    case 1n+p:
+      +first = shift_one_cell(U32.shrn(column, p), row)
+      +rest = shrn_cell_index(column, p, 1n+row)
+      +indices = A.add_succ(row, p)
+      +transport = Equal.cong(Nat, Bool, index => C.cell(column, index),
+        Nat.add(1n+row, p), Nat.add(row, 1n+p),
+        Equal.sym(Nat, Nat.add(row, 1n+p), Nat.add(1n+row, p), indices))
+      Equal.trans(Bool,
+        C.cell(U32.shrn(column, 1n+p), row),
+        C.cell(U32.shrn(column, p), 1n+row),
+        C.cell(column, Nat.add(row, 1n+p)),
+        first, Equal.trans(Bool,
+          C.cell(U32.shrn(column, p), 1n+row),
+          C.cell(column, Nat.add(1n+row, p)),
+          C.cell(column, Nat.add(row, 1n+p)),
+          rest, transport))
+
 # The retained index and the number of removed rows below it partition its
 # original index.
 def count_zero(+n: Nat) ->
