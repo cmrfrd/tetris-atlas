@@ -10,7 +10,6 @@ import ./Merge.bend as Merge
 import ./Occupancy.bend as Occupancy
 import ./Support.bend as Support
 import ./ClearProvenance.bend as ClearProvenance
-import ./PotentialCount.bend as PotentialCount
 import ./InverseGrid.bend as InverseGrid
 import ./RowRunLists.bend as RowRunLists
 
@@ -112,7 +111,7 @@ def placement_clear_row_19_is_sprite(+board: G.Board, +piece: G.Piece, +rotation
   +mask = G.full_rows(merged)
   +k = C.column_count(mask)
   +source = Nat.add(19n, k)
-  source_high = PotentialCount.add_left(19n, 1n, k, positive)
+  source_high = A.add_left(19n, 1n, k, positive)
   clear_source = ClearProvenance.placement_row_source(board, piece, rotation, column,
     live, normalized, positive)
   sprite_source = placement_overflow_attributed(board, piece, rotation, column, source,

@@ -4,6 +4,14 @@ import ../Tetris/BoardCodec.bend as C
 import ./CodecPackedLaws.bend as Laws
 import ../Tetris/CodecPacked.bend as P
 
+def add_left(+left: Nat, +a: Nat, +b: Nat, bound: {Nat.is_le(a, b) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(left, a), Nat.add(left, b)) == True{} : Bool}:
+  N.add_left(left, a, b, bound)
+
+def add_right(+a: Nat, +b: Nat, +right: Nat, bound: {Nat.is_le(a, b) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(a, right), Nat.add(b, right)) == True{} : Bool}:
+  N.add_right(a, b, right, bound)
+
 def block(+quota: Nat, +tail: Nat, +done: Nat, +start: Nat) ->
   {Nat.divmod.go(Nat.add(1n+quota, tail), quota, done, start) ==
     Nat.divmod.go(tail, Nat.add(quota, start), 1n+done, 0n) : Nat & Nat}:
@@ -107,28 +115,16 @@ def Laws.codec_packed_select_edge_exact(n, route, array, zero, one, next, fits):
           P.prepend_result(n, True{}, next(_, id, array)) : Array<P.Slot> & Maybe<&2, Word(1n+n)>}
       {==}
 
-def add_left(+left: Nat, +a: Nat, +b: Nat, bound: {Nat.is_le(a, b) == True{} : Bool}) ->
-  {Nat.is_le(Nat.add(left, a), Nat.add(left, b)) == True{} : Bool}:
-  match left:
-    case 0n: bound
-    case 1n+k: add_left(k, a, b, bound)
-
-def add_right(+a: Nat, +b: Nat, +right: Nat, bound: {Nat.is_le(a, b) == True{} : Bool}) ->
-  {Nat.is_le(Nat.add(a, right), Nat.add(b, right)) == True{} : Bool}:
-  %N.add_comm(right, a) : {Nat.is_le(_, Nat.add(b, right)) == True{} : Bool}
-  %N.add_comm(right, b) : {Nat.is_le(Nat.add(right, a), _) == True{} : Bool}
-  add_left(right, a, b, bound)
-
 def mul_right(+a: Nat, +b: Nat, +right: Nat, bound: {Nat.is_le(a, b) == True{} : Bool}) ->
   {Nat.is_le(Nat.mul(a, right), Nat.mul(b, right)) == True{} : Bool}:
   match a b:
     case 0n _: N.zero_le(Nat.mul(b, right))
     case 1n+k 0n: Empty.absurd({Nat.is_le(Nat.mul(1n+k, right), 0n) == True{} : Bool}, N.false_true(bound))
-    case 1n+k 1n+j: add_left(right, Nat.mul(k, right), Nat.mul(j, right), mul_right(k, j, right, bound))
+    case 1n+k 1n+j: N.add_left(right, Nat.mul(k, right), Nat.mul(j, right), mul_right(k, j, right, bound))
 
 def Laws.codec_packed_links_bound(quota, zero, one, z_fit, o_fit):
   +base = {1n+quota : Nat}
   +hi = Nat.mul(one, base)
   +max_hi = Nat.mul(quota, base)
   N.le_trans(Nat.add(hi, zero), Nat.add(max_hi, zero), Nat.add(max_hi, quota),
-    add_right(hi, max_hi, zero, mul_right(one, quota, base, o_fit)), add_left(max_hi, zero, quota, z_fit))
+    N.add_right(hi, max_hi, zero, mul_right(one, quota, base, o_fit)), N.add_left(max_hi, zero, quota, z_fit))

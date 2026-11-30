@@ -304,6 +304,27 @@ law hard_drop_blocked_below:
   ContactSpec.DropStop(Game.read_window(column, board), Game.shape(piece, rotation),
     Placement.landing_shift(Game.read_window(column, board), Game.shape(piece, rotation)))
 
+# Guarantees: under an explicit encoded-bottom fact, a shifted sprite lane is empty below the old column's height.
+# Why it matters: instantiating the lane distance bounds rules out a new cell below the parent column height.
+law shifted_packed_lane_below_parent_top:
+  for +sprite_column: U32
+  for +old_column: U32
+  for +shift: Nat
+  for +row: Nat
+  for nonzero: {U32.is_zero(sprite_column) == False{} : Bool}
+  for encoded_bottom: {U32.ctz(Game.packed_cells(sprite_column)) == 28n+Game.bottom(sprite_column) : Nat}
+  for height_bound: {Nat.is_le(Game.height(old_column), 20n) == True{} : Bool}
+  for shift_bound: {Nat.is_le(shift, Game.distance(sprite_column, old_column)) == True{} : Bool}
+  for below: {Nat.is_lt(row, Game.height(old_column)) == True{} : Bool}
+  {Cells.cell(U32.shrn(Game.packed_cells(sprite_column), shift), row) == False{} : Bool}
+
+# Guarantees: shifting the zero lane contributes no cells at any row.
+# Why it matters: zero columns are the remaining case when applying the scalar lane support law to a piece.
+law zero_lane_shifted_cell_false:
+  for +shift: Nat
+  for +row: Nat
+  {Cells.cell(U32.shrn(Game.packed_cells(0), shift), row) == False{} : Bool}
+
 # 03. Row clearing and loss
 
 # Guarantees: clearing a board with no full row changes neither board nor count.

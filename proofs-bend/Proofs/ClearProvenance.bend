@@ -10,7 +10,6 @@ import ./FullClear.bend as FullClear
 import ./GeometryBridge.bend as GeometryBridge
 import ./Height.bend as Height
 import ./Limits.bend as Limits
-import ./PotentialCount.bend as PotentialCount
 import ./Predecessor.bend as Predecessor
 import ./Support.bend as Support
 import ../Tetris/Occupancy.bend as Occupancy
@@ -132,7 +131,7 @@ def placement_row_source(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation
   +k = C.column_count(mask)
   +source = Nat.add(19n, k)
   +bound = Budget.bound(board, shape, column, normalized)
-  +source_low = PotentialCount.add_left(19n, 1n, k, positive)
+  +source_low = A.add_left(19n, 1n, k, positive)
   +source_within = Predecessor.le_lt(k, 12n,
     A.le_trans(k, 4n, 12n, bound, {==}))
   +source_index = A.subtract_added(19n, k)

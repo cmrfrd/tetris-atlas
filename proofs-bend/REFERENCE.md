@@ -80,6 +80,13 @@ columns form one interval. Each adjacent nonempty pair has a
 nonzero bitwise intersection. Exactly one occupied column occurs
 in the two vertical I selectors.
 
+`shifted_packed_lane_below_parent_top` checks the scalar support
+property using the exact encoded bottom, a live-height bound and
+a shift no greater than the lane distance. The landed bit is zero
+at every row below the old column height. The separate
+`zero_lane_shifted_cell_false` law covers the empty lane at every
+shift. The selected-column and full board bridge remains open.
+
 The horizontal row laws use `Cells.row_at_most_one_run` for lists.
 On four bits it agrees with the sprite predicate. Empty margins on
 either side leave it unchanged, and keeping only a prefix preserves

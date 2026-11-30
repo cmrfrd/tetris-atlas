@@ -14,23 +14,17 @@ import ./Addition.bend as Addition
 def add_left(+offset: Nat, +left: Nat, +right: Nat,
   bound: {Nat.is_le(left,right) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(offset,left),Nat.add(offset,right)) == True{} : Bool}:
-  match offset:
-    case 0n: bound
-    case 1n+p: add_left(p,left,right,bound)
+  A.add_left(offset,left,right,bound)
 
 def add_right(+left: Nat, +right: Nat, +offset: Nat,
   bound: {Nat.is_le(left,right) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(left,offset),Nat.add(right,offset)) == True{} : Bool}:
-  %Equal.sym(Nat,Nat.add(left,offset),Nat.add(offset,left),A.add_comm(left,offset)) :
-    {Nat.is_le(_,Nat.add(right,offset)) == True{} : Bool}
-  %Equal.sym(Nat,Nat.add(right,offset),Nat.add(offset,right),A.add_comm(right,offset)) :
-    {Nat.is_le(Nat.add(offset,left),_) == True{} : Bool}
-  add_left(offset,left,right,bound)
+  A.add_right(left,right,offset,bound)
 
 def add_both(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
   first: {Nat.is_le(a,b) == True{} : Bool}, second: {Nat.is_le(c,d) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(a,c),Nat.add(b,d)) == True{} : Bool}:
-  A.le_trans(Nat.add(a,c),Nat.add(b,c),Nat.add(b,d),add_right(a,b,c,first),add_left(b,c,d,second))
+  A.le_trans(Nat.add(a,c),Nat.add(b,c),Nat.add(b,d),A.add_right(a,b,c,first),A.add_left(b,c,d,second))
 
 def join_bounds(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat,
   first: {Nat.is_le(a,Nat.add(b,c)) == True{} : Bool},

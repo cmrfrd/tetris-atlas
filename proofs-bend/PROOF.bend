@@ -26,6 +26,7 @@ import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/SpriteRows.bend as SpriteRows
 import ./Proofs/SpriteColumns.bend as SpriteColumns
+import ./Proofs/LandedSupport.bend as LandedSupport
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -241,6 +242,14 @@ def Laws.hard_drop_descent_clear(board, piece, rotation, column, shift, live, va
 
 def Laws.hard_drop_blocked_below(board, piece, rotation, column, live, valid):
   Contact.actual(board, piece, rotation, column, live)
+
+def Laws.shifted_packed_lane_below_parent_top(sprite_column, old_column, shift, row,
+  nonzero, encoded_bottom, height_bound, shift_bound, below):
+  LandedSupport.shifted_packed_lane_below_parent_top(sprite_column, old_column, shift, row,
+    nonzero, encoded_bottom, height_bound, shift_bound, below)
+
+def Laws.zero_lane_shifted_cell_false(shift, row):
+  LandedSupport.zero_lane_shifted_cell_false(shift, row)
 
 # 03. Row clearing and loss
 

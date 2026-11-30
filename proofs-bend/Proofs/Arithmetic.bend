@@ -67,6 +67,22 @@ def add_swap(+a: Nat, +b: Nat, +c: Nat) ->
       Equal.cong(Nat, Nat, value => 1n+value,
         Nat.add(p, Nat.add(b, c)), Nat.add(b, Nat.add(p, c)), add_swap(p, b, c))
 
+def add_left(+offset: Nat, +left: Nat, +right: Nat,
+  bound: {Nat.is_le(left, right) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(offset, left), Nat.add(offset, right)) == True{} : Bool}:
+  match offset:
+    case 0n: bound
+    case 1n+p: add_left(p, left, right, bound)
+
+def add_right(+left: Nat, +right: Nat, +offset: Nat,
+  bound: {Nat.is_le(left, right) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(left, offset), Nat.add(right, offset)) == True{} : Bool}:
+  %Equal.sym(Nat, Nat.add(left, offset), Nat.add(offset, left), add_comm(left, offset)) :
+    {Nat.is_le(_, Nat.add(right, offset)) == True{} : Bool}
+  %Equal.sym(Nat, Nat.add(right, offset), Nat.add(offset, right), add_comm(right, offset)) :
+    {Nat.is_le(Nat.add(offset, left), _) == True{} : Bool}
+  add_left(offset, left, right, bound)
+
 def false_type(b: Bool) -> Type:
   match b:
     case False{}: Unit

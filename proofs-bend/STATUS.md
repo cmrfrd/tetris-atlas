@@ -441,6 +441,21 @@ cover the capped-history premise.
     adjacency, ordinary parity and the empty-column requirement.
     Native tests recompute the split for all three 10×20 buckets.
 
+41. Check scalar vertical support for packed sprite lanes. A
+    nonzero lane with the exact encoded bottom and a shift within
+    its drop distance observes zero below the old column height.
+    The zero lane is empty under any shift. Shared natural-number
+    addition bounds replace duplicate proof bodies while the old
+    helper names still resolve for existing callers. Lifting the
+    scalar result to an indexed actual drop remains open.
+
+All 30 passes from 12 through 41 passed `make test`. The final
+suite checked 35 entries and rejected both negative controls.
+The final `codec-height-count`, `codec-reachability` and
+`codec-cap-gap` native targets also passed. The independent
+`make verdict` check requires Lean 4.34.0, which is unavailable
+in the current toolchain.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
