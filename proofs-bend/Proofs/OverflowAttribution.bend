@@ -1,0 +1,92 @@
+import Base
+import ../Tetris/Game.bend as G
+import ../Tetris/Cells.bend as C
+import ../Tetris/Placement.bend as P
+import ./Arithmetic.bend as A
+import ./Limits.bend as Limits
+import ./Merge.bend as Merge
+import ./Occupancy.bend as Occupancy
+import ./Support.bend as Support
+
+def PairZero(pairs: +List<C.ColumnPair>, +row: Nat) -> Type:
+  match pairs:
+    case Nil{}: Unit
+    case Con{C.ColumnPair{left, right}, tail}:
+      {C.cell(left, row) == False{} : Bool} & PairZero(tail, row)
+
+def pair_zero_from_heights(+board: G.Board, +sprite: G.Board, +row: Nat,
+  +row_high: {Nat.is_le(20n, row) == True{} : Bool}, heights: P.Heights(board)) ->
+  PairZero(C.boards(board, sprite), row):
+  match board sprite heights:
+    case G.Board{a, b, c, d, e, f, g, h, i, j} G.Board{p, q, r, s, t, u, v, w, x, y}
+      (ha, hb, hc, hd, he, hf, hg, hh, hi, hj):
+      (Support.column_bit_false(a, row, A.le_trans(G.height(a), 20n, row, ha, row_high)),
+       (Support.column_bit_false(b, row, A.le_trans(G.height(b), 20n, row, hb, row_high)),
+       (Support.column_bit_false(c, row, A.le_trans(G.height(c), 20n, row, hc, row_high)),
+       (Support.column_bit_false(d, row, A.le_trans(G.height(d), 20n, row, hd, row_high)),
+       (Support.column_bit_false(e, row, A.le_trans(G.height(e), 20n, row, he, row_high)),
+       (Support.column_bit_false(f, row, A.le_trans(G.height(f), 20n, row, hf, row_high)),
+       (Support.column_bit_false(g, row, A.le_trans(G.height(g), 20n, row, hg, row_high)),
+       (Support.column_bit_false(h, row, A.le_trans(G.height(h), 20n, row, hh, row_high)),
+       (Support.column_bit_false(i, row, A.le_trans(G.height(i), 20n, row, hi, row_high)),
+       (Support.column_bit_false(j, row, A.le_trans(G.height(j), 20n, row, hj, row_high)), Unit{}))))))))))
+
+def live_pair_zero(+board: G.Board, +sprite: G.Board, +row: Nat,
+  +row_high: {Nat.is_le(20n, row) == True{} : Bool},
+  live: {G.is_lost(board) == False{} : Bool}) -> PairZero(C.boards(board, sprite), row):
+  match board sprite:
+    case G.Board{a, b, c, d, e, f, g, h, i, j} G.Board{p, q, r, s, t, u, v, w, x, y}:
+      pair_zero_from_heights(board, sprite, row, row_high, Limits.of_board(board, live))
+
+def pair_row_or(+pairs: +List<C.ColumnPair>, +row: Nat,
+  zeros: PairZero(pairs, row)) ->
+  {C.row_bits(C.unions(pairs), row) == C.row_bits(C.rights(pairs), row) : +List<Bool>}:
+  match pairs zeros:
+    case Nil{} Unit{}: {==}
+    case Con{C.ColumnPair{left, right}, tail} Tuple{left_zero, tail_zeros}:
+      +or_bit = Occupancy.cell_or(left, right, row)
+      +left_zero_bit = Equal.cong(Bool, Bool,
+        value => Bool.or(value, C.cell(right, row)), C.cell(left, row), False{}, left_zero)
+      +bit_exact = Equal.trans(Bool,
+        C.cell(U32.or(left, right), row), Bool.or(C.cell(left, row), C.cell(right, row)),
+        Bool.or(False{}, C.cell(right, row)), or_bit, left_zero_bit)
+      +bit_result = Equal.trans(Bool,
+        C.cell(U32.or(left, right), row), Bool.or(False{}, C.cell(right, row)), C.cell(right, row),
+        bit_exact, {==})
+      +tail_exact = pair_row_or(tail, row, tail_zeros)
+      +head_step = Equal.cong(Bool, +List<Bool>,
+        value => Con{value, C.row_bits(C.unions(tail), row)},
+        C.cell(U32.or(left, right), row), C.cell(right, row), bit_result)
+      +tail_step = Equal.cong(+List<Bool>, +List<Bool>,
+        value => Con{C.cell(right, row), value},
+        C.row_bits(C.unions(tail), row), C.row_bits(C.rights(tail), row), tail_exact)
+      Equal.trans(+List<Bool>,
+        Con{C.cell(U32.or(left, right), row), C.row_bits(C.unions(tail), row)},
+        Con{C.cell(right, row), C.row_bits(C.unions(tail), row)},
+        Con{C.cell(right, row), C.row_bits(C.rights(tail), row)}, head_step, tail_step)
+
+def board_or_row(+left: G.Board, +right: G.Board, +row: Nat,
+  zeros: PairZero(C.boards(left, right), row)) ->
+  {C.row_observation(P.or_board(left, right), row) == C.row_observation(right, row) : +List<Bool>}:
+  match left right:
+    case G.Board{a, b, c, d, e, f, g, h, i, j} G.Board{p, q, r, s, t, u, v, w, x, y}:
+      pair_row_or(C.boards(G.Board{a, b, c, d, e, f, g, h, i, j},
+        G.Board{p, q, r, s, t, u, v, w, x, y}), row, zeros)
+
+def placement_overflow_attributed(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +row: Nat,
+  live: {G.is_lost(board) == False{} : Bool},
+  row_high: {Nat.is_le(20n, row) == True{} : Bool}) ->
+  {C.row_observation(G.merge(board, G.shape(piece, rotation), column), row) ==
+    C.row_observation(P.sprite(board, G.shape(piece, rotation), column), row) : +List<Bool>}:
+  +shape = G.shape(piece, rotation)
+  +sprite = P.sprite(board, shape, column)
+  zeros = live_pair_zero(board, sprite, row, row_high, live)
+  overlay = board_or_row(board, sprite, row, zeros)
+  Equal.trans(+List<Bool>,
+    C.row_observation(G.merge(board, shape, column), row),
+    C.row_observation(P.or_board(board, sprite), row),
+    C.row_observation(sprite, row),
+    Equal.cong(G.Board, +List<Bool>, value => C.row_observation(value, row),
+      G.merge(board, shape, column), P.or_board(board, sprite), Merge.actual(board, shape, column)),
+    overlay)

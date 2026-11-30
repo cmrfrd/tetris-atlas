@@ -291,6 +291,12 @@ cover the capped-history premise.
     The law reads the actual zero-shift sprite window. The arbitrary
     hard-drop shift and placement on the board are subsequent steps.
 
+21. Attribute the entire overflow row of a merge to the dropped sprite.
+    For any row at or above index 20, every live parent column contributes
+    zero. The exact merge union then gives the ten sprite-row bits.
+    This is a pre-clear identity with a live-board premise. Independent
+    statement review confirmed its scope.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

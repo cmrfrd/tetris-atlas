@@ -330,6 +330,19 @@ law placement_full_rows_stay_below_ceiling:
   for live: {Game.is_lost(board) == False{} : Bool}
   {U32.shrn(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column)), 20n) == 0 : U32}
 
+# Guarantees: every merged cell observation at or above the physical ceiling comes from the placed sprite alone.
+# Why it matters: overflow rows cannot inherit cells from a live parent board.
+law placement_overflow_row_sprite:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +row: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for row_high: {Nat.is_le(20n, row) == True{} : Bool}
+  {Cells.row_observation(Game.merge(board, Game.shape(piece, rotation), column), row) ==
+    Cells.row_observation(Placement.sprite(board, Game.shape(piece, rotation), column), row) : +List<Bool>}
+
 # Guarantees: the bitwise column splice deletes the selected row, preserves lower cells and shifts higher cells down.
 # Why it matters: line clearing must move actual cells rather than just decrementing a score; indices >=32 are identity.
 law collapse_column_exact:

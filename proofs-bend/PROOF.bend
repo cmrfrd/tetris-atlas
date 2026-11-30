@@ -10,6 +10,7 @@ import ./Proofs/Collapse.bend as Collapse
 import ./Proofs/Count.bend as Count
 import ./Proofs/FilterIndex.bend as FilterIndex
 import ./Proofs/ClearProvenance.bend as ClearProvenance
+import ./Proofs/OverflowAttribution.bend as OverflowAttribution
 import ./Proofs/Scan.bend as Scan
 import ./Proofs/Mask.bend as Mask
 import ./Proofs/FullClear.bend as FullClear
@@ -295,6 +296,9 @@ def Laws.placement_clearing_exact(board, shape, column, normalized):
 
 def Laws.placement_clear_row_19_source(board, piece, rotation, column, live, normalized, positive):
   ClearProvenance.placement_row_source(board, piece, rotation, column, live, normalized, positive)
+
+def Laws.placement_overflow_row_sprite(board, piece, rotation, column, row, live, row_high):
+  OverflowAttribution.placement_overflow_attributed(board, piece, rotation, column, row, live, row_high)
 
 # 04. State validity and conservation
 

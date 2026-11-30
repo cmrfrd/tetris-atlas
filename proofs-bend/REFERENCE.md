@@ -22,6 +22,9 @@ a merge from any live board. At column zero the right edge is unchanged.
 For every other selector the left edge is unchanged. The unchanged column
 has zero bits at rows 20 and above, so those rows cannot be full. The proof
 applies before row clearing and uses only the live-board premise.
+`placement_overflow_row_sprite` further identifies every row at index
+20 or above with the corresponding row of the exact dropped sprite.
+It uses the live parent column bounds and the exact merge union.
 
 `filter_row_provenance` gives the exact new index of an in-range,
 unmarked row of a symbolic word when every marked removal lies below
