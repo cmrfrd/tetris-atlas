@@ -199,6 +199,11 @@ def roof_exact() -> IO(Unit):
   +key = Fixture.key()
   exact_report(key,Bound.exact(key,[],1000000000n))
 
+def compare_adaptive_child(+prefix: +List<Bool>, +bit: Bool) -> IO(Unit):
+  +child = List.append(&2,Bool,prefix,[bit])
+  Check.check("adaptive_exact_child",Fixture.show(Bound.exact(Fixture.key(),child,60000n)),
+    Fixture.show(Upper.count(Fixture.key(),child,60000n)))
+
 def defaults() -> IO(Unit):
   +nine = Fixture.front(9n, 89983)
   +eight = Fixture.front(8n, 89983)
@@ -225,8 +230,12 @@ def defaults() -> IO(Unit):
     check("relaxed_full_top", "0", Bound.count(Fixture.key(), Fixture.front(10n, 89983), Bound.FullRow{7n}, 2n, 10n))
     check("row_range_guard", "unsupported", Bound.count(Fixture.key(), nine, Bound.FullRow{8n}, 2n, 10n))
     Check.check("overlap_saturates", Digits.show(Bound.lower(Digits.single(10n),Digits.single(12n))), "0")
-    Check.check("row_exact_nine", Fixture.show(Bound.exact_if(Fixture.key(),nine,1000n,True{})), "323602")
-    Check.check("row_exact_eight", Fixture.show(Bound.exact_if(Fixture.key(),eight,60000n,True{})), "45325991820")
+    Check.check("row_exact_nine", Fixture.show(Bound.corrected(Fixture.key(),nine,1000n)), "323602")
+    Check.check("row_exact_eight", Fixture.show(Bound.corrected(Fixture.key(),eight,60000n)), "45325991820")
+    Check.check("adaptive_exact_nine", Fixture.show(Bound.exact(Fixture.key(),nine,240n)), "323602")
+    Check.check("adaptive_exact_eight", Fixture.show(Bound.exact(Fixture.key(),eight,60000n)), "45325991820")
+    compare_adaptive_child(eight,False{})
+    compare_adaptive_child(eight,True{})
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:

@@ -1489,6 +1489,28 @@ cover the capped-history premise.
     the roof native suites passed. The independent verdict needs
     Lean 4.34.0. Receipts are in `artifacts/codec/roof-dense/`.
 
+98. Route intermediate products through the existing merged
+    counter before falling back to row correction. Keep direct
+    enumeration for products up to 1,024. The two first-bit
+    children of the eight-column fixture agree with independent
+    direct counts of 29,191,975,877 and 16,134,015,943. Their sum
+    is 45,325,991,820.
+
+    The same A/B/B/A six-board workload at eight fixed columns
+    took 9–10 ms to prepare, 177–178 ms to encode and 176–178 ms
+    to decode. Relative to the direct backend in iteration 97,
+    preparation was about 11× faster and queries about 4× faster.
+    Maximum RSS rose from 1.97 MiB to 2.25 MiB. At nine fixed
+    columns, setup took 1 ms and each batch took 4–5 ms at
+    1.95 MiB maximum RSS. The eight-column structural baseline
+    still took 2 ms to encode and 3–4 ms to decode. The repeated
+    prefix queries dominate the cost and no full-root latency
+    follows from this fixture. On one profiled path, the first
+    eight zero-child queries took 21 of 30 ms. See
+    `medium-bench.log` and `walk-profile.log` in
+    `artifacts/codec/roof-dense/`. All 94 ordinary checks, both
+    negative controls, and both roof native targets passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

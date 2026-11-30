@@ -526,8 +526,9 @@ constraints. The ceiling is already mixed by the separated-run
 requirement. Prefix masks can already rule out a uniform row.
 A fixed occupied cell makes its empty-row penalty zero, and a fixed
 empty cell makes its full-row penalty zero. The adaptive counter uses
-direct enumeration if the upper-byte product fits both the caller's
-allowance and the 65,536-assignment cutoff. Larger products use row
+direct enumeration for up to 1,024 upper-byte assignments within the
+caller's allowance. It tries the merge table with row summaries for
+products up to 65,536. Larger products and merge deferrals use row
 correction. An incomplete masked pass propagates its result without
 returning a count.
 

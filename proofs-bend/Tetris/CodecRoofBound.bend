@@ -127,18 +127,44 @@ def correct_rows(rows: Nat, +key: Catalog.Key, +fixed: +List<Count.Fixed>, +know
         _ => uniform(U32.is_zero(U32.and(seen_zeros,bit)),
           _ => correct_rows(k,key,fixed,known,cap,fuel,U32.or(ones,bit),zeros,1n+fixed_rows)))
 
-def exact_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
+def corrected_fixed(+key: Catalog.Key, +fixed: +List<Count.Fixed>, cap: Nat, fuel: Nat) -> Upper.Receipt:
+  correct_rows(7n,key,fixed,known_rows(fixed,0,0),cap,fuel,0,0,0n)
+
+def corrected_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
   match key allowed:
     case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
-      +fixed = Upper.masks(10n,prefix)
-      correct_rows(7n,key,fixed,known_rows(fixed,0,0),cap,fuel,0,0,0n)
+      corrected_fixed(key,Upper.masks(10n,prefix),cap,fuel)
     case _ _: Upper.Unsupported{}
+
+def corrected(+key: Catalog.Key, +prefix: +List<Bool>, fuel: Nat) -> Upper.Receipt:
+  corrected_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
 
 def fallback(first: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
   match first:
     case Upper.Deferred{}: next(Unit{})
     case _: first
 
+# Direct enumeration has low overhead on tiny products. The merged
+# table with row summaries handles intermediate products. Row correction
+# uses the wider bounded table when the intermediate budget cannot finish.
+def query_exact(legal: Bool, small: Bool, medium: Bool, +key: Catalog.Key, +fixed: +List<Count.Fixed>,
+  options: +List<+List<Upper.Byte>>, +cap: Nat, +fuel: Nat) -> Upper.Receipt:
+  match legal small medium:
+    case False{} _ _: Upper.Exact{Digits.NumberZero{}}
+    case True{} True{} _: Upper.count_cached(Band.build(key,12n,fixed),cap,options)
+    case True{} False{} True{}:
+      fallback(result(Merge.query(~Merge.key,Band.build(key,12n,fixed),options,Merge.layout(10n),cap,fuel)),
+        _ => corrected_fixed(key,fixed,cap,fuel))
+    case True{} False{} False{}: corrected_fixed(key,fixed,cap,fuel)
+
+def exact_domain(+key: Catalog.Key, prefix: +List<Bool>, +fuel: Nat, allowed: Bool) -> Upper.Receipt:
+  match key allowed:
+    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,+cap} True{}:
+      +fixed = Upper.masks(10n,prefix)
+      +options = Upper.columns(fixed)
+      query_exact(List.all(&2,+List<Upper.Byte>,Upper.nonempty,options),
+        Upper.within(options,Nat.min(fuel,1024n)),Upper.within(options,65536n),key,fixed,options,cap,fuel)
+    case _ _: Upper.Unsupported{}
+
 def exact(+key: Catalog.Key, +prefix: +List<Bool>, +fuel: Nat) -> Upper.Receipt:
-  fallback(Upper.count(key,prefix,Nat.min(fuel,65536n)),
-    _ => exact_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n)))
+  exact_domain(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
