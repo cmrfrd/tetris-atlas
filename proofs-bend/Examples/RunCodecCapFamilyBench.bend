@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCapGapWide.bend as Filter
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRowSweepWide.bend as Wide
@@ -13,12 +14,50 @@ def prepend_sample(board: Maybe<&2, Word(200n)>, rest: +List<Word(200n)>) -> +Li
     case None{}: rest
 
 # Identical boards in both formats, selected by evenly spaced structural IDs.
-def sample(+left: Nat, +base: Wide.Codec<Fixture.full_key()>) -> +List<Word(200n)>:
+def sample_spaced(+left: Nat, +base: Wide.Codec<Fixture.full_key()>) -> +List<Word(200n)>:
   match left:
     case 0n: []
     case 1n+k:
       +id : Digits.Number = Digits.NumberDigit{0n, Digits.single(Nat.mul(6500n, 1n+k))}
-      prepend_sample(Wide.decode(Fixture.full_key(), base, id), sample(k, base))
+      prepend_sample(Wide.decode(Fixture.full_key(), base, id), sample_spaced(k, base))
+
+# Start with a retained structural neighbor, then use nearby retained
+# IDs to keep the workload identical and avoid excluded input boards.
+def sample_family_ids(+left: Nat, +family: Filter.Codec<Fixture.full_key()>, +origin: Digits.Number) -> +List<Word(200n)>:
+  match left:
+    case 0n: []
+    case 1n+k:
+      +id = Digits.add(origin, Digits.from_nat(k))
+      prepend_sample(Filter.decode(Fixture.full_key(), family, id), sample_family_ids(k, family, origin))
+
+def sample_at(family: Filter.Codec<Fixture.full_key()>, id: Maybe<&2, Digits.Number>) -> +List<Word(200n)>:
+  match id:
+    case None{}: []
+    case Some{value}: sample_family_ids(12n, family, value)
+
+def choose_near(+family: Filter.Codec<Fixture.full_key()>, board: Maybe<&2, Word(200n)>) -> +List<Word(200n)>:
+  match board:
+    case None{}: []
+    case Some{word}: sample_at(family, Filter.encode(Fixture.full_key(), family, word))
+
+def shift_raw(base: Wide.Codec<Fixture.full_key()>, family: Filter.Codec<Fixture.full_key()>,
+  origin: Maybe<&2, Digits.Number>) -> +List<Word(200n)>:
+  match origin:
+    case None{}: []
+    case Some{id}:
+      choose_near(family, Wide.decode(Fixture.full_key(), base, Digits.add(id, Digits.from_nat(10n))))
+
+def sample_near(+base: Wide.Codec<Fixture.full_key()>, family: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> +List<Word(200n)>:
+  match family:
+    case None{}: []
+    case Some{plan}:
+      shift_raw(base, plan, Wide.encode(Fixture.full_key(), base,
+        Fixture.pack_columns(10n, Cells.columns(Fixture.full_target_o_lift()))))
+
+def inputs(+base: Wide.Codec<Fixture.full_key()>, nearby: Bool) -> +List<Word(200n)>:
+  match nearby:
+    case False{}: sample_spaced(12n, base)
+    case True{}: sample_near(base, Filter.prepare_family(Fixture.full_key(), Some{base}))
 
 def save_probe(board: Word(200n), id: Maybe<&2, Digits.Number>, rest: +List<Probe>) -> +List<Probe>:
   match id:
@@ -65,30 +104,32 @@ def run_workload(+codec: Filter.Codec<Fixture.full_key()>, +build_ms: Nat, board
     encode_start : Nat <- IO.now()
     after_encode(codec, build_ms, encode_start, encode_all(codec, boards))
 
-def after_prepare(+base: Wide.Codec<Fixture.full_key()>, +start: Nat, plan: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
+def after_prepare(+base: Wide.Codec<Fixture.full_key()>, +start: Nat, plan: Maybe<&2, Filter.Codec<Fixture.full_key()>>, nearby: Bool) -> IO(Unit):
   match plan:
     case None{}: IO.die(Unit, 1, "Benchmark could not build its filter")
     case Some{codec}:
       do IO<Unit>:
         built : Nat <- IO.now()
-        run_workload(codec, Nat.sub(built, start), sample(12n, base))
+        run_workload(codec, Nat.sub(built, start), inputs(base, nearby))
 
-def handle_base(start: Nat, base: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool) -> IO(Unit):
+def handle_base(start: Nat, base: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool, nearby: Bool) -> IO(Unit):
   match base family:
     case None{} _: IO.die(Unit, 1, "Benchmark could not build the structural plan")
-    case Some{+codec} False{}: after_prepare(codec, start, Some{Filter.Structural{codec}})
-    case Some{+codec} True{}: after_prepare(codec, start, Filter.prepare_family(Fixture.full_key(), Some{codec}))
+    case Some{+codec} False{}: after_prepare(codec, start, Some{Filter.Structural{codec}}, nearby)
+    case Some{+codec} True{}: after_prepare(codec, start, Filter.prepare_family(Fixture.full_key(), Some{codec}), nearby)
 
-def measure(family: Bool) -> IO(Unit):
+def measure(family: Bool, nearby: Bool) -> IO(Unit):
   do IO<Unit>:
     start : Nat <- IO.now()
-    handle_base(start, Wide.compile(Fixture.full_key()), family)
+    handle_base(start, Wide.compile(Fixture.full_key()), family, nearby)
 
 def run(args: List<String>) -> IO(Unit):
   match args:
-    case Con{exe, Con{"structural", rest}}: measure(False{})
-    case Con{exe, Con{"family", rest}}: measure(True{})
-    case _: IO.die(Unit, 1, "Use structural or family")
+    case Con{exe, Con{"structural", Con{"nearby", Nil{}}}}: measure(False{}, True{})
+    case Con{exe, Con{"family", Con{"nearby", Nil{}}}}: measure(True{}, True{})
+    case Con{exe, Con{"structural", Nil{}}}: measure(False{}, False{})
+    case Con{exe, Con{"family", Nil{}}}: measure(True{}, False{})
+    case _: IO.die(Unit, 1, "Use structural or family, optionally followed by nearby")
 
 def main() -> IO(Unit):
   IO.bind(List<String>, Unit, IO.args(), args => run(args))

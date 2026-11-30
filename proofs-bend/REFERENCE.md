@@ -451,17 +451,18 @@ The opt-in `compile_family` and `prepare_family` select a distinct
 ID format for the same applicable keys. They sum the three fixed-hole
 bucket masses, use the common rank and select subtraction, and fall
 back to the structural path when a prefix has zero exclusions.
-The format has no materialized exclusion table. The proof of
+The plan keeps the structural cursor and a format tag. The proof of
 disjointness and terminal board-predicate correspondence remains open,
 as does the complete end-to-end dense codec proof. Use the family format
 for experiments and record the entry point used whenever IDs are saved.
 
 `make codec-cap-gap` checks both formats. `make codec-cap-family-bench`
-times the standard 10×20 two-hole key on twelve identical boards
-selected at spaced structural IDs. It measures plan build, encoding
-and decoding separately, checks that every decoded board equals its
-input, and runs the two formats in A/B/B/A order. Process timing
-includes the untimed input generation.
+times the standard 10×20 two-hole key on two sets of twelve boards.
+One set samples spaced structural IDs. The other samples consecutive
+retained IDs near the O-lift exclusion control. The runner measures plan
+build, encoding and decoding separately, checks that every decoded
+board equals its input, and runs each workload in A/B/B/A order.
+Process timing includes input generation outside the query timers.
 
 `codec_two_cap_geometry_backward_closed` proves that the broader
 geometry is closed under full-height predecessors. Its fixed positions

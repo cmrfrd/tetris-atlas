@@ -158,6 +158,10 @@ codec-cap-family-bench:
 	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench family)
 	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench family)
 	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench structural)
+	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench structural nearby)
+	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench family nearby)
+	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench family nearby)
+	(ulimit -t 10 && /usr/bin/time -lp ../artifacts/codec/cap-family/bench structural nearby)
 
 # Optional independent kernel gate; requires the separately installed backend.
 verdict:

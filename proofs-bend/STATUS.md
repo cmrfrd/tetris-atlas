@@ -576,6 +576,21 @@ cover the capped-history premise.
     and codec integration remain open. All 39 ordinary entries
     and both negative controls passed.
 
+53. Test the denser part of the ID space near the O-lift witness.
+    An independent native mask audit agreed on all twelve
+    structural IDs immediately above the witness. Eleven matched
+    the exclusion and one remained. The benchmark starts its
+    second workload at that retained board and takes twelve
+    consecutive family IDs, prepared outside the timed interval.
+    Both formats round-trip the same input boards.
+
+    In the second workload, paired structural encode and decode
+    batches took 195 and 554–556 ms. Family batches took 195–196
+    and 553–557 ms. All four processes peaked at 2,129,920 bytes
+    RSS. Plans built in 2–3 ms. The spaced rerun also showed
+    comparable timings, at 203 ms to encode and 798–803 ms to
+    decode each batch. These are 12-board pilot workloads.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
