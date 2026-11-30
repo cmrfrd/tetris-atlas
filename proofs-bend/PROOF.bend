@@ -300,6 +300,9 @@ def Laws.placement_clear_row_19_source(board, piece, rotation, column, live, nor
 def Laws.placement_overflow_row_sprite(board, piece, rotation, column, row, live, row_high):
   OverflowAttribution.placement_overflow_attributed(board, piece, rotation, column, row, live, row_high)
 
+def Laws.placement_clear_row_19_is_sprite(board, piece, rotation, column, live, normalized, positive):
+  OverflowAttribution.placement_clear_row_19_is_sprite(board, piece, rotation, column, live, normalized, positive)
+
 # 04. State validity and conservation
 
 def Laws.initial_board_valid():

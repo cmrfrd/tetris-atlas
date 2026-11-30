@@ -306,6 +306,13 @@ cover the capped-history premise.
     the 10×20 bucket totals. The bit-prefix cursor for this larger
     pattern and its backward closure remain open.
 
+23. Identify row 19 after a positive clear with the exact dropped
+    sprite at row `19 + k`, where `k` is the number of cleared rows.
+    The law composes the source-index proof and overflow attribution
+    on a live, normalized board. It covers all ten columns of the
+    clear result. The bridge to the accepted draw-and-play outcome
+    and its line count remains open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

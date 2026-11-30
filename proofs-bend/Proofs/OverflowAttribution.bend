@@ -2,11 +2,14 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
+import ../Tetris/Occupancy.bend as GameOccupancy
 import ./Arithmetic.bend as A
 import ./Limits.bend as Limits
 import ./Merge.bend as Merge
 import ./Occupancy.bend as Occupancy
 import ./Support.bend as Support
+import ./ClearProvenance.bend as ClearProvenance
+import ./PotentialCount.bend as PotentialCount
 
 def PairZero(pairs: +List<C.ColumnPair>, +row: Nat) -> Type:
   match pairs:
@@ -90,3 +93,29 @@ def placement_overflow_attributed(+board: G.Board, +piece: G.Piece, +rotation: G
     Equal.cong(G.Board, +List<Bool>, value => C.row_observation(value, row),
       G.merge(board, shape, column), P.or_board(board, sprite), Merge.actual(board, shape, column)),
     overlay)
+
+def placement_clear_row_19_is_sprite(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +live: {G.is_lost(board) == False{} : Bool},
+  +normalized: {G.full_rows(board) == 0 : U32},
+  +positive: {Nat.is_le(1n, C.column_count(G.full_rows(G.merge(board, G.shape(piece, rotation), column)))) == True{} : Bool}) ->
+  {C.row_observation(GameOccupancy.result(G.clear(4n,
+      G.full_rows(G.merge(board, G.shape(piece, rotation), column)),
+      G.merge(board, G.shape(piece, rotation), column), 0n,
+      U32.is_zero(G.full_rows(G.merge(board, G.shape(piece, rotation), column))))), 19n) ==
+    C.row_observation(P.sprite(board, G.shape(piece, rotation), column),
+      Nat.add(19n, C.column_count(G.full_rows(G.merge(board, G.shape(piece, rotation), column))))) : +List<Bool>}:
+  +shape = G.shape(piece, rotation)
+  +merged = G.merge(board, shape, column)
+  +mask = G.full_rows(merged)
+  +k = C.column_count(mask)
+  +source = Nat.add(19n, k)
+  source_high = PotentialCount.add_left(19n, 1n, k, positive)
+  clear_source = ClearProvenance.placement_row_source(board, piece, rotation, column,
+    live, normalized, positive)
+  sprite_source = placement_overflow_attributed(board, piece, rotation, column, source,
+    live, source_high)
+  Equal.trans(+List<Bool>,
+    C.row_observation(GameOccupancy.result(G.clear(4n, mask, merged, 0n, U32.is_zero(mask))), 19n),
+    C.row_observation(merged, source),
+    C.row_observation(P.sprite(board, shape, column), source),
+    clear_source, sprite_source)

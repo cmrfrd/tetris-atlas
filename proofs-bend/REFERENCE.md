@@ -38,6 +38,9 @@ four-step clear after a merge from a live, normalized board. If the
 full-row mask has `k >= 1` marks, the ten bits at row 19 after clearing
 equal those at row `19 + k` before clearing. The source stays inside
 the 32-bit column representation by the four-row clear bound.
+`placement_clear_row_19_is_sprite` composes this with overflow
+attribution, so row 19 after the positive clear is exactly the sprite
+row at index `19 + k`.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero
