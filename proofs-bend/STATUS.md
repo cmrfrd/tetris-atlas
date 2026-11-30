@@ -1853,6 +1853,34 @@ cover the capped-history premise.
      aggregate examples under the same CPU limit. Receipts are
      in `artifacts/codec/roof-prefix/`.
 
+111. Establish open reads at the edges of native merge layers.
+     A fresh layer reads open everywhere. The actual seeded layer
+     reads open at every in-range address outside its singleton
+     span. For a successful insertion, an in-range address outside
+     the widened span is distinct from the edited address and was
+     also outside the previous span. Its previous open read is
+     preserved. Replacing coefficients at a covered address
+     preserves open reads outside the unchanged span. These laws
+     use actual `Array.get`, `place`, and `replace_weights`; the
+     immutable array snapshot occurs only in the proofs.
+
+     A used probe observed in an in-range slot must be covered
+     whenever all outside observations are open. The full probe
+     loop still needs to supply its prior open-read witnesses.
+     A checked scratch model builds a reusable certificate of
+     outside-open reads from an actual fresh layer and looks up
+     the certificate at any in-range U32 address. It also checks
+     how to collect consecutive open-read witnesses from a
+     certified pointwise rule. Preservation across complete
+     layer construction is still open.
+
+     The native collision, exact-count and cutoff fixtures give
+     the same output as iteration 110. The six-fixed-column
+     count and work receipt also match. The proof rejected a
+     mutation that wrote to the address after the recorded slot.
+     All 107 ordinary Bend checks and both negative controls
+     passed. Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

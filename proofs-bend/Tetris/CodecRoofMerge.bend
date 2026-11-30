@@ -290,13 +290,16 @@ def plan_depth(plan: Layout) -> Nat:
   Layout{depth, _, _, _, _} = plan
   depth
 
+def seeded_layer(+plan: Layout, +key: Key) -> Layer:
+  +first = seed_slot(plan, key)
+  +start = U32.to_nat(first)
+  table = Array.set(Slot, Array.new(Slot, plan_depth(plan), Open{}), first, Used{key, Weights.seed(), 1n})
+  Layer{table, Size{1n, 1n}, Covered{start, start}}
+
 def begin(~project: Upper.Cursor -> Key, +schedule: +List<+List<Upper.Byte>>, +plan: Layout, cap: Nat, fuel: Nat, compiled: Frontier.Plan) -> Spectrum:
   Frontier.Plan{checks, border} = compiled
   +cursor = project(Upper.initial())
-  +first = seed_slot(plan, cursor)
-  +start = U32.to_nat(first)
-  seeded = Array.set(Slot, Array.new(Slot, plan_depth(plan), Open{}), first, Used{cursor, Weights.seed(), 1n})
-  layers(~project, Upper.stages(schedule, checks), plan, cap, border, Layer{seeded, Size{1n, 1n}, Covered{start, start}}, fuel, Size{1n, 1n})
+  layers(~project, Upper.stages(schedule, checks), plan, cap, border, seeded_layer(plan, cursor), fuel, Size{1n, 1n})
 
 type Report is Data:
   Report{result: Upper.Receipt, transitions: Nat, peak: Sizes}

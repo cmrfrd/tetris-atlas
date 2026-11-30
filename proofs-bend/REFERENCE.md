@@ -581,8 +581,13 @@ order. The [occupied-span laws](Proofs/CodecRoofSpanLaws.bend) check
 the actual insert and replacement metadata, and prove equality of
 the full and bounded native scans given read witnesses for the
 open ends and the interior. That equality includes all budget
-cutoffs and remaining fuel. Connecting the read witnesses to
-the entire sequence of array writes is still open.
+cutoffs and remaining fuel. The [span write laws](Proofs/CodecRoofSpanWriteLaws.bend)
+give open reads for fresh and seeded layers. A successful insertion
+preserves the open read at any in-range address outside the widened
+span. A coefficient replacement preserves that read when it updates
+an address inside the existing span. The native probe loop and layer
+construction still need to carry these pointwise guarantees and
+assemble the consecutive read witnesses for each skipped range.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
