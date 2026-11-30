@@ -50,17 +50,21 @@ def shift_raw(base: Wide.Codec<Fixture.full_key()>, family: Filter.Codec<Fixture
     case Some{id}:
       choose_near(family, Wide.decode(Fixture.full_key(), base, Digits.add(id, Digits.from_nat(10n))))
 
-def sample_near(+base: Wide.Codec<Fixture.full_key()>, family: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> +List<Word(200n)>:
+def sample_near(+base: Wide.Codec<Fixture.full_key()>, anchor: Word(200n), family: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> +List<Word(200n)>:
   match family:
     case None{}: []
-    case Some{plan}:
-      shift_raw(base, plan, Wide.encode(Fixture.full_key(), base,
-        Fixture.pack_columns(10n, Cells.columns(Fixture.full_target_o_lift()))))
+    case Some{plan}: shift_raw(base, plan, Wide.encode(Fixture.full_key(), base, anchor))
 
-def inputs(+base: Wide.Codec<Fixture.full_key()>, nearby: Bool) -> +List<Word(200n)>:
-  match nearby:
-    case False{}: sample_spaced(sample_size(), base)
-    case True{}: sample_near(base, Filter.prepare_family(Fixture.full_key(), Some{base}))
+def inputs(+base: Wide.Codec<Fixture.full_key()>, workload: String) -> +List<Word(200n)>:
+  match workload:
+    case "spaced": sample_spaced(sample_size(), base)
+    case "nearby":
+      sample_near(base, Fixture.pack_columns(10n, Cells.columns(Fixture.full_target_o_lift())),
+        Filter.prepare_family(Fixture.full_key(), Some{base}))
+    case "split-nearby":
+      sample_near(base, Fixture.pack_columns(10n, Cells.columns(Fixture.split_right_gap())),
+        Filter.prepare_mixed(Fixture.full_key(), Some{base}))
+    case _: []
 
 def save_probe(board: Word(200n), id: Maybe<&2, Digits.Number>, rest: +List<Probe>) -> +List<Probe>:
   match id:
@@ -107,32 +111,32 @@ def run_workload(+codec: Filter.Codec<Fixture.full_key()>, +build_ms: Nat, board
     encode_start : Nat <- IO.now()
     after_encode(codec, build_ms, encode_start, encode_all(codec, boards))
 
-def after_prepare(+base: Wide.Codec<Fixture.full_key()>, +start: Nat, plan: Maybe<&2, Filter.Codec<Fixture.full_key()>>, nearby: Bool) -> IO(Unit):
+def after_prepare(+base: Wide.Codec<Fixture.full_key()>, +start: Nat, plan: Maybe<&2, Filter.Codec<Fixture.full_key()>>, workload: String) -> IO(Unit):
   match plan:
     case None{}: IO.die(Unit, 1, "Benchmark could not build its filter")
     case Some{codec}:
       do IO<Unit>:
         built : Nat <- IO.now()
-        run_workload(codec, Nat.sub(built, start), inputs(base, nearby))
+        run_workload(codec, Nat.sub(built, start), inputs(base, workload))
 
-def handle_base(start: Nat, base: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool, nearby: Bool) -> IO(Unit):
-  match base family:
+def handle_base(start: Nat, base: Maybe<&2, Wide.Codec<Fixture.full_key()>>, mode: String, workload: String) -> IO(Unit):
+  match base mode:
     case None{} _: IO.die(Unit, 1, "Benchmark could not build the structural plan")
-    case Some{+codec} False{}: after_prepare(codec, start, Some{Filter.Structural{codec}}, nearby)
-    case Some{+codec} True{}: after_prepare(codec, start, Filter.prepare_family(Fixture.full_key(), Some{codec}), nearby)
+    case Some{+codec} "structural": after_prepare(codec, start, Some{Filter.Structural{codec}}, workload)
+    case Some{+codec} "family": after_prepare(codec, start, Filter.prepare_family(Fixture.full_key(), Some{codec}), workload)
+    case Some{+codec} "mixed": after_prepare(codec, start, Filter.prepare_mixed(Fixture.full_key(), Some{codec}), workload)
+    case Some{_} _: IO.die(Unit, 1, "Use structural, family, or mixed")
 
-def measure(family: Bool, nearby: Bool) -> IO(Unit):
+def measure(mode: String, workload: String) -> IO(Unit):
   do IO<Unit>:
     start : Nat <- IO.now()
-    handle_base(start, Wide.compile(Fixture.full_key()), family, nearby)
+    handle_base(start, Wide.compile(Fixture.full_key()), mode, workload)
 
 def run(args: List<String>) -> IO(Unit):
   match args:
-    case Con{exe, Con{"structural", Con{"nearby", Nil{}}}}: measure(False{}, True{})
-    case Con{exe, Con{"family", Con{"nearby", Nil{}}}}: measure(True{}, True{})
-    case Con{exe, Con{"structural", Nil{}}}: measure(False{}, False{})
-    case Con{exe, Con{"family", Nil{}}}: measure(True{}, False{})
-    case _: IO.die(Unit, 1, "Use structural or family, optionally followed by nearby")
+    case Con{exe, Con{mode, Con{workload, Nil{}}}}: measure(mode, workload)
+    case Con{exe, Con{mode, Nil{}}}: measure(mode, "spaced")
+    case _: IO.die(Unit, 1, "Use a codec mode with spaced, nearby, or split-nearby")
 
 def main() -> IO(Unit):
   IO.bind(List<String>, Unit, IO.args(), args => run(args))

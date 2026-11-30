@@ -25,14 +25,6 @@ def dropped_count(+n: Nat, state: Laws.State) -> Nat:
 def retained_count(+n: Nat, state: Laws.State) -> Nat:
   Codec.count(n, Laws.keep_table(n, state))
 
-def leaf_partition(+base: Bool, +drop: Bool, inside: {drop == True{} : Bool} -> {base == True{} : Bool}) ->
-  {Codec.size(base) == Nat.add(Codec.size(drop), Codec.size(Bool.and(base, Bool.not(drop)))) : Nat}:
-  match base drop:
-    case False{} False{}: {==}
-    case True{} False{}: {==}
-    case True{} True{}: {==}
-    case False{} True{}: Empty.absurd({0n == 1n : Nat}, A.false_true(inside({==})))
-
 def SubsetAt(+p: Nat, +extra: Nat) -> Type:
   @+word: Word(p) ->
     {Laws.exclusion(Laws.at_prefix(p, extra, word)) == True{} : Bool} ->
@@ -98,7 +90,7 @@ def prefix_partition(+n: Nat, +p: Nat, +extra: Nat, +word: Word(p), width: {Nat.
     case 0n:
       +state = Laws.at_prefix(p, extra, word)
       +full = Equal.trans(Nat, p, Nat.add(p, 0n), 200n, Equal.sym(Nat, Nat.add(p, 0n), p, A.add_zero(p)), width)
-      leaf_partition(Laws.base_accept(state), Laws.exclusion(state), yes => subset_at(p, extra, full, word, yes))
+      Difference.leaf_subset(Laws.base_accept(state), Laws.exclusion(state), yes => subset_at(p, extra, full, word, yes))
     case 1n+k:
       +state = Laws.at_prefix(p, extra, word)
       +z_word = UnionProofs.push(p, word, False{})

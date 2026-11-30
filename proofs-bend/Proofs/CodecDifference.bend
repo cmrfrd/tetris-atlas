@@ -45,3 +45,11 @@ def Laws.codec_difference_subtract(D, base, exclude, n, context, prefix):
   %Equal.sym(Nat, old, Nat.add(drop, keep), Laws.codec_difference_partition(~D, ~base, ~exclude, n, context, prefix)) :
     {Nat.sub(_, drop) == keep : Nat}
   BaseRank.shifted_sub(drop, keep)
+
+def leaf_subset(+base: Bool, +drop: Bool, inside: {drop == True{} : Bool} -> {base == True{} : Bool}) ->
+  {Codec.size(base) == Nat.add(Codec.size(drop), Codec.size(Bool.and(base, Bool.not(drop)))) : Nat}:
+  match base drop:
+    case False{} False{}: {==}
+    case True{} False{}: {==}
+    case True{} True{}: {==}
+    case False{} True{}: Empty.absurd({0n == 1n : Nat}, A.false_true(inside({==})))

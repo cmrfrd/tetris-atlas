@@ -202,8 +202,8 @@ def compact_product(+factor: Nat, +height: Nat) ->
         Equal.trans(Nat, Nat.pow(Nat.pow(side, 2n), 2n), Nat.pow(area, 2n), Nat.mul(area, area),
           Equal.cong(Nat, Nat, x => Nat.pow(x, 2n), Nat.pow(side, 2n), area, square(side)), square(area)))))
 
-def fits_product(+m: Nat, +height: Nat, +factor: Nat, +radix: Nat, bound: {Nat.is_le(m, Nat.mul(Nat.mul(3n, 1296n), Nat.pow(height, 8n))) == True{} : Bool},
-  coefficient: {Nat.is_le(Nat.mul(3n, 1296n), Nat.pow(factor, 4n)) == True{} : Bool},
+def fits_product(+m: Nat, +height: Nat, +factor: Nat, +radix: Nat, +coefficient_value: Nat, bound: {Nat.is_le(m, Nat.mul(coefficient_value, Nat.pow(height, 8n))) == True{} : Bool},
+  coefficient: {Nat.is_le(coefficient_value, Nat.pow(factor, 4n)) == True{} : Bool},
   less: {Nat.is_le(1n+Nat.mul(Nat.mul(factor, Nat.pow(height, 2n)), Nat.mul(factor, Nat.pow(height, 2n))), radix) == True{} : Bool}) ->
   {Nat.is_le(1n+m, Nat.mul(radix, radix)) == True{} : Bool}:
   +h = Nat.pow(height, 8n)
@@ -211,7 +211,7 @@ def fits_product(+m: Nat, +height: Nat, +factor: Nat, +radix: Nat, bound: {Nat.i
   +side = Nat.mul(factor, Nat.pow(height, 2n))
   +area = Nat.mul(side, side)
   +big = Nat.mul(radix, radix)
-  +fit = A.le_trans(m, Nat.mul(Nat.mul(3n, 1296n), h), limit, bound, Packed.mul_right(Nat.mul(3n, 1296n), Nat.pow(factor, 4n), h, coefficient))
+  +fit = A.le_trans(m, Nat.mul(coefficient_value, h), limit, bound, Packed.mul_right(coefficient_value, Nat.pow(factor, 4n), h, coefficient))
   A.le_trans(1n+m, 1n+limit, big, fit, A.le_left(1n+Nat.mul(area, area), 1n+limit, big,
     Equal.cong(Nat, Nat, x => 1n+x, Nat.mul(area, area), limit, Equal.sym(Nat, limit, Nat.mul(area, area), compact_product(factor, height))),
     square_below(area, radix, less)))
@@ -231,11 +231,38 @@ def root_fits(+a: Nat, +b: Nat, +c: Nat, +height: Nat, +factor: Nat, +side_pred:
   +mass = Filter.family_mass(Filter.Buckets{Prefix.start(20n, a, 10n), Prefix.start(20n, b, 10n), Prefix.start(20n, c, 10n)})
   +radix = Nat.mul(1n+upper, 1n+lower)
   +actual = Nat.mul(factor, Nat.pow(height, 2n))
-  Laws.Bounded{fits_product(mass, height, factor, radix, root_coefficient(a, b, c, height, a_ok, b_ok, c_ok, covers), coefficient,
+  Laws.Bounded{fits_product(mass, height, factor, radix, Nat.mul(3n, 1296n), root_coefficient(a, b, c, height, a_ok, b_ok, c_ok, covers), coefficient,
     A.le_left(1n+Nat.mul(1n+side_pred, 1n+side_pred), 1n+Nat.mul(actual, actual), radix,
       Equal.cong(Nat, Nat, h => 1n+Nat.mul(h, h), 1n+side_pred, actual, Equal.sym(Nat, actual, 1n+side_pred, side)),
       side_below(side_pred, upper, lower, up, lo)))}
 
 def Laws.codec_two_cap_root_fits_two_digits():
   root_fits(16n, 17n, 18n, 20n, 8n, 3199n, Digits.upper_quota(), Digits.lower_quota(),
+    {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def mixed_root_fits(+a: Nat, +b: Nat, +c: Nat, +height: Nat, +factor: Nat, +side_pred: Nat, +upper: Nat, +lower: Nat,
+  a_ok: {Nat.is_le(a, 18n) == True{} : Bool}, b_ok: {Nat.is_le(b, 18n) == True{} : Bool}, c_ok: {Nat.is_le(c, 18n) == True{} : Bool},
+  covers: {Nat.is_le(19n, height) == True{} : Bool},
+  coefficient: {Nat.is_le(Nat.add(Nat.mul(3n, 1296n), Nat.mul(3n, 1296n)), Nat.pow(factor, 4n)) == True{} : Bool},
+  side: {Nat.mul(factor, Nat.pow(height, 2n)) == 1n+side_pred : Nat},
+  up: {Nat.is_le(2n+side_pred, 1n+upper) == True{} : Bool}, lo: {Nat.is_le(1n+side_pred, 1n+lower) == True{} : Bool}) ->
+  Laws.MixedRootBound<Filter.Mixed{Laws.buckets(a, b, c), Laws.buckets(a, b, c)}, upper, lower>:
+  +mass = Filter.family_mass(Laws.buckets(a, b, c))
+  +heights = Nat.pow(height, 8n)
+  +coef = Nat.mul(3n, 1296n)
+  +limit = Nat.mul(coef, heights)
+  +double_coef = Nat.add(coef, coef)
+  +single = root_coefficient(a, b, c, height, a_ok, b_ok, c_ok, covers)
+  +both = A.le_right(Nat.add(mass, mass), Nat.add(limit, limit), Nat.mul(double_coef, heights),
+    Equal.sym(Nat, Nat.mul(double_coef, heights), Nat.add(limit, limit), Wide.mul_left_sum(coef, coef, heights)),
+    plus_le(mass, mass, limit, limit, single, single))
+  +radix = Digits.radix_at(upper, lower)
+  +actual = Nat.mul(factor, Nat.pow(height, 2n))
+  Laws.MixedBounded{fits_product(Nat.add(mass, mass), height, factor, radix, double_coef, both, coefficient,
+    A.le_left(1n+Nat.mul(1n+side_pred, 1n+side_pred), 1n+Nat.mul(actual, actual), radix,
+      Equal.cong(Nat, Nat, h => 1n+Nat.mul(h, h), 1n+side_pred, actual, Equal.sym(Nat, actual, 1n+side_pred, side)),
+      side_below(side_pred, upper, lower, up, lo)))}
+
+def Laws.codec_mixed_cap_root_fits_two_digits():
+  mixed_root_fits(16n, 17n, 18n, 20n, 10n, 3999n, Digits.upper_quota(), Digits.lower_quota(),
     {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})

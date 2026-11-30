@@ -858,7 +858,45 @@ cover the capped-history premise.
     parity, two holes and the required empty ordinary column.
     It reuses the original catalog acceptance proof. The same
     cap shape witness also serves the disjointness proof. All 63
-    ordinary entries and both negative controls passed.
+    ordinary entries and both negative controls passed. Changing
+    the inclusion statement to allow only one hole was rejected.
+
+80. Add the opt-in native mixed format for original and split-hole
+    exclusions. The mixed cursor sums all six buckets and uses the
+    same rank offset and select walker. Bend checks exact distinct
+    prefix counts, the structural subset, full-height unreachability,
+    reference subtraction and inverse reference rank/select. The
+    state-machine partition proof is reusable across filters.
+    Native controls cover both split orientations, capacity,
+    out-of-range rejection, and round trips at endpoints and near
+    excluded layouts. Mixed capacity is 13,106,722,467,637,702
+    instead of 13,122,489,671,317,846 for the two-hole key. That
+    removes 15,767,203,680,144 IDs (0.120154%) with 54 fixed-width
+    bits in both formats. A native capacity sweep at every hole
+    budget from 2 through 16 found no bit-width reduction. Native
+    endpoint and split rejection controls also passed at budgets
+    3, 4, and 8. The mixed exclusion count fits in two radix digits.
+
+    `make codec-cap-mixed-bench` compares the same 36 boards per
+    run in A/B/B/A order, on spaced IDs and a window near a split
+    exclusion. All eight processes round-tripped every board.
+    Build was 3–4 ms after the first structural run (15 ms).
+    Process RSS rose by 32 KiB for the spaced inputs and 16 KiB
+    for the nearby inputs. Peak memory footprint was 1,556,864
+    bytes in each run. Input generation is outside query timing.
+
+    | Workload | Structural encode / decode | Mixed encode / decode |
+    | --- | ---: | ---: |
+    | Spaced | 1,065–1,066 / 3,978–4,001 ms | 1,065–1,068 / 3,976–3,981 ms |
+    | Near split exclusion | 704–705 / 1,775–1,781 ms | 708 / 1,776 ms |
+
+    The observed timing differences were below 1% on these inputs.
+    All 67 ordinary entries and both negative controls passed.
+    The focused checker rejected replacing one split transition
+    with the original transition. The targeted independent verdict
+    hit the 10 CPU second limit. Full native-to-reference query
+    equivalence remains open, including the base row-sweep count
+    correspondence.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took

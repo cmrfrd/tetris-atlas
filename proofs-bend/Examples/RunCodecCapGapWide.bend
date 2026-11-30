@@ -56,10 +56,13 @@ def check_codec(+old: Wide.Codec<Fixture.full_key()>, removed: Nat, new: Maybe<&
     case None{}: IO.die(Unit, 1, "Failed to prepare the filtered key")
     case Some{codec}: check_ids(codec, Wide.capacity(Fixture.full_key(), old), removed, Wide.encode(Fixture.full_key(), old, Fixture.full_word()))
 
+def family_count() -> Nat:
+  Nat.add(Nat.mul(7883n, 1000000000n), 601840072n)
+
 def check_family_rejection(old: Wide.Codec<Fixture.full_key()>, codec: Filter.Codec<Fixture.full_key()>, rejected: Bool) -> IO(Unit):
   match rejected:
     case False{}: IO.die(Unit, 1, "Counted family format admitted the lifted-cap control")
-    case True{}: check_codec(old, Nat.add(Nat.mul(7883n, 1000000000n), 601840072n), Some{codec})
+    case True{}: check_codec(old, family_count(), Some{codec})
 
 def check_family(+old: Wide.Codec<Fixture.full_key()>, new: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
   match new:
@@ -68,6 +71,29 @@ def check_family(+old: Wide.Codec<Fixture.full_key()>, new: Maybe<&2, Filter.Cod
       +word = Fixture.pack_columns(10n, Cells.columns(Fixture.full_target_o_lift()))
       +key = Fixture.full_key()
       check_family_rejection(old, codec, missing_rank(Filter.encode(key, codec, word)))
+
+def excludes_structural(+codec: Filter.Codec<Fixture.full_key()>, +base: Wide.Codec<Fixture.full_key()>,
+  +board: Word(200n)) -> Bool:
+  Bool.and(Bool.not(missing_rank(Wide.encode(Fixture.full_key(), base, board))),
+    missing_rank(Filter.encode(Fixture.full_key(), codec, board)))
+
+def mixed_checked(+base: Wide.Codec<Fixture.full_key()>, codec: Filter.Codec<Fixture.full_key()>, valid: Bool) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 1, "Mixed format failed to exclude one of the split-hole controls")
+    case True{}: check_codec(base, Nat.double(family_count()), Some{codec})
+
+def check_mixed(+base: Wide.Codec<Fixture.full_key()>, filtered: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
+  match filtered:
+    case None{}: IO.die(Unit, 1, "Failed to prepare the mixed format")
+    case Some{+codec}:
+      mixed_checked(base, codec,
+        Bool.and(excludes_structural(codec, base, Fixture.pack_columns(10n, Cells.columns(Fixture.split_right_gap()))),
+          excludes_structural(codec, base, Fixture.pack_columns(10n, Cells.columns(Fixture.split_left_gap())))))
+
+def prepare_mixed(base: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Unit):
+  match base:
+    case None{}: IO.die(Unit, 1, "Failed to prepare the original key")
+    case Some{+codec}: check_mixed(codec, Filter.prepare_mixed(Fixture.full_key(), Some{codec}))
 
 def prepare(old: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool) -> IO(Unit):
   match old family:
@@ -84,6 +110,7 @@ def run(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{"audit", rest}}: family_result(Nat.is_eq(Family.solid_columns(10n, True{}), 3672n))
     case Con{exe, Con{"family", rest}}: prepare(Wide.compile(Fixture.full_key()), True{})
+    case Con{exe, Con{"mixed", rest}}: prepare_mixed(Wide.compile(Fixture.full_key()))
     case _:
       do IO<Unit>:
         family_result(Nat.is_eq(Family.solid_columns(10n, False{}), 3672n))

@@ -500,7 +500,17 @@ every row except the designated hole, and the other covers that hole.
 The [catalog inclusion law](Proofs/CodecCapSplitStatsLaws.bend) combines
 these facts with the ordinary heights to prove that every accepted split
 word satisfies the structural rule for any hole budget of at least two.
-Mixed-family codec integration remains open.
+The opt-in `compile_mixed` and `prepare_mixed` select a distinct
+native ID format. The [mixed prefix laws](Proofs/CodecCapMixedLaws.bend)
+check the sum of the six bucket counts at every prefix, and the
+[mixed safety laws](Proofs/CodecCapMixedSafetyLaws.bend) connect the
+union to structural membership and full-height unreachability.
+The [dense reference laws](Proofs/CodecCapMixedDifferenceLaws.bend)
+check exact structural subtraction and inverse rank and select for
+the retained language. End-to-end native equivalence to that
+reference remains open. Run `make codec-cap-gap` for native controls
+and `make codec-cap-mixed-bench` for structural vs mixed queries on
+identical boards.
 The same physical geometry permits one hole in a shorter ordinary
 column, a solid cap, and one cap whose only hole is at `y`. The
 native prefix probe also projects that family. For each height `h`

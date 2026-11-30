@@ -30,6 +30,24 @@ def family_step(cursor: BucketCursor, +bit: Bool) -> BucketCursor:
   Buckets{a, b, c} = cursor
   Buckets{Prefix.step(a, bit), Prefix.step(b, bit), Prefix.step(c, bit)}
 
+def split_family_step(cursor: BucketCursor, +bit: Bool) -> BucketCursor:
+  Buckets{a, b, c} = cursor
+  Buckets{Prefix.split_step(a, bit), Prefix.split_step(b, bit), Prefix.split_step(c, bit)}
+
+type MixedCursor is Data:
+  Mixed{original: BucketCursor, split: BucketCursor}
+
+def mixed_start() -> MixedCursor:
+  Mixed{family_start(), family_start()}
+
+def mixed_step(cursor: MixedCursor, +bit: Bool) -> MixedCursor:
+  Mixed{original, split} = cursor
+  Mixed{family_step(original, bit), split_family_step(split, bit)}
+
+def mixed_mass(cursor: MixedCursor) -> Nat:
+  Mixed{original, split} = cursor
+  Nat.add(family_mass(original), family_mass(split))
+
 def subtract_count_at(+base: Nat, id: Digits.Number, count: Nat) -> Digits.Number:
   match count:
     case 0n: id
@@ -95,11 +113,13 @@ def select_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
 type Format is Data:
   AuditedGap{}
   CountedFamily{}
+  MixedFamily{}
 
 def excluded_at_root(format: Format) -> Nat:
   match format:
     case AuditedGap{}: removed_count(initial())
     case CountedFamily{}: family_mass(family_start())
+    case MixedFamily{}: mixed_mass(mixed_start())
 
 type Codec<-key: Catalog.Key> is Data:
   Structural{base: Wide.Codec<key>}
@@ -132,6 +152,12 @@ def prepare_family(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe
 def compile_family(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
   prepare_family(key, Wide.compile(key))
 
+def prepare_mixed(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
+  prepare_format(key, base, MixedFamily{})
+
+def compile_mixed(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  prepare_mixed(key, Wide.compile(key))
+
 def capacity(key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   match codec:
     case Structural{base}: Wide.capacity(key, base)
@@ -142,6 +168,8 @@ def earlier_format(+n: Nat, format: Format, word: Word(n)) -> Earlier:
     case AuditedGap{}: earlier(n, initial(), excluded_at_root(AuditedGap{}), word)
     case CountedFamily{}:
       earlier_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, family_start(), excluded_at_root(CountedFamily{}), word)
+    case MixedFamily{}:
+      earlier_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, mixed_start(), excluded_at_root(MixedFamily{}), word)
 
 def encode(+key: Catalog.Key, codec: Codec<key>, +word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
   match codec:
@@ -156,6 +184,8 @@ def select_if(+n: Nat, cursor: Sweep.Cursor, format: Format, id: Digits.Number, 
       select_with(~Gap.Cursor, ~advance, ~removed_count, n, cursor, initial(), excluded_at_root(AuditedGap{}), id)
     case CountedFamily{} True{}:
       select_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, cursor, family_start(), excluded_at_root(CountedFamily{}), id)
+    case MixedFamily{} True{}:
+      select_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, cursor, mixed_start(), excluded_at_root(MixedFamily{}), id)
 
 def decode(+key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
   match codec:
