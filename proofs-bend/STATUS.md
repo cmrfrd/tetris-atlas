@@ -712,6 +712,15 @@ cover the capped-history premise.
     production exclusion walk. Its base rank and subtraction are
     exact reference operations.
 
+66. Verify native multi-digit subtraction at every positive radix.
+    Given canonical operands whose values cover a zero or one incoming
+    borrow, the result has the exact natural-number difference and
+    remains canonical within the same digit limit. The production
+    wrapper uses this routine at radix `2^37`. Paired 36-board runs
+    before and after the change showed similar query timings and
+    peak RSS for both workloads. The next correspondence step must
+    connect each query's concrete operands to the checked bounds.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -576,9 +576,11 @@ checks the production encoder's walk against the exclusion tree at
 any valid prefix, including the zero-mass exit and right-branch
 subtraction. The [rank correction law](Proofs/CodecCapRankLaws.bend)
 proves that subtracting the native offset from the natural-number
-structural rank yields the retained reference rank. The optimized wide
-base counts, digit subtraction and native selection still need
-reference equivalence.
+structural rank yields the retained reference rank. The [digit subtraction
+laws](Proofs/CodecDigitSubtractLaws.bend) check the operation used to
+apply that correction and advance a right-branch index. The optimized
+wide base counts and complete native queries still need reference
+equivalence, including the premises for each use of digit subtraction.
 
 ### Shared zero-hole compiler
 
@@ -1024,7 +1026,11 @@ checks both maximal and alternating digit patterns at every factor
 through `2^14`. The remaining arithmetic bridge connects every
 reachable grouped loop call to the checked walk and relates the
 arithmetic to native word operations.
-Borrow and universal board-language correspondence remain open.
+The [subtraction laws](Proofs/CodecDigitSubtractLaws.bend) check
+exact value and canonical output at any positive radix, given
+canonical inputs with enough value for the operand and one borrow.
+Universally connecting the codec's query operands to these premises
+and establishing board-language correspondence remain open.
 The [packed and wide order laws](Proofs/CodecDigitsLaws.bend)
 formalize how disjoint consecutive ID intervals compare. A
 bounded low digit cannot reverse the order of distinct high
@@ -1242,6 +1248,7 @@ existing CPU budget.
 | Codec hole bounds and cap erasure | [CodecHoleBoundLaws](Proofs/CodecHoleBoundLaws.bend) | [CodecHoleBound](Proofs/CodecHoleBound.bend) |
 | Unrestricted row counting | [CodecFreeRowsLaws](Proofs/CodecFreeRowsLaws.bend) | [CodecFreeRows](Proofs/CodecFreeRows.bend) |
 | Multi-digit codec arithmetic | [CodecDigitsLaws](Proofs/CodecDigitsLaws.bend) | [CodecDigits](Proofs/CodecDigits.bend) |
+| Wide digit subtraction and borrow | [CodecDigitSubtractLaws](Proofs/CodecDigitSubtractLaws.bend) | [CodecDigitSubtract](Proofs/CodecDigitSubtract.bend) |
 | Grouped row-sweep counts | [CodecRowSweepLaws](Proofs/CodecRowSweepLaws.bend) | [CodecRowSweep](Proofs/CodecRowSweep.bend) |
 | Binomial weights for free column cells | [CodecBinomialLaws](Proofs/CodecBinomialLaws.bend) | [CodecBinomial](Proofs/CodecBinomial.bend) |
 | Column factor order | [CodecFactorOrderLaws](Proofs/CodecFactorOrderLaws.bend) | [CodecFactorOrder](Proofs/CodecFactorOrder.bend) |

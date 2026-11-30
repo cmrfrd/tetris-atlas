@@ -131,22 +131,25 @@ def cmp(left: Number, right: Number) -> Cmp:
 def lt(left: Number, right: Number) -> Bool:
   Cmp.is_lt(cmp(left, right))
 
-def subtract_digit(borrow: Bool, low: Nat, used: Nat, next: Nat -> Number) -> Number:
+def subtract_digit(base: Nat, borrow: Bool, low: Nat, used: Nat, next: Nat -> Number) -> Number:
   match borrow:
     case False{}: digit(Nat.sub(low, used), next(0n))
-    case True{}: digit(Nat.sub(Nat.add(radix(), low), used), next(1n))
+    case True{}: digit(Nat.sub(Nat.add(base, low), used), next(1n))
 
-def spend(+low: Nat, +used: Nat, next: Nat -> Number) -> Number:
-  subtract_digit(Nat.is_lt(low, used), low, used, next)
+def spend(base: Nat, +low: Nat, +used: Nat, next: Nat -> Number) -> Number:
+  subtract_digit(base, Nat.is_lt(low, used), low, used, next)
 
-# Precondition: the two operands are canonical and left is at least right.
-def subtract(left: Number, right: Number, carry: Nat) -> Number:
+# The operands are canonical and left covers right plus the incoming borrow.
+def subtract_at(+base: Nat, left: Number, right: Number, carry: Nat) -> Number:
   match left right:
     case NumberZero{} _: NumberZero{}
     case NumberDigit{low, high} NumberZero{}:
-      spend(low, carry, next => subtract(high, NumberZero{}, next))
+      spend(base, low, carry, next => subtract_at(base, high, NumberZero{}, next))
     case NumberDigit{low, high} NumberDigit{other, upper}:
-      spend(low, Nat.add(other, carry), next => subtract(high, upper, next))
+      spend(base, low, Nat.add(other, carry), next => subtract_at(base, high, upper, next))
+
+def subtract(left: Number, right: Number, carry: Nat) -> Number:
+  subtract_at(radix(), left, right, carry)
 
 def digit_valid_at(base: Nat, more: Number, +low: Nat) -> Bool:
   match more:
