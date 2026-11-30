@@ -543,3 +543,15 @@ def split_caps_wrong_role_or_solid_rejected() ->
   {Caps.split_member(Caps.Pattern{0n, 0n, 2n, True{}}, split_right_gap()) == False{} : Bool} &
   {Caps.split_member(Caps.Pattern{0n, 0n, 2n, False{}}, Fixture.full_target_o_lift()) == False{} : Bool}:
   ({==}, {==})
+
+def Laws.codec_one_hole_two_cap_unreachable(pattern, records, end, history):
+  Caps.one_hole_outside(pattern, S.state_board(end), Laws.codec_two_cap_geometry_unreachable(pattern, records, end, history))
+
+def one_hole_control() -> G.Board:
+  G.Board{1048575, 0, 786431, 0, 1, 0, 0, 0, 0, 0}
+
+def one_hole_controls() ->
+  {Caps.one_hole_member(Caps.Pattern{0n, 0n, 2n, False{}}, one_hole_control()) == True{} : Bool} &
+  {Catalog.accepts_stats(10n, 1n, Catalog.measure(Cells.columns(one_hole_control()))) == True{} : Bool} &
+  {Caps.one_hole_member(Caps.Pattern{0n, 0n, 2n, False{}}, G.Board{1048575, 0, 786431, 0, 0, 0, 0, 0, 0, 0}) == False{} : Bool}:
+  ({==}, {==}, {==})

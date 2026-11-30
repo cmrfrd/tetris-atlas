@@ -680,6 +680,21 @@ cover the capped-history premise.
     and in-range ID. The production wide row-sweep counts
     and query loops still need their reference equivalence.
 
+63. Apply the same history proof to the one-hole cap family.
+    Its gapped cap has 19 cells, so the ordinary heights have
+    odd total to make the complete board even. The one-hole
+    predicate has a checked full-height history exclusion and
+    shape and parity controls. The native count probe combines
+    the same 72 labelled placements with the odd ordinary
+    height counts and one designated hole per bucket.
+    It reports 456,789,446,784 candidate layouts out of
+    285,434,877,052,351 structural IDs, or 0.160033%.
+    The projected 284,978,087,605,567 IDs still require 49 bits.
+    Removing 3,959,900,341,695 IDs, about 1.387322%, would fit
+    the key in 48 bits. This is a capacity projection. The
+    one-hole predicate has yet to be implemented as a prefix
+    filter.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -157,3 +157,12 @@ law codec_split_two_cap_unreachable:
   for +end: G.State
   for history: H.GameHistory(records, G.init(), end)
   {Caps.split_member(pattern, S.state_board(end)) == False{} : Bool}
+
+# Guarantees: the one-hole two-cap subfamily is unreachable from empty.
+# Why it matters: the same geometry rules out solid-cap layouts in the full-height one-hole catalog.
+law codec_one_hole_two_cap_unreachable:
+  for +pattern: Caps.Pattern
+  for +records: +List<H.PlayRecord>
+  for +end: G.State
+  for history: H.GameHistory(records, G.init(), end)
+  {Caps.one_hole_member(pattern, S.state_board(end)) == False{} : Bool}

@@ -482,6 +482,11 @@ caps together cover every row. The same choices of labelled cap
 positions, lower hole and ordinary heights give the same bucket
 sizes by a direct counting argument. The split-hole pattern has
 no runtime filter yet.
+`codec_one_hole_two_cap_unreachable` applies the same geometry
+to the solid cap and a cap with only the designated hole.
+The ordinary heights must sum to an odd number to yield even
+board occupancy. Run `make codec-cap-one-hole` for the native
+capacity projection at the 10×20 one-hole key.
 
 At a whole-column boundary, the [cap-role laws](Proofs/CodecCapGapLaws.bend)
 factor a larger candidate weight into the number of remaining labelled

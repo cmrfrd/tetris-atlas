@@ -449,26 +449,33 @@ def profile(+columns: +List<U32>) -> Profile:
     case Nil{}: Profile{True{}, False{}, 0n}
     case Con{head, tail}: profile_cons(head, profile(tail))
 
-def ordinary_profile_fits(profile: Profile) -> Bool:
+def ordinary_profile_fits(profile: Profile, odd: Bool) -> Bool:
   Profile{solid, empty, total} = profile
-  Bool.and(solid, Bool.and(empty, Bool.not(Counts.odd_rows(total))))
+  +parity = Counts.odd_rows(total)
+  Bool.and(solid, Bool.and(empty, Bool.pick(Bool, odd, parity, Bool.not(parity))))
 
 def upper_filled(column: U32, start: Nat, count: Nat) -> Bool:
   U32.is_eq(U32.shrn(column, start), U32{C.low_mask(32n, count)})
 
-def ordinary_fits(board: G.Board, left: Nat, spacer_tail: Nat) -> Bool:
-  ordinary_profile_fits(profile(ordinary_columns(C.columns(board), left, spacer_tail)))
+def ordinary_fits(board: G.Board, left: Nat, spacer_tail: Nat, odd: Bool) -> Bool:
+  ordinary_profile_fits(profile(ordinary_columns(C.columns(board), left, spacer_tail)), odd)
 
 # The member guard supplies the fixed hole and the ordinary-height limit.
-# Both high masks here are exact, so the only remaining gap is strictly lower.
-def counted_profile(pattern: Pattern, +board: G.Board) -> Bool:
+# The requested population determines whether a lower gap is allowed.
+def solid_cap_profile(pattern: Pattern, +board: G.Board, population: Nat, ordinary_odd: Bool) -> Bool:
   Pattern{+left, +spacer_tail, +offset, +gap_on_left} = pattern
   +gapped = Columns.at(board, gap_index(left, spacer_tail, gap_on_left))
   +solid = Columns.at(board, other_index(left, spacer_tail, gap_on_left))
   Bool.and(U32.is_eq(solid, 1048575),
     Bool.and(upper_filled(gapped, 17n+offset, Nat.sub(3n, offset)),
-      Bool.and(Nat.is_eq(C.column_count(gapped), 18n),
-        ordinary_fits(board, left, spacer_tail))))
+      Bool.and(Nat.is_eq(C.column_count(gapped), population),
+        ordinary_fits(board, left, spacer_tail, ordinary_odd))))
+
+def counted_profile(pattern: Pattern, board: G.Board) -> Bool:
+  solid_cap_profile(pattern, board, 18n, False{})
+
+def one_hole_member(+pattern: Pattern, +board: G.Board) -> Bool:
+  Bool.and(member(pattern, board), solid_cap_profile(pattern, board, 19n, True{}))
 
 def counted_member(+pattern: Pattern, +board: G.Board) -> Bool:
   Bool.and(member(pattern, board), counted_profile(pattern, board))
@@ -482,7 +489,7 @@ def split_profile(pattern: Pattern, +board: G.Board) -> Bool:
   Bool.and(upper_filled(gapped, 17n+offset, Nat.sub(3n, offset)),
     Bool.and(upper_filled(other, 16n+offset, Nat.sub(4n, offset)),
       Bool.and(Nat.is_eq(C.column_count(gapped), 19n),
-        Bool.and(Nat.is_eq(C.column_count(other), 19n), ordinary_fits(board, left, spacer_tail)))))
+        Bool.and(Nat.is_eq(C.column_count(other), 19n), ordinary_fits(board, left, spacer_tail, False{})))))
 
 def split_member(+pattern: Pattern, +board: G.Board) -> Bool:
   Bool.and(member(pattern, board), split_profile(pattern, board))
@@ -500,3 +507,9 @@ def split_outside(+pattern: Pattern, +board: G.Board,
   outside: {member(pattern, board) == False{} : Bool}) ->
   {split_member(pattern, board) == False{} : Bool}:
   refine_outside(member(pattern, board), split_profile(pattern, board), outside)
+
+
+def one_hole_outside(+pattern: Pattern, +board: G.Board,
+  outside: {member(pattern, board) == False{} : Bool}) ->
+  {one_hole_member(pattern, board) == False{} : Bool}:
+  refine_outside(member(pattern, board), solid_cap_profile(pattern, board, 19n, True{}), outside)
