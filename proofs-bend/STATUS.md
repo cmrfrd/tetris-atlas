@@ -247,6 +247,14 @@ cover the capped-history premise.
     candidate boards across three highest-hole rows. Their backward
     closure remains open.
 
+15. Connect the full-height escape scan to backward closure. If the
+    scan finds no outside parent for each member, every qualifying
+    legal draw and play ending in that family starts inside it. The
+    proof retains equality between the drawn turn's board and the
+    original parent state's board. Independent statement review
+    confirmed the exact family-wide premise, which still needs a
+    witness for any concrete family.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

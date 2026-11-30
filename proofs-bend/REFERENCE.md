@@ -308,6 +308,13 @@ outside the candidate family. The scan uses board equality and drops bag
 restrictions during its replay. The history argument supplies the actual
 draw sequence. Run `make codec-reachability` for the native controls.
 
+`codec_no_escape_scan_backward_closed` requires a false full-height
+escape scan for every member of a supplied family. It converts that
+premise into backward closure for normalized, live, packed parents
+with valid bag masks. Combined with an empty board outside the family,
+`codec_game_history_avoids_closed_family` then rules out reaching that
+family from a new game.
+
 The larger candidate pattern has two nonadjacent height-20 columns, one
 solid and one with two holes. The highest hole is at row `y` in 16–18.
 The eight ordinary columns have solid heights in `0..y`, an even total

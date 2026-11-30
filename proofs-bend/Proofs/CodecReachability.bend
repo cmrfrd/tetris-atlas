@@ -201,23 +201,27 @@ def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, l
   forget_filter(cap, S.state_board(child), G.pieces(),
     Laws.codec_predecessor_scan_where_complete(~Reach.all_parents, cap, parent, bag, piece, move, child, lines, allowed, {==}, replay))
 
-type LastDrop<-cap: Nat, -child: G.State> is Type:
-  LastDrop{parent: G.Board, bag: U32, piece: G.Piece, move: P.AtlasMove, lines: Nat,
+type LastDropAt<-cap: Nat, -child: G.State, +origin: G.Board> is Type:
+  LastDropAt{parent: G.Board, parent_same: {parent == origin : G.Board}, bag: U32, piece: G.Piece,
+    move: P.AtlasMove, lines: Nat,
     allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
     replay: {P.play_move(G.Turn{parent, bag, piece}, move) == G.Played{child, lines} : G.Outcome}}
 
-def through_draw(+cap: Nat, +parent: G.Board, +drawn: Maybe<&2, G.Turn>, +rotation: G.Rotation, +column: Nat,
+type LastDrop<-cap: Nat, -child: G.State> is Type:
+  LastDrop{origin: G.Board, witness: LastDropAt<cap, child, origin>}
+
+def through_draw_at(+cap: Nat, +parent: G.Board, +drawn: Maybe<&2, G.Turn>, +rotation: G.Rotation, +column: Nat,
   +child: G.State, +lines: Nat,
   allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
   effect: GameHistory.DrawBoard(parent, drawn),
-  accepted: {S.play_draw(drawn, rotation, column) == G.Played{child, lines} : G.Outcome}) -> LastDrop<cap, child>:
+  accepted: {S.play_draw(drawn, rotation, column) == G.Played{child, lines} : G.Outcome}) -> LastDropAt<cap, child, parent>:
   match drawn:
     case None{}:
-      Empty.absurd(LastDrop<cap, child>,
+      Empty.absurd(LastDropAt<cap, child, parent>,
         A.false_true(Equal.cong(G.Outcome, Bool, GameHistory.played, G.Invalid{}, G.Played{child, lines}, accepted)))
     case Some{G.Turn{+actual, bag, piece}}:
       +same = {effect : {actual == parent : G.Board}}
-      LastDrop{actual, bag, piece, P.AtlasMove{rotation, column}, lines,
+      LastDropAt{actual, same, bag, piece, P.AtlasMove{rotation, column}, lines,
         Equal.trans(Bool, Reach.parent_allowed(cap, actual), Reach.parent_allowed(cap, parent), True{},
           Equal.cong(G.Board, Bool, board => Reach.parent_allowed(cap, board), actual, parent, same), allowed), accepted}
 
@@ -233,18 +237,27 @@ def entry_allowed(+cap: Nat, +board: G.Board, valid: S.BoardValid(board),
     {Bool.and(Bool.not(_), O.packed(board)) == True{} : Bool}
   packed
 
+def actual_last_at(+cap: Nat, +start: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +child: G.State, +lines: Nat, valid: S.StateValid(start),
+  fits: {Reach.fits(cap, S.state_board(start)) == True{} : Bool},
+  packed: {O.packed(S.state_board(start)) == True{} : Bool},
+  accepted: {S.play_draw(G.draw(start, piece), rotation, column) == G.Played{child, lines} : G.Outcome}) ->
+  LastDropAt<cap, child, S.state_board(start)>:
+  match start:
+    case G.State{+board, +bag}:
+      (board_valid, bag_valid) = valid
+      +drawn = G.draw(G.State{board, bag}, piece)
+      through_draw_at(cap, board, drawn, rotation, column, child, lines, entry_allowed(cap, board, board_valid, fits, packed),
+        GameHistory.draw_board(board, piece, drawn, Bag.draw_effect(board, bag, piece)), accepted)
+
 def actual_last(+cap: Nat, +start: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
   +child: G.State, +lines: Nat, valid: S.StateValid(start),
   fits: {Reach.fits(cap, S.state_board(start)) == True{} : Bool},
   packed: {O.packed(S.state_board(start)) == True{} : Bool},
   accepted: {S.play_draw(G.draw(start, piece), rotation, column) == G.Played{child, lines} : G.Outcome}) ->
   LastDrop<cap, child>:
-  match start:
-    case G.State{+board, +bag}:
-      (board_valid, bag_valid) = valid
-      +drawn = G.draw(G.State{board, bag}, piece)
-      through_draw(cap, board, drawn, rotation, column, child, lines, entry_allowed(cap, board, board_valid, fits, packed),
-        GameHistory.draw_board(board, piece, drawn, Bag.draw_effect(board, bag, piece)), accepted)
+  +origin = {S.state_board(start) : G.Board}
+  LastDrop{origin, actual_last_at(cap, start, piece, rotation, column, child, lines, valid, fits, packed, accepted)}
 
 def LastResult(+cap: Nat, records: +List<H.PlayRecord>, +end: G.State) -> Type:
   match records:
@@ -321,7 +334,8 @@ def deny(+flag: Bool, no: {flag == False{} : Bool}, yes: {flag == True{} : Bool}
 
 def missing_contradiction(+cap: Nat, +child: G.State, last: LastDrop<cap, child>,
   missing: {Reach.scan(cap, S.state_board(child), G.pieces()) == False{} : Bool}) -> Empty:
-  LastDrop{parent, bag, piece, move, lines, allowed, replay} = last
+  LastDrop{origin, witness} = last
+  LastDropAt{parent, parent_same, bag, piece, move, lines, allowed, replay} = witness
   deny(Reach.scan(cap, S.state_board(child), G.pieces()), missing,
     Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay))
 
@@ -357,6 +371,45 @@ def outside(flag: Bool, impossible: {flag == True{} : Bool} -> Empty) -> {flag =
   match flag:
     case False{}: {==}
     case True{}: Empty.absurd({True{} == False{} : Bool}, impossible({==}))
+
+def not_false_true(flag: Bool, no: {Bool.not(flag) == False{} : Bool}) -> {flag == True{} : Bool}:
+  match flag:
+    case True{}: {==}
+    case False{}: Empty.absurd({False{} == True{} : Bool}, A.false_true(Equal.sym(Bool, True{}, False{}, no)))
+
+def closed_parent_from_scan(~excluded: G.Board -> Bool,
+  ~no_escape: Laws.NoEscapingPredecessors(~excluded), +child: G.State, +origin: G.Board,
+  in_family: {excluded(S.state_board(child)) == True{} : Bool},
+  last: LastDropAt<20n, child, origin>) -> {excluded(origin) == True{} : Bool}:
+  LastDropAt{parent, parent_same, bag, piece, move, lines, allowed, replay} = last
+  +not_outside = outside(Bool.not(excluded(origin)), outside =>
+    +escapes = Equal.trans(Bool, Bool.not(excluded(parent)), Bool.not(excluded(origin)), True{},
+      Equal.cong(G.Board, Bool, board => Bool.not(excluded(board)), parent, origin, parent_same), outside)
+    deny(Reach.scan_where(~Laws.escaping_parent(~excluded), 20n, S.state_board(child), G.pieces()),
+      no_escape(S.state_board(child), in_family),
+      Laws.codec_predecessor_scan_where_complete(~Laws.escaping_parent(~excluded), 20n, parent, bag, piece, move,
+        child, lines, allowed, escapes, replay)))
+  not_false_true(excluded(origin), not_outside)
+
+def scanner_closed_step(~excluded: G.Board -> Bool,
+  ~no_escape: Laws.NoEscapingPredecessors(~excluded), +parent: G.State, +piece: G.Piece,
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  normalized: {G.full_rows(S.state_board(parent)) == 0 : U32},
+  +live: {G.is_lost(S.state_board(parent)) == False{} : Bool},
+  bag: S.BagValid(S.state_bag(parent)),
+  +packed: {O.packed(S.state_board(parent)) == True{} : Bool},
+  +replay: {S.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome},
+  in_family: {excluded(S.state_board(next)) == True{} : Bool}) ->
+  {excluded(S.state_board(parent)) == True{} : Bool}:
+  closed_parent_from_scan(~excluded, ~no_escape, next, S.state_board(parent), in_family,
+    actual_last_at(20n, parent, piece, rotation, column, next, lines, join_valid(parent, normalized, live, bag),
+      live_fits(S.state_board(parent), live), packed, replay))
+
+def Laws.codec_no_escape_scan_backward_closed(excluded, no_escape):
+  +parent => +piece => +rotation => +column => +next => +lines =>
+  normalized => live => bag => packed => replay => in_family =>
+    scanner_closed_step(~excluded, ~no_escape, parent, piece, rotation, column, next, lines,
+      normalized, live, bag, packed, replay, in_family)
 
 def outside_history(~excluded: G.Board -> Bool, ~closed: Laws.BackwardClosed(~excluded),
   +records: +List<H.PlayRecord>, +start: G.State, +end: G.State,

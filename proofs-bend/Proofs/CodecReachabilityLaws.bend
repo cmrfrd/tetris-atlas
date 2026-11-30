@@ -82,6 +82,22 @@ def BackwardClosed(~excluded: G.Board -> Bool) -> Type:
   @in_family: {excluded(S.state_board(next)) == True{} : Bool} ->
   {excluded(S.state_board(parent)) == True{} : Bool}
 
+def escaping_parent(~excluded: G.Board -> Bool, +target: G.Board, +parent: G.Board) -> Bool:
+  Bool.not(excluded(parent))
+
+# For every target board in the family, the full-height scan finds no parent outside it.
+def NoEscapingPredecessors(~excluded: G.Board -> Bool) -> Type:
+  @+child: G.Board ->
+  @in_family: {excluded(child) == True{} : Bool} ->
+  {Reach.scan_where(~escaping_parent(~excluded), 20n, child, G.pieces()) == False{} : Bool}
+
+# Guarantees: if every excluded child has no scanned parent outside the family, the family is backward-closed under admitted plays.
+# Why it matters: a generic scan exclusion can discharge the predecessor-closure premise of history avoidance.
+law codec_no_escape_scan_backward_closed:
+  for ~excluded: G.Board -> Bool
+  for ~no_escape: NoEscapingPredecessors(~excluded)
+  BackwardClosed(~excluded)
+
 # Guarantees: if the empty board lies outside a backward-closed family, every board reached from it lies outside the family.
 # Why it matters: a board can be impossible even when it has legal local predecessors inside the same family.
 law codec_game_history_avoids_closed_family:
