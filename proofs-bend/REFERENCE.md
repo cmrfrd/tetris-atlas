@@ -99,6 +99,10 @@ The exact-pattern laws `row_two_cell_gap_not_contiguous` and
 two true cells separated by one or more false cells, with arbitrary
 empty margins. The transition law takes equality with row 19 of the
 actual successor as a premise.
+The `two_caps_row_19_exact_shape` law supplies that equality from
+two top cells at row 19 separated by at least one column. Each
+ordinary column before, between or after the tops has height at
+most 19. The segment lengths determine the zero margins and gap.
 
 ## The mathematical process
 

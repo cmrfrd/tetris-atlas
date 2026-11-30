@@ -20,6 +20,7 @@ import ./Proofs/Band.bend as Band
 import ./Proofs/Budget.bend as Budget
 import ./Proofs/Height.bend as Height
 import ./Proofs/RowRunLists.bend as RowRunLists
+import ./Proofs/CapRowShape.bend as CapRowShape
 import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
@@ -567,6 +568,11 @@ def Laws.row_run_zero_prefix(bits, count):
 
 def Laws.row_two_cell_gap_not_contiguous(prefix, gap, suffix):
   RowRunLists.row_two_cell_gap_not_contiguous(prefix, gap, Cells.bool_zeros(suffix))
+
+def Laws.two_caps_row_19_exact_shape(board, before, left, between_head, between_tail,
+  right, after, columns_exact, before_low, middle_low, after_low, left_top, right_top):
+  CapRowShape.two_caps_row_19_shape(board, before, left, between_head, between_tail,
+    right, after, columns_exact, before_low, middle_low, after_low, left_top, right_top)
 
 def Laws.row_run_zero_suffix(count, bits):
   RowRunLists.one_run_zero_suffix(count, bits)

@@ -427,6 +427,13 @@ cover the capped-history premise.
     exercise both positive and zero continuation weights. The role
     weights are inputs to this stage.
 
+39. Recover the exact two-cell gap from a column decomposition.
+    Two columns have a set top cell at row 19 and at least one
+    ordinary column separates them. Every ordinary column has
+    height at most 19. The law gives the exact observation needed
+    by the accepted zero-clear theorem. It shares row observation
+    and column height proofs and leaves full family closure open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

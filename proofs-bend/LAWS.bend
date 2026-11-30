@@ -21,6 +21,7 @@ import ./Proofs/FloorBarrier.bend as FloorBarrier
 import ./Tetris/Occupancy.bend as Occupancy
 import ./Tetris/HeightEnvelope.bend as HeightEnvelope
 import ./Proofs/SpriteColumns.bend as SpriteColumns
+import ./Proofs/CapRowShape.bend as CapRowShape
 
 # 01. Game setup and shapes
 
@@ -1247,6 +1248,27 @@ law row_two_cell_gap_not_contiguous:
   for +suffix: Nat
   {Cells.row_at_most_one_run(Cells.row_zero_prefix(prefix,
     Con{True{}, Cells.row_zero_prefix(1n+gap, Con{True{}, Cells.bool_zeros(suffix)})})) == False{} : Bool}
+
+# Guarantees: two row-19 tops separated by at least one ordinary column produce the exact two-cell-gap row shape.
+# Why it matters: the row-shape exclusion can be obtained from local column bounds without a candidate-family predicate.
+law two_caps_row_19_exact_shape:
+  for +board: Game.Board
+  for +before: +List<U32>
+  for +left: U32
+  for +between_head: U32
+  for +between_tail: +List<U32>
+  for +right: U32
+  for +after: +List<U32>
+  for columns_exact: {Cells.columns(board) == List.append(&2, U32, before,
+    Con{left, List.append(&2, U32, Con{between_head, between_tail}, Con{right, after})}) : +List<U32>}
+  for before_low: CapRowShape.LowColumns(before, 19n)
+  for middle_low: CapRowShape.LowColumns(Con{between_head, between_tail}, 19n)
+  for after_low: CapRowShape.LowColumns(after, 19n)
+  for left_top: {Cells.cell(left, 19n) == True{} : Bool}
+  for right_top: {Cells.cell(right, 19n) == True{} : Bool}
+  {Cells.row_observation(board, 19n) == Cells.row_zero_prefix(List.length(&2, U32, before),
+    Con{True{}, Cells.row_zero_prefix(1n+List.length(&2, U32, between_tail),
+      Con{True{}, Cells.bool_zeros(List.length(&2, U32, after))})}) : +List<Bool>}
 
 # Guarantees: adding any number of empty cells on the right preserves row contiguity.
 # Why it matters: a sprite window may end before the board's right edge.
