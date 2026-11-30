@@ -695,6 +695,15 @@ cover the capped-history premise.
     one-hole predicate has yet to be implemented as a prefix
     filter.
 
+64. Verify the native exclusion walk against the counted exclusion
+    tree at every valid prefix. With zero excluded completions the
+    walk returns a zero offset. At a leaf it rejects exactly the
+    accepted exclusion word. On a filled bit it adds the exact zero
+    branch count and derives the one branch count by subtraction.
+    This checks the encoder's exclusion offset. Structural rank,
+    digit subtraction, and the native decode path need their own
+    equivalence proofs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

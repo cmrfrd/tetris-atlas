@@ -571,8 +571,11 @@ that every accepted word is in the base catalog. The
 [retained prefix laws](Proofs/CodecCapDifferenceLaws.bend) subtract the
 production exclusion mass from the structural reference count
 at any prefix and prove a dense reference rank and select.
-The optimized wide base counts and native query loops still
-need reference equivalence.
+The [native exclusion-offset law](Proofs/CodecCapEarlierLaws.bend)
+checks the production encoder's walk against the exclusion tree at
+any valid prefix, including the zero-mass exit and right-branch
+subtraction. The optimized wide base counts, digit correction and
+native selection still need reference equivalence.
 
 ### Shared zero-hole compiler
 
