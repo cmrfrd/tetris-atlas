@@ -23,6 +23,13 @@ For every other selector the left edge is unchanged. The unchanged column
 has zero bits at rows 20 and above, so those rows cannot be full. The proof
 applies before row clearing and uses only the live-board premise.
 
+`filter_row_provenance` gives the exact new index of an in-range,
+unmarked row of a symbolic word when every marked removal lies below
+it. Stable filtering preserves the row's bit at its original index
+minus the total removal count. The law is independent of the placement
+and full-row rules, so it can be applied once those rules identify
+the mask used by the actual clear.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state

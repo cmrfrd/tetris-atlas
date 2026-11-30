@@ -8,6 +8,7 @@ import ./Proofs/Order.bend as Order
 import ./Proofs/Rows.bend as Rows
 import ./Proofs/Collapse.bend as Collapse
 import ./Proofs/Count.bend as Count
+import ./Proofs/FilterIndex.bend as FilterIndex
 import ./Proofs/Scan.bend as Scan
 import ./Proofs/Mask.bend as Mask
 import ./Proofs/FullClear.bend as FullClear
@@ -256,6 +257,9 @@ def Laws.collapse_column_count(column, row):
 
 def Laws.filter_column_count(column, mask):
   Count.filter_column_count(column, mask)
+
+def Laws.filter_row_provenance(n, word, mask, row, within, retained, below):
+  FilterIndex.exact(n, word, mask, row, within, retained, below)
 
 def Laws.collapse_full_row_count(board, row, full):
   Count.board_full(board, row, full)

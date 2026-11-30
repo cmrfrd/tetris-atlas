@@ -118,6 +118,24 @@ def sub_le(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.sub(a, b), a) == True{} : Bool}:
     case 1n+p 0n: le_refl(1n+p)
     case 1n+p 1n+q: le_step(Nat.sub(p, q), p, sub_le(p, q))
 
+# Subtracting an addend from a sum recovers the other addend.
+def sub_zero(+n: Nat) -> {Nat.sub(n, 0n) == n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+p: {==}
+
+def subtract_added(+skip: Nat, +id: Nat) ->
+  {Nat.sub(Nat.add(skip, id), id) == skip : Nat}:
+  match id:
+    case 0n:
+      %Equal.sym(Nat, Nat.add(skip, 0n), skip, add_zero(skip)) :
+        {Nat.sub(_, 0n) == skip : Nat}
+      sub_zero(skip)
+    case 1n+p:
+      %Equal.sym(Nat, Nat.add(skip, 1n+p), 1n+Nat.add(skip, p), add_succ(skip, p)) :
+        {Nat.sub(_, 1n+p) == skip : Nat}
+      subtract_added(skip, p)
+
 def le_left(+a: Nat, +b: Nat, +c: Nat, eq: {a == b : Nat}, proof: {Nat.is_le(a, c) == True{} : Bool}) ->
   {Nat.is_le(b, c) == True{} : Bool}:
   %eq : {Nat.is_le(_, c) == True{} : Bool}

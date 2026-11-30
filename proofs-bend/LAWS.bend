@@ -352,6 +352,20 @@ law filter_column_count:
   {Nat.add(Cells.column_count(Cells.filter_column(column, mask)),
     Cells.column_count(U32.and(column, mask))) == Cells.column_count(column) : Nat}
 
+# Guarantees: if all marked removals lie below a source row, it appears at its original index minus the removal count.
+# Why it matters: a clear can move a surviving overflow cell into a lower row, so later proofs need the exact source index.
+law filter_row_provenance:
+  for +n: Nat
+  for +word: Word(n)
+  for +mask: Word(n)
+  for +row: Nat
+  for within: {Nat.is_lt(row, n) == True{} : Bool}
+  for retained: {Cells.bit(n, mask, row) == False{} : Bool}
+  for below: {Cells.count(n, mask) ==
+    Cells.count(n, Word.and(n, mask, Cells.low_mask(n, row))) : Nat}
+  {Cells.bit(n, Cells.filter(n, word, mask),
+    Nat.sub(row, Cells.count(n, mask))) == Cells.bit(n, word, row) : Bool}
+
 # Guarantees: deleting a full physical row reduces the board's occupied-cell count by exactly ten.
 # Why it matters: this is the line-removal term in Tetris cell conservation.
 law collapse_full_row_count:

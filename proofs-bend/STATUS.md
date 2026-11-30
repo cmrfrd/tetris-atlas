@@ -255,6 +255,14 @@ cover the capped-history premise.
     confirmed the exact family-wide premise, which still needs a
     witness for any concrete family.
 
+16. Prove the source-to-destination row index for stable filtering.
+    When every marked removal lies below an in-range, unmarked row,
+    that row moves down by the exact removal count. This covers
+    nonconsecutive marks and symbolic word widths. The proof shares
+    the subtraction lemma with the existing return-row proof. The
+    independent statement review confirmed the mask premises. The
+    link to the actual top row after a game clear is a separate step.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

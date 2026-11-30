@@ -94,26 +94,11 @@ def positional(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.Re
       positional(p, older, id, goal, Equality.and_right(Dag.local(head, older, goal), Dag.check(older, goal), checked),
         Equal.cong(Nat, Nat, n => Arithmetic.predecessor(n), count, target, sized))
 
-def sub_zero(+n: Nat) -> {Nat.sub(n, 0n) == n : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n+p: {==}
-
-def subtract_added(+skip: Nat, +id: Nat) -> {Nat.sub(Nat.add(skip, id), id) == skip : Nat}:
-  match id:
-    case 0n:
-      %Equal.sym(Nat, Nat.add(skip, 0n), skip, Arithmetic.add_zero(skip)) : {Nat.sub(_, 0n) == skip : Nat}
-      sub_zero(skip)
-    case 1n+ +p:
-      %Equal.sym(Nat, Nat.add(skip, 1n+p), 1n+Nat.add(skip, p), Arithmetic.add_succ(skip, p)) :
-        {Nat.sub(_, 1n+p) == skip : Nat}
-      subtract_added(skip, p)
-
 def address(+skip: Nat, +rows: +List<Dag.DagNode>, +id: Nat, +goal: Return.ReturnTarget,
   checked: {Dag.check(rows, goal) == True{} : Bool}, +sized: {Cursor.length(rows) == Nat.add(skip, 1n+id) : Nat}) ->
   {Cursor.find(rows, 1n+id) == Cursor.at(Nat.sub(Cursor.length(rows), 1n+id), rows) : Maybe<&2, Cursor.Cursor>}:
   %Equal.sym(Nat, Cursor.length(rows), Nat.add(skip, 1n+id), sized) :
     {Cursor.find(rows, 1n+id) == Cursor.at(Nat.sub(_, 1n+id), rows) : Maybe<&2, Cursor.Cursor>}
-  %Equal.sym(Nat, Nat.sub(Nat.add(skip, 1n+id), 1n+id), skip, subtract_added(skip, 1n+id)) :
+  %Equal.sym(Nat, Nat.sub(Nat.add(skip, 1n+id), 1n+id), skip, Arithmetic.subtract_added(skip, 1n+id)) :
     {Cursor.find(rows, 1n+id) == Cursor.at(_, rows) : Maybe<&2, Cursor.Cursor>}
   positional(skip, rows, id, goal, checked, sized)
