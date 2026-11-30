@@ -469,6 +469,17 @@ cover the capped-history premise.
     The ordinary suite passed all 35 entries and rejected both
     negative controls.
 
+44. Rule out an isolated landed ceiling cell above a hole at
+    row 16, 17 or 18. The obstruction tests a single sprite column
+    and its neighbors. Only shifts 9–12 can put a packed bit on
+    row 19. Those four shifts reduce against all canonical piece
+    orientations, and the row-index law handles all other shifts.
+    The same neighbor scan works on the placed board because
+    all clipped lanes at a fitting right-edge placement are zero.
+    All 35 ordinary entries and both negative controls passed.
+    A focused control detects a three-cell strip at the right
+    edge and rejects that same condition for a four-cell I column.
+
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.
 The final `codec-height-count`, `codec-reachability` and

@@ -22,6 +22,7 @@ import ./Tetris/Occupancy.bend as Occupancy
 import ./Tetris/HeightEnvelope.bend as HeightEnvelope
 import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/CapRowShape.bend as CapRowShape
+import ./Proofs/CapStrip.bend as CapStrip
 
 # 01. Game setup and shapes
 
@@ -337,6 +338,17 @@ law landed_sprite_below_parent_column:
   for live: {Game.is_lost(board) == False{} : Bool}
   for below: {Nat.is_lt(row, Game.height(FloorBarrier.at(board, index))) == True{} : Bool}
   {Cells.cell(FloorBarrier.at(Placement.sprite(board, Game.shape(piece, rotation), column), index), row)
+    == False{} : Bool}
+
+# Guarantees: a fitting landed tetromino cannot supply an isolated ceiling cell above a hole at row 16, 17 or 18, with no cell above the ceiling in its column and no adjacent sprite cell above that hole.
+# Why it matters: a separated ceiling cap cannot get its top cell from a sprite trapped above the hole in a strip of at most three cells.
+law landed_sprite_no_short_ceiling_strip:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for fit: {Nat.is_le(column, Nat.sub(10n, Placement.shape_width(Game.shape(piece, rotation)))) == True{} : Bool}
+  {CapStrip.board_has_short_ceiling_strip(Placement.sprite(board, Game.shape(piece, rotation), column))
     == False{} : Bool}
 
 # 03. Row clearing and loss

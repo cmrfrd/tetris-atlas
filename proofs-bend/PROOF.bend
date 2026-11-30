@@ -28,6 +28,7 @@ import ./Proofs/SpriteRows.bend as SpriteRows
 import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/LandedSupport.bend as LandedSupport
 import ./Proofs/CapPersistence.bend as CapPersistence
+import ./Proofs/CapStrip.bend as CapStrip
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -254,6 +255,9 @@ def Laws.zero_lane_shifted_cell_false(shift, row):
 
 def Laws.landed_sprite_below_parent_column(board, piece, rotation, column, index, row, live, below):
   LandedSupport.cell_at(board, piece, rotation, column, index, row, live, below)
+
+def Laws.landed_sprite_no_short_ceiling_strip(board, piece, rotation, column, fit):
+  CapStrip.landed_short_strips(board, piece, rotation, column, fit)
 
 # 03. Row clearing and loss
 

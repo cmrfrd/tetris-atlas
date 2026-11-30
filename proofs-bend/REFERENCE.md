@@ -94,6 +94,13 @@ the scalar result to the actual board and chosen physical column.
 It verifies the canonical encoding, bounds the shared shift by
 each lane's distance and follows the fixed-board window update.
 
+`landed_sprite_no_short_ceiling_strip` forbids one specific
+neighborhood of the landed tetromino. Its chosen column cannot
+simultaneously occupy row 19, miss row `y` in 16–18, have no
+cells above row 19, and have both adjacent sprite columns empty
+above `y`. Outside the board, a neighbor is an empty column.
+The proof covers every shift and every fitting horizontal placement.
+
 The horizontal row laws use `Cells.row_at_most_one_run` for lists.
 On four bits it agrees with the sprite predicate. Empty margins on
 either side leave it unchanged, and keeping only a prefix preserves
