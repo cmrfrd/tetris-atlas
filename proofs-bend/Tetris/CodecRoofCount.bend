@@ -112,29 +112,40 @@ def finish_one(valid: Bool, amount: Digits.Number, total: Digits.Number) -> Digi
     case False{}: total
     case True{}: Digits.add(total, amount)
 
-def accept_total(+index: Nat, min_cells: Nat, modulus: Nat) -> Bool:
-  Bool.and(Nat.is_le(min_cells, index), Nat.is_eq(Nat.mod(index, modulus), 0n))
+def accept_segment(+index: Nat, min_cells: Nat, upper_cells: Nat, modulus: Nat) -> Bool:
+  Bool.and(Nat.is_le(min_cells, index), Nat.is_eq(Nat.mod(Nat.add(upper_cells, index), modulus), 0n))
 
-def total(left: Nat, +index: Nat, +min_cells: Nat, +modulus: Nat,
-  entry: Array<Digits.Number> & Digits.Number, prior: Digits.Number) -> Digits.Number:
+def accept_total(index: Nat, min_cells: Nat, modulus: Nat) -> Bool:
+  accept_segment(index, min_cells, 0n, modulus)
+
+def total(left: Nat, +index: Nat, +min_cells: Nat, +upper_cells: Nat, +modulus: Nat,
+  entry: Array<Digits.Number> & Digits.Number, prior: Digits.Number) -> Array<Digits.Number> & Digits.Number:
   match left:
     case 0n:
-      (_, amount) = entry
-      finish_one(accept_total(index, min_cells, modulus), amount, prior)
+      (source, amount) = entry
+      (source, finish_one(accept_segment(index, min_cells, upper_cells, modulus), amount, prior))
     case 1n+k:
       (source, amount) = entry
       +next : Nat = 1n+index
-      total(k, next, min_cells, modulus, Array.get(Digits.Number, source, U32.from_nat(next)),
-        finish_one(accept_total(index, min_cells, modulus), amount, prior))
+      total(k, next, min_cells, upper_cells, modulus, Array.get(Digits.Number, source, U32.from_nat(next)), finish_one(accept_segment(index, min_cells, upper_cells, modulus), amount, prior))
+
+def mass(counted: Array<Digits.Number> & Digits.Number) -> Digits.Number:
+  (_, value) = counted
+  value
+
+def coefficients(rows: Nat, width: Nat, +area: Nat, columns: +List<Fixed>) -> Array<Digits.Number>:
+  +slots : Nat = 1n+area
+  initial = Array.set(Digits.Number, Array.new(Digits.Number, Packed.slot_depth(slots), Digits.NumberZero{}), 0, Digits.single(1n))
+  sweep(rows, width, slots, columns, initial)
 
 def measure(+width: Nat, +hole_cap: Nat, plan: Maybe<&2, Plan>) -> Digits.Number:
   match plan:
     case Some{Plan{height, +area, columns}}:
-      +slots : Nat = 1n+area
-      initial = Array.set(Digits.Number, Array.new(Digits.Number, Packed.slot_depth(slots), Digits.NumberZero{}), 0, Digits.single(1n))
-      counted = sweep(height, width, slots, columns, initial)
-      total(area, 0n, Nat.sub(area, hole_cap), Catalog.cell_modulus(Nat.mod(width, 4n)),
-        Array.get(Digits.Number, counted, 0), Digits.NumberZero{})
+      counted = coefficients(height, width, area, columns)
+      +need = Nat.sub(area, hole_cap)
+      +modulus = Catalog.cell_modulus(Nat.mod(width, 4n))
+      mass(total(area, 0n, need, 0n, modulus,
+        Array.get(Digits.Number, counted, 0), Digits.NumberZero{}))
     case None{}: Digits.NumberZero{}
 
 def count_if(key: Catalog.Key, lanes: +List<Lane>, valid: Bool) -> Digits.Number:

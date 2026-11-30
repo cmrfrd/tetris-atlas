@@ -1123,6 +1123,44 @@ cover the capped-history premise.
     reuse their contribution. The pilot provides sampling evidence
     and the subset's exact mass remains open.
 
+89. Build lower-row coefficients once for each prefix of a board
+    whose columns all extend above the cut. Query them for each
+    upper hole and occupied-cell group, then sum the products of
+    upper and lower multiplicities. Bend verifies that the split
+    budget and cell residue preserve the original acceptance test
+    and the wide product has the exact natural value. A native
+    boundary test hit the compiler's 48-bit immediate limit when
+    used as a single limb multiplier. Splitting each 37-bit digit
+    into 11-bit chunks kept the intermediate calculations in range.
+
+    The native join agrees with enumeration of all 65,536 layouts
+    at 4×4. It found 2,488 completions at a ten-hole cap, with
+    1,388 and 1,100 in the two assignments to a lower fixed bit.
+    At three holes it found 192. The 10×20 lower-row exercises
+    agree with exact independent polynomial coefficients for each
+    parity at an 85-hole cap. The test also rejects a contradictory
+    prefix, returns zero above budget and checks a 185-bit product.
+    On a sampled excluded 10×20 roof, fixing all top-eight cells
+    gave 31,011,894,081,729,429,635,262,629,583,166,250 lower
+    completions. The segmented count, direct profile count, and
+    independent row-pattern calculation agreed, including both
+    assignments of a lower cell. Varying six upper cells below
+    their columns' top five bits produced 64 roof classes. In a
+    native A/B/B/A pilot, both methods returned the same sum over
+    1,024 class queries. Rebuilding each class took 0.59 s CPU
+    and 9.916 billion instructions. Reusing the lower table took
+    under 0.01 s CPU at the timer's resolution and 56.4 million
+    instructions. Peak memory footprint was 1.14 and 1.20 MiB,
+    respectively. This measures the count after fixing the
+    upper class and excludes aggregation and rank/select.
+
+    The aggregate upper counter, array transfer proof and dense
+    rank/select for this subset remain open. All 82 ordinary checks,
+    both standard negative controls and the native probes passed.
+    Dropping the upper occupied-cell contribution from the residue
+    test failed the focused proof. The independent optional verdict
+    could not run without Lean 4.34.0.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
