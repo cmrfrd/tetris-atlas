@@ -610,6 +610,15 @@ cover the capped-history premise.
     covers rejection before either cap is reached. The board-mask
     correspondence and combined codec proof remain open.
 
+56. Verify the combined count used by the native three-bucket
+    cursor. Reading any prefix preserves disjointness between
+    each pair of buckets. At the end of a word the sum of
+    acceptance bits equals acceptance by their union. Induction
+    on the remaining cells then proves the exact union mass at
+    every prefix of the 200-bit layout, including the root and
+    rejecting branches. The theorem calls the production
+    `family_start`, `family_step` and `family_mass` functions.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

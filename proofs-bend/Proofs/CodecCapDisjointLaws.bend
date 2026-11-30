@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecCapPrefix.bend as Prefix
+import ./CodecCapLanguageLaws.bend as Language
 import ./CodecCapBoardLaws.bend as Board
 import ./CodecCapColumnsLaws.bend as Column
 
@@ -31,3 +33,25 @@ law codec_cap_board_buckets_disjoint:
   for +word: Word(Nat.mul(columns, 20n))
   for ordered: {earlier(low, high) == True{} : Bool}
   {Bool.and(Board.board_rule(columns, low, word), Board.board_rule(columns, high, word)) == False{} : Bool}
+
+def read_root(+p: Nat, +bucket: Board.Bucket, word: Word(p)) -> Prefix.Cursor:
+  +y = Board.highest(bucket)
+  Prefix.Cursor{20n, y, Language.read_prefix(p, 20n, y, Language.initial_scan(20n, y, 10n), word)}
+
+def accepts_suffix(+n: Nat, +cursor: Prefix.Cursor, word: Word(n)) -> Bool:
+  Prefix.Cursor{+rows, +hole, scan} = cursor
+  Prefix.accept(Prefix.Cursor{rows, hole, Language.read_prefix(n, rows, hole, scan, word)})
+
+# Guarantees: after any 10x20 prefix, no continuation can be accepted by two ordered buckets.
+# Why it matters: the bucket masses remain disjoint at each branch queried by encoding or decoding.
+law codec_cap_prefix_buckets_disjoint:
+  for +p: Nat
+  for +n: Nat
+  for +low: Board.Bucket
+  for +high: Board.Bucket
+  for +prefix: Word(p)
+  for +tail: Word(n)
+  for width: {Nat.add(p, n) == 200n : Nat}
+  for ordered: {earlier(low, high) == True{} : Bool}
+  {Bool.and(accepts_suffix(n, read_root(p, low, prefix), tail),
+    accepts_suffix(n, read_root(p, high, prefix), tail)) == False{} : Bool}

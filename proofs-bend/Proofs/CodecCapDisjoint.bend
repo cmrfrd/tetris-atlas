@@ -1,6 +1,9 @@
 import Base
+import ../Tetris/CodecCapPrefix.bend as Prefix
+import ./CodecCapLanguageLaws.bend as Language
 import ../Tetris/CodecCapGap.bend as Gap
 import ./Arithmetic.bend as A
+import ../Tetris/CodecPrefix.bend as Words
 import ./CodecCapBoard.bend as BoardProofs
 import ./CodecCapBoardLaws.bend as Board
 import ./CodecCapColumnsLaws.bend as Column
@@ -243,3 +246,56 @@ def before_gap(+c: Nat, +low: Board.Bucket, +high: Board.Bucket, +l: Board.Phase
 
 def Laws.codec_cap_board_buckets_disjoint(columns, low, high, word, ordered):
   before_gap(columns, low, high, Board.start(), Board.start(), word, ordered, {==})
+
+def read_join(+p: Nat, +n: Nat, +rows: Nat, +y: Nat, +scan: Prefix.Scan,
+  +prefix: Word(p), +tail: Word(n)) ->
+  {Language.read_prefix(Nat.add(p, n), rows, y, scan, Words.join(p, n, prefix, tail)) ==
+    Language.read_prefix(n, rows, y, Language.read_prefix(p, rows, y, scan, prefix), tail) : Prefix.Scan}:
+  match p prefix:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{bit, rest}:
+      read_join(k, n, rows, y, Prefix.scan_step(rows, y, scan, bit), rest, tail)
+
+def joined_accepts(+p: Nat, +n: Nat, +bucket: Board.Bucket, +prefix: Word(p), +tail: Word(n)) ->
+  {Prefix.accept(Laws.read_root(Nat.add(p, n), bucket, Words.join(p, n, prefix, tail))) ==
+    Laws.accepts_suffix(n, Laws.read_root(p, bucket, prefix), tail) : Bool}:
+  +y = Board.highest(bucket)
+  +initial = Language.initial_scan(20n, y, 10n)
+  Equal.cong(Prefix.Scan, Bool, scan => Prefix.accept(Prefix.Cursor{20n, y, scan}),
+    Language.read_prefix(Nat.add(p, n), 20n, y, initial, Words.join(p, n, prefix, tail)),
+    Language.read_prefix(n, 20n, y, Language.read_prefix(p, 20n, y, initial, prefix), tail),
+    read_join(p, n, 20n, y, initial, prefix, tail))
+
+def and_agrees(+a: Bool, +b: Bool, +c: Bool, +d: Bool, ac: {a == c : Bool}, bd: {b == d : Bool}) ->
+  {Bool.and(a, b) == Bool.and(c, d) : Bool}:
+  Equal.trans(Bool, Bool.and(a, b), Bool.and(c, b), Bool.and(c, d),
+    Equal.cong(Bool, Bool, bit => Bool.and(bit, b), a, c, ac),
+    Equal.cong(Bool, Bool, bit => Bool.and(c, bit), b, d, bd))
+
+def DisjointRoot(+n: Nat, +low: Board.Bucket, +high: Board.Bucket) -> Type:
+  @+word: Word(n) -> {Bool.and(Prefix.accept(Laws.read_root(n, low, word)),
+    Prefix.accept(Laws.read_root(n, high, word))) == False{} : Bool}
+
+def root_at_width(+n: Nat, +low: Board.Bucket, +high: Board.Bucket,
+  width: {n == 200n : Nat}, ordered: {Laws.earlier(low, high) == True{} : Bool}) ->
+  DisjointRoot(n, low, high):
+  %Equal.sym(Nat, n, 200n, width) : DisjointRoot(_, low, high)
+  +word =>
+    Equal.trans(Bool, Bool.and(Prefix.accept(Laws.read_root(200n, low, word)), Prefix.accept(Laws.read_root(200n, high, word))),
+      Bool.and(Board.board_rule(10n, low, word), Board.board_rule(10n, high, word)), False{},
+      and_agrees(Prefix.accept(Laws.read_root(200n, low, word)), Prefix.accept(Laws.read_root(200n, high, word)),
+        Board.board_rule(10n, low, word), Board.board_rule(10n, high, word),
+        Board.codec_cap_board_acceptance_exact(10n, low, word), Board.codec_cap_board_acceptance_exact(10n, high, word)),
+      Laws.codec_cap_board_buckets_disjoint(10n, low, high, word, ordered))
+
+def Laws.codec_cap_prefix_buckets_disjoint(p, n, low, high, prefix, tail, width, ordered):
+  +length = Nat.add(p, n)
+  +whole = Words.join(p, n, prefix, tail)
+  +l = Prefix.accept(Laws.read_root(length, low, whole))
+  +h = Prefix.accept(Laws.read_root(length, high, whole))
+  +l_tail = Laws.accepts_suffix(n, Laws.read_root(p, low, prefix), tail)
+  +h_tail = Laws.accepts_suffix(n, Laws.read_root(p, high, prefix), tail)
+  Equal.trans(Bool, Bool.and(l_tail, h_tail), Bool.and(l, h), False{},
+    Equal.sym(Bool, Bool.and(l, h), Bool.and(l_tail, h_tail),
+      and_agrees(l, h, l_tail, h_tail, joined_accepts(p, n, low, prefix, tail), joined_accepts(p, n, high, prefix, tail))),
+    root_at_width(length, low, high, width, ordered, whole))

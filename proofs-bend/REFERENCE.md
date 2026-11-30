@@ -544,7 +544,10 @@ required levels, or rejection. The [whole-board grammar](Proofs/CodecCapBoardLaw
 composes the column form with the labelled roles, vacancy and parity.
 The [disjointness proof](Proofs/CodecCapDisjointLaws.bend) shows
 that two different highest-hole buckets cannot accept the same
-word. Agreement with `counted_member` still requires the bridge
+word. The [combined count law](Proofs/CodecCapUnionLaws.bend)
+checks the executable sum against the union language at every
+prefix of the actual 200-bit cursor. Agreement with
+`counted_member` still requires the bridge
 from accepted column forms to physical masks and cap positions.
 
 ### Shared zero-hole compiler
