@@ -704,7 +704,10 @@ zero, and an exhausted run produces no counted layer. The
 counts each original byte once with its representative's gate.
 The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
 the same additions through every native read in an intermediate
-scan. The [weighted spectrum laws](Proofs/CodecRoofWeightedLaws.bend)
+scan. The [array order laws](Proofs/CodecArrayOrderLaws.bend) connect
+a native in-range read on a perfect table to the corresponding element
+of the table's list view. The weighted sum of that list equals the
+whole-table sum. The [weighted spectrum laws](Proofs/CodecRoofWeightedLaws.bend)
 let each hole and parity label carry any natural-number weight.
 The actual capped shift is equivalent to one fold over the source bins
 with the continuation score evaluated at the shifted hole count and

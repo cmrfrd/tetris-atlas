@@ -2447,6 +2447,16 @@ cover the capped-history premise.
      The candidate was dropped. Raw measurements are under the
      directory named by `../artifacts/codec/roof-prefix/current-shift-guard-bench.txt`.
 
+133. Connect native address order to whole-table sums.
+     On a perfect native array through depth 31, every in-range
+     numeric read observes the element at the same position in
+     the list view. The weighted sum of that list equals the
+     recursive whole-table sum for every array shape and scoring
+     function. The array laws are proof-only. A deliberate one-slot
+     offset was rejected. The new entry, proof index and both negative
+     controls passed. The remaining span proof must compose these laws
+     over the visited positions and open slots outside the span.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
