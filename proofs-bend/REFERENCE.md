@@ -556,8 +556,13 @@ use those counts to build fork evidence and verify the complete
 native selection walk, including its capacity guard for canonical
 IDs. The [rank laws](Proofs/CodecRoofDenseRankLaws.bend) verify returned
 numeric IDs and rejection against the same retained reference.
-Universal native prefix correspondence, readiness for the actual
-codec plan, and the public digit bound on encoder output remain open.
+The [digit budget and inverse laws](Proofs/CodecRoofDenseBudgetLaws.bend)
+show that any native encoder result fits the public digit guard
+when the prefix readiness and capacity premises hold. Under those
+premises, a successful encode decodes back to its board and a
+successful decode re-encodes to its original canonical ID. Universal
+native prefix correspondence and readiness for the actual complete
+plan remain open.
 Run `make codec-roof-dense` for the native nine-column checks,
 or `make codec-roof-dense-exhaustive` to compare all 16,384
 completions of the mixed 14-bit suffix with direct board

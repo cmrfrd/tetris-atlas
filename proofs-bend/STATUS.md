@@ -1615,6 +1615,29 @@ cover the capped-history premise.
      negative controls and the native leading target passed. The
      wrong-word mutation failed the zero recovery proof.
 
+102. Close the public encoder digit budget under the existing
+     interval and capacity premises. The native rank walk
+     preserves canonical digits with one extra slot per traversed
+     bit. The reference puts every successful rank below the
+     retained capacity, so a checked digit comparison reduces the
+     loose arithmetic bound to the public eleven-digit limit.
+     Both inverse laws now use the actual native entry points.
+     Under the same premises, decode recovers every admitted
+     board from its rank and encode recovers the original
+     canonical digits of every decoded ID. Canonical digit
+     comparison proves equality of the representations from
+     equality of their numeric values. The remaining obligation is
+     to build those premises for every prefix of an actual native
+     plan. A scratch law checks that intersecting any two masks
+     filters the existing upper-byte options by the new mask,
+     with byte order and weights preserved. The proof is in
+     `artifacts/codec/roof-leading/MaskRefinement.bend`.
+     The full retry passed 99 ordinary checks and both negative
+     controls after an unchanged roof proof hit the CPU limit.
+     That proof also passed its standalone retry. Native leading
+     and exhaustive suffix checks passed. Independent kernel
+     verification requires the unavailable Lean 4.34.0.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
