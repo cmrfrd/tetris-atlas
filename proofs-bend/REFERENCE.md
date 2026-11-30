@@ -17,6 +17,12 @@ Placement clears rows before testing loss. The canonical Rust engine is
 [crates/tetris-game](../crates/tetris-game); a formal correspondence proof is
 still required.
 
+The [placement ceiling law](LAWS.bend) bounds the full-row mask after
+a merge from any live board. At column zero the right edge is unchanged.
+For every other selector the left edge is unchanged. The unchanged column
+has zero bits at rows 20 and above, so those rows cannot be full. The proof
+applies before row clearing and uses only the live-board premise.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state

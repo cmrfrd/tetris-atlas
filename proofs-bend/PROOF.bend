@@ -49,6 +49,7 @@ import ./Proofs/BoardHeight.bend as BoardHeight
 import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
+import ./Proofs/GeometryBridge.bend as GeometryBridge
 
 # 01. Game setup and shapes
 
@@ -240,6 +241,9 @@ def Laws.clear_before_loss(turn, rotation, column):
 
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
+
+def Laws.placement_full_rows_stay_below_ceiling(board, piece, rotation, column, live):
+  GeometryBridge.merge_high_rows_zero(board, Game.shape(piece, rotation), column, live)
 
 def Laws.collapse_column_exact(column, row):
   Collapse.column_exact(column, row)

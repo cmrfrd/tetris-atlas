@@ -229,6 +229,15 @@ cover the capped-history premise.
     scanner. This change supplies a tool for checking concrete families.
     The closed-family count in the codec remains 3,672.
 
+13. Prove that merging a piece onto a live board cannot complete any
+    overflow row. A placement replaces at most four consecutive
+    columns. One edge column therefore keeps its old zero overflow
+    bits, which forces the corresponding bits of the full-row mask
+    to zero. The proof shares the live-column flags with the existing
+    height bounds. Independent statement review confirmed the pre-clear
+    scope, and the checker rejected a mutation that selected the wrong
+    edge.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

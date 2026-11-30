@@ -312,6 +312,16 @@ law full_rows_exact:
   for row: Nat
   {Cells.cell(Game.full_rows(board), row) == Cells.full_at(board, row) : Bool}
 
+# Guarantees: a piece merge on any live raw board has no complete row at or above physical row 20.
+# Why it matters: one untouched edge column witnesses every overflow row as incomplete before clearing.
+law placement_full_rows_stay_below_ceiling:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  {U32.shrn(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column)), 20n) == 0 : U32}
+
 # Guarantees: the bitwise column splice deletes the selected row, preserves lower cells and shifts higher cells down.
 # Why it matters: line clearing must move actual cells rather than just decrementing a score; indices >=32 are identity.
 law collapse_column_exact:

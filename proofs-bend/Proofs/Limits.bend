@@ -90,12 +90,19 @@ def from_flags(board: G.Board, flags: Flags(board)) -> P.Heights(board):
         case (pa, pb, pc, pd, pe, pf, pg, ph, pi, pj):
           (from_above(a, pa), from_above(b, pb), from_above(c, pc), from_above(d, pd), from_above(e, pe), from_above(f, pf), from_above(g, pg), from_above(h, ph), from_above(i, pi), from_above(j, pj))
 
-def of_board(+board: G.Board, live: {G.is_lost(board) == False{} : Bool}) -> P.Heights(board):
+def live_flags(+board: G.Board, live: {G.is_lost(board) == False{} : Bool}) -> Flags(board):
   match board:
     case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
-      from_flags(G.Board{a, b, c, d, e, f, g, h, i, j}, all_false(R.above(a), R.above(b), R.above(c), R.above(d), R.above(e), R.above(f), R.above(g), R.above(h), R.above(i), R.above(j),
-        Equal.trans(Bool, R.overflow(G.Board{a, b, c, d, e, f, g, h, i, j}), G.is_lost(G.Board{a, b, c, d, e, f, g, h, i, j}), False{},
-          Equal.sym(Bool, G.is_lost(G.Board{a, b, c, d, e, f, g, h, i, j}), R.overflow(G.Board{a, b, c, d, e, f, g, h, i, j}), Loss.ceiling(G.Board{a, b, c, d, e, f, g, h, i, j})), live)))
+      all_false(R.above(a), R.above(b), R.above(c), R.above(d), R.above(e),
+        R.above(f), R.above(g), R.above(h), R.above(i), R.above(j),
+        Equal.trans(Bool, R.overflow(G.Board{a, b, c, d, e, f, g, h, i, j}),
+          G.is_lost(G.Board{a, b, c, d, e, f, g, h, i, j}), False{},
+          Equal.sym(Bool, G.is_lost(G.Board{a, b, c, d, e, f, g, h, i, j}),
+            R.overflow(G.Board{a, b, c, d, e, f, g, h, i, j}),
+            Loss.ceiling(G.Board{a, b, c, d, e, f, g, h, i, j})), live))
+
+def of_board(+board: G.Board, live: {G.is_lost(board) == False{} : Bool}) -> P.Heights(board):
+  from_flags(board, live_flags(board, live))
 
 def window(+column: Nat, +board: G.Board, heights: P.Heights(board)) -> P.WindowHeights(G.read_window(column, board)):
   match column board:
