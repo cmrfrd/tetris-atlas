@@ -438,11 +438,12 @@ independent closed-form 10×20 count with a fixed-bit split. The
 global sum over excluded profile words and the native array
 correspondence remain open.
 
-A counting candidate for the 20-row, 85-hole key restricts the
-exclusion to boards whose ten column heights are all at least 17.
-The exclusion then depends on the top eight physical rows. The
-lower twelve rows use the same structural factors for a given
-prefix across all of those profiles. Their hole count is 120 minus
+For the 10×20 roof counter, restrict the exclusion to boards
+whose ten column heights are all at least 17. The [upper-eight law](Proofs/CodecRoofTopLaws.bend)
+uses the board summary proof to show that the actual exclusion
+only observes those eight physical rows. The lower twelve rows
+use the same structural factors for a given prefix across all
+of those profiles. Their hole count is 120 minus
 their occupied cells. The [segmented counter](Tetris/CodecRoofBandCount.bend)
 builds those lower coefficients once from the prefix's fixed cells and
 combines them with supplied upper multiplicities. It charges each upper
@@ -451,8 +452,18 @@ cell residue, and multiplies wide counts in 11-bit chunks. The
 [segmented laws](Proofs/CodecRoofBandCountLaws.bend) check hole addition,
 the terminal test and exact product value. `make codec-roof-count`
 compares the join against exhaustive 4×4 enumeration and wide
-closed-form counts. An exact producer of the 10×20 upper groups,
-array transfer correspondence, and rank/select costs remain open.
+closed-form counts. The [bounded upper counter](Tetris/CodecRoofUpper.bend)
+interprets a column-major, top-first prefix as fixed masks. It
+visits each compatible tuple of upper bytes, checks the eight-row
+structural gate and the actual roof filter, and groups accepted
+tuples by holes and cell parity. The lower table supplies the
+multiplicity for each group. It returns a deferred result if the
+upper Cartesian product exceeds its leaf allowance. The upper
+[partition law](Proofs/CodecRoofUpperLaws.bend) checks that visiting
+sequential groups preserves the native accumulator. A direct
+full-board enumeration confirms the supplied nine-column fixture.
+A compact aggregate for wide prefixes, the complete array and
+prefix correspondence, and filtered rank/select remain open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

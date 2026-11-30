@@ -1161,6 +1161,45 @@ cover the capped-history premise.
     test failed the focused proof. The independent optional verdict
     could not run without Lean 4.34.0.
 
+90. Prove upper-eight invariance for playable boards whose ten
+    columns are all at height 17 or higher, then count excluded
+    10×20 completions using only the upper-byte choices for each
+    column-major prefix. The reference counter checks row coverage,
+    full rows and the actual roof predicate on the upper
+    representative, and passes the spectrum by holes and parity
+    to the shared lower counter. Bend checks that visiting two
+    groups of choices sequentially threads exactly the same
+    accumulator as visiting their concatenation.
+
+    At an 85-hole cap, an independent direct scan of all 1,048,576
+    choices for the final column gave 323,602 excluded completions
+    after nine fixed columns. The two next-bit counts were 155,289
+    and 168,313. The upper producer matched all three and returned
+    exact zero for an incompatible tall-column prefix. At eight
+    fixed columns it counted 45,325,991,820 exclusions in 0.53 s CPU.
+    At 144 fixed bits it counted 2,523,148,557,947,938 exclusions
+    in 8.38 s CPU with a 1.23 MiB peak memory footprint. Both
+    145-bit prefixes summed to the parent count. These are fixed
+    prefix workloads. The empty prefix is deferred by the leaf
+    allowance. Its raw Cartesian product has 240^10 choices.
+    There are only 64 distinct height and upper-five-bit symbols
+    per column, and placement windows span at most four columns.
+    A full count still needs to combine equivalent partial words
+    while preserving row coverage and the canonical prefix order.
+    An A/B/B/A scratch pilot with the first seven columns fixed
+    memoized roof decisions by the three remaining height and
+    upper-five-bit symbols. At 144 fixed bits both paths gave the
+    same count. The cached path used 0.10 s CPU and 1.76 billion
+    instructions, versus 8.23–8.43 s and 122.06 billion for the
+    guarded reference. Peak memory footprint was 3.27 MiB versus
+    1.22 MiB. This pilot shares classification work for a fixed
+    left context. Full-state aggregation remains open.
+
+    All 85 ordinary checks, both standard negative controls and
+    the native probes passed. A scratch mutation that counted an
+    empty choice list as a leaf failed the split law. The independent
+    verdict did not run because Lean 4.34.0 is unavailable.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
