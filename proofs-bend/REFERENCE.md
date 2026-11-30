@@ -595,9 +595,13 @@ and the counter instantiates it with `Weights.add`. A whole-table
 certificate is checked for the actual seed and for any successful
 insertion under the input invariant. Successful insertions also
 preserve the perfect array shape and span bounds. This supplies
-the invariant for the next offer. The complete layer-construction
-induction and conversion to consecutive skipped scan reads remain
-open.
+the invariant for the next offer. The [certified scan laws](Proofs/CodecRoofSpanScanLaws.bend)
+derive the leading and trailing open reads from this certificate
+and recover the actual interior sequence. They prove that
+`scan_layer`, including its grouped choices, agrees with scanning
+every slot in order. The equality covers the whole metered result,
+including fuel and table cutoffs. The complete layer-construction
+induction must still supply the invariant at each scan call.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

@@ -1918,6 +1918,33 @@ cover the capped-history premise.
      under the same limit. Receipts are in
      `artifacts/codec/roof-prefix/`.
 
+113. Verify the grouped stage scan from a certified layer.
+     The whole-table certificate supplies the prefix and suffix
+     witnesses. An immutable proof view recovers the exact native
+     reads of the occupied interval. The endpoint bounds
+     partition the full table into these three ranges, including
+     spans touching either array edge. An empty span uses the
+     all-open case. The proof specializes to the production
+     `scan_layer` entry with its actual grouped choices, and
+     covers the full returned state and both cutoff variants.
+
+     The checker rejected an isolated mutation starting the span
+     one slot late. All 109 ordinary checks and both negative
+     controls passed. The aggregate examples hit the 10 s CPU
+     limit in the suite and passed on an isolated retry under
+     the same limit. The runtime source is identical to iteration
+     112.
+
+     A separate scratch copy templates coefficient addition
+     through the grouped scan. Its checked proofs establish that
+     fresh and seeded layers are certified and that a grouped
+     scan into a certified destination preserves the certificate
+     whenever it returns a layer. Its native fixtures match the
+     original counts and work receipts. The runtime template
+     change and the complete layer-scheduler induction remain
+     open. The scratch path is recorded in
+     `artifacts/codec/roof-prefix/current-layer-ready.txt`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
