@@ -2,6 +2,8 @@ import Base
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCapPrefix.bend as Prefix
 import ./Arithmetic.bend as A
+import ./CodecCapBoard.bend as BoardProofs
+import ./CodecCapBoardLaws.bend as Board
 import ./CodecCapLanguage.bend as NormalProofs
 import ./CodecCapLanguageLaws.bend as Normal
 import ./CodecCapSplitLaws.bend as Laws
@@ -89,3 +91,56 @@ def Laws.codec_cap_split_prefix_count_exact(rows, hole, columns, p, n, word, fit
   aligned_count(n, Laws.read(p, start, word), read_fits(p, start, word, geom),
     read_aligned(p, n, start, word, geom,
       start_aligned(rows, hole, columns, Nat.add(p, n), Nat.is_le(2n+hole, rows), width)))
+
+def split_bit_agrees(at_role: Bool, +bit: Bool) ->
+  {Prefix.split_bit(at_role, bit) == Normal.role_bit(at_role, True{}, bit) : Bool}:
+  match at_role:
+    case False{}: {==}
+    case True{}: {==}
+
+def read_split_mode(+p: Nat, +rows: Nat, +y: Nat, +scan: Prefix.Scan, +word: Word(p)) ->
+  {Laws.read(p, Prefix.Cursor{rows, y, scan}, word) ==
+    Prefix.Cursor{rows, y, Normal.read_mode(p, True{}, rows, y, scan, word)} : Prefix.Cursor}:
+  match p word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{+bit, +tail}:
+      +role = Prefix.split_flip(scan)
+      +physical = Prefix.split_bit(role, bit)
+      +actual = Prefix.scan_step(rows, y, scan, physical)
+      +mode = Normal.step_mode(True{}, rows, y, scan, bit)
+      Equal.trans(Prefix.Cursor, Laws.read(k, Prefix.Cursor{rows, y, actual}, tail),
+        Prefix.Cursor{rows, y, Normal.read_mode(k, True{}, rows, y, actual, tail)},
+        Prefix.Cursor{rows, y, Normal.read_mode(k, True{}, rows, y, mode, tail)},
+        read_split_mode(k, rows, y, actual, tail),
+        Equal.cong(Bool, Prefix.Cursor,
+          filled => Prefix.Cursor{rows, y, Normal.read_mode(k, True{}, rows, y, Prefix.scan_step(rows, y, scan, filled), tail)},
+          physical, Normal.role_bit(role, True{}, bit), split_bit_agrees(role, bit)))
+
+def split_start(columns: Nat, +bucket: Board.Bucket) ->
+  {Prefix.start(20n, Board.highest(bucket), columns) ==
+    Prefix.Cursor{20n, Board.highest(bucket), Board.phase_scan(columns, Board.start())} : Prefix.Cursor}:
+  match bucket:
+    case Board.Hole16{}: {==}
+    case Board.Hole17{}: {==}
+    case Board.Hole18{}: {==}
+
+def Laws.codec_cap_split_board_acceptance_exact(columns, bucket, word):
+  +n = Nat.mul(columns, 20n)
+  +y = Board.highest(bucket)
+  +start = Board.phase_scan(columns, Board.start())
+  +actual = Laws.read(n, Prefix.start(20n, y, columns), word)
+  +root = Laws.read(n, Prefix.Cursor{20n, y, start}, word)
+  +mode = Normal.read_mode(n, True{}, 20n, y, start, word)
+  +phase = Board.parse_mode(columns, bucket, True{}, Board.start(), word)
+  +final = Board.phase_scan(0n, phase)
+  Equal.trans(Bool, Prefix.accept(actual), Prefix.accept(Prefix.Cursor{20n, y, mode}), Board.phase_accepts(phase),
+    Equal.cong(Prefix.Cursor, Bool, cursor => Prefix.accept(cursor), actual, Prefix.Cursor{20n, y, mode},
+      Equal.trans(Prefix.Cursor, actual, root, Prefix.Cursor{20n, y, mode},
+        Equal.cong(Prefix.Cursor, Prefix.Cursor, cursor => Laws.read(n, cursor, word),
+          Prefix.start(20n, y, columns), Prefix.Cursor{20n, y, start}, split_start(columns, bucket)),
+        read_split_mode(n, 20n, y, start, word))),
+    Equal.trans(Bool, Prefix.accept(Prefix.Cursor{20n, y, mode}), Prefix.accept(Prefix.Cursor{20n, y, final}),
+      Board.phase_accepts(phase),
+      Equal.cong(Prefix.Scan, Bool, current => Prefix.accept(Prefix.Cursor{20n, y, current}), mode, final,
+        Board.codec_cap_board_mode_exact(columns, bucket, True{}, Board.start(), word)),
+      BoardProofs.accept_phase(y, phase)))

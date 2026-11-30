@@ -59,6 +59,20 @@ def read_prefix(+p: Nat, +rows: Nat, +hole: Nat, +scan: Prefix.Scan, prefix: Wor
     case 0n WNil{}: scan
     case 1n+k WCon{bit, tail}: read_prefix(k, rows, hole, Prefix.scan_step(rows, hole, scan, bit), tail)
 
+# At the role cell, split columns interpret the bit in the opposite way.
+def role_bit(at_role: Bool, split: Bool, bit: Bool) -> Bool:
+  match at_role:
+    case False{}: bit
+    case True{}: Prefix.split_bit(split, bit)
+
+def step_mode(split: Bool, rows: Nat, hole: Nat, +scan: Prefix.Scan, bit: Bool) -> Prefix.Scan:
+  Prefix.scan_step(rows, hole, scan, role_bit(Prefix.split_flip(scan), split, bit))
+
+def read_mode(+p: Nat, +split: Bool, +rows: Nat, +hole: Nat, +scan: Prefix.Scan, word: Word(p)) -> Prefix.Scan:
+  match p word:
+    case 0n WNil{}: scan
+    case 1n+k WCon{bit, tail}: read_mode(k, split, rows, hole, step_mode(split, rows, hole, scan, bit), tail)
+
 def scan_of(cursor: Prefix.Cursor) -> Prefix.Scan:
   Prefix.Cursor{_, _, scan} = cursor
   scan

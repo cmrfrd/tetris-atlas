@@ -41,37 +41,40 @@ def visit_cut(~D: Data, +p: Nat, +n: Nat, +word: Word(Nat.add(p, n)),
         visit_cut(~D, k, n, tail, +head => +after => visit(WCon{bit, head}, after)),
         visit_put_head(D, k, n, bit, next, visit))
 
-def parsed_cut(+k: Nat, +bucket: Board.Bucket, +state: Board.Phase, +cut: Laws.Cut<20n, Nat.mul(k, 20n)>) ->
+def parsed_cut(+k: Nat, +bucket: Board.Bucket, +split: Bool, +state: Board.Phase, +cut: Laws.Cut<20n, Nat.mul(k, 20n)>) ->
   {Laws.use_cut(Board.Phase, 20n, Nat.mul(k, 20n), cut,
-      +head => +tail => Laws.parse_columns(k, bucket, Board.apply_word(bucket, state, head), Laws.split_columns(k, tail))) ==
-    Laws.parse_columns(1n+k, bucket, state,
+      +head => +tail => Laws.parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), Laws.split_columns(k, tail))) ==
+    Laws.parse_columns_mode(1n+k, bucket, split, state,
       Laws.use_cut(Laws.Columns(1n+k), 20n, Nat.mul(k, 20n), cut,
         +head => +tail => Laws.ColumnCons{head, Laws.split_columns(k, tail)})) : Board.Phase}:
   match cut:
     case Laws.Cut{_, _}: {==}
 
-def Laws.codec_cap_parse_split_exact(columns, bucket, state, word):
+def Laws.codec_cap_parse_split_mode_exact(columns, bucket, split, state, word):
   match columns:
     case 0n: {==}
     case 1n+k:
       +n = Nat.mul(k, 20n)
-      +grammar = Board.parse(1n+k, bucket, state, word)
+      +grammar = Board.parse_mode(1n+k, bucket, split, state, word)
       +layout = Laws.split_columns(1n+k, word)
       +aligned = Board.with_head(~Board.Phase, 20n, n, word,
-        +head => +tail => Laws.parse_columns(k, bucket, Board.apply_word(bucket, state, head), Laws.split_columns(k, tail)))
-      +expected = Laws.parse_columns(1n+k, bucket, state, layout)
+        +head => +tail => Laws.parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), Laws.split_columns(k, tail)))
+      +expected = Laws.parse_columns_mode(1n+k, bucket, split, state, layout)
       +equiv = BoardProofs.with_head_agreement(~Board.Phase, 20n, n, word,
-        +head => +tail => Board.parse(k, bucket, Board.apply_word(bucket, state, head), tail),
-        +head => +tail => Laws.parse_columns(k, bucket, Board.apply_word(bucket, state, head), Laws.split_columns(k, tail)),
-        +head => +tail => Laws.codec_cap_parse_split_exact(k, bucket, Board.apply_word(bucket, state, head), tail))
+        +head => +tail => Board.parse_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), tail),
+        +head => +tail => Laws.parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), Laws.split_columns(k, tail)),
+        +head => +tail => Laws.codec_cap_parse_split_mode_exact(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), tail))
       +cut = Laws.cut_word(20n, n, word)
       +via_cut = Laws.use_cut(Board.Phase, 20n, n, cut,
-        +head => +tail => Laws.parse_columns(k, bucket, Board.apply_word(bucket, state, head), Laws.split_columns(k, tail)))
+        +head => +tail => Laws.parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), Laws.split_columns(k, tail)))
       Equal.trans(Board.Phase, grammar, aligned, expected, equiv,
         Equal.trans(Board.Phase, aligned, via_cut, expected,
           visit_cut(~Board.Phase, 20n, n, word,
-            +head => +tail => Laws.parse_columns(k, bucket, Board.apply_word(bucket, state, head), Laws.split_columns(k, tail))),
-          parsed_cut(k, bucket, state, cut)))
+            +head => +tail => Laws.parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, state, head), Laws.split_columns(k, tail))),
+          parsed_cut(k, bucket, split, state, cut)))
+
+def Laws.codec_cap_parse_split_exact(columns, bucket, state, word):
+  Laws.codec_cap_parse_split_mode_exact(columns, bucket, False{}, state, word)
 
 def decoded_masks(+layout: Laws.Columns(10n)) ->
   {Cells.columns(Laws.decode_columns(layout)) == Laws.masks(10n, layout) : +List<U32>}:

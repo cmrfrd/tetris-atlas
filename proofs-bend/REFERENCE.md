@@ -484,8 +484,14 @@ sizes by a direct counting argument. The [split prefix
 laws](Proofs/CodecCapSplitLaws.bend) verify a cursor that swaps the
 two branches at the highest-hole role bit and reuses the standard
 counter. The native `make codec-cap-prefix` oracle compares complete
-masks and checks every prefix in both reduced buckets. The whole-word
-physical bridge, disjointness and filtered codec integration remain open.
+masks and checks every prefix in both reduced buckets. The scanner
+agrees with the whole-column grammar, with only the role bit
+interpreted differently. The [split physical
+laws](Proofs/CodecCapSplitPhysicalLaws.bend) recover both ceiling
+cells and the designated hole on the decoded word. They apply the
+same full-height backward-closure theorem to every word accepted by
+a split bucket. Pairwise disjointness, structural inclusion and
+filtered codec integration remain open.
 `codec_one_hole_two_cap_unreachable` applies the same geometry
 to the solid cap and a cap with only the designated hole.
 The ordinary heights must sum to an odd number to yield even

@@ -816,6 +816,18 @@ cover the capped-history premise.
     focused checker also rejected a role step that duplicated one
     child instead of swapping the two.
 
+76. Check the split-hole cursor against its complete-column grammar.
+    Both forms of the cursor reuse the same reader proof. On the
+    original decoded board, the role swap identifies the cap with
+    the designated hole and preserves the other ceiling cell and
+    the ordinary height bound. The full-height history law now
+    excludes every layout accepted by a split bucket. Structural
+    inclusion, pairwise disjointness and mixed-family IDs are open.
+    All 60 ordinary entries, both negative controls and the native
+    prefix oracle passed. Moving the flip one row up broke the
+    checked column proof. The targeted independent verdict reached
+    the 10 CPU second limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

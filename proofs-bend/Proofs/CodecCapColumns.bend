@@ -8,11 +8,11 @@ import ./CodecCapColumnsLaws.bend as Laws
 import ./CodecCapLanguage.bend as LanguageProofs
 import ./CodecCapLanguageLaws.bend as Language
 
-def dead_read(+n: Nat, +rows: Nat, +y: Nat, word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.Dead{}, word) == Prefix.Dead{} : Prefix.Scan}:
+def dead_mode(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.Dead{}, word) == Prefix.Dead{} : Prefix.Scan}:
   match n word:
     case 0n WNil{}: {==}
-    case 1n+r WCon{bit, tail}: dead_read(r, rows, y, tail)
+    case 1n+r WCon{bit, tail}: dead_mode(r, split, rows, y, tail)
 
 def when(ok: Bool, scan: Prefix.Scan) -> Prefix.Scan:
   match ok:
@@ -25,87 +25,125 @@ def choose_form(ok: Bool, +form: Laws.Form, +suffix: Prefix.Suffix) ->
     case False{}: {==}
     case True{}: {==}
 
-def solid_lower(+n: Nat, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.cap_or_close(Gap.Solid{n}, suffix), word) ==
+def solid_lower(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.cap_or_close(Gap.Solid{n}, suffix), word) ==
     Laws.apply_form(Laws.if_form(Nat.is_eq(Laws.holes(n, word), 0n), Laws.SolidCap{}), suffix) : Prefix.Scan}:
   match n word:
     case 0n WNil{}: {==}
-    case 1n+r WCon{False{}, tail}: dead_read(r, rows, y, tail)
-    case 1n+r WCon{True{}, tail}: solid_lower(r, rows, y, suffix, tail)
+    case 1n+r WCon{False{}, tail}: dead_mode(r, split, rows, y, tail)
+    case 1n+r WCon{True{}, tail}: solid_lower(r, split, rows, y, suffix, tail)
 
 def still_needed(found: Bool) -> Nat:
   match found:
     case False{}: 1n
     case True{}: 0n
 
-def gap_lower(+n: Nat, +rows: Nat, +y: Nat, +found: Bool, +suffix: Prefix.Suffix, +word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.cap_or_close(Gap.Gapped{n, found}, suffix), word) ==
+def gap_lower(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, +found: Bool, +suffix: Prefix.Suffix, +word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.cap_or_close(Gap.Gapped{n, found}, suffix), word) ==
     Laws.apply_form(Laws.if_form(Nat.is_eq(Laws.holes(n, word), still_needed(found)), Laws.GappedCap{}), suffix) : Prefix.Scan}:
   match n found word:
     case 0n False{} WNil{}: {==}
     case 0n True{} WNil{}: {==}
-    case 1n+r False{} WCon{False{}, tail}: gap_lower(r, rows, y, True{}, suffix, tail)
-    case 1n+r False{} WCon{True{}, tail}: gap_lower(r, rows, y, False{}, suffix, tail)
-    case 1n+r True{} WCon{False{}, tail}: dead_read(r, rows, y, tail)
-    case 1n+r True{} WCon{True{}, tail}: gap_lower(r, rows, y, True{}, suffix, tail)
+    case 1n+r False{} WCon{False{}, tail}: gap_lower(r, split, rows, y, True{}, suffix, tail)
+    case 1n+r False{} WCon{True{}, tail}: gap_lower(r, split, rows, y, False{}, suffix, tail)
+    case 1n+r True{} WCon{False{}, tail}: dead_mode(r, split, rows, y, tail)
+    case 1n+r True{} WCon{True{}, tail}: gap_lower(r, split, rows, y, True{}, suffix, tail)
 
-def cap_read(+a: Nat, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(1n+Nat.add(a, y))) ->
-  {Language.read_prefix(1n+Nat.add(a, y), rows, y, Prefix.Cap{Gap.Above{a}, suffix}, word) ==
-    Laws.apply_form(Laws.cap(a, y, word), suffix) : Prefix.Scan}:
-  match a word:
-    case 0n WCon{False{}, lower}: gap_lower(y, rows, y, False{}, suffix, lower)
-    case 0n WCon{True{}, lower}: solid_lower(y, rows, y, suffix, lower)
-    case 1n+p WCon{False{}, tail}: dead_read(1n+Nat.add(p, y), rows, y, tail)
-    case 1n+p WCon{True{}, tail}: cap_read(p, rows, y, suffix, tail)
+def cap_read(+a: Nat, +split: Bool, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(1n+Nat.add(a, y))) ->
+  {Language.read_mode(1n+Nat.add(a, y), split, rows, y, Prefix.Cap{Gap.Above{a}, suffix}, word) ==
+    Laws.apply_form(Laws.cap_mode(a, y, split, word), suffix) : Prefix.Scan}:
+  match a split word:
+    case 0n False{} WCon{False{}, lower}: gap_lower(y, False{}, rows, y, False{}, suffix, lower)
+    case 0n False{} WCon{True{}, lower}: solid_lower(y, False{}, rows, y, suffix, lower)
+    case 0n True{} WCon{False{}, lower}: solid_lower(y, True{}, rows, y, suffix, lower)
+    case 0n True{} WCon{True{}, lower}: gap_lower(y, True{}, rows, y, False{}, suffix, lower)
+    case 1n+p _ WCon{False{}, tail}: dead_mode(1n+Nat.add(p, y), split, rows, y, tail)
+    case 1n+p _ WCon{True{}, tail}: cap_read(p, split, rows, y, suffix, tail)
 
-def filled_read(+n: Nat, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.filled_or_close(n, suffix), word) ==
+def filled_read(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.filled_or_close(n, suffix), word) ==
     when(Nat.is_eq(Laws.holes(n, word), 0n), Prefix.Boundary{suffix}) : Prefix.Scan}:
   match n word:
     case 0n WNil{}: {==}
-    case 1n+r WCon{False{}, tail}: dead_read(r, rows, y, tail)
-    case 1n+r WCon{True{}, tail}: filled_read(r, rows, y, suffix, tail)
+    case 1n+r WCon{False{}, tail}: dead_mode(r, split, rows, y, tail)
+    case 1n+r WCon{True{}, tail}: filled_read(r, split, rows, y, suffix, tail)
 
-def filled_ordinary_read(+n: Nat, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +fits: Bool, +word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.fill_ordinary(n, suffix, fits), word) ==
+def filled_ordinary_read(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +fits: Bool, +word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.fill_ordinary(n, suffix, fits), word) ==
     Laws.apply_form(Laws.if_form(Bool.and(fits, Nat.is_eq(Laws.holes(n, word), 0n)), Laws.Ordinary{1n+n}),
       suffix) : Prefix.Scan}:
   match suffix fits:
-    case _ False{}: dead_read(n, rows, y, word)
+    case _ False{}: dead_mode(n, split, rows, y, word)
     case Prefix.Suffix{columns, roles, odd, need} True{}:
       +updated : Prefix.Suffix = Prefix.Suffix{columns, Gap.empty_column(roles),
         HoleFree.flip(odd, Arithmetic.odd_rows(1n+n)), need}
       +solid = Nat.is_eq(Laws.holes(n, word), 0n)
       Equal.trans(Prefix.Scan,
-        Language.read_prefix(n, rows, y, Prefix.fill_ordinary(n, suffix, True{}), word),
+        Language.read_mode(n, split, rows, y, Prefix.fill_ordinary(n, suffix, True{}), word),
         when(solid, Prefix.Boundary{updated}),
         Laws.apply_form(Laws.if_form(solid, Laws.Ordinary{1n+n}), suffix),
-        filled_read(n, rows, y, updated, word), choose_form(solid, Laws.Ordinary{1n+n}, suffix))
+        filled_read(n, split, rows, y, updated, word), choose_form(solid, Laws.Ordinary{1n+n}, suffix))
 
-def ordinary_read(+n: Nat, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
-  {Language.read_prefix(n, rows, y, Prefix.open_or_empty(n, suffix), word) ==
+def ordinary_read(+n: Nat, +split: Bool, +rows: Nat, +y: Nat, +suffix: Prefix.Suffix, +word: Word(n)) ->
+  {Language.read_mode(n, split, rows, y, Prefix.open_or_empty(n, suffix), word) ==
     Laws.apply_form(Laws.ordinary(n, y, word), suffix) : Prefix.Scan}:
   match n word:
     case 0n WNil{}: {==}
-    case 1n+r WCon{False{}, tail}: ordinary_read(r, rows, y, suffix, tail)
-    case 1n+r WCon{True{}, tail}: filled_ordinary_read(r, rows, y, suffix, Nat.is_le(1n+r, y), tail)
+    case 1n+r WCon{False{}, tail}: ordinary_read(r, split, rows, y, suffix, tail)
+    case 1n+r WCon{True{}, tail}: filled_ordinary_read(r, split, rows, y, suffix, Nat.is_le(1n+r, y), tail)
 
-def Laws.codec_cap_column_exact(a, y, columns, roles, odd, need, word):
+def Laws.codec_cap_column_mode_exact(a, y, split, columns, roles, odd, need, word):
   match word:
     case WCon{False{}, tail}:
-      ordinary_read(1n+Nat.add(a, y), 2n+Nat.add(a, y), y, Prefix.Suffix{columns, roles, odd, need}, tail)
+      ordinary_read(1n+Nat.add(a, y), split, 2n+Nat.add(a, y), y, Prefix.Suffix{columns, roles, odd, need}, tail)
     case WCon{True{}, +tail}:
       +rows : Nat = 2n+Nat.add(a, y)
       +suffix : Prefix.Suffix = Prefix.Suffix{columns, roles, odd, need}
       +above = Nat.sub(Nat.add(a, y), y)
       Equal.trans(Prefix.Scan,
-        Language.read_prefix(1n+Nat.add(a, y), rows, y, Prefix.Cap{Gap.Above{above}, suffix}, tail),
-        Language.read_prefix(1n+Nat.add(a, y), rows, y, Prefix.Cap{Gap.Above{a}, suffix}, tail),
-        Laws.apply_form(Laws.cap(a, y, tail), suffix),
+        Language.read_mode(1n+Nat.add(a, y), split, rows, y, Prefix.Cap{Gap.Above{above}, suffix}, tail),
+        Language.read_mode(1n+Nat.add(a, y), split, rows, y, Prefix.Cap{Gap.Above{a}, suffix}, tail),
+        Laws.apply_form(Laws.cap_mode(a, y, split, tail), suffix),
         Equal.cong(Nat, Prefix.Scan,
-          upper => Language.read_prefix(1n+Nat.add(a, y), rows, y, Prefix.Cap{Gap.Above{upper}, suffix}, tail),
+          upper => Language.read_mode(1n+Nat.add(a, y), split, rows, y, Prefix.Cap{Gap.Above{upper}, suffix}, tail),
           above, a, A.subtract_added(a, y)),
-        cap_read(a, rows, y, suffix, tail))
+        cap_read(a, split, rows, y, suffix, tail))
+
+def standard_bit(at_role: Bool, +bit: Bool) ->
+  {Language.role_bit(at_role, False{}, bit) == bit : Bool}:
+  match at_role:
+    case False{}: {==}
+    case True{}: {==}
+
+def standard_read(+n: Nat, +rows: Nat, +y: Nat, +scan: Prefix.Scan, +word: Word(n)) ->
+  {Language.read_prefix(n, rows, y, scan, word) == Language.read_mode(n, False{}, rows, y, scan, word) : Prefix.Scan}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{+bit, +tail}:
+      +plain = Prefix.scan_step(rows, y, scan, bit)
+      +mode = Language.step_mode(False{}, rows, y, scan, bit)
+      Equal.trans(Prefix.Scan, Language.read_prefix(k, rows, y, plain, tail),
+        Language.read_mode(k, False{}, rows, y, plain, tail), Language.read_mode(k, False{}, rows, y, mode, tail),
+        standard_read(k, rows, y, plain, tail),
+        Equal.cong(Bool, Prefix.Scan,
+          filled => Language.read_mode(k, False{}, rows, y, Prefix.scan_step(rows, y, scan, filled), tail),
+          bit, Language.role_bit(Prefix.split_flip(scan), False{}, bit),
+          Equal.sym(Bool, Language.role_bit(Prefix.split_flip(scan), False{}, bit), bit,
+            standard_bit(Prefix.split_flip(scan), bit))))
+
+def dead_read(+n: Nat, +rows: Nat, +y: Nat, +word: Word(n)) ->
+  {Language.read_prefix(n, rows, y, Prefix.Dead{}, word) == Prefix.Dead{} : Prefix.Scan}:
+  Equal.trans(Prefix.Scan, Language.read_prefix(n, rows, y, Prefix.Dead{}, word),
+    Language.read_mode(n, False{}, rows, y, Prefix.Dead{}, word), Prefix.Dead{},
+    standard_read(n, rows, y, Prefix.Dead{}, word), dead_mode(n, False{}, rows, y, word))
+
+def Laws.codec_cap_column_exact(a, y, columns, roles, odd, need, word):
+  +rows : Nat = 2n+Nat.add(a, y)
+  +suffix : Prefix.Suffix = Prefix.Suffix{columns, roles, odd, need}
+  +start : Prefix.Scan = Prefix.Boundary{Prefix.Suffix{1n+columns, roles, odd, need}}
+  Equal.trans(Prefix.Scan, Language.read_prefix(rows, rows, y, start, word),
+    Language.read_mode(rows, False{}, rows, y, start, word), Laws.apply_form(Laws.classify(a, y, word), suffix),
+    standard_read(rows, rows, y, start, word), Laws.codec_cap_column_mode_exact(a, y, False{}, columns, roles, odd, need, word))
 
 def gated_non_gap(+ok: Bool, +form: Laws.Form, no_gap: {Laws.gapped(form) == False{} : Bool}) ->
   {Laws.gapped(Laws.if_form(ok, form)) == False{} : Bool}:

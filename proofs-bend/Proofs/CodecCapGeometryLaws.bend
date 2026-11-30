@@ -48,10 +48,14 @@ def masks(+columns: Nat, layout: Columns(columns)) -> +List<U32>:
     case 0n Unit{}: []
     case 1n+k ColumnCons{head, tail}: Con{Mask.word_mask(20n, head), masks(k, tail)}
 
-def parse_columns(+columns: Nat, +bucket: Board.Bucket, phase: Board.Phase, layout: Columns(columns)) -> Board.Phase:
+def parse_columns_mode(+columns: Nat, +bucket: Board.Bucket, +split: Bool, phase: Board.Phase, layout: Columns(columns)) -> Board.Phase:
   match columns layout:
     case 0n Unit{}: phase
-    case 1n+k ColumnCons{head, tail}: parse_columns(k, bucket, Board.apply_word(bucket, phase, head), tail)
+    case 1n+k ColumnCons{head, tail}:
+      parse_columns_mode(k, bucket, split, Board.apply_word_mode(bucket, split, phase, head), tail)
+
+def parse_columns(columns: Nat, bucket: Board.Bucket, phase: Board.Phase, layout: Columns(columns)) -> Board.Phase:
+  parse_columns_mode(columns, bucket, False{}, phase, layout)
 
 def decode_columns(layout: Columns(10n)) -> Game.Board:
   match layout:
@@ -62,6 +66,17 @@ def decode_columns(layout: Columns(10n)) -> Game.Board:
 
 def decode_board(word: Word(200n)) -> Game.Board:
   decode_columns(split_columns(10n, word))
+
+# Guarantees: decomposition into typed columns preserves the parser phase in both role-bit modes.
+# Why it matters: proofs can reason about the original column masks of a split-hole word.
+law codec_cap_parse_split_mode_exact:
+  for +columns: Nat
+  for +bucket: Board.Bucket
+  for +split: Bool
+  for +state: Board.Phase
+  for +word: Word(Nat.mul(columns, 20n))
+  {Board.parse_mode(columns, bucket, split, state, word) ==
+    parse_columns_mode(columns, bucket, split, state, split_columns(columns, word)) : Board.Phase}
 
 # Guarantees: the typed column decomposition preserves the exact state of the whole-board parser.
 # Why it matters: board roles and physical columns can be recovered by induction without changing the word language.

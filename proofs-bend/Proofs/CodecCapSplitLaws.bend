@@ -3,6 +3,7 @@ import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCapPrefix.bend as Prefix
 import ../Tetris/CodecCounting.bend as Counting
 import ./CodecCapLanguageLaws.bend as Normal
+import ./CodecCapBoardLaws.bend as Board
 
 # 74. Split-hole two-cap prefix counts
 
@@ -37,3 +38,12 @@ law codec_cap_split_prefix_count_exact:
   for width: {Nat.mul(columns, rows) == Nat.add(p, n) : Nat}
   {Prefix.mass(read(p, Prefix.start(rows, hole, columns), word)) ==
     Codec.count(n, tree(n, read(p, Prefix.start(rows, hole, columns), word))) : Nat}
+
+# Guarantees: the actual full-height split-hole cursor accepts exactly the words of the split whole-column grammar.
+# Why it matters: the result exposes the two cap shapes on the original word without inspecting the native bit walk.
+law codec_cap_split_board_acceptance_exact:
+  for +columns: Nat
+  for +bucket: Board.Bucket
+  for +word: Word(Nat.mul(columns, 20n))
+  {Prefix.accept(read(Nat.mul(columns, 20n), Prefix.start(20n, Board.highest(bucket), columns), word)) ==
+    Board.phase_accepts(Board.parse_mode(columns, bucket, True{}, Board.start(), word)) : Bool}

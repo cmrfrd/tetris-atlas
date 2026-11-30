@@ -35,19 +35,29 @@ def ordinary(+n: Nat, +y: Nat, word: Word(n)) -> Form:
     case 1n+r WCon{False{}, tail}: ordinary(r, y, tail)
     case 1n+r WCon{True{}, tail}: if_form(Bool.and(Nat.is_le(n, y), Nat.is_eq(holes(r, tail), 0n)), Ordinary{n})
 
-# For a column whose top bit is present, the next a cells must be
-# filled. The decision cell at y is followed by y lower cells.
-def cap(+a: Nat, +y: Nat, word: Word(1n+Nat.add(a, y))) -> Form:
-  match a word:
-    case 0n WCon{False{}, lower}: if_form(Nat.is_eq(holes(y, lower), 1n), GappedCap{})
-    case 0n WCon{True{}, lower}: if_form(Nat.is_eq(holes(y, lower), 0n), SolidCap{})
-    case 1n+k WCon{False{}, tail}: Invalid{}
-    case 1n+k WCon{True{}, tail}: cap(k, y, tail)
+def cap_role(+y: Nat, filled: Bool, lower: Word(y)) -> Form:
+  match filled:
+    case False{}: if_form(Nat.is_eq(holes(y, lower), 1n), GappedCap{})
+    case True{}: if_form(Nat.is_eq(holes(y, lower), 0n), SolidCap{})
 
-def classify(+a: Nat, +y: Nat, word: Word(2n+Nat.add(a, y))) -> Form:
+# The decision cell at y is followed by y lower cells. Both modes
+# require filled cells above y and differ only in how they read y.
+def cap_mode(+a: Nat, +y: Nat, +split: Bool, word: Word(1n+Nat.add(a, y))) -> Form:
+  match a word:
+    case 0n WCon{filled, lower}: cap_role(y, Prefix.split_bit(split, filled), lower)
+    case 1n+k WCon{False{}, tail}: Invalid{}
+    case 1n+k WCon{True{}, tail}: cap_mode(k, y, split, tail)
+
+def cap(+a: Nat, +y: Nat, word: Word(1n+Nat.add(a, y))) -> Form:
+  cap_mode(a, y, False{}, word)
+
+def classify_mode(+a: Nat, +y: Nat, split: Bool, word: Word(2n+Nat.add(a, y))) -> Form:
   match word:
     case WCon{False{}, tail}: ordinary(1n+Nat.add(a, y), y, tail)
-    case WCon{True{}, tail}: cap(a, y, tail)
+    case WCon{True{}, tail}: cap_mode(a, y, split, tail)
+
+def classify(+a: Nat, +y: Nat, word: Word(2n+Nat.add(a, y))) -> Form:
+  classify_mode(a, y, False{}, word)
 
 def apply_form(form: Form, suffix: Prefix.Suffix) -> Prefix.Scan:
   match form suffix:
@@ -58,6 +68,21 @@ def apply_form(form: Form, suffix: Prefix.Suffix) -> Prefix.Scan:
         HoleFree.flip(odd, Arithmetic.odd_rows(1n+k)), need}}
     case SolidCap{} s: Prefix.cap_or_close(Gap.Solid{0n}, s)
     case GappedCap{} s: Prefix.cap_or_close(Gap.Gapped{0n, True{}}, s)
+
+# Guarantees: both role-bit modes of the scanner agree with their whole-column form, including on rejected columns.
+# Why it matters: the split-hole grammar can be analyzed using the same column forms and board phase as the original.
+law codec_cap_column_mode_exact:
+  for +a: Nat
+  for +y: Nat
+  for +split: Bool
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need: Bool
+  for +word: Word(2n+Nat.add(a, y))
+  {Language.read_mode(2n+Nat.add(a, y), split, 2n+Nat.add(a, y), y,
+      Prefix.Boundary{Prefix.Suffix{1n+columns, roles, odd, need}}, word) ==
+    apply_form(classify_mode(a, y, split, word), Prefix.Suffix{columns, roles, odd, need}) : Prefix.Scan}
 
 # Guarantees: reading a complete column from the actual cursor advances by exactly its independently classified form.
 # Why it matters: the cap role, ordinary height, and rejection can be read from complete column geometry.

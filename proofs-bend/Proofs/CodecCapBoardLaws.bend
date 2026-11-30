@@ -19,11 +19,14 @@ def highest(bucket: Bucket) -> Nat:
     case Hole17{}: 17n
     case Hole18{}: 18n
 
-def classify(bucket: Bucket, word: Word(20n)) -> Column.Form:
+def classify_mode(bucket: Bucket, split: Bool, word: Word(20n)) -> Column.Form:
   match bucket:
-    case Hole16{}: Column.classify(2n, 16n, word)
-    case Hole17{}: Column.classify(1n, 17n, word)
-    case Hole18{}: Column.classify(0n, 18n, word)
+    case Hole16{}: Column.classify_mode(2n, 16n, split, word)
+    case Hole17{}: Column.classify_mode(1n, 17n, split, word)
+    case Hole18{}: Column.classify_mode(0n, 18n, split, word)
+
+def classify(bucket: Bucket, word: Word(20n)) -> Column.Form:
+  classify_mode(bucket, False{}, word)
 
 # Read the column-sized head of a flat word and provide its untouched tail.
 def with_head(~D: Data, +p: Nat, +n: Nat, word: Word(Nat.add(p, n)),
@@ -53,8 +56,11 @@ def apply_column(phase: Phase, form: Column.Form) -> Phase:
         case Column.SolidCap{}: Between{Gap.solid_column(roles), odd, need}
         case Column.GappedCap{}: Between{Gap.gap_column(roles), odd, need}
 
-def apply_word(+bucket: Bucket, phase: Phase, word: Word(20n)) -> Phase:
-  apply_column(phase, classify(bucket, word))
+def apply_word_mode(bucket: Bucket, split: Bool, phase: Phase, word: Word(20n)) -> Phase:
+  apply_column(phase, classify_mode(bucket, split, word))
+
+def apply_word(bucket: Bucket, phase: Phase, word: Word(20n)) -> Phase:
+  apply_word_mode(bucket, False{}, phase, word)
 
 def phase_accepts(phase: Phase) -> Bool:
   match phase:
@@ -64,15 +70,29 @@ def phase_accepts(phase: Phase) -> Bool:
 def start() -> Phase:
   Between{Gap.NeedBoth{}, False{}, True{}}
 
-def parse(+columns: Nat, +bucket: Bucket, phase: Phase, word: Word(Nat.mul(columns, 20n))) -> Phase:
+def parse_mode(+columns: Nat, +bucket: Bucket, +split: Bool, phase: Phase, word: Word(Nat.mul(columns, 20n))) -> Phase:
   match columns:
     case 0n: phase
     case 1n+k:
       with_head(~Phase, 20n, Nat.mul(k, 20n), word,
-        +column => +tail => parse(k, bucket, apply_word(bucket, phase, column), tail))
+        +column => +tail => parse_mode(k, bucket, split, apply_word_mode(bucket, split, phase, column), tail))
+
+def parse(columns: Nat, bucket: Bucket, phase: Phase, word: Word(Nat.mul(columns, 20n))) -> Phase:
+  parse_mode(columns, bucket, False{}, phase, word)
 
 def board_rule(+columns: Nat, bucket: Bucket, word: Word(Nat.mul(columns, 20n))) -> Bool:
   phase_accepts(parse(columns, bucket, start(), word))
+
+# Guarantees: the full-word reader in either role-bit mode is equivalent to its whole-column parser.
+# Why it matters: whole-column arguments carry over from the original scanner to the split-hole scanner.
+law codec_cap_board_mode_exact:
+  for +columns: Nat
+  for +bucket: Bucket
+  for +split: Bool
+  for +phase: Phase
+  for +word: Word(Nat.mul(columns, 20n))
+  {Language.read_mode(Nat.mul(columns, 20n), split, 20n, highest(bucket), phase_scan(columns, phase), word) ==
+    phase_scan(0n, parse_mode(columns, bucket, split, phase, word)) : Prefix.Scan}
 
 # Guarantees: the running bit scanner and the parser of complete columns leave the same cursor state.
 # Why it matters: the accepted whole word can be reasoned about in terms of masks and cap roles.
