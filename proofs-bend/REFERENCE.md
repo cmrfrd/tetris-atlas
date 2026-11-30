@@ -564,6 +564,22 @@ completions of the mixed 14-bit suffix with direct board
 classification. The `roof`, `structural`, `roof-eight`, and
 `structural-eight` runner modes reproduce the timing comparisons.
 
+[CodecRoofLeading](Tetris/CodecRoofLeading.bend) opens the same
+full-board format with only its first interval prepared. The first
+four zero bits represent a first column shorter than 17 and
+preclude the tall roof pattern. `open` prepares its structural
+count and returns the interval through `leading_capacity`.
+`encode` and `decode` can use that interval immediately, even at
+zero roof fuel. Outside it, they use the full dense codec and keep
+the original IDs. `warm` prepares and retains that full plan
+for repeated queries, and `capacity` requests the full retained
+count. Those operations can defer when their counter fuel runs
+out. The [leading interval laws](Proofs/CodecRoofLeadingLaws.bend)
+check the zero exclusion count, the optimized plan, and the
+rank and selection correspondence under the existing suffix
+readiness conditions. Run `make codec-roof-leading` for the native
+endpoint and fallback check.
+
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
 If exactly two holes are needed and one must fall in the upper group,

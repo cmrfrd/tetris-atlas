@@ -1569,6 +1569,36 @@ cover the capped-history premise.
     correspondence and an eleven-digit bound on encoder output
     remain open.
 
+100. Open the first full-board interval without running the roof
+     counter. Its prefix is `0000` in the established column-major,
+     top-first order. The new root handle can encode and decode
+     inside the interval before preparing the full dense plan.
+     The full plan remains available lazily using the caller's fuel
+     and can be retained with `warm`.
+
+     Bend checks that the exclusion counter returns exact zero for
+     the prefix at every hole cap and fuel and that the optimized
+     setup returns the same plan as ordinary dense preparation at
+     that prefix. With the established suffix readiness conditions,
+     the native operations give the root reference assignments
+     throughout the interval. The upper-bound branch passes
+     the original canonical ID to the full decoder. A scratch
+     mutation that prepended a one in place of the first zero
+     failed the ordering proof.
+
+     The 85-hole native fixture opened in 250 ms at zero roof fuel.
+     It matched both interval endpoints against the full structural
+     codec, re-encoded their original IDs, and sent the exact cut
+     and a word outside the prefix to the deferred full counter.
+     It also rejected noncanonical digits and an unsupported shape.
+     The interval holds 8.6318203% of structural IDs at this key.
+     The isolated probe opened in 247 ms and reached 2.47 MiB
+     maximum RSS. Decoding ID zero took 7.76 s. The last ID
+     took 5.77 s each to encode and decode. Structural counting
+     still dominates near the full root. All 98 ordinary checks,
+     both negative controls, and the native endpoint entry passed.
+     Receipts are in `artifacts/codec/roof-leading/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
