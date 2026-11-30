@@ -80,18 +80,45 @@ def control_word() -> Word(40n):
   gap = {WCon{False{}, WCon{False{}, WCon{False{}, WCon{False{}, separated}}}} : Word(36n)}
   WCon{True{}, WCon{True{}, WCon{True{}, WCon{True{}, gap}}}}
 
-def control_result(cap4: Bool, cap20: Bool, positive: Bool, id: Maybe<&2, Nat>) -> IO(Unit):
-  match cap4 cap20 positive id:
-    case False{} True{} True{} Some{rank}:
+def reject_every_parent(+target: G.Board, +parent: G.Board) -> Bool:
+  False{}
+
+def same_bool(left: Bool, right: Bool) -> Bool:
+  match left right:
+    case True{} True{}: True{}
+    case False{} False{}: True{}
+    case _ _: False{}
+
+def filtered_cap_controls(+target: G.Board, cap4: Bool, cap20: Bool) -> Bool:
+  +where4 = Reach.scan_where(~Reach.all_parents, 4n, target, G.pieces())
+  +where20 = Reach.scan_where(~Reach.all_parents, 20n, target, G.pieces())
+  Bool.and(same_bool(cap4, where4), same_bool(cap20, where20))
+
+def empty_o_witness(+target: G.Board, +parent: G.Board) -> Bool:
+  +expected = {G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0} : G.Board}
+  Bool.and(E.board_same(target, expected), E.board_same(parent, G.empty()))
+
+def filtered_positive_control(+ordinary: Bool) -> Bool:
+  +target = {G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0} : G.Board}
+  +accept = Reach.scan_where(~empty_o_witness, 4n, target, G.pieces())
+  +reject = Reach.scan_where(~reject_every_parent, 4n, target, G.pieces())
+  Bool.and(ordinary, Bool.and(same_bool(ordinary, accept), Bool.not(reject)))
+
+def control_result(cap4: Bool, cap20: Bool, positive: Bool, filtered: Bool, id: Maybe<&2, Nat>) -> IO(Unit):
+  match cap4 cap20 positive filtered id:
+    case False{} True{} True{} True{} Some{rank}:
       IO.print(String.append("four-row exclusion control ID ", Nat.show(rank)))
-    case _ _ _ _: IO.die(Unit, 1, "Reachability controls failed")
+    case _ _ _ _ _: IO.die(Unit, 1, "Reachability controls failed")
 
 def control_board(+target: G.Board, correct: Bool) -> IO(Unit):
   match correct:
     case False{}: IO.die(Unit, 1, "Codec column order disagrees with the control")
     case True{}:
-      control_result(Reach.scan(4n, target, G.pieces()), Reach.scan(20n, target, G.pieces()),
-        Reach.scan(4n, G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, G.pieces()),
+      +cap4 = Reach.scan(4n, target, G.pieces())
+      +cap20 = Reach.scan(20n, target, G.pieces())
+      +positive = Reach.scan(4n, G.Board{3, 3, 0, 0, 0, 0, 0, 0, 0, 0}, G.pieces())
+      control_result(cap4, cap20, positive,
+        Bool.and(filtered_cap_controls(target, cap4, cap20), filtered_positive_control(positive)),
         C.rank(40n, Memo.build(Probe.fixture(2n)), control_word()))
 
 def controls(decoded: Maybe<&2, G.Board>) -> IO(Unit):
@@ -99,18 +126,19 @@ def controls(decoded: Maybe<&2, G.Board>) -> IO(Unit):
     case None{}: IO.die(Unit, 1, "Invalid control geometry")
     case Some{+target}: control_board(target, E.board_same(target, Control.gapped_target()))
 
-def record_full_id(id: Digits.Number, decoded: Bool, parent: Bool) -> IO(Unit):
-  match decoded parent:
-    case True{} False{}:
+def record_full_id(id: Digits.Number, decoded: Bool, parent: Bool, filtered: Bool) -> IO(Unit):
+  match decoded parent filtered:
+    case True{} False{} False{}:
       IO.print(String.append("full-height predecessor exclusion control ID ", Digits.show(id)))
-    case _ _: IO.die(Unit, 1, "Full-height control failed")
+    case _ _ _: IO.die(Unit, 1, "Full-height control failed")
 
 def full_id(plan: Wide.Codec<Control.full_key()>, ranked: Maybe<&2, Digits.Number>) -> IO(Unit):
   match ranked:
     case None{}: IO.die(Unit, 1, "Full-height control is missing from the codec")
     case Some{+id}:
       record_full_id(id, Compare.same_word(200n, Some{Control.full_word()}, Wide.decode(Control.full_key(), plan, id)),
-        Reach.scan(20n, Control.full_target(), G.pieces()))
+        Reach.scan(20n, Control.full_target(), G.pieces()),
+        Reach.scan_where(~Reach.all_parents, 20n, Control.full_target(), G.pieces()))
 
 def full_control(plan: Maybe<&2, Wide.Codec<Control.full_key()>>) -> IO(Unit):
   match plan:

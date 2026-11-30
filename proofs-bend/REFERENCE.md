@@ -292,6 +292,16 @@ outside that family, a legal history cannot enter the family.
 The checked implication allows local predecessors inside the family
 and is independent of the choice of family predicate.
 
+`CodecReachability.scan_where` accepts a reusable predicate on the target
+and candidate parent. It applies the predicate after finding a matching
+board replay. The filtered completeness law requires the same capped,
+live, normalized, packed parent and an exact successful play, plus a true
+predicate on that target-parent pair. A false result then rules out such a
+predecessor. For a closure check, use a predicate that accepts parents
+outside the candidate family. The scan uses board equality and drops bag
+restrictions during its replay. The history argument supplies the actual
+draw sequence. Run `make codec-reachability` for the native controls.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

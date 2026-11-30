@@ -9,6 +9,22 @@ import ../Tetris/State.bend as S
 
 # 43. Codec reachability exclusions
 
+# Guarantees: the scan finds a parent whenever an admitted board matches the supplied predicate and plays to the target.
+# Why it matters: failing to find a parent excludes all such last drops, including row clears.
+law codec_predecessor_scan_where_complete:
+  for ~consider: @+target: G.Board -> @+parent: G.Board -> Bool
+  for +cap: Nat
+  for +parent: G.Board
+  for +bag: U32
+  for +piece: G.Piece
+  for +move: P.AtlasMove
+  for +child: G.State
+  for +lines: Nat
+  for +allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool}
+  for keep: {consider(S.state_board(child), parent) == True{} : Bool}
+  for +replay: {P.play_move(G.Turn{parent, bag, piece}, move) == G.Played{child, lines} : G.Outcome}
+  {Reach.scan_where(~consider, cap, S.state_board(child), G.pieces()) == True{} : Bool}
+
 # Guarantees: the scan finds a parent whenever a board admitted by the parent filter plays to the target.
 # Why it matters: failing to find a parent excludes all such last drops, including row clears.
 law codec_predecessor_scan_complete:

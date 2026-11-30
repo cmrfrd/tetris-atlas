@@ -217,6 +217,18 @@ cover the capped-history premise.
     closure of a larger concrete family remains open. All 33 ordinary
     checks and the existing negative controls passed.
 
+12. Share the inverse traversal between the ordinary and filtered
+    predecessor scans. The new completeness law covers any predicate of
+    the target and parent board, evaluated only after matching an exact
+    replay. An independent reading confirmed the false-scan implication
+    for qualifying parents. Native controls retained IDs 340211224 and
+    12700963026976256 and checked a predicate that accepts the empty
+    predecessor of an O drop. On the cap-four negative fixture, two
+    interleaved runs per variant differed by 0.014% in mean retired
+    instructions and reported 16 KiB more peak RSS with the filter-capable
+    scanner. This change supplies a tool for checking concrete families.
+    The closed-family count in the codec remains 3,672.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

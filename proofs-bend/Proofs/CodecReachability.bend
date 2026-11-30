@@ -119,50 +119,60 @@ def replay_match(+parent: G.Board, +bag: U32, +piece: G.Piece, +rotation: G.Rota
         {Reach.matches(child_board, _) == True{} : Bool}
       Eq.board_refl(child_board)
 
-def replay_candidate(+cap: Nat, +parent: G.Board, +piece: G.Piece, +move: P.AtlasMove, +child: G.Board,
+def legal_hit(+cap: Nat, +parent: G.Board, +piece: G.Piece, +move: P.AtlasMove, +child: G.Board,
   allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
   matches: {Reach.matches(child, P.play_move(G.Turn{parent, 0, piece}, move)) == True{} : Bool}) ->
-  {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}:
+  {Reach.replay_if(child, parent, piece, move, Reach.parent_allowed(cap, parent)) == True{} : Bool}:
   %Equal.sym(Bool, Reach.parent_allowed(cap, parent), True{}, allowed) :
     {Reach.replay_if(child, parent, piece, move, _) == True{} : Bool}
   matches
 
-def at_shift(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
+def replay_candidate(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +cap: Nat, +parent: G.Board, +piece: G.Piece, +move: P.AtlasMove, +child: G.Board,
+  allowed: {Reach.parent_allowed(cap, parent) == True{} : Bool},
+  keep: {consider(child, parent) == True{} : Bool},
+  matches: {Reach.matches(child, P.play_move(G.Turn{parent, 0, piece}, move)) == True{} : Bool}) ->
+  {Reach.candidate(~consider, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}:
+  +hit = Reach.replay_if(child, parent, piece, move, Reach.parent_allowed(cap, parent))
+  %Equal.sym(Bool, hit, True{}, legal_hit(cap, parent, piece, move, child, allowed, matches)) :
+    {Reach.keep_hit(~consider, child, parent, _) == True{} : Bool}
+  keep
+
+def at_shift(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
   board: Grid.BoardMember(parent, Grid.parents(child, piece, move, shift)),
-  replay: {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
-  {Reach.shift_has_parent(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, shift) == True{} : Bool}:
-  any_member(~G.Board, ~Reach.MoveQuery, ~Reach.candidate, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move},
+  replay: {Reach.candidate(~consider, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
+  {Reach.shift_has_parent(~consider, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, shift) == True{} : Bool}:
+  any_member(~G.Board, ~Reach.MoveQuery, ~Reach.candidate(~consider), Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move},
     parent, Grid.parents(child, piece, move, shift), board, replay)
 
-def at_move(+query: Reach.PieceQuery, +move: P.AtlasMove, +shift: Nat,
+def at_move(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +query: Reach.PieceQuery, +move: P.AtlasMove, +shift: Nat,
   landing: Grid.ShiftMember(shift, Grid.shifts()),
-  found: {Reach.shift_has_parent(Reach.MoveQuery{query, move}, shift) == True{} : Bool}) ->
-  {Reach.move_has_parent(query, move) == True{} : Bool}:
-  any_member(~Nat, ~Reach.MoveQuery, ~Reach.shift_has_parent, Reach.MoveQuery{query, move}, shift, Grid.shifts(), landing, found)
+  found: {Reach.shift_has_parent(~consider, Reach.MoveQuery{query, move}, shift) == True{} : Bool}) ->
+  {Reach.move_has_parent(~consider, query, move) == True{} : Bool}:
+  any_member(~Nat, ~Reach.MoveQuery, ~Reach.shift_has_parent(~consider), Reach.MoveQuery{query, move}, shift, Grid.shifts(), landing, found)
 
-def at_piece(+target: Reach.Target, +piece: G.Piece, +move: P.AtlasMove,
+def at_piece(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +target: Reach.Target, +piece: G.Piece, +move: P.AtlasMove,
   action: Placements.ActionMember(move, Placements.actions(piece)),
-  found: {Reach.move_has_parent(Reach.PieceQuery{target, piece}, move) == True{} : Bool}) ->
-  {Reach.piece_has_parent(target, piece) == True{} : Bool}:
-  any_member(~P.AtlasMove, ~Reach.PieceQuery, ~Reach.move_has_parent, Reach.PieceQuery{target, piece}, move, Placements.actions(piece), action, found)
+  found: {Reach.move_has_parent(~consider, Reach.PieceQuery{target, piece}, move) == True{} : Bool}) ->
+  {Reach.piece_has_parent(~consider, target, piece) == True{} : Bool}:
+  any_member(~P.AtlasMove, ~Reach.PieceQuery, ~Reach.move_has_parent(~consider), Reach.PieceQuery{target, piece}, move, Placements.actions(piece), action, found)
 
-def at_target(+cap: Nat, +child: G.Board, +piece: G.Piece, +pieces: +List<G.Piece>,
+def at_target(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +cap: Nat, +child: G.Board, +piece: G.Piece, +pieces: +List<G.Piece>,
   member: E.Member(G.Piece, piece, pieces),
-  found: {Reach.piece_has_parent(Reach.Target{cap, child}, piece) == True{} : Bool}) ->
-  {Reach.scan(cap, child, pieces) == True{} : Bool}:
-  any_member(~G.Piece, ~Reach.Target, ~Reach.piece_has_parent, Reach.Target{cap, child}, piece, pieces, member, found)
+  found: {Reach.piece_has_parent(~consider, Reach.Target{cap, child}, piece) == True{} : Bool}) ->
+  {Reach.scan_where(~consider, cap, child, pieces) == True{} : Bool}:
+  any_member(~G.Piece, ~Reach.Target, ~Reach.piece_has_parent(~consider), Reach.Target{cap, child}, piece, pieces, member, found)
 
-def found(+cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
+def found(~consider: @+target: G.Board -> @+parent: G.Board -> Bool, +cap: Nat, +child: G.Board, +piece: G.Piece, +parent: G.Board, +move: P.AtlasMove, +shift: Nat,
   action: Placements.ActionMember(move, Placements.actions(piece)),
   landing: Grid.ShiftMember(shift, Grid.shifts()),
   board: Grid.BoardMember(parent, Grid.parents(child, piece, move, shift)),
-  matches: {Reach.candidate(Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
-  {Reach.scan(cap, child, G.pieces()) == True{} : Bool}:
-  at_target(cap, child, piece, G.pieces(), all_pieces(piece), at_piece(Reach.Target{cap, child}, piece, move, action,
-    at_move(Reach.PieceQuery{Reach.Target{cap, child}, piece}, move, shift, landing,
-      at_shift(cap, child, piece, parent, move, shift, board, matches))))
+  matches: {Reach.candidate(~consider, Reach.MoveQuery{Reach.PieceQuery{Reach.Target{cap, child}, piece}, move}, parent) == True{} : Bool}) ->
+  {Reach.scan_where(~consider, cap, child, G.pieces()) == True{} : Bool}:
+  at_target(~consider, cap, child, piece, G.pieces(), all_pieces(piece), at_piece(~consider, Reach.Target{cap, child}, piece, move, action,
+    at_move(~consider, Reach.PieceQuery{Reach.Target{cap, child}, piece}, move, shift, landing,
+      at_shift(~consider, cap, child, piece, parent, move, shift, board, matches))))
 
-def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay):
+def Laws.codec_predecessor_scan_where_complete(consider, cap, parent, bag, piece, move, child, lines, allowed, keep, replay):
   match move:
     case P.AtlasMove{+rotation, +column}:
       +canonical = Placements.representative_rotation(piece, rotation)
@@ -173,14 +183,23 @@ def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, l
         G.play(G.Turn{parent, bag, piece}, canonical, column),
         G.play(G.Turn{parent, bag, piece}, rotation, column),
         G.Played{child, lines}, Legal.play_representative(parent, bag, piece, rotation, column), replay)
-      found(cap, S.state_board(child), piece, parent, move,
+      found(~consider, cap, S.state_board(child), piece, parent, move,
         Place.landing_shift(G.read_window(column, parent), shape),
         Legal.actions_complete(piece, rotation, column,
           Geometry.play_shape_fits(parent, bag, G.shape(piece, rotation), column, child, lines, replay)),
         Geometry.live_shift(parent, piece, canonical, column, live),
         Geometry.bucket_contains(parent, bag, piece, canonical, column, child, lines, live, admissible_normal(cap, parent, allowed), selected),
-        replay_candidate(cap, parent, piece, move, S.state_board(child), allowed,
+        replay_candidate(~consider, cap, parent, piece, move, S.state_board(child), allowed, keep,
           replay_match(parent, bag, piece, canonical, column, child, lines, selected)))
+
+def forget_filter(+cap: Nat, +board: G.Board, +pieces: +List<G.Piece>,
+  exact: {Reach.scan_where(~Reach.all_parents, cap, board, pieces) == True{} : Bool}) ->
+  {Reach.scan(cap, board, pieces) == True{} : Bool}:
+  exact
+
+def Laws.codec_predecessor_scan_complete(cap, parent, bag, piece, move, child, lines, allowed, replay):
+  forget_filter(cap, S.state_board(child), G.pieces(),
+    Laws.codec_predecessor_scan_where_complete(~Reach.all_parents, cap, parent, bag, piece, move, child, lines, allowed, {==}, replay))
 
 type LastDrop<-cap: Nat, -child: G.State> is Type:
   LastDrop{parent: G.Board, bag: U32, piece: G.Piece, move: P.AtlasMove, lines: Nat,
