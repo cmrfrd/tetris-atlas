@@ -557,7 +557,11 @@ low-bit mask and height bound for each ordinary column. The
 positions and the bound on all ordinary columns on the decoded board.
 The [filter history law](Proofs/CodecCapHistoryLaws.bend) applies the
 full-height backward-closure result directly to the production cursor.
-Structural inclusion and the exact retained rank and select remain open.
+The [catalog mask agreement](Proofs/CodecCapCarrierLaws.bend) verifies
+that the structural catalog reads these same physical columns in
+reverse. The exact height and population of each classified form are
+checked. The aggregate structural rule and retained rank and select
+proofs remain open.
 
 ### Shared zero-hole compiler
 

@@ -6,6 +6,7 @@ import ../Tetris/CodecCatalog.bend as Catalog
 import ./Arithmetic.bend as A
 import ./CodecHoleBound.bend as HoleBound
 import ./RowRunLists.bend as RowBits
+import ./FilterIndex.bend as FilterIndex
 import ./Scan.bend as Scan
 import ./CodecMaskLayoutLaws.bend as Laws
 
@@ -263,3 +264,51 @@ def Laws.codec_catalog_mask_ones_exact(n):
       Laws.codec_catalog_mask_layout_exact(n, wanted),
       Equal.cong(Word(32n), U32, cells => U32{cells},
         Laws.physical_bits(32n, n, wanted), Cells.low_mask(32n, n), ones_bits(32n, n))))
+
+def list_ones(bits: +List<Bool>) -> Nat:
+  match bits:
+    case Nil{}: 0n
+    case Con{False{}, rest}: list_ones(rest)
+    case Con{True{}, rest}: 1n+list_ones(rest)
+
+def collect_ones_count(+n: Nat, +acc: +List<Bool>, word: Word(n)) ->
+  {list_ones(Code.collect(n, acc, word)) == Nat.add(Cells.count(n, word), list_ones(acc)) : Nat}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{False{}, tail}: collect_ones_count(k, Con{False{}, acc}, tail)
+    case 1n+k WCon{True{}, +tail}:
+      Equal.trans(Nat, list_ones(Code.collect(k, Con{True{}, acc}, tail)),
+        Nat.add(Cells.count(k, tail), 1n+list_ones(acc)), 1n+Nat.add(Cells.count(k, tail), list_ones(acc)),
+        collect_ones_count(k, Con{True{}, acc}, tail), A.add_succ(Cells.count(k, tail), list_ones(acc)))
+
+def no_truncate_count(+w: Nat, +bits: +List<Bool>, fits: {Nat.is_le(List.length(&2, Bool, bits), w) == True{} : Bool}) ->
+  {Cells.count(w, Laws.physical_bits(w, List.length(&2, Bool, bits), bits)) == list_ones(bits) : Nat}:
+  match w bits:
+    case 0n Nil{}: {==}
+    case 0n Con{_, _}:
+      Empty.absurd({Cells.count(w, Laws.physical_bits(w, List.length(&2, Bool, bits), bits)) == list_ones(bits) : Nat},
+        A.false_true(fits))
+    case 1n+k Nil{}: FilterIndex.count_zero(1n+k)
+    case 1n+k Con{False{}, tail}: no_truncate_count(k, tail, fits)
+    case 1n+k Con{True{}, +tail}:
+      Equal.cong(Nat, Nat, count => 1n+count,
+        Cells.count(k, Laws.physical_bits(k, List.length(&2, Bool, tail), tail)), list_ones(tail),
+        no_truncate_count(k, tail, fits))
+
+def source_population(+n: Nat, +bits: +List<Bool>, +length: {List.length(&2, Bool, bits) == n : Nat},
+  fits: {Nat.is_le(n, 32n) == True{} : Bool}) ->
+  {Cells.count(32n, Laws.physical_bits(32n, n, bits)) == list_ones(bits) : Nat}:
+  %length : {Cells.count(32n, Laws.physical_bits(32n, _, bits)) == list_ones(bits) : Nat}
+  no_truncate_count(32n, bits, A.le_left(n, List.length(&2, Bool, bits), 32n,
+    Equal.sym(Nat, List.length(&2, Bool, bits), n, length), fits))
+
+def Laws.codec_catalog_mask_population_exact(n, word, fits):
+  +bits = Code.collect(n, [], word)
+  +mask = Laws.word_mask(n, word)
+  +physical = Laws.physical_bits(32n, n, bits)
+  +count = Cells.count(n, word)
+  Equal.trans(Nat, Cells.column_count(mask), Cells.count(32n, physical), count,
+    Equal.cong(U32, Nat, Cells.column_count, mask, U32{physical}, Laws.codec_catalog_mask_layout_exact(n, bits)),
+    Equal.trans(Nat, Cells.count(32n, physical), list_ones(bits), count,
+      source_population(n, bits, mirror_length(n, word), fits),
+      Equal.trans(Nat, list_ones(bits), Nat.add(count, 0n), count, collect_ones_count(n, [], word), A.add_zero(count))))

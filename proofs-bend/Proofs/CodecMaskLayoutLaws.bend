@@ -89,3 +89,11 @@ law codec_catalog_mask_top_zero_exact:
 law codec_catalog_mask_ones_exact:
   for +n: Nat
   {word_mask(n, Word.not(n, Word.zero(n))) == U32{Cells.low_mask(32n, n)} : U32}
+
+# Guarantees: the bounded top-down word and its physical decoded mask contain exactly the same number of filled cells.
+# Why it matters: the codec can transfer the cap populations and the ordinary-height parity to the structural rule.
+law codec_catalog_mask_population_exact:
+  for +n: Nat
+  for +word: Word(n)
+  for fits: {Nat.is_le(n, 32n) == True{} : Bool}
+  {Cells.column_count(word_mask(n, word)) == Cells.count(n, word) : Nat}

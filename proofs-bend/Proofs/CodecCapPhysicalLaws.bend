@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Game.bend as Game
 import ../Tetris/Cells.bend as Cells
 import ./CodecCapBoardLaws.bend as Board
 import ./CodecCapColumnsLaws.bend as Column
@@ -35,3 +36,23 @@ law codec_ordinary_physical_mask:
   for accepted: {Board.classify(bucket, word) == Column.Ordinary{height} : Column.Form}
   {Mask.word_mask(20n, word) == U32{Cells.low_mask(32n, height)} : U32} &
   {Nat.is_le(height, Board.highest(bucket)) == True{} : Bool}
+
+type Measure<-mask: U32, -height: Nat, -population: Nat> is Data:
+  Measure{height_exact: {Game.height(mask) == height : Nat},
+    population_exact: {Cells.column_count(mask) == population : Nat}}
+
+def ColumnMeasure(+mask: U32, form: Column.Form) -> Data:
+  match form:
+    case Column.Invalid{}: Unit
+    case Column.Ordinary{h}: Measure<mask, h, h>
+    case Column.SolidCap{}: Measure<mask, 20n, 20n>
+    case Column.GappedCap{}: Measure<mask, 20n, 18n>
+
+# Guarantees: all classified columns have exact structural height and population, including 18 cells in a two-hole cap.
+# Why it matters: these facts give the precise structural hole debit and parity for every valid column type.
+law codec_cap_column_measure_exact:
+  for +bucket: Board.Bucket
+  for +word: Word(20n)
+  for +form: Column.Form
+  for accepted: {Board.classify(bucket, word) == form : Column.Form}
+  ColumnMeasure(Mask.word_mask(20n, word), form)

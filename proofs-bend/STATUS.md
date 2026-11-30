@@ -654,6 +654,15 @@ cover the capped-history premise.
     the decoded board as its endpoint. The proof allows all
     20 rows throughout that history.
 
+60. Verify exact column populations and align the physical board
+    with the structural catalog. Each ordinary height is both the
+    physical height and number of occupied cells. The solid cap
+    has height and population 20, and the gapped cap has height
+    20 and population 18. The production catalog's right-to-left
+    list contains exactly the masks of the physical decoder.
+    These results supply the carrier proof's geometry and
+    arithmetic inputs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
