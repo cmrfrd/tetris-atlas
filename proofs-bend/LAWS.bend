@@ -323,6 +323,24 @@ law clear_before_loss:
   for +column: Nat
   {Game.play(turn, rotation, column) == State.expected_play(turn, rotation, column) : Game.Outcome}
 
+# Guarantees: an accepted draw/play from a normalized parent returns the exact engine clear board and exact number of full rows removed.
+# Why it matters: later geometric obstruction arguments can reason about the actual successful state and the actual clear count.
+law successful_draw_clear_exact:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  {State.state_board(next) == Occupancy.result(Game.clear(4n,
+    Game.full_rows(Game.merge(State.state_board(parent), Game.shape(piece, rotation), column)),
+    Game.merge(State.state_board(parent), Game.shape(piece, rotation), column), 0n,
+    U32.is_zero(Game.full_rows(Game.merge(State.state_board(parent), Game.shape(piece, rotation), column))))) : Game.Board} &
+  {lines == Cells.column_count(Game.full_rows(Game.merge(State.state_board(parent),
+    Game.shape(piece, rotation), column))) : Nat}
+
 # Guarantees: a full-row mask bit is set exactly when all ten physical cells are occupied.
 # Why it matters: clearing must identify complete rows, including overflow rows, without missing or inventing one.
 law full_rows_exact:

@@ -17,6 +17,101 @@ import ./Submasks.bend as Submasks
 import ./ParentRestore.bend as ParentRestore
 import ./Subset.bend as Subset
 import ./Budget.bend as Budget
+import ./Order.bend as Order
+import ./FullClear.bend as FullClear
+import ./Bag.bend as Bag
+
+def outcome_board(outcome: G.Outcome) -> G.Board:
+  match outcome:
+    case G.Invalid{}: G.empty()
+    case G.TopOut{}: G.empty()
+    case G.Played{G.State{board, remaining}, lines}: board
+
+def outcome_lines(outcome: G.Outcome) -> Nat:
+  match outcome:
+    case G.Invalid{}: 0n
+    case G.TopOut{}: 0n
+    case G.Played{state, lines}: lines
+
+def clear_count_exact(+original: G.Board, +mask: U32, cleared: G.Board & Nat,
+  complete: FullClear.Complete(original, mask, 0n, cleared)) ->
+  {State.lines(cleared) == C.column_count(mask) : Nat}:
+  match cleared complete:
+    case Tuple{+board, +count} Tuple{no_full, Tuple{board_match, Tuple{count_exact, cells_exact}}}:
+      count_exact
+
+def classify_clear_success(+board: G.Board, remaining: U32, +count: Nat, lost: Bool,
+  +next: G.State, +lines: Nat,
+  +accepted: {State.classify(board, remaining, count, lost) == G.Played{next, lines} : G.Outcome}) ->
+  {State.state_board(next) == board : G.Board} & {lines == count : Nat}:
+  match lost next:
+    case True{} G.State{next_board, next_remaining}:
+      Empty.absurd({State.state_board(G.State{next_board, next_remaining}) == board : G.Board} & {lines == count : Nat},
+        A.false_true(Equal.cong(G.Outcome, Bool, value => GameHistory.played(value),
+          G.TopOut{}, G.Played{G.State{next_board, next_remaining}, lines}, accepted)))
+    case False{} G.State{+next_board, +next_remaining}:
+      +board_eq = Equal.cong(G.Outcome, G.Board, value => outcome_board(value),
+        G.Played{G.State{board, remaining}, count}, G.Played{G.State{next_board, next_remaining}, lines}, accepted)
+      +lines_eq = Equal.cong(G.Outcome, Nat, value => outcome_lines(value),
+        G.Played{G.State{board, remaining}, count}, G.Played{G.State{next_board, next_remaining}, lines}, accepted)
+      (Equal.sym(G.Board, board, next_board, board_eq), Equal.sym(Nat, count, lines, lines_eq))
+
+def state_after_clear_success(remaining: U32, cleared: G.Board & Nat, +next: G.State, +lines: Nat,
+  +accepted: {State.after_clear(remaining, cleared) == G.Played{next, lines} : G.Outcome}) ->
+  {State.state_board(next) == O.result(cleared) : G.Board} & {lines == State.lines(cleared) : Nat}:
+  match cleared:
+    case Tuple{+board, +count}:
+      classify_clear_success(board, remaining, count, State.overflow(board), next, lines, accepted)
+
+def placement_clear_facts(+mask: U32, +board: G.Board, +shape: G.Shape, +column: Nat,
+  +next: G.State, +lines: Nat,
+  facts: {State.state_board(next) == O.result(G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask))) : G.Board} &
+    {lines == State.lines(G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask))) : Nat},
+  count_eq: {State.lines(G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask))) == C.column_count(mask) : Nat}) ->
+  {State.state_board(next) == O.result(G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask))) : G.Board} &
+  {lines == C.column_count(mask) : Nat}:
+  match facts:
+    case Tuple{+board_eq, +line_eq}:
+      (board_eq, Equal.trans(Nat, lines,
+        State.lines(G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask))),
+        C.column_count(mask), line_eq, count_eq))
+
+def state_after_placement_success(+board: G.Board, +remaining: U32, +shape: G.Shape, +column: Nat,
+  valid: Bool, fits: {valid == True{} : Bool}, +next: G.State, +lines: Nat,
+  +accepted: {State.after_placement(board, remaining, shape, column, valid) == G.Played{next, lines} : G.Outcome},
+  complete: FullClear.Complete(G.merge(board, shape, column), G.full_rows(G.merge(board, shape, column)), 0n,
+    G.clear(4n, G.full_rows(G.merge(board, shape, column)), G.merge(board, shape, column), 0n,
+      U32.is_zero(G.full_rows(G.merge(board, shape, column)))))) ->
+  {State.state_board(next) == O.result(G.clear(4n, G.full_rows(G.merge(board, shape, column)),
+    G.merge(board, shape, column), 0n, U32.is_zero(G.full_rows(G.merge(board, shape, column))))) : G.Board} &
+  {lines == C.column_count(G.full_rows(G.merge(board, shape, column))) : Nat}:
+  +accepted_true = Equal.trans(G.Outcome,
+    State.after_placement(board, remaining, shape, column, True{}),
+    State.after_placement(board, remaining, shape, column, valid), G.Played{next, lines},
+    Equal.cong(Bool, G.Outcome, flag => State.after_placement(board, remaining, shape, column, flag),
+      True{}, valid, Equal.sym(Bool, valid, True{}, fits)),
+    accepted)
+  +mask = G.full_rows(G.merge(board, shape, column))
+  placement_clear_facts(mask, board, shape, column, next, lines,
+    state_after_clear_success(remaining,
+      G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask)), next, lines, accepted_true),
+    clear_count_exact(G.merge(board, shape, column), mask,
+      G.clear(4n, mask, G.merge(board, shape, column), 0n, U32.is_zero(mask)), complete))
+
+def expected_shape_clear_success(+board: G.Board, +remaining: U32, +shape: G.Shape, +column: Nat,
+  +next: G.State, +lines: Nat,
+  fits: {Nat.is_le(column, Nat.sub(10n, P.shape_width(shape))) == True{} : Bool},
+  accepted: {State.expected_shape(board, remaining, shape, column) == G.Played{next, lines} : G.Outcome},
+  complete: FullClear.Complete(G.merge(board, shape, column), G.full_rows(G.merge(board, shape, column)), 0n,
+    G.clear(4n, G.full_rows(G.merge(board, shape, column)), G.merge(board, shape, column), 0n,
+      U32.is_zero(G.full_rows(G.merge(board, shape, column)))))) ->
+  {State.state_board(next) == O.result(G.clear(4n, G.full_rows(G.merge(board, shape, column)),
+    G.merge(board, shape, column), 0n, U32.is_zero(G.full_rows(G.merge(board, shape, column))))) : G.Board} &
+  {lines == C.column_count(G.full_rows(G.merge(board, shape, column))) : Nat}:
+  match shape:
+    case G.Shape{+a, +b, +c, +d, +width}:
+      state_after_placement_success(board, remaining, G.Shape{a, b, c, d, width}, column,
+        Nat.is_le(column, Nat.sub(10n, width)), fits, next, lines, accepted, complete)
 
 # Acceptance proves the actual width check, even for otherwise arbitrary raw turns.
 def play_if_fits(+board: G.Board,+remaining: U32,+shape: G.Shape,+column: Nat,valid: Bool,+next: G.State,+lines: Nat,
@@ -32,6 +127,113 @@ def play_shape_fits(+board: G.Board,+remaining: U32,+shape: G.Shape,+column: Nat
   match shape:
     case G.Shape{+a,+b,+c,+d,+width}:
       play_if_fits(board,remaining,G.Shape{a,b,c,d,width},column,Nat.is_le(column,Nat.sub(10n,width)),next,lines,accepted)
+
+def turn_clear_success(+board: G.Board, +remaining: U32, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +next: G.State, +lines: Nat, normalized: {G.full_rows(board) == 0 : U32},
+  +accepted: {G.play(G.Turn{board, remaining, piece}, rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {State.state_board(next) == O.result(G.clear(4n, G.full_rows(G.merge(board, G.shape(piece, rotation), column)),
+      G.merge(board, G.shape(piece, rotation), column), 0n,
+      U32.is_zero(G.full_rows(G.merge(board, G.shape(piece, rotation), column))))) : G.Board} &
+  {lines == C.column_count(G.full_rows(G.merge(board, G.shape(piece, rotation), column))) : Nat}:
+  +shape = G.shape(piece, rotation)
+  +model = Order.play_model(G.Turn{board, remaining, piece}, rotation, column)
+  +expected = Equal.trans(G.Outcome,
+    State.expected_play(G.Turn{board, remaining, piece}, rotation, column),
+    G.play(G.Turn{board, remaining, piece}, rotation, column), G.Played{next, lines},
+    Equal.sym(G.Outcome, G.play(G.Turn{board, remaining, piece}, rotation, column),
+      State.expected_play(G.Turn{board, remaining, piece}, rotation, column), model),
+    accepted)
+  +fits = play_shape_fits(board, remaining, shape, column, next, lines, accepted)
+  expected_shape_clear_success(board, remaining, shape, column, next, lines, fits, expected,
+    Budget.clear_exact(board, shape, column, normalized))
+
+def exact_clear_board(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation, +column: Nat) -> G.Board:
+  O.result(G.clear(4n, G.full_rows(G.merge(board, G.shape(piece, rotation), column)),
+    G.merge(board, G.shape(piece, rotation), column), 0n,
+    U32.is_zero(G.full_rows(G.merge(board, G.shape(piece, rotation), column)))))
+
+def exact_clear_lines(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation, +column: Nat) -> Nat:
+  C.column_count(G.full_rows(G.merge(board, G.shape(piece, rotation), column)))
+
+def transport_turn_clear_success(+board: G.Board, +piece: G.Piece, +actual: G.Board, +current: G.Piece,
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  +same_board: {actual == board : G.Board}, +same_piece: {current == piece : G.Piece},
+  facts: {State.state_board(next) == exact_clear_board(actual, current, rotation, column) : G.Board} &
+    {lines == exact_clear_lines(actual, current, rotation, column) : Nat}) ->
+  {State.state_board(next) == exact_clear_board(board, piece, rotation, column) : G.Board} &
+  {lines == exact_clear_lines(board, piece, rotation, column) : Nat}:
+  match facts:
+    case Tuple{+board_eq, +lines_eq}:
+      +board_actual_to_parent = Equal.cong(G.Board, G.Board,
+        value => exact_clear_board(value, current, rotation, column), actual, board, same_board)
+      +board_parent_to_piece = Equal.cong(G.Piece, G.Board,
+        value => exact_clear_board(board, value, rotation, column), current, piece, same_piece)
+      +board_parent = Equal.trans(G.Board, State.state_board(next),
+        exact_clear_board(actual, current, rotation, column),
+        exact_clear_board(board, current, rotation, column), board_eq, board_actual_to_parent)
+      +board_exact = Equal.trans(G.Board, State.state_board(next),
+        exact_clear_board(board, current, rotation, column),
+        exact_clear_board(board, piece, rotation, column), board_parent, board_parent_to_piece)
+      +lines_actual_to_parent = Equal.cong(G.Board, Nat,
+        value => exact_clear_lines(value, current, rotation, column), actual, board, same_board)
+      +lines_parent_to_piece = Equal.cong(G.Piece, Nat,
+        value => exact_clear_lines(board, value, rotation, column), current, piece, same_piece)
+      +lines_parent = Equal.trans(Nat, lines, exact_clear_lines(actual, current, rotation, column),
+        exact_clear_lines(board, current, rotation, column), lines_eq, lines_actual_to_parent)
+      +lines_exact = Equal.trans(Nat, lines, exact_clear_lines(board, current, rotation, column),
+        exact_clear_lines(board, piece, rotation, column), lines_parent, lines_parent_to_piece)
+      (board_exact, lines_exact)
+
+def DrawCurrent(+piece: G.Piece, drawn: Maybe<&2, G.Turn>) -> Type:
+  match drawn:
+    case None{}: Unit
+    case Some{G.Turn{actual, remaining, current}}: {current == piece : G.Piece}
+
+def draw_current(+board: G.Board, +piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
+  effect: State.DrawEffect(board, piece, drawn)) -> DrawCurrent(piece, drawn):
+  match drawn:
+    case None{}: Unit{}
+    case Some{G.Turn{actual, remaining, current}}:
+      (same_board, current_same, removed) = effect
+      current_same
+
+def drawn_turn_clear_success(+board: G.Board, +piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
+  drawn_board: GameHistory.DrawBoard(board, drawn), same_piece: DrawCurrent(piece, drawn),
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  normalized: {G.full_rows(board) == 0 : U32},
+  +accepted: {State.play_draw(drawn, rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {State.state_board(next) == exact_clear_board(board, piece, rotation, column) : G.Board} &
+  {lines == exact_clear_lines(board, piece, rotation, column) : Nat}:
+  match drawn:
+    case None{}:
+      Empty.absurd(
+        {State.state_board(next) == exact_clear_board(board, piece, rotation, column) : G.Board} &
+          {lines == exact_clear_lines(board, piece, rotation, column) : Nat},
+        A.false_true(Equal.cong(G.Outcome, Bool, value => GameHistory.played(value),
+          G.Invalid{}, G.Played{next, lines}, accepted)))
+    case Some{G.Turn{+actual, +remaining, +current}}:
+      +same_board = {drawn_board : {actual == board : G.Board}}
+      +actual_normalized = Equal.trans(U32, G.full_rows(actual), G.full_rows(board), 0,
+        Equal.cong(G.Board, U32, value => G.full_rows(value), actual, board, same_board), normalized)
+      transport_turn_clear_success(board, piece, actual, current, rotation, column, next, lines,
+        same_board, same_piece,
+        turn_clear_success(actual, remaining, current, rotation, column, next, lines,
+          actual_normalized, accepted))
+
+def successful_draw_clear_exact(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +next: G.State, +lines: Nat,
+  normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  +accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {State.state_board(next) == exact_clear_board(State.state_board(parent), piece, rotation, column) : G.Board} &
+  {lines == exact_clear_lines(State.state_board(parent), piece, rotation, column) : Nat}:
+  match parent:
+    case G.State{+board, +remaining}:
+      +drawn = G.draw(parent, piece)
+      drawn_board = GameHistory.draw_board(board, piece, drawn,
+        Bag.draw_effect(board, remaining, piece))
+      drawn_turn_clear_success(board, piece, drawn, drawn_board,
+        draw_current(board, piece, drawn, Bag.draw_effect(board, remaining, piece)), rotation, column,
+        next, lines, normalized, accepted)
 
 def positive_width(+piece: G.Piece,+rotation: G.Rotation) -> {Nat.is_le(1n,P.shape_width(G.shape(piece,rotation))) == True{} : Bool}:
   match piece rotation:

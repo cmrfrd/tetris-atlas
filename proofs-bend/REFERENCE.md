@@ -41,6 +41,10 @@ the 32-bit column representation by the four-row clear bound.
 `placement_clear_row_19_is_sprite` composes this with overflow
 attribution, so row 19 after the positive clear is exactly the sprite
 row at index `19 + k`.
+For actual accepted draw and play, `successful_draw_clear_exact`
+identifies the successor board with this raw clear result and the
+reported line count with the full-row mask population. Its premises
+are a normalized parent board and an exact `Played` outcome.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero

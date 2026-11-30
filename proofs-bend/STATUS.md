@@ -343,6 +343,14 @@ cover the capped-history premise.
     buckets. The remaining cap-column cases still need a shared
     bit-prefix cursor.
 
+28. Connect an accepted draw and play from a normalized parent to the
+    engine's raw clear. The successor board equals the cleared merge
+    of the original parent and selected piece. Its reported line
+    count equals the population of the merged full-row mask. The
+    proof transports the exact board and piece through the draw and
+    reuses the placement-fit and clear-completion laws. Independent
+    statement review confirmed the normalization and acceptance premises.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

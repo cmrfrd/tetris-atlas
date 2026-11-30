@@ -55,6 +55,7 @@ import ./Proofs/HeightEnvelope.bend as HeightEnvelopeProof
 import ./Proofs/StateHistory.bend as StateHistory
 import ./Proofs/MaskHistory.bend as MaskHistory
 import ./Proofs/GeometryBridge.bend as GeometryBridge
+import ./Proofs/InverseGrid.bend as InverseGridProof
 
 # 01. Game setup and shapes
 
@@ -249,6 +250,10 @@ def Laws.loss_matches_ceiling(board):
 
 def Laws.clear_before_loss(turn, rotation, column):
   Order.play_model(turn, rotation, column)
+
+def Laws.successful_draw_clear_exact(parent, piece, rotation, column, next, lines, normalized, accepted):
+  InverseGridProof.successful_draw_clear_exact(parent, piece, rotation, column, next, lines,
+    normalized, accepted)
 
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
