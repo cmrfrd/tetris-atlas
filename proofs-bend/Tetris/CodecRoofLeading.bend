@@ -57,11 +57,26 @@ def encode(+plan: Plan, word: Word(200n)) -> Dense.Outcome<Digits.Number>:
   Plan{front,_} = plan
   encode_from(~Bound.exact,~Wide.mass,Digits.radix(),front,word,board => Dense.bind(Dense.Plan<200n>,Digits.Number,full_plan(plan),+full => Dense.encode(200n,full,board)))
 
+# ID zero can use the all-zero suffix if the ordinary encoder confirms it.
+# This avoids counting every zero branch of the empty-board path.
+def recover_zero(rank: Dense.Outcome<Digits.Number>, otherwise: Unit -> Dense.Outcome<Word(196n)>) -> Dense.Outcome<Word(196n)>:
+  match rank:
+    case Dense.Found{Digits.NumberZero{}}: Dense.Found{Word.zero(196n)}
+    case _: otherwise(Unit{})
+
+def decode_front(~count: Dense.Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat,
+  +front: Dense.Plan<196n>, id: Digits.Number) -> Dense.Outcome<Word(196n)>:
+  match id:
+    case Digits.NumberZero{}:
+      recover_zero(Dense.encode_with_at(~count,~weight,base,196n,front,Word.zero(196n)),
+        _ => Dense.decode_with_at(~count,~weight,base,196n,front,Digits.NumberZero{}))
+    case _: Dense.decode_with_at(~count,~weight,base,196n,front,id)
+
 def decode_branch(~count: Dense.Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, base: Nat, front: Dense.Plan<196n>, id: Digits.Number, inside: Bool,
   other: Digits.Number -> Dense.Outcome<Word(200n)>) -> Dense.Outcome<Word(200n)>:
   match inside:
     case False{}: other(id)
-    case True{}: Dense.bind(Word(196n),Word(200n),Dense.decode_with_at(~count,~weight,base,196n,front,id),+tail => Dense.Found{attach(tail)})
+    case True{}: Dense.bind(Word(196n),Word(200n),decode_front(~count,~weight,base,front,id),+tail => Dense.Found{attach(tail)})
 
 def decode_canonical(~count: Dense.Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +front: Dense.Plan<196n>, +id: Digits.Number, valid: Bool,
   other: Digits.Number -> Dense.Outcome<Word(200n)>) -> Dense.Outcome<Word(200n)>:

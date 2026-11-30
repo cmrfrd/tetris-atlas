@@ -65,8 +65,8 @@ law codec_roof_leading_decode_exact:
   for +id: Digits.Number
   for -other: Digits.Number -> Dense.Outcome<Word(200n)>
   for +exact: Wide.Weight(1n+quota,11n,Dense.capacity_at(1n+quota,196n,Dense.Plan{key,fuel,cursor}),Codec.count(196n,front))
-  for ready: Select.Ready(~count,~weight,1n+quota,key,fuel,196n,cursor,front)
-  for counted: Table.Counted(196n,front)
+  for +ready: Select.Ready(~count,~weight,1n+quota,key,fuel,196n,cursor,front)
+  for +counted: Table.Counted(196n,front)
   for +id_ok: Sub.Valid(1n+quota,11n,id)
   for +inside: {Nat.is_lt(Values.value(1n+quota,id),Codec.count(196n,front)) == True{} : Bool}
   {Lead.decode_from(~count,~weight,1n+quota,Dense.Plan{key,fuel,cursor},id,other) ==

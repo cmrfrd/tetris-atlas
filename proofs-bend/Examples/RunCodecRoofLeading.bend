@@ -31,6 +31,10 @@ def unsupported(plan: Dense.Outcome<Lead.Plan>) -> String:
     case Dense.Unsupported{}: "unsupported"
     case _: "unexpected"
 
+def zero_fallback() -> Dense.Outcome<Word(200n)>:
+  Dense.bind(Word(196n),Word(200n),Lead.recover_zero(Dense.Missing{},_ => Dense.Deferred{}),
+    +word => Dense.Found{Lead.attach(word)})
+
 def check(+plan: Lead.Plan, wide: Maybe<&2,Wide.Codec<Fixture.key()>>) -> IO(Unit):
   match wide:
     case Some{+reference}:
@@ -42,6 +46,7 @@ def check(+plan: Lead.Plan, wide: Maybe<&2,Wide.Codec<Fixture.key()>>) -> IO(Uni
         Check.check("whole_capacity",DenseCheck.show_rank(Lead.capacity(plan)),"deferred")
         Check.check("at_cut",status(Lead.decode(plan,cut)),"deferred")
         Check.check("bad_digits",status(Lead.decode(plan,Digits.NumberDigit{0n,zero})),"missing")
+        Check.check("zero_fallback",status(zero_fallback()),"deferred")
         Check.check("outside_word",DenseCheck.show_rank(Lead.encode(plan,WCon{True{},Word.zero(199n)})),"deferred")
         Check.check("wrong_dimensions",unsupported(Lead.open(Catalog.CodecKey{Catalog.Dimensions{9n,20n},20n,85n},0n)),"unsupported")
         at(plan,reference,zero)

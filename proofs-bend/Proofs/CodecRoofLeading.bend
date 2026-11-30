@@ -9,6 +9,9 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/CodecRowSweepWide.bend as Wide
 import ./BoardCodec.bend as Ref
+import ./BoardCodecLaws.bend as Table
+import ./CodecDigitSubtract.bend as Sub
+import ./CodecWideSelectLaws.bend as Weights
 import ./CodecRoofDenseRank.bend as RankProofs
 import ./CodecRoofDenseRankLaws.bend as Rank
 import ./CodecRoofDenseSelectLaws.bend as Select
@@ -99,6 +102,72 @@ def Laws.codec_roof_leading_encode_exact(count,weight,quota,key,fuel,cursor,fron
       Dense.lift(Nat,_) : Dense.Outcome<Nat>}
   Rank.codec_roof_dense_encode_exact(~count,~weight,quota,196n,key,fuel,cursor,front,suffix,ready)
 
+def maybe_rank(rank: Dense.Outcome<Nat>) -> Maybe<&2,Nat>:
+  match rank:
+    case Dense.Found{id}: Some{id}
+    case _: None{}
+
+def unlift_rank(rank: Maybe<&2,Nat>) -> {maybe_rank(Dense.lift(Nat,rank)) == rank : Maybe<&2,Nat>}:
+  match rank:
+    case None{}: {==}
+    case Some{_}: {==}
+
+def take_selection(+front: Codec.Table<196n>, result: Table.Encoding(196n,front,Word.zero(196n),Some{0n})) ->
+  {Codec.select(196n,front,0n) == Some{Word.zero(196n)} : Maybe<&2,Word(196n)>}:
+  (_,_,selects) = result
+  selects
+
+def retag(+front: Codec.Table<196n>, ranked: {Some{0n} == Codec.rank(196n,front,Word.zero(196n)) : Maybe<&2,Nat>},
+  result: Table.Encoding(196n,front,Word.zero(196n),Codec.rank(196n,front,Word.zero(196n)))) ->
+  Table.Encoding(196n,front,Word.zero(196n),Some{0n}):
+  %Equal.sym(Maybe<&2,Nat>,Some{0n},Codec.rank(196n,front,Word.zero(196n)),ranked) :
+    Table.Encoding(196n,front,Word.zero(196n),_)
+  result
+
+def select_zero(+front: Codec.Table<196n>, checked: Table.Counted(196n,front),
+  ranked: {Dense.Found{0n} == Dense.lift(Nat,Codec.rank(196n,front,Word.zero(196n))) : Dense.Outcome<Nat>}) ->
+  {Codec.select(196n,front,0n) == Some{Word.zero(196n)} : Maybe<&2,Word(196n)>}:
+  +rank = Codec.rank(196n,front,Word.zero(196n))
+  +cast = Equal.cong(Dense.Outcome<Nat>,Maybe<&2,Nat>,r => maybe_rank(r),
+    Dense.Found{0n},Dense.lift(Nat,rank),ranked)
+  +same = Equal.trans(Maybe<&2,Nat>,Some{0n},maybe_rank(Dense.lift(Nat,rank)),rank,cast,unlift_rank(rank))
+  take_selection(front,retag(front,same,Table.board_codec_rank_exact(196n,front,Word.zero(196n),checked)))
+
+def recover_exact(+base: Nat, +front: Codec.Table<196n>, rank: Dense.Outcome<Digits.Number>,
+  -slow: Unit -> Dense.Outcome<Word(196n)>, checked: Table.Counted(196n,front),
+  exact: {Rank.value(base,rank) == Dense.lift(Nat,Codec.rank(196n,front,Word.zero(196n))) : Dense.Outcome<Nat>},
+  selected: {slow(Unit{}) == Dense.lift(Word(196n),Codec.select(196n,front,0n)) : Dense.Outcome<Word(196n)>}) ->
+  {Lead.recover_zero(rank,slow) == slow(Unit{}) : Dense.Outcome<Word(196n)>}:
+  match rank:
+    case Dense.Found{Digits.NumberZero{}}:
+      +target = Dense.lift(Word(196n),Codec.select(196n,front,0n))
+      Equal.trans(Dense.Outcome<Word(196n)>,Dense.Found{Word.zero(196n)},target,slow(Unit{}),
+        Equal.cong(Maybe<&2,Word(196n)>,Dense.Outcome<Word(196n)>,r => Dense.lift(Word(196n),r),
+          Some{Word.zero(196n)},Codec.select(196n,front,0n),
+          Equal.sym(Maybe<&2,Word(196n)>,Codec.select(196n,front,0n),Some{Word.zero(196n)},select_zero(front,checked,exact))),
+        Equal.sym(Dense.Outcome<Word(196n)>,slow(Unit{}),target,selected))
+    case Dense.Found{Digits.NumberDigit{_,_}}: {==}
+    case Dense.Missing{}: {==}
+    case Dense.Deferred{}: {==}
+    case Dense.Unsupported{}: {==}
+
+def decode_front_exact(~count: Dense.Counter(), ~weight: Nat -> Sweep.Cursor -> Digits.Number,
+  +quota: Nat, +key: Catalog.Key, +fuel: Nat, +cursor: Dense.Cursor, +front: Codec.Table<196n>, id: Digits.Number,
+  exact: Weights.Weight(1n+quota,11n,Dense.capacity_at(1n+quota,196n,Dense.Plan{key,fuel,cursor}),Codec.count(196n,front)),
+  +ready: Select.Ready(~count,~weight,1n+quota,key,fuel,196n,cursor,front), +checked: Table.Counted(196n,front)) ->
+  {Lead.decode_front(~count,~weight,1n+quota,Dense.Plan{key,fuel,cursor},id) ==
+    Dense.decode_with_at(~count,~weight,1n+quota,196n,Dense.Plan{key,fuel,cursor},id) : Dense.Outcome<Word(196n)>}:
+  match id:
+    case Digits.NumberZero{}:
+      +base : Nat = 1n+quota
+      +plan : Dense.Plan<196n> = Dense.Plan{key,fuel,cursor}
+      recover_exact(base,front,Dense.encode_with_at(~count,~weight,base,196n,plan,Word.zero(196n)),
+        _ => Dense.decode_with_at(~count,~weight,base,196n,plan,Digits.NumberZero{}),checked,
+        Rank.codec_roof_dense_encode_exact(~count,~weight,quota,196n,key,fuel,cursor,front,Word.zero(196n),ready),
+        Select.codec_roof_dense_decode_exact(~count,~weight,quota,196n,key,fuel,cursor,front,Digits.NumberZero{},exact,ready,checked,
+          Sub.zero_valid(base,11n)))
+    case Digits.NumberDigit{_,_}: {==}
+
 def Laws.codec_roof_leading_decode_exact(count,weight,quota,key,fuel,cursor,front,rest,id,other,exact,ready,counted,id_ok,inside):
   (size,cap_ok) = exact
   +base : Nat = 1n+quota
@@ -117,6 +186,10 @@ def Laws.codec_roof_leading_decode_exact(count,weight,quota,key,fuel,cursor,fron
       Dense.lift(Word(200n),Codec.select(200n,Laws.root(front,rest),value)) : Dense.Outcome<Word(200n)>}
   %Equal.sym(Bool,Digits.lt(id,cap),True{},route) :
     {Lead.decode_branch(~count,~weight,base,plan,id,_,other) ==
+      Dense.lift(Word(200n),Codec.select(200n,Laws.root(front,rest),value)) : Dense.Outcome<Word(200n)>}
+  %Equal.sym(Dense.Outcome<Word(196n)>,Lead.decode_front(~count,~weight,base,plan,id),
+    Dense.decode_with_at(~count,~weight,base,196n,plan,id),decode_front_exact(~count,~weight,quota,key,fuel,cursor,front,id,exact,ready,counted)) :
+    {Dense.bind(Word(196n),Word(200n),_,+suffix => Dense.Found{Lead.attach(suffix)}) ==
       Dense.lift(Word(200n),Codec.select(200n,Laws.root(front,rest),value)) : Dense.Outcome<Word(200n)>}
   %Equal.sym(Dense.Outcome<Word(196n)>,Dense.decode_with_at(~count,~weight,base,196n,plan,id),Dense.lift(Word(196n),result),
     Select.codec_roof_dense_decode_exact(~count,~weight,quota,196n,key,fuel,cursor,front,id,exact,ready,counted,id_ok)) :

@@ -1599,6 +1599,22 @@ cover the capped-history premise.
      both negative controls, and the native endpoint entry passed.
      Receipts are in `artifacts/codec/roof-leading/`.
 
+101. Decode ID zero in the leading interval using the ordinary
+     rank of the all-zero suffix. When that rank is zero, the
+     checked reference rank/select inverse gives the requested
+     word. A missing, deferred, unsupported, or nonzero rank
+     leaves the ordinary suffix decoder in charge. The native
+     leading selection theorem still holds for every canonical ID.
+
+     On the same 85-hole endpoint workload, decoding ID zero
+     went from 7,761 ms to below the timer's 1 ms resolution after
+     opening. Open time was 248 ms and the last ID took 5,747 ms
+     to decode and 5,769 ms to encode. Maximum RSS was 2.59 MiB
+     across the isolated run. The last-ID latency still reflects
+     repeated structural counting. All 98 ordinary checks, both
+     negative controls and the native leading target passed. The
+     wrong-word mutation failed the zero recovery proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

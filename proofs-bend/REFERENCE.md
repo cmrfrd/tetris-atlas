@@ -570,8 +570,10 @@ four zero bits represent a first column shorter than 17 and
 preclude the tall roof pattern. `open` prepares its structural
 count and returns the interval through `leading_capacity`.
 `encode` and `decode` can use that interval immediately, even at
-zero roof fuel. Outside it, they use the full dense codec and keep
-the original IDs. `warm` prepares and retains that full plan
+zero roof fuel. For ID zero, the leading decoder first tries the
+all-zero suffix and uses it if the ordinary encoder assigns rank
+zero. Outside the interval, the operations use the full dense codec
+and preserve the original IDs. `warm` prepares and retains that full plan
 for repeated queries, and `capacity` requests the full retained
 count. Those operations can defer when their counter fuel runs
 out. The [leading interval laws](Proofs/CodecRoofLeadingLaws.bend)
