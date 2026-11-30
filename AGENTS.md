@@ -91,6 +91,12 @@ or unresolved gates; do not describe an unchecked gate as passed.
   to preserve and where before removing it. Routine logs and one-off text outputs can be
   cleaned up without artifact confirmation.
 
+### Documentation
+
+When changing code, update the affected comments, doc comments, READMEs, and other documentation
+in the same change. Review examples, commands, and descriptions of behavior against the updated
+implementation, and remove guidance that no longer applies.
+
 ### Commits
 
 - Keep each commit focused on one logical change and independently buildable and testable.
