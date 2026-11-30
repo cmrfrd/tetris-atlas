@@ -739,6 +739,17 @@ cover the capped-history premise.
     within 5 ms. The whole walk still needs exact valid counts and
     correspondence for the leaves and shortcut paths.
 
+69. Check the complete structural decoder walk against table select
+    for any canonical ID. The premise pairs each reachable row-sweep
+    prefix with its exact canonical count and each leaf with the
+    reference acceptance test. The proof checks branch offsets, the
+    zero test at accepted leaves, and rejection of nonzero leaf IDs.
+    The production decoder specializes this walk to the native mass
+    function at radix `2^37`. Paired 36-board runs had mean query
+    times within 7 ms and used 16 KiB less peak RSS after the change.
+    The premise still needs to be established for that function and
+    the structural catalog.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -583,9 +583,11 @@ apply that correction and advance a right-branch index. The
 filtered helper that lifts an exclusion count and subtracts it, including
 the zero-count path. The [wide branch law](Proofs/CodecWideRouteLaws.bend)
 checks the decoder's interval split and right-branch index when the
-inputs are canonical and the child queries agree. The optimized wide
-base counts and complete native queries still need reference equivalence
-and proofs of the operand bounds.
+inputs are canonical and the child queries agree. The [structural
+selection law](Proofs/CodecWideSelectLaws.bend) extends that result
+through every bit and terminal test. It uses exact canonical prefix
+counts and matching leaf acceptance as explicit premises. Those
+premises remain open for the native row sweep and the catalog.
 
 ### Shared zero-hole compiler
 

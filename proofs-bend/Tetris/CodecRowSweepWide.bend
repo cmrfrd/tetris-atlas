@@ -57,12 +57,16 @@ def choose(-n: Nat, id: Digits.Number, left: Digits.Number,
   zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
   choose_at(n, Digits.radix(), id, left, zero, one)
 
-def select(+n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
+def select_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
   match n:
     case 0n: leaf_select(Bool.and(Digits.is_zero(id), Sweep.accepts(cursor)))
     case 1n++k:
       +zero = Sweep.step(k, cursor, False{})
-      choose(k, id, mass(k, zero), i => select(k, zero, i), i => select(k, Sweep.step(k, cursor, True{}), i))
+      choose_at(k, base, id, weight(k, zero),
+        i => select_at(~weight, base, k, zero, i), i => select_at(~weight, base, k, Sweep.step(k, cursor, True{}), i))
+
+def select(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  select_at(~mass, Digits.radix(), n, cursor, id)
 
 type Codec<-key: Catalog.Key> is Data:
   WidePlan{initial: Sweep.Cursor, size: Digits.Number}
