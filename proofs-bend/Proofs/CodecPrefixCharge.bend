@@ -137,14 +137,6 @@ def Laws.codec_residual_append_bits_exact(bit, lower):
       Equal.cong(Word(32n), U32, w => U32{w}, Word.shl.put(32n, True{}, Word.shr.pad(31n, lower)),
         WCon{True{}, lower}, shift_into_pad(31n, lower, True{}))
 
-def pad_height_one(+n: Nat, +word: Word(n)) ->
-  {Cells.height(1n+n, Word.shr.pad(n, word)) == Cells.height(n, word) : Nat}:
-  match n word:
-    case 0n WNil{}: {==}
-    case 1n++k WCon{+head, +tail}:
-      Equal.cong(Nat, Nat, h => Cells.height_cons(head, h), Cells.height(1n+k, Word.shr.pad(k, tail)), Cells.height(k, tail),
-        pad_height_one(k, tail))
-
 def lower_bits(n: Nat, word: Word(1n+n)) -> Word(n):
   match n word:
     case 0n WCon{head, tail}: WNil{}
@@ -191,7 +183,7 @@ def presence_padded(+lower: Word(31n)) ->
   %Equal.sym(Bool, U32.is_ne(U32{word}, 0), Bits.nonzero(32n, word), Bits.u32_nonzero(word)) : {_ == Bits.nonzero(31n, lower) : Bool}
   %Equal.sym(Bool, Bits.nonzero(32n, word), Nat.is_lt(0n, big), presence_height(32n, word)) : {_ == Bits.nonzero(31n, lower) : Bool}
   %Equal.sym(Bool, Bits.nonzero(31n, lower), Nat.is_lt(0n, small), presence_height(31n, lower)) : {Nat.is_lt(0n, big) == _ : Bool}
-  Equal.cong(Nat, Bool, h => Nat.is_lt(0n, h), big, small, pad_height_one(31n, lower))
+  Equal.cong(Nat, Bool, h => Nat.is_lt(0n, h), big, small, Height.padded_height(31n, lower))
 
 def count_cons_bound(bit: Bool, +count: Nat, +height: Nat, fits: {Nat.is_le(count, height) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(Cells.weight(bit), count), Cells.height_cons(bit, height)) == True{} : Bool}:
@@ -255,7 +247,7 @@ def padded_charge(+lower: Word(31n)) ->
   +wide = Word.shr.pad(31n, lower)
   Equal.trans(Nat, Bound.packed_holes(U32{wide}), word_charge(32n, wide), word_charge(31n, lower), packed_to_word(wide),
     subtract_equal(Cells.height(32n, wide), Cells.count(32n, wide), Cells.height(31n, lower), Cells.count(31n, lower),
-      pad_height_one(31n, lower), Count.count_pad(31n, lower)))
+      Height.padded_height(31n, lower), Count.count_pad(31n, lower)))
 
 def charge_step(bit: Bool, +current: U32) -> Type:
   {Bound.packed_holes(Residual.append_cell(bit, current)) ==

@@ -953,6 +953,52 @@ cover the capped-history premise.
     required to drop one bit. This combinatorial estimate has
     no prefix-cursor or catalog proof.
 
+84. Check how much of the board can matter to its last drop.
+    Every touched successor column is bounded by the corresponding
+    landed lane's height, including placements that clear lines.
+    When the ceiling has separated occupied runs the height is
+    exact, since a last move into that shape cannot clear.
+
+    A native capacity survey over 323 small-hole keys and 100
+    additional full-height keys identified a 20-row, 85-hole key
+    requiring just 0.508081% of IDs removed to go from 198 bits to
+    197. For 90 holes the threshold is 1.727564% for 199 to 198
+    bits. A seeded native pilot drew 1,024 full-height bit layouts
+    per key. At 85 holes, 15 of the 117 admitted layouts had no
+    full-height predecessor. At 90 holes the result was 22 of 274.
+
+    In the subgroup with all columns at height at least 16,
+    keeping only the top nine rows and replacing the bottom
+    changed 0 of 73 and 0 of 199 scan results respectively.
+    Those subgroups contained 5 and 13 layouts with no parent.
+    With a stricter seven-row roof the counts dropped to 0 of
+    20 and 1 of 52. The nine-row survey ran in 47.54 s wall,
+    47.10 s user and 2.06 MiB peak RSS. These are sample results,
+    with no exact mass estimate or bit-width reduction claimed.
+    The checked roof height is a necessary condition for a drop.
+    Prove that the scan result is independent of the lower
+    completion before treating sampled roof classes as exclusions.
+
+    Every sampled no-parent board had a gap separating occupied
+    runs in row 19. A prototype that infers one shift per placement
+    and replays the restored parent matched the full scanner on
+    all 365 sampled boards with this ceiling. Routing the same
+    draws through this shortcut used 0.95 s user CPU against
+    29.15 s for the full scan. A smaller local test checks sprite
+    fit and hard-drop contact inside the touched columns. It ruled
+    out 12 of the 117 admitted layouts at 85 holes and 21 of 274
+    at 90 holes, with no conflicts with replay. Fit alone found
+    six exclusions in each key. Neither prototype supplies
+    an exact prefix count or a proved codec exclusion. The local
+    fit-and-contact rule is the stronger candidate for a compact
+    column automaton.
+
+    All 74 ordinary checks and both standard negative controls
+    passed. The focused checker rejected changing the successor
+    height law to require an untouched lane. The native survey
+    and all three reachability controls passed. The independent
+    verdict requires the unavailable Lean 4.34.0 toolchain.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -362,6 +362,34 @@ The CSV records each drawn ID and whether a parent was found at cap 4,
 only at cap 20, or at neither. The empty board has a separate result.
 The `smoke` argument runs 64 draws.
 
+The [roof-height laws](Proofs/CodecRoofLaws.bend) bound the successor
+height in each column touched by the landed piece by that lane's
+pre-clear height. Row deletion cannot raise a column. Hard drop
+puts the lowest landed cell at or above the old column height,
+so the merged height is the landed lane's height. If the ceiling
+row has two occupied runs separated by a gap, a previous law forces
+zero clears and the new height equals the landed lane's height.
+That equality gives a way to infer a candidate's landing shift from
+one touched column. The law also holds for actual placements other
+than the last move of a complete history.
+
+`make codec-roof-survey` uses 1,024 seeded draws per 20-row key and
+reports the admitted population and the number with no full-height
+predecessor. When all columns have height at least 16, it also
+replaces the bottom 11 rows with a single solid strip in the first
+column, then compares the scan result. The report lands in
+`../artifacts/codec/predecessor-survey/roof.csv`. The comparison
+tests the idea of grouping layouts by the top nine rows. Preserving
+predecessor results for all lower completions still needs a proof.
+For the gapped-ceiling subset, the zero-clear result gives a smaller
+candidate representation. A local shape test can use each column's
+height, its top filled run through five cells, and whether the shape
+would land on the floor. A dropped lane with `k` consecutive cells
+requires at least `k` cells in the top run, and support in that lane
+requires either the floor or a further occupied cell immediately
+below the run of `k`. Check this abstraction against the actual
+shape catalog and landing routine before using it to omit IDs.
+
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
 If exactly two holes are needed and one must fall in the upper group,
