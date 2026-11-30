@@ -161,7 +161,7 @@ def open_column_positive_height_weight(+height_predecessor: Nat, +bound: Nat, +o
     case 0n: 0n
     case 1n+remaining:
       +suffixes = Arithmetic.count_only(ordinary_columns, bound)
-      +height_odd = HoleFree.parity(1n+height_predecessor)
+      +height_odd = Arithmetic.odd_rows(1n+height_predecessor)
       Nat.mul(cap_choices,
         Arithmetic.lookup(suffixes, HoleFree.flip(odd, height_odd), need_empty))
 

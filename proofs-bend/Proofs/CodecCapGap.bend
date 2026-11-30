@@ -6,6 +6,7 @@ import ./CodecFactorOrder.bend as FactorOrder
 import ./CodecConvolution.bend as Conv
 import ./CodecWide.bend as Wide
 import ./CodecArithmetic.bend as ArithmeticProofs
+import ./CodecArithmeticLaws.bend as HeightLaws
 import ../Tetris/CodecArithmetic.bend as HeightArithmetic
 import ../Tetris/CodecHoleFree.bend as HoleFree
 
@@ -589,7 +590,14 @@ def open_column_positive_height_weight_exact(+height_predecessor: Nat, +bound: N
       HoleFree.flip(odd, HoleFree.parity(1n+height_predecessor)), need_empty)) : Nat}:
   match cap_choices:
     case 0n: {==}
-    case 1n+remaining: {==}
+    case 1n+remaining:
+      Equal.cong(Bool, Nat,
+        height_odd => Nat.mul(cap_choices,
+          HeightArithmetic.lookup(HeightArithmetic.count_only(ordinary_columns, bound),
+            HoleFree.flip(odd, height_odd), need_empty)),
+        HeightArithmetic.odd_rows(1n+height_predecessor),
+        HoleFree.parity(1n+height_predecessor),
+        HeightLaws.codec_arithmetic_height_parity(1n+height_predecessor))
 
 def Laws.codec_cap_gap_height_prefix_bit_split_exact(remaining, bound, bounded_height,
   ordinary_columns, cap_choices, odd, need_empty):

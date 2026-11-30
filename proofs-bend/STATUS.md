@@ -366,6 +366,15 @@ cover the capped-history premise.
     has at most one occupied run in each row. Independent statement
     review confirmed the generic window premise and selector scope.
 
+31. Use the existing arithmetic parity test for a fixed positive
+    column height. The checked parity law supplies the same
+    parity-adjusted suffix weight as the reference recursion.
+    A matched 10-million-call native benchmark cycled heights
+    1–18, with four ordinary suffix columns and one cap choice.
+    Two interleaved runs per variant produced identical checksums,
+    with 28.3% fewer retired instructions for arithmetic parity
+    and similar peak RSS. The full native counting oracle passed.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

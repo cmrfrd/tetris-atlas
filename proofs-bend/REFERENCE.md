@@ -400,6 +400,8 @@ The open-column laws reduce the full bound to the ordinary-first
 count and split each next bit into a smaller height range and one
 fixed positive height. A zero height supplies the required empty
 column. A positive odd height toggles the parity of the suffix.
+The positive-height helper obtains that parity through the existing
+arithmetic test and its checked agreement with the structural parity.
 The native oracle checks smaller height caps against direct option
 enumeration.
 
