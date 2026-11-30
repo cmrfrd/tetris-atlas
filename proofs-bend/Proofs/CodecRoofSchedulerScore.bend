@@ -24,7 +24,7 @@ import ./CodecRoofSchedule.bend as ScheduleProof
 import ./CodecRoofScheduleBytes.bend as BytesProof
 import ./CodecRoofScheduleBytesLaws.bend as Bytes
 import ./CodecRoofTermSelectLaws.bend as Sparse
-import ./CodecRoofTerminalObservation.bend as Bin
+import ./CodecRoofTerminalBin.bend as Bin
 import ./CodecRoofTermsLaws.bend as Terms
 import ./CodecRoofWeightedLayerLaws.bend as Weighted
 import ./CodecRoofWeightedLayer.bend as WeightedProof

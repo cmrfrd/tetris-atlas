@@ -2573,6 +2573,39 @@ cover the capped-history premise.
      were retained. The native runtime source has no changes in this
      step. Independent kernel verification was skipped.
 
+
+141. Check the production selector and separate parity from histogram proofs.
+     The direct backward count recurses on the remaining schedule and
+     current choices. Its column mode is ordinary data, so the forward
+     proof covers the production 33-shift selector without a second
+     specialization of the proof. A separate induction equates the
+     direct and folded scores for all schedules under a pointwise
+     selector witness. The actual native representative supplies that
+     witness. Feeding the direct recursion into the scheduler proof
+     exceeded the checker budget during development, so the scheduler
+     retains the original weighted fold and uses a separate agreement
+     law for composition.
+
+     Extracting the two shared parity identities and the pure terminal
+     score removed the histogram proofs from the forward entry's
+     imports. The forward specialization alone took about 0.7 CPU
+     seconds before adding the explicit selector-agreement check.
+     Final checks in A/B/B/A order at the existing limits took 9.73
+     and 9.25 CPU seconds for the previous entry and 3.78 and 3.92
+     seconds for the new entry, including runner overhead. Peak RSS
+     fell from 1,377–1,398 MB to 299–303 MB. These timings measure
+     proof checking. The final logs are
+     `../artifacts/codec/roof-prefix/backward-final-pair-*.log`.
+
+     All eleven affected entries, the proof index and both standard
+     negative controls passed. Replacing the chosen representative
+     with the physical column failed both the forward and backward
+     agreement proofs. The other 146 entries kept their prior
+     import closures. Independent kernel verification was skipped.
+     The completed native spectrum still needs the score equality
+     transported through its result, and the reference histogram
+     still needs the exact-label read.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

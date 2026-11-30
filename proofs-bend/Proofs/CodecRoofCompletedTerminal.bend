@@ -24,7 +24,7 @@ import ./CodecRoofSpanTotalLaws.bend as Total
 import ./CodecRoofTerminalChoiceMass.bend as ChoiceProof
 import ./CodecRoofTerminalChoiceMassLaws.bend as Choice
 import ./CodecRoofTerminalMassLaws.bend as Terminal
-import ./CodecRoofTerminalObservation.bend as Bin
+import ./CodecRoofTerminalBin.bend as Bin
 import ./CodecRoofTerminalSpanMass.bend as TerminalProof
 import ./CodecRoofTerminalSpanMassLaws.bend as Native
 import ./CodecRoofWholeSource.bend as WholeProof

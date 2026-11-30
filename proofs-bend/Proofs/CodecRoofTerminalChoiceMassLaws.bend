@@ -11,7 +11,7 @@ import ./CodecRoofEmitLaws.bend as Emit
 import ./CodecRoofTerminalMassLaws.bend as Terminal
 import ./CodecRoofEmitBoundsLaws.bend as Bounds
 import ./CodecRoofGroupsLaws.bend as G
-import ./CodecRoofTerminalObservation.bend as Observation
+import ./CodecRoofTerminalBin.bend as Observation
 import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofGroupMassLaws.bend as Group

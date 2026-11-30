@@ -10,7 +10,7 @@ import ./CodecRoofLayerLaws.bend as Ready
 import ./CodecRoofLayerSupportLaws.bend as Support
 import ./CodecRoofTerminalChoiceMassLaws.bend as Choice
 import ./CodecRoofTerminalMassLaws.bend as Terminal
-import ./CodecRoofTerminalObservation.bend as Bin
+import ./CodecRoofTerminalBin.bend as Bin
 import ./CodecRoofWholeSourceLaws.bend as Whole
 import ./CodecRoofTermSelectLaws.bend as Sparse
 import ./CodecRoofTermsLaws.bend as Terms

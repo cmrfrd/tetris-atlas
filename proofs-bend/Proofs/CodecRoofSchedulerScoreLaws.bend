@@ -11,7 +11,7 @@ import ./CodecRoofLayerLaws.bend as Ready
 import ./CodecRoofLayerSupportLaws.bend as Support
 import ./CodecRoofScheduleBytesLaws.bend as Bytes
 import ./CodecRoofScheduleLaws.bend as Schedule
-import ./CodecRoofTerminalObservation.bend as Bin
+import ./CodecRoofTerminalBin.bend as Bin
 import ./CodecRoofTermsLaws.bend as Terms
 import ./CodecRoofTermSelectLaws.bend as Sparse
 

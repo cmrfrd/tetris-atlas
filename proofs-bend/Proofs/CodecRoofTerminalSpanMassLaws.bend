@@ -11,7 +11,7 @@ import ./CodecRoofLayerSupportLaws.bend as S
 import ./CodecRoofGroupsLaws.bend as G
 import ./CodecRoofEmitLaws.bend as Emit
 import ./CodecRoofSpanObservation.bend as Span
-import ./CodecRoofTerminalObservation.bend as Observation
+import ./CodecRoofTerminalBin.bend as Observation
 import ./CodecRoofLabelScoreLaws.bend as Label
 
 # 146. Exact terminal counts through the full native source span

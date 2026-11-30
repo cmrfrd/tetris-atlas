@@ -10,7 +10,7 @@ import ./CodecRoofLabelScore.bend as LabelProof
 import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofWeights.bend as WeightProof
 import ./CodecRoofWeightsLaws.bend as Coefficients
-import ./CodecRoofTerminalObservation.bend as Terminal
+import ./CodecRoofTerminalBin.bend as Terminal
 import ./CodecRoofTerminalScoreLaws.bend as Laws
 
 def zero_gate(accept: Bool) -> {0n == Bool.pick(Nat,accept,0n,0n) : Nat}:

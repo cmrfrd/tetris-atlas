@@ -2,7 +2,7 @@ import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
-import ./CodecRoofUpper.bend as UpperProofs
+import ./ParityResidue.bend as Residue
 import ./CodecRoofMergeLaws.bend as Laws
 
 def Laws.codec_roof_merge_window_exact(before, column):
@@ -37,7 +37,7 @@ def parity(+n: Nat) -> Bool:
   Nat.is_eq(Nat.mod(n,2n),1n)
 
 def parity_pair(+n: Nat) -> {parity(2n+n) == parity(n) : Bool}:
-  Equal.cong(Nat,Bool, cells => Nat.is_eq(cells,1n), Nat.mod(2n+n,2n), Nat.mod(n,2n), UpperProofs.parity_pair(n))
+  Equal.cong(Nat,Bool, cells => Nat.is_eq(cells,1n), Nat.mod(2n+n,2n), Nat.mod(n,2n), Residue.pair(n))
 
 def flip_parity(+added: Nat) -> {parity(1n+added) == Bool.xor(parity(added),True{}) : Bool}:
   match added:
