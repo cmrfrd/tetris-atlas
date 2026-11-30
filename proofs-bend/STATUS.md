@@ -540,6 +540,16 @@ cover the capped-history premise.
     The next theorem must link the cursor's remaining cell count
     to those equations to obtain exact masses at every depth.
 
+50. Prove exact accepted-suffix counts at every prefix from the
+    initialized fixed-bucket cursor. The unread-cell invariant is
+    preserved by each transition, including rejecting transitions
+    and cap normalization. Induction gives equality with the full
+    binary decision tree that scans and tests each completion.
+    The statement covers arbitrary prefix lengths and valid
+    dimensions. The next bridge is between terminal acceptance and
+    the independently stated unreachable board predicate. All 38
+    ordinary entries passed and both negative controls were rejected.
+
 The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
 Subtracting the whole 7,883,601,840,072-layout candidate would leave
 13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities

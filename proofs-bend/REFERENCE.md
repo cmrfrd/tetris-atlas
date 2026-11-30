@@ -510,8 +510,12 @@ top-first column order. Run `make codec-cap-prefix` to compare each
 prefix against explicit mask enumeration on both 4×4 buckets and
 check five paths at 10×20. The [prefix laws](Proofs/CodecCapPrefixLaws.bend) check the
 terminal count and every readable local split, including clipping
-above the height limit and closing a completed column. The remaining
-cell invariant and correspondence with `counted_member` remain open.
+above the height limit and closing a completed column.
+[The language proof](Proofs/CodecCapLanguageLaws.bend) verifies that
+every step consumes exactly one cell or rejects. This yields equality
+with exhaustive decision-tree counts at every prefix for any fitting
+rectangle and fixed hole row. Terminal acceptance still needs a
+correspondence proof with `counted_member`.
 
 ### Shared zero-hole compiler
 
