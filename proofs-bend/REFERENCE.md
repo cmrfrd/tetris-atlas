@@ -549,6 +549,15 @@ The [histogram deposit law](Proofs/CodecHistogramLaws.bend) relates
 masked address. It also returns the original array and the bin's
 old value as observed by `Array.get`. This is the local operation
 shared by the upper histogram and lower coefficient transfer.
+The [upper deposit laws](Proofs/CodecRoofUpperLaws.bend) bound all
+240 native upper-byte choices to seven holes per column. They
+follow the actual cursor and verify that an accepted word with up
+to ten bounded choices has an exact in-range hole and parity
+address and deposits one unit in its masked leaf. The [small array laws](Proofs/CodecArrayAddressLaws.bend)
+verify the production depth calculation through 201 slots and
+the native mask-and-descent position for every index at those depths.
+They also check that the allocator builds a perfect tree of the
+requested depth and the runtime size returns the model's width.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

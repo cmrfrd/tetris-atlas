@@ -1706,6 +1706,55 @@ cover the capped-history premise.
      All 102 ordinary checks and both negative controls passed.
      Receipts are in `artifacts/codec/roof-prefix/`.
 
+106. Verify the direct upper histogram's terminal deposit and
+     the address arithmetic shared by the small counting
+     arrays. Every candidate byte under any prefix masks carries
+     at most seven holes. Advancing the cursor through at most
+     ten bounded bytes therefore spends at most 70 holes. The
+     terminal guard supplies the tighter configured cap, and an
+     accepted completion increments the masked leaf for its
+     reserved hole and parity address. The complete small address domain checks the
+     native depth calculation for up to 201 requested slots and
+     the selected logical position at all depths through eight.
+     The actual allocator builds a perfect tree and its size
+     agrees with the routing width. Mutations that dropped
+     parity or incremented the slot index failed checking.
+     The word traversal and weighted merge still need to lift
+     these local results through their loops.
+
+     A scratch lower-cache prototype replaced repeated suffix
+     scans with one reverse pass at the row residue stride.
+     It matched the native band fixtures, and all four runs of
+     the 85-hole seven-fixed-column benchmark round-tripped the
+     same six boards. Baseline encoding took 3.67–3.81 s and
+     decoding took 3.65–3.74 s. The prototype took 3.74–3.78 s
+     and 3.75–3.80 s, respectively. Retired instructions fell
+     by 0.04% and peak RSS was 18.30 MiB on both sides. Those
+     results did not justify adopting the prototype.
+
+     A second prototype tracked the first and last occupied
+     hash slot in each merge layer and skipped the empty ends
+     in the same scan order. The merge fixtures passed, including
+     the exact prefix counts and the table and transition budget
+     cases. On the same seven-column A/B/B/A workload, encode
+     fell from 3.65–3.66 s to 2.85 s and decode from 3.64–3.65 s
+     to 2.85 s. Retired instructions fell by 24.4% and peak RSS
+     stayed at 18.31 MiB. Native exhaustive rank/select
+     checked all 16,384 suffixes and retained 2,036 with zero
+     disagreements. A scratch Bend law checks that padding the
+     ordered slot fold with empty entries leaves the result
+     identical. Adoption still requires tying the occupied
+     span and native array scan to that fold.
+
+     The new entries passed under the existing per-entry limits.
+     Across the full run and retries, 98 of 103 ordinary entries
+     and both negative controls passed. The unchanged roof board,
+     top and class entries and cap rank and select entries hit
+     the CPU limit. Three other timed-out entries passed when
+     retried with concurrent Bun JIT disabled. The independent
+     verdict remains pending on Lean 4.34.0. Receipts and scratch
+     sources are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
