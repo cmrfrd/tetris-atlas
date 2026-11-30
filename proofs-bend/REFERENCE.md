@@ -586,8 +586,13 @@ checks the decoder's interval split and right-branch index when the
 inputs are canonical and the child queries agree. The [structural
 selection law](Proofs/CodecWideSelectLaws.bend) extends that result
 through every bit and terminal test. It uses exact canonical prefix
-counts and matching leaf acceptance as explicit premises. Those
-premises remain open for the native row sweep and the catalog.
+counts and matching leaf acceptance as explicit premises. The
+[filtered selection law](Proofs/CodecCapSelectLaws.bend) checks the
+two-cap walk against the retained table, including empty exclusions
+and right-branch subtraction. It derives the descendant subtraction
+bounds from the checked partition and a two-digit bound at the start.
+Native row-sweep counts, leaf agreement and the starting bound remain
+to be discharged.
 
 ### Shared zero-hole compiler
 

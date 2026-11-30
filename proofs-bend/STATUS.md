@@ -750,6 +750,19 @@ cover the capped-history premise.
     The premise still needs to be established for that function and
     the structural catalog.
 
+70. Check the complete filtered two-cap decoder walk against retained
+    table selection. The proof covers the zero-exclusion shortcut,
+    rejection at excluded leaves, the exact left retained count and
+    the right exclusion count computed by subtraction. The root
+    exclusion count need only fit in two digits. The proof propagates
+    that bound to all descendants and derives each subtraction's
+    ordering premise from the checked subset partition. Exact
+    canonical structural counts and catalog leaf agreement remain
+    premises, as does the two-digit bound at the starting prefix.
+    In paired 36-board runs, mean query times differed by at most
+    6 ms and peak RSS was identical. Whole-process retired
+    instructions increased by 0.33% in both workloads.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

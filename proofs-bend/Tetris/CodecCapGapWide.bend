@@ -73,19 +73,24 @@ def rank_corrected(+key: Catalog.Key, plan: Wide.Codec<key>, word: Catalog.Board
     case Excluded{}: None{}
     case Before{skipped}: correct(Wide.encode(key, plan, word), skipped)
 
-def select_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+def select_with_at(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+  ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat,
   +n: Nat, +structural: Sweep.Cursor, +pattern: D, removed: Nat, id: Digits.Number) ->
   Maybe<&2, Word(n)>:
   match n removed:
-    case m 0n: Wide.select(m, structural, id)
+    case m 0n: Wide.select_at(~weight, base, m, structural, id)
     case 0n 1n+r: None{}
     case 1n++k 1n++r:
       +zero = Sweep.step(k, structural, False{})
       +zero_pattern = step(pattern, False{})
       +left = mass(zero_pattern)
-      Wide.choose(k, id, subtract_count(Wide.mass(k, zero), left),
-        i => select_with(~D, ~step, ~mass, k, zero, zero_pattern, left, i),
-        i => select_with(~D, ~step, ~mass, k, Sweep.step(k, structural, True{}), step(pattern, True{}), Nat.sub(1n+r, left), i))
+      Wide.choose_at(k, base, id, subtract_count_at(base, weight(k, zero), left),
+        i => select_with_at(~D, ~step, ~mass, ~weight, base, k, zero, zero_pattern, left, i),
+        i => select_with_at(~D, ~step, ~mass, ~weight, base, k, Sweep.step(k, structural, True{}), step(pattern, True{}), Nat.sub(1n+r, left), i))
+
+def select_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+  +n: Nat, structural: Sweep.Cursor, pattern: D, removed: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  select_with_at(~D, ~step, ~mass, ~Wide.mass, Digits.radix(), n, structural, pattern, removed, id)
 
 type Format is Data:
   AuditedGap{}

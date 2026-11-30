@@ -38,25 +38,22 @@ def leaf(+quota: Nat, +fuel: Nat, +accept: Bool, +id: Digits.Number, id_ok: Sub.
       +n = Values.value(1n+quota, Digits.NumberDigit{low, high})
       positive_leaf(valid, n, DigitProofs.digits_positive(quota, fuel, low, high, id_ok))
 
-def choose(~weight: Nat -> Sweep.Cursor -> Digits.Number, +quota: Nat, +fuel: Nat, +n: Nat,
-  +zero: Sweep.Cursor, +one: Sweep.Cursor, +z_table: Codec.Table<n>, +o_table: Codec.Table<n>, +id: Digits.Number,
-  id_ok: Sub.Valid(1n+quota, fuel, id),
-  left_ok: Laws.Weight(1n+quota, fuel, weight(n, zero), Codec.count(n, z_table)),
-  zero_exact: @+index: Digits.Number -> Sub.Valid(1n+quota, fuel, index) ->
-    {Wide.select_at(~weight, 1n+quota, n, zero, index) == Codec.select(n, z_table, Values.value(1n+quota, index)) : Maybe<&2, Word(n)>},
-  one_exact: @+index: Digits.Number -> Sub.Valid(1n+quota, fuel, index) ->
-    {Wide.select_at(~weight, 1n+quota, n, one, index) == Codec.select(n, o_table, Values.value(1n+quota, index)) : Maybe<&2, Word(n)>}) ->
-  {Wide.choose_at(n, 1n+quota, id, weight(n, zero),
-      i => Wide.select_at(~weight, 1n+quota, n, zero, i), i => Wide.select_at(~weight, 1n+quota, n, one, i)) ==
-    Codec.select(1n+n, Codec.fork(n, z_table, o_table), Values.value(1n+quota, id)) : Maybe<&2, Word(1n+n)>}:
-  (exact, valid) = left_ok
-  +i = Values.value(1n+quota, id)
-  %exact : {Wide.choose_at(n, 1n+quota, id, weight(n, zero),
-      j => Wide.select_at(~weight, 1n+quota, n, zero, j), j => Wide.select_at(~weight, 1n+quota, n, one, j)) ==
-    Codec.select_branch(n, Codec.route(_, i), j => Codec.select(n, z_table, j), j => Codec.select(n, o_table, j)) : Maybe<&2, Word(1n+n)>}
-  Route.codec_wide_select_branch_exact(n, quota, fuel, id, weight(n, zero), id_ok, valid,
-    j => Wide.select_at(~weight, 1n+quota, n, zero, j), j => Wide.select_at(~weight, 1n+quota, n, one, j),
-    j => Codec.select(n, z_table, j), j => Codec.select(n, o_table, j), zero_exact, one_exact)
+def choose_counted(+quota: Nat, +fuel: Nat, +n: Nat, +id: Digits.Number, +left: Digits.Number,
+  +zero_table: Codec.Table<n>, +one_table: Codec.Table<n>,
+  id_ok: Sub.Valid(1n+quota, fuel, id), kept_left: Laws.Weight(1n+quota, fuel, left, Codec.count(n, zero_table)),
+  -zero: Digits.Number -> Maybe<&2, Word(n)>, -one: Digits.Number -> Maybe<&2, Word(n)>,
+  zero_exact: @+i: Digits.Number -> Sub.Valid(1n+quota, fuel, i) ->
+    {zero(i) == Codec.select(n, zero_table, Values.value(1n+quota, i)) : Maybe<&2, Word(n)>},
+  one_exact: @+i: Digits.Number -> Sub.Valid(1n+quota, fuel, i) ->
+    {one(i) == Codec.select(n, one_table, Values.value(1n+quota, i)) : Maybe<&2, Word(n)>}) ->
+  {Wide.choose_at(n, 1n+quota, id, left, zero, one) ==
+    Codec.select(1n+n, Codec.fork(n, zero_table, one_table), Values.value(1n+quota, id)) : Maybe<&2, Word(1n+n)>}:
+  (exact, canonical) = kept_left
+  %exact : {Wide.choose_at(n, 1n+quota, id, left, zero, one) ==
+    Codec.select_branch(n, Codec.route(_, Values.value(1n+quota, id)), i => Codec.select(n, zero_table, i),
+      i => Codec.select(n, one_table, i)) : Maybe<&2, Word(1n+n)>}
+  Route.codec_wide_select_branch_exact(n, quota, fuel, id, left, id_ok, canonical,
+    zero, one, i => Codec.select(n, zero_table, i), i => Codec.select(n, one_table, i), zero_exact, one_exact)
 
 def Laws.codec_wide_select_exact(weight, quota, fuel, n, cursor, table, id, ready, id_ok):
   match n table:
@@ -69,6 +66,8 @@ def Laws.codec_wide_select_exact(weight, quota, fuel, n, cursor, table, id, read
       (_, +z_ready, o_ready) = ready
       +zero = Sweep.step(k, cursor, False{})
       +one = Sweep.step(k, cursor, True{})
-      choose(~weight, quota, fuel, k, zero, one, z_table, o_table, id, id_ok, weight_at(~weight, 1n+quota, fuel, k, zero, z_table, z_ready),
+      +left = weight(k, zero)
+      choose_counted(quota, fuel, k, id, left, z_table, o_table, id_ok, weight_at(~weight, 1n+quota, fuel, k, zero, z_table, z_ready),
+        i => Wide.select_at(~weight, 1n+quota, k, zero, i), i => Wide.select_at(~weight, 1n+quota, k, one, i),
         +i => ok => Laws.codec_wide_select_exact(~weight, quota, fuel, k, zero, z_table, i, z_ready, ok),
         +i => ok => Laws.codec_wide_select_exact(~weight, quota, fuel, k, one, o_table, i, o_ready, ok))
