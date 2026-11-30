@@ -354,3 +354,20 @@ law codec_cap_gap_fixed_y_cap_dead_terminal_exact:
   for +solid_weight: Nat
   for +gap_weight: Nat
   {Gap.fixed_y_cap_weight(lower_rows, Gap.CapDead{}, solid_weight, gap_weight) == 0n : Nat}
+
+# 50. Fixed-y candidate top-bit partition
+
+# Guarantees: the whole-column weight splits into an ordinary top-zero branch and the weighted solid/gapped cap top-one branch.
+# Why it matters: for physical rows 0–19 and y≤18, instantiate the post-top-bit cap state with 18-y forced upper cells remaining.
+law codec_cap_gap_fixed_y_top_bit_partition_exact:
+  for +y: Nat
+  for +remaining_upper_rows: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.height_completion_weight(y, y, 1n+columns, roles, odd, need_empty) ==
+    Nat.add(Gap.open_column_weight(y, y, y, columns, roles, odd, need_empty),
+      Gap.fixed_y_cap_weight(y, Gap.Above{remaining_upper_rows},
+        Gap.height_completion_weight(y, y, columns, Gap.solid_column(roles), odd, need_empty),
+        Gap.height_completion_weight(y, y, columns, Gap.gap_column(roles), odd, need_empty))) : Nat}

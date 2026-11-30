@@ -323,6 +323,17 @@ def expected_bucket(+highest_hole: Nat) -> Nat:
     case 18n: Nat.add(Nat.mul(38644n, 100000000n), 14397968n)
     case _: 0n
 
+def fixed_y_top_bit_partition_matches(+y: Nat) -> Bool:
+  +roles: Gap.Roles = Gap.NeedBoth{}
+  +remaining_upper_rows = Nat.sub(18n, y)
+  +solid_weight = Gap.height_completion_weight(y, y, 9n,
+    Gap.solid_column(roles), False{}, True{})
+  +gap_weight = Gap.height_completion_weight(y, y, 9n,
+    Gap.gap_column(roles), False{}, True{})
+  +partition = Nat.add(Gap.open_column_weight(y, y, y, 9n, roles, False{}, True{}),
+    Gap.fixed_y_cap_weight(y, Gap.Above{remaining_upper_rows}, solid_weight, gap_weight))
+  Nat.is_eq(Gap.height_family_bucket(y), partition)
+
 def expected_total() -> Nat:
   Nat.add(expected_bucket(16n), Nat.add(expected_bucket(17n), expected_bucket(18n)))
 
@@ -334,7 +345,10 @@ def lower_roots() -> Bool:
 def bucket_roots() -> Bool:
   Bool.and(Nat.is_eq(Gap.height_family_bucket(16n), expected_bucket(16n)),
     Bool.and(Nat.is_eq(Gap.height_family_bucket(17n), expected_bucket(17n)),
-      Nat.is_eq(Gap.height_family_bucket(18n), expected_bucket(18n))))
+      Bool.and(Nat.is_eq(Gap.height_family_bucket(18n), expected_bucket(18n)),
+        Bool.and(fixed_y_top_bit_partition_matches(16n),
+          Bool.and(fixed_y_top_bit_partition_matches(17n),
+            fixed_y_top_bit_partition_matches(18n))))))
 
 def total_root() -> Bool:
   Nat.is_eq(Nat.add(Gap.height_family_bucket(16n),

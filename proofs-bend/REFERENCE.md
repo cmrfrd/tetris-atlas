@@ -451,8 +451,13 @@ suffix of either cap role. Its checked bit split preserves the sum
 of both children for any supplied solid and gapped continuation
 weights. The terminal checks give the supplied role weight for a
 complete valid column and zero for an invalid or incomplete gap.
-The whole-column codec must still supply the exact continuation
-weights and connect this cap branch to the ordinary-height branch.
+The first bit of a candidate column splits the whole-column
+weight into the ordinary-height prefix and the weighted cap
+prefix. The checked `codec_cap_gap_fixed_y_top_bit_partition_exact`
+takes both continuation weights from the existing role-aware
+height count. In a 20-row column, the cap's top one leaves
+`18 - y` forced rows above the role bit. The native runner checks
+all three buckets. A full candidate prefix cursor remains open.
 
 ### Shared zero-hole compiler
 

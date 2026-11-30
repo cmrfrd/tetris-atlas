@@ -937,3 +937,76 @@ def Laws.codec_cap_gap_fixed_y_cap_gapped_terminal_exact(lower_rows, lower_hole_
 
 def Laws.codec_cap_gap_fixed_y_cap_dead_terminal_exact(lower_rows, solid_weight, gap_weight):
   {==}
+
+def fixed_cap_root_weight_exact(+y: Nat, +remaining_upper_rows: Nat,
+  +solid_weight: Nat, +gap_weight: Nat) ->
+  {Gap.fixed_y_cap_weight(y, Gap.Above{remaining_upper_rows}, solid_weight, gap_weight) ==
+    Nat.add(Nat.mul(y, gap_weight), solid_weight) : Nat}:
+  +suffix_exact = Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(y, False{})
+  +scaled = Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+    Gap.fixed_highest_hole_lower_suffix_count(y, False{}), y, suffix_exact)
+  +cap_exact = Equal.cong(Nat, Nat, count => Nat.add(count, solid_weight),
+    Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(y, False{})),
+    Nat.mul(gap_weight, y), scaled)
+  Equal.trans(Nat,
+    Gap.fixed_y_cap_weight(y, Gap.Above{remaining_upper_rows}, solid_weight, gap_weight),
+    Nat.add(Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(y, False{})),
+      solid_weight),
+    Nat.add(Nat.mul(y, gap_weight), solid_weight),
+    {==},
+    Equal.trans(Nat,
+      Nat.add(Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(y, False{})),
+        solid_weight),
+      Nat.add(Nat.mul(gap_weight, y), solid_weight),
+      Nat.add(Nat.mul(y, gap_weight), solid_weight),
+      cap_exact,
+      Equal.cong(Nat, Nat, value => Nat.add(value, solid_weight),
+        Nat.mul(gap_weight, y), Nat.mul(y, gap_weight), FactorOrder.mul_comm(gap_weight, y))))
+
+def Laws.codec_cap_gap_fixed_y_top_bit_partition_exact(y, remaining_upper_rows,
+  columns, roles, odd, need_empty):
+  +solid = Gap.height_completion_weight(y, y, columns, Gap.solid_column(roles), odd, need_empty)
+  +gapped = Gap.height_completion_weight(y, y, columns, Gap.gap_column(roles), odd, need_empty)
+  +ordinary = Gap.ordinary_first_weight(y, y, columns, roles, odd, need_empty)
+  +gap_scale = Nat.mul(y, gapped)
+  +whole = Gap.height_completion_weight(y, y, 1n+columns, roles, odd, need_empty)
+  +ordinary_branch = Gap.open_column_weight(y, y, y, columns, roles, odd, need_empty)
+  +cap_branch = Gap.fixed_y_cap_weight(y, Gap.Above{remaining_upper_rows}, solid, gapped)
+  +first_column = Laws.codec_cap_gap_height_completion_first_column_exact(y, y,
+    columns, roles, odd, need_empty)
+  +ordinary_full = Laws.codec_cap_gap_open_column_full_bound_exact(y, y,
+    columns, roles, odd, need_empty)
+  +top_reorder = Equal.trans(Nat,
+    Nat.add(solid, Nat.add(gap_scale, ordinary)),
+    Nat.add(gap_scale, Nat.add(solid, ordinary)),
+    Nat.add(ordinary, Nat.add(gap_scale, solid)),
+    A.add_swap(solid, gap_scale, ordinary),
+    Equal.trans(Nat,
+      Nat.add(gap_scale, Nat.add(solid, ordinary)),
+      Nat.add(gap_scale, Nat.add(ordinary, solid)),
+      Nat.add(ordinary, Nat.add(gap_scale, solid)),
+      Equal.cong(Nat, Nat, value => Nat.add(gap_scale, value),
+        Nat.add(solid, ordinary), Nat.add(ordinary, solid), A.add_comm(solid, ordinary)),
+      A.add_swap(gap_scale, ordinary, solid)))
+  +ordinary_to_open = Equal.cong(Nat, Nat,
+    value => Nat.add(value, Nat.add(gap_scale, solid)),
+    ordinary, ordinary_branch, Equal.sym(Nat, ordinary_branch, ordinary, ordinary_full))
+  +cap_exact = fixed_cap_root_weight_exact(y, remaining_upper_rows, solid, gapped)
+  +cap_to_branch = Equal.cong(Nat, Nat, value => Nat.add(ordinary_branch, value),
+    Nat.add(gap_scale, solid), cap_branch, Equal.sym(Nat, cap_branch,
+      Nat.add(gap_scale, solid), cap_exact))
+  +ordinary_cap = Nat.add(ordinary, Nat.add(gap_scale, solid))
+  +partition = Equal.trans(Nat,
+    ordinary_cap,
+    Nat.add(ordinary_branch, Nat.add(gap_scale, solid)),
+    Nat.add(ordinary_branch, cap_branch),
+    ordinary_to_open, cap_to_branch)
+  +reordered_partition = Equal.trans(Nat,
+    Nat.add(solid, Nat.add(gap_scale, ordinary)),
+    ordinary_cap,
+    Nat.add(ordinary_branch, cap_branch),
+    top_reorder, partition)
+  Equal.trans(Nat, whole,
+    Nat.add(solid, Nat.add(gap_scale, ordinary)),
+    Nat.add(ordinary_branch, cap_branch),
+    first_column, reordered_partition)

@@ -434,6 +434,13 @@ cover the capped-history premise.
     by the accepted zero-clear theorem. It shares row observation
     and column height proofs and leaves full family closure open.
 
+40. Check the first-bit partition of a candidate column. Zero
+    selects the ordinary-height prefix. One selects the weighted
+    pair of cap roles, with each role's continuation calculated
+    by the exact whole-column count. The proof preserves role
+    adjacency, ordinary parity and the empty-column requirement.
+    Native tests recompute the split for all three 10×20 buckets.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
