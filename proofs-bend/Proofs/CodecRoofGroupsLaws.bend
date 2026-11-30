@@ -45,3 +45,31 @@ law codec_roof_groups_charged:
   for ~key: Upper.Byte -> U32
   for +bytes: +List<Upper.Byte>
   Charged(Groups.choices(~key,bytes))
+
+# 128. Hole charges of grouped bytes
+
+def cost(value: Upper.Byte) -> Nat:
+  Upper.Byte{_,holes,_} = value
+  holes
+
+def Small(+limit: Nat,+byte: Upper.Byte) -> Data:
+  {Nat.is_le(cost(byte),limit) == True{} : Bool}
+
+def BytesFit(+limit: Nat,values: +List<Upper.Byte>) -> Data:
+  match values:
+    case Nil{}: Unit
+    case Con{head,rest}: Sigma<&2,&2,Small(limit,head),_ => BytesFit(limit,rest)>
+
+def GroupsFit(+limit: Nat,choices: +List<Groups.Choice>) -> Data:
+  match choices:
+    case Nil{}: Unit
+    case Con{Groups.Choice{_,_,raws},rest}: Sigma<&2,&2,BytesFit(limit,raws),_ => GroupsFit(limit,rest)>
+
+# Guarantees: grouping choices preserves a hole bound on every original byte.
+# Why it matters: the weight shift charges each original byte while sharing the representative geometry check.
+law codec_roof_groups_bound_holes:
+  for ~key: Upper.Byte -> U32
+  for +bytes: +List<Upper.Byte>
+  for +limit: Nat
+  for ready: BytesFit(limit,bytes)
+  GroupsFit(limit,Groups.choices(~key,bytes))

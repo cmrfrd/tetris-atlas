@@ -77,3 +77,26 @@ def Laws.codec_roof_groups_charged(key, bytes):
     case Nil{}: Unit{}
     case Con{+head,+rest}: add_charged(Groups.choices(~key,rest),key(head),head,
       Laws.codec_roof_groups_charged(~key,rest))
+
+def inserted(hit: Bool,+limit: Nat,+key: U32,+n: Nat,+bytes: +List<Upper.Byte>,+byte: Upper.Byte,+tail: +List<Groups.Choice>,+later: +List<Groups.Choice>,
+  small: Laws.Small(limit,byte), ready: Laws.BytesFit(limit,bytes), kept: Laws.GroupsFit(limit,tail), next: Laws.GroupsFit(limit,later)) ->
+  Laws.GroupsFit(limit,Groups.group_step(hit,key,n,bytes,byte,tail,_ => later)):
+  match hit:
+    case False{}: (ready,next)
+    case True{}: ((small,ready),kept)
+
+def add_fit(+groups: +List<Groups.Choice>,+column: U32,+byte: Upper.Byte,+limit: Nat,+small: Laws.Small(limit,byte),+ready: Laws.GroupsFit(limit,groups)) ->
+  Laws.GroupsFit(limit,Groups.group_add(groups,column,byte)):
+  match groups:
+    case Nil{}: ((small,Unit{}),Unit{})
+    case Con{Groups.Choice{+old,+count,+bytes},+tail}:
+      (within,+remaining) = ready
+      inserted(U32.is_eq(column,old),limit,old,count,bytes,byte,tail,Groups.group_add(tail,column,byte),
+        small,within,remaining,add_fit(tail,column,byte,limit,small,remaining))
+
+def Laws.codec_roof_groups_bound_holes(key,bytes,limit,ready):
+  match bytes:
+    case Nil{}: Unit{}
+    case Con{+head,+rest}:
+      (small,kept) = ready
+      add_fit(Groups.choices(~key,rest),key(head),head,limit,small,Laws.codec_roof_groups_bound_holes(~key,rest,limit,kept))

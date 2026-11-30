@@ -15,7 +15,7 @@ import ./Arithmetic.bend as A
 import ./CodecRoofEmitMassLaws.bend as Laws
 
 def paired_match(+left: Nat,+right: Nat,+left_odd: Bool,+right_odd: Bool) ->
-  {Nat.is_eq(Laws.slot(left,left_odd),Laws.slot(right,right_odd)) ==
+  {Nat.is_eq(Emit.slot(left,left_odd),Emit.slot(right,right_odd)) ==
     Bool.and(Nat.is_eq(left,right),Bool.not(Bool.xor(left_odd,right_odd))) : Bool}:
   match left right left_odd right_odd:
     case 0n 0n False{} False{}: {==}
@@ -55,15 +55,15 @@ def and_right_false(test: Bool) -> {Bool.and(test,False{}) == False{} : Bool}:
     case False{}: {==}
 
 def lane_even(~mass: Digits.Number -> Nat,+holes: Nat,+wanted: Nat,+even: Digits.Number,+uneven: Digits.Number,
-  first: {Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,False{})) == Bool.and(Nat.is_eq(holes,wanted),True{}) : Bool},
-  second: {Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,False{})) == Bool.and(Nat.is_eq(holes,wanted),False{}) : Bool}) ->
+  first: {Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,False{})) == Bool.and(Nat.is_eq(holes,wanted),True{}) : Bool},
+  second: {Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,False{})) == Bool.and(Nat.is_eq(holes,wanted),False{}) : Bool}) ->
   {Nat.add(
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,False{})),mass(even),0n),
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,False{})),mass(uneven),0n)) ==
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,False{})),mass(even),0n),
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,False{})),mass(uneven),0n)) ==
     Laws.choose_contribution(~mass,holes,wanted,False{},even,uneven) : Nat}:
   +tag = Nat.is_eq(holes,wanted)
-  +a = Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,False{}))
-  +b = Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,False{}))
+  +a = Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,False{}))
+  +b = Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,False{}))
   +yes = Bool.pick(Nat,tag,mass(even),0n)
   +tail = Bool.pick(Nat,b,mass(uneven),0n)
   Equal.trans(Nat,Nat.add(Bool.pick(Nat,a,mass(even),0n),tail),Nat.add(yes,tail),yes,
@@ -73,15 +73,15 @@ def lane_even(~mass: Digits.Number -> Nat,+holes: Nat,+wanted: Nat,+even: Digits
         Equal.trans(Bool,b,Bool.and(tag,False{}),False{},second,and_right_false(tag))),A.add_zero(yes)))
 
 def lane_odd(~mass: Digits.Number -> Nat,+holes: Nat,+wanted: Nat,+even: Digits.Number,+uneven: Digits.Number,
-  first: {Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,True{})) == Bool.and(Nat.is_eq(holes,wanted),False{}) : Bool},
-  second: {Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,True{})) == Bool.and(Nat.is_eq(holes,wanted),True{}) : Bool}) ->
+  first: {Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,True{})) == Bool.and(Nat.is_eq(holes,wanted),False{}) : Bool},
+  second: {Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,True{})) == Bool.and(Nat.is_eq(holes,wanted),True{}) : Bool}) ->
   {Nat.add(
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,True{})),mass(even),0n),
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,True{})),mass(uneven),0n)) ==
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,True{})),mass(even),0n),
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,True{})),mass(uneven),0n)) ==
     Laws.choose_contribution(~mass,holes,wanted,True{},even,uneven) : Nat}:
   +tag = Nat.is_eq(holes,wanted)
-  +a = Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,True{}))
-  +b = Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,True{}))
+  +a = Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,True{}))
+  +b = Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,True{}))
   +tail = Bool.pick(Nat,b,mass(uneven),0n)
   Equal.trans(Nat,Nat.add(Bool.pick(Nat,a,mass(even),0n),tail),tail,Bool.pick(Nat,tag,mass(uneven),0n),
     Equal.cong(Bool,Nat,x => Nat.add(Bool.pick(Nat,x,mass(even),0n),tail),a,False{},Equal.trans(Bool,a,Bool.and(tag,False{}),False{},first,and_right_false(tag))),
@@ -90,8 +90,8 @@ def lane_odd(~mass: Digits.Number -> Nat,+holes: Nat,+wanted: Nat,+even: Digits.
 def lane_sum(~mass: Digits.Number -> Nat,
   +holes: Nat,+wanted: Nat,+odd: Bool,+even: Digits.Number,+uneven: Digits.Number) ->
   {Nat.add(
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,False{}),Laws.slot(wanted,odd)),mass(even),0n),
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,True{}),Laws.slot(wanted,odd)),mass(uneven),0n)) ==
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,False{}),Emit.slot(wanted,odd)),mass(even),0n),
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,True{}),Emit.slot(wanted,odd)),mass(uneven),0n)) ==
     Laws.choose_contribution(~mass,holes,wanted,odd,even,uneven) : Nat}:
   match odd:
     case False{}: lane_even(~mass,holes,wanted,even,uneven,
@@ -102,14 +102,14 @@ def lane_sum(~mass: Digits.Number -> Nat,
 
 def charge_pair(~mass: Digits.Number -> Nat,
   +read: U32,+holes: Nat,+wanted: Nat,+odd: Bool,+even: Digits.Number,+uneven: Digits.Number,
-  +exact: {U32.to_nat(read) == Laws.slot(wanted,odd) : Nat}) ->
-  {Nat.add(Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,False{}),U32.to_nat(read)),mass(even),0n),
-    Bool.pick(Nat,Nat.is_eq(Laws.slot(holes,True{}),U32.to_nat(read)),mass(uneven),0n)) ==
+  +exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}) ->
+  {Nat.add(Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,False{}),U32.to_nat(read)),mass(even),0n),
+    Bool.pick(Nat,Nat.is_eq(Emit.slot(holes,True{}),U32.to_nat(read)),mass(uneven),0n)) ==
     Laws.choose_contribution(~mass,holes,wanted,odd,even,uneven) : Nat}:
-  +first = Laws.slot(holes,False{})
-  +second = Laws.slot(holes,True{})
+  +first = Emit.slot(holes,False{})
+  +second = Emit.slot(holes,True{})
   +before = U32.to_nat(read)
-  +after = Laws.slot(wanted,odd)
+  +after = Emit.slot(wanted,odd)
   +initial = Bool.pick(Nat,Nat.is_eq(first,before),mass(even),0n)
   +tail = Bool.pick(Nat,Nat.is_eq(second,before),mass(uneven),0n)
   +left = Bool.pick(Nat,Nat.is_eq(first,after),mass(even),0n)
@@ -121,11 +121,11 @@ def charge_pair(~mass: Digits.Number -> Nat,
 def pair_value(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: Digits.Number -> Nat,
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},
   +read: U32,+holes: Nat,+wanted: Nat,+odd: Bool,+even: Digits.Number,+uneven: Digits.Number,+start: Digits.Number,
-  exact: {U32.to_nat(read) == Laws.slot(wanted,odd) : Nat}) ->
+  exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}) ->
   {mass(Emit.expected_pair(~add,holes,read,even,uneven,start)) ==
     Nat.add(mass(start),Laws.choose_contribution(~mass,holes,wanted,odd,even,uneven)) : Nat}:
-  +hits_even = Nat.is_eq(Laws.slot(holes,False{}),U32.to_nat(read))
-  +hits_odd = Nat.is_eq(Laws.slot(holes,True{}),U32.to_nat(read))
+  +hits_even = Nat.is_eq(Emit.slot(holes,False{}),U32.to_nat(read))
+  +hits_odd = Nat.is_eq(Emit.slot(holes,True{}),U32.to_nat(read))
   +first = Bool.pick(Digits.Number,hits_even,add(start,even),start)
   +a = Bool.pick(Nat,hits_even,mass(even),0n)
   +b = Bool.pick(Nat,hits_odd,mass(uneven),0n)
@@ -143,7 +143,7 @@ def pair_value(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: Digi
 def emitted_value(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: Digits.Number -> Nat,
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},
   +bins: +List<Weights.Bin>,+read: U32,+wanted: Nat,+odd: Bool,+start: Digits.Number,
-  +exact: {U32.to_nat(read) == Laws.slot(wanted,odd) : Nat}) ->
+  +exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}) ->
   {mass(Emit.value_after(~add,read,bins,start)) == Nat.add(mass(start),Laws.mass_total(~mass,wanted,odd,bins)) : Nat}:
   match bins:
     case Nil{}: Equal.sym(Nat,Nat.add(mass(start),0n),mass(start),A.add_zero(mass(start)))

@@ -70,3 +70,10 @@ law codec_roof_query_full_scan_exact:
   for depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
   {Merge.query_with(~full_scan(~Weights.add,~project),~project,cache,schedule,Merge.layout_limited(depth,allowance),cap,fuel) ==
    Merge.query(~project,cache,schedule,Merge.layout_limited(depth,allowance),cap,fuel) : Merge.Report}
+
+# Guarantees: the native schedule built from any 10-column prefix masks has at most ten stages.
+# Why it matters: seven holes per stage suffice for the 70-hole terminal histogram bound.
+law codec_roof_prefix_stages_bounded:
+  for +prefix: +List<Bool>
+  for +plans: +List<+List<Game.Shape>>
+  {Nat.is_le(List.length(&2,Upper.Stage,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)),10n) == True{} : Bool}

@@ -2036,6 +2036,28 @@ cover the capped-history premise.
      prefix-derived schedule to ten stages. Receipts are in
      `artifacts/codec/roof-prefix/`.
 
+117. Verify terminal readout and bound the native stage schedule.
+     The actual finisher returns the ordered even and odd reads
+     for each hole count through the smaller of 70 and the cap.
+     It omits zero entries, preserves remaining fuel and peak
+     sizes, and excludes the array's padding. Quotient and
+     remainder by two recover the same hole/parity addresses
+     used by emission. The terminal read law proves both
+     unsigned conversion and native routing for an admitted
+     index at the production allocation depth.
+
+     The prefix masks and column options produce at most ten
+     native stages. Grouping preserves the hole bound of each
+     original byte, so a shared geometry representative leaves
+     the per-byte charge unchanged. The whole-layer geometric
+     induction is still open. An isolated mutation swapping
+     the quotient and remainder labels failed the readout law.
+     Runtime source is unchanged. The first 115 ordinary entries
+     passed in sequence. The aggregate example reached the 10-second
+     CPU limit with concurrent JIT disabled, then passed in isolation
+     with the default environment under the same caps. Both negative
+     controls passed. Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

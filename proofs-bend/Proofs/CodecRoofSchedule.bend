@@ -8,6 +8,8 @@ import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecPacked.bend as Packed
 import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/Game.bend as Game
+import ../Tetris/CodecRoofCount.bend as Count
+import ./Arithmetic.bend as A
 import ./CodecRoofSpanScan.bend as Proof
 import ./CodecRoofSpanScanLaws.bend as Scan
 import ./CodecRoofSpanLaws.bend as Span
@@ -152,3 +154,39 @@ def query_exact(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.K
         Laws.codec_roof_begin_full_scan_exact(~join,~project,schedule,depth,allowance,cap,fuel,Frontier.compile(),depth_ok))
 def Laws.codec_roof_query_full_scan_exact(project,cache,schedule,depth,allowance,cap,fuel,depth_ok):
   query_exact(~Weights.add,~project,cache,schedule,depth,allowance,cap,fuel,depth_ok)
+
+def take_length(+n: Nat,selected: Upper.Masked,
+  len: @+bits: +List<Bool> -> {List.length(&2,Count.Fixed,Upper.masks(n,bits)) == n : Nat}) ->
+  {List.length(&2,Count.Fixed,Upper.append_mask(selected,tail => Upper.masks(n,tail))) == 1n+n : Nat}:
+  Upper.Masked{_,+rest} = selected
+  Equal.cong(Nat,Nat,k => 1n+k,List.length(&2,Count.Fixed,Upper.masks(n,rest)),n,len(rest))
+
+def masks_length(+width: Nat,+bits: +List<Bool>) ->
+  {List.length(&2,Count.Fixed,Upper.masks(width,bits)) == width : Nat}:
+  match width:
+    case 0n: {==}
+    case 1n++k: take_length(k,Upper.take(20n,bits),rest => masks_length(k,rest))
+
+def columns_length(+fixed: +List<Count.Fixed>) ->
+  {List.length(&2,+List<Upper.Byte>,Upper.columns(fixed)) == List.length(&2,Count.Fixed,fixed) : Nat}:
+  match fixed:
+    case Nil{}: {==}
+    case Con{Count.Fixed{_,_},+rest}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,+List<Upper.Byte>,Upper.columns(rest)),List.length(&2,Count.Fixed,rest),columns_length(rest))
+
+def stages_bounded(+raw: +List<+List<Upper.Byte>>,+plans: +List<+List<Game.Shape>>) ->
+  {Nat.is_le(List.length(&2,Upper.Stage,Upper.stages(raw,plans)),List.length(&2,+List<Upper.Byte>,raw)) == True{} : Bool}:
+  match raw plans:
+    case Nil{} _: {==}
+    case Con{_,rest} Nil{}: {==}
+    case Con{_,+rest} Con{_,+more}: stages_bounded(rest,more)
+
+
+def Laws.codec_roof_prefix_stages_bounded(prefix,plans):
+  +fixed = Upper.masks(10n,prefix)
+  +columns = Upper.columns(fixed)
+  +stages = Upper.stages(columns,plans)
+  +count = List.length(&2,+List<Upper.Byte>,columns)
+  +fixed_count = List.length(&2,Count.Fixed,fixed)
+  +length = Equal.trans(Nat,count,fixed_count,10n,columns_length(fixed),masks_length(10n,prefix))
+  A.le_right(List.length(&2,Upper.Stage,stages),count,10n,length,stages_bounded(columns,plans))

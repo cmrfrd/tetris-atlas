@@ -10,11 +10,6 @@ import ./Bits.bend as Bits
 
 # 125. Additive mass of the emitted hole and parity bucket
 
-def slot(+holes: Nat, odd: Bool) -> Nat:
-  match odd:
-    case False{}: Nat.mul(holes,2n)
-    case True{}: 1n+Nat.mul(holes,2n)
-
 def choose_contribution(~mass: Digits.Number -> Nat,
   +holes: Nat,+wanted: Nat,+odd: Bool,+even: Digits.Number,+uneven: Digits.Number) -> Nat:
   Bool.pick(Nat,Nat.is_eq(holes,wanted),mass(Bool.pick(Digits.Number,odd,uneven,even)),0n)
@@ -40,7 +35,7 @@ law codec_roof_emit_bucket_additive:
   for +old: Digits.Number
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for read_fit: {Nat.is_lt(U32.to_nat(read),Bits.word_range(depth)) == True{} : Bool}
-  for exact: {U32.to_nat(read) == slot(wanted,odd) : Nat}
+  for exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}
   for admitted: Emit.Admitted(depth,bins)
   for shape: Addr.AtDepth(Digits.Number,depth,table)
   for known: Emit.Read(table,read,old)
@@ -61,7 +56,7 @@ law codec_roof_emit_bucket_at_radix:
   for +old: Digits.Number
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for read_fit: {Nat.is_lt(U32.to_nat(read),Bits.word_range(depth)) == True{} : Bool}
-  for exact: {U32.to_nat(read) == slot(wanted,odd) : Nat}
+  for exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}
   for admitted: Emit.Admitted(depth,bins)
   for shape: Addr.AtDepth(Digits.Number,depth,table)
   for known: Emit.Read(table,read,old)

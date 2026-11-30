@@ -618,9 +618,14 @@ that a selected bucket gains exactly its reference coefficient at a
 symbolic positive digit radix, including multiple sparse terms at the
 same address. The [support laws](Proofs/CodecRoofEmitBoundsLaws.bend)
 check the actual terminal allocation and derive admissible addresses
-from the cap and an input geometric bound. The layer recurrence must
-still supply that bound throughout the whole run and identify its
-weighted transfers with the reference board count.
+from the cap and an input geometric bound. The [term readout laws](Proofs/CodecRoofTermsLaws.bend)
+recover the actual closed spectrum as the ordered hole and parity
+pairs and check that the admitted read indices route to those same
+bins. The prefix-derived schedule has at most ten stages, and
+grouping preserves a hole bound on each original byte. The layer
+recurrence must still supply the whole-table bound throughout the
+run and identify its weighted transfers with the reference board
+count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
