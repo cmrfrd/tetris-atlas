@@ -1807,6 +1807,37 @@ cover the capped-history premise.
      matching and distinct leaves failed the pointwise proof.
      Receipts are in `artifacts/codec/roof-prefix/`.
 
+109. Verify native logical routing symbolically through depth 31.
+     For every 32-bit input, masking produces a position inside
+     the tree. The native scan chooses that numeric position.
+     An in-range input keeps its value through masking. On a
+     perfect array, two in-range addresses reaching the same
+     leaf must have equal numeric positions. The allocator
+     supplies a witness of perfect depth, and the recovered
+     width agrees with that depth.
+
+     The argument splits an address at the next high bit.
+     The left step keeps the reduced word. The right step
+     subtracts exactly the half-width and adds that offset
+     to the logical position. This replaces the older finite
+     proof enumerating address positions through depth eight.
+     The requested-slot allocation check still covers 201 slots
+     separately. Native sets and histogram deposits preserve the
+     perfect-tree witness. The merge-layer invariant must still
+     establish the actual layout and probe address bounds and
+     carry the read witnesses through successive writes before
+     applying the scan proof end to end.
+
+     The focused check fell from 5.88–6.77 s wall time to
+     0.93–0.96 s in an interleaved comparison. The final module
+     checked in 0.95 s. An isolated mutation adding one to the
+     right-branch offset was rejected. All 105 ordinary entries
+     and both negative controls passed across the default check
+     and retries. The initial check hit the 10 s CPU limit on
+     the merge module, and the continuation hit it on the
+     aggregate examples. Both entries passed within the same
+     limits on retry. Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

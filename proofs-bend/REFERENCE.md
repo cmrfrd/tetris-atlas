@@ -554,10 +554,13 @@ The [upper deposit laws](Proofs/CodecRoofUpperLaws.bend) bound all
 follow the actual cursor and verify that an accepted word with up
 to ten bounded choices has an exact in-range hole and parity
 address and deposits one unit in its masked leaf. The [small array laws](Proofs/CodecArrayAddressLaws.bend)
-verify the production depth calculation through 201 slots and
-the native mask-and-descent position for every index at those depths.
-They also check that the allocator builds a perfect tree of the
-requested depth and the runtime size returns the model's width.
+verify the production depth calculation through 201 slots. A symbolic
+proof covers native mask-and-descent addressing through depth 31,
+including all supported merge depths. An in-range address keeps its
+exact numeric position. Two in-range addresses reaching the same leaf
+of a perfect tree have equal numeric positions. The allocator supplies
+the perfect-tree witness and its native size agrees with the model.
+Native sets and deposits preserve that witness.
 
 The [native read-after-write laws](Proofs/CodecArrayUpdateLaws.bend)
 describe `Array.set` and the production histogram deposit at any
