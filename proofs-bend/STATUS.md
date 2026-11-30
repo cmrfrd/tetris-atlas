@@ -405,6 +405,14 @@ cover the capped-history premise.
     zero lines. Independent review confirmed the exact row shape
     and accepted replay premises.
 
+36. Prove backwards preservation of solidity at a single column.
+    A solid column of an accepted zero-clear successor also has a
+    solid parent column at that index. The indexed proof combines
+    the exact successor union and the actual landing order for a
+    live normalized parent. This handles ordinary columns even when
+    some other column has a gap. Independent review confirmed the
+    indexed scope and zero-clear premises.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

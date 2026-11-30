@@ -17,6 +17,7 @@ import ./Tetris/BagRun.bend as BagRunSpec
 import ./Proofs/BagPartition.bend as BagPartitionSpec
 import ./Tetris/Return.bend as Return
 import ./Tetris/Solid.bend as Solid
+import ./Proofs/FloorBarrier.bend as FloorBarrier
 import ./Tetris/Occupancy.bend as Occupancy
 import ./Tetris/HeightEnvelope.bend as HeightEnvelope
 
@@ -878,6 +879,21 @@ law game_history_bag_partition:
 law solid_column_exact:
   for +column: U32
   {Solid.column(column) == Solid.column_prefix(column) : Bool}
+
+# Guarantees: after an accepted zero-clear drop on a live normalized parent, solidity at any child column implies solidity in the corresponding parent column.
+# Why it matters: a local cap proof can reason at its chosen column without assuming that every column of the child is solid.
+law successful_zero_clear_solid_column_predecessor:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +index: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  for child_solid: {Solid.column_prefix(FloorBarrier.at(State.state_board(next), index)) == True{} : Bool}
+  {Solid.column_prefix(FloorBarrier.at(State.state_board(parent), index)) == True{} : Bool}
 
 # Guarantees: SolidBoundary membership is exactly an exhausted bag, a maximum-height bound, and contiguous floor prefixes in all ten raw columns.
 # Why it matters: Stronger search targets need a proved interpretation; valid-board admission and safe continuation remain separate checks.

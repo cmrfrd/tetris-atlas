@@ -53,6 +53,11 @@ For an accepted zero-line outcome from a normalized parent,
 `successful_zero_clear_is_merge` gives the zero full-row mask and the
 merge result. `successful_zero_clear_is_union` expresses the same
 successor as the OR of the parent and exact landed sprite.
+Under these premises and a live parent,
+`successful_zero_clear_solid_column_predecessor` transfers a solid
+successor column to solidity at the same parent index. It reuses
+the indexed reader from `FloorBarrier`, which observes zero outside
+the board.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero

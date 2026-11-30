@@ -48,6 +48,7 @@ import ./Proofs/BagHistory.bend as BagHistory
 import ./Proofs/BagRun.bend as BagRun
 import ./Proofs/BagPartition.bend as BagPartition
 import ./Proofs/Solid.bend as SolidProof
+import ./Proofs/SolidTransfer.bend as SolidTransfer
 import ./Proofs/Capacity.bend as CapacityProof
 import ./Proofs/Occupancy.bend as OccupancyProof
 import ./Proofs/OccupancyDrop.bend as OccupancyDrop
@@ -451,6 +452,11 @@ def Laws.game_history_bag_partition(records, end, history):
 
 def Laws.solid_column_exact(column):
   SolidProof.column(column)
+
+def Laws.successful_zero_clear_solid_column_predecessor(parent, piece, rotation, column, next, index,
+  live, normalized, accepted, child_solid):
+  SolidTransfer.successful_zero_clear_solid_column_predecessor(parent, piece, rotation, column, next, index,
+    live, normalized, accepted, child_solid)
 
 def Laws.solid_boundary_exact(height, board, remaining):
   SolidProof.boundary(height, board, remaining)
