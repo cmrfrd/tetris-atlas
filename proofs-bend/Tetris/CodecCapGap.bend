@@ -38,3 +38,46 @@ def suffix_count(upper: Nat, lower: Nat, holes: Holes, seen: Bool) -> Nat:
     case OneLeft{} True{}: Nat.add(upper, lower)
     case TwoLeft{} False{}: gap_pairs(upper, lower)
     case TwoLeft{} True{}: pair_count(Nat.add(upper, lower))
+
+type Roles is Data:
+  NeedBoth{}
+  NeedSolid{adjacent: Bool}
+  NeedGap{adjacent: Bool}
+  Complete{}
+  Rejected{}
+
+def empty_column(roles: Roles) -> Roles:
+  match roles:
+    case NeedSolid{_}: NeedSolid{False{}}
+    case NeedGap{_}: NeedGap{False{}}
+    case _: roles
+
+def solid_column(roles: Roles) -> Roles:
+  match roles:
+    case NeedBoth{}: NeedGap{True{}}
+    case NeedSolid{False{}}: Complete{}
+    case _: Rejected{}
+
+def gap_column(roles: Roles) -> Roles:
+  match roles:
+    case NeedBoth{}: NeedSolid{True{}}
+    case NeedGap{False{}}: Complete{}
+    case _: Rejected{}
+
+def skip_first(columns: Nat) -> Nat:
+  match columns:
+    case 0n: 0n
+    case 1n+left: left
+
+def available(adjacent: Bool, columns: Nat) -> Nat:
+  match adjacent:
+    case True{}: skip_first(columns)
+    case False{}: columns
+
+def column_count(columns: Nat, roles: Roles, gap_masks: Nat) -> Nat:
+  match roles:
+    case NeedBoth{}: Nat.mul(placements(columns), gap_masks)
+    case NeedSolid{near}: available(near, columns)
+    case NeedGap{near}: Nat.mul(available(near, columns), gap_masks)
+    case Complete{}: 1n
+    case Rejected{}: 0n

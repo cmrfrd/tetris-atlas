@@ -80,3 +80,26 @@ law codec_cap_gap_suffix_lower_step_exact:
   {Gap.suffix_count(0n, 1n+lower, need, seen) ==
     Nat.add(Gap.suffix_count(0n, lower, Gap.after_hole(need), seen),
       Gap.suffix_count(0n, lower, need, seen)) : Nat}
+
+def completed_columns(roles: Gap.Roles) -> Nat:
+  match roles:
+    case Gap.Complete{}: 1n
+    case _: 0n
+
+# Guarantees: with no columns left the pattern is counted only when both labelled columns were placed.
+# Why it matters: the column counter gives the exact terminal count.
+law codec_cap_gap_columns_terminal:
+  for +roles: Gap.Roles
+  for +weight: Nat
+  {Gap.column_count(0n, roles, weight) == completed_columns(roles) : Nat}
+
+# Guarantees: splitting on an empty, solid, or gapped next column preserves exact count with the gapped multiplicity.
+# Why it matters: the same role state can supply full-column factors for the prefix counter.
+law codec_cap_gap_columns_step:
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +weight: Nat
+  {Gap.column_count(1n+columns, roles, weight) ==
+    Nat.add(Nat.add(Gap.column_count(columns, Gap.solid_column(roles), weight),
+      Nat.mul(Gap.column_count(columns, Gap.gap_column(roles), weight), weight)),
+      Gap.column_count(columns, Gap.empty_column(roles), weight)) : Nat}

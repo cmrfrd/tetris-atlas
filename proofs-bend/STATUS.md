@@ -163,6 +163,15 @@ cover the capped-history premise.
    row check passed when isolated. The independent kernel still
    requires Lean 4.34.0.
 
+6. Count complete-column suffixes by the two roles still needed and
+   whether the next column borders an already selected role. The
+   checked terminal and empty, solid, and gapped branch equation
+   applies to every state and every gapped-column multiplicity.
+   This supplies the complete-column part of the prefix counter
+   with no stored table. The focused check passed and retaining an
+   adjacency restriction across an empty column failed the branch law.
+   The suite hit the CPU limit in the unchanged unrestricted-row entry.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

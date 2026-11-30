@@ -254,6 +254,9 @@ holes. These count laws describe the pattern's size. For a partial
 column the counter also keeps a hole quota of at most two and a flag
 for a previous upper gap. Its two branch laws and terminal law pin
 the exact number of suffix completions for each of those states.
+A second count tracks which labelled columns remain to be placed
+and whether the next column is adjacent to the previous one.
+Its checked split weighs a gapped column by its hole-mask count.
 
 ### Shared zero-hole compiler
 
