@@ -47,6 +47,52 @@ def row_bits(columns: +List<U32>, +row: Nat) -> +List<Bool>:
 def row_observation(board: G.Board, +row: Nat) -> +List<Bool>:
   row_bits(columns(board), row)
 
+# Generic list-row recognizer: skip leading false cells, consume one true run,
+# then require that every remaining cell is false.
+def row_all_false(+bits: +List<Bool>) -> Bool:
+  match bits:
+    case Nil{}: True{}
+    case Con{head, tail}:
+      match head:
+        case False{}: row_all_false(tail)
+        case True{}: False{}
+
+def row_run_suffix(+bits: +List<Bool>) -> Bool:
+  match bits:
+    case Nil{}: True{}
+    case Con{head, tail}:
+      match head:
+        case False{}: row_all_false(tail)
+        case True{}: row_run_suffix(tail)
+
+def row_at_most_one_run(+bits: +List<Bool>) -> Bool:
+  match bits:
+    case Nil{}: True{}
+    case Con{head, tail}:
+      match head:
+        case False{}: row_at_most_one_run(tail)
+        case True{}: row_run_suffix(tail)
+
+def bool_append(+left: +List<Bool>, +right: +List<Bool>) -> +List<Bool>:
+  List.append(&2, Bool, left, right)
+
+def bool_zeros(+count: Nat) -> +List<Bool>:
+  match count:
+    case 0n: []
+    case 1n+p: Con{False{}, bool_zeros(p)}
+
+def row_zero_prefix(+count: Nat, +bits: +List<Bool>) -> +List<Bool>:
+  bool_append(bool_zeros(count), bits)
+
+def row_zero_suffix(+count: Nat, +bits: +List<Bool>) -> +List<Bool>:
+  List.append(&2, Bool, bits, bool_zeros(count))
+
+def row_take(+count: Nat, +bits: +List<Bool>) -> +List<Bool>:
+  match count bits:
+    case 0n _: []
+    case 1n+p Nil{}: []
+    case 1n+p Con{head, tail}: Con{head, row_take(p, tail)}
+
 def full_at(board: G.Board, +row: Nat) -> Bool:
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
   Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(

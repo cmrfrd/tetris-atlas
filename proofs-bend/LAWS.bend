@@ -1081,3 +1081,38 @@ law reflection_play:
   {Reflection.outcome(Game.play(Game.Turn{board, remaining, piece}, rotation, column)) ==
     Game.play(Reflection.turn(Game.Turn{board, remaining, piece}),
       Reflection.rotation(piece, rotation), Reflection.column(Placement.shape_width(Game.shape(piece, rotation)), column)) : Game.Outcome}
+
+# 08. Horizontal row-run support
+
+# Guarantees: on a four-cell sprite row, the list recognizer agrees with the four-lane predicate.
+# Why it matters: shifted sprite rows can be embedded in a board row with zero padding and clipping.
+law row_run_four_lane_agreement:
+  for +a: Bool
+  for +b: Bool
+  for +c: Bool
+  for +d: Bool
+  {Cells.row_at_most_one_run([a, b, c, d]) == Cells.contiguous_row4(a, b, c, d) : Bool}
+
+# Guarantees: adding any number of empty cells on the left preserves row contiguity.
+# Why it matters: a horizontal placement starts with zero columns before its sprite window.
+law row_run_zero_prefix:
+  for +bits: +List<Bool>
+  for +count: Nat
+  {Cells.row_at_most_one_run(Cells.row_zero_prefix(count, bits)) ==
+    Cells.row_at_most_one_run(bits) : Bool}
+
+# Guarantees: adding any number of empty cells on the right preserves row contiguity.
+# Why it matters: a sprite window may end before the board's right edge.
+law row_run_zero_suffix:
+  for +count: Nat
+  for +bits: +List<Bool>
+  {Cells.row_at_most_one_run(Cells.row_zero_suffix(count, bits)) ==
+    Cells.row_at_most_one_run(bits) : Bool}
+
+# Guarantees: taking a prefix of a row with at most one run retains at most one run.
+# Why it matters: right-edge placement clips the sprite window to the ten board columns.
+law row_run_right_truncation:
+  for +count: Nat
+  for +bits: +List<Bool>
+  for run: {Cells.row_at_most_one_run(bits) == True{} : Bool}
+  {Cells.row_at_most_one_run(Cells.row_take(count, bits)) == True{} : Bool}

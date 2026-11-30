@@ -18,6 +18,7 @@ import ./Proofs/Window.bend as Window
 import ./Proofs/Band.bend as Band
 import ./Proofs/Budget.bend as Budget
 import ./Proofs/Height.bend as Height
+import ./Proofs/RowRunLists.bend as RowRunLists
 import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
@@ -513,3 +514,17 @@ def Laws.reflection_draw(state, piece):
 
 def Laws.reflection_play(board, remaining, piece, rotation, column, valid):
   ReflectionGame.play(Game.Turn{board, remaining, piece}, rotation, column, valid)
+
+# 08. Horizontal row-run support
+
+def Laws.row_run_four_lane_agreement(a, b, c, d):
+  RowRunLists.four_lanes(a, b, c, d)
+
+def Laws.row_run_zero_prefix(bits, count):
+  RowRunLists.one_run_zero_prefix(bits, count)
+
+def Laws.row_run_zero_suffix(count, bits):
+  RowRunLists.one_run_zero_suffix(count, bits)
+
+def Laws.row_run_right_truncation(count, bits, run):
+  RowRunLists.one_run_take(count, bits, run)

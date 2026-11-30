@@ -327,6 +327,13 @@ cover the capped-history premise.
     support. The law covers arbitrary natural shifts and row indices.
     The four-lane observation still needs its board embedding.
 
+26. Define row contiguity on lists and check its agreement with the
+    four-lane sprite test. Adding empty cells on either end preserves
+    the predicate exactly. Taking a prefix preserves an existing run
+    bound. The implementation builds right padding in a single append.
+    Independent statement review confirmed the truncation premise.
+    These laws support the actual ten-column placement proof.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

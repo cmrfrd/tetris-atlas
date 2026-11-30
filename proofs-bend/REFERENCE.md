@@ -57,6 +57,11 @@ through any vertical shift and any natural row index. The proof
 reads all four lanes at the same original row and uses the shared
 packed-cell mask outside rows 28–31.
 
+The horizontal row laws use `Cells.row_at_most_one_run` for lists.
+On four bits it agrees with the sprite predicate. Empty margins on
+either side leave it unchanged, and keeping only a prefix preserves
+a row with at most one occupied run.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state
