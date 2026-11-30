@@ -598,8 +598,10 @@ from exact canonical numeric suffix counts against the residual
 automaton. Its leaf agreement follows from the shared native cursor.
 The same module verifies the actual zero counts of rejected
 subtrees and exact canonical counts for the last four unread bits.
-Longer live row-sweep counts and residual catalog correspondence
-remain to be discharged.
+The [unrestricted arithmetic laws](Proofs/CodecFreeArithmeticLaws.bend)
+verify that the wide and scalar calculations agree through the complete
+unrestricted scan at symbolic radix factors. Longer live row-sweep
+correspondence with the labelled residual language remains open.
 
 ### Shared zero-hole compiler
 

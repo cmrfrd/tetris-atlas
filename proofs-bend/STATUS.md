@@ -792,6 +792,15 @@ cover the capped-history premise.
     mean retired instructions by under 0.003%. Spaced-workload peak
     RSS increased by 16 KiB and nearby-workload peak RSS held steady.
 
+74. Verify that changing numeric representation preserves the
+    unrestricted row transfer. A value-preserving lift, addition
+    and scale commute with the actual residue convolution, the
+    leading-empty state, the whole row scan and the final lane read.
+    The proof specializes to the codec's wide arithmetic at arbitrary
+    split radix factors. The direct closed native instance reaches
+    the checker's normalization limit. This compares numeric
+    backends. Residual-language count correspondence remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
