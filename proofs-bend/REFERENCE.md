@@ -559,6 +559,14 @@ the native mask-and-descent position for every index at those depths.
 They also check that the allocator builds a perfect tree of the
 requested depth and the runtime size returns the model's width.
 
+The [native read-after-write laws](Proofs/CodecArrayUpdateLaws.bend)
+describe `Array.set` and the production histogram deposit at any
+read and write addresses. They check both native reads, preserve
+table width, and reduce the value change to whether the two
+masked routes select the same leaf. The proof uses an immutable
+tree view of the array. Production reads and writes reuse their
+existing affine array operations.
+
 The merge counter tracks the inclusive first and last occupied
 addresses of each hash layer. It scans that interval in ascending
 order. The [occupied-span laws](Proofs/CodecRoofSpanLaws.bend) check

@@ -1790,6 +1790,23 @@ cover the capped-history premise.
      passed. Native fixtures and benchmarks are recorded in
      `artifacts/codec/roof-prefix/`.
 
+108. Prove exact observations before and after native array writes.
+     The actual `Array.set` replaces exactly the selected leaf.
+     The actual histogram deposit applies its combine function at
+     that leaf. Reads of other leaves retain their previous values
+     and both writes preserve the runtime array width. The laws
+     cover arbitrary native addresses, including indices that
+     alias under the array mask. The proof builds a reusable
+     immutable tree view while the runtime uses the affine array.
+     The logical position proof must still cover the full supported
+     merge depth before these laws can establish all-open extremes
+     for every constructed layer.
+
+     All 105 ordinary Bend checks and both negative controls
+     passed. A scratch mutation that reversed the value rule for
+     matching and distinct leaves failed the pointwise proof.
+     Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
