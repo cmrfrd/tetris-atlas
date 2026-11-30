@@ -147,3 +147,13 @@ law codec_counted_two_cap_unreachable:
   for +end: G.State
   for history: H.GameHistory(records, G.init(), end)
   {Caps.counted_member(pattern, S.state_board(end)) == False{} : Bool}
+
+
+# Guarantees: no successful history reaches the same isolated ceiling geometry when the caps have one hole each and the other cap's hole is strictly lower.
+# Why it matters: the backward closure also rules out a family disjoint from the solid-cap pattern by its cap masks.
+law codec_split_two_cap_unreachable:
+  for +pattern: Caps.Pattern
+  for +records: +List<H.PlayRecord>
+  for +end: G.State
+  for history: H.GameHistory(records, G.init(), end)
+  {Caps.split_member(pattern, S.state_board(end)) == False{} : Bool}

@@ -1,5 +1,7 @@
 import Base
 import ../Tetris/CodecReachability.bend as Reach
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/Equality.bend as E
 import ../Tetris/Game.bend as G
 import ../Tetris/InverseGrid.bend as Grid
@@ -514,4 +516,30 @@ def wrong_highest_hole_or_odd_height_is_rejected() ->
   {Caps.counted_member(Caps.Pattern{0n, 0n, 1n, False{}}, Fixture.full_target()) == False{} : Bool} &
   {Caps.counted_member(Caps.Pattern{0n, 0n, 2n, False{}},
     G.Board{1048575, 0, 786429, 0, 1, 0, 0, 0, 0, 0}) == False{} : Bool}:
+  ({==}, {==})
+
+
+def Laws.codec_split_two_cap_unreachable(pattern, records, end, history):
+  Caps.split_outside(pattern, S.state_board(end),
+    Laws.codec_two_cap_geometry_unreachable(pattern, records, end, history))
+
+def split_right_gap() -> G.Board:
+  G.Board{1048573, 0, 786431, 0, 3, 3, 0, 0, 0, 0}
+
+def split_left_gap() -> G.Board:
+  G.Board{0, 0, 0, 0, 3, 3, 0, 983039, 0, 1048574}
+
+def split_caps_control() ->
+  {Caps.split_member(Caps.Pattern{0n, 0n, 2n, False{}}, split_right_gap()) == True{} : Bool} &
+  {Caps.split_member(Caps.Pattern{7n, 0n, 0n, True{}}, split_left_gap()) == True{} : Bool}:
+  ({==}, {==})
+
+def split_caps_structural() ->
+  {Catalog.accepts_stats(10n, 2n, Catalog.measure(Cells.columns(split_right_gap()))) == True{} : Bool} &
+  {Catalog.accepts_stats(10n, 2n, Catalog.measure(Cells.columns(split_left_gap()))) == True{} : Bool}:
+  ({==}, {==})
+
+def split_caps_wrong_role_or_solid_rejected() ->
+  {Caps.split_member(Caps.Pattern{0n, 0n, 2n, True{}}, split_right_gap()) == False{} : Bool} &
+  {Caps.split_member(Caps.Pattern{0n, 0n, 2n, False{}}, Fixture.full_target_o_lift()) == False{} : Bool}:
   ({==}, {==})

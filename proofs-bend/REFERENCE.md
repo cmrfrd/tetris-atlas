@@ -473,6 +473,14 @@ adds the solid cap, exactly two holes in the gapped cap, and the ordinary
 solidity, parity and empty-column tests. Empty is outside every fixed
 pattern, and `codec_counted_two_cap_unreachable` applies the history
 induction to the counted subclass for every pattern.
+`codec_split_two_cap_unreachable` applies the same induction when
+the lower hole belongs to the other cap. The highest hole still
+fixes one role and the other cap stays filled at that row. Each cap
+has one hole, the ordinary constraints stay the same, and the two
+caps together cover every row. The same choices of labelled cap
+positions, lower hole and ordinary heights give the same bucket
+sizes by a direct counting argument. The split-hole pattern has
+no runtime filter yet.
 
 At a whole-column boundary, the [cap-role laws](Proofs/CodecCapGapLaws.bend)
 factor a larger candidate weight into the number of remaining labelled

@@ -562,6 +562,20 @@ cover the capped-history premise.
     negative controls passed, along with both native formats and
     the reduced-board prefix checks.
 
+52. Extend the backward-closure exclusion to two caps with one
+    hole each. The higher hole fixes the first role and the lower
+    hole moves to the other cap. A checked history law rules out
+    all such boards from empty. Both orientations pass the
+    board-predicate and structural controls, and the controls
+    reject a reversed role and the old solid-cap witness.
+    For a fixed highest hole, the same counts of separated
+    labelled positions, lower-hole choices and ordinary height
+    words give the same candidate total as the original family.
+    The combined projection is 0.120154% of the raw 10×20 two-hole
+    key, still 54 fixed-width bits. The split-hole prefix counts
+    and codec integration remain open. All 39 ordinary entries
+    and both negative controls passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
