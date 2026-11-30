@@ -598,6 +598,26 @@ law successful_draw_row_19_gap_implies_zero_lines:
   for gap: {Cells.row_at_most_one_run(Cells.row_observation(State.state_board(next), 19n)) == False{} : Bool}
   {lines == 0n : Nat}
 
+# Guarantees: an exact row-19 pattern with two true cells separated by at least one false cell rules out positive clears.
+# Why it matters: the structural gap shape can feed the accepted-transition consequence without a family predicate.
+law successful_draw_row_19_two_cell_gap_implies_zero_lines:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for +prefix: Nat
+  for +gap: Nat
+  for +suffix: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for +normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  for row_shape: {Cells.row_observation(State.state_board(next), 19n) ==
+    Cells.row_zero_prefix(prefix, Con{True{}, Cells.row_zero_prefix(1n+gap,
+      Con{True{}, Cells.bool_zeros(suffix)})}) : +List<Bool>}
+  {lines == 0n : Nat}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.
@@ -1191,6 +1211,15 @@ law row_run_zero_prefix:
   for +count: Nat
   {Cells.row_at_most_one_run(Cells.row_zero_prefix(count, bits)) ==
     Cells.row_at_most_one_run(bits) : Bool}
+
+# Guarantees: two true cells separated by at least one false cell cannot form a single run, regardless of zero margins.
+# Why it matters: row-shape exclusions can use an exact symbolic prefix, gap and suffix.
+law row_two_cell_gap_not_contiguous:
+  for +prefix: Nat
+  for +gap: Nat
+  for +suffix: Nat
+  {Cells.row_at_most_one_run(Cells.row_zero_prefix(prefix,
+    Con{True{}, Cells.row_zero_prefix(1n+gap, Con{True{}, Cells.bool_zeros(suffix)})})) == False{} : Bool}
 
 # Guarantees: adding any number of empty cells on the right preserves row contiguity.
 # Why it matters: a sprite window may end before the board's right edge.

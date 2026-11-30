@@ -397,6 +397,14 @@ cover the capped-history premise.
     including prefixes with too many holes. All candidate bucket
     totals are unchanged.
 
+35. Prove that two occupied cells separated by at least one zero
+    break horizontal contiguity. The reusable list lemma allows
+    arbitrary trailing bits. Its public transition law applies to
+    exactly two cells with zero margins beside them. When row 19 of
+    an exact accepted successor has this pattern, the drop cleared
+    zero lines. Independent review confirmed the exact row shape
+    and accepted replay premises.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

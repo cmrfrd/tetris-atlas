@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
+import ./Tetris/Cells.bend as Cells
 import ./Proofs/Bag.bend as Bag
 import ./Proofs/Clearing.bend as Clearing
 import ./Proofs/Loss.bend as Loss
@@ -276,6 +277,11 @@ def Laws.successful_draw_row_19_gap_implies_zero_lines(parent, piece, rotation, 
   OverflowAttribution.successful_draw_row_19_gap_implies_zero_lines(parent, piece, rotation,
     column, next, lines, live, normalized, accepted, gap)
 
+def Laws.successful_draw_row_19_two_cell_gap_implies_zero_lines(parent, piece, rotation, column,
+  next, lines, prefix, gap, suffix, live, normalized, accepted, row_shape):
+  OverflowAttribution.successful_draw_two_cell_gap_implies_zero_lines(parent, piece, rotation,
+    column, next, lines, prefix, gap, suffix, live, normalized, accepted, row_shape)
+
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
 
@@ -548,6 +554,9 @@ def Laws.row_run_four_lane_agreement(a, b, c, d):
 
 def Laws.row_run_zero_prefix(bits, count):
   RowRunLists.one_run_zero_prefix(bits, count)
+
+def Laws.row_two_cell_gap_not_contiguous(prefix, gap, suffix):
+  RowRunLists.row_two_cell_gap_not_contiguous(prefix, gap, Cells.bool_zeros(suffix))
 
 def Laws.row_run_zero_suffix(count, bits):
   RowRunLists.one_run_zero_suffix(count, bits)

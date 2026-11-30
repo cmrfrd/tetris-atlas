@@ -83,6 +83,11 @@ with the positive-clear sprite attribution. The converse obstruction
 `successful_draw_row_19_gap_implies_zero_lines` forces zero cleared
 lines whenever the actual successor has a gap between occupied runs
 in row 19.
+The exact-pattern laws `row_two_cell_gap_not_contiguous` and
+`successful_draw_row_19_two_cell_gap_implies_zero_lines` accept
+two true cells separated by one or more false cells, with arbitrary
+empty margins. The transition law takes equality with row 19 of the
+actual successor as a premise.
 
 ## The mathematical process
 

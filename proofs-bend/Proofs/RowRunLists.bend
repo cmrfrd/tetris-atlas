@@ -304,6 +304,25 @@ def one_run_zero_prefix(+bits: +List<Bool>, +count: Nat) ->
     case 0n: {==}
     case 1n+p: one_run_zero_prefix(bits, p)
 
+def all_false_zero_prefix_then_true(+count: Nat, +tail: +List<Bool>) ->
+  {C.row_all_false(C.row_zero_prefix(count, Con{True{}, tail})) == False{} : Bool}:
+  match count:
+    case 0n: {==}
+    case 1n+p: all_false_zero_prefix_then_true(p, tail)
+
+def row_two_cell_gap_not_contiguous(+prefix: Nat, +gap: Nat, +tail: +List<Bool>) ->
+  {C.row_at_most_one_run(C.row_zero_prefix(prefix,
+    Con{True{}, C.row_zero_prefix(1n+gap, Con{True{}, tail})})) == False{} : Bool}:
+  +core = all_false_zero_prefix_then_true(gap, tail)
+  +margin = one_run_zero_prefix(
+    Con{True{}, C.row_zero_prefix(1n+gap, Con{True{}, tail})}, prefix)
+  Equal.trans(Bool,
+    C.row_at_most_one_run(C.row_zero_prefix(prefix,
+      Con{True{}, C.row_zero_prefix(1n+gap, Con{True{}, tail})})),
+    C.row_at_most_one_run(
+      Con{True{}, C.row_zero_prefix(1n+gap, Con{True{}, tail})}),
+    False{}, margin, core)
+
 def one_run_zero_suffix(+count: Nat, +bits: +List<Bool>) ->
   {C.row_at_most_one_run(C.row_zero_suffix(count, bits)) == C.row_at_most_one_run(bits) : Bool}:
   match count:

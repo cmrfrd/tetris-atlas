@@ -215,3 +215,25 @@ def successful_draw_row_19_gap_implies_zero_lines(+parent: G.State, +piece: G.Pi
         A.false_true(Equal.trans(Bool, False{},
           C.row_at_most_one_run(C.row_observation(State.state_board(next), 19n)),
           True{}, opposite, contiguous)))
+
+def successful_draw_two_cell_gap_implies_zero_lines(+parent: G.State, +piece: G.Piece,
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  +prefix: Nat, +gap: Nat, +suffix: Nat,
+  live: {G.is_lost(State.state_board(parent)) == False{} : Bool},
+  +normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome},
+  row_shape: {C.row_observation(State.state_board(next), 19n) == C.row_zero_prefix(prefix,
+    Con{True{}, C.row_zero_prefix(1n+gap, Con{True{}, C.bool_zeros(suffix)})}) : +List<Bool>}) ->
+  {lines == 0n : Nat}:
+  +observed = Equal.cong(+List<Bool>, Bool, bits => C.row_at_most_one_run(bits),
+    C.row_observation(State.state_board(next), 19n),
+    C.row_zero_prefix(prefix, Con{True{}, C.row_zero_prefix(1n+gap,
+      Con{True{}, C.bool_zeros(suffix)})}), row_shape)
+  +pattern_false = RowRunLists.row_two_cell_gap_not_contiguous(prefix, gap, C.bool_zeros(suffix))
+  +gap_false = Equal.trans(Bool,
+    C.row_at_most_one_run(C.row_observation(State.state_board(next), 19n)),
+    C.row_at_most_one_run(C.row_zero_prefix(prefix, Con{True{}, C.row_zero_prefix(1n+gap,
+      Con{True{}, C.bool_zeros(suffix)})})),
+    False{}, observed, pattern_false)
+  successful_draw_row_19_gap_implies_zero_lines(parent, piece, rotation, column, next, lines,
+    live, normalized, accepted, gap_false)
