@@ -14,13 +14,6 @@ lto = "fat"
 codegen-units = 1
 opt-level = 3
 
-# Optimize the codec's native table generator, including in development builds.
-[profile.dev.package.tetris-codec]
-opt-level = 3
-
-[profile.release.package.tetris-codec]
-opt-level = 3
-
 [workspace.dependencies]
 # Internal crates
 tetris-macros = { path = "crates/tetris-macros" }

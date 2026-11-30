@@ -207,8 +207,6 @@ Deleting Cargo's build outputs removes the cache; it is not stored in the reposi
 Unregistered configurations can still take a long time in const evaluation and emit progress
 warnings. Add frequently used configurations to the crate's native generation set when needed.
 The set is bounded: generating every possible parameter combination is not practical.
-Two package-specific Cargo profile overrides optimize the native generator in development and
-release builds. Graph and cache logic stays in the codec crate.
 
 ### Runtime queries
 
