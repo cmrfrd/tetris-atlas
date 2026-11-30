@@ -76,19 +76,21 @@ def Laws.codec_roof_shift_holes_bounded(bins,limit,extra,flip,cap,prior):
       bounded_shift_head(Nat.is_le(new,cap),flip,new,Nat.add(limit,extra),even,odd,Weights.shift(rest,extra,flip,cap),
         A.add_right(holes,limit,extra,small),Laws.codec_roof_shift_holes_bounded(rest,limit,extra,flip,cap,tail))
 
-def bounded_merge_head(order: Cmp,+limit: Nat,+base: Nat,+a: Nat,+b: Nat,
+def bounded_merge_head(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,order: Cmp,+limit: Nat,+base: Nat,+a: Nat,+b: Nat,
   +even: Digits.Number,+odd: Digits.Number,+other_even: Digits.Number,+other_odd: Digits.Number,
   +less: +List<Weights.Bin>,+both: +List<Weights.Bin>,+greater: +List<Weights.Bin>,
   a_ok: {Nat.is_le(a,limit) == True{} : Bool}, b_ok: {Nat.is_le(b,limit) == True{} : Bool},
   less_ok: Laws.HolesAtMost(limit,less), both_ok: Laws.HolesAtMost(limit,both), greater_ok: Laws.HolesAtMost(limit,greater)) ->
-  Laws.HolesAtMost(limit,Weights.merge_head(order,base,a,Weights.Bin{a,even,odd},Weights.Bin{b,other_even,other_odd},
+  Laws.HolesAtMost(limit,Weights.merge_head_with(~each,order,base,a,Weights.Bin{a,even,odd},Weights.Bin{b,other_even,other_odd},
     _ => less,_ => both,_ => greater)):
   match order:
     case LT{}: (a_ok,less_ok)
     case EQ{}: (a_ok,both_ok)
     case GT{}: (b_ok,greater_ok)
 
-def Laws.codec_roof_merge_holes_bounded(left,right,limit,base,left_ok,right_ok):
+def merge_bound(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,+left: +List<Weights.Bin>,+right: +List<Weights.Bin>,+limit: Nat,+base: Nat,
+  +left_ok: Laws.HolesAtMost(limit,left), +right_ok: Laws.HolesAtMost(limit,right)) ->
+  Laws.HolesAtMost(limit,Weights.merge_with(~each,left,right,base)):
   match left right:
     case Nil{} Nil{}: Unit{}
     case Nil{} Con{_,_}: right_ok
@@ -96,7 +98,13 @@ def Laws.codec_roof_merge_holes_bounded(left,right,limit,base,left_ok,right_ok):
     case Con{Weights.Bin{+a,+even,+odd},+rest} Con{Weights.Bin{+b,+other_even,+other_odd},+tail}:
       (+a_ok,+left_tail) = left_ok
       (+b_ok,+right_tail) = right_ok
-      bounded_merge_head(Nat.cmp(a,b),limit,base,a,b,even,odd,other_even,other_odd,
-        Weights.merge_at(rest,right,base),Weights.merge_at(rest,tail,base),Weights.merge_at(left,tail,base),
-        a_ok,b_ok,Laws.codec_roof_merge_holes_bounded(rest,right,limit,base,left_tail,right_ok),
-        Laws.codec_roof_merge_holes_bounded(rest,tail,limit,base,left_tail,right_tail),Laws.codec_roof_merge_holes_bounded(left,tail,limit,base,left_ok,right_tail))
+      bounded_merge_head(~each,Nat.cmp(a,b),limit,base,a,b,even,odd,other_even,other_odd,
+        Weights.merge_with(~each,rest,right,base),Weights.merge_with(~each,rest,tail,base),Weights.merge_with(~each,left,tail,base),
+        a_ok,b_ok,merge_bound(~each,rest,right,limit,base,left_tail,right_ok),
+        merge_bound(~each,rest,tail,limit,base,left_tail,right_tail),merge_bound(~each,left,tail,limit,base,left_ok,right_tail))
+
+def Laws.codec_roof_merge_holes_bounded(left,right,limit,base,left_ok,right_ok):
+  merge_bound(~Digits.add_at, left, right, limit, base, left_ok, right_ok)
+
+def Laws.codec_roof_native_merge_holes_bounded(left,right,limit,left_ok,right_ok):
+  merge_bound(~Weights.native_add, left, right, limit, 0n, left_ok, right_ok)

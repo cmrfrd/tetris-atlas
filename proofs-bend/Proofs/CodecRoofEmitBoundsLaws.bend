@@ -53,3 +53,13 @@ law codec_roof_merge_holes_bounded:
   for +left_ok: HolesAtMost(limit,left)
   for +right_ok: HolesAtMost(limit,right)
   HolesAtMost(limit,Weights.merge_at(left,right,base))
+
+# Guarantees: the production coefficient join preserves a common bound on both inputs' hole labels.
+# Why it matters: the actual hash layer can merge histories without enlarging the geometric support.
+law codec_roof_native_merge_holes_bounded:
+  for +left: +List<Weights.Bin>
+  for +right: +List<Weights.Bin>
+  for +limit: Nat
+  for left_ok: HolesAtMost(limit,left)
+  for right_ok: HolesAtMost(limit,right)
+  HolesAtMost(limit,Weights.add(left,right))

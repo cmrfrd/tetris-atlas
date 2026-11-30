@@ -622,10 +622,18 @@ from the cap and an input geometric bound. The [term readout laws](Proofs/CodecR
 recover the actual closed spectrum as the ordered hole and parity
 pairs and check that the admitted read indices route to those same
 bins. The prefix-derived schedule has at most ten stages, and
-grouping preserves a hole bound on each original byte. The layer
-recurrence must still supply the whole-table bound throughout the
-run and identify its weighted transfers with the reference board
-count.
+grouping preserves a hole bound on each original byte.
+The [insertion effect](Proofs/CodecRoofInsertEffectLaws.bend) gives
+the exact address, old value and replacement of every successful
+probe. The [pointwise array laws](Proofs/CodecArrayAllLaws.bend)
+use that read and write to pass predicates between arrays and their
+leaves. The [layer support laws](Proofs/CodecRoofLayerSupportLaws.bend)
+use them for the common hole bound on every occupied slot. The
+bound starts at zero in the seed, survives actual coefficient
+merges, and grows by at most seven at a column transfer. A shift
+with a total bound of 70 admits every terminal address. The layer
+recurrence must carry the bound throughout the schedule and relate
+its weighted transfers to the reference board count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

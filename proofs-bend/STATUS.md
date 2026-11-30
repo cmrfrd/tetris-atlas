@@ -2058,6 +2058,45 @@ cover the capped-history premise.
      with the default environment under the same caps. Both negative
      controls passed. Receipts are in `artifacts/codec/roof-prefix/`.
 
+118. Verify the native insertion effect and layer hole support.
+     Each successful probe yields one in-range address, its
+     exact prior value, the open or matching-key condition,
+     and equality to one update with the actual replacement
+     spectrum. Generic pointwise array laws carry predicates
+     through native reads and writes. The fresh and seeded
+     layers have bounded hole labels, and the actual native
+     offer preserves the bound. An intermediate column transfer
+     advances it by at most seven, and the same shift fits the
+     terminal histogram when the total bound is at most 70.
+
+     The geometry merge now shares its traversal across native
+     and symbolic digit addition. This lets Bend check label
+     support using native addition without expanding the fixed
+     radix. Numeric mass at that radix remains open. The native
+     fixtures matched the prior build, including the six-column
+     count, 1,393,686 transitions and peak table sizes. The
+     A/B/B/A trial used 1.49 s CPU on both baseline runs and
+     1.48–1.51 s on the candidate, with about 262 MiB RSS in
+     both builds. A separate short-circuit terminal candidate
+     matched the same receipts and showed no clear speed gain
+     at six fixed columns. The three-column comparison hit its
+     CPU cap before all paired runs, so the candidate was left
+     out.
+
+     All 119 ordinary entries passed. The default run reached the
+     10-second CPU limit at the upper-counter proof. The remaining
+     entries passed with concurrent JIT disabled and the aggregate
+     example passed with the default environment, under the original
+     caps. The proof index and both negative controls passed. A
+     changed native write address was rejected by the existing span
+     law before checking the new edit proof.
+
+     A scratch proof lifts the support bound through a complete
+     actual native grouped scan, assuming each input byte costs
+     at most seven holes. The scheduler induction remains open.
+     The scratch path is in
+     `artifacts/codec/roof-prefix/current-stage-support.txt`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
