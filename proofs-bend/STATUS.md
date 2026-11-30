@@ -1945,6 +1945,28 @@ cover the capped-history premise.
      open. The scratch path is recorded in
      `artifacts/codec/roof-prefix/current-layer-ready.txt`.
 
+114. Verify that grouped transfer preserves a destination layer.
+     Fresh and seeded layers establish the same invariant. It
+     includes the array shape, span endpoints and every outside
+     read. The proof follows empty coefficients, occupied
+     probes, individual bytes, blocked and admitted groups,
+     native slot traversal, and budget cutoffs. When a scan
+     yields another layer, that layer satisfies the invariant.
+     The running histogram case has no layer to certify.
+
+     Coefficient addition is now a compile-time template in
+     the scan, instantiated by production with `Weights.add`.
+     The checker rejected a mutant that discarded the destination
+     span in the empty-coefficient branch. Native collision,
+     cutoff and exact-count fixtures matched. Six-fixed-column
+     paired runs retained the same count, fuel and peak sizes
+     at 1.52–1.53 s CPU before and 1.53 s after, with identical
+     peak footprint and overlapping retired instruction counts.
+     All 110 ordinary checks and both negative controls passed.
+     The aggregate examples passed in isolation after hitting
+     the suite's 10 s CPU cap. Receipts are in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

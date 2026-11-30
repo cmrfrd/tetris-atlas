@@ -108,15 +108,18 @@ def replace_weights(at: U32, slots: Array<Slot>, used: Nat, bins_elsewhere: Nat,
   +total = Nat.add(bins_elsewhere, size)
   save(Nat.is_le(total, bin_limit), at, slots, Size{used, total}, span, Used{key, merged, size})
 
+def CoefficientJoin() -> Type:
+  +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>
+
 # Only equality of the complete geometry key authorizes a coefficient merge.
-def try_equal(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, equal: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, bin_limit: Nat,
+def try_equal(~join: CoefficientJoin(), equal: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, bin_limit: Nat,
   +previous: +List<Weights.Bin>, former_size: Nat, key: Key, weights: +List<Weights.Bin>, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match equal sizes:
     case True{} Size{used, bins}:
       replace_weights(at, slots, used, Nat.sub(bins, former_size), bin_limit, key, join(previous, weights), span)
     case False{} _: next(Layer{slots, sizes, span})
 
-def insert_at(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, +at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<Weights.Bin>, sizes: Sizes,
+def insert_at(~join: CoefficientJoin(), +at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<Weights.Bin>, sizes: Sizes,
   prior: Array<Slot> & Slot, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match sizes prior:
     case Size{used, bins} Tuple{slots, Open{}}: place(slots, at, used, bins, limit, bin_limit, key, weights, span)
@@ -131,7 +134,7 @@ def next_slot(plan: Layout, at: U32) -> U32:
   Layout{_, _, _, _, mask} = plan
   U32.and(U32.add(at, 1), mask)
 
-def insert_with(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
+def insert_with(~join: CoefficientJoin(), left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   match left plan layer:
     case 0n _ _: None{}
     case 1n+k Layout{_, _, limit, bin_limit, _} Layer{slots, sizes, span}:
@@ -141,8 +144,12 @@ def insert_with(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights
 def insert(left: Nat, +at: U32, +plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   insert_with(~Weights.add,left,at,plan,key,weights,layer)
 
+def offer_with(~join: CoefficientJoin(),
+  +plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
+  insert_with(~join,128n,seed_slot(plan,key),plan,key,weights,layer)
+
 def offer(+plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
-  insert(128n, seed_slot(plan, key), plan, key, weights, layer)
+  offer_with(~Weights.add,plan,key,weights,layer)
 
 type Target is Type:
   More{layer: Layer}
@@ -166,35 +173,39 @@ def terminal(accept: Bool, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, cap:
     case False{}: histogram
     case True{}: Weights.emit(Weights.shift(bins, holes, odd, cap), histogram)
 
-def offer_shifted(bins: +List<Weights.Bin>, remaining: Nat, plan: Layout, key: Key, layer: Layer) -> Metered:
+def offer_shifted_with(~join: CoefficientJoin(),
+  bins: +List<Weights.Bin>, remaining: Nat, plan: Layout, key: Key, layer: Layer) -> Metered:
   match bins:
     case Nil{}: Running{remaining, More{layer}}
     case Con{_, _}:
       Layer{slots, +sizes, span} = layer
-      placed(remaining, sizes, offer(plan, key, bins, Layer{slots, sizes, span}))
+      placed(remaining, sizes, offer_with(~join,plan, key, bins, Layer{slots, sizes, span}))
 
-def emit(target: Target, step: ScanStep, key: Key, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, remaining: Nat) -> Metered:
+def emit_with(~join: CoefficientJoin(),
+  target: Target, step: ScanStep, key: Key, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, remaining: Nat) -> Metered:
   match target step:
     case More{layer} Step{plan, _, cap, _}:
-      offer_shifted(Weights.shift(bins, holes, odd, cap), remaining, plan, key, layer)
+      offer_shifted_with(~join,Weights.shift(bins, holes, odd, cap), remaining, plan, key, layer)
     case Last{histogram} Step{_, _, +cap, border}:
       Running{remaining, Last{terminal(Upper.terminal(cursor(key), cap, border), bins, holes, odd, cap, histogram)}}
 
-def advance(~project: Upper.Cursor -> Key, step: ScanStep, before: Upper.Cursor, column: U32, +byte: Upper.Byte, bins: +List<Weights.Bin>, remaining: Nat, target: Target) -> Metered:
+def advance_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, step: ScanStep, before: Upper.Cursor, column: U32, +byte: Upper.Byte, bins: +List<Weights.Bin>, remaining: Nat, target: Target) -> Metered:
   Upper.Byte{_, holes, cells} = byte
-  emit(target, step, project(Upper.with_column(before, column, byte)), bins, holes, Nat.is_eq(Nat.mod(cells, 2n), 1n), remaining)
+  emit_with(~join,target, step, project(Upper.with_column(before, column, byte)), bins, holes, Nat.is_eq(Nat.mod(cells, 2n), 1n), remaining)
 
 def depleted(target: Target) -> Metered:
   match target:
     case More{Layer{_, used, _}}: FuelOut{used}
     case Last{_}: FuelOut{Size{0n, 0n}}
 
-def expand_bytes(~project: Upper.Cursor -> Key, raws: +List<Upper.Byte>, +step: ScanStep, +before: Upper.Cursor, +column: U32,
+def expand_bytes_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, raws: +List<Upper.Byte>, +step: ScanStep, +before: Upper.Cursor, +column: U32,
   +bins: +List<Weights.Bin>, state: Metered) -> Metered:
   match raws state:
     case Nil{} _: state
     case Con{byte,rest} Running{1n+k,target}:
-      expand_bytes(~project, rest,step,before,column,bins,advance(~project, step,before,column,byte,bins,k,target))
+      expand_bytes_with(~join,~project, rest,step,before,column,bins,advance_with(~join,~project, step,before,column,byte,bins,k,target))
     case _ Running{0n,target}: depleted(target)
     case _ _: state
 
@@ -203,48 +214,67 @@ def skip(fits: Bool, remaining: Nat, charge: Nat, target: Target) -> Metered:
     case False{}: depleted(target)
     case True{}: Running{Nat.sub(remaining,charge),target}
 
-def check_choice(~project: Upper.Cursor -> Key, blocked: Bool, +choice: Groups.Choice, step: ScanStep, before: Upper.Cursor, bins: +List<Weights.Bin>,
+def check_choice_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, blocked: Bool, +choice: Groups.Choice, step: ScanStep, before: Upper.Cursor, bins: +List<Weights.Bin>,
   +remaining: Nat, target: Target) -> Metered:
   match blocked choice:
-    case False{} Groups.Choice{column,_,raws}: expand_bytes(~project, raws,step,before,column,bins,Running{remaining,target})
+    case False{} Groups.Choice{column,_,raws}: expand_bytes_with(~join,~project, raws,step,before,column,bins,Running{remaining,target})
     case True{} Groups.Choice{_,+count,_}: skip(Nat.is_le(count,remaining),remaining,count,target)
 
-def expand(~project: Upper.Cursor -> Key, options: +List<Groups.Choice>, +step: ScanStep, +cursor: Upper.Cursor, +bins: +List<Weights.Bin>, state: Metered) -> Metered:
+def expand_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, options: +List<Groups.Choice>, +step: ScanStep, +cursor: Upper.Cursor, +bins: +List<Weights.Bin>, state: Metered) -> Metered:
   match options step state:
     case Con{Groups.Choice{+column, count, raws}, rest} Step{_,shapes,_,_} Running{remaining,target}:
       +blocked = Frontier.possible(Upper.with_window(cursor,column),shapes)
-      expand(~project, rest,step,cursor,bins,check_choice(~project, blocked,Groups.Choice{column,count,raws},step,cursor,bins,remaining,target))
+      expand_with(~join,~project, rest,step,cursor,bins,check_choice_with(~join,~project, blocked,Groups.Choice{column,count,raws},step,cursor,bins,remaining,target))
     case _ _ _: state
 
-def from_slot(~project: Upper.Cursor -> Key, slot: Slot, options: +List<Groups.Choice>, step: ScanStep, state: Metered) -> Metered:
+def from_slot_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, slot: Slot, options: +List<Groups.Choice>, step: ScanStep, state: Metered) -> Metered:
   match slot:
     case Open{}: state
-    case Used{stored, bins, _}: expand(~project, options, step, cursor(stored), bins, state)
+    case Used{stored, bins, _}: expand_with(~join,~project, options, step, cursor(stored), bins, state)
 
-def traverse(~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
+def from_slot(~project: Upper.Cursor -> Key, slot: Slot, options: +List<Groups.Choice>, step: ScanStep, state: Metered) -> Metered:
+  from_slot_with(~Weights.add,~project,slot,options,step,state)
+
+def traverse_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
   match left state:
     case _ Full{_, _}: state
     case _ FuelOut{_}: state
     case 0n _:
       (_, item) = take
-      from_slot(~project, item, options, step, state)
+      from_slot_with(~join,~project, item, options, step, state)
     case 1n+k _:
       (slots, item) = take
       +next = U32.add(at, 1)
-      traverse(~project, k, next, options, step, from_slot(~project, item, options, step, state), Array.get(Slot, slots, next))
+      traverse_with(~join,~project, k, next, options, step, from_slot_with(~join,~project, item, options, step, state), Array.get(Slot, slots, next))
 
-def scan_span(~project: Upper.Cursor -> Key, span: Span, options: +List<Groups.Choice>, step: ScanStep, array: Array<Slot>, state: Metered) -> Metered:
+def scan_span_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, span: Span, options: +List<Groups.Choice>, step: ScanStep, array: Array<Slot>, state: Metered) -> Metered:
   match span:
     case NoneUsed{}: state
     case Covered{+first, last}:
       +at = U32.from_nat(first)
-      traverse(~project, Nat.sub(last, first), at, options, step, state, Array.get(Slot, array, at))
+      traverse_with(~join,~project, Nat.sub(last, first), at, options, step, state, Array.get(Slot, array, at))
+
+def scan_layer_with(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key, plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
+  source: Layer, remaining: Nat, target: Target) -> Metered:
+  Layer{array, _, span} = source
+  scan_span_with(~join,~project, span, Groups.choices(~Groups.representative, options),
+    Step{plan, shapes, cap, border}, array, Running{remaining, target})
+
+def traverse(~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
+  traverse_with(~Weights.add,~project,left,at,options,step,state,take)
+
+def scan_span(~project: Upper.Cursor -> Key, span: Span, options: +List<Groups.Choice>, step: ScanStep, array: Array<Slot>, state: Metered) -> Metered:
+  scan_span_with(~Weights.add,~project,span,options,step,array,state)
 
 def scan_layer(~project: Upper.Cursor -> Key, plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
   source: Layer, remaining: Nat, target: Target) -> Metered:
-  Layer{array, _, span} = source
-  scan_span(~project, span, Groups.choices(~Groups.representative, options),
-    Step{plan, shapes, cap, border}, array, Running{remaining, target})
+  scan_layer_with(~Weights.add,~project,plan,options,shapes,cap,border,source,remaining,target)
 
 def include(amount: Digits.Number, +index: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:

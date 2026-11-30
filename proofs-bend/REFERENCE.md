@@ -600,8 +600,13 @@ derive the leading and trailing open reads from this certificate
 and recover the actual interior sequence. They prove that
 `scan_layer`, including its grouped choices, agrees with scanning
 every slot in order. The equality covers the whole metered result,
-including fuel and table cutoffs. The complete layer-construction
-induction must still supply the invariant at each scan call.
+including fuel and table cutoffs. The [destination laws](Proofs/CodecRoofLayerLaws.bend)
+supply the complete invariant for fresh and seeded layers. They
+also prove that a grouped scan into a certified destination
+preserves the invariant when it returns a layer. The proof
+covers the production scan with coefficient addition as a
+compile-time template. Scheduler correspondence remains to be
+composed from these stage laws.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
