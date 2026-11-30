@@ -199,6 +199,15 @@ cover the capped-history premise.
    identical at 1,916,928 bytes. All 32 checks passed. The audit receipt is
    `artifacts/codec/exclusion-iterations/03/exhaustive.csv`.
 
+10. Prove the [general count-subtraction law](Proofs/CodecDifferenceLaws.bend)
+    for every prefix and arbitrary admission and exclusion predicates.
+    The admitted count partitions into retained and removed completions.
+    The removed count is the intersection with the admitted language.
+    Subtracting it gives the exact retained child weight for dense
+    ranking and selection. This law is stated for mathematical counts.
+    All 33 checks passed. Counting excluded but inadmissible boards
+    fails the partition proof.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

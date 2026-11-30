@@ -271,7 +271,10 @@ full-height scan. The encoder subtracts the number of excluded boards
 that precede the input. The decoder subtracts the excluded weight
 from each branch and returns to the structural decoder as soon as the
 current prefix has no exclusions. A prepared plan stores no board IDs
-or exclusion table. Other keys use the structural encoder and decoder.
+or exclusion table. The [set-difference law](Proofs/CodecDifferenceLaws.bend)
+proves the exact retained count at every prefix by subtracting the
+intersection of the admitted and excluded classes. Other keys use
+the structural encoder and decoder.
 Use the new module for the refined ID format and the original wide
 module for previously stored structural IDs.
 
