@@ -208,6 +208,15 @@ cover the capped-history premise.
     All 33 checks passed. Counting excluded but inadmissible boards
     fails the partition proof.
 
+11. Prove that a backward-closed pattern excluding the empty board
+    stays impossible along every finite successful Bend history.
+    The closure premise needs only live, normalized, packed parents
+    with valid bags. This handles impossible boards that have local
+    predecessors inside the same pattern. An independent reading of
+    the statement confirmed its conditional scope. A witness for
+    closure of a larger concrete family remains open. All 33 ordinary
+    checks and the existing negative controls passed.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

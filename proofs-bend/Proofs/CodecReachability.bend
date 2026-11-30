@@ -333,3 +333,32 @@ def Laws.codec_no_capped_parent_unreachable(cap, records, end, different, missin
 
 def Laws.codec_no_parent_unreachable(records, end, different, missing, history):
   exclude(20n, end, root_result(20n, True{}, records, end, {==}, history), different, missing)
+
+def outside(flag: Bool, impossible: {flag == True{} : Bool} -> Empty) -> {flag == False{} : Bool}:
+  match flag:
+    case False{}: {==}
+    case True{}: Empty.absurd({True{} == False{} : Bool}, impossible({==}))
+
+def outside_history(~excluded: G.Board -> Bool, ~closed: Laws.BackwardClosed(~excluded),
+  +records: +List<H.PlayRecord>, +start: G.State, +end: G.State,
+  +normalized: {G.full_rows(S.state_board(start)) == 0 : U32},
+  +live: {G.is_lost(S.state_board(start)) == False{} : Bool},
+  +bag: {U32.shrn(S.state_bag(start), 7n) == 0 : U32}, +packed: {O.packed(S.state_board(start)) == True{} : Bool},
+  outside_start: {excluded(S.state_board(start)) == False{} : Bool},
+  history: H.GameHistory(records, start, end)) -> {excluded(S.state_board(end)) == False{} : Bool}:
+  match records:
+    case Nil{}:
+      %history : {excluded(S.state_board(_)) == False{} : Bool}
+      outside_start
+    case Con{H.PlayRecord{+piece, +rotation, +column, +next, +lines}, tail}:
+      (+played, remaining) = history
+      +next_outside = outside(excluded(S.state_board(next)), yes =>
+        deny(excluded(S.state_board(start)), outside_start,
+          closed(start, piece, rotation, column, next, lines, normalized, live, bag, packed, played, yes)))
+      +next_packed = Packed.step(start, piece, rotation, column, next, lines, packed, played)
+      using_valid(next, StateHistory.step(start, piece, rotation, column, next, lines, join_valid(start, normalized, live, bag), played),
+        {excluded(S.state_board(end)) == False{} : Bool}, normal => safe => mask =>
+          outside_history(~excluded, ~closed, tail, next, end, normal, safe, mask, next_packed, next_outside, remaining))
+
+def Laws.codec_game_history_avoids_closed_family(excluded, closed, records, end, seed, history):
+  outside_history(~excluded, ~closed, records, G.init(), end, {==}, {==}, {==}, {==}, seed, history)

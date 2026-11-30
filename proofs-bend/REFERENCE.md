@@ -285,6 +285,13 @@ count laws and the completeness implication. The exhaustive scan is
 a native evaluation of the finite family, and a direct symbolic
 no-predecessor proof for the pattern remains open.
 
+The same [reachability laws](Proofs/CodecReachabilityLaws.bend) also
+give a route to larger exclusions. If every valid predecessor of
+an excluded layout is itself excluded, and the empty board is
+outside that family, a legal history cannot enter the family.
+The checked implication allows local predecessors inside the family
+and is independent of the choice of family predicate.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

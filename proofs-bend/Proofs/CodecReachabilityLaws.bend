@@ -3,6 +3,7 @@ import ../Tetris/CodecReachability.bend as Reach
 import ../Tetris/Equality.bend as E
 import ../Tetris/Game.bend as G
 import ../Tetris/History.bend as H
+import ../Tetris/Occupancy.bend as O
 import ../Tetris/Policy.bend as P
 import ../Tetris/State.bend as S
 
@@ -54,3 +55,24 @@ law codec_no_capped_parent_unreachable:
   for fits: ParentsFit(cap, G.init(), records)
   for history: H.GameHistory(records, G.init(), end)
   Empty
+
+def BackwardClosed(~excluded: G.Board -> Bool) -> Type:
+  @+parent: G.State -> @+piece: G.Piece -> @+rotation: G.Rotation -> @+column: Nat ->
+  @+next: G.State -> @+lines: Nat ->
+  @normalized: {G.full_rows(S.state_board(parent)) == 0 : U32} ->
+  @live: {G.is_lost(S.state_board(parent)) == False{} : Bool} ->
+  @bag: S.BagValid(S.state_bag(parent)) -> @packed: {O.packed(S.state_board(parent)) == True{} : Bool} ->
+  @replay: {S.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome} ->
+  @in_family: {excluded(S.state_board(next)) == True{} : Bool} ->
+  {excluded(S.state_board(parent)) == True{} : Bool}
+
+# Guarantees: if the empty board lies outside a backward-closed family, every board reached from it lies outside the family.
+# Why it matters: a board can be impossible even when it has legal local predecessors inside the same family.
+law codec_game_history_avoids_closed_family:
+  for ~excluded: G.Board -> Bool
+  for ~closed: BackwardClosed(~excluded)
+  for +records: +List<H.PlayRecord>
+  for +end: G.State
+  for seed: {excluded(G.empty()) == False{} : Bool}
+  for history: H.GameHistory(records, G.init(), end)
+  {excluded(S.state_board(end)) == False{} : Bool}
