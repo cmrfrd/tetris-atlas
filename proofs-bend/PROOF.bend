@@ -9,6 +9,7 @@ import ./Proofs/Rows.bend as Rows
 import ./Proofs/Collapse.bend as Collapse
 import ./Proofs/Count.bend as Count
 import ./Proofs/FilterIndex.bend as FilterIndex
+import ./Proofs/ClearProvenance.bend as ClearProvenance
 import ./Proofs/Scan.bend as Scan
 import ./Proofs/Mask.bend as Mask
 import ./Proofs/FullClear.bend as FullClear
@@ -284,6 +285,9 @@ def Laws.merge_line_budget(board, shape, column, normalized):
 
 def Laws.placement_clearing_exact(board, shape, column, normalized):
   Budget.clear_exact(board, shape, column, normalized)
+
+def Laws.placement_clear_row_19_source(board, piece, rotation, column, live, normalized, positive):
+  ClearProvenance.placement_row_source(board, piece, rotation, column, live, normalized, positive)
 
 # 04. State validity and conservation
 

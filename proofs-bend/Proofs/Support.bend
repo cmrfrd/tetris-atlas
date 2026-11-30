@@ -57,6 +57,39 @@ def column(+bits: U32, +limit: Nat, bound: {Nat.is_le(G.height(bits), limit) == 
         Word.and(32n, data, Word.not(32n, C.low_mask(32n, limit))), Word.zero(32n),
         word(32n, data, limit, A.le_left(G.height(U32{data}), C.column_height(U32{data}), limit, Height.exact(U32{data}), bound)))
 
+# A height bound excludes occupancy at the first row above the bound.
+def bit_false(+n: Nat, +bits: Word(n), +row: Nat,
+  bound: {Nat.is_le(C.height(n, bits), row) == True{} : Bool}) ->
+  {C.bit(n, bits, row) == False{} : Bool}:
+  match n:
+    case 0n:
+      match bits:
+        case WNil{}:
+          match row:
+            case 0n: {==}
+            case 1n+r: {==}
+    case 1n+p:
+      match bits:
+        case WCon{False{}, tail}:
+          match row:
+            case 0n: {==}
+            case 1n+r:
+              bit_false(p, tail, r, tail_bound(False{}, C.height(p, tail), r, bound))
+        case WCon{True{}, tail}:
+          match row:
+            case 0n:
+              Empty.absurd({True{} == False{} : Bool}, true_zero(C.height(p, tail), bound))
+            case 1n+r:
+              bit_false(p, tail, r, tail_bound(True{}, C.height(p, tail), r, bound))
+
+def column_bit_false(+bits: U32, +row: Nat,
+  bound: {Nat.is_le(G.height(bits), row) == True{} : Bool}) ->
+  {C.cell(bits, row) == False{} : Bool}:
+  match bits:
+    case U32{data}:
+      bit_false(32n, data, row,
+        A.le_left(G.height(U32{data}), C.column_height(U32{data}), row, Height.exact(U32{data}), bound))
+
 def add_bound(+height: Nat, +top: Nat, +shift: Nat,
   height_bound: {Nat.is_le(height, top) == True{} : Bool}, distance_bound: {Nat.is_le(shift, Nat.sub(top, height)) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(height, shift), top) == True{} : Bool}:

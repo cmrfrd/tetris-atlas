@@ -434,6 +434,23 @@ law placement_clearing_exact:
     Game.clear(4n, Game.full_rows(Game.merge(board, shape, column)), Game.merge(board, shape, column), 0n,
       U32.is_zero(Game.full_rows(Game.merge(board, shape, column)))))
 
+# Guarantees: after at least one row clears, child row 19 comes from merged row 19 plus the clear count in every column.
+# Why it matters: this identifies the exact pre-clear source of a top-row child bit for later reachability exclusions.
+law placement_clear_row_19_source:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for +normalized: {Game.full_rows(board) == 0 : U32}
+  for positive: {Nat.is_le(1n, Cells.column_count(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column)))) == True{} : Bool}
+  {Cells.row_observation(Occupancy.result(Game.clear(4n,
+      Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column)),
+      Game.merge(board, Game.shape(piece, rotation), column), 0n,
+      U32.is_zero(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column))))), 19n) ==
+    Cells.row_observation(Game.merge(board, Game.shape(piece, rotation), column),
+      Nat.add(19n, Cells.column_count(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column))))) : +List<Bool>}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.

@@ -30,6 +30,12 @@ minus the total removal count. The law is independent of the placement
 and full-row rules, so it can be applied once those rules identify
 the mask used by the actual clear.
 
+`placement_clear_row_19_source` applies that index law to the actual
+four-step clear after a merge from a live, normalized board. If the
+full-row mask has `k >= 1` marks, the ten bits at row 19 after clearing
+equal those at row `19 + k` before clearing. The source stays inside
+the 32-bit column representation by the four-row clear bound.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state

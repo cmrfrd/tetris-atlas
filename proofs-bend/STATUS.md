@@ -271,6 +271,13 @@ cover the capped-history premise.
     a parent for the board with the O. The native scans supply the
     example's two premises separately from ordinary proof checking.
 
+18. Connect stable filtering to the actual four-step clear. A merge
+    from a live, normalized board followed by a positive clear moves
+    the pre-clear row at index 19 plus the full-row count to row 19.
+    The equality covers all ten columns. Independent statement review
+    confirmed its source-row scope. Attributing those cells to the
+    dropped piece and proving their horizontal shape remain open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

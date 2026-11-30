@@ -19,6 +19,14 @@ def cell(column: U32, row: Nat) -> Bool:
   U32{word} = column
   bit(32n, word, row)
 
+def row_bits(columns: +List<U32>, +row: Nat) -> +List<Bool>:
+  match columns:
+    case Nil{}: Nil{}
+    case Con{head, tail}: Con{cell(head, row), row_bits(tail, row)}
+
+def row_observation(board: G.Board, +row: Nat) -> +List<Bool>:
+  row_bits(columns(board), row)
+
 def full_at(board: G.Board, +row: Nat) -> Bool:
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
   Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(Bool.and(
