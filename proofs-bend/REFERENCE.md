@@ -537,8 +537,12 @@ above the height limit and closing a completed column.
 [The language proof](Proofs/CodecCapLanguageLaws.bend) verifies that
 every step consumes exactly one cell or rejects. This yields equality
 with exhaustive decision-tree counts at every prefix for any fitting
-rectangle and fixed hole row. Terminal acceptance still needs a
-correspondence proof with `counted_member`.
+rectangle and fixed hole row. The [whole-column law](Proofs/CodecCapColumnsLaws.bend) checks
+the bit cursor against a direct word classifier. The class records
+a bounded ordinary height, a solid cap, a cap with two holes at the
+required levels, or rejection. Agreement with `counted_member` still
+requires tracking whole-board roles and relating words to physical
+column masks.
 
 ### Shared zero-hole compiler
 

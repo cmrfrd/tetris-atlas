@@ -1,0 +1,69 @@
+import Base
+import ../Tetris/CodecArithmetic.bend as Arithmetic
+import ../Tetris/CodecCapGap.bend as Gap
+import ../Tetris/CodecCapPrefix.bend as Prefix
+import ../Tetris/CodecHoleFree.bend as HoleFree
+import ./CodecCapLanguageLaws.bend as Language
+
+# 54. Whole-column language of the two-cap cursor
+
+type Form is Data:
+  Invalid{}
+  Ordinary{height: Nat}
+  SolidCap{}
+  GappedCap{}
+
+def holes(+n: Nat, word: Word(n)) -> Nat:
+  match n word:
+    case 0n WNil{}: 0n
+    case 1n+r WCon{False{}, tail}: 1n+holes(r, tail)
+    case 1n+r WCon{True{}, tail}: holes(r, tail)
+
+def if_form(ok: Bool, form: Form) -> Form:
+  match ok:
+    case False{}: Invalid{}
+    case True{}: form
+
+def ordinary(+n: Nat, +y: Nat, word: Word(n)) -> Form:
+  match n word:
+    case 0n WNil{}: Ordinary{0n}
+    case 1n+r WCon{False{}, tail}: ordinary(r, y, tail)
+    case 1n+r WCon{True{}, tail}: if_form(Bool.and(Nat.is_le(n, y), Nat.is_eq(holes(r, tail), 0n)), Ordinary{n})
+
+# For a column whose top bit is present, the next a cells must be
+# filled. The decision cell at y is followed by y lower cells.
+def cap(+a: Nat, +y: Nat, word: Word(1n+Nat.add(a, y))) -> Form:
+  match a word:
+    case 0n WCon{False{}, lower}: if_form(Nat.is_eq(holes(y, lower), 1n), GappedCap{})
+    case 0n WCon{True{}, lower}: if_form(Nat.is_eq(holes(y, lower), 0n), SolidCap{})
+    case 1n+k WCon{False{}, tail}: Invalid{}
+    case 1n+k WCon{True{}, tail}: cap(k, y, tail)
+
+def classify(+a: Nat, +y: Nat, word: Word(2n+Nat.add(a, y))) -> Form:
+  match word:
+    case WCon{False{}, tail}: ordinary(1n+Nat.add(a, y), y, tail)
+    case WCon{True{}, tail}: cap(a, y, tail)
+
+def apply_form(form: Form, suffix: Prefix.Suffix) -> Prefix.Scan:
+  match form suffix:
+    case Invalid{} _: Prefix.Dead{}
+    case Ordinary{0n} s: Prefix.close_empty(s)
+    case Ordinary{1n+k} Prefix.Suffix{columns, roles, odd, need}:
+      Prefix.Boundary{Prefix.Suffix{columns, Gap.empty_column(roles),
+        HoleFree.flip(odd, Arithmetic.odd_rows(1n+k)), need}}
+    case SolidCap{} s: Prefix.cap_or_close(Gap.Solid{0n}, s)
+    case GappedCap{} s: Prefix.cap_or_close(Gap.Gapped{0n, True{}}, s)
+
+# Guarantees: reading a complete column from the actual cursor advances by exactly its independently classified form.
+# Why it matters: the cap role, ordinary height, and rejection can be read from complete column geometry.
+law codec_cap_column_exact:
+  for +a: Nat
+  for +y: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need: Bool
+  for +word: Word(2n+Nat.add(a, y))
+  {Language.read_prefix(2n+Nat.add(a, y), 2n+Nat.add(a, y), y,
+      Prefix.Boundary{Prefix.Suffix{1n+columns, roles, odd, need}}, word) ==
+    apply_form(classify(a, y, word), Prefix.Suffix{columns, roles, odd, need}) : Prefix.Scan}

@@ -591,6 +591,15 @@ cover the capped-history premise.
     comparable timings, at 203 ms to encode and 798–803 ms to
     decode each batch. These are 12-board pilot workloads.
 
+54. Verify how the fixed-bucket cursor reads an entire column.
+    The independent word predicate gives an ordinary height by
+    checking for one bottom run of filled cells, or classifies a
+    solid or two-hole cap by its upper rows, designated hole cell
+    and lower zero count. Bend checks exact agreement with the
+    cursor's next column boundary or rejection, for all word
+    widths and suffix states in scope. This establishes the
+    column step needed to compare whole-board acceptance.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
