@@ -13,8 +13,8 @@ import ./CodecRoofSpanLaws.bend as Span
 import ./CodecRoofSpan.bend as SpanProof
 import ./CodecRoofSpanScan.bend as Native
 import ./CodecRoofSpanInsertLaws.bend as Insert
-import ./CodecRoofSpanMass.bend as ScanProof
-import ./CodecRoofSpanMassLaws.bend as Scan
+import ./CodecRoofGroupMass.bend as GroupProof
+import ./CodecRoofSpanObservation.bend as Scan
 import ./CodecRoofSpanOrder.bend as OrderProof
 import ./CodecRoofSpanOrderLaws.bend as Ordered
 import ./CodecRoofSpanTotalLaws.bend as Laws

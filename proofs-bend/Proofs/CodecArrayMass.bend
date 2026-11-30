@@ -77,3 +77,15 @@ def native_delta(~T: Data,~mass: T -> Nat,-table: Array<T>,+index: U32,+new: T,+
 
 def Laws.codec_array_set_adds_mass(T,mass,table,index,new,prior,delta,seen,scalar):
   native_delta(~T,~mass,table,index,new,prior,delta,seen,scalar,U.snapshot(T,table))
+
+def Laws.codec_array_total_agrees(T,left,right,agree,table):
+  match table:
+    case ALeaf{value}: agree(value)
+    case ANode{lo,hi}:
+      -a = Laws.total(~T,~left,lo)
+      -b = Laws.total(~T,~left,hi)
+      -c = Laws.total(~T,~right,lo)
+      -d = Laws.total(~T,~right,hi)
+      Equal.trans(Nat,Nat.add(a,b),Nat.add(c,b),Nat.add(c,d),
+        Equal.cong(Nat,Nat,n => Nat.add(n,b),a,c,Laws.codec_array_total_agrees(~T,~left,~right,~agree,lo)),
+        Equal.cong(Nat,Nat,n => Nat.add(c,n),b,d,Laws.codec_array_total_agrees(~T,~left,~right,~agree,hi)))

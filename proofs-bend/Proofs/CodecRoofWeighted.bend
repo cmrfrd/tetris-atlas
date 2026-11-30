@@ -160,3 +160,25 @@ def Laws.codec_roof_sum_scores(C,T,mass,score,items,context,bins):
         Nat.add(first,rest),Nat.add(first,total),
         Laws.codec_roof_add_scores(~C,~mass,~(c => h => o => score(c,head,h,o)),~Laws.sum_scores(~C,~T,~score,tail),context,bins),
         Equal.cong(Nat,Nat,n => Nat.add(first,n),rest,total,Laws.codec_roof_sum_scores(~C,~T,~mass,~score,tail,context,bins)))
+
+def equal_scores(+even: Nat,+odd: Nat,+a: Nat,+b: Nat,+c: Nat,+d: Nat,
+  first: {a == c : Nat},second: {b == d : Nat}) ->
+  {Nat.add(Nat.mul(even,a),Nat.mul(odd,b)) == Nat.add(Nat.mul(even,c),Nat.mul(odd,d)) : Nat}:
+  Equal.trans(Nat,Nat.add(Nat.mul(even,a),Nat.mul(odd,b)),Nat.add(Nat.mul(even,c),Nat.mul(odd,b)),
+    Nat.add(Nat.mul(even,c),Nat.mul(odd,d)),
+    Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(even,n),Nat.mul(odd,b)),a,c,first),
+    Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(even,c),Nat.mul(odd,n)),b,d,second))
+
+def Laws.codec_roof_weight_scores_agree(C,D,mass,left,right,source,target,agree,bins):
+  match bins:
+    case Nil{}: {==}
+    case Con{Weights.Bin{+holes,+even,+odd},+rest}:
+      +a = Laws.bin_score(~C,~(_ => mass),~left,source,Weights.Bin{holes,even,odd})
+      +b = Laws.bin_score(~D,~(_ => mass),~right,target,Weights.Bin{holes,even,odd})
+      +lo = Laws.weight(~C,~(_ => mass),~left,source,rest)
+      +hi = Laws.weight(~D,~(_ => mass),~right,target,rest)
+      Equal.trans(Nat,Nat.add(a,lo),Nat.add(b,lo),Nat.add(b,hi),
+        Equal.cong(Nat,Nat,n => Nat.add(n,lo),a,b,equal_scores(mass(even),mass(odd),
+          left(source,holes,False{}),left(source,holes,True{}),right(target,holes,False{}),right(target,holes,True{}),
+          agree(holes,False{}),agree(holes,True{}))),
+        Equal.cong(Nat,Nat,n => Nat.add(b,n),lo,hi,Laws.codec_roof_weight_scores_agree(~C,~D,~mass,~left,~right,~source,~target,~agree,rest)))

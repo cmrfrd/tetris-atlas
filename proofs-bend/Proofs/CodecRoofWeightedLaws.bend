@@ -125,3 +125,17 @@ law codec_roof_sum_scores:
   for +bins: +List<Weights.Bin>
   {weight(~C,~mass,~sum_scores(~C,~T,~score,items),context,bins) ==
     score_totals(~C,~T,~mass,~score,items,context,bins) : Nat}
+
+# Guarantees: equal label scores give equal weighted folds even when their context types differ.
+# Why it matters: the byte fold and the layer observer can share a continuation score without changing stored masses.
+law codec_roof_weight_scores_agree:
+  for ~C: Data
+  for ~D: Data
+  for ~mass: Digits.Number -> Nat
+  for ~left: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat
+  for ~right: @+context: D -> @+holes: Nat -> @+odd: Bool -> Nat
+  for ~source: C
+  for ~target: D
+  for ~agree: @+holes: Nat -> @+odd: Bool -> {left(source,holes,odd) == right(target,holes,odd) : Nat}
+  for +bins: +List<Weights.Bin>
+  {weight(~C,~(_ => mass),~left,source,bins) == weight(~D,~(_ => mass),~right,target,bins) : Nat}

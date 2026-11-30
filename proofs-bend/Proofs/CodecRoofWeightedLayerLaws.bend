@@ -8,7 +8,7 @@ import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/Game.bend as Game
 import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofGroupMassLaws.bend as Group
-import ./CodecRoofSpanMassLaws.bend as Span
+import ./CodecRoofSpanObservation.bend as Span
 import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofWeightsLaws.bend as Coefficients
 

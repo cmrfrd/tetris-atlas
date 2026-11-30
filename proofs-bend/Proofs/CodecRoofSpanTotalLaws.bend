@@ -7,7 +7,7 @@ import ./CodecArrayMassLaws.bend as Mass
 import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofSpanInsertLaws.bend as Insert
 import ./CodecRoofSpanLaws.bend as Span
-import ./CodecRoofSpanMassLaws.bend as Scan
+import ./CodecRoofSpanObservation.bend as Scan
 
 # 158. Whole-table sums for certified roof span scans
 

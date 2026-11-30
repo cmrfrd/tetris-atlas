@@ -20,3 +20,13 @@ law codec_array_set_adds_mass:
   for seen: {Array.get(T,table,index) == (table,prior) : Array<T> & T}
   for scalar: {mass(new) == Nat.add(mass(prior),delta) : Nat}
   {total(~T,~mass,Array.set(T,table,index,new)) == Nat.add(total(~T,~mass,table),delta) : Nat}
+
+# Guarantees: two pointwise equal leaf amounts give the same total over the array.
+# Why it matters: a checked observation can be replaced on every slot without changing the native table.
+law codec_array_total_agrees:
+  for ~T: Data
+  for ~left: T -> Nat
+  for ~right: T -> Nat
+  for ~agree: @+value: T -> {left(value) == right(value) : Nat}
+  for table: Array<T>
+  {total(~T,~left,table) == total(~T,~right,table) : Nat}

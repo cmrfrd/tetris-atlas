@@ -2490,6 +2490,20 @@ cover the capped-history premise.
      passed. The checker rejected a scratch version that ignores the
      geometry gate. The other 143 entries retained their import closures.
 
+136. Verify one complete backward recurrence step on a native layer.
+     The sum over the native table agrees with the combined score
+     at each source key and label. From a certified source layer,
+     a completed native intermediate scan into a fresh destination
+     gives exactly that pulled-back observation under an additive
+     digit valuation. Sharing the span observation definitions lets
+     the whole-source proof check without loading the scan proof.
+     The completed-stage entry checked in 7.84 user CPU seconds.
+     All 16 affected entries, the index and both negative controls
+     passed. The checker rejected a source parity reversal. The
+     other 134 entries retained their prior import closures.
+     Next, connect the terminal histogram to the same recurrence
+     and compose the stages with the reference word count.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -732,8 +732,13 @@ score on its original coefficients using the actual shift and cap.
 The [combined source-score law](Proofs/CodecRoofStageScoreLaws.bend)
 sums the admitted original bytes' scores at each source label. Using
 that single score to observe the source spectrum gives exactly its
-grouped contribution. The terminal indicator selects the same admitted
-coefficient as the native histogram.
+grouped contribution. The [whole-source law](Proofs/CodecRoofWholeSourceLaws.bend)
+lifts the slot equation to an arbitrary native table. The
+[completed-stage law](Proofs/CodecRoofCompletedStageLaws.bend) turns a
+successful intermediate scan on a certified source into one backward
+recurrence step. It uses the supplied additive digit valuation.
+The terminal indicator selects the same admitted coefficient as the
+native histogram.
 The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
 carries both its numeric total and its physical depth through a
 native update. The [terminal choice law](Proofs/CodecRoofTerminalChoiceMassLaws.bend)
@@ -746,8 +751,9 @@ checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
 hole/parity coefficient at that radix. The scheduler proof still needs
-to lift the combined score from each occupied slot to the completed
-native layer and compose it with the representative recurrence. The native addition wrapper still needs
+to align the terminal histogram scan with the same continuation score,
+then iterate the intermediate recurrence from the actual seed and
+compare with the representative word count. The native addition wrapper still needs
 an exact arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

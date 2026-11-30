@@ -20,7 +20,7 @@ def observed_bytes(~C: Data,~measure: Observe.Measure(~C),~project: Upper.Cursor
       Nat.add(Observe.shifted_amount(~C,~measure,~project,context,cap,cursor,column,head,bins),
         observed_bytes(~C,~measure,~project,context,cap,cursor,column,rest,bins))
 
-def RunningTotal(~observe: Merge.Layer -> Nat,+total: Nat,state: Merge.Metered) -> Data:
+def RunningTotal(~observe: Merge.Layer -> Nat,-total: Nat,state: Merge.Metered) -> Data:
   match state:
     case Merge.Running{_,Merge.More{layer}}: {observe(layer) == total : Nat}
     case Merge.Running{_,Merge.Last{_}}: Empty
