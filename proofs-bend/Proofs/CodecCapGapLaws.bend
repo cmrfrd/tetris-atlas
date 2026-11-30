@@ -259,3 +259,31 @@ law codec_cap_gap_height_completion_first_column_exact:
       Nat.add(Nat.mul(gap_choices,
         Gap.height_completion_weight(bound, gap_choices, columns, Gap.gap_column(roles), odd, need_empty)),
         Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty))) : Nat}
+
+# 47. Ordinary open-column height prefixes
+
+# Guarantees: allowing every ordinary height through the full bound gives the same weight as the existing ordinary-first branch.
+# Why it matters: a zero-only top prefix can reuse the ordinary-first count without materializing a board or suffix table.
+law codec_cap_gap_open_column_full_bound_exact:
+  for +bound: Nat
+  for +gap_choices: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.open_column_weight(bound, bound, gap_choices, columns, roles, odd, need_empty) ==
+    Gap.ordinary_first_weight(bound, gap_choices, columns, roles, odd, need_empty) : Nat}
+
+# Guarantees: extending the admissible ordinary height prefix by one bounded positive height adds exactly that height's parity-adjusted suffix weight.
+# Why it matters: reading a zero or fixing the next positive column height is a complete local split of an open prefix.
+law codec_cap_gap_height_prefix_bit_split_exact:
+  for +remaining: Nat
+  for +bound: Nat
+  for +bounded_height: {Nat.is_le(1n+remaining, bound) == True{} : Bool}
+  for +ordinary_columns: Nat
+  for +cap_choices: Nat
+  for +odd: Bool
+  for +need_empty: Bool
+  {Gap.height_prefix_weight(1n+remaining, bound, ordinary_columns, cap_choices, odd, need_empty) ==
+    Nat.add(Gap.height_prefix_weight(remaining, bound, ordinary_columns, cap_choices, odd, need_empty),
+      Gap.open_column_positive_height_weight(remaining, bound, ordinary_columns, cap_choices, odd, need_empty)) : Nat}

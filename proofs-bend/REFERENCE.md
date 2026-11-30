@@ -382,6 +382,15 @@ also checks these weights against an exhaustive option enumerator over
 bounds and gap counts 0–2 and widths 0–4, for every role, parity and
 empty-column state.
 
+For an open ordinary column, a zero-only top prefix leaves heights
+from zero through the number of unread rows, capped by the bucket.
+The open-column laws reduce the full bound to the ordinary-first
+count and split each next bit into a smaller height range and one
+fixed positive height. A zero height supplies the required empty
+column. A positive odd height toggles the parity of the suffix.
+The native oracle checks smaller height caps against direct option
+enumeration.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

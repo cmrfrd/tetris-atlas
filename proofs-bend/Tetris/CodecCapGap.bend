@@ -1,5 +1,6 @@
 import Base
 import ./CodecArithmetic.bend as Arithmetic
+import ./CodecHoleFree.bend as HoleFree
 
 def pair_count(slots: Nat) -> Nat:
   match slots:
@@ -130,6 +131,60 @@ def height_completion_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
 def ordinary_first_weight(+bound: Nat, +gap_choices: Nat, +columns: Nat,
   +roles: Roles, odd: Bool, need_empty: Bool) -> Nat:
   height_weight_at(1n, bound, gap_choices, columns, empty_column(roles), odd, need_empty)
+
+# Count an ordinary column whose still-possible heights are 0..max_height.
+# Callers cap max_height by the unread row count and the ordinary-height bound.
+# Zero uses the suffix with no empty-column requirement; positive even and odd
+# heights use the current and toggled parity suffixes, respectively.
+def open_column_mass(+max_height: Nat, +bound: Nat, +ordinary_columns: Nat,
+  +odd: Bool, +need_empty: Bool) -> Nat:
+  +suffixes = Arithmetic.count_only(ordinary_columns, bound)
+  Arithmetic.height_sum(max_height,
+    Arithmetic.lookup(suffixes, odd, False{}),
+    Arithmetic.lookup(suffixes, odd, need_empty),
+    Arithmetic.lookup(suffixes, Bool.not(odd), need_empty))
+
+def height_prefix_weight(+max_height: Nat, +bound: Nat, +ordinary_columns: Nat,
+  +cap_choices: Nat, +odd: Bool, +need_empty: Bool) -> Nat:
+  Nat.mul(cap_choices, open_column_mass(max_height, bound, ordinary_columns, odd, need_empty))
+
+def open_role_weight(+max_height: Nat, +bound: Nat, +ordinary_columns: Nat,
+  +cap_choices: Nat, +odd: Bool, +need_empty: Bool) -> Nat:
+  match cap_choices:
+    case 0n: 0n
+    case 1n+remaining:
+      height_prefix_weight(max_height, bound, ordinary_columns, cap_choices, odd, need_empty)
+
+def open_column_positive_height_weight(+height_predecessor: Nat, +bound: Nat, +ordinary_columns: Nat,
+  +cap_choices: Nat, +odd: Bool, +need_empty: Bool) -> Nat:
+  match cap_choices:
+    case 0n: 0n
+    case 1n+remaining:
+      +suffixes = Arithmetic.count_only(ordinary_columns, bound)
+      +height_odd = HoleFree.parity(1n+height_predecessor)
+      Nat.mul(cap_choices,
+        Arithmetic.lookup(suffixes, HoleFree.flip(odd, height_odd), need_empty))
+
+def open_column_weight(+max_height: Nat, +bound: Nat, +gap_choices: Nat,
+  +columns: Nat, +roles: Roles, +odd: Bool, +need_empty: Bool) -> Nat:
+  match columns roles:
+    case 0n NeedBoth{}: 0n
+    case 1n NeedBoth{}: 0n
+    case 2n+remaining NeedBoth{}:
+      open_role_weight(max_height, bound, remaining,
+        column_count(columns, empty_column(roles), gap_choices), odd, need_empty)
+    case 0n NeedSolid{_}: 0n
+    case 1n+remaining NeedSolid{_}:
+      open_role_weight(max_height, bound, remaining,
+        column_count(columns, empty_column(roles), gap_choices), odd, need_empty)
+    case 0n NeedGap{_}: 0n
+    case 1n+remaining NeedGap{_}:
+      open_role_weight(max_height, bound, remaining,
+        column_count(columns, empty_column(roles), gap_choices), odd, need_empty)
+    case _ Complete{}:
+      open_role_weight(max_height, bound, columns,
+        column_count(columns, empty_column(roles), gap_choices), odd, need_empty)
+    case _ Rejected{}: 0n
 
 # For the 10×20 candidate family, only rows y=16,17,18 are in scope. The
 # second hole has y choices below the highest hole, and the other columns use

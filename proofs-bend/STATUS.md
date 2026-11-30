@@ -334,6 +334,15 @@ cover the capped-history premise.
     Independent statement review confirmed the truncation premise.
     These laws support the actual ten-column placement proof.
 
+27. Count open ordinary columns whose consumed top bits are all zero.
+    The remaining height cap can be smaller than the bucket bound.
+    The full-cap weight recovers the ordinary-first branch. Lowering
+    the cap by one partitions off exactly the newly fixed positive
+    height and its parity-adjusted suffix. The native option oracle
+    covers the partial-height cases as well as the earlier full
+    buckets. The remaining cap-column cases still need a shared
+    bit-prefix cursor.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
