@@ -84,6 +84,12 @@ def tail_fits(+order: Cmp, +borrow: Bool, +quota: Nat, +high: Nat, +other: Nat, 
 def Addback(+base: Nat, +out: Digits.Number, +used: Nat, +original: Nat) -> Data:
   {Nat.add(Values.value(base, out), used) == original : Nat}
 
+def difference(+base: Nat, +out: Digits.Number, +used: Nat, +original: Nat,
+  exact: Addback(base, out, used, original)) -> {Values.value(base, out) == Nat.sub(original, used) : Nat}:
+  +value = Values.value(base, out)
+  %exact : {value == Nat.sub(_, used) : Nat}
+  Equal.sym(Nat, Nat.sub(Nat.add(value, used), used), value, A.subtract_added(value, used))
+
 def sum_digit(+base: Nat, +out_low: Nat, +out_top: Digits.Number, +other: Nat, +used: Nat) ->
   Addback(base, Digits.digit(out_low, out_top), Wide.join(base, other, used),
     Wide.join(base, Nat.add(Values.value(base, out_top), other), Nat.add(out_low, used))):
@@ -259,14 +265,38 @@ def Laws.codec_digits_subtract_exact(quota, fuel, left, right, carry, left_ok, r
   +used = Nat.add(Values.value(base, right), carry)
   +original = Values.value(base, left)
   +out = Digits.subtract_at(base, left, right, carry)
-  +value = Values.value(base, out)
-  exact = Pair.fst(Addback(base, out, used, original), Valid(base, fuel, out),
-    restore(fuel, quota, left, right, carry, left_ok, right_ok, carry_ok, fits))
-  %exact : {value == Nat.sub(_, used) : Nat}
-  Equal.sym(Nat, Nat.sub(Nat.add(value, used), used), value, A.subtract_added(value, used))
+  difference(base, out, used, original, Pair.fst(Addback(base, out, used, original), Valid(base, fuel, out),
+    restore(fuel, quota, left, right, carry, left_ok, right_ok, carry_ok, fits)))
 
 def Laws.codec_digits_subtract_canonical(quota, fuel, left, right, carry, left_ok, right_ok, carry_ok, fits):
   +base = {1n+quota : Nat}
   +out = Digits.subtract_at(base, left, right, carry)
   Pair.snd(Addback(base, out, Nat.add(Values.value(base, right), carry), Values.value(base, left)), Valid(base, fuel, out),
     restore(fuel, quota, left, right, carry, left_ok, right_ok, carry_ok, fits))
+
+def single_valid(+quota: Nat, +fuel: Nat, +n: Nat, bound: {Nat.is_le(n, quota) == True{} : Bool}) ->
+  Valid(1n+quota, 1n+fuel, Digits.single(n)):
+  match n:
+    case 0n: {==}
+    case 1n+k: pack_valid(quota, fuel, 1n+k, Digits.NumberZero{}, bound, zero_valid(1n+quota, fuel))
+
+def pair_valid(+quota: Nat, +fuel: Nat, parts: Nat & Nat,
+  high_ok: {Nat.is_le(Nat.div.go(parts), quota) == True{} : Bool},
+  low_ok: {Nat.is_le(Nat.mod.go(parts), quota) == True{} : Bool}) ->
+  Valid(1n+quota, 2n+fuel, Digits.lift_pair(parts)):
+  (+high, +low) = parts
+  pack_valid(quota, 1n+fuel, low, Digits.single(high), low_ok, single_valid(quota, fuel, high, high_ok))
+
+def scalar_valid(+quota: Nat, +fuel: Nat, +count: Nat,
+  small: {Nat.is_le(1n+count, Nat.mul(1n+quota, 1n+quota)) == True{} : Bool}) ->
+  Valid(1n+quota, 2n+fuel, Digits.from_nat_at(1n+quota, count)):
+  +base = {1n+quota : Nat}
+  pair_valid(quota, fuel, Nat.divmod(count, base),
+    DigitProofs.bounded_quotient(base, quota, count, Nat.divmod(count, base), Wide.division_exact(quota, count), small),
+    Wide.division_remainder_fits(quota, count))
+
+def finish_subtraction(+base: Nat, +fuel: Nat, +out: Digits.Number, +used: Nat, +original: Nat,
+  verified: Restored(base, fuel, out, used, original)) ->
+  {Values.value(base, out) == Nat.sub(original, used) : Nat} & Valid(base, fuel, out):
+  (exact, canonical) = verified
+  (difference(base, out, used, original, exact), canonical)

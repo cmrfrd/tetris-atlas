@@ -578,9 +578,11 @@ subtraction. The [rank correction law](Proofs/CodecCapRankLaws.bend)
 proves that subtracting the native offset from the natural-number
 structural rank yields the retained reference rank. The [digit subtraction
 laws](Proofs/CodecDigitSubtractLaws.bend) check the operation used to
-apply that correction and advance a right-branch index. The optimized
-wide base counts and complete native queries still need reference
-equivalence, including the premises for each use of digit subtraction.
+apply that correction and advance a right-branch index. The
+[scalar subtraction law](Proofs/CodecCapRankLaws.bend) also checks the
+filtered helper that lifts an exclusion count and subtracts it, including
+the zero-count path. The optimized wide base counts and complete native
+queries still need reference equivalence and proofs of the operand bounds.
 
 ### Shared zero-hole compiler
 

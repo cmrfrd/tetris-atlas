@@ -1,6 +1,8 @@
 import Base
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCapGapWide.bend as Filter
+import ../Tetris/CodecDigits.bend as Digits
+import ./CodecDigitsLaws.bend as Values
 import ./CodecCapDifferenceLaws.bend as Difference
 import ./CodecCapEarlierLaws.bend as Earlier
 
@@ -28,3 +30,16 @@ law codec_two_cap_rank_correction_exact:
   for +width: {Nat.add(p, n) == 200n : Nat}
   {corrected(n, p, extra_holes, prefix, word) ==
     Codec.rank(n, Difference.keep_table(n, Difference.at_prefix(p, extra_holes, prefix)), word) : Maybe<&2, Nat>}
+
+# Guarantees: the encoder's native scalar correction subtracts the exact offset and preserves canonical digits when the offset fits in two digits and the ID covers it.
+# Why it matters: one result can be compared or decoded directly after correction.
+law codec_cap_native_subtract_count_exact:
+  for +quota: Nat
+  for +fuel: Nat
+  for +id: Digits.Number
+  for +count: Nat
+  for +valid: {Digits.valid_through_at(1n+quota, 2n+fuel, id) == True{} : Bool}
+  for +small: {Nat.is_le(1n+count, Nat.mul(1n+quota, 1n+quota)) == True{} : Bool}
+  for +covered: {Nat.is_le(count, Values.value(1n+quota, id)) == True{} : Bool}
+  {Values.value(1n+quota, Filter.subtract_count_at(1n+quota, id, count)) == Nat.sub(Values.value(1n+quota, id), count) : Nat}
+    & {Digits.valid_through_at(1n+quota, 2n+fuel, Filter.subtract_count_at(1n+quota, id, count)) == True{} : Bool}

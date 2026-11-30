@@ -721,6 +721,15 @@ cover the capped-history premise.
     peak RSS for both workloads. The next correspondence step must
     connect each query's concrete operands to the checked bounds.
 
+67. Check the scalar subtraction helper used by the filtered query.
+    For counts below the square of the radix, the lift has at most
+    two canonical digits. For a canonical ID that covers the count,
+    the helper returns the exact difference in canonical form. The
+    zero-count fast path is included. In paired 36-board runs,
+    mean query times differed by at most 4 ms and peak RSS rose by
+    16 KiB. The query still needs to prove the width and ordering
+    premises for each concrete subtraction.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

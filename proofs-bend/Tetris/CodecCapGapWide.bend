@@ -30,10 +30,13 @@ def family_step(cursor: BucketCursor, +bit: Bool) -> BucketCursor:
   Buckets{a, b, c} = cursor
   Buckets{Prefix.step(a, bit), Prefix.step(b, bit), Prefix.step(c, bit)}
 
-def subtract_count(id: Digits.Number, count: Nat) -> Digits.Number:
+def subtract_count_at(+base: Nat, id: Digits.Number, count: Nat) -> Digits.Number:
   match count:
     case 0n: id
-    case 1n+n: Digits.subtract(id, Digits.from_nat(1n+n), 0n)
+    case 1n+n: Digits.subtract_at(base, id, Digits.from_nat_at(base, 1n+n), 0n)
+
+def subtract_count(id: Digits.Number, count: Nat) -> Digits.Number:
+  subtract_count_at(Digits.radix(), id, count)
 
 type Earlier is Data:
   Excluded{}
