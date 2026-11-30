@@ -1881,6 +1881,43 @@ cover the capped-history premise.
      All 107 ordinary Bend checks and both negative controls
      passed. Receipts are in `artifacts/codec/roof-prefix/`.
 
+112. Verify the open-read certificate through the native probe loop.
+     A fresh layer supplies a reusable certificate that each
+     covered offset is either inside the span or reads open.
+     Native address recovery allows this certificate to be used at
+     any in-range probe. In an occupied slot, the exact native
+     read and the certificate prove coverage when joining weights.
+     A collision with a different key makes no write and recurses
+     to the bounded next address. An empty slot uses the existing
+     insertion law. Fuel exhaustion gives no layer. Together
+     these cases preserve each read outside a successful result.
+     The whole-table theorem gathers those results at every
+     address, reusing the input shape and span bounds as proof
+     data. Successful insertion preserves the perfect array
+     shape and span bounds alongside the read certificate. The
+     actual seed supplies the combined invariant, and fresh
+     allocations supply the base open reads. A checked scratch
+     proof extracts leading and trailing open ranges from the
+     certificate and collects exact interior reads from the
+     native array. The full layer-construction induction and
+     composition with the scan equality remain open.
+
+     The checked loop takes the coefficient addition as a compile-
+     time template. The production wrapper uses the existing
+     `Weights.add`. Abstracting addition avoids expanding the full
+     codec radix when Bend compares the collision branch types.
+     An isolated collision mutation that wrote to slot zero
+     without updating the span failed the proof. The native
+     collision, exact-count and cutoff fixtures matched. The
+     six-fixed-column A/B/B/A run returned the same count and
+     work receipt, with 1.52–1.53 s CPU before and 1.53 s after.
+     Retired instructions differed by less than 0.03% and peak
+     footprint by 16 KiB. All 108 ordinary entries and both
+     negative controls passed. The aggregate examples reached the
+     10 s CPU cap in the suite and passed on an isolated retry
+     under the same limit. Receipts are in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

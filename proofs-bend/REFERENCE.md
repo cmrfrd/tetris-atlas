@@ -585,9 +585,19 @@ cutoffs and remaining fuel. The [span write laws](Proofs/CodecRoofSpanWriteLaws.
 give open reads for fresh and seeded layers. A successful insertion
 preserves the open read at any in-range address outside the widened
 span. A coefficient replacement preserves that read when it updates
-an address inside the existing span. The native probe loop and layer
-construction still need to carry these pointwise guarantees and
-assemble the consecutive read witnesses for each skipped range.
+an address inside the existing span. The [insertion proof](Proofs/CodecRoofSpanInsertLaws.bend)
+uses a reusable certificate of the input layer's outside-open reads.
+The proof follows the complete bounded probe loop, including
+wrapping, with the actual native reads. It establishes the open
+read at an arbitrary in-range address outside a successful result's
+span. The loop is generic over coefficient addition at compile time,
+and the counter instantiates it with `Weights.add`. A whole-table
+certificate is checked for the actual seed and for any successful
+insertion under the input invariant. Successful insertions also
+preserve the perfect array shape and span bounds. This supplies
+the invariant for the next offer. The complete layer-construction
+induction and conversion to consecutive skipped scan reads remain
+open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

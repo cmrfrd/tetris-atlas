@@ -109,19 +109,19 @@ def replace_weights(at: U32, slots: Array<Slot>, used: Nat, bins_elsewhere: Nat,
   save(Nat.is_le(total, bin_limit), at, slots, Size{used, total}, span, Used{key, merged, size})
 
 # Only equality of the complete geometry key authorizes a coefficient merge.
-def try_equal(equal: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, bin_limit: Nat,
+def try_equal(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, equal: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, bin_limit: Nat,
   +previous: +List<Weights.Bin>, former_size: Nat, key: Key, weights: +List<Weights.Bin>, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match equal sizes:
     case True{} Size{used, bins}:
-      replace_weights(at, slots, used, Nat.sub(bins, former_size), bin_limit, key, Weights.add(previous, weights), span)
+      replace_weights(at, slots, used, Nat.sub(bins, former_size), bin_limit, key, join(previous, weights), span)
     case False{} _: next(Layer{slots, sizes, span})
 
-def insert_at(+at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<Weights.Bin>, sizes: Sizes,
+def insert_at(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, +at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<Weights.Bin>, sizes: Sizes,
   prior: Array<Slot> & Slot, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match sizes prior:
     case Size{used, bins} Tuple{slots, Open{}}: place(slots, at, used, bins, limit, bin_limit, key, weights, span)
     case _ Tuple{slots, Used{old, previous, old_size}}:
-      try_equal(same(key, old), at, slots, sizes, bin_limit, previous, old_size, key, weights, span, next)
+      try_equal(~join, same(key, old), at, slots, sizes, bin_limit, previous, old_size, key, weights, span, next)
 
 def seed_slot(plan: Layout, cursor: Key) -> U32:
   Layout{_, _, _, _, mask} = plan
@@ -131,12 +131,15 @@ def next_slot(plan: Layout, at: U32) -> U32:
   Layout{_, _, _, _, mask} = plan
   U32.and(U32.add(at, 1), mask)
 
-def insert(left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
+def insert_with(~join: +List<Weights.Bin> -> +List<Weights.Bin> -> +List<Weights.Bin>, left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   match left plan layer:
     case 0n _ _: None{}
     case 1n+k Layout{_, _, limit, bin_limit, _} Layer{slots, sizes, span}:
-      insert_at(at, limit, bin_limit, key, weights, sizes, Array.get(Slot, slots, at), span,
-        next => insert(k, next_slot(plan, at), plan, key, weights, next))
+      insert_at(~join, at, limit, bin_limit, key, weights, sizes, Array.get(Slot, slots, at), span,
+        next => insert_with(~join, k, next_slot(plan, at), plan, key, weights, next))
+
+def insert(left: Nat, +at: U32, +plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
+  insert_with(~Weights.add,left,at,plan,key,weights,layer)
 
 def offer(+plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   insert(128n, seed_slot(plan, key), plan, key, weights, layer)

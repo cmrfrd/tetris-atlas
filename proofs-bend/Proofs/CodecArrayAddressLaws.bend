@@ -74,10 +74,10 @@ def native_route(+depth: Nat, +raw: U32) -> Nat:
   +size = width(depth)
   chosen(depth,size,Hist.address(size,raw),Hist.left_of(size,raw))
 
-def AtDepth(-T: Type, depth: Nat, a: Array<T>) -> Type:
+def AtDepth(-T: Type, depth: Nat, a: Array<T>) -> Data:
   match depth a:
     case 0n ALeaf{_}: Unit
-    case 1n++k ANode{left,right}: AtDepth(T,k,left) & AtDepth(T,k,right)
+    case 1n++k ANode{left,right}: Sigma<&2,&2,AtDepth(T,k,left), _ => AtDepth(T,k,right)>
     case _ _: Empty
 
 # Guarantees: native masking and descent select exactly the masked numeric position through depth 31, and that position is in range.

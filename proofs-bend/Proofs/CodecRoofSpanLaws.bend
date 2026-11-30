@@ -105,11 +105,11 @@ def Contains(span: Merge.Span, +address: Nat) -> Type:
     case Merge.Covered{first,last}:
       {Nat.is_le(first,address) == True{} : Bool} & {Nat.is_le(address,last) == True{} : Bool}
 
-def Within(span: Merge.Span, +last_slot: Nat) -> Type:
+def Within(span: Merge.Span, +last_slot: Nat) -> Data:
   match span:
     case Merge.NoneUsed{}: Unit
     case Merge.Covered{first,last}:
-      {Nat.is_le(first,last) == True{} : Bool} & {Nat.is_le(last,last_slot) == True{} : Bool}
+      Sigma<&2,&2,{Nat.is_le(first,last) == True{} : Bool}, _ => {Nat.is_le(last,last_slot) == True{} : Bool}>
 
 # Guarantees: including a new slot covers it, keeps all covered addresses, and respects the table limit.
 # Why it matters: inserting an empty slot cannot invalidate the span of any previous write.
