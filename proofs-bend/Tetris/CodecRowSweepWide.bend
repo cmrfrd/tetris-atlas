@@ -1,6 +1,7 @@
 # The row-sweep constructor for the entire catalog. The transfer is shared
 # with the scalar backend. Only count arithmetic and ID routing differ.
 import Base
+import ./BoardCodec.bend as Codec
 import ./CodecCatalog.bend as Catalog
 import ./CodecDigits.bend as Digits
 import ./CodecResidual.bend as Residual
@@ -42,20 +43,19 @@ def leaf_select(inside: Bool) -> Maybe<&2, Word(0n)>:
     case False{}: None{}
     case True{}: Some{WNil{}}
 
-def prepend(-n: Nat, bit: Bool, rest: Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
-  match rest:
-    case None{}: None{}
-    case Some{word}: Some{WCon{bit, word}}
-
-def branch(-n: Nat, inside_left: Bool, id: Digits.Number, left: Digits.Number,
+def branch_at(-n: Nat, base: Nat, inside_left: Bool, id: Digits.Number, left: Digits.Number,
   zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
   match inside_left:
-    case True{}: prepend(n, False{}, zero(id))
-    case False{}: prepend(n, True{}, one(Digits.subtract(id, left, 0n)))
+    case True{}: Codec.prepend(n, False{}, zero(id))
+    case False{}: Codec.prepend(n, True{}, one(Digits.subtract_at(base, id, left, 0n)))
 
-def choose(-n: Nat, +id: Digits.Number, +left: Digits.Number,
+def choose_at(-n: Nat, base: Nat, +id: Digits.Number, +left: Digits.Number,
   zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
-  branch(n, Digits.lt(id, left), id, left, zero, one)
+  branch_at(n, base, Digits.lt(id, left), id, left, zero, one)
+
+def choose(-n: Nat, id: Digits.Number, left: Digits.Number,
+  zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
+  choose_at(n, Digits.radix(), id, left, zero, one)
 
 def select(+n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
   match n:

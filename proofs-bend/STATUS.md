@@ -730,6 +730,15 @@ cover the capped-history premise.
     16 KiB. The query still needs to prove the width and ordering
     premises for each concrete subtraction.
 
+68. Verify the wide decoder's branch choice against the scalar
+    interval split. Canonical inputs compare by exact value. The
+    zero branch gets the original index, and the one branch gets
+    the exact canonical difference. With child query agreement,
+    the native branch returns the same word as the reference.
+    Paired 36-board runs had the same peak RSS and mean query times
+    within 5 ms. The whole walk still needs exact valid counts and
+    correspondence for the leaves and shortcut paths.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
