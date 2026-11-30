@@ -123,16 +123,23 @@ def insert_at(+at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<We
     case _ Tuple{slots, Used{old, previous, old_size}}:
       try_equal(same(key, old), at, slots, sizes, bin_limit, previous, old_size, key, weights, span, next)
 
+def seed_slot(plan: Layout, cursor: Key) -> U32:
+  Layout{_, _, _, _, mask} = plan
+  U32.and(hash(cursor), mask)
+
+def next_slot(plan: Layout, at: U32) -> U32:
+  Layout{_, _, _, _, mask} = plan
+  U32.and(U32.add(at, 1), mask)
+
 def insert(left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   match left plan layer:
     case 0n _ _: None{}
-    case 1n+k Layout{_, _, limit, bin_limit, +mask} Layer{slots, sizes, span}:
+    case 1n+k Layout{_, _, limit, bin_limit, _} Layer{slots, sizes, span}:
       insert_at(at, limit, bin_limit, key, weights, sizes, Array.get(Slot, slots, at), span,
-        next => insert(k, U32.and(U32.add(at, 1), mask), plan, key, weights, next))
+        next => insert(k, next_slot(plan, at), plan, key, weights, next))
 
 def offer(+plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
-  Layout{_, _, _, _, mask} = plan
-  insert(128n, U32.and(hash(key), mask), plan, key, weights, layer)
+  insert(128n, seed_slot(plan, key), plan, key, weights, layer)
 
 type Target is Type:
   More{layer: Layer}
@@ -282,10 +289,6 @@ def layers(~project: Upper.Cursor -> Key, schedule: +List<Upper.Stage>, +plan: L
 def plan_depth(plan: Layout) -> Nat:
   Layout{depth, _, _, _, _} = plan
   depth
-
-def seed_slot(plan: Layout, cursor: Key) -> U32:
-  Layout{_, _, _, _, mask} = plan
-  U32.and(hash(cursor), mask)
 
 def begin(~project: Upper.Cursor -> Key, +schedule: +List<+List<Upper.Byte>>, +plan: Layout, cap: Nat, fuel: Nat, compiled: Frontier.Plan) -> Spectrum:
   Frontier.Plan{checks, border} = compiled

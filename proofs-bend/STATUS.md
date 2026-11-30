@@ -1838,6 +1838,21 @@ cover the capped-history premise.
      aggregate examples. Both entries passed within the same
      limits on retry. Receipts are in `artifacts/codec/roof-prefix/`.
 
+110. Verify the production merge layout and wrapped probes.
+     For each depth through 31, the layout has exactly the
+     corresponding power-of-two capacity and low-bit mask.
+     Both the shared seed address and the insertion loop's next
+     probe are in range, including a probe started at an arbitrary
+     native word. The supported counter uses depths one through 20.
+     An isolated mutation that removed the next-probe mask failed
+     the exact bound. The native collision, aggregation, capacity
+     and exact-count fixtures passed. The six-fixed-column run
+     reproduced its count, transition tally, and peak table size
+     byte for byte. The suite passed all 106 ordinary checks
+     and both negative controls after an isolated retry of the
+     aggregate examples under the same CPU limit. Receipts are
+     in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

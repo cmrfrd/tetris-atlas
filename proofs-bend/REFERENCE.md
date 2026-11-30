@@ -561,6 +561,11 @@ exact numeric position. Two in-range addresses reaching the same leaf
 of a perfect tree have equal numeric positions. The allocator supplies
 the perfect-tree witness and its native size agrees with the model.
 Native sets and deposits preserve that witness.
+The [merge layout laws](Proofs/CodecRoofLayoutLaws.bend) give the
+production layout's exact capacity and low-bit mask. The seed,
+initial insertion and wrapped collision probe use the checked
+address operations at every supported merge depth. The bound holds
+even for an arbitrary native input to the next-probe operation.
 
 The [native read-after-write laws](Proofs/CodecArrayUpdateLaws.bend)
 describe `Array.set` and the production histogram deposit at any

@@ -152,3 +152,10 @@ law codec_array_deposit_preserves_depth:
   for +value: T
   for valid: AtDepth(T,depth,table)
   AtDepth(T,depth,Sweep.add_mass(~T,~add,index,value,table))
+
+# Guarantees: native unsigned comparison agrees with comparison of the decoded natural numbers.
+# Why it matters: numeric address proofs can be used for both native equality and native ordering.
+law codec_array_u32_order_exact:
+  for +left: U32
+  for +right: U32
+  {U32.cmp(left,right) == Nat.cmp(U32.to_nat(left),U32.to_nat(right)) : Cmp}

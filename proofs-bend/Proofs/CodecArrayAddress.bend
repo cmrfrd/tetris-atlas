@@ -266,6 +266,33 @@ def cmp_bits(+a: Nat, +b: Nat, +left: Bool, +right: Bool) ->
         case True{} True{}: {==}
     case 1n+k 1n+j: both_succeed(k,j,left,right,cmp_bits(k,j,left,right))
 
+def cmp_prefix(+n: Nat,+a: Word(n),+b: Word(n),+left: Bool,+right: Bool,
+  proof: {Word.cmp(n,a,b) == Nat.cmp(Word.to_nat(n,a),Word.to_nat(n,b)) : Cmp}) ->
+  {Word.cmp.fin(left,right,Word.cmp(n,a,b)) == Nat.cmp(with_bit(left,Word.to_nat(n,a)),with_bit(right,Word.to_nat(n,b))) : Cmp}:
+  +al = Word.to_nat(n,a)
+  +bl = Word.to_nat(n,b)
+  +compare = Nat.cmp(al,bl)
+  +concluded = Word.cmp.fin(left,right,compare)
+  +expected = Nat.cmp(with_bit(left,al),with_bit(right,bl))
+  Equal.trans(Cmp,Word.cmp.fin(left,right,Word.cmp(n,a,b)),concluded,expected,
+    Equal.cong(Cmp,Cmp,outcome => Word.cmp.fin(left,right,outcome),Word.cmp(n,a,b),compare,proof),
+    Equal.sym(Cmp,expected,concluded,cmp_bits(al,bl,left,right)))
+
+def word_order(+width: Nat,+left: Word(width),+right: Word(width)) ->
+  {Word.cmp(width,left,right) == Nat.cmp(Word.to_nat(width,left),Word.to_nat(width,right)) : Cmp}:
+  match width:
+    case 0n: {==}
+    case 1n++n:
+      match left right:
+        case WCon{False{},+a} WCon{False{},+b}: cmp_prefix(n,a,b,False{},False{},word_order(n,a,b))
+        case WCon{False{},+a} WCon{True{},+b}: cmp_prefix(n,a,b,False{},True{},word_order(n,a,b))
+        case WCon{True{},+a} WCon{False{},+b}: cmp_prefix(n,a,b,True{},False{},word_order(n,a,b))
+        case WCon{True{},+a} WCon{True{},+b}: cmp_prefix(n,a,b,True{},True{},word_order(n,a,b))
+
+def Laws.codec_array_u32_order_exact(left,right):
+  match left right:
+    case U32{a} U32{b}: word_order(32n,a,b)
+
 def compare_low(+bit: Bool,+tail: Nat,+size: Nat) ->
   {Nat.is_lt(with_bit(bit,tail),Nat.double(size)) == Nat.is_lt(tail,size) : Bool}:
   +a = Nat.cmp(with_bit(bit,tail),Nat.double(size))
