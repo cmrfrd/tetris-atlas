@@ -106,3 +106,17 @@ def Laws.codec_roof_merge_parity_exact(added, odd):
   match odd:
     case False{}: xor_zero(parity(added))
     case True{}: flip_parity(added)
+
+def Laws.codec_roof_relaxed_window_exact(before, column):
+  Upper.Cursor{Upper.Tail{_,_,_},_,_,_,_,_} = before
+  {==}
+
+def Laws.codec_roof_relaxed_step_exact(before, column, byte):
+  Upper.Cursor{Upper.Tail{_,_,_},_,_,_,_,_} = before
+  Upper.Byte{_,_,_} = byte
+  {==}
+
+def Laws.codec_roof_relaxed_terminal_exact(before, cap, border):
+  Upper.Cursor{+tail,+runs,_,_,_,_} = before
+  Equal.cong(Bool,Bool,fits => Bool.and(fits,Bool.and(Frontier.separated(runs),Bool.not(Upper.at_wall(tail,border)))),
+    Nat.is_le(0n,cap),True{},zero_fits(cap))

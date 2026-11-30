@@ -1,0 +1,123 @@
+# Ignore the upper-row occupancy tests in the weighted count, then charge
+# every missing or full row separately. Overlap makes the resulting bound
+# conservative. Lower rows still satisfy the same structural constraints.
+import Base
+import ./CodecCatalog.bend as Catalog
+import ./CodecDigits.bend as Digits
+import ./CodecRoofBandCount.bend as Band
+import ./CodecRoofCount.bend as Count
+import ./CodecRoofMerge.bend as Merge
+import ./CodecRoofUpper.bend as Upper
+
+type Case is Data:
+  Any{}
+  EmptyRow{row: Nat}
+  FullRow{row: Nat}
+
+type Restriction is Data:
+  Restriction{ones: U32, zeros: U32}
+
+def restriction(test: Case) -> Restriction:
+  match test:
+    case Any{}: Restriction{0,0}
+    case EmptyRow{row}: Restriction{0,U32.shln(1,row)}
+    case FullRow{row}: Restriction{U32.shln(1,row),0}
+
+def valid(test: Case) -> Bool:
+  match test:
+    case Any{}: True{}
+    case EmptyRow{row}: Nat.is_lt(row,8n)
+    case FullRow{row}: Nat.is_lt(row,8n)
+
+def columns(fixed: +List<Count.Fixed>, +required: U32, +forbidden: U32) -> +List<+List<Upper.Byte>>:
+  match fixed:
+    case Nil{}: []
+    case Con{Count.Fixed{ones,zeros}, rest}:
+      Con{Upper.options(240n,U32.or(required,U32.shrn(ones,12n)),U32.or(forbidden,U32.shrn(zeros,12n))),
+        columns(rest,required,forbidden)}
+
+def scan(legal: Bool, key: Catalog.Key, fixed: +List<Count.Fixed>, schedule: +List<+List<Upper.Byte>>, depth: Nat, cap: Nat, fuel: Nat) -> Merge.Report:
+  match legal:
+    case False{}: Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}}
+    case True{}:
+      Merge.query(~Merge.relaxed_key,Band.build(key,12n,fixed),schedule,Merge.layout_limited(depth,2097152n),cap,fuel)
+
+def measure(key: Catalog.Key, +fixed: +List<Count.Fixed>, picked: Restriction, depth: Nat, cap: Nat, fuel: Nat) -> Merge.Report:
+  Restriction{ones,zeros} = picked
+  +schedule = columns(fixed,ones,zeros)
+  scan(List.all(&2,+List<Upper.Byte>,Upper.nonempty,schedule),key,fixed,schedule,depth,cap,fuel)
+
+def run(+key: Catalog.Key, prefix: +List<Bool>, test: Case, depth: Nat, fuel: Nat, ready: Bool) -> Merge.Report:
+  match key ready:
+    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
+      measure(key,Upper.masks(10n,prefix),restriction(test),depth,cap,fuel)
+    case _ _: Merge.Report{Upper.Unsupported{},0n,Merge.Size{0n,0n}}
+
+def count(key: Catalog.Key, +prefix: +List<Bool>, +test: Case, +depth: Nat, fuel: Nat) -> Merge.Report:
+  +bounded = Bool.and(Nat.is_le(1n,depth),Nat.is_le(depth,18n))
+  run(key,prefix,test,depth,fuel,Bool.and(bounded,Bool.and(Nat.is_le(List.length(&2,Bool,prefix),200n),valid(test))))
+
+def subtract(order: Cmp, whole: Digits.Number, penalties: Digits.Number) -> Digits.Number:
+  match order:
+    case LT{}: Digits.NumberZero{}
+    case _: Digits.subtract(whole,penalties,0n)
+
+def lower(+whole: Digits.Number, +penalties: Digits.Number) -> Digits.Number:
+  subtract(Digits.cmp(whole,penalties),whole,penalties)
+
+def exact_difference(order: Cmp, whole: Digits.Number, penalties: Digits.Number) -> Upper.Receipt:
+  match order:
+    case LT{}: Upper.Unsupported{}
+    case _: Upper.Exact{Digits.subtract(whole,penalties,0n)}
+
+def remove_full(+whole: Digits.Number, empty: Digits.Number, removed_full: Upper.Receipt) -> Upper.Receipt:
+  match removed_full:
+    case Upper.Exact{full}:
+      +count = Digits.add(empty,full)
+      exact_difference(Digits.cmp(whole,count),whole,count)
+    case _: removed_full
+
+def remove_empty(whole: Digits.Number, removed_empty: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
+  match removed_empty:
+    case Upper.Exact{loss}: remove_full(whole,loss,next(Unit{}))
+    case _: removed_empty
+
+def correct(whole: Upper.Receipt, empty: Unit -> Upper.Receipt, full: Unit -> Upper.Receipt) -> Upper.Receipt:
+  match whole:
+    case Upper.Exact{base}: remove_empty(base,empty(Unit{}),full)
+    case _: whole
+
+def depth_for(fixed_rows: Nat) -> Nat:
+  match fixed_rows:
+    case 4n: 15n
+    case 5n: 12n
+    case 6n: 9n
+    case 7n+k: 6n
+    case _: 16n
+
+def result(report: Merge.Report) -> Upper.Receipt:
+  Merge.Report{receipt,_,_} = report
+  receipt
+
+# Empty and full are disjoint for one row. Each subtraction is performed
+# inside the constraints on all rows already corrected by its children.
+# Row 19 is mixed because acceptance already requires separated runs there.
+def correct_rows(+rows: Nat, +key: Catalog.Key, +fixed: +List<Count.Fixed>, +cap: Nat, +fuel: Nat,
+  +ones: U32, +zeros: U32, +fixed_rows: Nat) -> Upper.Receipt:
+  match rows:
+    case 0n:
+      result(measure(key,fixed,Restriction{ones,zeros},depth_for(fixed_rows),cap,fuel))
+    case 1n+k:
+      +bit = U32.shln(1,k)
+      correct(correct_rows(k,key,fixed,cap,fuel,ones,zeros,fixed_rows),
+        _ => correct_rows(k,key,fixed,cap,fuel,ones,U32.or(zeros,bit),1n+fixed_rows),
+        _ => correct_rows(k,key,fixed,cap,fuel,U32.or(ones,bit),zeros,1n+fixed_rows))
+
+def exact_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
+  match key allowed:
+    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
+      correct_rows(7n,key,Upper.masks(10n,prefix),cap,fuel,0,0,0n)
+    case _ _: Upper.Unsupported{}
+
+def exact(key: Catalog.Key, +prefix: +List<Bool>, fuel: Nat) -> Upper.Receipt:
+  exact_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))

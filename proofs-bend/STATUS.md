@@ -1388,6 +1388,60 @@ cover the capped-history premise.
     dropped a byte or failed to increment the group size. The
     optional kernel check requires the unavailable Lean 4.34.0.
 
+96. Remove upper-row summaries from the roof count and restore their
+    constraints through separate masked passes. The relaxed keys
+    keep the placement windows and the separated-run state. Bend
+    checks the projection, terminal gate, weighted union bound,
+    exact one-row subtraction, and the retained capacity interval.
+
+    For the 10×20, 85-hole key, two native variants agreed on the
+    relaxed total and all 16 individual row penalties. Summing the
+    penalties and subtracting gives the exclusion interval
+    `[2640022314062339204852346414304571444106051511907937037898,
+    2687751078054447963528337624884949834827512441368223754272]`.
+    Both endpoints put the retained count at a minimum fixed-width
+    size of 197 bits, down from 198. The removal fraction lies
+    between 1.307634% and 1.331275% of the structural count.
+    The serial `roof-bound` command reproduced the interval in
+    294.48 s user CPU with about 239 MiB peak footprint. A scratch
+    variant combining identical charges completed the 17 native
+    queries in 114.01 total user CPU seconds.
+
+    Bend checks that combining the prefix masks and uniform-row
+    masks accepts the intersection of their byte sets. The exact
+    row-correction recursion agrees with the existing eight- and
+    nine-column prefix fixtures, which return 45,325,991,820 and
+    323,602. The charge-combining variant also matches the three-
+    and six-column counts in 4.37 s and 0.39 s CPU. The two children
+    of the three-column prefix sum to the exact parent count.
+
+    The charge-combining prototype completed the exact empty-prefix
+    correction in 579.59 s CPU at about 200 MiB peak footprint. It
+    reported an exclusion count of
+    `2640471081675413486930183749282820986927611683106221099012`
+    and a retained count of
+    `199252564630200977888297862685940632313514844439698971791592`.
+    This falls inside the independently reproduced interval.
+    It removes 1.307856% of the structural capacity.
+
+    A separate scratch run reused the same upper spectra and
+    applied lower-row coefficients for three hole budgets. Native
+    capacity arithmetic returned these intervals.
+
+    | Hole cap | Excluded share | Structural bits | Retained bits |
+    | --- | --- | --- | --- |
+    | 84 | 1.203725–1.226307% | 197 | 197 |
+    | 85 | 1.307634–1.331275% | 198 | 197 |
+    | 90 | 1.866152–1.896051% | 199 | 198 |
+
+    All 92 ordinary checks, both built-in negative controls and
+    the native suite passed. Focused mutants omitting a penalty or
+    erasing the ceiling run state failed checking. Independent
+    kernel verification requires the unavailable Lean 4.34.0.
+    Native masked-array and prefix correspondence, the dense
+    retained format, and setup and round-trip throughput for that
+    format remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

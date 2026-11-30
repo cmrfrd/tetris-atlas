@@ -30,6 +30,10 @@ def key(cursor: Upper.Cursor) -> Key:
   Upper.Cursor{tail, runs, common, occupied, _, _} = cursor
   Geometry{tail, runs, common, occupied}
 
+def relaxed_key(cursor: Upper.Cursor) -> Key:
+  Upper.Cursor{tail, runs, _, _, _, _} = cursor
+  Geometry{tail, runs, 0, 255}
+
 def cursor(key: Key) -> Upper.Cursor:
   Geometry{tail, runs, common, occupied} = key
   Upper.Cursor{tail, runs, common, occupied, 0n, 0n}
@@ -156,21 +160,21 @@ def emit(target: Target, step: ScanStep, key: Key, bins: +List<Weights.Bin>, hol
     case Last{histogram} Step{_, _, +cap, border}:
       Running{remaining, Last{terminal(Upper.terminal(cursor(key), cap, border), bins, holes, odd, cap, histogram)}}
 
-def advance(step: ScanStep, before: Upper.Cursor, column: U32, +byte: Upper.Byte, bins: +List<Weights.Bin>, remaining: Nat, target: Target) -> Metered:
+def advance(~project: Upper.Cursor -> Key, step: ScanStep, before: Upper.Cursor, column: U32, +byte: Upper.Byte, bins: +List<Weights.Bin>, remaining: Nat, target: Target) -> Metered:
   Upper.Byte{_, holes, cells} = byte
-  emit(target, step, key(Upper.with_column(before, column, byte)), bins, holes, Nat.is_eq(Nat.mod(cells, 2n), 1n), remaining)
+  emit(target, step, project(Upper.with_column(before, column, byte)), bins, holes, Nat.is_eq(Nat.mod(cells, 2n), 1n), remaining)
 
 def depleted(target: Target) -> Metered:
   match target:
     case More{Layer{_, used}}: FuelOut{used}
     case Last{_}: FuelOut{Size{0n, 0n}}
 
-def expand_bytes(raws: +List<Upper.Byte>, +step: ScanStep, +before: Upper.Cursor, +column: U32,
+def expand_bytes(~project: Upper.Cursor -> Key, raws: +List<Upper.Byte>, +step: ScanStep, +before: Upper.Cursor, +column: U32,
   +bins: +List<Weights.Bin>, state: Metered) -> Metered:
   match raws state:
     case Nil{} _: state
     case Con{byte,rest} Running{1n+k,target}:
-      expand_bytes(rest,step,before,column,bins,advance(step,before,column,byte,bins,k,target))
+      expand_bytes(~project, rest,step,before,column,bins,advance(~project, step,before,column,byte,bins,k,target))
     case _ Running{0n,target}: depleted(target)
     case _ _: state
 
@@ -179,41 +183,41 @@ def skip(fits: Bool, remaining: Nat, charge: Nat, target: Target) -> Metered:
     case False{}: depleted(target)
     case True{}: Running{Nat.sub(remaining,charge),target}
 
-def check_choice(blocked: Bool, +choice: Groups.Choice, step: ScanStep, before: Upper.Cursor, bins: +List<Weights.Bin>,
+def check_choice(~project: Upper.Cursor -> Key, blocked: Bool, +choice: Groups.Choice, step: ScanStep, before: Upper.Cursor, bins: +List<Weights.Bin>,
   +remaining: Nat, target: Target) -> Metered:
   match blocked choice:
-    case False{} Groups.Choice{column,_,raws}: expand_bytes(raws,step,before,column,bins,Running{remaining,target})
+    case False{} Groups.Choice{column,_,raws}: expand_bytes(~project, raws,step,before,column,bins,Running{remaining,target})
     case True{} Groups.Choice{_,+count,_}: skip(Nat.is_le(count,remaining),remaining,count,target)
 
-def expand(options: +List<Groups.Choice>, +step: ScanStep, +cursor: Upper.Cursor, +bins: +List<Weights.Bin>, state: Metered) -> Metered:
+def expand(~project: Upper.Cursor -> Key, options: +List<Groups.Choice>, +step: ScanStep, +cursor: Upper.Cursor, +bins: +List<Weights.Bin>, state: Metered) -> Metered:
   match options step state:
     case Con{Groups.Choice{+column, count, raws}, rest} Step{_,shapes,_,_} Running{remaining,target}:
       +blocked = Frontier.possible(Upper.with_window(cursor,column),shapes)
-      expand(rest,step,cursor,bins,check_choice(blocked,Groups.Choice{column,count,raws},step,cursor,bins,remaining,target))
+      expand(~project, rest,step,cursor,bins,check_choice(~project, blocked,Groups.Choice{column,count,raws},step,cursor,bins,remaining,target))
     case _ _ _: state
 
-def from_slot(slot: Slot, options: +List<Groups.Choice>, step: ScanStep, state: Metered) -> Metered:
+def from_slot(~project: Upper.Cursor -> Key, slot: Slot, options: +List<Groups.Choice>, step: ScanStep, state: Metered) -> Metered:
   match slot:
     case Open{}: state
-    case Used{stored, bins, _}: expand(options, step, cursor(stored), bins, state)
+    case Used{stored, bins, _}: expand(~project, options, step, cursor(stored), bins, state)
 
-def traverse(left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
+def traverse(~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
   match left state:
     case _ Full{_, _}: state
     case _ FuelOut{_}: state
     case 0n _:
       (_, item) = take
-      from_slot(item, options, step, state)
+      from_slot(~project, item, options, step, state)
     case 1n+k _:
       (slots, item) = take
       +next = U32.add(at, 1)
-      traverse(k, next, options, step, from_slot(item, options, step, state), Array.get(Slot, slots, next))
+      traverse(~project, k, next, options, step, from_slot(~project, item, options, step, state), Array.get(Slot, slots, next))
 
-def scan_layer(+plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
+def scan_layer(~project: Upper.Cursor -> Key, +plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
   source: Layer, remaining: Nat, target: Target) -> Metered:
   Layout{_, slots, _, _, _} = plan
   Layer{array, _} = source
-  traverse(Nat.sub(slots, 1n), 0, Groups.choices(~Groups.representative, options), Step{plan, shapes, cap, border}, Running{remaining, target}, Array.get(Slot, array, 0))
+  traverse(~project, Nat.sub(slots, 1n), 0, Groups.choices(~Groups.representative, options), Step{plan, shapes, cap, border}, Running{remaining, target}, Array.get(Slot, array, 0))
 
 def include(amount: Digits.Number, +index: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:
@@ -248,15 +252,15 @@ def continue_step(state: Metered, +peak: Sizes, next: Layer -> Nat -> Sizes -> S
     case FuelOut{width}: Cutoff{0n, max_sizes(peak, width)}
     case Running{remaining, _}: Cutoff{remaining, peak}
 
-def layers(schedule: +List<Upper.Stage>, +plan: Layout, +cap: Nat, +border: Frontier.Border, layer: Layer, remaining: Nat, +peak: Sizes) -> Spectrum:
+def layers(~project: Upper.Cursor -> Key, schedule: +List<Upper.Stage>, +plan: Layout, +cap: Nat, +border: Frontier.Border, layer: Layer, remaining: Nat, +peak: Sizes) -> Spectrum:
   match schedule:
     case Nil{}: Cutoff{remaining, peak}
     case Con{Upper.Stage{options, shapes}, Nil{}}:
-      finish(scan_layer(plan, options, shapes, cap, border, layer, remaining,
+      finish(scan_layer(~project, plan, options, shapes, cap, border, layer, remaining,
         Last{Array.new(Digits.Number, Packed.slot_depth(Upper.spectrum_slots(cap)), Digits.NumberZero{})}), cap, peak)
     case Con{Upper.Stage{options, shapes}, Con{+next, +rest}}:
-      continue_step(scan_layer(plan, options, shapes, cap, border, layer, remaining, More{fresh(plan)}), peak,
-        another => fuel => width => layers(Con{next, rest}, plan, cap, border, another, fuel, width))
+      continue_step(scan_layer(~project, plan, options, shapes, cap, border, layer, remaining, More{fresh(plan)}), peak,
+        another => fuel => width => layers(~project, Con{next, rest}, plan, cap, border, another, fuel, width))
 
 def plan_depth(plan: Layout) -> Nat:
   Layout{depth, _, _, _, _} = plan
@@ -266,11 +270,11 @@ def seed_slot(plan: Layout, cursor: Key) -> U32:
   Layout{_, _, _, _, mask} = plan
   U32.and(hash(cursor), mask)
 
-def begin(+schedule: +List<+List<Upper.Byte>>, +plan: Layout, cap: Nat, fuel: Nat, compiled: Frontier.Plan) -> Spectrum:
+def begin(~project: Upper.Cursor -> Key, +schedule: +List<+List<Upper.Byte>>, +plan: Layout, cap: Nat, fuel: Nat, compiled: Frontier.Plan) -> Spectrum:
   Frontier.Plan{checks, border} = compiled
-  +cursor = key(Upper.initial())
+  +cursor = project(Upper.initial())
   seeded = Array.set(Slot, Array.new(Slot, plan_depth(plan), Open{}), seed_slot(plan, cursor), Used{cursor, Weights.seed(), 1n})
-  layers(Upper.stages(schedule, checks), plan, cap, border, Layer{seeded, Size{1n, 1n}}, fuel, Size{1n, 1n})
+  layers(~project, Upper.stages(schedule, checks), plan, cap, border, Layer{seeded, Size{1n, 1n}}, fuel, Size{1n, 1n})
 
 type Report is Data:
   Report{result: Upper.Receipt, transitions: Nat, peak: Sizes}
@@ -284,18 +288,18 @@ def join_count(spectrum: Spectrum, cache: Band.Cache, +fuel: Nat) -> Report:
     case Closed{upper, remaining, peak}: finish_count(Band.sum(upper, cache, Digits.NumberZero{}), Nat.sub(fuel, remaining), peak)
     case Cutoff{remaining, peak}: Report{Upper.Deferred{}, Nat.sub(fuel, remaining), peak}
 
-def query(cache: Maybe<&1, Band.Cache>, schedule: +List<+List<Upper.Byte>>, plan: Layout, cap: Nat, +fuel: Nat) -> Report:
+def query(~project: Upper.Cursor -> Key, cache: Maybe<&1, Band.Cache>, schedule: +List<+List<Upper.Byte>>, plan: Layout, cap: Nat, +fuel: Nat) -> Report:
   match cache:
     case None{}: Report{Upper.Exact{Digits.NumberZero{}}, 0n, Size{0n, 0n}}
-    case Some{table}: join_count(begin(schedule, plan, cap, fuel, Frontier.compile()), table, fuel)
+    case Some{table}: join_count(begin(~project, schedule, plan, cap, fuel, Frontier.compile()), table, fuel)
 
-def supported(+key: Catalog.Key, +prefix: +List<Bool>, +depth: Nat, bins_per_slot: Nat, fuel: Nat, ready: Bool) -> Report:
-  match key ready:
+def supported(+catalog_key: Catalog.Key, +prefix: +List<Bool>, +depth: Nat, bins_per_slot: Nat, fuel: Nat, ready: Bool) -> Report:
+  match catalog_key ready:
     case Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, +cap} True{}:
       +fixed = Upper.masks(10n, prefix)
       limit = U32.to_nat(U32.shln(U32.from_nat(bins_per_slot), depth))
       plan = layout_limited(depth, limit)
-      query(Band.build(key, 12n, fixed), Upper.columns(fixed), plan, cap, fuel)
+      query(~key, Band.build(catalog_key, 12n, fixed), Upper.columns(fixed), plan, cap, fuel)
     case _ _: Report{Upper.Unsupported{}, 0n, Size{0n, 0n}}
 
 # Two resident tables at most. Bound index depth, coefficient allocation and

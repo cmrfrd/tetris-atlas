@@ -4,6 +4,7 @@ import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofClass.bend as Class
+import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofProfile.bend as Profile
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofFrontier.bend as Frontier
@@ -147,6 +148,57 @@ def full() -> IO(Unit):
   +key = Fixture.key()
   record_full(key,Merge.count_limited(key, [], 20n, 8n, 2000000000n))
 
+def measured(name: String, report: Merge.Report) -> IO(Digits.Number):
+  match report:
+    case Merge.Report{Upper.Exact{+value},transitions,Merge.Size{keys,bins}}:
+      do IO<Digits.Number>:
+        IO.print(String.concat([name,",",Digits.show(value),",",Nat.show(transitions),",",Nat.show(keys),",",Nat.show(bins)]))
+        IO.pure(Digits.Number,value)
+    case Merge.Report{result,_,_}: IO.die(Digits.Number,1,String.concat([name,",",Fixture.show(result)]))
+
+def penalties(rows: Nat, +key: Catalog.Key, accumulated: Digits.Number) -> IO(Digits.Number):
+  match rows:
+    case 0n: IO.pure(Digits.Number,accumulated)
+    case 1n++row:
+      do IO<Digits.Number>:
+        zero : Digits.Number <- measured(String.concat(["empty-",Nat.show(row)]),Bound.count(key,[],Bound.EmptyRow{row},18n,1000000000n))
+        full : Digits.Number <- measured(String.concat(["full-",Nat.show(row)]),Bound.count(key,[],Bound.FullRow{row},18n,1000000000n))
+        penalties(row,key,Digits.add(accumulated,Digits.add(zero,full)))
+
+def capacity_interval(ok: Bool, +width: Nat, +structural: Digits.Number, +high: Digits.Number, +low: Digits.Number) -> IO(Unit):
+  match ok:
+    case False{}: IO.die(Unit,1,"Exclusion lower bound exceeds the structural capacity")
+    case True{}:
+      +retained_min = Bound.lower(structural,high)
+      +retained_max = Bound.lower(structural,low)
+      IO.print(String.concat(["structural=",Digits.show(structural),",excluded_min=",Digits.show(low),",excluded_max=",Digits.show(high),
+        ",retained_min=",Digits.show(retained_min),",retained_max=",Digits.show(retained_max),
+        ",old_bits=",Nat.show(fixed_width(width,structural)),
+        ",new_bits_min=",Nat.show(fixed_width(width,retained_min)),",new_bits_max=",Nat.show(fixed_width(width,retained_max))]))
+
+def report_bounds(+key: Catalog.Key, plan: Maybe<&2,Wide.Codec<key>>, +high: Digits.Number, +low: Digits.Number) -> IO(Unit):
+  match plan:
+    case None{}: IO.die(Unit,1,"Invalid structural key")
+    case Some{codec}:
+      +capacity = Wide.capacity(key,codec)
+      capacity_interval(Bool.not(Digits.lt(capacity,low)),Catalog.width(key),capacity,high,low)
+
+def roof_bound() -> IO(Unit):
+  +key = Fixture.key()
+  do IO<Unit>:
+    +whole : Digits.Number <- measured("whole",Bound.count(key,[],Bound.Any{},18n,1000000000n))
+    deductions : Digits.Number <- penalties(8n,key,Digits.NumberZero{})
+    report_bounds(key,Wide.compile(key),whole,Bound.lower(whole,deductions))
+
+def exact_report(+key: Catalog.Key, +receipt: Upper.Receipt) -> IO(Unit):
+  do IO<Unit>:
+    IO.print(String.concat(["exact=",Fixture.show(receipt)]))
+    record_capacity(key,Wide.compile(key),receipt)
+
+def roof_exact() -> IO(Unit):
+  +key = Fixture.key()
+  exact_report(key,Bound.exact(key,[],1000000000n))
+
 def defaults() -> IO(Unit):
   +nine = Fixture.front(9n, 89983)
   +eight = Fixture.front(8n, 89983)
@@ -168,9 +220,18 @@ def defaults() -> IO(Unit):
     check("table_budget", "deferred", Merge.count(Fixture.key(), eight, 3n, 60000n))
     check("transition_budget", "deferred", Merge.count(Fixture.key(), nine, 4n, 200n))
     check("fully_fixed", "1", Merge.count(Fixture.key(), Fixture.front(10n, 89983), 2n, 10n))
+    check("relaxed_fixed", "1", Bound.count(Fixture.key(), Fixture.front(10n, 89983), Bound.Any{}, 2n, 10n))
+    check("relaxed_empty_top", "0", Bound.count(Fixture.key(), Fixture.front(10n, 89983), Bound.EmptyRow{7n}, 2n, 10n))
+    check("relaxed_full_top", "0", Bound.count(Fixture.key(), Fixture.front(10n, 89983), Bound.FullRow{7n}, 2n, 10n))
+    check("row_range_guard", "unsupported", Bound.count(Fixture.key(), nine, Bound.FullRow{8n}, 2n, 10n))
+    Check.check("overlap_saturates", Digits.show(Bound.lower(Digits.single(10n),Digits.single(12n))), "0")
+    Check.check("row_exact_nine", Fixture.show(Bound.exact(Fixture.key(),nine,1000n)), "323602")
+    Check.check("row_exact_eight", Fixture.show(Bound.exact(Fixture.key(),eight,60000n)), "45325991820")
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
+    case Con{_, Con{"roof-bound", Nil{}}}: roof_bound()
+    case Con{_, Con{"roof-exact", Nil{}}}: roof_exact()
     case Con{_, Con{"root-full", Nil{}}}: full()
     case Con{_, Con{"root", Nil{}}}: describe(Merge.count(Fixture.key(), [], 17n, 1000000n))
     case Con{_, Con{"seven", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(7n, 89983), 17n, 15000000n))

@@ -509,6 +509,26 @@ and its two child modes fix the next bit. The full array and prefix
 correspondence, empty-prefix count, and filtered rank/select
 remain open.
 
+The [row-correction counter](Tetris/CodecRoofBound.bend) uses the
+same weighted geometry transitions without retaining the upper
+row summaries. It keeps the ceiling and predecessor tests. A
+masked pass can require a particular upper row to be empty or
+full, including under an existing bit prefix. Lower-row
+coefficients come from the original prefix.
+
+The `roof-bound` runner counts the relaxed domain and both bad
+classes of every upper row. Their summed mass may double-count
+a board failing two rows. Subtracting the sum therefore gives a
+conservative lower bound. The [union and partition laws](Proofs/CodecRoofUnionLaws.bend)
+check this argument and the induced interval on retained capacity.
+The `roof-exact` runner recurses through the seven rows below the
+ceiling, applying the exact one-row subtraction inside the remaining
+constraints. The ceiling is already mixed by the separated-run
+requirement. An incomplete masked pass propagates its result without
+returning a count. These commands run the research counter for the
+10×20, 85-hole key. The native correspondence and retained rank/select
+remain separate obligations.
+
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
 If exactly two holes are needed and one must fall in the upper group,

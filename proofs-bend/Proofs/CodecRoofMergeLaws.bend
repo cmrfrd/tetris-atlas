@@ -49,3 +49,29 @@ law codec_roof_merge_parity_exact:
   for +odd: Bool
   {Nat.is_eq(Nat.mod(Nat.add(Bool.pick(Nat, odd, 1n, 0n), added), 2n), 1n) ==
     Bool.xor(Nat.is_eq(Nat.mod(added, 2n), 1n), odd) : Bool}
+
+# Guarantees: the row-summary-free key retains the exact placement window.
+law codec_roof_relaxed_window_exact:
+  for +before: Upper.Cursor
+  for +column: U32
+  {Upper.with_window(Merge.cursor(Merge.relaxed_key(before)),column) == Upper.with_window(before,column) : Game.Window4}
+
+# Guarantees: the next relaxed key is independent of all previously accumulated row summaries.
+law codec_roof_relaxed_step_exact:
+  for +before: Upper.Cursor
+  for +column: U32
+  for +byte: Upper.Byte
+  {Merge.relaxed_key(Upper.with_column(Merge.cursor(Merge.relaxed_key(before)),column,byte)) ==
+    Merge.relaxed_key(Upper.with_column(before,column,byte)) : Merge.Key}
+
+def roof_only(cursor: Upper.Cursor, border: Frontier.Border) -> Bool:
+  Upper.Cursor{tail,runs,_,_,_,_} = cursor
+  Bool.and(Frontier.separated(runs),Bool.not(Upper.at_wall(tail,border)))
+
+# Guarantees: a relaxed terminal test still requires separated ceiling runs and no right-wall placement candidate.
+# Why it matters: the relaxation only removes the upper-row structural checks from the geometry count.
+law codec_roof_relaxed_terminal_exact:
+  for +before: Upper.Cursor
+  for +cap: Nat
+  for +border: Frontier.Border
+  {Upper.terminal(Merge.cursor(Merge.relaxed_key(before)),cap,border) == roof_only(before,border) : Bool}
