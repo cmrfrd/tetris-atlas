@@ -2,14 +2,12 @@ import Base
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 import ./CodecRoofGroupsLaws.bend as G
+import ./CodecRoofStageBudget.bend as Budget
 
 # 133. Seven-hole bounds for the production prefix schedule
 
 def StageFit(stages: +List<Upper.Stage>) -> Data:
-  match stages:
-    case Nil{}: Unit
-    case Con{Upper.Stage{options,_},tail}:
-      Sigma<&2,&2,{Upper.bytes_bounded(options) == True{} : Bool},_ => StageFit(tail)>
+  Budget.StageFit(stages)
 
 # Guarantees: the Boolean byte bound supplies the seven-hole proof for each byte of the column.
 # Why it matters: the grouped scan can consume the proof without expanding the finite options generator.

@@ -5,9 +5,8 @@ import ../Tetris/CodecPacked.bend as Pack
 import ../Tetris/CodecDigits.bend as Digits
 import ./CodecRoofEmit.bend as Proof
 import ./CodecRoofEmitLaws.bend as Emit
-import ./CodecFactorOrder.bend as Order
+import ./CodecRoofBucket.bend as Bucket
 import ./CodecArrayAddressLaws.bend as Addr
-import ./CodecWide.bend as Wide
 import ./CodecPacked.bend as Packed
 import ./Arithmetic.bend as A
 import ./Equality.bend as Logic
@@ -15,12 +14,8 @@ import ./Bits.bend as Bits
 
 import ./CodecRoofEmitBoundsLaws.bend as Laws
 
-def twice(+n: Nat) -> {Nat.mul(2n,1n+n) == 2n+Nat.mul(n,2n) : Nat}:
-  Equal.trans(Nat,Nat.mul(2n,1n+n),Nat.mul(1n+n,2n),2n+Nat.mul(n,2n),
-    Order.mul_comm(2n,1n+n),{==})
-
 def extent_limit(+cap: Nat) -> {Nat.is_le(Upper.spectrum_slots(cap),142n) == True{} : Bool}:
-  Wide.mul_fixed(2n,1n+Nat.min(70n,cap),71n,A.min_le_l(70n,cap))
+  Bucket.twice_le(1n+Nat.min(70n,cap),71n,A.min_le_l(70n,cap))
 
 def Laws.codec_roof_histogram_allocation(cap):
   +slots = Upper.spectrum_slots(cap)
@@ -36,7 +31,7 @@ def shifted_bin_fits(+holes: Nat,+cap: Nat,
   +depth = Pack.slot_depth(slots)
   +width = Bits.word_range(depth)
   +paired = Packed.mul_right(holes,limit,2n,A.min_lower(holes,70n,cap,geometric,capped))
-  +bucket_fit = A.le_right(2n+mass,2n+maximum,slots,Equal.sym(Nat,slots,2n+maximum,twice(limit)),paired)
+  +bucket_fit = A.le_right(2n+mass,2n+maximum,slots,Equal.sym(Nat,slots,2n+maximum,Bucket.extent_step(limit)),paired)
   A.le_trans(2n+mass,slots,width,bucket_fit,Logic.and_right(Nat.is_le(depth,8n),Nat.is_le(slots,width),Laws.codec_roof_histogram_allocation(cap)))
 
 def admissible_head(fits: Bool,+cap: Nat,+new: Nat,+flip: Bool,+even: Digits.Number,+odd: Digits.Number,+tail: +List<Weights.Bin>,

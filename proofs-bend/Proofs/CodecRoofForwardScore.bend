@@ -12,29 +12,11 @@ import ./CodecRoofTerminalBin.bend as Bin
 import ./ParityResidue.bend as Residue
 import ./CodecRoofForwardScoreLaws.bend as Laws
 
-def parity_cell(bit: Bool) -> {Laws.bit(Bool.pick(Nat,bit,1n,0n)) == bit : Bool}:
-  match bit:
-    case False{}: {==}
-    case True{}: {==}
-
-def canonical(value: Nat) -> {Nat.mod(value,2n) == Bool.pick(Nat,Laws.bit(value),1n,0n) : Nat}:
-  match value:
-    case 0n: {==}
-    case 1n: {==}
-    case 2n++k:
-      +low = Nat.mod(k,2n)
-      +remainder = Nat.mod(2n+k,2n)
-      +as_cell = Bool.pick(Nat,Laws.bit(k),1n,0n)
-      Equal.trans(Nat,remainder,low,Bool.pick(Nat,Laws.bit(2n+k),1n,0n),Residue.pair(k),
-        Equal.trans(Nat,low,as_cell,Bool.pick(Nat,Laws.bit(2n+k),1n,0n),canonical(k),
-          Equal.cong(Nat,Nat,n => Bool.pick(Nat,Nat.is_eq(n,1n),1n,0n),low,remainder,
-            Equal.sym(Nat,remainder,low,Residue.pair(k)))))
-
 def parity_mod(+value: Nat) -> {Laws.bit(Nat.mod(value,2n)) == Laws.bit(value) : Bool}:
   +chosen = Laws.bit(value)
   +cell = Bool.pick(Nat,chosen,1n,0n)
   Equal.trans(Bool,Laws.bit(Nat.mod(value,2n)),Laws.bit(cell),chosen,
-    Equal.cong(Nat,Bool,Laws.bit,Nat.mod(value,2n),cell,canonical(value)),parity_cell(chosen))
+    Equal.cong(Nat,Bool,Laws.bit,Nat.mod(value,2n),cell,Residue.canonical(value)),Residue.parity_cell(chosen))
 
 def next_parity(+before: Nat,+extra: Nat) ->
   {Laws.bit(Nat.mod(Nat.add(before,extra),2n)) == Bool.xor(Laws.bit(extra),Laws.bit(before)) : Bool}:
@@ -47,7 +29,7 @@ def next_parity(+before: Nat,+extra: Nat) ->
       Equal.cong(Nat,Bool,n => Nat.is_eq(n,1n),Nat.mod(sum,2n),modded,
         Equal.sym(Nat,modded,Nat.mod(sum,2n),Residue.add(before,extra))),
       Equal.trans(Bool,Nat.is_eq(modded,1n),Nat.is_eq(added,1n),target,
-        Equal.cong(Nat,Bool,n => Nat.is_eq(Nat.mod(Nat.add(n,extra),2n),1n),Nat.mod(before,2n),Bool.pick(Nat,Laws.bit(before),1n,0n),canonical(before)),
+        Equal.cong(Nat,Bool,n => Nat.is_eq(Nat.mod(Nat.add(n,extra),2n),1n),Nat.mod(before,2n),Bool.pick(Nat,Laws.bit(before),1n,0n),Residue.canonical(before)),
         Geometry.codec_roof_merge_parity_exact(extra,Laws.bit(before)))))
 
 def on_cap(+mode: Forward.Columns,+query: Bin.Bin,stages: +List<Upper.Stage>,+cursor: Upper.Cursor,
@@ -250,6 +232,3 @@ def Laws.codec_roof_backward_representatives_exact(query,stages):
     Equal.sym(Nat,pending,score,on_cap(mode,query,stages,seed,A.zero_le(Bin.cap(query)))),
     Equal.trans(Nat,pending,Nat.add(pending,0n),terminal,Equal.sym(Nat,Nat.add(pending,0n),pending,A.add_zero(pending)),
       Laws.codec_roof_backward_forward_exact(mode,query,stages,[seed])))
-
-def Laws.codec_roof_backward_native_selector(byte):
-  {==}

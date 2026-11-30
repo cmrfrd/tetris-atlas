@@ -17,6 +17,7 @@ import ./CodecArrayUpdateLaws.bend as Update
 
 
 import ./CodecRoofEmitLaws.bend as Emit
+import ./CodecRoofBucket.bend as Bucket
 import ./CodecRoofTermsLaws.bend as Laws
 
 def divide_bucket(+holes: Nat,+odd: Bool,+prior: Nat) ->
@@ -168,11 +169,7 @@ def Laws.codec_roof_finish_pairs_exact(table,cap,remaining,peak):
 def slot_fits(+cap: Nat,+holes: Nat,odd: Bool,
   paired: {Nat.is_le(2n+Nat.mul(holes,2n),Bits.word_range(Laws.depth(cap))) == True{} : Bool}) ->
   {Nat.is_le(1n+Emit.slot(holes,odd),Bits.word_range(Laws.depth(cap))) == True{} : Bool}:
-  match odd:
-    case True{}: paired
-    case False{}:
-      +even : Nat = 1n+Nat.mul(holes,2n)
-      A.le_trans(even,1n+even,Bits.word_range(Laws.depth(cap)),A.le_step(even,even,A.le_refl(even)),paired)
+  Bucket.slot_fits(holes,odd,Bits.word_range(Laws.depth(cap)),paired)
 
 def depth_supported(+cap: Nat) -> {Nat.is_le(Laws.depth(cap),31n) == True{} : Bool}:
   +initial = Nat.is_le(Laws.depth(cap),8n)

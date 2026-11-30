@@ -9,14 +9,12 @@ import ../Tetris/Game.bend as Game
 import ./CodecRoofSpanLaws.bend as Span
 import ./CodecRoofSpanInsertLaws.bend as Insert
 import ./CodecRoofLayerLaws.bend as Ready
+import ./CodecRoofStageBudget.bend as Budget
 
 # 122. Full-table correspondence of the native roof scheduler
 
-def charge(stages: +List<Upper.Stage>) -> Nat:
-  Nat.mul(List.length(&2,Upper.Stage,stages),7n)
-
 def Fits(+limit: Nat,+stages: +List<Upper.Stage>) -> Data:
-  {Nat.is_le(Nat.add(limit,charge(stages)),70n) == True{} : Bool}
+  Budget.Fits(limit,stages)
 
 def full_scan(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   plan: Merge.Layout,options: +List<Upper.Byte>,shapes: +List<Game.Shape>,cap: Nat,border: Frontier.Border,

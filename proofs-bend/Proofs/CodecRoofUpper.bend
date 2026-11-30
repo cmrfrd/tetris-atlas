@@ -7,12 +7,10 @@ import ./CodecHistogram.bend as HistProofs
 import ./CodecHistogramLaws.bend as Hist
 import ./CodecPacked.bend as Pack
 import ../Tetris/Game.bend as Game
-import ./CodecCapBound.bend as Sum
-import ./CodecWide.bend as W
 import ./Arithmetic.bend as A
-import ./CodecFactorOrder.bend as Order
-import ./CodecRowSweep.bend as Range
 import ./Bits.bend as Bits
+import ./CodecRoofBucket.bend as Bucket
+import ./CodecArrayAddress.bend as Address
 import ./Equality.bend as Logic
 import ./ParityResidue.bend as Residue
 
@@ -45,8 +43,7 @@ def next_bound(+cursor: Upper.Cursor, +head: Upper.Byte, +rest: +List<Upper.Byte
     with_column_spent(cursor,Upper.physical(head),head))
   +second = A.le_trans(middle,Nat.add(start,Nat.add(added,tail)),Nat.add(start,Nat.add(7n,tail)),
     A.le_right(middle,middle,Nat.add(start,Nat.add(added,tail)),A.add_assoc(start,added,tail),A.le_refl(middle)),
-    Sum.plus_le(start,Nat.add(added,tail),start,Nat.add(7n,tail),A.le_refl(start),
-      Sum.plus_le(added,tail,7n,tail,head_ok,A.le_refl(tail))))
+    A.add_left(start,Nat.add(added,tail),Nat.add(7n,tail),A.add_right(added,7n,tail,head_ok)))
   A.le_trans(current,middle,Nat.add(start,Nat.add(7n,tail)),A.le_right(current,Nat.add(Laws.spent(Upper.join(cursor,head)),tail),middle,first,tail_ok),second)
 
 def Laws.codec_roof_upper_cursor_bounded(word,cursor,fits):
@@ -58,10 +55,6 @@ def Laws.codec_roof_upper_cursor_bounded(word,cursor,fits):
       +rest_ok = Upper.bytes_bounded(tail)
       next_bound(cursor,head,tail,Logic.and_left(head_ok,rest_ok,fits),Laws.codec_roof_upper_cursor_bounded(tail,Upper.join(cursor,head),Logic.and_right(head_ok,rest_ok,fits)))
 
-def twice(+n: Nat) -> {Nat.mul(2n,1n+n) == 2n+Nat.mul(n,2n) : Nat}:
-  Equal.trans(Nat,Nat.mul(2n,1n+n),Nat.mul(1n+n,2n),2n+Nat.mul(n,2n),
-    Order.mul_comm(2n,1n+n),{==})
-
 def address_le(+cap: Nat,+holes: Nat,+residue: Nat,
   limit: {Nat.is_le(holes,Nat.min(70n,cap)) == True{} : Bool},
   bit: {Nat.is_le(residue,1n) == True{} : Bool}) ->
@@ -70,21 +63,24 @@ def address_le(+cap: Nat,+holes: Nat,+residue: Nat,
   +mass = Nat.mul(maximum,2n)
   +offset = Nat.add(Nat.mul(holes,2n),residue)
   +joined = Nat.add(mass,1n)
-  +before = Sum.plus_le(Nat.mul(holes,2n),residue,mass,1n,Pack.mul_right(holes,maximum,2n,limit),bit)
+  +before = A.le_trans(offset,Nat.add(mass,residue),joined,
+    A.add_right(Nat.mul(holes,2n),mass,residue,Pack.mul_right(holes,maximum,2n,limit)),A.add_left(mass,residue,1n,bit))
   +moved = A.le_right(offset,joined,1n+mass,A.add_comm(mass,1n),before)
   A.le_right(1n+offset,2n+mass,Upper.spectrum_slots(cap),
-    Equal.sym(Nat,Upper.spectrum_slots(cap),2n+mass,twice(maximum)),moved)
+    Equal.sym(Nat,Upper.spectrum_slots(cap),2n+mass,Bucket.extent_step(maximum)),moved)
 
 def small(+cap: Nat) -> {Nat.is_le(Upper.spectrum_slots(cap),Bits.word_range(8n)) == True{} : Bool}:
   +maximum = Nat.min(70n,cap)
   A.le_trans(Upper.spectrum_slots(cap),142n,Bits.word_range(8n),
-    W.mul_fixed(2n,1n+maximum,71n,A.min_le_l(70n,cap)),{==})
+    Bucket.twice_le(1n+maximum,71n,A.min_le_l(70n,cap)),{==})
 
 def Laws.codec_roof_upper_bucket_exact(cap,holes,cells,capped,geometric):
   +slot = Upper.bucket(holes,cells)
   +size = Upper.spectrum_slots(cap)
-  +within = address_le(cap,holes,Nat.mod(cells,2n),A.min_lower(holes,70n,cap,geometric,capped),W.division_remainder_fits(1n,cells))
-  (within,Bits.u32_from_nat_exact(slot,Range.bounded_native_slot(8n,24n,32n,slot,size,{==},within,small(cap))))
+  +within = address_le(cap,holes,Nat.mod(cells,2n),A.min_lower(holes,70n,cap,geometric,capped),Residue.at_most_one(cells))
+  +byte_bound = A.le_trans(1n+slot,size,Bits.word_range(8n),within,small(cap))
+  (within,Bits.u32_from_nat_exact(slot,A.le_trans(1n+slot,Bits.word_range(8n),Bits.word_range(32n),
+    byte_bound,Address.range_monotone(8n,32n,{==}))))
 
 def terminal_within(+cursor: Upper.Cursor, +cap: Nat, +border: Frontier.Border,
   accepted: {Upper.terminal(cursor,cap,border) == True{} : Bool}) ->

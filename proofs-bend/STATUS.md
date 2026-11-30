@@ -2606,6 +2606,35 @@ cover the capped-history premise.
      transported through its result, and the reference histogram
      still needs the exact-label read.
 
+
+142. Read the production reference histogram by exact hole/parity label.
+     A bounded frontier gains at most seven holes per scheduled
+     column, so each final cursor uses at most 70 holes even at a
+     larger configured cap. The terminal gate and geometry bound
+     put each accepted cursor's native address inside the allocation.
+     Two in-range addresses agree after masking exactly when their
+     numeric slots agree. The shared bucket law identifies that
+     comparison with both label fields. At the native allocation
+     depth, the raw histogram for every prefix therefore reads the
+     direct representative backward count at each reserved label.
+
+     The upper bucket proof now derives its arithmetic directly
+     from small parity and address lemmas. Paired A/B/B/A checks
+     took 9.90 and 9.73
+     CPU seconds before and 1.68 and 1.95 seconds after. Peak RSS
+     fell from 1,326–1,409 MB to 234–245 MB. The explicit native
+     selector equality has its own entry so the reference proof can
+     use the direct selector without checking that equality again.
+     Logs are `../artifacts/codec/roof-prefix/upper-bucket-pair-*.log`.
+
+     All 25 affected entries, the proof index and both standard
+     negative controls passed. The checker also rejected a read
+     that encoded the opposite parity. The other 136 entries kept
+     their import closures. Independent kernel verification was
+     skipped. Transporting the completed native spectrum through
+     this count and discharging its digit arithmetic premises
+     remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2,6 +2,7 @@ import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ./CodecRoofEmitLaws.bend as Emit
+import ./CodecRoofBucket.bend as Bucket
 import ./CodecRoofEmit.bend as E
 import ./CodecRoofSpanWrite.bend as Observe
 import ./CodecArrayAddressLaws.bend as Addr
@@ -13,27 +14,6 @@ import ./CodecDigits.bend as NumberProof
 import ./Arithmetic.bend as A
 
 import ./CodecRoofEmitMassLaws.bend as Laws
-
-def paired_match(+left: Nat,+right: Nat,+left_odd: Bool,+right_odd: Bool) ->
-  {Nat.is_eq(Emit.slot(left,left_odd),Emit.slot(right,right_odd)) ==
-    Bool.and(Nat.is_eq(left,right),Bool.not(Bool.xor(left_odd,right_odd))) : Bool}:
-  match left right left_odd right_odd:
-    case 0n 0n False{} False{}: {==}
-    case 0n 0n True{} False{}: {==}
-    case 0n 0n False{} True{}: {==}
-    case 0n 0n True{} True{}: {==}
-    case 0n 1n+k False{} False{}: {==}
-    case 0n 1n+k False{} True{}: {==}
-    case 0n 1n+k True{} False{}: {==}
-    case 0n 1n+k True{} True{}: {==}
-    case 1n+k 0n False{} False{}: {==}
-    case 1n+k 0n False{} True{}: {==}
-    case 1n+k 0n True{} False{}: {==}
-    case 1n+k 0n True{} True{}: {==}
-    case 1n++p 1n++q False{} False{}: paired_match(p,q,False{},False{})
-    case 1n++p 1n++q False{} True{}: paired_match(p,q,False{},True{})
-    case 1n++p 1n++q True{} False{}: paired_match(p,q,True{},False{})
-    case 1n++p 1n++q True{} True{}: paired_match(p,q,True{},True{})
 
 def value_conditional(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: Digits.Number -> Nat,
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},
@@ -95,9 +75,9 @@ def lane_sum(~mass: Digits.Number -> Nat,
     Laws.choose_contribution(~mass,holes,wanted,odd,even,uneven) : Nat}:
   match odd:
     case False{}: lane_even(~mass,holes,wanted,even,uneven,
-      paired_match(holes,wanted,False{},False{}),paired_match(holes,wanted,True{},False{}))
+      Bucket.paired_match(holes,wanted,False{},False{}),Bucket.paired_match(holes,wanted,True{},False{}))
     case True{}: lane_odd(~mass,holes,wanted,even,uneven,
-      paired_match(holes,wanted,False{},True{}),paired_match(holes,wanted,True{},True{}))
+      Bucket.paired_match(holes,wanted,False{},True{}),Bucket.paired_match(holes,wanted,True{},True{}))
 
 
 def charge_pair(~mass: Digits.Number -> Nat,

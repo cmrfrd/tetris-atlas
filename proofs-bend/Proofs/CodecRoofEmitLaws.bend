@@ -3,13 +3,12 @@ import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ./CodecArrayAddressLaws.bend as Addr
 import ./Bits.bend as Bits
+import ./CodecRoofBucket.bend as Bucket
 
 # 124. Exact reads after weighted roof emission
 
 def slot(+holes: Nat, odd: Bool) -> Nat:
-  match odd:
-    case False{}: Nat.mul(holes,2n)
-    case True{}: 1n+Nat.mul(holes,2n)
+  Bucket.slot(holes,odd)
 
 def Read(-table: Array<Digits.Number>,+at: U32,+value: Digits.Number) -> Data:
   {Array.get(Digits.Number,table,at) == (table,value) : Array<Digits.Number> & Digits.Number}

@@ -775,12 +775,23 @@ hole/parity coefficient at that radix.
 
 The weighted continuation fold equals the direct recursion for every
 schedule whenever the selectors agree on each byte. Bend also checks
-that agreement for the actual representative selector. Connecting
-these laws through the completed native spectrum and the masked
-reference histogram remains open, along with the additive premises
-at the actual digit operations.
+that agreement for the actual representative selector.
 [Backward agreement laws](Proofs/CodecRoofBackwardAgreementLaws.bend),
-[selector equality](Proofs/CodecRoofForwardScoreLaws.bend).
+[selector equality](Proofs/CodecRoofForwardSelectorLaws.bend).
+
+Each final cursor of the production forward schedule uses at most
+70 holes, independently of the configured cap. Every accepted cursor
+has an in-range address, and its masked read selects exactly one
+hole/parity label. Consequently, for every prefix and every reserved
+label, the actual reference histogram at its allocated depth gives
+the direct representative backward count.
+[Forward bounds](Proofs/CodecRoofForwardBoundsLaws.bend),
+[exact label routing](Proofs/CodecRoofLabelReadLaws.bend),
+[prefix histogram law](Proofs/CodecRoofReferenceLabelLaws.bend).
+
+The completed native spectrum still needs to be transported through
+the score equality. The additive premises at the actual digit
+operations and the combination with lower-band weights remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

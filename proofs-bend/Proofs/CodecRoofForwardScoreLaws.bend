@@ -1,15 +1,15 @@
 import Base
 import ../Tetris/CodecRoofMerge.bend as Merge
-import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ./CodecRoofBackwardModel.bend as Model
 import ./CodecRoofForwardModel.bend as Forward
 import ./CodecRoofTerminalBin.bend as Bin
+import ./ParityResidue.bend as Residue
 
 # 168. Backward scores and forward enumeration of labeled words
 
 def bit(cells: Nat) -> Bool:
-  Nat.is_eq(Nat.mod(cells,2n),1n)
+  Residue.bit(cells)
 
 def parity(cursor: Upper.Cursor) -> Bool:
   Upper.Cursor{_,_,_,_,_,cells} = cursor
@@ -25,8 +25,7 @@ def at(+mode: Forward.Columns,+query: Bin.Bin,stages: +List<Upper.Stage>,+cursor
     case Con{_,_}: code(mode,query,stages,cursor)
 
 def selected(+query: Bin.Bin,+cursor: Upper.Cursor) -> Nat:
-  Bin.Bin{cap,border,holes,odd} = query
-  Bin.indicator(Upper.terminal(cursor,cap,border),Nat.is_eq(Forward.holes(cursor),holes),odd,parity(cursor))
+  Bin.selected(query,cursor)
 
 type View is Data:
   Pending{stages: +List<Upper.Stage>}
@@ -79,9 +78,3 @@ law codec_roof_backward_representatives_exact:
   {Model.score(~Forward.Columns,~Merge.key,~Forward.column,Forward.Representatives{33n},stages)(query,Merge.key(Upper.initial()),0n,False{}) ==
     sum(Forward.Representatives{33n},query,Terminal{},
       Forward.forward(Forward.Representatives{33n},stages,[Upper.initial()],Bin.cap(query))) : Nat}
-
-# Guarantees: the scheduler's representative and the direct 33-shift selector give the same column for every original byte.
-# Why it matters: this supplies the callback-agreement premise for the production count.
-law codec_roof_backward_native_selector:
-  for byte: Upper.Byte
-  {Groups.representative(byte) == Forward.column(Forward.Representatives{33n},byte) : U32}
