@@ -1266,6 +1266,43 @@ cover the capped-history premise.
     passed. The optional verdict could not start without Lean
     4.34.0.
 
+93. Index roof layers by geometry and carry the exact hole and parity
+    counts in sparse bins. The two layers each cap the number of
+    occupied slots, the number of bins and the length of a probe.
+    The transition fuel remains separate. Terminal rejects skip
+    the coefficient shift.
+
+    Bend checks key equality, the projection of each window and
+    successor, agreement of the full and projected terminal tests
+    under the hole cap, and parity agreement with the cursor.
+    It also checks the sum and shift of every coefficient for
+    arbitrary lists of bins. Native controls cover equal-key
+    insertion across different hole counts and parities, a forced
+    collision, and all three storage and work cutoffs in the fixture.
+
+    For the seven-column prefix, both versions returned
+    34,920,648,410,017,019. Transitions fell from 3,202,807 to
+    845,047. Peak keys fell from 13,184 to 3,456 with 13,184
+    peak bins. Paired native runs used 5.82–5.91 s user CPU
+    before and 1.82 s after, with 33.4 and 34.3 MiB peak
+    footprint respectively.
+
+    The six-column prefix returned 12,908,185,896,768,686,282,195
+    in 53,959,926 transitions, with 220,672 peak keys and
+    1,158,144 peak bins. It used 97.89 s user CPU and about
+    343 MiB peak footprint. Fixing the next bit to zero and one gave
+    7,519,658,187,188,893,369,438 and 5,388,527,709,579,792,912,757,
+    which sum to the unsplit count. This is a native partition
+    check on the fixture. The empty prefix still deferred at
+    depth 17 after 216,237 transitions, and at depth 20 after
+    1,733,750 transitions with 763,381 peak keys and about
+    344 MiB peak footprint. A general proof of the native
+    arrays and prefix counts, the retained codec and any
+    bit-width savings remain open. The native suite passed
+    Bend rejected scratch mutants that removed the parity
+    swap or dropped the right odd coefficient. The optional
+    verdict requires the unavailable Lean 4.34.0 kernel.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

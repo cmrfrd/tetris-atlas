@@ -467,18 +467,32 @@ upper Cartesian product exceeds its leaf allowance. The upper
 [partition law](Proofs/CodecRoofUpperLaws.bend) checks that visiting
 sequential groups preserves the native accumulator. A direct
 full-board enumeration confirms the supplied nine-column fixture.
-The [merge counter](Tetris/CodecRoofMerge.bend) uses two bounded
-layers. Each entry carries the multiplicity of an exact cursor.
-As it advances, it keeps the original byte for row statistics and
-stores only a checked geometry representative in the trailing
-window. Equal cursors add their weights. A hash match alone has
-no effect. The [merge laws](Proofs/CodecRoofMergeLaws.bend) pin
-cursor equality, the representative's upper slice and height,
-and weighted addition. The table and transition limits return
-`Deferred`. `make codec-roof-count` compares native merges with
-the direct fixtures and forces both resource cutoffs. The
-empty-prefix count, complete native array and prefix
-correspondence, and filtered rank/select remain open.
+The [merge counter](Tetris/CodecRoofMerge.bend) keeps two bounded
+layers indexed by geometry. Each key contains the last three
+five-bit representatives, the ceiling run state, and both row
+summaries. Each entry carries [sparse weights](Tetris/CodecRoofWeights.bend)
+by hole count, with an even and an odd cell count in each bin.
+Appending a byte shifts the hole charges and swaps the parity
+lanes when its occupied-cell count is odd. The original byte
+still supplies row observations and charges. The
+[geometry laws](Proofs/CodecRoofMergeLaws.bend) check equality,
+representative height and slice, and the window, successor,
+parity and terminal projections. The
+[coefficient laws](Proofs/CodecRoofWeightsLaws.bend) check that an
+equal-key merge adds every coefficient and that a column shift
+moves exactly the expected weights under the hole cap. A hash
+collision requires a probe. A full table, exhausted probe
+budget, exceeded bin budget or exhausted transition budget
+returns `Deferred`. Peak keys and bins are reported per layer.
+
+`make codec-roof-count` exercises native merges, collisions, budget
+cutoffs, and the direct prefix fixtures. The runner also accepts
+`six`, `six-zero`, `six-one`, `seven`, and `root` for the
+10×20, 85-hole key. Each prints the count or deferral, transitions,
+peak keys and peak bins. The six-column fixture fixes 120 bits,
+and its two child modes fix the next bit. The full array and prefix
+correspondence, empty-prefix count, and filtered rank/select
+remain open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

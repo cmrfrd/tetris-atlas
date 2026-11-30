@@ -1,19 +1,32 @@
 import Base
-import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
-import ./CodecDigitsLaws.bend as Numbers
 
 # 100. Exact state equality and weighted roof merging
 
-# Guarantees: a successful merge comparison makes the complete rolling cursors equal.
-# Why it matters: hash collisions alone cannot authorize a join, and equal cursors have the same continuation for any fixed remaining schedule.
+# Guarantees: a successful merge comparison makes the geometry keys equal.
+# Why it matters: hash collisions alone cannot authorize a join, and the key preserves the geometry and row observations used by later stages.
 law codec_roof_merge_same_sound:
-  for +left: Upper.Cursor
-  for +right: Upper.Cursor
+  for +left: Merge.Key
+  for +right: Merge.Key
   for +yes: {Merge.same(left, right) == True{} : Bool}
-  {left == right : Upper.Cursor}
+  {left == right : Merge.Key}
+
+# Guarantees: forgetting the accumulated hole count and parity preserves the next placement window.
+law codec_roof_merge_window_exact:
+  for +before: Upper.Cursor
+  for +column: U32
+  {Upper.with_window(Merge.cursor(Merge.key(before)), column) == Upper.with_window(before, column) : Game.Window4}
+
+# Guarantees: advancing the geometry alone preserves the projected successor of the full cursor.
+law codec_roof_merge_column_exact:
+  for +before: Upper.Cursor
+  for +column: U32
+  for +byte: Upper.Byte
+  {Merge.key(Upper.with_column(Merge.cursor(Merge.key(before)), column, byte)) ==
+    Merge.key(Upper.with_column(before, column, byte)) : Merge.Key}
 
 def SameBand(+raw: U32, +candidate: U32) -> Type:
   +cut = Nat.sub(Game.height(raw), 5n)
@@ -26,18 +39,24 @@ law codec_roof_merge_representative_exact:
   for +raw: U32
   SameBand(raw, Merge.representative(raw))
 
-def slot_value(+base: Nat, slot: Merge.Slot) -> Nat:
-  match slot:
-    case Merge.Open{}: 0n
-    case Merge.Used{_, mass}: Numbers.value(base, mass)
+def restore(key: Merge.Key, holes: Nat, cells: Nat) -> Upper.Cursor:
+  Merge.Geometry{tail, runs, common, occupied} = key
+  Upper.Cursor{tail, runs, common, occupied, holes, cells}
 
-# Guarantees: expanding a joined multiplicity gives the sum of expanding its two contributions separately.
-# Why it matters: moving both histories to one exact cursor preserves the number of boards in any suffix class.
-law codec_roof_merge_weight_exact:
-  for +quota: Nat
-  for +cursor: Upper.Cursor
-  for +left: Digits.Number
-  for +right: Digits.Number
-  for +suffixes: Nat
-  {Nat.mul(slot_value(1n+quota, Merge.combine_at(1n+quota, True{}, Merge.Used{cursor, left}, cursor, right)), suffixes) ==
-    Nat.add(Nat.mul(Numbers.value(1n+quota, left), suffixes), Nat.mul(Numbers.value(1n+quota, right), suffixes)) : Nat}
+# Guarantees: a bin that passes its hole budget uses the same terminal decision as the full cursor.
+law codec_roof_merge_terminal_exact:
+  for +before: Upper.Cursor
+  for +holes: Nat
+  for +cells: Nat
+  for +cap: Nat
+  for +border: Frontier.Border
+  for +fits: {Nat.is_le(holes, cap) == True{} : Bool}
+  {Upper.terminal(Merge.cursor(Merge.key(before)), cap, border) ==
+    Upper.terminal(restore(Merge.key(before), holes, cells), cap, border) : Bool}
+
+# Guarantees: the parity lane selected by a column shift agrees with the full cursor's update.
+law codec_roof_merge_parity_exact:
+  for +added: Nat
+  for +odd: Bool
+  {Nat.is_eq(Nat.mod(Nat.add(Bool.pick(Nat, odd, 1n, 0n), added), 2n), 1n) ==
+    Bool.xor(Nat.is_eq(Nat.mod(added, 2n), 1n), odd) : Bool}

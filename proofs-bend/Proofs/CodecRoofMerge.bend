@@ -1,15 +1,12 @@
 import Base
-import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
-import ./CodecDigits.bend as DigitProofs
-import ./CodecDigitsLaws.bend as Numbers
 import ./CodecRoofBandDecision.bend as Band
+import ./CodecRoofUpper.bend as UpperProofs
 import ./CodecRoofMergeLaws.bend as Laws
-import ./CodecWide.bend as Wide
 import ./Equality.bend as Eq
 
 # The state discriminator has four distinct literal codes.
@@ -47,28 +44,29 @@ def tail_sound(+a: Upper.Tail, +b: Upper.Tail, +same: {Merge.tail_same(a, b) == 
 
 def Laws.codec_roof_merge_same_sound(left, right, yes):
   match left right:
-    case Upper.Cursor{+a,+p,+x,+y,+h,+c} Upper.Cursor{+b,+q,+u,+v,+i,+d}:
+    case Merge.Geometry{+a,+p,+x,+y} Merge.Geometry{+b,+q,+u,+v}:
       +tail = Merge.tail_same(a,b)
       +run = U32.is_eq(Merge.run_code(p), Merge.run_code(q))
       +full = U32.is_eq(x,u)
       +covered = U32.is_eq(y,v)
-      +holes = Nat.is_eq(h,i)
-      +parity = Nat.is_eq(c,d)
-      +budget = Bool.and(holes, parity)
-      +cover = Bool.and(covered, budget)
-      +rows = Bool.and(full, cover)
+      +rows = Bool.and(full, covered)
       +rest = Bool.and(run, rows)
       +without_tail = Eq.and_right(tail, rest, yes)
       +without_run = Eq.and_right(run, rows, without_tail)
-      +without_full = Eq.and_right(full, cover, without_run)
-      +without_cover = Eq.and_right(covered, budget, without_full)
-      %tail_sound(a,b,Eq.and_left(tail, rest, yes)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{_,q,u,v,i,d} : Upper.Cursor}
-      %run_sound(p,q,Eq.and_left(run, rows, without_tail)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{a,_,u,v,i,d} : Upper.Cursor}
-      %Eq.column_sound(x,u,Eq.and_left(full, cover, without_run)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{a,p,_,v,i,d} : Upper.Cursor}
-      %Eq.column_sound(y,v,Eq.and_left(covered, budget, without_full)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{a,p,x,_,i,d} : Upper.Cursor}
-      %Band.eq_nat_sound(h,i,Eq.and_left(holes, parity, without_cover)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{a,p,x,y,_,d} : Upper.Cursor}
-      %Band.eq_nat_sound(c,d,Eq.and_right(holes, parity, without_cover)) : {Upper.Cursor{a,p,x,y,h,c} == Upper.Cursor{a,p,x,y,h,_} : Upper.Cursor}
+      %tail_sound(a,b,Eq.and_left(tail, rest, yes)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{_,q,u,v} : Merge.Key}
+      %run_sound(p,q,Eq.and_left(run, rows, without_tail)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,_,u,v} : Merge.Key}
+      %Eq.column_sound(x,u,Eq.and_left(full, covered, without_run)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,p,_,v} : Merge.Key}
+      %Eq.column_sound(y,v,Eq.and_right(full, covered, without_run)) : {Merge.Geometry{a,p,x,y} == Merge.Geometry{a,p,x,_} : Merge.Key}
       {==}
+
+def Laws.codec_roof_merge_window_exact(before, column):
+  Upper.Cursor{Upper.Tail{_, _, _}, _, _, _, _, _} = before
+  {==}
+
+def Laws.codec_roof_merge_column_exact(before, column, byte):
+  Upper.Cursor{Upper.Tail{_, _, _}, _, _, _, _, _} = before
+  Upper.Byte{_, _, _} = byte
+  {==}
 
 def selected(+raw: U32, +candidate: U32, flag: Bool, +agrees: {Merge.same_band(raw, candidate) == flag : Bool}) ->
   Laws.SameBand(raw, Merge.select_band(flag, raw, candidate)):
@@ -88,12 +86,44 @@ def Laws.codec_roof_merge_representative_exact(raw):
   +candidate = Merge.crop(raw)
   selected(raw, candidate, Merge.same_band(raw, candidate), {==})
 
-def Laws.codec_roof_merge_weight_exact(quota, cursor, left, right, suffixes):
-  +base : Nat = 1n+quota
-  +taken = Numbers.value(base, Digits.add_at(base, left, right))
-  +a = Numbers.value(base, left)
-  +b = Numbers.value(base, right)
-  Equal.trans(Nat, Nat.mul(taken, suffixes), Nat.mul(Nat.add(a,b), suffixes),
-    Nat.add(Nat.mul(a,suffixes), Nat.mul(b,suffixes)),
-    Equal.cong(Nat, Nat, n => Nat.mul(n, suffixes), taken, Nat.add(a,b), Numbers.codec_digits_add_exact(quota, left, right)),
-    Wide.mul_left_sum(a,b,suffixes))
+
+def zero_fits(+cap: Nat) -> {Nat.is_le(0n,cap) == True{} : Bool}:
+  match cap:
+    case 0n: {==}
+    case 1n+_: {==}
+
+def Laws.codec_roof_merge_terminal_exact(before, holes, cells, cap, border, fits):
+  Upper.Cursor{+tail, +runs, +common, +occupied, _, _} = before
+  +rows = Bool.and(U32.is_zero(common), U32.is_eq(occupied, 255))
+  +geometry = Bool.and(Frontier.separated(runs), Bool.not(Upper.at_wall(tail, border)))
+  Equal.cong(Bool,Bool, allow => Bool.and(rows,Bool.and(allow,geometry)),
+    Nat.is_le(0n,cap), Nat.is_le(holes,cap),
+    Equal.trans(Bool,Nat.is_le(0n,cap),True{},Nat.is_le(holes,cap),zero_fits(cap),
+      Equal.sym(Bool,Nat.is_le(holes,cap),True{},fits)))
+
+def xor_zero(+odd: Bool) -> {odd == Bool.xor(odd,False{}) : Bool}:
+  match odd:
+    case False{}: {==}
+    case True{}: {==}
+
+def parity(+n: Nat) -> Bool:
+  Nat.is_eq(Nat.mod(n,2n),1n)
+
+def parity_pair(+n: Nat) -> {parity(2n+n) == parity(n) : Bool}:
+  Equal.cong(Nat,Bool, cells => Nat.is_eq(cells,1n), Nat.mod(2n+n,2n), Nat.mod(n,2n), UpperProofs.parity_pair(n))
+
+def flip_parity(+added: Nat) -> {parity(1n+added) == Bool.xor(parity(added),True{}) : Bool}:
+  match added:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n+n:
+      +previous = Bool.xor(parity(n),True{})
+      Equal.trans(Bool, parity(3n+n), parity(1n+n), Bool.xor(parity(2n+n),True{}), parity_pair(1n+n),
+        Equal.trans(Bool, parity(1n+n), previous, Bool.xor(parity(2n+n),True{}), flip_parity(n),
+          Equal.cong(Bool,Bool, bit => Bool.xor(bit,True{}), parity(n), parity(2n+n),
+            Equal.sym(Bool,parity(2n+n),parity(n),parity_pair(n)))))
+
+def Laws.codec_roof_merge_parity_exact(added, odd):
+  match odd:
+    case False{}: xor_zero(parity(added))
+    case True{}: flip_parity(added)
