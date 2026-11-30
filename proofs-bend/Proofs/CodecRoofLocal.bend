@@ -150,19 +150,10 @@ def anchor_limit(+piece: Game.Piece, +rotation: Game.Rotation) ->
     case Game.J{} Game.R180{}: {==}
     case Game.J{} Game.R270{}: {==}
 
-def add_back(+height: Nat, +shift: Nat, within: {Nat.is_le(shift, height) == True{} : Bool}) ->
-  {Nat.add(shift, Nat.sub(height, shift)) == height : Nat}:
-  match height shift:
-    case 0n 0n: {==}
-    case 0n 1n+k: Empty.absurd({Nat.add(1n+k, 0n) == 0n : Nat}, A.false_true(within))
-    case 1n+k 0n: {==}
-    case 1n+k 1n+j:
-      Equal.cong(Nat, Nat, n => 1n+n, Nat.add(j, Nat.sub(k, j)), k, add_back(k, j, within))
-
 def shift_recovery(+height: Nat, +shift: Nat, within: {Nat.is_le(shift, height) == True{} : Bool}) ->
   {Nat.sub(height, Nat.sub(height, shift)) == shift : Nat}:
   +left = Nat.sub(height, shift)
-  %add_back(height, shift, within) : {Nat.sub(_, left) == shift : Nat}
+  %A.sub_partition(height, shift, within) : {Nat.sub(_, left) == shift : Nat}
   A.subtract_added(shift, left)
 
 def positive_difference(+height: Nat, +shift: Nat, within: {Nat.is_le(1n+shift, height) == True{} : Bool}) ->

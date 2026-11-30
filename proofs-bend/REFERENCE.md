@@ -400,8 +400,30 @@ every legal arrival at a gapped ceiling supplies a candidate and
 that no legal history from empty reaches an excluded board. The
 test relaxes whole-board predecessor constraints. The survey prints
 `local_exclusions` and fails if an excluded sample has a parent
-in the full-height replay scan. The capped top-run representation
-and exact compatible-prefix counts are open.
+in the full-height replay scan.
+
+The [upper-row laws](Proofs/CodecRoofProfileLaws.bend) prove two
+parts of the profile reduction. Equal-height columns with the same
+upper slice give the same fit result for a sprite contained in that
+slice. After erasing a sprite, the same slice also determines the
+comparison of the remaining height with a contact height strictly
+above the cut. The all-shape five-cell reduction remains open.
+
+The [fixed-profile counter](Tetris/CodecRoofCount.bend) accepts a
+column profile and optional fixed-one and fixed-zero masks for each
+column. A profile fixes all cells above its height, its top occupied
+run, and the first gap if the run stopped before five cells. Below the
+maximum column height, each row with `a` fixed ones and `f` free
+cells contributes a binomial weight for each population `a + k` that
+is positive and below the width. A rolling table multiplies these
+row polynomials. It uses one coefficient index for occupied cells,
+because holes are the sum of column heights minus occupied cells.
+The [count laws](Proofs/CodecRoofCountLaws.bend) check the row gate,
+coefficient generator, hole identity, and terminal selection. Run
+`make codec-roof-count` for exhaustive 4×4 comparisons and an
+independent closed-form 10×20 count with a fixed-bit split. The
+global sum over excluded profile words and the native array
+correspondence remain open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

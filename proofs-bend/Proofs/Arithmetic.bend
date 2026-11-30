@@ -152,6 +152,15 @@ def subtract_added(+skip: Nat, +id: Nat) ->
         {Nat.sub(_, 1n+p) == skip : Nat}
       subtract_added(skip, p)
 
+def sub_partition(+height: Nat, +shift: Nat, within: {Nat.is_le(shift, height) == True{} : Bool}) ->
+  {Nat.add(shift, Nat.sub(height, shift)) == height : Nat}:
+  match height shift:
+    case 0n 0n: {==}
+    case 0n 1n+k: Empty.absurd({Nat.add(1n+k, 0n) == 0n : Nat}, false_true(within))
+    case 1n+k 0n: {==}
+    case 1n+k 1n+j:
+      Equal.cong(Nat, Nat, n => 1n+n, Nat.add(j, Nat.sub(k, j)), k, sub_partition(k, j, within))
+
 def le_left(+a: Nat, +b: Nat, +c: Nat, eq: {a == b : Nat}, proof: {Nat.is_le(a, c) == True{} : Bool}) ->
   {Nat.is_le(b, c) == True{} : Bool}:
   %eq : {Nat.is_le(_, c) == True{} : Bool}

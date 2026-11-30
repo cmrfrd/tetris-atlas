@@ -1033,6 +1033,46 @@ cover the capped-history premise.
     mutant failed the focused proof. The independent verdict
     reached the 10 CPU second limit.
 
+86. Count structural completions conditional on one complete
+    column profile word. Compile each profile into forced bits,
+    intersect it with any fixed cells, and multiply row
+    polynomials indexed by occupied-cell population. Bend checks
+    the row gate and Pascal coefficients, the catalog identity
+    equating holes to summed column heights minus population, and
+    the final hole and residue test. A 4×4 full enumeration
+    independently agrees for the unconstrained profile, both
+    assignments to a free cell, a tighter budget and a conflicting
+    fixed cell. A 10×20 fixture has exact mass
+    17,794,567,279,877,322,299,131,873,025,842,561,024 by a
+    separate parity calculation. Its two fixed-bit children each
+    have half that mass.
+
+    With an 85-hole cap the same profile has mass
+    17,794,407,741,831,208,510,464,983,205,089,632,274.
+    Independent polynomial coefficients agree. The 16
+    assignments of four free cells partitioned this mass.
+    Across 1,024 count calls, the native pilot used 0.62 s
+    CPU and 1.52 MiB peak RSS. A mutant allowing full rows
+    failed the checked row-gate law.
+
+    Prove that changing cells below a retained slice preserves
+    sprite fit when the sprite is contained in the slice, and
+    preserves contact height comparisons strictly above that slice
+    after erasure. This supplies the per-column proof needed by
+    the five-cell alphabet. Attaching its bounds to every canonical
+    lane and covering whole search windows remain open. A count
+    conditional on one profile gives no total exclusion mass. The
+    array correspondence and sum over all excluded profiles still
+    need proofs.
+
+    A native pilot computed fit from the height and capped run
+    and contact from the floor or one extra occupied cell in the
+    run. It agreed with the current executable filter on all
+    266,750 admitted layouts. All 78 ordinary checks, both
+    negative controls, and the native count probe passed.
+    The independent verdict for the upper-slice proof could not
+    start without Lean 4.34.0.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
