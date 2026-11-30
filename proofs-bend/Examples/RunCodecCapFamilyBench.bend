@@ -5,6 +5,9 @@ import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRowSweepWide.bend as Wide
 import ./CodecReachability.bend as Fixture
 
+def sample_size() -> Nat:
+  36n
+
 type Probe is Data:
   Probe{board: Word(200n), id: Digits.Number}
 
@@ -18,7 +21,7 @@ def sample_spaced(+left: Nat, +base: Wide.Codec<Fixture.full_key()>) -> +List<Wo
   match left:
     case 0n: []
     case 1n+k:
-      +id : Digits.Number = Digits.NumberDigit{0n, Digits.single(Nat.mul(6500n, 1n+k))}
+      +id : Digits.Number = Digits.NumberDigit{0n, Digits.single(Nat.mul(2500n, 1n+k))}
       prepend_sample(Wide.decode(Fixture.full_key(), base, id), sample_spaced(k, base))
 
 # Start with a retained structural neighbor, then use nearby retained
@@ -33,7 +36,7 @@ def sample_family_ids(+left: Nat, +family: Filter.Codec<Fixture.full_key()>, +or
 def sample_at(family: Filter.Codec<Fixture.full_key()>, id: Maybe<&2, Digits.Number>) -> +List<Word(200n)>:
   match id:
     case None{}: []
-    case Some{value}: sample_family_ids(12n, family, value)
+    case Some{value}: sample_family_ids(sample_size(), family, value)
 
 def choose_near(+family: Filter.Codec<Fixture.full_key()>, board: Maybe<&2, Word(200n)>) -> +List<Word(200n)>:
   match board:
@@ -56,7 +59,7 @@ def sample_near(+base: Wide.Codec<Fixture.full_key()>, family: Maybe<&2, Filter.
 
 def inputs(+base: Wide.Codec<Fixture.full_key()>, nearby: Bool) -> +List<Word(200n)>:
   match nearby:
-    case False{}: sample_spaced(12n, base)
+    case False{}: sample_spaced(sample_size(), base)
     case True{}: sample_near(base, Filter.prepare_family(Fixture.full_key(), Some{base}))
 
 def save_probe(board: Word(200n), id: Maybe<&2, Digits.Number>, rest: +List<Probe>) -> +List<Probe>:
@@ -91,7 +94,7 @@ def report(+build_ms: Nat, +encode_ms: Nat, decode_start: Nat, verified: Nat, ex
           " encode_ms=", Nat.show(encode_ms), " decode_ms=", Nat.show(Nat.sub(finish, decode_start))]))
 
 def after_decode(build_ms: Nat, encode_ms: Nat, decode_start: Nat, +verified: Nat) -> IO(Unit):
-  report(build_ms, encode_ms, decode_start, verified, Nat.is_eq(verified, 12n))
+  report(build_ms, encode_ms, decode_start, verified, Nat.is_eq(verified, sample_size()))
 
 def after_encode(+codec: Filter.Codec<Fixture.full_key()>, +build_ms: Nat, +encode_start: Nat,
   probes: +List<Probe>) -> IO(Unit):

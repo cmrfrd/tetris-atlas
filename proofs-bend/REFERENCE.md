@@ -457,7 +457,7 @@ geometry. The end-to-end dense codec proof remains open. Use the family format
 for experiments and record the entry point used whenever IDs are saved.
 
 `make codec-cap-gap` checks both formats. `make codec-cap-family-bench`
-times the standard 10×20 two-hole key on two sets of twelve boards.
+times the standard 10×20 two-hole key on two sets of 36 boards.
 One set samples spaced structural IDs. The other samples consecutive
 retained IDs near the O-lift exclusion control. The runner measures plan
 build, encoding and decoding separately, checks that every decoded

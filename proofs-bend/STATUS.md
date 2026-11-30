@@ -718,6 +718,21 @@ per run. Plan build was 2 ms throughout. Structural encode/decode took
 Process peak RSS was 2,048,000 bytes throughout. This pilot showed
 no timing difference beyond the spread of the structural runs.
 
+The 36-board follow-up ran both spaced and near-exclusion workloads
+in A/B/B/A order. Every batch round-tripped all 36 inputs. Plan build
+was 2 ms in seven runs and 11 ms in the first structural run.
+
+| Workload | Structural encode / decode | Family encode / decode | Structural / family peak RSS |
+| --- | ---: | ---: | ---: |
+| Spaced | 659–660 / 2440–2442 ms | 660–661 / 2434–2444 ms | 2,244,608 / 2,228,224 bytes |
+| Near exclusion | 586–589 / 1659–1661 ms | 587 / 1661–1664 ms | 2,277,376 / 2,277,376 bytes |
+
+Mean retired instructions for the whole process, including input
+construction, increased by 0.008% and 0.027%, respectively. The two
+formats had similar query timings at this sample size. Reproduce with
+`make codec-cap-family-bench`. The final measurements are in
+`../artifacts/codec-cap-batch36-final.log`.
+
 For the 10×20 two-hole key, the raw capacity is
 13,122,489,671,317,846 and the opt-in family capacity is
 13,114,606,069,477,774, a 0.060077% reduction. Both require
