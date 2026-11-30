@@ -2519,6 +2519,19 @@ cover the capped-history premise.
      The next proof carries the selected bin through sparse term
      extraction and composes the whole schedule from the native seed.
 
+138. Verify the selected bin in the actual returned sparse spectrum.
+     Looking up a reserved hole/parity label after the native finisher
+     gives the same digit as reading that position in its source
+     histogram. Omitted zero bins recover zero. The one-column native
+     scheduler now returns the preceding continuation count at every
+     reserved label whenever it closes, under the checked geometry,
+     capacity and additive digit premises. This is the base case for
+     composing the full schedule. The completed terminal entry checked
+     in 8.13 user CPU seconds with the new result included. All four
+     affected entries, the proof index and both negative controls passed.
+     The checker rejected a scratch lookup that returns one for an
+     omitted bin. The other 149 entries retained their import closures.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

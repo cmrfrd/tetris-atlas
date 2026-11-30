@@ -20,7 +20,7 @@ import ./CodecRoofGroups.bend as Grouping
 import ./CodecRoofGroupsLaws.bend as G
 import ./CodecRoofTerminalChoiceMassLaws.bend as Laws
 
-def total_adjust(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,+a: Nat,+b: Nat,-run: Merge.Metered,
+def total_adjust(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,-a: Nat,-b: Nat,-run: Merge.Metered,
   equal: {a == b : Nat},known: Terminal.NativeTotal(~mass,depth,read,a,run)) -> Terminal.NativeTotal(~mass,depth,read,b,run):
   %equal : Terminal.NativeTotal(~mass,depth,read,_,run)
   known
