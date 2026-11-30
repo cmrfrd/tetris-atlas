@@ -44,3 +44,12 @@ law codec_histogram_deposit_exact:
   for +mass: T
   for array: Array<T>
   Deposit(~T,~add,array,index,mass)
+
+# Guarantees: reading any address in a uniform native allocation returns the original table and its initial value.
+# Why it matters: freshly allocated histogram slots contain zero and freshly allocated merge slots are open.
+law codec_histogram_uniform_read:
+  for -T: Data
+  for +depth: Nat
+  for +value: T
+  for +index: U32
+  {Array.get(T,Array.new(T,depth,value),index) == (Array.new(T,depth,value),value) : Array<T> & T}

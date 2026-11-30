@@ -105,3 +105,37 @@ def after_size(~T: Data, ~add: T -> T -> T, -array: Array<T>, +index: U32, +mass
 
 def Laws.codec_histogram_deposit_exact(T,add,index,mass,array):
   after_size(~T,~add,array,index,mass,size_preserved(T,array))
+
+def uniform_read_go(-T: Data, +depth: Nat, +value: T, +width: U32, +index: U32, +left: Bool) ->
+  {Array.get.go(T,Array.new(T,depth,value),width,index,left) == (Array.new(T,depth,value),value) : Array<T> & T}:
+  match depth left:
+    case 0n _: {==}
+    case 1n++k True{}:
+      +half = U32.shr(width)
+      +side = U32.is_lt(index,U32.shr(half))
+      Equal.cong(Array<T> & T,Array<T> & T,read => Array.swap.lo(T,Array.new(T,k,value),read),
+        Array.get.go(T,Array.new(T,k,value),half,index,side),(Array.new(T,k,value),value),
+        uniform_read_go(T,k,value,half,index,side))
+    case 1n++k False{}:
+      +half = U32.shr(width)
+      +next = U32.sub(index,half)
+      +side = U32.is_lt(next,U32.shr(half))
+      Equal.cong(Array<T> & T,Array<T> & T,read => Array.swap.hi(T,Array.new(T,k,value),read),
+        Array.get.go(T,Array.new(T,k,value),half,next,side),(Array.new(T,k,value),value),
+        uniform_read_go(T,k,value,half,next,side))
+
+def read_uniform_sized(-T: Data, +depth: Nat, +value: T, +index: U32, size: SizedArray(T,Array.new(T,depth,value))) ->
+  {Array.get(T,Array.new(T,depth,value),index) == (Array.new(T,depth,value),value) : Array<T> & T}:
+  (fresh,(+width,(sized,same))) = size
+  +address = Laws.address(width,index)
+  +left = Laws.left_of(width,index)
+  +original = Equal.trans(Array<T> & U32,Array.size(T,Array.new(T,depth,value)),(fresh,width),(Array.new(T,depth,value),width),
+    sized,Equal.cong(Array<T>,Array<T> & U32,a => (a,width),fresh,Array.new(T,depth,value),same))
+  Equal.trans(Array<T> & T,Array.get(T,Array.new(T,depth,value),index),
+    Array.get.go(T,Array.new(T,depth,value),width,address,left),(Array.new(T,depth,value),value),
+    Equal.cong(Array<T> & U32,Array<T> & T,args => Array.get.at(T,index,args),
+      Array.size(T,Array.new(T,depth,value)),(Array.new(T,depth,value),width),original),
+    uniform_read_go(T,depth,value,width,address,left))
+
+def Laws.codec_histogram_uniform_read(T,depth,value,index):
+  read_uniform_sized(T,depth,value,index,size_preserved(T,Array.new(T,depth,value)))

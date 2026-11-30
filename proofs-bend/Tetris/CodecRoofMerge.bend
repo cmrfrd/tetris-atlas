@@ -66,8 +66,18 @@ def max_sizes(a: Sizes, b: Sizes) -> Sizes:
   Size{other_keys, other_bins} = b
   Size{Nat.max(keys, other_keys), Nat.max(bins, other_bins)}
 
+# A layer only adds occupied addresses. Replacing coefficients keeps the address.
+type Span is Data:
+  NoneUsed{}
+  Covered{first: Nat, last: Nat}
+
+def include_slot(+index: Nat, span: Span) -> Span:
+  match span:
+    case NoneUsed{}: Covered{index, index}
+    case Covered{first, last}: Covered{Nat.min(index, first), Nat.max(index, last)}
+
 type Layer is Type:
-  Layer{slots: Array<Slot>, sizes: Sizes}
+  Layer{slots: Array<Slot>, sizes: Sizes, span: Span}
 
 type Layout is Data:
   Layout{depth: Nat, slots: Nat, limit: Nat, bin_limit: Nat, mask: U32}
@@ -81,43 +91,43 @@ def layout(+depth: Nat) -> Layout:
 
 def fresh(layout: Layout) -> Layer:
   Layout{depth, _, _, _, _} = layout
-  Layer{Array.new(Slot, depth, Open{}), Size{0n, 0n}}
+  Layer{Array.new(Slot, depth, Open{}), Size{0n, 0n}, NoneUsed{}}
 
-def save(fits: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, entry: Slot) -> Maybe<&1, Layer>:
+def save(fits: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, span: Span, entry: Slot) -> Maybe<&1, Layer>:
   match fits:
     case False{}: None{}
-    case True{}: Some{Layer{Array.set(Slot, slots, at, entry), sizes}}
+    case True{}: Some{Layer{Array.set(Slot, slots, at, entry), sizes, span}}
 
-def place(slots: Array<Slot>, at: U32, +used: Nat, +bins: Nat, limit: Nat, bin_limit: Nat, key: Key, +weights: +List<Weights.Bin>) -> Maybe<&1, Layer>:
+def place(slots: Array<Slot>, +at: U32, +used: Nat, +bins: Nat, limit: Nat, bin_limit: Nat, key: Key, +weights: +List<Weights.Bin>, span: Span) -> Maybe<&1, Layer>:
   +size = List.length(&2, Weights.Bin, weights)
   +total = Nat.add(bins, size)
-  save(Bool.and(Nat.is_lt(used, limit), Nat.is_le(total, bin_limit)), at, slots, Size{1n+used, total}, Used{key, weights, size})
+  save(Bool.and(Nat.is_lt(used, limit), Nat.is_le(total, bin_limit)), at, slots, Size{1n+used, total}, include_slot(U32.to_nat(at), span), Used{key, weights, size})
 
-def replace_weights(at: U32, slots: Array<Slot>, used: Nat, bins_elsewhere: Nat, bin_limit: Nat, key: Key, +merged: +List<Weights.Bin>) -> Maybe<&1, Layer>:
+def replace_weights(at: U32, slots: Array<Slot>, used: Nat, bins_elsewhere: Nat, bin_limit: Nat, key: Key, +merged: +List<Weights.Bin>, span: Span) -> Maybe<&1, Layer>:
   +size = List.length(&2, Weights.Bin, merged)
   +total = Nat.add(bins_elsewhere, size)
-  save(Nat.is_le(total, bin_limit), at, slots, Size{used, total}, Used{key, merged, size})
+  save(Nat.is_le(total, bin_limit), at, slots, Size{used, total}, span, Used{key, merged, size})
 
 # Only equality of the complete geometry key authorizes a coefficient merge.
 def try_equal(equal: Bool, at: U32, slots: Array<Slot>, sizes: Sizes, bin_limit: Nat,
-  +previous: +List<Weights.Bin>, former_size: Nat, key: Key, weights: +List<Weights.Bin>, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
+  +previous: +List<Weights.Bin>, former_size: Nat, key: Key, weights: +List<Weights.Bin>, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match equal sizes:
     case True{} Size{used, bins}:
-      replace_weights(at, slots, used, Nat.sub(bins, former_size), bin_limit, key, Weights.add(previous, weights))
-    case False{} _: next(Layer{slots, sizes})
+      replace_weights(at, slots, used, Nat.sub(bins, former_size), bin_limit, key, Weights.add(previous, weights), span)
+    case False{} _: next(Layer{slots, sizes, span})
 
 def insert_at(+at: U32, limit: Nat, bin_limit: Nat, +key: Key, weights: +List<Weights.Bin>, sizes: Sizes,
-  prior: Array<Slot> & Slot, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
+  prior: Array<Slot> & Slot, span: Span, next: Layer -> Maybe<&1, Layer>) -> Maybe<&1, Layer>:
   match sizes prior:
-    case Size{used, bins} Tuple{slots, Open{}}: place(slots, at, used, bins, limit, bin_limit, key, weights)
+    case Size{used, bins} Tuple{slots, Open{}}: place(slots, at, used, bins, limit, bin_limit, key, weights, span)
     case _ Tuple{slots, Used{old, previous, old_size}}:
-      try_equal(same(key, old), at, slots, sizes, bin_limit, previous, old_size, key, weights, next)
+      try_equal(same(key, old), at, slots, sizes, bin_limit, previous, old_size, key, weights, span, next)
 
 def insert(left: Nat, +at: U32, +plan: Layout, +key: Key, +weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
   match left plan layer:
     case 0n _ _: None{}
-    case 1n+k Layout{_, _, limit, bin_limit, +mask} Layer{slots, sizes}:
-      insert_at(at, limit, bin_limit, key, weights, sizes, Array.get(Slot, slots, at),
+    case 1n+k Layout{_, _, limit, bin_limit, +mask} Layer{slots, sizes, span}:
+      insert_at(at, limit, bin_limit, key, weights, sizes, Array.get(Slot, slots, at), span,
         next => insert(k, U32.and(U32.add(at, 1), mask), plan, key, weights, next))
 
 def offer(+plan: Layout, +key: Key, weights: +List<Weights.Bin>, layer: Layer) -> Maybe<&1, Layer>:
@@ -150,8 +160,8 @@ def offer_shifted(bins: +List<Weights.Bin>, remaining: Nat, plan: Layout, key: K
   match bins:
     case Nil{}: Running{remaining, More{layer}}
     case Con{_, _}:
-      Layer{slots, +sizes} = layer
-      placed(remaining, sizes, offer(plan, key, bins, Layer{slots, sizes}))
+      Layer{slots, +sizes, span} = layer
+      placed(remaining, sizes, offer(plan, key, bins, Layer{slots, sizes, span}))
 
 def emit(target: Target, step: ScanStep, key: Key, bins: +List<Weights.Bin>, holes: Nat, odd: Bool, remaining: Nat) -> Metered:
   match target step:
@@ -166,7 +176,7 @@ def advance(~project: Upper.Cursor -> Key, step: ScanStep, before: Upper.Cursor,
 
 def depleted(target: Target) -> Metered:
   match target:
-    case More{Layer{_, used}}: FuelOut{used}
+    case More{Layer{_, used, _}}: FuelOut{used}
     case Last{_}: FuelOut{Size{0n, 0n}}
 
 def expand_bytes(~project: Upper.Cursor -> Key, raws: +List<Upper.Byte>, +step: ScanStep, +before: Upper.Cursor, +column: U32,
@@ -213,11 +223,18 @@ def traverse(~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List
       +next = U32.add(at, 1)
       traverse(~project, k, next, options, step, from_slot(~project, item, options, step, state), Array.get(Slot, slots, next))
 
-def scan_layer(~project: Upper.Cursor -> Key, +plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
+def scan_span(~project: Upper.Cursor -> Key, span: Span, options: +List<Groups.Choice>, step: ScanStep, array: Array<Slot>, state: Metered) -> Metered:
+  match span:
+    case NoneUsed{}: state
+    case Covered{+first, last}:
+      +at = U32.from_nat(first)
+      traverse(~project, Nat.sub(last, first), at, options, step, state, Array.get(Slot, array, at))
+
+def scan_layer(~project: Upper.Cursor -> Key, plan: Layout, options: +List<Upper.Byte>, shapes: +List<Game.Shape>, cap: Nat, border: Frontier.Border,
   source: Layer, remaining: Nat, target: Target) -> Metered:
-  Layout{_, slots, _, _, _} = plan
-  Layer{array, _} = source
-  traverse(~project, Nat.sub(slots, 1n), 0, Groups.choices(~Groups.representative, options), Step{plan, shapes, cap, border}, Running{remaining, target}, Array.get(Slot, array, 0))
+  Layer{array, _, span} = source
+  scan_span(~project, span, Groups.choices(~Groups.representative, options),
+    Step{plan, shapes, cap, border}, array, Running{remaining, target})
 
 def include(amount: Digits.Number, +index: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:
@@ -247,7 +264,7 @@ def finish(state: Metered, cap: Nat, +peak: Sizes) -> Spectrum:
 
 def continue_step(state: Metered, +peak: Sizes, next: Layer -> Nat -> Sizes -> Spectrum) -> Spectrum:
   match state:
-    case Running{remaining, More{Layer{slots, +sizes}}}: next(Layer{slots, sizes}, remaining, max_sizes(peak, sizes))
+    case Running{remaining, More{Layer{slots, +sizes, span}}}: next(Layer{slots, sizes, span}, remaining, max_sizes(peak, sizes))
     case Full{remaining, width}: Cutoff{remaining, max_sizes(peak, width)}
     case FuelOut{width}: Cutoff{0n, max_sizes(peak, width)}
     case Running{remaining, _}: Cutoff{remaining, peak}
@@ -273,8 +290,10 @@ def seed_slot(plan: Layout, cursor: Key) -> U32:
 def begin(~project: Upper.Cursor -> Key, +schedule: +List<+List<Upper.Byte>>, +plan: Layout, cap: Nat, fuel: Nat, compiled: Frontier.Plan) -> Spectrum:
   Frontier.Plan{checks, border} = compiled
   +cursor = project(Upper.initial())
-  seeded = Array.set(Slot, Array.new(Slot, plan_depth(plan), Open{}), seed_slot(plan, cursor), Used{cursor, Weights.seed(), 1n})
-  layers(~project, Upper.stages(schedule, checks), plan, cap, border, Layer{seeded, Size{1n, 1n}}, fuel, Size{1n, 1n})
+  +first = seed_slot(plan, cursor)
+  +start = U32.to_nat(first)
+  seeded = Array.set(Slot, Array.new(Slot, plan_depth(plan), Open{}), first, Used{cursor, Weights.seed(), 1n})
+  layers(~project, Upper.stages(schedule, checks), plan, cap, border, Layer{seeded, Size{1n, 1n}, Covered{start, start}}, fuel, Size{1n, 1n})
 
 type Report is Data:
   Report{result: Upper.Receipt, transitions: Nat, peak: Sizes}

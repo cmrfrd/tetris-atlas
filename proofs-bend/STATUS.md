@@ -1755,6 +1755,41 @@ cover the capped-history premise.
      verdict remains pending on Lean 4.34.0. Receipts and scratch
      sources are in `artifacts/codec/roof-prefix/`.
 
+
+107. Use the occupied span in the production merge counter.
+     Each layer tracks the inclusive first and last occupied
+     address. Inserting a new slot covers it and preserves the
+     bounds for previous writes. Replacing an existing bin
+     keeps that span. The scan traverses the same increasing
+     addresses between those endpoints. Bend proves the exact
+     native equality with the full scan given read witnesses
+     for the open ends and the interior, including the final
+     budget and cutoff status. It also checks that the actual
+     fresh layer supplies all-open read witnesses. Deriving the
+     witnesses after arbitrary native writes is still open.
+
+     Native count and rank/select fixtures passed. The merged
+     singleton span stayed at its one address and a collision
+     at the last slot wrapped to the first, covering both.
+     The 14-bit exhaustive suffix fixture retained 2,036
+     boards with zero disagreements. Mutations that changed
+     the starting address or used the wrong lower bound failed.
+
+     A/B/B/A on the final code used the same six boards at the
+     10×20, 85-hole key with seven fixed columns. Encode fell from
+     3.54–3.55 s to 2.76 s per batch and decode from 3.54 s to
+     2.78–2.79 s. Retired instructions fell by 24.6% and peak RSS
+     was about 18.34 MiB on both sides. Setup took 131–143 ms
+     before and 115–128 ms with the span. The separate six-fixed-
+     column merge count fell from 1.70 s to 1.48–1.49 s user CPU,
+     with about 262 MiB peak RSS on both sides. Its exact count,
+     transition use and peak table size matched byte for byte.
+     Both children and the bounded root cutoff also matched.
+
+     All 104 ordinary Bend checks and both negative controls
+     passed. Native fixtures and benchmarks are recorded in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

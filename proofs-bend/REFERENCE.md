@@ -559,6 +559,15 @@ the native mask-and-descent position for every index at those depths.
 They also check that the allocator builds a perfect tree of the
 requested depth and the runtime size returns the model's width.
 
+The merge counter tracks the inclusive first and last occupied
+addresses of each hash layer. It scans that interval in ascending
+order. The [occupied-span laws](Proofs/CodecRoofSpanLaws.bend) check
+the actual insert and replacement metadata, and prove equality of
+the full and bounded native scans given read witnesses for the
+open ends and the interior. That equality includes all budget
+cutoffs and remaining fuel. Connecting the read witnesses to
+the entire sequence of array writes is still open.
+
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
 prefix. `focus` takes a prefix in column-major, top-first order and

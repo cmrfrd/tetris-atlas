@@ -31,14 +31,21 @@ def read_slot(slot: Array<Merge.Slot> & Merge.Slot) -> String:
       String.concat([Digits.show(even), ",", Digits.show(odd), ",", Digits.show(more_even), ",", Digits.show(more_odd)])
     case _: "unexpected slot"
 
-def repeated(slot: U32, table: Maybe<&1, Merge.Layer>) -> IO(Unit):
+def span_text(span: Merge.Span) -> String:
+  match span:
+    case Merge.NoneUsed{}: "empty"
+    case Merge.Covered{first, last}: String.concat([Nat.show(first), ",", Nat.show(last)])
+
+def repeated(+slot: U32, table: Maybe<&1, Merge.Layer>) -> IO(Unit):
   match table:
     case None{}: IO.die(Unit, 1, "Repeated geometry exhausted the table")
-    case Some{Merge.Layer{slots, Merge.Size{keys, bins}}}:
+    case Some{Merge.Layer{slots, Merge.Size{keys, bins}, span}}:
       do IO<Unit>:
         Check.check("merged_weights", read_slot(Array.get(Merge.Slot, slots, slot)), "7,0,0,4")
         Check.check("merged_slots", Nat.show(keys), "1")
         Check.check("merged_bins", Nat.show(bins), "2")
+        +address : String = Nat.show(U32.to_nat(slot))
+        Check.check("merged_span", span_text(span), String.concat([address, ",", address]))
 
 def occupy(+plan: Merge.Layout, +key: Merge.Key, prior: Maybe<&1, Merge.Layer>) -> IO(Unit):
   match prior:
@@ -70,19 +77,22 @@ def bin_fixture() -> IO(Unit):
 def collision_observe(table: Maybe<&1, Merge.Layer>) -> IO(Unit):
   match table:
     case None{}: IO.die(Unit, 1, "Collision fixture failed to probe")
-    case Some{Merge.Layer{_, Merge.Size{keys, _}}}: Check.check("collision_slots", Nat.show(keys), "2")
+    case Some{Merge.Layer{_, Merge.Size{keys, _}, span}}:
+      do IO<Unit>:
+        Check.check("collision_slots", Nat.show(keys), "2")
+        Check.check("wrapped_span", span_text(span), "0,3")
 
 def collision_next(second: Merge.Key, prior: Maybe<&1, Merge.Layer>) -> IO(Unit):
   match prior:
     case None{}: IO.die(Unit, 1, "Collision fixture failed to seed")
     case Some{layer}:
-      collision_observe(Merge.insert(4n, 0, Merge.layout(2n), second, weight(0n, 4n), layer))
+      collision_observe(Merge.insert(4n, 3, Merge.layout(2n), second, weight(0n, 4n), layer))
 
 def collision_fixture() -> IO(Unit):
   +plan = Merge.layout(2n)
   +first = Upper.initial()
   second = Merge.key(Upper.with_column(first, 0, Upper.Byte{1, 0n, 1n}))
-  collision_next(second, Merge.insert(4n, 0, plan, Merge.key(first), weight(0n, 3n), Merge.fresh(plan)))
+  collision_next(second, Merge.insert(4n, 3, plan, Merge.key(first), weight(0n, 3n), Merge.fresh(plan)))
 
 def truth(flag: Bool) -> String:
   match flag:
