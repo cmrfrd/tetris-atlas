@@ -187,6 +187,18 @@ cover the capped-history premise.
    All 31 checks passed. Skipping the role update when a column closes
    fails the cursor proof.
 
+9. Remove the whole audited family with
+   [CodecCapGapWide](Tetris/CodecCapGapWide.bend). The exhaustive native
+   predecessor scan completed for all 3,672 distinct layouts at cap 20.
+   The checked completeness and history laws justify the exclusions.
+   The new codec rejects all 3,672 candidates. Its 10×20 two-hole
+   capacity is 13,122,489,671,314,174, down from 13,122,489,671,317,846.
+   The native probe checks the dense endpoints and IDs near the old
+   witness. Across six interleaved runs per variant of 16 round trips,
+   median retired instructions differed by 0.14% and peak RSS was
+   identical at 1,916,928 bytes. All 32 checks passed. The audit receipt is
+   `artifacts/codec/exclusion-iterations/03/exhaustive.csv`.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

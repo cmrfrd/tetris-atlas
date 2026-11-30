@@ -264,6 +264,24 @@ board-prefix cursor applies those equations while it advances one
 bit and switches between open and completed columns. The terminal
 cursor has weight one exactly when it accepts the pattern.
 
+[CodecCapGapWide](Tetris/CodecCapGapWide.bend) applies the pattern to
+the 10-column, 20-playable-row, 20-coded-row keys with a hole cap of
+at least two. Every member had no predecessor in the exhaustive
+full-height scan. The encoder subtracts the number of excluded boards
+that precede the input. The decoder subtracts the excluded weight
+from each branch and returns to the structural decoder as soon as the
+current prefix has no exclusions. A prepared plan stores no board IDs
+or exclusion table. Other keys use the structural encoder and decoder.
+Use the new module for the refined ID format and the original wide
+module for previously stored structural IDs.
+
+Run `make codec-cap-gap` for the native rejection and round-trip
+checks. The built checker takes an `audit` argument to repeat the full
+predecessor scan for the family. The ordinary proof gate checks the
+count laws and the completeness implication. The exhaustive scan is
+a native evaluation of the finite family, and a direct symbolic
+no-predecessor proof for the pattern remains open.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root
