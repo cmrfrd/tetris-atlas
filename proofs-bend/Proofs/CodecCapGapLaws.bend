@@ -145,3 +145,51 @@ law codec_cap_gap_open_first_exact:
   {Gap.column_count(1n+columns, roles, Gap.gap_pairs(upper, lower)) ==
     Nat.add(Gap.open_count(upper, lower, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), Gap.first_bit(True{})),
       Gap.open_count(upper, lower, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), Gap.first_bit(False{}))) : Nat}
+
+def step_total(+upper: Nat, +lower: Nat, +cursor: Gap.Cursor) -> Nat:
+  Nat.add(Gap.cursor_count(upper, lower, Gap.step(upper, lower, cursor, False{})),
+    Gap.cursor_count(upper, lower, Gap.step(upper, lower, cursor, True{})))
+
+# Guarantees: starting a new column splits its exact count, including a one-cell column that closes immediately.
+# Why it matters: the first bit of any new column gives the correct two rank branches.
+law codec_cap_gap_cursor_start_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  {Gap.cursor_count(upper, lower, Gap.Across{1n+columns, roles}) ==
+    step_total(upper, lower, Gap.Across{1n+columns, roles}) : Nat}
+
+# Guarantees: reading one upper cell splits the cursor count, even at the last cell of the column.
+# Why it matters: the actual transition preserves the count when an open prefix becomes a completed column.
+law codec_cap_gap_cursor_upper_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +u: Nat
+  for +l: Nat
+  for +column: Gap.Column
+  {Gap.cursor_count(upper, lower, Gap.Within{columns, roles, 1n+u, l, column}) ==
+    step_total(upper, lower, Gap.Within{columns, roles, 1n+u, l, column}) : Nat}
+
+# Guarantees: reading one lower cell splits the cursor count, including closing the last open column.
+# Why it matters: the branch weights agree across the boundary where the column roles change.
+law codec_cap_gap_cursor_lower_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +l: Nat
+  for +column: Gap.Column
+  {Gap.cursor_count(upper, lower, Gap.Within{columns, roles, 0n, 1n+l, column}) ==
+    step_total(upper, lower, Gap.Within{columns, roles, 0n, 1n+l, column}) : Nat}
+
+# Guarantees: an exhausted whole-column cursor counts one exactly when the pattern is accepted.
+# Why it matters: selection and membership agree at each complete board.
+law codec_cap_gap_cursor_terminal_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +roles: Gap.Roles
+  {Gap.cursor_count(upper, lower, Gap.Across{0n, roles}) ==
+    Bool.pick(Nat, Gap.accept(Gap.Across{0n, roles}), 1n, 0n) : Nat}

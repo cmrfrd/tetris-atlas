@@ -179,6 +179,14 @@ cover the capped-history premise.
    both a solid and a gapped column, so its count adds both alternatives.
    All 31 checks passed. Dropping the upper-gap flag fails the upper-cell law.
 
+8. Add a bit cursor with a state between columns and a state inside
+   an open column. The tests for starting, splitting, and closing
+   now check the actual cursor transition rather than just the
+   count factors it calls. Both child counts add up to the current
+   count, and an exhausted cursor agrees with pattern membership.
+   All 31 checks passed. Skipping the role update when a column closes
+   fails the cursor proof.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

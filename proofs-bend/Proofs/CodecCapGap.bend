@@ -195,3 +195,63 @@ def Laws.codec_cap_gap_open_first_exact(upper, lower, columns, roles):
     {_ == Nat.add(Nat.add(solids, Nat.mul(masks, gaps)), empties) : Nat}
   Equal.cong(Nat, Nat, g => Nat.add(Nat.add(solids, g), empties), Nat.mul(gaps, masks),
     Nat.mul(masks, gaps), FactorOrder.mul_comm(gaps, masks))
+
+def open_or_close_exact(+upper: Nat, +lower: Nat, +columns: Nat, +roles: Gap.Roles,
+  +u: Nat, +l: Nat, +column: Gap.Column) ->
+  {Gap.open_count(u, l, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), column) ==
+    Gap.cursor_count(upper, lower, Gap.open_or_close(columns, roles, u, l, column)) : Nat}:
+  match u l:
+    case 0n 0n: Laws.codec_cap_gap_open_close_exact(columns, roles, Gap.gap_pairs(upper, lower), column)
+    case 0n 1n+left: {==}
+    case 1n+left _: {==}
+
+def replace_children(+total: Nat, +empty: Nat, +filled: Nat, +new_empty: Nat, +new_filled: Nat,
+  equation: {total == Nat.add(empty, filled) : Nat}, left: {empty == new_empty : Nat},
+  right: {filled == new_filled : Nat}) -> {total == Nat.add(new_empty, new_filled) : Nat}:
+  %left : {total == Nat.add(_, new_filled) : Nat}
+  %right : {total == Nat.add(empty, _) : Nat}
+  equation
+
+def open_or_close_split(+upper: Nat, +lower: Nat, +columns: Nat, +roles: Gap.Roles, +u: Nat, +l: Nat,
+  +empty: Gap.Column, +filled: Gap.Column, +total: Nat,
+  split: {total == Nat.add(Gap.open_count(u, l, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), empty),
+    Gap.open_count(u, l, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), filled)) : Nat}) ->
+  {total == Nat.add(Gap.cursor_count(upper, lower, Gap.open_or_close(columns, roles, u, l, empty)),
+    Gap.cursor_count(upper, lower, Gap.open_or_close(columns, roles, u, l, filled))) : Nat}:
+  +weights = Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower))
+  replace_children(total, Gap.open_count(u, l, weights, empty), Gap.open_count(u, l, weights, filled),
+    Gap.cursor_count(upper, lower, Gap.open_or_close(columns, roles, u, l, empty)),
+    Gap.cursor_count(upper, lower, Gap.open_or_close(columns, roles, u, l, filled)), split,
+    open_or_close_exact(upper, lower, columns, roles, u, l, empty),
+    open_or_close_exact(upper, lower, columns, roles, u, l, filled))
+
+def Laws.codec_cap_gap_cursor_start_exact(upper, lower, columns, roles):
+  +weights = Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower))
+  +empty = Gap.open_count(upper, lower, weights, Gap.first_bit(False{}))
+  +solid = Gap.open_count(upper, lower, weights, Gap.first_bit(True{}))
+  +total = Gap.cursor_count(upper, lower, Gap.Across{1n+columns, roles})
+  open_or_close_split(upper, lower, columns, roles, upper, lower, Gap.first_bit(False{}), Gap.first_bit(True{}),
+    total, Equal.trans(Nat, total, Nat.add(solid, empty), Nat.add(empty, solid),
+      Laws.codec_cap_gap_open_first_exact(upper, lower, columns, roles), A.add_comm(solid, empty)))
+
+def Laws.codec_cap_gap_cursor_upper_exact(upper, lower, columns, roles, u, l, column):
+  open_or_close_split(upper, lower, columns, roles, u, l,
+    Gap.next_bit(column, True{}, False{}), Gap.next_bit(column, True{}, True{}),
+    Gap.cursor_count(upper, lower, Gap.Within{columns, roles, 1n+u, l, column}),
+    Laws.codec_cap_gap_open_upper_exact(u, l, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), column))
+
+def Laws.codec_cap_gap_cursor_lower_exact(upper, lower, columns, roles, l, column):
+  open_or_close_split(upper, lower, columns, roles, 0n, l,
+    Gap.next_bit(column, False{}, False{}), Gap.next_bit(column, False{}, True{}),
+    Gap.cursor_count(upper, lower, Gap.Within{columns, roles, 0n, 1n+l, column}),
+    Laws.codec_cap_gap_open_lower_exact(l, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), column))
+
+def Laws.codec_cap_gap_cursor_terminal_exact(upper, lower, roles):
+  match roles:
+    case Gap.NeedBoth{}: {==}
+    case Gap.NeedSolid{False{}}: {==}
+    case Gap.NeedSolid{True{}}: {==}
+    case Gap.NeedGap{False{}}: {==}
+    case Gap.NeedGap{True{}}: {==}
+    case Gap.Complete{}: {==}
+    case Gap.Rejected{}: {==}

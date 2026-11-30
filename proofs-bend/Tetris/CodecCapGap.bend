@@ -125,3 +125,30 @@ def continuation_weights(+columns: Nat, +roles: Roles, +gap_masks: Nat) -> Weigh
   Weights{column_count(columns, empty_column(roles), gap_masks),
     column_count(columns, solid_column(roles), gap_masks),
     column_count(columns, gap_column(roles), gap_masks)}
+
+type Cursor is Data:
+  Across{columns: Nat, roles: Roles}
+  Within{columns: Nat, roles: Roles, upper: Nat, lower: Nat, column: Column}
+
+def open_or_close(columns: Nat, roles: Roles, upper: Nat, lower: Nat, column: Column) -> Cursor:
+  match upper lower:
+    case 0n 0n: Across{columns, close(roles, column)}
+    case u l: Within{columns, roles, u, l, column}
+
+def step(upper: Nat, lower: Nat, cursor: Cursor, filled: Bool) -> Cursor:
+  match cursor:
+    case Across{1n+after, roles}: open_or_close(after, roles, upper, lower, first_bit(filled))
+    case Within{after, roles, 1n+u, l, column}: open_or_close(after, roles, u, l, next_bit(column, True{}, filled))
+    case Within{after, roles, 0n, 1n+l, column}: open_or_close(after, roles, 0n, l, next_bit(column, False{}, filled))
+    case _: Across{0n, Rejected{}}
+
+def cursor_count(upper: Nat, lower: Nat, cursor: Cursor) -> Nat:
+  match cursor:
+    case Across{columns, roles}: column_count(columns, roles, gap_pairs(upper, lower))
+    case Within{after, roles, u, l, column}:
+      open_count(u, l, continuation_weights(after, roles, gap_pairs(upper, lower)), column)
+
+def accept(cursor: Cursor) -> Bool:
+  match cursor:
+    case Across{0n, Complete{}}: True{}
+    case _: False{}

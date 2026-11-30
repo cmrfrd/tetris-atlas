@@ -259,7 +259,10 @@ and whether the next column is adjacent to the previous one.
 Its checked split weighs a gapped column by its hole-mask count.
 While a column is open, the empty, solid, and gapped outcomes carry
 the corresponding continuation counts. The first-cell, upper-cell,
-lower-cell, and closing equations connect the two counters.
+lower-cell, and closing equations connect the two counters. The
+board-prefix cursor applies those equations while it advances one
+bit and switches between open and completed columns. The terminal
+cursor has weight one exactly when it accepts the pattern.
 
 ### Shared zero-hole compiler
 
