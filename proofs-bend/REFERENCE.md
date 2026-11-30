@@ -653,7 +653,16 @@ assuming additive digit valuation. It uses the actual native probe
 witness and the [array sum law](Proofs/CodecArrayMassLaws.bend).
 The [intermediate advance law](Proofs/CodecRoofAdvanceMassLaws.bend)
 adds the original byte's shifted and capped spectrum to the exact
-projected key and fixes the totals of fresh and seeded layers. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
+projected key and fixes the totals of fresh and seeded layers. The
+[group expansion law](Proofs/CodecRoofGroupMassLaws.bend) composes
+the running count through every admitted original byte and every
+group of one occupied source slot. A blocked group contributes
+zero, and an exhausted run produces no counted layer. The
+[ungrouped reference law](Proofs/CodecRoofChoiceMassLaws.bend)
+counts each original byte once with its representative's gate.
+The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
+the same additions through every native read in an intermediate
+scan. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every

@@ -2217,6 +2217,28 @@ cover the capped-history premise.
      and the eleven entries affected by the final edits passed
      under the original caps. Runtime source is unchanged.
 
+123. Compose exact additions through a native intermediate scan.
+     The actual byte loop threads the observed layer total
+     through each successful insertion. Every admitted group
+     therefore contributes the sum for its original bytes.
+     When a group is blocked, it charges fuel and adds zero.
+     Neither fuel exhaustion nor a full destination supplies
+     evidence of a completed count. The theorem holds for
+     every geometry key and hole/parity label with additive
+     coefficient arithmetic. The entry checked in 6.35 CPU
+     seconds under the existing cap.
+
+     The ungrouped reference law counts one guarded contribution
+     per original byte, even when several bytes share a geometry
+     representative. A second induction follows the actual span
+     reads and adds precisely the sum of each visited slot's
+     contributions. An open slot and an empty span add zero.
+     Terminal transfers and the whole-scheduler count
+     correspondence remain to be composed. All 131 ordinary
+     entries, the proof index and both negative controls passed.
+     The unchanged roof-board entry reached the CPU cap, and
+     it passed when the suite resumed under the same caps.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
