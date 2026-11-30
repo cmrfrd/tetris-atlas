@@ -74,6 +74,12 @@ through any vertical shift and any natural row index. The proof
 reads all four lanes at the same original row and uses the shared
 packed-cell mask outside rows 28–31.
 
+`canonical_sprite_column_geometry` checks the complementary
+column properties on the zero-shift packed window. Its nonempty
+columns form one interval. Each adjacent nonempty pair has a
+nonzero bitwise intersection. Exactly one occupied column occurs
+in the two vertical I selectors.
+
 The horizontal row laws use `Cells.row_at_most_one_run` for lists.
 On four bits it agrees with the sprite predicate. Empty margins on
 either side leave it unchanged, and keeping only a prefix preserves

@@ -413,6 +413,12 @@ cover the capped-history premise.
     some other column has a gap. Independent review confirmed the
     indexed scope and zero-clear premises.
 
+37. Check canonical packed sprite column geometry. The occupied
+    lanes are consecutive, adjacent occupied lanes share a row,
+    and the sole single-lane orientations are vertical I. The
+    proof uses the actual shape constructors and zero-shift window.
+    Transport to the landed window and accepted board remains open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

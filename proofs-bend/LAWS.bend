@@ -20,6 +20,7 @@ import ./Tetris/Solid.bend as Solid
 import ./Proofs/FloorBarrier.bend as FloorBarrier
 import ./Tetris/Occupancy.bend as Occupancy
 import ./Tetris/HeightEnvelope.bend as HeightEnvelope
+import ./Proofs/SpriteColumns.bend as SpriteColumns
 
 # 01. Game setup and shapes
 
@@ -62,6 +63,16 @@ law shape_sprite_row_contiguous_after_shift:
   for +row: Nat
   {Cells.sprite_row_run(Placement.sprite_window(Game.shape(piece, rotation), shift), row)
     == True{} : Bool}
+
+# Guarantees: occupied lanes of a canonical packed sprite have no empty lane between them, adjacent nonempty lanes share a set row, and one occupied lane occurs exactly for vertical I.
+# Why it matters: capped-column arguments can use exact local sprite geometry without a second piece table.
+law canonical_sprite_column_geometry:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {SpriteColumns.lanes_consecutive(Placement.sprite_window(Game.shape(piece, rotation), 0n)) == True{} : Bool} &
+  ({SpriteColumns.adjacent_nonempty_columns_overlap(Placement.sprite_window(Game.shape(piece, rotation), 0n)) == True{} : Bool} &
+   {SpriteColumns.one_occupied_lane(Placement.sprite_window(Game.shape(piece, rotation), 0n)) ==
+     SpriteColumns.is_vertical_i(piece, rotation) : Bool})
 
 # Guarantees: every tetromino and rotation contains exactly four occupied cells.
 # Why it matters: cell conservation and line-clear arithmetic use this fact.

@@ -24,6 +24,7 @@ import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/SpriteRows.bend as SpriteRows
+import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -78,6 +79,9 @@ def Laws.shape_sprite_rows_contiguous(piece, rotation):
 
 def Laws.shape_sprite_row_contiguous_after_shift(piece, rotation, shift, row):
   SpriteRows.exact_shifted(piece, rotation, shift, row)
+
+def Laws.canonical_sprite_column_geometry(piece, rotation):
+  SpriteColumns.canonical_column_facts(piece, rotation)
 
 def Laws.shape_cells(piece, rotation):
   GeometryProof.cells(piece, rotation, GeometryProof.catalog(piece, rotation))
