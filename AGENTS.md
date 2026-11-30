@@ -1,6 +1,6 @@
 # AGENTS.md — Tetris Atlas
 
-## Mission and proof standard
+## Mission
 
 The ultimate goal is to **solve Tetris**: prove that a strategy can play forever from an empty
 board, without losing, for every legal piece sequence under the target rules.
