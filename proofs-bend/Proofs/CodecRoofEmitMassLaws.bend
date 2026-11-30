@@ -12,13 +12,7 @@ import ./Bits.bend as Bits
 
 def choose_contribution(~mass: Digits.Number -> Nat,
   +holes: Nat,+wanted: Nat,+odd: Bool,+even: Digits.Number,+uneven: Digits.Number) -> Nat:
-  Bool.pick(Nat,Nat.is_eq(holes,wanted),mass(Bool.pick(Digits.Number,odd,uneven,even)),0n)
-
-def mass_total(~mass: Digits.Number -> Nat,+wanted: Nat,+odd: Bool,bins: +List<Weights.Bin>) -> Nat:
-  match bins:
-    case Nil{}: 0n
-    case Con{Weights.Bin{holes,even,uneven},rest}:
-      Nat.add(choose_contribution(~mass,holes,wanted,odd,even,uneven),mass_total(~mass,wanted,odd,rest))
+  Spectrum.coefficient_mass(~(_ => mass),0n,wanted,odd,Weights.Bin{holes,even,uneven})
 
 # Guarantees: after weighted emission an in-range bucket contains its old mass plus the total matching coefficient mass.
 # Why it matters: distinct hole/parity pairs never alias and a bucket accounts for all matching sparse terms.
@@ -41,7 +35,7 @@ law codec_roof_emit_bucket_additive:
   for known: Emit.Read(table,read,old)
 
   {mass(Observe.value(Digits.Number,Array.get(Digits.Number,Weights.emit_with(~add,bins,table),read))) ==
-    Nat.add(mass(old),mass_total(~mass,wanted,odd,bins)) : Nat}
+    Nat.add(mass(old),Spectrum.total_mass(~(_ => mass),0n,wanted,odd,bins)) : Nat}
 
 # Guarantees: with native digit addition at a positive compile-time radix, the bucket gains exactly its reference spectrum coefficient.
 # Why it matters: this connects the native histogram to the same coefficient totals used in the shift and merge proofs.

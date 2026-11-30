@@ -643,9 +643,16 @@ is independent of the upper histogram proofs. The
 starts at the actual zero-hole seed and carries the support through
 every returned source layer. It supplies a total bound of 70 for the
 final stage and preserves the exact cutoff outcomes. A terminal
-transfer theorem can consume these witnesses for each prefix. The
-numeric correspondence between native weighted transfers and the
-reference count remains open.
+transfer theorem can consume these witnesses for each prefix.
+The [spectrum laws](Proofs/CodecRoofWeightsLaws.bend) give merging
+and emission one shared count model. The
+[native insertion law](Proofs/CodecRoofInsertMassLaws.bend) proves
+that a successful insertion increases each observed geometry key
+and hole/parity label by exactly the incoming weight at that label,
+assuming additive digit valuation. It uses the actual native probe
+witness and the [array sum law](Proofs/CodecArrayMassLaws.bend).
+The remaining count correspondence needs the production arithmetic
+and the composition of these local transfers into a whole scan.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

@@ -144,14 +144,14 @@ def emitted_value(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: D
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},
   +bins: +List<Weights.Bin>,+read: U32,+wanted: Nat,+odd: Bool,+start: Digits.Number,
   +exact: {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}) ->
-  {mass(Emit.value_after(~add,read,bins,start)) == Nat.add(mass(start),Laws.mass_total(~mass,wanted,odd,bins)) : Nat}:
+  {mass(Emit.value_after(~add,read,bins,start)) == Nat.add(mass(start),Spectrum.total_mass(~(_ => mass),0n,wanted,odd,bins)) : Nat}:
   match bins:
     case Nil{}: Equal.sym(Nat,Nat.add(mass(start),0n),mass(start),A.add_zero(mass(start)))
     case Con{Weights.Bin{+holes,+even,+uneven},+rest}:
       +next = Emit.expected_pair(~add,holes,read,even,uneven,start)
       +prior = mass(start)
       +step = Laws.choose_contribution(~mass,holes,wanted,odd,even,uneven)
-      +tail = Laws.mass_total(~mass,wanted,odd,rest)
+      +tail = Spectrum.total_mass(~(_ => mass),0n,wanted,odd,rest)
       +used = Nat.add(prior,step)
       Equal.trans(Nat,mass(Emit.value_after(~add,read,rest,next)),Nat.add(mass(next),tail),Nat.add(prior,Nat.add(step,tail)),
         emitted_value(~add,~mass,~sum,rest,read,wanted,odd,next,exact),
@@ -162,28 +162,20 @@ def emitted_value(~add: Digits.Number -> Digits.Number -> Digits.Number,~mass: D
 def Laws.codec_roof_emit_bucket_additive(add,mass,sum,bins,table,depth,read,wanted,odd,old,scope,read_fit,exact,admitted,shape,known):
   -out = Weights.emit_with(~add,bins,table)
   +next = Emit.value_after(~add,read,bins,old)
-  Equal.trans(Nat,mass(Observe.value(Digits.Number,Array.get(Digits.Number,out,read))),mass(next),Nat.add(mass(old),Laws.mass_total(~mass,wanted,odd,bins)),
+  Equal.trans(Nat,mass(Observe.value(Digits.Number,Array.get(Digits.Number,out,read))),mass(next),Nat.add(mass(old),Spectrum.total_mass(~(_ => mass),0n,wanted,odd,bins)),
     Equal.cong(Array<Digits.Number> & Digits.Number,Nat,pair => mass(Observe.value(Digits.Number,pair)),
       Array.get(Digits.Number,out,read),(out,next),
       Emit.codec_roof_emit_read_exact(~add,bins,table,depth,read,old,scope,read_fit,admitted,shape,known)),
     emitted_value(~add,~mass,~sum,bins,read,wanted,odd,old,exact))
 
-def standard_mass_total(~base: Nat,+wanted: Nat,+odd: Bool,+bins: +List<Weights.Bin>) ->
-  {Laws.mass_total(~Number.value(base),wanted,odd,bins) == Spectrum.total(base,wanted,odd,bins) : Nat}:
-  match bins:
-    case Nil{}: {==}
-    case Con{Weights.Bin{+holes,+even,+uneven},+rest}:
-      +head = Spectrum.coefficient(base,wanted,odd,Weights.Bin{holes,even,uneven})
-      Equal.cong(Nat,Nat,n => Nat.add(head,n),Laws.mass_total(~Number.value(base),wanted,odd,rest),Spectrum.total(base,wanted,odd,rest),
-        standard_mass_total(~base,wanted,odd,rest))
-
 def Laws.codec_roof_emit_bucket_at_radix(quota,bins,table,depth,read,wanted,odd,old,scope,read_fit,exact,admitted,shape,known):
   +base : Nat = 1n+quota
   -out = Weights.emit_with(~Digits.add_at(1n+quota),bins,table)
   +old_mass = Number.value(base,old)
-  +sum = Laws.mass_total(~Number.value(1n+quota),wanted,odd,bins)
+  +sum = Spectrum.total_mass(~(_ => Number.value(1n+quota)),0n,wanted,odd,bins)
   +total = Spectrum.total(base,wanted,odd,bins)
   Equal.trans(Nat,Number.value(base,Observe.value(Digits.Number,Array.get(Digits.Number,out,read))),Nat.add(old_mass,sum),Nat.add(old_mass,total),
-    Laws.codec_roof_emit_bucket_additive(~Digits.add_at(1n+quota),~Number.value(1n+quota),~Number.codec_digits_add_exact(quota),bins,table,depth,read,wanted,odd,old,
-      scope,read_fit,exact,admitted,shape,known),
-    Equal.cong(Nat,Nat,n => Nat.add(old_mass,n),sum,total,standard_mass_total(~(1n+quota),wanted,odd,bins)))
+    Laws.codec_roof_emit_bucket_additive(~Digits.add_at(1n+quota),~Number.value(1n+quota),~Number.codec_digits_add_exact(quota),
+      bins,table,depth,read,wanted,odd,old,scope,read_fit,exact,admitted,shape,known),
+    Equal.cong(Nat,Nat,n => Nat.add(old_mass,n),sum,total,
+      Spectrum.codec_roof_weights_mass_congr(~(_ => Number.value(1n+quota)),~Number.value,~0n,~(1n+quota),~(_ => {==}),wanted,odd,bins)))

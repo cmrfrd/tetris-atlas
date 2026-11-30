@@ -2157,6 +2157,28 @@ cover the capped-history premise.
      is recorded in
      `artifacts/codec/roof-prefix/current-stage-support.txt`.
 
+121. Verify the coefficient total of each native hash insertion.
+     The array law lifts the exact change at a selected leaf to
+     the total across the whole table. The insertion theorem uses
+     the old and new slot from the native probe and applies that
+     law to any geometry key and any hole/parity label. A
+     successful insertion adds precisely the matching incoming
+     coefficient. Probe and capacity cutoffs keep their existing
+     outcome. A shared valuation now defines the counts used in
+     both the spectrum merge and terminal emission proofs.
+     A mutation that credited the wrong geometry key was rejected
+     by the insertion proof. All 125 ordinary entries, the proof
+     index and both negative controls passed. The suite resumed
+     from the emission proof after correcting a type annotation.
+     Runtime source is unchanged.
+
+     The scratch arithmetic check verifies the fixed 2^37 radix
+     when the statement and proof use the same factored expression.
+     Comparing that expression with the existing radix or addition
+     aliases still hits the checker stack limit. The transaction
+     law is reusable with any additive coefficient operation.
+     Actual grouped-scan count composition remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
