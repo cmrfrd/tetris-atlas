@@ -3,31 +3,9 @@ import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCapGapWide.bend as Filter
 import ./Arithmetic.bend as A
 import ./BoardCodec.bend as Dense
+import ./CodecDifference.bend as Counts
 import ./CodecExclusionReference.bend as Ref
 import ./CodecExclusionWalkLaws.bend as Laws
-
-def nonzero_zero(+n: Nat, exact: {1n+n == 0n : Nat}) -> Empty:
-  A.false_true(Equal.cong(Nat, Bool, a => Nat.is_eq(a, 0n), 1n+n, 0n, exact))
-
-def zero_left(+left: Nat, +right: Nat, empty: {Nat.add(left, right) == 0n : Nat}) -> {left == 0n : Nat}:
-  match left:
-    case 0n: {==}
-    case 1n+k: Empty.absurd({1n+k == 0n : Nat}, nonzero_zero(Nat.add(k, right), empty))
-
-def zero_right(+left: Nat, +right: Nat, empty: {Nat.add(left, right) == 0n : Nat}) -> {right == 0n : Nat}:
-  match left:
-    case 0n: empty
-    case 1n+k: Empty.absurd({right == 0n : Nat}, nonzero_zero(Nat.add(k, right), empty))
-
-def remaining(+left: Nat, +right: Nat, +removed: Nat, exact: {Nat.add(left, right) == removed : Nat}) ->
-  {right == Nat.sub(removed, left) : Nat}:
-  %exact : {right == Nat.sub(_, left) : Nat}
-  Equal.sym(Nat, Nat.sub(Nat.add(left, right), left), right, Dense.shifted_sub(left, right))
-
-def next_width(+p: Nat, +n: Nat, +width: Nat, fits: {Nat.add(p, 1n+n) == width : Nat}) ->
-  {Nat.add(1n+p, n) == width : Nat}:
-  Equal.trans(Nat, 1n+Nat.add(p, n), Nat.add(p, 1n+n), width,
-    Equal.sym(Nat, Nat.add(p, 1n+n), 1n+Nat.add(p, n), A.add_succ(p, n)), fits)
 
 def terminal(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat, +state: D, +accept: Bool, +removed: Nat,
   exact: {Codec.size(accept) == removed : Nat}) ->
@@ -56,17 +34,17 @@ def empty_walk(~D: Data, ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> 
       +zero = step(state, False{})
       +one = step(state, True{})
       empty_walk(~D, ~step, ~accept, ~mass, k, zero, tail,
-        zero_left(Ref.count(~D, ~step, ~accept, k, zero), Ref.count(~D, ~step, ~accept, k, one), empty))
+        Counts.zero_left(Ref.count(~D, ~step, ~accept, k, zero), Ref.count(~D, ~step, ~accept, k, one), empty))
     case 1n+k WCon{True{}, tail}:
       +zero = step(state, False{})
       +one = step(state, True{})
       +z = Ref.count(~D, ~step, ~accept, k, zero)
       +o = Ref.count(~D, ~step, ~accept, k, one)
       +rest = Ref.reference(k, Ref.tree(~D, ~step, ~accept, k, one), tail)
-      %Equal.sym(Nat, z, 0n, zero_left(z, o, empty)) :
+      %Equal.sym(Nat, z, 0n, Counts.zero_left(z, o, empty)) :
         {Filter.Before{0n} == Ref.offset(_, rest) : Filter.Earlier}
       Equal.cong(Filter.Earlier, Filter.Earlier, result => Ref.offset(0n, result),
-        Filter.Before{0n}, rest, empty_walk(~D, ~step, ~accept, ~mass, k, one, tail, zero_right(z, o, empty)))
+        Filter.Before{0n}, rest, empty_walk(~D, ~step, ~accept, ~mass, k, one, tail, Counts.zero_right(z, o, empty)))
 
 def walk(~D: Data, ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> Nat, ~Valid: Nat -> D -> Data,
   ~descend: @+n: Nat -> @+state: D -> @+bit: Bool -> Valid(1n+n, state) -> Valid(n, step(state, bit)),
@@ -92,7 +70,7 @@ def walk(~D: Data, ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> Nat, ~
       +o = Ref.count(~D, ~step, ~accept, k, one)
       +sub = Nat.sub(1n+r, left)
       +zero_exact = exact(k, zero, descend(k, state, False{}, valid))
-      +one_mass = Equal.trans(Nat, o, Nat.sub(1n+r, z), sub, remaining(z, o, 1n+r, agreed),
+      +one_mass = Equal.trans(Nat, o, Nat.sub(1n+r, z), sub, Counts.remaining(z, o, 1n+r, agreed),
         Equal.cong(Nat, Nat, value => Nat.sub(1n+r, value), z, left, Equal.sym(Nat, left, z, zero_exact)))
       +run = Filter.earlier_with(~D, ~step, ~mass, k, one, sub, tail)
       +ref = Ref.reference(k, Ref.tree(~D, ~step, ~accept, k, one), tail)
@@ -116,7 +94,7 @@ def descend_prefix(~D: Data, ~at: @+p: Nat -> Word(p) -> D, ~push: @+p: Nat -> W
   match proof:
     case Laws.Rooted{+p, +prefix, fits, same}:
       +stem = at(p, prefix)
-      Laws.Rooted{1n+p, push(p, prefix, bit), next_width(p, n, width, fits),
+      Laws.Rooted{1n+p, push(p, prefix, bit), Counts.next_width(p, n, width, fits),
         Equal.trans(D, at(1n+p, push(p, prefix, bit)), step(stem, bit), step(state, bit),
           append(p, prefix, bit), Equal.cong(D, D, cursor => step(cursor, bit), stem, state, same))}
 

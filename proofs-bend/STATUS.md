@@ -911,6 +911,18 @@ cover the capped-history premise.
     in this proof. The base row-sweep rank and full native
     digit and decode equivalence remain open.
 
+82. Verify the mixed native selection loop given exact canonical
+    structural counts and matching leaf tests, a canonical index
+    and a two-digit starting removal count. The proof covers the
+    zero-exclusion shortcut and both branch routes, including
+    computing the right removal count by subtraction. The original
+    format now specializes the same proof. The native codec is
+    unchanged. All 71 ordinary checks and both negative
+    controls passed. A mutant passing the parent removal
+    count unchanged to the right child was rejected. The
+    structural row-sweep premises and public ID guard
+    remain to be verified.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

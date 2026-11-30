@@ -511,8 +511,14 @@ the retained language. The [native query laws](Proofs/CodecCapMixedQueryLaws.ben
 connect the mixed skip walk and its natural-number rank correction
 to that reference at every valid prefix. Both codec formats use
 the same [counted exclusion walk proof](Proofs/CodecExclusionWalkLaws.bend).
-Full native equivalence still requires the base row-sweep
-correspondence and the fitted digit and selection bridges. Run `make codec-cap-gap` for native controls
+The [mixed decoding law](Proofs/CodecCapMixedSelectLaws.bend)
+applies the [shared filtered selection proof](Proofs/CodecExclusionSelectLaws.bend)
+at every valid prefix. It requires exact canonical structural
+branch weights and matching leaves, a canonical index, and an
+initial removal count within two digits. The mixed root bound
+supplies the last premise at the production radix. The remaining
+work includes the base row-sweep correspondence, digit rank,
+and the public decode guard. Run `make codec-cap-gap` for native controls
 and `make codec-cap-mixed-bench` for structural vs mixed queries on
 identical boards.
 The same physical geometry permits one hole in a shorter ordinary

@@ -181,3 +181,17 @@ def Laws.codec_cap_union_prefix_mass_exact(p, n, word, width):
         union_exact(n, p, word, width),
         Equal.cong(Filter.BucketCursor, Nat, body => union_count(n, body),
           parts, cursor, Equal.sym(Filter.BucketCursor, cursor, parts, same)))))
+
+def collect_appended(+p: Nat, +prior: +List<Bool>, +word: Word(p), +bit: Bool) ->
+  {Codec.collect(1n+p, prior, push(p, word, bit)) ==
+    Con{bit, Codec.collect(p, prior, word)} : +List<Bool>}:
+  match p word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{head, tail}: collect_appended(k, Con{head, prior}, tail, bit)
+
+def scan_appended(+p: Nat, +cursor: Filter.BucketCursor, +word: Word(p), +bit: Bool) ->
+  {Laws.read_family(1n+p, cursor, push(p, word, bit)) ==
+    Filter.family_step(Laws.read_family(p, cursor, word), bit) : Filter.BucketCursor}:
+  match p word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{head, tail}: scan_appended(k, Filter.family_step(cursor, head), tail, bit)

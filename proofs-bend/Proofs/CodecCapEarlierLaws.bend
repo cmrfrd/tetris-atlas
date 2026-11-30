@@ -13,7 +13,7 @@ def reference(+n: Nat, table: Codec.Table<n>, word: Word(n)) -> Filter.Earlier:
   Walk.reference(n, table, word)
 
 def at(+p: Nat, prefix: Word(p)) -> Filter.BucketCursor:
-  Union.read_family(p, Filter.family_start(), prefix)
+  Union.at(p, prefix)
 
 def native(+n: Nat, cursor: Filter.BucketCursor, removed: Nat, word: Word(n)) -> Filter.Earlier:
   Filter.earlier_with(~Filter.BucketCursor, ~cursor => bit => Filter.family_step(cursor, bit),

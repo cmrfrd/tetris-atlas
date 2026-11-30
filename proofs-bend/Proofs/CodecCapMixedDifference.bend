@@ -5,8 +5,7 @@ import ../Tetris/CodecCatalog.bend as Catalog
 import ./Arithmetic.bend as A
 import ./BoardCodec.bend as DenseProofs
 import ./BoardCodecLaws.bend as Dense
-import ./CodecCapDifference.bend as Original
-import ./CodecCapEarlier.bend as Earlier
+import ./CodecDifference.bend as Counts
 import ./CodecCapMixed.bend as MixedProofs
 import ./CodecCapMixedLaws.bend as Mixed
 import ./CodecCapMixedDifferenceLaws.bend as Laws
@@ -31,7 +30,7 @@ def at_step(+n: Nat, +p: Nat, +extra: Nat, +word: Word(p), +bit: Bool) ->
   +newtrail = Codec.collect(1n+p, [], extended)
   +trail : +List<Bool> = Con{bit, Codec.collect(p, [], word)}
   Equal.trans(Laws.State, Laws.State{key, newtrail, cursor}, Laws.State{key, trail, cursor}, Laws.State{key, trail, pushed},
-    Equal.cong(+List<Bool>, Laws.State, bits => Laws.State{key, bits, cursor}, newtrail, trail, Original.collect_appended(p, [], word, bit)),
+    Equal.cong(+List<Bool>, Laws.State, bits => Laws.State{key, bits, cursor}, newtrail, trail, UnionProofs.collect_appended(p, [], word, bit)),
     Equal.cong(Filter.MixedCursor, Laws.State, scan => Laws.State{key, trail, scan}, cursor, pushed,
       MixedProofs.read_push(p, Filter.mixed_start(), word, bit)))
 
@@ -41,7 +40,7 @@ def descend(+n: Nat, +state: Laws.State, +bit: Bool, valid: Valid<1n+n, state>) 
       +extended = UnionProofs.push(len, prefix, bit)
       +from = Laws.step(n, Laws.at(len, extra, prefix), bit)
       +to = Laws.step(n, state, bit)
-      Valid{extra, 1n+len, extended, Earlier.next_width(len, n, width),
+      Valid{extra, 1n+len, extended, Counts.next_width(len, n, 200n, width),
         Equal.trans(Laws.State, Laws.at(1n+len, extra, extended), from, to, at_step(n, len, extra, prefix, bit),
           Equal.cong(Laws.State, Laws.State, cursor => Laws.step(n, cursor, bit), Laws.at(len, extra, prefix), state, exact))}
 

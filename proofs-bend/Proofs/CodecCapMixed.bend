@@ -5,8 +5,6 @@ import ../Tetris/CodecCapPrefix.bend as Prefix
 import ./Arithmetic.bend as A
 import ./CodecCapBoardLaws.bend as Board
 import ./CodecCapDisjointLaws.bend as D
-import ./CodecCapEarlier.bend as Earlier
-import ./CodecCapEarlierLaws.bend as EarlierLaws
 import ./CodecCapMixedLaws.bend as Laws
 import ./CodecCapSplit.bend as SplitProofs
 import ./CodecCapSplitDisjoint.bend as SplitDisjointProofs
@@ -31,7 +29,7 @@ def components(+p: Nat, +a: Filter.BucketCursor, +x: Prefix.Cursor, +y: Prefix.C
       components(k, Filter.family_step(a, bit), Prefix.split_step(x, bit), Prefix.split_step(y, bit), Prefix.split_step(z, bit), tail)
 
 def normalized(+p: Nat, +word: Word(p)) -> Filter.MixedCursor:
-  Filter.Mixed{EarlierLaws.at(p, word), split_root(p, word)}
+  Filter.Mixed{Union.at(p, word), split_root(p, word)}
 
 def at_components(+p: Nat, +word: Word(p)) -> {Laws.at(p, word) == normalized(p, word) : Filter.MixedCursor}:
   components(p, Filter.family_start(), Prefix.start(20n, 16n, 10n), Prefix.start(20n, 17n, 10n), Prefix.start(20n, 18n, 10n), word)
@@ -53,18 +51,25 @@ def fork_from_counts(+mass: Nat, +zero: Nat, +one: Nat, +z: Nat, +o: Nat,
   Equal.trans(Nat, mass, Nat.add(z, o), Nat.add(zero, one), root,
     Equal.sym(Nat, Nat.add(zero, one), Nat.add(z, o), Query.sum_exact(zero, one, z, o, left, right)))
 
+def normal_child_count(+p: Nat, +n: Nat, +word: Word(p), +bit: Bool, width: {Nat.add(1n+p, n) == 200n : Nat}) ->
+  {Filter.family_mass(Filter.family_step(Union.at(p, word), bit)) ==
+    UnionProofs.union_count(n, Filter.family_step(Union.at(p, word), bit)) : Nat}:
+  %UnionProofs.scan_appended(p, Filter.family_start(), word, bit) :
+    {Filter.family_mass(_) == UnionProofs.union_count(n, _) : Nat}
+  Union.codec_cap_union_prefix_mass_exact(1n+p, n, UnionProofs.push(p, word, bit), width)
+
 def normal_fork(+n: Nat, +p: Nat, +word: Word(p), +width: {Nat.add(p, 1n+n) == 200n : Nat}) ->
-  {Filter.family_mass(EarlierLaws.at(p, word)) == Nat.add(
-    Filter.family_mass(Filter.family_step(EarlierLaws.at(p, word), False{})),
-    Filter.family_mass(Filter.family_step(EarlierLaws.at(p, word), True{}))) : Nat}:
-  +root = EarlierLaws.at(p, word)
+  {Filter.family_mass(Union.at(p, word)) == Nat.add(
+    Filter.family_mass(Filter.family_step(Union.at(p, word), False{})),
+    Filter.family_mass(Filter.family_step(Union.at(p, word), True{}))) : Nat}:
+  +root = Union.at(p, word)
   +zero = Filter.family_step(root, False{})
   +one = Filter.family_step(root, True{})
-  +child_width = Earlier.next_width(p, n, width)
+  +child_width = Difference.next_width(p, n, 200n, width)
   fork_from_counts(Filter.family_mass(root), Filter.family_mass(zero), Filter.family_mass(one),
     UnionProofs.union_count(n, zero), UnionProofs.union_count(n, one),
     Union.codec_cap_union_prefix_mass_exact(p, 1n+n, word, width),
-    Earlier.child_exact(p, n, word, False{}, child_width), Earlier.child_exact(p, n, word, True{}, child_width))
+    normal_child_count(p, n, word, False{}, child_width), normal_child_count(p, n, word, True{}, child_width))
 
 def split_count_exact(+n: Nat, +p: Nat, bucket: Board.Bucket, +word: Word(p), +width: {Nat.add(p, n) == 200n : Nat}) ->
   {Prefix.mass(SD.split_root(p, bucket, word)) == SplitProofs.split_count(n, SD.split_root(p, bucket, word)) : Nat}:
@@ -93,7 +98,7 @@ def split_fork(+n: Nat, +p: Nat, +bucket: Board.Bucket, +word: Word(p), +width: 
   +root = SD.split_root(p, bucket, word)
   +zero = Prefix.split_step(root, False{})
   +one = Prefix.split_step(root, True{})
-  +child_width = Earlier.next_width(p, n, width)
+  +child_width = Difference.next_width(p, n, 200n, width)
   fork_from_counts(Prefix.mass(root), Prefix.mass(zero), Prefix.mass(one), SplitProofs.split_count(n, zero), SplitProofs.split_count(n, one),
     split_count_exact(1n+n, p, bucket, word, width), split_child_count(n, p, bucket, word, False{}, child_width),
     split_child_count(n, p, bucket, word, True{}, child_width))
@@ -123,7 +128,7 @@ def fork_mixed(+n: Nat, +p: Nat, +word: Word(p), +width: {Nat.add(p, 1n+n) == 20
   {Filter.mixed_mass(normalized(p, word)) == Nat.add(
     Filter.mixed_mass(Filter.mixed_step(normalized(p, word), False{})),
     Filter.mixed_mass(Filter.mixed_step(normalized(p, word), True{}))) : Nat}:
-  +orig = EarlierLaws.at(p, word)
+  +orig = Union.at(p, word)
   +split = split_root(p, word)
   +az = Filter.family_mass(Filter.family_step(orig, False{}))
   +ao = Filter.family_mass(Filter.family_step(orig, True{}))
@@ -173,12 +178,12 @@ def misses_split(+p: Nat, +original: Board.Bucket, +word: Word(p), +width: {Nat.
       SD.codec_cap_original_and_split_prefix_disjoint(p, 0n, original, Board.Hole18{}, word, WNil{}, width)))
 
 def groups_disjoint(+p: Nat, +word: Word(p), +width: {Nat.add(p, 0n) == 200n : Nat}) ->
-  {Bool.and(Union.accepts_family(EarlierLaws.at(p, word)), Union.accepts_family(split_root(p, word))) == False{} : Bool}:
+  {Bool.and(Union.accepts_family(Union.at(p, word)), Union.accepts_family(split_root(p, word))) == False{} : Bool}:
   +a = normal_hit(p, Board.Hole16{}, word)
   +b = normal_hit(p, Board.Hole17{}, word)
   +c = normal_hit(p, Board.Hole18{}, word)
   +split = Union.accepts_family(split_root(p, word))
-  %Equal.sym(Filter.BucketCursor, EarlierLaws.at(p, word), UnionProofs.after(p, word),
+  %Equal.sym(Filter.BucketCursor, Union.at(p, word), UnionProofs.after(p, word),
     UnionProofs.projection(p, Prefix.start(20n, 16n, 10n), Prefix.start(20n, 17n, 10n),
       Prefix.start(20n, 18n, 10n), word)) : {Bool.and(Union.accepts_family(_), split) == False{} : Bool}
   or_misses(a, Bool.or(b, c), split, misses_split(p, Board.Hole16{}, word, width),
@@ -211,7 +216,7 @@ def leaf_disjoint(a: Bool, b: Bool, proof: {Bool.and(a, b) == False{} : Bool}) -
     case False{} False{}: {==}
 
 def leaf(+p: Nat, +word: Word(p), +width: {Nat.add(p, 0n) == 200n : Nat}) -> Mass(0n, normalized(p, word)):
-  +orig = EarlierLaws.at(p, word)
+  +orig = Union.at(p, word)
   +split = split_root(p, word)
   +a = Union.accepts_family(orig)
   +b = Union.accepts_family(split)
@@ -248,7 +253,7 @@ def Laws.codec_cap_mixed_prefix_count_exact(n, p, prefix, width):
       +one = Filter.mixed_step(cursor, True{})
       +zp = UnionProofs.push(p, prefix, False{})
       +op = UnionProofs.push(p, prefix, True{})
-      +child_width = Earlier.next_width(p, k, width)
+      +child_width = Difference.next_width(p, k, 200n, width)
       +m0 = mass_at(k, Laws.at(1n+p, zp), zero, read_push(p, Filter.mixed_start(), prefix, False{}),
         Laws.codec_cap_mixed_prefix_count_exact(k, 1n+p, zp, child_width))
       +m1 = mass_at(k, Laws.at(1n+p, op), one, read_push(p, Filter.mixed_start(), prefix, True{}),

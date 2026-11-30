@@ -34,20 +34,6 @@ def subset_at(+p: Nat, +extra: Nat, width: {p == 200n : Nat}) -> SubsetAt(p, ext
   %Equal.sym(Nat, p, 200n, width) : SubsetAt(_, extra)
   +word => yes => Stats.codec_two_cap_filter_inside_catalog(word, extra, yes)
 
-def collect_appended(+p: Nat, +prior: +List<Bool>, +word: Word(p), +bit: Bool) ->
-  {Codec.collect(1n+p, prior, UnionProofs.push(p, word, bit)) ==
-    Con{bit, Codec.collect(p, prior, word)} : +List<Bool>}:
-  match p word:
-    case 0n WNil{}: {==}
-    case 1n+k WCon{head, tail}: collect_appended(k, Con{head, prior}, tail, bit)
-
-def scan_appended(+p: Nat, +cursor: Filter.BucketCursor, +word: Word(p), +bit: Bool) ->
-  {Union.read_family(1n+p, cursor, UnionProofs.push(p, word, bit)) ==
-    Filter.family_step(Union.read_family(p, cursor, word), bit) : Filter.BucketCursor}:
-  match p word:
-    case 0n WNil{}: {==}
-    case 1n+k WCon{head, tail}: scan_appended(k, Filter.family_step(cursor, head), tail, bit)
-
 def prefix_step(+p: Nat, +n: Nat, +extra: Nat, +word: Word(p), +bit: Bool) ->
   {Laws.at_prefix(1n+p, extra, UnionProofs.push(p, word, bit)) ==
     Laws.step(n, Laws.at_prefix(p, extra, word), bit) : Laws.State}:
@@ -57,9 +43,9 @@ def prefix_step(+p: Nat, +n: Nat, +extra: Nat, +word: Word(p), +bit: Bool) ->
   +trail = Codec.collect(1n+p, [], UnionProofs.push(p, word, bit))
   +next_trail : +List<Bool> = Con{bit, Codec.collect(p, [], word)}
   Equal.trans(Laws.State, Laws.State{key, trail, cursor}, Laws.State{key, next_trail, cursor}, Laws.State{key, next_trail, next_cursor},
-    Equal.cong(+List<Bool>, Laws.State, bits => Laws.State{key, bits, cursor}, trail, next_trail, collect_appended(p, [], word, bit)),
+    Equal.cong(+List<Bool>, Laws.State, bits => Laws.State{key, bits, cursor}, trail, next_trail, UnionProofs.collect_appended(p, [], word, bit)),
     Equal.cong(Filter.BucketCursor, Laws.State, scan => Laws.State{key, next_trail, scan}, cursor, next_cursor,
-      scan_appended(p, Filter.family_start(), word, bit)))
+      UnionProofs.scan_appended(p, Filter.family_start(), word, bit)))
 
 def Partition(+n: Nat, +state: Laws.State) -> Data:
   {base_count(n, state) == Nat.add(dropped_count(n, state), retained_count(n, state)) : Nat}

@@ -11,6 +11,9 @@ def read_family(+p: Nat, +cursor: Filter.BucketCursor, word: Word(p)) -> Filter.
     case 0n WNil{}: cursor
     case 1n+k WCon{bit, tail}: read_family(k, Filter.family_step(cursor, bit), tail)
 
+def at(+p: Nat, word: Word(p)) -> Filter.BucketCursor:
+  read_family(p, Filter.family_start(), word)
+
 def accepts_family(cursor: Filter.BucketCursor) -> Bool:
   Filter.Buckets{a, b, c} = cursor
   Bool.or(Prefix.accept(a), Bool.or(Prefix.accept(b), Prefix.accept(c)))

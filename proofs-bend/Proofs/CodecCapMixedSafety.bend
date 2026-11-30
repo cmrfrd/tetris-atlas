@@ -8,7 +8,6 @@ import ../Tetris/History.bend as History
 import ../Tetris/State.bend as State
 import ./Arithmetic.bend as A
 import ./CodecCapBoardLaws.bend as Board
-import ./CodecCapEarlierLaws.bend as Earlier
 import ./CodecCapGeometryLaws.bend as Geometry
 import ./CodecCapHistory.bend as HistoryProofs
 import ./CodecCapHistoryLaws.bend as OriginalHistory
@@ -24,7 +23,7 @@ import ./CodecCapStatsLaws.bend as Stats
 import ./CodecCapUnionLaws.bend as Union
 
 type Dropped<-word: Word(200n)> is Data:
-  Original{accepted: {Union.accepts_family(Earlier.at(200n, word)) == True{} : Bool}}
+  Original{accepted: {Union.accepts_family(Union.at(200n, word)) == True{} : Bool}}
   Split{bucket: Board.Bucket, accepted: {Split.accepts(bucket, word) == True{} : Bool}}
 
 def pick_split(+word: Word(200n), +a: Bool, +b: Bool, +c: Bool,
@@ -39,7 +38,7 @@ def pick_split(+word: Word(200n), +a: Bool, +b: Bool, +c: Bool,
     case False{} False{} False{}: Empty.absurd(Dropped<word>, A.false_true(accepted))
 
 def choose(+word: Word(200n), original: Bool,
-  flag: {Union.accepts_family(Earlier.at(200n, word)) == original : Bool},
+  flag: {Union.accepts_family(Union.at(200n, word)) == original : Bool},
   accepted: {Bool.or(original, Union.accepts_family(MixedProofs.split_root(200n, word))) == True{} : Bool}) -> Dropped<word>:
   match original:
     case True{}: Original{flag}
@@ -52,7 +51,7 @@ def locate(+word: Word(200n), accepted: {Mixed.accepts(Mixed.at(200n, word)) == 
   +same = MixedProofs.at_components(200n, word)
   +projection = Equal.cong(Filter.MixedCursor, Bool, Mixed.accepts, parts, cursor,
     Equal.sym(Filter.MixedCursor, cursor, parts, same))
-  choose(word, Union.accepts_family(Earlier.at(200n, word)), {==},
+  choose(word, Union.accepts_family(Union.at(200n, word)), {==},
     Equal.trans(Bool, Mixed.accepts(parts), Mixed.accepts(cursor), True{}, projection, accepted))
 
 def inside(+word: Word(200n), +extra: Nat, dropped: Dropped<word>) ->
@@ -71,7 +70,7 @@ def excludes_reached(+word: Word(200n), +records: +List<History.PlayRecord>, +en
   same: {Geometry.decode_board(word) == State.state_board(end) : Game.Board},
   history: History.GameHistory(records, Game.init(), end), dropped: Dropped<word>) -> Empty:
   match dropped:
-    case Original{accepted}: opposite(Union.accepts_family(Earlier.at(200n, word)),
+    case Original{accepted}: opposite(Union.accepts_family(Union.at(200n, word)),
       OriginalHistory.codec_two_cap_filter_avoids_game_history(word, records, end, same, history), accepted)
     case Split{+bucket, accepted}: opposite(Split.accepts(bucket, word),
       Split.codec_cap_split_filter_avoids_game_history(bucket, word, records, end, same, history), accepted)
