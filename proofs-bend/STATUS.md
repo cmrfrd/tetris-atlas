@@ -383,6 +383,12 @@ cover the capped-history premise.
     Independent review confirmed the normalized parent and exact
     zero-line outcome premises.
 
+33. Compose accepted positive-clear attribution with the reusable
+    canonical sprite row law. A successful positive clear produces a
+    contiguous row 19. Equivalently, a gap between occupied cells in
+    that row forces zero cleared lines. Independent review confirmed
+    the live normalized parent and exact accepted replay premises.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

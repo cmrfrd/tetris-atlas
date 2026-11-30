@@ -1,7 +1,9 @@
 import Base
 import ../Tetris/Cells.bend as C
 import ../Tetris/Game.bend as G
+import ../Tetris/Placement.bend as P
 import ./Arithmetic.bend as A
+import ./SpriteRows.bend as SpriteRows
 
 def bit_zero(+n: Nat, +row: Nat) -> {C.bit(n, Word.zero(n), row) == False{} : Bool}:
   match n row:
@@ -387,3 +389,11 @@ def window_row_embeds_one_run(+column: Nat, +window: G.Window4, +row: Nat,
     C.row_at_most_one_run(C.row_observation(G.put_window(column, G.empty(), window), row)),
     C.row_at_most_one_run(C.row_take(10n,
       C.row_zero_prefix(column, C.row_zero_suffix(6n, lanes)))), True{}, row_run_form, take)
+
+def canonical_sprite_board_row(+piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +shift: Nat, +row: Nat) ->
+  {C.row_at_most_one_run(C.row_observation(
+    P.sprite_board(G.shape(piece, rotation), column, shift), row)) == True{} : Bool}:
+  window_row_embeds_one_run(column,
+    P.sprite_window(G.shape(piece, rotation), shift), row,
+    SpriteRows.exact_shifted(piece, rotation, shift, row))

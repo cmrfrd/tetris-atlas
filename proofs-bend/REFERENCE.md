@@ -77,6 +77,12 @@ a row with at most one occupied run.
 window update. `row_run_canonical_sprite_placement` combines that
 embedding with the canonical sprite law across all shifts, rows and
 column selectors.
+For an accepted play from a live normalized parent,
+`successful_draw_positive_clear_row_19_one_run` composes that result
+with the positive-clear sprite attribution. The converse obstruction
+`successful_draw_row_19_gap_implies_zero_lines` forces zero cleared
+lines whenever the actual successor has a gap between occupied runs
+in row 19.
 
 ## The mathematical process
 

@@ -1,7 +1,6 @@
 import Base
 import ./LAWS.bend as Laws
 import ./Tetris/Game.bend as Game
-import ./Tetris/Placement.bend as Placement
 import ./Proofs/Bag.bend as Bag
 import ./Proofs/Clearing.bend as Clearing
 import ./Proofs/Loss.bend as Loss
@@ -266,6 +265,16 @@ def Laws.successful_zero_clear_is_merge(parent, piece, rotation, column, next, n
 
 def Laws.successful_zero_clear_is_union(parent, piece, rotation, column, next, normalized, accepted):
   InverseGridProof.successful_zero_clear_union(parent, piece, rotation, column, next, normalized, accepted)
+
+def Laws.successful_draw_positive_clear_row_19_one_run(parent, piece, rotation, column, next, lines,
+  live, normalized, positive_lines, accepted):
+  OverflowAttribution.successful_draw_positive_clear_row_19_one_run(parent, piece, rotation,
+    column, next, lines, live, normalized, positive_lines, accepted)
+
+def Laws.successful_draw_row_19_gap_implies_zero_lines(parent, piece, rotation, column, next, lines,
+  live, normalized, accepted, gap):
+  OverflowAttribution.successful_draw_row_19_gap_implies_zero_lines(parent, piece, rotation,
+    column, next, lines, live, normalized, accepted, gap)
 
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
@@ -550,6 +559,4 @@ def Laws.row_run_window_embedding(column, window, row, sprite_run):
   RowRunLists.window_row_embeds_one_run(column, window, row, sprite_run)
 
 def Laws.row_run_canonical_sprite_placement(piece, rotation, shift, column, row):
-  RowRunLists.window_row_embeds_one_run(column,
-    Placement.sprite_window(Game.shape(piece, rotation), shift), row,
-    SpriteRows.exact_shifted(piece, rotation, shift, row))
+  RowRunLists.canonical_sprite_board_row(piece, rotation, column, shift, row)

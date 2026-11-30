@@ -568,6 +568,36 @@ law successful_draw_positive_clear_row_19_is_sprite:
     Cells.row_observation(Placement.sprite(State.state_board(parent), Game.shape(piece, rotation), column),
       Nat.add(19n, lines)) : +List<Bool>}
 
+# Guarantees: after a successful positive clear from a live normalized parent, row 19 has at most one run of occupied cells.
+# Why it matters: a gap in this row rules out every successful positive-clear predecessor.
+law successful_draw_positive_clear_row_19_one_run:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for +normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for positive_lines: {Nat.is_le(1n, lines) == True{} : Bool}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  {Cells.row_at_most_one_run(Cells.row_observation(State.state_board(next), 19n)) == True{} : Bool}
+
+# Guarantees: if accepted row 19 has two runs separated by a gap, the play cleared no lines.
+# Why it matters: excluded-row arguments need only distinguish positive clears from the no-clear case.
+law successful_draw_row_19_gap_implies_zero_lines:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for +normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  for gap: {Cells.row_at_most_one_run(Cells.row_observation(State.state_board(next), 19n)) == False{} : Bool}
+  {lines == 0n : Nat}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.
