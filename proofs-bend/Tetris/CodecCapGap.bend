@@ -1,4 +1,5 @@
 import Base
+import ./CodecArithmetic.bend as Arithmetic
 
 def pair_count(slots: Nat) -> Nat:
   match slots:
@@ -16,6 +17,17 @@ def placements(columns: Nat) -> Nat:
 
 def family_count(columns: Nat, upper: Nat, lower: Nat) -> Nat:
   Nat.mul(placements(columns), gap_pairs(upper, lower))
+
+# Count bounded column heights by total parity and remaining empty-column need.
+# Arithmetic.count_only builds the four weights without retaining its Suffixes chain.
+def height_word_count(+bound: Nat, +columns: Nat, odd: Bool, need_empty: Bool) -> Nat:
+  Arithmetic.lookup(Arithmetic.count_only(columns, bound), odd, need_empty)
+
+# For the candidate 10x20 family, only rows y=16,17,18 are in scope. The
+# second hole has y choices below the highest hole, and the other columns use
+# an even height sum with at least one empty column.
+def height_family_bucket(+y: Nat) -> Nat:
+  Nat.mul(placements(10n), Nat.mul(y, height_word_count(y, 8n, False{}, True{})))
 
 type Holes is Data:
   Impossible{}

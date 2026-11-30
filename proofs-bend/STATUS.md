@@ -238,6 +238,15 @@ cover the capped-history premise.
     scope, and the checker rejected a mutation that selected the wrong
     edge.
 
+14. Compute the four root weights directly with the existing exact
+    height-count transition. The new [arithmetic law](Proofs/CodecArithmeticLaws.bend)
+    equates this table-free result to the root of the checked suffix
+    builder for arbitrary width and height bound. An independent native
+    word enumerator agreed on all four states for height bounds 0–4
+    and widths 0–6. The larger 10×20 pattern totals 7,883,601,840,072
+    candidate boards across three highest-hole rows. Their backward
+    closure remains open.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

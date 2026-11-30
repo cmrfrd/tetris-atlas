@@ -47,6 +47,9 @@ def Laws.codec_cap_gap_placement_count_exact(columns):
 def Laws.codec_cap_gap_10x20_family_count():
   {==}
 
+def Laws.codec_cap_gap_10_role_placements():
+  {==}
+
 def Laws.codec_cap_gap_shifted_positions_exact(left, right, remaining):
   {==}
 

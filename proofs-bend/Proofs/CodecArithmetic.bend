@@ -245,6 +245,13 @@ def Laws.codec_arithmetic_boundary_exact(columns, rows):
           Laws.codec_arithmetic_boundary_exact(c, rows)),
         Equal.sym(A.Counts, tree, A.add_column(rows, m), add_layer(rows, n, prior, dead_mass(c, rows))))
 
+def Laws.codec_arithmetic_count_only_exact(columns, rows):
+  match columns:
+    case 0n: {==}
+    case 1n+c:
+      Equal.cong(A.Counts, A.Counts, prior => A.add_column(rows, prior),
+        A.count_only(c, rows), A.counts(A.build(c, rows)), Laws.codec_arithmetic_count_only_exact(c, rows))
+
 def zero_rows_even(+columns: Nat) ->
   {1n == A.lookup(A.counts(A.build(columns, 0n)), False{}, False{}) : Nat}:
   match columns:

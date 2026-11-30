@@ -38,6 +38,12 @@ def add_column(+rows: Nat, +prior: Counts) -> Counts:
   Counts{column_count(rows, prior, False{}, False{}), column_count(rows, prior, True{}, False{}),
     column_count(rows, prior, False{}, True{}), column_count(rows, prior, True{}, True{})}
 
+# Build the four root weights with one count profile per step and no suffix chain.
+def count_only(+columns: Nat, +rows: Nat) -> Counts:
+  match columns:
+    case 0n: terminal_counts()
+    case 1n+c: add_column(rows, count_only(c, rows))
+
 type Suffixes is Data:
   End{}
   Layer{count: Counts, earlier: Suffixes}

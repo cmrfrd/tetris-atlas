@@ -1,0 +1,110 @@
+import Base
+import ../Tetris/CodecCapGap.bend as Gap
+
+# Independent small oracle: enumerate every base-(bound+1) code, decode its
+# digits as an ordered height word, and test the word's parity/empty predicate.
+# This intentionally does not use the four-state recurrence.
+def flip(odd: Bool, toggle: Bool) -> Bool:
+  match toggle:
+    case False{}: odd
+    case True{}: Bool.not(odd)
+
+def word_valid(+columns: Nat, +base: Nat, +code: Nat, odd: Bool, need_empty: Bool) -> Bool:
+  match columns:
+    case 0n: Bool.and(Bool.not(odd), Bool.not(need_empty))
+    case 1n+remaining:
+      +height = Nat.mod(code, base)
+      +tail = Nat.div(code, base)
+      word_valid(remaining, base, tail,
+        flip(odd, Nat.is_eq(Nat.mod(height, 2n), 1n)),
+        Bool.and(need_empty, Nat.is_ne(height, 0n)))
+
+def enumerate_codes(+codes: Nat, +columns: Nat, +base: Nat, +odd: Bool, +need_empty: Bool) -> Nat:
+  match codes:
+    case 0n: 0n
+    case 1n+remaining:
+      Nat.add(enumerate_codes(remaining, columns, base, odd, need_empty),
+        Bool.pick(Nat, word_valid(columns, base, remaining, odd, need_empty), 1n, 0n))
+
+def expanded(+bound: Nat, +columns: Nat, odd: Bool, need_empty: Bool) -> Nat:
+  enumerate_codes(Nat.pow(Nat.add(bound, 1n), columns), columns,
+    Nat.add(bound, 1n), odd, need_empty)
+
+def profile_matches(+bound: Nat, +columns: Nat) -> Bool:
+  Bool.and(Nat.is_eq(Gap.height_word_count(bound, columns, False{}, False{}), expanded(bound, columns, False{}, False{})),
+    Bool.and(Nat.is_eq(Gap.height_word_count(bound, columns, True{}, False{}), expanded(bound, columns, True{}, False{})),
+      Bool.and(Nat.is_eq(Gap.height_word_count(bound, columns, False{}, True{}), expanded(bound, columns, False{}, True{})),
+        Nat.is_eq(Gap.height_word_count(bound, columns, True{}, True{}), expanded(bound, columns, True{}, True{})))))
+
+def profiles_through(+bound: Nat, +columns: Nat) -> Bool:
+  match columns:
+    case 0n: profile_matches(bound, 0n)
+    case 1n+remaining:
+      Bool.and(profile_matches(bound, 1n+remaining), profiles_through(bound, remaining))
+
+def small_oracle(+bound: Nat) -> Bool:
+  match bound:
+    case 0n: profiles_through(0n, 6n)
+    case 1n+remaining:
+      Bool.and(profiles_through(1n+remaining, 6n), small_oracle(remaining))
+
+# Decimal ground values are written once here. Large outputs use bounded
+# literals and Nat operations because Bend source Nat literals are U32-sized.
+def expected_lower(+highest_hole: Nat) -> Nat:
+  match highest_hole:
+    case 16n: 1340395073n
+    case 17n: 2022101567n
+    case 18n: 2981801233n
+    case _: 0n
+
+def expected_bucket(+highest_hole: Nat) -> Nat:
+  match highest_hole:
+    case 16n: Nat.add(Nat.mul(15441n, 100000000n), 35124096n)
+    case 17n: Nat.add(Nat.mul(24750n, 100000000n), 52318008n)
+    case 18n: Nat.add(Nat.mul(38644n, 100000000n), 14397968n)
+    case _: 0n
+
+def expected_total() -> Nat:
+  Nat.add(expected_bucket(16n), Nat.add(expected_bucket(17n), expected_bucket(18n)))
+
+def lower_roots() -> Bool:
+  Bool.and(Nat.is_eq(Gap.height_word_count(16n, 8n, False{}, True{}), expected_lower(16n)),
+    Bool.and(Nat.is_eq(Gap.height_word_count(17n, 8n, False{}, True{}), expected_lower(17n)),
+      Nat.is_eq(Gap.height_word_count(18n, 8n, False{}, True{}), expected_lower(18n))))
+
+def bucket_roots() -> Bool:
+  Bool.and(Nat.is_eq(Gap.height_family_bucket(16n), expected_bucket(16n)),
+    Bool.and(Nat.is_eq(Gap.height_family_bucket(17n), expected_bucket(17n)),
+      Nat.is_eq(Gap.height_family_bucket(18n), expected_bucket(18n))))
+
+def total_root() -> Bool:
+  Nat.is_eq(Nat.add(Gap.height_family_bucket(16n),
+    Nat.add(Gap.height_family_bucket(17n), Gap.height_family_bucket(18n))), expected_total())
+
+def edge_cases() -> Bool:
+  Bool.and(Nat.is_eq(Gap.height_word_count(7n, 0n, False{}, False{}), 1n),
+    Bool.and(Nat.is_eq(Gap.height_word_count(7n, 0n, False{}, True{}), 0n),
+      Bool.and(Nat.is_eq(Gap.height_word_count(7n, 0n, True{}, False{}), 0n),
+        Bool.and(Nat.is_eq(Gap.height_word_count(0n, 0n, False{}, True{}), 0n),
+          Bool.and(Nat.is_eq(Gap.height_word_count(0n, 6n, False{}, False{}), 1n),
+            Bool.and(Nat.is_eq(Gap.height_word_count(0n, 6n, False{}, True{}), 1n),
+              Bool.and(Nat.is_eq(Gap.height_word_count(0n, 6n, True{}, False{}), 0n),
+                Nat.is_eq(Gap.height_word_count(0n, 6n, True{}, True{}), 0n))))))))
+
+def show_bucket(+height: Nat) -> IO(Unit):
+  do IO<Unit>:
+    IO.print(String.concat(["y=", Nat.show(height), " lower=", Nat.show(Gap.height_word_count(height, 8n, False{}, True{})),
+      " weighted=", Nat.show(Gap.height_family_bucket(height))]))
+
+def finish(check: Bool) -> IO(Unit):
+  match check:
+    case True{}: IO.print(String.concat(["small expansion, edge cases and 10x20 total agree: ", Nat.show(expected_total())]))
+    case False{}: IO.die(Unit, 1, "Height-count differential failed")
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    show_bucket(16n)
+    show_bucket(17n)
+    show_bucket(18n)
+    finish(Bool.and(small_oracle(4n), Bool.and(edge_cases(),
+      Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root())))))

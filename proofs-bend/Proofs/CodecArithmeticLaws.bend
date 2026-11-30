@@ -22,6 +22,13 @@ law codec_arithmetic_boundary_exact:
   for +rows: Nat
   {A.counts(A.build(columns, rows)) == masses(Nat.mul(columns, rows), H.layers(columns, rows)) : A.Counts}
 
+# Guarantees: the table-free four-count recursion returns exactly the root state of the existing suffix builder.
+# Why it matters: callers can obtain the complete parity/empty profile without retaining any Suffixes chain.
+law codec_arithmetic_count_only_exact:
+  for +columns: Nat
+  for +rows: Nat
+  {A.count_only(columns, rows) == A.counts(A.build(columns, rows)) : A.Counts}
+
 # Guarantees: the root cursor reports the same exact number of dense IDs as the shared hole-free compiler.
 # Why it matters: the count-only path preserves exact capacity without evaluating the reference graph.
 law codec_arithmetic_root_count:

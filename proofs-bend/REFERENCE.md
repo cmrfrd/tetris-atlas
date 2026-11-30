@@ -308,6 +308,19 @@ outside the candidate family. The scan uses board equality and drops bag
 restrictions during its replay. The history argument supplies the actual
 draw sequence. Run `make codec-reachability` for the native controls.
 
+The larger candidate pattern has two nonadjacent height-20 columns, one
+solid and one with two holes. The highest hole is at row `y` in 16–18.
+The eight ordinary columns have solid heights in `0..y`, an even total
+height and at least one empty column. Each bucket combines 72 ordered
+cap positions, `y` choices for the second hole, and the bounded even
+height-word count. `CodecArithmetic.count_only` computes its four
+parity and empty-column counts without saving a suffix chain. The
+[arithmetic laws](Proofs/CodecArithmeticLaws.bend) connect its weights
+to the checked hole-free table. Run `make codec-height-count` for the
+native differential and the three bucket counts. The codec uses the
+smaller audited exclusion while the larger closure and its prefix
+counts remain open.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

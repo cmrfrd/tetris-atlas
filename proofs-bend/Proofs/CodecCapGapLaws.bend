@@ -39,6 +39,11 @@ law codec_cap_gap_placement_count_exact:
 law codec_cap_gap_10x20_family_count:
   {Gap.family_count(10n, 3n, 16n) == 3672n : Nat}
 
+# Guarantees: width ten has 72 ordered nonadjacent placements of the two labelled roles.
+# Why it matters: each highest-hole bucket uses this exact placement multiplier.
+law codec_cap_gap_10_role_placements:
+  {Gap.placements(10n) == 72n : Nat}
+
 # Guarantees: shifting the right column down by one makes the separation and width tests ordinary pair bounds.
 # Why it matters: the compressed pair preserves both nonadjacency and the right board edge.
 law codec_cap_gap_shifted_positions_exact:
