@@ -551,8 +551,9 @@ connect top-down word chunks to the decoder's physical bits and
 right-to-left column list. The [gapped-cap law](Proofs/CodecCapPhysicalLaws.bend)
 uses the exact upper-mask and lower-hole witness to establish
 row 19 occupancy and the designated missing cell in the decoded mask.
-The remaining bridge to `counted_member` needs the solid and ordinary
-mask facts and the cap positions in the full board.
+The same physical laws give the exact full solid-cap mask and the
+low-bit mask and height bound for each ordinary column. The full-board
+bridge must still recover the two cap positions from the grammar.
 
 ### Shared zero-hole compiler
 

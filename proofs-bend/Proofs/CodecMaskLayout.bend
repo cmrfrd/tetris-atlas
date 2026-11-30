@@ -190,3 +190,76 @@ def Laws.codec_catalog_mask_join_cell_exact(above, row, upper, bit, lower, physi
     Equal.trans(Bool, head_cell(List.drop(&2, Bool, joined, row)), head_cell(List.drop(&2, Bool, split, row)), bit,
       same_row, Equal.cong(+List<Bool>, Bool, cells => head_cell(cells),
         List.drop(&2, Bool, split, row), front, Laws.codec_collect_drop_exact(row, front, lower))))
+
+def mask_append_zero_step(bit: Bool, +tail: +List<Bool>,
+  below: {Catalog.mask(1n+List.length(&2, Bool, tail), List.append(&2, Bool, tail, [False{}])) ==
+    Catalog.mask(List.length(&2, Bool, tail), tail) : U32}) ->
+  {Catalog.mask(2n+List.length(&2, Bool, tail), Con{bit, List.append(&2, Bool, tail, [False{}])}) ==
+    Catalog.mask(1n+List.length(&2, Bool, tail), Con{bit, tail}) : U32}:
+  match bit:
+    case False{}:
+      Equal.cong(U32, U32, mask => U32.shln(mask, 1n),
+        Catalog.mask(1n+List.length(&2, Bool, tail), List.append(&2, Bool, tail, [False{}])),
+        Catalog.mask(List.length(&2, Bool, tail), tail), below)
+    case True{}:
+      Equal.cong(U32, U32, mask => U32.or(1, U32.shln(mask, 1n)),
+        Catalog.mask(1n+List.length(&2, Bool, tail), List.append(&2, Bool, tail, [False{}])),
+        Catalog.mask(List.length(&2, Bool, tail), tail), below)
+
+def mask_append_zero(+front: +List<Bool>) ->
+  {Catalog.mask(1n+List.length(&2, Bool, front), List.append(&2, Bool, front, [False{}])) ==
+    Catalog.mask(List.length(&2, Bool, front), front) : U32}:
+  match front:
+    case Nil{}: {==}
+    case Con{+bit, +tail}: mask_append_zero_step(bit, tail, mask_append_zero(tail))
+
+def Laws.codec_catalog_mask_top_zero_exact(n, word):
+  +front = Code.collect(n, [], word)
+  %Equal.sym(+List<Bool>, Code.collect(n, [False{}], word), List.append(&2, Bool, front, [False{}]),
+    collect_append(n, [], [False{}], word)) :
+    {Catalog.mask(1n+n, _) == Catalog.mask(n, front) : U32}
+  %mirror_length(n, word) :
+    {Catalog.mask(1n+_, List.append(&2, Bool, front, [False{}])) == Catalog.mask(_, front) : U32}
+  mask_append_zero(front)
+
+def ones_list(+n: Nat) -> +List<Bool>:
+  match n:
+    case 0n: []
+    case 1n+k: Con{True{}, ones_list(k)}
+
+def add_earlier_one(+n: Nat, +acc: +List<Bool>) ->
+  {List.append(&2, Bool, ones_list(n), Con{True{}, acc}) == List.append(&2, Bool, ones_list(1n+n), acc) : +List<Bool>}:
+  match n:
+    case 0n: {==}
+    case 1n+k:
+      Equal.cong(+List<Bool>, +List<Bool>, rest => Con{True{}, rest},
+        List.append(&2, Bool, ones_list(k), Con{True{}, acc}),
+        List.append(&2, Bool, ones_list(1n+k), acc), add_earlier_one(k, acc))
+
+def collect_ones(+n: Nat, +acc: +List<Bool>) ->
+  {Code.collect(n, acc, Word.not(n, Word.zero(n))) == List.append(&2, Bool, ones_list(n), acc) : +List<Bool>}:
+  match n:
+    case 0n: {==}
+    case 1n+k:
+      Equal.trans(+List<Bool>, Code.collect(k, Con{True{}, acc}, Word.not(k, Word.zero(k))),
+        List.append(&2, Bool, ones_list(k), Con{True{}, acc}), List.append(&2, Bool, ones_list(1n+k), acc),
+        collect_ones(k, Con{True{}, acc}), add_earlier_one(k, acc))
+
+def ones_bits(+width: Nat, +n: Nat) ->
+  {Laws.physical_bits(width, n, List.append(&2, Bool, ones_list(n), [])) == Cells.low_mask(width, n) : Word(width)}:
+  match width n:
+    case 0n _: {==}
+    case 1n+w 0n: {==}
+    case 1n+w 1n+k:
+      Equal.cong(Word(w), Word(1n+w), tail => WCon{True{}, tail},
+        Laws.physical_bits(w, k, List.append(&2, Bool, ones_list(k), [])), Cells.low_mask(w, k), ones_bits(w, k))
+
+def Laws.codec_catalog_mask_ones_exact(n):
+  +bits = Code.collect(n, [], Word.not(n, Word.zero(n)))
+  +wanted = List.append(&2, Bool, ones_list(n), [])
+  Equal.trans(U32, Catalog.mask(n, bits), Catalog.mask(n, wanted), U32{Cells.low_mask(32n, n)},
+    Equal.cong(+List<Bool>, U32, cells => Catalog.mask(n, cells), bits, wanted, collect_ones(n, [])),
+    Equal.trans(U32, Catalog.mask(n, wanted), U32{Laws.physical_bits(32n, n, wanted)}, U32{Cells.low_mask(32n, n)},
+      Laws.codec_catalog_mask_layout_exact(n, wanted),
+      Equal.cong(Word(32n), U32, cells => U32{cells},
+        Laws.physical_bits(32n, n, wanted), Cells.low_mask(32n, n), ones_bits(32n, n))))

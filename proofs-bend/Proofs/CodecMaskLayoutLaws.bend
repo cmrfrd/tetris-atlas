@@ -76,3 +76,16 @@ law codec_catalog_mask_join_cell_exact:
   for coded: {Nat.is_lt(row, Nat.add(above, 1n+row)) == True{} : Bool}
   {Cells.cell(word_mask(Nat.add(above, 1n+row),
     Words.join(above, 1n+row, upper, WCon{bit, lower})), row) == bit : Bool}
+
+# Guarantees: adding an empty top cell preserves the decoded mask.
+# Why it matters: the leading zeros of an ordinary column can be removed without changing its physical mask.
+law codec_catalog_mask_top_zero_exact:
+  for +n: Nat
+  for +word: Word(n)
+  {word_mask(1n+n, WCon{False{}, word}) == word_mask(n, word) : U32}
+
+# Guarantees: a fully occupied word decodes to the corresponding low mask, with physical-width truncation.
+# Why it matters: a bottom run in a codec word is exactly a solid physical column.
+law codec_catalog_mask_ones_exact:
+  for +n: Nat
+  {word_mask(n, Word.not(n, Word.zero(n))) == U32{Cells.low_mask(32n, n)} : U32}

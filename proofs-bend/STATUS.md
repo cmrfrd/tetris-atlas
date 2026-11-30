@@ -635,6 +635,14 @@ cover the capped-history premise.
     fixed-hole partition law. The native 4×4 differential and
     both 10×20 codec controls passed.
 
+58. Verify the physical mask of each ordinary column and solid
+    cap. Removing empty top cells preserves the decoded mask.
+    An all-filled word decodes to the exact low-bit mask. The
+    ordinary classifier therefore fixes both the length of the
+    bottom run and its bucket height bound, and a solid cap
+    decodes to the full 20-row mask. These are universal
+    column facts for the three buckets.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
