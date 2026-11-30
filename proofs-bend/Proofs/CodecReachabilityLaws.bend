@@ -6,6 +6,7 @@ import ../Tetris/History.bend as H
 import ../Tetris/Occupancy.bend as O
 import ../Tetris/Policy.bend as P
 import ../Tetris/State.bend as S
+import ./CapFamily.bend as Caps
 
 # 43. Codec reachability exclusions
 
@@ -120,3 +121,29 @@ law codec_game_history_avoids_closed_family:
   for seed: {excluded(G.empty()) == False{} : Bool}
   for history: H.GameHistory(records, G.init(), end)
   {excluded(S.state_board(end)) == False{} : Bool}
+
+# 51. Two-cap backward closure
+
+# Guarantees: every successful full-height predecessor of the specified two-cap geometry has the same geometry, given normalized, live and packed parent invariants.
+# Why it matters: isolated gapped caps exclude more layouts than a zero-predecessor test alone.
+law codec_two_cap_geometry_backward_closed:
+  for +pattern: Caps.Pattern
+  BackwardClosed(~(board => Caps.member(pattern, board)))
+
+# Guarantees: no successful game history from the actual empty board reaches any such two-cap geometry.
+# Why it matters: the result certifies geometric exclusions for full-height play independently of the codec height cap.
+law codec_two_cap_geometry_unreachable:
+  for +pattern: Caps.Pattern
+  for +records: +List<H.PlayRecord>
+  for +end: G.State
+  for history: H.GameHistory(records, G.init(), end)
+  {Caps.member(pattern, S.state_board(end)) == False{} : Bool}
+
+# Guarantees: no successful history reaches the counted two-cap pattern with a solid cap, two holes at the other cap, and solid ordinary columns with even total height and an empty slot.
+# Why it matters: dense prefix subtraction may use this exact structural subfamily of the backward-closed geometry.
+law codec_counted_two_cap_unreachable:
+  for +pattern: Caps.Pattern
+  for +records: +List<H.PlayRecord>
+  for +end: G.State
+  for history: H.GameHistory(records, G.init(), end)
+  {Caps.counted_member(pattern, S.state_board(end)) == False{} : Bool}

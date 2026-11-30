@@ -446,8 +446,19 @@ parity and empty-column counts without saving a suffix chain. The
 [arithmetic laws](Proofs/CodecArithmeticLaws.bend) connect its weights
 to the checked hole-free table. Run `make codec-height-count` for the
 native differential and the three bucket counts. The codec uses the
-smaller audited exclusion while the larger closure and its prefix
-counts remain open.
+smaller audited exclusion while the larger prefix cursor and
+its dense subtraction remain open.
+
+`codec_two_cap_geometry_backward_closed` proves that the broader
+geometry is closed under full-height predecessors. Its fixed positions
+are separated by at least one column, both occupy row 19, and every
+ordinary column is no higher than the specified hole row in 16–18.
+The gapped cap misses that row. Ordinary columns need only meet the
+height bound in the closure proof. The exact `counted_member` predicate
+adds the solid cap, exactly two holes in the gapped cap, and the ordinary
+solidity, parity and empty-column tests. Empty is outside every fixed
+pattern, and `codec_counted_two_cap_unreachable` applies the history
+induction to the counted subclass for every pattern.
 
 At a whole-column boundary, the [cap-role laws](Proofs/CodecCapGapLaws.bend)
 factor a larger candidate weight into the number of remaining labelled

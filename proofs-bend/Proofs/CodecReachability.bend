@@ -18,6 +18,8 @@ import ./OccupancyDrop.bend as Packed
 import ./Predecessor.bend as Legal
 import ./StateHistory.bend as StateHistory
 import ./CodecReachabilityLaws.bend as Laws
+import ./CapFamily.bend as Caps
+import ../Examples/CodecReachability.bend as Fixture
 
 def any_left(rest: Unit -> Bool, hit: Bool, ok: {hit == True{} : Bool}) ->
   {List.any.if(rest, hit) == True{} : Bool}:
@@ -452,26 +454,64 @@ def Laws.codec_two_board_pair_scan_reduction(left, right, left_missing, right_mi
         ~(target => Reach.scan_where(~Laws.escaping_parent(~Laws.pair_family(left, right)), 20n, target, G.pieces())),
     child, member, left_missing, right_missing)
 
-def outside_history(~excluded: G.Board -> Bool, ~closed: Laws.BackwardClosed(~excluded),
+def outside_history_for(~Context: Data, ~excluded: Context -> G.Board -> Bool,
+  ~closed: @+context: Context -> Laws.BackwardClosed(~(board => excluded(context, board))),
+  +context: Context,
   +records: +List<H.PlayRecord>, +start: G.State, +end: G.State,
   +normalized: {G.full_rows(S.state_board(start)) == 0 : U32},
   +live: {G.is_lost(S.state_board(start)) == False{} : Bool},
   +bag: {U32.shrn(S.state_bag(start), 7n) == 0 : U32}, +packed: {O.packed(S.state_board(start)) == True{} : Bool},
-  outside_start: {excluded(S.state_board(start)) == False{} : Bool},
-  history: H.GameHistory(records, start, end)) -> {excluded(S.state_board(end)) == False{} : Bool}:
+  outside_start: {excluded(context, S.state_board(start)) == False{} : Bool},
+  history: H.GameHistory(records, start, end)) -> {excluded(context, S.state_board(end)) == False{} : Bool}:
   match records:
     case Nil{}:
-      %history : {excluded(S.state_board(_)) == False{} : Bool}
+      %history : {excluded(context, S.state_board(_)) == False{} : Bool}
       outside_start
     case Con{H.PlayRecord{+piece, +rotation, +column, +next, +lines}, tail}:
       (+played, remaining) = history
-      +next_outside = outside(excluded(S.state_board(next)), yes =>
-        deny(excluded(S.state_board(start)), outside_start,
-          closed(start, piece, rotation, column, next, lines, normalized, live, bag, packed, played, yes)))
+      +next_outside = outside(excluded(context, S.state_board(next)), yes =>
+        deny(excluded(context, S.state_board(start)), outside_start,
+          closed(context, start, piece, rotation, column, next, lines, normalized, live, bag, packed, played, yes)))
       +next_packed = Packed.step(start, piece, rotation, column, next, lines, packed, played)
       using_valid(next, StateHistory.step(start, piece, rotation, column, next, lines, join_valid(start, normalized, live, bag), played),
-        {excluded(S.state_board(end)) == False{} : Bool}, normal => safe => mask =>
-          outside_history(~excluded, ~closed, tail, next, end, normal, safe, mask, next_packed, next_outside, remaining))
+        {excluded(context, S.state_board(end)) == False{} : Bool}, normal => safe => mask =>
+          outside_history_for(~Context, ~excluded, ~closed, context, tail, next, end, normal, safe, mask, next_packed, next_outside, remaining))
 
 def Laws.codec_game_history_avoids_closed_family(excluded, closed, records, end, seed, history):
-  outside_history(~excluded, ~closed, records, G.init(), end, {==}, {==}, {==}, {==}, seed, history)
+  outside_history_for(~Unit, ~(_ => board => excluded(board)), ~(_ => closed), Unit{},
+    records, G.init(), end, {==}, {==}, {==}, {==}, seed, history)
+
+def geometry_closed(+pattern: Caps.Pattern) -> Laws.BackwardClosed(~(board => Caps.member(pattern, board))):
+  parent => piece => rotation => column => next => lines => normalized => live => bag => packed => played => member =>
+    Caps.predecessor(pattern, parent, piece, rotation, column, next, lines,
+      live, normalized, packed, played, member)
+
+def Laws.codec_two_cap_geometry_backward_closed(pattern):
+  geometry_closed(pattern)
+
+def Laws.codec_two_cap_geometry_unreachable(pattern, records, end, history):
+  outside_history_for(~Caps.Pattern, ~(key => board => Caps.member(key, board)), ~(key => geometry_closed(key)), pattern,
+    records, G.init(), end, {==}, {==}, {==}, {==}, Caps.empty_outside(pattern), history)
+
+def Laws.codec_counted_two_cap_unreachable(pattern, records, end, history):
+  Caps.counted_outside(pattern, S.state_board(end),
+    Laws.codec_two_cap_geometry_unreachable(pattern, records, end, history))
+
+# An old audited layout and its positive predecessor control both belong
+# to the larger symbolic exclusion. The positions and highest hole are fixed.
+def audited_pair_matches_counted_family() ->
+  {Caps.counted_member(Caps.Pattern{0n, 0n, 2n, False{}}, Fixture.full_target()) == True{} : Bool} &
+  {Caps.counted_member(Caps.Pattern{0n, 0n, 2n, False{}}, Fixture.full_target_o_lift()) == True{} : Bool}:
+  ({==}, {==})
+
+# The opposite orientation at the right edge also qualifies.
+def mirrored_right_edge_matches_counted_family() ->
+  {Caps.counted_member(Caps.Pattern{7n, 0n, 2n, True{}},
+    G.Board{0, 0, 0, 0, 3, 3, 0, 786429, 0, 1048575}) == True{} : Bool}:
+  {==}
+
+def wrong_highest_hole_or_odd_height_is_rejected() ->
+  {Caps.counted_member(Caps.Pattern{0n, 0n, 1n, False{}}, Fixture.full_target()) == False{} : Bool} &
+  {Caps.counted_member(Caps.Pattern{0n, 0n, 2n, False{}},
+    G.Board{1048575, 0, 786429, 0, 1, 0, 0, 0, 0, 0}) == False{} : Bool}:
+  ({==}, {==})

@@ -505,6 +505,21 @@ cover the capped-history premise.
     its CPU limit. All 35 ordinary entries and both negative
     controls passed.
 
+47. Close the two-cap reachability proof for the full 20-row
+    hard-drop game. Indexed column coverage forces zero clears,
+    and the exact union carries every ordinary height bound back
+    to the parent. The gapped cap survives first. Packed
+    predecessor coverage then forces the other cap to supply the
+    gapped cap's hole row, and its whole mask survives too.
+    The same history induction handles a family parameter fixed
+    at runtime as well as a closed predicate. Empty is outside
+    every two-cap layout, so all successful histories avoid it.
+    The exact counted pattern is a subfamily, including the
+    two existing positive replay controls. The executable
+    prefix language still needs to be connected to this predicate.
+    All 35 ordinary checks and both negative controls passed.
+    The focused reachability entry checks both cap orientations.
+
 The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
 Subtracting the whole 7,883,601,840,072-layout candidate would leave
 13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities
