@@ -701,7 +701,8 @@ the running count through every admitted original byte and every
 group of one occupied source slot. A blocked group contributes
 zero, and an exhausted run produces no counted layer. The
 [ungrouped reference law](Proofs/CodecRoofChoiceMassLaws.bend)
-counts each original byte once with its representative's gate.
+counts each original byte once with its representative's gate for any
+additive observation.
 The [source-span law](Proofs/CodecRoofSpanMassLaws.bend) composes
 the same additions through every native read in an intermediate
 scan. The [array order laws](Proofs/CodecArrayOrderLaws.bend) connect
@@ -725,9 +726,13 @@ inserts. One observation proof covers each byte, group and source span.
 The former per-label proofs specialize it to a single label.
 The [weighted layer laws](Proofs/CodecRoofWeightedLayerLaws.bend)
 instantiate the scan with arbitrary continuation counts by key, holes
-and parity. The seed has the score of one empty word. The byte law
-evaluates a successor score on its original coefficients using the
-actual shift and cap. The terminal indicator selects the same admitted
+and parity. The seed has the score of one empty word. The
+[byte law](Proofs/CodecRoofLabelScoreLaws.bend) evaluates a successor
+score on its original coefficients using the actual shift and cap.
+The [combined source-score law](Proofs/CodecRoofStageScoreLaws.bend)
+sums the admitted original bytes' scores at each source label. Using
+that single score to observe the source spectrum gives exactly its
+grouped contribution. The terminal indicator selects the same admitted
 coefficient as the native histogram.
 The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
 carries both its numeric total and its physical depth through a
@@ -741,9 +746,8 @@ checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
 hole/parity coefficient at that radix. The scheduler proof still needs
-to combine the accepted bytes' continuation scores into a single score
-at each source label and compose that score with the representative
-recurrence. The native addition wrapper still needs
+to lift the combined score from each occupied slot to the completed
+native layer and compose it with the representative recurrence. The native addition wrapper still needs
 an exact arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

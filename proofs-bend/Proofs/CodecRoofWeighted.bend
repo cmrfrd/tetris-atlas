@@ -23,6 +23,11 @@ def scale_zero(n: Nat) -> {Nat.mul(n,0n) == 0n : Nat}:
     case 0n: {==}
     case 1n+k: scale_zero(k)
 
+def zero_pair(+head: Nat,+tail: Nat) -> {Nat.add(Nat.mul(head,0n),Nat.mul(tail,0n)) == 0n : Nat}:
+  Equal.trans(Nat,Nat.add(Nat.mul(head,0n),Nat.mul(tail,0n)),Nat.mul(tail,0n),0n,
+    Equal.cong(Nat,Nat,n => Nat.add(n,Nat.mul(tail,0n)),Nat.mul(head,0n),0n,scale_zero(head)),
+    scale_zero(tail))
+
 def score_pair(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,
   ~observe: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,
   admitted: Bool,flip: Bool,+context: C,+holes: Nat,+even: Digits.Number,+odd: Digits.Number) ->
@@ -31,10 +36,9 @@ def score_pair(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,
       Nat.mul(mass(context,odd),Bool.pick(Nat,admitted,observe(context,holes,Bool.xor(flip,True{})),0n))) : Nat}:
   match admitted flip:
     case False{} _:
-      +a = Nat.mul(mass(context,even),0n)
-      +b = Nat.mul(mass(context,odd),0n)
-      Equal.sym(Nat,Nat.add(a,b),0n,Equal.trans(Nat,Nat.add(a,b),b,0n,
-        Equal.cong(Nat,Nat,n => Nat.add(n,b),a,0n,scale_zero(mass(context,even))),scale_zero(mass(context,odd))))
+      +a = mass(context,even)
+      +b = mass(context,odd)
+      Equal.sym(Nat,Nat.add(Nat.mul(a,0n),Nat.mul(b,0n)),0n,zero_pair(a,b))
     case True{} False{}: {==}
     case True{} True{}: {==}
 
@@ -124,3 +128,35 @@ def same_holes(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.N
 def Laws.codec_roof_merge_observation(C,each,mass,observe,radix,sum,context,left,right):
   Fold.merge_fold(~C,~each,~radix,~Laws.bin_score(~C,~mass,~observe),~same_holes(~C,~each,~mass,~observe,~radix,~sum),
     context,left,right)
+
+def Laws.codec_roof_weight_context(C,D,move,mass,score,context,bins):
+  match bins:
+    case Nil{}: {==}
+    case Con{Weights.Bin{+holes,+even,+odd},+tail}:
+      +head = Laws.bin_score(~D,~mass,~score,move(context),Weights.Bin{holes,even,odd})
+      Equal.cong(Nat,Nat,n => Nat.add(head,n),
+        Laws.weight(~C,~(c => mass(move(c))),~(c => h => o => score(move(c),h,o)),context,tail),
+        Laws.weight(~D,~mass,~score,move(context),tail),
+        Laws.codec_roof_weight_context(~C,~D,~move,~mass,~score,context,tail))
+
+def Laws.codec_roof_zero_score(C,mass,context,bins):
+  match bins:
+    case Nil{}: {==}
+    case Con{Weights.Bin{_,+even,+odd},+tail}:
+      +head = Nat.add(Nat.mul(mass(context,even),0n),Nat.mul(mass(context,odd),0n))
+      +rest = Laws.weight(~C,~mass,~(_ => _ => _ => 0n),context,tail)
+      Equal.trans(Nat,Nat.add(head,rest),rest,0n,
+        Equal.cong(Nat,Nat,n => Nat.add(n,rest),head,0n,zero_pair(mass(context,even),mass(context,odd))),
+        Laws.codec_roof_zero_score(~C,~mass,context,tail))
+
+def Laws.codec_roof_sum_scores(C,T,mass,score,items,context,bins):
+  match items:
+    case Nil{}: Laws.codec_roof_zero_score(~C,~mass,context,bins)
+    case Con{+head,+tail}:
+      +first = Laws.weight(~C,~mass,~(c => h => o => score(c,head,h,o)),context,bins)
+      +rest = Laws.weight(~C,~mass,~Laws.sum_scores(~C,~T,~score,tail),context,bins)
+      +total = Laws.score_totals(~C,~T,~mass,~score,tail,context,bins)
+      Equal.trans(Nat,Laws.weight(~C,~mass,~Laws.sum_scores(~C,~T,~score,items),context,bins),
+        Nat.add(first,rest),Nat.add(first,total),
+        Laws.codec_roof_add_scores(~C,~mass,~(c => h => o => score(c,head,h,o)),~Laws.sum_scores(~C,~T,~score,tail),context,bins),
+        Equal.cong(Nat,Nat,n => Nat.add(first,n),rest,total,Laws.codec_roof_sum_scores(~C,~T,~mass,~score,tail,context,bins)))

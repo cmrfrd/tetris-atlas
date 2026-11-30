@@ -12,36 +12,32 @@ import ./CodecRoofSpanMassLaws.bend as Span
 import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofWeights.bend as WeightProof
 import ./CodecRoofWeightsLaws.bend as Coefficients
+import ./CodecRoofLabelScore.bend as LabelProof
+import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofWeightedLayerLaws.bend as Laws
 
 def join_adds(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,
-  ~mass: Digits.Number -> Nat,~score: Laws.Score(~C),~base: Nat,
+  ~mass: Digits.Number -> Nat,~score: Label.Score(~C),~base: Nat,
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(each(base,a,b)) == Nat.add(mass(a),mass(b)) : Nat},
   +context: C,+key: Merge.Key,+left: +List<Weights.Bin>,+right: +List<Weights.Bin>) ->
-  {Laws.measure(~C,~mass,~score,context,key,Weights.merge_with(~each,left,right,base)) ==
-    Nat.add(Laws.measure(~C,~mass,~score,context,key,left),Laws.measure(~C,~mass,~score,context,key,right)) : Nat}:
-  Weighted.codec_roof_merge_observation(~Laws.AtKey<C>,~each,~(_ => mass),~Laws.at_key(~C,~score),~(_ => base),~(_ => sum),
-    Laws.AtKey{context,key},left,right)
+  {Label.measure(~C,~mass,~score,context,key,Weights.merge_with(~each,left,right,base)) ==
+    Nat.add(Label.measure(~C,~mass,~score,context,key,left),Label.measure(~C,~mass,~score,context,key,right)) : Nat}:
+  Weighted.codec_roof_merge_observation(~Label.AtKey<C>,~each,~(_ => mass),~Label.at_key(~C,~score),~(_ => base),~(_ => sum),
+    Label.AtKey{context,key},left,right)
 
-def empty(~C: Data,~mass: Digits.Number -> Nat,~score: Laws.Score(~C),+context: C,+key: Merge.Key) ->
-  {Laws.measure(~C,~mass,~score,context,key,[]) == 0n : Nat}:
+def empty(~C: Data,~mass: Digits.Number -> Nat,~score: Label.Score(~C),+context: C,+key: Merge.Key) ->
+  {Label.measure(~C,~mass,~score,context,key,[]) == 0n : Nat}:
   {==}
-
-def Laws.codec_roof_byte_weight_pullback(C,mass,score,project,context,cap,cursor,column,byte,bins):
-  Upper.Byte{_,cost,cells} = byte
-  +key = project(Upper.with_column(cursor,column,byte))
-  Weighted.codec_roof_shift_observation(~Laws.AtKey<C>,~(_ => mass),~Laws.at_key(~C,~score),Laws.AtKey{context,key},
-    cost,Nat.is_eq(Nat.mod(cells,2n),1n),cap,bins)
 
 def Laws.codec_roof_weighted_scan(C,each,mass,score,base,sum,project,context,depth,allowance,cap,shapes,border,raw,source,fuel,scope):
   +plan = Merge.layout_limited(depth,allowance)
-  Span.codec_roof_grouped_scan_observation(~C,~(a => b => Weights.merge_with(~each,a,b,base)),~Laws.measure(~C,~mass,~score),
+  Span.codec_roof_grouped_scan_observation(~C,~(a => b => Weights.merge_with(~each,a,b,base)),~Label.measure(~C,~mass,~score),
     ~join_adds(~C,~each,~mass,~score,~base,~sum),~empty(~C,~mass,~score),~project,context,depth,allowance,cap,shapes,border,
-    raw,source,Merge.fresh(plan),fuel,0n,scope,Observe.codec_roof_fresh_observation_zero(~C,~Laws.measure(~C,~mass,~score),context,plan))
+    raw,source,Merge.fresh(plan),fuel,0n,scope,Observe.codec_roof_fresh_observation_zero(~C,~Label.measure(~C,~mass,~score),context,plan))
 
-def one_history(~C: Data,~mass: Digits.Number -> Nat,~score: Laws.Score(~C),+context: C,+seed: Merge.Key,
+def one_history(~C: Data,~mass: Digits.Number -> Nat,~score: Label.Score(~C),+context: C,+seed: Merge.Key,
   zero: {mass(Digits.NumberZero{}) == 0n : Nat},unit: {mass(Digits.single(1n)) == 1n : Nat}) ->
-  {Laws.measure(~C,~mass,~score,context,seed,Weights.seed()) == score(context,seed,0n,False{}) : Nat}:
+  {Label.measure(~C,~mass,~score,context,seed,Weights.seed()) == score(context,seed,0n,False{}) : Nat}:
   +even = score(context,seed,0n,False{})
   +odd = score(context,seed,0n,True{})
   %Equal.sym(Nat,mass(Digits.single(1n)),1n,unit) :
@@ -54,10 +50,10 @@ def one_history(~C: Data,~mass: Digits.Number -> Nat,~score: Laws.Score(~C),+con
     Equal.trans(Nat,twice,once,even,A.add_zero(once),A.add_zero(even)))
 
 def Laws.codec_roof_weighted_seed(C,mass,score,context,seed,plan,zero,unit):
-  +value = Laws.measure(~C,~mass,~score,context,seed,Weights.seed())
-  Equal.trans(Nat,Observe.layer_amount(~C,~Laws.measure(~C,~mass,~score),context,Merge.seeded_layer(plan,seed)),
+  +value = Label.measure(~C,~mass,~score,context,seed,Weights.seed())
+  Equal.trans(Nat,Observe.layer_amount(~C,~Label.measure(~C,~mass,~score),context,Merge.seeded_layer(plan,seed)),
     value,score(context,seed,0n,False{}),
-    Observe.codec_roof_seed_observation_exact(~C,~Laws.measure(~C,~mass,~score),context,seed,plan),
+    Observe.codec_roof_seed_observation_exact(~C,~Label.measure(~C,~mass,~score),context,seed,plan),
     one_history(~C,~mass,~score,context,seed,zero,unit))
 
 def zero_gate(accept: Bool) -> {0n == Bool.pick(Nat,accept,0n,0n) : Nat}:
@@ -102,7 +98,7 @@ def Laws.codec_roof_terminal_bin_observation(mass,key,cap,border,holes,odd,bins)
       +rest = Coefficients.total_mass(~(_ => mass),0n,holes,odd,tail)
       +left = Nat.mul(mass(even),Laws.indicator(accept,Nat.is_eq(label,holes),odd,False{}))
       +right = Nat.mul(mass(uneven),Laws.indicator(accept,Nat.is_eq(label,holes),odd,True{}))
-      +tail_mass = Laws.measure(~Laws.TerminalBin,~mass,~Laws.terminal_score,query,key,tail)
+      +tail_mass = Label.measure(~Laws.TerminalBin,~mass,~Laws.terminal_score,query,key,tail)
       %Equal.sym(Nat,Nat.add(left,right),Bool.pick(Nat,accept,head,0n),
         picked_digits(~mass,accept,Nat.is_eq(label,holes),odd,even,uneven)) :
         {Nat.add(_,tail_mass) == Bool.pick(Nat,accept,Nat.add(head,rest),0n) : Nat}

@@ -75,3 +75,53 @@ law codec_roof_merge_observation:
   for +right: +List<Weights.Bin>
   {weight(~C,~mass,~observe,context,Weights.merge_with(~each,left,right,radix(context))) ==
     Nat.add(weight(~C,~mass,~observe,context,left),weight(~C,~mass,~observe,context,right)) : Nat}
+
+# Guarantees: translating the context for both functions preserves the weighted fold.
+# Why it matters: every byte can bring its destination score back to the same source context.
+law codec_roof_weight_context:
+  for ~C: Data
+  for ~D: Data
+  for ~move: @+context: C -> D
+  for ~mass: @+context: D -> Digits.Number -> Nat
+  for ~score: @+context: D -> @+holes: Nat -> @+odd: Bool -> Nat
+  for +context: C
+  for +bins: +List<Weights.Bin>
+  {weight(~C,~(c => mass(move(c))),~(c => h => o => score(move(c),h,o)),context,bins) ==
+    weight(~D,~mass,~score,move(context),bins) : Nat}
+
+# Guarantees: a zero label score gives a zero weighted fold.
+# Why it matters: a blocked byte or an empty stage contributes zero from every source.
+law codec_roof_zero_score:
+  for ~C: Data
+  for ~mass: @+context: C -> Digits.Number -> Nat
+  for +context: C
+  for +bins: +List<Weights.Bin>
+  {weight(~C,~mass,~(_ => _ => _ => 0n),context,bins) == 0n : Nat}
+
+def sum_scores(~C: Data,~T: Data,~score: @+context: C -> @+item: T -> @+holes: Nat -> @+odd: Bool -> Nat,
+  items: +List<T>) -> @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat:
+  match items:
+    case Nil{}: _ => _ => _ => 0n
+    case Con{head,tail}: add_scores(~C,~(c => h => o => score(c,head,h,o)),~sum_scores(~C,~T,~score,tail))
+
+def score_totals(~C: Data,~T: Data,~mass: @+context: C -> Digits.Number -> Nat,
+  ~score: @+context: C -> @+item: T -> @+holes: Nat -> @+odd: Bool -> Nat,
+  items: +List<T>,+context: C,+bins: +List<Weights.Bin>) -> Nat:
+  match items:
+    case Nil{}: 0n
+    case Con{head,tail}:
+      Nat.add(weight(~C,~mass,~(c => h => o => score(c,head,h,o)),context,bins),
+        score_totals(~C,~T,~mass,~score,tail,context,bins))
+
+# Guarantees: summing label scores before observing the bins gives the sum of their individual observations.
+# Why it matters: the stage can combine any finite collection of admitted choices into one source score.
+law codec_roof_sum_scores:
+  for ~C: Data
+  for ~T: Data
+  for ~mass: @+context: C -> Digits.Number -> Nat
+  for ~score: @+context: C -> @+item: T -> @+holes: Nat -> @+odd: Bool -> Nat
+  for +items: +List<T>
+  for +context: C
+  for +bins: +List<Weights.Bin>
+  {weight(~C,~mass,~sum_scores(~C,~T,~score,items),context,bins) ==
+    score_totals(~C,~T,~mass,~score,items,context,bins) : Nat}

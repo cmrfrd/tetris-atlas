@@ -2470,6 +2470,26 @@ cover the capped-history premise.
      with the combined continuation score for the admitted bytes, then
      compose the stages with the representative recurrence.
 
+135. Combine byte continuations into one score per source label.
+     The grouped observation equals the guarded sum over the original
+     byte list for any representative selector. The score for an admitted
+     byte reads the successor key and its shifted hole and parity label,
+     within the cap. A blocked byte contributes zero. The grouped slot
+     contribution equals one weighted observation of the source spectrum
+     using the sum of those scores. The next proof must lift this slot
+     equation to the full layer and compose it with the schedule.
+
+     The representative selector is abstract during the proof, and the
+     byte proof has its own entry, so the grouped check fits the existing
+     CPU limit. In paired A/B/B/A runs the shared fold checked in
+     6.93–7.34 user CPU seconds with 542–597 MiB peak RSS. The direct
+     recursion checked in 8.15–8.26 seconds with 528–626 MiB peak RSS.
+     Both checked the same law. The shared fold is retained, with
+     benchmark logs named by `../artifacts/codec/roof-prefix/current-stage-score-check-perf.txt`.
+     All five affected entries, the index and both negative controls
+     passed. The checker rejected a scratch version that ignores the
+     geometry gate. The other 143 entries retained their import closures.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
