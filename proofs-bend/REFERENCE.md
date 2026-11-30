@@ -496,6 +496,15 @@ cap, which every split bucket rejects. Among split words in different
 buckets, the designated higher hole lies in the band required to be
 filled by the lower bucket. Structural inclusion for split words and
 filtered codec integration remain open.
+The same physical geometry permits one hole in a shorter ordinary
+column, a solid cap, and one cap whose only hole is at `y`. The
+native prefix probe also projects that family. For each height `h`
+from 2 through `y`, the ordinary defect contributes `h-1` possible
+hole positions. The other seven ordinary columns must include an
+empty column and have the same parity as `h`. The calculation sums
+these choices over eight possible defective columns, 72 labelled
+cap positions and the three highest-hole rows. It reports a capacity
+projection for this additional family.
 `codec_one_hole_two_cap_unreachable` applies the same geometry
 to the solid cap and a cap with only the designated hole.
 The ordinary heights must sum to an odd number to yield even

@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecArithmetic.bend as Arithmetic
+import ../Tetris/CodecCapGap.bend as Gap
 import ../Tetris/CodecCapGapWide.bend as Filter
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRowSweepWide.bend as Wide
@@ -131,6 +133,25 @@ def split_full_checks() -> Bool:
       Bool.and(full_path(~(cursor => bit => Prefix.split_step(cursor, bit)), 210n, 0n, 0, normal, c, False{}),
         full_path(~(cursor => bit => Prefix.step(cursor, bit)), 210n, 0n, 0, right, c, False{}))))
 
+# The caps contribute 39 cells. At height h, the column with one
+# lower hole contributes h-1, so the other seven heights match h's
+# parity. The empty column must be among those seven.
+def defect_height_sum(+heights: Nat, +bound: Nat) -> Nat:
+  match heights:
+    case 0n: 0n
+    case 1n+k:
+      +rest = Gap.height_word_count(bound, 7n, Arithmetic.odd_rows(2n+k), True{})
+      Nat.add(Nat.mul(1n+k, rest), defect_height_sum(k, bound))
+
+def defect_bucket(+bound: Nat) -> Nat:
+  Nat.mul(Nat.mul(Gap.placements(10n), 8n), defect_height_sum(Nat.sub(bound, 1n), bound))
+
+def report_defect(+raw: Digits.Number, two_families: Nat) -> IO(Unit):
+  +extra = Nat.add(defect_bucket(16n), Nat.add(defect_bucket(17n), defect_bucket(18n)))
+  +combined = Nat.add(two_families, extra)
+  IO.print(String.concat(["ordinary_defect_candidate=", Nat.show(extra), " projected_three_family_removed=",
+    Nat.show(combined), " projected_three_family_retained=", Digits.show(Filter.subtract_count(raw, combined))]))
+
 def report_projection(plan: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Unit):
   match plan:
     case None{}: IO.die(Unit, 1, "Could not compile the structural key")
@@ -139,8 +160,10 @@ def report_projection(plan: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Uni
       +per_family = Filter.family_mass(Filter.family_start())
       +combined = Nat.double(per_family)
       +projected = Filter.subtract_count(raw, combined)
-      IO.print(String.concat(["raw=", Digits.show(raw), " per_family=", Nat.show(per_family), " projected_removed=",
-        Nat.show(combined), " projected_retained=", Digits.show(projected)]))
+      do IO<Unit>:
+        IO.print(String.concat(["raw=", Digits.show(raw), " per_family=", Nat.show(per_family), " projected_removed=",
+          Nat.show(combined), " projected_retained=", Digits.show(projected)]))
+        report_defect(raw, combined)
 
 def main() -> IO(Unit):
   do IO<Unit>:

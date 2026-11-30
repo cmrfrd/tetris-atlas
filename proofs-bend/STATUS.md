@@ -838,6 +838,18 @@ cover the capped-history premise.
     passed. The focused check rejected removing the requirement
     that the two split buckets have distinct ordered hole rows.
 
+78. Measure a candidate with the second hole in an ordinary column.
+    The two-cap predecessor proof only needs an ordinary height
+    bound. The native projection counts 25,222,165,068,672
+    candidate layouts with two holes distributed this way.
+    An independent native parity convolution agreed in all
+    three buckets. The three families project to 40,989,368,748,816
+    exclusions, or 0.312360% of the 10×20 two-hole key, with
+    54 fixed-width bits. This key would need to lose 31.360592%
+    of its structural IDs to fit into 53 bits. The ordinary-defect
+    prefix counter and its catalog correspondence are open.
+    All 61 ordinary entries and both negative controls passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
