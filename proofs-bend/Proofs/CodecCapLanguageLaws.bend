@@ -4,7 +4,7 @@ import ../Tetris/CodecCounting.bend as Counting
 import ../Tetris/CodecCapGap.bend as Gap
 import ../Tetris/CodecCapPrefix.bend as Prefix
 
-# 52. Exact counts at every fixed-bucket prefix
+# 53. Exact counts at every fixed-bucket prefix
 
 def suffix_cells(rows: Nat, suffix: Prefix.Suffix) -> Nat:
   Prefix.Suffix{columns, roles, odd, need_empty} = suffix

@@ -550,13 +550,29 @@ cover the capped-history premise.
     the independently stated unreachable board predicate. All 38
     ordinary entries passed and both negative controls were rejected.
 
-The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
-Subtracting the whole 7,883,601,840,072-layout candidate would leave
-13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities
-require 54 fixed-width bits. A 53-bit ID would require excluding
+51. Run the larger two-cap exclusion in an opt-in native format.
+    The two formats share the dense rank and select implementation.
+    The new format passed the sampled boundary and nearby-ID
+    round trips, rejected both the original excluded board and
+    its O-lift, and observed exactly the predicted capacity drop.
+    The original entry points retain the audited 3,672-layout
+    ID format. The generic subtraction code has native evidence.
+    Its full proof still depends on the bucket-disjointness and
+    structural-language bridges. All 39 ordinary entries and both
+    negative controls passed, along with both native formats and
+    the reduced-board prefix checks.
+
+The A/B/B/A native pilot round-tripped the same 12 spaced boards
+per run. Plan build was 2 ms throughout. Structural encode/decode took
+202–208/799–820 ms per batch, and the family format took 203/801 ms.
+Process peak RSS was 2,048,000 bytes throughout. This pilot showed
+no timing difference beyond the spread of the structural runs.
+
+For the 10×20 two-hole key, the raw capacity is
+13,122,489,671,317,846 and the opt-in family capacity is
+13,114,606,069,477,774, a 0.060077% reduction. Both require
+54 fixed-width bits. A 53-bit ID would require excluding
 4,115,290,416,576,854 layouts from the raw capacity, about 31.36%.
-These figures describe the prospective exclusion. The larger
-family's codec integration and throughput measurements remain open.
 
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.

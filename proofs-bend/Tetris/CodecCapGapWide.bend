@@ -1,9 +1,9 @@
-# Rank and selection with the full-height two-column gap family removed.
+# Rank and selection with an explicit full-height cap exclusion format.
 import Base
 import ./CodecCapGap.bend as Gap
 import ./CodecCatalog.bend as Catalog
+import ./CodecCapPrefix.bend as Prefix
 import ./CodecDigits.bend as Digits
-import ./CodecResidual.bend as Residual
 import ./CodecRowSweep.bend as Sweep
 import ./CodecRowSweepWide.bend as Wide
 
@@ -15,6 +15,20 @@ def removed_count(cursor: Gap.Cursor) -> Nat:
 
 def advance(cursor: Gap.Cursor, bit: Bool) -> Gap.Cursor:
   Gap.step(3n, 16n, cursor, bit)
+
+type BucketCursor is Data:
+  Buckets{at16: Prefix.Cursor, at17: Prefix.Cursor, at18: Prefix.Cursor}
+
+def family_start() -> BucketCursor:
+  Buckets{Prefix.start(20n, 16n, 10n), Prefix.start(20n, 17n, 10n), Prefix.start(20n, 18n, 10n)}
+
+def family_mass(cursor: BucketCursor) -> Nat:
+  Buckets{a, b, c} = cursor
+  Nat.add(Prefix.mass(a), Nat.add(Prefix.mass(b), Prefix.mass(c)))
+
+def family_step(cursor: BucketCursor, +bit: Bool) -> BucketCursor:
+  Buckets{a, b, c} = cursor
+  Buckets{Prefix.step(a, bit), Prefix.step(b, bit), Prefix.step(c, bit)}
 
 def subtract_count(id: Digits.Number, count: Nat) -> Digits.Number:
   match count:
@@ -30,81 +44,113 @@ def add_before(mass: Nat, result: Earlier) -> Earlier:
     case Excluded{}: Excluded{}
     case Before{lower}: Before{Nat.add(mass, lower)}
 
-def earlier(+n: Nat, +cursor: Gap.Cursor, removed: Nat, word: Word(n)) -> Earlier:
+def earlier_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+  +n: Nat, +cursor: D, removed: Nat, word: Word(n)) -> Earlier:
   match n removed word:
     case _ 0n _: Before{0n}
     case 0n 1n+k WNil{}: Excluded{}
     case 1n++k 1n+r WCon{False{}, tail}:
-      +zero = advance(cursor, False{})
-      earlier(k, zero, removed_count(zero), tail)
+      +zero = step(cursor, False{})
+      earlier_with(~D, ~step, ~mass, k, zero, mass(zero), tail)
     case 1n++k 1n++r WCon{True{}, tail}:
-      +left = removed_count(advance(cursor, False{}))
-      add_before(left, earlier(k, advance(cursor, True{}), Nat.sub(1n+r, left), tail))
+      +left = mass(step(cursor, False{}))
+      add_before(left, earlier_with(~D, ~step, ~mass, k, step(cursor, True{}), Nat.sub(1n+r, left), tail))
+
+def earlier(+n: Nat, cursor: Gap.Cursor, removed: Nat, word: Word(n)) -> Earlier:
+  earlier_with(~Gap.Cursor, ~advance, ~removed_count, n, cursor, removed, word)
 
 def correct(rank: Maybe<&2, Digits.Number>, skipped: Nat) -> Maybe<&2, Digits.Number>:
   match rank:
     case None{}: None{}
     case Some{id}: Some{subtract_count(id, skipped)}
 
-def rank_with_gap(+key: Catalog.Key, plan: Wide.Codec<key>, word: Catalog.Board(key), correction: Earlier) ->
+def rank_corrected(+key: Catalog.Key, plan: Wide.Codec<key>, word: Catalog.Board(key), correction: Earlier) ->
   Maybe<&2, Digits.Number>:
   match correction:
     case Excluded{}: None{}
     case Before{skipped}: correct(Wide.encode(key, plan, word), skipped)
 
-def select(+n: Nat, +structural: Sweep.Cursor, +pattern: Gap.Cursor, removed: Nat, id: Digits.Number) ->
+def select_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+  +n: Nat, +structural: Sweep.Cursor, +pattern: D, removed: Nat, id: Digits.Number) ->
   Maybe<&2, Word(n)>:
   match n removed:
     case m 0n: Wide.select(m, structural, id)
     case 0n 1n+r: None{}
     case 1n++k 1n++r:
       +zero = Sweep.step(k, structural, False{})
-      +zero_pattern = advance(pattern, False{})
-      +left = removed_count(zero_pattern)
+      +zero_pattern = step(pattern, False{})
+      +left = mass(zero_pattern)
       Wide.choose(k, id, subtract_count(Wide.mass(k, zero), left),
-        i => select(k, zero, zero_pattern, left, i),
-        i => select(k, Sweep.step(k, structural, True{}), advance(pattern, True{}), Nat.sub(1n+r, left), i))
+        i => select_with(~D, ~step, ~mass, k, zero, zero_pattern, left, i),
+        i => select_with(~D, ~step, ~mass, k, Sweep.step(k, structural, True{}), step(pattern, True{}), Nat.sub(1n+r, left), i))
+
+type Format is Data:
+  AuditedGap{}
+  CountedFamily{}
+
+def excluded_at_root(format: Format) -> Nat:
+  match format:
+    case AuditedGap{}: removed_count(initial())
+    case CountedFamily{}: family_mass(family_start())
 
 type Codec<-key: Catalog.Key> is Data:
   Structural{base: Wide.Codec<key>}
-  Filtered{base: Wide.Codec<key>, size: Digits.Number}
+  Filtered{base: Wide.Codec<key>, size: Digits.Number, format: Format}
 
 def family_applies(key: Catalog.Key) -> Bool:
   match key:
     case Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, 2n+k}: True{}
     case _: False{}
 
-def prepare_if(+key: Catalog.Key, +base: Wide.Codec<key>, applies: Bool) -> Codec<key>:
+def prepare_if(+key: Catalog.Key, +base: Wide.Codec<key>, +format: Format, applies: Bool) -> Codec<key>:
   match applies:
     case False{}: Structural{base}
-    case True{}: Filtered{base, subtract_count(Wide.capacity(key, base), removed_count(initial()))}
+    case True{}: Filtered{base, subtract_count(Wide.capacity(key, base), excluded_at_root(format)), format}
 
-def prepare(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
+def prepare_format(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>, format: Format) -> Maybe<&2, Codec<key>>:
   match base:
     case None{}: None{}
-    case Some{plan}: Some{prepare_if(key, plan, family_applies(key))}
+    case Some{plan}: Some{prepare_if(key, plan, format, family_applies(key))}
+
+def prepare(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
+  prepare_format(key, base, AuditedGap{})
 
 def compile(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
   prepare(key, Wide.compile(key))
 
+def prepare_family(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
+  prepare_format(key, base, CountedFamily{})
+
+def compile_family(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  prepare_family(key, Wide.compile(key))
+
 def capacity(key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   match codec:
     case Structural{base}: Wide.capacity(key, base)
-    case Filtered{base, size}: size
+    case Filtered{base, size, format}: size
+
+def earlier_format(+n: Nat, format: Format, word: Word(n)) -> Earlier:
+  match format:
+    case AuditedGap{}: earlier(n, initial(), excluded_at_root(AuditedGap{}), word)
+    case CountedFamily{}:
+      earlier_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, family_start(), excluded_at_root(CountedFamily{}), word)
 
 def encode(+key: Catalog.Key, codec: Codec<key>, +word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
   match codec:
     case Structural{base}: Wide.encode(key, base, word)
-    case Filtered{base, size}:
-      rank_with_gap(key, base, word, earlier(Catalog.width(key), initial(), removed_count(initial()), word))
+    case Filtered{base, size, format}:
+      rank_corrected(key, base, word, earlier_format(Catalog.width(key), format, word))
 
-def select_if(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
-  match allowed:
-    case False{}: None{}
-    case True{}: select(n, cursor, initial(), removed_count(initial()), id)
+def select_if(+n: Nat, cursor: Sweep.Cursor, format: Format, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
+  match format allowed:
+    case _ False{}: None{}
+    case AuditedGap{} True{}:
+      select_with(~Gap.Cursor, ~advance, ~removed_count, n, cursor, initial(), excluded_at_root(AuditedGap{}), id)
+    case CountedFamily{} True{}:
+      select_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, cursor, family_start(), excluded_at_root(CountedFamily{}), id)
 
 def decode(+key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
   match codec:
     case Structural{base}: Wide.decode(key, base, id)
-    case Filtered{Wide.WidePlan{start, old_size}, size}:
-      select_if(Catalog.width(key), start, id, Bool.and(Digits.canonical(id), Digits.lt(id, size)))
+    case Filtered{Wide.WidePlan{start, old_size}, size, format}:
+      select_if(Catalog.width(key), start, format, id, Bool.and(Digits.canonical(id), Digits.lt(id, size)))

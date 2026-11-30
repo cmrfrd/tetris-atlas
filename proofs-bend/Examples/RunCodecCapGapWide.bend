@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCapGapWide.bend as Filter
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRowSweepWide.bend as Wide
@@ -34,7 +35,7 @@ def report(old_count: Digits.Number, new_count: Digits.Number, pass: Bool) -> IO
       IO.print(String.concat(["original=", Digits.show(old_count), " compact=", Digits.show(new_count)]))
     case False{}: IO.die(Unit, 1, "Full-height filtered round-trip check failed")
 
-def check_ids(+codec: Filter.Codec<Fixture.full_key()>, +old_count: Digits.Number, old_witness: Maybe<&2, Digits.Number>) -> IO(Unit):
+def check_ids(+codec: Filter.Codec<Fixture.full_key()>, +old_count: Digits.Number, +removed: Nat, old_witness: Maybe<&2, Digits.Number>) -> IO(Unit):
   match old_witness:
     case None{}: IO.die(Unit, 1, "The old codec must accept the control")
     case Some{+witness}:
@@ -42,7 +43,7 @@ def check_ids(+codec: Filter.Codec<Fixture.full_key()>, +old_count: Digits.Numbe
       +size = Filter.capacity(key, codec)
       +one = Digits.from_nat(1n)
       +last = Digits.subtract(size, one, 0n)
-      +exact_drop = Cmp.is_eq(Digits.cmp(Digits.add(size, Digits.from_nat(3672n)), old_count))
+      +exact_drop = Cmp.is_eq(Digits.cmp(Digits.add(size, Digits.from_nat(removed)), old_count))
       +reject = missing_rank(Filter.encode(key, codec, Fixture.full_word()))
       +outside = missing_word(Filter.decode(key, codec, size))
       report(old_count, size, Bool.and(exact_drop, Bool.and(reject, Bool.and(outside,
@@ -50,15 +51,29 @@ def check_ids(+codec: Filter.Codec<Fixture.full_key()>, +old_count: Digits.Numbe
          Bool.and(round_trip(codec, Digits.subtract(witness, one, 0n)),
           Bool.and(round_trip(codec, witness), Bool.and(round_trip(codec, Digits.add(witness, one)), round_trip(codec, last))))))))))
 
-def check_codec(+old: Wide.Codec<Fixture.full_key()>, new: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
+def check_codec(+old: Wide.Codec<Fixture.full_key()>, removed: Nat, new: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
   match new:
     case None{}: IO.die(Unit, 1, "Failed to prepare the filtered key")
-    case Some{codec}: check_ids(codec, Wide.capacity(Fixture.full_key(), old), Wide.encode(Fixture.full_key(), old, Fixture.full_word()))
+    case Some{codec}: check_ids(codec, Wide.capacity(Fixture.full_key(), old), removed, Wide.encode(Fixture.full_key(), old, Fixture.full_word()))
 
-def prepare(old: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Unit):
-  match old:
-    case None{}: IO.die(Unit, 1, "Failed to prepare the original key")
-    case Some{+base}: check_codec(base, Filter.prepare(Fixture.full_key(), Some{base}))
+def check_family_rejection(old: Wide.Codec<Fixture.full_key()>, codec: Filter.Codec<Fixture.full_key()>, rejected: Bool) -> IO(Unit):
+  match rejected:
+    case False{}: IO.die(Unit, 1, "Counted family format admitted the lifted-cap control")
+    case True{}: check_codec(old, Nat.add(Nat.mul(7883n, 1000000000n), 601840072n), Some{codec})
+
+def check_family(+old: Wide.Codec<Fixture.full_key()>, new: Maybe<&2, Filter.Codec<Fixture.full_key()>>) -> IO(Unit):
+  match new:
+    case None{}: IO.die(Unit, 1, "Failed to prepare the counted family format")
+    case Some{+codec}:
+      +word = Fixture.pack_columns(10n, Cells.columns(Fixture.full_target_o_lift()))
+      +key = Fixture.full_key()
+      check_family_rejection(old, codec, missing_rank(Filter.encode(key, codec, word)))
+
+def prepare(old: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool) -> IO(Unit):
+  match old family:
+    case None{} _: IO.die(Unit, 1, "Failed to prepare the original key")
+    case Some{+base} False{}: check_codec(base, 3672n, Filter.prepare(Fixture.full_key(), Some{base}))
+    case Some{+base} True{}: check_family(base, Filter.prepare_family(Fixture.full_key(), Some{base}))
 
 def family_result(pass: Bool) -> IO(Unit):
   match pass:
@@ -68,10 +83,11 @@ def family_result(pass: Bool) -> IO(Unit):
 def run(args: List<String>) -> IO(Unit):
   match args:
     case Con{exe, Con{"audit", rest}}: family_result(Nat.is_eq(Family.solid_columns(10n, True{}), 3672n))
+    case Con{exe, Con{"family", rest}}: prepare(Wide.compile(Fixture.full_key()), True{})
     case _:
       do IO<Unit>:
         family_result(Nat.is_eq(Family.solid_columns(10n, False{}), 3672n))
-        prepare(Wide.compile(Fixture.full_key()))
+        prepare(Wide.compile(Fixture.full_key()), False{})
 
 def main() -> IO(Unit):
   IO.bind(List<String>, Unit, IO.args(), args => run(args))

@@ -4,7 +4,7 @@ import ../Tetris/CodecCapGap.bend as Gap
 import ../Tetris/CodecCapPrefix.bend as Prefix
 import ./CodecCapGapLaws.bend as GapLaws
 
-# 51. Fixed-bucket board prefix counts
+# 52. Fixed-bucket board prefix counts
 
 def terminal(cursor: Prefix.Cursor) -> Bool:
   match cursor:
