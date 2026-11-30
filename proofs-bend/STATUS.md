@@ -491,6 +491,28 @@ cover the capped-history premise.
     All 35 ordinary entries passed and both negative controls
     were rejected.
 
+46. Prove that a packed board with an occupied upper row must
+    occupy every lower row. If every other column is absent on a
+    selected lower row, the exact row union forces that cell in
+    the selected column. A companion fold proof obtains the
+    occupied upper row from any known column bit. This is the
+    support argument for the solid cap once the ordinary
+    parent columns and gapped cap are known to miss its row.
+    The accepted zero-clear law now composes that argument
+    with landing support and preserves the solid cap's full mask
+    under those exact parent row premises.
+    Reusing the existing bit proof kept the paired check within
+    its CPU limit. All 35 ordinary entries and both negative
+    controls passed.
+
+The raw 10×20 two-hole capacity is 13,122,489,671,317,846.
+Subtracting the whole 7,883,601,840,072-layout candidate would leave
+13,114,606,069,477,774 IDs, a 0.060077% reduction. Both capacities
+require 54 fixed-width bits. A 53-bit ID would require excluding
+4,115,290,416,576,854 layouts from the raw capacity, about 31.36%.
+These figures describe the prospective exclusion. The larger
+family's codec integration and throughput measurements remain open.
+
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.
 The final `codec-height-count`, `codec-reachability` and

@@ -69,6 +69,14 @@ a gap at row `y` in 16–18 and no occupied neighbor cells above
 column equals its exact parent column, including every other
 hole. The separate sprite-gap lemma handles cases where the
 successor is filled at `y` but the landed sprite is absent there.
+`packed_coverage_forces_only_column` combines packed row coverage
+with the column list observation. If an upper row is occupied and
+every other column misses a chosen lower row, the selected column
+must supply that row. It applies once the two-cap predecessor
+decomposition provides these absent-column premises.
+`successful_zero_clear_keeps_cap_supported_by_packed_parent`
+composes it with the short-strip obstruction and preserves the full
+ceiling column in any matching successful zero-clear drop.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero

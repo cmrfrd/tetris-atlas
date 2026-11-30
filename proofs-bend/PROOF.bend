@@ -29,6 +29,7 @@ import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/LandedSupport.bend as LandedSupport
 import ./Proofs/CapPersistence.bend as CapPersistence
 import ./Proofs/CapStrip.bend as CapStrip
+import ./Proofs/CapCoverage.bend as CapCoverage
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -372,6 +373,13 @@ def Laws.successful_zero_clear_keeps_isolated_gapped_cap(parent, piece, rotation
   CapPersistence.isolated_gapped_column(parent, piece, rotation, column, next, index, offset,
     live, normalized, accepted, within, top, left_bound, right_bound, gap)
 
+def Laws.successful_zero_clear_keeps_cap_supported_by_packed_parent(parent, piece, rotation, column, next,
+  index, offset, before, after, live, normalized, accepted, within, top, left_bound, right_bound,
+  layout, packed, occupied, prefix, suffix):
+  CapPersistence.isolated_column_from_packed_parent(parent, piece, rotation, column, next,
+    index, offset, before, after, live, normalized, accepted, within, top, left_bound, right_bound,
+    layout, packed, occupied, prefix, suffix)
+
 # 04. State validity and conservation
 
 def Laws.initial_board_valid():
@@ -546,6 +554,11 @@ def Laws.history_parent_envelope(prefix,suffix,start,middle,end,start_cap,end_ca
 
 def Laws.history_temporary_envelope(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound):
   HeightEnvelopeProof.temporary(prefix,suffix,start,middle,next,end,piece,rotation,column,lines,start_cap,end_cap,valid,packed,first,accepted,last,start_bound,end_bound)
+
+def Laws.packed_coverage_forces_only_column(board, before, selected, after, row, upper, layout,
+  packed, ordered, occupied, prefix, suffix):
+  CapCoverage.packed_row_forces_only_column(board, before, selected, after, row, upper, layout,
+    packed, ordered, occupied, prefix, suffix)
 
 # 07. Reflection
 

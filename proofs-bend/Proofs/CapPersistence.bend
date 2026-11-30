@@ -3,6 +3,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
 import ../Tetris/State.bend as State
+import ../Tetris/Occupancy.bend as Rows
 import ./Arithmetic.bend as A
 import ./FloorBarrier.bend as Columns
 import ./FullClear.bend as FullClear
@@ -19,6 +20,8 @@ import ./BoardHeight.bend as BoardHeight
 import ./Capacity.bend as Capacity
 import ./CapStrip.bend as CapStrip
 import ./RowSupport.bend as RowSupport
+import ./CapCoverage.bend as CapCoverage
+import ./Predecessor.bend as Predecessor
 
 def RowCut(+row: Nat, +height: Nat) -> Data:
   Either<&2, &2, {Nat.is_lt(row, height) == True{} : Bool},
@@ -272,3 +275,55 @@ def isolated_gapped_column(+parent: G.State, +piece: G.Piece, +rotation: G.Rotat
     normalized, accepted, within, top, left_bound, right_bound,
     sprite_bit_absent(Columns.at(board, index), Columns.at(sprite, index), Columns.at(child, index),
       16n+offset, successor_column_union(board, sprite, child, index, union), gap))
+
+def below_height(+row: Nat, +height: Nat, high: {Nat.is_le(1n+row, height) == True{} : Bool}) ->
+  {Nat.is_lt(row, height) == True{} : Bool}:
+  match height:
+    case 0n:
+      Empty.absurd({Nat.is_lt(row, 0n) == True{} : Bool}, A.false_true(high))
+    case 1n+h: Predecessor.le_lt(row, h, high)
+
+def isolated_column_from_parent_support(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +next: G.State, +index: Nat, +offset: Nat,
+  +live: {G.is_lost(State.state_board(parent)) == False{} : Bool},
+  normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, 0n} : G.Outcome},
+  within: {Nat.is_le(offset, 2n) == True{} : Bool},
+  top: {C.cell(Columns.at(State.state_board(next), index), 19n) == True{} : Bool},
+  left_bound: {Nat.is_le(G.height(CapStrip.left_column(State.state_board(next), index)), 17n+offset) == True{} : Bool},
+  right_bound: {Nat.is_le(G.height(Columns.at(State.state_board(next), 1n+index)), 17n+offset) == True{} : Bool},
+  parent_support: {C.cell(Columns.at(State.state_board(parent), index), 16n+offset) == True{} : Bool}) ->
+  {Columns.at(State.state_board(next), index) == Columns.at(State.state_board(parent), index) : U32}:
+  +board = State.state_board(parent)
+  +old = Columns.at(board, index)
+  +row: Nat = 16n+offset
+  +missing = LandedSupport.cell_at(board, piece, rotation, column, index, row, live,
+    below_height(row, G.height(old), cell_lifts_height(old, row, parent_support)))
+  isolated_column_from_sprite_gap(parent, piece, rotation, column, next, index, offset, live,
+    normalized, accepted, within, top, left_bound, right_bound, missing)
+
+def isolated_column_from_packed_parent(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +next: G.State, +index: Nat, +offset: Nat,
+  +before: +List<U32>, +after: +List<U32>,
+  live: {G.is_lost(State.state_board(parent)) == False{} : Bool},
+  normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, 0n} : G.Outcome},
+  +within: {Nat.is_le(offset, 2n) == True{} : Bool},
+  top: {C.cell(Columns.at(State.state_board(next), index), 19n) == True{} : Bool},
+  left_bound: {Nat.is_le(G.height(CapStrip.left_column(State.state_board(next), index)), 17n+offset) == True{} : Bool},
+  right_bound: {Nat.is_le(G.height(Columns.at(State.state_board(next), 1n+index)), 17n+offset) == True{} : Bool},
+  layout: {C.columns(State.state_board(parent)) == List.append(&2, U32, before,
+    Con{Columns.at(State.state_board(parent), index), after}) : +List<U32>},
+  packed: {Rows.packed(State.state_board(parent)) == True{} : Bool},
+  occupied: {C.cell(Rows.rows(State.state_board(parent)), 19n) == True{} : Bool},
+  prefix: CapCoverage.NoRowCells(before, 16n+offset),
+  suffix: CapCoverage.NoRowCells(after, 16n+offset)) ->
+  {Columns.at(State.state_board(next), index) == Columns.at(State.state_board(parent), index) : U32}:
+  +board = State.state_board(parent)
+  +old = Columns.at(board, index)
+  +row: Nat = 16n+offset
+  +ordered = A.le_step(row, 18n, A.add_left(16n, offset, 2n, within))
+  +support = CapCoverage.packed_row_forces_only_column(board, before, old, after, row, 19n,
+    layout, packed, ordered, occupied, prefix, suffix)
+  isolated_column_from_parent_support(parent, piece, rotation, column, next, index, offset,
+    live, normalized, accepted, within, top, left_bound, right_bound, support)

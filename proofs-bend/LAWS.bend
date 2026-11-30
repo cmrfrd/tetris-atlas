@@ -23,6 +23,7 @@ import ./Tetris/HeightEnvelope.bend as HeightEnvelope
 import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/CapRowShape.bend as CapRowShape
 import ./Proofs/CapStrip.bend as CapStrip
+import ./Proofs/CapCoverage.bend as CapCoverage
 
 # 01. Game setup and shapes
 
@@ -713,6 +714,33 @@ law successful_zero_clear_keeps_isolated_gapped_cap:
   for gap: {Cells.cell(FloorBarrier.at(State.state_board(next), index), 16n+offset) == False{} : Bool}
   {FloorBarrier.at(State.state_board(next), index) == FloorBarrier.at(State.state_board(parent), index) : U32}
 
+# Guarantees: an isolated ceiling column in a zero-clear successor is unchanged if the packed parent must supply the cut row through that column.
+# Why it matters: after preserving the gapped cap, parent row coverage can force the other cap to keep its whole mask.
+law successful_zero_clear_keeps_cap_supported_by_packed_parent:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +index: Nat
+  for +offset: Nat
+  for +before: +List<U32>
+  for +after: +List<U32>
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  for within: {Nat.is_le(offset, 2n) == True{} : Bool}
+  for top: {Cells.cell(FloorBarrier.at(State.state_board(next), index), 19n) == True{} : Bool}
+  for left_bound: {Nat.is_le(Game.height(CapStrip.left_column(State.state_board(next), index)), 17n+offset) == True{} : Bool}
+  for right_bound: {Nat.is_le(Game.height(FloorBarrier.at(State.state_board(next), 1n+index)), 17n+offset) == True{} : Bool}
+  for layout: {Cells.columns(State.state_board(parent)) == List.append(&2, U32, before,
+    Con{FloorBarrier.at(State.state_board(parent), index), after}) : +List<U32>}
+  for packed: {Occupancy.packed(State.state_board(parent)) == True{} : Bool}
+  for occupied: {Cells.cell(Occupancy.rows(State.state_board(parent)), 19n) == True{} : Bool}
+  for prefix: CapCoverage.NoRowCells(before, 16n+offset)
+  for suffix: CapCoverage.NoRowCells(after, 16n+offset)
+  {FloorBarrier.at(State.state_board(next), index) == FloorBarrier.at(State.state_board(parent), index) : U32}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.
@@ -1203,6 +1231,23 @@ law history_temporary_envelope:
   for start_bound: {Nat.is_le(Return.board_height(State.state_board(start)),start_cap) == True{} : Bool}
   for end_bound: {Nat.is_le(Return.board_height(State.state_board(end)),end_cap) == True{} : Bool}
   {Nat.is_le(Return.board_height(Game.merge(State.state_board(middle),Game.shape(piece,rotation),column)),HeightEnvelope.temporary(start_cap,end_cap,History.plays(prefix),1n+History.plays(suffix))) == True{} : Bool}
+
+# Guarantees: if a packed board occupies a higher row and every other column is empty at a lower row, the selected column occupies that lower row.
+# Why it matters: the solid cap is forced to supply the row of the gapped cap's highest hole once the other parent columns are ruled out.
+law packed_coverage_forces_only_column:
+  for +board: Game.Board
+  for +before: +List<U32>
+  for +selected: U32
+  for +after: +List<U32>
+  for +row: Nat
+  for +upper: Nat
+  for layout: {Cells.columns(board) == List.append(&2, U32, before, Con{selected, after}) : +List<U32>}
+  for packed: {Occupancy.packed(board) == True{} : Bool}
+  for ordered: {Nat.is_le(row, upper) == True{} : Bool}
+  for occupied: {Cells.cell(Occupancy.rows(board), upper) == True{} : Bool}
+  for prefix: CapCoverage.NoRowCells(before, row)
+  for suffix: CapCoverage.NoRowCells(after, row)
+  {Cells.cell(selected, row) == True{} : Bool}
 
 # 07. Reflection
 
