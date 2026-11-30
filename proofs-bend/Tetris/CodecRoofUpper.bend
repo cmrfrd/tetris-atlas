@@ -37,6 +37,16 @@ def masks(columns: Nat, bits: +List<Bool>) -> +List<Count.Fixed>:
 type Byte is Data:
   Byte{bits: U32, holes: Nat, cells: Nat}
 
+# Observations shared by the native option bound and scheduler proofs.
+def byte_cost(byte: Byte) -> Nat:
+  Byte{_,holes,_} = byte
+  holes
+
+def bytes_bounded(choices: +List<Byte>) -> Bool:
+  match choices:
+    case Nil{}: True{}
+    case Con{head,tail}: Bool.and(Nat.is_le(byte_cost(head),7n),bytes_bounded(tail))
+
 def matches(+bits: U32, +required: U32, forbidden: U32) -> Bool:
   Bool.and(U32.is_eq(U32.and(bits, required), required), U32.is_zero(U32.and(bits, forbidden)))
 

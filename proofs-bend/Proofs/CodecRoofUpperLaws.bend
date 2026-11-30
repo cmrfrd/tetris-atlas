@@ -30,15 +30,6 @@ law codec_roof_upper_parity_step:
 
 # 113. Bounded upper histogram deposits
 
-def byte_cost(byte: Upper.Byte) -> Nat:
-  Upper.Byte{_,holes,_} = byte
-  holes
-
-def bounded(choices: +List<Upper.Byte>) -> Bool:
-  match choices:
-    case Nil{}: True{}
-    case Con{head,tail}: Bool.and(Nat.is_le(byte_cost(head),7n),bounded(tail))
-
 def spent(cursor: Upper.Cursor) -> Nat:
   Upper.Cursor{_,_,_,_,used,_} = cursor
   used
@@ -63,19 +54,12 @@ def TerminalDeposit(+cursor: Upper.Cursor,+cap: Nat,+border: Frontier.Border,-ta
     {Upper.complete(cursor,cap,border,table) == written : Array<Nat>} &
     {Hist.edit(~Nat,~increment,Upper.bucket_of(cursor),1n,table) == written : Array<Nat>}>
 
-# Guarantees: every upper byte selected by any required and forbidden masks has at most seven holes.
-# Why it matters: the theorem covers the complete native 16–255 byte domain, including row-correction masks.
-law codec_roof_upper_options_bounded:
-  for +yes: U32
-  for +no: U32
-  {bounded(Upper.options(240n,yes,no)) == True{} : Bool}
-
 # Guarantees: advancing the actual upper cursor through bounded bytes spends at most seven holes per appended column.
 # Why it matters: a ten-column word therefore fits the geometric cap of 70 upper holes.
 law codec_roof_upper_cursor_bounded:
   for +word: +List<Upper.Byte>
   for +cursor: Upper.Cursor
-  for +fits: {bounded(word) == True{} : Bool}
+  for +fits: {Upper.bytes_bounded(word) == True{} : Bool}
   {Nat.is_le(spent(append_word(word,cursor)),Nat.add(spent(cursor),cost_limit(word))) == True{} : Bool}
 
 # Guarantees: a count within both the hole cap and the 70-hole geometric bound has a reserved bucket, and its native address conversion is exact.
@@ -96,7 +80,7 @@ law codec_roof_upper_terminal_deposit:
   for +cap: Nat
   for +border: Frontier.Border
   for length_ok: {Nat.is_le(List.length(&2,Upper.Byte,word),10n) == True{} : Bool}
-  for all_bounded: {bounded(word) == True{} : Bool}
+  for all_bounded: {Upper.bytes_bounded(word) == True{} : Bool}
   for +accepted: {Upper.terminal(append_word(word,Upper.initial()),cap,border) == True{} : Bool}
   for table: Array<Nat>
   {Nat.is_le(1n+U32.to_nat(Upper.bucket_of(append_word(word,Upper.initial()))),Upper.spectrum_slots(cap)) == True{} : Bool} &

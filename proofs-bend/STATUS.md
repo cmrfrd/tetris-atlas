@@ -2126,6 +2126,37 @@ cover the capped-history premise.
      numeric count remain open. Receipts are in
      `artifacts/codec/roof-prefix/`.
 
+120. Carry the geometric bound through the actual prefix scheduler.
+     The induction starts at the zero-hole seed. Each middle
+     stage moves the common bound up by seven and deducts one
+     stage from the remaining allowance. All byte bounds come
+     from the actual masks and generator. Every final-stage proof
+     receives the supported source layer and a bound of at most
+     70 after its column. Empty schedules and both cutoff variants
+     keep the executable fuel and peak sizes.
+
+     Isolating the finite byte-domain proof lets the schedule
+     reuse it without loading the upper-histogram proof. In an
+     A/B/B/A comparison under the same checker caps, schedule CPU
+     time dropped from 8.71 and 8.89 seconds to 1.81 seconds in
+     both candidate runs. The scheduler support check now fits
+     under the cap with the production prefix and length laws
+     loaded together. The rebuilt merge fixture matches both
+     reference receipts and the previous machine-code text section.
+     All 123 ordinary entries, the proof index and both negative
+     controls passed. The initial run reached the 10-second CPU cap
+     at the existing cap selection proof. That entry and the suffix
+     passed on retry under the same caps.
+
+     Follow-up scratch laws prove that a successful native
+     insertion adds exactly the incoming mass at its geometry key
+     and hole/parity label, for any additive digit valuation.
+     They use the real edit witness and an array-wide sum law.
+     Numeric correspondence at the fixed radix and composition
+     with the retained codec remain open. The scratch location
+     is recorded in
+     `artifacts/codec/roof-prefix/current-stage-support.txt`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

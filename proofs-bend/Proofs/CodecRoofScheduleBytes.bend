@@ -2,14 +2,14 @@ import Base
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/Game.bend as Game
-import ./CodecRoofUpperLaws.bend as Bound
-import ./CodecRoofUpper.bend as UpperProof
+import ./CodecRoofByteBoundLaws.bend as Bound
+import ./CodecRoofByteBound.bend as ByteProof
 import ./CodecRoofGroupsLaws.bend as G
 import ./CodecRoofGroups.bend as GroupProof
 import ./Equality.bend as Logic
 import ./CodecRoofScheduleBytesLaws.bend as Laws
 
-def same_cost(+byte: Upper.Byte) -> {G.cost(byte) == Bound.byte_cost(byte) : Nat}:
+def same_cost(+byte: Upper.Byte) -> {G.cost(byte) == Upper.byte_cost(byte) : Nat}:
   Upper.Byte{_,_,_} = byte
   {==}
 
@@ -17,16 +17,16 @@ def Laws.codec_roof_schedule_bytes_fit(bytes, yes):
   match bytes:
     case Nil{}: Unit{}
     case Con{+head,+tail}:
-      +head_ok = Nat.is_le(Bound.byte_cost(head),7n)
-      +tail_ok = Bound.bounded(tail)
+      +head_ok = Nat.is_le(Upper.byte_cost(head),7n)
+      +tail_ok = Upper.bytes_bounded(tail)
       (Equal.trans(Bool,Nat.is_le(G.cost(head),7n),head_ok,True{},
-        Equal.cong(Nat,Bool,n => Nat.is_le(n,7n),G.cost(head),Bound.byte_cost(head),same_cost(head)),
+        Equal.cong(Nat,Bool,n => Nat.is_le(n,7n),G.cost(head),Upper.byte_cost(head),same_cost(head)),
         Logic.and_left(head_ok,tail_ok,yes)),Laws.codec_roof_schedule_bytes_fit(tail,Logic.and_right(head_ok,tail_ok,yes)))
 
 def ColumnsFit(options: +List<+List<Upper.Byte>>) -> Data:
   match options:
     case Nil{}: Unit
-    case Con{head,tail}: Sigma<&2,&2,{Bound.bounded(head) == True{} : Bool},_ => ColumnsFit(tail)>
+    case Con{head,tail}: Sigma<&2,&2,{Upper.bytes_bounded(head) == True{} : Bool},_ => ColumnsFit(tail)>
 
 def column_bounds(+fixed: +List<Count.Fixed>) -> ColumnsFit(Upper.columns(fixed)):
   match fixed:

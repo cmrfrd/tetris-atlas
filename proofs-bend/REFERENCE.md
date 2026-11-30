@@ -637,8 +637,15 @@ bound for each native source read and delivers it to the destination
 through the whole grouped scan. The
 [prefix schedule law](Proofs/CodecRoofScheduleBytesLaws.bend) provides
 a seven-hole bound for every byte in each actual mask-derived stage.
-The scheduler still needs to compose those results through the ten
-stages and relate the weighted transfers to the reference count.
+The finite check of the [native byte domain](Proofs/CodecRoofByteBoundLaws.bend)
+is independent of the upper histogram proofs. The
+[scheduler support law](Proofs/CodecRoofLayersSupportLaws.bend)
+starts at the actual zero-hole seed and carries the support through
+every returned source layer. It supplies a total bound of 70 for the
+final stage and preserves the exact cutoff outcomes. A terminal
+transfer theorem can consume these witnesses for each prefix. The
+numeric correspondence between native weighted transfers and the
+reference count remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

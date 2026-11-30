@@ -46,48 +46,17 @@ def Laws.codec_roof_upper_parity_step(prior, added):
         Equal.trans(Nat, reduced, same, Nat.mod(2n+Nat.add(k, added), 2n), Laws.codec_roof_upper_parity_step(k, added),
           Equal.sym(Nat, Nat.mod(2n+Nat.add(k, added), 2n), same, parity_pair(Nat.add(k, added)))))
 
-def holes(+bits: U32) -> Nat:
-  Nat.sub(Game.height(bits),U32.popcount(bits))
-
-def checked(left: Nat) -> Bool:
-  match left:
-    case 0n: True{}
-    case 1n++k: Bool.and(Nat.is_le(holes(U32.from_nat(16n+k)),7n),checked(k))
-
-def include(fits: Bool, +bits: U32, +tail: +List<Upper.Byte>,
-  +head_ok: {Nat.is_le(holes(bits),7n) == True{} : Bool}, tail_ok: {Laws.bounded(tail) == True{} : Bool}) ->
-  {Laws.bounded(Upper.keep_byte(fits,bits,tail)) == True{} : Bool}:
-  match fits:
-    case False{}: tail_ok
-    case True{}:
-      +head = Nat.is_le(holes(bits),7n)
-      Equal.trans(Bool,Bool.and(head,Laws.bounded(tail)),Laws.bounded(tail),True{},
-        Equal.cong(Bool,Bool,ok => Bool.and(ok,Laws.bounded(tail)),head,True{},head_ok),tail_ok)
-
-def options(+left: Nat, +yes: U32, +no: U32, +all_ok: {checked(left) == True{} : Bool}) ->
-  {Laws.bounded(Upper.options(left,yes,no)) == True{} : Bool}:
-  match left:
-    case 0n: {==}
-    case 1n++k:
-      +bits = U32.from_nat(16n+k)
-      +ok = Nat.is_le(holes(bits),7n)
-      include(Upper.matches(bits,yes,no),bits,Upper.options(k,yes,no),
-        Logic.and_left(ok,checked(k),all_ok),options(k,yes,no,Logic.and_right(ok,checked(k),all_ok)))
-
-def Laws.codec_roof_upper_options_bounded(yes,no):
-  options(240n,yes,no,{==})
-
 def with_column_spent(+cursor: Upper.Cursor, representative: U32, +byte: Upper.Byte) ->
-  {Laws.spent(Upper.with_column(cursor,representative,byte)) == Nat.add(Laws.spent(cursor),Laws.byte_cost(byte)) : Nat}:
+  {Laws.spent(Upper.with_column(cursor,representative,byte)) == Nat.add(Laws.spent(cursor),Upper.byte_cost(byte)) : Nat}:
   match cursor byte:
     case Upper.Cursor{Upper.Tail{_,_,_},_,_,_,_,_} Upper.Byte{_,_,_}: {==}
 
 def next_bound(+cursor: Upper.Cursor, +head: Upper.Byte, +rest: +List<Upper.Byte>,
-  head_ok: {Nat.is_le(Laws.byte_cost(head),7n) == True{} : Bool},
+  head_ok: {Nat.is_le(Upper.byte_cost(head),7n) == True{} : Bool},
   tail_ok: {Nat.is_le(Laws.spent(Laws.append_word(rest,Upper.join(cursor,head))),Nat.add(Laws.spent(Upper.join(cursor,head)),Laws.cost_limit(rest))) == True{} : Bool}) ->
   {Nat.is_le(Laws.spent(Laws.append_word(Con{head,rest},cursor)),Nat.add(Laws.spent(cursor),Laws.cost_limit(Con{head,rest}))) == True{} : Bool}:
   +start = Laws.spent(cursor)
-  +added = Laws.byte_cost(head)
+  +added = Upper.byte_cost(head)
   +tail = Laws.cost_limit(rest)
   +current = Laws.spent(Laws.append_word(rest,Upper.join(cursor,head)))
   +middle = Nat.add(Nat.add(start,added),tail)
@@ -104,8 +73,8 @@ def Laws.codec_roof_upper_cursor_bounded(word,cursor,fits):
     case Nil{}: A.le_right(Laws.spent(cursor),Laws.spent(cursor),Nat.add(Laws.spent(cursor),0n),
       Equal.sym(Nat,Nat.add(Laws.spent(cursor),0n),Laws.spent(cursor),A.add_zero(Laws.spent(cursor))),A.le_refl(Laws.spent(cursor)))
     case Con{+head,+tail}:
-      +head_ok = Nat.is_le(Laws.byte_cost(head),7n)
-      +rest_ok = Laws.bounded(tail)
+      +head_ok = Nat.is_le(Upper.byte_cost(head),7n)
+      +rest_ok = Upper.bytes_bounded(tail)
       next_bound(cursor,head,tail,Logic.and_left(head_ok,rest_ok,fits),Laws.codec_roof_upper_cursor_bounded(tail,Upper.join(cursor,head),Logic.and_right(head_ok,rest_ok,fits)))
 
 def twice(+n: Nat) -> {Nat.mul(2n,1n+n) == 2n+Nat.mul(n,2n) : Nat}:
@@ -167,7 +136,7 @@ def bucket_at(+cursor: Upper.Cursor, +cap: Nat,
       bounded_native(cap,used,cells,Laws.codec_roof_upper_bucket_exact(cap,used,cells,capped,geometric))
 
 def ten_columns(+word: +List<Upper.Byte>, limit: {Nat.is_le(List.length(&2,Upper.Byte,word),10n) == True{} : Bool},
-  allowed: {Laws.bounded(word) == True{} : Bool}) -> {Nat.is_le(Laws.spent(Laws.append_word(word,Upper.initial())),70n) == True{} : Bool}:
+  allowed: {Upper.bytes_bounded(word) == True{} : Bool}) -> {Nat.is_le(Laws.spent(Laws.append_word(word,Upper.initial())),70n) == True{} : Bool}:
   A.le_trans(Laws.spent(Laws.append_word(word,Upper.initial())),Laws.cost_limit(word),70n,
     Laws.codec_roof_upper_cursor_bounded(word,Upper.initial(),allowed),Pack.mul_right(List.length(&2,Upper.Byte,word),10n,7n,limit))
 
