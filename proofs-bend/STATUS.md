@@ -1638,6 +1638,37 @@ cover the capped-history premise.
      and exhaustive suffix checks passed. Independent kernel
      verification requires the unavailable Lean 4.34.0.
 
+103. Connect production roof prefix masks to physical board
+     observations. The native splitter consumes exactly the
+     supplied top-first bits of each column and hands the next
+     column the remaining suffix. Its required and forbidden
+     masks accept exactly those observations on the full board.
+
+     The packed mask test factors at any row, including the cut
+     after row 11 used by the native upper and lower counters.
+     The lower coefficient builder sees exactly the forced and
+     free cell counts obtained by reading the physical row.
+     Intersecting an upper mask with another mask filters the
+     existing bytes, preserving order and weights. The actual
+     row-correction schedule applies this operation to each
+     column, including conflicting or vacuous masks. These laws
+     connect inputs to the counter. The histogram updates and
+     weighted coefficient accumulation still need universal
+     correspondence. A one-row displacement in the
+     splitter and a dropped forbidden mask in the row schedule
+     both failed their corresponding checks.
+
+     A scratch A/B/B/A run reused and refined the option lists
+     during row correction at the seven-fixed-column fixture.
+     All four runs round-tripped the same six boards. The
+     baseline took 3,605–3,615 ms to encode and 3,604–3,655 ms
+     to decode. Incremental filtering took 3,590–3,610 ms
+     and 3,598–3,605 ms. Retired instructions remained within
+     0.03% and maximum RSS was about 18.3 MiB. The measured
+     instruction counts did not justify adopting the prototype.
+     All 100 ordinary checks and both negative controls passed.
+     Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

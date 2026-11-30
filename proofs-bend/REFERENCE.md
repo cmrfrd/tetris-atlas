@@ -508,6 +508,15 @@ six-column fixture fixes 120 bits,
 and its two child modes fix the next bit. Full array and prefix
 correspondence remains open for this counter.
 
+The [prefix and mask laws](Proofs/CodecRoofPrefixLaws.bend) connect
+the native fixed-cell masks to direct top-first cell observations
+across all columns. Splitting a mask at the lower band leaves
+exactly the shifted upper constraint. The same laws verify the
+forced and free counts passed to the lower coefficient builder.
+Intersecting upper masks filters the existing option lists while
+preserving surviving order and weights. The row-correction
+schedule applies that restriction independently to each column.
+
 The [row-correction counter](Tetris/CodecRoofBound.bend) uses the
 same weighted geometry transitions without retaining the upper
 row summaries. It keeps the ceiling and predecessor tests. A
