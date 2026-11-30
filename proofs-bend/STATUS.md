@@ -459,6 +459,16 @@ cover the capped-history premise.
     The focused proof and all 35 ordinary entries passed, and both
     negative controls were rejected.
 
+43. Prove that a successful zero-clear drop preserves the entire
+    mask of every parent column already occupied at row 19. The
+    landing proof forbids new cells below row 20 in such a column.
+    Acceptance bounds the successor height by 20. A nonzero
+    contribution would have a first occupied cell, contradicting
+    one of those two bounds. This transfers the exact mask and
+    all its holes once the parent top cell is established.
+    The ordinary suite passed all 35 entries and rejected both
+    negative controls.
+
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.
 The final `codec-height-count`, `codec-reachability` and

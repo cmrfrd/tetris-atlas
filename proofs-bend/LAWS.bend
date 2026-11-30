@@ -666,6 +666,21 @@ law successful_draw_row_19_two_cell_gap_implies_zero_lines:
       Con{True{}, Cells.bool_zeros(suffix)})}) : +List<Bool>}
   {lines == 0n : Nat}
 
+# Guarantees: an accepted zero-clear drop from a live normalized parent preserves the entire selected column if the parent already occupies its top cell at row 19.
+# Why it matters: a cap whose top cell comes from the parent keeps its exact column mask, including its holes.
+law successful_zero_clear_keeps_ceiling_column:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +index: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  for already_top: {Cells.cell(FloorBarrier.at(State.state_board(parent), index), 19n) == True{} : Bool}
+  {FloorBarrier.at(State.state_board(next), index) == FloorBarrier.at(State.state_board(parent), index) : U32}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.

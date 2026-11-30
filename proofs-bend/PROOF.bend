@@ -27,6 +27,7 @@ import ./Proofs/Geometry.bend as GeometryProof
 import ./Proofs/SpriteRows.bend as SpriteRows
 import ./Proofs/SpriteColumns.bend as SpriteColumns
 import ./Proofs/LandedSupport.bend as LandedSupport
+import ./Proofs/CapPersistence.bend as CapPersistence
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -356,6 +357,11 @@ def Laws.placement_overflow_row_sprite(board, piece, rotation, column, row, live
 
 def Laws.placement_clear_row_19_is_sprite(board, piece, rotation, column, live, normalized, positive):
   OverflowAttribution.placement_clear_row_19_is_sprite(board, piece, rotation, column, live, normalized, positive)
+
+def Laws.successful_zero_clear_keeps_ceiling_column(parent, piece, rotation, column, next, index,
+  live, normalized, accepted, already_top):
+  CapPersistence.ceiling_column(parent, piece, rotation, column, next, index,
+    live, normalized, accepted, already_top)
 
 # 04. State validity and conservation
 

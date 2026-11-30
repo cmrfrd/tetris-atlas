@@ -57,7 +57,11 @@ Under these premises and a live parent,
 `successful_zero_clear_solid_column_predecessor` transfers a solid
 successor column to solidity at the same parent index. It reuses
 the indexed reader from `FloorBarrier`, which observes zero outside
-the board.
+the board. In addition, `successful_zero_clear_keeps_ceiling_column`
+preserves the entire selected column whenever the parent is already
+occupied there at row 19. It uses the actual landing support bound
+and the accepted successor's ceiling. Thus preserving the top cell
+of a cap is enough to preserve its precise hole mask.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero
