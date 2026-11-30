@@ -923,6 +923,36 @@ cover the capped-history premise.
     structural row-sweep premises and public ID guard
     remain to be verified.
 
+83. Check the native structural rank against its table using the
+    decoder's exact-weight and matching-leaf premise. The rank
+    walker now takes a symbolic radix and weight function, with
+    the production entry supplying the same radix and row sweep.
+    The proof establishes the returned rank's value and verifies
+    digit validity with at most one additional digit per bit.
+    The public digit allowance and base weight premises still
+    need proofs. All 72 ordinary entries, both negative controls
+    and the native cap capacity checks passed. The focused checker
+    rejected using the one-child weight as the rank offset.
+    Independent verdict was blocked by the missing Lean 4.34.0
+    toolchain.
+
+    An A/B/B/A pilot used the prior mixed binary and the rank
+    refactor on the same 36 boards per run. Spaced encode times
+    were 1,065–1,067 ms before and 1,068–1,071 ms after. Near the
+    split exclusion they were 704–705 ms and 706–708 ms. Every
+    run round-tripped all boards. Decode differences were below
+    1% and peak RSS was 16 KiB lower in the new binary on both
+    workloads. Warm build times were 3–4 ms, with one 18 ms
+    first run of the new binary.
+
+    A separate native projection broadened the same two-cap
+    geometry at the two-hole budget to include one-hole words
+    and bottom holes that allow all ordinary columns to have
+    positive height. Projected mass was 44,118,897,058,944
+    (0.336208% of the structural key), far below the 31.36%
+    required to drop one bit. This combinatorial estimate has
+    no prefix-cursor or catalog proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

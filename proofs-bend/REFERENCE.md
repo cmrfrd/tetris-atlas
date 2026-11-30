@@ -516,9 +516,12 @@ applies the [shared filtered selection proof](Proofs/CodecExclusionSelectLaws.be
 at every valid prefix. It requires exact canonical structural
 branch weights and matching leaves, a canonical index, and an
 initial removal count within two digits. The mixed root bound
-supplies the last premise at the production radix. The remaining
-work includes the base row-sweep correspondence, digit rank,
-and the public decode guard. Run `make codec-cap-gap` for native controls
+supplies the last premise at the production radix. The
+[wide rank laws](Proofs/CodecWideRankLaws.bend) verify the native
+structural rank's value and digit validity under the same exact
+count invariant. Its digit bound permits one extra digit per bit.
+The base row-sweep correspondence, composition with wide exclusion
+correction, and the public index guard remain open. Run `make codec-cap-gap` for native controls
 and `make codec-cap-mixed-bench` for structural vs mixed queries on
 identical boards.
 The same physical geometry permits one hole in a shorter ordinary

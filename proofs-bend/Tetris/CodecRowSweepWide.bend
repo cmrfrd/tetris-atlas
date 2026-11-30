@@ -34,17 +34,21 @@ def leaf_rank(valid: Bool) -> Maybe<&2, Digits.Number>:
     case False{}: None{}
     case True{}: Some{Digits.NumberZero{}}
 
-def offset(weight: Digits.Number, rank: Maybe<&2, Digits.Number>) -> Maybe<&2, Digits.Number>:
+def offset_at(base: Nat, weight: Digits.Number, rank: Maybe<&2, Digits.Number>) -> Maybe<&2, Digits.Number>:
   match rank:
     case None{}: None{}
-    case Some{id}: Some{Digits.add(weight, id)}
+    case Some{id}: Some{Digits.add_at(base, weight, id)}
 
-def rank(+n: Nat, +cursor: Sweep.Cursor, word: Word(n)) -> Maybe<&2, Digits.Number>:
+def rank_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, word: Word(n)) ->
+  Maybe<&2, Digits.Number>:
   match n word:
     case 0n WNil{}: leaf_rank(Sweep.accepts(cursor))
-    case 1n+k WCon{False{}, tail}: rank(k, Sweep.step(k, cursor, False{}), tail)
+    case 1n+k WCon{False{}, tail}: rank_at(~weight, base, k, Sweep.step(k, cursor, False{}), tail)
     case 1n++k WCon{True{}, tail}:
-      offset(mass(k, Sweep.step(k, cursor, False{})), rank(k, Sweep.step(k, cursor, True{}), tail))
+      offset_at(base, weight(k, Sweep.step(k, cursor, False{})), rank_at(~weight, base, k, Sweep.step(k, cursor, True{}), tail))
+
+def rank(+n: Nat, cursor: Sweep.Cursor, word: Word(n)) -> Maybe<&2, Digits.Number>:
+  rank_at(~mass, Digits.radix(), n, cursor, word)
 
 def leaf_select(inside: Bool) -> Maybe<&2, Word(0n)>:
   match inside:
