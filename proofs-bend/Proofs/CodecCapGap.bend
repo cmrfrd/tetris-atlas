@@ -2,6 +2,7 @@ import Base
 import ../Tetris/CodecCapGap.bend as Gap
 import ./Arithmetic.bend as A
 import ./GameHistory.bend as History
+import ./CodecFactorOrder.bend as FactorOrder
 
 import ./CodecCapGapLaws.bend as Laws
 
@@ -129,3 +130,68 @@ def Laws.codec_cap_gap_columns_step(columns, roles, weight):
     case Gap.NeedGap{True{}}: {==}
     case Gap.Complete{}: {==}
     case Gap.Rejected{}: {==}
+
+def opened_gap_at_end(+columns: Nat, +roles: Gap.Roles, +gap_masks: Nat, +need: Gap.Holes, +seen: Bool) ->
+  {Gap.open_count(0n, 0n, Gap.continuation_weights(columns, roles, gap_masks), Gap.GappedRun{need, seen}) ==
+    Gap.column_count(columns, Gap.close(roles, Gap.GappedRun{need, seen}), gap_masks) : Nat}:
+  match need seen:
+    case Gap.NoneLeft{} True{}: A.add_zero(Gap.column_count(columns, Gap.gap_column(roles), gap_masks))
+    case Gap.NoneLeft{} False{}: {==}
+    case Gap.OneLeft{} True{}: {==}
+    case Gap.OneLeft{} False{}: {==}
+    case Gap.TwoLeft{} True{}: {==}
+    case Gap.TwoLeft{} False{}: {==}
+    case Gap.Impossible{} _: {==}
+
+def Laws.codec_cap_gap_open_close_exact(columns, roles, gap_masks, prefix):
+  match prefix:
+    case Gap.EmptyRun{}: {==}
+    case Gap.SolidRun{}: A.add_zero(Gap.column_count(columns, Gap.solid_column(roles), gap_masks))
+    case Gap.GappedRun{need, seen}: opened_gap_at_end(columns, roles, gap_masks, need, seen)
+    case Gap.InvalidRun{}: {==}
+
+def weighted_split(+total: Nat, +a: Nat, +b: Nat, +weight: Nat, split: {total == Nat.add(a, b) : Nat}) ->
+  {Nat.mul(total, weight) == Nat.add(Nat.mul(a, weight), Nat.mul(b, weight)) : Nat}:
+  %Equal.sym(Nat, total, Nat.add(a, b), split) : {Nat.mul(_, weight) == Nat.add(Nat.mul(a, weight), Nat.mul(b, weight)) : Nat}
+  History.mul_add(a, b, weight)
+
+def solid_split(+total: Nat, +a: Nat, +b: Nat, +solid: Nat, +weight: Nat,
+  split: {total == Nat.add(a, b) : Nat}) ->
+  {Nat.add(solid, Nat.mul(total, weight)) == Nat.add(Nat.mul(a, weight), Nat.add(solid, Nat.mul(b, weight))) : Nat}:
+  %Equal.sym(Nat, Nat.mul(total, weight), Nat.add(Nat.mul(a, weight), Nat.mul(b, weight)), weighted_split(total, a, b, weight, split)) :
+    {Nat.add(solid, _) == Nat.add(Nat.mul(a, weight), Nat.add(solid, Nat.mul(b, weight))) : Nat}
+  A.add_swap(solid, Nat.mul(a, weight), Nat.mul(b, weight))
+
+def Laws.codec_cap_gap_open_upper_exact(upper, lower, weights, prefix):
+  Gap.Weights{+empty, solid, +gapped} = weights
+  match prefix:
+    case Gap.EmptyRun{}: Equal.sym(Nat, Nat.add(empty, 0n), empty, A.add_zero(empty))
+    case Gap.SolidRun{}:
+      solid_split(Gap.gap_pairs(1n+upper, lower), Nat.add(upper, lower), Gap.gap_pairs(upper, lower), solid, gapped,
+        Laws.codec_cap_gap_suffix_upper_step_exact(upper, lower, Gap.TwoLeft{}, False{}))
+    case Gap.GappedRun{+need, +seen}:
+      weighted_split(Gap.suffix_count(1n+upper, lower, need, seen),
+        Gap.suffix_count(upper, lower, Gap.after_hole(need), True{}), Gap.suffix_count(upper, lower, need, seen), gapped,
+        Laws.codec_cap_gap_suffix_upper_step_exact(upper, lower, need, seen))
+    case Gap.InvalidRun{}: {==}
+
+def Laws.codec_cap_gap_open_lower_exact(lower, weights, prefix):
+  Gap.Weights{+empty, solid, +gapped} = weights
+  match prefix:
+    case Gap.EmptyRun{}: Equal.sym(Nat, Nat.add(empty, 0n), empty, A.add_zero(empty))
+    case Gap.SolidRun{}: {==}
+    case Gap.GappedRun{+need, +seen}:
+      weighted_split(Gap.suffix_count(0n, 1n+lower, need, seen),
+        Gap.suffix_count(0n, lower, Gap.after_hole(need), seen), Gap.suffix_count(0n, lower, need, seen), gapped,
+        Laws.codec_cap_gap_suffix_lower_step_exact(lower, need, seen))
+    case Gap.InvalidRun{}: {==}
+
+def Laws.codec_cap_gap_open_first_exact(upper, lower, columns, roles):
+  +masks = Gap.gap_pairs(upper, lower)
+  +gaps = Gap.column_count(columns, Gap.gap_column(roles), masks)
+  +solids = Gap.column_count(columns, Gap.solid_column(roles), masks)
+  +empties = Gap.column_count(columns, Gap.empty_column(roles), masks)
+  %Equal.sym(Nat, Gap.column_count(1n+columns, roles, masks), Nat.add(Nat.add(solids, Nat.mul(gaps, masks)), empties), Laws.codec_cap_gap_columns_step(columns, roles, masks)) :
+    {_ == Nat.add(Nat.add(solids, Nat.mul(masks, gaps)), empties) : Nat}
+  Equal.cong(Nat, Nat, g => Nat.add(Nat.add(solids, g), empties), Nat.mul(gaps, masks),
+    Nat.mul(masks, gaps), FactorOrder.mul_comm(gaps, masks))

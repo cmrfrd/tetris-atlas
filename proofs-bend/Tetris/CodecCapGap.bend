@@ -81,3 +81,47 @@ def column_count(columns: Nat, roles: Roles, gap_masks: Nat) -> Nat:
     case NeedGap{near}: Nat.mul(available(near, columns), gap_masks)
     case Complete{}: 1n
     case Rejected{}: 0n
+
+type Column is Data:
+  EmptyRun{}
+  SolidRun{}
+  GappedRun{holes: Holes, upper_gap: Bool}
+  InvalidRun{}
+
+type Weights is Data:
+  Weights{empty: Nat, solid: Nat, gapped: Nat}
+
+def first_bit(filled: Bool) -> Column:
+  match filled:
+    case False{}: EmptyRun{}
+    case True{}: SolidRun{}
+
+def next_bit(column: Column, upper: Bool, filled: Bool) -> Column:
+  match column upper filled:
+    case EmptyRun{} _ False{}: EmptyRun{}
+    case EmptyRun{} _ True{}: InvalidRun{}
+    case SolidRun{} near False{}: GappedRun{OneLeft{}, near}
+    case SolidRun{} _ True{}: SolidRun{}
+    case GappedRun{need, seen} near False{}: GappedRun{after_hole(need), Bool.or(near, seen)}
+    case GappedRun{need, seen} _ True{}: GappedRun{need, seen}
+    case InvalidRun{} _ _: InvalidRun{}
+
+def open_count(upper: Nat, lower: Nat, weights: Weights, column: Column) -> Nat:
+  Weights{empty, solid, gapped} = weights
+  match column:
+    case EmptyRun{}: empty
+    case SolidRun{}: Nat.add(solid, Nat.mul(gap_pairs(upper, lower), gapped))
+    case GappedRun{need, seen}: Nat.mul(suffix_count(upper, lower, need, seen), gapped)
+    case InvalidRun{}: 0n
+
+def close(roles: Roles, column: Column) -> Roles:
+  match column:
+    case EmptyRun{}: empty_column(roles)
+    case SolidRun{}: solid_column(roles)
+    case GappedRun{NoneLeft{}, True{}}: gap_column(roles)
+    case _: Rejected{}
+
+def continuation_weights(+columns: Nat, +roles: Roles, +gap_masks: Nat) -> Weights:
+  Weights{column_count(columns, empty_column(roles), gap_masks),
+    column_count(columns, solid_column(roles), gap_masks),
+    column_count(columns, gap_column(roles), gap_masks)}

@@ -103,3 +103,45 @@ law codec_cap_gap_columns_step:
     Nat.add(Nat.add(Gap.column_count(columns, Gap.solid_column(roles), weight),
       Nat.mul(Gap.column_count(columns, Gap.gap_column(roles), weight), weight)),
       Gap.column_count(columns, Gap.empty_column(roles), weight)) : Nat}
+
+# Guarantees: a finished open column receives exactly the weight of its next role state.
+# Why it matters: closing a column preserves the spelling order and completion count.
+law codec_cap_gap_open_close_exact:
+  for +columns: Nat
+  for +roles: Gap.Roles
+  for +gap_masks: Nat
+  for +prefix: Gap.Column
+  {Gap.open_count(0n, 0n, Gap.continuation_weights(columns, roles, gap_masks), prefix) ==
+    Gap.column_count(columns, Gap.close(roles, prefix), gap_masks) : Nat}
+
+# Guarantees: an upper cell splits a partial column count into its empty and filled continuations.
+# Why it matters: the codec uses one of these counts to partition the dense interval at each bit.
+law codec_cap_gap_open_upper_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +weights: Gap.Weights
+  for +prefix: Gap.Column
+  {Gap.open_count(1n+upper, lower, weights, prefix) ==
+    Nat.add(Gap.open_count(upper, lower, weights, Gap.next_bit(prefix, True{}, False{})),
+      Gap.open_count(upper, lower, weights, Gap.next_bit(prefix, True{}, True{}))) : Nat}
+
+# Guarantees: a lower cell splits a partial column count without satisfying the upper-gap condition.
+# Why it matters: no branch can claim an upper gap from a lower hole.
+law codec_cap_gap_open_lower_exact:
+  for +lower: Nat
+  for +weights: Gap.Weights
+  for +prefix: Gap.Column
+  {Gap.open_count(0n, 1n+lower, weights, prefix) ==
+    Nat.add(Gap.open_count(0n, lower, weights, Gap.next_bit(prefix, False{}, False{})),
+      Gap.open_count(0n, lower, weights, Gap.next_bit(prefix, False{}, True{}))) : Nat}
+
+# Guarantees: the first bit splits the complete-column count into the upper-cap branch and the all-empty branch.
+# Why it matters: the initial bit carries neither a hole charge nor a gap flag.
+law codec_cap_gap_open_first_exact:
+  for +upper: Nat
+  for +lower: Nat
+  for +columns: Nat
+  for +roles: Gap.Roles
+  {Gap.column_count(1n+columns, roles, Gap.gap_pairs(upper, lower)) ==
+    Nat.add(Gap.open_count(upper, lower, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), Gap.first_bit(True{})),
+      Gap.open_count(upper, lower, Gap.continuation_weights(columns, roles, Gap.gap_pairs(upper, lower)), Gap.first_bit(False{}))) : Nat}

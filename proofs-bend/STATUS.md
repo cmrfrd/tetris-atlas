@@ -172,6 +172,13 @@ cover the capped-history premise.
    adjacency restriction across an empty column failed the branch law.
    The suite hit the CPU limit in the unchanged unrestricted-row entry.
 
+7. Connect the complete-column and hole counters by weighing each
+   possible disposition of the open column by its continuation count.
+   The laws check the first cell, subsequent upper and lower cells,
+   and closing the column. A prefix of occupied cells still admits
+   both a solid and a gapped column, so its count adds both alternatives.
+   All 31 checks passed. Dropping the upper-gap flag fails the upper-cell law.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
