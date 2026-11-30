@@ -261,6 +261,12 @@ def Laws.successful_draw_positive_clear_row_19_is_sprite(parent, piece, rotation
   OverflowAttribution.successful_draw_positive_clear_row_19_is_sprite(parent, piece, rotation,
     column, next, lines, live, normalized, positive_lines, accepted)
 
+def Laws.successful_zero_clear_is_merge(parent, piece, rotation, column, next, normalized, accepted):
+  InverseGridProof.successful_zero_clear(parent, piece, rotation, column, next, normalized, accepted)
+
+def Laws.successful_zero_clear_is_union(parent, piece, rotation, column, next, normalized, accepted):
+  InverseGridProof.successful_zero_clear_union(parent, piece, rotation, column, next, normalized, accepted)
+
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
 

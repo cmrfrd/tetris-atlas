@@ -20,6 +20,7 @@ import ./Budget.bend as Budget
 import ./Order.bend as Order
 import ./FullClear.bend as FullClear
 import ./Bag.bend as Bag
+import ./Merge.bend as Merge
 
 def outcome_board(outcome: G.Outcome) -> G.Board:
   match outcome:
@@ -234,6 +235,62 @@ def successful_draw_clear_exact(+parent: G.State, +piece: G.Piece, +rotation: G.
       drawn_turn_clear_success(board, piece, drawn, drawn_board,
         draw_current(board, piece, drawn, Bag.draw_effect(board, remaining, piece)), rotation, column,
         next, lines, normalized, accepted)
+
+def clear_result_zero_mask(+board: G.Board, +mask: U32, mask_zero: {mask == 0 : U32}) ->
+  {O.result(G.clear(4n, mask, board, 0n, U32.is_zero(mask))) == board : G.Board}:
+  +clear_exact = Equal.cong(U32, G.Board & Nat,
+    value => G.clear(4n, value, board, 0n, U32.is_zero(value)), mask, 0, mask_zero)
+  +board_exact = Equal.cong(G.Board & Nat, G.Board, value => O.result(value),
+    G.clear(4n, mask, board, 0n, U32.is_zero(mask)),
+    G.clear(4n, 0, board, 0n, U32.is_zero(0)), clear_exact)
+  Equal.trans(G.Board, O.result(G.clear(4n, mask, board, 0n, U32.is_zero(mask))),
+    O.result(G.clear(4n, 0, board, 0n, U32.is_zero(0))), board, board_exact, {==})
+
+def successful_zero_clear_from_exact(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +next: G.State,
+  facts: {State.state_board(next) == exact_clear_board(State.state_board(parent), piece, rotation, column) : G.Board} &
+    {0n == exact_clear_lines(State.state_board(parent), piece, rotation, column) : Nat}) ->
+  {G.full_rows(G.merge(State.state_board(parent), G.shape(piece, rotation), column)) == 0 : U32} &
+  {State.state_board(next) == G.merge(State.state_board(parent), G.shape(piece, rotation), column) : G.Board}:
+  match facts:
+    case Tuple{+board_eq, +count_eq}:
+      +board = State.state_board(parent)
+      +shape = G.shape(piece, rotation)
+      +merged = G.merge(board, shape, column)
+      +mask = G.full_rows(merged)
+      +mask_zero = FullClear.count_zero(mask, Equal.sym(Nat, 0n, C.column_count(mask), count_eq))
+      +clear_zero = clear_result_zero_mask(merged, mask, mask_zero)
+      (mask_zero, Equal.trans(G.Board, State.state_board(next), exact_clear_board(board, piece, rotation, column),
+        merged, board_eq, clear_zero))
+
+def successful_zero_clear(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +next: G.State, normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  +accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, 0n} : G.Outcome}) ->
+  {G.full_rows(G.merge(State.state_board(parent), G.shape(piece, rotation), column)) == 0 : U32} &
+  {State.state_board(next) == G.merge(State.state_board(parent), G.shape(piece, rotation), column) : G.Board}:
+  successful_zero_clear_from_exact(parent, piece, rotation, column, next,
+    successful_draw_clear_exact(parent, piece, rotation, column, next, 0n, normalized, accepted))
+
+def successful_zero_clear_union_from_merge(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +next: G.State,
+  child_merge: {State.state_board(next) == G.merge(State.state_board(parent), G.shape(piece, rotation), column) : G.Board}) ->
+  {State.state_board(next) == P.or_board(State.state_board(parent),
+    P.sprite(State.state_board(parent), G.shape(piece, rotation), column)) : G.Board}:
+  +board = State.state_board(parent)
+  +shape = G.shape(piece, rotation)
+  Equal.trans(G.Board, State.state_board(next), G.merge(board, shape, column),
+    P.or_board(board, P.sprite(board, shape, column)), child_merge, Merge.actual(board, shape, column))
+
+def successful_zero_clear_union(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +next: G.State, normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  +accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, 0n} : G.Outcome}) ->
+  {State.state_board(next) == P.or_board(State.state_board(parent),
+    P.sprite(State.state_board(parent), G.shape(piece, rotation), column)) : G.Board}:
+  successful_zero_clear_union_from_merge(parent, piece, rotation, column, next,
+    Pair.snd(
+      {G.full_rows(G.merge(State.state_board(parent), G.shape(piece, rotation), column)) == 0 : U32},
+      {State.state_board(next) == G.merge(State.state_board(parent), G.shape(piece, rotation), column) : G.Board},
+      successful_zero_clear(parent, piece, rotation, column, next, normalized, accepted)))
 
 def positive_width(+piece: G.Piece,+rotation: G.Rotation) -> {Nat.is_le(1n,P.shape_width(G.shape(piece,rotation))) == True{} : Bool}:
   match piece rotation:

@@ -49,6 +49,10 @@ With a live parent and at least one line cleared,
 `successful_draw_positive_clear_row_19_is_sprite` identifies the
 successor's top row with the exact landed sprite at row
 `19 + lines`.
+For an accepted zero-line outcome from a normalized parent,
+`successful_zero_clear_is_merge` gives the zero full-row mask and the
+merge result. `successful_zero_clear_is_union` expresses the same
+successor as the OR of the parent and exact landed sprite.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero

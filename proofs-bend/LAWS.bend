@@ -341,6 +341,32 @@ law successful_draw_clear_exact:
   {lines == Cells.column_count(Game.full_rows(Game.merge(State.state_board(parent),
     Game.shape(piece, rotation), column))) : Nat}
 
+# Guarantees: if an accepted draw/play clears zero rows from a normalized parent, the merged board has no full row and the successor is exactly that merge.
+# Why it matters: zero-clear moves preserve every merged cell for symbolic cap and family arguments.
+law successful_zero_clear_is_merge:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  {Game.full_rows(Game.merge(State.state_board(parent), Game.shape(piece, rotation), column)) == 0 : U32} &
+  {State.state_board(next) == Game.merge(State.state_board(parent), Game.shape(piece, rotation), column) : Game.Board}
+
+# Guarantees: the same zero-clear successor is exactly the parent OR the canonical placed sprite.
+# Why it matters: cap-family proofs can reason directly about the parent support and newly placed cells.
+law successful_zero_clear_is_union:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  {State.state_board(next) == Placement.or_board(State.state_board(parent),
+    Placement.sprite(State.state_board(parent), Game.shape(piece, rotation), column)) : Game.Board}
+
 # Guarantees: a full-row mask bit is set exactly when all ten physical cells are occupied.
 # Why it matters: clearing must identify complete rows, including overflow rows, without missing or inventing one.
 law full_rows_exact:

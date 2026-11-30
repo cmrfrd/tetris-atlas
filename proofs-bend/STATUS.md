@@ -375,6 +375,14 @@ cover the capped-history premise.
     with 28.3% fewer retired instructions for arithmetic parity
     and similar peak RSS. The full native counting oracle passed.
 
+32. Expose the exact accepted zero-clear transition. Its merged
+    full-row mask is zero, and the successor equals that merge.
+    The union law expresses the same board as the parent OR the
+    exact landed sprite. The proof reuses the accepted line count,
+    the zero-count mask law and the exact merge identity.
+    Independent review confirmed the normalized parent and exact
+    zero-line outcome premises.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
