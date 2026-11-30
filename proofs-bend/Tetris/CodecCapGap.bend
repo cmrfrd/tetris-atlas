@@ -54,6 +54,49 @@ def fixed_highest_hole_lower_suffix_count(+remaining_lower_rows: Nat, lower_hole
     case False{}: suffix_count(0n, remaining_lower_rows, OneLeft{}, True{})
     case True{}: suffix_count(0n, remaining_lower_rows, NoneLeft{}, True{})
 
+type FixedCapPrefix is Data:
+  Above{remaining: Nat}
+  Solid{remaining: Nat}
+  Gapped{remaining: Nat, lower_hole_found: Bool}
+  CapDead{}
+
+# The state begins above row y with `forced_upper_rows = 19-y`. The first
+# `remaining` rows are forced filled; at row y, filled starts a solid cap and
+# empty starts the fixed-highest-hole cap. The lower states consume the y bits
+# below that row. This cursor counts only a cap column and its role continuation.
+# The two weights are continuation counts after selecting this column's role.
+# Callers form them from the corresponding role transition, preserving cap
+# adjacency and the ordinary suffix's parity/empty constraints. The current
+# gapped cap's lower zero is counted only by its fixed suffix state.
+def fixed_y_cap_weight(+lower_rows: Nat, prefix: FixedCapPrefix,
+  +solid_weight: Nat, +gap_weight: Nat) -> Nat:
+  match prefix:
+    case Above{_}:
+      Nat.add(Nat.mul(gap_weight,
+          fixed_highest_hole_lower_suffix_count(lower_rows, False{})),
+        solid_weight)
+    case Solid{_}:
+      solid_weight
+    case Gapped{remaining, found}:
+      Nat.mul(gap_weight, fixed_highest_hole_lower_suffix_count(remaining, found))
+    case CapDead{}: 0n
+
+def fixed_y_cap_step(+lower_rows: Nat, prefix: FixedCapPrefix, filled: Bool) -> FixedCapPrefix:
+  match prefix filled:
+    case Above{0n} True{}: Solid{lower_rows}
+    case Above{0n} False{}: Gapped{lower_rows, False{}}
+    case Above{1n+remaining} True{}: Above{remaining}
+    case Above{1n+remaining} False{}: CapDead{}
+    case Solid{0n} _: CapDead{}
+    case Solid{1n+remaining} True{}: Solid{remaining}
+    case Solid{1n+remaining} False{}: CapDead{}
+    case Gapped{0n, _} _: CapDead{}
+    case Gapped{1n+remaining, False{}} True{}: Gapped{remaining, False{}}
+    case Gapped{1n+remaining, False{}} False{}: Gapped{remaining, True{}}
+    case Gapped{1n+remaining, True{}} True{}: Gapped{remaining, True{}}
+    case Gapped{1n+remaining, True{}} False{}: CapDead{}
+    case CapDead{} _: CapDead{}
+
 type Roles is Data:
   NeedBoth{}
   NeedSolid{adjacent: Bool}

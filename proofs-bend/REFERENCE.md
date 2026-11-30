@@ -441,6 +441,15 @@ the suffix count is its unread length. The corresponding
 partitions this count at its next bit. The native oracle enumerates
 every split of a six-bit lower word.
 
+The fixed-y cap prefix adds three readable stages for the forced
+upper rows, role choice at the highest hole, and the lower
+suffix of either cap role. Its checked bit split preserves the sum
+of both children for any supplied solid and gapped continuation
+weights. The terminal checks give the supplied role weight for a
+complete valid column and zero for an invalid or incomplete gap.
+The whole-column codec must still supply the exact continuation
+weights and connect this cap branch to the ordinary-height branch.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

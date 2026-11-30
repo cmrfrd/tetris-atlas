@@ -267,6 +267,46 @@ def fixed_gap_prefix_oracle(+prefix_bits: Nat, +remaining_bits: Nat) -> Bool:
       Bool.and(lower_prefix_states_match(1n+remaining, remaining_bits),
         fixed_gap_prefix_oracle(remaining, 1n+remaining_bits))
 
+# Cap controls use direct shape weights. The existing lower-prefix oracle
+# independently enumerates concrete masks for the one-lower-zero suffix.
+def fixed_cap_control(+lower_rows: Nat, +upper_rows: Nat,
+  +solid_weight: Nat, +gap_weight: Nat) -> Bool:
+  +root = Gap.fixed_y_cap_weight(lower_rows, Gap.Above{upper_rows}, solid_weight, gap_weight)
+  +expected = Nat.add(solid_weight, Nat.mul(gap_weight, lower_rows))
+  +empty_at_y = Gap.fixed_y_cap_weight(lower_rows,
+    Gap.fixed_y_cap_step(lower_rows, Gap.Above{0n}, False{}), solid_weight, gap_weight)
+  +filled_at_y = Gap.fixed_y_cap_weight(lower_rows,
+    Gap.fixed_y_cap_step(lower_rows, Gap.Above{0n}, True{}), solid_weight, gap_weight)
+  +forced_empty = Gap.fixed_y_cap_weight(lower_rows,
+    Gap.fixed_y_cap_step(lower_rows, Gap.Above{1n+upper_rows}, False{}), solid_weight, gap_weight)
+  +forced_filled = Gap.fixed_y_cap_weight(lower_rows,
+    Gap.fixed_y_cap_step(lower_rows, Gap.Above{1n+upper_rows}, True{}), solid_weight, gap_weight)
+  Bool.and(Nat.is_eq(root, expected),
+    Bool.and(Nat.is_eq(empty_at_y, Nat.mul(gap_weight, lower_rows)),
+      Bool.and(Nat.is_eq(filled_at_y, solid_weight),
+        Bool.and(Nat.is_eq(forced_empty, 0n), Nat.is_eq(forced_filled, expected)))))
+
+def fixed_cap_controls(+lower_rows: Nat, +upper_rows: Nat,
+  +solid_weight: Nat, +gap_weight: Nat) -> Bool:
+  match lower_rows:
+    case 0n: fixed_cap_control(0n, upper_rows, solid_weight, gap_weight)
+    case 1n+remaining:
+      Bool.and(fixed_cap_control(1n+remaining, upper_rows, solid_weight, gap_weight),
+        fixed_cap_controls(remaining, upper_rows, solid_weight, gap_weight))
+
+def fixed_cap_controls_upper(+upper_rows: Nat, +lower_rows: Nat,
+  +solid_weight: Nat, +gap_weight: Nat) -> Bool:
+  match upper_rows:
+    case 0n: fixed_cap_controls(lower_rows, 0n, solid_weight, gap_weight)
+    case 1n+remaining:
+      Bool.and(fixed_cap_controls(lower_rows, 1n+remaining, solid_weight, gap_weight),
+        fixed_cap_controls_upper(remaining, lower_rows, solid_weight, gap_weight))
+
+def fixed_cap_small_controls() -> Bool:
+  Bool.and(fixed_cap_controls_upper(3n, 6n, 3n, 5n),
+    Bool.and(fixed_cap_controls_upper(3n, 6n, 0n, 4n),
+      fixed_cap_controls_upper(3n, 6n, 2n, 0n)))
+
 # Decimal ground values are written once here. Large outputs use bounded
 # literals and Nat operations because Bend source Nat literals are U32-sized.
 def expected_lower(+highest_hole: Nat) -> Nat:
@@ -317,7 +357,7 @@ def show_bucket(+height: Nat) -> IO(Unit):
 
 def finish(check: Bool) -> IO(Unit):
   match check:
-    case True{}: IO.print(String.concat(["height, role-option, open-column and fixed-gap prefix expansions agree; 10x20 total=", Nat.show(expected_total())]))
+    case True{}: IO.print(String.concat(["height, role-option, open-column, fixed-gap oracle and fixed-cap controls agree; 10x20 total=", Nat.show(expected_total())]))
     case False{}: IO.die(Unit, 1, "Height-count differential failed")
 
 def main() -> IO(Unit):
@@ -328,4 +368,5 @@ def main() -> IO(Unit):
     finish(Bool.and(small_oracle(4n), Bool.and(options_through_bounds(2n),
       Bool.and(open_through_bounds(2n), Bool.and(edge_cases(),
         Bool.and(fixed_gap_prefix_oracle(6n, 0n),
-          Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root()))))))))
+          Bool.and(fixed_cap_small_controls(),
+            Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root())))))))))

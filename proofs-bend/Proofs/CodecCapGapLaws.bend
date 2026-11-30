@@ -305,3 +305,52 @@ law codec_cap_gap_fixed_highest_hole_lower_prefix_split_exact:
   {Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, False{}) ==
     Nat.add(Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}),
       Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{})) : Nat}
+
+# 49. Weighted fixed-highest-hole cap bit prefixes
+
+def readable_cap_prefix(prefix: Gap.FixedCapPrefix) -> Bool:
+  match prefix:
+    case Gap.Above{_}: True{}
+    case Gap.Solid{1n+_}: True{}
+    case Gap.Gapped{1n+_, _}: True{}
+    case _: False{}
+
+# Guarantees: every readable prefix splits exactly into its empty and filled bit continuations; impossible branches have zero weight.
+# Why it matters: one law covers forced upper bits, the role choice at y, and both lower suffix states.
+law codec_cap_gap_fixed_y_cap_bit_split_exact:
+  for +lower_rows: Nat
+  for +prefix: Gap.FixedCapPrefix
+  for +solid_weight: Nat
+  for +gap_weight: Nat
+  for readable: {readable_cap_prefix(prefix) == True{} : Bool}
+  {Gap.fixed_y_cap_weight(lower_rows, prefix, solid_weight, gap_weight) ==
+    Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+        Gap.fixed_y_cap_step(lower_rows, prefix, False{}), solid_weight, gap_weight),
+      Gap.fixed_y_cap_weight(lower_rows,
+        Gap.fixed_y_cap_step(lower_rows, prefix, True{}), solid_weight, gap_weight)) : Nat}
+
+# Guarantees: an exhausted solid suffix retains exactly its supplied solid-role continuation weight.
+# Why it matters: the forced branch has an exact terminal value.
+law codec_cap_gap_fixed_y_cap_solid_terminal_exact:
+  for +lower_rows: Nat
+  for +solid_weight: Nat
+  for +gap_weight: Nat
+  {Gap.fixed_y_cap_weight(lower_rows, Gap.Solid{0n}, solid_weight, gap_weight) == solid_weight : Nat}
+
+# Guarantees: an exhausted gapped suffix weighs the gap-role continuation exactly when its lower zero was found.
+# Why it matters: the missing-second-hole terminal is rejected.
+law codec_cap_gap_fixed_y_cap_gapped_terminal_exact:
+  for +lower_rows: Nat
+  for +lower_hole_found: Bool
+  for +solid_weight: Nat
+  for +gap_weight: Nat
+  {Gap.fixed_y_cap_weight(lower_rows, Gap.Gapped{0n, lower_hole_found}, solid_weight, gap_weight) ==
+    Bool.pick(Nat, lower_hole_found, gap_weight, 0n) : Nat}
+
+# Guarantees: every malformed cap prefix has zero completion weight.
+# Why it matters: a second lower hole and an empty forced cell cannot be completed.
+law codec_cap_gap_fixed_y_cap_dead_terminal_exact:
+  for +lower_rows: Nat
+  for +solid_weight: Nat
+  for +gap_weight: Nat
+  {Gap.fixed_y_cap_weight(lower_rows, Gap.CapDead{}, solid_weight, gap_weight) == 0n : Nat}

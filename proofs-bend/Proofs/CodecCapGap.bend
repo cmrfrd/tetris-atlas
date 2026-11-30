@@ -797,3 +797,143 @@ def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, 
           Gap.Rejected{}, odd, need_empty),
         ordinary_first_factor_from_prefix(bound, gap_choices, columns,
           Gap.Rejected{}, odd, need_empty, weight, {==}))
+
+def cap_zero_add(+value: Nat) -> {Nat.add(0n, value) == value : Nat}:
+  Equal.trans(Nat, Nat.add(0n, value), Nat.add(value, 0n), value,
+    A.add_comm(0n, value), A.add_zero(value))
+
+def fixed_cap_scaled_lower_split_exact(+remaining_lower_rows: Nat, +gap_weight: Nat) ->
+  {Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, False{})) ==
+    Nat.add(Nat.mul(gap_weight,
+        Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{})),
+      Nat.mul(gap_weight,
+        Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{}))) : Nat}:
+  +suffix_split = Laws.codec_cap_gap_fixed_highest_hole_lower_prefix_split_exact(remaining_lower_rows)
+  +lifted = Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+    Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, False{}),
+    Nat.add(Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}),
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{})), suffix_split)
+  Equal.trans(Nat,
+    Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, False{})),
+    Nat.mul(gap_weight, Nat.add(
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}),
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{}))),
+    Nat.add(Nat.mul(gap_weight,
+        Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{})),
+      Nat.mul(gap_weight,
+        Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{}))),
+    lifted,
+    Wide.mul_right_sum(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}),
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{})))
+
+def fixed_cap_gapped_found_split_exact(+remaining_lower_rows: Nat, +gap_weight: Nat) ->
+  {Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, True{})) ==
+    Nat.add(0n, Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}))) : Nat}:
+  +root_suffix = Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(
+    1n+remaining_lower_rows, True{})
+  +tail_suffix = Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(
+    remaining_lower_rows, True{})
+  +root_product = Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+    Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, True{}), 1n, root_suffix)
+  +tail_product = Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+    Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}), 1n, tail_suffix)
+  +root_to_gap = Equal.trans(Nat,
+    Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, True{})),
+    Nat.mul(gap_weight, 1n), gap_weight, root_product, FactorOrder.mul_one(gap_weight))
+  +tail_to_gap = Equal.trans(Nat,
+    Nat.mul(gap_weight, Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{})),
+    Nat.mul(gap_weight, 1n), gap_weight, tail_product, FactorOrder.mul_one(gap_weight))
+  +right_to_gap = Equal.trans(Nat,
+    Nat.add(0n, Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}))),
+    Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{})),
+    gap_weight, cap_zero_add(Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}))), tail_to_gap)
+  Equal.trans(Nat,
+    Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, True{})),
+    gap_weight,
+    Nat.add(0n, Nat.mul(gap_weight,
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}))),
+    root_to_gap, Equal.sym(Nat,
+      Nat.add(0n, Nat.mul(gap_weight,
+        Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}))),
+      gap_weight, right_to_gap))
+
+def Laws.codec_cap_gap_fixed_y_cap_bit_split_exact(lower_rows, prefix, solid_weight, gap_weight, readable):
+  match prefix:
+    case Gap.Above{0n}: {==}
+    case Gap.Above{1n+remaining}:
+      +whole = Gap.fixed_y_cap_weight(lower_rows, Gap.Above{1n+remaining}, solid_weight, gap_weight)
+      Equal.trans(Nat, whole,
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows, Gap.CapDead{}, solid_weight, gap_weight), whole),
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, Gap.Above{1n+remaining}, False{}), solid_weight, gap_weight),
+          Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, Gap.Above{1n+remaining}, True{}), solid_weight, gap_weight)),
+        cap_zero_add(whole), {==})
+    case Gap.Solid{0n}:
+      Empty.absurd({Gap.fixed_y_cap_weight(lower_rows, prefix, solid_weight, gap_weight) ==
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, False{}), solid_weight, gap_weight),
+          Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, True{}), solid_weight, gap_weight)) : Nat},
+        A.false_true(readable))
+    case Gap.Solid{1n+remaining}:
+      +whole = Gap.fixed_y_cap_weight(lower_rows, Gap.Solid{1n+remaining}, solid_weight, gap_weight)
+      Equal.trans(Nat, whole,
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows, Gap.CapDead{}, solid_weight, gap_weight), whole),
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, Gap.Solid{1n+remaining}, False{}), solid_weight, gap_weight),
+          Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, Gap.Solid{1n+remaining}, True{}), solid_weight, gap_weight)),
+        cap_zero_add(whole), {==})
+    case Gap.Gapped{0n, _}:
+      Empty.absurd({Gap.fixed_y_cap_weight(lower_rows, prefix, solid_weight, gap_weight) ==
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, False{}), solid_weight, gap_weight),
+          Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, True{}), solid_weight, gap_weight)) : Nat},
+        A.false_true(readable))
+    case Gap.Gapped{1n+remaining, False{}}:
+      fixed_cap_scaled_lower_split_exact(remaining, gap_weight)
+    case Gap.Gapped{1n+remaining, True{}}:
+      fixed_cap_gapped_found_split_exact(remaining, gap_weight)
+    case Gap.CapDead{}:
+      Empty.absurd({Gap.fixed_y_cap_weight(lower_rows, prefix, solid_weight, gap_weight) ==
+        Nat.add(Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, False{}), solid_weight, gap_weight),
+          Gap.fixed_y_cap_weight(lower_rows,
+            Gap.fixed_y_cap_step(lower_rows, prefix, True{}), solid_weight, gap_weight)) : Nat},
+        A.false_true(readable))
+
+def Laws.codec_cap_gap_fixed_y_cap_solid_terminal_exact(lower_rows, solid_weight, gap_weight):
+  {==}
+
+def Laws.codec_cap_gap_fixed_y_cap_gapped_terminal_exact(lower_rows, lower_hole_found,
+  solid_weight, gap_weight):
+  match lower_hole_found:
+    case False{}:
+      Equal.trans(Nat,
+        Gap.fixed_y_cap_weight(lower_rows, Gap.Gapped{0n, False{}}, solid_weight, gap_weight),
+        Nat.mul(gap_weight, 0n), 0n,
+        Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+          Gap.fixed_highest_hole_lower_suffix_count(0n, False{}), 0n,
+          Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(0n, False{})),
+        Conv.mul_zero(gap_weight))
+    case True{}:
+      Equal.trans(Nat,
+        Gap.fixed_y_cap_weight(lower_rows, Gap.Gapped{0n, True{}}, solid_weight, gap_weight),
+        Nat.mul(gap_weight, 1n), gap_weight,
+        Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
+          Gap.fixed_highest_hole_lower_suffix_count(0n, True{}), 1n,
+          Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(0n, True{})),
+        FactorOrder.mul_one(gap_weight))
+
+def Laws.codec_cap_gap_fixed_y_cap_dead_terminal_exact(lower_rows, solid_weight, gap_weight):
+  {==}

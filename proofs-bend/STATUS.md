@@ -419,6 +419,14 @@ cover the capped-history premise.
     proof uses the actual shape constructors and zero-shift window.
     Transport to the landed window and accepted board remains open.
 
+38. Check the weighted bit prefix of a fixed-highest-hole cap.
+    Rows above the chosen hole are forced filled. The chosen bit
+    distinguishes the solid and gapped roles. The solid suffix is
+    forced filled, while the gapped suffix counts exactly one lower
+    zero. One split law covers the readable states. Native controls
+    exercise both positive and zero continuation weights. The role
+    weights are inputs to this stage.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
