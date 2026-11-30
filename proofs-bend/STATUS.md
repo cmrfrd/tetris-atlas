@@ -1373,6 +1373,16 @@ cover the capped-history premise.
     IDs, approximately 0.508081% of structural capacity. The
     retained capacity and fixed-width savings remain open.
 
+    Two depth-21 scratch runs each allowed 16,777,216 bins per
+    layer and two billion transition units. The grouped baseline
+    reached its 1,200 CPU second limit at about 2.59 GiB maximum
+    RSS. The alternative with combined charges reached its 900 CPU
+    second limit at about 2.18 GiB maximum RSS. Neither returned a
+    count. A separate Bend check proved that multiplying every
+    weight by the multiplicity preserves the hole and parity index.
+    The proof for combining raw-byte contributions in that shortcut
+    is still open.
+
     All 91 ordinary checks and the native suite passed. The
     grouping and fuel laws rejected scratch mutations that
     dropped a byte or failed to increment the group size. The
