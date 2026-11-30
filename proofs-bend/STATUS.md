@@ -774,6 +774,14 @@ cover the capped-history premise.
     In paired 36-board runs, mean query times differed by at most
     3 ms and peak RSS rose by 16 KiB after naming the radix product.
 
+72. Reduce the structural decoder premises to numeric count
+    obligations against the residual automaton. Its reference tree
+    already uses the native cursor's transitions and acceptance
+    rule. An induction also handles rejected subtrees. It converts
+    exact canonical suffix masses into the complete decoder
+    correspondence premise. The optimized row count and equality
+    between the residual and catalog languages remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -592,8 +592,12 @@ two-cap walk against the retained table, including empty exclusions
 and right-branch subtraction. It derives the descendant subtraction
 bounds from the checked partition and a two-digit bound at the start.
 The [root width law](Proofs/CodecCapBoundLaws.bend) establishes that
-bound for the actual starting cursor and radix. Native row-sweep counts
-and catalog leaf agreement remain to be discharged.
+bound for the actual starting cursor and radix. The [residual count
+bridge](Proofs/CodecResidualReadyLaws.bend) derives decoder premises
+from exact canonical numeric suffix counts against the residual
+automaton. Its leaf agreement follows from the shared native cursor.
+Native row-sweep count exactness and residual catalog correspondence
+remain to be discharged.
 
 ### Shared zero-hole compiler
 
