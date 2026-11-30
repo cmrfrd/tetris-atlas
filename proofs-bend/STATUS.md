@@ -704,6 +704,14 @@ cover the capped-history premise.
     digit subtraction, and the native decode path need their own
     equivalence proofs.
 
+65. Verify encoder rank correction over natural numbers at every
+    valid prefix and hole cap of at least two. For a retained word,
+    its structural rank is the sum of its exclusion offset and
+    retained rank. A word excluded by the family or absent from the
+    structural reference receives no ID. The correction uses the
+    production exclusion walk. Its base rank and subtraction are
+    exact reference operations.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
