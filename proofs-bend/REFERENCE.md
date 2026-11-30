@@ -505,9 +505,8 @@ eight bins per slot across each layer, and two billion transition
 units. If it completes, the runner compares the structural and
 retained capacities and reports their fixed-width ID sizes. The
 six-column fixture fixes 120 bits,
-and its two child modes fix the next bit. The full array and prefix
-correspondence, empty-prefix count, and filtered rank/select
-remain open.
+and its two child modes fix the next bit. Full array and prefix
+correspondence remains open for this counter.
 
 The [row-correction counter](Tetris/CodecRoofBound.bend) uses the
 same weighted geometry transitions without retaining the upper
@@ -524,10 +523,37 @@ check this argument and the induced interval on retained capacity.
 The `roof-exact` runner recurses through the seven rows below the
 ceiling, applying the exact one-row subtraction inside the remaining
 constraints. The ceiling is already mixed by the separated-run
-requirement. An incomplete masked pass propagates its result without
-returning a count. These commands run the research counter for the
-10×20, 85-hole key. The native correspondence and retained rank/select
-remain separate obligations.
+requirement. Prefix masks can already rule out a uniform row.
+A fixed occupied cell makes its empty-row penalty zero, and a fixed
+empty cell makes its full-row penalty zero. The adaptive counter uses
+direct enumeration if the upper-byte product fits both the caller's
+allowance and the 65,536-assignment cutoff. Larger products use row
+correction. An incomplete masked pass propagates its result without
+returning a count.
+
+[CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
+format for the full-height 10×20 keys. `compile` starts at the empty
+prefix. `focus` takes a prefix in column-major, top-first order and
+returns a suffix codec with its own zero-based ID interval. Its
+remaining-bit argument and prefix length must sum to 200. An ID is
+meaningful only within its key and prefix. Structural codecs and
+earlier filtered formats retain their own ID assignments.
+
+The dense walk keeps structural and excluded counts for the current
+prefix. Each fork queries the zero-child exclusion count, derives the
+one-child count by subtraction, and uses the retained zero-child mass
+as the split point. A subtree with zero excluded layouts uses the
+structural rank or select routine directly. `Missing` denotes a
+rejected board or ID, `Deferred` signals an exhausted count, and
+`Unsupported` covers an incompatible key, prefix, or count
+partition. The allowance applies to each counter invocation. An
+individual row-correction query can run multiple masked passes.
+The [interval laws](Proofs/CodecRoofDenseLaws.bend) check the exact
+canonical arithmetic and the branch guards when supplied exact
+canonical partition counts. Universal prefix correspondence and the
+full codec round-trip proof remain open. Run `make codec-roof-dense`
+for the native nine-column checks and its `roof`, `structural`,
+`roof-eight`, and `structural-eight` runner modes for timings.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

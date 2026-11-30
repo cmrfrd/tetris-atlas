@@ -99,25 +99,46 @@ def result(report: Merge.Report) -> Upper.Receipt:
   Merge.Report{receipt,_,_} = report
   receipt
 
-# Empty and full are disjoint for one row. Each subtraction is performed
-# inside the constraints on all rows already corrected by its children.
-# Row 19 is mixed because acceptance already requires separated runs there.
-def correct_rows(+rows: Nat, +key: Catalog.Key, +fixed: +List<Count.Fixed>, +cap: Nat, +fuel: Nat,
+def known_rows(fixed: +List<Count.Fixed>, +ones: U32, +zeros: U32) -> Restriction:
+  match fixed:
+    case Nil{}: Restriction{U32.shrn(ones,12n),U32.shrn(zeros,12n)}
+    case Con{Count.Fixed{yes,no},rest}:
+      known_rows(rest,U32.or(ones,yes),U32.or(zeros,no))
+
+def uniform(allowed: Bool, measure: Unit -> Upper.Receipt) -> Upper.Receipt:
+  match allowed:
+    case False{}: Upper.Exact{Digits.NumberZero{}}
+    case True{}: measure(Unit{})
+
+# Each subtraction uses the same constraints on all previously corrected
+# rows. A fixed occupied cell precludes the empty penalty and vice versa.
+# Row 19 is mixed because acceptance requires separated runs there.
+def correct_rows(rows: Nat, +key: Catalog.Key, +fixed: +List<Count.Fixed>, +known: Restriction, +cap: Nat, +fuel: Nat,
   +ones: U32, +zeros: U32, +fixed_rows: Nat) -> Upper.Receipt:
   match rows:
     case 0n:
       result(measure(key,fixed,Restriction{ones,zeros},depth_for(fixed_rows),cap,fuel))
-    case 1n+k:
+    case 1n++k:
+      Restriction{seen_ones,seen_zeros} = known
       +bit = U32.shln(1,k)
-      correct(correct_rows(k,key,fixed,cap,fuel,ones,zeros,fixed_rows),
-        _ => correct_rows(k,key,fixed,cap,fuel,ones,U32.or(zeros,bit),1n+fixed_rows),
-        _ => correct_rows(k,key,fixed,cap,fuel,U32.or(ones,bit),zeros,1n+fixed_rows))
+      correct(correct_rows(k,key,fixed,known,cap,fuel,ones,zeros,fixed_rows),
+        _ => uniform(U32.is_zero(U32.and(seen_ones,bit)),
+          _ => correct_rows(k,key,fixed,known,cap,fuel,ones,U32.or(zeros,bit),1n+fixed_rows)),
+        _ => uniform(U32.is_zero(U32.and(seen_zeros,bit)),
+          _ => correct_rows(k,key,fixed,known,cap,fuel,U32.or(ones,bit),zeros,1n+fixed_rows)))
 
 def exact_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
   match key allowed:
     case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
-      correct_rows(7n,key,Upper.masks(10n,prefix),cap,fuel,0,0,0n)
+      +fixed = Upper.masks(10n,prefix)
+      correct_rows(7n,key,fixed,known_rows(fixed,0,0),cap,fuel,0,0,0n)
     case _ _: Upper.Unsupported{}
 
-def exact(key: Catalog.Key, +prefix: +List<Bool>, fuel: Nat) -> Upper.Receipt:
-  exact_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
+def fallback(first: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
+  match first:
+    case Upper.Deferred{}: next(Unit{})
+    case _: first
+
+def exact(+key: Catalog.Key, +prefix: +List<Bool>, +fuel: Nat) -> Upper.Receipt:
+  fallback(Upper.count(key,prefix,Nat.min(fuel,65536n)),
+    _ => exact_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n)))

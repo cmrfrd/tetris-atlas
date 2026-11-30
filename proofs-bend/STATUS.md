@@ -1445,6 +1445,50 @@ cover the capped-history premise.
     retained format, and setup and round-trip throughput for that
     format remain open.
 
+97. Add the opt-in wide roof ID format. The shared branch asks
+    for one exact exclusion count and derives the other child by
+    subtraction. The checked branch law covers the runtime guards,
+    both right-child counts, and their digit bounds. The retained
+    subtraction law uses the same arithmetic for a prefix's ID
+    capacity. Both laws assume exact canonical input counts.
+
+    Use direct upper-byte enumeration for at most 65,536 candidate
+    assignments within fuel. In the row-correction path, skip
+    penalties for uniform rows contradicted by an already fixed cell.
+    The original correction and small direct counter still agree on
+    the nine- and eight-column fixtures.
+
+    `make codec-roof-dense` checks the nine-column prefix at the
+    10×20, 85-hole key. Of 407,356 structural layouts, 323,602
+    are excluded and 83,754 retained. The first and last IDs
+    round-trip, the all-occupied final column has ID 83,753, and
+    the excluded board and out-of-range and noncanonical IDs
+    are rejected. Inconsistent arithmetic and fuel exhaustion yield
+    their expected outcomes. A scratch mutant that used the entire
+    structural count as the right-child count failed the branch proof.
+
+    The native A/B/B/A benchmark used the same six boards on each
+    side, with four runs per format. The nearest prefix fixes nine
+    columns. The wider prefix fixes eight; its measured boards
+    share the same ninth column, with three low and three tall final
+    columns. All batches round-tripped.
+
+    | Fixed columns | Format | Setup | Encode six | Decode six | Max RSS |
+    | --- | --- | ---: | ---: | ---: | ---: |
+    | 9 | Structural | 0 ms | 0 ms | 1 ms | 1.78 MiB |
+    | 9 | Roof | 0–1 ms | 4–5 ms | 5 ms | 1.94 MiB |
+    | 8 | Structural | 0–1 ms | 2–3 ms | 3–4 ms | 1.84 MiB |
+    | 8 | Roof | 112–113 ms | 718–721 ms | 719 ms | 1.97 MiB |
+
+    Timings use machine-clock millisecond resolution. Max RSS is
+    the largest process peak across each set of four runs. This
+    measures prefix-local queries. The main observed cost is repeated
+    exclusion counting as the query walks through the wider prefix.
+    Full-root query costs and universal rank/select correspondence
+    remain open. All 94 ordinary checks, both negative controls, and
+    the roof native suites passed. The independent verdict needs
+    Lean 4.34.0. Receipts are in `artifacts/codec/roof-dense/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
