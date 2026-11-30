@@ -490,7 +490,11 @@ interpreted differently. The [split physical
 laws](Proofs/CodecCapSplitPhysicalLaws.bend) recover both ceiling
 cells and the designated hole on the decoded word. They apply the
 same full-height backward-closure theorem to every word accepted by
-a split bucket. Pairwise disjointness, structural inclusion and
+a split bucket. The [disjointness laws](Proofs/CodecCapSplitDisjointLaws.bend)
+cover all six buckets at every prefix. An original word has a solid
+cap, which every split bucket rejects. Among split words in different
+buckets, the designated higher hole lies in the band required to be
+filled by the lower bucket. Structural inclusion for split words and
 filtered codec integration remain open.
 `codec_one_hole_two_cap_unreachable` applies the same geometry
 to the solid cap and a cap with only the designated hole.

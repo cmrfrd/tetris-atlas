@@ -828,6 +828,16 @@ cover the capped-history premise.
     checked column proof. The targeted independent verdict reached
     the 10 CPU second limit.
 
+77. Prove the three original and three split buckets are pairwise
+    disjoint at every valid prefix. A split bucket rejects the
+    original family's full cap. A cap with a hole in the higher
+    split bucket's designated row is invalid in the lower bucket.
+    This prevents double counting when adding the six exact
+    masses. Structural inclusion and mixed-family queries remain
+    open. All 61 ordinary entries and both negative controls
+    passed. The focused check rejected removing the requirement
+    that the two split buckets have distinct ordered hole rows.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
