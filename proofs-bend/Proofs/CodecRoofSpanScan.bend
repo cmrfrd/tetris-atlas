@@ -168,10 +168,10 @@ def after_interior(+first: Nat,+tail: Nat) ->
     Equal.cong(Nat,U32,n => Span.advance(n,0),outside,absolute,A.add_comm(inside,first)),
     advance_sum(first,inside,0))
 
-def ScanSame(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
+def ScanSame(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,-state: Merge.Metered) -> Type:
-  {Span.scan(~project,Nat.add(first,Nat.add(inside,after)),0,options,step,state,table) ==
-    Merge.scan_span(~project,Merge.Covered{first,Nat.add(inside,first)},options,step,table,state) : Merge.Metered}
+  {Span.scan(~join,~project,Nat.add(first,Nat.add(inside,after)),0,options,step,state,table) ==
+    Merge.scan_span(~join,~project,Merge.Covered{first,Nat.add(inside,first)},options,step,table,state) : Merge.Metered}
 
 def after_shift(-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   proof: Span.OpenReads(table,Span.advance(1n+Nat.add(inside,first),0),after)) ->
@@ -179,15 +179,15 @@ def after_shift(-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   %after_interior(first,inside) : Span.OpenReads(table,_,after)
   proof
 
-def apply_span(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
+def apply_span(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,+head: Merge.Slot,+tail: +List<Merge.Slot>,
   length: {inside == List.length(&2,Merge.Slot,tail) : Nat},
   leading: Span.OpenReads(table,0,first),
   interior: Span.Reads(table,Span.advance(first,0),Con{head,tail}),
   trailing: Span.OpenReads(table,Span.advance(1n+List.length(&2,Merge.Slot,tail),Span.advance(first,0)),after)) ->
-  ScanSame(~project,table,first,inside,after,options,step,state):
-  %Equal.sym(Nat,inside,List.length(&2,Merge.Slot,tail),length) : ScanSame(~project,table,first,_,after,options,step,state)
-  Span.codec_roof_span_scan_exact(~project,first,after,head,tail,options,step,state,table,leading,interior,trailing)
+  ScanSame(~join,~project,table,first,inside,after,options,step,state):
+  %Equal.sym(Nat,inside,List.length(&2,Merge.Slot,tail),length) : ScanSame(~join,~project,table,first,_,after,options,step,state)
+  Span.codec_roof_span_scan_exact(~join,~project,first,after,head,tail,options,step,state,table,leading,interior,trailing)
 
 def shift_by_size(-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,+tail: +List<Merge.Slot>,
   equal: {inside == List.length(&2,Merge.Slot,tail) : Nat},
@@ -196,31 +196,31 @@ def shift_by_size(-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat
   %equal : Span.OpenReads(table,Span.advance(1n+_,Span.advance(first,0)),after)
   reads
 
-def use_entries(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
+def use_entries(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,+entries: +List<Merge.Slot>,
   length: {List.length(&2,Merge.Slot,entries) == 1n+inside : Nat},
   leading: Span.OpenReads(table,0,first),
   interior: Span.Reads(table,Span.advance(first,0),entries),
   trailing: Span.OpenReads(table,Span.advance(1n+inside,Span.advance(first,0)),after)) ->
-  ScanSame(~project,table,first,inside,after,options,step,state):
+  ScanSame(~join,~project,table,first,inside,after,options,step,state):
   match entries:
     case Nil{}:
-      Empty.absurd(ScanSame(~project,table,first,inside,after,options,step,state),
+      Empty.absurd(ScanSame(~join,~project,table,first,inside,after,options,step,state),
         A.false_true(Equal.cong(Nat,Bool,n => Nat.is_lt(0n,n),0n,1n+inside,length)))
     case Con{+head,+tail}:
       +actual = List.length(&2,Merge.Slot,tail)
       +equal = Equal.cong(Nat,Nat,A.predecessor,1n+inside,1n+actual,Equal.sym(Nat,1n+actual,1n+inside,length))
-      apply_span(~project,table,first,inside,after,options,step,state,head,tail,equal,leading,interior,
+      apply_span(~join,~project,table,first,inside,after,options,step,state,head,tail,equal,leading,interior,
         shift_by_size(table,first,inside,after,tail,equal,trailing))
 
-def assemble(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
+def assemble(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+first: Nat,+inside: Nat,+after: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,
   leading: Span.OpenReads(table,0,first),
   interior: ReadSequence(table,Span.advance(first,0),1n+inside),
   trailing: Span.OpenReads(table,Span.advance(1n+inside,Span.advance(first,0)),after)) ->
-  ScanSame(~project,table,first,inside,after,options,step,state):
+  ScanSame(~join,~project,table,first,inside,after,options,step,state):
   (+values,(length,reads)) = interior
-  use_entries(~project,table,first,inside,after,options,step,state,values,length,leading,reads,trailing)
+  use_entries(~join,~project,table,first,inside,after,options,step,state,values,length,leading,reads,trailing)
 
 def predecessor_capacity(+capacity: Nat, positive: {Nat.is_lt(0n,capacity) == True{} : Bool}) ->
   {1n+Nat.sub(capacity,1n) == capacity : Nat}:
@@ -238,7 +238,7 @@ def count_terms(+first: Nat,+inside: Nat,+after: Nat,+last: Nat,+total: Nat,
     Equal.trans(Nat,Nat.add(sum,after),Nat.add(last,after),total,
       Equal.cong(Nat,Nat,n => Nat.add(n,after),sum,last,Equal.trans(Nat,sum,Nat.add(inside,first),last,A.add_comm(first,inside),end_inside)),end_table))
 
-def exact_certificate(~project: Upper.Cursor -> Merge.Key,
+def exact_certificate(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   -table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+inside: Nat,+after: Nat,+options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,
   +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},
   +total_exact: {Nat.add(first,Nat.add(inside,after)) == Insert.last_slot(depth) : Nat},
@@ -246,16 +246,16 @@ def exact_certificate(~project: Upper.Cursor -> Merge.Key,
   trailing_ok: {Nat.is_le(Nat.add(after,1n+Nat.add(inside,first)),Bits.word_range(depth)) == True{} : Bool},
   +evidence: Insert.Invariant(table,Merge.Covered{first,Nat.add(inside,first)},0,Bits.word_range(depth)),
   snapshot: U.Snapshot(Merge.Slot,table)) ->
-  Laws.FullScanSame(~project,table,depth,Merge.Covered{first,Nat.add(inside,first)},options,step,state):
+  Laws.FullScanSame(~join,~project,table,depth,Merge.Covered{first,Nat.add(inside,first)},options,step,state):
   +count_ok = AP.range_monotone(depth,32n,A.le_step(depth,31n,depth_ok))
   +last = Nat.add(inside,first)
   +prefix = A.le_left(first,Nat.add(first,0n),first,Equal.sym(Nat,Nat.add(first,0n),first,A.add_zero(first)),A.le_refl(first))
-  Equal.trans(Merge.Metered,Span.scan(~project,Insert.last_slot(depth),0,options,step,state,table),
-    Span.scan(~project,Nat.add(first,Nat.add(inside,after)),0,options,step,state,table),
-    Merge.scan_span(~project,Merge.Covered{first,last},options,step,table,state),
-    Equal.cong(Nat,Merge.Metered,n => Span.scan(~project,n,0,options,step,state,table),
+  Equal.trans(Merge.Metered,Span.scan(~join,~project,Insert.last_slot(depth),0,options,step,state,table),
+    Span.scan(~join,~project,Nat.add(first,Nat.add(inside,after)),0,options,step,state,table),
+    Merge.scan_span(~join,~project,Merge.Covered{first,last},options,step,table,state),
+    Equal.cong(Nat,Merge.Metered,n => Span.scan(~join,~project,n,0,options,step,state,table),
       Insert.last_slot(depth),Nat.add(first,Nat.add(inside,after)),Equal.sym(Nat,Nat.add(first,Nat.add(inside,after)),Insert.last_slot(depth),total_exact)),
-    assemble(~project,table,first,inside,after,options,step,state,
+    assemble(~join,~project,table,first,inside,after,options,step,state,
       leading_reads(table,first,0n,first,last,depth,count_ok,first_ok,prefix,evidence),
       collect_snapshot(table,1n+inside,Span.advance(first,0),snapshot),
       after_shift(table,first,inside,after,
@@ -275,13 +275,13 @@ def all_empty(-table: Array<Merge.Slot>,count: Nat,+at: U32,
       (head,tail) = evidence
       (head,all_empty(table,k,U32.add(at,1),tail))
 
-def empty_exact(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,
+def empty_exact(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,
   evidence: Insert.Invariant(table,Merge.NoneUsed{},0,Bits.word_range(depth))) ->
-  Laws.FullScanSame(~project,table,depth,Merge.NoneUsed{},options,step,state):
+  Laws.FullScanSame(~join,~project,table,depth,Merge.NoneUsed{},options,step,state):
   +capacity = Bits.word_range(depth)
   +count : Nat = 1n+Insert.last_slot(depth)
-  Span.codec_roof_span_empty_exact(~project,Insert.last_slot(depth),options,step,state,table,
+  Span.codec_roof_span_empty_exact(~join,~project,Insert.last_slot(depth),options,step,state,table,
     resize_reads(table,0,capacity,count,
       Equal.sym(Nat,count,capacity,predecessor_capacity(capacity,AP.positive_width(depth))),
       all_empty(table,capacity,0,evidence)))
@@ -293,12 +293,12 @@ def covered_inferred(-table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+native_l
   %Equal.sym(Nat,inferred_last,native_last,same) : Insert.Invariant(table,Merge.Covered{first,_},0,Bits.word_range(depth))
   evidence
 
-def covered_return(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+native_last: Nat,+inferred_last: Nat,
+def covered_return(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+native_last: Nat,+inferred_last: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,-state: Merge.Metered,
   same: {inferred_last == native_last : Nat},
-  proof: Laws.FullScanSame(~project,table,depth,Merge.Covered{first,inferred_last},options,step,state)) ->
-  Laws.FullScanSame(~project,table,depth,Merge.Covered{first,native_last},options,step,state):
-  %same : Laws.FullScanSame(~project,table,depth,Merge.Covered{first,_},options,step,state)
+  proof: Laws.FullScanSame(~join,~project,table,depth,Merge.Covered{first,inferred_last},options,step,state)) ->
+  Laws.FullScanSame(~join,~project,table,depth,Merge.Covered{first,native_last},options,step,state):
+  %same : Laws.FullScanSame(~join,~project,table,depth,Merge.Covered{first,_},options,step,state)
   proof
 
 def trailing_width(+whole: Nat,+last: Nat,+after: Nat,+inferred_last: Nat,
@@ -317,14 +317,14 @@ def trailing_width(+whole: Nat,+last: Nat,+after: Nat,+inferred_last: Nat,
         Equal.cong(Nat,Nat,n => 1n+n,Nat.add(last,after),Nat.sub(whole,1n),end_table),
         predecessor_capacity(whole,positive))))
 
-def covered_exact(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+last: Nat,
+def covered_exact(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,+depth: Nat,+first: Nat,+last: Nat,
   +options: +List<Groups.Choice>,+step: Merge.ScanStep,state: Merge.Metered,
   depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},
   +ordered: {Nat.is_le(first,last) == True{} : Bool},
   +last_ok: {Nat.is_le(last,Insert.last_slot(depth)) == True{} : Bool},
   evidence: Insert.Invariant(table,Merge.Covered{first,last},0,Bits.word_range(depth)),
   snapshot: U.Snapshot(Merge.Slot,table)) ->
-  Laws.FullScanSame(~project,table,depth,Merge.Covered{first,last},options,step,state):
+  Laws.FullScanSame(~join,~project,table,depth,Merge.Covered{first,last},options,step,state):
   +bound = Insert.last_slot(depth)
   +whole = Bits.word_range(depth)
   +inside = Nat.sub(last,first)
@@ -337,18 +337,18 @@ def covered_exact(~project: Upper.Cursor -> Merge.Key,-table: Array<Merge.Slot>,
   +suffix_count = Nat.add(after,1n+inferred_last)
   +suffix_exact = trailing_width(whole,last,after,inferred_last,end_inside,end_table,AP.positive_width(depth))
   +suffix_fits = A.le_left(whole,suffix_count,whole,Equal.sym(Nat,suffix_count,whole,suffix_exact),A.le_refl(whole))
-  covered_return(~project,table,depth,first,last,inferred_last,options,step,state,end_inside,
-    exact_certificate(~project,table,depth,first,inside,after,options,step,state,depth_ok,total_exact,fits_prefix,suffix_fits,
+  covered_return(~join,~project,table,depth,first,last,inferred_last,options,step,state,end_inside,
+    exact_certificate(~join,~project,table,depth,first,inside,after,options,step,state,depth_ok,total_exact,fits_prefix,suffix_fits,
       covered_inferred(table,depth,first,last,inferred_last,end_inside,evidence),snapshot))
 
-def Laws.codec_roof_span_certified_exact(project,span,table,depth,options,step,state,depth_ok,bounded,evidence):
+def Laws.codec_roof_span_certified_exact(join,project,span,table,depth,options,step,state,depth_ok,bounded,evidence):
   match span:
-    case Merge.NoneUsed{}: empty_exact(~project,table,depth,options,step,state,evidence)
+    case Merge.NoneUsed{}: empty_exact(~join,~project,table,depth,options,step,state,evidence)
     case Merge.Covered{+first,+last}:
       (ordered,within) = bounded
-      covered_exact(~project,table,depth,first,last,options,step,state,depth_ok,ordered,within,evidence,U.snapshot(Merge.Slot,table))
+      covered_exact(~join,~project,table,depth,first,last,options,step,state,depth_ok,ordered,within,evidence,U.snapshot(Merge.Slot,table))
 
 
-def Laws.codec_roof_scan_layer_exact(project,plan,options,shapes,cap,border,table,sizes,span,remaining,target,depth_ok,bounded,evidence):
-  Laws.codec_roof_span_certified_exact(~project,span,table,Merge.plan_depth(plan),
+def Laws.codec_roof_scan_layer_exact(join,project,plan,options,shapes,cap,border,table,sizes,span,remaining,target,depth_ok,bounded,evidence):
+  Laws.codec_roof_span_certified_exact(~join,~project,span,table,Merge.plan_depth(plan),
     Groups.choices(~Groups.representative,options),Merge.Step{plan,shapes,cap,border},Merge.Running{remaining,target},depth_ok,bounded,evidence)

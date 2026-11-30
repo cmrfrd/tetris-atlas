@@ -102,7 +102,7 @@ def ready_shift(~join: Merge.CoefficientJoin(),
 def shifted_ready(~join: Merge.CoefficientJoin(),
   +weights: +List<Weights.Bin>,+depth: Nat,+fuel: Nat,+bins: Nat,+key: Merge.Key,
   layer: Merge.Layer,+depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},checked: Laws.Ready(depth,layer)) ->
-  Laws.ReadyMeter(depth,Merge.offer_shifted_with(~join,weights,fuel,Merge.layout_limited(depth,bins),key,layer)):
+  Laws.ReadyMeter(depth,Merge.offer_shifted(~join,weights,fuel,Merge.layout_limited(depth,bins),key,layer)):
   match weights layer:
     case Nil{} _: checked
     case Con{+weight,+tail} Merge.Layer{table,+sizes,+span}:
@@ -113,7 +113,7 @@ def emit_ready(~join: Merge.CoefficientJoin(),
   target: Merge.Target,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   +key: Merge.Key,+bins: +List<Weights.Bin>,+holes: Nat,+odd: Bool,+fuel: Nat,
   depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.TargetReady(depth,target)) ->
-  Laws.ReadyMeter(depth,Merge.emit_with(~join,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,holes,odd,fuel)):
+  Laws.ReadyMeter(depth,Merge.emit(~join,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,holes,odd,fuel)):
   match target:
     case Merge.More{layer}:
       shifted_ready(~join,Weights.shift(bins,holes,odd,cap),depth,fuel,allowance,key,layer,depth_ok,checked)
@@ -123,7 +123,7 @@ def advance_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge
   +byte: Upper.Byte,+before: Upper.Cursor,+column: U32,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   +bins: +List<Weights.Bin>,+fuel: Nat,target: Merge.Target,
   depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.TargetReady(depth,target)) ->
-  Laws.ReadyMeter(depth,Merge.advance_with(~join,~project,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,column,byte,bins,fuel,target)):
+  Laws.ReadyMeter(depth,Merge.advance(~join,~project,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,column,byte,bins,fuel,target)):
   Upper.Byte{_,holes,cells} = byte
   emit_ready(~join,target,depth,allowance,shapes,cap,border,project(Upper.with_column(before,column,byte)),bins,holes,Nat.is_eq(Nat.mod(cells,2n),1n),fuel,depth_ok,checked)
 
@@ -158,7 +158,7 @@ def move_target(+depth: Nat,-target: Merge.Target,+model: TargetView,
   %Equal.sym(Merge.Target,restore(model),target,same) : Laws.TargetReady(depth,_)
   checked
 
-def target_then(~step: Merge.Target -> Merge.Metered,~rest: Merge.Metered -> Merge.Metered,
+def target_then(step: Merge.Target -> Merge.Metered,-rest: Merge.Metered -> Merge.Metered,
   +depth: Nat,-target: Merge.Target,checked: Laws.TargetReady(depth,target), copied: Snapshot(target),
   transferred: @next: Merge.Target -> Laws.TargetReady(depth,next) -> Laws.ReadyMeter(depth,step(next)),
   resume: @next: Merge.Metered -> Laws.ReadyMeter(depth,next) -> Laws.ReadyMeter(depth,rest(next))) ->
@@ -175,14 +175,14 @@ def exhausted(+depth: Nat, target: Merge.Target) -> Laws.ReadyMeter(depth,Merge.
 def bytes_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   +raws: +List<Upper.Byte>,+before: Upper.Cursor,+column: U32,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   +bins: +List<Weights.Bin>, state: Merge.Metered, +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.ReadyMeter(depth,state)) ->
-  Laws.ReadyMeter(depth,Merge.expand_bytes_with(~join,~project,raws,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,column,bins,state)):
+  Laws.ReadyMeter(depth,Merge.expand_bytes(~join,~project,raws,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,column,bins,state)):
   match raws state:
     case Nil{} Merge.Running{0n,_}: checked
     case Nil{} Merge.Running{1n+k,_}: checked
     case Con{+byte,+rest} Merge.Running{1n++fuel,target}:
       +step : Merge.ScanStep = Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border}
-      target_then(~(aim => Merge.advance_with(~join,~project,step,before,column,byte,bins,fuel,aim)),
-        ~(run => Merge.expand_bytes_with(~join,~project,rest,step,before,column,bins,run)),
+      target_then((aim => Merge.advance(~join,~project,step,before,column,byte,bins,fuel,aim)),
+        (run => Merge.expand_bytes(~join,~project,rest,step,before,column,bins,run)),
         depth,target,checked,snapshot(target),
         aim => good => advance_ready(~join,~project,byte,before,column,depth,allowance,shapes,cap,border,bins,fuel,aim,depth_ok,good),
         next => good => bytes_ready(~join,~project,rest,before,column,depth,allowance,shapes,cap,border,bins,next,depth_ok,good))
@@ -200,7 +200,7 @@ def skip_ready(fits: Bool,+depth: Nat,+fuel: Nat,+charge: Nat,target: Merge.Targ
 def choice_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   blocked: Bool, +choice: Groups.Choice,+before: Upper.Cursor,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   +bins: +List<Weights.Bin>,+fuel: Nat,target: Merge.Target, depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.TargetReady(depth,target)) ->
-  Laws.ReadyMeter(depth,Merge.check_choice_with(~join,~project,blocked,choice,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,bins,fuel,target)):
+  Laws.ReadyMeter(depth,Merge.check_choice(~join,~project,blocked,choice,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,bins,fuel,target)):
   match blocked choice:
     case True{} Groups.Choice{_,count,_}: skip_ready(Nat.is_le(count,fuel),depth,fuel,count,target,checked)
     case False{} Groups.Choice{column,_,raws}:
@@ -209,15 +209,15 @@ def choice_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.
 def expand_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   +options: +List<Groups.Choice>,+before: Upper.Cursor,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   +bins: +List<Weights.Bin>,state: Merge.Metered, +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.ReadyMeter(depth,state)) ->
-  Laws.ReadyMeter(depth,Merge.expand_with(~join,~project,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,bins,state)):
+  Laws.ReadyMeter(depth,Merge.expand(~join,~project,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,bins,state)):
   match options state:
     case Nil{} _: checked
     case Con{Groups.Choice{+column,+count,+raws},+rest} Merge.Running{+fuel,target}:
       +step : Merge.ScanStep = Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border}
       +choice : Groups.Choice = Groups.Choice{column,count,raws}
       +blocked = Frontier.possible(Upper.with_window(before,column),shapes)
-      target_then(~(aim => Merge.check_choice_with(~join,~project,blocked,choice,step,before,bins,fuel,aim)),
-        ~(run => Merge.expand_with(~join,~project,rest,step,before,bins,run)),
+      target_then((aim => Merge.check_choice(~join,~project,blocked,choice,step,before,bins,fuel,aim)),
+        (run => Merge.expand(~join,~project,rest,step,before,bins,run)),
         depth,target,checked,snapshot(target),
         aim => good => choice_ready(~join,~project,blocked,choice,before,depth,allowance,shapes,cap,border,bins,fuel,aim,depth_ok,good),
         next => good => expand_ready(~join,~project,rest,before,depth,allowance,shapes,cap,border,bins,next,depth_ok,good))
@@ -227,7 +227,7 @@ def expand_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.
 def slot_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key,
   slot: Merge.Slot,+options: +List<Groups.Choice>,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   state: Merge.Metered,depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},checked: Laws.ReadyMeter(depth,state)) ->
-  Laws.ReadyMeter(depth,Merge.from_slot_with(~join,~project,slot,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},state)):
+  Laws.ReadyMeter(depth,Merge.from_slot(~join,~project,slot,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},state)):
   match slot:
     case Merge.Open{}: checked
     case Merge.Used{key,bins,_}: expand_ready(~join,~project,options,Merge.cursor(key),depth,allowance,shapes,cap,border,bins,state,depth_ok,checked)
@@ -236,7 +236,7 @@ def traverse_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merg
   left: Nat,+at: U32,+options: +List<Groups.Choice>,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   state: Merge.Metered, input: Array<Merge.Slot> & Merge.Slot,
   +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}, checked: Laws.ReadyMeter(depth,state)) ->
-  Laws.ReadyMeter(depth,Merge.traverse_with(~join,~project,left,at,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},state,input)):
+  Laws.ReadyMeter(depth,Merge.traverse(~join,~project,left,at,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},state,input)):
   match left state input:
     case _ Merge.Full{_,_} _: Unit{}
     case _ Merge.FuelOut{_} _: Unit{}
@@ -245,8 +245,8 @@ def traverse_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merg
     case 1n++k Merge.Running{+fuel,target} Tuple{slots,+item}:
       +step : Merge.ScanStep = Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border}
       +next = U32.add(at,1)
-      target_then(~(aim => Merge.from_slot_with(~join,~project,item,options,step,Merge.Running{fuel,aim})),
-        ~(run => Merge.traverse_with(~join,~project,k,next,options,step,run,Array.get(Merge.Slot,slots,next))),
+      target_then((aim => Merge.from_slot(~join,~project,item,options,step,Merge.Running{fuel,aim})),
+        (run => Merge.traverse(~join,~project,k,next,options,step,run,Array.get(Merge.Slot,slots,next))),
         depth,target,checked,snapshot(target),
         aim => good => slot_ready(~join,~project,item,options,depth,allowance,shapes,cap,border,Merge.Running{fuel,aim},depth_ok,good),
         run => good => traverse_ready(~join,~project,k,next,options,depth,allowance,shapes,cap,border,run,Array.get(Merge.Slot,slots,next),depth_ok,good))
@@ -255,7 +255,7 @@ def span_ready(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Ke
   span: Merge.Span,+options: +List<Groups.Choice>,+depth: Nat,+allowance: Nat,+shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,
   table: Array<Merge.Slot>,state: Merge.Metered,
   depth_ok: {Nat.is_le(depth,31n) == True{} : Bool},checked: Laws.ReadyMeter(depth,state)) ->
-  Laws.ReadyMeter(depth,Merge.scan_span_with(~join,~project,span,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},table,state)):
+  Laws.ReadyMeter(depth,Merge.scan_span(~join,~project,span,options,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},table,state)):
   match span:
     case Merge.NoneUsed{}: checked
     case Merge.Covered{+start,+finish}:

@@ -1967,6 +1967,39 @@ cover the capped-history premise.
      the suite's 10 s CPU cap. Receipts are in
      `artifacts/codec/roof-prefix/`.
 
+115. Establish full-table equivalence of the native merge query.
+     The scheduler takes its stage scan at compile time. Both
+     variants use the same stage schedule, seed, fuel handling and
+     continuation. A middle stage returns a certified source for
+     the induction on the remaining schedule. Empty schedules
+     and both cutoffs preserve the exact receipt. The last
+     stage's scan equality carries through the terminal spectrum
+     and lower-band sum. The public query specializes the
+     checked induction to the production `Weights.add`.
+
+     Bend rejected an isolated mutant that discarded the span
+     on resuming the next stage. The two scans returned identical
+     native reports for six fixed columns and for a depth-three
+     cutoff with eight fixed columns. The exact case counted
+     12,908,185,896,768,686,282,195 completions with 1,393,686
+     charged transitions. The deferred case reported 41
+     transitions. Paired six-column runs used 1.52 s CPU before
+     and 1.53 s after, with wall times of 1.56–1.57 s on both sides.
+     Peak footprint rose by 16 KiB and retired instructions
+     differed by less than 0.1%. All 111 ordinary checks and
+     both negative controls passed. The aggregate examples hit
+     the suite's 10 s CPU cap and passed in isolation under
+     the same limit.
+
+     Checked scratch laws identify the exact numeric bin edited
+     by a native deposit and follow all even and odd deposits
+     in a weighted spectrum under explicit bounds. A separate
+     equality connects the generic emitter to `Weights.emit`.
+     Direct composition with the native radix still hits the
+     checker's evaluation-stack limit. The general weighted-count
+     correspondence remains open. Receipts are in
+     `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

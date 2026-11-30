@@ -60,4 +60,4 @@ law codec_roof_grouped_scan_ready:
   for target: Merge.Target
   for depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
   for checked: TargetReady(depth,target)
-  ReadyMeter(depth,Merge.scan_layer_with(~join,~project,Merge.layout_limited(depth,allowance),options,shapes,cap,border,source,fuel,target))
+  ReadyMeter(depth,Merge.scan_layer(~join,~project,Merge.layout_limited(depth,allowance),options,shapes,cap,border,source,fuel,target))

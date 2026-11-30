@@ -605,8 +605,13 @@ supply the complete invariant for fresh and seeded layers. They
 also prove that a grouped scan into a certified destination
 preserves the invariant when it returns a layer. The proof
 covers the production scan with coefficient addition as a
-compile-time template. Scheduler correspondence remains to be
-composed from these stage laws.
+compile-time template. The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)
+compose stage equality and preservation from the actual seed
+through the final histogram. The public merge query with native
+coefficient addition returns exactly the report from the same
+scheduler using a full-table scan. This preserves the count or
+cutoff, work and peak sizes. Correspondence of the weighted
+transfers to the reference board count remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

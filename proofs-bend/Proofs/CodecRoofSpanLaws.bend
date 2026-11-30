@@ -6,9 +6,9 @@ import ../Tetris/CodecRoofWeights.bend as Weights
 
 # 115. Exact occupied-span scans
 
-def scan(~project: Upper.Cursor -> Merge.Key, count: Nat, +at: U32,
+def scan(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key, count: Nat, +at: U32,
   options: +List<Groups.Choice>, step: Merge.ScanStep, state: Merge.Metered, table: Array<Merge.Slot>) -> Merge.Metered:
-  Merge.traverse(~project,count,at,options,step,state,Array.get(Merge.Slot,table,at))
+  Merge.traverse(~join,~project,count,at,options,step,state,Array.get(Merge.Slot,table,at))
 
 def Reads(-table: Array<Merge.Slot>, +address: U32, entries: +List<Merge.Slot>) -> Type:
   match entries:
@@ -19,14 +19,14 @@ def Reads(-table: Array<Merge.Slot>, +address: U32, entries: +List<Merge.Slot>) 
 
 # The reference state fold retains the same early cutoff as the native walk.
 
-def fold(~project: Upper.Cursor -> Merge.Key, entries: +List<Merge.Slot>,
+def fold(~join: Merge.CoefficientJoin(),~project: Upper.Cursor -> Merge.Key, entries: +List<Merge.Slot>,
   +options: +List<Groups.Choice>, +step: Merge.ScanStep, state: Merge.Metered) -> Merge.Metered:
   match entries state:
     case Nil{} _: state
     case _ Merge.Full{_,_}: state
     case _ Merge.FuelOut{_}: state
     case Con{head,tail} _:
-      fold(~project,tail,options,step,Merge.from_slot(~project,head,options,step,state))
+      fold(~join,~project,tail,options,step,Merge.from_slot(~join,~project,head,options,step,state))
 
 def OpenReads(-table: Array<Merge.Slot>, +at: U32, count: Nat) -> Type:
   match count:
@@ -43,6 +43,7 @@ def advance(count: Nat, at: U32) -> U32:
 # Guarantees: the native merge scan follows the same ordered slot fold and stops at the same cutoff when reads return the given entries.
 # Why it matters: the conditional bridge exposes the exact order of native work without assigning any weight to an empty slot.
 law codec_roof_native_scan_reads:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +tail: +List<Merge.Slot>
   for +head: Merge.Slot
@@ -52,11 +53,12 @@ law codec_roof_native_scan_reads:
   for state: Merge.Metered
   for -table: Array<Merge.Slot>
   for reads: Reads(table,address,Con{head,tail})
-  {scan(~project,List.length(&2,Merge.Slot,tail),address,options,step,state,table) == fold(~project,Con{head,tail},options,step,state) : Merge.Metered}
+  {scan(~join,~project,List.length(&2,Merge.Slot,tail),address,options,step,state,table) == fold(~join,~project,Con{head,tail},options,step,state) : Merge.Metered}
 
 # Guarantees: a native merge scan can skip the given number of leading open slots without changing its outcome or remaining work.
 # Why it matters: the span may start at the first occupied address even under a tight transition cap.
 law codec_roof_native_scan_skip_prefix:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +prefix: Nat
   for +left: Nat
@@ -66,12 +68,13 @@ law codec_roof_native_scan_skip_prefix:
   for state: Merge.Metered
   for -table: Array<Merge.Slot>
   for reads: OpenReads(table,at,prefix)
-  {scan(~project,Nat.add(prefix,left),at,options,step,state,table) ==
-    scan(~project,left,advance(prefix,at),options,step,state,table) : Merge.Metered}
+  {scan(~join,~project,Nat.add(prefix,left),at,options,step,state,table) ==
+    scan(~join,~project,left,advance(prefix,at),options,step,state,table) : Merge.Metered}
 
 # Guarantees: a native merge scan of only open slots leaves its initial state intact.
 # Why it matters: the empty tail of a layer can be dropped after any preceding work or cutoff.
 law codec_roof_native_empty_scan:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +left: Nat
   for +at: U32
@@ -80,11 +83,12 @@ law codec_roof_native_empty_scan:
   for state: Merge.Metered
   for -table: Array<Merge.Slot>
   for reads: OpenReads(table,at,1n+left)
-  {scan(~project,left,at,options,step,state,table) == state : Merge.Metered}
+  {scan(~join,~project,left,at,options,step,state,table) == state : Merge.Metered}
 
 # Guarantees: a native merge scan can omit trailing open slots without changing its outcome or remaining work.
 # Why it matters: the span may end at the last occupied address with no changes to the visited order.
 law codec_roof_native_scan_skip_suffix:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +tail: +List<Merge.Slot>
   for +head: Merge.Slot
@@ -96,8 +100,8 @@ law codec_roof_native_scan_skip_suffix:
   for -table: Array<Merge.Slot>
   for reads: Reads(table,at,Con{head,tail})
   for padding: OpenReads(table,advance(1n+List.length(&2,Merge.Slot,tail),at),after)
-  {scan(~project,Nat.add(List.length(&2,Merge.Slot,tail),after),at,options,step,state,table) ==
-    scan(~project,List.length(&2,Merge.Slot,tail),at,options,step,state,table) : Merge.Metered}
+  {scan(~join,~project,Nat.add(List.length(&2,Merge.Slot,tail),after),at,options,step,state,table) ==
+    scan(~join,~project,List.length(&2,Merge.Slot,tail),at,options,step,state,table) : Merge.Metered}
 
 def Contains(span: Merge.Span, +address: Nat) -> Type:
   match span:
@@ -166,6 +170,7 @@ law codec_roof_span_replace_exact:
 # Guarantees: for the given native read witnesses, the occupied-span scan equals the full scan, including its cutoff state and fuel.
 # Why it matters: the fast path visits exactly the same live slots in the same order.
 law codec_roof_span_scan_exact:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +before: Nat
   for +after: Nat
@@ -178,12 +183,13 @@ law codec_roof_span_scan_exact:
   for leading: OpenReads(table,0,before)
   for interior: Reads(table,advance(before,0),Con{head,tail})
   for trailing: OpenReads(table,advance(1n+List.length(&2,Merge.Slot,tail),advance(before,0)),after)
-  {scan(~project,Nat.add(before,Nat.add(List.length(&2,Merge.Slot,tail),after)),0,options,step,state,table) ==
-    Merge.scan_span(~project,Merge.Covered{before,Nat.add(List.length(&2,Merge.Slot,tail),before)},options,step,table,state) : Merge.Metered}
+  {scan(~join,~project,Nat.add(before,Nat.add(List.length(&2,Merge.Slot,tail),after)),0,options,step,state,table) ==
+    Merge.scan_span(~join,~project,Merge.Covered{before,Nat.add(List.length(&2,Merge.Slot,tail),before)},options,step,table,state) : Merge.Metered}
 
 # Guarantees: the empty-span path agrees with the full native scan on an all-open layer.
 # Why it matters: a layer with no work consumes no fuel and preserves the target.
 law codec_roof_span_empty_exact:
+  for ~join: Merge.CoefficientJoin()
   for ~project: Upper.Cursor -> Merge.Key
   for +left: Nat
   for +options: +List<Groups.Choice>
@@ -191,8 +197,8 @@ law codec_roof_span_empty_exact:
   for state: Merge.Metered
   for -table: Array<Merge.Slot>
   for reads: OpenReads(table,0,1n+left)
-  {scan(~project,left,0,options,step,state,table) ==
-    Merge.scan_span(~project,Merge.NoneUsed{},options,step,table,state) : Merge.Metered}
+  {scan(~join,~project,left,0,options,step,state,table) ==
+    Merge.scan_span(~join,~project,Merge.NoneUsed{},options,step,table,state) : Merge.Metered}
 
 def table(layer: Merge.Layer) -> Array<Merge.Slot>:
   Merge.Layer{slots,_,_} = layer
