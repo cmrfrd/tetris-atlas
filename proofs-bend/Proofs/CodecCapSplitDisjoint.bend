@@ -10,6 +10,7 @@ import ./CodecCapGeometry.bend as GeometryProofs
 import ./CodecCapGeometryLaws.bend as Geometry
 import ./CodecCapPhysical.bend as Physical
 import ./CodecCapSplit.bend as SplitProofs
+import ./CodecCapSplitColumn.bend as SplitColumns
 import ./CodecCapSplitLaws.bend as Split
 import ./CodecCapSplitDisjointLaws.bend as Laws
 import ./CodecCapSplitPhysical.bend as PhysicalSplit
@@ -35,35 +36,6 @@ def full_is_conflict(+source: Board.Bucket, +other: Board.Bucket, +head: Word(20
   %Equal.sym(Word(20n), head, Word.not(20n, Word.zero(20n)), original_solid_is_full(source, head, has_solid)) :
     {Board.classify_mode(other, True{}, _) == Column.Invalid{} : Column.Form}
   full_column_rejects(other)
-
-def empty_or_ordinary(+ok: Bool, height: Nat) ->
-  {Column.gapped(PhysicalSplit.physical_form(Column.if_form(ok, Column.Ordinary{height}))) == False{} : Bool}:
-  match ok:
-    case False{}: {==}
-    case True{}: {==}
-
-def ordinary_has_no_cap(+n: Nat, +y: Nat, +tail: Word(n)) ->
-  {Column.gapped(PhysicalSplit.physical_form(Column.ordinary(n, y, tail))) == False{} : Bool}:
-  match n tail:
-    case 0n WNil{}: {==}
-    case 1n+k WCon{False{}, rest}: ordinary_has_no_cap(k, y, rest)
-    case 1n+k WCon{True{}, rest}:
-      empty_or_ordinary(Bool.and(Nat.is_le(1n+k, y), Nat.is_eq(Column.holes(k, rest), 0n)), 1n+k)
-
-def split_solid_shape(+a: Nat, +y: Nat, +word: Word(2n+Nat.add(a, y)),
-  mark: {Column.classify_mode(a, y, True{}, word) == Column.SolidCap{} : Column.Form}) ->
-  PhysicalSplit.RoleShape<1n+a, y, False{}, word>:
-  match word:
-    case WCon{False{}, +tail}:
-      +form = Column.ordinary(1n+Nat.add(a, y), y, tail)
-      Empty.absurd(PhysicalSplit.RoleShape<1n+a, y, False{}, word>,
-        A.false_true(Equal.trans(Bool, False{}, Column.gapped(PhysicalSplit.physical_form(form)), True{},
-          Equal.sym(Bool, Column.gapped(PhysicalSplit.physical_form(form)), False{}, ordinary_has_no_cap(1n+Nat.add(a, y), y, tail)),
-          Equal.cong(Column.Form, Bool, f => Column.gapped(PhysicalSplit.physical_form(f)), form, Column.SolidCap{}, mark))))
-    case WCon{True{}, +tail}:
-      +form = Column.cap_mode(a, y, True{}, tail)
-      %mark : PhysicalSplit.Shape(1n+a, y, word, _)
-      PhysicalSplit.extend_shape(a, y, tail, form, PhysicalSplit.cap_shape(a, y, tail))
 
 def hole_17_rejects_16(+head: Word(20n), shape: PhysicalSplit.RoleShape<2n, 17n, False{}, head>) ->
   {Board.classify_mode(Board.Hole16{}, True{}, head) == Column.Invalid{} : Column.Form}:
@@ -94,9 +66,9 @@ def higher_hole_is_conflict(+high: Board.Bucket, +low: Board.Bucket, +head: Word
   mark: {Board.classify_mode(high, True{}, head) == Column.SolidCap{} : Column.Form}) ->
   {Board.classify_mode(low, True{}, head) == Column.Invalid{} : Column.Form}:
   match high low:
-    case Board.Hole17{} Board.Hole16{}: hole_17_rejects_16(head, split_solid_shape(1n, 17n, head, mark))
-    case Board.Hole18{} Board.Hole16{}: hole_18_rejects_16(head, split_solid_shape(0n, 18n, head, mark))
-    case Board.Hole18{} Board.Hole17{}: hole_18_rejects_17(head, split_solid_shape(0n, 18n, head, mark))
+    case Board.Hole17{} Board.Hole16{}: hole_17_rejects_16(head, SplitColumns.shape(1n, 17n, head, False{}, mark))
+    case Board.Hole18{} Board.Hole16{}: hole_18_rejects_16(head, SplitColumns.shape(0n, 18n, head, False{}, mark))
+    case Board.Hole18{} Board.Hole17{}: hole_18_rejects_17(head, SplitColumns.shape(0n, 18n, head, False{}, mark))
     case Board.Hole16{} Board.Hole16{}: Empty.absurd({Board.classify_mode(low, True{}, head) == Column.Invalid{} : Column.Form}, A.false_true(ordered))
     case Board.Hole16{} Board.Hole17{}: Empty.absurd({Board.classify_mode(low, True{}, head) == Column.Invalid{} : Column.Form}, A.false_true(ordered))
     case Board.Hole16{} Board.Hole18{}: Empty.absurd({Board.classify_mode(low, True{}, head) == Column.Invalid{} : Column.Form}, A.false_true(ordered))

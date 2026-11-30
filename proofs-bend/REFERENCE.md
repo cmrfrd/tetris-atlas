@@ -494,8 +494,13 @@ a split bucket. The [disjointness laws](Proofs/CodecCapSplitDisjointLaws.bend)
 cover all six buckets at every prefix. An original word has a solid
 cap, which every split bucket rejects. Among split words in different
 buckets, the designated higher hole lies in the band required to be
-filled by the lower bucket. Structural inclusion for split words and
-filtered codec integration remain open.
+filled by the lower bucket. The [split column laws](Proofs/CodecCapSplitColumnLaws.bend)
+give each split cap a height of 20 and a population of 19. One covers
+every row except the designated hole, and the other covers that hole.
+The [catalog inclusion law](Proofs/CodecCapSplitStatsLaws.bend) combines
+these facts with the ordinary heights to prove that every accepted split
+word satisfies the structural rule for any hole budget of at least two.
+Mixed-family codec integration remains open.
 The same physical geometry permits one hole in a shorter ordinary
 column, a solid cap, and one cap whose only hole is at `y`. The
 native prefix probe also projects that family. For each height `h`

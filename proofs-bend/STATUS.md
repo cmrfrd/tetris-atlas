@@ -850,6 +850,16 @@ cover the capped-history premise.
     prefix counter and its catalog correspondence are open.
     All 61 ordinary entries and both negative controls passed.
 
+79. Prove split-hole structural inclusion for the actual 10×20
+    catalog and every hole budget of two or more. Each cap is
+    20 rows high with 19 cells. Their required occupied rows
+    complement each other, and their two odd populations cancel
+    in the board parity. The column fold tracks row coverage,
+    parity, two holes and the required empty ordinary column.
+    It reuses the original catalog acceptance proof. The same
+    cap shape witness also serves the disjointness proof. All 63
+    ordinary entries and both negative controls passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
