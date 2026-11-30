@@ -85,6 +85,11 @@ or unresolved gates; do not describe an unchecked gate as passed.
   `docs/project-skills`. Use types such as `feat`, `fix`, `refactor`, `perf`, `docs`, or `experiment`.
 - Place worktrees alongside the main checkout as `tetris-atlas-<topic>`, using a unique descriptive
   name for each task.
+- After verifying the task branch was merged into `main` or its upstream target, clean up the
+  task worktree and obsolete local branch. If critical artifacts such as proof certificates,
+  research datasets, or model checkpoints remain in the worktree, confirm with the user what
+  to preserve and where before removing it. Routine logs and one-off text outputs can be
+  cleaned up without artifact confirmation.
 
 ### Commits
 
