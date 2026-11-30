@@ -20,6 +20,7 @@ import ./Proofs/Height.bend as Height
 import ./Proofs/Limits.bend as Limits
 import ./Proofs/Shift.bend as Shift
 import ./Proofs/Geometry.bend as GeometryProof
+import ./Proofs/SpriteRows.bend as SpriteRows
 import ./Proofs/Reflection.bend as ReflectionProof
 import ./Proofs/ReflectionPlacement.bend as ReflectionPlacement
 import ./Proofs/ReflectionBag.bend as ReflectionBag
@@ -66,6 +67,9 @@ def Laws.empty_not_lost():
 
 def Laws.shape_geometry(piece, rotation):
   GeometryProof.exact(piece, rotation)
+
+def Laws.shape_sprite_rows_contiguous(piece, rotation):
+  SpriteRows.exact(piece, rotation)
 
 def Laws.shape_cells(piece, rotation):
   GeometryProof.cells(piece, rotation, GeometryProof.catalog(piece, rotation))

@@ -44,6 +44,14 @@ law shape_geometry:
   for +rotation: Game.Rotation
   {Geometry.decode(Game.shape(piece, rotation)) == Geometry.raw(Geometry.diagram(piece, rotation)) : Geometry.RawShape}
 
+# Guarantees: each packed sprite's four stored physical rows has no gap between occupied lanes.
+# Why it matters: a local top-cell argument can attribute a separated row's cells to the sprite only after this finite catalog fact.
+law shape_sprite_rows_contiguous:
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  {Cells.sprite_row_runs(Placement.sprite_window(Game.shape(piece, rotation), 0n))
+    == Cells.SpriteRowRuns{True{}, True{}, True{}, True{}} : Cells.SpriteRowRuns}
+
 # Guarantees: every tetromino and rotation contains exactly four occupied cells.
 # Why it matters: cell conservation and line-clear arithmetic use this fact.
 law shape_cells:

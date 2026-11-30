@@ -19,6 +19,26 @@ def cell(column: U32, row: Nat) -> Bool:
   U32{word} = column
   bit(32n, word, row)
 
+# One contiguity result for each of the four packed physical sprite rows.
+type SpriteRowRuns is Data:
+  SpriteRowRuns{row28: Bool, row29: Bool, row30: Bool, row31: Bool}
+
+# A four-lane row is contiguous exactly when no occupied lane has a later
+# occupied lane with an empty lane between them.
+def contiguous_row4(+a: Bool, +b: Bool, +c: Bool, +d: Bool) -> Bool:
+  Bool.and(
+    Bool.not(Bool.and(Bool.and(a, Bool.not(b)), Bool.or(c, d))),
+    Bool.not(Bool.and(Bool.and(b, Bool.not(c)), d)))
+
+def sprite_row_run(window: G.Window4, +row: Nat) -> Bool:
+  G.Window4{a, b, c, d} = window
+  contiguous_row4(cell(a, row), cell(b, row), cell(c, row), cell(d, row))
+
+# Rows 28 through 31 are the high four physical bits of the packed sprite.
+def sprite_row_runs(+window: G.Window4) -> SpriteRowRuns:
+  SpriteRowRuns{sprite_row_run(window, 28n), sprite_row_run(window, 29n),
+                sprite_row_run(window, 30n), sprite_row_run(window, 31n)}
+
 def row_bits(columns: +List<U32>, +row: Nat) -> +List<Bool>:
   match columns:
     case Nil{}: Nil{}

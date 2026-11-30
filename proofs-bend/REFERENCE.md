@@ -41,6 +41,12 @@ reading its original bit at `r + shift`. The law includes zero
 shift and indices outside the column word, where the bit reader
 returns false.
 
+`shape_sprite_rows_contiguous` checks that every packed physical
+row of the canonical zero-shift sprite window contains at most one
+occupied horizontal run. It covers the four lanes in rows 28–31 and
+every piece and rotation. The predicate accepts an empty row and
+rejects an occupied pair that straddles an empty lane.
+
 ## The mathematical process
 
 The game is an alternating, labelled transition system. A pre-draw state

@@ -285,6 +285,12 @@ cover the capped-history premise.
     with stable filtering. This supplies the bit correspondence
     needed to lift piece geometry through a hard-drop shift.
 
+20. Check the horizontal rows of all canonical pieces and
+    rotations. Each packed row at indices 28–31 contains at most one
+    run of occupied cells, including the case of an empty row.
+    The law reads the actual zero-shift sprite window. The arbitrary
+    hard-drop shift and placement on the board are subsequent steps.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID
