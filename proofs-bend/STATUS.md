@@ -1094,6 +1094,35 @@ cover the capped-history premise.
     cut from five cells to four. The optional independent verdict
     reached the 10 CPU second limit.
 
+88. Verify that the first gap below a column's top run is enough to
+    decide an active aligned lane. The canonical catalog's packed
+    lane intervals are contiguous and have no occupied cells below
+    their declared bottoms. After a valid shift, a gap in the landed
+    interval rejects the actual lane fit. Below the interval, the
+    shared retained slice gives the same fit and landing-distance
+    comparison after erasure. This reuses the distance proof with a
+    variable cut. The next obligation is to derive the slice and gap
+    from the executable profile reader and lift this lane result to
+    the full board predicate.
+
+    All 80 ordinary checks and both standard negative controls passed.
+    A scratch proof of contiguity for a fabricated lane missing its
+    interior row was rejected. The optional independent verdict
+    requires Lean 4.34.0, which was unavailable for this check.
+
+    A native pilot bucketed 524,288 seeded draws by their minimum
+    column height at the 10×20, 85-hole key. Of 65,739 admitted
+    samples, 3,573 were excluded. Restricting exclusions to board
+    minimum column heights of 19, 18 and 17 retained 9, 225 and 873
+    exclusions, respectively (0.0137%, 0.3423% and 1.3280% of
+    all admitted samples). The existing estimate-to-bit threshold
+    is 0.508081%. For the height-17 subset the five-cell board
+    law bounds the exclusion decision to the upper eight rows. The
+    lower twelve rows have identical structural row factors across
+    profiles for a given prefix, so an exact upper-band count can
+    reuse their contribution. The pilot provides sampling evidence
+    and the subset's exact mass remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

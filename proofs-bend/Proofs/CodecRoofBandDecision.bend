@@ -129,19 +129,19 @@ def distance_cmp(+raw: U32, +shift: Nat, +column: U32, active: {U32.is_zero(raw)
     Equal.trans(Cmp, Nat.cmp(distance, shift), Nat.cmp(contact, height), reverse(Nat.cmp(height, contact)),
       cmp_distance_sub(base, shift, height, positive, fit), cmp_reverse(contact, height)))
 
-def compare_on_side(+raw: U32, +shift: Nat, +left: U32, +right: U32,
+def compare_on_side(+raw: U32, +shift: Nat, +left: U32, +right: U32, +retain: Nat,
   +active: {U32.is_zero(raw) == False{} : Bool}, +positive: {Nat.is_lt(0n, shift) == True{} : Bool},
   +fits: {Nat.is_le(shift, 28n+Game.bottom(raw)) == True{} : Bool},
-  upper: {U32.shrn(left, Laws.cut(Laws.landed(raw, shift))) == U32.shrn(right, Laws.cut(Laws.landed(raw, shift))) : U32},
-  cut: Either<&2, &2, {Laws.cut(Laws.landed(raw, shift)) == 0n : Nat},
-    {Nat.is_lt(Laws.cut(Laws.landed(raw, shift)), Laws.contact(raw, shift)) == True{} : Bool}>) ->
+  upper: {U32.shrn(left, retain) == U32.shrn(right, retain) : U32},
+  cut: Either<&2, &2, {retain == 0n : Nat},
+    {Nat.is_lt(retain, Laws.contact(raw, shift)) == True{} : Bool}>) ->
   {Nat.cmp(Game.distance(raw, U32.and(left, U32.not(Laws.landed(raw, shift)))), shift) ==
     Nat.cmp(Game.distance(raw, U32.and(right, U32.not(Laws.landed(raw, shift)))), shift) : Cmp}:
   match cut:
     case Inl{zero}:
       +sprite = Laws.landed(raw, shift)
       Equal.cong(U32, Cmp, col => Nat.cmp(Game.distance(raw, U32.and(col, U32.not(sprite))), shift), left, right,
-        slice_at(left, right, Laws.cut(sprite), 0n, zero, upper))
+        slice_at(left, right, retain, 0n, zero, upper))
     case Inr{above}:
       +sprite = Laws.landed(raw, shift)
       +a = U32.and(left, U32.not(sprite))
@@ -152,7 +152,7 @@ def compare_on_side(+raw: U32, +shift: Nat, +left: U32, +right: U32,
       +cb = Nat.cmp(Game.height(b), Laws.contact(raw, shift))
       Equal.trans(Cmp, da, reverse(ca), db, distance_cmp(raw, shift, a, active, positive, fits),
         Equal.trans(Cmp, reverse(ca), reverse(cb), db, Equal.cong(Cmp, Cmp, n => reverse(n), ca, cb,
-          SliceLaws.codec_roof_contact_above_cut(left, right, sprite, Laws.cut(sprite), Laws.contact(raw, shift), upper, above)),
+          SliceLaws.codec_roof_contact_above_cut(left, right, sprite, retain, Laws.contact(raw, shift), upper, above)),
           Equal.sym(Cmp, db, reverse(cb), distance_cmp(raw, shift, b, active, positive, fits))))
 
 def erased_cmp(+raw: U32, +shift: Nat, +left: U32, +right: U32,
@@ -163,7 +163,7 @@ def erased_cmp(+raw: U32, +shift: Nat, +left: U32, +right: U32,
   {Nat.cmp(Game.distance(raw, U32.and(left, U32.not(Laws.landed(raw, shift)))), shift) ==
     Nat.cmp(Game.distance(raw, U32.and(right, U32.not(Laws.landed(raw, shift)))), shift) : Cmp}:
   (_, split) = band
-  compare_on_side(raw, shift, left, right, active, positive, fits, upper, split)
+  compare_on_side(raw, shift, left, right, Laws.cut(Laws.landed(raw, shift)), active, positive, fits, upper, split)
 
 def Laws.codec_roof_five_cell_distance(left, right, raw, shift, positive, active, fits, height, upper):
   erased_cmp(raw, shift, left, right, active, positive, fits,

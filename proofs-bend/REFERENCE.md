@@ -415,8 +415,12 @@ The [board law](Proofs/CodecRoofBoardLaws.bend) preserves the actual
 exclusion decision on a playable-height board when each column keeps
 its height and the five bits immediately below that height, including
 the highest occupied bit. This covers every piece, rotation, origin,
-and the ceiling-gap check. The smaller alphabet that stores only a
-capped run still needs its own law.
+and the ceiling-gap check. The [first-gap laws](Proofs/CodecRoofRunLaws.bend)
+cover each canonical lane at a valid shift. A gap inside a landed lane
+forces both fit tests to fail. If the gap lies below the lane, the slice
+starting at the gap determines both fit and the distance comparison after
+erasure. The link from the executable capped-run reader to these premises
+and the whole-board transfer remain open.
 
 The [fixed-profile counter](Tetris/CodecRoofCount.bend) accepts a
 column profile and optional fixed-one and fixed-zero masks for each
@@ -433,6 +437,16 @@ coefficient generator, hole identity, and terminal selection. Run
 independent closed-form 10×20 count with a fixed-bit split. The
 global sum over excluded profile words and the native array
 correspondence remain open.
+
+A counting candidate for the 20-row, 85-hole key restricts the
+exclusion to boards whose ten column heights are all at least 17.
+The exclusion then depends on the top eight physical rows. The
+lower twelve rows use the same structural factors for a given
+prefix across all of those profiles. Their hole count is 120 minus
+their occupied cells. An upper-band count by holes and occupied-cell
+parity can reuse the lower factors in one convolution for each
+prefix. A seeded sample suggests this subset can clear the one-bit
+threshold. Its exact count and rank/select costs remain open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
