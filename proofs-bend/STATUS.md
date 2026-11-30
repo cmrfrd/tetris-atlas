@@ -480,6 +480,17 @@ cover the capped-history premise.
     A focused control detects a three-cell strip at the right
     edge and rejects that same condition for a four-cell I column.
 
+45. Preserve the isolated gapped cap through an actual successful
+    zero-clear drop. Accepted replay supplies horizontal fit and
+    the live successor ceiling. The successor gap and neighbor
+    bounds transfer to the sprite through the exact union. The
+    checked obstruction denies the sprite the top cell, and the
+    ceiling-column law proves equality of the whole cap mask.
+    The same obstruction accepts a separately proved sprite gap
+    for the later solid-cap case.
+    All 35 ordinary entries passed and both negative controls
+    were rejected.
+
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.
 The final `codec-height-count`, `codec-reachability` and

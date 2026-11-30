@@ -693,6 +693,26 @@ law successful_zero_clear_keeps_ceiling_column:
   for already_top: {Cells.cell(FloorBarrier.at(State.state_board(parent), index), 19n) == True{} : Bool}
   {FloorBarrier.at(State.state_board(next), index) == FloorBarrier.at(State.state_board(parent), index) : U32}
 
+# Guarantees: a live normalized parent has the exact successor column whenever an accepted zero-clear drop produces a top cell at row 19, a hole at row 16–18 in that column and no neighbor cells above that hole.
+# Why it matters: a gapped cap surrounded by short columns already existed with the same holes before the last drop.
+law successful_zero_clear_keeps_isolated_gapped_cap:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +index: Nat
+  for +offset: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, 0n} : Game.Outcome}
+  for within: {Nat.is_le(offset, 2n) == True{} : Bool}
+  for top: {Cells.cell(FloorBarrier.at(State.state_board(next), index), 19n) == True{} : Bool}
+  for left_bound: {Nat.is_le(Game.height(CapStrip.left_column(State.state_board(next), index)), 17n+offset) == True{} : Bool}
+  for right_bound: {Nat.is_le(Game.height(FloorBarrier.at(State.state_board(next), 1n+index)), 17n+offset) == True{} : Bool}
+  for gap: {Cells.cell(FloorBarrier.at(State.state_board(next), index), 16n+offset) == False{} : Bool}
+  {FloorBarrier.at(State.state_board(next), index) == FloorBarrier.at(State.state_board(parent), index) : U32}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.

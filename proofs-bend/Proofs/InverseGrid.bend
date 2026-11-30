@@ -198,6 +198,30 @@ def draw_current(+board: G.Board, +piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
       (same_board, current_same, removed) = effect
       current_same
 
+def drawn_placement_fits(+piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  same: DrawCurrent(piece, drawn),
+  accepted: {State.play_draw(drawn, rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(piece, rotation)))) == True{} : Bool}:
+  match drawn:
+    case None{}:
+      Empty.absurd({Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(piece, rotation)))) == True{} : Bool},
+        A.false_true(Equal.cong(G.Outcome, Bool, value => GameHistory.played(value),
+          G.Invalid{}, G.Played{next, lines}, accepted)))
+    case Some{G.Turn{board, remaining, +current}}:
+      %same : {Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(_, rotation)))) == True{} : Bool}
+      play_shape_fits(board, remaining, G.shape(current, rotation), column, next, lines, accepted)
+
+def successful_draw_fits(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +next: G.State, +lines: Nat,
+  accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(piece, rotation)))) == True{} : Bool}:
+  match parent:
+    case G.State{+board, +mask}:
+      +drawn = G.draw(G.State{board, mask}, piece)
+      drawn_placement_fits(piece, drawn, rotation, column, next, lines,
+        draw_current(board, piece, drawn, Bag.draw_effect(board, mask, piece)), accepted)
+
 def drawn_turn_clear_success(+board: G.Board, +piece: G.Piece, +drawn: Maybe<&2, G.Turn>,
   drawn_board: GameHistory.DrawBoard(board, drawn), same_piece: DrawCurrent(piece, drawn),
   +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,

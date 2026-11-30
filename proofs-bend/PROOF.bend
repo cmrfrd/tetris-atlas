@@ -367,6 +367,11 @@ def Laws.successful_zero_clear_keeps_ceiling_column(parent, piece, rotation, col
   CapPersistence.ceiling_column(parent, piece, rotation, column, next, index,
     live, normalized, accepted, already_top)
 
+def Laws.successful_zero_clear_keeps_isolated_gapped_cap(parent, piece, rotation, column, next,
+  index, offset, live, normalized, accepted, within, top, left_bound, right_bound, gap):
+  CapPersistence.isolated_gapped_column(parent, piece, rotation, column, next, index, offset,
+    live, normalized, accepted, within, top, left_bound, right_bound, gap)
+
 # 04. State validity and conservation
 
 def Laws.initial_board_valid():

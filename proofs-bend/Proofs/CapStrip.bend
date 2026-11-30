@@ -7,13 +7,21 @@ import ./FilterIndex.bend as FilterIndex
 import ./Predecessor.bend as Predecessor
 import ./SpriteRows.bend as SpriteRows
 import ./Horizontal.bend as Horizontal
+import ./ReturnTerminal.bend as BoolProof
+import ./FloorBarrier.bend as Columns
+import ./Policy.bend as Policy
+import ./Scan.bend as Scan
+import ./Support.bend as Support
 
 # A sprite at the ceiling would be isolated in a strip of at most three cells.
 # Outside the four-lane window, a neighbor is represented by a zero column.
-def isolated_ceiling_bit(+left: U32, +center: U32, +right: U32, +hole: Nat) -> Bool:
-  Bool.and(C.cell(center, 19n), Bool.and(Bool.not(C.cell(center, hole)),
+def strip_clear(left: U32, +center: U32, right: U32, +hole: Nat) -> Bool:
+  Bool.and(Bool.not(C.cell(center, hole)),
     Bool.and(U32.is_zero(U32.shrn(center, 20n)),
-      Bool.and(U32.is_zero(U32.shrn(left, 1n+hole)), U32.is_zero(U32.shrn(right, 1n+hole))))))
+      Bool.and(U32.is_zero(U32.shrn(left, 1n+hole)), U32.is_zero(U32.shrn(right, 1n+hole)))))
+
+def isolated_ceiling_bit(left: U32, +center: U32, right: U32, hole: Nat) -> Bool:
+  Bool.and(C.cell(center, 19n), strip_clear(left, center, right, hole))
 
 def first_column(columns: +List<U32>) -> U32:
   match columns:
@@ -88,10 +96,7 @@ def no_top_no_isolation(+left: U32, +center: U32, +right: U32, +hole: Nat,
   absent: {C.cell(center, 19n) == False{} : Bool}) ->
   {isolated_ceiling_bit(left, center, right, hole) == False{} : Bool}:
   %Equal.sym(Bool, C.cell(center, 19n), False{}, absent) :
-    {Bool.and(_, Bool.and(Bool.not(C.cell(center, hole)),
-      Bool.and(U32.is_zero(U32.shrn(center, 20n)),
-        Bool.and(U32.is_zero(U32.shrn(left, 1n+hole)), U32.is_zero(U32.shrn(right, 1n+hole)))))) ==
-      False{} : Bool}
+    {Bool.and(_, strip_clear(left, center, right, hole)) == False{} : Bool}
   {==}
 
 def Outside(+source: Nat) -> Data:
@@ -238,3 +243,173 @@ def landed_short_strips(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation,
     window_has_short_ceiling_strip(sprite), False{},
     embed(column, sprite, Horizontal.canonical_fit(piece, rotation, column, shift, fit)),
     canonical_short_strips(piece, rotation, shift))
+
+type Neighborhood is Data:
+  Neighborhood{left: U32, center: U32, right: U32}
+
+def around(+columns: +List<U32>, left: U32, index: Nat) -> Neighborhood:
+  match columns index:
+    case Nil{} 0n: Neighborhood{left, 0, 0}
+    case Nil{} 1n+i: Neighborhood{0, 0, 0}
+    case Con{center, tail} 0n: Neighborhood{left, center, first_column(tail)}
+    case Con{center, tail} 1n+i: around(tail, center, i)
+
+def isolated(+local: Neighborhood, hole: Nat) -> Bool:
+  Neighborhood{left, center, right} = local
+  isolated_ceiling_bit(left, center, right, hole)
+
+def at_index(+columns: +List<U32>, +left: U32, +index: Nat, +hole: Nat,
+  none: {columns_have_isolated_ceiling_bit(columns, left, hole) == False{} : Bool}) ->
+  {isolated(around(columns, left, index), hole) == False{} : Bool}:
+  match columns index:
+    case Nil{} 0n: {==}
+    case Nil{} 1n+i: {==}
+    case Con{+center, +tail} 0n:
+      BoolProof.or_left(isolated_ceiling_bit(left, center, first_column(tail), hole),
+        columns_have_isolated_ceiling_bit(tail, center, hole), none)
+    case Con{+center, +tail} 1n+i:
+      at_index(tail, center, i, hole,
+        BoolProof.or_right(isolated_ceiling_bit(left, center, first_column(tail), hole),
+          columns_have_isolated_ceiling_bit(tail, center, hole), none))
+
+def rows_at(+columns: +List<U32>, +offset: Nat,
+  within: {Nat.is_le(offset, 2n) == True{} : Bool},
+  none: {columns_have_short_ceiling_strip(columns) == False{} : Bool}) ->
+  {columns_have_isolated_ceiling_bit(columns, 0, 16n+offset) == False{} : Bool}:
+  match offset:
+    case 0n:
+      BoolProof.or_left(columns_have_isolated_ceiling_bit(columns, 0, 16n),
+        Bool.or(columns_have_isolated_ceiling_bit(columns, 0, 17n),
+          columns_have_isolated_ceiling_bit(columns, 0, 18n)), none)
+    case 1n:
+      +next = BoolProof.or_right(columns_have_isolated_ceiling_bit(columns, 0, 16n),
+        Bool.or(columns_have_isolated_ceiling_bit(columns, 0, 17n),
+          columns_have_isolated_ceiling_bit(columns, 0, 18n)), none)
+      BoolProof.or_left(columns_have_isolated_ceiling_bit(columns, 0, 17n),
+        columns_have_isolated_ceiling_bit(columns, 0, 18n), next)
+    case 2n:
+      +next = BoolProof.or_right(columns_have_isolated_ceiling_bit(columns, 0, 16n),
+        Bool.or(columns_have_isolated_ceiling_bit(columns, 0, 17n),
+          columns_have_isolated_ceiling_bit(columns, 0, 18n)), none)
+      BoolProof.or_right(columns_have_isolated_ceiling_bit(columns, 0, 17n),
+        columns_have_isolated_ceiling_bit(columns, 0, 18n), next)
+    case 3n+k:
+      Empty.absurd({columns_have_isolated_ceiling_bit(columns, 0, 19n+k) == False{} : Bool},
+        A.false_true(within))
+
+def landed_at(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation, +column: Nat,
+  +index: Nat, +offset: Nat,
+  fit: {Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(piece, rotation)))) == True{} : Bool},
+  within: {Nat.is_le(offset, 2n) == True{} : Bool}) ->
+  {isolated(around(C.columns(P.sprite(board, G.shape(piece, rotation), column)), 0, index), 16n+offset)
+    == False{} : Bool}:
+  +sprite = P.sprite(board, G.shape(piece, rotation), column)
+  at_index(C.columns(sprite), 0, index, 16n+offset,
+    rows_at(C.columns(sprite), offset, within, landed_short_strips(board, piece, rotation, column, fit)))
+
+def left_column(board: G.Board, index: Nat) -> U32:
+  match index:
+    case 0n: 0
+    case 1n+i: Columns.at(board, i)
+
+def board_around(+board: G.Board, +index: Nat) ->
+  {around(C.columns(board), 0, index) ==
+    Neighborhood{left_column(board, index), Columns.at(board, index), Columns.at(board, 1n+index)} : Neighborhood}:
+  match board index:
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 0n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 1n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 2n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 3n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 4n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 5n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 6n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 7n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 8n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 9n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 10n: {==}
+    case G.Board{a, b, c, d, e, f, g, h, i, j} 11n+k: {==}
+
+def above_height_if(+column: U32, +limit: Nat, zero: Bool,
+  flag: {U32.is_zero(U32.shrn(column, limit)) == zero : Bool},
+  bounded: {Nat.is_le(G.height(column), limit) == True{} : Bool}) ->
+  {U32.is_zero(U32.shrn(column, limit)) == True{} : Bool}:
+  match zero:
+    case True{}: flag
+    case False{}:
+      +shifted = U32.shrn(column, limit)
+      +row = U32.ctz(shifted)
+      +source = Nat.add(row, limit)
+      +below_source = A.le_trans(G.height(column), limit, source, bounded,
+        A.add_right(0n, row, limit, A.zero_le(row)))
+      +missing = Equal.trans(Bool, C.cell(shifted, row), C.cell(column, source), False{},
+        FilterIndex.shrn_cell_index(column, limit, row),
+        Support.column_bit_false(column, source, below_source))
+      Empty.absurd({U32.is_zero(shifted) == True{} : Bool},
+        A.false_true(Equal.trans(Bool, False{}, C.cell(shifted, row), True{},
+          Equal.sym(Bool, C.cell(shifted, row), False{}, missing), Scan.selected(shifted, flag))))
+
+def above_height_empty(+column: U32, +limit: Nat,
+  bounded: {Nat.is_le(G.height(column), limit) == True{} : Bool}) ->
+  {U32.is_zero(U32.shrn(column, limit)) == True{} : Bool}:
+  above_height_if(column, limit, U32.is_zero(U32.shrn(column, limit)), {==}, bounded)
+
+def clear_of_bounds(+left: U32, +center: U32, +right: U32, +hole: Nat,
+  gap: {C.cell(center, hole) == False{} : Bool},
+  center_bound: {Nat.is_le(G.height(center), 20n) == True{} : Bool},
+  left_bound: {Nat.is_le(G.height(left), 1n+hole) == True{} : Bool},
+  right_bound: {Nat.is_le(G.height(right), 1n+hole) == True{} : Bool}) ->
+  {strip_clear(left, center, right, hole) == True{} : Bool}:
+  +l = U32.is_zero(U32.shrn(left, 1n+hole))
+  +r = U32.is_zero(U32.shrn(right, 1n+hole))
+  +ceiling = U32.is_zero(U32.shrn(center, 20n))
+  +gap_clear = Equal.cong(Bool, Bool, Bool.not, C.cell(center, hole), False{}, gap)
+  Policy.and_intro(Bool.not(C.cell(center, hole)), Bool.and(ceiling, Bool.and(l, r)), gap_clear,
+    Policy.and_intro(ceiling, Bool.and(l, r), above_height_empty(center, 20n, center_bound),
+      Policy.and_intro(l, r, above_height_empty(left, 1n+hole, left_bound),
+        above_height_empty(right, 1n+hole, right_bound))))
+
+def and_true(+value: Bool) -> {Bool.and(value, True{}) == value : Bool}:
+  match value:
+    case False{}: {==}
+    case True{}: {==}
+
+def no_top_under_clear_strip(+left: U32, +center: U32, +right: U32, +hole: Nat,
+  clear: {strip_clear(left, center, right, hole) == True{} : Bool},
+  excluded: {isolated_ceiling_bit(left, center, right, hole) == False{} : Bool}) ->
+  {C.cell(center, 19n) == False{} : Bool}:
+  +top = C.cell(center, 19n)
+  +guard = strip_clear(left, center, right, hole)
+  Equal.trans(Bool, top, Bool.and(top, True{}), False{},
+    Equal.sym(Bool, Bool.and(top, True{}), top, and_true(top)),
+    Equal.trans(Bool, Bool.and(top, True{}), Bool.and(top, guard), False{},
+      Equal.cong(Bool, Bool, value => Bool.and(top, value), True{}, guard,
+        Equal.sym(Bool, guard, True{}, clear)), excluded))
+
+def bounded_landed_top_absent(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +index: Nat, +offset: Nat,
+  fit: {Nat.is_le(column, Nat.sub(10n, P.shape_width(G.shape(piece, rotation)))) == True{} : Bool},
+  within: {Nat.is_le(offset, 2n) == True{} : Bool},
+  gap: {C.cell(Columns.at(P.sprite(board, G.shape(piece, rotation), column), index), 16n+offset)
+    == False{} : Bool},
+  center_bound: {Nat.is_le(G.height(Columns.at(P.sprite(board, G.shape(piece, rotation), column), index)),
+    20n) == True{} : Bool},
+  left_bound: {Nat.is_le(G.height(left_column(P.sprite(board, G.shape(piece, rotation), column), index)),
+    17n+offset) == True{} : Bool},
+  right_bound: {Nat.is_le(G.height(Columns.at(P.sprite(board, G.shape(piece, rotation), column), 1n+index)),
+    17n+offset) == True{} : Bool}) ->
+  {C.cell(Columns.at(P.sprite(board, G.shape(piece, rotation), column), index), 19n) == False{} : Bool}:
+  +sprite = P.sprite(board, G.shape(piece, rotation), column)
+  +left = left_column(sprite, index)
+  +center = Columns.at(sprite, index)
+  +right = Columns.at(sprite, 1n+index)
+  +hole: Nat = 16n+offset
+  +excluded = Equal.trans(Bool, isolated_ceiling_bit(left, center, right, hole),
+    isolated(around(C.columns(sprite), 0, index), hole), False{},
+    Equal.cong(Neighborhood, Bool, local => isolated(local, hole),
+      Neighborhood{left, center, right}, around(C.columns(sprite), 0, index),
+      Equal.sym(Neighborhood, around(C.columns(sprite), 0, index), Neighborhood{left, center, right},
+        board_around(sprite, index))),
+    landed_at(board, piece, rotation, column, index, offset, fit, within))
+  no_top_under_clear_strip(left, center, right, hole,
+    clear_of_bounds(left, center, right, hole, gap, center_bound, left_bound, right_bound),
+    excluded)

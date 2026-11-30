@@ -62,6 +62,13 @@ preserves the entire selected column whenever the parent is already
 occupied there at row 19. It uses the actual landing support bound
 and the accepted successor's ceiling. Thus preserving the top cell
 of a cap is enough to preserve its precise hole mask.
+`successful_zero_clear_keeps_isolated_gapped_cap` supplies that
+fact for an actual zero-clear successor with row 19 occupied,
+a gap at row `y` in 16–18 and no occupied neighbor cells above
+`y`. Width fit follows from the successful outcome. The gapped
+column equals its exact parent column, including every other
+hole. The separate sprite-gap lemma handles cases where the
+successor is filled at `y` but the landed sprite is absent there.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero
