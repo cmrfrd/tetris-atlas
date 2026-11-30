@@ -596,7 +596,9 @@ bound for the actual starting cursor and radix. The [residual count
 bridge](Proofs/CodecResidualReadyLaws.bend) derives decoder premises
 from exact canonical numeric suffix counts against the residual
 automaton. Its leaf agreement follows from the shared native cursor.
-Native row-sweep count exactness and residual catalog correspondence
+The same module verifies the actual zero counts of rejected
+subtrees and exact canonical counts for the last four unread bits.
+Longer live row-sweep counts and residual catalog correspondence
 remain to be discharged.
 
 ### Shared zero-hole compiler

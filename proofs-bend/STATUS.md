@@ -782,6 +782,16 @@ cover the capped-history premise.
     correspondence premise. The optimized row count and equality
     between the residual and catalog languages remain open.
 
+73. Verify actual native counts at rejected prefixes and short
+    suffixes. Rejected prefixes return zero directly, including
+    every descendant. With at most four unread bits, the native
+    codec uses the residual recurrence directly. The checked
+    `2^n` bound ensures its result fits one canonical digit.
+    Longer live prefixes still use the row-sweep transfer. In paired
+    36-board runs, mean query times differed by at most 4 ms and
+    mean retired instructions by under 0.003%. Spaced-workload peak
+    RSS increased by 16 KiB and nearby-workload peak RSS held steady.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

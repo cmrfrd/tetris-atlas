@@ -14,8 +14,16 @@ def count_using(scalar: Bool, rules: Residual.Rules, remaining: Nat, state: Resi
       Sweep.count_with(~Digits.Number, ~Digits.add, ~Digits.scale, ~Digits.scale_weight, ~Digits.is_zero, ~Digits.from_nat,
         rules, remaining, state)
 
-def count(rules: Residual.Rules, +remaining: Nat, state: Residual.State) -> Digits.Number:
-  count_using(Nat.is_le(remaining, 47n), rules, remaining, state)
+def count_short(short: Bool, +rules: Residual.Rules, +remaining: Nat, +state: Residual.State) -> Digits.Number:
+  match short:
+    case True{}: Digits.single(Residual.mass(remaining, rules, state))
+    case False{}: count_using(Nat.is_le(remaining, 47n), rules, remaining, state)
+
+def count(+rules: Residual.Rules, +remaining: Nat, state: Residual.State) -> Digits.Number:
+  match state:
+    case Residual.Rejected{}: Digits.NumberZero{}
+    case Residual.Live{common, occupied, current, left, residue}:
+      count_short(Nat.is_le(remaining, 4n), rules, remaining, Residual.Live{common, occupied, current, left, residue})
 
 def mass(remaining: Nat, cursor: Sweep.Cursor) -> Digits.Number:
   Sweep.Cursor{rules, state} = cursor
