@@ -1669,6 +1669,29 @@ cover the capped-history premise.
      All 100 ordinary checks and both negative controls passed.
      Receipts are in `artifacts/codec/roof-prefix/`.
 
+104. Connect the upper row partition to the executable wide
+     correction. For a single row, exact canonical receipts
+     for the relaxed, empty, and full counts give an exact
+     canonical mixed-row count. Bend checks that the two
+     penalty counts add within the relaxed total, that the
+     native range guard accepts, and that wide subtraction
+     returns the reference mixed-class weight. The mutation
+     that omitted the full-row penalty failed the proof.
+
+     The production wrapper uses the same native radix. The
+     proof parameterizes it to reason about each limb without
+     expanding the large radix. The upstream histogram and
+     coefficient proofs must still establish that the native
+     receipts describe the intended weighted class at every
+     recursive restriction.
+
+     All 101 ordinary checks and both negative controls
+     passed. The native count fixtures passed, and exhaustive
+     dense rank/select across the 14-bit suffix retained
+     exactly 2,036 boards with zero failures. The independent
+     kernel verdict requires Lean 4.34.0, which is unavailable
+     here. Receipts are in `artifacts/codec/roof-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

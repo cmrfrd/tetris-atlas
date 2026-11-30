@@ -65,27 +65,30 @@ def subtract(order: Cmp, whole: Digits.Number, penalties: Digits.Number) -> Digi
 def lower(+whole: Digits.Number, +penalties: Digits.Number) -> Digits.Number:
   subtract(Digits.cmp(whole,penalties),whole,penalties)
 
-def exact_difference(order: Cmp, whole: Digits.Number, penalties: Digits.Number) -> Upper.Receipt:
+def exact_difference_at(base: Nat, order: Cmp, whole: Digits.Number, penalties: Digits.Number) -> Upper.Receipt:
   match order:
     case LT{}: Upper.Unsupported{}
-    case _: Upper.Exact{Digits.subtract(whole,penalties,0n)}
+    case _: Upper.Exact{Digits.subtract_at(base,whole,penalties,0n)}
 
-def remove_full(+whole: Digits.Number, empty: Digits.Number, removed_full: Upper.Receipt) -> Upper.Receipt:
+def remove_full_at(+base: Nat, +whole: Digits.Number, empty: Digits.Number, removed_full: Upper.Receipt) -> Upper.Receipt:
   match removed_full:
     case Upper.Exact{full}:
-      +count = Digits.add(empty,full)
-      exact_difference(Digits.cmp(whole,count),whole,count)
+      +count = Digits.add_at(base,empty,full)
+      exact_difference_at(base,Digits.cmp(whole,count),whole,count)
     case _: removed_full
 
-def remove_empty(whole: Digits.Number, removed_empty: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
+def remove_empty_at(base: Nat, whole: Digits.Number, removed_empty: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
   match removed_empty:
-    case Upper.Exact{loss}: remove_full(whole,loss,next(Unit{}))
+    case Upper.Exact{loss}: remove_full_at(base,whole,loss,next(Unit{}))
     case _: removed_empty
 
-def correct(whole: Upper.Receipt, empty: Unit -> Upper.Receipt, full: Unit -> Upper.Receipt) -> Upper.Receipt:
+def correct_at(base: Nat, whole: Upper.Receipt, empty: Unit -> Upper.Receipt, full: Unit -> Upper.Receipt) -> Upper.Receipt:
   match whole:
-    case Upper.Exact{base}: remove_empty(base,empty(Unit{}),full)
+    case Upper.Exact{amount}: remove_empty_at(base,amount,empty(Unit{}),full)
     case _: whole
+
+def correct(whole: Upper.Receipt, empty: Unit -> Upper.Receipt, full: Unit -> Upper.Receipt) -> Upper.Receipt:
+  correct_at(Digits.radix(),whole,empty,full)
 
 def depth_for(fixed_rows: Nat) -> Nat:
   match fixed_rows:

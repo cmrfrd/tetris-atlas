@@ -539,7 +539,11 @@ direct enumeration for up to 1,024 upper-byte assignments within the
 caller's allowance. It tries the merge table with row summaries for
 products up to 65,536. Larger products and merge deferrals use row
 correction. An incomplete masked pass propagates its result without
-returning a count.
+returning a count. The [native correction law](Proofs/CodecRoofCorrectionLaws.bend)
+gives the exact wide coefficient of the mixed-row class when the
+relaxed, empty, and full receipts count the same underlying domain.
+It proves the penalty fits the relaxed count and the returned digits
+fit the counter's representation.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
