@@ -2550,6 +2550,29 @@ cover the capped-history premise.
      closures. The comparison with the representative word count and the
      native arithmetic witnesses remain open.
 
+
+140. Prove equality of backward and forward counts for an exact label.
+     Share the forward enumeration across the raw, representative and
+     backward comparisons so all three use the same cap and placement
+     checks. Bend verifies that projecting a cursor to its geometry key
+     preserves each admitted byte's contribution when its hole and
+     parity labels are carried separately. Induction over the remaining
+     columns equates the backward score with the forward terminal sum.
+     The proof keeps the column mode abstract. Fully specializing the
+     production selector exposed a Bend staging error in the existing
+     recursion, which passes a runtime suffix through a compile-time
+     score parameter. Connecting the terminal sum to the production
+     histogram read remains open.
+
+     All three affected entries, the proof index and both standard
+     negative controls passed. The checker also rejected a flipped
+     parity mutation. The other 153 entries kept their prior import
+     closures. The new proof used 9.07 user and 0.64 system CPU seconds
+     with 1,368,293,376 bytes peak RSS in an isolated check. Dropping
+     the backing proof imports left unimplemented laws, so the imports
+     were retained. The native runtime source has no changes in this
+     step. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

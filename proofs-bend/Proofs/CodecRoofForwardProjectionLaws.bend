@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofForwardModel.bend as Model
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
@@ -34,8 +35,8 @@ law codec_roof_forward_representatives_exact:
   for +states: +List<Upper.Cursor>
   for +cap: Nat
   for +enough: {Nat.is_le(32n,largest) == True{} : Bool}
-  {project(1n+largest,Forward.forward(Forward.Physical{},stages(options,catalog),states,cap)) ==
-    Forward.forward(Forward.Representatives{1n+largest},stages(options,catalog),project(1n+largest,states),cap) : +List<Upper.Cursor>}
+  {project(1n+largest,Model.forward(Model.Physical{},stages(options,catalog),states,cap)) ==
+    Model.forward(Model.Representatives{1n+largest},stages(options,catalog),project(1n+largest,states),cap) : +List<Upper.Cursor>}
 
 # Guarantees: the direct raw histogram equals the forward terminal sum using the compiled placement representatives.
 # Why it matters: the remaining merge proof can work with the grouped geometry and its original hole and parity labels.
@@ -49,7 +50,7 @@ law codec_roof_representative_histogram_exact:
   for +enough: {Nat.is_le(32n,largest) == True{} : Bool}
   for +scope: {Nat.is_le(depth,31n) == True{} : Bool}
   Raw.Ready(query(depth,read,cap,catalog),
-    Forward.amount([],Forward.forward(Forward.Representatives{1n+largest},stages(options,catalog),[Upper.initial()],cap),
+    Forward.amount([],Model.forward(Model.Representatives{1n+largest},stages(options,catalog),[Upper.initial()],cap),
       query(depth,read,cap,catalog)),
     Raw.run(query(depth,read,cap,catalog),stages(options,catalog),Upper.head_options(stages(options,catalog)),
       Upper.initial(),Array.new(Nat,depth,0n)))
@@ -63,7 +64,7 @@ law codec_roof_prefix_representative_histogram:
   for +read: U32
   for +scope: {Nat.is_le(depth,31n) == True{} : Bool}
   Raw.Ready(query(depth,read,cap,Game.pieces()),
-    Forward.amount([],Forward.forward(Forward.Representatives{33n},prefix_stages(prefix),[Upper.initial()],cap),
+    Forward.amount([],Model.forward(Model.Representatives{33n},prefix_stages(prefix),[Upper.initial()],cap),
       query(depth,read,cap,Game.pieces())),
     Raw.run(query(depth,read,cap,Game.pieces()),prefix_stages(prefix),Upper.head_options(prefix_stages(prefix)),
       Upper.initial(),Array.new(Nat,depth,0n)))

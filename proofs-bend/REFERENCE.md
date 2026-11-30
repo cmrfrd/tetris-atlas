@@ -577,7 +577,11 @@ The terminal projection preserves the hole and parity address and the
 compiled right-wall decision. The prefix specialization uses the
 production ten-column masks, canonical piece catalog and 33 shifts.
 This supplies a reference histogram on the geometry used by the
-weighted merge.
+weighted merge. The [backward-to-forward laws](Proofs/CodecRoofForwardScoreLaws.bend)
+prove that the score summed over full cursors equals the forward terminal
+count for an exact hole/parity label. They preserve each original byte's
+contribution through the geometry projection, cap check, and modular
+parity update.
 The [small array laws](Proofs/CodecArrayAddressLaws.bend)
 verify the production depth calculation through 201 slots. A symbolic
 proof covers native mask-and-descent addressing through depth 31,
@@ -765,9 +769,12 @@ intermediate merge and terminal deposit. The
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
-hole/parity coefficient at that radix. Compare the seeded backward
-score with the representative word count and discharge the additive
-premises at the actual digit operations.
+hole/parity coefficient at that radix. The forward comparison keeps the
+column mode abstract. The production specialization still needs a
+score formulation that Bend accepts when the representative function is
+fully known. The exact-label comparison also needs to be connected to
+the masked histogram read. The additive premises at the actual digit
+operations remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

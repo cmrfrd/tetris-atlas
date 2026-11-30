@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofForwardModel.bend as Model
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
@@ -13,7 +14,7 @@ def and_false(flag: Bool) -> {Bool.and(flag,False{}) == False{} : Bool}:
     case True{}: {==}
 
 def over_cap_leaf(+query: Raw.Query,+cursor: Upper.Cursor,
-  over: {Nat.is_le(Laws.holes(cursor),Laws.cap(query)) == False{} : Bool}) ->
+  over: {Nat.is_le(Model.holes(cursor),Laws.cap(query)) == False{} : Bool}) ->
   {Raw.leaf(query,cursor) == 0n : Nat}:
   Raw.Query{+depth,+read,+cap,+border} = query
   Upper.Cursor{+tail,+runs,+common,+occupied,+holes,_} = cursor
@@ -41,8 +42,8 @@ def reject_extended(+holes: Nat,+extra: Nat,+cap: Nat,fit: Bool,
         A.le_trans(holes,Nat.add(holes,extra),cap,nondecreasing(holes,extra),seen))))
 
 def child_over(+cursor: Upper.Cursor,+byte: Upper.Byte,+cap: Nat,
-  over: {Nat.is_le(Laws.holes(cursor),cap) == False{} : Bool}) ->
-  {Nat.is_le(Laws.holes(Upper.join(cursor,byte)),cap) == False{} : Bool}:
+  over: {Nat.is_le(Model.holes(cursor),cap) == False{} : Bool}) ->
+  {Nat.is_le(Model.holes(Upper.join(cursor,byte)),cap) == False{} : Bool}:
   Upper.Cursor{Upper.Tail{_,_,_},_,_,_,+holes,_} = cursor
   Upper.Byte{_,+extra,_} = byte
   reject_extended(holes,extra,cap,Nat.is_le(Nat.add(holes,extra),cap),{==},over)
@@ -84,8 +85,8 @@ def amount_append(+schedule: +List<Upper.Stage>,+left: +List<Upper.Cursor>,+righ
         Equal.sym(Nat,Nat.add(Nat.add(head,a),b),Nat.add(head,Nat.add(a,b)),A.add_assoc(head,a,b)))
 
 def include_amount(blocked: Bool,fit: Bool,+suffix: +List<Upper.Stage>,+child: Upper.Cursor,+states: +List<Upper.Cursor>,+query: Raw.Query,
-  ready: {Nat.is_le(Laws.holes(child),Laws.cap(query)) == fit : Bool}) ->
-  {Laws.amount(suffix,Laws.include(Bool.or(blocked,Bool.not(fit)),child,states),query) ==
+  ready: {Nat.is_le(Model.holes(child),Laws.cap(query)) == fit : Bool}) ->
+  {Laws.amount(suffix,Model.include(Bool.or(blocked,Bool.not(fit)),child,states),query) ==
     Nat.add(Raw.branch(blocked,_ => Raw.recurrence(suffix,Upper.head_options(suffix),child,query)),
       Laws.amount(suffix,states,query)) : Nat}:
   match blocked fit:
@@ -103,18 +104,18 @@ def stage_shapes(stage: Upper.Stage) -> +List<Game.Shape>:
   shapes
 
 def extend_amount(+options: +List<Upper.Byte>,+stage: Upper.Stage,+suffix: +List<Upper.Stage>,+before: Upper.Cursor,+query: Raw.Query) ->
-  {Laws.amount(suffix,Laws.extend(Laws.Physical{},options,stage_shapes(stage),before,Laws.cap(query)),query) ==
+  {Laws.amount(suffix,Model.extend(Model.Physical{},options,stage_shapes(stage),before,Laws.cap(query)),query) ==
     Raw.recurrence(Con{stage,suffix},options,before,query) : Nat}:
   match options stage:
     case Nil{} Upper.Stage{_,_}: {==}
     case Con{+head,+tail} Upper.Stage{+bytes,+shapes}:
       +blocked = Frontier.possible(Upper.window(before,head),shapes)
       +child = Upper.join(before,head)
-      +rest = Laws.extend(Laws.Physical{},tail,shapes,before,Laws.cap(query))
+      +rest = Model.extend(Model.Physical{},tail,shapes,before,Laws.cap(query))
       +left = Raw.branch(blocked,_ => Raw.recurrence(suffix,Upper.head_options(suffix),child,query))
-      Equal.trans(Nat,Laws.amount(suffix,Laws.extend(Laws.Physical{},options,shapes,before,Laws.cap(query)),query),
+      Equal.trans(Nat,Laws.amount(suffix,Model.extend(Model.Physical{},options,shapes,before,Laws.cap(query)),query),
         Nat.add(left,Laws.amount(suffix,rest,query)),Raw.recurrence(Con{stage,suffix},options,before,query),
-        include_amount(blocked,Nat.is_le(Laws.holes(child),Laws.cap(query)),suffix,child,rest,query,{==}),
+        include_amount(blocked,Nat.is_le(Model.holes(child),Laws.cap(query)),suffix,child,rest,query,{==}),
         Equal.cong(Nat,Nat,n => Nat.add(left,n),Laws.amount(suffix,rest,query),Raw.recurrence(Con{stage,suffix},tail,before,query),
           extend_amount(tail,stage,suffix,before,query)))
 
@@ -122,8 +123,8 @@ def Laws.codec_roof_forward_step_count_exact(states,stage,suffix,query):
   match states stage:
     case Nil{} _: {==}
     case Con{+first,+rest} Upper.Stage{+bytes,+shapes}:
-      +children = Laws.extend(Laws.Physical{},bytes,shapes,first,Laws.cap(query))
-      +other = Laws.advance(Laws.Physical{},rest,stage,Laws.cap(query))
+      +children = Model.extend(Model.Physical{},bytes,shapes,first,Laws.cap(query))
+      +other = Model.advance(Model.Physical{},rest,stage,Laws.cap(query))
       +a = Laws.amount(suffix,children,query)
       +b = Laws.amount(suffix,other,query)
       +head = Raw.recurrence(Con{stage,suffix},bytes,first,query)
@@ -139,16 +140,16 @@ def Laws.codec_roof_forward_word_count_exact(schedule,states,query):
   match schedule:
     case Nil{}: {==}
     case Con{+stage,+suffix}:
-      +next = Laws.advance(Laws.Physical{},states,stage,Laws.cap(query))
+      +next = Model.advance(Model.Physical{},states,stage,Laws.cap(query))
       Equal.trans(Nat,Laws.amount(schedule,states,query),Laws.amount(suffix,next,query),
-        Laws.amount([],Laws.forward(Laws.Physical{},suffix,next,Laws.cap(query)),query),
+        Laws.amount([],Model.forward(Model.Physical{},suffix,next,Laws.cap(query)),query),
         Laws.codec_roof_forward_step_count_exact(states,stage,suffix,query),
         Laws.codec_roof_forward_word_count_exact(suffix,next,query))
 
 def Laws.codec_roof_forward_histogram_exact(schedule,query,scope):
   +start : +List<Upper.Cursor> = [Upper.initial()]
   +raw = Raw.recurrence(schedule,Upper.head_options(schedule),Upper.initial(),query)
-  +finished = Laws.amount([],Laws.forward(Laws.Physical{},schedule,start,Laws.cap(query)),query)
+  +finished = Laws.amount([],Model.forward(Model.Physical{},schedule,start,Laws.cap(query)),query)
   +exact = Equal.trans(Nat,raw,Laws.amount(schedule,start,query),finished,
     Equal.sym(Nat,Nat.add(raw,0n),raw,A.add_zero(raw)),
     Laws.codec_roof_forward_word_count_exact(schedule,start,query))
