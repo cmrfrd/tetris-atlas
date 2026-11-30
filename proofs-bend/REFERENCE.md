@@ -563,6 +563,12 @@ every read of the actual depth-first upper enumeration gains the
 sum of the accepted raw byte-word completions routed to its bin.
 The proof follows the initialized or prefilled histogram, preserves
 its depth, and adds one per accepted leaf across the whole schedule.
+The [forward count laws](Proofs/CodecRoofForwardCountLaws.bend)
+regroup the same completions by column. The count preserves the
+multiplicity of different words that reach the same cursor. Since
+upper hole charges only increase, it can discard every over-cap
+cursor as soon as that cursor is reached. The terminal sum of this
+forward recurrence equals the actual direct histogram at any bin.
 The [small array laws](Proofs/CodecArrayAddressLaws.bend)
 verify the production depth calculation through 201 slots. A symbolic
 proof covers native mask-and-descent addressing through depth 31,

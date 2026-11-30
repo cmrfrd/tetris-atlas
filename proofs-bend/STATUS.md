@@ -2334,6 +2334,22 @@ cover the capped-history premise.
      native merge scheduler still needs correspondence to the
      word recurrence.
 
+128. Count the same accepted words in forward column layers.
+     Each raw byte contributes one successor when its placement
+     gate allows it and its cumulative hole count fits. The proof
+     preserves the number of accepted continuations in one
+     forward step, then composes the steps through every stage.
+     An over-cap cursor contributes zero because each later
+     charge is nonnegative and the terminal gate requires the cap.
+     The resulting forward terminal sum equals the observed
+     bin of the actual raw histogram started from the initial
+     cursor. Different paths remain separate contributions.
+
+     The new entry, the proof index and both negative controls
+     passed in 2.28 user CPU seconds through the focused
+     `make test` run. Reversing the hole check failed the
+     forward step proof in scratch.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
