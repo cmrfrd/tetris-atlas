@@ -114,10 +114,10 @@ cargo test --workspace --no-fail-fast
 
 # Validate generated documentation, including intra-doc links.
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps
-
-# Run the full benchmark suite when warranted by the changes.
-cargo bench -p tetris-benches
 ```
+
+Run benchmarks appropriate to the affected workloads, including the full suite when warranted.
+See the [benchmark README](crates/tetris-benches/README.md) for listing, filtering, and running benchmarks.
 
 Validation must reflect the final changes being delivered; rerun affected checks after further
 edits or integration changes. Report passed, failed, and skipped checks, distinguishing existing
