@@ -60,11 +60,6 @@ def Laws.codec_roof_weighted_seed(C,mass,score,context,seed,plan,zero,unit):
     Observe.codec_roof_seed_observation_exact(~C,~Laws.measure(~C,~mass,~score),context,seed,plan),
     one_history(~C,~mass,~score,context,seed,zero,unit))
 
-def scale_zero(n: Nat) -> {Nat.mul(n,0n) == 0n : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n+k: scale_zero(k)
-
 def zero_gate(accept: Bool) -> {0n == Bool.pick(Nat,accept,0n,0n) : Nat}:
   match accept:
     case False{}: {==}
@@ -76,17 +71,17 @@ def picked_bin(accept: Bool,same_holes: Bool,odd: Bool,+even: Nat,+uneven: Nat) 
     Bool.pick(Nat,accept,Bool.pick(Nat,same_holes,Bool.pick(Nat,odd,uneven,even),0n),0n) : Nat}:
   match accept same_holes odd:
     case False{} _ _:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
-      scale_zero(uneven)
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
+      WeightedProof.scale_zero(uneven)
     case True{} False{} _:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
-      scale_zero(uneven)
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
+      WeightedProof.scale_zero(uneven)
     case True{} True{} False{}:
       %Equal.sym(Nat,Nat.mul(even,1n),even,Order.mul_one(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == even : Nat}
-      %Equal.sym(Nat,Nat.mul(uneven,0n),0n,scale_zero(uneven)) : {Nat.add(even,_) == even : Nat}
+      %Equal.sym(Nat,Nat.mul(uneven,0n),0n,WeightedProof.scale_zero(uneven)) : {Nat.add(even,_) == even : Nat}
       A.add_zero(even)
     case True{} True{} True{}:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,1n)) == uneven : Nat}
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,1n)) == uneven : Nat}
       Order.mul_one(uneven)
 
 def picked_digits(~mass: Digits.Number -> Nat,+accept: Bool,+same_holes: Bool,odd: Bool,+even: Digits.Number,+uneven: Digits.Number) ->

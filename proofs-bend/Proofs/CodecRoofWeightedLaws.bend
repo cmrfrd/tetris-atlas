@@ -19,16 +19,16 @@ def weight(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,
   ~observe: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,+context: C,bins: +List<Weights.Bin>) -> Nat:
   Fold.fold(~C,~bin_score(~C,~mass,~observe),context,bins)
 
+def prior_score(~C: Data,~observe: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,
+  +extra: Nat,+flip: Bool,+cap: Nat,+context: C,+holes: Nat,+odd: Bool) -> Nat:
+  +next = Nat.add(holes,extra)
+  Bool.pick(Nat,Nat.is_le(next,cap),observe(context,next,Bool.xor(flip,odd)),0n)
+
 def pullback(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,~observe: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,
   +context: C,+extra: Nat,+flip: Bool,+cap: Nat,bins: +List<Weights.Bin>) -> Nat:
-  match bins:
-    case Nil{}: 0n
-    case Con{Weights.Bin{holes,even,odd},tail}:
-      +next = Nat.add(holes,extra)
-      Nat.add(Bool.pick(Nat,Nat.is_le(next,cap),pair(~C,~mass,~observe,context,next,flip,even,odd),0n),
-        pullback(~C,~mass,~observe,context,extra,flip,cap,tail))
+  weight(~C,~mass,~prior_score(~C,~observe,extra,flip,cap),context,bins)
 
-# Guarantees: an arbitrary label-weighted sum after the actual shift equals its pullback on the original coefficients.
+# Guarantees: an arbitrary weighted sum after the actual shift equals the original bins weighted by the capped predecessor score.
 # Why it matters: a whole stage can use continuation counts as the weights.
 law codec_roof_shift_observation:
   for ~C: Data
@@ -41,6 +41,24 @@ law codec_roof_shift_observation:
   for +bins: +List<Weights.Bin>
   {weight(~C,~mass,~observe,context,Weights.shift(bins,extra,flip,cap)) ==
     pullback(~C,~mass,~observe,context,extra,flip,cap,bins) : Nat}
+
+def add_scores(~C: Data,
+  ~left: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,
+  ~right: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,
+  +context: C,+holes: Nat,+odd: Bool) -> Nat:
+  Nat.add(left(context,holes,odd),right(context,holes,odd))
+
+# Guarantees: scoring the source with the sum of two continuation scores adds their weighted counts exactly.
+# Why it matters: choices can be combined before the source layer is observed.
+law codec_roof_add_scores:
+  for ~C: Data
+  for ~mass: @+context: C -> Digits.Number -> Nat
+  for ~left: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat
+  for ~right: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat
+  for +context: C
+  for +bins: +List<Weights.Bin>
+  {weight(~C,~mass,~add_scores(~C,~left,~right),context,bins) ==
+    Nat.add(weight(~C,~mass,~left,context,bins),weight(~C,~mass,~right,context,bins)) : Nat}
 
 # Guarantees: a sparse weighted observation is additive under the actual merge when the digit operation is additive.
 # Why it matters: merging histories with equal geometry preserves any later continuation-weighted count.

@@ -2420,6 +2420,33 @@ cover the capped-history premise.
      and compose it with the representative recurrence. Production
      digit addition still needs its arithmetic witness.
 
+132. Express a byte's pullback as a score on the source bins.
+     The shift law now checks the same weighted fold on both sides.
+     Before the byte, the score reads the destination at the increased
+     hole count and shifted parity, with a zero above the cap. The
+     score-addition law proves that adding two continuation scores
+     adds their weighted totals. The next step is to fold those
+     scores over the admitted bytes of an intermediate scan.
+     Deliberately reversing the parity mapping and doubling the first
+     score each caused its corresponding proof to fail. All 143
+     entries passed across the split suite, along with the proof index
+     and both negative controls. The unchanged aggregate example
+     reached the 10-CPU-second limit with concurrent JIT disabled
+     and passed with the default JIT setting at the same limit.
+
+     A native performance pass tested delaying the parity swap until
+     a bin passed the cap. In paired A/B/B/A runs, the baseline and
+     candidate returned identical default, six-column and five-column
+     reports. The six-column prefix took 1.50–1.51 user CPU seconds
+     on baseline and 1.49–1.51 on the candidate, with about 262 MiB
+     peak RSS for both. The five-column prefix took 3.20–3.23
+     seconds on baseline and 3.19–3.20 on the candidate, with about
+     50 MiB on both. Retired instructions changed by less than 0.1%
+     on each workload. The full-root baseline reached the fixed
+     25-CPU-second benchmark budget before producing a report.
+     The candidate was dropped. Raw measurements are under the
+     directory named by `../artifacts/codec/roof-prefix/current-shift-guard-bench.txt`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
