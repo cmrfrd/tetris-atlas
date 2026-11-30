@@ -81,17 +81,25 @@ type Tail is Data:
 type Cursor is Data:
   Cursor{tail: Tail, runs: Frontier.RunState, common: U32, occupied: U32, holes: Nat, cells: Nat}
 
-def window(cursor: Cursor, byte: Byte) -> Game.Window4:
-  Cursor{Tail{a,b,c}, _, _, _, _, _} = cursor
+def physical(byte: Byte) -> U32:
   Byte{bits, _, _} = byte
-  Game.Window4{a,b,c,U32.shln(bits, 12n)}
+  U32.shln(bits, 12n)
 
-def join(cursor: Cursor, byte: Byte) -> Cursor:
+def with_window(cursor: Cursor, column: U32) -> Game.Window4:
+  Cursor{Tail{a,b,c}, _, _, _, _, _} = cursor
+  Game.Window4{a,b,c,column}
+
+def window(cursor: Cursor, byte: Byte) -> Game.Window4:
+  with_window(cursor, physical(byte))
+
+def with_column(cursor: Cursor, representative: U32, byte: Byte) -> Cursor:
   Cursor{Tail{_,b,c}, runs, common, occupied, holes, cells} = cursor
   Byte{+bits, more_holes, more_cells} = byte
-  +column = U32.shln(bits, 12n)
-  Cursor{Tail{b,c,column}, Frontier.mark(runs, Cells.cell(column, 19n)), U32.and(common, bits), U32.or(occupied, bits),
+  Cursor{Tail{b,c,representative}, Frontier.mark(runs, Cells.cell(U32.shln(bits, 12n), 19n)), U32.and(common, bits), U32.or(occupied, bits),
     Nat.add(holes, more_holes), Nat.mod(Nat.add(cells, more_cells), 2n)}
+
+def join(cursor: Cursor, +byte: Byte) -> Cursor:
+  with_column(cursor, physical(byte), byte)
 
 def at_wall(tail: Tail, border: Frontier.Border) -> Bool:
   Tail{a,b,c} = tail
@@ -109,12 +117,17 @@ def add_if(ok: Bool, +slot: U32, counts: Array<Nat>) -> Array<Nat>:
     case False{}: counts
     case True{}: revise(slot, Array.get(Nat, counts, slot))
 
-def complete(cursor: Cursor, cap: Nat, border: Frontier.Border, counts: Array<Nat>) -> Array<Nat>:
-  Cursor{tail, runs, common, occupied, +holes, cells} = cursor
+def terminal(cursor: Cursor, cap: Nat, border: Frontier.Border) -> Bool:
+  Cursor{tail, runs, common, occupied, holes, _} = cursor
   +rows = Bool.and(U32.is_zero(common), U32.is_eq(occupied, 255))
-  +accept = Bool.and(rows, Bool.and(Nat.is_le(holes, cap),
-    Bool.and(Frontier.separated(runs), Bool.not(at_wall(tail, border)))))
-  add_if(accept, U32.from_nat(bucket(holes, cells)), counts)
+  Bool.and(rows, Bool.and(Nat.is_le(holes, cap), Bool.and(Frontier.separated(runs), Bool.not(at_wall(tail, border)))))
+
+def bucket_of(cursor: Cursor) -> U32:
+  Cursor{_, _, _, _, holes, cells} = cursor
+  U32.from_nat(bucket(holes, cells))
+
+def complete(+cursor: Cursor, cap: Nat, border: Frontier.Border, counts: Array<Nat>) -> Array<Nat>:
+  add_if(terminal(cursor, cap, border), bucket_of(cursor), counts)
 
 type Stage is Data:
   Stage{options: +List<Byte>, shapes: +List<Game.Shape>}
@@ -157,12 +170,17 @@ def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) 
       (counts, amount) = at
       terms(k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(amount, slot, more))
 
+def spectrum_slots(cap: Nat) -> Nat:
+  Nat.mul(2n, 1n+Nat.min(70n, cap))
+
+def initial() -> Cursor:
+  Cursor{Tail{0,0,0}, Frontier.Leading{}, 255, 0, 0n, 0n}
+
 def frontier_spectrum(schedule: +List<+List<Byte>>, +cap: Nat, plan: Frontier.Plan) -> +List<Band.Upper>:
   Frontier.Plan{layers, border} = plan
   +steps = stages(schedule, layers)
-  +bound = Nat.mul(2n, 1n+Nat.min(70n, cap))
-  +initial : Cursor = Cursor{Tail{0,0,0}, Frontier.Leading{}, 255, 0, 0n, 0n}
-  counts = count_words(steps, head_options(steps), initial, cap, border, Array.new(Nat, Packed.slot_depth(bound), 0n))
+  +bound = spectrum_slots(cap)
+  counts = count_words(steps, head_options(steps), initial(), cap, border, Array.new(Nat, Packed.slot_depth(bound), 0n))
   terms(Nat.sub(bound, 1n), 0n, Array.get(Nat, counts, 0), [])
 
 def spectrum(schedule: +List<+List<Byte>>, cap: Nat) -> +List<Band.Upper>:

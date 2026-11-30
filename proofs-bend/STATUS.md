@@ -1228,6 +1228,44 @@ cover the capped-history premise.
     origin-9 wall check failed the rolling proof. The independent
     verdict reached the 10 CPU second limit.
 
+92. Count rolling upper cursors in two bounded hash tables,
+    adding the multiplicities of paths arriving at the same
+    complete state. Table slots are capped at three-quarters
+    occupancy and 128 probes per insertion. A separate allowance
+    charges outgoing byte transitions. Exhaustion returns
+    `Deferred`. Geometry representatives keep the exact column
+    height and upper five bits, while row coverage, holes and
+    parity still observe each original byte.
+
+    Bend checks that a successful state comparison gives full
+    cursor equality, that every selected representative meets
+    the existing roof equivalence premises, and that weight
+    addition preserves counts for all continuations of a cursor.
+    Native fixtures exercise an actual merge of two different
+    bytes, a forced hash collision, both resource cutoffs, and
+    the previous eight- and nine-column prefix counts. A mutant
+    omitting cell parity from equality failed the cursor law.
+
+    On the seven-column prefix, both raw and normalized hashes
+    returned 34,920,648,410,017,019. Normalization reduced the
+    largest table from 44,032 to 13,184 states and transitions
+    from 10,625,527 to 3,202,807. CPU time was 18.67 s raw and
+    5.88 s normalized, with roughly 33.4 MiB peak footprint
+    for either. The earlier streamed reference used 17.21 s
+    and 1.23 MiB. The six-column prefix deferred after
+    1,946,776 transitions and 765,064 states at depth 20.
+    The empty prefix deferred after 159,733 transitions and
+    92,684 states at depth 17. Raising the probe allowance to 512
+    in a scratch run still deferred both cases at the load limits
+    of 786,432 and 98,304 states. A separate scratch grouping of
+    equal geometry choices kept the seven-column result and state
+    count and reduced CPU time to 4.41 s. It left layer width
+    unchanged. The count for broad prefixes, complete array
+    correspondence, and bit-width savings remain open. All 88
+    ordinary checks, both negative controls and the native probes
+    passed. The optional verdict could not start without Lean
+    4.34.0.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

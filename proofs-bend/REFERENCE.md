@@ -467,8 +467,18 @@ upper Cartesian product exceeds its leaf allowance. The upper
 [partition law](Proofs/CodecRoofUpperLaws.bend) checks that visiting
 sequential groups preserves the native accumulator. A direct
 full-board enumeration confirms the supplied nine-column fixture.
-A compact aggregate for wide prefixes, the complete array and
-prefix correspondence, and filtered rank/select remain open.
+The [merge counter](Tetris/CodecRoofMerge.bend) uses two bounded
+layers. Each entry carries the multiplicity of an exact cursor.
+As it advances, it keeps the original byte for row statistics and
+stores only a checked geometry representative in the trailing
+window. Equal cursors add their weights. A hash match alone has
+no effect. The [merge laws](Proofs/CodecRoofMergeLaws.bend) pin
+cursor equality, the representative's upper slice and height,
+and weighted addition. The table and transition limits return
+`Deferred`. `make codec-roof-count` compares native merges with
+the direct fixtures and forces both resource cutoffs. The
+empty-prefix count, complete native array and prefix
+correspondence, and filtered rank/select remain open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
