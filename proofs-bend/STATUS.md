@@ -2350,6 +2350,33 @@ cover the capped-history premise.
      `make test` run. Reversing the hole check failed the
      forward step proof in scratch.
 
+129. Transfer the forward count through the compiled representatives.
+     The proof uses a reusable witness for each actual compiled
+     interior check. Mapping a raw forward layer yields exactly
+     the next representative layer, with its byte order and
+     multiplicity. A representative changes geometry while
+     preserving the hole and parity address and the decision
+     made by the terminal check. The direct native histogram
+     therefore agrees with the representative forward terminal
+     sum at every observed address. The prefix specialization
+     checks the production masks, piece catalog and 33 shifts.
+     Replacing a representative by the physical column in the
+     mapped recurrence failed the transition proof in scratch.
+
+     All 140 entries, the proof index and both negative controls
+     passed. The roof-board and roof-top checks reached the CPU
+     cap in the suite and passed on isolated retry with the same
+     limits. The final focused suite, including the prefix
+     specialization, used 7.27 user CPU seconds.
+
+     The next dependency is to carry these multiplicities
+     through the weighted hash layers and terminal deposits.
+     Scratch checks in `../artifacts/codec/roof-prefix/` show
+     that arbitrary per-label weighted sums can be pulled back
+     through the actual shift and added through the sparse merge
+     under the existing arithmetic premise. The directory is
+     recorded in `current-roof-observation-shift.txt`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

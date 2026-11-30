@@ -103,16 +103,16 @@ def stage_shapes(stage: Upper.Stage) -> +List<Game.Shape>:
   shapes
 
 def extend_amount(+options: +List<Upper.Byte>,+stage: Upper.Stage,+suffix: +List<Upper.Stage>,+before: Upper.Cursor,+query: Raw.Query) ->
-  {Laws.amount(suffix,Laws.extend(options,stage_shapes(stage),before,Laws.cap(query)),query) ==
+  {Laws.amount(suffix,Laws.extend(Laws.Physical{},options,stage_shapes(stage),before,Laws.cap(query)),query) ==
     Raw.recurrence(Con{stage,suffix},options,before,query) : Nat}:
   match options stage:
     case Nil{} Upper.Stage{_,_}: {==}
     case Con{+head,+tail} Upper.Stage{+bytes,+shapes}:
       +blocked = Frontier.possible(Upper.window(before,head),shapes)
       +child = Upper.join(before,head)
-      +rest = Laws.extend(tail,shapes,before,Laws.cap(query))
+      +rest = Laws.extend(Laws.Physical{},tail,shapes,before,Laws.cap(query))
       +left = Raw.branch(blocked,_ => Raw.recurrence(suffix,Upper.head_options(suffix),child,query))
-      Equal.trans(Nat,Laws.amount(suffix,Laws.extend(options,shapes,before,Laws.cap(query)),query),
+      Equal.trans(Nat,Laws.amount(suffix,Laws.extend(Laws.Physical{},options,shapes,before,Laws.cap(query)),query),
         Nat.add(left,Laws.amount(suffix,rest,query)),Raw.recurrence(Con{stage,suffix},options,before,query),
         include_amount(blocked,Nat.is_le(Laws.holes(child),Laws.cap(query)),suffix,child,rest,query,{==}),
         Equal.cong(Nat,Nat,n => Nat.add(left,n),Laws.amount(suffix,rest,query),Raw.recurrence(Con{stage,suffix},tail,before,query),
@@ -122,8 +122,8 @@ def Laws.codec_roof_forward_step_count_exact(states,stage,suffix,query):
   match states stage:
     case Nil{} _: {==}
     case Con{+first,+rest} Upper.Stage{+bytes,+shapes}:
-      +children = Laws.extend(bytes,shapes,first,Laws.cap(query))
-      +other = Laws.advance(rest,stage,Laws.cap(query))
+      +children = Laws.extend(Laws.Physical{},bytes,shapes,first,Laws.cap(query))
+      +other = Laws.advance(Laws.Physical{},rest,stage,Laws.cap(query))
       +a = Laws.amount(suffix,children,query)
       +b = Laws.amount(suffix,other,query)
       +head = Raw.recurrence(Con{stage,suffix},bytes,first,query)
@@ -139,16 +139,16 @@ def Laws.codec_roof_forward_word_count_exact(schedule,states,query):
   match schedule:
     case Nil{}: {==}
     case Con{+stage,+suffix}:
-      +next = Laws.advance(states,stage,Laws.cap(query))
+      +next = Laws.advance(Laws.Physical{},states,stage,Laws.cap(query))
       Equal.trans(Nat,Laws.amount(schedule,states,query),Laws.amount(suffix,next,query),
-        Laws.amount([],Laws.forward(suffix,next,Laws.cap(query)),query),
+        Laws.amount([],Laws.forward(Laws.Physical{},suffix,next,Laws.cap(query)),query),
         Laws.codec_roof_forward_step_count_exact(states,stage,suffix,query),
         Laws.codec_roof_forward_word_count_exact(suffix,next,query))
 
 def Laws.codec_roof_forward_histogram_exact(schedule,query,scope):
   +start : +List<Upper.Cursor> = [Upper.initial()]
   +raw = Raw.recurrence(schedule,Upper.head_options(schedule),Upper.initial(),query)
-  +finished = Laws.amount([],Laws.forward(schedule,start,Laws.cap(query)),query)
+  +finished = Laws.amount([],Laws.forward(Laws.Physical{},schedule,start,Laws.cap(query)),query)
   +exact = Equal.trans(Nat,raw,Laws.amount(schedule,start,query),finished,
     Equal.sym(Nat,Nat.add(raw,0n),raw,A.add_zero(raw)),
     Laws.codec_roof_forward_word_count_exact(schedule,start,query))

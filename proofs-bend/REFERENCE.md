@@ -569,6 +569,15 @@ multiplicity of different words that reach the same cursor. Since
 upper hole charges only increase, it can discard every over-cap
 cursor as soon as that cursor is reached. The terminal sum of this
 forward recurrence equals the actual direct histogram at any bin.
+The [forward projection laws](Proofs/CodecRoofForwardProjectionLaws.bend)
+prove the equality for the compiled sequence of raw and representative
+checks. Each stage of the representative recurrence returns the mapped
+raw cursor list in the same order and with the same multiplicity.
+The terminal projection preserves the hole and parity address and the
+compiled right-wall decision. The prefix specialization uses the
+production ten-column masks, canonical piece catalog and 33 shifts.
+This supplies a reference histogram on the geometry used by the
+weighted merge.
 The [small array laws](Proofs/CodecArrayAddressLaws.bend)
 verify the production depth calculation through 201 slots. A symbolic
 proof covers native mask-and-descent addressing through depth 31,
@@ -706,8 +715,10 @@ hole/parity label. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
-hole/parity coefficient at that radix. Composition through the
-native addition wrapper and through the scheduler's semantic recurrence remains open.
+hole/parity coefficient at that radix. The open scheduler obligation
+is to identify the weighted native layers with the representative
+forward counts. The native addition wrapper still needs an exact
+arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
