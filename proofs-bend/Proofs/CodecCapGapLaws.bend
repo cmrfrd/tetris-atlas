@@ -287,3 +287,21 @@ law codec_cap_gap_height_prefix_bit_split_exact:
   {Gap.height_prefix_weight(1n+remaining, bound, ordinary_columns, cap_choices, odd, need_empty) ==
     Nat.add(Gap.height_prefix_weight(remaining, bound, ordinary_columns, cap_choices, odd, need_empty),
       Gap.open_column_positive_height_weight(remaining, bound, ordinary_columns, cap_choices, odd, need_empty)) : Nat}
+
+# 48. Fixed-highest-hole cap-column prefixes
+
+# Guarantees: after fixing the highest hole and forced upper cells, the lower suffix has one completion per remaining hole location, or one completion if that hole was already seen.
+# Why it matters: the cap shape branch can be counted with the existing one-hole and no-hole suffix states.
+law codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact:
+  for +remaining_lower_rows: Nat
+  for +lower_hole_found: Bool
+  {Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, lower_hole_found) ==
+    Bool.pick(Nat, lower_hole_found, 1n, remaining_lower_rows) : Nat}
+
+# Guarantees: the next lower bit partitions the one-hole suffix into its zero branch and filled branch.
+# Why it matters: a candidate cursor can update the fixed-highest-hole suffix count after each lower bit.
+law codec_cap_gap_fixed_highest_hole_lower_prefix_split_exact:
+  for +remaining_lower_rows: Nat
+  {Gap.fixed_highest_hole_lower_suffix_count(1n+remaining_lower_rows, False{}) ==
+    Nat.add(Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, True{}),
+      Gap.fixed_highest_hole_lower_suffix_count(remaining_lower_rows, False{})) : Nat}

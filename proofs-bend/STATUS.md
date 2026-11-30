@@ -389,6 +389,14 @@ cover the capped-history premise.
     that row forces zero cleared lines. Independent review confirmed
     the live normalized parent and exact accepted replay premises.
 
+34. Count the lower suffix for a candidate cap whose highest hole
+    is fixed. The checked formula gives one completion when the
+    second hole is already fixed and one per unread row otherwise.
+    The zero and one next-bit branches partition the remaining count.
+    The native oracle enumerates all splits of a six-bit lower word,
+    including prefixes with too many holes. All candidate bucket
+    totals are unchanged.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

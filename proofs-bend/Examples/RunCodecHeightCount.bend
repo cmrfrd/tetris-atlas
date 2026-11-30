@@ -213,6 +213,60 @@ def open_through_bounds(+bound: Nat) -> Bool:
     case 1n+remaining:
       Bool.and(open_through_gaps(bound, 2n), open_through_bounds(remaining))
 
+# Independent oracle: count zeros in concrete 0/1 prefix and suffix masks,
+# then accept exactly the completions with one lower zero in total.
+def lower_zero_count(+bits: Nat, +code: Nat) -> Nat:
+  match bits:
+    case 0n: 0n
+    case 1n+remaining:
+      +zero = Bool.pick(Nat, Nat.is_eq(Nat.mod(code, 2n), 0n), 1n, 0n)
+      Nat.add(zero, lower_zero_count(remaining, Nat.div(code, 2n)))
+
+def enumerate_lower_completions(+codes: Nat, +suffix_bits: Nat, +prefix_zeros: Nat,
+  +already_found: Bool) -> Nat:
+  match codes:
+    case 0n: 0n
+    case 1n+remaining:
+      +before_suffix = Nat.add(prefix_zeros, Bool.pick(Nat, already_found, 1n, 0n))
+      +all_zeros = Nat.add(before_suffix, lower_zero_count(suffix_bits, remaining))
+      Nat.add(enumerate_lower_completions(remaining, suffix_bits, prefix_zeros, already_found),
+        Bool.pick(Nat, Nat.is_eq(all_zeros, 1n), 1n, 0n))
+
+def expected_lower_completions(+suffix_bits: Nat, +prefix_zeros: Nat, already_found: Bool) -> Nat:
+  match prefix_zeros already_found:
+    case 0n False{}: Gap.fixed_highest_hole_lower_suffix_count(suffix_bits, False{})
+    case 1n False{}: Gap.fixed_highest_hole_lower_suffix_count(suffix_bits, True{})
+    case _ False{}: 0n
+    case 0n True{}: Gap.fixed_highest_hole_lower_suffix_count(suffix_bits, True{})
+    case _ True{}: 0n
+
+def lower_prefix_matches(+prefix_bits: Nat, +prefix_code: Nat, +remaining_bits: Nat,
+  +already_found: Bool) -> Bool:
+  +prefix_zeros = lower_zero_count(prefix_bits, prefix_code)
+  Nat.is_eq(enumerate_lower_completions(Nat.pow(2n, remaining_bits), remaining_bits,
+      prefix_zeros, already_found),
+    expected_lower_completions(remaining_bits, prefix_zeros, already_found))
+
+def lower_prefix_codes_match(+codes: Nat, +prefix_bits: Nat, +remaining_bits: Nat,
+  +already_found: Bool) -> Bool:
+  match codes:
+    case 0n: True{}
+    case 1n+remaining:
+      Bool.and(lower_prefix_matches(prefix_bits, remaining, remaining_bits, already_found),
+        lower_prefix_codes_match(remaining, prefix_bits, remaining_bits, already_found))
+
+def lower_prefix_states_match(+prefix_bits: Nat, +remaining_bits: Nat) -> Bool:
+  +codes = Nat.pow(2n, prefix_bits)
+  Bool.and(lower_prefix_codes_match(codes, prefix_bits, remaining_bits, False{}),
+    lower_prefix_codes_match(codes, prefix_bits, remaining_bits, True{}))
+
+def fixed_gap_prefix_oracle(+prefix_bits: Nat, +remaining_bits: Nat) -> Bool:
+  match prefix_bits:
+    case 0n: lower_prefix_states_match(0n, remaining_bits)
+    case 1n+remaining:
+      Bool.and(lower_prefix_states_match(1n+remaining, remaining_bits),
+        fixed_gap_prefix_oracle(remaining, 1n+remaining_bits))
+
 # Decimal ground values are written once here. Large outputs use bounded
 # literals and Nat operations because Bend source Nat literals are U32-sized.
 def expected_lower(+highest_hole: Nat) -> Nat:
@@ -263,7 +317,7 @@ def show_bucket(+height: Nat) -> IO(Unit):
 
 def finish(check: Bool) -> IO(Unit):
   match check:
-    case True{}: IO.print(String.concat(["height, role-option and open-column expansions agree; 10x20 total=", Nat.show(expected_total())]))
+    case True{}: IO.print(String.concat(["height, role-option, open-column and fixed-gap prefix expansions agree; 10x20 total=", Nat.show(expected_total())]))
     case False{}: IO.die(Unit, 1, "Height-count differential failed")
 
 def main() -> IO(Unit):
@@ -273,4 +327,5 @@ def main() -> IO(Unit):
     show_bucket(18n)
     finish(Bool.and(small_oracle(4n), Bool.and(options_through_bounds(2n),
       Bool.and(open_through_bounds(2n), Bool.and(edge_cases(),
-        Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root())))))))
+        Bool.and(fixed_gap_prefix_oracle(6n, 0n),
+          Bool.and(lower_roots(), Bool.and(bucket_roots(), total_root()))))))))

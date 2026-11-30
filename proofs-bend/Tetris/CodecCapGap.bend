@@ -46,6 +46,14 @@ def suffix_count(upper: Nat, lower: Nat, holes: Holes, seen: Bool) -> Nat:
     case TwoLeft{} False{}: gap_pairs(upper, lower)
     case TwoLeft{} True{}: pair_count(Nat.add(upper, lower))
 
+# After the forced filled rows above y and the fixed hole at y, the y lower
+# rows must contain exactly one more zero. `lower_hole_found` records whether
+# that lower zero has already appeared in the scanned prefix.
+def fixed_highest_hole_lower_suffix_count(+remaining_lower_rows: Nat, lower_hole_found: Bool) -> Nat:
+  match lower_hole_found:
+    case False{}: suffix_count(0n, remaining_lower_rows, OneLeft{}, True{})
+    case True{}: suffix_count(0n, remaining_lower_rows, NoneLeft{}, True{})
+
 type Roles is Data:
   NeedBoth{}
   NeedSolid{adjacent: Bool}

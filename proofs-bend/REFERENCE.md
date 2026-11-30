@@ -415,6 +415,16 @@ arithmetic test and its checked agreement with the structural parity.
 The native oracle checks smaller height caps against direct option
 enumeration.
 
+A candidate gapped cap with its upper cells and highest hole fixed
+requires exactly one more zero among its lower rows. The checked
+`codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact`
+reuses the existing zero-hole and one-hole suffix states. A
+second hole already in the prefix leaves one completion. Otherwise
+the suffix count is its unread length. The corresponding
+`codec_cap_gap_fixed_highest_hole_lower_prefix_split_exact`
+partitions this count at its next bit. The native oracle enumerates
+every split of a six-bit lower word.
+
 ### Shared zero-hole compiler
 
 `CodecHoleFree.build(columns, rows)` constructs a reusable counted root

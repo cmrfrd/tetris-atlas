@@ -662,6 +662,14 @@ def Laws.codec_cap_gap_height_prefix_bit_split_exact(remaining, bound, bounded_h
         open_column_positive_height_weight_exact(remaining, bound, ordinary_columns,
           cap_choices, odd, need_empty))))
 
+def Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(remaining_lower_rows, lower_hole_found):
+  match lower_hole_found:
+    case False{}: {==}
+    case True{}: {==}
+
+def Laws.codec_cap_gap_fixed_highest_hole_lower_prefix_split_exact(remaining_lower_rows):
+  Laws.codec_cap_gap_suffix_lower_step_exact(remaining_lower_rows, Gap.OneLeft{}, True{})
+
 def Laws.codec_cap_gap_height_completion_first_column_exact(bound, gap_choices, columns, roles, odd, need_empty):
   match columns roles:
     case 0n Gap.NeedBoth{}:
