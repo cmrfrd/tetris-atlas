@@ -562,8 +562,12 @@ that the structural catalog reads these same physical columns in
 reverse. The exact height and population of each classified form are
 checked. The [structural inclusion law](Proofs/CodecCapStatsLaws.bend)
 uses the complete grammar and its accumulated statistics to establish
-that every accepted word is in the base catalog. Exact retained rank
-and select in the native backend remain open.
+that every accepted word is in the base catalog. The
+[retained prefix laws](Proofs/CodecCapDifferenceLaws.bend) subtract the
+production exclusion mass from the structural reference count
+at any prefix and prove a dense reference rank and select.
+The optimized wide base counts and native query loops still
+need reference equivalence.
 
 ### Shared zero-hole compiler
 

@@ -671,6 +671,15 @@ cover the capped-history premise.
     hole cap. This supplies the subset premise needed to
     subtract the exact exclusion mass from the base codec.
 
+62. Subtract the actual exclusion mass from the structural
+    reference mass at every 200-bit prefix. The subset law
+    gives the partition at complete words, and induction
+    combines the two branches at each earlier prefix.
+    The resulting retained reference tree has a checked
+    dense rank and select, with inverse laws for every word
+    and in-range ID. The production wide row-sweep counts
+    and query loops still need their reference equivalence.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
