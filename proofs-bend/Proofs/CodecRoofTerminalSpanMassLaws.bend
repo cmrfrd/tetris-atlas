@@ -10,35 +10,27 @@ import ./CodecRoofTerminalChoiceMassLaws.bend as C
 import ./CodecRoofLayerSupportLaws.bend as S
 import ./CodecRoofGroupsLaws.bend as G
 import ./CodecRoofEmitLaws.bend as Emit
+import ./CodecRoofSpanObservation.bend as Span
+import ./CodecRoofTerminalObservation.bend as Observation
+import ./CodecRoofLabelScoreLaws.bend as Label
 
 # 146. Exact terminal counts through the full native source span
 
 def slot_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: C.Pass,+options: +List<Groups.Choice>,slot: Merge.Slot) -> Nat:
-  match slot:
-    case Merge.Open{}: 0n
-    case Merge.Used{stored,bins,_}: C.amount_groups(~mass,~project,pass,Merge.cursor(stored),options,bins)
+  Span.observed_slot(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,C.bin(pass),C.source_pass(pass,options),slot)
 
 def walk_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: C.Pass,+options: +List<Groups.Choice>,left: Nat,+at: U32,take: Array<Merge.Slot> & Merge.Slot) -> Nat:
-  match left take:
-    case 0n Tuple{_,slot}: slot_amount(~mass,~project,pass,options,slot)
-    case 1n+k Tuple{table,slot}:
-      +next = U32.add(at,1)
-      Nat.add(slot_amount(~mass,~project,pass,options,slot),walk_amount(~mass,~project,pass,options,k,next,Array.get(Merge.Slot,table,next)))
+  Span.observed_walk(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,C.bin(pass),C.source_pass(pass,options),left,at,take)
 
 def span_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: C.Pass,options: +List<Groups.Choice>,span: Merge.Span,table: Array<Merge.Slot>) -> Nat:
-  match span:
-    case Merge.NoneUsed{}: 0n
-    case Merge.Covered{+first,last}:
-      +at = U32.from_nat(first)
-      walk_amount(~mass,~project,pass,options,Nat.sub(last,first),at,Array.get(Merge.Slot,table,at))
+  Span.observed_span(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,C.bin(pass),C.source_pass(pass,options),span,table)
 
 def layer_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: C.Pass,options: +List<Groups.Choice>,source: Merge.Layer) -> Nat:
-  Merge.Layer{table,_,span} = source
-  span_amount(~mass,~project,pass,options,span,table)
+  Span.observed_layer(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,C.bin(pass),C.source_pass(pass,options),source)
 
 # Guarantees: each completed terminal scan preserves the histogram depth and adds the exact guarded sum across its source span.
 # Why it matters: the final native layer traverses the real source table and deposits each valid coefficient at its certified index.

@@ -33,9 +33,9 @@ def slot_total(~join: Merge.CoefficientJoin(),~mass: Digits.Number -> Nat,~proje
   known: T.NativeTotal(~mass,C.depth(pass),C.index(pass),initial,run)) ->
   T.NativeTotal(~mass,C.depth(pass),C.index(pass),Nat.add(initial,Laws.slot_amount(~mass,~project,pass,options,slot)),
     Merge.from_slot(~join,~project,slot,options,C.step(pass),run)):
-  match slot:
-    case Merge.Open{}: Choice.add_zero(~mass,C.depth(pass),C.index(pass),initial,run,known)
-    case Merge.Used{stored,bins,_}:
+  match pass slot:
+    case C.Pass{_,_,_,_,_,_,_} Merge.Open{}: Choice.add_zero(~mass,C.depth(pass),C.index(pass),initial,run,known)
+    case C.Pass{_,_,_,_,_,_,_} Merge.Used{stored,bins,_}:
       C.codec_roof_terminal_grouped_choice_mass(~join,~mass,~project,~sum,pass,Merge.cursor(stored),options,bins,limit,initial,run,
         valid,bounds,upper,fit,known)
 

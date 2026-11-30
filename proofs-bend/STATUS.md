@@ -2504,6 +2504,21 @@ cover the capped-history premise.
      Next, connect the terminal histogram to the same recurrence
      and compose the stages with the reference word count.
 
+137. Verify the last column with the same backward recurrence.
+     The terminal and intermediate proofs now share the weighted byte,
+     choice and span observations. The terminal indicator selects the
+     native coefficient after the actual geometry gate, hole charge
+     and parity shift. The completed final scan adds the certified
+     source layer's pulled-back observation to the requested histogram
+     bin. The law takes an additive digit valuation and the existing
+     label, geometry and source-span witnesses. The completed terminal
+     entry checked in 6.94 user CPU seconds. All eight affected entries,
+     the proof index and both negative controls passed. The checker
+     rejected a scratch version selecting the opposite parity.
+     The other 144 entries retained their prior import closures.
+     The next proof carries the selected bin through sparse term
+     extraction and composes the whole schedule from the native seed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

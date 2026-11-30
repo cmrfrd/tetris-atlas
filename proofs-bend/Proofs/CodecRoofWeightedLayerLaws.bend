@@ -10,7 +10,6 @@ import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofGroupMassLaws.bend as Group
 import ./CodecRoofSpanObservation.bend as Span
 import ./CodecRoofLayerObservationLaws.bend as Observe
-import ./CodecRoofWeightsLaws.bend as Coefficients
 
 # 155. Continuation weights through native roof layer transfers
 
@@ -54,26 +53,3 @@ law codec_roof_weighted_seed:
   for unit: {mass(Digits.single(1n)) == 1n : Nat}
   {Observe.layer_amount(~C,~Label.measure(~C,~mass,~score),context,Merge.seeded_layer(plan,seed)) ==
     score(context,seed,0n,False{}) : Nat}
-
-type TerminalBin is Data:
-  TerminalBin{cap: Nat,border: Frontier.Border,holes: Nat,odd: Bool}
-
-def indicator(accept: Bool,same_holes: Bool,expected: Bool,odd: Bool) -> Nat:
-  Bool.pick(Nat,Bool.and(accept,Bool.and(same_holes,Bool.not(Bool.xor(expected,odd)))),1n,0n)
-
-def terminal_score(+bin: TerminalBin,+key: Merge.Key,+holes: Nat,+odd: Bool) -> Nat:
-  TerminalBin{cap,border,wanted,parity} = bin
-  indicator(Upper.terminal(Merge.cursor(key),cap,border),Nat.is_eq(holes,wanted),parity,odd)
-
-# Guarantees: choosing the terminal indicator as the score retrieves the exact admitted histogram coefficient.
-# Why it matters: the weighted intermediate equations share the same last-stage observation as the native histogram.
-law codec_roof_terminal_bin_observation:
-  for ~mass: Digits.Number -> Nat
-  for +key: Merge.Key
-  for +cap: Nat
-  for +border: Frontier.Border
-  for +holes: Nat
-  for +odd: Bool
-  for +bins: +List<Weights.Bin>
-  {Label.measure(~TerminalBin,~mass,~terminal_score,TerminalBin{cap,border,holes,odd},key,bins) ==
-    Bool.pick(Nat,Upper.terminal(Merge.cursor(key),cap,border),Coefficients.total_mass(~(_ => mass),0n,holes,odd,bins),0n) : Nat}

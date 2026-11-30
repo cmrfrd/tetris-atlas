@@ -13,10 +13,6 @@ import ./CodecRoofWholeSourceLaws.bend as Whole
 
 # 162. The continuation recurrence for a completed native layer
 
-def amount_before(~C: Data,~mass: Digits.Number -> Nat,~score: Label.Score(~C),~project: Upper.Cursor -> Merge.Key,
-  +column: Whole.Column<C>,source: Merge.Layer) -> Nat:
-  Observe.layer_amount(~Whole.Column<C>,~Label.measure(~Whole.Column<C>,~mass,~Whole.score_before(~C,~score,~project,~Groups.representative)),column,source)
-
 def run(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,~base: Nat,~project: Upper.Cursor -> Merge.Key,
   +cap: Nat,+depth: Nat,+allowance: Nat,+border: Frontier.Border,stage: Upper.Stage,source: Merge.Layer,fuel: Nat) -> Merge.Metered:
   Upper.Stage{raw,shapes} = stage
@@ -28,7 +24,7 @@ def Count(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number
   +context: C,+cap: Nat,+depth: Nat,+allowance: Nat,+border: Frontier.Border,+stage: Upper.Stage,
   source: Merge.Layer,+fuel: Nat) -> Data:
   Group.RunningTotal(~Observe.layer_amount(~C,~Label.measure(~C,~mass,~score),context),
-    amount_before(~C,~mass,~score,~project,Whole.Column{context,cap,stage},source),
+    Whole.layer_before(~C,~mass,~score,~project,~Groups.representative,Whole.Column{context,cap,stage},source),
     run(~each,~base,~project,cap,depth,allowance,border,stage,source,fuel))
 
 # Guarantees: a completed native intermediate scan observes the destination under the given score exactly as the source under its pulled-back score.

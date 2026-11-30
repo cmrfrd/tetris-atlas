@@ -8,10 +8,10 @@ import ../Tetris/CodecPacked.bend as Pack
 import ../Tetris/Game.bend as Game
 import ./Bits.bend as Bits
 import ./CodecRoofEmitLaws.bend as Emit
-import ./CodecRoofWeightsLaws.bend as Spectrum
 import ./CodecRoofSpanWrite.bend as Read
 import ./CodecArrayAddressLaws.bend as Addr
 import ./CodecRoofEmitBoundsLaws.bend as Bounds
+import ./CodecRoofTerminalObservation.bend as Observation
 
 # 144. Exact terminal histogram totals through native byte transfers
 
@@ -20,14 +20,12 @@ def histogram_mass(~mass: Digits.Number -> Nat,+index: U32,table: Array<Digits.N
 
 def terminal_amount(~mass: Digits.Number -> Nat,accept: Bool,
   +wanted: Nat,+odd: Bool,bins: +List<Weights.Bin>,+holes: Nat,+flip: Bool,+cap: Nat) -> Nat:
-  match accept:
-    case False{}: 0n
-    case True{}: Spectrum.total_mass(~(_ => mass),0n,wanted,odd,Weights.shift(bins,holes,flip,cap))
+  Observation.admitted(~mass,accept,wanted,odd,Weights.shift(bins,holes,flip,cap))
 
-def HistogramTotal(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,+amount: Nat,table: Array<Digits.Number>) -> Data:
+def HistogramTotal(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,-amount: Nat,table: Array<Digits.Number>) -> Data:
   Sigma<&2,&2,Addr.AtDepth(Digits.Number,depth,table),_ => {histogram_mass(~mass,read,table) == amount : Nat}>
 
-def NativeTotal(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,+amount: Nat,run: Merge.Metered) -> Data:
+def NativeTotal(~mass: Digits.Number -> Nat,+depth: Nat,+read: U32,-amount: Nat,run: Merge.Metered) -> Data:
   match run:
     case Merge.Running{_,Merge.Last{table}}: HistogramTotal(~mass,depth,read,amount,table)
     case Merge.Running{_,Merge.More{_}}: Empty

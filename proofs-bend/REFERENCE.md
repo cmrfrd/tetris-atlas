@@ -737,23 +737,26 @@ lifts the slot equation to an arbitrary native table. The
 [completed-stage law](Proofs/CodecRoofCompletedStageLaws.bend) turns a
 successful intermediate scan on a certified source into one backward
 recurrence step. It uses the supplied additive digit valuation.
-The terminal indicator selects the same admitted coefficient as the
-native histogram.
+The [terminal indicator](Proofs/CodecRoofTerminalScoreLaws.bend) selects
+the same admitted coefficient as the native histogram.
 The [terminal histogram law](Proofs/CodecRoofTerminalMassLaws.bend)
 carries both its numeric total and its physical depth through a
 native update. The [terminal choice law](Proofs/CodecRoofTerminalChoiceMassLaws.bend)
 adds the guarded original-byte contributions, and the
 [terminal source-span law](Proofs/CodecRoofTerminalSpanMassLaws.bend)
-extends that result to the actual final scan. It uses the per-slot
-geometric support and verifies the read address for any reserved
-hole/parity label. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
+extends that result to the actual final scan using the shared
+weighted span observation. It uses the per-slot geometric support
+and verifies the read address for any reserved hole/parity label.
+The [completed terminal law](Proofs/CodecRoofCompletedTerminalLaws.bend)
+checks that the selected histogram bin increases by the preceding
+layer's continuation count under the same backward score recurrence. The [factored arithmetic law](Proofs/CodecDigitsFactoredLaws.bend)
 checks addition at the explicit 2^37 radix. The
 [factored spectrum law](Proofs/CodecRoofWeightsFactoredLaws.bend)
 threads those factors through the full sparse merge and checks every
 hole/parity coefficient at that radix. The scheduler proof still needs
-to align the terminal histogram scan with the same continuation score,
-then iterate the intermediate recurrence from the actual seed and
-compare with the representative word count. The native addition wrapper still needs
+to carry a selected histogram bin through sparse term extraction,
+iterate the recurrence from the actual seed and compare with the
+representative word count. The native addition wrapper still needs
 an exact arithmetic witness.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

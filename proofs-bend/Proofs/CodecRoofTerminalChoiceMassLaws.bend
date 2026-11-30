@@ -11,6 +11,11 @@ import ./CodecRoofEmitLaws.bend as Emit
 import ./CodecRoofTerminalMassLaws.bend as Terminal
 import ./CodecRoofEmitBoundsLaws.bend as Bounds
 import ./CodecRoofGroupsLaws.bend as G
+import ./CodecRoofTerminalObservation.bend as Observation
+import ./CodecRoofLabelScoreLaws.bend as Label
+import ./CodecRoofLayerObservationLaws.bend as Observe
+import ./CodecRoofGroupMassLaws.bend as Group
+import ./CodecRoofSpanObservation.bend as Span
 
 # 145. Exact terminal counts through a complete choice expansion
 
@@ -34,32 +39,47 @@ def Domain(pass: Pass) -> Data:
   Sigma<&2,&2,{Nat.is_lt(U32.to_nat(read),Bits.word_range(Terminal.native_depth(cap))) == True{} : Bool},
     _ => {U32.to_nat(read) == Emit.slot(wanted,odd) : Nat}>
 
+def bin(pass: Pass) -> Observation.Bin:
+  Pass{_,_,cap,border,wanted,odd,_} = pass
+  Observation.Bin{cap,border,wanted,odd}
+
+def cap(pass: Pass) -> Nat:
+  Pass{_,_,limit,_,_,_,_} = pass
+  limit
+
+def shapes(pass: Pass) -> +List<Game.Shape>:
+  Pass{_,patterns,_,_,_,_,_} = pass
+  patterns
+
+def layout(pass: Pass) -> Merge.Layout:
+  Pass{plan,_,_,_,_,_,_} = pass
+  plan
+
+def allowed_bins(layout: Merge.Layout) -> Nat:
+  Merge.Layout{_,_,_,allowance,_} = layout
+  allowance
+
+def source_pass(pass: Pass,options: +List<Groups.Choice>) -> Span.Pass:
+  Pass{+layout,patterns,cap,border,_,_,_} = pass
+  +depth = Merge.plan_depth(layout)
+  +allowance = allowed_bins(layout)
+  Span.Pass{depth,allowance,cap,patterns,border,options}
+
 def byte_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: Pass,+cursor: Upper.Cursor,+column: U32,byte: Upper.Byte,bins: +List<Weights.Bin>) -> Nat:
-  Pass{layout,shapes,cap,border,wanted,odd,_} = pass
-  Terminal.native_amount(~mass,~project,Merge.Step{layout,shapes,cap,border},cursor,column,byte,bins,wanted,odd)
+  Observe.shifted_amount(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,bin(pass),cap(pass),cursor,column,byte,bins)
 
 def bytes_amount(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: Pass,+cursor: Upper.Cursor,+column: U32,raw: +List<Upper.Byte>,+bins: +List<Weights.Bin>) -> Nat:
-  match raw:
-    case Nil{}: 0n
-    case Con{byte,rest}:
-      Nat.add(byte_amount(~mass,~project,pass,cursor,column,byte,bins),bytes_amount(~mass,~project,pass,cursor,column,rest,bins))
+  Group.observed_bytes(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,bin(pass),cap(pass),cursor,column,raw,bins)
 
 def amount_choice(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   blocked: Bool,+pass: Pass,+cursor: Upper.Cursor,+column: U32,raw: +List<Upper.Byte>,+bins: +List<Weights.Bin>) -> Nat:
-  match blocked:
-    case True{}: 0n
-    case False{}: bytes_amount(~mass,~project,pass,cursor,column,raw,bins)
+  Group.observed_choice(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,blocked,bin(pass),cap(pass),cursor,column,raw,bins)
 
 def amount_groups(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +pass: Pass,+cursor: Upper.Cursor,options: +List<Groups.Choice>,+bins: +List<Weights.Bin>) -> Nat:
-  match pass options:
-    case _ Nil{}: 0n
-    case Pass{_,+shapes,_,_,_,_,_} Con{Groups.Choice{+column,_,raw},rest}:
-      +blocked = Frontier.possible(Upper.with_window(cursor,column),shapes)
-      Nat.add(amount_choice(~mass,~project,blocked,pass,cursor,column,raw,bins),
-        amount_groups(~mass,~project,pass,cursor,rest,bins))
+  Group.observed_groups(~Observation.Bin,~Label.measure(~Observation.Bin,~mass,~Observation.score),~project,bin(pass),cap(pass),cursor,shapes(pass),options,bins)
 
 # Guarantees: a complete terminal expansion stores the previous total plus the guarded sum of all admitted original bytes.
 # Why it matters: each final histogram bin can be counted through the actual grouped scan and its fuel checks.

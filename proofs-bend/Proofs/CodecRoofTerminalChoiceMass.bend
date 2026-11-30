@@ -11,6 +11,9 @@ import ./Bits.bend as Bits
 import ./CodecRoofEmitLaws.bend as Emit
 import ./CodecArrayUpdate.bend as U
 import ./CodecRoofTerminalMass.bend as Proof
+import ./CodecRoofGroupMass.bend as GroupProof
+import ./CodecRoofTerminalScore.bend as ScoreProof
+import ./CodecRoofTerminalScoreLaws.bend as Score
 import ./CodecRoofTerminalMassLaws.bend as Terminal
 import ./CodecRoofEmitBoundsLaws.bend as Bounds
 import ./CodecRoofGroups.bend as Grouping
@@ -49,11 +52,19 @@ def count_byte(~join: Merge.CoefficientJoin(),~mass: Digits.Number -> Nat,~proje
   known: Terminal.HistogramTotal(~mass,Laws.depth(pass),Laws.index(pass),initial,table)) ->
   Terminal.NativeTotal(~mass,Laws.depth(pass),Laws.index(pass),Nat.add(initial,Laws.byte_amount(~mass,~project,pass,cursor,column,byte,bins)),
     Merge.advance(~join,~project,Laws.step(pass),cursor,column,byte,bins,fuel,Merge.Last{table})):
-  Laws.Pass{layout,shapes,cap,border,wanted,odd,read} = pass
-  Upper.Byte{_,_,_} = byte
+  Laws.Pass{+layout,+shapes,+cap,+border,+wanted,+odd,+read} = pass
+  Upper.Byte{_,+cost,+cells} = byte
   (read_fit,index_exact) = valid
-  Terminal.codec_roof_bounded_terminal_byte_total(~join,~mass,~project,~sum,layout,shapes,cap,border,cursor,column,byte,bins,fuel,limit,
-    wanted,odd,read,initial,table,read_fit,index_exact,bin_bound,upper,small,known)
+  +key = project(Upper.with_column(cursor,column,byte))
+  +shifted = Weights.shift(bins,cost,Nat.is_eq(Nat.mod(cells,2n),1n),cap)
+  +native = Terminal.native_amount(~mass,~project,Laws.step(pass),cursor,column,byte,bins,wanted,odd)
+  +weighted = Laws.byte_amount(~mass,~project,pass,cursor,column,byte,bins)
+  -run = Merge.advance(~join,~project,Laws.step(pass),cursor,column,byte,bins,fuel,Merge.Last{table})
+  total_adjust(~mass,Laws.depth(pass),read,Nat.add(initial,native),Nat.add(initial,weighted),run,
+    Equal.cong(Nat,Nat,n => Nat.add(initial,n),native,weighted,
+      Equal.sym(Nat,weighted,native,Score.codec_roof_terminal_bin_observation(~mass,key,cap,border,wanted,odd,shifted))),
+    Terminal.codec_roof_bounded_terminal_byte_total(~join,~mass,~project,~sum,layout,shapes,cap,border,cursor,column,byte,bins,fuel,limit,
+      wanted,odd,read,initial,table,read_fit,index_exact,bin_bound,upper,small,known))
 
 def count_bytes(~join: Merge.CoefficientJoin(),~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(Digits.add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},

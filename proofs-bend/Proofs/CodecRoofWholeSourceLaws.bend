@@ -25,6 +25,10 @@ def pass(~C: Data,~represent: Upper.Byte -> U32,+column: Column<C>,+depth: Nat,+
   Column{_,cap,Upper.Stage{raw,shapes}} = column
   Span.Pass{depth,allowance,cap,shapes,border,Groups.choices(~represent,raw)}
 
+def layer_before(~C: Data,~mass: Digits.Number -> Nat,~score: Label.Score(~C),~project: Upper.Cursor -> Merge.Key,~represent: Upper.Byte -> U32,
+  +column: Column<C>,source: Merge.Layer) -> Nat:
+  Observe.layer_amount(~Column<C>,~Label.measure(~Column<C>,~mass,~score_before(~C,~score,~project,~represent)),column,source)
+
 # Guarantees: the whole table's slot contributions equal one observation at the pulled-back continuation score.
 # Why it matters: adjacent column stages can share a single type of observation on their intermediate layer.
 law codec_roof_whole_source_score:

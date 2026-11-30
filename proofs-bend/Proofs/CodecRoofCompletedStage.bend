@@ -36,7 +36,7 @@ def native_step(~C: Data,~each: Nat -> Digits.Number -> Digits.Number -> Digits.
       +pass = Whole.pass(~C,~Groups.representative,column,depth,allowance,border)
       +source_amount = Span.observed_span(~C,~Label.measure(~C,~mass,~score),~project,context,pass,span,U.build(Merge.Slot,tree))
       +slot_amount = ArrayMass.total(~Merge.Slot,~Span.observed_slot(~C,~Label.measure(~C,~mass,~score),~project,context,pass),U.build(Merge.Slot,tree))
-      +expected = Laws.amount_before(~C,~mass,~score,~project,column,Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
+      +expected = Whole.layer_before(~C,~mass,~score,~project,~Groups.representative,column,Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
       -outcome = Laws.run(~each,~base,~project,cap,depth,allowance,border,stage,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel)
       GroupProof.adjust(~Observe.layer_amount(~C,~Label.measure(~C,~mass,~score),context),source_amount,expected,outcome,
         Equal.trans(Nat,source_amount,slot_amount,expected,
