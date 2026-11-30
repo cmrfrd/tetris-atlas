@@ -525,6 +525,23 @@ law placement_clear_row_19_is_sprite:
     Cells.row_observation(Placement.sprite(board, Game.shape(piece, rotation), column),
       Nat.add(19n, Cells.column_count(Game.full_rows(Game.merge(board, Game.shape(piece, rotation), column))))) : +List<Bool>}
 
+# Guarantees: after a successful positive clear from a live normalized parent, the successor's row 19 is the placed sprite row at 19 plus the reported line count.
+# Why it matters: this lifts exact clear provenance to an actual accepted draw/play transition.
+law successful_draw_positive_clear_row_19_is_sprite:
+  for +parent: Game.State
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +next: Game.State
+  for +lines: Nat
+  for live: {Game.is_lost(State.state_board(parent)) == False{} : Bool}
+  for +normalized: {Game.full_rows(State.state_board(parent)) == 0 : U32}
+  for positive_lines: {Nat.is_le(1n, lines) == True{} : Bool}
+  for accepted: {State.play_draw(Game.draw(parent, piece), rotation, column) == Game.Played{next, lines} : Game.Outcome}
+  {Cells.row_observation(State.state_board(next), 19n) ==
+    Cells.row_observation(Placement.sprite(State.state_board(parent), Game.shape(piece, rotation), column),
+      Nat.add(19n, lines)) : +List<Bool>}
+
 # 04. State validity and conservation
 
 # Guarantees: the actual initial board is normalized and below the loss ceiling.

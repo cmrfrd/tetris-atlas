@@ -45,6 +45,10 @@ For actual accepted draw and play, `successful_draw_clear_exact`
 identifies the successor board with this raw clear result and the
 reported line count with the full-row mask population. Its premises
 are a normalized parent board and an exact `Played` outcome.
+With a live parent and at least one line cleared,
+`successful_draw_positive_clear_row_19_is_sprite` identifies the
+successor's top row with the exact landed sprite at row
+`19 + lines`.
 
 `u32_shrn_cell_index` reads a right-shifted column at index `r` by
 reading its original bit at `r + shift`. The law includes zero

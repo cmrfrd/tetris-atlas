@@ -351,6 +351,13 @@ cover the capped-history premise.
     reuses the placement-fit and clear-completion laws. Independent
     statement review confirmed the normalization and acceptance premises.
 
+29. Apply sprite attribution to accepted moves with positive line
+    counts. For a live, normalized parent, the successor's row 19
+    equals the exact landed sprite's row at index 19 plus the
+    reported line count. The proof uses the accepted board and
+    count equalities once and lives with the reusable attribution
+    proof. Independent review confirmed the positive-line premise.
+
 The [codec optimization laws](Proofs/CodecOptimizationLaws.bend) check
 fixed-order counted-tree uniqueness, prefix rank and local decode
 equivalence, the exact weight of skipped levels, and the least dense ID

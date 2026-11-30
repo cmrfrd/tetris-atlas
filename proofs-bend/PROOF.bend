@@ -255,6 +255,11 @@ def Laws.successful_draw_clear_exact(parent, piece, rotation, column, next, line
   InverseGridProof.successful_draw_clear_exact(parent, piece, rotation, column, next, lines,
     normalized, accepted)
 
+def Laws.successful_draw_positive_clear_row_19_is_sprite(parent, piece, rotation, column, next, lines,
+  live, normalized, positive_lines, accepted):
+  OverflowAttribution.successful_draw_positive_clear_row_19_is_sprite(parent, piece, rotation,
+    column, next, lines, live, normalized, positive_lines, accepted)
+
 def Laws.full_rows_exact(board, row):
   Rows.exact(board, row)
 

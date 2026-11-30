@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/State.bend as State
 import ../Tetris/Cells.bend as C
 import ../Tetris/Placement.bend as P
 import ../Tetris/Occupancy.bend as GameOccupancy
@@ -10,6 +11,7 @@ import ./Occupancy.bend as Occupancy
 import ./Support.bend as Support
 import ./ClearProvenance.bend as ClearProvenance
 import ./PotentialCount.bend as PotentialCount
+import ./InverseGrid.bend as InverseGrid
 
 def PairZero(pairs: +List<C.ColumnPair>, +row: Nat) -> Type:
   match pairs:
@@ -119,3 +121,55 @@ def placement_clear_row_19_is_sprite(+board: G.Board, +piece: G.Piece, +rotation
     C.row_observation(merged, source),
     C.row_observation(P.sprite(board, shape, column), source),
     clear_source, sprite_source)
+
+def successful_row19_from_clear_facts(+parent: G.State, +piece: G.Piece, +rotation: G.Rotation,
+  +column: Nat, +next: G.State, +lines: Nat,
+  live: {G.is_lost(State.state_board(parent)) == False{} : Bool},
+  +normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  positive_lines: {Nat.is_le(1n, lines) == True{} : Bool},
+  facts: {State.state_board(next) ==
+      InverseGrid.exact_clear_board(State.state_board(parent), piece, rotation, column) : G.Board} &
+    {lines == InverseGrid.exact_clear_lines(State.state_board(parent), piece, rotation, column) : Nat}) ->
+  {C.row_observation(State.state_board(next), 19n) ==
+    C.row_observation(P.sprite(State.state_board(parent), G.shape(piece, rotation), column),
+      Nat.add(19n, lines)) : +List<Bool>}:
+  match facts:
+    case Tuple{+board_eq, +lines_eq}:
+      +parent_board = State.state_board(parent)
+      +shape = G.shape(piece, rotation)
+      +source_count = InverseGrid.exact_clear_lines(parent_board, piece, rotation, column)
+      +positive_count = Equal.trans(Bool, Nat.is_le(1n, source_count), Nat.is_le(1n, lines), True{},
+        Equal.cong(Nat, Bool, value => Nat.is_le(1n, value), source_count, lines,
+          Equal.sym(Nat, lines, source_count, lines_eq)), positive_lines)
+      +clear_board = InverseGrid.exact_clear_board(parent_board, piece, rotation, column)
+      +row_board = Equal.cong(G.Board, +List<Bool>, value => C.row_observation(value, 19n),
+        State.state_board(next), clear_board, board_eq)
+      +sprite_row = placement_clear_row_19_is_sprite(parent_board, piece, rotation,
+        column, live, normalized, positive_count)
+      +source_index = Equal.sym(Nat, lines, source_count, lines_eq)
+      +index_row = Equal.cong(Nat, +List<Bool>, value =>
+        C.row_observation(P.sprite(parent_board, shape, column), Nat.add(19n, value)),
+        source_count, lines, source_index)
+      +through_sprite = Equal.trans(+List<Bool>,
+        C.row_observation(State.state_board(next), 19n),
+        C.row_observation(clear_board, 19n),
+        C.row_observation(P.sprite(parent_board, shape, column), Nat.add(19n, source_count)),
+        row_board, sprite_row)
+      Equal.trans(+List<Bool>,
+        C.row_observation(State.state_board(next), 19n),
+        C.row_observation(P.sprite(parent_board, shape, column), Nat.add(19n, source_count)),
+        C.row_observation(P.sprite(parent_board, shape, column), Nat.add(19n, lines)),
+        through_sprite, index_row)
+
+def successful_draw_positive_clear_row_19_is_sprite(+parent: G.State, +piece: G.Piece,
+  +rotation: G.Rotation, +column: Nat, +next: G.State, +lines: Nat,
+  live: {G.is_lost(State.state_board(parent)) == False{} : Bool},
+  +normalized: {G.full_rows(State.state_board(parent)) == 0 : U32},
+  positive_lines: {Nat.is_le(1n, lines) == True{} : Bool},
+  accepted: {State.play_draw(G.draw(parent, piece), rotation, column) == G.Played{next, lines} : G.Outcome}) ->
+  {C.row_observation(State.state_board(next), 19n) ==
+    C.row_observation(P.sprite(State.state_board(parent), G.shape(piece, rotation), column),
+      Nat.add(19n, lines)) : +List<Bool>}:
+  successful_row19_from_clear_facts(parent, piece, rotation, column, next, lines, live, normalized,
+    positive_lines, InverseGrid.successful_draw_clear_exact(parent, piece, rotation, column,
+      next, lines, normalized, accepted))
