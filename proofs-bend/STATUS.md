@@ -999,6 +999,40 @@ cover the capped-history premise.
     and all three reachability controls passed. The independent
     verdict requires the unavailable Lean 4.34.0 toolchain.
 
+85. Verify the executable gapped-ceiling filter. Its first-lane
+    height fixes the shift for each piece, distinct rotation, and
+    fitting origin. Actual placement proves the local top fit and
+    recovers its parent window by erasing the disjoint sprite.
+    Replaying the landing shift in that window proves contact.
+    Together with the ceiling gap's zero-clear law, Bend checks
+    that every legal arrival passes and every history from empty
+    avoids the exclusion. The proof reuses the actual game shape
+    catalog, including rotation deduplication and right-wall
+    clipping.
+
+    On the original native survey, the checked filter excluded
+    12 of 117 admitted layouts at 85 holes and 21 of 274 at 90,
+    with zero conflicts against the full-height replay scan.
+    A separate native pilot over two 65,536-draw streams found
+    908 of 16,303 and 2,170 of 33,108 respectively (5.57% and
+    6.55%). These are estimates for the filter, with exact
+    compatible-prefix mass and the dense codec still open.
+
+    A separate check of 266,750 admitted layouts compared the
+    raw predicate with one keeping only each column's top run,
+    capped at four or five cells. Four cells changed 5,508
+    results. Five changed zero. A literal Bend witness verifies
+    the four-cell mismatch on the full-height two-cap fixture.
+    Its left cap's fifth cell supports a vertical I in the local
+    test, while its isolated right ceiling cell prevents a
+    clearing arrival. This supports using five cells in the
+    counted alphabet. Universal agreement still needs a proof.
+
+    All 75 ordinary checks, both standard negative controls, and
+    the native roof and reachability probes passed. A contact-reversal
+    mutant failed the focused proof. The independent verdict
+    reached the 10 CPU second limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

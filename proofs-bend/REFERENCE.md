@@ -387,8 +387,21 @@ height, its top filled run through five cells, and whether the shape
 would land on the floor. A dropped lane with `k` consecutive cells
 requires at least `k` cells in the top run, and support in that lane
 requires either the floor or a further occupied cell immediately
-below the run of `k`. Check this abstraction against the actual
-shape catalog and landing routine before using it to omit IDs.
+below the run of `k`.
+
+The [local filter](Tetris/CodecRoof.bend) uses the actual shape
+catalog and landing routine. It infers the shift from the highest
+occupied cell in the first touched column. For that shift it requires
+the sprite to occupy the top of each touched column, erases it from
+the local four-column window, and checks that hard drop from the
+erased window would land at that same shift. The
+[local exclusion laws](Proofs/CodecRoofLocalLaws.bend) show that
+every legal arrival at a gapped ceiling supplies a candidate and
+that no legal history from empty reaches an excluded board. The
+test relaxes whole-board predecessor constraints. The survey prints
+`local_exclusions` and fails if an excluded sample has a parent
+in the full-height replay scan. The capped top-run representation
+and exact compatible-prefix counts are open.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.

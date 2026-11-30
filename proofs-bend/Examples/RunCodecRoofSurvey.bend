@@ -6,13 +6,14 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecReachability.bend as Reach
+import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/CodecRowSweepWide.bend as Wide
 import ../Tetris/Game.bend as Game
 import ../Tetris/Occupancy.bend as Occupancy
 import ../Tetris/Placement.bend as Placement
 
 type Counts is Data:
-  Counts{admitted: Nat, no_parent: Nat, tall: Nat, tall_no_parent: Nat, changed: Nat}
+  Counts{admitted: Nat, no_parent: Nat, tall: Nat, tall_no_parent: Nat, changed: Nat, excluded: Nat, false_exclusions: Nat}
 
 def next_seed(+seed: U32) -> U32:
   +left = U32.xor(seed, U32.shln(seed, 13n))
@@ -52,13 +53,17 @@ def different(a: Bool, b: Bool) -> Bool:
     case True{} True{}: False{}
     case _ _: True{}
 
-def update(board: Game.Board, +miss: Bool, tall: Bool, counts: Counts) -> Counts:
+def update(+board: Game.Board, +miss: Bool, tall: Bool, counts: Counts) -> Counts:
   match tall counts:
-    case False{} Counts{seen, absent, high, missed_high, changed}:
-      Counts{1n+seen, Nat.add(absent, flag(miss)), high, missed_high, changed}
-    case True{} Counts{seen, absent, high, missed_high, changed}:
+    case False{} Counts{seen, absent, high, missed_high, changed, excluded, false_exclusions}:
+      +reject = Roof.excluded(board)
+      Counts{1n+seen, Nat.add(absent, flag(miss)), high, missed_high, changed,
+        Nat.add(excluded, flag(reject)), Nat.add(false_exclusions, flag(Bool.and(reject, Bool.not(miss))))}
+    case True{} Counts{seen, absent, high, missed_high, changed, excluded, false_exclusions}:
+      +reject = Roof.excluded(board)
       changed_roof = different(miss, Bool.not(Reach.scan(20n, roof(board), Game.pieces())))
-      Counts{1n+seen, Nat.add(absent, flag(miss)), 1n+high, Nat.add(missed_high, flag(miss)), Nat.add(changed, flag(changed_roof))}
+      Counts{1n+seen, Nat.add(absent, flag(miss)), 1n+high, Nat.add(missed_high, flag(miss)), Nat.add(changed, flag(changed_roof)),
+        Nat.add(excluded, flag(reject)), Nat.add(false_exclusions, flag(Bool.and(reject, Bool.not(miss))))}
 
 def measure(+board: Game.Board, admitted: Bool, counts: Counts) -> Counts:
   match admitted:
@@ -76,19 +81,22 @@ def scan(left: Nat, +seed: U32, +holes: Nat, counts: Counts) -> Counts:
     case 1n+k: scan_draw(holes, counts, draw(seed), s => c => scan(k, s, holes, c))
 
 def emit(holes: Nat, capacity: Digits.Number, counts: Counts) -> IO(Unit):
-  Counts{seen, absent, high, missed_high, changed} = counts
-  IO.print(String.concat([Nat.show(holes), ",", Digits.show(capacity), ",", Nat.show(seen), ",", Nat.show(absent),
-    ",", Nat.show(high), ",", Nat.show(missed_high), ",", Nat.show(changed)]))
+  match counts:
+    case Counts{seen, absent, high, missed_high, changed, excluded, 0n}:
+      IO.print(String.concat([Nat.show(holes), ",", Digits.show(capacity), ",", Nat.show(seen), ",", Nat.show(absent),
+        ",", Nat.show(high), ",", Nat.show(missed_high), ",", Nat.show(changed), ",", Nat.show(excluded), ",0"]))
+    case Counts{seen, absent, high, missed_high, changed, excluded, 1n+k}:
+      IO.die(Unit, 1, "Local filter rejected a board with a replayable predecessor")
 
 def run(+holes: Nat, seed: U32, plan: Maybe<&2, Wide.Codec<Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, holes}>>) -> IO(Unit):
   match plan:
     case None{}: IO.die(Unit, 1, "invalid key")
     case Some{compiled}:
       emit(holes, Wide.capacity(Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, holes}, compiled),
-        scan(1024n, seed, holes, Counts{0n, 0n, 0n, 0n, 0n}))
+        scan(1024n, seed, holes, Counts{0n, 0n, 0n, 0n, 0n, 0n, 0n}))
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print("holes,capacity,admitted,no_parent,all_columns_height_16,tall_no_parent,roof_result_changed")
+    IO.print("holes,capacity,admitted,no_parent,all_columns_height_16,tall_no_parent,roof_result_changed,local_exclusions,false_exclusions")
     run(85n, 1407677004, Wide.compile(Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, 85n}))
     run(90n, 1407677005, Wide.compile(Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, 90n}))
