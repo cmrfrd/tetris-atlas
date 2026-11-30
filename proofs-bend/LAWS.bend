@@ -325,6 +325,20 @@ law zero_lane_shifted_cell_false:
   for +row: Nat
   {Cells.cell(U32.shrn(Game.packed_cells(0), shift), row) == False{} : Bool}
 
+# Guarantees: the actual canonical hard-drop sprite has no cell strictly below the parent height in the same physical column.
+# Why it matters: a zero-clear predecessor with a cell already at row 19 cannot have supplied extra cells within that ceiling column.
+law landed_sprite_below_parent_column:
+  for +board: Game.Board
+  for +piece: Game.Piece
+  for +rotation: Game.Rotation
+  for +column: Nat
+  for +index: Nat
+  for +row: Nat
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for below: {Nat.is_lt(row, Game.height(FloorBarrier.at(board, index))) == True{} : Bool}
+  {Cells.cell(FloorBarrier.at(Placement.sprite(board, Game.shape(piece, rotation), column), index), row)
+    == False{} : Bool}
+
 # 03. Row clearing and loss
 
 # Guarantees: clearing a board with no full row changes neither board nor count.

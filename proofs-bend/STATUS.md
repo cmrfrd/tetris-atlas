@@ -449,6 +449,16 @@ cover the capped-history premise.
     helper names still resolve for existing callers. Lifting the
     scalar result to an indexed actual drop remains open.
 
+42. Carry the scalar support bound through the actual hard drop.
+    The canonical shape catalog supplies exact lane encoding, and
+    the common minimum shift satisfies each lane's drop-distance
+    bound. Window insertion transfers that fact to physical columns,
+    including clipped empty lanes at the right wall. The public
+    indexed law covers every live parent and proves that its landed
+    sprite has no cell below the old height in the same column.
+    The focused proof and all 35 ordinary entries passed, and both
+    negative controls were rejected.
+
 All 30 passes from 12 through 41 passed `make test`. The final
 suite checked 35 entries and rejected both negative controls.
 The final `codec-height-count`, `codec-reachability` and

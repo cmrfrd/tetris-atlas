@@ -251,6 +251,9 @@ def Laws.shifted_packed_lane_below_parent_top(sprite_column, old_column, shift, 
 def Laws.zero_lane_shifted_cell_false(shift, row):
   LandedSupport.zero_lane_shifted_cell_false(shift, row)
 
+def Laws.landed_sprite_below_parent_column(board, piece, rotation, column, index, row, live, below):
+  LandedSupport.cell_at(board, piece, rotation, column, index, row, live, below)
+
 # 03. Row clearing and loss
 
 def Laws.clear_no_full(board, no_full):

@@ -85,7 +85,10 @@ property using the exact encoded bottom, a live-height bound and
 a shift no greater than the lane distance. The landed bit is zero
 at every row below the old column height. The separate
 `zero_lane_shifted_cell_false` law covers the empty lane at every
-shift. The selected-column and full board bridge remains open.
+shift. The checked `landed_sprite_below_parent_column` law carries
+the scalar result to the actual board and chosen physical column.
+It verifies the canonical encoding, bounds the shared shift by
+each lane's distance and follows the fixed-board window update.
 
 The horizontal row laws use `Cells.row_at_most_one_run` for lists.
 On four bits it agrees with the sprite predicate. Empty margins on
