@@ -5117,6 +5117,14 @@ cover the capped-history premise.
      user CPU seconds. The earlier frozen suite at `f077b9f6` passed
      all 280 entries and both controls.
 
+264. Check the native nested loops against the exact two binomial
+     sums under additive and scaling valuation. The source dispatcher
+     uses the checked decoded bounds, skips empty coefficients and
+     starts the loop at the exact affordable dropped-count cutoff.
+     The registered check and both negative controls passed in 11.13
+     user CPU seconds. The distinct frozen suite at `11194bad` passed
+     all 280 entries and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

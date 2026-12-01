@@ -2153,7 +2153,14 @@ array's depth are preserved. The [transfer laws](Proofs/CodecRowSweepTransferLaw
 show that a rejected branch contributes zero and the actual two choices
 for the distinguished column add their exact sum at each observed slot.
 The proof uses a natural valuation of the array's coefficient type under
-the stated addition law. Rank and select
+the stated addition law. The [group walk laws](Proofs/CodecRowSweepGroupsLaws.bend)
+connect both native nested loops to binomial-weighted natural-number sums at
+each destination. The outer loop weights holes among already started
+columns and the inner loop weights first cells among unopened columns.
+The source dispatcher uses the checked decoded bounds to supply the
+loop premises. Its cutoff includes exactly the affordable dropped counts.
+The proofs assume addition and scaling preserve the coefficient valuation.
+Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

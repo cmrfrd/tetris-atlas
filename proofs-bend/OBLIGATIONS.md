@@ -82,7 +82,10 @@ and affordable destination slot bound now check. Each admitted native
 deposit changes just that logical slot and preserves array depth under
 the explicit allocation bounds. The actual transfer checks its guards
 and the two first-column choices add their modeled weight under the
-addition law. Carry these updates through the grouped loops. Natural packing and decoding are
+addition law. The grouped loops add the exact two binomial-weighted sums
+under the addition and scaling laws. The source dispatcher connects
+those sums to every in-range decoded entry and checks the dropped-cell
+cutoff. Connect the full source-layer scan and labelled-board count. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and
