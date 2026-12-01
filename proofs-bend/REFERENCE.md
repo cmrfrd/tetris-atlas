@@ -917,10 +917,18 @@ rows pass and the total is in range. All other buckets have zero
 copies of that layout. This also covers any intermediate population
 outside the configured coefficient table.
 [Full-sweep layout occurrences](Proofs/CodecRoofAssemblySweepLaws.bend).
-The remaining board-level proof connects these row sequences
-bijectively to reconstructed columns, discharges mask consistency
-from the prefix builder, and relates the upper traversal to the
-complete board partition.
+Physical transposition is a bijection on rectangular word grids.
+It preserves the bit at each swapped coordinate. Native U32 columns
+read and reconstruct the same lower cells, and the top-first sweep
+recipe is bijective with its rectangular grid. The native recipe
+bridges the bottom-origin masks to the top-first sweep order and uses
+the same exact occurrence law.
+[Grid transposition](Proofs/CodecRoofGridLaws.bend),
+[native sweep rows](Proofs/CodecRoofNativeRowsLaws.bend).
+The board-level proof still needs to identify the inspected row
+predicate with the native column-mask and occupancy predicates,
+discharge mask consistency from the prefix builder, and relate the
+upper traversal to the complete board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

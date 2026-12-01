@@ -3036,6 +3036,26 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+159. Connect the full lower sweep to native column masks.
+     Rectangular transposition preserves every swapped coordinate
+     and is its own inverse. Reading and reconstructing native U32
+     columns preserves the lower cells. The dimensioned sweep
+     recipe and its top-first rectangular grid round-trip both ways.
+     Native row reads use the same lower cells at decreasing
+     physical indices, and the exact occurrence law applies to those
+     reads. The combined native column predicate and the upper
+     partition remain to be checked.
+
+     Both new entries, the proof index and the standard negative
+     controls passed. The combined native row entry took 3.04 CPU
+     seconds with 397 MB peak RSS. The checker rejected inverting a
+     transposed bit and shifting the native row read. A native
+     3-by-4 fixture produced the expected top-first rows and
+     reconstructed columns with the bit above the cut cleared.
+     The other 185 entries retain their sources and imports.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
