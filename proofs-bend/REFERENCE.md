@@ -874,10 +874,17 @@ corresponding coefficient of a natural-number polynomial whose row
 factors have exact binomial weights.
 [Row populations](Proofs/CodecRoofPopulationLaws.bend),
 [native coefficient equality](Proofs/CodecRoofLowerPolynomialLaws.bend).
-The equality takes the digit arithmetic and address bounds as premises.
-The remaining counting step connects the polynomial to complete physical
-assignments of the fixed-prefix row masks and carries that count through
-the weighted lower lookup and upper-band traversal.
+Given the digit arithmetic and address bounds, the native weighted sum
+over supplied upper labels uses those polynomial coefficients. The actual
+cache builder returns the cache used by the weighted proof when its
+validation succeeds. A closed merge receipt has the polynomial dot
+product as its value, and a cutoff produces a deferred receipt with its
+work and peak counters. The 12-by-10 specialization supplies the address
+bounds directly.
+[Polynomial weights and merge receipts](Proofs/CodecRoofWeightedPolynomialLaws.bend).
+The remaining counting step connects the polynomial to the complete
+physical assignments of the fixed-prefix row masks and connects the
+upper traversal's counts to the same board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

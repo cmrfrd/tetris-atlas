@@ -2919,6 +2919,27 @@ cover the capped-history premise.
      their import closures. Independent kernel verification was skipped.
 
 
+153. Carry the lower row polynomial through the native weighted join.
+     An accepted native cache build returns the lower table used by the
+     proof. Every selected cell index lies within its coefficient range.
+     The native dot product uses exactly the lower polynomial weights
+     for the supplied upper counts and preserves the cache. Completed
+     merge receipts carry that value. Cutoffs stay deferred and both
+     outcomes retain their work and peak counters. The 12-by-10 join
+     discharges the address bounds. Digit equations and physical board
+     assembly remain open.
+
+     The new entry used 3.22 CPU seconds and 401 MB peak RSS, with
+     the production specialization retaining the shared area expression
+     to avoid expanding the full sweep during type checking. The
+     focused entry, full proof index and both standard negative controls
+     passed. Shifting the first polynomial coefficient used by the sum
+     or reporting a cutoff as exact was rejected. The other 179 entries
+     retain their sources and imports. Independent kernel verification
+     and runtime benchmarks were skipped. Native runtime source was
+     unchanged.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
