@@ -87,9 +87,6 @@ def correct_at(base: Nat, whole: Upper.Receipt, empty: Unit -> Upper.Receipt, fu
     case Upper.Exact{amount}: remove_empty_at(base,amount,empty(Unit{}),full)
     case _: whole
 
-def correct(whole: Upper.Receipt, empty: Unit -> Upper.Receipt, full: Unit -> Upper.Receipt) -> Upper.Receipt:
-  correct_at(Digits.radix(),whole,empty,full)
-
 def depth_for(fixed_rows: Nat) -> Nat:
   match fixed_rows:
     case 4n: 15n
@@ -113,30 +110,51 @@ def uniform(allowed: Bool, measure: Unit -> Upper.Receipt) -> Upper.Receipt:
     case False{}: Upper.Exact{Digits.NumberZero{}}
     case True{}: measure(Unit{})
 
+def row_open(seen: U32,row: Nat) -> Bool:
+  U32.is_zero(U32.and(seen,U32.shln(1,row)))
+
+def RowLeaf(~D: Data) -> Type:
+  @+context: D -> Restriction -> Nat -> Upper.Receipt
+
 # Each subtraction uses the same constraints on all previously corrected
 # rows. A fixed occupied cell precludes the empty penalty and vice versa.
 # Row 19 is mixed because acceptance requires separated runs there.
-def correct_rows(rows: Nat, +key: Catalog.Key, +fixed: +List<Count.Fixed>, +known: Restriction, +cap: Nat, +fuel: Nat,
-  +ones: U32, +zeros: U32, +fixed_rows: Nat) -> Upper.Receipt:
+def correct_rows(~D: Data,~leaf: RowLeaf(~D),+context: D,+base: Nat,rows: Nat,+known: Restriction,
+  +ones: U32,+zeros: U32,+fixed_rows: Nat) -> Upper.Receipt:
   match rows:
     case 0n:
-      result(measure(key,fixed,Restriction{ones,zeros},depth_for(fixed_rows),cap,fuel))
+      leaf(context,Restriction{ones,zeros},depth_for(fixed_rows))
     case 1n++k:
       Restriction{seen_ones,seen_zeros} = known
       +bit = U32.shln(1,k)
-      correct(correct_rows(k,key,fixed,known,cap,fuel,ones,zeros,fixed_rows),
-        _ => uniform(U32.is_zero(U32.and(seen_ones,bit)),
-          _ => correct_rows(k,key,fixed,known,cap,fuel,ones,U32.or(zeros,bit),1n+fixed_rows)),
-        _ => uniform(U32.is_zero(U32.and(seen_zeros,bit)),
-          _ => correct_rows(k,key,fixed,known,cap,fuel,U32.or(ones,bit),zeros,1n+fixed_rows)))
+      correct_at(base,correct_rows(~D,~leaf,context,base,k,known,ones,zeros,fixed_rows),
+        _ => uniform(row_open(seen_ones,k),
+          _ => correct_rows(~D,~leaf,context,base,k,known,ones,U32.or(zeros,bit),1n+fixed_rows)),
+        _ => uniform(row_open(seen_zeros,k),
+          _ => correct_rows(~D,~leaf,context,base,k,known,U32.or(ones,bit),zeros,1n+fixed_rows)))
 
-def corrected_fixed(+key: Catalog.Key, +fixed: +List<Count.Fixed>, cap: Nat, fuel: Nat) -> Upper.Receipt:
-  correct_rows(7n,key,fixed,known_rows(fixed,0,0),cap,fuel,0,0,0n)
+type RowQuery is Data:
+  RowQuery{key: Catalog.Key, fixed: +List<Count.Fixed>, cap: Nat, fuel: Nat}
+
+def row_leaf(+query: RowQuery,picked: Restriction,depth: Nat) -> Upper.Receipt:
+  RowQuery{key,fixed,cap,fuel} = query
+  result(measure(key,fixed,picked,depth,cap,fuel))
+
+def row_known(+query: RowQuery) -> Restriction:
+  RowQuery{_,fixed,_,_} = query
+  known_rows(fixed,0,0)
+
+def correction_quota(+upper: Nat,+lower: Nat) -> Nat:
+  Nat.add(lower,Nat.mul(upper,1n+lower))
+
+def corrected_fixed(+quota: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,cap: Nat,fuel: Nat) -> Upper.Receipt:
+  +query : RowQuery = RowQuery{key,fixed,cap,fuel}
+  correct_rows(~RowQuery,~row_leaf,query,1n+quota,7n,row_known(query),0,0,0n)
 
 def corrected_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
   match key allowed:
     case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
-      corrected_fixed(key,Upper.masks(10n,prefix),cap,fuel)
+      corrected_fixed(correction_quota(Digits.upper_quota(),Digits.lower_quota()),key,Upper.masks(10n,prefix),cap,fuel)
     case _ _: Upper.Unsupported{}
 
 def corrected(+key: Catalog.Key, +prefix: +List<Bool>, fuel: Nat) -> Upper.Receipt:
@@ -157,8 +175,8 @@ def query_exact(lower: Nat, upper: Nat, legal: Bool, small: Bool, medium: Bool, 
     case True{} True{} _: Upper.count_cached(Digits.radix_at(upper,lower),Band.build(key,12n,fixed),cap,options)
     case True{} False{} True{}:
       fallback(result(Merge.query(~Merge.key,Band.build(key,12n,fixed),options,Merge.layout(10n),cap,fuel)),
-        _ => corrected_fixed(key,fixed,cap,fuel))
-    case True{} False{} False{}: corrected_fixed(key,fixed,cap,fuel)
+        _ => corrected_fixed(correction_quota(upper,lower),key,fixed,cap,fuel))
+    case True{} False{} False{}: corrected_fixed(correction_quota(upper,lower),key,fixed,cap,fuel)
 
 def exact_domain(+key: Catalog.Key, prefix: +List<Bool>, +fuel: Nat, allowed: Bool) -> Upper.Receipt:
   match key allowed:

@@ -83,7 +83,7 @@ def with_number(+base: Nat,+kept: Nat,
     Bound.correct_at(base,Upper.Exact{whole},_ => Upper.Exact{empty},_ => Upper.Exact{full})):
   (number,known)
 
-def Laws.codec_roof_row_correct_receipt(D,classify,weight,quota,items,whole,empty,full,enough,total,missing,filled):
+def Laws.codec_roof_partitioned_correction(quota,kept,miss,fill,count,whole,empty,full,enough,partition,total,missing,filled):
   match whole empty full:
     case Upper.Deferred{} _ _: {==}
     case Upper.Unsupported{} _ _: {==}
@@ -93,7 +93,12 @@ def Laws.codec_roof_row_correct_receipt(D,classify,weight,quota,items,whole,empt
     case Upper.Exact{_} Upper.Exact{_} Upper.Unsupported{}: {==}
     case Upper.Exact{+a} Upper.Exact{+b} Upper.Exact{+c}:
       +base : Nat = 1n+quota
-      +kept = Ref.class_mass(~D,~classify,~weight,Ref.Mixed{},items)
       +number = Digits.subtract_at(base,a,Digits.add_at(base,b,c),0n)
+      +mass = restore_total(base,a,count,kept,miss,fill,partition,total)
       with_number(base,kept,a,b,c,number,
-        Laws.codec_roof_row_correct_native(~D,~classify,~weight,quota,items,a,b,c,enough,total,missing,filled))
+        native_correct(quota,a,b,c,kept,miss,fill,mass,penalty(quota,a,b,c,kept,miss,fill,enough,mass,missing,filled)))
+
+def Laws.codec_roof_row_correct_receipt(D,classify,weight,quota,items,whole,empty,full,enough,total,missing,filled):
+  Laws.codec_roof_partitioned_correction(quota,Ref.class_mass(~D,~classify,~weight,Ref.Mixed{},items),
+    Ref.class_mass(~D,~classify,~weight,Ref.Missing{},items),Ref.class_mass(~D,~classify,~weight,Ref.Filled{},items),
+    Ref.total(~D,~weight,items),whole,empty,full,enough,Union.row_partition(~D,~classify,~weight,items),total,missing,filled)

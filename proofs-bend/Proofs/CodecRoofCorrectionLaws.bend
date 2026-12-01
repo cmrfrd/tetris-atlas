@@ -43,6 +43,24 @@ def Corrected(+base: Nat,+kept: Nat,whole: Upper.Receipt,empty: Upper.Receipt,fu
     case Upper.Exact{_} Upper.Exact{_} Upper.Exact{_}:
       Sigma<&1,&1,Digits.Number,n => {result == Upper.Exact{n} : Upper.Receipt} & Wide.Weight(base,11n,n,kept)>
 
+# Guarantees: disjoint empty, full and mixed counts can be reunited at a correction step. The first non-exact receipt propagates.
+# Why it matters: the recurrence can use any verified physical partition and share the native arithmetic proof.
+law codec_roof_partitioned_correction:
+  for +quota: Nat
+  for +kept: Nat
+  for +miss: Nat
+  for +fill: Nat
+  for +count: Nat
+  for +whole: Upper.Receipt
+  for +empty: Upper.Receipt
+  for +full: Upper.Receipt
+  for +enough: {Nat.is_le(1n,quota) == True{} : Bool}
+  for partition: {count == Nat.add(kept,Nat.add(miss,fill)) : Nat}
+  for total: Sound(1n+quota,count,whole)
+  for missing: Sound(1n+quota,miss,empty)
+  for filled: Sound(1n+quota,fill,full)
+  Corrected(1n+quota,kept,whole,empty,full,Bound.correct_at(1n+quota,whole,_ => empty,_ => full))
+
 # Guarantees: a correction propagates its first non-exact child receipt. With three sound exact children it returns the exact canonical mixed-row count.
 # Why it matters: the recursive row correction can combine completed children without treating a budget deferral or unsupported query as a count.
 law codec_roof_row_correct_receipt:

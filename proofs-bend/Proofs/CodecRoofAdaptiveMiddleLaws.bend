@@ -17,4 +17,4 @@ law codec_roof_adaptive_middle_report:
   for +inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
   {Bound.query_exact(lower,upper,True{},False{},True{},Limits.key(cap),Upper.masks(10n,prefix),Upper.columns(Upper.masks(10n,prefix)),cap,fuel) ==
     Bound.fallback(Bound.result(Merge.count_limited(Limits.key(cap),prefix,10n,2n,fuel)),
-      _ => Bound.corrected_fixed(Limits.key(cap),Upper.masks(10n,prefix),cap,fuel)) : Upper.Receipt}
+      _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),Limits.key(cap),Upper.masks(10n,prefix),cap,fuel)) : Upper.Receipt}

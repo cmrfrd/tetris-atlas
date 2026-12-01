@@ -17,7 +17,7 @@ def Laws.codec_roof_adaptive_middle_report(lower,upper,prefix,cap,fuel,inside):
   +supported = Merge.supported(key,prefix,10n,2n,fuel,True{})
   +actual = Merge.count_limited(key,prefix,10n,2n,fuel)
   Equal.cong(Merge.Report,Upper.Receipt,
-    report => Bound.fallback(Bound.result(report),_ => Bound.corrected_fixed(key,fixed,cap,fuel)),
+    report => Bound.fallback(Bound.result(report),_ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)),
     supported,actual,
     Equal.cong(Bool,Merge.Report,valid => Merge.supported(key,prefix,10n,2n,fuel,valid),
       True{},Limits.admissible(prefix,10n,2n),

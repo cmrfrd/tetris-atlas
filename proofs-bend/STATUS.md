@@ -3725,6 +3725,40 @@ cover the capped-history premise.
      whole result with Unsupported. Full recursive correctness still
      requires the relaxed leaf and forced-mask proofs.
 
+184. Verify the native seven-row correction and its prefix pruning.
+     The executor takes an explicit radix and a compile-time leaf
+     callback. The native entry supplies the current prefix masks,
+     key, cap and budget to that callback. The required radix equals
+     the ordinary digit radix. The induction keeps the previous
+     forced masks in every branch and applies the checked partition
+     and receipt rule at each row.
+
+     When all restricted columns have an admissible byte, the
+     combined masks agree with every occupied and empty cell fixed
+     by the prefix. A conflicting forced row therefore gives an
+     exact zero leaf without attempting the merge. Every descendant
+     inherits the conflict, so the native recursion would return
+     exact zero for an entire pruned subtree. The combined theorem
+     derives both skipped model counts from the leaf and physical
+     partition contracts. No independent pruning premise remains.
+
+     The full native fixture matched the previous build. Four
+     alternating batches each ran 24 corrected queries on the
+     eight- and nine-column prefixes. Every checksum was
+     543,915,785,064, with 0.76 CPU seconds and 18,595,840 bytes peak
+     RSS per batch. This pilot showed no CPU or memory difference.
+     Bend rejected mutations that dropped the previous forbidden
+     mask from an empty child or returned one for a conflicting
+     leaf. All 239 routine entries and three extended checks passed.
+     A routine CPU-limit retry passed serially. Both standard
+     negative controls were rejected. The optional independent
+     kernel check was skipped.
+
+     The production fallback still needs exact canonical relaxed
+     leaf receipts and a proof that its physical masked population
+     satisfies the row partition. The adaptive and dense prefix
+     invariants remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -1160,9 +1160,17 @@ One row correction checks its whole, empty-row and full-row child
 results in that order. It returns the first deferred or unsupported
 receipt. When all three children carry sound canonical counts,
 subtracting the two disjoint uniform classes gives the exact mixed-row
-count with canonical digits. The relaxed leaf count and its relation
-to the recursive forced masks still need proofs.
-[Row correction receipts](Proofs/CodecRoofCorrectionLaws.bend).
+count with canonical digits. The native seven-row traversal now
+applies this rule recursively, keeping the previous forced masks in
+all three children and passing forced-row depth to the actual relaxed
+leaf callback. A conflict between a forced row and the prefix masks
+makes every descendant return exact zero. The recursion therefore
+needs no separate count premise for a skipped child. Its remaining
+count premises are exact canonical receipts from the relaxed leaves
+and the physical row partition of the same constrained population.
+[Row correction receipts](Proofs/CodecRoofCorrectionLaws.bend),
+[recursive traversal](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
+[prefix conflicts and combined count contract](Proofs/CodecRoofCorrectionGuardsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
