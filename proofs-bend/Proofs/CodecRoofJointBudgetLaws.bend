@@ -70,6 +70,11 @@ law codec_roof_pair_physical_budget:
     Bool.and(Nat.is_le(Nat.sub(Nat.add(upper_area,lower_area),Nat.add(upper_cells,lower_cells)),cap),
       Nat.is_eq(Nat.mod(Nat.add(upper_cells,lower_cells),2n),0n)) : Bool}
 
+def ResultValue(~mass: Digits.Number -> Nat,+expected: Nat,receipt: Upper.Receipt) -> Data:
+  match receipt:
+    case Upper.Exact{digits}: {mass(digits) == expected : Nat}
+    case _: Unit
+
 def Counted(~mass: Digits.Number -> Nat,-expected: Nat,+fuel: Nat,spectrum: Merge.Spectrum,-report: Merge.Report) -> Type:
   match spectrum:
     case Merge.Cutoff{remaining,peak}:

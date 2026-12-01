@@ -15,6 +15,11 @@ import ./CodecRoofChargeReceiptLaws.bend as Laws
 import ./CodecRoofChargeReferenceLaws.bend as Ref
 import ./CodecRoofChargeSchedule.bend as SchedulerProof
 import ./CodecRoofChargeScheduleLaws.bend as Scheduler
+import ./CodecRoofJointBudget.bend as BudgetProof
+import ./CodecRoofRelaxedEmpty.bend as EmptyProof
+import ./CodecRoofRelaxedEmptyLaws.bend as Empty
+import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
+import ./CodecRoofRowPartitionLaws.bend as Row
 import ./CodecRoofJointBudgetLaws.bend as Budget
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
@@ -24,9 +29,12 @@ import ./CodecRoofRelaxedBins.bend as BinProof
 import ./CodecRoofRelaxedBinsLaws.bend as Bins
 import ./CodecRoofRelaxedReceipt.bend as ReceiptProof
 import ./CodecRoofRelaxedReceiptLaws.bend as Receipt
+import ./CodecRoofRelaxedWeight.bend as WeightProof
 import ./CodecRoofRelaxedWeightLaws.bend as Weight
 import ./CodecRoofRepresentativeLaws.bend as Rep
+import ./CodecRoofSparseWeight.bend as SparseProof
 import ./CodecRoofSparseWeightLaws.bend as Sparse
+import ./CodecRoofSpectrumShape.bend as ShapeProof
 import ./CodecRoofSpectrumShapeLaws.bend as Shape
 import ./CodecRoofTerminalBin.bend as Bin
 import ./CodecRoofTermSelectLaws.bend as Term
@@ -106,3 +114,36 @@ def Laws.codec_roof_charged_masked_measure(mass,scale,add,merge,deposit,combine,
         ~Bins.codec_roof_relaxed_compiled_geometry(Bound.columns(fixed,ones,zeros),Game.pieces()),~ReceiptProof.width_ok(prefix),~scope),
       Budget.codec_roof_join_assembly_budget_receipt(~mass,~add,~scale,~deposit,~combine,
         12n,10n,cap,fixed,spectrum,fuel,{==},{==},{==},Prefix.codec_roof_prefix_valid_physical_rows(10n,prefix,12n,{==}),zero,one)))
+
+def empty_value(~mass: Digits.Number -> Nat,+expected: Nat,+report: Merge.Report,+body: +List<Row.Entry>,
+  empty: {body == [] : +List<Row.Entry>} &
+    {report == Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report},
+  same: {Relaxed.mass(body) == expected : Nat},zero: {mass(Digits.NumberZero{}) == 0n : Nat}) ->
+  Budget.ResultValue(~mass,expected,Bound.result(report)):
+  (gone,unchanged) = empty
+  +none = Equal.cong(+List<Row.Entry>,Nat,Relaxed.mass,body,[],gone)
+  BudgetProof.from_report(~mass,expected,Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n},report,unchanged,
+    Equal.trans(Nat,mass(Digits.NumberZero{}),0n,expected,zero,
+      Equal.trans(Nat,0n,Relaxed.mass(body),expected,Equal.sym(Nat,Relaxed.mass(body),0n,none),same)))
+
+def Laws.codec_roof_charged_masked_measure_value(mass,scale,add,merge,deposit,combine,zero,one,prefix,ones,zeros,cap,depth,fuel,scope,allowed,known):
+  match allowed:
+    case False{}:
+      +fixed = Upper.masks(10n,prefix)
+      +plan = Frontier.compile()
+      +schedule = Receipt.schedule(fixed,ones,zeros,Rep.checks(plan))
+      +model = Assembly.assembled_model(12n,10n,fixed)
+      +query : Relaxed.Query = Relaxed.Query{model,cap,Rep.border(plan)}
+      +report = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
+      empty_value(~mass,Receipt.population(model,cap,Rep.border(plan),schedule),report,Relaxed.from_stages(query,schedule),
+        Empty.codec_roof_charged_masked_empty_column(prefix,ones,zeros,cap,depth,fuel,query,known),{==},zero)
+    case True{}:
+      +fixed = Upper.masks(10n,prefix)
+      +plan = Frontier.compile()
+      +model = Assembly.assembled_model(12n,10n,fixed)
+      +expected = Receipt.population(model,cap,Rep.border(plan),Receipt.schedule(fixed,ones,zeros,Rep.checks(plan)))
+      +spectrum = Receipt.spectrum_with(~Merge.scan_charged,fixed,ones,zeros,depth,2097152n,cap,fuel,plan)
+      +report = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
+      BudgetProof.counted(~mass,expected,fuel,spectrum,report,
+        Laws.codec_roof_charged_masked_measure(~mass,~scale,~add,~merge,~deposit,~combine,~zero,~one,
+          ~prefix,~ones,~zeros,~cap,~depth,~fuel,~scope,known))

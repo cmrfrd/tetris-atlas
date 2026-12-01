@@ -4980,6 +4980,16 @@ cover the capped-history premise.
      more peak RSS. Logs are under
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/thunk-guard/`.
 
+250. Check the physical value of each exact charged masked receipt
+     under the arithmetic premises, including zero when a column has
+     no options. The nonempty case reuses the existing lower join and
+     the same cutoff receipt. The registered charged join check
+     passed in 242.09 user CPU seconds and 3.94 GB maximum RSS.
+     Moving the shared lower-join lemmas into a separate
+     entry increased the plain composed check cost, so the checked
+     plain proof path stays in place. The logs are under
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/minimal-value/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

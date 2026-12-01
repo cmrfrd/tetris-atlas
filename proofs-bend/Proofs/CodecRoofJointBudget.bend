@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofCount.bend as Count
@@ -161,3 +163,21 @@ def Laws.codec_roof_join_assembly_budget_receipt(mass,add,scale,deposit,combine,
   full_receipt(~mass,model,area,cap,Native.modulus(width),fuel,spectrum,report,
     Assembly.codec_roof_join_assembly_buckets_exact(~mass,~add,~scale,~deposit,~combine,rows,width,cap,fixed,spectrum,fuel,
       scope,slots_fit,room,valid,zero,one))
+
+def from_report(~digits: Digits.Number -> Nat,+expected: Nat,+receipt: Upper.Receipt,+work: Nat,+peak: Merge.Sizes,+report: Merge.Report,
+  same: {report == Merge.Report{receipt,work,peak} : Merge.Report},
+  known: Laws.ResultValue(~digits,expected,receipt)) ->
+  Laws.ResultValue(~digits,expected,Bound.result(report)):
+  %Equal.cong(Merge.Report,Upper.Receipt,Bound.result,Merge.Report{receipt,work,peak},report,
+    Equal.sym(Merge.Report,report,Merge.Report{receipt,work,peak},same)) : Laws.ResultValue(~digits,expected,_)
+  known
+
+def counted(~digits: Digits.Number -> Nat,+expected: Nat,+fuel: Nat,spectrum: Merge.Spectrum,+report: Merge.Report,
+  exact: Laws.Counted(~digits,expected,fuel,spectrum,report)) ->
+  Laws.ResultValue(~digits,expected,Bound.result(report)):
+  match spectrum:
+    case Merge.Cutoff{+remaining,+peak}:
+      from_report(~digits,expected,Upper.Deferred{},Nat.sub(fuel,remaining),peak,report,exact,Unit{})
+    case Merge.Closed{_,+remaining,+peak}:
+      (+number,(same,known)) = exact
+      from_report(~digits,expected,Upper.Exact{number},Nat.sub(fuel,remaining),peak,report,same,known)

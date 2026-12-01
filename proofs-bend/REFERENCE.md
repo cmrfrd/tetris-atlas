@@ -686,8 +686,11 @@ in a partial scan. The default adaptive counter still uses the checked
 plain scan. The [lower-join law](Proofs/CodecRoofChargeReceiptLaws.bend)
 connects the charged scan's spectrum to the physical masked population
 through the production join and prepared lower table. It uses exact
-arithmetic premises and retains the original cutoff counters. Run
-`make verify-roof-charged-join` for the composed proof.
+arithmetic premises and retains the original cutoff counters. The same
+[receipt entry](Proofs/CodecRoofChargeReceiptLaws.bend) verifies the
+physical value of each exact result on both mask outcomes, including
+zero when a column has no options. Run `make verify-roof-charged-join`
+for the composed proof.
 The [multiplicity laws](Proofs/CodecRoofChargeLimitLaws.bend) bound each
 native scale by the number of original options, at most 240 in a masked
 column. The [digit laws](Proofs/CodecRoofChargeDigitsLaws.bend) reuse one

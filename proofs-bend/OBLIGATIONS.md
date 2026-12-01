@@ -26,18 +26,18 @@ The opt-in [grouped roof counter](Tetris/CodecRoofBound.bend) has checked
 multiplicity, score equality, and native emissions. The checked masked
 scheduler now propagates readiness and geometric support, and returns
 the same terminal bin values as the relaxed backward recurrence under
-the exact scaling and addition premises. The charged lower-row join is
-checked for masked queries with nonempty column options, under the
-native arithmetic premises. The empty-option branch gives exact zero.
+the exact scaling and addition premises. The charged lower-row join
+checks the physical value of each exact masked result under the
+arithmetic premises, including zero on the empty-option branch.
 Every production scale has a multiplier of at most 240, and the
 initialized charged scheduler emits normalized terms under the
 arithmetic closure premises at a symbolic radix. The seven-row
 correction proof applies to canonical charged leaf counts. The configured
 native measure now returns normalized digits through the actual upper
-scheduler and lower join, including the exact-zero guard. Combine this
-proof with the exact physical value and row correction. The checked
-prefix guard transports the resulting prepared receipt at a supplied
-quota. Specialize the guarded result through the default wrapper.
+scheduler and lower join, including the exact-zero guard. Compose the
+exact value, digit normalization, and row correction into one canonical
+prepared receipt. The checked prefix guard transports that receipt at
+a supplied quota. Specialize the guarded result through the default wrapper.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
