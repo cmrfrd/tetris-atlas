@@ -2250,6 +2250,10 @@ live cursor. The same entry combines all three observations into
 the exact residual acceptance decision. The [column laws](Proofs/CodecResidualColumnsLaws.bend)
 also identify top-first packing with the catalog's bottom-first mask
 and recover the completed mask fold from a flat sequence of columns.
+The [catalog layout laws](Proofs/CodecResidualCatalogLaws.bend)
+split any full-width word into the correct number of complete columns,
+recover the original bits by flattening, and reproduce the catalog's
+statistics by folding those columns in input order.
 The row-transfer proof still has to connect these fields to the count
 of completions.
 

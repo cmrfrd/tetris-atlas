@@ -61,8 +61,10 @@ cursor. The budget law covers rejection too. The occupancy law ties
 the live residue to the count of consumed filled bits modulo the
 catalog modulus. The three observations give the exact residual
 acceptance decision. Top-first packing agrees with the old catalog
-mask for each column. Connect the completed board statistics to the
-catalog rule and the prefix observations to row-transfer counts.
+mask for each column. The typed-word split preserves the input bits
+and folds to the original catalog's full statistics. Connect that
+fold to the three prefix observations and then prove the row-transfer
+counts.
 Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.

@@ -5056,6 +5056,14 @@ cover the capped-history premise.
      The row-transfer count and the complete catalog-statistics bridge
      remain open.
 
+257. Split an arbitrary full-width board word into complete physical
+     columns. The split has exactly the configured number of columns,
+     flattens to the original input bits, and folds to the structural
+     catalog's exact statistics. The proof reuses the existing typed
+     word cut and the catalog's mask and drop laws. The registered
+     check and both smoke controls passed in 9.92 user CPU seconds.
+     The 280-entry snapshot at `f078813c` passed in full.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
