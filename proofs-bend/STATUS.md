@@ -4549,6 +4549,21 @@ cover the capped-history premise.
      The physical population composition and structural capacity
      comparison remain open. Independent kernel checking was skipped.
 
+226. Connect the corrected prefix count to physical boards.
+     The complete schedule proof and the canonical layout readout
+     identify the same sum. The physical population theorem equates
+     that sum with the number of reconstructed boards. The composed
+     equality applies to every full-height prefix, hole cap and fuel
+     parameter. The population's existing occurrence theorem identifies
+     its members with the canonical ceiling exclusion and catalog gates.
+
+     The composed check passed using 192.20 CPU seconds, 180.70 wall
+     seconds and 4.01 GB peak RSS. The 90 CPU second check reached its
+     limit. All seven existing composed checks passed. The proof index
+     and both negative controls passed. Independent kernel checking was
+     skipped. The structural capacity comparison and the dense native
+     query proofs remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

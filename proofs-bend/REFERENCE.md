@@ -1286,8 +1286,14 @@ compiled plan and assembled lower coefficients. Run
 sum by the reserved hole and parity labels across the schedule. The
 [layout readout law](Proofs/CodecRoofCanonicalReadoutLaws.bend) then
 identifies those counts with the explicit upper layouts for any
-compiled prefix. Combining this result with the physical board
-population and comparing it to structural capacity remain open.
+compiled prefix. The [physical population composition](Proofs/CodecRoofCorrectionPopulationLaws.bend)
+then proves that the correction model counts exactly those reconstructed
+boards for every full-height prefix, hole cap and fuel parameter. Run
+`make verify-roof-correction-population` for the composed check. The
+pointwise [occurrence law](Proofs/CodecRoofCanonicalPopulationLaws.bend)
+identifies the same words with the actual ceiling exclusion and catalog
+admission. The structural capacity comparison and construction of the
+complete native rank/select invariant remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
