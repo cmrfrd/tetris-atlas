@@ -2960,6 +2960,26 @@ cover the capped-history premise.
      Independent kernel verification and runtime benchmarks were skipped.
 
 
+155. Count the explicit lower-board assemblies.
+     The reference lists actual bit rows and assembles them into
+     complete lower layouts. Each accepted word occurs once in its
+     row table and each rejected word occurs zero times. The proof
+     counts the Cartesian extensions in each occupied-cell bucket
+     and equates the bucket length to the native merge's coefficient
+     under the existing premises. Whole-layout membership and
+     uniqueness against the reconstructed column-board predicate
+     remain open.
+
+     The new entry checked in 3.10 CPU seconds with 421 MB peak
+     RSS. The focused check, proof index and standard negative
+     controls passed. The checker rejected dropping a Cartesian
+     branch and relabeling the occupied branch as vacant. A native
+     2-by-2 example produced four layouts with free masks, two with
+     a fixed row, and zero with conflicting masks at the two-cell
+     population. The other 181 entries retain their sources and
+     imports. Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

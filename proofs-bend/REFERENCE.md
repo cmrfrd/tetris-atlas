@@ -890,9 +890,17 @@ agrees with the lower polynomial at every coefficient. The native
 merge law then uses that product for any supplied upper spectrum under
 its arithmetic and address premises.
 [Physical row language and product](Proofs/CodecRoofPhysicalRowLaws.bend).
-The board-level proof still needs to combine the row languages into
-complete lower assignments, discharge mask consistency from the prefix
-builder, and relate the upper traversal to the complete board partition.
+The reference assembly builds lists of complete lower layouts by
+appending actual row words and bucketing their Cartesian combinations
+by occupied-cell total. Each accepted word appears exactly once in
+its row table expansion. Each assembly bucket's length equals the
+polynomial coefficient, and the native weighted receipt agrees with
+those lengths under the existing premises.
+[Explicit lower assemblies](Proofs/CodecRoofAssembliesLaws.bend).
+The remaining board-level proof connects the assembly membership
+and uniqueness to the full board predicate, discharges mask
+consistency from the prefix builder, and relates the upper traversal
+to the complete board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
