@@ -1204,9 +1204,12 @@ The scan value law covers both branches and identifies each exact
 receipt with the population of the compiled masked schedule. It
 uses the chosen valuation's digit equations. The masked population
 theorem separately relates that schedule to the row-correction
-model. The concrete radix proof, the bound on canonical output
-digits, and the final composition through recursive correction to
-the canonical full-board population remain open. Run
+model. The band join preserves normalization of the accumulator when the
+lower coefficient cells and upper counts are normalized. A
+normalized exact count bounded by a canonical structural capacity
+fits its limb budget. The coefficient and emitted-label invariants,
+the capacity comparison, the concrete radix value proof and the
+final composition through recursive correction remain open. Run
 `make verify-roof-relaxed-leaf` for the composition.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
@@ -1219,7 +1222,9 @@ the canonical full-board population remain open. Run
 [sparse readout](Proofs/CodecRoofSparseWeightLaws.bend),
 [native masked join and guarded scan](Proofs/CodecRoofRelaxedReceiptLaws.bend),
 [empty masked column options](Proofs/CodecRoofRelaxedEmptyLaws.bend),
-[masked scan value](Proofs/CodecRoofRelaxedLeafLaws.bend).
+[masked scan value](Proofs/CodecRoofRelaxedLeafLaws.bend),
+[canonical band arithmetic](Proofs/CodecRoofBandDigitsLaws.bend),
+[join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

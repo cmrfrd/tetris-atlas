@@ -4000,6 +4000,29 @@ cover the capped-history premise.
      The eleven-limb bound and the final recursive row-correction
      composition remain open.
 
+196. Carry normalized digits through the native roof-band join.
+     Chunked multiplication, guarded lower deposits, and the
+     multiply-and-accumulate step preserve normalized digits.
+     The full segmented lower lookup and band fold preserve
+     their coefficient cache, and the exact native join report
+     carries a normalized result. These laws require normalization
+     of the coefficients and emitted upper counts. They avoid
+     comparing large unary radix expressions by moving exact
+     call equalities through a proof at a symbolic radix.
+
+     A normalized exact value bounded by a canonical structural
+     capacity inherits that capacity's digit limit. The source
+     invariants and structural comparison for masked scans remain
+     to be composed with the fixed-radix value proof.
+
+     The operator and join checks took 7.52 and 8.30 CPU seconds,
+     with peak RSS of 511 and 617 MB. Three native fixtures covered
+     zero, a product wider than a native word, and a joined count
+     with two upper terms. The product proof rejected a mutation
+     that retained a noncanonical zero limb. Both standard negative
+     controls were rejected. Independent kernel verification was
+     skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
