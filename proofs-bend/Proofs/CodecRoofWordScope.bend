@@ -124,16 +124,16 @@ def ancestor_observed(+origin: Words.Route,+current: Words.Route,+before: +List<
   Equal.trans(Bool,Prefix.observe(n,bits,wanted),Prefix.observe(n,bits,Project.forward(origin,[])),True{},
     Equal.cong(+List<Bool>,Bool,p => Prefix.observe(n,bits,p),wanted,Project.forward(origin,[]),same),observes_origin(origin,current,before,follows))
 
-def same_subtree(~D: Data,~width: Nat,~prefix: Laws.PrefixOf(~D),~a: Words.BoardTest(~D),~b: Words.BoardTest(~D),~agrees: Laws.AgreesOn(~D,~width,~prefix,~a,~b),
+def same_subtree(~D: Data,~E: Data,~map: D -> E,~width: Nat,~prefix: Laws.PrefixOf(~D),~a: Words.BoardTest(~D),~b: Words.BoardTest(~E),~agrees: Laws.AgreesOn(~D,~E,~map,~width,~prefix,~a,~b),
   left: Nat,+current: Words.Route,+origin: Words.Route,+before: +List<Bool>,+context: D,
   +at: {Words.full_size(current,left) == width : Nat},+follows: {Project.forward(current,[]) == Project.forward(origin,before) : +List<Bool>},
   +same: {prefix(context) == Project.forward(origin,[]) : +List<Bool>}) ->
-  {Count.restricted(~D,~a,left,current,context) == Count.restricted(~D,~b,left,current,context) : Nat}:
+  {Count.restricted(~D,~a,left,current,context) == Count.restricted(~E,~b,left,current,map(context)) : Nat}:
   match left:
     case 0n:
       +full = Words.full_size(current,0n)
       +bits = Words.fill(current,0n,WNil{})
-      Equal.cong(Bool,Nat,Codec.size,a(full,context,bits),b(full,context,bits),
+      Equal.cong(Bool,Nat,Codec.size,a(full,context,bits),b(full,map(context),bits),
         agrees(full,context,bits,at,ancestor_observed(origin,current,before,prefix(context),follows,same)))
     case 1n++k:
       +zero : Words.Route = Words.Branch{False{},current}
@@ -141,16 +141,16 @@ def same_subtree(~D: Data,~width: Nat,~prefix: Laws.PrefixOf(~D),~a: Words.Board
       +none = List.append(&2,Bool,before,[False{}])
       +one_more = List.append(&2,Bool,before,[True{}])
       Arith.sum_exact(Count.restricted(~D,~a,k,zero,context),Count.restricted(~D,~a,k,one,context),
-        Count.restricted(~D,~b,k,zero,context),Count.restricted(~D,~b,k,one,context),
-        same_subtree(~D,~width,~prefix,~a,~b,~agrees,k,zero,origin,none,context,at,extend(origin,current,before,False{},follows),same),
-        same_subtree(~D,~width,~prefix,~a,~b,~agrees,k,one,origin,one_more,context,at,extend(origin,current,before,True{},follows),same))
+        Count.restricted(~E,~b,k,zero,map(context)),Count.restricted(~E,~b,k,one,map(context)),
+        same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,zero,origin,none,context,at,extend(origin,current,before,False{},follows),same),
+        same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,one,origin,one_more,context,at,extend(origin,current,before,True{},follows),same))
 
-def Laws.codec_roof_prefix_rules_count_same(D,width,prefix,a,b,agrees,left,route,context,at,same):
+def Laws.codec_roof_prefix_rules_count_same(D,E,map,width,prefix,a,b,agrees,left,route,context,at,same):
   +first = Codec.count(left,Codec.build(~D,~a,left,context,Words.seen(route)))
-  +last = Codec.count(left,Codec.build(~D,~b,left,context,Words.seen(route)))
+  +last = Codec.count(left,Codec.build(~E,~b,left,map(context),Words.seen(route)))
   +typed_a = Count.restricted(~D,~Words.read_word(~D,~a),left,route,context)
-  +typed_b = Count.restricted(~D,~Words.read_word(~D,~b),left,route,context)
+  +typed_b = Count.restricted(~E,~Words.read_word(~E,~b),left,route,map(context))
   Equal.trans(Nat,first,typed_a,last,Equal.sym(Nat,typed_a,first,Count.reference(~D,~a,left,route,context)),
     Equal.trans(Nat,typed_a,typed_b,last,
-      same_subtree(~D,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~D,~b),~agrees,left,route,route,[],context,at,{==},same),
-      Count.reference(~D,~b,left,route,context)))
+      same_subtree(~D,~E,~map,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~E,~b),~agrees,left,route,route,[],context,at,{==},same),
+      Count.reference(~E,~b,left,route,map(context))))

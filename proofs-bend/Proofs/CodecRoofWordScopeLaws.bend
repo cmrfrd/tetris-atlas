@@ -14,9 +14,9 @@ def Support(~D: Data,~width: Nat,~boards: Words.Boards(~D),~prefix: PrefixOf(~D)
     @_: {Nat.is_lt(0n,Words.copies(size,word,boards(size,data))) == True{} : Bool} ->
     {Prefix.observe(size,word,prefix(data)) == True{} : Bool}
 
-def AgreesOn(~D: Data,~width: Nat,~prefix: PrefixOf(~D),~a: Words.BoardTest(~D),~b: Words.BoardTest(~D)) -> Type:
+def AgreesOn(~D: Data,~E: Data,~map: D -> E,~width: Nat,~prefix: PrefixOf(~D),~a: Words.BoardTest(~D),~b: Words.BoardTest(~E)) -> Type:
   @+full: Nat -> @+context: D -> @+word: Word(full) -> @_: {full == width : Nat} ->
-    @_: {Prefix.observe(full,word,prefix(context)) == True{} : Bool} -> {a(full,context,word) == b(full,context,word) : Bool}
+    @_: {Prefix.observe(full,word,prefix(context)) == True{} : Bool} -> {a(full,context,word) == b(full,map(context),word) : Bool}
 
 # Guarantees: if every word occurring in a population observes a prefix, the entire population can be restricted to that prefix without losing a word.
 # Why it matters: pointwise occurrence laws can supply the interval population's prefix premise.
@@ -37,15 +37,17 @@ law codec_roof_population_observes_prefix:
 # Why it matters: an explicit test of fixed prefix bits can be removed from the leaves of that subtree.
 law codec_roof_prefix_rules_count_same:
   for ~D: Data
+  for ~E: Data
+  for ~map: D -> E
   for ~width: Nat
   for ~prefix: PrefixOf(~D)
   for ~a: D -> +List<Bool> -> Bool
-  for ~b: D -> +List<Bool> -> Bool
-  for ~agrees: AgreesOn(~D,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~D,~b))
+  for ~b: E -> +List<Bool> -> Bool
+  for ~agrees: AgreesOn(~D,~E,~map,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~E,~b))
   for +left: Nat
   for +route: Words.Route
   for +context: D
   for at: {Words.full_size(route,left) == width : Nat}
   for same: {prefix(context) == Interval.forward(route,[]) : +List<Bool>}
   {Codec.count(left,Codec.build(~D,~a,left,context,Words.seen(route))) ==
-    Codec.count(left,Codec.build(~D,~b,left,context,Words.seen(route))) : Nat}
+    Codec.count(left,Codec.build(~E,~b,left,map(context),Words.seen(route))) : Nat}

@@ -4707,6 +4707,19 @@ cover the capped-history premise.
      suffixes. Independent kernel verification was skipped. Raw
      measurements are in `../artifacts/codec/roof-prefix/shared-prefix/`.
 
+233. Check the physical split between the two next bits. Project the
+     prefix-bearing query to its hole cap when building the ordinary
+     reference tree. The two child counts then use an identical rule
+     and context. The composed Bend proof checks that physical boards
+     counted at a parent prefix are accounted for exactly once in the
+     zero and one branches whenever a bit remains.
+
+     The generalized scope check passed in 6.54 CPU seconds. The
+     composed subtree proof passed in 272.24 CPU seconds, 310.26 wall
+     seconds, and 4.11 GB peak RSS using the existing heavy budget.
+     Runtime sources are unchanged. Independent kernel verification
+     was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

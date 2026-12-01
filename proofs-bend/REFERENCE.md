@@ -1312,7 +1312,10 @@ The heavy check is `make verify-roof-structural-capacity`. The
 the physical population shares the requested prefix. The
 [subtree laws](Proofs/CodecRoofSubtreeLaws.bend) remove the explicit prefix
 predicate within that interval and give the exact split of the ordinary
-reference count. The [route laws](Proofs/CodecRoofWordRouteLaws.bend) show
+reference count. The ordinary tree carries only the hole cap in its
+context, so zero and one children belong to the same counted tree.
+The checked physical child partition equates their sum to the
+parent's physical exclusion count. The [route laws](Proofs/CodecRoofWordRouteLaws.bend) show
 that this table is the subtree selected by those bits from the full
 reference tree and that the native cursor and nonempty count query see
 the same prefix. A branch with zero structural weight has zero
