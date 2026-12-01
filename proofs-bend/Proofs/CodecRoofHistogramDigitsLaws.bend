@@ -1,17 +1,20 @@
 import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
 import ./CodecRoofBandFoldDigitsLaws.bend as Fold
+import ./CodecRoofBandDigitsLaws.bend as Normal
 import ./CodecRoofBinDigitsLaws.bend as Bins
 import ./CodecRoofGroupsLaws.bend as Groups
 import ./CodecRoofLayerSupportLaws.bend as Layer
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
-# 271. Normalized digits in terminal emission and readout
+# 271. Digit normalization through native roof spectra
 
 def digit_bins(~base: Nat,+limit: Nat,bins: +List<Weights.Bin>) -> Data:
   Bins.Bins(base,bins)
@@ -121,3 +124,24 @@ law codec_roof_finished_histogram_normal:
   for histogram: Array<Digits.Number>
   for ready: Lower.Table(~base,histogram)
   Fold.Ready(base,Merge.finish(Merge.Running{remaining,Merge.Last{histogram}},cap,peak))
+
+# Guarantees: every term of the actual forced-row spectrum has normalized digits under the native addition closure laws.
+# Why it matters: the weighted join can consume its own scheduler output without a separate normalization assumption on upper terms.
+law codec_roof_native_masked_spectrum_normal:
+  for ~base: Nat
+  for ~merge: Bins.Each(~base,~Weights.native_add)
+  for ~add: Lower.Added(~base,~Digits.add)
+  for +fixed: +List<Count.Fixed>
+  for +ones: U32
+  for +zeros: U32
+  for +depth: Nat
+  for +allowance: Nat
+  for +cap: Nat
+  for +fuel: Nat
+  for +plans: +List<+List<Game.Shape>>
+  for +border: Frontier.Border
+  for width: {Nat.is_le(List.length(&2,Count.Fixed,fixed),10n) == True{} : Bool}
+  for +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
+  for one: Normal.Normal(base,Digits.single(1n))
+  Fold.Ready(base,Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
+    Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))

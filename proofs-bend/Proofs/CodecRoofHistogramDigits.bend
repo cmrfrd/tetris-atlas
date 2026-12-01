@@ -5,6 +5,8 @@ import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofFrontier.bend as Frontier
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecPacked.bend as Pack
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
 import ./CodecArrayAll.bend as ArrayProof
@@ -20,8 +22,13 @@ import ./CodecRoofBinDigitsLaws.bend as Bins
 import ./CodecRoofHistogramDigitsLaws.bend as Laws
 import ./CodecRoofLayerSupport.bend as LayerProof
 import ./CodecRoofLayerSupportLaws.bend as Layer
+import ./CodecRoofLayersSupport.bend as ScheduleProof
+import ./CodecRoofLayersSupportLaws.bend as Schedule
 import ./CodecRoofScanSupport.bend as ScanProof
 import ./CodecRoofScanSupportLaws.bend as Scan
+import ./CodecRoofScheduleBytes.bend as BytesProof
+import ./CodecRoofScheduleBytesLaws.bend as Bytes
+import ./CodecRoofStageBudget.bend as Budget
 import ./CodecRoofLowerDigits.bend as LowerProof
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
@@ -145,3 +152,59 @@ def finish(~base: Nat,+remaining: Nat,+cap: Nat,+peak: Merge.Sizes,-table: Array
 
 def Laws.codec_roof_finished_histogram_normal(base,remaining,cap,peak,histogram,ready):
   finish(~base,remaining,cap,peak,histogram,ready,View.snapshot(Digits.Number,histogram))
+
+def finish_normal(~base: Nat,+limit: Nat,+cap: Nat,+peak: Merge.Sizes,state: Merge.Metered,ready: Laws.MeteredNormal(~base,limit,state)) ->
+  Fold.Ready(base,Merge.finish(state,cap,peak)):
+  match state:
+    case Merge.Running{remaining,Merge.Last{histogram}}:
+      Laws.codec_roof_finished_histogram_normal(~base,remaining,cap,peak,histogram,ready)
+    case Merge.Running{_,Merge.More{_}}: Unit{}
+    case Merge.Full{_,_}: Unit{}
+    case Merge.FuelOut{_}: Unit{}
+
+def finish_view(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),
+  ~project: Upper.Cursor -> Merge.Key,+depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,
+  +limit: Nat,+options: +List<Upper.Byte>,+shapes: +List<Game.Shape>,-table: Array<Merge.Slot>,+sizes: Merge.Sizes,+span: Merge.Span,
+  +fuel: Nat,+peak: Merge.Sizes,scope: {Nat.is_le(depth,31n) == True{} : Bool},bounded: {Upper.bytes_bounded(options) == True{} : Bool},
+  prior: Laws.LayerNormal(~base,limit,Merge.Layer{table,sizes,span}),view: View.Snapshot(Merge.Slot,table)) ->
+  Fold.Ready(base,Merge.finish(Merge.scan_layer(~Weights.add,~project,Merge.layout_limited(depth,allowance),
+    options,shapes,cap,border,Merge.Layer{table,sizes,span},fuel,Schedule.terminal_target(cap)),cap,peak)):
+  (+tree,+same) = view
+  +plan = Merge.layout_limited(depth,allowance)
+  %same : Fold.Ready(base,Merge.finish(Merge.scan_layer(~Weights.add,~project,plan,
+    options,shapes,cap,border,Merge.Layer{_,sizes,span},fuel,Schedule.terminal_target(cap)),cap,peak))
+  finish_normal(~base,Nat.add(limit,7n),cap,peak,
+    Merge.scan_layer(~Weights.add,~project,plan,options,shapes,cap,border,Merge.Layer{View.build(Merge.Slot,tree),sizes,span},fuel,Schedule.terminal_target(cap)),
+    Laws.codec_roof_grouped_scan_digits_normal(~base,~merge,~add,~project,Merge.Layer{View.build(Merge.Slot,tree),sizes,span},
+      options,depth,allowance,shapes,cap,border,fuel,limit,Schedule.terminal_target(cap),scope,Bytes.codec_roof_schedule_bytes_fit(options,bounded),
+      ArrayProof.rewrite_table(~Merge.Slot,~Layer.slot_checked(~Laws.digit_bins(~base)),limit,table,View.build(Merge.Slot,tree),
+        Equal.sym(Array<Merge.Slot>,View.build(Merge.Slot,tree),table,same),prior),
+      LowerProof.zeroes(~base,Pack.slot_depth(Upper.spectrum_slots(cap)))))
+
+def finish_scan(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),
+  ~project: Upper.Cursor -> Merge.Key,+depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,
+  +limit: Nat,+options: +List<Upper.Byte>,+shapes: +List<Game.Shape>,source: Merge.Layer,+fuel: Nat,+peak: Merge.Sizes,
+  scope: {Nat.is_le(depth,31n) == True{} : Bool},bounded: {Upper.bytes_bounded(options) == True{} : Bool},
+  prior: Laws.LayerNormal(~base,limit,source)) ->
+  Fold.Ready(base,Merge.finish(Merge.scan_layer(~Weights.add,~project,Merge.layout_limited(depth,allowance),
+    options,shapes,cap,border,source,fuel,Schedule.terminal_target(cap)),cap,peak)):
+  Merge.Layer{table,sizes,span} = source
+  finish_view(~base,~merge,~add,~project,depth,allowance,cap,border,limit,options,shapes,table,sizes,span,fuel,peak,
+    scope,bounded,prior,View.snapshot(Merge.Slot,table))
+
+def finish_stage(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),
+  ~project: Upper.Cursor -> Merge.Key,+depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,
+  +scope: {Nat.is_le(depth,31n) == True{} : Bool}) ->
+  Schedule.FinalChecked(~Laws.digit_bins(~base),~project,~Fold.Ready(base),depth,allowance,cap,border):
+  limit => options => shapes => source => fuel => peak => bounded => _ => prior =>
+    finish_scan(~base,~merge,~add,~project,depth,allowance,cap,border,limit,options,shapes,source,fuel,peak,scope,bounded,prior)
+
+def Laws.codec_roof_native_masked_spectrum_normal(base,merge,add,fixed,ones,zeros,depth,allowance,cap,fuel,plans,border,width,depth_ok,one):
+  +plan = Merge.layout_limited(depth,allowance)
+  +key = Merge.relaxed_key(Upper.initial())
+  Schedule.codec_roof_schedule_checked(~Laws.digit_bins(~base),~Laws.digit_histogram(~base),~Merge.relaxed_key,~Fold.Ready(base),
+    ~advance_digits(~base,~merge,~add,~Merge.relaxed_key),~(_ => _ => Unit{}),Upper.stages(Bound.columns(fixed,ones,zeros),plans),
+    depth,allowance,cap,border,0n,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n},depth_ok,
+    Bytes.codec_roof_masked_schedule_bytes_bounded(fixed,ones,zeros,plans),Budget.masked_budget(fixed,ones,zeros,plans,width),
+    Layer.codec_roof_seeded_checked(~Laws.digit_bins(~base),plan,key,0n,((one,(0n,{==})),Unit{})),
+    finish_stage(~base,~merge,~add,~Merge.relaxed_key,depth,allowance,cap,border,depth_ok))

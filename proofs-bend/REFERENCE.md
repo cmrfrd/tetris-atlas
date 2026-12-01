@@ -1280,6 +1280,12 @@ normalization for both an intermediate layer and a terminal histogram.
 The [grouped scan laws](Proofs/CodecRoofScanSupportLaws.bend) extend that
 invariant across the complete scan of one source layer. The same proof
 also carries the existing hole bound through that scan.
+The [schedule induction](Proofs/CodecRoofLayersSupportLaws.bend) lifts
+the invariant through every intermediate scan. For the actual forced-row
+options, the [spectrum law](Proofs/CodecRoofHistogramDigitsLaws.bend)
+checks the seed, the initially zero terminal histogram, and the
+coefficients read out for a completed weighted join. The two native
+addition closure laws remain premises of this spectrum law.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

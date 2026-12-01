@@ -4300,6 +4300,32 @@ cover the capped-history premise.
      The focused checks used 16.80 CPU seconds in total and peaked at
      780 MB RSS.
 
+213. Carry digit normalization through the actual masked spectrum.
+     The existing scheduler induction now accepts the per-layer
+     invariant. The digit instance starts with the native seed,
+     preserves normalization through each intermediate layer, and reads
+     normalized terms from the terminal histogram. Its inputs are the
+     production forced-row option lists, with at most ten columns and
+     depth at most 31. It uses the two native addition closure premises
+     and a normalized one at the selected radix. The focused spectrum
+     entry passed in 11.02 CPU seconds with 817 MB peak RSS.
+
+     All 255 routine entries passed across the initial suite and
+     focused reruns. Four callers needed the original hole-support
+     slot-read signature, now provided by a specialization. Two
+     routine checks reached their CPU limit under concurrent load
+     and passed on serial retry. The proof index, negative controls,
+     and all seven composed roof checks passed. The heaviest check
+     used 279.45 CPU seconds and 3.54 GB peak RSS. Independent kernel
+     verification was skipped.
+
+     The lower cache and weighted join have separate normalization laws.
+     Connect the actual cache snapshot to the join, combine it with
+     the new spectrum law, and discharge the remaining native addition
+     premises to close normalization for the prepared leaf. The
+     direct attempt to pass a runtime array witness to the fixed
+     weighted sum hit the checker stack limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
