@@ -6,9 +6,11 @@ import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecPacked.bend as Pack
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/Game.bend as Game
+import ./Arithmetic.bend as A
 import ./CodecArrayAll.bend as ArrayProof
 import ./CodecArrayAllLaws.bend as All
 import ./CodecArrayUpdate.bend as View
@@ -29,6 +31,7 @@ import ./CodecRoofScanSupportLaws.bend as Scan
 import ./CodecRoofScheduleBytes.bend as BytesProof
 import ./CodecRoofScheduleBytesLaws.bend as Bytes
 import ./CodecRoofStageBudget.bend as Budget
+import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 import ./CodecRoofLowerDigits.bend as LowerProof
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
@@ -204,3 +207,52 @@ def Laws.codec_roof_native_masked_spectrum_normal(base,merge,add,fixed,ones,zero
     Bytes.codec_roof_masked_schedule_bytes_bounded(fixed,ones,zeros,plans),Budget.masked_budget(fixed,ones,zeros,plans,width),
     Layer.codec_roof_seeded_checked(~Laws.digit_bins(~base),plan,key,0n,((one,(0n,{==})),Unit{})),
     finish_stage(~base,~merge,~add,~Merge.relaxed_key,depth,allowance,cap,border,depth_ok))
+
+def fixed_width(+prefix: +List<Bool>) ->
+  {Nat.is_le(List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),10n) == True{} : Bool}:
+  A.le_left(10n,List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),10n,
+    Equal.sym(Nat,List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),10n,Budget.masks_length(10n,prefix)),{==})
+
+def spectrum_normal(~merge: Bins.Each(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Weights.native_add),~add: Lower.Added(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Digits.add),
+  +prefix: +List<Bool>,+ones: U32,+zeros: U32,+depth: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan,
+  scope: {Nat.is_le(depth,31n) == True{} : Bool}) ->
+  Fold.Ready(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,
+    Bound.columns(Upper.masks(10n,prefix),ones,zeros),Merge.layout_limited(depth,2097152n),cap,fuel,plan)):
+  Frontier.Plan{plans,border} = plan
+  Laws.codec_roof_native_masked_spectrum_normal(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~merge,~add,Upper.masks(10n,prefix),ones,zeros,depth,2097152n,
+    cap,fuel,plans,border,fixed_width(prefix),scope,LowerProof.native_one())
+
+def query_normal(cache: Maybe<&1,Band.Cache>,+options: +List<+List<Upper.Byte>>,+layout: Merge.Layout,+cap: Nat,+fuel: Nat,
+  lower: Lower.Cache(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),cache),
+  upper: Fold.Ready(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,options,layout,cap,fuel,Frontier.compile()))) ->
+  Fold.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(Merge.query(~Merge.relaxed_key,cache,options,layout,cap,fuel))):
+  match cache:
+    case None{}: (0n,{==})
+    case Some{table}:
+      +spectrum = Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,options,layout,cap,fuel,Frontier.compile())
+      FoldProof.transport_output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Merge.join_count(spectrum,table,fuel),Merge.query(~Merge.relaxed_key,Some{table},options,layout,cap,fuel),
+        {==},Fold.codec_roof_join_cache_normal(table,spectrum,fuel,lower,upper))
+
+def scan_normal(~merge: Bins.Each(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Weights.native_add),~add: Lower.Added(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Digits.add),
+  legal: Bool,+prefix: +List<Bool>,+ones: U32,+zeros: U32,+depth: Nat,+cap: Nat,+fuel: Nat,scope: {Nat.is_le(depth,31n) == True{} : Bool}) ->
+  Fold.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(Bound.scan(legal,Prefix.key(cap),Upper.masks(10n,prefix),Bound.columns(Upper.masks(10n,prefix),ones,zeros),depth,cap,fuel))):
+  match legal:
+    case False{}: (0n,{==})
+    case True{}:
+      +fixed = Upper.masks(10n,prefix)
+      +options = Bound.columns(fixed,ones,zeros)
+      +layout = Merge.layout_limited(depth,2097152n)
+      cache = Band.build(Prefix.key(cap),12n,fixed)
+      -query = Merge.query(~Merge.relaxed_key,cache,options,layout,cap,fuel)
+      -report = Bound.scan(True{},Prefix.key(cap),fixed,options,depth,cap,fuel)
+      FoldProof.transport_output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),query,report,{==},query_normal(cache,options,layout,cap,fuel,
+        Lower.codec_roof_prefix_lower_cache_normal(~add,prefix,cap),
+        spectrum_normal(~merge,~add,prefix,ones,zeros,depth,cap,fuel,Frontier.compile(),scope)))
+
+def Laws.codec_roof_masked_measure_normal(merge,add,prefix,ones,zeros,depth,cap,fuel,scope):
+  +fixed = Upper.masks(10n,prefix)
+  +options = Bound.columns(fixed,ones,zeros)
+  +legal = List.all(&2,+List<Upper.Byte>,Upper.nonempty,options)
+  -report = Bound.measure(Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
+  -scan = Bound.scan(legal,Prefix.key(cap),fixed,options,depth,cap,fuel)
+  FoldProof.transport_output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),scan,report,{==},scan_normal(~merge,~add,legal,prefix,ones,zeros,depth,cap,fuel,scope))

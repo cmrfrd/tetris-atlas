@@ -4342,6 +4342,27 @@ cover the capped-history premise.
      and both negative controls in 37.48 CPU seconds total, with 898 MB
      peak RSS.
 
+215. Verify normalized digits for the actual masked measure.
+     Specialize the upper invariant at the configured radix and prove
+     the ten-column mask width from the prefix generator. The join
+     consumes the normalized cache built by the actual lower sweep and
+     the normalized spectrum built by the compiled plan. If any option
+     column is empty, the same result invariant checks the measure's
+     exact zero. The theorem covers every full-height prefix mask and
+     forced-row pair for layout depths at most 31, under the native
+     addition closure premises.
+
+     The integrated measure and the negative controls passed. The run
+     used 13.89 CPU seconds with 803 MB peak RSS. Connect this theorem to
+     the correction's leaf contract at each configured depth and
+     establish the native addition equations and closure.
+
+     All 255 routine entries and all seven composed roof checks
+     passed. The relaxed join hit its CPU limit during the parallel
+     run and passed in 80.33 CPU seconds on serial retry. The deep
+     leaf check used 292.06 CPU seconds and 3.62 GB peak RSS.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

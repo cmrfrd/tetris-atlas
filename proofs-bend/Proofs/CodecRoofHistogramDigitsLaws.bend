@@ -13,6 +13,7 @@ import ./CodecRoofBinDigitsLaws.bend as Bins
 import ./CodecRoofGroupsLaws.bend as Groups
 import ./CodecRoofLayerSupportLaws.bend as Layer
 import ./CodecRoofLowerDigitsLaws.bend as Lower
+import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 
 # 271. Digit normalization through native roof spectra
 
@@ -145,3 +146,18 @@ law codec_roof_native_masked_spectrum_normal:
   for one: Normal.Normal(base,Digits.single(1n))
   Fold.Ready(base,Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
     Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))
+
+# Guarantees: every exact receipt of the production masked measure has normalized digits under the native addition closure laws.
+# Why it matters: the row correction can consume the actual weighted join or the empty-option zero with the same digit invariant.
+law codec_roof_masked_measure_normal:
+  for ~merge: Bins.Each(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Weights.native_add)
+  for ~add: Lower.Added(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Digits.add)
+  for +prefix: +List<Bool>
+  for +ones: U32
+  for +zeros: U32
+  for +depth: Nat
+  for +cap: Nat
+  for +fuel: Nat
+  for scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  Fold.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Bound.result(Bound.measure(Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)))

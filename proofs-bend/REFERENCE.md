@@ -1290,6 +1290,11 @@ The [cache join law](Proofs/CodecRoofBandFoldDigitsLaws.bend) accepts the
 actual cache record. Its array snapshot carries the indexed digit
 invariant into the segmented fold, and the explicit cache equality
 transfers normalization to the report returned by the native join.
+The [masked measure law](Proofs/CodecRoofHistogramDigitsLaws.bend) uses
+the configured radix and combines that join proof with the production
+lower-cache builder and masked spectrum. It also checks the exact zero
+returned by the empty-option guard. Its only arithmetic premises are
+the two native addition closure laws.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
