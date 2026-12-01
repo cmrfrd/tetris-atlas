@@ -178,7 +178,7 @@ def finish_view(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lo
       options,depth,allowance,shapes,cap,border,fuel,limit,Schedule.terminal_target(cap),scope,Bytes.codec_roof_schedule_bytes_fit(options,bounded),
       ArrayProof.rewrite_table(~Merge.Slot,~Layer.slot_checked(~Laws.digit_bins(~base)),limit,table,View.build(Merge.Slot,tree),
         Equal.sym(Array<Merge.Slot>,View.build(Merge.Slot,tree),table,same),prior),
-      LowerProof.zeroes(~base,Pack.slot_depth(Upper.spectrum_slots(cap)))))
+      LowerProof.zeroes(base,Pack.slot_depth(Upper.spectrum_slots(cap)))))
 
 def finish_scan(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),
   ~project: Upper.Cursor -> Merge.Key,+depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,

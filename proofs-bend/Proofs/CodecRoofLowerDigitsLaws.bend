@@ -90,3 +90,10 @@ law codec_roof_prefix_lower_cache_normal:
   for +prefix: +List<Bool>
   for +cap: Nat
   Cache(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Band.build(Prefix.key(cap),12n,Upper.masks(10n,prefix)))
+
+# Guarantees: the actual full-height prefix cache has normalized coefficients using native arithmetic.
+# Why it matters: the masked count can use its lower cache without an addition premise.
+law codec_roof_native_prefix_cache_normal:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  Cache(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Band.build(Prefix.key(cap),12n,Upper.masks(10n,prefix)))

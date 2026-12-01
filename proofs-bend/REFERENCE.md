@@ -1249,12 +1249,15 @@ normalization-preservation laws for the two native adders. The correction
 uses the masked measure normalization proof at each configured depth.
 The [native digit arithmetic laws](Proofs/CodecRoofBandDigitsLaws.bend)
 now establish both value and normalization preservation for each adder.
-Using these four laws in the same composed correction check still
-overflows the checker while comparing fixed-radix array proof types.
-The public guard route and structural capacity comparison remain open.
-The corrected exclusion count needs its own structural capacity
-comparison. Run
-`make verify-roof-relaxed-leaf` for the masked scan value law.
+The [native lower cache law](Proofs/CodecRoofLowerDigitsLaws.bend)
+uses the checked native adder and bounded scaling to prove normalization
+for every returned lower coefficient cache at the full-height prefix key.
+The sweep carries a symbolic radix index and an equality to the physical
+radix when applying the arithmetic proofs.
+The upper-scheduler normalization and composed correction still require
+arithmetic premises. The public guard route and structural capacity
+comparison remain open. Run `make verify-roof-relaxed-leaf` for the masked
+scan value law.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

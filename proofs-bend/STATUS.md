@@ -4413,6 +4413,25 @@ cover the capped-history premise.
      CPU seconds, 247.10 wall seconds, and 3.89 GB peak RSS.
      Independent kernel verification was skipped.
 
+218. Prove normalization for the production lower prefix cache
+     with the configured native arithmetic. Keep the radix symbolic in
+     the sweep's array invariant, and transport the normalization
+     proofs across the radix equality at each add and scale. The new
+     law checks the actual builder for every full-height prefix and
+     hole cap. The change is confined to the proof modules.
+
+     All 255 routine entries, both negative controls and all seven
+     composed checks passed across the suite and isolated reruns.
+     The full-bin and relaxed-join checks reached their CPU limits
+     during the parallel suite and passed in isolation. The deepest
+     composed check used 294.83 CPU seconds, 340.58 wall seconds and
+     3.57 GB peak RSS. Independent kernel verification requires the
+     unavailable Lean 4.34.0.
+
+     A focused scratch check accepted a grouped scan with a configurable
+     proof index and witness. The native upper scheduler and finished
+     correction still need the composed proof with the checked arithmetic.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
