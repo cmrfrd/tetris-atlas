@@ -1296,8 +1296,12 @@ admission. The [word carrier laws](Proofs/CodecRoofWordLaws.bend) give a
 bijection to the catalog's top-first words and preserve the structural
 statistics. The [word prefix law](Proofs/CodecRoofWordPrefixLaws.bend)
 identifies typed prefix comparisons with the actual column observations.
-The structural capacity comparison and construction of the complete
-native rank/select invariant remain open.
+The [word population and interval laws](Proofs/CodecRoofWordIntervalLaws.bend)
+relate exact word occurrences to the ordinary reference subtree count.
+If every word already matches the fixed prefix, restricting and removing
+its fixed bits preserves the original cardinality. The specialization to
+the physical roof population and the complete native rank/select invariant
+remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

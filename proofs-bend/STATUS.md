@@ -4579,6 +4579,19 @@ cover the capped-history premise.
      skipped. The population and prefix interval counts still need
      to be connected through the word representation.
 
+228. Count exact word populations in the ordinary reference tree.
+     The generic occurrence law partitions a word list at each actual
+     next bit and counts exactly one completion for each admitted leaf.
+     The interval law proves that a population whose words all match
+     the fixed prefix has the same length after restricting it to that
+     prefix and removing the fixed bits. Together the laws give the
+     complete reference interval count from occurrence and prefix
+     evidence. The physical population still needs that specialization.
+
+     The focused Bend check used 7.04 CPU seconds, 4.76 wall seconds
+     and 854 MB peak RSS. Existing routine and composed entries retain
+     their proof sources. Independent kernel checking was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
