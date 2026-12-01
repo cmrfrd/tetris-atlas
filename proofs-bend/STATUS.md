@@ -2737,6 +2737,31 @@ cover the capped-history premise.
      proof. Independent kernel verification was skipped.
 
 
+
+146. Connect the paired histogram readouts to the native lower fold.
+     Under an exact positive-count lift, the reference terms have
+     the natural weighted total of their original bins. The native
+     lower fold preserves its cache and adds this total to the
+     initial value under its existing arithmetic premises. If all
+     reserved sparse lookups equal the reference counts, the native
+     digit and natural histogram readouts give identical valued
+     results. The readout comparison permits zero suppression.
+
+     A separate scheduler induction checks that every completed
+     scan consists of exactly the paired terms of its terminal
+     histogram. Intermediate continuations preserve this shape in
+     the completed result. Cutoff results carry no counted total.
+     The prefix-specific transport and default digit arithmetic
+     remain obligations.
+
+     All three new check entries, the proof index and both standard
+     negative controls passed. The existing 168 import closures are
+     unchanged. Scratch mutations that read the even amount for an
+     odd reference bin and finish a terminal scan with a zero hole
+     cap each failed the intended proof. Production source did not
+     change. Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

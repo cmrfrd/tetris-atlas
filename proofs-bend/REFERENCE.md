@@ -815,11 +815,22 @@ and calls the supplied digit conversion with each original natural count.
 An exact snapshot connects this paired readout to the affine array.
 [Reference readout laws](Proofs/CodecRoofReferenceTermsLaws.bend).
 
-A single checked entry joining the native and reference counts remains
-open within the checker limit. The default digit-wrapper equations,
-including the value of the reference conversion, and the correspondence
-of the prepared lower coefficients with the board language still need
-to be discharged for a complete prefix count.
+The reference reader and the native lower fold give a dot product
+of the original natural upper counts and the eligible lower weights
+when the conversion preserves count values and the fold arithmetic is
+exact. If the native sparse lookups agree with those reference counts at
+each reserved label, the two histogram readouts give the same valued
+native result. Each completed scheduler run has the paired terminal
+shape required to apply these laws, and a cutoff has no count.
+[Reference weighted total](Proofs/CodecRoofReferenceSumLaws.bend),
+[native-reference agreement](Proofs/CodecRoofReferenceMergeLaws.bend),
+[scheduler spectrum shape](Proofs/CodecRoofSpectrumShapeLaws.bend).
+
+The prefix-specific composition must still connect these laws to the
+direct continuation count for each reserved label. The default
+digit-wrapper equations, including the value of the reference
+conversion, and the correspondence of the prepared lower coefficients
+with the board language also remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
