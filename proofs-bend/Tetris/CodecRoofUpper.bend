@@ -185,7 +185,7 @@ def terms_with(~lift: Nat -> Digits.Number, left: Nat, +slot: Nat, at: Array<Nat
       terms_with(~lift, k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(~lift, amount, slot, more))
 
 def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
-  terms_with(~Digits.from_nat, left, slot, at, more)
+  terms_with(~(amount => Digits.from_nat_at(Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), amount)), left, slot, at, more)
 
 def spectrum_slots(cap: Nat) -> Nat:
   Nat.mul(2n, 1n+Nat.min(70n, cap))

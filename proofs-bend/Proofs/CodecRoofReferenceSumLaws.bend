@@ -30,7 +30,7 @@ def score(~mass: Digits.Number -> Nat,+domain: Sum.Domain,+tree: View.Tree<Nat>,
 law codec_roof_reference_terms_total:
   for ~mass: Digits.Number -> Nat
   for ~lift: Nat -> Digits.Number
-  for ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat}
+  for ~exact: Sum.PositiveLift(~mass,~lift)
   for +domain: Sum.Domain
   for +tree: View.Tree<Nat>
   for +count: Nat
@@ -54,11 +54,9 @@ def ReferenceTotal(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
 law codec_roof_reference_band_sum_exact:
   for ~mass: Digits.Number -> Nat
   for ~lift: Nat -> Digits.Number
-  for ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat}
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
-  for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
+  for ~exact: Sum.PositiveLift(~mass,~lift)
+  for ~deposit: Sum.Deposit(~mass)
+  for ~combine: Sum.Combine(~mass)
   for table: Array<Nat>
   for +domain: Sum.Domain
   for +cap: Nat

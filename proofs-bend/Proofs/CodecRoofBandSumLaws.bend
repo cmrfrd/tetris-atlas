@@ -42,12 +42,24 @@ def total(~mass: Digits.Number -> Nat,+domain: Domain,upper: +List<Band.Upper>) 
 def Counted(~T: Type,~mass: Digits.Number -> Nat,-original: T,-result: T & Digits.Number,-expected: Nat) -> Type:
   Sigma<&1,&1,Digits.Number,n => {result == (original,n) : T & Digits.Number} & {mass(n) == expected : Nat}>
 
+def PositiveLift(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number) -> Type:
+  @+tail: Nat -> {mass(lift(1n+tail)) == 1n+tail : Nat}
+
+def Deposit(~mass: Digits.Number -> Nat) -> Type:
+  @+pass: Bool -> @+prior: Digits.Number -> @+amount: Digits.Number ->
+    {mass(Count.finish_one_at(pass,Digits.lower_quota(),Digits.upper_quota(),amount,prior)) ==
+      Nat.add(mass(prior),Bool.pick(Nat,pass,mass(amount),0n)) : Nat}
+
+def Combine(~mass: Digits.Number -> Nat) -> Type:
+  @+prior: Digits.Number -> @+a: Digits.Number -> @+b: Digits.Number ->
+    {mass(Band.accumulate_at(Digits.lower_quota(),Digits.upper_quota(),prior,a,b)) ==
+      Nat.add(mass(prior),Nat.mul(mass(a),mass(b))) : Nat}
+
 # Guarantees: the native lower lookup returns its original coefficient cache and the sum of the eligible lower cells.
 # Why it matters: each upper label has a fixed weight even when the native loop threads an affine cache through many labels.
 law codec_roof_band_weight_exact:
   for ~mass: Digits.Number -> Nat
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
+  for ~deposit: Deposit(~mass)
   for +domain: Domain
   for +holes: Nat
   for +cells: Nat
@@ -59,8 +71,7 @@ law codec_roof_band_weight_exact:
 law codec_roof_band_sum_with_exact:
   for ~accumulate: Digits.Number -> Digits.Number -> Digits.Number -> Digits.Number
   for ~mass: Digits.Number -> Nat
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
+  for ~deposit: Deposit(~mass)
   for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
     {mass(accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
   for +domain: Domain
@@ -73,10 +84,8 @@ law codec_roof_band_sum_with_exact:
 # Why it matters: the optimized codec uses the generic weighted proof through its normal summation entry point.
 law codec_roof_band_sum_exact:
   for ~mass: Digits.Number -> Nat
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
-  for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
+  for ~deposit: Deposit(~mass)
+  for ~combine: Combine(~mass)
   for +domain: Domain
   for +upper: +List<Band.Upper>
   for +initial: Digits.Number

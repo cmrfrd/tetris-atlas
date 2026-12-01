@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBandCount.bend as Band
+import ../Tetris/CodecRoofCount.bend as Count
 import ./Arithmetic.bend as A
 import ./CodecDigits.bend as DigitProofs
 import ./CodecDigitsLaws.bend as Numbers
@@ -192,3 +193,42 @@ def Laws.codec_roof_band_product_exact(lower, upper):
 
 def Laws.codec_roof_band_product_fixed_exact():
   Laws.codec_roof_band_product_exact(Digits.lower_quota(), Digits.upper_quota())
+
+def accumulate_value(+lower: Nat,+upper: Nat,prior: Digits.Number,+a: Digits.Number,+b: Digits.Number) ->
+  {Numbers.value(Digits.radix_at(upper,lower),Band.accumulate_at(lower,upper,prior,a,b)) ==
+    Nat.add(Numbers.value(Digits.radix_at(upper,lower),prior),
+      Nat.mul(Numbers.value(Digits.radix_at(upper,lower),a),Numbers.value(Digits.radix_at(upper,lower),b))) : Nat}:
+  match prior:
+    case Digits.NumberZero{}: product_value(lower,upper,a,b)
+    case Digits.NumberDigit{+low,+high}:
+      +prior : Digits.Number = Digits.NumberDigit{low,high}
+      +base = Digits.radix_at(upper,lower)
+      +product = Band.product_at(lower,upper,a,b)
+      +before = Numbers.value(base,product)
+      +after = Nat.mul(Numbers.value(base,a),Numbers.value(base,b))
+      +saved = Numbers.value(base,prior)
+      Equal.trans(Nat,Numbers.value(base,Band.accumulate_at(lower,upper,prior,a,b)),Nat.add(saved,before),Nat.add(saved,after),
+        Numbers.codec_digits_add_exact(Nat.add(lower,Nat.mul(upper,1n+lower)),prior,product),
+        Equal.cong(Nat,Nat,n => Nat.add(saved,n),before,after,product_value(lower,upper,a,b)))
+
+def Laws.codec_roof_band_accumulate_factored_exact(lower,upper):
+  prior => a => b => accumulate_value(lower,upper,prior,a,b)
+
+def Laws.codec_roof_band_accumulate_fixed_exact():
+  Laws.codec_roof_band_accumulate_factored_exact(Digits.lower_quota(),Digits.upper_quota())
+
+def deposit_value(+lower: Nat,+upper: Nat,pass: Bool,+prior: Digits.Number,+amount: Digits.Number) ->
+  {Numbers.value(Digits.radix_at(upper,lower),Count.finish_one_at(pass,lower,upper,amount,prior)) ==
+    Nat.add(Numbers.value(Digits.radix_at(upper,lower),prior),
+      Bool.pick(Nat,pass,Numbers.value(Digits.radix_at(upper,lower),amount),0n)) : Nat}:
+  match pass:
+    case False{}:
+      +saved = Numbers.value(Digits.radix_at(upper,lower),prior)
+      Equal.sym(Nat,Nat.add(saved,0n),saved,A.add_zero(saved))
+    case True{}: Numbers.codec_digits_add_exact(Nat.add(lower,Nat.mul(upper,1n+lower)),prior,amount)
+
+def Laws.codec_roof_band_deposit_factored_exact(lower,upper):
+  pass => prior => amount => deposit_value(lower,upper,pass,prior,amount)
+
+def Laws.codec_roof_band_deposit_fixed_exact():
+  Laws.codec_roof_band_deposit_factored_exact(Digits.lower_quota(),Digits.upper_quota())

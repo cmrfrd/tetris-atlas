@@ -46,10 +46,8 @@ def scored(~mass: Digits.Number -> Nat,+domain: Sum.Domain,+view: View.Tree<Digi
 # Why it matters: this transports per-label upper verification through the actual codec's lower-band aggregation.
 law codec_roof_paired_band_sum_agrees:
   for ~mass: Digits.Number -> Nat
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
-  for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
+  for ~deposit: Sum.Deposit(~mass)
+  for ~combine: Sum.Combine(~mass)
   for +domain: Sum.Domain
   for +left: View.Tree<Digits.Number>
   for +right: View.Tree<Digits.Number>

@@ -1,6 +1,5 @@
 import Base
 import ../Tetris/CodecDigits.bend as Digits
-import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
@@ -40,11 +39,9 @@ def Agrees(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
 law codec_roof_completed_prefix_band_agrees:
   for ~mass: Digits.Number -> Nat
   for ~lift: Nat -> Digits.Number
-  for ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat}
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
-  for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
+  for ~exact: Sum.PositiveLift(~mass,~lift)
+  for ~deposit: Sum.Deposit(~mass)
+  for ~combine: Sum.Combine(~mass)
   for ~prefix: +List<Bool>
   for ~depth: Nat
   for ~allowance: Nat

@@ -11,7 +11,7 @@ import ./CodecRoofTermsLaws.bend as Native
 import ./CodecRoofReferenceSumLaws.bend as Laws
 
 def add_label(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
-  ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat},
+  ~exact: Sum.PositiveLift(~mass,~lift),
   +domain: Sum.Domain,+holes: Nat,+odd: Bool,amount: Nat,+rest: +List<Band.Upper>,+target: Nat,
   same_rest: {Sum.total(~mass,domain,rest) == target : Nat}) ->
   {Sum.total(~mass,domain,Terms.add_label(~lift,holes,odd,amount,rest)) ==
@@ -29,7 +29,7 @@ def add_label(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
         Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(1n+k,weight),n),prior,target,same_rest))
 
 def verified(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
-  ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat},
+  ~exact: Sum.PositiveLift(~mass,~lift),
   +domain: Sum.Domain,+tree: View.Tree<Nat>,count: Nat,+holes: Nat,+rest: +List<Band.Upper>,+target: Nat,
   same_rest: {Sum.total(~mass,domain,rest) == target : Nat}) ->
   {Sum.total(~mass,domain,Terms.paired_terms(~lift,count,tree,holes,rest)) ==
@@ -50,11 +50,9 @@ def Laws.codec_roof_reference_terms_total(mass,lift,exact,domain,tree,count,hole
   verified(~mass,~lift,~exact,domain,tree,count,holes,rest,Sum.total(~mass,domain,rest),{==})
 
 def sum_view(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
-  ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat},
-  ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat},
-  ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat},
+  ~exact: Sum.PositiveLift(~mass,~lift),
+  ~deposit: Sum.Deposit(~mass),
+  ~combine: Sum.Combine(~mass),
   -table: Array<Nat>,+domain: Sum.Domain,+cap: Nat,+initial: Digits.Number,+zero: {mass(Digits.NumberZero{}) == 0n : Nat},
   checked: Terms.ReferenceView(~lift,table,cap)) -> Laws.ReferenceTotal(~mass,~lift,table,domain,cap,initial):
   (+tree,(same,emitted)) = checked

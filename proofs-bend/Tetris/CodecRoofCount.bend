@@ -107,10 +107,10 @@ def sweep(rows: Nat, +width: Nat, +slots: Nat, +columns: +List<Fixed>, source: A
         (source, Array.new(Digits.Number, Packed.slot_depth(slots), Digits.NumberZero{})))
       sweep(k, width, slots, columns, next)
 
-def finish_one(valid: Bool, amount: Digits.Number, total: Digits.Number) -> Digits.Number:
+def finish_one_at(valid: Bool, lower: Nat, upper: Nat, amount: Digits.Number, total: Digits.Number) -> Digits.Number:
   match valid:
     case False{}: total
-    case True{}: Digits.add(total, amount)
+    case True{}: Digits.add_at(Digits.radix_at(upper, lower), total, amount)
 
 def accept_segment(+index: Nat, min_cells: Nat, upper_cells: Nat, modulus: Nat) -> Bool:
   Bool.and(Nat.is_le(min_cells, index), Nat.is_eq(Nat.mod(Nat.add(upper_cells, index), modulus), 0n))
@@ -123,11 +123,11 @@ def total(left: Nat, +index: Nat, +min_cells: Nat, +upper_cells: Nat, +modulus: 
   match left:
     case 0n:
       (source, amount) = entry
-      (source, finish_one(accept_segment(index, min_cells, upper_cells, modulus), amount, prior))
+      (source, finish_one_at(accept_segment(index, min_cells, upper_cells, modulus), Digits.lower_quota(), Digits.upper_quota(), amount, prior))
     case 1n+k:
       (source, amount) = entry
       +next : Nat = 1n+index
-      total(k, next, min_cells, upper_cells, modulus, Array.get(Digits.Number, source, U32.from_nat(next)), finish_one(accept_segment(index, min_cells, upper_cells, modulus), amount, prior))
+      total(k, next, min_cells, upper_cells, modulus, Array.get(Digits.Number, source, U32.from_nat(next)), finish_one_at(accept_segment(index, min_cells, upper_cells, modulus), Digits.lower_quota(), Digits.upper_quota(), amount, prior))
 
 def mass(counted: Array<Digits.Number> & Digits.Number) -> Digits.Number:
   (_, value) = counted

@@ -85,8 +85,11 @@ def product_at(+lower: Nat, +upper: Nat, left: Digits.Number, +right: Digits.Num
 def product(left: Digits.Number, right: Digits.Number) -> Digits.Number:
   product_at(Digits.lower_quota(), Digits.upper_quota(), left, right)
 
-def accumulate(prior: Digits.Number, upper: Digits.Number, lower: Digits.Number) -> Digits.Number:
-  Digits.add(prior, product(upper, lower))
+def accumulate_at(+lower_factor: Nat, +upper_factor: Nat, prior: Digits.Number, upper: Digits.Number, lower: Digits.Number) -> Digits.Number:
+  match prior:
+    case Digits.NumberZero{}: product_at(lower_factor, upper_factor, upper, lower)
+    case Digits.NumberDigit{low, high}:
+      Digits.add_at(Digits.radix_at(upper_factor, lower_factor), Digits.NumberDigit{low, high}, product_at(lower_factor, upper_factor, upper, lower))
 
 def combine_term(~step: Digits.Number -> Digits.Number -> Digits.Number -> Digits.Number,
   left: Cache & Digits.Number, upper: Digits.Number, prior: Digits.Number,
@@ -102,4 +105,4 @@ def sum_with(~step: Digits.Number -> Digits.Number -> Digits.Number -> Digits.Nu
       combine_term(~step, weight(cache, holes, cells), ways, total, next => count => sum_with(~step, rest, next, count))
 
 def sum(upper: +List<Upper>, cache: Cache, total: Digits.Number) -> Cache & Digits.Number:
-  sum_with(~accumulate, upper, cache, total)
+  sum_with(~(prior => a => b => accumulate_at(Digits.lower_quota(), Digits.upper_quota(), prior, a, b)), upper, cache, total)

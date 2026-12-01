@@ -66,11 +66,9 @@ def tally(~mass: Digits.Number -> Nat,+domain: Sum.Domain,upper: +List<Band.Uppe
 law codec_roof_reference_merge_sum_agrees:
   for ~mass: Digits.Number -> Nat
   for ~lift: Nat -> Digits.Number
-  for ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat}
-  for ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat}
-  for ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat}
+  for ~exact: Sum.PositiveLift(~mass,~lift)
+  for ~deposit: Sum.Deposit(~mass)
+  for ~combine: Sum.Combine(~mass)
   for +native: View.Tree<Digits.Number>
   for +reference: View.Tree<Nat>
   for +domain: Sum.Domain

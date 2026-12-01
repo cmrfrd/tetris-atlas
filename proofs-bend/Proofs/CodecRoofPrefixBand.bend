@@ -61,11 +61,9 @@ def reserve(~mass: Digits.Number -> Nat,~prefix: +List<Bool>,~depth: Nat,~allowa
     Equal.sym(Nat,expected,wanted,read_matches(reference,holes,odd,Prefix.reference(prefix,cap),wanted,table,reference_bins(holes,odd,within))))
 
 def compare_views(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
-  ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat},
-  ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat},
-  ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat},
+  ~exact: Sum.PositiveLift(~mass,~lift),
+  ~deposit: Sum.Deposit(~mass),
+  ~combine: Sum.Combine(~mass),
   ~prefix: +List<Bool>,~depth: Nat,~allowance: Nat,~cap: Nat,~fuel: Nat,
   ~native_bins: Laws.NativeBins(~mass,~prefix,~depth,~allowance,~cap,~fuel),~reference_bins: Laws.ReferenceBins(~prefix,~cap),
   +domain: Sum.Domain,+zero: {mass(Digits.NumberZero{}) == 0n : Nat},
@@ -99,11 +97,9 @@ def compare_views(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
         View.build(Nat,reference),Prefix.reference(prefix,cap),table)))
 
 def verify_spectrum(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
-  ~exact: @+n: Nat -> {mass(lift(1n+n)) == 1n+n : Nat},
-  ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat},
-  ~combine: @+prior: Digits.Number -> @+upper: Digits.Number -> @+lower: Digits.Number ->
-    {mass(Band.accumulate(prior,upper,lower)) == Nat.add(mass(prior),Nat.mul(mass(upper),mass(lower))) : Nat},
+  ~exact: Sum.PositiveLift(~mass,~lift),
+  ~deposit: Sum.Deposit(~mass),
+  ~combine: Sum.Combine(~mass),
   ~prefix: +List<Bool>,~depth: Nat,~allowance: Nat,~cap: Nat,~fuel: Nat,
   ~native_bins: Laws.NativeBins(~mass,~prefix,~depth,~allowance,~cap,~fuel),~reference_bins: Laws.ReferenceBins(~prefix,~cap),
   +domain: Sum.Domain,+zero: {mass(Digits.NumberZero{}) == 0n : Nat},

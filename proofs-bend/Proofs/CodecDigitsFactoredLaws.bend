@@ -20,3 +20,19 @@ law codec_digits_add_factored_exact:
 # Why it matters: the exact law can be specialized to the fixed factors without expanding the radix as a unary natural.
 law codec_digits_add_at_fixed_radix:
   AddExact(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()))
+
+def LiftExact(+lower: Nat,+upper: Nat) -> Type:
+  @+scalar: Nat ->
+    {Numbers.value(Digits.radix_at(upper,lower),Digits.from_nat_at(Digits.radix_at(upper,lower),scalar)) == scalar : Nat}
+
+# Guarantees: at a factored radix scalar lift preserves the exact natural count.
+# Why it matters: reference histogram counts enter the wide fold through this operation.
+law codec_digits_lift_factored_exact:
+  for +lower: Nat
+  for +upper: Nat
+  LiftExact(lower,upper)
+
+# Guarantees: lifting using the explicit fixed radix preserves every natural count.
+# Why it matters: the reference readout can use the checked lift with the production constants.
+law codec_digits_lift_at_fixed_radix:
+  LiftExact(Digits.lower_quota(),Digits.upper_quota())

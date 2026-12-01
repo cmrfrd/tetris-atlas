@@ -54,8 +54,7 @@ def through_read(~mass: Digits.Number -> Nat,
     Count.total(left,index,need,cells,modulus,observed,prior),expected,expected,from_entry,{==},checked)
 
 def cells_total(~mass: Digits.Number -> Nat,
-  ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat},
+  ~deposit: Laws.Deposit(~mass),
   +tree: View.Tree<Digits.Number>,left: Nat,+index: Nat,+need: Nat,+cells: Nat,+modulus: Nat,+prior: Digits.Number) ->
   Laws.Counted(~Array<Digits.Number>,~mass,View.build(Digits.Number,tree),
     Count.total(left,index,need,cells,modulus,Array.get(Digits.Number,View.build(Digits.Number,tree),U32.from_nat(index)),prior),
@@ -64,14 +63,14 @@ def cells_total(~mass: Digits.Number -> Nat,
     case 0n:
       +amount = Laws.coefficient(tree,index)
       +pass = Count.accept_segment(index,need,cells,modulus)
-      +step = Count.finish_one(pass,amount,prior)
+      +step = Count.finish_one_at(pass,Digits.lower_quota(),Digits.upper_quota(),amount,prior)
       through_read(~mass,tree,0n,index,need,cells,modulus,prior,Nat.add(mass(prior),Laws.cell(~mass,tree,index,need,cells,modulus)),
         (step,({==},deposit(pass,prior,amount))))
     case 1n++k:
       -table = View.build(Digits.Number,tree)
       +amount = Laws.coefficient(tree,index)
       +pass = Count.accept_segment(index,need,cells,modulus)
-      +step = Count.finish_one(pass,amount,prior)
+      +step = Count.finish_one_at(pass,Digits.lower_quota(),Digits.upper_quota(),amount,prior)
       +next : Nat = 1n+index
       +first = Laws.cell(~mass,tree,index,need,cells,modulus)
       +more = Laws.segment(~mass,tree,k,next,need,cells,modulus)
@@ -91,8 +90,7 @@ def cache_result(~mass: Digits.Number -> Nat,+area: Nat,+cap: Nat,+modulus: Nat,
     (View.build(Digits.Number,tree),amount),same),exact))
 
 def checked_weight(~mass: Digits.Number -> Nat,
-  ~deposit: @+pass: Bool -> @+a: Digits.Number -> @+b: Digits.Number ->
-    {mass(Count.finish_one(pass,b,a)) == Nat.add(mass(a),Bool.pick(Nat,pass,mass(b),0n)) : Nat},
+  ~deposit: Laws.Deposit(~mass),
   pass: Bool,+area: Nat,+cap: Nat,+modulus: Nat,+tree: View.Tree<Digits.Number>,+holes: Nat,+cells: Nat,
   +zero: {mass(Digits.NumberZero{}) == 0n : Nat}) ->
   Laws.Counted(~Band.Cache,~mass,Laws.cache(Laws.Domain{area,cap,modulus,tree}),
@@ -148,4 +146,4 @@ def Laws.codec_roof_band_sum_with_exact(accumulate,mass,deposit,combine,domain,u
         next => Laws.codec_roof_band_sum_with_exact(~accumulate,~mass,~deposit,~combine,domain,rest,next,zero))
 
 def Laws.codec_roof_band_sum_exact(mass,deposit,combine,domain,upper,initial,zero):
-  Laws.codec_roof_band_sum_with_exact(~Band.accumulate,~mass,~deposit,~combine,domain,upper,initial,zero)
+  Laws.codec_roof_band_sum_with_exact(~(prior => a => b => Band.accumulate_at(Digits.lower_quota(),Digits.upper_quota(),prior,a,b)),~mass,~deposit,~combine,domain,upper,initial,zero)

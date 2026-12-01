@@ -2824,6 +2824,35 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+
+149. Verify the explicit arithmetic operations of the native roof fold.
+     The lower coefficient scan carries the two radix factors into
+     its guarded deposit. The weighted fold calls the factored
+     multiply-and-add directly. The first product becomes the
+     accumulator without an addition. The reference lifts a
+     natural count using the same explicit radix. The existing
+     proof entries now check those operations for symbolic factors
+     and at the production radix, and the weighted proof files
+     share the same premise types.
+
+     The fully specialized receipt trial still exceeded the
+     checker stack. A diagnostic copy of the compiler traced this
+     to type conversion in weak normalization. The committed
+     checks use the unchanged pinned compiler. The trial and trace
+     are in the directory recorded by
+     `../artifacts/codec/roof-prefix/fixed-operations-dir.txt`.
+
+     The A/B/B/A lower-band, eight-column reference and merged
+     prefix fixtures gave byte-identical output. CPU time ranges
+     overlapped, peak RSS differed by at most 16 KiB, and instruction
+     counts differed by less than 0.1% in each fixture. All 85
+     affected entries, the proof index and both standard negative
+     controls passed. The other 87 entries retain their import
+     closures. The checker rejected scratch mutations that dropped
+     the first product and changed the result of a rejected deposit.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
