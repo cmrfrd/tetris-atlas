@@ -3056,6 +3056,26 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+160. Check native lower eligibility and the complete prefix mask split.
+     With the native column and mask widths matched, row inspection
+     accepts exactly the native row bits that satisfy the prefix
+     masks and have strictly intermediate occupancy. It returns
+     the exact direct population. The full sweep uses this native
+     predicate in its exact occurrence law. The prefix observed on
+     the original columns is the conjunction of the lower mask
+     gate and the shifted upper mask gate. The complete upper
+     partition and joint budgets still require proofs.
+
+     The new entry checked in 4.18 CPU seconds with 488 MB peak RSS.
+     The focused check, proof index and standard negative controls
+     passed. The checker rejected admitting a full row, ignoring a
+     forbidden bit and shifting the upper split. A native 3-by-3
+     fixture counted three occupied cells and rejected a forbidden
+     bit, a full row, an empty row and insufficient capacity.
+     The other 187 entries retain their sources and imports.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -925,10 +925,16 @@ bridges the bottom-origin masks to the top-first sweep order and uses
 the same exact occurrence law.
 [Grid transposition](Proofs/CodecRoofGridLaws.bend),
 [native sweep rows](Proofs/CodecRoofNativeRowsLaws.bend).
-The board-level proof still needs to identify the inspected row
-predicate with the native column-mask and occupancy predicates,
-discharge mask consistency from the prefix builder, and relate the
-upper traversal to the complete board partition.
+Under matching native widths, the lower sweep inspects exactly the
+column masks and physical occupied cells. Its layout occurs once at
+the total given by this native predicate and nowhere else in range.
+The lower mask check taken row by row equals the mask check taken
+column by column. For any prefix, the native observations split
+exactly into this lower mask gate and the shifted upper gate.
+[Native lower eligibility and the prefix split](Proofs/CodecRoofNativeEligibilityLaws.bend).
+The remaining board-level proof discharges mask consistency from
+the prefix builder and combines the exact upper labels with the
+lower assemblies, including the shared total and hole budgets.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
