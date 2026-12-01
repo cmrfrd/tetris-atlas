@@ -44,11 +44,13 @@ def enumerate(+stages: +List<Upper.Stage>,options: +List<Upper.Byte>,+cursor: Up
       visit(Frontier.possible(Upper.window(cursor,head),shapes),remaining,
         suffix => enumerate(tail,Upper.head_options(tail),Upper.join(cursor,head),Con{bits,reversed},query,suffix))
 
+def from_stages(+query: Query,+schedule: +List<Upper.Stage>) -> +List<Row.Entry>:
+  enumerate(schedule,Upper.head_options(schedule),Upper.initial(),[],query,[])
+
 def prepared(context: Bound.RowQuery,plan: Frontier.Plan) -> +List<Row.Entry>:
   match context plan:
     case Bound.RowQuery{Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},+fixed,_,_} Frontier.Plan{shapes,border}:
-      +stages = Upper.stages(Upper.columns(fixed),shapes)
-      enumerate(stages,Upper.head_options(stages),Upper.initial(),[],Query{Assembly.assembled_model(12n,10n,fixed),cap,border},[])
+      from_stages(Query{Assembly.assembled_model(12n,10n,fixed),cap,border},Upper.stages(Upper.columns(fixed),shapes))
     case _ _: []
 
 def population(+context: Bound.RowQuery) -> +List<Row.Entry>:

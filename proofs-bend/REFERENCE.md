@@ -1175,13 +1175,18 @@ with that row’s physical cells. Bend checks that each weighted word
 contributes to exactly one of the mixed, empty or full row classes.
 The full-height correction theorem uses this partition directly.
 Its leaf premise is scoped to the prefix, hole cap and fuel of the
-same query. The native leaves still need to produce exact canonical
-receipts for this model. The corrected root still needs to be identified with the
+same query. The actual forced-row option compiler has a checked
+enumeration law. Filtering the options before the geometry walk
+produces exactly the physical layouts that pass the final mask,
+in the same order and with the same lower-board weights. Their
+sum is the zero-mixed-row model count. The native leaves still
+need an exact canonical receipt proof for that weighted schedule. The corrected root still needs to be identified with the
 canonical full-board population.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
-[relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend).
+[relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend),
+[mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

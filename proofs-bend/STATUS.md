@@ -3821,6 +3821,30 @@ cover the capped-history premise.
      These are native-run results. Universal native-leaf and dense
      codec correspondence remain on the proof frontier.
 
+188. Verify the forced-row schedule against the physical leaf count.
+     Restricting every allowed byte list before the geometry walk
+     gives the same list as filtering the finished physical layouts.
+     The proof preserves the order, column bits, and lower-board
+     weight of every retained layout. Summing the restricted list
+     gives the masked count at row depth zero, which is the model
+     used at a leaf of the correction recursion.
+
+     The proof is parametric in the shape plan and lower polynomial.
+     This keeps the checker from expanding the full 12-row assembly
+     while it checks the masking theorem. The focused check used
+     10.52 CPU seconds and 708 MB peak RSS.
+
+     The native leaf agreed with the reference on 12 queries across
+     three nine-column prefixes. The fixtures include unrestricted,
+     forced-empty, forced-full and contradictory masks. The two
+     nonzero uniform counts were 859 and 215,528. Bend rejected a
+     mutation that kept a physical entry despite a failed mask.
+     All 242 routine entries passed, including three serial retries
+     at the ordinary CPU budget. All three extended proofs passed
+     and both standard negative controls were rejected. Independent
+     kernel verification was skipped. Native canonical receipt
+     soundness for the masked schedule remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
