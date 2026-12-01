@@ -5125,6 +5125,15 @@ cover the capped-history premise.
      user CPU seconds. The distinct frozen suite at `11194bad` passed
      all 280 entries and both negative controls.
 
+265. Prove the full native tracked row advance under additive and
+     scaling valuation. Each source read preserves the source table.
+     Induction over the actual scan adds the grouped sum at each
+     destination. The fresh-layer law starts this scan at zero in
+     the actual allocated target. The final tally's numeric value is
+     the sum along the selected residue lane. The registered entry and
+     both negative controls passed in 9.93 user CPU seconds. A scratch
+     mutation that repeated an opened count failed the group proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

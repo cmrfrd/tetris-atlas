@@ -2159,8 +2159,12 @@ each destination. The outer loop weights holes among already started
 columns and the inner loop weights first cells among unopened columns.
 The source dispatcher uses the checked decoded bounds to supply the
 loop premises. Its cutoff includes exactly the affordable dropped counts.
-The proofs assume addition and scaling preserve the coefficient valuation.
-Rank and select
+The [layer laws](Proofs/CodecRowSweepAdvanceLaws.bend) sum the dispatcher's
+weights over the full source table into the actual fresh target layer.
+The [tally laws](Proofs/CodecRowSweepFinishLaws.bend) relate the native
+final accumulator to the sum along its selected residue lane. These
+numeric laws assume addition and scaling preserve the coefficient
+valuation. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

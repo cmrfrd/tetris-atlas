@@ -85,7 +85,10 @@ and the two first-column choices add their modeled weight under the
 addition law. The grouped loops add the exact two binomial-weighted sums
 under the addition and scaling laws. The source dispatcher connects
 those sums to every in-range decoded entry and checks the dropped-cell
-cutoff. Connect the full source-layer scan and labelled-board count. Natural packing and decoding are
+cutoff. The source-layer scan computes the corresponding grouped sum at
+each destination. The native tally equals the sum of the selected
+residue-lane reads. Propagate the recurrence through the full initialized
+scan and identify its counts with labelled-board completions. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and
