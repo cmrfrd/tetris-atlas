@@ -53,12 +53,11 @@ counts satisfy the checked comparison's digit validity premise,
 exact borrow, scalar-count safety on short reachable suffixes,
 and exact accounting on reachable prefixes. The geometric and
 unread-cell cutoffs, per-bit charge, live budget payment and restored
-balance across a step now check. Induct from the compiler's initial state
-to identify each reachable packed column with the consumed bits
-and show that adjacent cursor states follow the checked column
-decomposition as each cell is consumed.
-Relate the reconstructed row masks and residue to
-the same completion language. Lift the checked nonempty/empty
+balance across a step now check. The column-portion law identifies the
+partial word and accumulated masks whenever a fitting single-column scan
+ends live. Compose these facts from the initial cursor over arbitrary
+prefixes. Relate the reconstructed row masks and residue to the same
+completion language. Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
 The split multiplier checks both stage bounds and the outgoing

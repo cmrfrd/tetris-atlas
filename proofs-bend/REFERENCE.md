@@ -2232,8 +2232,14 @@ current word to zero. The same laws prove the unread-cell bound for
 every continuation, give tails that attain the first-column bound, and show that
 disabling tracking at the cutoff covers the combined hole charge
 of the first-column continuation and the untouched columns.
-A full correspondence still requires the reachable prefix invariants
-and the proof that the row sweep counts the reference language.
+The [column-portion law](Proofs/CodecResidualColumnsLaws.bend)
+checks a fitting top-first slice against the native restriction.
+At any live endpoint, an unfinished column retains its packed bits
+and the previous masks. Completing the column folds its packed bits
+into the intersection and union and starts the next column empty.
+Full count correspondence still requires composing those observations
+from the initial cursor and proving that the row sweep counts the
+reference language.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies

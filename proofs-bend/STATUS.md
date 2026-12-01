@@ -4990,6 +4990,19 @@ cover the capped-history premise.
      plain proof path stays in place. The logs are under
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/minimal-value/`.
 
+251. Verify the native restriction over a fitting slice of one
+     column. A live endpoint before the boundary preserves both row
+     masks and holds the exact concatenated partial word. Reading the
+     last cell instead folds the completed word into both masks and
+     resets the current word. The proof permits an existing partial
+     column, untouched suffix columns, and any hole budget. The
+     routine check passed in 10.98 user CPU seconds and rejected a
+     scratch mutation replacing the occupied-row union with an
+     intersection. Compose this law across arbitrary prefixes to
+     supply the row-sweep invariants.
+     The logs are under
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
