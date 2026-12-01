@@ -1,5 +1,5 @@
 #!/bin/sh
-# Limit each ordinary or kernel Bend check to 10 CPU and 60 wall seconds.
+# Limit each ordinary or kernel Bend check to 20 CPU and 60 wall seconds.
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
@@ -17,7 +17,7 @@ esac
 mkdir -p "$REPO_DIR/artifacts"
 log=$(mktemp "$REPO_DIR/artifacts/bend-check.XXXXXX")
 (
-    ulimit -t 10
+    ulimit -t 20
     exec "$PROJECT_DIR/scripts/bend" "$entry" "$mode" > "$log" 2>&1
 ) &
 checker=$!

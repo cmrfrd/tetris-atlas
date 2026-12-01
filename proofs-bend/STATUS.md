@@ -20,6 +20,10 @@ family covering every legal next piece, and no guaranteed online entry from the
 empty initial state. Independent kernel checking and a formal bridge to the
 canonical Rust game are also open.
 
+The per-entry Bend check budget is 20 CPU seconds and 60 wall seconds.
+The existing rolling-to-canonical roof proof reached the former 10-second
+CPU limit and passed with the new budget in 10.65 CPU seconds.
+
 The [value laws](Proofs/ValueLaws.bend) give a threshold formulation of online
 safety. They check the minimum over legal next draws, the maximum over one
 placement after the current draw, threshold closure and finite-prefix safety

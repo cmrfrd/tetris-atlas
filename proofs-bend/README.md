@@ -28,7 +28,7 @@ Tetris implementation and proofs are Bend source. Shell scripts launch and
 bound the checks and experiments. The Python script below plots diagnostic
 receipts offline.
 
-`make check` checks the Bend entries under 10 CPU / 60 wall seconds each.
+`make check` checks the Bend entries under 20 CPU / 60 wall seconds each.
 
 `make -C proofs-bend codec-factored` runs the algebraic board-codec probes.
 `make -C proofs-bend codec-row-sweep` checks the rolling row-count backend

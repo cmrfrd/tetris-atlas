@@ -2057,7 +2057,7 @@ Inspect the check entries’ import closure when adding a pure Bend source.
 ## Toolchain and checks
 
 [toolchain.env](toolchain.env) pins Bend2 and Bun. `scripts/bend` launches the
-pinned external compiler using Bun; `scripts/check.sh` enforces 10 CPU and 60
+pinned external compiler using Bun; `scripts/check.sh` enforces 20 CPU and 60
 wall seconds for each proof entry and requires `ALL PROOFS CHECK`. Run `make
 check` for all entries or `make test` to add two Bend negative controls.
 `make verdict` is the optional independent kernel gate and needs its separate
