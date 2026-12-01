@@ -62,9 +62,10 @@ the live residue to the count of consumed filled bits modulo the
 catalog modulus. The three observations give the exact residual
 acceptance decision. Top-first packing agrees with the old catalog
 mask for each column. The typed-word split preserves the input bits
-and folds to the original catalog's full statistics. Connect that
-fold to the three prefix observations and then prove the row-transfer
-counts.
+and folds to the original catalog's full statistics. Native budget
+and residue gates now agree with the natural tests at every valid key.
+Connect the catalog's full-statistics fold to the prefix observations
+and then prove the row-transfer counts.
 Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.

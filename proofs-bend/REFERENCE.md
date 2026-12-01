@@ -2254,6 +2254,11 @@ The [catalog layout laws](Proofs/CodecResidualCatalogLaws.bend)
 split any full-width word into the correct number of complete columns,
 recover the original bits by flattening, and reproduce the catalog's
 statistics by folding those columns in input order.
+The [natural admission law](Proofs/CodecResidualNaturalLaws.bend) proves
+that these same catalog keys use the natural hole-cap and residue tests
+in the streaming decision. The native initial budget fits in nine
+bits after clipping, and the clipped cap and requested cap accept the
+same hole totals.
 The row-transfer proof still has to connect these fields to the count
 of completions.
 

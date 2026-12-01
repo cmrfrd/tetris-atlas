@@ -5064,6 +5064,14 @@ cover the capped-history premise.
      check and both smoke controls passed in 9.92 user CPU seconds.
      The 280-entry snapshot at `f078813c` passed in full.
 
+258. Discharge native numeric admission for all valid keys. The
+     initial cap is at most 392, so nine bits suffice and converting
+     the cap through a machine word preserves it. The debit bound
+     shows why clipping the cap at the board size preserves every
+     acceptance decision. Residue zero also agrees with the natural
+     test for each of the three catalog moduli. The registered gate
+     passed in 10.25 user CPU seconds with both smoke controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
