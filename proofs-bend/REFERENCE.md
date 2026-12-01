@@ -1205,7 +1205,9 @@ receipt with the population of the compiled masked schedule. It
 uses the chosen valuation's digit equations. The prepared-mask
 value law identifies the same masked population with the
 row-correction model at zero mixed rows for a full-height row
-query and its supplied plan. The band join preserves normalization
+query and its supplied plan. The single-plan form rewrites the
+prepared query using the same interior checks and border as the
+masked scan. The band join preserves normalization
 when the lower coefficients and upper counts are normalized. The
 actual lower cache has that invariant if native addition preserves
 normalization. The lower-row factors, the scale, and the seed are

@@ -4231,6 +4231,16 @@ cover the capped-history premise.
      passed after bounded retries. Both negative controls and the
      proof index passed. Independent kernel verification was skipped.
 
+209. Use one plan for the masked scan and the recursive count query.
+     Reassembling its interior checks and border gives the same plan.
+     Rewriting the prepared query with that equality lets the masked
+     partition law apply without evaluating two copies of the plan.
+     The theorem equates the masked population and the recursive
+     reference at zero mixed rows.
+
+     The composed prepared-mask gate used 34.10 CPU seconds and 1.43 GB
+     peak RSS. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
