@@ -3614,6 +3614,42 @@ cover the capped-history premise.
      The production digit arithmetic and adaptive counter must still
      be tied to this exact population for every prefix.
 
+180. Connect a completed fixed-limit merge to the physical population.
+     At each reserved label the raw reference histogram and the native
+     scheduler use the same backward count. The compiled representative
+     selection and reserved-label bounds now supply that comparison
+     directly. The legal depth gate supplies the address depth bound.
+     Combining the upper and lower receipts shows that a completed
+     merge returns the exact reference population length. A cutoff
+     reports Deferred with the original work and peak counters.
+
+     The prefix bin entry passed in 15.86 CPU seconds with 935 MB peak
+     RSS. The composed `make verify-roof-receipt` check passed with
+     the existing extended allowance. Its final run used 53.39 CPU
+     seconds and 61.43 wall seconds with 1.59 GB peak RSS alongside
+     the routine suite.
+
+     The same receipt specializes to the actual digit radix. The
+     fixed-radix proof discharges the guarded deposit, fused product,
+     zero and one equations. It keeps the native addition, merge
+     addition and row-weight scaling equations explicit. Attempts to
+     derive these last equations from the factored versions made Bend
+     expand the fixed radix during type conversion and exhaust its stack.
+
+     Bend also proves that the adaptive middle branch uses the actual
+     depth-ten, two-bins-per-slot merge report before any deferred
+     fallback. That check used 4.89 CPU seconds with 488 MB peak RSS.
+     Bend rejected a mutation that claimed the branch uses three bins
+     per slot. The native CPU merge fixture reproduced 45,325,991,820
+     for its eight-column prefix and confirmed separate table and
+     transition budget deferrals. All 235 routine entries passed. Two
+     checks that exceeded their CPU limits in parallel passed on serial
+     retry. Both routine negative controls were rejected. The optional
+     independent kernel check was skipped.
+
+     The direct and row-corrected branches still need correspondence
+     proofs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

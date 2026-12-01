@@ -1120,6 +1120,24 @@ complete occurrence proof with the extended CPU allowance.
 [catalog row and budget tests](Proofs/CodecRoofCatalogStructureLaws.bend),
 [canonical grid occurrences](Proofs/CodecRoofCanonicalPopulationLaws.bend).
 
+For valid fixed merge limits, each completed native upper bin and the
+raw reference histogram agree at the same reserved hole/parity label
+under the digit addition equations. Combining that result with the
+lower assembly receipt gives the length of the physical board
+population for the requested prefix. A scheduler cutoff stays deferred
+and keeps the same transition and peak counters. The composed target
+`make verify-roof-receipt` checks both the generic connection and its
+specialization to the production radix. That specialization discharges
+the guarded deposit, fused product, zero, and one equations. The native
+addition, merge addition, and row-weight scaling wrappers still require
+their exact value equations. The adaptive counter's middle branch uses
+this same fixed-limit report at depth ten with two bins per slot.
+It invokes row correction when that report is deferred. The small
+direct branch and row-corrected branch still need independent proofs.
+[Prefix bin counts](Proofs/CodecRoofPrefixBinsLaws.bend),
+[fixed-limit physical receipt](Proofs/CodecRoofPrefixPopulationLaws.bend),
+[adaptive middle branch](Proofs/CodecRoofAdaptiveMiddleLaws.bend).
+
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
 prefix. `focus` takes a prefix in column-major, top-first order and
