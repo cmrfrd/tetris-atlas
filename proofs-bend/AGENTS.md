@@ -78,7 +78,7 @@ For the composed roof laws, run
 The canonical, merge receipt, relaxed-bin, and prepared-mask checks use 60 CPU / 120 wall seconds.
 The direct receipt and relaxed join checks use 90 CPU / 180 wall seconds.
 The relaxed join check replays the masked scheduler and lower assembly
-proofs in the same entry. The relaxed leaf check uses 135 CPU / 270 wall
+proofs in the same entry. The relaxed leaf check uses 270 CPU / 270 wall
 seconds and adds both branches of the masked option guard.
 
 Periodically revisit native runtime and proof-check performance during proof

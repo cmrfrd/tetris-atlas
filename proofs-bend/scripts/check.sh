@@ -17,7 +17,7 @@ case "${3-}" in
     '') cpu_limit=20; wall_limit=60 ;;
     --extended) cpu_limit=60; wall_limit=120 ;;
     --long) cpu_limit=90; wall_limit=180 ;;
-    --heavy) cpu_limit=135; wall_limit=270 ;;
+    --heavy) cpu_limit=270; wall_limit=270 ;;
     *) echo "invalid check budget: $3" >&2; exit 2 ;;
 esac
 

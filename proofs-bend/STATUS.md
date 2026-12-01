@@ -24,6 +24,11 @@ The per-entry Bend check budget is 20 CPU seconds and 60 wall seconds.
 The existing rolling-to-canonical roof proof reached the former 10-second
 CPU limit and passed with the new budget in 10.65 CPU seconds.
 
+The CPU-only composed roof-leaf check reached its 135 CPU second
+ceiling. It passed after the ceiling was doubled to 270 seconds,
+using 139.4 CPU seconds, 154.95 wall seconds, and 2.73 GB peak RSS.
+Routine and other extended check budgets are unchanged.
+
 The [value laws](Proofs/ValueLaws.bend) give a threshold formulation of online
 safety. They check the minimum over legal next draws, the maximum over one
 placement after the current draw, threshold closure and finite-prefix safety
