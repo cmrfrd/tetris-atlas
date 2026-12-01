@@ -4564,6 +4564,21 @@ cover the capped-history premise.
      skipped. The structural capacity comparison and the dense native
      query proofs remain open.
 
+227. Put canonical physical boards in the structural codec's word order.
+     Encoding and decoding are inverse for every column count at 20
+     rows. An exact collected leaf list reconstructs its source word.
+     The catalog's reversed scan yields the same full-row mask,
+     occupied-row mask, cell count and hole count as the grid.
+     A separate theorem equates each compiled column observation with
+     the corresponding top-first word prefix. These results supply the
+     representation bridge for comparing the two prefix counts.
+
+     The focused test and both negative controls passed in 7.18 CPU
+     seconds, 4.95 wall seconds and 714 MB peak RSS. Existing proof
+     entries retain their imports. Independent kernel checking was
+     skipped. The population and prefix interval counts still need
+     to be connected through the word representation.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

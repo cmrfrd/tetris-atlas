@@ -1292,8 +1292,12 @@ boards for every full-height prefix, hole cap and fuel parameter. Run
 `make verify-roof-correction-population` for the composed check. The
 pointwise [occurrence law](Proofs/CodecRoofCanonicalPopulationLaws.bend)
 identifies the same words with the actual ceiling exclusion and catalog
-admission. The structural capacity comparison and construction of the
-complete native rank/select invariant remain open.
+admission. The [word carrier laws](Proofs/CodecRoofWordLaws.bend) give a
+bijection to the catalog's top-first words and preserve the structural
+statistics. The [word prefix law](Proofs/CodecRoofWordPrefixLaws.bend)
+identifies typed prefix comparisons with the actual column observations.
+The structural capacity comparison and construction of the complete
+native rank/select invariant remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
