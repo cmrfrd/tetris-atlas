@@ -13,7 +13,7 @@ import ./CodecRoofPrefixLaws.bend as Prefix
 import ./CodecRoofBandPrefixLaws.bend as Laws
 
 def shifted_fits(+cut: Nat,+fixed: +List<Count.Fixed>,+columns: +List<U32>) ->
-  {Eligible.upper_masks(cut,fixed,columns) == Upper.fits_masks(cut,fixed,Bands.shifted(cut,columns)) : Bool}:
+  {Eligible.upper_masks(cut,fixed,columns) == Upper.fits_masks(cut,fixed,Upper.shifted_layout(cut,columns)) : Bool}:
   match fixed columns:
     case Nil{} Nil{}: {==}
     case Nil{} Con{_,_}: {==}
@@ -21,14 +21,14 @@ def shifted_fits(+cut: Nat,+fixed: +List<Count.Fixed>,+columns: +List<U32>) ->
     case Con{Count.Fixed{+yes,+no},+rest} Con{+head,+tail}:
       +gate = Upper.matches(U32.shrn(head,cut),U32.shrn(yes,cut),U32.shrn(no,cut))
       Equal.cong(Bool,Bool,following => Bool.and(gate,following),Eligible.upper_masks(cut,rest,tail),
-        Upper.fits_masks(cut,rest,Bands.shifted(cut,tail)),shifted_fits(cut,rest,tail))
+        Upper.fits_masks(cut,rest,Upper.shifted_layout(cut,tail)),shifted_fits(cut,rest,tail))
 
 def Laws.codec_roof_bands_prefix_exact(width,low,high,prefix,board,inside):
   +columns = Grid.native_columns(width,Nat.add(low,high),board)
   +fixed = Upper.masks(width,prefix)
   +bottom = Eligible.column_masks(low,fixed,columns)
   +from = Eligible.upper_masks(low,fixed,columns)
-  +shifted = Bands.shifted(low,columns)
+  +shifted = Upper.shifted_layout(low,columns)
   +top = Bands.native_upper(width,low,high,board)
   +aligned = Upper.fits_masks(low,fixed,shifted)
   +wanted = Upper.fits_masks(low,fixed,top)

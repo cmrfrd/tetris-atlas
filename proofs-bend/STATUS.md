@@ -3350,6 +3350,42 @@ cover the capped-history premise.
      word's physical columns with this projection.
 
 
+172. Connect the native roof trace to the original full board.
+     Height bounds yield the actual upper codes in 16 through 255.
+     The selected codes reconstruct the same ordered physical lanes
+     as the upper-board projection. For playable boards with every
+     column at height 17 or higher and compatible upper prefix
+     masks, Bend checks that the compiled trace equals the original
+     board's canonical exclusion. The five-cell proof keeps the
+     piece catalog symbolic until the final specialization so the
+     complete composition fits the checker limit. Applying the
+     same approach to the local pruning proof reduced the rolling
+     checker entry's CPU time from 10.85–11.17 s to 8.85–9.07 s in
+     A/B/B/A order. Peak RSS was 225–234 MB before and 216–242 MB
+     after. Every check accepted the same public laws. The
+     final full-board entry checked in 18.56 CPU seconds and
+     peaked at 556 MB RSS.
+
+     The focused checks, proof index, and both negative controls
+     passed. Native CPU fixtures agreed on excluded and retained
+     boards at the empty and fully fixed prefixes, and rejected
+     heights 16 and 21 from the upper byte domain. A scratch
+     mutation reconstructing the lanes one row too low failed
+     the proof. The full suite and independent kernel check were
+     skipped. The qualifying-word cardinality, native digit
+     arithmetic and adaptive prefix counts still need to compose.
+
+     A scratch Metal probe used the pinned compiler and the pure
+     roof filter on deterministic boards. CPU and GPU runs each
+     found 5,305 exclusions in 65,536 boards. With four CPU threads
+     the small batch took 0.06 s wall. Metal took 2.01–2.22 s wall
+     with a 512 MiB heap limit. At 1,048,576 boards the CPU found
+     83,384 exclusions in 1.07–1.09 s wall. The larger GPU batch
+     exceeded the 128 MiB heap configuration's minimum and Metal
+     aborted the 512 MiB trials with an interactivity error.
+     The project continues on CPU.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

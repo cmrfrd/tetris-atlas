@@ -121,9 +121,13 @@ def piece_same(+pair: BoardInputs, +piece: Game.Piece) ->
   scan_same(~Move.AtlasMove, ~Roof.Query, ~Roof.Query, ~AtPiece, ~left_query, ~right_query,
     ~Roof.at_move, ~Roof.at_move, ~move_same, AtPiece{pair, piece}, Actions.actions(piece))
 
-def moves_same(+pair: BoardInputs) -> {Roof.possible(get_left(pair)) == Roof.possible(get_right(pair)) : Bool}:
+def scan(+board: Game.Board,catalog: +List<Game.Piece>) -> Bool:
+  Scan.any(~Game.Piece,~Game.Board,~Roof.at_piece,board,catalog)
+
+def moves_same(+pair: BoardInputs,catalog: +List<Game.Piece>) ->
+  {scan(get_left(pair),catalog) == scan(get_right(pair),catalog) : Bool}:
   scan_same(~Game.Piece, ~Game.Board, ~Game.Board, ~BoardInputs, ~get_left, ~get_right,
-    ~Roof.at_piece, ~Roof.at_piece, ~piece_same, pair, Game.pieces())
+    ~Roof.at_piece, ~Roof.at_piece, ~piece_same, pair, catalog)
 
 def same_ceiling(+left: U32, +right: U32, same: Window.ColumnSame<left,right>,
   within: {Nat.is_le(Game.height(left), 20n) == True{} : Bool}) ->
@@ -167,13 +171,17 @@ def ceiling_row(+left: Game.Board, +right: Game.Board,
                           same_ceiling(j, y, jy, hj),
                           {==}))))))))))
 
-def Laws.codec_roof_five_cell_board(left, right, live, same):
+def excluded_in_same(+left: Game.Board,+right: Game.Board,+live: {Game.is_lost(left) == False{} : Bool},
+  +same: Laws.BoardSame<left,right>,+catalog: +List<Game.Piece>) ->
+  {Bool.and(Roof.gapped(left),Bool.not(scan(left,catalog))) == Bool.and(Roof.gapped(right),Bool.not(scan(right,catalog))) : Bool}:
   +lg = Roof.gapped(left)
   +rg = Roof.gapped(right)
-  +lm = Bool.not(Roof.possible(left))
-  +rm = Bool.not(Roof.possible(right))
-  WindowProof.and_same(lg, lm, rg, rm,
-    Equal.cong(+List<Bool>, Bool, row => Bool.not(Cells.row_at_most_one_run(row)), Cells.row_observation(left, 19n),
-      Cells.row_observation(right, 19n), ceiling_row(left, right, same, Limits.of_board(left, live))),
-    Equal.cong(Bool, Bool, available => Bool.not(available), Roof.possible(left), Roof.possible(right),
-      moves_same(BoardInputs{left, right, live, same})))
+  +lm = scan(left,catalog)
+  +rm = scan(right,catalog)
+  WindowProof.and_same(lg,Bool.not(lm),rg,Bool.not(rm),
+    Equal.cong(+List<Bool>,Bool,row => Bool.not(Cells.row_at_most_one_run(row)),Cells.row_observation(left,19n),
+      Cells.row_observation(right,19n),ceiling_row(left,right,same,Limits.of_board(left,live))),
+    Equal.cong(Bool,Bool,Bool.not,lm,rm,moves_same(BoardInputs{left,right,live,same},catalog)))
+
+def Laws.codec_roof_five_cell_board(left,right,live,same):
+  excluded_in_same(left,right,live,same,Game.pieces())

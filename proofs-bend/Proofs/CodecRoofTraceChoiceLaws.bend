@@ -1,7 +1,6 @@
 import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
-import ./CodecRoofTerminalRowsLaws.bend as Terminal
 import ./CodecRoofUpperMembershipLaws.bend as Members
 import ./CodecRoofUpperTraceLaws.bend as Trace
 import ./CodecRoofUpperWordsLaws.bend as Words
@@ -57,7 +56,7 @@ law codec_roof_upper_trace_selected_word:
 def Selection(+stages: +List<Upper.Stage>,+layout: Words.Layout(),result: Maybe<&2,+List<Upper.Byte>>) -> Data:
   match result:
     case None{}: Unit
-    case Some{+word}: Sigma<&2,&2,{Terminal.codes(word) == layout : +List<U32>},_ =>
+    case Some{+word}: Sigma<&2,&2,{Upper.codes(word) == layout : +List<U32>},_ =>
       {List.length(&2,Upper.Byte,word) == List.length(&2,Upper.Stage,stages) : Nat}>
 
 # Guarantees: success selects exactly the requested physical bytes, with one byte per stage.

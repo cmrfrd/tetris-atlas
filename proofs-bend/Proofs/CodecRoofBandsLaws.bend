@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/CodecPrefix.bend as WordPrefix
+import ../Tetris/CodecRoofUpper.bend as Upper
 import ./CodecRoofGridLaws.bend as Grid
 
 # 211. Bijection between complete roof boards and their two bands
@@ -55,11 +56,6 @@ law codec_roof_bands_split_join:
   for +bands: Bands<width,low,high>
   {split(width,low,high,join(width,low,high,bands)) == bands : Bands<width,low,high>}
 
-def shifted(+low: Nat,columns: +List<U32>) -> +List<U32>:
-  match columns:
-    case Nil{}: []
-    case Con{head,rest}: Con{U32.shrn(head,low),shifted(low,rest)}
-
 def native_upper(+width: Nat,+low: Nat,+high: Nat,board: Grid.Grid(width,Nat.add(low,high))) -> +List<U32>:
   Grid.native_columns(width,high,upper_columns(width,low,high,board))
 
@@ -72,7 +68,7 @@ law codec_roof_bands_native_upper:
   for +board: Grid.Grid(width,Nat.add(low,high))
   for +inside: {Nat.is_le(Nat.add(low,high),32n) == True{} : Bool}
   {native_upper(width,low,high,board) ==
-    shifted(low,Grid.native_columns(width,Nat.add(low,high),board)) : +List<U32>}
+    Upper.shifted_layout(low,Grid.native_columns(width,Nat.add(low,high),board)) : +List<U32>}
 
 # Guarantees: each lower-band row reads the same cell as the starting native column grid at the same physical coordinates.
 # Why it matters: the lower sweep and the band bijection constrain the same cells within the prefix.

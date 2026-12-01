@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecPrefix.bend as WordPrefix
 import ./Arithmetic.bend as A
@@ -145,7 +146,7 @@ def Laws.codec_roof_bands_native_upper(width,low,high,board,inside):
       +high_word : U32 = U32{Grid.fit(32n,high,Laws.drop(low,high,column))}
       +shifted_word = U32.shrn(U32{Grid.fit(32n,size,column)},low)
       columns_equal(high_word,shifted_word,Grid.native_columns(k,high,Laws.upper_columns(k,low,high,rest)),
-        Laws.shifted(low,Grid.native_columns(k,size,rest)),
+        Upper.shifted_layout(low,Grid.native_columns(k,size,rest)),
         Profile.equal_u32(high_word,shifted_word,+row => shifted_cell(low,high,column,row,inside)),
         Laws.codec_roof_bands_native_upper(k,low,high,rest,inside))
 

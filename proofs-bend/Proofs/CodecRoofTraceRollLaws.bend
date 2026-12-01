@@ -19,6 +19,12 @@ def lanes(word: +List<Upper.Byte>) -> +List<U32>:
     case Nil{}: []
     case Con{head,rest}: Con{Upper.physical(head),lanes(rest)}
 
+# Guarantees: physical geometry uses exactly the selected codes shifted back to their board rows.
+# Why it matters: neither the byte metadata nor the schedule can change the reconstructed physical lanes.
+law codec_roof_chosen_lanes_exact:
+  for +word: +List<Upper.Byte>
+  {lanes(word) == Upper.physical_layout(Upper.codes(word)) : +List<U32>}
+
 def leading(cursor: Upper.Cursor) -> U32:
   Upper.Cursor{Upper.Tail{a,_,_},_,_,_,_,_} = cursor
   a

@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoof.bend as Roof
+import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 
 # 97. The upper-eight region for tall boards
@@ -42,3 +43,12 @@ law codec_roof_projected_board_exact:
   for live: {Game.is_lost(board) == False{} : Bool}
   for tall: Roof.Tall(17n,Cells.columns(board))
   {Roof.excluded(board) == Roof.excluded(upper_board(board)) : Bool}
+
+def upper_layout(board: Game.Board) -> +List<U32>:
+  Upper.shifted_layout(12n,Cells.columns(board))
+
+# Guarantees: reconstructing the native upper layout gives the exact physical columns of the upper-board projection, in board order.
+# Why it matters: selected byte codes determine every lane used in the canonical roof geometry comparison.
+law codec_roof_projected_columns_exact:
+  for +board: Game.Board
+  {Upper.physical_layout(upper_layout(board)) == Cells.columns(upper_board(board)) : +List<U32>}

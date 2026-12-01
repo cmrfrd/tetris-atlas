@@ -1014,6 +1014,14 @@ preserves roof exclusion. The proof constructs the required
 per-column height and upper-word witnesses directly from the
 original board.
 [Full-board projection](Proofs/CodecRoofTopLaws.bend).
+The playable-height and tall-column evidence now supplies the
+native byte range directly. The exact selected codes reconstruct
+the same ten physical lanes as the upper-board projection.
+Together, these proofs establish that the compiled trace under
+compatible upper prefix masks returns the canonical exclusion
+of the original full board.
+[Native byte range](Proofs/CodecRoofTraceRangeLaws.bend),
+[full-board trace](Proofs/CodecRoofFullTraceLaws.bend).
 The packed spectrum uses the same continuation count as the raw
 histogram at each reserved label. Given the two checked count
 contracts, its bin is the length of the explicit upper layout list.
@@ -1023,9 +1031,9 @@ labels that become zero and disappear from the spectrum. The generic
 receipt law transfers that total to a completed result and preserves
 the scheduler counters on cutoff.
 [Packed layout weights and receipt](Proofs/CodecRoofLayoutWeightLaws.bend).
-The producer and consumer checks remain separate at the pinned CPU
-cap. The correspondence with the full-board exclusion predicate and
-the adaptive prefix traversal remains open.
+The exact weighted receipt still needs to connect its qualifying
+words and native arithmetic to the cardinality of the full-board
+exclusion family. The adaptive prefix traversal remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

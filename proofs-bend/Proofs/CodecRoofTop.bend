@@ -118,3 +118,7 @@ def projected(+board: Game.Board,tall: Roof.Tall(17n,Cells.columns(board))) ->
 
 def Laws.codec_roof_projected_board_exact(board,live,tall):
   Laws.codec_roof_top_eight_board(board,Laws.upper_board(board),live,projected(board,tall))
+
+def Laws.codec_roof_projected_columns_exact(board):
+  match board:
+    case Game.Board{a,b,c,d,e,f,g,h,i,j}: {==}

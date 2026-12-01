@@ -80,7 +80,7 @@ def join_read(all: Bool,byte: Upper.Byte,cursor: Upper.Cursor) ->
 
 def append_read(+all: Bool,word: +List<Upper.Byte>,+cursor: Upper.Cursor) ->
   {Laws.read(all,Cursor.append_word(word,cursor)) ==
-    MaskProof.packed_merge(all,Laws.read(all,cursor),Masks.native_read(all,Catalog.measure(Laws.codes(word)))) : U32}:
+    MaskProof.packed_merge(all,Laws.read(all,cursor),Masks.native_read(all,Catalog.measure(Upper.codes(word)))) : U32}:
   match word:
     case Nil{}: native_seed(all,Laws.read(all,cursor))
     case Con{Upper.Byte{+bits,+holes,+cells},+rest}:
@@ -88,9 +88,9 @@ def append_read(+all: Bool,word: +List<Upper.Byte>,+cursor: Upper.Cursor) ->
       +next = Upper.join(cursor,byte)
       +seed = Laws.read(all,cursor)
       +saved = Laws.read(all,next)
-      +folded = Masks.native_read(all,Catalog.measure(Laws.codes(rest)))
+      +folded = Masks.native_read(all,Catalog.measure(Upper.codes(rest)))
       +acc = MaskProof.packed_merge(all,seed,bits)
-      +src = Catalog.measure(Laws.codes(Con{byte,rest}))
+      +src = Catalog.measure(Upper.codes(Con{byte,rest}))
       +row = Masks.native_read(all,src)
       +target = MaskProof.packed_merge(all,seed,row)
       +old = MaskProof.packed_merge(all,saved,folded)
@@ -100,7 +100,7 @@ def append_read(+all: Bool,word: +List<Upper.Byte>,+cursor: Upper.Cursor) ->
         Equal.trans(U32,old,joined,target,Equal.cong(U32,U32,v => MaskProof.packed_merge(all,v,folded),saved,acc,join_read(all,byte,cursor)),
           Equal.trans(U32,joined,MaskProof.packed_merge(all,seed,next_row),target,compose_native(all,seed,bits,folded),
             Equal.cong(U32,U32,MaskProof.packed_merge(all,seed),next_row,row,
-              Equal.sym(U32,row,next_row,MaskProof.read_add(all,bits,Catalog.measure(Laws.codes(rest))))))))
+              Equal.sym(U32,row,next_row,MaskProof.read_add(all,bits,Catalog.measure(Upper.codes(rest))))))))
 
 def initial_read(all: Bool) -> {Laws.read(all,Upper.initial()) == U32{Grid.fit(32n,8n,Masks.fill(all,8n))} : U32}:
   match all:
@@ -133,11 +133,11 @@ def initial_catalog(+all: Bool,+others: Nat,+upper: Grid.Grid(1n+others,8n)) ->
     Equal.trans(U32,MaskProof.packed_merge(all,seed,packed),packed,raw,initial_packed(all,word),Equal.sym(U32,raw,packed,same)))
 
 def observe_exact(+all: Bool,+others: Nat,+upper: Grid.Grid(1n+others,8n),+word: +List<Upper.Byte>,
-  same: {Laws.codes(word) == Grid.native_columns(1n+others,8n,upper) : +List<U32>}) ->
+  same: {Upper.codes(word) == Grid.native_columns(1n+others,8n,upper) : +List<U32>}) ->
   {Laws.read(all,Cursor.append_word(word,Upper.initial())) == Masks.native_read(all,Catalog.measure(Grid.native_columns(1n+others,8n,upper))) : U32}:
   +seed = Laws.read(all,Upper.initial())
   +cols = Grid.native_columns(1n+others,8n,upper)
-  +from = Laws.codes(word)
+  +from = Upper.codes(word)
   +old = MaskProof.packed_merge(all,seed,Masks.native_read(all,Catalog.measure(from)))
   +new = MaskProof.packed_merge(all,seed,Masks.native_read(all,Catalog.measure(cols)))
   +out = Masks.native_read(all,Catalog.measure(cols))

@@ -37,6 +37,11 @@ def masks(columns: Nat, bits: +List<Bool>) -> +List<Count.Fixed>:
 type Byte is Data:
   Byte{bits: U32, holes: Nat, cells: Nat}
 
+def codes(word: +List<Byte>) -> +List<U32>:
+  match word:
+    case Nil{}: []
+    case Con{Byte{bits,_,_},rest}: Con{bits,codes(rest)}
+
 # Observations shared by the native option bound and scheduler proofs.
 def byte_cost(byte: Byte) -> Nat:
   Byte{_,holes,_} = byte
@@ -49,6 +54,15 @@ def bytes_bounded(choices: +List<Byte>) -> Bool:
 
 def matches(+bits: U32, +required: U32, forbidden: U32) -> Bool:
   Bool.and(U32.is_eq(U32.and(bits, required), required), U32.is_zero(U32.and(bits, forbidden)))
+
+def byte_range(+bits: U32) -> Bool:
+  +code = U32.to_nat(bits)
+  Bool.and(Nat.is_le(16n,code),Nat.is_lt(code,256n))
+
+def tall_bytes(layout: +List<U32>) -> Bool:
+  match layout:
+    case Nil{}: True{}
+    case Con{bits,rest}: Bool.and(byte_range(bits),tall_bytes(rest))
 
 def fits_masks(+cut: Nat,fixed: +List<Count.Fixed>,upper: +List<U32>) -> Bool:
   match fixed upper:
@@ -101,6 +115,16 @@ type Cursor is Data:
 def physical(byte: Byte) -> U32:
   Byte{bits, _, _} = byte
   U32.shln(bits, 12n)
+
+def shifted_layout(+low: Nat,columns: +List<U32>) -> +List<U32>:
+  match columns:
+    case Nil{}: []
+    case Con{head,rest}: Con{U32.shrn(head,low),shifted_layout(low,rest)}
+
+def physical_layout(layout: +List<U32>) -> +List<U32>:
+  match layout:
+    case Nil{}: []
+    case Con{bits,tail}: Con{U32.shln(bits,12n),physical_layout(tail)}
 
 def with_window(cursor: Cursor, column: U32) -> Game.Window4:
   Cursor{Tail{a,b,c}, _, _, _, _, _} = cursor

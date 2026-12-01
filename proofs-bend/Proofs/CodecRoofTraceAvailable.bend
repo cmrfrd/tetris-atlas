@@ -6,7 +6,6 @@ import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
 import ./CodecRoofLayout.bend as Layout
 import ./CodecRoofStageBudget.bend as Width
-import ./CodecRoofTerminalRowsLaws.bend as Terminal
 import ./CodecRoofTraceAvailableLaws.bend as Laws
 import ./CodecRoofTraceChoice.bend as ChoiceProof
 import ./CodecRoofTraceChoiceLaws.bend as Choice
@@ -41,7 +40,7 @@ def native_copy(+left: Nat,+offset: Nat,+want: U32,+yes: U32,+no: U32,
     Equal.trans(Nat,Options.copies(code,native),Options.selected(left,offset,yes,no),1n,known,
       exact_one(Nat.is_lt(offset,left),Upper.matches(bits,yes,no),inside,allowed)))
 
-def selected_native(+bits: U32,+yes: U32,+no: U32,+range: {Laws.byte_range(bits) == True{} : Bool},
+def selected_native(+bits: U32,+yes: U32,+no: U32,+range: {Upper.byte_range(bits) == True{} : Bool},
   mask: {Upper.matches(bits,yes,no) == True{} : Bool}) ->
   {Options.copies(U32.to_nat(bits),Upper.options(240n,yes,no)) == 1n : Nat}:
   +code = U32.to_nat(bits)
@@ -95,7 +94,7 @@ def wrong_width(+n: Nat,proof: {0n == 1n+n : Nat}) -> Empty:
 
 def scheduled(+fixed: +List<Count.Fixed>,+layers: +List<+List<Game.Shape>>,+layout: Words.Layout(),
   length: {List.length(&2,Count.Fixed,fixed) == List.length(&2,+List<Game.Shape>,layers) : Nat},
-  +range: {Laws.tall_bytes(layout) == True{} : Bool},+fits: {Upper.fits_masks(12n,fixed,layout) == True{} : Bool}) ->
+  +range: {Upper.tall_bytes(layout) == True{} : Bool},+fits: {Upper.fits_masks(12n,fixed,layout) == True{} : Bool}) ->
   Laws.Chosen(layout,Choice.selected(Upper.stages(Upper.columns(fixed),layers),
     Upper.head_options(Upper.stages(Upper.columns(fixed),layers)),layout)):
   match fixed layers layout:
@@ -111,8 +110,8 @@ def scheduled(+fixed: +List<Count.Fixed>,+layers: +List<+List<Game.Shape>>,+layo
       +no = U32.shrn(zeros,12n)
       +local = Upper.options(240n,yes,no)
       +tail = Upper.stages(Upper.columns(more),later)
-      +at = Laws.byte_range(wanted)
-      +remaining = Laws.tall_bytes(rest)
+      +at = Upper.byte_range(wanted)
+      +remaining = Upper.tall_bytes(rest)
       +mask = Upper.matches(wanted,yes,no)
       +following = Upper.fits_masks(12n,more,rest)
       +left = List.length(&2,Count.Fixed,more)
@@ -127,7 +126,7 @@ def layers_count(plan: Frontier.Plan) -> Nat:
   List.length(&2,+List<Game.Shape>,layers)
 
 def using_plan(+prefix: +List<Bool>,+plan: Frontier.Plan,+layout: Words.Layout(),
-  width: {10n == layers_count(plan) : Nat},range: {Laws.tall_bytes(layout) == True{} : Bool},
+  width: {10n == layers_count(plan) : Nat},range: {Upper.tall_bytes(layout) == True{} : Bool},
   fits: {Upper.fits_masks(12n,Upper.masks(10n,prefix),layout) == True{} : Bool}) ->
   Laws.Chosen(layout,Choice.selected(Words.prefix_schedule(prefix,plan),Upper.head_options(Words.prefix_schedule(prefix,plan)),layout)):
   match plan:

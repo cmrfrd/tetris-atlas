@@ -137,10 +137,10 @@ def and_false(flag: Bool) -> {Bool.and(flag, False{}) == False{} : Bool}:
     case False{}: {==}
     case True{}: {==}
 
-def not_excluded(+board: Game.Board, yes: {Roof.possible(board) == True{} : Bool}) -> {Roof.excluded(board) == False{} : Bool}:
-  +gap = Roof.gapped(board)
-  Equal.trans(Bool, Roof.excluded(board), Bool.and(gap, False{}), False{},
-    Equal.cong(Bool, Bool, bit => Bool.and(gap, Bool.not(bit)), Roof.possible(board), True{}, yes), and_false(gap))
+def not_excluded(+gap: Bool, +possible: Bool, yes: {possible == True{} : Bool}) ->
+  {Bool.and(gap, Bool.not(possible)) == False{} : Bool}:
+  Equal.trans(Bool, Bool.and(gap, Bool.not(possible)), Bool.and(gap, False{}), False{},
+    Equal.cong(Bool, Bool, bit => Bool.and(gap, Bool.not(bit)), possible, True{}, yes), and_false(gap))
 
 def catalog_local_present(+board: Game.Board, +origin: Nat, +catalog: +List<Game.Piece>,
   yes: {Frontier.at_origin(Frontier.View{board, catalog}, origin) == True{} : Bool}) ->
@@ -151,9 +151,16 @@ def catalog_local_present(+board: Game.Board, +origin: Nat, +catalog: +List<Game
     ~(+c => c), ~piece_context, ~piece_preserves, catalog, Laws.AtOrigin{board, origin},
     Equal.trans(Bool, checked, local, True{}, Equal.sym(Bool, local, checked, pieces_exact(board, origin, catalog)), yes))
 
-def Laws.codec_roof_frontier_prune(board, origin, window, same, yes):
-  +plan = Frontier.plan(origin)
+def prune_catalog(+board: Game.Board, +origin: Nat, +window: Game.Window4, +catalog: +List<Game.Piece>,
+  same: {window == Game.read_window(origin, board) : Game.Window4},
+  yes: {Frontier.possible(window, Frontier.pieces(origin, catalog)) == True{} : Bool}) ->
+  {Bool.and(Roof.gapped(board), Bool.not(Scan.any(~Game.Piece, ~Game.Board, ~Roof.at_piece, board, catalog))) == False{} : Bool}:
+  +plan = Frontier.pieces(origin, catalog)
   +actual = Game.read_window(origin, board)
-  not_excluded(board, catalog_local_present(board, origin, Game.pieces(),
-    Equal.trans(Bool, Frontier.possible(actual, plan), Frontier.possible(window, plan), True{},
-      Equal.cong(Game.Window4, Bool, layout => Frontier.possible(layout, plan), actual, window, Equal.sym(Game.Window4, window, actual, same)), yes)))
+  not_excluded(Roof.gapped(board), Scan.any(~Game.Piece, ~Game.Board, ~Roof.at_piece, board, catalog),
+    catalog_local_present(board, origin, catalog,
+      Equal.trans(Bool, Frontier.possible(actual, plan), Frontier.possible(window, plan), True{},
+        Equal.cong(Game.Window4, Bool, layout => Frontier.possible(layout, plan), actual, window, Equal.sym(Game.Window4, window, actual, same)), yes)))
+
+def Laws.codec_roof_frontier_prune(board, origin, window, same, yes):
+  prune_catalog(board, origin, window, Game.pieces(), same, yes)

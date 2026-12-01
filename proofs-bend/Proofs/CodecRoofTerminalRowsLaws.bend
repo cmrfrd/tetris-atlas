@@ -8,11 +8,6 @@ import ./CodecRoofUpperLaws.bend as Cursor
 
 # 216. Physical rows in the actual upper terminal test
 
-def codes(word: +List<Upper.Byte>) -> +List<U32>:
-  match word:
-    case Nil{}: []
-    case Con{Upper.Byte{bits,_,_},rest}: Con{bits,codes(rest)}
-
 def read(all: Bool,cursor: Upper.Cursor) -> U32:
   Upper.Cursor{_,_,common,occupied,_,_} = cursor
   Bool.pick(U32,all,common,occupied)
@@ -29,6 +24,6 @@ law codec_roof_terminal_rows_exact:
   for +word: +List<Upper.Byte>
   for +cap: Nat
   for +border: Frontier.Border
-  for +matches: {codes(word) == Grid.native_columns(1n+others,8n,upper) : +List<U32>}
+  for +matches: {Upper.codes(word) == Grid.native_columns(1n+others,8n,upper) : +List<U32>}
   {Upper.terminal(Cursor.append_word(word,Upper.initial()),cap,border) ==
     Bool.and(Gates.columns(1n+others,8n,upper),rest(Cursor.append_word(word,Upper.initial()),cap,border)) : Bool}

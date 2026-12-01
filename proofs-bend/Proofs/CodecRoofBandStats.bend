@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecPrefix.bend as WordPrefix
@@ -168,7 +169,7 @@ def column_hull(+low: Nat,+column: U32,within: {Nat.is_le(low,Game.height(column
 def shifted_hull(width: Nat,+low: Nat,+height: Nat,+board: Grid.Grid(width,height),
   tall: Roof.Tall(low,Grid.native_columns(width,height,board))) ->
   {Count.column_heights(Grid.native_columns(width,height,board)) ==
-    Nat.add(Nat.mul(width,low),Count.column_heights(Bands.shifted(low,Grid.native_columns(width,height,board)))) : Nat}:
+    Nat.add(Nat.mul(width,low),Count.column_heights(Upper.shifted_layout(low,Grid.native_columns(width,height,board)))) : Nat}:
   match width board:
     case 0n Unit{}: {==}
     case 1n++k Grid.Line{+head,+rest}:
@@ -177,7 +178,7 @@ def shifted_hull(width: Nat,+low: Nat,+height: Nat,+board: Grid.Grid(width,heigh
       +full = Game.height(column)
       +upper = Game.height(U32.shrn(column,low))
       +other = Count.column_heights(Grid.native_columns(k,height,rest))
-      +high = Count.column_heights(Bands.shifted(low,Grid.native_columns(k,height,rest)))
+      +high = Count.column_heights(Upper.shifted_layout(low,Grid.native_columns(k,height,rest)))
       +area = Nat.mul(k,low)
       Equal.trans(Nat,Nat.add(full,other),Nat.add(Nat.add(low,upper),Nat.add(area,high)),Nat.add(Nat.add(low,area),Nat.add(upper,high)),
         Query.sum_exact(full,other,Nat.add(low,upper),Nat.add(area,high),column_hull(low,column,first),shifted_hull(k,low,height,rest,more)),
@@ -190,7 +191,7 @@ def hull(+width: Nat,+low: Nat,+high: Nat,+board: Grid.Grid(width,Nat.add(low,hi
     Nat.add(Nat.mul(width,low),Count.column_heights(Bands.native_upper(width,low,high,board))) : Nat}:
   +full = Grid.native_columns(width,Nat.add(low,high),board)
   +upper = Bands.native_upper(width,low,high,board)
-  +shifted = Bands.shifted(low,full)
+  +shifted = Upper.shifted_layout(low,full)
   +area = Nat.mul(width,low)
   Equal.trans(Nat,Count.column_heights(full),Nat.add(area,Count.column_heights(shifted)),Nat.add(area,Count.column_heights(upper)),
     shifted_hull(width,low,Nat.add(low,high),board,tall),

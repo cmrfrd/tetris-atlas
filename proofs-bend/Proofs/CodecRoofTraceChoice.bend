@@ -3,8 +3,6 @@ import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 import ./CodecRoofLayout.bend as Layout
-import ./CodecRoofTerminalRows.bend as TerminalProof
-import ./CodecRoofTerminalRowsLaws.bend as Terminal
 import ./CodecRoofUpperMembershipLaws.bend as Members
 import ./CodecRoofUpperOptions.bend as Options
 import ./CodecRoofUpperTrace.bend as TraceProof
@@ -75,15 +73,15 @@ def Laws.codec_roof_upper_trace_selected_word(stages,choices,cursor,layout):
 
 def prepend_codes(+byte: Upper.Byte,+word: +List<Upper.Byte>,+wanted: U32,+layout: Words.Layout(),
   found: {Nat.is_eq(U32.to_nat(wanted),Members.code(byte)) == True{} : Bool},
-  codes: {Terminal.codes(word) == layout : Words.Layout()}) ->
-  {Terminal.codes(Con{byte,word}) == Con{wanted,layout} : Words.Layout()}:
+  codes: {Upper.codes(word) == layout : Words.Layout()}) ->
+  {Upper.codes(Con{byte,word}) == Con{wanted,layout} : Words.Layout()}:
   match byte:
     case Upper.Byte{+bits,_,_}:
       +value = Options.nat_equal(U32.to_nat(wanted),U32.to_nat(bits),found)
       +same = Layout.native_value_injective(wanted,bits,value)
-      +head = Equal.cong(U32,Words.Layout(),v => Con{v,Terminal.codes(word)},bits,wanted,Equal.sym(U32,wanted,bits,same))
-      Equal.trans(Words.Layout(),Con{bits,Terminal.codes(word)},Con{wanted,Terminal.codes(word)},Con{wanted,layout},head,
-        Equal.cong(Words.Layout(),Words.Layout(),cs => Con{wanted,cs},Terminal.codes(word),layout,codes))
+      +head = Equal.cong(U32,Words.Layout(),v => Con{v,Upper.codes(word)},bits,wanted,Equal.sym(U32,wanted,bits,same))
+      Equal.trans(Words.Layout(),Con{bits,Upper.codes(word)},Con{wanted,Upper.codes(word)},Con{wanted,layout},head,
+        Equal.cong(Words.Layout(),Words.Layout(),cs => Con{wanted,cs},Upper.codes(word),layout,codes))
 
 def selected_prepend(+stage: Upper.Stage,+tail: +List<Upper.Stage>,+byte: Upper.Byte,+wanted: U32,+rest: Words.Layout(),
   result: Maybe<&2,+List<Upper.Byte>>,found: {Nat.is_eq(U32.to_nat(wanted),Members.code(byte)) == True{} : Bool},

@@ -101,3 +101,10 @@ def Laws.codec_roof_chosen_run_ceiling_exact(word,cursor):
       Equal.trans(Bool,Frontier.separated(Laws.runs(Cursor.append_word(rest,next))),Frontier.ceiling(row,from),Frontier.ceiling(row,to),
         Laws.codec_roof_chosen_run_ceiling_exact(rest,next),
         Equal.cong(Frontier.RunState,Bool,Frontier.ceiling(row),from,to,runs_step(byte,cursor)))
+
+def Laws.codec_roof_chosen_lanes_exact(word):
+  match word:
+    case Nil{}: {==}
+    case Con{Upper.Byte{+bits,_,_},+rest}:
+      Equal.cong(+List<U32>,+List<U32>,tail => Con{U32.shln(bits,12n),tail},Laws.lanes(rest),
+        Upper.physical_layout(Upper.codes(rest)),Laws.codec_roof_chosen_lanes_exact(rest))
