@@ -91,9 +91,13 @@ residue-lane reads. The initial table has exactly one unit at slot zero.
 The per-row sum equals a coefficient-independent natural matrix update
 under sound zero testing. The complete initialized tracked scan preserves
 the resulting natural coefficient vector, and the actual terminal
-tally equals its matching residue sum. Prove the natural vector counts
-labelled-board completions and discharge the production allocation
-premises. Scalar and symbolic factored wide arithmetic are checked
+tally equals its matching residue sum. The labelled-row tree partitions
+every physical suffix row by its unique dropped and opened quotas.
+Each group has the exact product of binomial sizes, and its successor
+active count and row population match the concrete bits. Lift these
+groups through the row gate and matrix, prove the resulting vector
+counts labelled-board completions, and discharge the production
+allocation premises. Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

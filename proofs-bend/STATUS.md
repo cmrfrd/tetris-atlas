@@ -5163,6 +5163,15 @@ cover the capped-history premise.
      targets passed. A scratch change moving the actual initial unit
      to slot one failed the full tracked-count proof.
 
+269. Count concrete suffix row words under every started-column mask.
+     The labelled tree accepts exactly the requested dropped and opened
+     quotas, every word has one such group, and each group has exact
+     subtree counts. The product proof applies even when the two sets
+     of columns are interleaved. Physical row population, next active
+     count, and quota bounds agree with the grouped formulas. The
+     registered ordinary entry passed in 14.34 user CPU seconds with
+     both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2178,7 +2178,14 @@ count path under the allocation and arithmetic premises. The [backend
 laws](Proofs/CodecRowSweepTrackedArithmeticLaws.bend) discharge the numeric
 premises for the scalar operations and for the wide operations at
 symbolic radix factors. Direct specialization at the configured wide
-radix exceeds the ordinary checker's stack. Rank and select
+radix exceeds the ordinary checker's stack. The [labelled choice
+laws](Proofs/CodecRowSweepLabelsLaws.bend) count concrete suffix rows for
+an arbitrary started-column mask. Every physical row has a unique
+dropped-and-opened group, and every group's dense tree has the product of
+the two binomial sizes. The [physical population
+laws](Proofs/CodecRowSweepLabelStatsLaws.bend) connect those group sizes to
+the union of active columns, the row's cell count and the available
+started and unstarted columns. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
