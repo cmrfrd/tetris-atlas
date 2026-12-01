@@ -97,13 +97,7 @@ law codec_roof_packed_joint_layout_total:
   Agrees(~mass,prefix,model,area,cap,modulus,Prefix.spectrum(prefix,depth,allowance,cap,fuel))
 
 def Receipt(~mass: Digits.Number -> Nat,-layouts: Nat,+fuel: Nat,spectrum: Merge.Spectrum,-report: Merge.Report) -> Type:
-  match spectrum:
-    case Merge.Cutoff{remaining,peak}:
-      {report == Merge.Report{Upper.Deferred{},Nat.sub(fuel,remaining),peak} : Merge.Report}
-    case Merge.Closed{_,remaining,peak}:
-      Sigma<&1,&1,Digits.Number,n =>
-        {report == Merge.Report{Upper.Exact{n},Nat.sub(fuel,remaining),peak} : Merge.Report} &
-        {mass(n) == layouts : Nat}>
+  Budget.Counted(~mass,layouts,fuel,spectrum,report)
 
 # Guarantees: an exact native joint-budget receipt and weighted layout agreement give an exact physical layout receipt, preserving the work and peak counters.
 # Why it matters: the production lower-band receipt can be combined with the packed-layout theorem without rechecking both implementations in one entry.

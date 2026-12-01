@@ -70,15 +70,22 @@ law codec_roof_pair_physical_budget:
     Bool.and(Nat.is_le(Nat.sub(Nat.add(upper_area,lower_area),Nat.add(upper_cells,lower_cells)),cap),
       Nat.is_eq(Nat.mod(Nat.add(upper_cells,lower_cells),2n),0n)) : Bool}
 
+def Counted(~mass: Digits.Number -> Nat,-expected: Nat,+fuel: Nat,spectrum: Merge.Spectrum,-report: Merge.Report) -> Type:
+  match spectrum:
+    case Merge.Cutoff{remaining,peak}:
+      {report == Merge.Report{Upper.Deferred{},Nat.sub(fuel,remaining),peak} : Merge.Report}
+    case Merge.Closed{_,remaining,peak}:
+      Sigma<&1,&1,Digits.Number,n =>
+        {report == Merge.Report{Upper.Exact{n},Nat.sub(fuel,remaining),peak} : Merge.Report} &
+        {mass(n) == expected : Nat}>
+
 def Receipt(~mass: Digits.Number -> Nat,+model: Polynomial.Polynomial,+area: Nat,+cap: Nat,+modulus: Nat,+fuel: Nat,
   spectrum: Merge.Spectrum,-report: Merge.Report) -> Type:
   match spectrum:
-    case Merge.Closed{upper,remaining,peak}:
-      Sigma<&1,&1,Digits.Number,n =>
-        {report == Merge.Report{Upper.Exact{n},Nat.sub(fuel,remaining),peak} : Merge.Report} &
-        {mass(n) == total(~mass,model,area,cap,modulus,upper) : Nat}>
+    case Merge.Closed{terms,remaining,peak}:
+      Counted(~mass,total(~mass,model,area,cap,modulus,terms),fuel,Merge.Closed{terms,remaining,peak},report)
     case Merge.Cutoff{remaining,peak}:
-      {report == Merge.Report{Upper.Deferred{},Nat.sub(fuel,remaining),peak} : Merge.Report}
+      Counted(~mass,0n,fuel,Merge.Cutoff{remaining,peak},report)
 
 # Guarantees: the production receipt for supplied upper counts is exactly the weighted count of lower assembly buckets admitted by the joint budget.
 # Why it matters: the remaining upper counting proof can plug into a full-board hole and parity specification instead of the optimized segment traversal.

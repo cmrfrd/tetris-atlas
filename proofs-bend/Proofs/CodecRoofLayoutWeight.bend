@@ -21,6 +21,7 @@ import ./CodecRoofSpectrumShapeLaws.bend as Shape
 import ./CodecRoofTermSelect.bend as SelectProof
 import ./CodecRoofTermSelectLaws.bend as Sparse
 import ./CodecRoofTermsLaws.bend as Terms
+import ./CodecRoofWeightedTerm.bend as Term
 import ./CodecRoofUpperWords.bend as WordsProof
 import ./CodecRoofUpperWordsLaws.bend as Words
 import ./Equality.bend as Eq
@@ -61,21 +62,7 @@ def align(~mass: Digits.Number -> Nat,+prefix: +List<Bool>,+model: Polynomial.Po
   before: {Budget.total(~mass,model,area,cap,modulus,rest) == prior : Nat}) ->
   {Budget.total(~mass,model,area,cap,modulus,Terms.add_label(holes,odd,value,rest)) ==
     Laws.add_layouts(prefix,model,area,cap,modulus,holes,odd,prior) : Nat}:
-  match value:
-    case Digits.NumberZero{}:
-      +weight = Laws.weight(model,area,cap,modulus,holes,odd)
-      +size = Laws.size(prefix,cap,holes,odd)
-      +to_size = Equal.trans(Nat,0n,mass(Digits.NumberZero{}),size,Equal.sym(Nat,mass(Digits.NumberZero{}),0n,zero),exact)
-      Equal.trans(Nat,Budget.total(~mass,model,area,cap,modulus,rest),prior,Nat.add(Nat.mul(size,weight),prior),before,
-        Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(n,weight),prior),0n,size,to_size))
-    case Digits.NumberDigit{+low,+high}:
-      +weight = Laws.weight(model,area,cap,modulus,holes,odd)
-      +old = Nat.mul(mass(Digits.NumberDigit{low,high}),weight)
-      +new = Nat.mul(Laws.size(prefix,cap,holes,odd),weight)
-      +tail = Budget.total(~mass,model,area,cap,modulus,rest)
-      Equal.trans(Nat,Nat.add(old,tail),Nat.add(old,prior),Nat.add(new,prior),
-        Equal.cong(Nat,Nat,n => Nat.add(old,n),tail,prior,before),
-        Equal.cong(Nat,Nat,n => Nat.add(Nat.mul(n,weight),prior),mass(Digits.NumberDigit{low,high}),Laws.size(prefix,cap,holes,odd),exact))
+  Term.add_label(~mass,Laws.size(prefix,cap,holes,odd),model,area,cap,modulus,holes,odd,value,rest,prior,zero,exact,before)
 
 def paired_read(~mass: Digits.Number -> Nat,~prefix: +List<Bool>,~cap: Nat,~tree: View.Tree<Digits.Number>,
   ~labels: @+holes: Nat -> @+odd: Bool -> @+within: {Nat.is_le(holes,Terms.max_holes(cap)) == True{} : Bool} ->

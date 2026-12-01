@@ -1191,9 +1191,16 @@ the weighted physical count. It applies to the actual forced-row
 column compiler and accounts for branches pruned above the cap.
 The native paired readout visits labels in increasing order and
 places odd before even. That order gives the same dot product.
-The remaining leaf proof must connect the native sparse digits to
-that sum and verify the canonical digit receipt. The corrected root
-still needs to be identified with the canonical full-board population.
+The shared sparse readout proof handles omitted zero entries and
+identifies the emitted terms with that sum. The relaxed join receipt
+uses the actual native lower cache and preserves both transition and
+peak counters when completed or deferred. The production masked scan
+inherits this receipt when every column has options, using its
+standard cache builder and compiled geometry. These laws assume the
+digit addition, scaling, deposit, and accumulation equations for the
+chosen valuation. The canonical digit receipt and the corrected
+root's correspondence with the canonical full-board population
+remain open. Run `make verify-roof-relaxed-join` for the composition.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
@@ -1201,7 +1208,9 @@ still needs to be identified with the canonical full-board population.
 [mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend),
 [native masked bins](Proofs/CodecRoofSchedulerScoreLaws.bend),
 [physical bin multiplicities](Proofs/CodecRoofRelaxedBinsLaws.bend),
-[weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend).
+[weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend),
+[sparse readout](Proofs/CodecRoofSparseWeightLaws.bend),
+[native masked join and guarded scan](Proofs/CodecRoofRelaxedReceiptLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

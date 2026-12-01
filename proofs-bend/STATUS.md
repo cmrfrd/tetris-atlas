@@ -3926,6 +3926,32 @@ cover the capped-history premise.
      connect the native sparse digits to this total and verify
      the canonical join receipt.
 
+192. Verify the native masked join and its guarded scan.
+     The sparse readout contributes every reserved label at its
+     exact physical weight, including labels omitted because their
+     counts are zero. The production lower join therefore gives the
+     physical count under the digit addition, scaling, deposit, and
+     accumulation equations. The report proof also preserves
+     transitions and peak scheduler sizes when a scan defers.
+
+     The production scan uses this receipt when every column has
+     options. The proof checks the actual geometry compiler and
+     transfers the result through the production cache builder.
+     The fixed-radix arithmetic specialization and the physical
+     count for a scan with an empty option column remain open.
+
+     Native runs matched four expected counts of 323,602, 859,
+     215,528, and zero. The three compatible exact cases and two
+     fuel cutoffs also matched the transition and peak counters.
+     Both paths returned zero on contradictory masks. Bend rejected
+     a mutation that advanced the hole label of an emitted term.
+
+     The composed proof used 79.79 CPU seconds and 2.69 GB peak RSS
+     on CPU under the 90 CPU and 180 wall second gate. All 244 routine
+     entries and five extended checks passed. Both standard negative
+     controls were rejected. Independent kernel verification was
+     skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
