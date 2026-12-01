@@ -7,6 +7,7 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ./CodecDigits.bend as Exact
 import ./CodecDigitsLaws.bend as Values
 import ./CodecQuery.bend as A
+import ./Arithmetic.bend as NatProof
 import ./CodecDigitAddition.bend as Add
 import ./CodecDigitPower.bend as PowerProof
 import ./CodecDigitPowerLaws.bend as PowerLaws
@@ -68,3 +69,70 @@ def split_exact(~count: Dense.Counter(),~expected: +List<Bool> -> Nat,
 def Laws.codec_roof_retry_exact(count,expected,quota,depth,key,prefix,fuel,enough,ready):
   +remaining = Laws.depth_at(depth,key,prefix)
   split_exact(~count,~expected,quota,remaining,key,prefix,fuel,count(key,prefix,fuel),enough,ready)
+
+def child_length(prefix: +List<Bool>,+bit: Bool) ->
+  {List.length(&2,Bool,Laws.child(prefix,bit)) == 1n+List.length(&2,Bool,prefix) : Nat}:
+  match prefix:
+    case Nil{}: {==}
+    case Con{_,+tail}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,Bool,Laws.child(tail,bit)),1n+List.length(&2,Bool,tail),
+        child_length(tail,bit))
+
+def child_width(+width: Nat,+prefix: +List<Bool>,+left: Nat,+bit: Bool,at: Laws.AtWidth(width,prefix,1n+left)) ->
+  Laws.AtWidth(width,Laws.child(prefix,bit),left):
+  +size = List.length(&2,Bool,prefix)
+  +next = List.length(&2,Bool,Laws.child(prefix,bit))
+  Equal.trans(Nat,Nat.add(next,left),Nat.add(size,1n+left),width,
+    Equal.trans(Nat,Nat.add(next,left),1n+Nat.add(size,left),Nat.add(size,1n+left),
+      Equal.cong(Nat,Nat,n => Nat.add(n,left),next,1n+size,child_length(prefix,bit)),
+      Equal.sym(Nat,Nat.add(size,1n+left),1n+Nat.add(size,left),NatProof.add_succ(size,left))),at)
+
+def split_ready(~count: Dense.Counter(),~expected: +List<Bool> -> Nat,
+  +base: Nat,+depth: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+fuel: Nat,
+  part: {expected(prefix) == Nat.add(expected(Laws.child(prefix,False{})),expected(Laws.child(prefix,True{}))) : Nat} &
+    {Nat.is_le(1n+expected(prefix),Nat.pow(base,11n)) == True{} : Bool},
+  zero: Laws.Ready(~count,~expected,base,depth,key,Laws.child(prefix,False{}),fuel,count(key,Laws.child(prefix,False{}),fuel)),
+  one: Laws.Ready(~count,~expected,base,depth,key,Laws.child(prefix,True{}),fuel,count(key,Laws.child(prefix,True{}),fuel))) ->
+  Laws.Ready(~count,~expected,base,1n+depth,key,prefix,fuel,Upper.Deferred{}):
+  (sums,limits) = part
+  (sums,(limits,(zero,one)))
+
+def ready_source(~count: Dense.Counter(),~expected: +List<Bool> -> Nat,
+  ~base: Nat,~key: Catalog.Key,~fuel: Nat,
+  ~source: Laws.Source(~count,~expected,base,key,fuel),~partition: Laws.Partition(~expected,base,Catalog.width(key)),
+  depth: Nat,remaining: Nat,+prefix: +List<Bool>,receipt: Upper.Receipt,
+  +at: Laws.AtWidth(Catalog.width(key),prefix,remaining),
+  +bounded: {Nat.is_le(depth,remaining) == True{} : Bool},
+  sound: Correction.Sound(base,expected(prefix),receipt)) ->
+  Laws.Ready(~count,~expected,base,depth,key,prefix,fuel,receipt):
+  match depth remaining receipt:
+    case 0n _ _: sound
+    case 1n+k 0n receipts: Empty.absurd(Laws.Ready(~count,~expected,base,1n+k,key,prefix,fuel,receipts),NatProof.false_true(bounded))
+    case 1n+k 1n+ +left Upper.Exact{_}: sound
+    case 1n+k 1n+ +left Upper.Unsupported{}: sound
+    case 1n++k 1n+ +left Upper.Deferred{}:
+      +lo = Laws.child(prefix,False{})
+      +hi = Laws.child(prefix,True{})
+      +zero_at = child_width(Catalog.width(key),prefix,left,False{},at)
+      +one_at = child_width(Catalog.width(key),prefix,left,True{},at)
+      split_ready(~count,~expected,base,k,key,prefix,fuel,partition(prefix,left,at),
+        ready_source(~count,~expected,~base,~key,~fuel,~source,~partition,k,left,lo,count(key,lo,fuel),zero_at,bounded,source(lo,left,zero_at)),
+        ready_source(~count,~expected,~base,~key,~fuel,~source,~partition,k,left,hi,count(key,hi,fuel),one_at,bounded,source(hi,left,one_at)))
+
+def depth_fits(+depth: Nat,+width: Nat,+prefix: +List<Bool>,+remaining: Nat,at: Laws.AtWidth(width,prefix,remaining)) ->
+  {Nat.is_le(Nat.min(depth,Nat.sub(width,List.length(&2,Bool,prefix))),remaining) == True{} : Bool}:
+  +size = List.length(&2,Bool,prefix)
+  +rest = Nat.sub(width,size)
+  +sum = Nat.add(size,remaining)
+  +match_size = Equal.trans(Nat,rest,Nat.sub(sum,size),remaining,
+    Equal.cong(Nat,Nat,v => Nat.sub(v,size),width,sum,Equal.sym(Nat,sum,width,at)),
+    Equal.trans(Nat,Nat.sub(sum,size),Nat.sub(Nat.add(remaining,size),size),remaining,
+      Equal.cong(Nat,Nat,v => Nat.sub(v,size),sum,Nat.add(remaining,size),NatProof.add_comm(size,remaining)),
+      NatProof.subtract_added(remaining,size)))
+  NatProof.le_right(Nat.min(depth,rest),rest,remaining,match_size,NatProof.min_le_r(depth,rest))
+
+def Laws.codec_roof_retry_from_source(count,expected,quota,key,fuel,source,partition,depth,prefix,remaining,at,enough):
+  +base : Nat = 1n+quota
+  Laws.codec_roof_retry_exact(~count,~expected,quota,depth,key,prefix,fuel,enough,
+    ready_source(~count,~expected,~base,~key,~fuel,~source,~partition,Laws.depth_at(depth,key,prefix),remaining,prefix,count(key,prefix,fuel),
+      at,depth_fits(depth,Catalog.width(key),prefix,remaining,at),source(prefix,remaining,at)))

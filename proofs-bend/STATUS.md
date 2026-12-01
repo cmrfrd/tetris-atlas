@@ -4749,6 +4749,20 @@ cover the capped-history premise.
      sweep and the two focused retry entries. The proof index and
      both standard negative controls passed.
 
+235. Derive retry readiness from local prefix evidence. The generic
+     proof covers the exact depth clamp and both appended-bit steps.
+     A caller supplies a receipt law for valid prefixes and a split
+     law with a digit bound, instead of a recursive retry witness.
+     The routine Bend entry passed in 8.40 CPU seconds. Independent
+     kernel verification was skipped.
+
+     On the 85-hole, eight-column fixture the ordinary probe at
+     fuel 8,000 took 9–21 ms and peaked at 2.03 MiB. Depth-four,
+     -five and -six retries took 53–54, 117 and 297–331 ms with
+     per-call fuel 4,000, 2,000 and 1,000 respectively. Their peak
+     was about 18.05 MiB. All returned the same exact count.
+     Logs are in `../artifacts/codec/roof-prefix/retry-composition/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

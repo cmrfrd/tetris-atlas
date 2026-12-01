@@ -1452,7 +1452,9 @@ pass the same `~CodecRoofRetry.exact(depth)` to the dense
 `focus_with`, `encode_with`, and `decode_with` functions.
 The [retry proof](Proofs/CodecRoofRetryLaws.bend) checks canonical exact
 results from sound backend receipts, exact prefix sums and the digit
-capacity premise. Run `make codec-roof-retry` for the low-fuel count
+capacity premise. The source law derives that evidence for the actual
+depth clamp from local laws on prefixes of the key's width. Run
+`make codec-roof-retry` for the low-fuel count
 and rank/select fixture.
 
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
