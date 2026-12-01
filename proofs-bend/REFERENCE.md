@@ -1165,12 +1165,21 @@ applies this rule recursively, keeping the previous forced masks in
 all three children and passing forced-row depth to the actual relaxed
 leaf callback. A conflict between a forced row and the prefix masks
 makes every descendant return exact zero. The recursion therefore
-needs no separate count premise for a skipped child. Its remaining
-count premises are exact canonical receipts from the relaxed leaves
-and the physical row partition of the same constrained population.
-[Row correction receipts](Proofs/CodecRoofCorrectionLaws.bend),
-[recursive traversal](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
-[prefix conflicts and combined count contract](Proofs/CodecRoofCorrectionGuardsLaws.bend).
+needs no separate count premise for a skipped child.
+
+The relaxed reference population enumerates upper words allowed by
+the original prefix and roof geometry. Each word carries the number
+of physical lower layouts satisfying the shared hole and parity
+budget. Appending a forced row intersects the existing column masks
+with that row’s physical cells. Bend checks that each weighted word
+contributes to exactly one of the mixed, empty or full row classes.
+The native leaves still need to produce exact canonical receipts for
+this model. The corrected root still needs to be identified with the
+canonical full-board population.
+[Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
+[prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
+[weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
+[relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

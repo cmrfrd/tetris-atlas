@@ -1,0 +1,59 @@
+import Base
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofFrontier.bend as Frontier
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecRoofJointBudgetLaws.bend as Budget
+import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
+import ./CodecRoofMergeLaws.bend as Merge
+import ./CodecRoofRecursiveCorrectionLaws.bend as Recursive
+import ./CodecRoofRowPartitionLaws.bend as Row
+
+# 256. Physical population for the relaxed full-height leaf
+
+type Query is Data:
+  Query{lower: Polynomial.Polynomial,cap: Nat,border: Frontier.Border}
+
+def record(allowed: Bool,layout: +List<U32>,weight: Nat,rest: +List<Row.Entry>) -> +List<Row.Entry>:
+  match allowed layout:
+    case True{} Con{first,tail}: Con{Row.Entry{first,tail,weight},rest}
+    case _ _: rest
+
+def visit(blocked: Bool,rest: +List<Row.Entry>,descend: +List<Row.Entry> -> +List<Row.Entry>) -> +List<Row.Entry>:
+  match blocked:
+    case True{}: rest
+    case False{}: descend(rest)
+
+# The reference list is only used in proofs. Its elements aggregate lower
+# layouts by the common upper word, with no filter on upper rows yet.
+def enumerate(+stages: +List<Upper.Stage>,options: +List<Upper.Byte>,+cursor: Upper.Cursor,
+  +reversed: +List<U32>,+query: Query,rest: +List<Row.Entry>) -> +List<Row.Entry>:
+  match stages options:
+    case Nil{} _:
+      Upper.Cursor{_,_,_,_,holes,cells} = cursor
+      Query{lower,cap,border} = query
+      record(Merge.roof_only(cursor,border),List.reverse(&2,U32,reversed),
+        Budget.every(lower,120n,120n,0n,holes,cells,cap,2n),rest)
+    case Con{_,_} Nil{}: rest
+    case Con{Upper.Stage{+all,+shapes},+tail} Con{Upper.Byte{+bits,+holes,+cells},later}:
+      +head : Upper.Byte = Upper.Byte{bits,holes,cells}
+      +next : +List<Upper.Stage> = Con{Upper.Stage{all,shapes},tail}
+      +remaining = enumerate(next,later,cursor,reversed,query,rest)
+      visit(Frontier.possible(Upper.window(cursor,head),shapes),remaining,
+        suffix => enumerate(tail,Upper.head_options(tail),Upper.join(cursor,head),Con{bits,reversed},query,suffix))
+
+def prepared(context: Bound.RowQuery,plan: Frontier.Plan) -> +List<Row.Entry>:
+  match context plan:
+    case Bound.RowQuery{Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},+fixed,_,_} Frontier.Plan{shapes,border}:
+      +stages = Upper.stages(Upper.columns(fixed),shapes)
+      enumerate(stages,Upper.head_options(stages),Upper.initial(),[],Query{Assembly.assembled_model(12n,10n,fixed),cap,border},[])
+    case _ _: []
+
+def population(+context: Bound.RowQuery) -> +List<Row.Entry>:
+  prepared(context,Frontier.compile())
+
+# Guarantees: the row correction's partition holds for the relaxed physical words and their whole-board weights.
+# Why it matters: no additional partition hypothesis is needed for this specific reference model.
+law codec_roof_relaxed_population_partition:
+  Recursive.Partition(~Bound.RowQuery,~Row.model(~Bound.RowQuery,~population))

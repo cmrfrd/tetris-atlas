@@ -3759,6 +3759,34 @@ cover the capped-history premise.
      satisfies the row partition. The adaptive and dense prefix
      invariants remain open.
 
+185. Partition the physical population used by relaxed row correction.
+     The reference selects upper words by the original prefix and
+     roof geometry. Each word carries its count of lower layouts
+     meeting the combined hole and occupied-cell parity budget.
+     The proof identifies the native forced-bit update with checking
+     a physical row while preserving every previous mask. A nonempty
+     word cannot have a row that is both full and empty. Splitting
+     each contribution by the row’s three cases preserves the total
+     for any fixed population, including this full-height model.
+
+     Native runs on three nine-column prefixes agreed with the
+     reference for the relaxed, forced-empty, forced-full and
+     corrected counts. Two fixtures had nonzero uniform classes.
+     The relaxed count fell from 4,538 to 3,679 on the empty-row
+     fixture and from 428,735 to 213,207 on the full-row fixture.
+
+     The weighted partition took 8.23 CPU seconds and 593 MB peak
+     RSS. The concrete population check took 11.65 CPU seconds and
+     688 MB peak RSS. All 241 routine entries and all three extended
+     checks passed. Bend rejected both standard negative controls
+     and a mutation that dropped an existing forbidden mask.
+     Independent kernel verification was skipped. No executable
+     codec path changed.
+
+     The remaining proofs must connect exact native relaxed-leaf
+     receipts to these counts in the supported domain and identify
+     the corrected root with the canonical full-board population.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
