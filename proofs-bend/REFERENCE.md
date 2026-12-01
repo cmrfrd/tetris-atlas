@@ -809,11 +809,17 @@ including when the readout omits zero coefficients.
 [Lower weight and sum laws](Proofs/CodecRoofBandSumLaws.bend),
 [paired spectrum aggregation](Proofs/CodecRoofBandPairsLaws.bend).
 
+The reference histogram readout visits exactly the reserved even and odd
+slots for each hole count. It emits positive bins in reverse slot order
+and calls the supplied digit conversion with each original natural count.
+An exact snapshot connects this paired readout to the affine array.
+[Reference readout laws](Proofs/CodecRoofReferenceTermsLaws.bend).
+
 A single checked entry joining the native and reference counts remains
-open within the checker limit. The native digit-wrapper equations,
-reference conversion to weighted terms, and the correspondence of the
-prepared lower coefficients with the board language still need to be
-discharged for a complete prefix count.
+open within the checker limit. The default digit-wrapper equations,
+including the value of the reference conversion, and the correspondence
+of the prepared lower coefficients with the board language still need
+to be discharged for a complete prefix count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

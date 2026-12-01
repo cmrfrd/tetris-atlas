@@ -2698,6 +2698,45 @@ cover the capped-history premise.
      91 entries kept their import closures. Independent kernel
      verification was skipped.
 
+
+145. Verify the ordered readout of the reference histogram.
+     The reference reader skips zero natural bins, decodes each
+     positive bin as a hole count and parity, and passes the exact
+     original natural count to the supplied digit conversion. The
+     paired proof derives the reserved length from the configured
+     cap and preserves the reverse slot order. A separate law
+     constructs the exact readout view from any affine histogram.
+     Checking the whole law with the default radix conversion still
+     overflows the pinned checker stack. The symbolic readout checks
+     without expanding that radix.
+
+     The reference reader now computes quotient and remainder together.
+     The native eight- and nine-column fixtures gave byte-identical
+     before/after outputs. Four trials per build of one million
+     142-slot synthetic readouts also matched. Baseline CPU time was
+     1.00–1.04 seconds and candidate CPU time was 1.00–1.01 seconds.
+     Retired instruction counts differed by less than 0.03%, with peak
+     RSS near 1.6 MB on both builds. The optional brute-force direct
+     fixture hit the 10-second
+     CPU cap on the baseline. Receipts are recorded in
+     `../artifacts/codec/roof-prefix/reference-terms-replay-dir.txt`.
+
+     A separate scratch prototype bypassed byte enumeration when the
+     masks fixed all eight bits. A native check matched the full
+     ordered byte lists for all 65,536 eight-bit mask pairs. The
+     setup-only fixture with nine known columns used about 66.5%
+     fewer instructions at the same peak RSS. The 2,000 repeated
+     nine-column counts used about 1% fewer instructions, and the
+     eight-column count took 0.11 CPU seconds across both builds.
+     This candidate stays in the receipt directory pending a proof
+     of equivalence for the production interface.
+
+     All 74 affected entries, the proof index and both standard negative
+     controls passed. The other 94 entries kept their import closures.
+     A scratch mutation of the slot divisor failed the hole/parity
+     proof. Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

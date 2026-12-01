@@ -166,19 +166,26 @@ def count_words(+schedule: +List<Stage>, options: +List<Byte>, +cursor: Cursor, 
         table => count_words(tail, head_options(tail), join(cursor, head), cap, border, table))
       count_words(Con{Stage{all, shapes}, tail}, rest, cursor, cap, border, after)
 
-def include_term(amount: Nat, +slot: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+def labeled_term(amount: Digits.Number, label: Nat & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+  (holes, odd) = label
+  Con{Band.Upper{holes, odd, amount}, more}
+
+def include_term(~lift: Nat -> Digits.Number, amount: Nat, +slot: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:
     case 0n: more
-    case 1n+k: Con{Band.Upper{Nat.div(slot, 2n), Nat.mod(slot, 2n), Digits.from_nat(1n+k)}, more}
+    case 1n+k: labeled_term(lift(1n+k), Nat.divmod(slot, 2n), more)
 
-def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+def terms_with(~lift: Nat -> Digits.Number, left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match left:
     case 0n:
       (_, amount) = at
-      include_term(amount, slot, more)
+      include_term(~lift, amount, slot, more)
     case 1n+k:
       (counts, amount) = at
-      terms(k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(amount, slot, more))
+      terms_with(~lift, k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(~lift, amount, slot, more))
+
+def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+  terms_with(~Digits.from_nat, left, slot, at, more)
 
 def spectrum_slots(cap: Nat) -> Nat:
   Nat.mul(2n, 1n+Nat.min(70n, cap))
