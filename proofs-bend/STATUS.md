@@ -4490,6 +4490,21 @@ cover the capped-history premise.
      verification was skipped. The remaining count bridge identifies
      the corrected weighted model with canonical excluded boards.
 
+222. Check the terminal weight of the corrected population.
+     The seven row tests agree with the canonical row masks once the
+     separated ceiling runs supply the eighth mixed row. The bound check
+     in the canonical terminal adds no lost mass, since over-cap words
+     already have zero lower-band weight. For each completed word
+     represented by a packed grid, the two models contribute the same
+     weight. This leaves the sum across the complete option schedule
+     and its comparison to structural capacity to prove.
+
+     The new routine entry passed in 14.03 CPU seconds with 843 MB
+     peak RSS. The proof index and both negative controls passed.
+     The other entries and seven composed checks passed in the
+     preceding sweep and have no dependency on the new module.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
