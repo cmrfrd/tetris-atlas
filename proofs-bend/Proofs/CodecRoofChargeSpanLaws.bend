@@ -72,3 +72,19 @@ law codec_roof_charged_completed_stage:
   for +scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for ready: Ready.Ready(depth,source)
   StageCount(~C,~mass,~score,context,cap,depth,allowance,border,stage,source,fuel)
+
+# Guarantees: the charged scan preserves the destination's array shape, span bounds and open padding when it returns a layer.
+# Why it matters: a completed charged stage supplies the ready-source premise for the following stage.
+law codec_roof_charged_scan_ready:
+  for source: Merge.Layer
+  for +raw: +List<Upper.Byte>
+  for +depth: Nat
+  for +allowance: Nat
+  for +shapes: +List<Game.Shape>
+  for +cap: Nat
+  for +border: Frontier.Border
+  for +fuel: Nat
+  for target: Merge.Target
+  for depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
+  for checked: Ready.TargetReady(depth,target)
+  Ready.ReadyMeter(depth,Merge.scan_charged(Merge.layout_limited(depth,allowance),raw,shapes,cap,border,source,fuel,target))

@@ -173,3 +173,88 @@ def Laws.codec_roof_charged_completed_stage(C,mass,score,scales,merge_add,contex
   Merge.Layer{table,sizes,span} = source
   stage_from_snapshot(~C,~mass,~score,~scales,~merge_add,context,cap,depth,allowance,border,stage,table,sizes,span,fuel,scope,
     U.snapshot(Merge.Slot,table))(ready)
+
+def emit_ready(fits: Bool,+pass: Expand.Pass,+before: Upper.Cursor,+column: U32,+ways: Nat,charge: Groups.Charge,
+  +bins: +List<Weights.Bin>,+fuel: Nat,target: Merge.Target,scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},
+  checked: Ready.TargetReady(Expand.depth(pass),target)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.emit_charge(fits,ways,charge,Expand.step(pass),before,column,bins,fuel,target)):
+  match fits pass charge:
+    case False{} _ _: ReadyProof.exhausted(Expand.depth(pass),target)
+    case True{} Expand.Pass{depth,allowance,cap,shapes,border} Groups.Charge{ceiling,cost,odd}:
+      ReadyProof.emit_ready(~Weights.add,target,depth,allowance,shapes,cap,border,Merge.relaxed_step(before,column,ceiling),
+        Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,Nat.sub(fuel,ways),scope,checked)
+
+def charges_ready(+pass: Expand.Pass,+before: Upper.Cursor,+column: U32,+bins: +List<Weights.Bin>,charges: +List<Groups.Counted>,
+  run: Merge.Metered,+scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},checked: Ready.ReadyMeter(Expand.depth(pass),run)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.expand_charges(charges,Expand.step(pass),before,column,bins,run)):
+  match charges run:
+    case Nil{} _: checked
+    case _ Merge.Full{_,_}: Unit{}
+    case _ Merge.FuelOut{_}: Unit{}
+    case Con{Groups.Counted{+charge,+ways},+rest} Merge.Running{+fuel,target}:
+      +fits = Nat.is_le(ways,fuel)
+      ReadyProof.target_then(
+        aim => Merge.emit_charge(fits,ways,charge,Expand.step(pass),before,column,bins,fuel,aim),
+        next => Merge.expand_charges(rest,Expand.step(pass),before,column,bins,next),
+        Expand.depth(pass),target,checked,ReadyProof.snapshot(target),
+        aim => good => emit_ready(fits,pass,before,column,ways,charge,bins,fuel,aim,scope,good),
+        next => good => charges_ready(pass,before,column,bins,rest,next,scope,good))
+
+def choice_ready(blocked: Bool,choice: Groups.ChargedChoice,+pass: Expand.Pass,+before: Upper.Cursor,
+  +bins: +List<Weights.Bin>,+fuel: Nat,target: Merge.Target,scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},
+  checked: Ready.TargetReady(Expand.depth(pass),target)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.charged_choice(blocked,choice,Expand.step(pass),before,bins,fuel,target)):
+  match blocked choice:
+    case True{} Groups.ChargedChoice{_,+total,_}: ReadyProof.skip_ready(Nat.is_le(total,fuel),Expand.depth(pass),fuel,total,target,checked)
+    case False{} Groups.ChargedChoice{column,_,charges}:
+      charges_ready(pass,before,column,bins,charges,Merge.Running{fuel,target},scope,checked)
+
+def choices_ready(+pass: Expand.Pass,+before: Upper.Cursor,+bins: +List<Weights.Bin>,options: +List<Groups.ChargedChoice>,
+  run: Merge.Metered,+scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},checked: Ready.ReadyMeter(Expand.depth(pass),run)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.expand_charged(options,Expand.step(pass),before,bins,run)):
+  match pass options run:
+    case _ Nil{} _: checked
+    case _ _ Merge.Full{_,_}: Unit{}
+    case _ _ Merge.FuelOut{_}: Unit{}
+    case Expand.Pass{_,_,_,_,_} Con{Groups.ChargedChoice{+column,+total,+charges},+rest} Merge.Running{+fuel,target}:
+      +choice : Groups.ChargedChoice = Groups.ChargedChoice{column,total,charges}
+      +blocked = Expand.denied(pass,before,column)
+      ReadyProof.target_then(
+        aim => Merge.charged_choice(blocked,choice,Expand.step(pass),before,bins,fuel,aim),
+        next => Merge.expand_charged(rest,Expand.step(pass),before,bins,next),Expand.depth(pass),target,checked,ReadyProof.snapshot(target),
+        aim => good => choice_ready(blocked,choice,pass,before,bins,fuel,aim,scope,good),
+        next => good => choices_ready(pass,before,bins,rest,next,scope,good))
+
+def slot_ready(+pass: Expand.Pass,slot: Merge.Slot,+options: +List<Groups.ChargedChoice>,run: Merge.Metered,
+  scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},checked: Ready.ReadyMeter(Expand.depth(pass),run)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.charged_slot(slot,options,Expand.step(pass),run)):
+  match slot:
+    case Merge.Open{}: checked
+    case Merge.Used{key,bins,_}: choices_ready(pass,Merge.cursor(key),bins,options,run,scope,checked)
+
+def walk_ready(+pass: Expand.Pass,+options: +List<Groups.ChargedChoice>,left: Nat,+at: U32,run: Merge.Metered,
+  take: Array<Merge.Slot> & Merge.Slot,+scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},
+  checked: Ready.ReadyMeter(Expand.depth(pass),run)) ->
+  Ready.ReadyMeter(Expand.depth(pass),Merge.traverse_by(~+List<Groups.ChargedChoice>,~Merge.charged_slot,left,at,options,Expand.step(pass),run,take)):
+  match left run take:
+    case _ Merge.Full{_,_} _: Unit{}
+    case _ Merge.FuelOut{_} _: Unit{}
+    case 0n Merge.Running{_,_} Tuple{_,slot}: slot_ready(pass,slot,options,run,scope,checked)
+    case 1n++k Merge.Running{+fuel,target} Tuple{source,+slot}:
+      +next = U32.add(at,1)
+      +step = Expand.step(pass)
+      ReadyProof.target_then(
+        aim => Merge.charged_slot(slot,options,step,Merge.Running{fuel,aim}),
+        after => Merge.traverse_by(~+List<Groups.ChargedChoice>,~Merge.charged_slot,k,next,options,step,after,Array.get(Merge.Slot,source,next)),
+        Expand.depth(pass),target,checked,ReadyProof.snapshot(target),
+        aim => good => slot_ready(pass,slot,options,Merge.Running{fuel,aim},scope,good),
+        after => good => walk_ready(pass,options,k,next,after,Array.get(Merge.Slot,source,next),scope,good))
+
+def Laws.codec_roof_charged_scan_ready(source,raw,depth,allowance,shapes,cap,border,fuel,target,depth_ok,checked):
+  match source:
+    case Merge.Layer{_,_,Merge.NoneUsed{}}: checked
+    case Merge.Layer{array,_,Merge.Covered{+first,last}}:
+      +pass : Expand.Pass = Expand.Pass{depth,allowance,cap,shapes,border}
+      +at = U32.from_nat(first)
+      walk_ready(pass,Groups.charged_choices(Groups.choices(~Groups.representative,raw)),Nat.sub(last,first),at,Merge.Running{fuel,target},
+        Array.get(Merge.Slot,array,at),depth_ok,checked)

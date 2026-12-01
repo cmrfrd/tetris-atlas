@@ -4886,6 +4886,25 @@ cover the capped-history premise.
      stage invariants, and end-to-end charged prefix receipt remain open.
      Logs are in `../artifacts/codec/roof-prefix/retry-composition/charge-expand/`.
 
+243. Compose complete charged intermediate and terminal scans. The
+     charged scan preserves the destination's array shape, occupied
+     span, open padding and next-stage hole bound. The terminal loop
+     preserves histogram depth and gives the exact selected-bin
+     observation across the occupied source. The scheduler proof
+     preserves both layer premises and reproduces the relaxed backward
+     count through the actual seeded masked prefix schedule whenever
+     it completes. Its arithmetic premises are exact wide addition and
+     scaling. The lower-row join, digit normalization and final public
+     receipt still need to be composed for this backend.
+
+     All 276 routine entries passed across the 272-entry manifest run
+     and four standalone checks. Both standard negative controls and
+     the proof index passed. The checker rejected shortening the
+     charged occupied-source scan by one slot at
+     `codec_roof_charged_scan_observation`. The executable used in the
+     matched CPU benchmarks remains the same. Evidence is in
+     `../artifacts/codec/roof-prefix/retry-composition/charge-expand/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

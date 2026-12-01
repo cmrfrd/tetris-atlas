@@ -23,13 +23,13 @@ board for every legal sequence of seven-piece bags.
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 
 The opt-in [grouped roof counter](Tetris/CodecRoofBound.bend) has checked
-multiplicity, score equality, spectrum scaling and single-emission laws.
-A completed intermediate scan from a ready source now gives the plain
-whole-source recurrence under exact coefficient arithmetic. Prove that
-the charged scan preserves readiness, geometric support and digit
-normalization, and lift the bounded single-charge histogram proof through
-the terminal choice loop and occupied span. Compose the resulting scheduler
-with row correction to obtain exact public prefix receipts.
+multiplicity, score equality, and native emissions. The checked masked
+scheduler now propagates readiness and geometric support, and returns
+the same terminal bin values as the relaxed backward recurrence under
+the exact scaling and addition premises. Connect those numeric results
+to the native lower-row join and prove digit normalization for both
+charged layer and histogram updates. Compose the normalized weighted
+result through row correction into exact public prefix receipts.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
