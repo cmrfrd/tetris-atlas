@@ -2204,8 +2204,14 @@ row choice. Each projected successor packs into an in-range slot and decodes
 back to the same active count, distinguished-column flag, hole count and
 residue. Repeated expansion from the empty prefix preserves this invariant
 for every layer. The histogram after one full expansion equals the sum of
-the grouped matrix contributions of its source occurrences. The exponential
-enumeration is a proof reference for the rolling table.
+the grouped matrix contributions of its source occurrences. The
+[slot population law](Proofs/CodecSlotPopulationLaws.bend) groups these
+contributions by logical address and preserves every repeated occurrence.
+The [projection laws](Proofs/CodecRowSweepProjectionLaws.bend) transfer the
+identity through the actual seed, every natural matrix update and the final
+residue tally. Under the tracked arithmetic and allocation contracts,
+the executable count gives this tally of concrete row occurrences. The
+exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

@@ -5207,6 +5207,18 @@ cover the capped-history premise.
      The frozen suite at `3702fa4b` passed all 281 entries and both
      negative controls.
 
+273. Group concrete source occurrences by their logical slots. A
+     reusable finite-sum proof equates the literal weighted population
+     with its dense dot product, including repeated indices. The
+     actual matrix update gives the exact projected histogram at every
+     row, from the verified empty seed. The tracked native count equals
+     the final concrete residue tally under its existing arithmetic
+     and allocation contracts. The focused entry and both negative
+     controls passed in 14.48 user CPU seconds. A scratch mutation
+     that counted only the first occurrence failed the column sum proof.
+     The frozen suite at `110d7366` passed all 281 entries and both
+     negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

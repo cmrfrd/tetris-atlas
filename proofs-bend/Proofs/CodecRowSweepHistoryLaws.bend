@@ -81,9 +81,9 @@ law codec_row_sweep_successor_histogram:
 def index(+n: Nat,+cap: Nat,+modulus_tail: Nat,partial: Partial<n>) -> Nat:
   Sweep.slot(Sweep.Limits{n,cap,1n+modulus_tail},project(n,partial))
 
-def Fits(+n: Nat,+cap: Nat,+modulus_tail: Nat,+partial: Partial<n>) -> Type:
-  {Groups.source_state(cap,modulus_tail,index(n,cap,modulus_tail,partial)) == project(n,partial) : Sweep.State}
-  & {Nat.is_le(1n+index(n,cap,modulus_tail,partial),Sweep.size(Sweep.Limits{n,cap,1n+modulus_tail})) == True{} : Bool}
+def Fits(+n: Nat,+cap: Nat,+modulus_tail: Nat,+partial: Partial<n>) -> Data:
+  Sigma<&2,&2,{Groups.source_state(cap,modulus_tail,index(n,cap,modulus_tail,partial)) == project(n,partial) : Sweep.State},
+    _ => {Nat.is_le(1n+index(n,cap,modulus_tail,partial),Sweep.size(Sweep.Limits{n,cap,1n+modulus_tail})) == True{} : Bool}>
 
 def Accepted(+n: Nat,+cap: Nat,+modulus_tail: Nat,next: Maybe<&2,Partial<n>>) -> Type:
   match next:
@@ -103,10 +103,10 @@ law codec_row_sweep_successor_fits:
   for +allowed: Bool
   Accepted(n,cap,modulus_tail,place(n,cap,modulus_tail,state,cells,fill,constraints,allowed))
 
-def AllFit(+n: Nat,+cap: Nat,+modulus_tail: Nat,items: +List<Partial<n>>) -> Type:
+def AllFit(+n: Nat,+cap: Nat,+modulus_tail: Nat,items: +List<Partial<n>>) -> Data:
   match items:
     case Nil{}: Unit
-    case Con{head,tail}: Fits(n,cap,modulus_tail,head) & AllFit(n,cap,modulus_tail,tail)
+    case Con{head,tail}: Sigma<&2,&2,Fits(n,cap,modulus_tail,head),_ => AllFit(n,cap,modulus_tail,tail)>
 
 def advance(+n: Nat,+cap: Nat,+modulus_tail: Nat,+row: Free.Row,items: +List<Partial<n>>) -> +List<Partial<n>>:
   match items:

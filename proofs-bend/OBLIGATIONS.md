@@ -102,11 +102,13 @@ The direct physical row enumeration gives the same entire matrix entry,
 including words cut off by the hole budget. Concrete expansion keeps one
 occurrence per accepted row choice. Every seeded layer fits the logical
 table and round-trips its projected state. The next layer's histogram is
-the sum of each source occurrence's matrix weight. Coalesce these source
-occurrences by logical slot and equate the resulting histogram with the
-iterated natural matrix vector. Then connect full row histories and the
-terminal predicate to the structural prefix and discharge production
-allocation premises. Scalar and symbolic factored wide arithmetic are checked
+the sum of each source occurrence's matrix weight. Grouping occurrences
+by slot preserves that weight. The initialized natural matrix vector
+matches the concrete population after every row, and the native tracked
+counter computes the corresponding residue tally under its arithmetic
+and allocation contracts. Identify the tally with acceptance over
+complete row words, connect those words to the structural prefix, and
+discharge production allocation premises. Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
