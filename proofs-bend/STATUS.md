@@ -4188,7 +4188,16 @@ cover the capped-history premise.
      and 905 MB peak RSS. Exposing the exact assembly expression in the
      equality type avoided expanding a reference population during
      checking. A scratch mutation to seven digits was rejected by the
-     binary budget check. Independent kernel verification was skipped.
+     binary budget check. All 255 routine entries, the proof index,
+     both negative controls and all seven composed roof checks passed
+     after bounded retries. Independent kernel verification was skipped.
+
+     The composed prototype using the native prepared-receipt wrapper
+     exhausted the checker stack. The isolated assembly conversion
+     and the exact masked reference weight both checked. The radix
+     wrapper for native addition also still exhausted the stack.
+     The checked reference-weight law remains the arithmetic input
+     for completing the native receipt proof.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
