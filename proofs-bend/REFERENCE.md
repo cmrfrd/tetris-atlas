@@ -1202,9 +1202,10 @@ chosen valuation. When any column has no options, the masked
 reference has no layouts and the native scan returns exact zero.
 The scan value law covers both branches and identifies each exact
 receipt with the population of the compiled masked schedule. It
-uses the chosen valuation's digit equations. The masked population
-theorem separately relates that schedule to the row-correction
-model. The band join preserves normalization of the accumulator when the
+uses the chosen valuation's digit equations. The prepared-mask
+value law identifies the same masked population with the
+row-correction model at zero mixed rows for a full-height row
+query and its supplied plan. The band join preserves normalization of the accumulator when the
 lower coefficient cells and upper counts are normalized. A
 normalized exact count bounded by a canonical structural capacity
 fits its limb budget. The coefficient and emitted-label invariants,
@@ -1216,6 +1217,7 @@ final composition through recursive correction remain open. Run
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
 [relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend),
 [mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend),
+[prepared row-correction value](Proofs/CodecRoofPreparedMasksLaws.bend),
 [native masked bins](Proofs/CodecRoofSchedulerScoreLaws.bend),
 [physical bin multiplicities](Proofs/CodecRoofRelaxedBinsLaws.bend),
 [weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend),

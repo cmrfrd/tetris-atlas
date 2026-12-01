@@ -4025,6 +4025,21 @@ cover the capped-history premise.
      controls were rejected. Independent kernel verification was
      skipped.
 
+197. Identify the masked value with the prepared correction count.
+     For a full-height 10×20 row query, the physical masked
+     schedule has exactly the prepared row model's weighted
+     count at zero mixed rows. The proof uses the same lower
+     assembly, upper plan and forced masks and transports the
+     enumerated list before taking its count. It applies to every
+     plan and does not consume fuel.
+
+     The standalone composition passed in 32.64 CPU seconds with
+     2.08 GB peak RSS. It has its own 60 CPU and 120 wall second
+     check. The ordinary masked enumeration entry keeps its
+     previous proof and budget. Applying the identity to the
+     exact, normalized, bounded production leaf is still required
+     before invoking recursive row correction.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
