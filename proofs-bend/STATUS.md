@@ -4608,6 +4608,25 @@ cover the capped-history premise.
      existing proof entries changed. The index and standard negative
      controls passed. Independent kernel checking was skipped.
 
+230. Prove the interval partition in the ordinary reference tree.
+     A physical member observes the whole fixed prefix. The filtered
+     and unfiltered removal predicates therefore agree on every leaf
+     below that prefix. The physical population count is exactly the
+     removed weight there, and subtracting it gives the retained weight
+     for any full-height 10×20 prefix and hole cap. Walking that prefix
+     from the reference root gives the same subtree. The native cursor
+     visits the same bits, and a nonempty native query reads them in
+     chronological order.
+
+     The composed subtree check passed in 197.98 CPU seconds,
+     219.12 wall seconds and 4.29 GB peak RSS. The native exhaustive
+     target checked 16,384 suffix assignments, retained 2,036, and
+     reported zero failures. All 262 routine entries, the proof
+     index and both negative controls passed. Runtime sources are
+     unchanged. Independent kernel verification was skipped. Native
+     structural weights and adaptive receipts still need to supply
+     the proved intervals to the complete rank/select plan.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

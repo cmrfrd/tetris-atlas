@@ -1304,9 +1304,17 @@ its fixed bits preserves the original cardinality. The
 specialize the occurrence result to the actual physical roof population.
 The reference tree with an explicit prefix predicate splits its structural
 capacity into the excluded physical count and the retained count.
-The heavy check is `make verify-roof-structural-capacity`. Identifying this
-reference count with the unrestricted tree's corresponding subtree and
-establishing the full native rank/select invariant remain open.
+The heavy check is `make verify-roof-structural-capacity`. The
+[word scope laws](Proofs/CodecRoofWordScopeLaws.bend) show that each word in
+the physical population shares the requested prefix. The
+[subtree laws](Proofs/CodecRoofSubtreeLaws.bend) remove the explicit prefix
+predicate within that interval and give the exact split of the ordinary
+reference count. The [route laws](Proofs/CodecRoofWordRouteLaws.bend) show
+that this table is the subtree selected by those bits from the full
+reference tree and that the native cursor and nonempty count query see
+the same prefix. Run `make verify-roof-subtree` for the composed count.
+The native structural weights, adaptive receipts and complete native
+rank/select invariant remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
