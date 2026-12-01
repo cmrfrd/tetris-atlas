@@ -3280,6 +3280,34 @@ cover the capped-history premise.
      the executable exclusion predicate.
 
 
+169. Connect the selected upper word to canonical roof exclusion.
+     Replay factors into byte selection and a geometry run. Selection
+     preserves the requested byte sequence and proves its stage count.
+     With the compiled catalog, the geometry run tests each rolling
+     window, all three padded wall windows and the direct physical
+     ceiling row. If the options select the word and its physical
+     columns equal those of the supplied roof board, the trace
+     returns that board's executable roof exclusion.
+
+     The three new entries, terminal row check, proof index and both
+     standard negative controls passed. A scratch mutation skipping
+     the right wall failed the rolling proof. Native fixtures exercised
+     the fixed-prefix selection, an unavailable byte, and a candidate
+     visible only in the rightmost wall window. The full ordinary
+     suite and independent kernel check were skipped.
+
+     In an A/B/B/A proof-check comparison, a direct composition
+     checked the canonical equality in 17.36–17.94 CPU seconds
+     and peaked at 502–531 MB RSS. The retained composition checks
+     the rolling equality before using the canonical scan law.
+     It took 14.68–14.88 CPU seconds, about 16% less, and peaked at
+     528–559 MB RSS. The native codec runtime was outside this
+     comparison. Logs are under the ignored roof-prefix artifacts.
+
+     The remaining join needs option selection for every eligible
+     upper word and the full board's projection witness. The digit
+     arithmetic and adaptive prefix correspondence remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

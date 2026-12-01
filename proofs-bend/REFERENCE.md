@@ -991,6 +991,16 @@ reaches an eligible terminal board and these physical values match the
 bin. The proof covers holes up to both 70 and the requested cap.
 [Replay metrics](Proofs/CodecRoofUpperTraceLaws.bend),
 [physical bin occurrences](Proofs/CodecRoofUpperPhysicalBinLaws.bend).
+The trace factors into selecting one byte per stage and checking its
+geometry. A selected word reads back to the requested layout. Its
+geometry run agrees with the executable rolling placement scan,
+including all three padded right-wall windows. Its ceiling-run state
+agrees with the direct physical row. With the compiled catalog, this
+gives the canonical roof exclusion on a board with the same
+upper-band columns.
+[Byte selection](Proofs/CodecRoofTraceChoiceLaws.bend),
+[rolling windows](Proofs/CodecRoofTraceRollLaws.bend),
+[canonical roof exclusion](Proofs/CodecRoofTraceRoofLaws.bend).
 The packed spectrum uses the same continuation count as the raw
 histogram at each reserved label. Given the two checked count
 contracts, its bin is the length of the explicit upper layout list.
