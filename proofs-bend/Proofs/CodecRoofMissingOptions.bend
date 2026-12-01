@@ -14,33 +14,12 @@ import ./CodecRoofLayoutWeight.bend as LayoutsProof
 import ./CodecRoofLayoutWeightLaws.bend as Layouts
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofMissingOptionsLaws.bend as Laws
+import ./CodecRoofOptionGuard.bend as Guard
 import ./CodecRoofRawCountLaws.bend as Raw
 import ./CodecRoofStageBudget.bend as Width
 import ./CodecRoofTermsLaws.bend as Terms
 import ./CodecRoofUpperWordsLaws.bend as Words
 import ./CodecRoofWeightedPolynomialLaws.bend as Join
-
-def live(schedule: +List<Upper.Stage>) -> Bool:
-  match schedule:
-    case Nil{}: True{}
-    case Con{Upper.Stage{choices,_},tail}: Bool.and(Upper.nonempty(choices),live(tail))
-
-def available(schedule: +List<Upper.Stage>,choices: +List<Upper.Byte>) -> Bool:
-  match schedule:
-    case Nil{}: True{}
-    case Con{_,tail}: Bool.and(Upper.nonempty(choices),live(tail))
-
-def from_head(schedule: +List<Upper.Stage>,absent: {live(schedule) == False{} : Bool}) ->
-  {available(schedule,Upper.head_options(schedule)) == False{} : Bool}:
-  match schedule:
-    case Nil{}: absent
-    case Con{Upper.Stage{_,_},_}: absent
-
-def any_head(choices: +List<Upper.Byte>,+tail_live: Bool,absent: {tail_live == False{} : Bool}) ->
-  {Bool.and(Upper.nonempty(choices),tail_live) == False{} : Bool}:
-  match choices:
-    case Nil{}: {==}
-    case Con{_,_}: absent
 
 def branch_empty(blocked: Bool,+head: Upper.Byte,+next: +List<Words.Layout()>,absent: {next == [] : +List<Words.Layout()>}) ->
   {Words.open_branch(blocked,_ => Words.prefix(head,next)) == [] : +List<Words.Layout()>}:
@@ -56,7 +35,7 @@ def append_empty(+left: +List<Words.Layout()>,+right: +List<Words.Layout()>,
     Equal.cong(+List<Words.Layout()>,+List<Words.Layout()>,xs => List.append(&2,Words.Layout(),xs,right),left,[],first),rest)
 
 def no_words(schedule: +List<Upper.Stage>,choices: +List<Upper.Byte>,+cursor: Upper.Cursor,+query: Raw.Query,
-  +absent: {available(schedule,choices) == False{} : Bool}) ->
+  +absent: {Guard.available(schedule,choices) == False{} : Bool}) ->
   {Words.enumerate(schedule,choices,cursor,query) == [] : +List<Words.Layout()>}:
   match schedule choices:
     case Nil{} _:
@@ -70,26 +49,8 @@ def no_words(schedule: +List<Upper.Stage>,choices: +List<Upper.Byte>,+cursor: Up
       +first = Words.open_branch(blocked,_ => Words.prefix(head,suffix))
       +here : +List<Upper.Stage> = Con{Upper.Stage{all,shapes},tail}
       append_empty(first,Words.enumerate(here,rest,cursor,query),
-        branch_empty(blocked,head,suffix,no_words(tail,Upper.head_options(tail),step,query,from_head(tail,absent))),
-        no_words(here,rest,cursor,query,any_head(rest,live(tail),absent)))
-
-def stage_guard(+choices: +List<Upper.Byte>,+stages: +List<Upper.Stage>,+columns: +List<+List<Upper.Byte>>,
-  same: {live(stages) == List.all(&2,+List<Upper.Byte>,Upper.nonempty,columns) : Bool}) ->
-  {Bool.and(Upper.nonempty(choices),live(stages)) ==
-    List.all(&2,+List<Upper.Byte>,Upper.nonempty,Con{choices,columns}) : Bool}:
-  match choices:
-    case Nil{}: {==}
-    case Con{_,_}: same
-
-def keep_options(columns: +List<+List<Upper.Byte>>,plans: +List<+List<Game.Shape>>,
-  fits: {Nat.is_le(List.length(&2,+List<Upper.Byte>,columns),List.length(&2,+List<Game.Shape>,plans)) == True{} : Bool}) ->
-  {live(Upper.stages(columns,plans)) == List.all(&2,+List<Upper.Byte>,Upper.nonempty,columns) : Bool}:
-  match columns plans:
-    case Nil{} _: {==}
-    case Con{+choices,+tail} Nil{}:
-      Empty.absurd({True{} == List.all(&2,+List<Upper.Byte>,Upper.nonempty,Con{choices,tail}) : Bool},A.false_true(fits))
-    case Con{+choices,+tail} Con{_,+more}:
-      stage_guard(choices,Upper.stages(tail,more),tail,keep_options(tail,more,fits))
+        branch_empty(blocked,head,suffix,no_words(tail,Upper.head_options(tail),step,query,Guard.from_head(tail,absent))),
+        no_words(here,rest,cursor,query,Guard.any_head(rest,Guard.live(tail),absent)))
 
 def layer_count(plan: Frontier.Plan) -> Nat:
   Frontier.Plan{layers,_} = plan
@@ -107,8 +68,8 @@ def matching_plan(+prefix: +List<Bool>,+cap: Nat,+read: U32,plan: Frontier.Plan,
   +count = List.length(&2,+List<Game.Shape>,plans)
   +width = Equal.trans(Nat,size,List.length(&2,Count.Fixed,fixed),10n,Width.columns_length(fixed),Width.masks_length(10n,prefix))
   +room = A.le_right(size,10n,count,Equal.sym(Nat,count,10n,rows),A.le_left(10n,size,10n,Equal.sym(Nat,size,10n,width),{==}))
-  +none = Equal.trans(Bool,live(stages),Laws.allowed(prefix),False{},keep_options(columns,plans,room),absent)
-  no_words(stages,Upper.head_options(stages),Upper.initial(),Words.prefix_query(cap,read,Frontier.Plan{plans,border}),from_head(stages,none))
+  +none = Equal.trans(Bool,Guard.live(stages),Laws.allowed(prefix),False{},Guard.keep_options(columns,plans,room),absent)
+  no_words(stages,Upper.head_options(stages),Upper.initial(),Words.prefix_query(cap,read,Frontier.Plan{plans,border}),Guard.from_head(stages,none))
 
 def Laws.codec_roof_missing_option_layouts(prefix,cap,holes,odd,absent):
   matching_plan(prefix,cap,Layouts.address(holes,odd),Frontier.compile(),{==},absent)

@@ -3964,6 +3964,20 @@ cover the capped-history premise.
      counts fit the digit bound. The accumulated roof count's
      complete canonical digit proof is still open.
 
+194. Verify the empty-option branch of the masked roof scan.
+     If any column's compiled options are empty, the physical
+     enumeration contributes no layouts. The production scan
+     returns exact zero and reports zero work at every fuel budget.
+     The proof shares the option guard with the plain prefix count.
+
+     Nine CPU fixtures checked the scan and physical reference.
+     They included three positive counts, conflicting masks, and
+     single empty option sets at the first, middle, and last columns.
+     Two smaller fuel budgets deferred on the nonempty schedule.
+     Bend rejected a mutation that emitted a layout for an empty
+     option set. The standalone proof used 13.52 CPU seconds
+     and 766 MB peak RSS under the routine gate.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

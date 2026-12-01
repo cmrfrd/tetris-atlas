@@ -1198,7 +1198,9 @@ peak counters when completed or deferred. The production masked scan
 inherits this receipt when every column has options, using its
 standard cache builder and compiled geometry. These laws assume the
 digit addition, scaling, deposit, and accumulation equations for the
-chosen valuation. The canonical digit receipt and the corrected
+chosen valuation. An empty masked option column produces an empty
+physical population and exact zero with zero work for every fuel
+budget. The canonical digit receipt and the corrected
 root's correspondence with the canonical full-board population
 remain open. Run `make verify-roof-relaxed-join` for the composition.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
@@ -1210,7 +1212,8 @@ remain open. Run `make verify-roof-relaxed-join` for the composition.
 [physical bin multiplicities](Proofs/CodecRoofRelaxedBinsLaws.bend),
 [weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend),
 [sparse readout](Proofs/CodecRoofSparseWeightLaws.bend),
-[native masked join and guarded scan](Proofs/CodecRoofRelaxedReceiptLaws.bend).
+[native masked join and guarded scan](Proofs/CodecRoofRelaxedReceiptLaws.bend),
+[empty masked column options](Proofs/CodecRoofRelaxedEmptyLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
