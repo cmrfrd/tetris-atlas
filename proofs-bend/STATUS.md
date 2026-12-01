@@ -5080,6 +5080,16 @@ cover the capped-history premise.
      user CPU seconds. Equality of the counted trees and correctness of
      native row transfers are still separate obligations.
 
+260. Lift the complete-word theorem to equality of the catalog and
+     residual reference trees. Follow the same bit route through both
+     roots and compare the leaf labels. The existing uniqueness proof
+     equates the two counted trees. At every valid prefix the count of
+     its catalog subtree is the reference mass of the residual cursor
+     after those bits. The registered proof and both negative controls
+     passed in 15.30 user CPU seconds. Bend rejected a scratch proof
+     that used the zero route in place of the one route. The native
+     row sweeps still need to be proved against this common mass.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

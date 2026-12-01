@@ -2120,6 +2120,12 @@ and hole count, and uses the checked natural budget and residue gates. The
 common-row mask can start with ones only in the configured height because
 the first complete column restricts the old all-ones seed to those same bits.
 
+The [counted reference laws](Proofs/CodecResidualTreeLaws.bend) lift that
+leaf equality to the full counted trees and identify the count of every
+catalog prefix subtree with the reference mass of the exact residual
+cursor reached at that prefix. This pins the common dense ordering and
+gives the native row sweeps a single numeric target at every prefix.
+
 Both row-sweep constructors bind one key and expose `capacity`,
 `encode`, and `decode`. Use [`CodecRowSweepWide.compile(key)`](Tetris/CodecRowSweepWide.bend)
 for any valid catalog key. Its IDs are `CodecDigits.Number`, with
