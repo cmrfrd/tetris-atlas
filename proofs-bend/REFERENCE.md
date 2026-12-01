@@ -1132,7 +1132,10 @@ the guarded deposit, fused product, zero, and one equations. The native
 addition, merge addition, and row-weight scaling wrappers still require
 their exact value equations. The adaptive counter's middle branch uses
 this same fixed-limit report at depth ten with two bins per slot.
-It invokes row correction when that report is deferred.
+It invokes row correction when that report is deferred. The
+[public dispatch laws](Proofs/CodecRoofMissingOptionsLaws.bend) preserve
+a completed intermediate result and select the direct count on a legal
+small product.
 [Prefix bin counts](Proofs/CodecRoofPrefixBinsLaws.bend),
 [fixed-limit physical receipt](Proofs/CodecRoofPrefixPopulationLaws.bend),
 [adaptive middle branch](Proofs/CodecRoofAdaptiveMiddleLaws.bend).
@@ -1312,9 +1315,11 @@ predicate within that interval and give the exact split of the ordinary
 reference count. The [route laws](Proofs/CodecRoofWordRouteLaws.bend) show
 that this table is the subtree selected by those bits from the full
 reference tree and that the native cursor and nonempty count query see
-the same prefix. Run `make verify-roof-subtree` for the composed count.
-The native structural weights, adaptive receipts and complete native
-rank/select invariant remain open.
+the same prefix. A branch with zero structural weight has zero
+exclusions by the partition, so its synthesized zero receipt satisfies
+the same contract as a native receipt. Run `make verify-roof-subtree`
+for the composed count. The native structural weights, full adaptive
+receipt proof and complete native rank/select invariant remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

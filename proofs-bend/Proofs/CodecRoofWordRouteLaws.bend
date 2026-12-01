@@ -1,4 +1,7 @@
 import Base
+import ./CodecDigitsLaws.bend as Values
+import ./CodecRoofCorrectionLaws.bend as Receipt
+import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofDense.bend as Dense
@@ -72,3 +75,19 @@ law codec_roof_native_route_query:
   for +fuel: Nat
   {Dense.query(~counter,key,Words.seen(route),fuel,False{}) ==
     counter(key,Interval.forward(route,[]),fuel) : Upper.Receipt}
+
+# Guarantees: a native prefix query preserves exact canonical receipt evidence, including when structural zero skips the counter.
+# Why it matters: the physical partition certifies a zero removal without evaluating a masked counter.
+law codec_roof_native_route_receipt:
+  for ~counter: Dense.Counter()
+  for +base: Nat
+  for +key: Catalog.Key
+  for +route: Words.Route
+  for +fuel: Nat
+  for +structural: Digits.Number
+  for +removed: Nat
+  for +kept: Nat
+  for partition: {Values.value(base,structural) == Nat.add(removed,kept) : Nat}
+  for checked: (@_: {Digits.is_zero(structural) == False{} : Bool} ->
+    Receipt.Sound(base,removed,counter(key,Interval.forward(route,[]),fuel)))
+  Receipt.Sound(base,removed,Dense.query(~counter,key,Words.seen(route),fuel,Digits.is_zero(structural)))

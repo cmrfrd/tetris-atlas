@@ -1,4 +1,8 @@
 import Base
+import ./CodecDigitsLaws.bend as Values
+import ./CodecRoofCorrection.bend as ReceiptProof
+import ./CodecRoofCorrectionLaws.bend as Receipt
+import ./CodecDigitSubtract.bend as Sub
 import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofBound.bend as Bound
@@ -85,3 +89,20 @@ def Laws.codec_roof_native_route_cursor(left,route,initial):
 def Laws.codec_roof_native_route_query(counter,key,route,fuel):
   Equal.cong(+List<Bool>,Upper.Receipt,bits => counter(key,bits,fuel),
     List.reverse(&2,Bool,Words.seen(route)),Interval.forward(route,[]),reverse_seen(route,[]))
+
+def zero_removed(removed: Nat,+kept: Nat,partition: {0n == Nat.add(removed,kept) : Nat}) ->
+  {0n == removed : Nat}:
+  match removed:
+    case 0n: {==}
+    case 1n+k:
+      Empty.absurd({0n == 1n+k : Nat},
+        A.false_true(Equal.cong(Nat,Bool,n => Nat.is_lt(0n,n),0n,1n+Nat.add(k,kept),partition)))
+
+def Laws.codec_roof_native_route_receipt(counter,base,key,route,fuel,structural,removed,kept,partition,checked):
+  match structural:
+    case Digits.NumberZero{}: (zero_removed(removed,kept,partition),Sub.zero_valid(base,11n))
+    case Digits.NumberDigit{_,_}:
+      %Equal.sym(Upper.Receipt,Dense.query(~counter,key,Words.seen(route),fuel,False{}),
+        counter(key,Interval.forward(route,[]),fuel),Laws.codec_roof_native_route_query(~counter,key,route,fuel)) :
+        Receipt.Sound(base,removed,_)
+      checked({==})

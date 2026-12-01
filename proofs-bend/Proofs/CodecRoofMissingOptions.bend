@@ -139,25 +139,25 @@ def correction_route(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Cou
     Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel) : Upper.Receipt}:
   {==}
 
-def deferred_result(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) -> Upper.Receipt:
+def merge_result(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) -> Upper.Receipt:
   Bound.result(Merge.query(~Merge.key,Band.build(key,12n,fixed),options,Merge.layout(10n),cap,fuel))
 
 def fallback_route(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) ->
   {Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel) ==
-    Bound.fallback(deferred_result(key,fixed,options,cap,fuel),
+    Bound.fallback(merge_result(key,fixed,options,cap,fuel),
       _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)) : Upper.Receipt}:
   {==}
 
 def fall_through(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat,
-  failed: {deferred_result(key,fixed,options,cap,fuel) == Upper.Deferred{} : Upper.Receipt}) ->
+  failed: {merge_result(key,fixed,options,cap,fuel) == Upper.Deferred{} : Upper.Receipt}) ->
   {Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel) ==
     Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel) : Upper.Receipt}:
   -next : Unit -> Upper.Receipt = _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)
   Equal.trans(Upper.Receipt,Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel),
-    Bound.fallback(deferred_result(key,fixed,options,cap,fuel),next),
+    Bound.fallback(merge_result(key,fixed,options,cap,fuel),next),
     Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel),
     fallback_route(lower,upper,key,fixed,options,cap,fuel),
-    Equal.cong(Upper.Receipt,Upper.Receipt,first => Bound.fallback(first,next),deferred_result(key,fixed,options,cap,fuel),Upper.Deferred{},failed))
+    Equal.cong(Upper.Receipt,Upper.Receipt,first => Bound.fallback(first,next),merge_result(key,fixed,options,cap,fuel),Upper.Deferred{},failed))
 
 def flags(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat,
   +legal: Bool,+small: Bool,+medium: Bool,+middle: Bool,ready: {legal == True{} : Bool},big: {small == False{} : Bool},route: {medium == middle : Bool}) ->
@@ -208,3 +208,47 @@ def Laws.codec_roof_adaptive_deferred_correction(prefix,cap,fuel,inside,ready,bi
   Equal.trans(Upper.Receipt,Bound.exact(Laws.key(cap),prefix,fuel),chosen,answer,
     selected_public(prefix,cap,fuel,True{},inside,ready,big,middle),
     fall_through(Digits.lower_quota(),Digits.upper_quota(),Laws.key(cap),fixed,Upper.columns(fixed),cap,fuel,deferred))
+
+def select_small(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat,
+  +legal: Bool,+small: Bool,+medium: Bool,ready: {legal == True{} : Bool},limited: {small == True{} : Bool}) ->
+  {Bound.query_exact(lower,upper,legal,small,medium,key,fixed,options,cap,fuel) ==
+    Bound.query_exact(lower,upper,True{},True{},medium,key,fixed,options,cap,fuel) : Upper.Receipt}:
+  +actual = Bound.query_exact(lower,upper,legal,small,medium,key,fixed,options,cap,fuel)
+  +admitted = Bound.query_exact(lower,upper,True{},small,medium,key,fixed,options,cap,fuel)
+  +counted = Bound.query_exact(lower,upper,True{},True{},medium,key,fixed,options,cap,fuel)
+  Equal.trans(Upper.Receipt,actual,admitted,counted,
+    Equal.cong(Bool,Upper.Receipt,open => Bound.query_exact(lower,upper,open,small,medium,key,fixed,options,cap,fuel),legal,True{},ready),
+    Equal.cong(Bool,Upper.Receipt,narrow => Bound.query_exact(lower,upper,True{},narrow,medium,key,fixed,options,cap,fuel),small,True{},limited))
+
+def Laws.codec_roof_adaptive_small_dispatch(prefix,cap,fuel,inside,legal,small):
+  +key = Laws.key(cap)
+  +fixed = Upper.masks(10n,prefix)
+  +options = Upper.columns(fixed)
+  +medium = Laws.medium(prefix)
+  +base = Laws.small(prefix,fuel)
+  +route = Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),Laws.allowed(prefix),base,medium,key,fixed,options,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.exact(key,prefix,fuel),route,Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),True{},True{},medium,key,fixed,options,cap,fuel),
+    Laws.codec_roof_adaptive_dispatch(prefix,cap,fuel,inside),
+    select_small(Digits.lower_quota(),Digits.upper_quota(),key,fixed,options,cap,fuel,Laws.allowed(prefix),base,medium,legal,small))
+
+def keep_merge(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,
+  +cap: Nat,+fuel: Nat,+count: Digits.Number,
+  exact: {merge_result(key,fixed,options,cap,fuel) == Upper.Exact{count} : Upper.Receipt}) ->
+  {Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel) == Upper.Exact{count} : Upper.Receipt}:
+  -next : Unit -> Upper.Receipt = _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel),
+    Bound.fallback(merge_result(key,fixed,options,cap,fuel),next),Upper.Exact{count},
+    fallback_route(lower,upper,key,fixed,options,cap,fuel),
+    Equal.cong(Upper.Receipt,Upper.Receipt,first => Bound.fallback(first,next),
+      merge_result(key,fixed,options,cap,fuel),Upper.Exact{count},exact))
+
+def Laws.codec_roof_adaptive_merged_exact(prefix,cap,fuel,count,inside,ready,big,medium,exact):
+  +key = Laws.key(cap)
+  +fixed = Upper.masks(10n,prefix)
+  +options = Upper.columns(fixed)
+  +lower = Digits.lower_quota()
+  +upper = Digits.upper_quota()
+  +chosen = Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.exact(key,prefix,fuel),chosen,Upper.Exact{count},
+    selected_public(prefix,cap,fuel,True{},inside,ready,big,medium),
+    keep_merge(lower,upper,key,fixed,options,cap,fuel,count,exact))

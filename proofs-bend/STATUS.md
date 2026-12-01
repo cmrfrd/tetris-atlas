@@ -4627,6 +4627,47 @@ cover the capped-history premise.
      structural weights and adaptive receipts still need to supply
      the proved intervals to the complete rank/select plan.
 
+231. Connect the small and completed intermediate counts to the public
+     dispatcher. A legal small option product reaches the direct
+     counter at the same key, prefix, and fuel. The intermediate path
+     returns a completed exact receipt unchanged. The native route
+     transports canonical receipt evidence to the actual query, and
+     the structural partition proves that its zero-capacity shortcut
+     returns a canonical zero exclusion count.
+
+     The dispatch and route checks used 8.38 and 10.25 CPU seconds.
+     Bend rejected a scratch mutation that returned one exclusion
+     instead of zero on a structurally empty prefix. Specializing the
+     direct arithmetic receipt with the existing native arithmetic
+     proofs still overflows the pinned checker. No runtime code changed.
+     Independent kernel verification was skipped.
+
+     CPU performance prototypes preserved native outputs. A
+     lower-band residue suffix array replaced the coefficient scan
+     with one lookup. The dense exhaustive case still found zero
+     failures, and six-board paired runs with seven and eight fixed
+     columns had overlapping CPU and encode/decode timings.
+
+     A sample of the full-root correction found substantial allocation
+     cleanup in hash insertion and coefficient merging. A prototype
+     using explicit hash-probe outcomes in place of the per-probe
+     continuation retired 7.8% fewer instructions on a capped root scan.
+     Both versions deferred at the same transition and had the same
+     counters. The completed full-root relaxed count visited 26,219,040
+     transitions with identical results and reduced retired instructions
+     by about 0.6%. RSS stayed near 191 MiB. The last baseline overlapped
+     proof checks, so the timing is unsuitable for a speedup claim.
+     A four-thread prototype also evaluated the outer row correction
+     and its uniform penalties in parallel. It reproduced the exact
+     three-column count, with 13.65–13.84 s baseline user CPU and
+     13.79–13.92 s parallel user CPU. The fixed columns already make
+     the correction row mixed, so both penalties skip and this trial
+     leaves speed on nontrivial parallel branches unmeasured. A
+     synthetic test with an active uniform branch returned zero in
+     both implementations. All three prototypes stayed in scratch.
+     Raw logs are under `../artifacts/codec/roof-prefix/` in
+     `suffix-bench/`, `probe-insert/`, and `parallel-correction/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

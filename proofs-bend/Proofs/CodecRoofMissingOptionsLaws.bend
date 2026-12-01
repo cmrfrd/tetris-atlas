@@ -92,3 +92,30 @@ law codec_roof_adaptive_deferred_correction:
   for middle: {medium(prefix) == True{} : Bool}
   for deferred: {merged(prefix,cap,fuel) == Upper.Deferred{} : Upper.Receipt}
   {Bound.exact(key(cap),prefix,fuel) == Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),key(cap),Upper.masks(10n,prefix),cap,fuel) : Upper.Receipt}
+
+# Guarantees: a supported small-product query reaches the direct counter with the same prefix, key and fuel.
+# Why it matters: the direct count certificate can target the actual public dispatch.
+law codec_roof_adaptive_small_dispatch:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for ready: {allowed(prefix) == True{} : Bool}
+  for limited: {small(prefix,fuel) == True{} : Bool}
+  {Bound.exact(key(cap),prefix,fuel) ==
+    Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),True{},True{},medium(prefix),key(cap),
+      Upper.masks(10n,prefix),Upper.columns(Upper.masks(10n,prefix)),cap,fuel) : Upper.Receipt}
+
+# Guarantees: an exact intermediate merge receipt is returned unchanged by the public dispatcher.
+# Why it matters: the public path preserves the count that the checked intermediate table produced.
+law codec_roof_adaptive_merged_exact:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for +count: Digits.Number
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for ready: {allowed(prefix) == True{} : Bool}
+  for big: {small(prefix,fuel) == False{} : Bool}
+  for medium: {medium(prefix) == True{} : Bool}
+  for exact: {merged(prefix,cap,fuel) == Upper.Exact{count} : Upper.Receipt}
+  {Bound.exact(key(cap),prefix,fuel) == Upper.Exact{count} : Upper.Receipt}
