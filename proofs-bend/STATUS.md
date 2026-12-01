@@ -3329,6 +3329,27 @@ cover the capped-history premise.
      prefix correspondence remain open.
 
 
+171. Prove the concrete full-board projection preserves roof exclusion.
+     On a playable board with every column at height 17 or higher,
+     zeroing the twelve lower rows keeps every column tall and
+     keeps its shifted upper word. The resulting witnesses are
+     sufficient for the canonical roof decision. The projection
+     and the catalog band proof share the same column height
+     predicate.
+
+     The focused suite passed the projection, band population and
+     hole totals, upper word availability, the proof index and
+     both negative controls. The checker rejected shifting the
+     upper band back by eleven rows. Two native fixtures with
+     different roof decisions each agreed across 512 choices of
+     lower masks. The full suite and independent kernel check
+     were skipped.
+
+     The full-board geometry proof still needs the native upper
+     word's range witness and the identification of the selected
+     word's physical columns with this projection.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

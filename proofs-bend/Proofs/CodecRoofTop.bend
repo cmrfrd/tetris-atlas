@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
@@ -9,6 +10,18 @@ import ./CodecRoofTopLaws.bend as Laws
 import ./CodecRoofWindowLaws.bend as Window
 import ./Height.bend as Height
 
+def remaining_height(+left: U32, +right: U32,
+  same: {U32.shrn(left,12n) == U32.shrn(right,12n) : U32}) ->
+  {Nat.sub(Game.height(left),12n) == Nat.sub(Game.height(right),12n) : Nat}:
+  +l = Nat.sub(Game.height(left),12n)
+  +r = Nat.sub(Game.height(right),12n)
+  +left_top = U32.shrn(left,12n)
+  +right_top = U32.shrn(right,12n)
+  +lt = Game.height(left_top)
+  +rt = Game.height(right_top)
+  Equal.trans(Nat,l,lt,r,Equal.sym(Nat,lt,l,Height.shrn(12n,left)),
+    Equal.trans(Nat,lt,rt,r,Equal.cong(U32,Nat,bits => Game.height(bits),left_top,right_top,same),Height.shrn(12n,right)))
+
 def same_height(+left: U32, +right: U32, left_tall: {Nat.is_le(17n, Game.height(left)) == True{} : Bool},
   right_tall: {Nat.is_le(17n, Game.height(right)) == True{} : Bool}, same: {U32.shrn(left, 12n) == U32.shrn(right, 12n) : U32}) ->
   {Game.height(left) == Game.height(right) : Nat}:
@@ -16,15 +29,11 @@ def same_height(+left: U32, +right: U32, left_tall: {Nat.is_le(17n, Game.height(
   +rh = Game.height(right)
   +l = Nat.sub(lh, 12n)
   +r = Nat.sub(rh, 12n)
-  +l_top = Game.height(U32.shrn(left, 12n))
-  +r_top = Game.height(U32.shrn(right, 12n))
   +left_part = A.sub_partition(lh, 12n, A.le_trans(12n, 17n, lh, {==}, left_tall))
   +right_part = A.sub_partition(rh, 12n, A.le_trans(12n, 17n, rh, {==}, right_tall))
-  +joined = Equal.trans(Nat, l, l_top, r, Equal.sym(Nat, l_top, l, Height.shrn(12n, left)),
-    Equal.trans(Nat, l_top, r_top, r,
-      Equal.cong(U32, Nat, column => Game.height(column), U32.shrn(left, 12n), U32.shrn(right, 12n), same), Height.shrn(12n, right)))
   Equal.trans(Nat, lh, 12n+l, rh, Equal.sym(Nat, 12n+l, lh, left_part),
-    Equal.trans(Nat, 12n+l, 12n+r, rh, Equal.cong(Nat, Nat, n => 12n+n, l, r, joined), right_part))
+    Equal.trans(Nat, 12n+l, 12n+r, rh,
+      Equal.cong(Nat, Nat, n => 12n+n, l, r, remaining_height(left,right,same)), right_part))
 
 def trim(+column: U32, +extra: Nat) ->
   {U32.shrn(U32.shrn(column, 12n), extra) == U32.shrn(column, Nat.add(extra, 12n)) : U32}:
@@ -74,3 +83,38 @@ def as_five(+left: Game.Board, +right: Game.Board, same: Laws.TopBoard<left, rig
 
 def Laws.codec_roof_top_eight_board(left, right, live, same):
   Board.codec_roof_five_cell_board(left, right, live, as_five(left, right, same))
+
+def same_upper(+column: U32) ->
+  {U32.shrn(column,12n) == U32.shrn(Laws.keep_upper(column),12n) : U32}:
+  match column:
+    case U32{WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{b12, WCon{b13, WCon{b14, WCon{b15, WCon{b16, WCon{b17, WCon{b18, WCon{b19, WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WCon{b28, WCon{b29, WCon{b30, WCon{b31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}: {==}
+
+def restore_minimum(+cut: Nat,+height: Nat,
+  fits: {Nat.is_le(5n,Nat.sub(height,cut)) == True{} : Bool}) ->
+  {Nat.is_le(5n+cut,height) == True{} : Bool}:
+  match cut height:
+    case 0n 0n: fits
+    case 0n 1n+k: fits
+    case 1n+k 0n: fits
+    case 1n+k 1n+j: restore_minimum(k,j,fits)
+
+def project_column(+column: U32,+tall: {Nat.is_le(17n,Game.height(column)) == True{} : Bool}) ->
+  Laws.TopSame<column,Laws.keep_upper(column)>:
+  +kept = Laws.keep_upper(column)
+  +left = Game.height(column)
+  +right = Game.height(kept)
+  +match_bits = same_upper(column)
+  +height = remaining_height(column,kept,match_bits)
+  +minimum = A.le_sub(12n,left,5n,tall)
+  Laws.SameTop{tall,restore_minimum(12n,right,A.le_right(5n,Nat.sub(left,12n),Nat.sub(right,12n),height,minimum)),match_bits}
+
+def projected(+board: Game.Board,tall: Roof.Tall(17n,Cells.columns(board))) ->
+  Laws.TopBoard<board,Laws.upper_board(board)>:
+  match board:
+    case Game.Board{a,b,c,d,e,f,g,h,i,j}:
+      (pa,(pb,(pc,(pd,(pe,(pf,(pg,(ph,(pi,(pj,_)))))))))) = tall
+      Laws.SameRoof{project_column(a,pa),project_column(b,pb),project_column(c,pc),project_column(d,pd),project_column(e,pe),
+        project_column(f,pf),project_column(g,pg),project_column(h,ph),project_column(i,pi),project_column(j,pj)}
+
+def Laws.codec_roof_projected_board_exact(board,live,tall):
+  Laws.codec_roof_top_eight_board(board,Laws.upper_board(board),live,projected(board,tall))

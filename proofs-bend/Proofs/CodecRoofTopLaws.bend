@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/Game.bend as Game
 
@@ -26,3 +27,18 @@ law codec_roof_top_eight_board:
   for live: {Game.is_lost(left) == False{} : Bool}
   for same: TopBoard<left, right>
   {Roof.excluded(left) == Roof.excluded(right) : Bool}
+
+def keep_upper(column: U32) -> U32:
+  U32.shln(U32.shrn(column,12n),12n)
+
+def upper_board(board: Game.Board) -> Game.Board:
+  Game.Board{a,b,c,d,e,f,g,h,i,j} = board
+  Game.Board{keep_upper(a),keep_upper(b),keep_upper(c),keep_upper(d),keep_upper(e),keep_upper(f),keep_upper(g),keep_upper(h),keep_upper(i),keep_upper(j)}
+
+# Guarantees: erasing the lower twelve rows of a playable tall board preserves its canonical roof exclusion.
+# Why it matters: the counter can decide roof geometry on the upper layout without introducing a separate assumption about its lower completion.
+law codec_roof_projected_board_exact:
+  for +board: Game.Board
+  for live: {Game.is_lost(board) == False{} : Bool}
+  for tall: Roof.Tall(17n,Cells.columns(board))
+  {Roof.excluded(board) == Roof.excluded(upper_board(board)) : Bool}

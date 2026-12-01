@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/Game.bend as Game
 import ./CodecRoofBandsLaws.bend as Bands
 import ./CodecRoofCountLaws.bend as Count
@@ -15,11 +16,6 @@ def population(lines: Nat,+width: Nat,grid: Grid.Grid(lines,width)) -> Nat:
 
 def lower_cells(+width: Nat,+low: Nat,+high: Nat,board: Grid.Grid(width,Nat.add(low,high))) -> Nat:
   population(low,width,Grid.transpose(width,low,Bands.lower_columns(width,low,high,board)))
-
-def Tall(+low: Nat,columns: +List<U32>) -> Data:
-  match columns:
-    case Nil{}: Unit
-    case Con{head,rest}: Sigma<&2,&2,{Nat.is_le(low,Game.height(head)) == True{} : Bool},_ => Tall(low,rest)>
 
 # Guarantees: counting the occupied cells of the column grid agrees with the count in its physical row grid.
 # Why it matters: the lower row sweep counts exactly the same cells as the native column reader.
@@ -48,6 +44,6 @@ law codec_roof_bands_catalog_holes:
   for +high: Nat
   for +board: Grid.Grid(width,Nat.add(low,high))
   for +inside: {Nat.is_le(Nat.add(low,high),32n) == True{} : Bool}
-  for tall: Tall(low,Grid.native_columns(width,Nat.add(low,high),board))
+  for tall: Roof.Tall(low,Grid.native_columns(width,Nat.add(low,high),board))
   {Count.holes(Catalog.measure(Grid.native_columns(width,Nat.add(low,high),board))) ==
     Nat.add(Nat.sub(Nat.mul(width,low),lower_cells(width,low,high,board)),Count.holes(Catalog.measure(Bands.native_upper(width,low,high,board)))) : Nat}

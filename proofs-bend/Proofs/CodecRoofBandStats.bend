@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecPrefix.bend as WordPrefix
+import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
 import ./CodecRoofBandBudgetLaws.bend as Budget
@@ -165,7 +166,7 @@ def column_hull(+low: Nat,+column: U32,within: {Nat.is_le(low,Game.height(column
     Equal.cong(Nat,Nat,k => Nat.add(low,k),remaining,upper,Equal.sym(Nat,upper,remaining,Height.shrn(low,column))))
 
 def shifted_hull(width: Nat,+low: Nat,+height: Nat,+board: Grid.Grid(width,height),
-  tall: Laws.Tall(low,Grid.native_columns(width,height,board))) ->
+  tall: Roof.Tall(low,Grid.native_columns(width,height,board))) ->
   {Count.column_heights(Grid.native_columns(width,height,board)) ==
     Nat.add(Nat.mul(width,low),Count.column_heights(Bands.shifted(low,Grid.native_columns(width,height,board)))) : Nat}:
   match width board:
@@ -184,7 +185,7 @@ def shifted_hull(width: Nat,+low: Nat,+height: Nat,+board: Grid.Grid(width,heigh
 
 def hull(+width: Nat,+low: Nat,+high: Nat,+board: Grid.Grid(width,Nat.add(low,high)),
   inside: {Nat.is_le(Nat.add(low,high),32n) == True{} : Bool},
-  tall: Laws.Tall(low,Grid.native_columns(width,Nat.add(low,high),board))) ->
+  tall: Roof.Tall(low,Grid.native_columns(width,Nat.add(low,high),board))) ->
   {Count.column_heights(Grid.native_columns(width,Nat.add(low,high),board)) ==
     Nat.add(Nat.mul(width,low),Count.column_heights(Bands.native_upper(width,low,high,board))) : Nat}:
   +full = Grid.native_columns(width,Nat.add(low,high),board)

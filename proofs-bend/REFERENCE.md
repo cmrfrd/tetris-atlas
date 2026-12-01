@@ -1008,6 +1008,12 @@ equality to the schedule result, and the original column codes
 in order. The selection proof uses the exact native option counts
 and the same mask test as the full board's prefix split.
 [Upper word availability](Proofs/CodecRoofTraceAvailableLaws.bend).
+For a playable board with every column at height 17 or higher,
+the concrete projection that zeros the lower twelve rows
+preserves roof exclusion. The proof constructs the required
+per-column height and upper-word witnesses directly from the
+original board.
+[Full-board projection](Proofs/CodecRoofTopLaws.bend).
 The packed spectrum uses the same continuation count as the raw
 histogram at each reserved label. Given the two checked count
 contracts, its bin is the length of the explicit upper layout list.

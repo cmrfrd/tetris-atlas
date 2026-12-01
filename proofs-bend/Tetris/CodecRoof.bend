@@ -7,6 +7,11 @@ import ./Placement.bend as Place
 import ./Policy.bend as Policy
 import ./Predecessor.bend as Actions
 
+def Tall(+minimum: Nat,columns: +List<U32>) -> Data:
+  match columns:
+    case Nil{}: Unit
+    case Con{head,rest}: Sigma<&2,&2,{Nat.is_le(minimum,Game.height(head)) == True{} : Bool},_ => Tall(minimum,rest)>
+
 def gapped(board: Game.Board) -> Bool:
   Bool.not(Cells.row_at_most_one_run(Cells.row_observation(board, 19n)))
 
