@@ -106,9 +106,10 @@ the sum of each source occurrence's matrix weight. Grouping occurrences
 by slot preserves that weight. The initialized natural matrix vector
 matches the concrete population after every row, and the native tracked
 counter computes the corresponding residue tally under its arithmetic
-and allocation contracts. Identify the tally with acceptance over
-complete row words, connect those words to the structural prefix, and
-discharge production allocation premises. Scalar and symbolic factored wide arithmetic are checked
+and allocation contracts. The residue tally counts each occurrence with
+the requested recorded residue exactly once. Relate the recorded state
+and admitted row histories to the structural prefix language, and discharge
+production allocation premises. Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

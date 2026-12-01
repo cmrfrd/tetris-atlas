@@ -5219,6 +5219,16 @@ cover the capped-history premise.
      The frozen suite at `110d7366` passed all 281 entries and both
      negative controls.
 
+274. Identify the final residue-lane tally with direct acceptance of
+     each concrete history occurrence. Exact division shows that a
+     fitted slot contributes at the ordinal determined by its quotient
+     if its remainder matches, and contributes zero otherwise.
+     Swapping the finite sums preserves multiplicity, and decoding a
+     projected slot recovers the occurrence's actual recorded residue.
+     The focused entry and both negative controls passed in 15.94 user
+     CPU seconds. A scratch mutation testing the next residue instead
+     failed the per-occurrence proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2210,7 +2210,11 @@ contributions by logical address and preserves every repeated occurrence.
 The [projection laws](Proofs/CodecRowSweepProjectionLaws.bend) transfer the
 identity through the actual seed, every natural matrix update and the final
 residue tally. Under the tracked arithmetic and allocation contracts,
-the executable count gives this tally of concrete row occurrences. The
+the executable count gives this tally of concrete row occurrences.
+The [residue acceptance law](Proofs/CodecRowSweepAcceptanceLaws.bend)
+identifies the final tally with a direct test of each occurrence's recorded
+residue. The residue lane visits the interval of legal ordinals once, and
+each occurrence contributes one exactly when its residue matches. The
 exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
