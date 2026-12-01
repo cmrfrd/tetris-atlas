@@ -4127,6 +4127,14 @@ cover the capped-history premise.
      index, both negative controls, and all seven composed roof
      checks passed. Independent kernel verification was skipped.
 
+203. Bound the sum of the physical weights in one lower row.
+     For consistent masks, the accepted population weights are bounded
+     by the sum of the corresponding Pascal row. The bound is two
+     raised to the number of free cells. Empty and full row filters
+     only reduce that sum. The focused Bend check, proof index, and
+     both negative controls passed. Independent kernel verification
+     was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
