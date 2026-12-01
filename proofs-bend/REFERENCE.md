@@ -860,9 +860,18 @@ the actual row factor.
 [native row layer](Proofs/CodecRoofLowerLayerLaws.bend),
 [logical cell indices and support](Proofs/CodecRoofLowerAddressLaws.bend).
 
-The full sweep must still establish that support at every row, starting
-from its seed, and connect the convolution to physical row assignments.
-The fully specialized prefix proof remains open.
+The native seed has one at cell total zero and zero in the other
+logical slots. Each fresh row computes its convolution and has zero
+mass at or above the prior support bound plus the row width. The
+seeded sweep maintains the support and table depth through all rows.
+The 12-by-10 production lower band supplies the capacity bounds
+directly, with 121 logical slots.
+[Lower support and seed](Proofs/CodecRoofLowerSupportLaws.bend),
+[seeded sweep](Proofs/CodecRoofLowerSweepLaws.bend).
+
+The arithmetic premises of the coefficient transfers remain explicit.
+The sweep's coefficients still need to be identified with physical row
+assignments, and the fully specialized prefix proof remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

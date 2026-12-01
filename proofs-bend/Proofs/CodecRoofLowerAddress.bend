@@ -49,7 +49,7 @@ def replace_pair(+a: Nat,+b: Nat,+c: Nat,+d: Nat,first: {a == c : Nat},second: {
 
 def unmasked(+depth: Nat,+wanted: Nat,+index: Nat,+amount: Nat,terms: +List<Count.Term>,
   +scope: {Nat.is_le(depth,31n) == True{} : Bool},+inside: {Nat.is_le(1n+wanted,Bits.word_range(depth)) == True{} : Bool},
-  fits: Laws.Fits(depth,index,terms)) ->
+  fits: Laws.Fits(Bits.word_range(depth),index,terms)) ->
   {Scatter.count(depth,U32.from_nat(wanted),index,amount,terms) == Laws.count(wanted,index,amount,terms) : Nat}:
   match terms:
     case Nil{}: {==}
@@ -96,7 +96,7 @@ def logical_empty(+wanted: Nat,+index: Nat,terms: +List<Count.Term>) -> {Laws.co
 
 def live_unmasked(+depth: Nat,+wanted: Nat,+index: Nat,amount: Nat,+terms: +List<Count.Term>,
   +scope: {Nat.is_le(depth,31n) == True{} : Bool},+inside: {Nat.is_le(1n+wanted,Bits.word_range(depth)) == True{} : Bool},
-  fit: Laws.LiveFits(depth,index,amount,terms)) ->
+  fit: Laws.LiveFits(Bits.word_range(depth),index,amount,terms)) ->
   {Scatter.count(depth,U32.from_nat(wanted),index,amount,terms) == Laws.count(wanted,index,amount,terms) : Nat}:
   match amount:
     case 0n:
@@ -108,7 +108,7 @@ def live_unmasked(+depth: Nat,+wanted: Nat,+index: Nat,amount: Nat,+terms: +List
 
 def layer_unmasked(~mass: Digits.Number -> Nat,+depth: Nat,+wanted: Nat,left: Nat,+index: Nat,+source: View.Tree<Digits.Number>,
   +terms: +List<Count.Term>,+scope: {Nat.is_le(depth,31n) == True{} : Bool},+inside: {Nat.is_le(1n+wanted,Bits.word_range(depth)) == True{} : Bool},
-  fit: Laws.LayerFits(~mass,depth,left,index,source,terms)) ->
+  fit: Laws.LayerFits(~mass,Bits.word_range(depth),left,index,source,terms)) ->
   {Layer.count(~mass,depth,U32.from_nat(wanted),left,index,source,terms) ==
     Laws.layer_count(~mass,wanted,left,index,source,terms) : Nat}:
   match left:
@@ -131,53 +131,53 @@ def Laws.codec_roof_lower_layer_unmasked(mass,sum,scale,terms,left,index,source,
     Equal.cong(Nat,Nat,n => Nat.add(initial,n),before,after,layer_unmasked(~mass,depth,wanted,left,index,source,terms,scope,inside,fit)),
     LayerProof.layered(~mass,~sum,~scale,terms,left,index,source,target,depth,at,initial,scope,zero,ready))
 
-def gate_fit(accepted: Bool,+depth: Nat,+index: Nat,+cells: Nat,weight: Nat,+rest: +List<Count.Term>,
-  safe: {accepted == True{} : Bool} -> {Nat.is_le(1n+Nat.add(index,cells),Bits.word_range(depth)) == True{} : Bool},
-  tail: Laws.Fits(depth,index,rest)) ->
-  Laws.Fits(depth,index,Con{Count.Term{cells,Count.keep_weight(accepted,weight)},rest}):
+def gate_fit(accepted: Bool,+capacity: Nat,+index: Nat,+cells: Nat,weight: Nat,+rest: +List<Count.Term>,
+  safe: {accepted == True{} : Bool} -> {Nat.is_le(1n+Nat.add(index,cells),capacity) == True{} : Bool},
+  tail: Laws.Fits(capacity,index,rest)) ->
+  Laws.Fits(capacity,index,Con{Count.Term{cells,Count.keep_weight(accepted,weight)},rest}):
   match accepted weight:
     case False{} _: tail
     case True{} 0n: tail
     case True{} 1n+k: (safe({==}),tail)
 
-def allowed_shift(+depth: Nat,+index: Nat,+width: Nat,+filled: Nat,+chosen: Nat,
-  bound: {Nat.is_le(Nat.add(index,width),Bits.word_range(depth)) == True{} : Bool},
+def allowed_shift(+capacity: Nat,+index: Nat,+width: Nat,+filled: Nat,+chosen: Nat,
+  bound: {Nat.is_le(Nat.add(index,width),capacity) == True{} : Bool},
   legal: {Count.allowed(width,filled,chosen) == True{} : Bool}) ->
-  {Nat.is_le(1n+Nat.add(index,Nat.add(filled,chosen)),Bits.word_range(depth)) == True{} : Bool}:
+  {Nat.is_le(1n+Nat.add(index,Nat.add(filled,chosen)),capacity) == True{} : Bool}:
   +cells = Nat.add(filled,chosen)
-  +limit = Bits.word_range(depth)
+  +limit = capacity
   +fewer = Logic.and_right(Nat.is_lt(0n,cells),Nat.is_lt(cells,width),legal)
   +between = A.add_left(index,1n+cells,width,A.lt_succ_le(cells,width,fewer))
   A.le_left(Nat.add(index,1n+cells),1n+Nat.add(index,cells),limit,A.add_succ(index,cells),
     A.le_trans(Nat.add(index,1n+cells),Nat.add(index,width),limit,between,bound))
 
-def factor_terms(+depth: Nat,+index: Nat,+width: Nat,+filled: Nat,terms: +List<Factors.Term>,
-  +bound: {Nat.is_le(Nat.add(index,width),Bits.word_range(depth)) == True{} : Bool}) ->
-  Laws.Fits(depth,index,Count.row_terms(width,filled,terms)):
+def factor_terms(+capacity: Nat,+index: Nat,+width: Nat,+filled: Nat,terms: +List<Factors.Term>,
+  +bound: {Nat.is_le(Nat.add(index,width),capacity) == True{} : Bool}) ->
+  Laws.Fits(capacity,index,Count.row_terms(width,filled,terms)):
   match terms:
     case Nil{}: Unit{}
     case Con{Factors.Monomial{+chosen,_,weight},+rest}:
-      gate_fit(Count.allowed(width,filled,chosen),depth,index,Nat.add(filled,chosen),weight,Count.row_terms(width,filled,rest),
-        legal => allowed_shift(depth,index,width,filled,chosen,bound,legal),factor_terms(depth,index,width,filled,rest,bound))
+      gate_fit(Count.allowed(width,filled,chosen),capacity,index,Nat.add(filled,chosen),weight,Count.row_terms(width,filled,rest),
+        legal => allowed_shift(capacity,index,width,filled,chosen,bound,legal),factor_terms(capacity,index,width,filled,rest,bound))
 
-def Laws.codec_roof_lower_row_factor_fits(depth,index,width,row,bound):
+def Laws.codec_roof_lower_row_factor_fits(capacity,index,width,row,bound):
   Count.Row{fixed,+free} = row
-  factor_terms(depth,index,width,fixed,Factors.write_terms(free,0n,free,0n,1n,[]),bound)
+  factor_terms(capacity,index,width,fixed,Factors.write_terms(free,0n,free,0n,1n,[]),bound)
 
-def supported_factor(+depth: Nat,+limit: Nat,+index: Nat,+width: Nat,+row: Count.Row,amount: Nat,
-  room: {Nat.is_le(Nat.add(limit,width),Bits.word_range(depth)) == True{} : Bool},
+def supported_factor(+capacity: Nat,+limit: Nat,+index: Nat,+width: Nat,+row: Count.Row,amount: Nat,
+  room: {Nat.is_le(Nat.add(limit,width),capacity) == True{} : Bool},
   supported: Laws.SupportAt(limit,index,amount)) ->
-  Laws.LiveFits(depth,index,amount,Count.factor(width,row)):
+  Laws.LiveFits(capacity,index,amount,Count.factor(width,row)):
   match amount:
     case 0n: Unit{}
     case 1n+k:
-      Laws.codec_roof_lower_row_factor_fits(depth,index,width,row,
-        A.le_trans(Nat.add(index,width),Nat.add(limit,width),Bits.word_range(depth),A.add_right(index,limit,width,supported),room))
+      Laws.codec_roof_lower_row_factor_fits(capacity,index,width,row,
+        A.le_trans(Nat.add(index,width),Nat.add(limit,width),capacity,A.add_right(index,limit,width,supported),room))
 
-def Laws.codec_roof_lower_layer_fits_from_support(mass,depth,limit,left,index,source,width,row,room,supported):
+def Laws.codec_roof_lower_layer_fits_from_support(mass,capacity,limit,left,index,source,width,row,room,supported):
   match left:
     case 0n: Unit{}
     case 1n++k:
       (here,rest) = supported
-      (supported_factor(depth,limit,index,width,row,mass(Layer.coefficient(source,index)),room,here),
-        Laws.codec_roof_lower_layer_fits_from_support(~mass,depth,limit,k,1n+index,source,width,row,room,rest))
+      (supported_factor(capacity,limit,index,width,row,mass(Layer.coefficient(source,index)),room,here),
+        Laws.codec_roof_lower_layer_fits_from_support(~mass,capacity,limit,k,1n+index,source,width,row,room,rest))

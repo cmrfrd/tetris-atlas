@@ -2881,6 +2881,27 @@ cover the capped-history premise.
      `../artifacts/codec/roof-prefix/lower-layer-replay-dir.txt`.
 
 
+
+151. Carry the lower coefficient support through the seeded sweep.
+     The native seed reads as one at index zero and zero in every
+     other logical slot. Each fresh row computes the logical
+     convolution, and every term is zero at or above the prior
+     support bound plus the row width. The sweep preserves that
+     support and the table depth through every row. The production
+     12-by-10 specialization has 121 logical slots and a support
+     bound of 120. The proof retains the digit add and scale equations,
+     and it leaves the physical assignment count as a separate
+     obligation.
+
+     All three affected entries, the proof index and both negative
+     controls passed. The other 174 entries retain their import
+     closures. A timed full sweep entry used 2.78 CPU seconds and
+     361 MB peak RSS. The checker rejected shifting the native seed
+     by one slot and allocating the wrong depth for each row
+     destination. Native source did not change. Independent kernel
+     verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
