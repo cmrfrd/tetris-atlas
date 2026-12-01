@@ -5072,6 +5072,14 @@ cover the capped-history premise.
      test for each of the three catalog moduli. The registered gate
      passed in 10.25 user CPU seconds with both smoke controls.
 
+259. Connect the streaming structural decision to the original catalog
+     at every complete word for every valid key. The catalog's mask,
+     population and hole folds equal the prefix observations. The first
+     whole column makes the two common-row mask seeds interchangeable.
+     The registered check and both negative controls passed in 10.73
+     user CPU seconds. Equality of the counted trees and correctness of
+     native row transfers are still separate obligations.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2112,6 +2112,14 @@ that the combined factors count the structural board language.
 
 ### Row-sweep compiler
 
+The [catalog leaf law](Proofs/CodecResidualLeafLaws.bend) equates the
+initialized streaming rule with the original structural predicate for every
+complete board word under every valid catalog key. The proof reads the same
+columns in the two orders, identifies their row masks, occupied-cell count
+and hole count, and uses the checked natural budget and residue gates. The
+common-row mask can start with ones only in the configured height because
+the first complete column restricts the old all-ones seed to those same bits.
+
 Both row-sweep constructors bind one key and expose `capacity`,
 `encode`, and `decode`. Use [`CodecRowSweepWide.compile(key)`](Tetris/CodecRowSweepWide.bend)
 for any valid catalog key. Its IDs are `CodecDigits.Number`, with
