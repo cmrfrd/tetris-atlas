@@ -1226,10 +1226,14 @@ The checked symbolic bound uses seven bits for 121 slots and eight
 for 240 upper bytes. The native prefix masks fix the resulting
 exponent at 291, and the prefix validity law supplies the consistency
 premise for the twelve lower rows. A native wide-digit fixture found
-that the computed ceiling fits eight 37-bit limbs. The formal
-comparison to the configured radix and the canonical leaf receipt
-remain open. The corrected exclusion count needs its own structural
-capacity comparison. Run
+that the computed ceiling fits eight 37-bit limbs. The checked
+public limit uses at least 27 bits per limb from the configured
+radix factors. Eleven limbs suffice for the binary ceiling, and
+an exact normalized number below that ceiling supplies the
+canonical weight expected by row correction. Applying the count and
+normalization premises to every native masked receipt remains open.
+The corrected exclusion count needs its own structural capacity
+comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
@@ -1251,6 +1255,7 @@ capacity comparison. Run
 [terminal histogram normalization](Proofs/CodecRoofHistogramDigitsLaws.bend),
 [physical lower-band weight ceiling](Proofs/CodecRoofLowerCeilingLaws.bend),
 [relaxed leaf mass bound and binary ceiling](Proofs/CodecRoofRelaxedCeilingLaws.bend),
+[power bound and native digit budget](Proofs/CodecDigitPowerLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

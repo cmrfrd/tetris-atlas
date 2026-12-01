@@ -4160,6 +4160,24 @@ cover the capped-history premise.
      retrying the relaxed join under its existing 90 CPU second cap.
      Independent kernel verification was skipped.
 
+205. Fit the relaxed leaf ceiling within the native digit limit.
+     A full word of maximum digits is one less than the corresponding
+     radix power. This witness lets the existing comparison law convert
+     a strict value bound into a digit-count bound for a normalized
+     number. The configured upper and lower radix factors contribute
+     at least 13 and 14 bits, respectively. The resulting 297-bit
+     lower bound on eleven limbs exceeds the relaxed ceiling exponent
+     of 291. Both arithmetic proofs stay symbolic at large values.
+
+     Bend checked that a normalized native number with the exact
+     count within the ceiling supplies the canonical eleven-limb
+     weight required by row correction. The conditions still have to
+     be supplied for each actual masked receipt. A separate assertion
+     for eight limbs hit the ordinary CPU limit while expanding the
+     full lower radix factor. The eleven-limb proof and standard
+     negative controls passed. Independent kernel verification was
+     skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
