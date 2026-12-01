@@ -3386,6 +3386,31 @@ cover the capped-history premise.
      The project continues on CPU.
 
 
+173. Characterize the reserved upper bin by the full-board filter.
+     A successful trace carries exactly the raw byte word's row
+     intersection and union. Reordering the terminal gates gives
+     a one-or-zero occurrence test in terms of row coverage,
+     physical hole cap and hole/parity label, and roof geometry.
+     For a compatible playable tall board, the tested geometry
+     is its original full-board exclusion. The row test also
+     equals both the catalog upper gate and the eight-row grid
+     predicate.
+
+     The three entries checked in 4.76, 18.83 and 4.72 CPU
+     seconds, respectively, under the existing limits. The focused
+     suite, proof index and both standard negative controls
+     passed. The checker rejected substituting a seven-row
+     occupancy mask. A native CPU fixture admitted the matching
+     bin once and returned zero for the conflicting prefix, hole
+     count and parity. It also rejected an empty and a full row.
+     The full suite and independent kernel check were skipped.
+
+     The remaining count step is to lift these pointwise
+     occurrences through the lower buckets and band bijection,
+     then connect their full-board cardinality to the production
+     arithmetic and adaptive prefix walk.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

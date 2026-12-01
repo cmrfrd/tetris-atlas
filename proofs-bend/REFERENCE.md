@@ -1022,6 +1022,15 @@ compatible upper prefix masks returns the canonical exclusion
 of the original full board.
 [Native byte range](Proofs/CodecRoofTraceRangeLaws.bend),
 [full-board trace](Proofs/CodecRoofFullTraceLaws.bend).
+A reserved bin contains a physical layout once exactly when its
+row coverage, hole cap, physical hole/parity label and geometry
+pass. For an upper word taken from a compatible playable tall
+board, the same occurrence test uses the original board's
+canonical roof predicate. The raw upper row gate agrees with
+both the catalog summary and the row-by-row eight-row grid test.
+[Physical bin gates](Proofs/CodecRoofBinGateLaws.bend),
+[full-board bin occurrences](Proofs/CodecRoofFullBinLaws.bend),
+[catalog row eligibility](Proofs/CodecRoofBinRowsLaws.bend).
 The packed spectrum uses the same continuation count as the raw
 histogram at each reserved label. Given the two checked count
 contracts, its bin is the length of the explicit upper layout list.
