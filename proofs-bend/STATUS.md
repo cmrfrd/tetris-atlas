@@ -5109,6 +5109,14 @@ cover the capped-history premise.
      user CPU seconds. The grouped loops still need a full weighted
      count invariant.
 
+263. Verify both guards of the actual tracked row transfer and compose
+     the two choices for its distinguished column. The observed slot
+     gains the sum of their exact contributions under the additive
+     valuation premise. Denied choices leave the table unchanged.
+     The registered entry and both negative controls passed in 11.37
+     user CPU seconds. The earlier frozen suite at `f077b9f6` passed
+     all 280 entries and both controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

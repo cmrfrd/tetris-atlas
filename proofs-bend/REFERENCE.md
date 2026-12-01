@@ -2149,7 +2149,11 @@ in range, and that the post-row residue and spent budget give an in-range
 destination slot. The [native deposit law](Proofs/CodecRowSweepDepositLaws.bend)
 shows that an admitted row updates exactly the logical destination under
 the allocation and coordinate bounds. Every other in-range read and the
-array's depth are preserved. Rank and select
+array's depth are preserved. The [transfer laws](Proofs/CodecRowSweepTransferLaws.bend)
+show that a rejected branch contributes zero and the actual two choices
+for the distinguished column add their exact sum at each observed slot.
+The proof uses a natural valuation of the array's coefficient type under
+the stated addition law. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
