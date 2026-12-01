@@ -424,3 +424,49 @@ def Laws.codec_row_sweep_full_row(remaining, above, completed_occupied):
     {Bool.and(Bool.not(Bool.and(True{}, _)),
       Bool.or(Bool.or(completed_occupied, True{}), Bool.not(above))) == False{} : Bool}
   {==}
+
+def fits_after_payment(+spent: Nat,+cap: Nat,+dropped: Nat,within: {Nat.is_le(spent,cap) == True{} : Bool}) ->
+  {Nat.is_le(dropped,Nat.sub(cap,spent)) == Nat.is_le(Nat.add(spent,dropped),cap) : Bool}:
+  match spent cap:
+    case 0n 0n: {==}
+    case 0n 1n+_: {==}
+    case 1n+s 0n:
+      Empty.absurd({Nat.is_le(dropped,0n) == Nat.is_le(1n+Nat.add(s,dropped),0n) : Bool},N.false_true(within))
+    case 1n+s 1n+c: fits_after_payment(s,c,dropped,within)
+
+def Laws.codec_row_sweep_room_exact(cap,active,first,holes,residue,dropped,within):
+  +budget = Nat.sub(cap,holes)
+  +fits = Nat.is_le(dropped,active)
+  Equal.trans(Bool,Nat.is_le(dropped,Nat.min(active,budget)),Bool.and(fits,Nat.is_le(dropped,budget)),
+    Bool.and(fits,Nat.is_le(Nat.add(holes,dropped),cap)),N.min_threshold(dropped,active,budget),
+    Equal.cong(Bool,Bool,allowed => Bool.and(fits,allowed),Nat.is_le(dropped,budget),Nat.is_le(Nat.add(holes,dropped),cap),
+      fits_after_payment(holes,cap,dropped,within)))
+
+def row_suffix_bound(+suffix: Nat,+active: Nat,+opened: Nat,active_ok: {Nat.is_le(active,suffix) == True{} : Bool},
+  opened_ok: {Nat.is_le(opened,Nat.sub(suffix,active)) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(active,opened),suffix) == True{} : Bool}:
+  N.le_right(Nat.add(active,opened),Nat.add(active,Nat.sub(suffix,active)),suffix,
+    N.sub_partition(suffix,active,active_ok),N.add_left(active,opened,Nat.sub(suffix,active),opened_ok))
+
+def occupancy_bound(+full: Nat,+tail: Nat,+extra: Nat,in_tail: {Nat.is_le(tail,full) == True{} : Bool},
+  extra_ok: {Nat.is_le(extra,1n) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(tail,extra),1n+full) == True{} : Bool}:
+  +larger = Nat.add(full,extra)
+  +last = Nat.add(full,1n)
+  +last_exact = Equal.trans(Nat,last,1n+Nat.add(full,0n),1n+full,N.add_succ(full,0n),
+    Equal.cong(Nat,Nat,n => 1n+n,Nat.add(full,0n),full,N.add_zero(full)))
+  N.le_right(Nat.add(tail,extra),last,1n+full,last_exact,
+    N.le_trans(Nat.add(tail,extra),larger,last,N.add_right(tail,full,extra,in_tail),N.add_left(full,extra,1n,extra_ok)))
+
+def Laws.codec_row_sweep_row_width(suffix,active,dropped,opened,fill_first,active_ok,opened_ok):
+  +next = Nat.add(active,opened)
+  +kept = Nat.sub(active,dropped)
+  +at_most = row_suffix_bound(suffix,active,opened,active_ok,opened_ok)
+  +total = Nat.add(kept,opened)
+  (at_most,occupancy_bound(suffix,total,Free.flag(fill_first),
+    N.le_trans(total,next,suffix,N.add_right(kept,active,opened,N.sub_le(active,dropped)),at_most),flag_bounded(fill_first)))
+
+def Laws.codec_row_sweep_row_destination_bounded(suffix,cap,modulus_tail,next,first,fill_first,spent,occupied,residue,next_ok,affordable):
+  +cells = Nat.add(residue,occupied)
+  Laws.codec_row_sweep_slot_bounded(suffix,cap,modulus_tail,next,Bool.or(first,fill_first),spent,Nat.mod(cells,1n+modulus_tail),
+    next_ok,affordable,Wide.division_remainder_fits(modulus_tail,cells))

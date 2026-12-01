@@ -5090,6 +5090,16 @@ cover the capped-history premise.
      that used the zero route in place of the one route. The native
      row sweeps still need to be proved against this common mass.
 
+261. Verify the tracked sweep's local group bounds. The dropped count
+     fits the actual loop limit exactly when it fits both the started
+     columns and the hole budget. Choosing newly opened columns keeps
+     the resulting active count bounded, and accounting for the
+     distinguished column keeps the row population in range. Every
+     affordable destination packs into the logical table at the
+     computed residue. The minimum threshold arithmetic is shared with
+     the value proof. Both registered proof entries and both negative
+     controls passed in 11.53 user CPU seconds total.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

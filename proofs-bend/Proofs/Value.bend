@@ -17,26 +17,10 @@ def indicator(bit: Bool) -> {Nat.is_le(1n, V.Mark(bit)) == bit : Bool}:
     case False{}: {==}
     case True{}: {==}
 
-def and_false(bit: Bool) -> {False{} == Bool.and(bit, False{}) : Bool}:
-  match bit:
-    case False{}: {==}
-    case True{}: {==}
-
 def or_false(+bit: Bool) -> {bit == Bool.or(bit, False{}) : Bool}:
   match bit:
     case False{}: {==}
     case True{}: {==}
-
-def min_threshold(+level: Nat, +a: Nat, +b: Nat) ->
-  {Nat.is_le(level, Nat.min(a, b)) == Bool.and(Nat.is_le(level, a), Nat.is_le(level, b)) : Bool}:
-  match level a b:
-    case 0n x y:
-      +both = Bool.and(Nat.is_le(0n, x), Nat.is_le(0n, y))
-      Equal.trans(Bool, Nat.is_le(0n, Nat.min(x, y)), True{}, both, A.zero_le(Nat.min(x, y)),
-        Equal.sym(Bool, both, True{}, Policy.and_intro(Nat.is_le(0n, x), Nat.is_le(0n, y), A.zero_le(x), A.zero_le(y))))
-    case 1n+n 0n _: {==}
-    case 1n+n 1n+x 0n: and_false(Nat.is_le(n, x))
-    case 1n+n 1n+x 1n+y: min_threshold(n, x, y)
 
 def max_threshold(+level: Nat, +a: Nat, +b: Nat) ->
   {Nat.is_le(level, Nat.max(a, b)) == Bool.or(Nat.is_le(level, a), Nat.is_le(level, b)) : Bool}:
@@ -91,7 +75,7 @@ def floor_sound(~D: Data, ~score: D -> G.Turn -> Nat, +context: D, +level: Nat,
       +tail = V.floor(~D, ~score, context, level, rest, state)
       +both = Equal.trans(Bool, Bool.and(Nat.is_le(level, head), Nat.is_le(level, tail)),
         Nat.is_le(level, Nat.min(head, tail)), True{},
-        Equal.sym(Bool, Nat.is_le(level, Nat.min(head, tail)), Bool.and(Nat.is_le(level, head), Nat.is_le(level, tail)), min_threshold(level, head, tail)), checked)
+        Equal.sym(Bool, Nat.is_le(level, Nat.min(head, tail)), Bool.and(Nat.is_le(level, head), Nat.is_le(level, tail)), A.min_threshold(level, head, tail)), checked)
       (draw_sound(~D, ~score, context, level, drawn, E.and_left(Nat.is_le(level, head), Nat.is_le(level, tail), both)),
        floor_sound(~D, ~score, context, level, rest, state, E.and_right(Nat.is_le(level, head), Nat.is_le(level, tail), both)))
 
@@ -430,7 +414,7 @@ def Laws.value_indicator_exact(bit):
   indicator(bit)
 
 def Laws.value_min_threshold(level, a, b):
-  min_threshold(level, a, b)
+  A.min_threshold(level, a, b)
 
 def Laws.value_max_threshold(level, a, b):
   max_threshold(level, a, b)

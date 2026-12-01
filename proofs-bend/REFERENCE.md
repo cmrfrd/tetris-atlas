@@ -2142,7 +2142,11 @@ are interchangeable for counting. Each row chooses how many
 already-started untouched columns get a hole and how many
 unstarted columns receive a first cell. The independent choices
 multiply their binomial weights. The transfer rejects a full
-row or an empty row below an occupied row. Rank and select
+row or an empty row below an occupied row. The [grouped row laws](Proofs/CodecRowSweepLaws.bend)
+check that the hole loop visits exactly the affordable active-column
+counts, that each new-column count keeps the active count and population
+in range, and that the post-row residue and spent budget give an in-range
+destination slot. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

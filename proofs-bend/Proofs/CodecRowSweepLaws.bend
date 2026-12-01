@@ -236,3 +236,47 @@ law codec_row_sweep_full_row:
   for +above: Bool
   for +completed_occupied: Bool
   {Free.allows_row(1n+remaining, 1n+remaining, True{}, completed_occupied, above) == False{} : Bool}
+
+# Guarantees: the hole loop includes exactly the numbers of dropped active cells that fit the active count and remaining budget.
+# Why it matters: the cap can truncate the labelled row choices before the first-column decision.
+law codec_row_sweep_room_exact:
+  for +cap: Nat
+  for +active: Nat
+  for +first: Bool
+  for +holes: Nat
+  for +residue: Nat
+  for +dropped: Nat
+  for within: {Nat.is_le(holes,cap) == True{} : Bool}
+  {Nat.is_le(dropped,Sweep.room(cap,Sweep.State{active,first,holes,residue})) ==
+    Bool.and(Nat.is_le(dropped,active),Nat.is_le(Nat.add(holes,dropped),cap)) : Bool}
+
+# Guarantees: each allowed number of newly opened columns preserves the active-count and row-population bounds.
+# Why it matters: the grouped choices stay in range even when the distinguished first column is filled.
+law codec_row_sweep_row_width:
+  for +suffix: Nat
+  for +active: Nat
+  for +dropped: Nat
+  for +opened: Nat
+  for +fill_first: Bool
+  for active_ok: {Nat.is_le(active,suffix) == True{} : Bool}
+  for opened_ok: {Nat.is_le(opened,Nat.sub(suffix,active)) == True{} : Bool}
+  {Nat.is_le(Nat.add(active,opened),suffix) == True{} : Bool}
+  & {Nat.is_le(Nat.add(Nat.add(Nat.sub(active,dropped),opened),Free.flag(fill_first)),1n+suffix) == True{} : Bool}
+
+# Guarantees: a row accepted by the hole guard produces a bounded destination with the exact recorded residue.
+# Why it matters: the production transfer can use a unique logical slot for each admitted row group.
+law codec_row_sweep_row_destination_bounded:
+  for +suffix: Nat
+  for +cap: Nat
+  for +modulus_tail: Nat
+  for +next: Nat
+  for +first: Bool
+  for +fill_first: Bool
+  for +spent: Nat
+  for +occupied: Nat
+  for +residue: Nat
+  for next_ok: {Nat.is_le(next,suffix) == True{} : Bool}
+  for affordable: {Nat.is_le(spent,cap) == True{} : Bool}
+  {Nat.is_le(1n+Sweep.slot(Sweep.Limits{suffix,cap,1n+modulus_tail},
+    Sweep.State{next,Bool.or(first,fill_first),spent,Nat.mod(Nat.add(residue,occupied),1n+modulus_tail)}),
+    Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail})) == True{} : Bool}

@@ -206,6 +206,23 @@ def le_sub(+b: Nat, +c: Nat, +a: Nat, proof: {Nat.is_le(Nat.add(a, b), c) == Tru
     case 1n+p 1n+q:
       le_sub(p, q, a, le_left(Nat.add(a, 1n+p), 1n+Nat.add(a, p), 1n+q, add_succ(a, p), proof))
 
+def and_false(value: Bool) -> {False{} == Bool.and(value,False{}) : Bool}:
+  match value:
+    case False{}: {==}
+    case True{}: {==}
+
+def min_threshold(+count: Nat,+left: Nat,+right: Nat) ->
+  {Nat.is_le(count,Nat.min(left,right)) == Bool.and(Nat.is_le(count,left),Nat.is_le(count,right)) : Bool}:
+  match count left right:
+    case 0n left right:
+      %Equal.sym(Bool,Nat.is_le(0n,Nat.min(left,right)),True{},zero_le(Nat.min(left,right))) :
+        {_ == Bool.and(Nat.is_le(0n,left),Nat.is_le(0n,right)) : Bool}
+      %Equal.sym(Bool,Nat.is_le(0n,left),True{},zero_le(left)) : {True{} == Bool.and(_,Nat.is_le(0n,right)) : Bool}
+      Equal.sym(Bool,Nat.is_le(0n,right),True{},zero_le(right))
+    case 1n+_ 0n _: {==}
+    case 1n+_ 1n+_ 0n: and_false(Nat.is_le(count,left))
+    case 1n+k 1n+a 1n+b: min_threshold(k,a,b)
+
 def min_le_l(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.min(a, b), a) == True{} : Bool}:
   match a b:
     case 0n _: {==}

@@ -77,8 +77,9 @@ carry. The unrestricted row loop's weights are bounded at widths
 through 14, and a valid in-range nonempty query fits that width.
 The binomial factors are bounded for groups up to thirteen cells.
 Decoding an in-range natural table index bounds the active columns,
-holes, and residue. Prove that the grouped loops maintain those
-group sizes and exact weights. Natural packing and decoding are
+holes, and residue. The per-row hole cutoff, active and occupied bounds,
+and affordable destination slot bound now check. Carry those bounds
+through the grouped loops and prove their exact weights. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and
