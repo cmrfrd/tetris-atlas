@@ -3411,6 +3411,31 @@ cover the capped-history premise.
      arithmetic and adaptive prefix walk.
 
 
+174. Identify the weighted prefix count with explicit completion pairs.
+     For each reserved upper label, materialize the Cartesian product
+     of its upper layouts and the lower buckets that pass the joint
+     budget. The length of the resulting reference list is exactly
+     the weighted sum, and the native receipt inherits that length
+     under its existing contracts. The lower membership proof keeps
+     one inspected admissible layout at its eligible population and
+     zero otherwise. Each label's pair multiplicity is exactly its
+     upper occurrence count times this lower result.
+
+     The new entry checked in 5.67 CPU seconds at 536 MB peak RSS.
+     The focused suite, proof index, and both standard negative
+     controls passed. A scratch mutant that dropped the upper label
+     contribution failed checking. On CPU the explicit pairs and
+     weighted sum both gave one fully fixed completion, two when
+     the last two bits were free (matching a direct scan of four
+     boards), and zero at a tight hole cap. A repeated-pair control
+     matched the product of three upper and two lower occurrences.
+     The full suite and independent kernel check were skipped.
+
+     The total still needs the membership and uniqueness theorem
+     across all labels and transport through the full-board bijection,
+     then the production arithmetic and adaptive prefix guarantees.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

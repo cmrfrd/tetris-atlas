@@ -1040,9 +1040,17 @@ labels that become zero and disappear from the spectrum. The generic
 receipt law transfers that total to a completed result and preserves
 the scheduler counters on cutoff.
 [Packed layout weights and receipt](Proofs/CodecRoofLayoutWeightLaws.bend).
-The exact weighted receipt still needs to connect its qualifying
-words and native arithmetic to the cardinality of the full-board
-exclusion family. The adaptive prefix traversal remains open.
+The weighted prefix sum now equals the length of an explicit list
+of upper and lower completion pairs. Each reserved upper bin is
+paired with exactly the lower buckets that pass the joint budget.
+An inspected lower layout has one copy at its eligible population
+and zero if rejected. For any reserved label, the pair multiplicity
+is its upper multiplicity times this lower test. The native receipt
+transfers to the pair count under the weighted-bin and arithmetic
+contracts, preserving deferral. The pair list still needs the
+full-board membership and uniqueness proof across labels and the
+bridge to adaptive prefix traversal.
+[Explicit prefix pairs and receipts](Proofs/CodecRoofBoardPairsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
