@@ -4199,6 +4199,20 @@ cover the capped-history premise.
      The checked reference-weight law remains the arithmetic input
      for completing the native receipt proof.
 
+207. Certify normalized exact receipts for the prepared masked count.
+     The proof relates the 121-slot lower assembly to the prepared
+     lower model through the slot-count equality. It uses the same
+     upper byte masks and compiled plan on both sides. Given the
+     exact count and normalized digits, the receipt has the eleven
+     limbs required by row correction. Deferred and unsupported
+     receipts carry no count.
+
+     The composed Bend check passed in 141.54 CPU seconds and 2.46 GB
+     peak RSS. The proof keeps assembly conversion separate from
+     receipt inspection. Loading the proved masked-weight body also
+     avoids the reduction triggered by the scratch law-only import.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

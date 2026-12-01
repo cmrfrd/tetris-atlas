@@ -1231,9 +1231,12 @@ public limit uses at least 27 bits per limb from the configured
 radix factors. Eleven limbs suffice for the binary ceiling, and
 an exact normalized number below that ceiling supplies the
 canonical weight expected by row correction. The specialization to
-every native prefix supplies its lower-row consistency and 291-bit
-ceiling. Linking the exact count and normalization premises to every
-native masked receipt remains open.
+every native prefix supplies lower-row consistency and the binary ceiling
+of `2^291`. The prepared receipt theorem identifies the assembled
+population and converts a normalized exact receipt for that count into
+the row-correction contract. It preserves the non-exact outcomes as
+inconclusive. The native arithmetic and full-scheduler normalization
+premises remain open.
 The corrected exclusion count needs its own structural capacity
 comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.

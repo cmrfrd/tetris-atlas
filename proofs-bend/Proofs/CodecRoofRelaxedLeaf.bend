@@ -1,11 +1,21 @@
 import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecDigitSubtract.bend as Sub
+import ./CodecDigitsLaws.bend as Values
+import ./CodecRoofBandFoldDigits.bend as NormalProof
+import ./CodecRoofBandFoldDigitsLaws.bend as Normal
+import ./CodecRoofCorrectionLaws.bend as Correction
+import ./CodecRoofRelaxedCeiling.bend as CeilingProof
+import ./CodecRoofRelaxedCeilingLaws.bend as Ceiling
+import ./CodecRoofWeightedPolynomialLaws.bend as Layout
+import ./CodecWideSelectLaws.bend as Wide
 import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofJointBudgetLaws.bend as Budget
@@ -69,3 +79,62 @@ def Laws.codec_roof_masked_scan_value(value,add,merge_add,scale,deposit,combine,
       counted(~value,Laws.plan_mass(model,prefix,ones,zeros,cap,Frontier.compile()),fuel,result,Laws.measure(~prefix,~ones,~zeros,~cap,~depth,~fuel),
         Receipt.codec_roof_native_masked_measure_receipt(~value,~add,~merge_add,~scale,~deposit,~combine,
           ~prefix,~ones,~zeros,~cap,~depth,~fuel,~scope,~zero,~one,known))
+
+def model_with_slots(+rows: Nat,+width: Nat,+slots: Nat,+fixed: +List<Count.Fixed>,
+  same: {1n+Layout.area(rows,width) == slots : Nat}) ->
+  {Assembly.assembled_model(rows,width,fixed) ==
+    Assembly.sizes(Assembly.assemble(rows,width,slots,fixed,Assembly.Seed{})) : Polynomial.Polynomial}:
+  Equal.cong(Nat,Polynomial.Polynomial,n => Assembly.sizes(Assembly.assemble(rows,width,n,fixed,Assembly.Seed{})),
+    1n+Layout.area(rows,width),slots,same)
+
+def full_model(+fixed: +List<Count.Fixed>) ->
+  {Assembly.assembled_model(12n,10n,fixed) ==
+    Assembly.sizes(Assembly.assemble(12n,10n,121n,fixed,Assembly.Seed{})) : Polynomial.Polynomial}:
+  model_with_slots(12n,10n,121n,fixed,{==})
+
+def plan_is_raw(+model: Polynomial.Polynomial,+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan) ->
+  {Laws.plan_mass(model,prefix,ones,zeros,cap,plan) ==
+    Ceiling.raw(model,Upper.masks(10n,prefix),ones,zeros,Rep.checks(plan),cap,Rep.border(plan)) : Nat}:
+  {==}
+
+def rebase_count(+before: Polynomial.Polynomial,+after: Polynomial.Polynomial,+prefix: +List<Bool>,
+  +ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan,+count: Nat,
+  model: {before == after : Polynomial.Polynomial},same: {count == Laws.plan_mass(before,prefix,ones,zeros,cap,plan) : Nat}) ->
+  {count == Ceiling.raw(after,Upper.masks(10n,prefix),ones,zeros,Rep.checks(plan),cap,Rep.border(plan)) : Nat}:
+  +measured = Laws.plan_mass(before,prefix,ones,zeros,cap,plan)
+  +fixed = Upper.masks(10n,prefix)
+  +shapes = Rep.checks(plan)
+  +border = Rep.border(plan)
+  +old = Ceiling.raw(before,fixed,ones,zeros,shapes,cap,border)
+  +new = Ceiling.raw(after,fixed,ones,zeros,shapes,cap,border)
+  Equal.trans(Nat,count,measured,new,same,
+    Equal.trans(Nat,measured,old,new,plan_is_raw(before,prefix,ones,zeros,cap,plan),
+      Equal.cong(Polynomial.Polynomial,Nat,p => Ceiling.raw(p,fixed,ones,zeros,shapes,cap,border),before,after,model)))
+
+
+def Pack(~base: Nat,~count: Nat) -> Type:
+  @+number: Digits.Number -> @+room: Nat -> Sub.Valid(base,room,number) ->
+    {Values.value(base,number) == count : Nat} -> Wide.Weight(base,11n,number,count)
+
+def format(~base: Nat,+count: Nat,receipt: Upper.Receipt,
+  exact: Laws.Value(~Values.value(base),count,receipt),normalized: Normal.Output(base,receipt),pack: Pack(~base,~count)) ->
+  Correction.Sound(base,count,receipt):
+  match receipt:
+    case Upper.Exact{+number}:
+      (room,ready) = normalized
+      pack(number,room,ready,exact)
+    case Upper.Deferred{}: Unit{}
+    case Upper.Unsupported{}: Unit{}
+
+def for_native(~prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan,+count: Nat,
+  measured: {count == Laws.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,plan) : Nat}) ->
+  Pack(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~count):
+  +fixed = Upper.masks(10n,prefix)
+  same = rebase_count(Assembly.assembled_model(12n,10n,fixed),Assembly.sizes(Assembly.assemble(12n,10n,121n,fixed,Assembly.Seed{})),
+    prefix,ones,zeros,cap,plan,count,full_model(fixed),measured)
+  number => room => ready => exact =>
+    Ceiling.codec_roof_native_masked_weight(~prefix,ones,zeros,Rep.checks(plan),cap,Rep.border(plan),count,room,number,same,ready,exact)
+
+def Laws.codec_roof_masked_receipt_canonical(prefix,ones,zeros,cap,plan,count,receipt,measured,exact,normal):
+  format(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,receipt,exact,normal,
+    for_native(~prefix,ones,zeros,cap,plan,count,measured))

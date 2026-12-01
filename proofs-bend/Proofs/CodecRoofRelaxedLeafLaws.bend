@@ -5,6 +5,9 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofWeights.bend as Weights
+import ./CodecDigitsLaws.bend as DigitsValue
+import ./CodecRoofBandFoldDigitsLaws.bend as Normal
+import ./CodecRoofCorrectionLaws.bend as Correction
 import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
@@ -48,3 +51,18 @@ law codec_roof_masked_scan_value:
   for +known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
   Value(~value,plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),
     Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
+
+# Guarantees: exact normalized digits for the compiled masked reference are canonical for row correction.
+# Why it matters: the digit budget now follows from the prepared lower model and the actual forced-row schedule.
+law codec_roof_masked_receipt_canonical:
+  for ~prefix: +List<Bool>
+  for +ones: U32
+  for +zeros: U32
+  for +cap: Nat
+  for +plan: Frontier.Plan
+  for +count: Nat
+  for +receipt: Upper.Receipt
+  for measured: {count == plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,plan) : Nat}
+  for exact: Value(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),count,receipt)
+  for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),receipt)
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,receipt)
