@@ -34,6 +34,10 @@ def relaxed_key(cursor: Upper.Cursor) -> Key:
   Upper.Cursor{tail, runs, _, _, _, _} = cursor
   Geometry{tail, runs, 0, 255}
 
+def relaxed_step(before: Upper.Cursor,column: U32,ceiling: Bool) -> Key:
+  Upper.Cursor{Upper.Tail{_,b,c},runs,_,_,_,_} = before
+  Geometry{Upper.Tail{b,c,column},Frontier.mark(runs,ceiling),0,255}
+
 def cursor(key: Key) -> Upper.Cursor:
   Geometry{tail, runs, common, occupied} = key
   Upper.Cursor{tail, runs, common, occupied, 0n, 0n}
@@ -235,18 +239,22 @@ def from_slot(~join: CoefficientJoin(),
     case Open{}: state
     case Used{stored, bins, _}: expand(~join,~project, options, step, cursor(stored), bins, state)
 
-def traverse(~join: CoefficientJoin(),
-  ~project: Upper.Cursor -> Key, left: Nat, +at: U32, +options: +List<Groups.Choice>, +step: ScanStep, state: Metered, take: Array<Slot> & Slot) -> Metered:
+def traverse_by(~Options: Data,~apply: Slot -> Options -> ScanStep -> Metered -> Metered,
+  left: Nat,+at: U32,+options: Options,+step: ScanStep,state: Metered,take: Array<Slot> & Slot) -> Metered:
   match left state:
     case _ Full{_, _}: state
     case _ FuelOut{_}: state
     case 0n _:
-      (_, item) = take
-      from_slot(~join,~project, item, options, step, state)
+      (_,item) = take
+      apply(item,options,step,state)
     case 1n+k _:
-      (slots, item) = take
-      +next = U32.add(at, 1)
-      traverse(~join,~project, k, next, options, step, from_slot(~join,~project, item, options, step, state), Array.get(Slot, slots, next))
+      (slots,item) = take
+      +next = U32.add(at,1)
+      traverse_by(~Options,~apply,k,next,options,step,apply(item,options,step,state),Array.get(Slot,slots,next))
+
+def traverse(~join: CoefficientJoin(),
+  ~project: Upper.Cursor -> Key,left: Nat,+at: U32,+options: +List<Groups.Choice>,+step: ScanStep,state: Metered,take: Array<Slot> & Slot) -> Metered:
+  traverse_by(~+List<Groups.Choice>,~from_slot(~join,~project),left,at,options,step,state,take)
 
 def scan_span(~join: CoefficientJoin(),
   ~project: Upper.Cursor -> Key, span: Span, options: +List<Groups.Choice>, step: ScanStep, array: Array<Slot>, state: Metered) -> Metered:
@@ -262,6 +270,52 @@ def scan_layer(~join: CoefficientJoin(),
   Layer{array, _, span} = source
   scan_span(~join,~project, span, Groups.choices(~Groups.representative, options),
     Step{plan, shapes, cap, border}, array, Running{remaining, target})
+
+def emit_charge(fits: Bool,+ways: Nat,charge: Groups.Charge,step: ScanStep,before: Upper.Cursor,
+  column: U32,bins: +List<Weights.Bin>,remaining: Nat,target: Target) -> Metered:
+  match fits charge:
+    case False{} _: depleted(target)
+    case True{} Groups.Charge{ceiling,cost,odd}:
+      +key = relaxed_step(before,column,ceiling)
+      +next = Nat.sub(remaining,ways)
+      emit(~Weights.add,target,step,key,Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,next)
+
+def expand_charges(charges: +List<Groups.Counted>,+step: ScanStep,+before: Upper.Cursor,+column: U32,
+  +bins: +List<Weights.Bin>,state: Metered) -> Metered:
+  match charges state:
+    case Con{Groups.Counted{charge,+ways},rest} Running{+remaining,target}:
+      expand_charges(rest,step,before,column,bins,
+        emit_charge(Nat.is_le(ways,remaining),ways,charge,step,before,column,bins,remaining,target))
+    case _ _: state
+
+def charged_choice(blocked: Bool,choice: Groups.ChargedChoice,step: ScanStep,source: Upper.Cursor,
+  bins: +List<Weights.Bin>,+remaining: Nat,target: Target) -> Metered:
+  match blocked choice:
+    case False{} Groups.ChargedChoice{column,_,charges}:
+      expand_charges(charges,step,source,column,bins,Running{remaining,target})
+    case True{} Groups.ChargedChoice{_,+total,_}: skip(Nat.is_le(total,remaining),remaining,total,target)
+
+def expand_charged(options: +List<Groups.ChargedChoice>,+step: ScanStep,+source: Upper.Cursor,+bins: +List<Weights.Bin>,state: Metered) -> Metered:
+  match options step state:
+    case Con{Groups.ChargedChoice{+column,total,charges},rest} Step{_,shapes,_,_} Running{remaining,target}:
+      +blocked = Frontier.possible(Upper.with_window(source,column),shapes)
+      expand_charged(rest,step,source,bins,charged_choice(blocked,Groups.ChargedChoice{column,total,charges},step,source,bins,remaining,target))
+    case _ _ _: state
+
+def charged_slot(slot: Slot,options: +List<Groups.ChargedChoice>,step: ScanStep,state: Metered) -> Metered:
+  match slot:
+    case Open{}: state
+    case Used{stored,bins,_}: expand_charged(options,step,cursor(stored),bins,state)
+
+def scan_charged(plan: Layout,options: +List<Upper.Byte>,shapes: +List<Game.Shape>,cap: Nat,border: Frontier.Border,
+  source: Layer,remaining: Nat,target: Target) -> Metered:
+  match source:
+    case Layer{_,_,NoneUsed{}}: Running{remaining,target}
+    case Layer{array,_,Covered{+first,last}}:
+      +at = U32.from_nat(first)
+      +prepared = Groups.charged_choices(Groups.choices(~Groups.representative,options))
+      traverse_by(~+List<Groups.ChargedChoice>,~charged_slot,Nat.sub(last,first),at,prepared,Step{plan,shapes,cap,border},
+        Running{remaining,target},Array.get(Slot,array,at))
 
 def include(amount: Digits.Number, +index: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:

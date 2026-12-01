@@ -1,0 +1,51 @@
+import Base
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofGroups.bend as Groups
+import ../Tetris/CodecRoofMerge.bend as Merge
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofWeights.bend as Weights
+import ./CodecRoofEmitBounds.bend as BoundsProof
+import ./CodecRoofEmitBoundsLaws.bend as Bounds
+import ./CodecRoofLayerObservation.bend as ObserveProof
+import ./CodecRoofTerminalMass.bend as TerminalProof
+import ./CodecRoofTerminalMassLaws.bend as Terminal
+import ./CodecRoofChargeEmitLaws.bend as Laws
+
+def scale_list_bound(~scale: Nat -> Digits.Number -> Digits.Number,+ways: Nat,+limit: Nat,+bins: +List<Weights.Bin>,
+  prior: Bounds.HolesAtMost(limit,bins)) -> Bounds.HolesAtMost(limit,Weights.scale_list(~scale,ways,bins)):
+  match bins:
+    case Nil{}: prior
+    case Con{Weights.Bin{_,_,_},rest}:
+      (here,later) = prior
+      (here,scale_list_bound(~scale,ways,limit,rest,later))
+
+def Laws.codec_roof_scale_holes_bounded(scale,ways,limit,bins,prior):
+  match ways:
+    case 1n: prior
+    case 0n: scale_list_bound(~scale,0n,limit,bins,prior)
+    case 2n+k: scale_list_bound(~scale,2n+k,limit,bins,prior)
+
+def Laws.codec_roof_emit_charge_adds_observation(C,measure,merge_add,empty,context,depth,allowance,cap,shapes,border,cursor,column,ways,charge,bins,layer,fuel,fits,scope):
+  match charge layer fits:
+    case _ Merge.Layer{_,_,_} False{}: Unit{}
+    case Groups.Charge{ceiling,cost,odd} _ True{}:
+      ObserveProof.shifted_delta(~C,~Weights.add,~measure,~merge_add,~empty,context,Merge.relaxed_step(cursor,column,ceiling),depth,allowance,
+        Weights.shift(Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,cap),layer,Nat.sub(fuel,ways),scope)
+
+def Laws.codec_roof_emit_charge_terminal_total(mass,sum,plan,shapes,cap,border,before,column,ways,charge,bins,fuel,depth,wanted,odd,read,
+  initial,table,fits,scope,read_fit,exact,admitted,known):
+  match charge fits:
+    case _ False{}: Unit{}
+    case Groups.Charge{ceiling,cost,flip} True{}:
+      +key = Merge.relaxed_step(before,column,ceiling)
+      Terminal.codec_roof_terminal_bucket_total(~Digits.add,~mass,~sum,Upper.terminal(Merge.cursor(key),cap,border),wanted,odd,
+        Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,flip,cap,depth,read,initial,table,scope,read_fit,exact,admitted,known)
+
+def Laws.codec_roof_bounded_terminal_charge_total(mass,sum,plan,shapes,cap,border,before,column,ways,charge,bins,fuel,limit,wanted,odd,read,
+  initial,table,fits,read_fit,exact,prior,limit_ok,known):
+  Groups.Charge{+ceiling,+cost,+flip} = charge
+  +scaled = Weights.scale_bins(~Digits.scale_weight,ways,bins)
+  +ready = Laws.codec_roof_scale_holes_bounded(~Digits.scale_weight,ways,limit,bins,prior)
+  Laws.codec_roof_emit_charge_terminal_total(~mass,~sum,plan,shapes,cap,border,before,column,ways,Groups.Charge{ceiling,cost,flip},bins,
+    fuel,Terminal.native_depth(cap),wanted,odd,read,initial,table,fits,TerminalProof.depth_scope(cap),read_fit,exact,
+    Bounds.codec_roof_shift_emit_admitted(scaled,limit,cost,flip,cap,limit_ok,ready),known)

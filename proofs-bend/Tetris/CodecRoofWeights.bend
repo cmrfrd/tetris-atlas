@@ -27,6 +27,17 @@ def shift(bins: +List<Bin>, +extra: Nat, +odd: Bool, +cap: Nat) -> +List<Bin>:
       +new = Nat.add(holes, extra)
       prepend_if(Nat.is_le(new, cap), shift_one(odd, new, even, uneven), shift(rest, extra, odd, cap))
 
+def scale_list(~scale: Nat -> Digits.Number -> Digits.Number,+ways: Nat,bins: +List<Bin>) -> +List<Bin>:
+  match bins:
+    case Nil{}: []
+    case Con{Bin{holes,even,odd},rest}:
+      Con{Bin{holes,scale(ways,even),scale(ways,odd)},scale_list(~scale,ways,rest)}
+
+def scale_bins(~scale: Nat -> Digits.Number -> Digits.Number,ways: Nat,bins: +List<Bin>) -> +List<Bin>:
+  match ways:
+    case 1n: bins
+    case _: scale_list(~scale,ways,bins)
+
 def add_bin_with(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,
   +base: Nat, +holes: Nat, left: Bin, right: Bin) -> Bin:
   Bin{_, even, odd} = left

@@ -8,6 +8,7 @@ import ./CodecRoofBandCount.bend as Band
 import ./CodecRoofCount.bend as Count
 import ./CodecRoofMerge.bend as Merge
 import ./CodecRoofUpper.bend as Upper
+import ./CodecRoofWeights.bend as Weights
 
 type Case is Data:
   Any{}
@@ -36,16 +37,23 @@ def columns(fixed: +List<Count.Fixed>, +required: U32, +forbidden: U32) -> +List
       Con{Upper.options(240n,U32.or(required,U32.shrn(ones,12n)),U32.or(forbidden,U32.shrn(zeros,12n))),
         columns(rest,required,forbidden)}
 
-def scan(legal: Bool, key: Catalog.Key, fixed: +List<Count.Fixed>, schedule: +List<+List<Upper.Byte>>, depth: Nat, cap: Nat, fuel: Nat) -> Merge.Report:
+def scan_with(~stage: Merge.StageScan(),legal: Bool,key: Catalog.Key,fixed: +List<Count.Fixed>,
+  schedule: +List<+List<Upper.Byte>>,depth: Nat,cap: Nat,fuel: Nat) -> Merge.Report:
   match legal:
     case False{}: Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}}
     case True{}:
-      Merge.query(~Merge.relaxed_key,Band.build(key,12n,fixed),schedule,Merge.layout_limited(depth,2097152n),cap,fuel)
+      Merge.query_with(~stage,~Merge.relaxed_key,Band.build(key,12n,fixed),schedule,Merge.layout_limited(depth,2097152n),cap,fuel)
 
-def measure(key: Catalog.Key, +fixed: +List<Count.Fixed>, picked: Restriction, depth: Nat, cap: Nat, fuel: Nat) -> Merge.Report:
+def scan(legal: Bool,key: Catalog.Key,fixed: +List<Count.Fixed>,schedule: +List<+List<Upper.Byte>>,depth: Nat,cap: Nat,fuel: Nat) -> Merge.Report:
+  scan_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),legal,key,fixed,schedule,depth,cap,fuel)
+
+def measure_with(~stage: Merge.StageScan(),key: Catalog.Key,+fixed: +List<Count.Fixed>,picked: Restriction,depth: Nat,cap: Nat,fuel: Nat) -> Merge.Report:
   Restriction{ones,zeros} = picked
   +schedule = columns(fixed,ones,zeros)
-  scan(List.all(&2,+List<Upper.Byte>,Upper.nonempty,schedule),key,fixed,schedule,depth,cap,fuel)
+  scan_with(~stage,List.all(&2,+List<Upper.Byte>,Upper.nonempty,schedule),key,fixed,schedule,depth,cap,fuel)
+
+def measure(key: Catalog.Key,+fixed: +List<Count.Fixed>,picked: Restriction,depth: Nat,cap: Nat,fuel: Nat) -> Merge.Report:
+  measure_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),key,fixed,picked,depth,cap,fuel)
 
 def run(+key: Catalog.Key, prefix: +List<Bool>, test: Case, depth: Nat, fuel: Nat, ready: Bool) -> Merge.Report:
   match key ready:
@@ -147,18 +155,32 @@ def row_known(+query: RowQuery) -> Restriction:
 def correction_quota(+upper: Nat,+lower: Nat) -> Nat:
   Nat.add(lower,Nat.mul(upper,1n+lower))
 
-def corrected_fixed(+quota: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,cap: Nat,fuel: Nat) -> Upper.Receipt:
+def corrected_fixed_with(~leaf: RowLeaf(~RowQuery),+quota: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,cap: Nat,fuel: Nat) -> Upper.Receipt:
   +query : RowQuery = RowQuery{key,fixed,cap,fuel}
-  correct_rows(~RowQuery,~row_leaf,query,1n+quota,7n,row_known(query),0,0,0n)
+  correct_rows(~RowQuery,~leaf,query,1n+quota,7n,row_known(query),0,0,0n)
 
-def corrected_if(+key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
+def corrected_fixed(+quota: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,cap: Nat,fuel: Nat) -> Upper.Receipt:
+  corrected_fixed_with(~row_leaf,quota,key,fixed,cap,fuel)
+
+def corrected_if_with(~leaf: RowLeaf(~RowQuery),+key: Catalog.Key,prefix: +List<Bool>,fuel: Nat,allowed: Bool) -> Upper.Receipt:
   match key allowed:
     case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}:
-      corrected_fixed(correction_quota(Digits.upper_quota(),Digits.lower_quota()),key,Upper.masks(10n,prefix),cap,fuel)
+      corrected_fixed_with(~leaf,correction_quota(Digits.upper_quota(),Digits.lower_quota()),key,Upper.masks(10n,prefix),cap,fuel)
     case _ _: Upper.Unsupported{}
+
+def corrected_if(+key: Catalog.Key,prefix: +List<Bool>,fuel: Nat,allowed: Bool) -> Upper.Receipt:
+  corrected_if_with(~row_leaf,key,prefix,fuel,allowed)
 
 def corrected(+key: Catalog.Key, +prefix: +List<Bool>, fuel: Nat) -> Upper.Receipt:
   corrected_if(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
+
+def charged_leaf(+query: RowQuery,picked: Restriction,depth: Nat) -> Upper.Receipt:
+  RowQuery{key,fixed,cap,fuel} = query
+  result(measure_with(~Merge.scan_charged,key,fixed,picked,depth,cap,fuel))
+
+# Opt-in grouped scanner for the row-correction path.
+def corrected_charged(+key: Catalog.Key,+prefix: +List<Bool>,+fuel: Nat) -> Upper.Receipt:
+  corrected_if_with(~charged_leaf,key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
 
 def fallback(first: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
   match first:

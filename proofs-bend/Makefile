@@ -5,6 +5,7 @@ ENTRIES = PROOF.bend Proofs/StrategyVerification.bend Proofs/ReturnSearchVerific
 ENTRIES += Proofs/CodecRoofCorrectionRows.bend Proofs/CodecRoofCorrectionCount.bend Proofs/CodecRoofCanonicalReadout.bend Proofs/CodecRoofWordPrefix.bend Proofs/CodecRoofWordInterval.bend Proofs/CodecRoofWordScope.bend Proofs/CodecRoofWordRoute.bend
 ENTRIES += Proofs/CodecRoofSlice.bend Examples/RunCodecRoofSlice.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
+ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
@@ -237,6 +238,7 @@ codec-roof-count:
 	(ulimit -t 10 && ../artifacts/codec/predecessor-survey/roof-upper)
 	./scripts/bend Examples/RunCodecRoofMerge.bend -o ../artifacts/codec/predecessor-survey/roof-merge
 	(ulimit -t 10 && ../artifacts/codec/predecessor-survey/roof-merge)
+	(ulimit -t 10 && ../artifacts/codec/predecessor-survey/roof-merge charged-check)
 
 .PHONY: codec-roof-dense codec-roof-dense-exhaustive codec-roof-leading
 codec-roof-dense:

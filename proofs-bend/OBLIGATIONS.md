@@ -22,6 +22,13 @@ board for every legal sequence of seven-piece bags.
 | Board codec correspondence | Prove the streaming structural rule agrees generally with the original Bend predicate. Add the remaining Rust exclusions and prove raw-board packing and exact Rust rank agreement. Keep reachability and snapshot compatibility explicit. |
 | Rust correspondence | Prove that the Bend variant agrees with the canonical Rust engine on pieces, orientations, hard drop, clearing, loss and bag behavior. |
 
+The opt-in [grouped roof counter](Tetris/CodecRoofBound.bend) has checked
+multiplicity, score equality, spectrum scaling and single-emission laws.
+Lift these to the full occupied-span scan, including the layer and histogram
+bounds and exact digit normalization. Then compose the successful scheduler
+and row-correction results into exact prefix receipts. Keep the earlier
+plain path's receipt proof and scope separate.
+
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
 multiplicity and the empty and full row decisions. Prove that

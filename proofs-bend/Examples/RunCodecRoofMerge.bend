@@ -209,6 +209,25 @@ def roof_exact() -> IO(Unit):
   +key = Fixture.key()
   exact_report(key,Bound.exact(key,[],1000000000n))
 
+def roof_charged() -> IO(Unit):
+  +key = Fixture.key()
+  exact_report(key,Bound.corrected_charged(key,[],1000000000n))
+
+def compare_charged() -> IO(Unit):
+  +key = Fixture.key()
+  +nine = Fixture.front(9n,89983)
+  +eight = Fixture.front(8n,89983)
+  +full = Fixture.front(10n,89983)
+  +past_end = List.append(&2,Bool,full,[False{}])
+  +missing_last = List.append(&2,Bool,nine,[False{},False{},False{},False{}])
+  do IO<Unit>:
+    Check.check("charged_fixed",Fixture.show(Bound.corrected_charged(key,full,10n)),"1")
+    Check.check("charged_nine",Fixture.show(Bound.corrected_charged(key,nine,1000n)),"323602")
+    Check.check("charged_eight",Fixture.show(Bound.corrected_charged(key,eight,60000n)),"45325991820")
+    Check.check("charged_zero",Fixture.show(Bound.corrected_charged(key,missing_last,0n)),"0")
+    Check.check("charged_short_fuel",Fixture.show(Bound.corrected_charged(key,nine,1n)),"deferred")
+    Check.check("charged_long_prefix",Fixture.show(Bound.corrected_charged(key,past_end,0n)),"unsupported")
+
 def compare_adaptive_child(+prefix: +List<Bool>, +bit: Bool) -> IO(Unit):
   +child = List.append(&2,Bool,prefix,[bit])
   Check.check("adaptive_exact_child",Fixture.show(Bound.exact(Fixture.key(),child,60000n)),
@@ -255,6 +274,8 @@ def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{_, Con{"roof-bound", Nil{}}}: roof_bound()
     case Con{_, Con{"roof-exact", Nil{}}}: roof_exact()
+    case Con{_, Con{"roof-charged", Nil{}}}: roof_charged()
+    case Con{_, Con{"charged-check", Nil{}}}: compare_charged()
     case Con{_, Con{"root-full", Nil{}}}: full()
     case Con{_, Con{"root", Nil{}}}: describe(Merge.count(Fixture.key(), [], 17n, 1000000n))
     case Con{_, Con{"seven", Nil{}}}: describe(Merge.count(Fixture.key(), Fixture.front(7n, 89983), 17n, 15000000n))

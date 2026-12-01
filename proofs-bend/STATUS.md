@@ -4807,6 +4807,55 @@ cover the capped-history premise.
      supports composing the child law at the route level, before
      expanding either side to physical board counts.
 
+239. Finish the matched one-thread full-root pilot at the 10×20, 85-hole
+     key. The plain and grouped scratch executables each returned the
+     published exact exclusion, the integer starting `2640471081675413`
+     in pass 96. The plain run used 846.62 s user CPU and 908.59 s wall.
+     The grouped run used 642.80 s user CPU and 701.50 s wall. Peak RSS
+     was 199.2 MiB in both runs. This is a 24.1% reduction in user CPU
+     in the pair. The runs shared the host with other work. Logs are
+     in `../artifacts/codec/roof-prefix/retry-composition/charge-prototype/`.
+
+240. Add the opt-in relaxed scanner using counted ceiling, hole-charge
+     and parity groups per representative column. Both scanners use the
+     same traversal and row-correction machinery. The new proofs check
+     multiplicities, original fuel units, the compact continuation
+     score, spectrum scaling through a capped shift and both actual
+     single-charge emission targets under their stated premises. The
+     terminal proof derives the native address bound from the same
+     geometric hole bound used by the plain path.
+     Bend rejected a scratch mutation that dropped a repeated occurrence.
+     The native suite passed, including charged counts of 1, 323,602 and
+     45,325,991,820, a zero from incompatible masks, a fuel cutoff and an
+     oversized-prefix rejection. The 266 existing routine entries
+     passed across the manifest run and focused reruns. The three
+     standalone charge entries passed in 7.74–8.39 user CPU seconds,
+     and the standard negative controls passed. Keeping the charge
+     laws in standalone entries removes their check cost from the
+     ordinary scan's proof imports. The full charged scan and receipt
+     invariant remains open. Independent kernel verification remains open.
+
+     A/B/B/A of the implemented counter used one CPU thread, GPU off,
+     the 85-hole key, identical prefix bits, and the same fuel. The three
+     prefixes returned identical exact integers across builds.
+
+     | Fixed columns | Plain count user CPU | Charged count user CPU | Peak RSS plain / charged |
+     | --- | ---: | ---: | ---: |
+     | Three | 13.54–13.78 s | 4.81–4.94 s | 68.8–69.2 / 69.3 MiB |
+     | Six | 1.11–1.12 s | 0.35–0.37 s | 21.7 / 21.7 MiB |
+     | Eight | 30–40 ms | 30 ms | 17.8 / 17.8 MiB |
+
+     The paired dense benchmark passed both counters through the same
+     focus, encoder and decoder. Each run produced the same six IDs in
+     the same order and decoded all six boards. Seven-column plan setup
+     fell from 145–149 ms to 76–78 ms. Eight-column setup fell from
+     44–56 ms to 35–40 ms. The encode and decode timing ranges
+     overlap across the paired batches.
+     This comparison isolates the row-correction counter in both
+     variants. The default dense codec keeps its adaptive dispatcher
+     and the plain scanner. Logs and harnesses are in
+     `../artifacts/codec/roof-prefix/retry-composition/charged-validation/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

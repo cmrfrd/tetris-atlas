@@ -655,9 +655,26 @@ key for relaxed counting. Choices with equal ceiling bit, hole charge and
 cell parity enter the same geometry key and the same coefficient bin.
 The [continuation score law](Proofs/CodecRoofStageScoreLaws.bend)
 checks that equality through the shared placement gate and capped charge
-update for any future score and source label. The prototype combines their contributions with a multiplicity. A
-production version still needs to relate the grouped arithmetic and
-resource cutoffs to the existing scan.
+update for any future score and source label. The [charge count laws](Proofs/CodecRoofChargeFoldLaws.bend)
+check the multiplicity of the actual grouping pass and the total number of
+original bytes. The [spectrum laws](Proofs/CodecRoofChargeScaleLaws.bend) check
+that the coefficient scale and capped shift multiply weighted observations
+by that multiplicity, using the native factored scale. The
+[emission laws](Proofs/CodecRoofChargeEmitLaws.bend) give the actual
+layer and histogram updates under the additive and range premises.
+
+`Bound.corrected_charged` is the opt-in row-correction counter using this
+grouping. It uses the same prefix guards, row correction, hash table
+traversal and capacity limits as the plain counter. It consumes logical
+fuel in units of the original choices and can defer at a different point
+in a partial scan. The default adaptive counter still uses the checked
+plain scan. The remaining proof needs to carry the charged update
+invariants through stages and the row correction to the public receipt.
+To use the opt-in counter in a focused dense plan, supply
+`~Bound.corrected_charged` to the matching focus, encode and decode entry
+points.
+`make codec-roof-count` exercises the opt-in native fixtures. The built
+`roof-merge` executable accepts `roof-charged` for a full-root run.
 The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)
 compose stage equality and preservation from the actual seed
 through the final histogram. The public merge query with native
