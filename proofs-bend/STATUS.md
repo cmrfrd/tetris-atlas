@@ -4006,17 +4006,19 @@ cover the capped-history premise.
      The full segmented lower lookup and band fold preserve
      their coefficient cache, and the exact native join report
      carries a normalized result. These laws require normalization
-     of the coefficients and emitted upper counts. They avoid
-     comparing large unary radix expressions by moving exact
-     call equalities through a proof at a symbolic radix.
+     of the coefficients and emitted upper counts. The native
+     radix is checked to hold the 2,048 multiplier in the proof.
+     Explicit call equalities keep the large unary radix out of
+     comparisons in the weighted fold.
 
      A normalized exact value bounded by a canonical structural
      capacity inherits that capacity's digit limit. The source
      invariants and structural comparison for masked scans remain
      to be composed with the fixed-radix value proof.
 
-     The operator and join checks took 7.52 and 8.30 CPU seconds,
-     with peak RSS of 511 and 617 MB. Three native fixtures covered
+     The operator check took 7.52 CPU seconds. The final join check
+     and negative controls took 9.13 CPU seconds. Peak RSS was 511
+     and 623 MB respectively. Three native fixtures covered
      zero, a product wider than a native word, and a joined count
      with two upper terms. The product proof rejected a mutation
      that retained a noncanonical zero limb. Both standard negative

@@ -120,14 +120,17 @@ def sum_call(+items: +List<Band.Upper>,-cache: Band.Cache,+initial: Digits.Numbe
       items,cache,initial) : Band.Cache & Digits.Number}:
   {==}
 
-def Laws.codec_roof_band_sum_normal(tree,cells_ok,room,area,cap,modulus,items,initial,terms_ok,initial_ok):
+def native_room() -> {Nat.is_le(2048n,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())) == True{} : Bool}:
+  {==}
+
+def Laws.codec_roof_band_sum_normal(tree,cells_ok,area,cap,modulus,items,initial,terms_ok,initial_ok):
   -cache = Sum.cache(Sum.Domain{area,cap,modulus,tree})
   -opened = Band.sum_with(~(prior => ways => weight => Band.accumulate_at(Digits.lower_quota(),Digits.upper_quota(),prior,ways,weight)),items,cache,initial)
   carry(~Band.Cache,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),cache,Band.sum(items,cache,initial),opened,
     sum_call(items,cache,initial),
     fold(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
       ~(prior => ways => weight => Band.accumulate_at(Digits.lower_quota(),Digits.upper_quota(),prior,ways,weight)),
-      ~combine_fixed(~room),~deposit_fixed(~room),~tree,~cells_ok,area,cap,modulus,items,initial,terms_ok,initial_ok))
+      ~combine_fixed(~native_room()),~deposit_fixed(~native_room()),~tree,~cells_ok,area,cap,modulus,items,initial,terms_ok,initial_ok))
 
 def finish(+base: Nat,-cache: Band.Cache,-out: Band.Cache & Digits.Number,+work: Nat,+peak: Merge.Sizes,
   checked: Laws.Fold(~Band.Cache,base,cache,out)) ->
@@ -144,10 +147,10 @@ def joined(+base: Nat,-cache: Band.Cache,spectrum: Merge.Spectrum,+fuel: Nat,rea
     case Merge.Closed{+items,+remaining,+peak}:
       finish(base,cache,Band.sum(items,cache,Digits.NumberZero{}),Nat.sub(fuel,remaining),peak,compute(items,ready))
 
-def Laws.codec_roof_join_count_normal(tree,cells_ok,room,area,cap,modulus,spectrum,fuel,ready):
+def Laws.codec_roof_join_count_normal(tree,cells_ok,area,cap,modulus,spectrum,fuel,ready):
   -cache = Sum.cache(Sum.Domain{area,cap,modulus,tree})
   joined(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),cache,spectrum,fuel,ready,
-    +items => terms_ok => Laws.codec_roof_band_sum_normal(~tree,~cells_ok,~room,area,cap,modulus,items,Digits.NumberZero{},terms_ok,(0n,{==})))
+    +items => terms_ok => Laws.codec_roof_band_sum_normal(~tree,~cells_ok,area,cap,modulus,items,Digits.NumberZero{},terms_ok,(0n,{==})))
 
 def Laws.codec_roof_normal_coefficient_reads(base,tree,all):
   +index => All.codec_array_all_read(~Digits.Number,~(_ => n => Normal.Normal(base,n)),

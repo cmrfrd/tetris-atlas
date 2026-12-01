@@ -56,7 +56,6 @@ law codec_roof_band_weight_normal:
 law codec_roof_band_sum_normal:
   for ~tree: View.Tree<Digits.Number>
   for ~cells_ok: Coefficients(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~tree)
-  for ~room: {Nat.is_le(2048n,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())) == True{} : Bool}
   for +area: Nat
   for +cap: Nat
   for +modulus: Nat
@@ -82,7 +81,6 @@ def Output(+base: Nat,receipt: Upper.Receipt) -> Data:
 law codec_roof_join_count_normal:
   for ~tree: View.Tree<Digits.Number>
   for ~cells_ok: Coefficients(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~tree)
-  for ~room: {Nat.is_le(2048n,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())) == True{} : Bool}
   for +area: Nat
   for +cap: Nat
   for +modulus: Nat
