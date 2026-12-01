@@ -1422,6 +1422,22 @@ rank and selection correspondence under the existing suffix
 readiness conditions. Run `make codec-roof-leading` for the native
 endpoint and fallback check.
 
+For repeated queries that share a known prefix, use
+[CodecRoofSlice](Tetris/CodecRoofSlice.bend).
+`prepare(steps, remaining, prefix, plan)` resolves the prefix once
+inside the enclosing dense plan. The slice stores the resulting suffix
+plan and the first ID in the enclosing ID space. `encode` takes a
+suffix word and returns its enclosing ID. `decode` takes an enclosing
+ID and returns the suffix. Prepend the prefix with `CodecPrefix.join`
+to recover the entire word. IDs below the slice or at or above its end
+return `Missing`. Prefix preparation can defer at an unfinished count.
+The [slice laws](Proofs/CodecRoofSliceLaws.bend) check preparation from
+exact split evidence, then connect encoding and decoding to the same
+counted reference without renumbering. Decode exactness uses canonical
+ID and offset digits. Run `make codec-roof-slice` for the seven- and
+eight-column starting fixtures, absolute ID comparison, and boundary
+and digit guards.
+
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
 If exactly two holes are needed and one must fall in the upper group,

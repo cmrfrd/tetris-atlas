@@ -4676,6 +4676,37 @@ cover the capped-history premise.
      Raw logs are under `../artifacts/codec/roof-prefix/` in
      `suffix-bench/`, `probe-insert/`, and `parallel-correction/`.
 
+232. Resolve a common prefix once for repeated roof-codec queries.
+     The prepared interval keeps the same suffix cursor and enclosing
+     rank offset. The proof checks both prefix branches, then verifies
+     encoding and canonical decoding against the counted reference
+     given exact split, suffix readiness and digit premises.
+
+     A/B/B/A at the 10×20, 85-hole key reused the next two columns
+     from the seven-column starting plan and the next one from the
+     eight-column plan. Each run encoded and decoded the same six
+     boards. Every enclosing ID matched the baseline. Milliseconds:
+
+     | Starting plan | Mode | Build | Encode six | Decode six | Max RSS |
+     | --- | --- | ---: | ---: | ---: | ---: |
+     | Seven fixed columns | Ordinary | 122–141 | 3022–3116 | 3052–3085 | 18.36 MiB |
+     | Seven fixed columns | Prepared slice | 666–689 | 5 | 4–5 | 18.36 MiB |
+     | Eight fixed columns | Ordinary | 13–17 | 192–247 | 197–205 | 2.22 MiB |
+     | Eight fixed columns | Prepared slice | 39–44 | 6–7 | 4–6 | 2.22 MiB |
+
+     Preparation includes creation of the same enclosing plan used
+     by the baseline. The proof check passed in 9.01 CPU seconds.
+     Both timings had other local proof work running. The large
+     differences establish the benefit on the shared-prefix batches.
+     Full-root cold query latency and unrelated batches were not
+     measured. The native guard checks rejected IDs just below the
+     slice, at its end, and with a noncanonical digit representation.
+     Bend rejected an isolated mutation that dropped the offset on a
+     one branch. The standard dense exhaustive check passed with
+     2,036 retained boards and zero disagreements across 16,384
+     suffixes. Independent kernel verification was skipped. Raw
+     measurements are in `../artifacts/codec/roof-prefix/shared-prefix/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
