@@ -5142,6 +5142,17 @@ cover the capped-history premise.
      natural matrix update. Both registered checks and both negative
      controls passed in 22.82 user CPU seconds total.
 
+267. Connect the initialized native scan to a natural coefficient
+     vector through every row. Matching source reads imply matching
+     matrix products, and every destination in the next vector has
+     a checked native read. The final tally follows the bounded
+     residue-lane ordinals and gives the same natural sum. This checks
+     the entire tracked count-rows path under the stated allocation
+     and arithmetic premises. The registered entry and both negative
+     controls passed in 9.47 user CPU seconds. The frozen suite at
+     `313fc1be` passed all 280 entries and both controls after the
+     roof full-bin proof passed on its serial retry.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

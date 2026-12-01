@@ -2169,7 +2169,12 @@ empty history and zero mass in the other logical bins. The [matrix
 laws](Proofs/CodecRowSweepMatrixLaws.bend) express each native row as a
 natural-number matrix applied to the source coefficients. The matrix
 depends on the row masks and budgets. A sound zero shortcut does not
-affect its result. Rank and select
+affect its result. The [whole-scan laws](Proofs/CodecRowSweepScanLaws.bend)
+maintain a pure natural coefficient vector through every production row,
+starting from the verified seed. The [tracked count
+law](Proofs/CodecRowSweepTrackedLaws.bend) reads the requested residue lane
+from that vector and identifies it with the result of the actual tracked
+count path under the allocation and arithmetic premises. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
