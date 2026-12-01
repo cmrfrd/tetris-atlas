@@ -4,7 +4,9 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofMerge.bend as Merge
+import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRowSweep.bend as Sweep
+import ../Tetris/Game.bend as Game
 import ./CodecArrayAll.bend as ArrayProof
 import ./CodecArrayAllLaws.bend as All
 import ./CodecArrayUpdate.bend as View
@@ -18,6 +20,8 @@ import ./CodecRoofBinDigitsLaws.bend as Bins
 import ./CodecRoofHistogramDigitsLaws.bend as Laws
 import ./CodecRoofLayerSupport.bend as LayerProof
 import ./CodecRoofLayerSupportLaws.bend as Layer
+import ./CodecRoofScanSupport.bend as ScanProof
+import ./CodecRoofScanSupportLaws.bend as Scan
 import ./CodecRoofLowerDigits.bend as LowerProof
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
@@ -66,15 +70,34 @@ def Laws.codec_roof_terminal_digits_normal(base,plus,add,accept,bins,holes,odd,c
 def Laws.codec_roof_seeded_digits_normal(tail,plan,key):
   Layer.codec_roof_seeded_checked(~Laws.digit_bins(~2n+tail),plan,key,0n,(((1n,{==}),(0n,{==})),Unit{}))
 
-def Laws.codec_roof_emit_digits_normal(base,merge,add,target,depth,allowance,shapes,cap,border,key,bins,extra,odd,fuel,scope,before,digits):
+def Laws.codec_roof_emit_digits_normal(base,merge,add,target,depth,allowance,shapes,cap,border,key,bins,extra,odd,fuel,limit,scope,before,digits):
   match target:
     case Merge.More{layer}:
       Layer.codec_roof_shifted_offer_checked(~Laws.digit_bins(~base),~Laws.digit_histogram(~base),~Weights.add,
-        Weights.shift(bins,extra,odd,cap),depth,allowance,0n,fuel,key,layer,scope,before,
+        Weights.shift(bins,extra,odd,cap),depth,allowance,limit,fuel,key,layer,scope,before,
         Bins.codec_roof_shifted_digits_normal(base,bins,extra,odd,cap,digits),
         _ => left => right => left_ok => right_ok => Bins.codec_roof_native_bins_normal(~base,~merge,left,right,left_ok,right_ok))
     case Merge.Last{histogram}:
       Laws.codec_roof_terminal_digits_normal(~base,~Digits.add,~add,Upper.terminal(Merge.cursor(key),cap,border),bins,extra,odd,cap,histogram,digits,before)
+
+def advance_digit(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),
+  ~project: Upper.Cursor -> Merge.Key,+byte: Upper.Byte,+before: Upper.Cursor,+column: U32,+depth: Nat,+allowance: Nat,
+  +shapes: +List<Game.Shape>,+cap: Nat,+border: Frontier.Border,+bins: +List<Weights.Bin>,+fuel: Nat,+limit: Nat,target: Merge.Target,
+  scope: {Nat.is_le(depth,31n) == True{} : Bool},digits: Bins.Bins(base,bins),checked: Laws.TargetNormal(~base,Nat.add(limit,7n),target)) ->
+  Laws.MeteredNormal(~base,Nat.add(limit,7n),Merge.advance(~Weights.add,~project,
+    Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},before,column,byte,bins,fuel,target)):
+  Upper.Byte{_,holes,cells} = byte
+  Laws.codec_roof_emit_digits_normal(~base,~merge,~add,target,depth,allowance,shapes,cap,border,
+    project(Upper.with_column(before,column,byte)),bins,holes,Nat.is_eq(Nat.mod(cells,2n),1n),fuel,Nat.add(limit,7n),scope,checked,digits)
+
+def advance_digits(~base: Nat,~merge: Bins.Each(~base,~Weights.native_add),~add: Lower.Added(~base,~Digits.add),~project: Upper.Cursor -> Merge.Key) ->
+  Scan.Advance(~Laws.digit_bins(~base),~Laws.digit_histogram(~base),~Weights.add,~project):
+  byte => before => column => depth => allowance => shapes => cap => border => limit => bins => fuel => target => scope => _ => digits => checked =>
+    advance_digit(~base,~merge,~add,~project,byte,before,column,depth,allowance,shapes,cap,border,bins,fuel,limit,target,scope,digits,checked)
+
+def Laws.codec_roof_grouped_scan_digits_normal(base,merge,add,project,source,options,depth,allowance,shapes,cap,border,fuel,limit,target,depth_ok,byte_bounds,prior,checked):
+  Scan.codec_roof_grouped_scan_checked(~Laws.digit_bins(~base),~Laws.digit_histogram(~base),~Weights.add,~project,
+    ~advance_digits(~base,~merge,~add,~project),source,options,depth,allowance,shapes,cap,border,limit,fuel,target,depth_ok,byte_bounds,prior,checked)
 
 def include(+base: Nat,amount: Digits.Number,+index: Nat,+rest: +List<Band.Upper>,
   ok: Normal.Normal(base,amount),known: Fold.Terms(base,rest)) ->

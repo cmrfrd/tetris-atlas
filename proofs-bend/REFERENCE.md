@@ -1277,8 +1277,9 @@ proof of probing and writing a slot for both hole support and normalized
 digits. The seed is normalized at every radix of at least two. Given the
 native addition closure laws, one actual scheduler emission preserves
 normalization for both an intermediate layer and a terminal histogram.
-Lifting this invariant through grouped scans and complete schedules is
-still open.
+The [grouped scan laws](Proofs/CodecRoofScanSupportLaws.bend) extend that
+invariant across the complete scan of one source layer. The same proof
+also carries the existing hole bound through that scan.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

@@ -4291,6 +4291,15 @@ cover the capped-history premise.
      retry passed in 254.34 CPU seconds, 238.54 wall seconds, and 4.30 GB
      peak RSS. All seven composed roof checks passed.
 
+212. Verify normalized digits through the native grouped layer scan.
+     The scan proof now accepts an invariant and a preservation proof
+     for one original byte. The digit instance reuses native emission
+     preservation through grouped choices, repeated source reads, and
+     fuel exits. The hole-bound theorem uses the same scan proof. All
+     three focused check entries and both negative controls passed.
+     The focused checks used 16.80 CPU seconds in total and peaked at
+     780 MB RSS.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

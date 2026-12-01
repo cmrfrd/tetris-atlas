@@ -2,10 +2,12 @@ import Base
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
+import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
 import ./CodecRoofBandFoldDigitsLaws.bend as Fold
 import ./CodecRoofBinDigitsLaws.bend as Bins
+import ./CodecRoofGroupsLaws.bend as Groups
 import ./CodecRoofLayerSupportLaws.bend as Layer
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
@@ -17,11 +19,14 @@ def digit_bins(~base: Nat,+limit: Nat,bins: +List<Weights.Bin>) -> Data:
 def digit_histogram(~base: Nat,+limit: Nat,histogram: Array<Digits.Number>) -> Data:
   Lower.Table(~base,histogram)
 
-def TargetNormal(~base: Nat,target: Merge.Target) -> Data:
-  Layer.TargetChecked(~digit_bins(~base),~digit_histogram(~base),0n,target)
+def LayerNormal(~base: Nat,+limit: Nat,layer: Merge.Layer) -> Data:
+  Layer.LayerChecked(~digit_bins(~base),limit,layer)
 
-def MeteredNormal(~base: Nat,result: Merge.Metered) -> Data:
-  Layer.MeteredChecked(~digit_bins(~base),~digit_histogram(~base),0n,result)
+def TargetNormal(~base: Nat,+limit: Nat,target: Merge.Target) -> Data:
+  Layer.TargetChecked(~digit_bins(~base),~digit_histogram(~base),limit,target)
+
+def MeteredNormal(~base: Nat,+limit: Nat,result: Merge.Metered) -> Data:
+  Layer.MeteredChecked(~digit_bins(~base),~digit_histogram(~base),limit,result)
 
 # Guarantees: the native scheduler seed contains normalized zero and one at any radix of at least two.
 # Why it matters: the initial occupied slot supplies the emission invariant without an arithmetic premise.
@@ -29,7 +34,7 @@ law codec_roof_seeded_digits_normal:
   for ~tail: Nat
   for +plan: Merge.Layout
   for +key: Merge.Key
-  TargetNormal(~2n+tail,Merge.More{Merge.seeded_layer(plan,key)})
+  TargetNormal(~2n+tail,0n,Merge.More{Merge.seeded_layer(plan,key)})
 
 # Guarantees: native emission preserves normalized coefficients in both the next layer and the terminal histogram, given normalized native addition.
 # Why it matters: the actual emission step handles shifts, rejected writes, and terminal acceptance through one invariant.
@@ -48,10 +53,35 @@ law codec_roof_emit_digits_normal:
   for +extra: Nat
   for +odd: Bool
   for +fuel: Nat
+  for +limit: Nat
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
-  for before: TargetNormal(~base,target)
+  for before: TargetNormal(~base,limit,target)
   for digits: Bins.Bins(base,bins)
-  MeteredNormal(~base,Merge.emit(~Weights.add,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,extra,odd,fuel))
+  MeteredNormal(~base,limit,Merge.emit(~Weights.add,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,extra,odd,fuel))
+
+# Guarantees: a native grouped layer scan preserves digit normalization under the native addition closure laws.
+# Why it matters: repeated slot reads, skipped groups, and fuel exits cannot bypass the emission invariant.
+law codec_roof_grouped_scan_digits_normal:
+  for ~base: Nat
+  for ~merge: Bins.Each(~base,~Weights.native_add)
+  for ~add: Lower.Added(~base,~Digits.add)
+  for ~project: Upper.Cursor -> Merge.Key
+  for source: Merge.Layer
+  for +options: +List<Upper.Byte>
+  for +depth: Nat
+  for +allowance: Nat
+  for +shapes: +List<Game.Shape>
+  for +cap: Nat
+  for +border: Frontier.Border
+  for +fuel: Nat
+  for +limit: Nat
+  for target: Merge.Target
+  for depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
+  for byte_bounds: Groups.BytesFit(7n,options)
+  for prior: LayerNormal(~base,limit,source)
+  for checked: TargetNormal(~base,Nat.add(limit,7n),target)
+  MeteredNormal(~base,Nat.add(limit,7n),Merge.scan_layer(~Weights.add,~project,Merge.layout_limited(depth,allowance),
+    options,shapes,cap,border,source,fuel,target))
 
 # Guarantees: depositing normalized sparse bins into a normalized histogram preserves the invariant under closed addition.
 # Why it matters: both parity buckets inherit the same property even when they share a physical address.
