@@ -3468,6 +3468,39 @@ cover the capped-history premise.
      connect to the production arithmetic and adaptive query.
 
 
+176. Reconstruct every emitted roof pair as a whole board.
+     The lower bucket sweep supplies an exact rectangular grid for
+     each raw layout, with both lower round trips checked. The
+     upper enumeration supplies a ten-column grid with eight rows
+     whose packed values equal all the original native columns.
+     The finite upper byte check covers every option code from 16
+     through 255 before applying symbolic prefix masks. The complete
+     prefix pair list transports the two witnesses through the budget
+     filter, the product, and the reserved label scan. The resulting
+     board projects to the original pair and the deterministic
+     reconstruction recovers every originally projected board.
+
+     A separate CPU-only scratch check used a 90 CPU second cap
+     (120 wall seconds) to compose the canonical geometry and exact
+     pair indicator in one invocation. It passed in 21.66 CPU
+     seconds with 831 MB peak RSS. The ordinary suite used the
+     20 CPU and 60 wall second limits per entry. The whole-board
+     reconstruction entry checked locally in 6.75 CPU seconds
+     with 525 MB peak RSS. The full and focused CPU runs together
+     passed all 219 configured entries and rejected both standard
+     negative controls. The optional independent kernel check was
+     skipped. Scratch mutations that erased lower cells or dropped
+     upper cells failed the round-trip proofs.
+     A native CPU fixture at a 198-bit prefix recovered the two
+     admitted boards from their original cells and rejected both
+     other completions. The fixture used 0.10 CPU seconds and
+     1.74 MB peak RSS.
+
+     Remaining work is to identify the exact acceptance gates on
+     the reconstructed grid, transport the counted pair population
+     to canonical board cardinality, and discharge production digit
+     arithmetic and adaptive-prefix correspondence.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

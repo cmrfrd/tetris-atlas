@@ -1063,6 +1063,20 @@ through the band bijection and relate it to every adaptive query.
 [complete pair membership](Proofs/CodecRoofPairMembershipLaws.bend),
 [native board projection](Proofs/CodecRoofFullPairsLaws.bend).
 
+Every materialized upper/lower pair in the ten-column prefix list
+reconstructs a rectangular board. The lower bucket proof recovers
+each ordered row at the width of its prefix mask. The upper proof
+recovers exactly ten eight-cell columns, including the native word
+values. The whole-board laws use the band split and join to prove
+both round trips on this domain. These laws cover the twelve-row
+lower band used by the 10×20 codec. To transport the count to the
+structural board language, the remaining proof must show that the
+reconstructed board's canonical prefix, row, and budget gates agree
+with the pair membership predicate.
+[Lower bucket carriers](Proofs/CodecRoofLowerCarrierLaws.bend),
+[upper layout carriers](Proofs/CodecRoofUpperCarrierLaws.bend),
+[whole-board reconstruction](Proofs/CodecRoofPairCarrierLaws.bend).
+
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
 prefix. `focus` takes a prefix in column-major, top-first order and
