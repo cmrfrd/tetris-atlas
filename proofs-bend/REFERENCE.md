@@ -869,9 +869,15 @@ directly, with 121 logical slots.
 [Lower support and seed](Proofs/CodecRoofLowerSupportLaws.bend),
 [seeded sweep](Proofs/CodecRoofLowerSweepLaws.bend).
 
-The arithmetic premises of the coefficient transfers remain explicit.
-The sweep's coefficients still need to be identified with physical row
-assignments, and the fully specialized prefix proof remains open.
+Each logical coefficient read from the native sweep equals the
+corresponding coefficient of a natural-number polynomial whose row
+factors have exact binomial weights.
+[Row populations](Proofs/CodecRoofPopulationLaws.bend),
+[native coefficient equality](Proofs/CodecRoofLowerPolynomialLaws.bend).
+The equality takes the digit arithmetic and address bounds as premises.
+The remaining counting step connects the polynomial to complete physical
+assignments of the fixed-prefix row masks and carries that count through
+the weighted lower lookup and upper-band traversal.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

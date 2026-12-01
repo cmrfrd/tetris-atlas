@@ -28,7 +28,7 @@ def remaining_fits(+index: Nat,+left: Nat,+capacity: Nat,
   A.le_left(1n+Nat.add(left,index),Nat.add(left,1n+index),capacity,
     Equal.sym(Nat,Nat.add(left,1n+index),1n+Nat.add(left,index),A.add_succ(left,index)),fits)
 
-def coefficient_read(~mass: Digits.Number -> Nat,+tree: View.Tree<Digits.Number>,+wanted: Nat,-table: Array<Digits.Number>,+expected: Nat,
+def coefficient_read(~mass: Digits.Number -> Nat,+tree: View.Tree<Digits.Number>,+wanted: Nat,-table: Array<Digits.Number>,-expected: Nat,
   same: {View.build(Digits.Number,tree) == table : Array<Digits.Number>},
   observed: {Scatter.read(~mass,U32.from_nat(wanted),table) == expected : Nat}) ->
   {mass(Layer.coefficient(tree,wanted)) == expected : Nat}:
@@ -44,7 +44,7 @@ def coefficient_read(~mass: Digits.Number -> Nat,+tree: View.Tree<Digits.Number>
       Equal.cong(Array<Digits.Number>,Nat,Scatter.read(~mass,at),copy,table,same),observed))
 
 def from_observed(~mass: Digits.Number -> Nat,+tree: View.Tree<Digits.Number>,+depth: Nat,+limit: Nat,+wanted: Nat,
-  -table: Array<Digits.Number>,+expected: Nat,
+  -table: Array<Digits.Number>,-expected: Nat,
   same: {View.build(Digits.Number,tree) == table : Array<Digits.Number>},
   measured: Scatter.Ready(~mass,depth,U32.from_nat(wanted),expected,table),
   supported: Address.SupportAt(limit,wanted,expected)) ->
@@ -122,31 +122,51 @@ def observed_depth(~mass: Digits.Number -> Nat,+depth: Nat,+at: U32,-expected: N
   (shape,_) = proof
   shape
 
-def advance(~mass: Digits.Number -> Nat,~sum: Scatter.Additive(~mass,~Digits.add),~scale: Scatter.Scaled(~mass,~Digits.scale_weight),
-  +rows: Nat,+width: Nat,+slots: Nat,+limit: Nat,+columns: +List<Count.Fixed>,+source: View.Tree<Digits.Number>,
+def row_supported(~mass: Digits.Number -> Nat,~sum: Scatter.Additive(~mass,~Digits.add),~scale: Scatter.Scaled(~mass,~Digits.scale_weight),
+  +width: Nat,+slots: Nat,+limit: Nat,+row: Count.Row,+source: View.Tree<Digits.Number>,
   +scope: {Nat.is_le(Packed.slot_depth(slots),31n) == True{} : Bool},
   +slots_fit: {Nat.is_le(slots,Bits.word_range(Packed.slot_depth(slots))) == True{} : Bool},
   +row_room: {Nat.is_le(Nat.add(limit,width),Bits.word_range(Packed.slot_depth(slots))) == True{} : Bool},
   +zero: {mass(Digits.NumberZero{}) == 0n : Nat},+supported: Address.SourceSupport(~mass,limit,slots,0n,source),
-  saved: View.Snapshot(Digits.Number,Support.row_table(Packed.slot_depth(slots),slots,width,Count.row_at(columns,rows),View.build(Digits.Number,source))),
+  saved: View.Snapshot(Digits.Number,Support.row_table(Packed.slot_depth(slots),slots,width,row,View.build(Digits.Number,source)))) ->
+  Laws.Supported(~mass,slots,Nat.add(limit,width),Support.row_table(Packed.slot_depth(slots),slots,width,row,View.build(Digits.Number,source))):
+  (+tree,+same) = saved
+  +depth = Packed.slot_depth(slots)
+  +initial = Nat.add(slots,0n)
+  +fit = A.le_left(slots,initial,Bits.word_range(depth),Equal.sym(Nat,initial,slots,A.add_zero(slots)),slots_fit)
+  -table = Support.row_table(depth,slots,width,row,View.build(Digits.Number,source))
+  +shape = observed_depth(~mass,depth,0,Address.layer_count(~mass,0n,slots,0n,source,Count.factor(width,row)),table,
+    Support.codec_roof_lower_fresh_row_exact(~mass,~sum,~scale,depth,limit,slots,source,width,row,0n,scope,
+      A.lt_succ_le(0n,Bits.word_range(depth),ArrayProof.positive_width(depth)),row_room,zero,supported))
+  (tree,(same,(shape,next_support(~mass,~sum,~scale,depth,slots,limit,width,row,source,slots,0n,tree,scope,fit,row_room,zero,supported,same))))
+
+def advance(~mass: Digits.Number -> Nat,
+  +rows: Nat,+width: Nat,+slots: Nat,+limit: Nat,+columns: +List<Count.Fixed>,+source: View.Tree<Digits.Number>,
+  ready: Laws.Supported(~mass,slots,Nat.add(limit,width),
+    Support.row_table(Packed.slot_depth(slots),slots,width,Count.row_at(columns,rows),View.build(Digits.Number,source))),
   resume: @+tree: View.Tree<Digits.Number> -> ArrayModel.AtDepth(Digits.Number,Packed.slot_depth(slots),View.build(Digits.Number,tree)) ->
     Address.SourceSupport(~mass,Nat.add(limit,width),slots,0n,tree) ->
     Laws.Supported(~mass,slots,Nat.add(Nat.add(limit,width),Nat.mul(rows,width)),Count.sweep(rows,width,slots,columns,View.build(Digits.Number,tree)))) ->
   Laws.Supported(~mass,slots,Nat.add(Nat.add(limit,width),Nat.mul(rows,width)),
     Count.sweep(1n+rows,width,slots,columns,View.build(Digits.Number,source))):
-  (+tree,+same) = saved
+  (+tree,(+same,(shape,supported))) = ready
   +depth = Packed.slot_depth(slots)
-  +row = Count.row_at(columns,rows)
   +budget = Nat.add(Nat.add(limit,width),Nat.mul(rows,width))
-  +initial = Nat.add(slots,0n)
-  +fit = A.le_left(slots,initial,Bits.word_range(depth),Equal.sym(Nat,initial,slots,A.add_zero(slots)),slots_fit)
+  -table = Support.row_table(depth,slots,width,Count.row_at(columns,rows),View.build(Digits.Number,source))
   %same : Laws.Supported(~mass,slots,budget,Count.sweep(rows,width,slots,columns,_))
-  -table = Support.row_table(depth,slots,width,row,View.build(Digits.Number,source))
-  +now = observed_depth(~mass,depth,0,Address.layer_count(~mass,0n,slots,0n,source,Count.factor(width,row)),table,
-    Support.codec_roof_lower_fresh_row_exact(~mass,~sum,~scale,depth,limit,slots,source,width,row,0n,scope,
-      A.lt_succ_le(0n,Bits.word_range(depth),ArrayProof.positive_width(depth)),row_room,zero,supported))
-  resume(tree,ArrayProof.transport_depth(Digits.Number,depth,View.build(Digits.Number,tree),table,same,now),
-    next_support(~mass,~sum,~scale,depth,slots,limit,width,row,source,slots,0n,tree,scope,fit,row_room,zero,supported,same))
+  resume(tree,ArrayProof.transport_depth(Digits.Number,depth,View.build(Digits.Number,tree),table,same,shape),supported)
+
+def row_budgets(+limit: Nat,+width: Nat,+rows: Nat,+capacity: Nat,
+  room: {Nat.is_le(Nat.add(limit,Nat.mul(1n+rows,width)),capacity) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(limit,width),capacity) == True{} : Bool} &
+    {Nat.is_le(Nat.add(Nat.add(limit,width),Nat.mul(rows,width)),capacity) == True{} : Bool}:
+  +tail = Nat.mul(rows,width)
+  +next = Nat.add(limit,width)
+  +left = Nat.add(next,tail)
+  +right = Nat.add(limit,Nat.add(width,tail))
+  +remaining = A.le_left(right,left,capacity,Equal.sym(Nat,left,right,A.add_assoc(limit,width,tail)),room)
+  (A.le_trans(next,left,capacity,
+    A.le_left(Nat.add(next,0n),next,left,A.add_zero(next),A.add_left(next,0n,tail,A.zero_le(tail))),remaining),remaining)
 
 def Laws.codec_roof_lower_sweep_support(mass,sum,scale,rows,width,slots,limit,columns,source,scope,slots_fit,room,zero,shape,supported):
   match rows:
@@ -166,8 +186,9 @@ def Laws.codec_roof_lower_sweep_support(mass,sum,scale,rows,width,slots,limit,co
       +row_room = A.le_trans(next,left,capacity,
         A.le_left(Nat.add(next,0n),next,left,A.add_zero(next),A.add_left(next,0n,tail,A.zero_le(tail))),remaining)
       %same : Laws.Supported(~mass,slots,_,Count.sweep(1n+k,width,slots,columns,View.build(Digits.Number,source)))
-      advance(~mass,~sum,~scale,k,width,slots,limit,columns,source,scope,slots_fit,row_room,zero,supported,
-        View.snapshot(Digits.Number,Support.row_table(depth,slots,width,Count.row_at(columns,k),View.build(Digits.Number,source))),
+      advance(~mass,k,width,slots,limit,columns,source,
+        row_supported(~mass,~sum,~scale,width,slots,limit,Count.row_at(columns,k),source,scope,slots_fit,row_room,zero,supported,
+          View.snapshot(Digits.Number,Support.row_table(depth,slots,width,Count.row_at(columns,k),View.build(Digits.Number,source)))),
         tree => depth_ok => ready => Laws.codec_roof_lower_sweep_support(~mass,~sum,~scale,k,width,slots,next,columns,tree,scope,slots_fit,remaining,zero,depth_ok,ready))
 
 def seeded(~mass: Digits.Number -> Nat,~sum: Scatter.Additive(~mass,~Digits.add),~scale: Scatter.Scaled(~mass,~Digits.scale_weight),

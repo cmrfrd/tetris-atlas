@@ -2902,6 +2902,23 @@ cover the capped-history premise.
      verification was skipped.
 
 
+152. Identify every native lower coefficient with the row polynomial.
+     The natural-number model starts with the empty band and multiplies
+     by each row factor. Its binomial factors agree with the native
+     factors, and the equality applies to every logical coefficient read.
+     The proof keeps the digit arithmetic and address bounds explicit.
+     Assembling the physical prefix row masks and transporting the count
+     through the weighted lookup and upper traversal remain open.
+
+     Moving the binomial proof out of the geometry entry brought one
+     timed combined check from 9.65 to 3.03 CPU seconds, with 378 MB
+     peak RSS on the final check. The runtime codec source was unchanged.
+     All five affected entries, the proof index and both negative
+     controls passed. Shifting the model coefficients by one slot was
+     rejected at the row agreement proof. The other 174 entries retain
+     their import closures. Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
