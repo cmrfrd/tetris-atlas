@@ -8,6 +8,7 @@ import ../Tetris/CodecRoofWeights.bend as Weights
 import ./CodecDigitsLaws.bend as DigitsValue
 import ./CodecRoofBandFoldDigitsLaws.bend as Normal
 import ./CodecRoofCorrectionLaws.bend as Correction
+import ./CodecRoofMissingOptionsLaws.bend as Dispatch
 import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
@@ -100,3 +101,21 @@ law codec_roof_native_corrected_canonical:
     Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
     Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),
       Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel))
+
+def CorrectionRoute(+prefix: +List<Bool>,+cap: Nat,+fuel: Nat) -> Data:
+  Either<&2,&2,{Dispatch.medium(prefix) == False{} : Bool},
+    Sigma<&2,&2,{Dispatch.medium(prefix) == True{} : Bool},_ => {Dispatch.merged(prefix,cap,fuel) == Upper.Deferred{} : Upper.Receipt}>>
+
+# Guarantees: either public correction route returns the canonical weighted mixed-row count whenever the receipt is exact.
+# Why it matters: the large option path and merge fallback both inherit the complete native correction proof.
+law codec_roof_native_adaptive_correction_canonical:
+  for ~prefix: +List<Bool>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for ready: {Dispatch.allowed(prefix) == True{} : Bool}
+  for big: {Dispatch.small(prefix,fuel) == False{} : Bool}
+  for route: CorrectionRoute(prefix,cap,fuel)
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
+    Bound.exact(Dispatch.key(cap),prefix,fuel))

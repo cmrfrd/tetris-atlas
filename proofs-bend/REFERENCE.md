@@ -1267,8 +1267,9 @@ seven-row correction carries the canonical count of its weighted mixed-row
 model. Run `make verify-roof-relaxed-leaf` for the composed law.
 The [public dispatch laws](Proofs/CodecRoofMissingOptionsLaws.bend) identify
 both calls to the fixed correction, for large upper option products and for
-an intermediate merge that returns Deferred. They preserve the original
-prefix, hole cap and fuel. The [corrected terminal laws](Proofs/CodecRoofCorrectionRowsLaws.bend)
+an intermediate merge that returns Deferred. The [public correction law](Proofs/CodecRoofRelaxedLeafLaws.bend)
+uses those receipt equalities to give the canonical weighted count at
+the public entry point on either route. The [corrected terminal laws](Proofs/CodecRoofCorrectionRowsLaws.bend)
 identify the canonical mixed-row check on a packed grid. Separated ceiling
 runs supply the eighth mixed row, and each over-cap word contributes zero
 lower layouts. The resulting terminal weight is identical in the corrected

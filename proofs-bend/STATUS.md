@@ -4505,6 +4505,15 @@ cover the capped-history premise.
      preceding sweep and have no dependency on the new module.
      Independent kernel verification was skipped.
 
+223. Compose the public dispatch with the proved native correction.
+     For a supported full-height prefix, a large option product or a
+     deferred intermediate merge now gives the checked weighted
+     mixed-row count whenever the public counter returns Exact.
+     The integrated composed gate passed in 264.32 CPU seconds,
+     248.13 wall seconds and 4.11 GB peak RSS. The proof index and both
+     negative controls passed. The correction modules are exercised
+     by this gate. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

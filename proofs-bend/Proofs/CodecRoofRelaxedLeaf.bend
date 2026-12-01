@@ -15,6 +15,8 @@ import ./CodecRoofBandFoldDigitsLaws.bend as Normal
 import ./CodecRoofBandDigitsLaws.bend as Native
 import ./CodecRoofHistogramDigits.bend as HistogramProof
 import ./CodecRoofHistogramDigitsLaws.bend as Histogram
+import ./CodecRoofMissingOptions.bend as DispatchProof
+import ./CodecRoofMissingOptionsLaws.bend as Dispatch
 import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 import ./CodecRoofCorrectionLaws.bend as Correction
 import ./CodecRoofRelaxedCeiling.bend as CeilingProof
@@ -294,3 +296,33 @@ def Laws.codec_roof_native_corrected_canonical(prefix,cap,fuel):
         ~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel,~depth_bound(fixed_rows),
         Receipt.allows(prefix,ones,zeros),{==},count,measured,
         leaf_normal(~prefix,~ones,~zeros,~cap,~fuel,~fixed_rows))))
+
+def transport_sound(+base: Nat,+count: Nat,-observed: Upper.Receipt,-corrected: Upper.Receipt,
+  same: {observed == corrected : Upper.Receipt},known: Correction.Sound(base,count,corrected)) ->
+  Correction.Sound(base,count,observed):
+  %Equal.sym(Upper.Receipt,observed,corrected,same) : Correction.Sound(base,count,_)
+  known
+
+def selected(+prefix: +List<Bool>,+cap: Nat,+fuel: Nat,
+  inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool},ready: {Dispatch.allowed(prefix) == True{} : Bool},
+  big: {Dispatch.small(prefix,fuel) == False{} : Bool},route: Laws.CorrectionRoute(prefix,cap,fuel)) ->
+  {Bound.exact(Dispatch.key(cap),prefix,fuel) == Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),Dispatch.key(cap),Upper.masks(10n,prefix),cap,fuel) : Upper.Receipt}:
+  match route:
+    case Inl{large}: Dispatch.codec_roof_adaptive_large_correction(prefix,cap,fuel,inside,ready,big,large)
+    case Inr{pair}:
+      (middle,deferred) = pair
+      Dispatch.codec_roof_adaptive_deferred_correction(prefix,cap,fuel,inside,ready,big,middle,deferred)
+
+def Laws.codec_roof_native_adaptive_correction_canonical(prefix,cap,fuel,inside,ready,big,route):
+  +fixed = Upper.masks(10n,prefix)
+  +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  +quota = Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota())
+  +context : Bound.RowQuery = Bound.RowQuery{Relaxed.full_height(cap),fixed,cap,fuel}
+  +count = Row.model(~Bound.RowQuery,~Relaxed.population,context,7n,0,0)
+  +source = Bound.exact(Dispatch.key(cap),prefix,fuel)
+  +configured = Bound.corrected_fixed(quota,Dispatch.key(cap),fixed,cap,fuel)
+  +modelled = Bound.corrected_fixed(quota,Relaxed.full_height(cap),fixed,cap,fuel)
+  transport_sound(base,count,source,modelled,Equal.trans(Upper.Receipt,source,configured,modelled,
+    selected(prefix,cap,fuel,inside,ready,big,route),
+    Equal.cong(Catalog.Key,Upper.Receipt,key => Bound.corrected_fixed(quota,key,fixed,cap,fuel),Dispatch.key(cap),Relaxed.full_height(cap),{==})),
+    Laws.codec_roof_native_corrected_canonical(~prefix,~cap,~fuel))
