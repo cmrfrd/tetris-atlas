@@ -1086,11 +1086,27 @@ the lower prefix and all lower rows pass. Its slot capacity covers
 every possible occupied total. When the upper masks fit, the same
 test uses the full canonical prefix. The upper trace's hole and
 occupied-cell totals agree with the catalog's totals on those
-columns. The full membership equivalence still needs the upper
-availability and row gates and the combination of both bands'
-totals with the catalog budget.
+columns. On a board whose columns reach the split, the joined
+upper label and lower population enforce the exact catalog hole
+cap and parity.
 [Lower band and full-prefix tests](Proofs/CodecRoofPhysicalLowerLaws.bend),
-[upper catalog totals](Proofs/CodecRoofUpperCatalogLaws.bend).
+[upper catalog totals](Proofs/CodecRoofUpperCatalogLaws.bend),
+[whole-board budget](Proofs/CodecRoofCatalogBudgetLaws.bend).
+
+A successful upper trace requires every upper column to lie in
+the byte range 16 through 255 and to satisfy the upper prefix
+masks. On a playable board this byte range is equivalent to every
+column reaching at least height seventeen. The guarded trace
+applies the canonical roof exclusion on that domain and returns
+false outside it. A physical codec grid produces a playable game
+board with the exact same columns, and canonical exclusion implies
+the occupied ceiling needed by the catalog row law. These results
+supply the premises for combining the separate band and geometry
+tests into one occurrence law.
+[Trace admission](Proofs/CodecRoofTraceAdmissionLaws.bend),
+[guarded geometry](Proofs/CodecRoofTraceGuardedLaws.bend),
+[playable board projection](Proofs/CodecRoofPlayableGridLaws.bend),
+[occupied ceiling](Proofs/CodecRoofOccupiedCeilingLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

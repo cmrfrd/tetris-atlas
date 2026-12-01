@@ -3541,6 +3541,49 @@ cover the capped-history premise.
      canonical catalog and roof membership tests. The production digit
      arithmetic and adaptive-prefix guarantees remain open.
 
+178. Close the upper admission and catalog budget laws.
+     Successful selection and replay require that each upper byte
+     came from its actual prefix options. Each selected byte lies
+     in 16 through 255 and satisfies both compiled masks. The lower
+     byte bound implies height seventeen in the original column.
+     Together with the earlier forward bound this makes the
+     height requirement exact on playable boards. The guarded
+     geometry law applies the canonical roof decision with
+     compatible upper masks and returns false outside that domain.
+
+     The upper parity label and the canonical lower population
+     enforce precisely the full catalog hole and parity budget when
+     all columns reach the band cut. The 10-by-20 grid produces the
+     exact playable game board in column order. A canonical roof
+     exclusion implies the occupied top row needed by the catalog
+     row law.
+
+     The first combined geometry proof was close to the routine CPU
+     cap, and the older bin entry timed out when it also imported the
+     new proofs. Abstracting the Boolean split and isolating the new
+     admission and guarded geometry laws kept the final checks within
+     the 20 CPU second limit. The final guarded check used 17.42 CPU
+     seconds with 633 MB peak RSS. The budget check used 12.30 CPU
+     seconds with 887 MB peak RSS.
+
+     The native CPU fixture matched the canonical roof on a compatible
+     board, rejected an upper prefix conflict and columns at heights
+     16 and 21, and admitted the height-17 boundary. It rejected a
+     nine-column layout. The game projection recovered the exact
+     native columns and was playable. Both budget implementations
+     agreed on the admitted, excessive-hole and odd-cell cases.
+     Mutations that admitted incompatible options or ignored upper
+     parity failed the proof checks. The full and focused CPU runs
+     passed all 230 configured entries and rejected both standard
+     negative controls. The optional independent kernel check was
+     skipped.
+
+     The remaining occurrence proof must combine the canonical band
+     checks and show that the native upper-label guards are redundant
+     when the canonical roof and budget gates pass. Production digit
+     arithmetic and every adaptive prefix query still need a single
+     verified receipt contract.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
