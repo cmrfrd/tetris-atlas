@@ -5229,6 +5229,19 @@ cover the capped-history premise.
      CPU seconds. A scratch mutation testing the next residue instead
      failed the per-occurrence proof.
 
+275. Retain the selected full-width word at every step in the physical
+     reference sweep. Erasing the recorded words gives the exact
+     previous population in order, and the residue tally agrees.
+     Every seeded trace has the expected number of rows and replays
+     top-down to the saved state using the scheduled row constraints.
+     The focused check and both negative controls passed in 16.47 user
+     CPU seconds. The scalar and wide native row-sweep targets passed.
+     The checker rejected both a trace that recorded a filled
+     distinguished cell as empty and a replay that consulted the
+     empty-cell gate for a filled cell. The frozen suites at
+     `4330e787` and `b429d78f` each passed all 281 checks and both
+     negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2214,8 +2214,16 @@ the executable count gives this tally of concrete row occurrences.
 The [residue acceptance law](Proofs/CodecRowSweepAcceptanceLaws.bend)
 identifies the final tally with a direct test of each occurrence's recorded
 residue. The residue lane visits the interval of legal ordinals once, and
-each occurrence contributes one exactly when its residue matches. The
-exponential enumeration serves as a proof reference for the rolling table.
+each occurrence contributes one exactly when its residue matches.
+The [row trace laws](Proofs/CodecRowSweepTraceLaws.bend) carry the full row
+word, including the distinguished cell, at every accepted step. Erasing these
+words preserves the exact original occurrence list and therefore its
+residue tally. The [replay laws](Proofs/CodecRowSweepReplayLaws.bend)
+establish the number of rows in every trace and recover its final physical
+state by replaying the recorded words from the empty seed. Traces store the
+rows from bottom to top and replay processes the tail before the last row.
+This exponential enumeration serves as a proof reference for the rolling
+table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
