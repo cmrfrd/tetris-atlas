@@ -78,12 +78,21 @@ def product_at(+lower: Nat, +upper: Nat, left: Digits.Number, +right: Digits.Num
 def product(left: Digits.Number, right: Digits.Number) -> Digits.Number:
   product_at(Digits.lower_quota(), Digits.upper_quota(), left, right)
 
-def combine_term(left: Cache & Digits.Number, upper: Digits.Number, more: Cache -> Digits.Number -> (Cache & Digits.Number)) -> Cache & Digits.Number:
-  (cache, weight) = left
-  more(cache, product(upper, weight))
+def accumulate(prior: Digits.Number, upper: Digits.Number, lower: Digits.Number) -> Digits.Number:
+  Digits.add(prior, product(upper, lower))
 
-def sum(upper: +List<Upper>, cache: Cache, total: Digits.Number) -> Cache & Digits.Number:
+def combine_term(~step: Digits.Number -> Digits.Number -> Digits.Number -> Digits.Number,
+  left: Cache & Digits.Number, upper: Digits.Number, prior: Digits.Number,
+  more: Cache -> Digits.Number -> (Cache & Digits.Number)) -> Cache & Digits.Number:
+  (cache, lower) = left
+  more(cache, step(prior, upper, lower))
+
+def sum_with(~step: Digits.Number -> Digits.Number -> Digits.Number -> Digits.Number,
+  upper: +List<Upper>, cache: Cache, total: Digits.Number) -> Cache & Digits.Number:
   match upper:
     case Nil{}: (cache, total)
     case Con{Upper{holes, cells, ways}, rest}:
-      combine_term(weight(cache, holes, cells), ways, next => count => sum(rest, next, Digits.add(total, count)))
+      combine_term(~step, weight(cache, holes, cells), ways, total, next => count => sum_with(~step, rest, next, count))
+
+def sum(upper: +List<Upper>, cache: Cache, total: Digits.Number) -> Cache & Digits.Number:
+  sum_with(~accumulate, upper, cache, total)

@@ -2663,6 +2663,41 @@ cover the capped-history premise.
      other 157 entries kept their import closures. Independent
      kernel verification was skipped.
 
+
+144. Carry equal upper spectra through the native lower-band sum.
+     The native weight lookup preserves the coefficient cache and
+     equals the eligible lower-cell total under its digit deposit
+     premise. The production summation now selects a single
+     multiply-accumulate callback for one shared fold. A checked
+     specialization proves the dot-product identity for the actual
+     entry point under the deposit and accumulator premises.
+     Equal valued coefficients at each paired label yield equal
+     results through that entry point, including omitted zeros.
+
+     The explicit factored digit operation still checks. Using the
+     fixed radix directly in the native terminal callback, exposing
+     its successor, and delaying its construction until after the
+     digit cases each still triggered stack overflow in the broader
+     checks. These trials were isolated. The proof of the default
+     wrappers and the reference histogram's natural-to-digit
+     readout remain open.
+
+     A/B/B/A native replays gave byte-identical output for the
+     brute-force lower cases and the merged-prefix fixtures. The
+     lower fixture took 0.31–0.32 CPU seconds before and 0.31–0.33
+     after, with 2.79 MB peak RSS in all four runs. The merge
+     fixture took 0.20–0.21 CPU seconds on each side, with about
+     19.1 MB peak RSS. The paired CPU ranges overlap for both
+     fixtures. The receipt directory is recorded in
+     `../artifacts/codec/roof-prefix/lower-band-replay-dir.txt`.
+
+
+     All 76 affected entries, the proof index and both standard
+     negative controls passed. The checker rejected a mutated dot
+     product that read the next occupied-cell residue. The other
+     91 entries kept their import closures. Independent kernel
+     verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

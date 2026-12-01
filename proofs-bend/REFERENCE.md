@@ -800,9 +800,20 @@ with the separately checked selector equality.
 [native spectrum law](Proofs/CodecRoofNativeKeyLaws.bend),
 [reference count transport](Proofs/CodecRoofNativeReferenceLaws.bend).
 
-A single checked entry joining those results is still open within the
-checker limit, along with the native digit-wrapper arithmetic and
-the combination with lower-band weights.
+The lower lookup preserves the coefficient cache and sums the cells
+that satisfy the upper label's hole and residue constraints. The
+production fold then computes a dot product of the upper counts and
+those lower weights under its exact arithmetic premises. Matching
+values at each paired upper histogram label give equal lower totals,
+including when the readout omits zero coefficients.
+[Lower weight and sum laws](Proofs/CodecRoofBandSumLaws.bend),
+[paired spectrum aggregation](Proofs/CodecRoofBandPairsLaws.bend).
+
+A single checked entry joining the native and reference counts remains
+open within the checker limit. The native digit-wrapper equations,
+reference conversion to weighted terms, and the correspondence of the
+prepared lower coefficients with the board language still need to be
+discharged for a complete prefix count.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
