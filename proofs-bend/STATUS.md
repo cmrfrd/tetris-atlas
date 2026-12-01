@@ -4477,6 +4477,19 @@ cover the capped-history premise.
      the canonical board population and its structural capacity
      bound remain open.
 
+221. Check both public adaptive routes into fixed row correction.
+     The large-product route passes the original prefix, cap and fuel
+     directly to the correction. The intermediate route gives the
+     same correction receipt when the merge returns Deferred. Both
+     proofs use the actual prefix and option guards. The existing
+     zero and direct-count paths keep their contracts.
+
+     All 255 routine entries, both negative controls, and all seven
+     composed checks passed on CPU. The focused dispatch check took
+     9.58 CPU seconds and 662 MB peak RSS. Independent kernel
+     verification was skipped. The remaining count bridge identifies
+     the corrected weighted model with canonical excluded boards.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

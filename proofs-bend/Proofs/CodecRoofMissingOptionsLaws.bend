@@ -3,6 +3,8 @@ import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofBandCount.bend as Band
+import ../Tetris/CodecRoofMerge.bend as Merge
 import ./CodecRoofGridPopulationLaws.bend as Population
 import ./CodecRoofLayoutWeightLaws.bend as Layouts
 import ./CodecRoofUpperWordsLaws.bend as Words
@@ -52,3 +54,41 @@ law codec_roof_missing_option_receipt:
   for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
   for absent: {allowed(prefix) == False{} : Bool}
   {Bound.exact(Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},prefix,fuel) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}
+
+def key(cap: Nat) -> Catalog.Key:
+  Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap}
+
+def small(+prefix: +List<Bool>,+fuel: Nat) -> Bool:
+  Upper.within(Upper.columns(Upper.masks(10n,prefix)),Nat.min(fuel,1024n))
+
+def medium(+prefix: +List<Bool>) -> Bool:
+  Upper.within(Upper.columns(Upper.masks(10n,prefix)),65536n)
+
+def merged(+prefix: +List<Bool>,+cap: Nat,+fuel: Nat) -> Upper.Receipt:
+  +fixed = Upper.masks(10n,prefix)
+  Bound.result(Merge.query(~Merge.key,Band.build(key(cap),12n,fixed),Upper.columns(fixed),Merge.layout(10n),cap,fuel))
+
+# Guarantees: large public prefix queries run the exact fixed row correction.
+# Why it matters: the correction certificate applies to the public count on its large-product route.
+law codec_roof_adaptive_large_correction:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for ready: {allowed(prefix) == True{} : Bool}
+  for big: {small(prefix,fuel) == False{} : Bool}
+  for large: {medium(prefix) == False{} : Bool}
+  {Bound.exact(key(cap),prefix,fuel) == Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),key(cap),Upper.masks(10n,prefix),cap,fuel) : Upper.Receipt}
+
+# Guarantees: when the intermediate public merge defers, the same fixed row correction supplies the result.
+# Why it matters: a cutoff in the intermediate scan routes to correction with the original prefix, cap and fuel.
+law codec_roof_adaptive_deferred_correction:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for ready: {allowed(prefix) == True{} : Bool}
+  for big: {small(prefix,fuel) == False{} : Bool}
+  for middle: {medium(prefix) == True{} : Bool}
+  for deferred: {merged(prefix,cap,fuel) == Upper.Deferred{} : Upper.Receipt}
+  {Bound.exact(key(cap),prefix,fuel) == Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),key(cap),Upper.masks(10n,prefix),cap,fuel) : Upper.Receipt}

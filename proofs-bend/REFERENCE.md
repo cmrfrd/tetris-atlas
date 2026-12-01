@@ -1265,9 +1265,11 @@ composes those normalization proofs with checked native value equations
 and the checked row partition. Every exact result from the full-height
 seven-row correction carries the canonical count of its weighted mixed-row
 model. Run `make verify-roof-relaxed-leaf` for the composed law.
-Connecting the corrected model to the canonical board population, comparing
-it to structural capacity, and transporting the count through the public
-adaptive dispatcher remain open.
+The [public dispatch laws](Proofs/CodecRoofMissingOptionsLaws.bend) identify
+both calls to the fixed correction, for large upper option products and for
+an intermediate merge that returns Deferred. They preserve the original
+prefix, hole cap and fuel. Connecting the corrected model to the canonical
+board population and comparing it to structural capacity remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

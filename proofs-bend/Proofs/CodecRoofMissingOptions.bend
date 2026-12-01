@@ -3,6 +3,8 @@ import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofBandCount.bend as Band
+import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
@@ -131,3 +133,78 @@ def Laws.codec_roof_missing_option_receipt(prefix,cap,fuel,inside,absent):
     Laws.codec_roof_adaptive_dispatch(prefix,cap,fuel,inside),
     Equal.cong(Bool,Upper.Receipt,ready => Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),ready,small,medium,key,fixed,choices,cap,fuel),
       Laws.allowed(prefix),False{},absent))
+
+def correction_route(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) ->
+  {Bound.query_exact(lower,upper,True{},False{},False{},key,fixed,options,cap,fuel) ==
+    Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel) : Upper.Receipt}:
+  {==}
+
+def deferred_result(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) -> Upper.Receipt:
+  Bound.result(Merge.query(~Merge.key,Band.build(key,12n,fixed),options,Merge.layout(10n),cap,fuel))
+
+def fallback_route(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat) ->
+  {Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel) ==
+    Bound.fallback(deferred_result(key,fixed,options,cap,fuel),
+      _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)) : Upper.Receipt}:
+  {==}
+
+def fall_through(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat,
+  failed: {deferred_result(key,fixed,options,cap,fuel) == Upper.Deferred{} : Upper.Receipt}) ->
+  {Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel) ==
+    Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel) : Upper.Receipt}:
+  -next : Unit -> Upper.Receipt = _ => Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.query_exact(lower,upper,True{},False{},True{},key,fixed,options,cap,fuel),
+    Bound.fallback(deferred_result(key,fixed,options,cap,fuel),next),
+    Bound.corrected_fixed(Bound.correction_quota(upper,lower),key,fixed,cap,fuel),
+    fallback_route(lower,upper,key,fixed,options,cap,fuel),
+    Equal.cong(Upper.Receipt,Upper.Receipt,first => Bound.fallback(first,next),deferred_result(key,fixed,options,cap,fuel),Upper.Deferred{},failed))
+
+def flags(+lower: Nat,+upper: Nat,+key: Catalog.Key,+fixed: +List<Count.Fixed>,+options: +List<+List<Upper.Byte>>,+cap: Nat,+fuel: Nat,
+  +legal: Bool,+small: Bool,+medium: Bool,+middle: Bool,ready: {legal == True{} : Bool},big: {small == False{} : Bool},route: {medium == middle : Bool}) ->
+  {Bound.query_exact(lower,upper,legal,small,medium,key,fixed,options,cap,fuel) ==
+    Bound.query_exact(lower,upper,True{},False{},middle,key,fixed,options,cap,fuel) : Upper.Receipt}:
+  %Equal.sym(Bool,legal,True{},ready) :
+    {Bound.query_exact(lower,upper,_,small,medium,key,fixed,options,cap,fuel) ==
+      Bound.query_exact(lower,upper,True{},False{},middle,key,fixed,options,cap,fuel) : Upper.Receipt}
+  %Equal.sym(Bool,small,False{},big) :
+    {Bound.query_exact(lower,upper,True{},_,medium,key,fixed,options,cap,fuel) ==
+      Bound.query_exact(lower,upper,True{},False{},middle,key,fixed,options,cap,fuel) : Upper.Receipt}
+  %Equal.sym(Bool,medium,middle,route) :
+    {Bound.query_exact(lower,upper,True{},False{},_,key,fixed,options,cap,fuel) ==
+      Bound.query_exact(lower,upper,True{},False{},middle,key,fixed,options,cap,fuel) : Upper.Receipt}
+  {==}
+
+def selected_public(+prefix: +List<Bool>,+cap: Nat,+fuel: Nat,+middle: Bool,
+  inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool},
+  ready: {Laws.allowed(prefix) == True{} : Bool},big: {Laws.small(prefix,fuel) == False{} : Bool},
+  route: {Laws.medium(prefix) == middle : Bool}) ->
+  {Bound.exact(Laws.key(cap),prefix,fuel) == Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),True{},False{},middle,Laws.key(cap),Upper.masks(10n,prefix),Upper.columns(Upper.masks(10n,prefix)),cap,fuel) : Upper.Receipt}:
+  +fixed = Upper.masks(10n,prefix)
+  +columns = Upper.columns(fixed)
+  +lower = Digits.lower_quota()
+  +upper = Digits.upper_quota()
+  +start = Bound.query_exact(lower,upper,Laws.allowed(prefix),Laws.small(prefix,fuel),Laws.medium(prefix),Laws.key(cap),fixed,columns,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.exact(Laws.key(cap),prefix,fuel),start,Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),True{},False{},middle,Laws.key(cap),Upper.masks(10n,prefix),Upper.columns(Upper.masks(10n,prefix)),cap,fuel),Laws.codec_roof_adaptive_dispatch(prefix,cap,fuel,inside),
+    flags(lower,upper,Laws.key(cap),fixed,columns,cap,fuel,Laws.allowed(prefix),Laws.small(prefix,fuel),Laws.medium(prefix),middle,ready,big,route))
+
+def Laws.codec_roof_adaptive_large_correction(prefix,cap,fuel,inside,ready,big,large):
+  +fixed = Upper.masks(10n,prefix)
+  +columns = Upper.columns(fixed)
+  +lower = Digits.lower_quota()
+  +upper = Digits.upper_quota()
+  +chosen = Bound.query_exact(lower,upper,True{},False{},False{},Laws.key(cap),fixed,columns,cap,fuel)
+  +answer = Bound.corrected_fixed(Bound.correction_quota(upper,lower),Laws.key(cap),fixed,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.exact(Laws.key(cap),prefix,fuel),chosen,answer,
+    selected_public(prefix,cap,fuel,False{},inside,ready,big,large),
+    correction_route(Digits.lower_quota(),Digits.upper_quota(),Laws.key(cap),fixed,Upper.columns(fixed),cap,fuel))
+
+def Laws.codec_roof_adaptive_deferred_correction(prefix,cap,fuel,inside,ready,big,middle,deferred):
+  +fixed = Upper.masks(10n,prefix)
+  +columns = Upper.columns(fixed)
+  +lower = Digits.lower_quota()
+  +upper = Digits.upper_quota()
+  +chosen = Bound.query_exact(lower,upper,True{},False{},True{},Laws.key(cap),fixed,columns,cap,fuel)
+  +answer = Bound.corrected_fixed(Bound.correction_quota(upper,lower),Laws.key(cap),fixed,cap,fuel)
+  Equal.trans(Upper.Receipt,Bound.exact(Laws.key(cap),prefix,fuel),chosen,answer,
+    selected_public(prefix,cap,fuel,True{},inside,ready,big,middle),
+    fall_through(Digits.lower_quota(),Digits.upper_quota(),Laws.key(cap),fixed,Upper.columns(fixed),cap,fuel,deferred))
