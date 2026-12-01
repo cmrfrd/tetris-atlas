@@ -5024,6 +5024,18 @@ cover the capped-history premise.
      Logs are under
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/list-prefix.UHsVxM/`.
 
+254. Verify exact native hole payment for a fitting column slice,
+     then compose the payments across the actual catalog bit prefix.
+     The reference charges a zero only below an occupied cell in
+     the same column. The cursor returns the total initial budget
+     less those charges or rejects exactly when the budget cannot
+     pay. The catalog law fits every supported height and uses the
+     native initial balance. The registered entry passed in 10.70
+     user CPU seconds including both smoke controls. Bend rejected
+     a scratch model that omitted the debit of a complete column.
+     The 280-entry suite at `3423e4b7` also passed, including a
+     focused rerun after the roof trace guard hit its CPU limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

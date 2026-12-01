@@ -207,6 +207,19 @@ def PrefixShape(+columns: Nat,+quota: Nat,+modulus: U32) -> Type:
     Laws.Seen(Laws.observe(columns,1n+quota,bits,common,occupied),
       Laws.fields(Dense.restrict(remaining(columns,quota),cursor(quota,modulus,state),bits)))
 
+def partial_extent(+read: Nat,+unread: Nat,+height: Nat,+rest: Nat,
+  span: {Nat.add(read,unread) == height : Nat}) ->
+  {Nat.add(read,Nat.add(unread,rest)) == Nat.add(height,rest) : Nat}:
+  +shifted = Nat.add(Nat.add(read,unread),rest)
+  +sliced = Nat.add(read,Nat.add(unread,rest))
+  Equal.trans(Nat,sliced,shifted,Nat.add(height,rest),
+    Equal.sym(Nat,shifted,sliced,A.add_assoc(read,unread,rest)),
+    Equal.cong(Nat,Nat,n => Nat.add(n,rest),Nat.add(read,unread),height,span))
+
+def slice_fits(+read: Nat,+unread: Nat,+height: Nat,span: {Nat.add(read,unread) == height : Nat}) ->
+  {Nat.is_le(Nat.add(read,unread),height) == True{} : Bool}:
+  A.le_left(height,Nat.add(read,unread),height,Equal.sym(Nat,Nat.add(read,unread),height,span),A.le_refl(height))
+
 def partial_mask(+read: Nat,+open: Nat,+word: Word(read),+common: U32,+occupied: U32) ->
   {Laws.column_portion(read,1n+open,Prefix.PackedColumns{common,occupied,0},word) ==
     Prefix.PackedColumns{common,occupied,Prefix.pack_prefix(read,0,word)} : Prefix.PackedColumns}:
@@ -240,19 +253,14 @@ def observe_from_cut(+left: Nat,+quota: Nat,+modulus: U32,+state: Residual.State
       +height = {1n+quota : Nat}
       +rest = remaining(left,quota)
       +start = cursor(quota,modulus,state)
-      +total = Nat.add(height,rest)
       +sliced = Nat.add(read,Nat.add(1n+open,rest))
-      +shifted = Nat.add(Nat.add(read,1n+open),rest)
-      +size = Equal.cong(Nat,Nat,n => Nat.add(n,rest),Nat.add(read,1n+open),height,span)
       +expected : Prefix.PackedColumns = Prefix.PackedColumns{common,occupied,Prefix.pack_prefix(read,0,word)}
-      %Equal.trans(Nat,sliced,shifted,total,
-        Equal.sym(Nat,shifted,sliced,A.add_assoc(read,1n+open,rest)),size) :
+      %partial_extent(read,1n+open,height,rest,span) :
         Laws.Seen(expected,Laws.fields(Dense.restrict(_,start,Laws.bits(read,word))))
       %partial_mask(read,open,word,common,occupied) :
         Laws.Seen(_,Laws.fields(Dense.restrict(sliced,start,Laws.bits(read,word))))
       Laws.codec_residual_column_portion(read,quota,modulus,left,1n+open,word,
-        Prefix.PackedColumns{common,occupied,0},state,A.le_left(height,Nat.add(read,1n+open),height,
-          Equal.sym(Nat,Nat.add(read,1n+open),height,span),A.le_refl(height)),seen)
+        Prefix.PackedColumns{common,occupied,0},state,slice_fits(read,1n+open,height,span),seen)
 
 def native_prefix(+columns: Nat,+quota: Nat,+modulus: U32,+bits: +List<Bool>,+state: Residual.State,
   +common: U32,+occupied: U32,seen: Laws.Seen(Prefix.PackedColumns{common,occupied,0},state)) ->

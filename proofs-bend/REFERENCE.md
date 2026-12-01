@@ -2241,8 +2241,11 @@ The same entry splits the actual bit-list input into complete columns
 and a final partial word. Its [catalog-prefix law](Proofs/CodecResidualColumnsLaws.bend)
 proves that every live cursor has exactly the corresponding row
 intersection, row union and partial word. If the list extends beyond
-the board, the model stops at its final cell. Full count correspondence
-still requires the budget, residue and row-transfer proofs.
+the board, the model stops at its final cell. The [budget law](Proofs/CodecResidualBudgetLaws.bend)
+sums the reference hole debits for those same columns. It checks both
+the exact remaining allowance and rejection when the debit exceeds it.
+Full count correspondence still requires the residue and row-transfer
+proofs.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies
