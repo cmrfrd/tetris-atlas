@@ -3952,6 +3952,18 @@ cover the capped-history premise.
      controls were rejected. Independent kernel verification was
      skipped.
 
+193. Preserve canonical digits during bounded scaling.
+     A factor at most the radix produces a carry smaller than
+     the factor at every limb. The emitted digits stay canonical
+     and the result uses at most one additional limb. The same
+     bound applies to the factored implementation used by the
+     roof-band weights.
+
+     The two laws passed in 7.42 CPU seconds with 522 MB peak
+     RSS. This supplies one operation in the proof that native
+     counts fit the digit bound. The accumulated roof count's
+     complete canonical digit proof is still open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
