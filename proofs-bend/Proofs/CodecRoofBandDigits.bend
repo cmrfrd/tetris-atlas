@@ -1,8 +1,11 @@
 import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBandCount.bend as Band
+import ../Tetris/CodecRoofWeights.bend as Weights
 import ./Arithmetic.bend as A
 import ./CodecDigitAddition.bend as Add
+import ./CodecDigits.bend as ValueProof
+import ./CodecDigitsLaws.bend as Values
 import ./CodecDigitScale.bend as ScaleProof
 import ./CodecDigitScaleLaws.bend as Scale
 import ./CodecDigitSubtract.bend as Sub
@@ -28,6 +31,58 @@ def add(+q: Nat,+left: Digits.Number,+right: Digits.Number,ok: {Nat.is_le(1n,q) 
   (+b,w) = right_ok
   +common = Nat.add(a,b)
   (1n+common,Add.add_valid(q,common,left,right,ok,extend_right(1n+q,a,b,left,v),Add.extend_by(a,1n+q,b,right,w)))
+
+def native_call(+left: Digits.Number,+right: Digits.Number) ->
+  {Digits.add(left,right) == Digits.add_factored(Digits.upper_quota(),Digits.lower_quota(),left,right) : Digits.Number}:
+  {==}
+
+def merge_call(+tag: Nat,+left: Digits.Number,+right: Digits.Number) ->
+  {Weights.native_add(tag,left,right) == Digits.add(left,right) : Digits.Number}:
+  {==}
+
+def factored_call(+upper: Nat,+lower: Nat,+left: Digits.Number,+right: Digits.Number) ->
+  {Digits.add_factored(upper,lower,left,right) == Digits.add_at(Digits.radix_at(upper,lower),left,right) : Digits.Number}:
+  match left right:
+    case Digits.NumberZero{} Digits.NumberZero{}: {==}
+    case Digits.NumberZero{} Digits.NumberDigit{_,_}: {==}
+    case Digits.NumberDigit{_,_} Digits.NumberZero{}: {==}
+    case Digits.NumberDigit{_,_} Digits.NumberDigit{_,_}: {==}
+
+def factored_value(+upper: Nat,+lower: Nat,+left: Digits.Number,+right: Digits.Number) ->
+  {Values.value(Digits.radix_at(upper,lower),Digits.add_factored(upper,lower,left,right)) ==
+    Nat.add(Values.value(Digits.radix_at(upper,lower),left),Values.value(Digits.radix_at(upper,lower),right)) : Nat}:
+  %Equal.sym(Digits.Number,Digits.add_factored(upper,lower,left,right),Digits.add_at(Digits.radix_at(upper,lower),left,right),
+    factored_call(upper,lower,left,right)) : {Values.value(Digits.radix_at(upper,lower),_) ==
+      Nat.add(Values.value(Digits.radix_at(upper,lower),left),Values.value(Digits.radix_at(upper,lower),right)) : Nat}
+  Values.codec_digits_add_exact(quota(lower,upper),left,right)
+
+def Laws.codec_roof_native_add_value(left,right):
+  %Equal.sym(Digits.Number,Digits.add(left,right),Digits.add_factored(Digits.upper_quota(),Digits.lower_quota(),left,right),
+    native_call(left,right)) : {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),_) == Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)) : Nat}
+  factored_value(Digits.upper_quota(),Digits.lower_quota(),left,right)
+
+def Laws.codec_roof_native_merge_add_value(tag,left,right):
+  %Equal.sym(Digits.Number,Weights.native_add(tag,left,right),Digits.add(left,right),merge_call(tag,left,right)) :
+    {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),_) == Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)) : Nat}
+  Laws.codec_roof_native_add_value(left,right)
+
+def factored_closed(+upper: Nat,+lower: Nat,+left: Digits.Number,+right: Digits.Number,
+  +room: {Nat.is_le(2048n,Digits.radix_at(upper,lower)) == True{} : Bool},
+  a: Laws.Normal(Digits.radix_at(upper,lower),left),b: Laws.Normal(Digits.radix_at(upper,lower),right)) ->
+  Laws.Normal(Digits.radix_at(upper,lower),Digits.add_factored(upper,lower,left,right)):
+  %Equal.sym(Digits.Number,Digits.add_factored(upper,lower,left,right),Digits.add_at(Digits.radix_at(upper,lower),left,right),
+    factored_call(upper,lower,left,right)) : Laws.Normal(Digits.radix_at(upper,lower),_)
+  add(quota(lower,upper),left,right,enough(lower,upper,room),a,b)
+
+def Laws.codec_roof_native_add_normal(left,right,a,b):
+  %Equal.sym(Digits.Number,Digits.add(left,right),Digits.add_factored(Digits.upper_quota(),Digits.lower_quota(),left,right),
+    native_call(left,right)) : Laws.Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),_)
+  factored_closed(Digits.upper_quota(),Digits.lower_quota(),left,right,{==},a,b)
+
+def Laws.codec_roof_native_merge_add_normal(tag,left,right,a,b):
+  %Equal.sym(Digits.Number,Weights.native_add(tag,left,right),Digits.add(left,right),merge_call(tag,left,right)) :
+    Laws.Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),_)
+  Laws.codec_roof_native_add_normal(left,right,a,b)
 
 def scale(+lower: Nat,+upper: Nat,+factor: Nat,+value: Digits.Number,
   fits: {Nat.is_le(factor,Digits.radix_at(upper,lower)) == True{} : Bool},

@@ -1247,8 +1247,11 @@ accumulation equations are supplied by checked proofs. The resulting
 count is the canonical seven-mixed-row population under the value and
 normalization-preservation laws for the two native adders. The correction
 uses the masked measure normalization proof at each configured depth.
-The two native addition laws, public guard route, and structural capacity
-comparison remain open.
+The [native digit arithmetic laws](Proofs/CodecRoofBandDigitsLaws.bend)
+now establish both value and normalization preservation for each adder.
+Using these four laws in the same composed correction check still
+overflows the checker while comparing fixed-radix array proof types.
+The public guard route and structural capacity comparison remain open.
 The corrected exclusion count needs its own structural capacity
 comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.

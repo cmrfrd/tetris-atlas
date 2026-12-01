@@ -2,12 +2,48 @@ import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofWeights.bend as Weights
+import ./CodecDigitsLaws.bend as Values
 import ./CodecDigitSubtract.bend as Sub
 
-# 265. Normalized digits in the native band join
+# 265. Native digit arithmetic and band-join normalization
 
 def Normal(+base: Nat,+number: Digits.Number) -> Data:
   Sigma<&2,&2,Nat,limbs => Sub.Valid(base,limbs,number)>
+
+# Guarantees: the configured native digit adder adds exact natural values.
+# Why it matters: the lower scatter and terminal histogram can use their actual arithmetic in the count proof.
+law codec_roof_native_add_value:
+  for +left: Digits.Number
+  for +right: Digits.Number
+  {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Digits.add(left,right)) == Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)) : Nat}
+
+# Guarantees: parity-bin addition adds exact natural values regardless of the scheduler tag.
+# Why it matters: merging paths preserves the total coefficient of each occupied bin.
+law codec_roof_native_merge_add_value:
+  for +tag: Nat
+  for +left: Digits.Number
+  for +right: Digits.Number
+  {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Weights.native_add(tag,left,right)) == Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)) : Nat}
+
+# Guarantees: the configured native digit adder preserves normalization.
+# Why it matters: native scatter and histogram destinations preserve the same digit invariant as their inputs.
+law codec_roof_native_add_normal:
+  for +left: Digits.Number
+  for +right: Digits.Number
+  for a: Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left)
+  for b: Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)
+  Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Digits.add(left,right))
+
+# Guarantees: parity-bin addition preserves normalization regardless of the scheduler tag.
+# Why it matters: sparse merges can use the actual digit closure law.
+law codec_roof_native_merge_add_normal:
+  for +tag: Nat
+  for +left: Digits.Number
+  for +right: Digits.Number
+  for a: Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),left)
+  for b: Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),right)
+  Normal(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Weights.native_add(tag,left,right))
 
 # Guarantees: the native chunked band product preserves digit normalization at any radix that can hold a 2048 multiplier.
 # Why it matters: the wide product avoids a native single-word multiply of two complete limbs.

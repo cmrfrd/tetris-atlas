@@ -64,8 +64,16 @@ def add_at(base: Nat, left: Number, right: Number) -> Number:
     case NumberDigit{a, high} NumberDigit{b, upper}:
       add_carry(base, NumberDigit{a, high}, NumberDigit{b, upper}, 0n)
 
+# Expose the factor arguments until the nonzero branch needs the radix.
+def add_factored(upper: Nat, lower: Nat, left: Number, right: Number) -> Number:
+  match left right:
+    case NumberZero{} r: r
+    case l NumberZero{}: l
+    case NumberDigit{a, high} NumberDigit{b, tail}:
+      add_carry(radix_at(upper, lower), NumberDigit{a, high}, NumberDigit{b, tail}, 0n)
+
 def add(left: Number, right: Number) -> Number:
-  add_at(radix(), left, right)
+  add_factored(upper_quota(),lower_quota(),left,right)
 
 def scale_carry(+base: Nat, +factor: Nat, value: Number, carry: Nat) -> Number:
   match value:

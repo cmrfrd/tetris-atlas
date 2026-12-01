@@ -4378,6 +4378,41 @@ cover the capped-history premise.
      an isolated arithmetic test. Independent kernel checking was
      skipped.
 
+217. Check the configured native addition laws.
+     Keep the two radix factors available until both operands are
+     nonzero. Both public adders keep their signatures, and the
+     nonzero branch shares the existing carry loop. The generic
+     factored call agrees with the explicit-radix addition.
+     Composition with the existing arithmetic proofs establishes
+     exact value and digit normalization separately for the actual
+     native digit and parity-bin adders.
+
+     The native default controls matched the preceding build byte for
+     byte. All 16,384 suffix assignments in the exhaustive check
+     produced the same 2,036 retained words, with zero failures.
+     Four alternating six-board runs at eight fixed columns all
+     round-tripped. User CPU was 0.38–0.40 seconds for the previous
+     build and 0.38–0.39 for the new one, with about 2.4 MB peak RSS
+     in both. These samples show no clear throughput change.
+
+     Specializing the entire correction directly with the checked
+     arithmetic still overflows the checker. The focused attempt to
+     specialize masked normalization reaches the fixed-radix
+     comparison between the lower table alias and the pointwise
+     array invariant. The checked correction entry retains its
+     arithmetic parameters, each of which now has a separate proof.
+     An isolated checker experiment that compares identical child
+     terms before unfolding them accepted the focused masked
+     normalization proof. Pinned verification still uses the original
+     checker. A mutation dropping the left operand failed the factored
+     call proof under the pinned checker.
+
+     All 255 routine entries and both negative controls passed
+     across the suite and focused reruns. All seven composed roof
+     checks passed. The conditional correction check used 261.98
+     CPU seconds, 247.10 wall seconds, and 3.89 GB peak RSS.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
