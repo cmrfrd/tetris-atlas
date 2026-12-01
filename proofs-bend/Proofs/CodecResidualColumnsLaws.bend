@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRowSweep.bend as Sweep
@@ -77,3 +78,57 @@ law codec_residual_whole_columns:
   Seen(masks(1n+quota,words,common,occupied),
     fields(Dense.restrict(Nat.mul(Nat.add(List.length(&2,Word(1n+quota),words),left),1n+quota),
       Sweep.Cursor{Residual.Rules{1n+quota,modulus},state},flatten(1n+quota,words))))
+
+# 307. Native geometry of a bit-list prefix
+
+type Cut<-height: Nat> is Data:
+  Complete{word: Word(height), tail: +List<Bool>}
+  Partial{read: Nat, open: Nat, word: Word(read), span: {Nat.add(read,1n+open) == height : Nat}}
+
+def prepend(+n: Nat,+bit: Bool,cut: Cut<n>) -> Cut<1n+n>:
+  match cut:
+    case Complete{word,tail}: Complete{WCon{bit,word},tail}
+    case Partial{+read,+open,word,span}:
+      Partial{1n+read,open,WCon{bit,word},Equal.cong(Nat,Nat,next => 1n+next,Nat.add(read,1n+open),n,span)}
+
+def take(+n: Nat, bits: +List<Bool>) -> Cut<n>:
+  match n bits:
+    case 0n rest: Complete{WNil{},rest}
+    case 1n+k Nil{}: Partial{0n,k,WNil{},{==}}
+    case 1n+k Con{bit,rest}: prepend(k,bit,take(k,rest))
+
+def restore(+n: Nat,cut: Cut<n>) -> +List<Bool>:
+  match cut:
+    case Complete{word,tail}: List.append(&2,Bool,bits(n,word),tail)
+    case Partial{+read,_,word,_}: bits(read,word)
+
+def observe_cut(+height: Nat,cut: Cut<height>,common: U32,occupied: U32,
+  next: @+bits: +List<Bool> -> U32 -> U32 -> Prefix.PackedColumns) -> Prefix.PackedColumns:
+  match cut:
+    case Complete{word,tail}:
+      +packed = Prefix.pack_prefix(height,0,word)
+      next(tail,U32.and(common,packed),U32.or(occupied,packed))
+    case Partial{+read,_,word,_}: Prefix.PackedColumns{common,occupied,Prefix.pack_prefix(read,0,word)}
+
+def observe(+columns: Nat,+height: Nat, +bits: +List<Bool>,common: U32,occupied: U32) -> Prefix.PackedColumns:
+  match columns:
+    case 0n: Prefix.PackedColumns{common,occupied,0}
+    case 1n+left:
+      observe_cut(height,take(height,bits),common,occupied,
+        more => mask => filled => observe(left,height,more,mask,filled))
+
+def seed(+height: Nat) -> U32:
+  U32.sub(U32.shln(1,height),1)
+
+# Guarantees: the native cursor on a positive-height catalog key has the independently packed geometry for every bit-list prefix that leaves it live.
+# Why it matters: the reference column masks and partial word follow from the actual input list without an assumed column decomposition.
+law codec_residual_catalog_prefix_geometry:
+  for +columns: Nat
+  for +quota: Nat
+  for +playable: Nat
+  for +holes: Nat
+  for +prefix: +List<Bool>
+  Seen(observe(columns,1n+quota,prefix,seed(1n+quota),0),
+    fields(Dense.restrict(Catalog.width(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes}),
+      Sweep.Cursor{Residual.rules(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes}),
+                   Residual.initial(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes})},prefix)))

@@ -2237,11 +2237,12 @@ checks a fitting top-first slice against the native restriction.
 At any live endpoint, an unfinished column retains its packed bits
 and the previous masks. Completing the column folds its packed bits
 into the intersection and union and starts the next column empty.
-The same entry composes the update across any list of complete column
-words from a column boundary. Full count correspondence still requires
-splitting each reachable bit prefix into those words and a final
-partial column, then proving that the row sweep counts the reference
-language.
+The same entry splits the actual bit-list input into complete columns
+and a final partial word. Its [catalog-prefix law](Proofs/CodecResidualColumnsLaws.bend)
+proves that every live cursor has exactly the corresponding row
+intersection, row union and partial word. If the list extends beyond
+the board, the model stops at its final cell. Full count correspondence
+still requires the budget, residue and row-transfer proofs.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies

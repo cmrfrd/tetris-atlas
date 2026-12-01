@@ -5012,6 +5012,18 @@ cover the capped-history premise.
      Logs are in
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/rows/`.
 
+253. Verify prefix geometry from the actual input list. The proof
+     splits each column into a complete word and the untouched tail,
+     or a partial word and its exact unread length. Restoring either
+     split recovers the input. The catalog initial cursor then agrees
+     with the independently packed intersection, union and current
+     word whenever the native result is live. The proof covers
+     empty prefixes and truncation at the board edge. The routine
+     entry and smoke controls passed in 12.48 user CPU seconds.
+     Bend rejected a scratch splitter that dropped the untouched tail.
+     Logs are under
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/list-prefix.UHsVxM/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

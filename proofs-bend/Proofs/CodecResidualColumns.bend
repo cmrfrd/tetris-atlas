@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/CodecResidual.bend as Residual
@@ -178,3 +179,97 @@ def Laws.codec_residual_whole_columns(quota,words,left,modulus,state,common,occu
         Laws.Seen(Laws.masks(height,tail,top,filled),Laws.fields(_))
       Laws.codec_residual_whole_columns(quota,tail,left,modulus,after,top,filled,
         Laws.codec_residual_column_portion(height,quota,modulus,later,0n,word,Prefix.PackedColumns{common,occupied,0},state,fits(height),seen))
+
+def restore_prepend(+n: Nat,+bit: Bool,+cut: Laws.Cut<n>) ->
+  {Laws.restore(1n+n,Laws.prepend(n,bit,cut)) == Con{bit,Laws.restore(n,cut)} : +List<Bool>}:
+  match cut:
+    case Laws.Complete{_,_}: {==}
+    case Laws.Partial{_,_,_,_}: {==}
+
+def restore_take(+n: Nat,+bits: +List<Bool>) -> {Laws.restore(n,Laws.take(n,bits)) == bits : +List<Bool>}:
+  match n bits:
+    case 0n _: {==}
+    case 1n+k Nil{}: {==}
+    case 1n+k Con{+bit,+rest}:
+      Equal.trans(+List<Bool>,Laws.restore(1n+k,Laws.take(1n+k,bits)),Con{bit,Laws.restore(k,Laws.take(k,rest))},bits,
+        restore_prepend(k,bit,Laws.take(k,rest)),
+        Equal.cong(+List<Bool>,+List<Bool>,tail => Con{bit,tail},Laws.restore(k,Laws.take(k,rest)),rest,restore_take(k,rest)))
+
+def remaining(+columns: Nat,+quota: Nat) -> Nat:
+  Nat.mul(columns,1n+quota)
+
+def cursor(+quota: Nat,modulus: U32,state: Residual.State) -> Sweep.Cursor:
+  Sweep.Cursor{Residual.Rules{1n+quota,modulus},state}
+
+def PrefixShape(+columns: Nat,+quota: Nat,+modulus: U32) -> Type:
+  @+bits: +List<Bool> -> @+state: Residual.State -> @+common: U32 -> @+occupied: U32 ->
+    Laws.Seen(Prefix.PackedColumns{common,occupied,0},state) ->
+    Laws.Seen(Laws.observe(columns,1n+quota,bits,common,occupied),
+      Laws.fields(Dense.restrict(remaining(columns,quota),cursor(quota,modulus,state),bits)))
+
+def partial_mask(+read: Nat,+open: Nat,+word: Word(read),+common: U32,+occupied: U32) ->
+  {Laws.column_portion(read,1n+open,Prefix.PackedColumns{common,occupied,0},word) ==
+    Prefix.PackedColumns{common,occupied,Prefix.pack_prefix(read,0,word)} : Prefix.PackedColumns}:
+  match read word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{_,_}: {==}
+
+def observe_from_cut(+left: Nat,+quota: Nat,+modulus: U32,+state: Residual.State,+common: U32,+occupied: U32,
+  +cut: Laws.Cut<1n+quota>,seen: Laws.Seen(Prefix.PackedColumns{common,occupied,0},state),
+  previous: PrefixShape(left,quota,modulus)) ->
+  Laws.Seen(Laws.observe_cut(1n+quota,cut,common,occupied,more => mask => filled => Laws.observe(left,1n+quota,more,mask,filled)),
+    Laws.fields(Dense.restrict(remaining(1n+left,quota),cursor(quota,modulus,state),Laws.restore(1n+quota,cut)))):
+  match cut:
+    case Laws.Complete{+head,+tail}:
+      +height = {1n+quota : Nat}
+      +rules : Residual.Rules = Residual.Rules{height,modulus}
+      +start = cursor(quota,modulus,state)
+      +rest = remaining(left,quota)
+      +first = Laws.fields(Dense.restrict(Nat.add(height,rest),start,Laws.bits(height,head)))
+      +packed = Prefix.pack_prefix(height,0,head)
+      +mask = U32.and(common,packed)
+      +filled = U32.or(occupied,packed)
+      +together = Dense.restrict(Nat.add(height,rest),start,List.append(&2,Bool,Laws.bits(height,head),tail))
+      +separate = Dense.restrict(rest,cursor(quota,modulus,first),tail)
+      %Equal.sym(Sweep.Cursor,together,separate,before_tail(height,rest,head,rules,state,tail)) :
+        Laws.Seen(Laws.observe(left,height,tail,mask,filled),Laws.fields(_))
+      previous(tail,first,mask,filled,
+        Laws.codec_residual_column_portion(height,quota,modulus,left,0n,head,
+          Prefix.PackedColumns{common,occupied,0},state,fits(height),seen))
+    case Laws.Partial{+read,+open,+word,+span}:
+      +height = {1n+quota : Nat}
+      +rest = remaining(left,quota)
+      +start = cursor(quota,modulus,state)
+      +total = Nat.add(height,rest)
+      +sliced = Nat.add(read,Nat.add(1n+open,rest))
+      +shifted = Nat.add(Nat.add(read,1n+open),rest)
+      +size = Equal.cong(Nat,Nat,n => Nat.add(n,rest),Nat.add(read,1n+open),height,span)
+      +expected : Prefix.PackedColumns = Prefix.PackedColumns{common,occupied,Prefix.pack_prefix(read,0,word)}
+      %Equal.trans(Nat,sliced,shifted,total,
+        Equal.sym(Nat,shifted,sliced,A.add_assoc(read,1n+open,rest)),size) :
+        Laws.Seen(expected,Laws.fields(Dense.restrict(_,start,Laws.bits(read,word))))
+      %partial_mask(read,open,word,common,occupied) :
+        Laws.Seen(_,Laws.fields(Dense.restrict(sliced,start,Laws.bits(read,word))))
+      Laws.codec_residual_column_portion(read,quota,modulus,left,1n+open,word,
+        Prefix.PackedColumns{common,occupied,0},state,A.le_left(height,Nat.add(read,1n+open),height,
+          Equal.sym(Nat,Nat.add(read,1n+open),height,span),A.le_refl(height)),seen)
+
+def native_prefix(+columns: Nat,+quota: Nat,+modulus: U32,+bits: +List<Bool>,+state: Residual.State,
+  +common: U32,+occupied: U32,seen: Laws.Seen(Prefix.PackedColumns{common,occupied,0},state)) ->
+  Laws.Seen(Laws.observe(columns,1n+quota,bits,common,occupied),
+    Laws.fields(Dense.restrict(remaining(columns,quota),cursor(quota,modulus,state),bits))):
+  match columns:
+    case 0n: seen
+    case 1n+left:
+      +height = {1n+quota : Nat}
+      +cut = Laws.take(height,bits)
+      %restore_take(height,bits) : Laws.Seen(Laws.observe(1n+left,height,bits,common,occupied),
+        Laws.fields(Dense.restrict(remaining(1n+left,quota),cursor(quota,modulus,state),_)))
+      observe_from_cut(left,quota,modulus,state,common,occupied,cut,seen,
+        +more => +next => +mask => +filled => evidence => native_prefix(left,quota,modulus,more,next,mask,filled,evidence))
+
+def Laws.codec_residual_catalog_prefix_geometry(columns,quota,playable,holes,prefix):
+  +height = {1n+quota : Nat}
+  +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},height,holes}
+  +modulus = U32.from_nat(Catalog.cell_modulus(Nat.mod(columns,4n)))
+  native_prefix(columns,quota,modulus,prefix,Residual.initial(key),Laws.seed(height),0,{==})
