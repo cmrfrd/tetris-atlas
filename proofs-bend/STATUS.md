@@ -3898,6 +3898,34 @@ cover the capped-history premise.
      Both standard negative controls were rejected. Independent
      kernel verification was skipped.
 
+191. Verify the weighted physical sum of the relaxed bins.
+     A single roof layout contributes to exactly one hole and
+     parity bin. The lower population uses only that parity.
+     An upper word over the cap has no eligible lower completions,
+     and adding another byte cannot decrease its hole count.
+     The finite dot product is additive across branches, so the
+     guarded bin counts give exactly the weighted physical total.
+     The checked corollary uses the actual forced-row compiler and
+     its byte and stage bounds for a ten-column query.
+
+     Four native leaf fixtures matched the weighted dot product
+     and the physical reference. Their counts were 323,602, 859,
+     215,528, and zero. Four further comparisons used a positive
+     synthetic lower polynomial to exercise cap cutoffs, including
+     nonzero totals of 151 and 938 at caps 35 and 38. The reference
+     and dot product agreed on all eight fixtures. Bend rejected
+     a mutation that removed the hole-label equality test.
+
+     A separate law equates the dot product with the native
+     paired readout order, including its odd-before-even ordering.
+     The readout order matched the same eight fixtures. The new
+     routine entry used 12.47 CPU seconds and about 1 GB peak RSS.
+     All 243 routine entries and four extended checks passed.
+     Both standard negative controls were rejected. Independent
+     kernel verification was skipped. The remaining proof must
+     connect the native sparse digits to this total and verify
+     the canonical join receipt.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

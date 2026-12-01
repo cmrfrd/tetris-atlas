@@ -1185,8 +1185,14 @@ bin. The proof reuses the compiler’s interior and right-wall
 representative checks and transports the original word’s hole and
 parity labels. Under the digit-addition premises, a completed
 native spectrum carries those exact physical multiplicities.
-The remaining leaf proof must sum the bins against the lower
-weights and verify the canonical digit receipt. The corrected root
+The weighted-bin theorem proves that summing all reserved hole and
+parity bins against their lower-layout coefficients gives exactly
+the weighted physical count. It applies to the actual forced-row
+column compiler and accounts for branches pruned above the cap.
+The native paired readout visits labels in increasing order and
+places odd before even. That order gives the same dot product.
+The remaining leaf proof must connect the native sparse digits to
+that sum and verify the canonical digit receipt. The corrected root
 still needs to be identified with the canonical full-board population.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
@@ -1194,7 +1200,8 @@ still needs to be identified with the canonical full-board population.
 [relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend),
 [mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend),
 [native masked bins](Proofs/CodecRoofSchedulerScoreLaws.bend),
-[physical bin multiplicities](Proofs/CodecRoofRelaxedBinsLaws.bend).
+[physical bin multiplicities](Proofs/CodecRoofRelaxedBinsLaws.bend),
+[weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
