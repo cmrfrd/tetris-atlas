@@ -3308,6 +3308,27 @@ cover the capped-history premise.
      upper word and the full board's projection witness. The digit
      arithmetic and adaptive prefix correspondence remain open.
 
+170. Prove that the native schedule selects every eligible upper word.
+     The witness proves selection for ten columns with codes in
+     16 through 255 and already matching the prefix's upper masks.
+     Each stage reuses the native proof of one option for its code.
+     The complete chosen word preserves every requested code in order.
+     The prefix split and selection law share the same mask predicate.
+     The proof changes add no work to the native counting path.
+
+     The focused suite passed the new law, the canonical trace,
+     the band prefix split, the upper-eight board law, the proof
+     index and both negative controls. A separate native fixture
+     agreed on both range endpoints, the adjacent invalid codes,
+     wrong widths, and a fixed-prefix match and mismatch. The
+     checker rejected weakening the lower byte limit to 15.
+     The full suite and independent kernel check were skipped.
+
+     The original board still needs to supply the upper range and
+     projection witnesses. The native digit arithmetic and adaptive
+     prefix correspondence remain open.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

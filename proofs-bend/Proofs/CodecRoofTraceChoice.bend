@@ -73,21 +73,29 @@ def Laws.codec_roof_upper_trace_selected_word(stages,choices,cursor,layout):
         _ => Laws.codec_roof_upper_trace_selected_word(tail,next,after,rest),
         _ => Laws.codec_roof_upper_trace_selected_word(same,more,cursor,target))
 
-def selected_prepend(+stage: Upper.Stage,+tail: +List<Upper.Stage>,byte: Upper.Byte,+wanted: U32,+rest: Words.Layout(),
+def prepend_codes(+byte: Upper.Byte,+word: +List<Upper.Byte>,+wanted: U32,+layout: Words.Layout(),
+  found: {Nat.is_eq(U32.to_nat(wanted),Members.code(byte)) == True{} : Bool},
+  codes: {Terminal.codes(word) == layout : Words.Layout()}) ->
+  {Terminal.codes(Con{byte,word}) == Con{wanted,layout} : Words.Layout()}:
+  match byte:
+    case Upper.Byte{+bits,_,_}:
+      +value = Options.nat_equal(U32.to_nat(wanted),U32.to_nat(bits),found)
+      +same = Layout.native_value_injective(wanted,bits,value)
+      +head = Equal.cong(U32,Words.Layout(),v => Con{v,Terminal.codes(word)},bits,wanted,Equal.sym(U32,wanted,bits,same))
+      Equal.trans(Words.Layout(),Con{bits,Terminal.codes(word)},Con{wanted,Terminal.codes(word)},Con{wanted,layout},head,
+        Equal.cong(Words.Layout(),Words.Layout(),cs => Con{wanted,cs},Terminal.codes(word),layout,codes))
+
+def selected_prepend(+stage: Upper.Stage,+tail: +List<Upper.Stage>,+byte: Upper.Byte,+wanted: U32,+rest: Words.Layout(),
   result: Maybe<&2,+List<Upper.Byte>>,found: {Nat.is_eq(U32.to_nat(wanted),Members.code(byte)) == True{} : Bool},
   prior: Laws.Selection(tail,rest,result)) ->
   Laws.Selection(Con{stage,tail},Con{wanted,rest},Laws.prepend(byte,result)):
-  match byte result:
-    case Upper.Byte{_,_,_} None{}: Unit{}
-    case Upper.Byte{+bits,_,_} Some{+word}:
+  match result:
+    case None{}: Unit{}
+    case Some{+word}:
       (code,amount) = prior
       +n = List.length(&2,Upper.Byte,word)
       +stages = List.length(&2,Upper.Stage,tail)
-      +value = Options.nat_equal(U32.to_nat(wanted),U32.to_nat(bits),found)
-      +same = Layout.native_value_injective(wanted,bits,value)
-      +head = Equal.cong(U32,+List<U32>,s => Con{s,Terminal.codes(word)},bits,wanted,Equal.sym(U32,wanted,bits,same))
-      (Equal.trans(+List<U32>,Con{bits,Terminal.codes(word)},Con{wanted,Terminal.codes(word)},Con{wanted,rest},head,
-        Equal.cong(+List<U32>,+List<U32>,cs => Con{wanted,cs},Terminal.codes(word),rest,code)),
+      (prepend_codes(byte,word,wanted,rest,found,code),
         Equal.cong(Nat,Nat,v => 1n+v,n,stages,amount))
 
 def selected_branch(hit: Bool,+stage: Upper.Stage,+tail: +List<Upper.Stage>,+byte: Upper.Byte,+wanted: U32,+rest: Words.Layout(),

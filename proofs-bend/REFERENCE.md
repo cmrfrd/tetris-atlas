@@ -1001,6 +1001,13 @@ upper-band columns.
 [Byte selection](Proofs/CodecRoofTraceChoiceLaws.bend),
 [rolling windows](Proofs/CodecRoofTraceRollLaws.bend),
 [canonical roof exclusion](Proofs/CodecRoofTraceRoofLaws.bend).
+For every prefix, the actual compiled schedule selects every
+ten-column layout whose byte codes lie in 16 through 255 and meet
+the upper masks. The witness records the selected word, its
+equality to the schedule result, and the original column codes
+in order. The selection proof uses the exact native option counts
+and the same mask test as the full board's prefix split.
+[Upper word availability](Proofs/CodecRoofTraceAvailableLaws.bend).
 The packed spectrum uses the same continuation count as the raw
 histogram at each reserved label. Given the two checked count
 contracts, its bin is the length of the explicit upper layout list.

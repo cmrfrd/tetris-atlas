@@ -9,13 +9,6 @@ import ./CodecRoofPrefixLaws.bend as Prefix
 
 # 213. Prefix and sweep observations of the complete band layout
 
-def upper_fits(+cut: Nat,fixed: +List<Count.Fixed>,upper: +List<U32>) -> Bool:
-  match fixed upper:
-    case Nil{} Nil{}: True{}
-    case Con{Count.Fixed{ones,zeros},rest} Con{bits,tail}:
-      Bool.and(Upper.matches(bits,U32.shrn(ones,cut),U32.shrn(zeros,cut)),upper_fits(cut,rest,tail))
-    case _ _: False{}
-
 # Guarantees: the complete board prefix equals the combined mask test of the lower cells and the actual upper band words.
 # Why it matters: reconstructing the two bands cannot add or omit a prefix requirement.
 law codec_roof_bands_prefix_exact:
@@ -27,7 +20,7 @@ law codec_roof_bands_prefix_exact:
   for +inside: {Nat.is_le(Nat.add(low,high),32n) == True{} : Bool}
   {Prefix.observed(width,prefix,Grid.native_columns(width,Nat.add(low,high),board)) ==
     Bool.and(Eligible.column_masks(low,Upper.masks(width,prefix),Grid.native_columns(width,Nat.add(low,high),board)),
-      upper_fits(low,Upper.masks(width,prefix),Bands.native_upper(width,low,high,board))) : Bool}
+      Upper.fits_masks(low,Upper.masks(width,prefix),Bands.native_upper(width,low,high,board))) : Bool}
 
 # Guarantees: each top-first row in the native sweep observes exactly the same cell as the bottom-origin lower band at the reversed row index.
 # Why it matters: the enumerated lower row language and the geometric band split use the same row order after the coordinate conversion.

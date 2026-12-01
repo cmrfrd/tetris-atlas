@@ -50,6 +50,13 @@ def bytes_bounded(choices: +List<Byte>) -> Bool:
 def matches(+bits: U32, +required: U32, forbidden: U32) -> Bool:
   Bool.and(U32.is_eq(U32.and(bits, required), required), U32.is_zero(U32.and(bits, forbidden)))
 
+def fits_masks(+cut: Nat,fixed: +List<Count.Fixed>,upper: +List<U32>) -> Bool:
+  match fixed upper:
+    case Nil{} Nil{}: True{}
+    case Con{Count.Fixed{ones,zeros},rest} Con{bits,tail}:
+      Bool.and(matches(bits,U32.shrn(ones,cut),U32.shrn(zeros,cut)),fits_masks(cut,rest,tail))
+    case _ _: False{}
+
 def keep_byte(allowed: Bool, +bits: U32, tail: +List<Byte>) -> +List<Byte>:
   match allowed:
     case False{}: tail

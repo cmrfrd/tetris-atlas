@@ -16,10 +16,6 @@ def roof_trace(+prefix: +List<Bool>,+layout: Words.Layout(),+plan: Frontier.Plan
   +stages = Words.prefix_schedule(prefix,plan)
   Roll.ceiling_pass(Roll.wall(border,Trace.follow(stages,Upper.head_options(stages),Upper.initial(),layout)))
 
-def chosen(+prefix: +List<Bool>,+layout: Words.Layout()) -> Maybe<&2,+List<Upper.Byte>>:
-  +stages = Words.prefix_schedule(prefix,Frontier.compile())
-  Choice.selected(stages,Upper.head_options(stages),layout)
-
 def rolling_excluded(+roof: Game.Board,plan: Frontier.Plan) -> Bool:
   Bool.and(Roof.gapped(roof),Bool.not(Frontier.with_plan(roof,plan)))
 
@@ -30,7 +26,7 @@ law codec_roof_compiled_trace_rolling:
   for +layout: Words.Layout()
   for +word: +List<Upper.Byte>
   for +roof: Game.Board
-  for picked: {chosen(prefix,layout) == Some{word} : Maybe<&2,+List<Upper.Byte>>}
+  for picked: {Choice.chosen(prefix,layout) == Some{word} : Maybe<&2,+List<Upper.Byte>>}
   for columns: {Roll.lanes(word) == Cells.columns(roof) : +List<U32>}
   {roof_trace(prefix,layout,Frontier.compile()) == rolling_excluded(roof,Frontier.compile()) : Bool}
 
@@ -41,6 +37,6 @@ law codec_roof_compiled_trace_excludes:
   for +layout: Words.Layout()
   for +word: +List<Upper.Byte>
   for +roof: Game.Board
-  for picked: {chosen(prefix,layout) == Some{word} : Maybe<&2,+List<Upper.Byte>>}
+  for picked: {Choice.chosen(prefix,layout) == Some{word} : Maybe<&2,+List<Upper.Byte>>}
   for columns: {Roll.lanes(word) == Cells.columns(roof) : +List<U32>}
   {roof_trace(prefix,layout,Frontier.compile()) == Roof.excluded(roof) : Bool}

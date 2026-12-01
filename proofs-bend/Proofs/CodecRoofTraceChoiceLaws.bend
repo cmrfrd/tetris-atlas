@@ -29,6 +29,10 @@ def selected(+stages: +List<Upper.Stage>,choices: +List<Upper.Byte>,+layout: Wor
         _ => prepend(byte,selected(tail,Upper.head_options(tail),rest)),
         _ => selected(Con{Upper.Stage{all,shapes},tail},more,Con{wanted,rest}))
 
+def chosen(+prefix: +List<Bool>,+layout: Words.Layout()) -> Maybe<&2,+List<Upper.Byte>>:
+  +stages = Words.prefix_schedule(prefix,Frontier.compile())
+  selected(stages,Upper.head_options(stages),layout)
+
 def run(+stages: +List<Upper.Stage>,word: +List<Upper.Byte>,+cursor: Upper.Cursor) -> Maybe<&2,Upper.Cursor>:
   match stages word:
     case Nil{} Nil{}: Some{cursor}
