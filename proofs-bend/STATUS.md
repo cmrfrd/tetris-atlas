@@ -4957,9 +4957,15 @@ cover the capped-history premise.
      lower-cache join. It covers both outcomes of the public mask
      guard. The composed entry passed in 20.76 user CPU seconds and
      the registered extended gate passed in 23.75 seconds under
-     concurrent validation. Logs and the isolated diagnostic compiler are
-     in `../artifacts/codec/roof-prefix/retry-composition/charge-native/`.
-     The executable and the pinned toolchain are unchanged.
+     concurrent validation. The routine suite passed its 278 entries
+     across the manifest run and two quieter reruns at the normal
+     budget. The carried-over extended checks all finished successfully.
+     Explicit single-thread CPU-only native validation covered the
+     count fixtures and all 2,036 retained IDs in the exhaustive
+     dense fixture, with zero round-trip failures. Both unsplit
+     exact-value compositions reached the wall limit under concurrent
+     workloads. Logs and the isolated diagnostic compiler are in
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/`.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
