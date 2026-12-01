@@ -92,8 +92,10 @@ The per-row sum equals a coefficient-independent natural matrix update
 under sound zero testing. The complete initialized tracked scan preserves
 the resulting natural coefficient vector, and the actual terminal
 tally equals its matching residue sum. Prove the natural vector counts
-labelled-board completions and discharge the production allocation and
-arithmetic premises. Natural packing and decoding are
+labelled-board completions and discharge the production allocation
+premises. Scalar and symbolic factored wide arithmetic are checked
+for the whole tracked path. Direct fixed-radix specialization still
+needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and

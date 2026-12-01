@@ -5153,6 +5153,16 @@ cover the capped-history premise.
      `313fc1be` passed all 280 entries and both controls after the
      roof full-bin proof passed on its serial retry.
 
+268. Specialize the whole tracked-count theorem to the actual scalar
+     operations and to the wide add, scale, lift and zero test at
+     symbolic radix factors. Direct substitution of the production
+     factors and direct use of the fixed-radix operations both hit
+     the checker's machine stack, so only the symbolic wide theorem
+     is registered. The check and both negative controls passed in
+     10.49 user CPU seconds. The scalar and wide native regression
+     targets passed. A scratch change moving the actual initial unit
+     to slot one failed the full tracked-count proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

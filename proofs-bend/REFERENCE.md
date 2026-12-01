@@ -2174,7 +2174,11 @@ maintain a pure natural coefficient vector through every production row,
 starting from the verified seed. The [tracked count
 law](Proofs/CodecRowSweepTrackedLaws.bend) reads the requested residue lane
 from that vector and identifies it with the result of the actual tracked
-count path under the allocation and arithmetic premises. Rank and select
+count path under the allocation and arithmetic premises. The [backend
+laws](Proofs/CodecRowSweepTrackedArithmeticLaws.bend) discharge the numeric
+premises for the scalar operations and for the wide operations at
+symbolic radix factors. Direct specialization at the configured wide
+radix exceeds the ordinary checker's stack. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
