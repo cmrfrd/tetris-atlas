@@ -4739,6 +4739,15 @@ cover the capped-history premise.
      native fixture passed. Bend rejected a mutation omitting the
      right child from the sum. Independent kernel verification was
      skipped. Raw results are in `../artifacts/codec/roof-prefix/deferred-split/`.
+     In a follow-up at caps 70, 75, 80, 84, 85 and 90, all six
+     ordinary 1,000-fuel calls deferred and all six depth-six retries
+     matched the exact 8,000-fuel count, including zero at cap 70.
+     A separate zero-removal slice prepared successfully at zero fuel
+     with an always-deferred counter and matched its enclosing ID.
+
+     All 266 routine manifest entries passed across the two-worker
+     sweep and the two focused retry entries. The proof index and
+     both standard negative controls passed.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
