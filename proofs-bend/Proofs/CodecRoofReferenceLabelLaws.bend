@@ -8,6 +8,7 @@ import ./CodecRoofBucket.bend as Bucket
 import ./CodecRoofForwardModel.bend as Forward
 import ./CodecRoofForwardProjectionLaws.bend as Projection
 import ./CodecRoofLabelReadLaws.bend as Read
+import ./CodecRoofNativePrefix.bend as Prefix
 import ./CodecRoofRawCountLaws.bend as Raw
 import ./CodecRoofRepresentativeLaws.bend as Rep
 import ./CodecRoofTerminalBin.bend as Bin
@@ -24,8 +25,7 @@ def query(+cap: Nat,+holes: Nat,+odd: Bool) -> Raw.Query:
   Read.query(bin(cap,holes,odd),depth(cap),U32.from_nat(Bucket.slot(holes,odd)))
 
 def table(+prefix: +List<Bool>,+cap: Nat) -> Array<Nat>:
-  +stages = Projection.prefix_stages(prefix)
-  Upper.count_words(stages,Upper.head_options(stages),Upper.initial(),cap,Rep.border(Frontier.compile()),Array.new(Nat,depth(cap),0n))
+  Prefix.reference(prefix,cap)
 
 def count(+prefix: +List<Bool>,+cap: Nat,+holes: Nat,+odd: Bool) -> Nat:
   Backward.score(~Forward.Columns,~Merge.key,~Forward.column,Forward.Representatives{33n},Projection.prefix_stages(prefix))(

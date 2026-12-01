@@ -826,11 +826,18 @@ shape required to apply these laws, and a cutoff has no count.
 [native-reference agreement](Proofs/CodecRoofReferenceMergeLaws.bend),
 [scheduler spectrum shape](Proofs/CodecRoofSpectrumShapeLaws.bend).
 
-The prefix-specific composition must still connect these laws to the
-direct continuation count for each reserved label. The default
-digit-wrapper equations, including the value of the reference
-conversion, and the correspondence of the prepared lower coefficients
-with the board language also remain open.
+The production prefix comparison uses the actual raw and merged scans
+and their common direct continuation count at each reserved label. It
+transfers the equality to the merge receipt after a completed scan.
+A cutoff produces a deferred receipt with its recorded work and peak
+sizes. Matching the two per-label proof bodies to the input callbacks
+checks in separate entries. Loading both bodies into the same entry
+exceeds the pinned CPU cap.
+[Prefix and receipt agreement](Proofs/CodecRoofPrefixBandLaws.bend).
+
+The default digit-wrapper equations, including the value of the
+reference lift, and the correspondence of the prepared lower
+coefficients with the board language remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

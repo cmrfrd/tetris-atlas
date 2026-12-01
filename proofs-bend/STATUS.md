@@ -2762,6 +2762,35 @@ cover the capped-history premise.
      change. Independent kernel verification was skipped.
 
 
+
+147. Connect the weighted comparison to the production prefix and receipt.
+     The compiled reference histogram and native prefix scan now
+     share the same definitions across proof entries. The weighted
+     comparison transports every reserved label through its actual
+     native closure and raw histogram read using their common
+     continuation count. The receipt law checks that a completed
+     scan reports the same weighted value as the reference readout.
+     Cutoffs report Deferred, and both paths preserve work spent
+     and peak sizes.
+
+     The existing per-label native and reference proofs each
+     supplied the required input callback in separate scratch
+     checks. They took 8.83 and 6.67 CPU seconds with peak RSS of
+     about 818 MB and 481 MB, respectively. The trial importing both
+     bodies into the weighted comparison exceeded the 10-second CPU
+     cap. The checked source keeps them as explicit proof inputs.
+     The default lift and fold arithmetic still need to be
+     discharged. Logs are recorded in
+     `../artifacts/codec/roof-prefix/prefix-closure-dir.txt`.
+
+     All four affected entries, the proof index and both standard
+     negative controls passed. The other 168 entries retain their
+     import closures. The checker rejected a changed cap at the
+     reference readout and an Exact receipt substituted for a cutoff.
+     Production source did not change. Independent kernel
+     verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
