@@ -1266,11 +1266,19 @@ comparison. Run
 [lower-row weight bound and native scaling](Proofs/CodecRoofFactorBoundsLaws.bend),
 [normalized lower coefficient cache](Proofs/CodecRoofLowerDigitsLaws.bend),
 [upper bin normalization](Proofs/CodecRoofBinDigitsLaws.bend),
-[terminal histogram normalization](Proofs/CodecRoofHistogramDigitsLaws.bend),
+[native seed, emission and readout normalization](Proofs/CodecRoofHistogramDigitsLaws.bend),
 [physical lower-band weight ceiling](Proofs/CodecRoofLowerCeilingLaws.bend),
 [relaxed leaf mass bound and binary ceiling](Proofs/CodecRoofRelaxedCeilingLaws.bend),
 [power bound and native digit budget](Proofs/CodecDigitPowerLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
+
+The [layer update laws](Proofs/CodecRoofLayerSupportLaws.bend) share one
+proof of probing and writing a slot for both hole support and normalized
+digits. The seed is normalized at every radix of at least two. Given the
+native addition closure laws, one actual scheduler emission preserves
+normalization for both an intermediate layer and a terminal histogram.
+Lifting this invariant through grouped scans and complete schedules is
+still open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

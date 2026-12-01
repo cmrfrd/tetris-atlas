@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofFrontier.bend as Frontier
@@ -11,33 +12,114 @@ import ./CodecArrayAllLaws.bend as SlotLaws
 
 # 131. Hole support through native roof layer updates
 
-def slot_support(+limit: Nat, +slot: Merge.Slot) -> Data:
+def BinCheck() -> Type:
+  @+limit: Nat -> +List<Weights.Bin> -> Data
+
+def slot_checked(~P: BinCheck(),+limit: Nat,+slot: Merge.Slot) -> Data:
   match slot:
     case Merge.Open{}: Unit
-    case Merge.Used{_,bins,_}: Bounds.HolesAtMost(limit,bins)
+    case Merge.Used{_,bins,_}: P(limit,bins)
 
-def Keep(~join: Merge.CoefficientJoin()) -> Type:
+def Closed(~P: BinCheck(),~join: Merge.CoefficientJoin()) -> Type:
   @+limit: Nat -> @+left: +List<Weights.Bin> -> @+right: +List<Weights.Bin> ->
-    Bounds.HolesAtMost(limit,left) -> Bounds.HolesAtMost(limit,right) -> Bounds.HolesAtMost(limit,join(left,right))
+    P(limit,left) -> P(limit,right) -> P(limit,join(left,right))
 
-def LayerSupport(+limit: Nat,layer: Merge.Layer) -> Data:
+def LayerChecked(~P: BinCheck(),+limit: Nat,layer: Merge.Layer) -> Data:
   Merge.Layer{table,_,_} = layer
-  SlotLaws.All(~Merge.Slot,~slot_support,limit,table)
+  SlotLaws.All(~Merge.Slot,~slot_checked(~P),limit,table)
 
-def MaybeSupport(+limit: Nat,outcome: Maybe<&1,Merge.Layer>) -> Data:
+def MaybeChecked(~P: BinCheck(),+limit: Nat,outcome: Maybe<&1,Merge.Layer>) -> Data:
   match outcome:
     case None{}: Unit
-    case Some{layer}: LayerSupport(limit,layer)
+    case Some{layer}: LayerChecked(~P,limit,layer)
+
+def slot_support() -> @+limit: Nat -> @+slot: Merge.Slot -> Data:
+  slot_checked(~Bounds.HolesAtMost)
+
+def Keep(~join: Merge.CoefficientJoin()) -> Type:
+  Closed(~Bounds.HolesAtMost,~join)
+
+def LayerSupport(+limit: Nat,layer: Merge.Layer) -> Data:
+  LayerChecked(~Bounds.HolesAtMost,limit,layer)
+
+def MaybeSupport(+limit: Nat,outcome: Maybe<&1,Merge.Layer>) -> Data:
+  MaybeChecked(~Bounds.HolesAtMost,limit,outcome)
+
+def HistogramCheck() -> Type:
+  @+limit: Nat -> Array<Digits.Number> -> Data
+
+def TargetChecked(~P: BinCheck(),~Q: HistogramCheck(),+limit: Nat,target: Merge.Target) -> Data:
+  match target:
+    case Merge.More{layer}: LayerChecked(~P,limit,layer)
+    case Merge.Last{histogram}: Q(limit,histogram)
+
+def MeteredChecked(~P: BinCheck(),~Q: HistogramCheck(),+limit: Nat,result: Merge.Metered) -> Data:
+  match result:
+    case Merge.Running{_,target}: TargetChecked(~P,~Q,limit,target)
+    case _: Unit
+
+def empty_histogram_check(+limit: Nat,histogram: Array<Digits.Number>) -> Data:
+  Unit
 
 def TargetSupport(+limit: Nat,target: Merge.Target) -> Data:
-  match target:
-    case Merge.More{layer}: LayerSupport(limit,layer)
-    case Merge.Last{_}: Unit
+  TargetChecked(~Bounds.HolesAtMost,~empty_histogram_check,limit,target)
 
 def MeteredSupport(+limit: Nat,result: Merge.Metered) -> Data:
-  match result:
-    case Merge.Running{_,target}: TargetSupport(limit,target)
-    case _: Unit
+  MeteredChecked(~Bounds.HolesAtMost,~empty_histogram_check,limit,result)
+
+# Guarantees: an empty native layer satisfies any per-bin invariant.
+# Why it matters: an open slot contains no coefficients, so every intermediate destination has a checked starting state.
+law codec_roof_fresh_checked:
+  for ~P: BinCheck()
+  for plan: Merge.Layout
+  for +limit: Nat
+  LayerChecked(~P,limit,Merge.fresh(plan))
+
+# Guarantees: a layer seeded with checked coefficients satisfies the same invariant at every occupied slot.
+# Why it matters: the initial geometry layer can carry hole bounds and digit normalization through the same array proof.
+law codec_roof_seeded_checked:
+  for ~P: BinCheck()
+  for +plan: Merge.Layout
+  for +key: Merge.Key
+  for +limit: Nat
+  for seed: P(limit,Weights.seed())
+  LayerChecked(~P,limit,Merge.seeded_layer(plan,key))
+
+# Guarantees: a native offer preserves a pointwise bin invariant whenever its coefficient merge preserves it.
+# Why it matters: probing and writes use the same exact effect for hole support and normalized digits.
+law codec_roof_offer_checked:
+  for ~P: BinCheck()
+  for ~join: Merge.CoefficientJoin()
+  for +depth: Nat
+  for +allowance: Nat
+  for +limit: Nat
+  for +key: Merge.Key
+  for +weights: +List<Weights.Bin>
+  for source: Merge.Layer
+  for scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  for before: LayerChecked(~P,limit,source)
+  for added: P(limit,weights)
+  for keep: Closed(~P,~join)
+  MaybeChecked(~P,limit,Merge.offer_with(~join,Merge.layout_limited(depth,allowance),key,weights,source))
+
+# Guarantees: offering shifted bins preserves the layer invariant, including the no-op and capped outcomes.
+# Why it matters: the next-stage branch of emission can reuse the insertion proof for any coefficient property.
+law codec_roof_shifted_offer_checked:
+  for ~P: BinCheck()
+  for ~Q: HistogramCheck()
+  for ~join: Merge.CoefficientJoin()
+  for +weights: +List<Weights.Bin>
+  for +depth: Nat
+  for +allowance: Nat
+  for +limit: Nat
+  for +fuel: Nat
+  for +key: Merge.Key
+  for layer: Merge.Layer
+  for scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  for before: LayerChecked(~P,limit,layer)
+  for added: P(limit,weights)
+  for keep: Closed(~P,~join)
+  MeteredChecked(~P,~Q,limit,Merge.offer_shifted(~join,weights,fuel,Merge.layout_limited(depth,allowance),key,layer))
 
 # Guarantees: an empty native layer satisfies every hole bound.
 # Why it matters: each stage starts with an empty destination.

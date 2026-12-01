@@ -4265,6 +4265,26 @@ cover the capped-history premise.
      negative controls passed. Independent kernel verification was
      skipped.
 
+211. Share the native layer invariant and verify both emission branches.
+     A single checked slot insertion now carries either hole bounds or
+     normalized digits. The initial occupied slot supplies normalized
+     coefficients at any radix of at least two. An actual `Merge.emit`
+     preserves them in the next layer or terminal histogram under the
+     corresponding native addition closure laws. The focused check took
+     9.62 CPU seconds and 789 MB peak RSS.
+
+     The factored addition equation checked at the configured quotas
+     with an explicit radix argument. Changing the statement to use the
+     fixed native wrapper still overflowed the checker stack with a
+     270-second CPU allowance, after about seven CPU seconds. The
+     native addition equations and whole-scheduler normalization remain
+     open.
+
+     All 255 routine entries passed after a serial retry of the one
+     entry that reached its CPU cap during the four-worker run. The
+     proof index and both negative controls passed. Independent kernel
+     verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

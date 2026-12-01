@@ -16,6 +16,8 @@ import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofBinDigits.bend as BinProof
 import ./CodecRoofBinDigitsLaws.bend as Bins
 import ./CodecRoofHistogramDigitsLaws.bend as Laws
+import ./CodecRoofLayerSupport.bend as LayerProof
+import ./CodecRoofLayerSupportLaws.bend as Layer
 import ./CodecRoofLowerDigits.bend as LowerProof
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
@@ -60,6 +62,19 @@ def Laws.codec_roof_terminal_digits_normal(base,plus,add,accept,bins,holes,odd,c
     case True{}:
       Laws.codec_roof_histogram_emit_normal(~base,~plus,~add,Weights.shift(bins,holes,odd,cap),histogram,
         Bins.codec_roof_shifted_digits_normal(base,bins,holes,odd,cap,valid),before)
+
+def Laws.codec_roof_seeded_digits_normal(tail,plan,key):
+  Layer.codec_roof_seeded_checked(~Laws.digit_bins(~2n+tail),plan,key,0n,(((1n,{==}),(0n,{==})),Unit{}))
+
+def Laws.codec_roof_emit_digits_normal(base,merge,add,target,depth,allowance,shapes,cap,border,key,bins,extra,odd,fuel,scope,before,digits):
+  match target:
+    case Merge.More{layer}:
+      Layer.codec_roof_shifted_offer_checked(~Laws.digit_bins(~base),~Laws.digit_histogram(~base),~Weights.add,
+        Weights.shift(bins,extra,odd,cap),depth,allowance,0n,fuel,key,layer,scope,before,
+        Bins.codec_roof_shifted_digits_normal(base,bins,extra,odd,cap,digits),
+        _ => left => right => left_ok => right_ok => Bins.codec_roof_native_bins_normal(~base,~merge,left,right,left_ok,right_ok))
+    case Merge.Last{histogram}:
+      Laws.codec_roof_terminal_digits_normal(~base,~Digits.add,~add,Upper.terminal(Merge.cursor(key),cap,border),bins,extra,odd,cap,histogram,digits,before)
 
 def include(+base: Nat,amount: Digits.Number,+index: Nat,+rest: +List<Band.Upper>,
   ok: Normal.Normal(base,amount),known: Fold.Terms(base,rest)) ->
