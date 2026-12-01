@@ -35,8 +35,9 @@ arithmetic closure premises at a symbolic radix. The seven-row
 correction proof applies to canonical charged leaf counts. The configured
 native measure now returns normalized digits through the actual upper
 scheduler and lower join, including the exact-zero guard. Combine this
-proof with the exact physical value and row correction to discharge
-the remaining public prefix receipt premises.
+proof with the exact physical value and row correction. The checked
+prefix guard transports the resulting prepared receipt at a supplied
+quota. Specialize the guarded result through the default wrapper.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

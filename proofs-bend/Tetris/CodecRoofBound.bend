@@ -178,9 +178,23 @@ def charged_leaf(+query: RowQuery,picked: Restriction,depth: Nat) -> Upper.Recei
   RowQuery{key,fixed,cap,fuel} = query
   result(measure_with(~Merge.scan_charged,key,fixed,picked,depth,cap,fuel))
 
+def charged_config(key: Catalog.Key,allowed: Bool) -> Maybe<&2,Nat>:
+  match key allowed:
+    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap} True{}: Some{cap}
+    case _ _: None{}
+
+def charged_from(+quota: Nat,config: Maybe<&2,Nat>,+prefix: +List<Bool>,+fuel: Nat) -> Upper.Receipt:
+  match config:
+    case None{}: Upper.Unsupported{}
+    case Some{+cap}: corrected_fixed_with(~charged_leaf,quota,
+      Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},Upper.masks(10n,prefix),cap,fuel)
+
 # Opt-in grouped scanner for the row-correction path.
+def corrected_charged_at(+quota: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+fuel: Nat) -> Upper.Receipt:
+  charged_from(quota,charged_config(key,Nat.is_le(List.length(&2,Bool,prefix),200n)),prefix,fuel)
+
 def corrected_charged(+key: Catalog.Key,+prefix: +List<Bool>,+fuel: Nat) -> Upper.Receipt:
-  corrected_if_with(~charged_leaf,key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
+  corrected_charged_at(correction_quota(Digits.upper_quota(),Digits.lower_quota()),key,prefix,fuel)
 
 def fallback(first: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt:
   match first:

@@ -4967,6 +4967,19 @@ cover the capped-history premise.
      workloads. Logs and the isolated diagnostic compiler are in
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/`.
 
+249. Separate the charged prefix decision from the row-correction
+     invocation. At a supplied quota, Bend checks that the guarded
+     path preserves a canonical prepared receipt for fitting prefixes
+     and returns unsupported after 200 bits. The routine proof
+     entry passed in 9.93 user CPU seconds. Specializing the
+     dependent receipt through the fixed-radix wrapper still reaches
+     the checker stack limit. An A/B/B/A run of the six native
+     charged fixtures used one CPU thread with GPU disabled and
+     produced identical values and cutoff outcomes. Each batch used
+     0.09 seconds of user CPU and the routed binary used 16 KiB
+     more peak RSS. Logs are under
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/thunk-guard/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

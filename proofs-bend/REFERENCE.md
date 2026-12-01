@@ -700,8 +700,12 @@ lifts canonical charged leaves through the actual seven-row traversal
 at a symbolic positive quota. The [native normalization law](Proofs/CodecRoofChargeMeasureDigitsLaws.bend)
 instantiates the concrete arithmetic and checks the full production
 masked measure, including its lower join and empty-option guard. Run
-`make verify-roof-charged-digits`. Exact values and normalized digits
-still need to be composed into the canonical public receipt.
+`make verify-roof-charged-digits`.
+The [charged prefix guard laws](Proofs/CodecRoofChargeRouteLaws.bend)
+carry a canonical prepared receipt through the actual length and key
+dispatch at a supplied quota. The overlength branch returns unsupported.
+Exact value and normalized digits still need to be composed for the
+prepared receipt and specialized through the default wrapper.
 To use the opt-in counter in a focused dense plan, supply
 `~Bound.corrected_charged` to the matching focus, encode and decode entry
 points.
