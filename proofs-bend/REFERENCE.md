@@ -1281,9 +1281,13 @@ The corrected population therefore equals the unbinned sum of canonical
 terminal weights for any lower coefficient model. The [correction root law](Proofs/CodecRoofCorrectionRootLaws.bend)
 applies the equality to the actual full-height prefix query with its
 compiled plan and assembled lower coefficients. Run
-`make verify-roof-correction-root` to check that composition. Relating the
-sum to the canonical hole-and-parity readout and proving the structural
-capacity comparison remain open.
+`make verify-roof-correction-root` to check that composition. The
+[histogram law](Proofs/CodecRoofCanonicalWeightLaws.bend) groups the same
+sum by the reserved hole and parity labels across the schedule. The
+[layout readout law](Proofs/CodecRoofCanonicalReadoutLaws.bend) then
+identifies those counts with the explicit upper layouts for any
+compiled prefix. Combining this result with the physical board
+population and comparing it to structural capacity remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

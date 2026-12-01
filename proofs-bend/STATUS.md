@@ -4535,6 +4535,20 @@ cover the capped-history premise.
      with two unchanged entries rerun serially after parallel CPU
      cutoffs. Independent kernel verification was skipped.
 
+225. Prove that the canonical histogram and the terminal-weight
+     traversal give the same prefix count. A completed word deposits
+     in exactly one reserved hole-and-parity bin if its terminal gate
+     passes. The checked remaining-hole budget keeps every read within
+     the geometric address range. Addition and the geometry gate commute
+     with the weighted sum, so the result holds across every choice.
+     The explicit layout readout uses the same bin counts and weights.
+
+     The focused `make test` passed with both negative controls in
+     18.88 CPU seconds, 17.11 wall seconds and 925 MB peak RSS.
+     All other routine entries retain their sources and imports.
+     The physical population composition and structural capacity
+     comparison remain open. Independent kernel checking was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
