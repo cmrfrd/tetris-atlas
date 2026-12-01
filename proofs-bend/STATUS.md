@@ -3140,6 +3140,31 @@ cover the capped-history premise.
      verification was skipped.
 
 
+164. Classify the unique upper replay by physical hole count and parity.
+     The terminal cursor carries the hole count and occupancy parity
+     computed from the layout's literal bytes and stays within the
+     70-hole geometric bound. Every reserved address has one copy of
+     that layout exactly when replay completes, the terminal test
+     accepts, and the physical label matches. The packed histogram
+     connection to the whole-board predicate remains open.
+
+     Reusing the existing address bounds removed 24 lines of proof.
+     In an A/B/B/A check of the physical-bin entry, the original used
+     4.18–4.51 CPU seconds and 427–441 MB peak RSS. The shorter proof
+     used 4.23–4.26 seconds and 404–424 MB. That gives a lower observed
+     memory range with overlapping CPU times. This pass changed
+     proof-check performance only.
+
+     The trace entry checked in 4.51 CPU seconds with 340 MB peak RSS.
+     Both new entries, the proof index and standard negative controls
+     passed. The checker rejected traversing a blocked window and
+     flipping the physical parity. A native three-column fixture
+     agreed on both matching addresses, wrong parity, wrong hole
+     count and terminal rejection at a tighter cap. The other 193
+     entries retain their sources and imports. Independent kernel
+     verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

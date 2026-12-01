@@ -955,9 +955,15 @@ The word comparison preserves exact column equality, and the native
 option counts prove that the replay cannot hide a second matching
 choice at any stage.
 [Upper layout occurrences](Proofs/CodecRoofUpperMembershipLaws.bend).
-The remaining upper bridge applies the physical-label law to that path
-and identifies the observed address with its reserved hole/parity bin.
-Mask consistency from the prefix builder remains an open caller proof.
+The replay also exposes its terminal cursor. The hole count and parity
+there equal the values computed directly from the layout's native bytes.
+At a reserved address the layout occurs exactly once when the path
+reaches an eligible terminal board and these physical values match the
+bin. The proof covers holes up to both 70 and the requested cap.
+[Replay metrics](Proofs/CodecRoofUpperTraceLaws.bend),
+[physical bin occurrences](Proofs/CodecRoofUpperPhysicalBinLaws.bend).
+The packed histogram connection to the whole-board predicate and mask
+consistency from the prefix builder remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
