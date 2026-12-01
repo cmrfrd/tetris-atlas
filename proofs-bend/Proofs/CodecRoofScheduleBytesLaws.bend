@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecRoofBound.bend as Mask
+import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
 import ./CodecRoofGroupsLaws.bend as G
@@ -22,3 +24,12 @@ law codec_roof_prefix_schedule_bytes_bounded:
   for +prefix: +List<Bool>
   for +plans: +List<+List<Game.Shape>>
   StageFit(Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans))
+
+# Guarantees: every actual forced-row choice satisfies the scheduler's seven-hole bound.
+# Why it matters: the relaxed native spectrum can use the same upper histogram and fuel laws.
+law codec_roof_masked_schedule_bytes_bounded:
+  for +fixed: +List<Count.Fixed>
+  for +ones: U32
+  for +zeros: U32
+  for +plans: +List<+List<Game.Shape>>
+  StageFit(Upper.stages(Mask.columns(fixed,ones,zeros),plans))

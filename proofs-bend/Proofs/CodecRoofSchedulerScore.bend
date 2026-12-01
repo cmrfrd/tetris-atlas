@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecRoofBound.bend as Mask
+import ../Tetris/CodecRoofCount.bend as Prefix
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -31,6 +33,7 @@ import ./CodecRoofWeightedLayerLaws.bend as Weighted
 import ./CodecRoofWeightedLayer.bend as WeightedProof
 import ./CodecRoofWholeSourceLaws.bend as Whole
 import ./CodecRoofSchedulerScoreLaws.bend as Laws
+import ./CodecRoofStageBudget.bend as Budget
 
 def adjust(~mass: Digits.Number -> Nat,+holes: Nat,+odd: Bool,-before: Nat,-after: Nat,-spectrum: Merge.Spectrum,
   same: {before == after : Nat},known: Sparse.BinMass(~mass,holes,odd,before,spectrum)) ->
@@ -158,17 +161,35 @@ def Laws.codec_roof_native_schedule_score(mass,project,sum,merge_sum,depth,allow
             Laws.codec_roof_native_schedule_score(~mass,~project,~sum,~merge_sum,depth,allowance,cap,border,holes,odd,tail,Nat.add(limit,7n),
               layer,budget,width,scope,within,later,room,next_ready,next_support,zero)))(ready,support)
 
-def Laws.codec_roof_native_prefix_score(mass,project,sum,merge_sum,depth,allowance,cap,border,holes,odd,prefix,plans,fuel,scope,within,zero,unit):
+def seeded_score(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
+  ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(Digits.add(a,b)) == Nat.add(mass(a),mass(b)) : Nat},
+  ~merge_sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(Weights.native_add(0n,a,b)) == Nat.add(mass(a),mass(b)) : Nat},
+  +depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,+holes: Nat,+odd: Bool,+options: +List<+List<Upper.Byte>>,
+  +plans: +List<+List<Game.Shape>>,+fuel: Nat,
+  +scope: {Nat.is_le(depth,31n) == True{} : Bool},+within: {Nat.is_le(holes,Terms.max_holes(cap)) == True{} : Bool},
+  +bounded: Bytes.StageFit(Upper.stages(options,plans)),+fits: Budget.Fits(0n,Upper.stages(options,plans)),
+  +zero: {mass(Digits.NumberZero{}) == 0n : Nat},unit: {mass(Digits.single(1n)) == 1n : Nat}) ->
+  Sparse.BinMass(~mass,holes,odd,
+    Model.fixed_score(~project,~Groups.representative,Upper.stages(options,plans))(Bin.Bin{cap,border,holes,odd},project(Upper.initial()),0n,False{}),
+    Merge.begin(~Merge.scan_layer(~Weights.add,~project),~project,options,
+      Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border})):
   +query : Bin.Bin = Bin.Bin{cap,border,holes,odd}
   +plan = Merge.layout_limited(depth,allowance)
   +key = project(Upper.initial())
-  +stages = Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)
-  +room = ScheduleProof.prefix_budget(prefix,plans)
+  +stages = Upper.stages(options,plans)
   +amount = Step.amount(~mass,~project,~Groups.representative,query,stages,Merge.seeded_layer(plan,key))
   +count = Model.fixed_score(~project,~Groups.representative,stages)(query,key,0n,False{})
   +result = Merge.layers(~Merge.scan_layer(~Weights.add,~project),stages,plan,cap,border,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n})
   adjust(~mass,holes,odd,amount,count,result,
     Weighted.codec_roof_weighted_seed(~Bin.Bin,~mass,~Model.fixed_score(~project,~Groups.representative,stages),query,key,plan,zero,unit),
     Laws.codec_roof_native_schedule_score(~mass,~project,~sum,~merge_sum,depth,allowance,cap,border,holes,odd,stages,0n,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n},
-      scope,within,Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),room,
+      scope,within,bounded,fits,
       Ready.codec_roof_seed_ready(depth,allowance,key,scope),Support.codec_roof_seeded_support(plan,key,0n),zero))
+
+def Laws.codec_roof_native_prefix_score(mass,project,sum,merge_sum,depth,allowance,cap,border,holes,odd,prefix,plans,fuel,scope,within,zero,unit):
+  seeded_score(~mass,~project,~sum,~merge_sum,depth,allowance,cap,border,holes,odd,Upper.columns(Upper.masks(10n,prefix)),plans,fuel,
+    scope,within,Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),Budget.prefix_budget(prefix,plans),zero,unit)
+
+def Laws.codec_roof_native_masked_score(mass,sum,merge_sum,depth,allowance,cap,border,holes,odd,fixed,ones,zeros,plans,fuel,width,scope,within,zero,unit):
+  seeded_score(~mass,~Merge.relaxed_key,~sum,~merge_sum,depth,allowance,cap,border,holes,odd,Mask.columns(fixed,ones,zeros),plans,fuel,
+    scope,within,Bytes.codec_roof_masked_schedule_bytes_bounded(fixed,ones,zeros,plans),Budget.masked_budget(fixed,ones,zeros,plans,width),zero,unit)

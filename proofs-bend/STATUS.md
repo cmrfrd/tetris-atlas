@@ -3845,6 +3845,28 @@ cover the capped-history premise.
      kernel verification was skipped. Native canonical receipt
      soundness for the masked schedule remains open.
 
+189. Verify the native relaxed scheduler for forced-row queries.
+     The forced masks preserve the number of column option lists.
+     Every byte selected by the actual compiler contributes at
+     most seven holes. With at most ten columns, those facts give
+     the scheduler its 70-hole bound. The plain prefix and forced
+     schedule proofs now share the same seed and layer argument.
+
+     For each reserved hole and parity bin, a closed relaxed
+     spectrum carries the backward recurrence’s exact count under
+     the existing digit-addition equations. The next comparison is
+     between that recurrence and the weighted physical layouts.
+     The native lower-band join and canonical leaf receipt still
+     need to be verified for the relaxed path.
+
+     The focused scheduler proof used 10.18 CPU seconds and
+     872 MB peak RSS. All 35 dependent routine entries passed,
+     including two serial retries under the ordinary CPU cap.
+     The other 207 passed on identical inputs in the preceding
+     check. All three extended checks passed and both negative
+     controls were rejected. Independent kernel verification was
+     skipped. This was a proof-only change.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

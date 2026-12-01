@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecRoofBound.bend as Mask
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/Game.bend as Game
@@ -46,3 +47,13 @@ def schedule_fit(+raw: +List<+List<Upper.Byte>>,+plans: +List<+List<Game.Shape>>
 def Laws.codec_roof_prefix_schedule_bytes_bounded(prefix, plans):
   +fixed = Upper.masks(10n,prefix)
   schedule_fit(Upper.columns(fixed),plans,column_bounds(fixed))
+
+def masked_bounds(+ones: U32,+zeros: U32,fixed: +List<Count.Fixed>) -> ColumnsFit(Mask.columns(fixed,ones,zeros)):
+  match fixed:
+    case Nil{}: Unit{}
+    case Con{Count.Fixed{yes,no},tail}:
+      (Bound.codec_roof_upper_options_bounded(U32.or(ones,U32.shrn(yes,12n)),U32.or(zeros,U32.shrn(no,12n))),
+        masked_bounds(ones,zeros,tail))
+
+def Laws.codec_roof_masked_schedule_bytes_bounded(fixed,ones,zeros,plans):
+  schedule_fit(Mask.columns(fixed,ones,zeros),plans,masked_bounds(ones,zeros,fixed))

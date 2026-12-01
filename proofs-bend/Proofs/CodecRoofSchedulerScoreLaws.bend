@@ -1,4 +1,6 @@
 import Base
+import ../Tetris/CodecRoofBound.bend as Mask
+import ../Tetris/CodecRoofCount.bend as Prefix
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -75,4 +77,32 @@ law codec_roof_native_prefix_score:
     Model.fixed_score(~project,~Groups.representative,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans))(
       Bin.Bin{cap,border,holes,odd},project(Upper.initial()),0n,False{}),
     Merge.begin(~Merge.scan_layer(~Weights.add,~project),~project,Upper.columns(Upper.masks(10n,prefix)),
+      Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))
+
+# Guarantees: a completed native relaxed merge on the actual forced-row options reports the exact backward count for each reserved bin.
+# Why it matters: this is the scheduler result used by the production row leaf, including all of its pruning and bounded-table behavior.
+law codec_roof_native_masked_score:
+  for ~mass: Digits.Number -> Nat
+  for ~sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(Digits.add(a,b)) == Nat.add(mass(a),mass(b)) : Nat}
+  for ~merge_sum: @+a: Digits.Number -> @+b: Digits.Number -> {mass(Weights.native_add(0n,a,b)) == Nat.add(mass(a),mass(b)) : Nat}
+  for +depth: Nat
+  for +allowance: Nat
+  for +cap: Nat
+  for +border: Frontier.Border
+  for +holes: Nat
+  for +odd: Bool
+  for +fixed: +List<Prefix.Fixed>
+  for +ones: U32
+  for +zeros: U32
+  for +plans: +List<+List<Game.Shape>>
+  for +fuel: Nat
+  for +width: {Nat.is_le(List.length(&2,Prefix.Fixed,fixed),10n) == True{} : Bool}
+  for +scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  for +within: {Nat.is_le(holes,Terms.max_holes(cap)) == True{} : Bool}
+  for +zero: {mass(Digits.NumberZero{}) == 0n : Nat}
+  for unit: {mass(Digits.single(1n)) == 1n : Nat}
+  Sparse.BinMass(~mass,holes,odd,
+    Model.fixed_score(~Merge.relaxed_key,~Groups.representative,Upper.stages(Mask.columns(fixed,ones,zeros),plans))(
+      Bin.Bin{cap,border,holes,odd},Merge.relaxed_key(Upper.initial()),0n,False{}),
+    Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,Mask.columns(fixed,ones,zeros),
       Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))

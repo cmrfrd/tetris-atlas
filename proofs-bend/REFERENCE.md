@@ -1179,14 +1179,19 @@ same query. The actual forced-row option compiler has a checked
 enumeration law. Filtering the options before the geometry walk
 produces exactly the physical layouts that pass the final mask,
 in the same order and with the same lower-board weights. Their
-sum is the zero-mixed-row model count. The native leaves still
-need an exact canonical receipt proof for that weighted schedule. The corrected root still needs to be identified with the
+sum is the zero-mixed-row model count. The native relaxed scheduler
+also has an exact per-bin theorem for the forced choices under the
+digit-addition premises. The remaining leaf proof must connect the
+scheduler’s backward scores to those physical layout weights and
+show that the native lower-band join returns their canonical sum.
+The corrected root still needs to be identified with the
 canonical full-board population.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
 [relaxed population](Proofs/CodecRoofRelaxedPopulationLaws.bend),
-[mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend).
+[mask and weighted count](Proofs/CodecRoofRelaxedMasksLaws.bend),
+[native masked bins](Proofs/CodecRoofSchedulerScoreLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

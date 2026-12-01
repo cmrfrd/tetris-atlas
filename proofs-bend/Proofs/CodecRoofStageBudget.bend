@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecRoofBound.bend as Mask
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/Game.bend as Game
@@ -64,3 +65,22 @@ def prefix_budget(+prefix: +List<Bool>,+plans: +List<+List<Game.Shape>>) ->
   Fits(0n,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)):
   +stages = Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)
   Bound.mul_right(List.length(&2,Upper.Stage,stages),10n,7n,prefix_stages_bounded(prefix,plans))
+
+def masked_columns_length(+ones: U32,+zeros: U32,fixed: +List<Count.Fixed>) ->
+  {List.length(&2,+List<Upper.Byte>,Mask.columns(fixed,ones,zeros)) == List.length(&2,Count.Fixed,fixed) : Nat}:
+  match fixed:
+    case Nil{}: {==}
+    case Con{Count.Fixed{_,_},+rest}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,+List<Upper.Byte>,Mask.columns(rest,ones,zeros)),
+        List.length(&2,Count.Fixed,rest),masked_columns_length(ones,zeros,rest))
+
+def masked_budget(+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,+plans: +List<+List<Game.Shape>>,
+  within: {Nat.is_le(List.length(&2,Count.Fixed,fixed),10n) == True{} : Bool}) ->
+  Fits(0n,Upper.stages(Mask.columns(fixed,ones,zeros),plans)):
+  +raw = Mask.columns(fixed,ones,zeros)
+  +pending = Upper.stages(raw,plans)
+  +columns = List.length(&2,+List<Upper.Byte>,raw)
+  +width = List.length(&2,Count.Fixed,fixed)
+  +count = List.length(&2,Upper.Stage,pending)
+  +limit = A.le_right(count,columns,width,masked_columns_length(ones,zeros,fixed),stages_bounded(raw,plans))
+  Bound.mul_right(count,10n,7n,A.le_trans(count,width,10n,limit,within))
