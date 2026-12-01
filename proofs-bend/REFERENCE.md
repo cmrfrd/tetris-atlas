@@ -2185,7 +2185,14 @@ dropped-and-opened group, and every group's dense tree has the product of
 the two binomial sizes. The [physical population
 laws](Proofs/CodecRowSweepLabelStatsLaws.bend) connect those group sizes to
 the union of active columns, the row's cell count and the available
-started and unstarted columns. Rank and select
+started and unstarted columns. The [physical row
+laws](Proofs/CodecRowSweepPhysicalLaws.bend) equate each labelled row's
+guard and destination with the grouped operation for either value of the
+distinguished cell. Affordable physical rows fit the exact group ranges.
+The [labelled matrix laws](Proofs/CodecRowSweepLabelMatrixLaws.bend)
+replace each entry's binomial factors with counts of concrete row words
+and identify each group term with its common physical contribution times
+its cardinality. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

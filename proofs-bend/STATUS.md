@@ -5172,6 +5172,17 @@ cover the capped-history premise.
      registered ordinary entry passed in 14.34 user CPU seconds with
      both negative controls.
 
+270. Verify that an individual physical suffix row projects to the
+     grouped guard and destination for either first-column bit. The
+     full hole check implies membership in both enumeration ranges.
+     Rows in one group give the same contribution, so each matrix
+     entry can use the exact counts of concrete labelled words under
+     any compatible started mask. The registered entry and both
+     negative controls passed in 14.01 user CPU seconds. A scratch
+     mutation opening an already active column failed the labelled
+     language proof. The frozen suite at `ebc86e22` passed all 280
+     entries and both controls after the trace guard's serial retry.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
