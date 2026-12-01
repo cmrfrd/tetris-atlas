@@ -4241,6 +4241,30 @@ cover the capped-history premise.
      The composed prepared-mask gate used 34.10 CPU seconds and 1.43 GB
      peak RSS. Independent kernel verification was skipped.
 
+210. Compose native masked scans through the seven-row correction core.
+     Each leaf uses the prepared count for its actual forced masks.
+     The production depth selection supplies the scan's range premise.
+     The row and radix equalities carry the canonical receipt into
+     correction. The configured scale, deposit and accumulation
+     equations come from their existing checked proofs. Exact results
+     from `Bound.corrected_fixed` therefore carry the canonical count
+     of the seven-mixed-row model under the two native addition
+     equations and leaf normalization.
+
+     The composed gate passed in 255.66 CPU seconds and 5.04 GB peak
+     RSS. The public prefix-length guard checked separately. The
+     equality between its selected branch and the correction core
+     still hit the checker stack limit. The checked result applies
+     to the core called directly by the codec's fallback.
+
+     Native 85-hole fixtures returned 323,602 at nine fixed columns
+     and 45,325,991,820 at eight. A direct last-column enumeration
+     reproduced the nine-column count in 12.8 CPU seconds with
+     1.67 MB peak RSS. All 255 routine entries and all seven composed
+     roof checks passed after bounded retries. The proof index and
+     negative controls passed. Independent kernel verification was
+     skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -15,6 +15,7 @@ import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofRelaxedReceiptLaws.bend as Receipt
 import ./CodecRoofRepresentativeLaws.bend as Rep
+import ./CodecRoofRowPartitionLaws.bend as Row
 
 # 262. Value of production masked roof leaves
 
@@ -88,3 +89,22 @@ law codec_roof_masked_scan_canonical:
   for +measured: {count == plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) : Nat}
   for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
   Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
+
+def NormalLeaves(~prefix: +List<Bool>,~cap: Nat,~fuel: Nat) -> Type:
+  @+ones: U32 -> @+zeros: U32 -> @+fixed_rows: Nat ->
+  Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Bound.result(measure(~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel)))
+
+# Guarantees: the fixed native row correction returns canonical counts of the seven-mixed-row population for the full-height key.
+# Why it matters: the proof uses the checked scale and fold equations. Only native addition and leaf normalization are assumed.
+law codec_roof_native_corrected_canonical:
+  for ~add: @+a: Digits.Number -> @+b: Digits.Number -> {DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Digits.add(a,b)) == Nat.add(DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}
+  for ~merge_add: @+a: Digits.Number -> @+b: Digits.Number -> {DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Weights.native_add(0n,a,b)) == Nat.add(DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}
+  for ~prefix: +List<Bool>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for ~normal: NormalLeaves(~prefix,~cap,~fuel)
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
+    Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),
+      Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel))

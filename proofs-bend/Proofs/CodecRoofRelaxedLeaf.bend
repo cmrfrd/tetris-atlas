@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
@@ -16,6 +17,10 @@ import ./CodecRoofRelaxedCeiling.bend as CeilingProof
 import ./CodecRoofRelaxedCeilingLaws.bend as Ceiling
 import ./CodecRoofWeightedPolynomialLaws.bend as Layout
 import ./CodecWideSelectLaws.bend as Wide
+import ./CodecRoofBandCount.bend as BandCountProof
+import ./CodecRoofBandCountLaws.bend as Counts
+import ./CodecRoofFactorBounds.bend as FactorProof
+import ./CodecRoofFactorBoundsLaws.bend as Factors
 import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofJointBudgetLaws.bend as Budget
@@ -25,6 +30,9 @@ import ./CodecRoofRelaxedLeafLaws.bend as Laws
 import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
 import ./CodecRoofRelaxedReceipt.bend as ReceiptProof
 import ./CodecRoofRelaxedReceiptLaws.bend as Receipt
+import ./CodecRoofPreparedMasks.bend as PreparedProof
+import ./CodecRoofPreparedMasksLaws.bend as Prepared
+import ./CodecRoofRecursiveCorrectionLaws.bend as Recursive
 import ./CodecRoofRepresentativeLaws.bend as Rep
 import ./CodecRoofRowPartitionLaws.bend as Row
 
@@ -153,3 +161,110 @@ def Laws.codec_roof_masked_scan_canonical(add,merge_add,scale,deposit,combine,pr
     rebase_value(~Values.value(base),count,expected,actual,measured,
       Laws.codec_roof_masked_scan_value(~Values.value(base),~add,~merge_add,~scale,~deposit,~combine,~{==},~{==},
         ~prefix,~ones,~zeros,~cap,~depth,~fuel,~scope,allowed,known)),normal)
+
+def Ready(~prefix: +List<Bool>,~cap: Nat,~fuel: Nat) -> Type:
+  @+ones: U32 -> @+zeros: U32 -> @+fixed_rows: Nat ->
+  @+count: Nat -> {count == Laws.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) : Nat} ->
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,
+    Bound.result(Laws.measure(~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel)))
+
+def depth_bound(fixed: Nat) -> {Nat.is_le(Bound.depth_for(fixed),31n) == True{} : Bool}:
+  match fixed:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n: {==}
+    case 3n: {==}
+    case 4n: {==}
+    case 5n: {==}
+    case 6n: {==}
+    case 7n+k: {==}
+
+def row_name(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+cap: Nat,+fuel: Nat,+picked: Bound.Restriction,+depth: Nat) ->
+  {Bound.row_leaf(Bound.RowQuery{key,fixed,cap,fuel},picked,depth) ==
+    Bound.result(Bound.measure(key,fixed,picked,depth,cap,fuel)) : Upper.Receipt}:
+  {==}
+
+def zero_row_count(+context: Bound.RowQuery,+ones: U32,+zeros: U32) ->
+  {Row.count(0n,ones,zeros,Relaxed.prepared(context,Frontier.compile())) ==
+    Row.model(~Bound.RowQuery,~Relaxed.population,context,0n,ones,zeros) : Nat}:
+  {==}
+
+def count_matches(+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+fuel: Nat) ->
+  {Laws.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) ==
+    Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},0n,ones,zeros) : Nat}:
+  +fixed = Upper.masks(10n,prefix)
+  +plan = Frontier.compile()
+  +model = Assembly.assembled_model(12n,10n,fixed)
+  +context : Bound.RowQuery = Bound.RowQuery{Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},fixed,cap,fuel}
+  +reference = Laws.plan_mass(model,prefix,ones,zeros,cap,plan)
+  +raw = Ceiling.raw(model,fixed,ones,zeros,Rep.checks(plan),cap,Rep.border(plan))
+  +prepared = Row.count(0n,ones,zeros,Relaxed.prepared(context,plan))
+  +recursive = Row.model(~Bound.RowQuery,~Relaxed.population,context,0n,ones,zeros)
+  Equal.trans(Nat,reference,raw,recursive,plan_is_raw(model,prefix,ones,zeros,cap,plan),
+    Equal.trans(Nat,raw,prepared,recursive,Prepared.codec_roof_prepared_plan_mass(fixed,cap,fuel,ones,zeros,plan),
+      zero_row_count(context,ones,zeros)))
+
+def convert(+before: Nat,+after: Nat,+count: Nat,+actual: Upper.Receipt,+target: Upper.Receipt,
+  radix: {before == after : Nat},same: {actual == target : Upper.Receipt},sound: Correction.Sound(before,count,actual)) ->
+  Correction.Sound(after,count,target):
+  %radix : Correction.Sound(_,count,target)
+  %same : Correction.Sound(before,count,_)
+  sound
+
+def leaf_view(~prefix: +List<Bool>,~ones: U32,~zeros: U32,~cap: Nat,~depth: Nat,~fuel: Nat) ->
+  {Bound.result(Laws.measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)) ==
+    Bound.row_leaf(Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},Bound.Restriction{ones,zeros},depth) : Upper.Receipt}:
+  +key = Relaxed.full_height(cap)
+  +fixed = Upper.masks(10n,prefix)
+  +picked : Bound.Restriction = Bound.Restriction{ones,zeros}
+  Equal.sym(Upper.Receipt,Bound.row_leaf(Bound.RowQuery{key,fixed,cap,fuel},picked,depth),
+    Bound.result(Bound.measure(key,fixed,picked,depth,cap,fuel)),row_name(key,fixed,cap,fuel,picked,depth))
+
+def leaf_sound(~prefix: +List<Bool>,~cap: Nat,~fuel: Nat,~ready: Ready(~prefix,~cap,~fuel),
+  +ones: U32,+zeros: U32,+fixed: Nat) ->
+  Correction.Sound(1n+Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),
+    Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},0n,ones,zeros),
+    Bound.row_leaf(Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},Bound.Restriction{ones,zeros},Bound.depth_for(fixed))):
+  +context : Bound.RowQuery = Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel}
+  +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  +count = Row.model(~Bound.RowQuery,~Relaxed.population,context,0n,ones,zeros)
+  +depth = Bound.depth_for(fixed)
+  +actual = Bound.result(Laws.measure(~prefix,~ones,~zeros,~cap,~depth,~fuel))
+  +target = Bound.row_leaf(context,Bound.Restriction{ones,zeros},depth)
+  +prepared = Laws.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile())
+  convert(base,1n+Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),count,actual,target,
+    Recursive.codec_roof_correction_radix(Digits.upper_quota(),Digits.lower_quota()),
+    leaf_view(~prefix,~ones,~zeros,~cap,~depth,~fuel),
+    ready(ones,zeros,fixed,count,Equal.sym(Nat,prepared,count,count_matches(prefix,ones,zeros,cap,fuel))))
+
+def corrected_from_leaves(~prefix: +List<Bool>,~cap: Nat,~fuel: Nat,~ready: Ready(~prefix,~cap,~fuel)) ->
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
+    Bound.corrected_fixed(Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota()),
+      Relaxed.full_height(cap),Upper.masks(10n,prefix),cap,fuel)):
+  +key = Relaxed.full_height(cap)
+  +fixed = Upper.masks(10n,prefix)
+  +quota = Bound.correction_quota(Digits.upper_quota(),Digits.lower_quota())
+  +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  +count = Row.model(~Bound.RowQuery,~Relaxed.population,Bound.RowQuery{key,fixed,cap,fuel},7n,0,0)
+  +receipt = Bound.corrected_fixed(quota,key,fixed,cap,fuel)
+  %Equal.sym(Nat,base,1n+quota,Recursive.codec_roof_correction_radix(Digits.upper_quota(),Digits.lower_quota())) :
+    Correction.Sound(_,count,receipt)
+  Relaxed.codec_roof_corrected_relaxed_population(~quota,~prefix,~cap,~fuel,
+    ~(+ones => +zeros => +fixed_rows => leaf_sound(~prefix,~cap,~fuel,~ready,ones,zeros,fixed_rows)),{==})
+
+def configured_scale() -> Scatter.Scaled(~Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),~Digits.scale_weight):
+  +factor => +number => Factors.codec_roof_native_scale_value(factor,number)
+
+def configured_deposit() -> Sum.Deposit(~Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()))):
+  +pass => +prior => +amount => Counts.codec_roof_band_deposit_fixed_exact()(pass,prior,amount)
+
+def configured_combine() -> Sum.Combine(~Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()))):
+  +prior => +left => +right => Counts.codec_roof_band_accumulate_fixed_exact()(prior,left,right)
+
+def Laws.codec_roof_native_corrected_canonical(add,merge_add,prefix,cap,fuel,normal):
+  corrected_from_leaves(~prefix,~cap,~fuel,
+    ~(+ones => +zeros => +fixed_rows => +count => measured =>
+      Laws.codec_roof_masked_scan_canonical(~add,~merge_add,~configured_scale(),~configured_deposit(),~configured_combine(),
+        ~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel,~depth_bound(fixed_rows),
+        Receipt.allows(prefix,ones,zeros),{==},count,measured,normal(ones,zeros,fixed_rows))))

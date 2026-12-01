@@ -1239,8 +1239,13 @@ population and converts a normalized exact receipt for that count into
 the row-correction contract. The composed scan theorem supplies exactness
 from the actual report at either option-guard branch, under the digit
 arithmetic and final normalization premises. Deferred and unsupported
-outcomes remain inconclusive. The native arithmetic and full-scheduler
-normalization premises remain open.
+outcomes remain inconclusive. The fixed correction core now uses
+these receipts at every forced-row child. Its depth schedule stays
+within the scan proof's range, and the native scale, deposit and
+accumulation equations are supplied by checked proofs. The resulting
+count is the canonical seven-mixed-row population under the two
+native addition equations and leaf normalization. The public guard
+route and the structural capacity comparison remain open.
 The corrected exclusion count needs its own structural capacity
 comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.
