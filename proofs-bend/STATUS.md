@@ -3000,6 +3000,23 @@ cover the capped-history premise.
      skipped.
 
 
+157. Derive row occurrences from the actual groups and start the sweep.
+     Physical inspection rejects contradictory masks and rows with
+     zero or full occupancy. An eligible row has one occurrence in
+     the complete group list, with its population as the group label.
+     The exact next-bucket law now takes the inspected word directly.
+     The empty seed contains one copy at zero and supplies the first
+     step's predecessor. Propagating the predecessor occurrence
+     across all remaining layers is still open.
+
+     The new entry checked in 2.93 CPU seconds with 422 MB peak RSS.
+     The focused check, proof index and standard negative controls
+     passed. The checker rejected admitting full rows and dropping
+     the predecessor population from the destination. The other
+     183 entries retain their sources and imports. Independent kernel
+     verification and runtime benchmarks were skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

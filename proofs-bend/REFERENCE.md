@@ -905,8 +905,13 @@ is absent. The independent row-bit inspection returns either failure
 or the only admissible free-cell population, within the enumerator's
 range.
 [Assembly multiplicity](Proofs/CodecRoofAssemblyMembersLaws.bend).
-The board-level proof still needs to derive the occurrence premises
-from the actual groups and sweep, connect to reconstructed columns,
+The row inspection now supplies the occurrence proof for the complete
+actual group list. An eligible row has one occurrence and a rejected
+row has zero. The empty layout occurs once in the zero bucket of the
+seed, which supplies the predecessor for the first exact step.
+[Physical choices and seed](Proofs/CodecRoofAssemblyChoicesLaws.bend).
+The board-level proof still needs to propagate the predecessor
+occurrence across the sweep, connect to reconstructed columns,
 discharge mask consistency from the prefix builder, and relate the
 upper traversal to the complete board partition.
 
