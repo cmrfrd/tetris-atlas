@@ -74,9 +74,10 @@ small Bend negative controls are a smoke check, not the removed mutation suite.
 Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Keep the checked-in limits fixed for routine validation.
 For the composed roof laws, run
-`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks`.
+`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-root`.
 The canonical, merge receipt, relaxed-bin, and prepared-mask checks use 60 CPU / 120 wall seconds.
-The direct receipt and relaxed join checks use 90 CPU / 180 wall seconds.
+The direct receipt, relaxed join, and correction root checks use 90 CPU / 180
+wall seconds.
 The relaxed join check replays the masked scheduler and lower assembly
 proofs in the same entry. The relaxed leaf check uses 330 CPU / 420 wall
 seconds and adds both branches of the masked option guard. The wall

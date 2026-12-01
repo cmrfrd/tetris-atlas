@@ -4514,6 +4514,27 @@ cover the capped-history premise.
      negative controls passed. The correction modules are exercised
      by this gate. Independent kernel verification was skipped.
 
+224. Carry the terminal weight equality through the complete option schedule.
+     Every byte offered by the compiled column masks fits its eight-bit
+     representation. The proof uses that bound to rebuild the packed grid
+     at each leaf. It follows both the accepted child and the remaining
+     choices, using the same geometry gate as the raw histogram. With
+     any lower coefficient model, the corrected seven-row population
+     equals the sum of canonical terminal weights over the actual schedule.
+     The composed root check applies this to every full-height prefix
+     with the production masks, compiled plan and assembled coefficients.
+     The identification of that sum with the canonical histogram's
+     hole-and-parity readout and the structural capacity bound remain open.
+
+     The focused check and both negative controls passed on CPU.
+     The focused test used 13.95 CPU seconds, 11.33 wall seconds and
+     883 MB peak RSS. The integrated correction root check took 69.30 CPU
+     seconds, 72.35 wall seconds and 2.16 GB peak RSS. Bend rejected a
+     scratch mutation omitting the remaining choices at a branch.
+     All 257 routine entries passed within their normal limits,
+     with two unchanged entries rerun serially after parallel CPU
+     cutoffs. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
