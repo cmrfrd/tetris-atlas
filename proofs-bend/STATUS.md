@@ -4592,6 +4592,22 @@ cover the capped-history premise.
      and 854 MB peak RSS. Existing routine and composed entries retain
      their proof sources. Independent kernel checking was skipped.
 
+229. Prove the structural capacity bound for the physical roof count.
+     Mapping every grid to its exact word preserves its occurrence
+     count. The structural reference with an explicit prefix predicate
+     uses the same admission, ceiling, and fixed cells at every leaf.
+     It therefore counts the physical exclusions exactly. The
+     structural capacity is the physical exclusion count plus the
+     retained count for every full-height prefix. This leaves agreement
+     with the corresponding subtree of the unrestricted reference and
+     its native row-sweep weights to establish.
+
+     The 90 CPU second scratch check reached its limit. The integrated
+     composed check passed in 143.26 CPU seconds, 134.08 wall seconds
+     and 4.36 GB peak RSS under the heavy allowance. No executable or
+     existing proof entries changed. The index and standard negative
+     controls passed. Independent kernel checking was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

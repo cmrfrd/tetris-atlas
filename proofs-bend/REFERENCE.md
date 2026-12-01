@@ -1299,9 +1299,14 @@ identifies typed prefix comparisons with the actual column observations.
 The [word population and interval laws](Proofs/CodecRoofWordIntervalLaws.bend)
 relate exact word occurrences to the ordinary reference subtree count.
 If every word already matches the fixed prefix, restricting and removing
-its fixed bits preserves the original cardinality. The specialization to
-the physical roof population and the complete native rank/select invariant
-remain open.
+its fixed bits preserves the original cardinality. The
+[structural capacity laws](Proofs/CodecRoofStructuralCapacityLaws.bend)
+specialize the occurrence result to the actual physical roof population.
+The reference tree with an explicit prefix predicate splits its structural
+capacity into the excluded physical count and the retained count.
+The heavy check is `make verify-roof-structural-capacity`. Identifying this
+reference count with the unrestricted tree's corresponding subtree and
+establishing the full native rank/select invariant remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
