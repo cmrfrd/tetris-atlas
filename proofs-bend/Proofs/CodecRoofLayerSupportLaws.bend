@@ -20,8 +20,8 @@ def slot_checked(~P: BinCheck(),+limit: Nat,+slot: Merge.Slot) -> Data:
     case Merge.Open{}: Unit
     case Merge.Used{_,bins,_}: P(limit,bins)
 
-def Closed(~P: BinCheck(),~join: Merge.CoefficientJoin()) -> Type:
-  @+limit: Nat -> @+left: +List<Weights.Bin> -> @+right: +List<Weights.Bin> ->
+def Closed(~P: BinCheck(),~join: Merge.CoefficientJoin(),+limit: Nat) -> Type:
+  @+left: +List<Weights.Bin> -> @+right: +List<Weights.Bin> ->
     P(limit,left) -> P(limit,right) -> P(limit,join(left,right))
 
 def LayerChecked(~P: BinCheck(),+limit: Nat,layer: Merge.Layer) -> Data:
@@ -37,7 +37,7 @@ def slot_support() -> @+limit: Nat -> @+slot: Merge.Slot -> Data:
   slot_checked(~Bounds.HolesAtMost)
 
 def Keep(~join: Merge.CoefficientJoin()) -> Type:
-  Closed(~Bounds.HolesAtMost,~join)
+  @+limit: Nat -> Closed(~Bounds.HolesAtMost,~join,limit)
 
 def LayerSupport(+limit: Nat,layer: Merge.Layer) -> Data:
   LayerChecked(~Bounds.HolesAtMost,limit,layer)
@@ -99,7 +99,7 @@ law codec_roof_offer_checked:
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for before: LayerChecked(~P,limit,source)
   for added: P(limit,weights)
-  for keep: Closed(~P,~join)
+  for keep: Closed(~P,~join,limit)
   MaybeChecked(~P,limit,Merge.offer_with(~join,Merge.layout_limited(depth,allowance),key,weights,source))
 
 # Guarantees: offering shifted bins preserves the layer invariant, including the no-op and capped outcomes.
@@ -118,7 +118,7 @@ law codec_roof_shifted_offer_checked:
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for before: LayerChecked(~P,limit,layer)
   for added: P(limit,weights)
-  for keep: Closed(~P,~join)
+  for keep: Closed(~P,~join,limit)
   MeteredChecked(~P,~Q,limit,Merge.offer_shifted(~join,weights,fuel,Merge.layout_limited(depth,allowance),key,layer))
 
 # Guarantees: an empty native layer satisfies every hole bound.

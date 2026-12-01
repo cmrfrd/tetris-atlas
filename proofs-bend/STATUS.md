@@ -4432,6 +4432,27 @@ cover the capped-history premise.
      proof index and witness. The native upper scheduler and finished
      correction still need the composed proof with the checked arithmetic.
 
+219. Normalize every exact receipt of the native masked count.
+     The grouped scan and scheduler share an index transition. Hole
+     support advances by seven per column. Digit proofs keep the radix
+     index fixed and use equality to justify the physical adders.
+     This covers intermediate sparse merges, the terminal histogram,
+     both option-guard branches, and the lower-band join. The native
+     masked-measure law supplies the two checked addition closures.
+
+     The focused checker accepted the production law in 13.85 CPU
+     seconds, 11.49 wall seconds and 893 MB peak RSS. All 255 routine
+     entries, both negative controls and all seven composed checks
+     passed across the suite and isolated reruns. Three routine checks
+     and the relaxed join hit CPU limits during the parallel run.
+     The deepest check used 320.30 CPU seconds, 400.03 wall seconds
+     and 2.69 GB peak RSS. Independent kernel verification was skipped.
+
+     The refactor is confined to proof code. Exact canonical counts
+     from the full row correction still need the value proof and
+     normalization law in the same composed check. A candidate reached
+     the parallel wall limit and is under isolated verification.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

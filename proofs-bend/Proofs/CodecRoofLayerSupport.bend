@@ -20,18 +20,18 @@ import ./CodecArrayAllLaws.bend as SlotLaws
 import ./CodecRoofLayerSupportLaws.bend as Laws
 
 def new_checked(~P: Laws.BinCheck(),~join: Merge.CoefficientJoin(),+limit: Nat,+key: Merge.Key,+weights: +List<Weights.Bin>,+prior: Merge.Slot,
-  before: Laws.slot_checked(~P,limit,prior), added: P(limit,weights), keep: Laws.Closed(~P,~join)) ->
+  before: Laws.slot_checked(~P,limit,prior), added: P(limit,weights), keep: Laws.Closed(~P,~join,limit)) ->
   Laws.slot_checked(~P,limit,EditLaws.new_slot(~join,key,weights,prior)):
   match prior:
     case Merge.Open{}: added
-    case Merge.Used{_,+old,_}: keep(limit,old,weights,before,added)
+    case Merge.Used{_,+old,_}: keep(old,weights,before,added)
 
 def apply_write(~P: Laws.BinCheck(),~join: Merge.CoefficientJoin(),+limit: Nat,+key: Merge.Key,+weights: +List<Weights.Bin>,+tree: U.Tree<Merge.Slot>,
   +write: U32,+prior: Merge.Slot,-after: Array<Merge.Slot>,+allowed: P(limit,weights),
   +before: SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,U.build(Merge.Slot,tree)),
   seen: EditLaws.ReadAt(U.build(Merge.Slot,tree),write,prior),
   same: {after == Array.set(Merge.Slot,U.build(Merge.Slot,tree),write,EditLaws.new_slot(~join,key,weights,prior)) : Array<Merge.Slot>},
-  keep: Laws.Closed(~P,~join)) -> SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,after):
+  keep: Laws.Closed(~P,~join,limit)) -> SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,after):
   +value = EditLaws.new_slot(~join,key,weights,prior)
   -updated = Array.set(Merge.Slot,U.build(Merge.Slot,tree),write,value)
   Slots.rewrite_table(~Merge.Slot,~Laws.slot_checked(~P),limit,updated,after,Equal.sym(Array<Merge.Slot>,after,updated,same),
@@ -44,7 +44,7 @@ def from_edit(~P: Laws.BinCheck(),~join: Merge.CoefficientJoin(),+depth: Nat,+li
   before: SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,U.build(Merge.Slot,tree)),
   added: P(limit,weights),
   change: EditLaws.Effect(~join,U.build(Merge.Slot,tree),depth,key,weights,result),
-  keep: Laws.Closed(~P,~join)) -> Laws.MaybeChecked(~P,limit,result):
+  keep: Laws.Closed(~P,~join,limit)) -> Laws.MaybeChecked(~P,limit,result):
   match result:
     case None{}: Unit{}
     case Some{Merge.Layer{after,_,_}}:
@@ -54,7 +54,7 @@ def from_edit(~P: Laws.BinCheck(),~join: Merge.CoefficientJoin(),+depth: Nat,+li
 def apply_snapshot(~P: Laws.BinCheck(),~join: Merge.CoefficientJoin(),+depth: Nat,+allowance: Nat,+limit: Nat,+key: Merge.Key,+weights: +List<Weights.Bin>,
   -source: Array<Merge.Slot>,+sizes: Merge.Sizes,+span: Merge.Span,+scope: {Nat.is_le(depth,31n) == True{} : Bool},
   before: SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,source),
-  added: P(limit,weights),copy: U.Snapshot(Merge.Slot,source),keep: Laws.Closed(~P,~join)) ->
+  added: P(limit,weights),copy: U.Snapshot(Merge.Slot,source),keep: Laws.Closed(~P,~join,limit)) ->
   Laws.MaybeChecked(~P,limit,Merge.offer_with(~join,Merge.layout_limited(depth,allowance),key,weights,Merge.Layer{source,sizes,span})):
   (+tree,+same) = copy
   %same : Laws.MaybeChecked(~P,limit,Merge.offer_with(~join,Merge.layout_limited(depth,allowance),key,weights,Merge.Layer{_,sizes,span}))
@@ -114,7 +114,7 @@ def shifted_view(~P: Laws.BinCheck(),~Q: Laws.HistogramCheck(),~join: Merge.Coef
   +depth: Nat,+allowance: Nat,+limit: Nat,+fuel: Nat,+key: Merge.Key,+weights: +List<Weights.Bin>,
   -table: Array<Merge.Slot>,+sizes: Merge.Sizes,+span: Merge.Span,
   scope: {Nat.is_le(depth,31n) == True{} : Bool},before: SlotLaws.All(~Merge.Slot,~Laws.slot_checked(~P),limit,table),
-  added: P(limit,weights),keep: Laws.Closed(~P,~join),view: U.Snapshot(Merge.Slot,table)) ->
+  added: P(limit,weights),keep: Laws.Closed(~P,~join,limit),view: U.Snapshot(Merge.Slot,table)) ->
   Laws.MeteredChecked(~P,~Q,limit,Merge.placed(fuel,sizes,Merge.offer_with(~join,Merge.layout_limited(depth,allowance),key,weights,Merge.Layer{table,sizes,span}))):
   (+tree,+same) = view
   +plan = Merge.layout_limited(depth,allowance)
@@ -134,9 +134,9 @@ def Laws.codec_roof_emit_support(join, target, depth, allowance, limit, shapes, 
   match target:
     case Merge.More{layer}:
       Laws.codec_roof_shifted_offer_checked(~Bounds.HolesAtMost,~Laws.empty_histogram_check,~join,Weights.shift(bins,extra,odd,cap),depth,allowance,Nat.add(limit,7n),fuel,key,layer,scope,
-        before,shift_support(bins,limit,extra,odd,cap,small,coefficients),keep)
+        before,shift_support(bins,limit,extra,odd,cap,small,coefficients),keep(Nat.add(limit,7n)))
     case Merge.Last{_}: Unit{}
 
 def Laws.codec_roof_native_offer_support(depth, allowance, limit, key, weights, source, scope, before, added):
   Laws.codec_roof_offer_checked(~Bounds.HolesAtMost,~Weights.add,depth,allowance,limit,key,weights,source,scope,before,added,
-    bound => left => right => left_ok => right_ok => Bounds.codec_roof_native_merge_holes_bounded(left,right,bound,left_ok,right_ok))
+    left => right => left_ok => right_ok => Bounds.codec_roof_native_merge_holes_bounded(left,right,limit,left_ok,right_ok))

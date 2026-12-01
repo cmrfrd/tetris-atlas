@@ -1254,10 +1254,15 @@ uses the checked native adder and bounded scaling to prove normalization
 for every returned lower coefficient cache at the full-height prefix key.
 The sweep carries a symbolic radix index and an equality to the physical
 radix when applying the arithmetic proofs.
-The upper-scheduler normalization and composed correction still require
-arithmetic premises. The public guard route and structural capacity
-comparison remain open. Run `make verify-roof-relaxed-leaf` for the masked
-scan value law.
+The [native masked-measure law](Proofs/CodecRoofHistogramDigitsLaws.bend)
+proves normalization of every exact native masked-count receipt. The grouped
+scan and scheduler proofs advance the proof index by seven for hole support
+and keep it fixed for digit normalization. The radix equality identifies
+that index with the configured adder's radix. The checked induction covers
+sparse-bin insertion, the terminal histogram, and all cutoffs.
+The full row correction still takes arithmetic premises. The public guard
+route and structural capacity comparison remain open. Run
+`make verify-roof-relaxed-leaf` for the masked scan value law.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

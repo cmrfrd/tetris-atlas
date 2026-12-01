@@ -7,6 +7,7 @@ import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
+import ./CodecArrayAllLaws.bend as All
 import ./CodecRoofBandFoldDigitsLaws.bend as Fold
 import ./CodecRoofBandDigitsLaws.bend as Normal
 import ./CodecRoofBinDigitsLaws.bend as Bins
@@ -17,20 +18,17 @@ import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 
 # 271. Digit normalization through native roof spectra
 
-def digit_bins(~base: Nat,+limit: Nat,bins: +List<Weights.Bin>) -> Data:
-  Bins.Bins(base,bins)
+def histogram_digits(+base: Nat,histogram: Array<Digits.Number>) -> Data:
+  All.All(~Digits.Number,~Normal.Normal,base,histogram)
 
-def digit_histogram(~base: Nat,+limit: Nat,histogram: Array<Digits.Number>) -> Data:
-  Lower.Table(~base,histogram)
+def LayerNormal(+base: Nat,layer: Merge.Layer) -> Data:
+  Layer.LayerChecked(~Bins.Bins,base,layer)
 
-def LayerNormal(~base: Nat,+limit: Nat,layer: Merge.Layer) -> Data:
-  Layer.LayerChecked(~digit_bins(~base),limit,layer)
+def TargetNormal(+base: Nat,target: Merge.Target) -> Data:
+  Layer.TargetChecked(~Bins.Bins,~histogram_digits,base,target)
 
-def TargetNormal(~base: Nat,+limit: Nat,target: Merge.Target) -> Data:
-  Layer.TargetChecked(~digit_bins(~base),~digit_histogram(~base),limit,target)
-
-def MeteredNormal(~base: Nat,+limit: Nat,result: Merge.Metered) -> Data:
-  Layer.MeteredChecked(~digit_bins(~base),~digit_histogram(~base),limit,result)
+def MeteredNormal(+base: Nat,result: Merge.Metered) -> Data:
+  Layer.MeteredChecked(~Bins.Bins,~histogram_digits,base,result)
 
 # Guarantees: the native scheduler seed contains normalized zero and one at any radix of at least two.
 # Why it matters: the initial occupied slot supplies the emission invariant without an arithmetic premise.
@@ -38,7 +36,7 @@ law codec_roof_seeded_digits_normal:
   for ~tail: Nat
   for +plan: Merge.Layout
   for +key: Merge.Key
-  TargetNormal(~2n+tail,0n,Merge.More{Merge.seeded_layer(plan,key)})
+  TargetNormal(2n+tail,Merge.More{Merge.seeded_layer(plan,key)})
 
 # Guarantees: native emission preserves normalized coefficients in both the next layer and the terminal histogram, given normalized native addition.
 # Why it matters: the actual emission step handles shifts, rejected writes, and terminal acceptance through one invariant.
@@ -57,11 +55,10 @@ law codec_roof_emit_digits_normal:
   for +extra: Nat
   for +odd: Bool
   for +fuel: Nat
-  for +limit: Nat
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
-  for before: TargetNormal(~base,limit,target)
+  for before: TargetNormal(base,target)
   for digits: Bins.Bins(base,bins)
-  MeteredNormal(~base,limit,Merge.emit(~Weights.add,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,extra,odd,fuel))
+  MeteredNormal(base,Merge.emit(~Weights.add,target,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,extra,odd,fuel))
 
 # Guarantees: a native grouped layer scan preserves digit normalization under the native addition closure laws.
 # Why it matters: repeated slot reads, skipped groups, and fuel exits cannot bypass the emission invariant.
@@ -78,13 +75,12 @@ law codec_roof_grouped_scan_digits_normal:
   for +cap: Nat
   for +border: Frontier.Border
   for +fuel: Nat
-  for +limit: Nat
   for target: Merge.Target
   for depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
   for byte_bounds: Groups.BytesFit(7n,options)
-  for prior: LayerNormal(~base,limit,source)
-  for checked: TargetNormal(~base,Nat.add(limit,7n),target)
-  MeteredNormal(~base,Nat.add(limit,7n),Merge.scan_layer(~Weights.add,~project,Merge.layout_limited(depth,allowance),
+  for prior: LayerNormal(base,source)
+  for checked: TargetNormal(base,target)
+  MeteredNormal(base,Merge.scan_layer(~Weights.add,~project,Merge.layout_limited(depth,allowance),
     options,shapes,cap,border,source,fuel,target))
 
 # Guarantees: depositing normalized sparse bins into a normalized histogram preserves the invariant under closed addition.
@@ -141,7 +137,6 @@ law codec_roof_native_masked_spectrum_normal:
   for +fuel: Nat
   for +plans: +List<+List<Game.Shape>>
   for +border: Frontier.Border
-  for width: {Nat.is_le(List.length(&2,Count.Fixed,fixed),10n) == True{} : Bool}
   for +depth_ok: {Nat.is_le(depth,31n) == True{} : Bool}
   for one: Normal.Normal(base,Digits.single(1n))
   Fold.Ready(base,Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
@@ -152,6 +147,19 @@ law codec_roof_native_masked_spectrum_normal:
 law codec_roof_masked_measure_normal:
   for ~merge: Bins.Each(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Weights.native_add)
   for ~add: Lower.Added(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Digits.add)
+  for +prefix: +List<Bool>
+  for +ones: U32
+  for +zeros: U32
+  for +depth: Nat
+  for +cap: Nat
+  for +fuel: Nat
+  for scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  Fold.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
+    Bound.result(Bound.measure(Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)))
+
+# Guarantees: exact receipts of the full-height masked count have normalized digits with the configured native arithmetic.
+# Why it matters: the row-correction proof can use the production scan without normalization premises for addition.
+law codec_roof_native_masked_measure_normal:
   for +prefix: +List<Bool>
   for +ones: U32
   for +zeros: U32
