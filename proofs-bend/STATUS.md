@@ -4285,6 +4285,12 @@ cover the capped-history premise.
      proof index and both negative controls passed. Independent kernel
      verification was skipped.
 
+     The deep masked-scan check reached the old 270-second CPU cap
+     while other checks were running. The heavy budget now allows 330
+     CPU and 420 wall seconds. With the other Bend checks finished, the
+     retry passed in 254.34 CPU seconds, 238.54 wall seconds, and 4.30 GB
+     peak RSS. All seven composed roof checks passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
