@@ -98,17 +98,20 @@ active count and row population match the concrete bits. The physical
 row laws preserve both first-cell choices, geometry gating and grouped
 destinations, and affordable rows fit the enumerated ranges. Every
 matrix entry agrees with the group counts for any matching active mask.
-The direct physical row enumeration now gives the same entire matrix
-entry, including words cut off by the hole budget. Lift this result
-to full labelled histories, connect
-their terminal predicate to the structural prefix, and discharge the
-production allocation premises. Scalar and symbolic factored wide arithmetic are checked
+The direct physical row enumeration gives the same entire matrix entry,
+including words cut off by the hole budget. Concrete expansion keeps one
+occurrence per accepted row choice. Every seeded layer fits the logical
+table and round-trips its projected state. The next layer's histogram is
+the sum of each source occurrence's matrix weight. Coalesce these source
+occurrences by logical slot and equate the resulting histogram with the
+iterated natural matrix vector. Then connect full row histories and the
+terminal predicate to the structural prefix and discharge production
+allocation premises. Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
-Show that reachable transfers preserve the coordinate bounds and
-relate the limb arithmetic model to native word operations.
+Relate the remaining limb arithmetic model to native word operations.
 
 The checked composition law `return_search_verified_new_game` covers every
 finite legal draw prefix for a verified family. The companion

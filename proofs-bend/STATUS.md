@@ -5195,6 +5195,18 @@ cover the capped-history premise.
      failed the quota-grid law. The frozen suite at `c8a17083`
      passed all 281 entries and both controls on the first attempt.
 
+272. Construct a physical reference sweep that expands each source
+     occurrence into one successor for each admitted row and first-cell
+     choice. It keeps the exact started mask. Every accepted successor
+     fits the logical table and decodes to the same projected state.
+     The empty seed and every repeated expansion preserve that property.
+     The full one-layer histogram equals the sum of matrix weights over
+     source occurrences. The focused entry and both negative controls
+     passed in 14.23 user CPU seconds total. A scratch mutation that
+     discarded the prior started mask failed the per-choice credit proof.
+     The frozen suite at `3702fa4b` passed all 281 entries and both
+     negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

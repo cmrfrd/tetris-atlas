@@ -2197,9 +2197,17 @@ enumeration laws](Proofs/CodecRowSweepRawLaws.bend) identify each matrix
 entry with a sum over all physical suffix words. They exchange the
 finite quota and word sums, recover the unique in-range group for each
 word, and show that a word cut off by the hole budget contributes zero.
-The [word enumeration](Proofs/CodecRowWordListLaws.bend) covers each
-typed row once. Rank and select
-traverse cells in column-major, top-first order.
+The [word enumeration](Proofs/CodecRowWordListLaws.bend) covers each typed
+row once. The [concrete sweep laws](Proofs/CodecRowSweepHistoryLaws.bend)
+retain the exact started mask and emit one successor occurrence per admitted
+row choice. Each projected successor packs into an in-range slot and decodes
+back to the same active count, distinguished-column flag, hole count and
+residue. Repeated expansion from the empty prefix preserves this invariant
+for every layer. The histogram after one full expansion equals the sum of
+the grouped matrix contributions of its source occurrences. The exponential
+enumeration is a proof reference for the rolling table.
+
+Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
 The sweep and factor counter use the quotient as the suffix width
