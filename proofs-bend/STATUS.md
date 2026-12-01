@@ -4639,8 +4639,16 @@ cover the capped-history premise.
      Bend rejected a scratch mutation that returned one exclusion
      instead of zero on a structurally empty prefix. Specializing the
      direct arithmetic receipt with the existing native arithmetic
-     proofs still overflows the pinned checker. No runtime code changed.
-     Independent kernel verification was skipped.
+     proofs still overflows the pinned checker. All 262 routine
+     checks passed after three unchanged entries were retried serially.
+     The larger correction dependency hit the wall limit alongside the
+     routine suite and passed its retry in 292.00 CPU seconds and
+     297.98 wall seconds. No runtime code changed. Independent kernel
+     verification was skipped. The candidate
+     composition of the zero- and one-child physical counts reached
+     the checker limit. Its scratch proof is retained for the deferred
+     prefix-split fallback. The checked ordinary subtree partition
+     still supplies the reference interval at each individual prefix.
 
      CPU performance prototypes preserved native outputs. A
      lower-band residue suffix array replaced the coefficient scan
