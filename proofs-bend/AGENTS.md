@@ -73,9 +73,11 @@ reachable from the check entries; inspect imports when files change. The
 small Bend negative controls are a smoke check, not the removed mutation suite.
 Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Keep the checked-in limits fixed for routine validation.
-For the composed roof laws, also run `make verify-roof-canonical verify-roof-receipt`.
-Each CPU-only check has a dedicated 60 CPU / 120 wall second budget. The checks
-replay the relevant geometry, catalog, and population imports in one invocation.
+For the composed roof laws, run
+`make verify-roof-canonical verify-roof-receipt verify-roof-direct`.
+The canonical and merge receipt checks use 60 CPU / 120 wall seconds.
+The direct receipt check uses 90 CPU / 180 wall seconds to replay the
+generic proof and its fixed-radix specialization.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

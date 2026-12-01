@@ -3650,6 +3650,41 @@ cover the capped-history premise.
      The direct and row-corrected branches still need correspondence
      proofs.
 
+181. Verify the direct histogram and physical board receipt.
+     The direct upper readout now takes its digit radix explicitly.
+     The existing counter entry points pass the same fixed radix as
+     before. With the radix symbolic, Bend checks that the native
+     upper spectrum is read from the raw reference histogram in
+     reserved hole and parity order. Each reference bin counts the
+     physical upper layouts. The lower assembly and budget laws use
+     those counts to prove the actual adaptive direct receipt.
+
+     The fixed-radix proof establishes the digit lift, guarded deposit,
+     fused product, and seed values. It still assumes the scatter
+     addition and scaling equations. The empty-option shortcut and
+     the row-corrected path remain open.
+
+     The ordinary histogram check used 4.69 CPU seconds and 505 MB
+     peak RSS. The composed receipt passed with 66.33 CPU seconds
+     and 2.62 GB peak RSS after increasing its CPU allowance from
+     60 to 90 seconds. The routine check budget is unchanged.
+     Bend rejected a mutation that omitted the histogram bins.
+
+     The full native merge fixture agreed with the previous build.
+     Exhaustively checking 983,040 candidate final columns reproduced
+     323,602 exclusions for the nine-column prefix, split into 155,289
+     and 168,313 by the next bit. At 1,200 native direct queries per
+     batch in A/B/B/A order, every batch returned 258,881,600 as the
+     sum of the counts. Baseline CPU time was 0.49 seconds in both
+     batches and candidate CPU time was 0.48 seconds in both.
+     Peak RSS was 1,769,472 bytes in all four batches. The pilot
+     showed no material throughput or memory change.
+
+     All 236 routine checks and all three extended checks passed.
+     Two reference proof callers needed the updated readout signature
+     and passed on retry. Both standard negative controls were rejected.
+     The optional independent kernel check was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

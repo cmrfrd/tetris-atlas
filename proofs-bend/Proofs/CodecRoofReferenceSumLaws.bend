@@ -36,11 +36,11 @@ law codec_roof_reference_terms_total:
   for +count: Nat
   for +holes: Nat
   for +rest: +List<Band.Upper>
-  {Sum.total(~mass,domain,Terms.paired_terms(~lift,count,tree,holes,rest)) ==
+  {Sum.total(~mass,domain,Terms.paired_terms(~(_ => lift),0n,count,tree,holes,rest)) ==
     score(~mass,domain,tree,count,holes,Sum.total(~mass,domain,rest)) : Nat}
 
 def readout(~lift: Nat -> Digits.Number,table: Array<Nat>,cap: Nat) -> +List<Band.Upper>:
-  Upper.terms_with(~lift,Nat.sub(Upper.spectrum_slots(cap),1n),0n,Array.get(Nat,table,0),[])
+  Upper.terms_with(~(_ => lift),0n,Nat.sub(Upper.spectrum_slots(cap),1n),0n,Array.get(Nat,table,0),[])
 
 def ReferenceTotal(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
   -table: Array<Nat>,+domain: Sum.Domain,+cap: Nat,+initial: Digits.Number) -> Type:

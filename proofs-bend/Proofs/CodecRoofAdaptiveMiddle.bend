@@ -11,7 +11,7 @@ def allowed(b: Bool,inside: {b == True{} : Bool}) -> {Bool.and(b,True{}) == True
     case True{}: {==}
     case False{}: inside
 
-def Laws.codec_roof_adaptive_middle_report(prefix,cap,fuel,inside):
+def Laws.codec_roof_adaptive_middle_report(base,prefix,cap,fuel,inside):
   +key = Limits.key(cap)
   +fixed = Upper.masks(10n,prefix)
   +supported = Merge.supported(key,prefix,10n,2n,fuel,True{})

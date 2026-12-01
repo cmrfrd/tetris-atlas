@@ -1132,11 +1132,22 @@ the guarded deposit, fused product, zero, and one equations. The native
 addition, merge addition, and row-weight scaling wrappers still require
 their exact value equations. The adaptive counter's middle branch uses
 this same fixed-limit report at depth ten with two bins per slot.
-It invokes row correction when that report is deferred. The small
-direct branch and row-corrected branch still need independent proofs.
+It invokes row correction when that report is deferred.
 [Prefix bin counts](Proofs/CodecRoofPrefixBinsLaws.bend),
 [fixed-limit physical receipt](Proofs/CodecRoofPrefixPopulationLaws.bend),
 [adaptive middle branch](Proofs/CodecRoofAdaptiveMiddleLaws.bend).
+
+The direct branch carries its radix through the natural histogram
+readout. The production callers supply the codec's fixed radix.
+Each reserved natural bin counts the physical upper layouts at that
+label. Its digit lift and the lower-band fold give an exact physical
+board count in the same population used by the merge. The direct
+receipt at the production radix needs the remaining scatter addition
+and row-weight scaling equations. Check it with `make verify-roof-direct`.
+The empty-option shortcut and row correction still need correspondence
+proofs.
+[Direct histogram](Proofs/CodecRoofDirectTermsLaws.bend),
+[direct receipt](Proofs/CodecRoofDirectPopulationLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

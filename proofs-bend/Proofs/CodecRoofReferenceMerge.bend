@@ -89,7 +89,7 @@ def Laws.codec_roof_reference_merge_sum_agrees(mass,lift,exact,deposit,combine,n
   +native_items = Laws.native_readout(View.build(Digits.Number,native),cap)
   +reference_items = Reference.readout(~lift,View.build(Nat,reference),cap)
   +native_pairs = Native.paired_terms(count,native,0n,[])
-  +reference_pairs = RefTerms.paired_terms(~lift,count,reference,0n,[])
+  +reference_pairs = RefTerms.paired_terms(~(_ => lift),0n,count,reference,0n,[])
   +score = Reference.score(~mass,domain,reference,count,0n,0n)
   +wanted = Nat.add(mass(initial),score)
   +native_total = Sum.total(~mass,domain,native_pairs)
@@ -111,5 +111,5 @@ def Laws.codec_roof_reference_merge_sum_agrees(mass,lift,exact,deposit,combine,n
       native_items,native_pairs,NativeProof.paired_length(native,cap)),score_native)
   +by_reference = Equal.trans(Nat,expected,Laws.tally(~mass,domain,reference_pairs,initial),wanted,
     Equal.cong(+List<Band.Upper>,Nat,items => Laws.tally(~mass,domain,items,initial),
-      reference_items,reference_pairs,RefTerms.codec_roof_reference_terms_exact(~lift,reference,cap)),score_reference)
+      reference_items,reference_pairs,RefTerms.codec_roof_reference_terms_exact(~(_ => lift),0n,reference,cap)),score_reference)
   Equal.trans(Nat,actual,wanted,expected,by_native,Equal.sym(Nat,expected,wanted,by_reference))

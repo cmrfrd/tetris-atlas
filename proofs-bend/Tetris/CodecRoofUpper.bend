@@ -201,22 +201,19 @@ def labeled_term(amount: Digits.Number, label: Nat & Nat, more: +List<Band.Upper
   (holes, odd) = label
   Con{Band.Upper{holes, odd, amount}, more}
 
-def include_term(~lift: Nat -> Digits.Number, amount: Nat, +slot: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+def include_term(~lift: Nat -> Nat -> Digits.Number, +base: Nat, amount: Nat, +slot: Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match amount:
     case 0n: more
-    case 1n+k: labeled_term(lift(1n+k), Nat.divmod(slot, 2n), more)
+    case 1n+k: labeled_term(lift(base,1n+k), Nat.divmod(slot, 2n), more)
 
-def terms_with(~lift: Nat -> Digits.Number, left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
+def terms_with(~lift: Nat -> Nat -> Digits.Number, +base: Nat, left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
   match left:
     case 0n:
       (_, amount) = at
-      include_term(~lift, amount, slot, more)
+      include_term(~lift,base, amount, slot, more)
     case 1n+k:
       (counts, amount) = at
-      terms_with(~lift, k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(~lift, amount, slot, more))
-
-def terms(left: Nat, +slot: Nat, at: Array<Nat> & Nat, more: +List<Band.Upper>) -> +List<Band.Upper>:
-  terms_with(~(amount => Digits.from_nat_at(Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), amount)), left, slot, at, more)
+      terms_with(~lift,base, k, 1n+slot, Array.get(Nat, counts, U32.from_nat(1n+slot)), include_term(~lift,base, amount, slot, more))
 
 def spectrum_slots(cap: Nat) -> Nat:
   Nat.mul(2n, 1n+Nat.min(70n, cap))
@@ -224,15 +221,16 @@ def spectrum_slots(cap: Nat) -> Nat:
 def initial() -> Cursor:
   Cursor{Tail{0,0,0}, Frontier.Leading{}, 255, 0, 0n, 0n}
 
-def frontier_spectrum(schedule: +List<+List<Byte>>, +cap: Nat, plan: Frontier.Plan) -> +List<Band.Upper>:
+# Keep the radix explicit through readout so histogram proofs can use a symbolic base.
+def frontier_spectrum(+base: Nat, schedule: +List<+List<Byte>>, +cap: Nat, plan: Frontier.Plan) -> +List<Band.Upper>:
   Frontier.Plan{layers, border} = plan
   +steps = stages(schedule, layers)
   +bound = spectrum_slots(cap)
   counts = count_words(steps, head_options(steps), initial(), cap, border, Array.new(Nat, Packed.slot_depth(bound), 0n))
-  terms(Nat.sub(bound, 1n), 0n, Array.get(Nat, counts, 0), [])
+  terms_with(~Digits.from_nat_at,base,Nat.sub(bound, 1n), 0n, Array.get(Nat, counts, 0), [])
 
-def spectrum(schedule: +List<+List<Byte>>, cap: Nat) -> +List<Band.Upper>:
-  frontier_spectrum(schedule, cap, Frontier.compile())
+def spectrum(base: Nat, schedule: +List<+List<Byte>>, cap: Nat) -> +List<Band.Upper>:
+  frontier_spectrum(base,schedule, cap, Frontier.compile())
 
 type Receipt is Data:
   Exact{mass: Digits.Number}
@@ -243,16 +241,16 @@ def tally(result: Band.Cache & Digits.Number) -> Receipt:
   (_, mass) = result
   Exact{mass}
 
-def count_cached(cache: Maybe<&1, Band.Cache>, cap: Nat, schedule: +List<+List<Byte>>) -> Receipt:
+def count_cached(base: Nat, cache: Maybe<&1, Band.Cache>, cap: Nat, schedule: +List<+List<Byte>>) -> Receipt:
   match cache:
     case None{}: Exact{Digits.NumberZero{}}
-    case Some{plan}: tally(Band.sum(spectrum(schedule, cap), plan, Digits.NumberZero{}))
+    case Some{plan}: tally(Band.sum(spectrum(base,schedule, cap), plan, Digits.NumberZero{}))
 
 def limited(+key: Catalog.Key, +fixed: +List<Count.Fixed>, cap: Nat, options: +List<+List<Byte>>, legal: Bool, fits: Bool) -> Receipt:
   match legal fits:
     case False{} _: Exact{Digits.NumberZero{}}
     case True{} False{}: Deferred{}
-    case True{} True{}: count_cached(Band.build(key, 12n, fixed), cap, options)
+    case True{} True{}: count_cached(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Band.build(key, 12n, fixed), cap, options)
 
 def bounded(key: Catalog.Key, fixed: +List<Count.Fixed>, cap: Nat, +options: +List<+List<Byte>>, fuel: Nat) -> Receipt:
   limited(key, fixed, cap, options, List.all(&2, +List<Byte>, nonempty, options), within(options, fuel))

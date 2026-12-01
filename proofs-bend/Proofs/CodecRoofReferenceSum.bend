@@ -14,7 +14,7 @@ def add_label(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
   ~exact: Sum.PositiveLift(~mass,~lift),
   +domain: Sum.Domain,+holes: Nat,+odd: Bool,amount: Nat,+rest: +List<Band.Upper>,+target: Nat,
   same_rest: {Sum.total(~mass,domain,rest) == target : Nat}) ->
-  {Sum.total(~mass,domain,Terms.add_label(~lift,holes,odd,amount,rest)) ==
+  {Sum.total(~mass,domain,Terms.add_label(~(_ => lift),0n,holes,odd,amount,rest)) ==
     Laws.contribution(~mass,domain,holes,odd,amount,target) : Nat}:
   match amount:
     case 0n: same_rest
@@ -32,16 +32,16 @@ def verified(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
   ~exact: Sum.PositiveLift(~mass,~lift),
   +domain: Sum.Domain,+tree: View.Tree<Nat>,count: Nat,+holes: Nat,+rest: +List<Band.Upper>,+target: Nat,
   same_rest: {Sum.total(~mass,domain,rest) == target : Nat}) ->
-  {Sum.total(~mass,domain,Terms.paired_terms(~lift,count,tree,holes,rest)) ==
+  {Sum.total(~mass,domain,Terms.paired_terms(~(_ => lift),0n,count,tree,holes,rest)) ==
     Laws.score(~mass,domain,tree,count,holes,target) : Nat}:
   match count:
     case 0n: same_rest
     case 1n+k:
       +even = Laws.bin(tree,holes,False{})
       +odd = Laws.bin(tree,holes,True{})
-      +partial = Terms.add_label(~lift,holes,False{},even,rest)
+      +partial = Terms.add_label(~(_ => lift),0n,holes,False{},even,rest)
       +subtotal = Laws.contribution(~mass,domain,holes,False{},even,target)
-      verified(~mass,~lift,~exact,domain,tree,k,1n+holes,Terms.pair(~lift,tree,holes,rest),
+      verified(~mass,~lift,~exact,domain,tree,k,1n+holes,Terms.pair(~(_ => lift),0n,tree,holes,rest),
         Laws.contribution(~mass,domain,holes,True{},odd,subtotal),
         add_label(~mass,~lift,~exact,domain,holes,True{},odd,partial,subtotal,
           add_label(~mass,~lift,~exact,domain,holes,False{},even,rest,target,same_rest)))
@@ -54,11 +54,11 @@ def sum_view(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
   ~deposit: Sum.Deposit(~mass),
   ~combine: Sum.Combine(~mass),
   -table: Array<Nat>,+domain: Sum.Domain,+cap: Nat,+initial: Digits.Number,+zero: {mass(Digits.NumberZero{}) == 0n : Nat},
-  checked: Terms.ReferenceView(~lift,table,cap)) -> Laws.ReferenceTotal(~mass,~lift,table,domain,cap,initial):
+  checked: Terms.ReferenceView(~(_ => lift),0n,table,cap)) -> Laws.ReferenceTotal(~mass,~lift,table,domain,cap,initial):
   (+tree,(same,emitted)) = checked
   +count : Nat = 1n+Native.max_holes(cap)
   -actual = Laws.readout(~lift,table,cap)
-  +terms = Terms.paired_terms(~lift,count,tree,0n,[])
+  +terms = Terms.paired_terms(~(_ => lift),0n,count,tree,0n,[])
   +expected = Nat.add(mass(initial),Sum.total(~mass,domain,terms))
   +wanted = Nat.add(mass(initial),Laws.score(~mass,domain,tree,count,0n,0n))
   -cache = Sum.cache(domain)
@@ -69,4 +69,4 @@ def sum_view(~mass: Digits.Number -> Nat,~lift: Nat -> Digits.Number,
     Sum.codec_roof_band_sum_exact(~mass,~deposit,~combine,domain,terms,initial,zero))))
 
 def Laws.codec_roof_reference_band_sum_exact(mass,lift,exact,deposit,combine,table,domain,cap,initial,zero):
-  sum_view(~mass,~lift,~exact,~deposit,~combine,table,domain,cap,initial,zero,Terms.codec_roof_reference_view(~lift,table,cap))
+  sum_view(~mass,~lift,~exact,~deposit,~combine,table,domain,cap,initial,zero,Terms.codec_roof_reference_view(~(_ => lift),0n,table,cap))
