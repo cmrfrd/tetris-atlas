@@ -3501,6 +3501,46 @@ cover the capped-history premise.
      to canonical board cardinality, and discharge production digit
      arithmetic and adaptive-prefix correspondence.
 
+177. Transport roof prefix counts to physical boards and canonical lower gates.
+     The actual lower sweep prepends rows from the top down. A checked
+     range identity shows its final raw layout is in bottom-first
+     physical order for both accepted and rejected boards. Splitting a
+     typed board therefore yields exactly the same pair as packing its
+     columns and running the native inspection and upper shift.
+
+     Reconstructing the explicit pair list preserves the weighted
+     prefix sum and every board's occurrence count. The structural
+     board comparator is sound and reflexive, and each board occurs
+     zero or one time under the exact upper trace and lower budget
+     predicate. Under the weighted-bin and native-budget contracts,
+     exact native receipts carry that same board count and deferred
+     receipts preserve their counters. The lower inspector agrees with
+     canonical row eligibility, prefix masks and occupied cells.
+     The slot bound never discards an otherwise accepted occupied
+     total. With compatible upper masks the lower gate uses the entire
+     canonical prefix. Upper trace hole and occupancy totals match
+     the catalog for the same columns.
+
+     The final population entry, including the receipt law, used 10.25
+     CPU seconds with 664 MB peak RSS. The canonical lower and full-prefix
+     entry took 12.78 CPU
+     seconds with 883 MB peak RSS. The 198-bit native fixture matched
+     both projections on all four completions and found exactly two
+     boards. The merge receipt at depth 2 and fuel 32 returned 2.
+     With fuel 0 it returned deferred. The fixture also matched the
+     lower and full-prefix observations and upper catalog totals and
+     rejected a conflicting lower prefix bit and empty or full lower
+     rows. It used 0.50 CPU seconds and 2.49 MB peak RSS. Shifted-row
+     and omitted-row-gate mutations failed the checked laws. Together
+     the full and focused CPU runs passed all 225 configured entries
+     and rejected both standard negative controls. The optional
+     independent kernel check was skipped.
+
+     Remaining work is to finish the upper availability and row-gate
+     correspondence and combine both bands' observations into the
+     canonical catalog and roof membership tests. The production digit
+     arithmetic and adaptive-prefix guarantees remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

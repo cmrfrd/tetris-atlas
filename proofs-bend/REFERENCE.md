@@ -1069,13 +1069,28 @@ each ordered row at the width of its prefix mask. The upper proof
 recovers exactly ten eight-cell columns, including the native word
 values. The whole-board laws use the band split and join to prove
 both round trips on this domain. These laws cover the twelve-row
-lower band used by the 10×20 codec. To transport the count to the
-structural board language, the remaining proof must show that the
-reconstructed board's canonical prefix, row, and budget gates agree
-with the pair membership predicate.
+lower band used by the 10×20 codec. The native lower sweep emits rows
+in increasing physical row order. Its raw pair agrees with the typed
+board projection, even when the inspector rejects the board. The weighted sum counts an explicit
+board list, with exact zero-or-one occurrence for every board in the
+reference query's physical carrier. Under the weighted-bin and native
+budget contracts, the exact native receipt contains the same count.
 [Lower bucket carriers](Proofs/CodecRoofLowerCarrierLaws.bend),
 [upper layout carriers](Proofs/CodecRoofUpperCarrierLaws.bend),
-[whole-board reconstruction](Proofs/CodecRoofPairCarrierLaws.bend).
+[whole-board reconstruction](Proofs/CodecRoofPairCarrierLaws.bend),
+[native pair projection](Proofs/CodecRoofProjectedPairLaws.bend),
+[physical board population](Proofs/CodecRoofGridPopulationLaws.bend).
+
+The lower inspection returns the canonical occupied-cell total iff
+the lower prefix and all lower rows pass. Its slot capacity covers
+every possible occupied total. When the upper masks fit, the same
+test uses the full canonical prefix. The upper trace's hole and
+occupied-cell totals agree with the catalog's totals on those
+columns. The full membership equivalence still needs the upper
+availability and row gates and the combination of both bands'
+totals with the catalog budget.
+[Lower band and full-prefix tests](Proofs/CodecRoofPhysicalLowerLaws.bend),
+[upper catalog totals](Proofs/CodecRoofUpperCatalogLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
