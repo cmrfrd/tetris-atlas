@@ -4080,6 +4080,16 @@ cover the capped-history premise.
      mutation that emitted a noncanonical zero limb. Independent
      kernel verification was skipped.
 
+200. Share the native array deposit proof between coefficient and histogram code.
+     Any pointwise array invariant closed under addition survives the
+     actual read, combine, and write. The lower-cache proof now uses
+     this law for scatter updates.
+
+     Both focused entries, the 11 affected routine entries, and
+     the standard negative controls passed. The 135 CPU second
+     roof-leaf check reached its cap during the parallel checks.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

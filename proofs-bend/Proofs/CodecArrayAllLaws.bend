@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecRowSweep.bend as Sweep
 
 # 130. Pointwise invariants for native arrays
 
@@ -43,3 +44,21 @@ law codec_array_all_read:
   for prior: All(~T,~P,limit,table)
   for seen: {Array.get(T,table,index) == (table,wanted) : Array<T> & T}
   P(limit,wanted)
+
+def Closed(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,~add: T -> T -> T) -> Type:
+  @+limit: Nat -> @+old: T -> @+increment: T -> P(limit,old) -> P(limit,increment) -> P(limit,add(old,increment))
+
+# Guarantees: a native array deposit preserves a pointwise invariant closed under its addition.
+# Why it matters: both lower-row scatter and upper histogram updates use the same read, combine and write.
+law codec_array_all_add_mass:
+  for ~T: Data
+  for ~P: @+limit: Nat -> @+value: T -> Data
+  for ~add: T -> T -> T
+  for ~closed: Closed(~T,~P,~add)
+  for +limit: Nat
+  for +index: U32
+  for +amount: T
+  for table: Array<T>
+  for prior: All(~T,~P,limit,table)
+  for valid: P(limit,amount)
+  All(~T,~P,limit,Sweep.add_mass(~T,~add,index,amount,table))

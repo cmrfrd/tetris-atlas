@@ -24,21 +24,6 @@ def read(+tree: View.Tree<Digits.Number>,+at: U32) ->
   View.native_read_at_known_size(Digits.Number,View.build(Digits.Number,tree),ArrayModel.extent(Digits.Number,View.build(Digits.Number,tree)),at,
     View.size_matches(Digits.Number,View.build(Digits.Number,tree)))
 
-def write_read(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,~add: Laws.Added(~base,~plus),+at: U32,+amount: Digits.Number,+tree: View.Tree<Digits.Number>,
-  found: View.ReadAt(Digits.Number,View.build(Digits.Number,tree),ArrayModel.extent(Digits.Number,View.build(Digits.Number,tree)),at),
-  +prior: Laws.Table(~base,View.build(Digits.Number,tree)),valid: Normal.Normal(base,amount)) ->
-  Laws.Table(~base,Sweep.add_mass(~Digits.Number,~plus,at,amount,View.build(Digits.Number,tree))):
-  (+old,(+run,_)) = found
-  -table = View.build(Digits.Number,tree)
-  +value = plus(old,amount)
-  fresh = add(old,amount,All.codec_array_all_read(~Digits.Number,~Laws.Digit(~base),View.build(Digits.Number,tree),0n,at,old,prior,run),valid)
-  -updated = Array.set(Digits.Number,table,at,value)
-  -actual = Sweep.add_mass(~Digits.Number,~plus,at,amount,table)
-  same = Equal.cong(Array<Digits.Number> & Digits.Number,Array<Digits.Number>,Sweep.sum_at(~Digits.Number,~plus,at,amount),
-    Array.get(Digits.Number,table,at),(table,old),run)
-  ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,updated,actual,Equal.sym(Array<Digits.Number>,actual,updated,same),
-    All.codec_array_all_set(~Digits.Number,~Laws.Digit(~base),View.build(Digits.Number,tree),0n,at,value,prior,fresh))
-
 def scatter_step(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,~times: Nat -> Digits.Number -> Digits.Number,
   ~add: Laws.Added(~base,~plus),+index: Nat,+amount: Digits.Number,+value: Digits.Number,+at: U32,+rest: +List<Count.Term>,
   -table: Array<Digits.Number>,prior: Laws.Table(~base,table),valid: Normal.Normal(base,value),view: View.Snapshot(Digits.Number,table),
@@ -48,7 +33,8 @@ def scatter_step(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Numb
   (+tree,+same) = view
   %same : Laws.Table(~base,Count.scatter_with(~plus,~times,rest,index,amount,Sweep.add_mass(~Digits.Number,~plus,at,value,_)))
   resume(Sweep.add_mass(~Digits.Number,~plus,at,value,View.build(Digits.Number,tree)),
-    write_read(~base,~plus,~add,at,value,tree,read(tree,at),
+    All.codec_array_all_add_mass(~Digits.Number,~Laws.Digit(~base),~plus,
+      ~(_ => old => increment => old_ok => increment_ok => add(old,increment,old_ok,increment_ok)),0n,at,value,View.build(Digits.Number,tree),
       ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,table,View.build(Digits.Number,tree),
         Equal.sym(Array<Digits.Number>,View.build(Digits.Number,tree),table,same),prior),valid))
 
