@@ -5003,6 +5003,15 @@ cover the capped-history premise.
      The logs are under
      `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/`.
 
+252. Compose the column update across any list of complete words.
+     The native cursor consumes those words in order and returns
+     their exact row intersection and union at every live endpoint,
+     with no unfinished cells in the next column. The routine check
+     passed in 10.67 user CPU seconds. The remaining bridge splits an
+     arbitrary prefix into complete words and an optional final slice.
+     Logs are in
+     `../artifacts/codec/roof-prefix/retry-composition/charge-native/structural-fold/rows/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -133,3 +133,48 @@ def Laws.codec_residual_column_portion(n,quota,modulus,suffix,unread,word,column
   +observed = Laws.fields(Dense.restrict(Nat.add(n,width),Sweep.Cursor{Residual.Rules{rows,modulus},state},Laws.bits(n,word)))
   %fold_portion(n,quota,suffix,unread,columns,word,fits) : Laws.Seen(_,observed)
   restrict_shape(n,rows,modulus,width,word,columns,state,seen)
+
+
+def before_tail(+size: Nat,+remaining: Nat,+word: Word(size),+rules: Residual.Rules,+state: Residual.State,+tail: +List<Bool>) ->
+  {Dense.restrict(Nat.add(size,remaining),Sweep.Cursor{rules,state},List.append(&2,Bool,Laws.bits(size,word),tail)) ==
+    Dense.restrict(remaining,Sweep.Cursor{rules,Laws.fields(Dense.restrict(Nat.add(size,remaining),Sweep.Cursor{rules,state},Laws.bits(size,word)))},tail)
+    : Sweep.Cursor}:
+  match size word:
+    case 0n WNil{}:
+      +initial : Sweep.Cursor = Sweep.Cursor{rules,state}
+      Equal.cong(Sweep.Cursor,Sweep.Cursor,c => Dense.restrict(remaining,Sweep.Cursor{rules,Laws.fields(c)},tail),
+        initial,Dense.restrict(remaining,initial,[]),
+        Equal.sym(Sweep.Cursor,Dense.restrict(remaining,initial,[]),initial,Route.restrict_empty(remaining,initial)))
+    case 1n++k WCon{+bit,+rest}:
+      before_tail(k,remaining,rest,rules,Residual.step(rules,Nat.add(k,remaining),state,bit),tail)
+
+def fits(+height: Nat) -> {Nat.is_le(Nat.add(height,0n),height) == True{} : Bool}:
+  A.le_left(height,Nat.add(height,0n),height,Equal.sym(Nat,Nat.add(height,0n),height,A.add_zero(height)),A.le_refl(height))
+
+def Laws.codec_residual_whole_columns(quota,words,left,modulus,state,common,occupied,seen):
+  match words:
+    case Nil{}:
+      +height : Nat = 1n+quota
+      +remaining = Nat.mul(left,height)
+      +initial : Sweep.Cursor = Sweep.Cursor{Residual.Rules{height,modulus},state}
+      %Equal.sym(Sweep.Cursor,Dense.restrict(remaining,initial,[]),initial,Route.restrict_empty(remaining,initial)) :
+        Laws.Seen(Prefix.PackedColumns{common,occupied,0},Laws.fields(_))
+      seen
+    case Con{+word,+tail}:
+      +height : Nat = 1n+quota
+      +later = Nat.add(List.length(&2,Word(height),tail),left)
+      +remaining = Nat.mul(later,height)
+      +rules : Residual.Rules = Residual.Rules{height,modulus}
+      +initial : Sweep.Cursor = Sweep.Cursor{rules,state}
+      +portion = Dense.restrict(Nat.add(height,remaining),initial,Laws.bits(height,word))
+      +after = Laws.fields(portion)
+      +left_bits = Laws.flatten(height,tail)
+      +packed = Prefix.pack_prefix(height,0,word)
+      +top = U32.and(common,packed)
+      +filled = U32.or(occupied,packed)
+      +out = Dense.restrict(Nat.add(height,remaining),initial,List.append(&2,Bool,Laws.bits(height,word),left_bits))
+      +split = Dense.restrict(remaining,Sweep.Cursor{rules,after},left_bits)
+      %Equal.sym(Sweep.Cursor,out,split,before_tail(height,remaining,word,rules,state,left_bits)) :
+        Laws.Seen(Laws.masks(height,tail,top,filled),Laws.fields(_))
+      Laws.codec_residual_whole_columns(quota,tail,left,modulus,after,top,filled,
+        Laws.codec_residual_column_portion(height,quota,modulus,later,0n,word,Prefix.PackedColumns{common,occupied,0},state,fits(height),seen))

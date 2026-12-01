@@ -50,3 +50,30 @@ law codec_residual_column_portion:
   Seen(column_portion(n,unread,columns,word),
     fields(Dense.restrict(Nat.add(n,Nat.add(unread,Nat.mul(suffix,1n+quota))),
       Sweep.Cursor{Residual.Rules{1n+quota,modulus},state},bits(n,word))))
+
+def flatten(+height: Nat,words: +List<Word(height)>) -> +List<Bool>:
+  match words:
+    case Nil{}: []
+    case Con{word,tail}: List.append(&2,Bool,bits(height,word),flatten(height,tail))
+
+def masks(+height: Nat,words: +List<Word(height)>,common: U32,occupied: U32) -> Prefix.PackedColumns:
+  match words:
+    case Nil{}: Prefix.PackedColumns{common,occupied,0}
+    case Con{+word,tail}:
+      +packed = Prefix.pack_prefix(height,0,word)
+      masks(height,tail,U32.and(common,packed),U32.or(occupied,packed))
+
+# Guarantees: a live restriction over whole columns has their exact intersection and union masks, with the next column empty.
+# Why it matters: rank and select can reason about a whole completed prefix using physical column words.
+law codec_residual_whole_columns:
+  for +quota: Nat
+  for +words: +List<Word(1n+quota)>
+  for +left: Nat
+  for +modulus: U32
+  for +state: Residual.State
+  for +common: U32
+  for +occupied: U32
+  for seen: Seen(Prefix.PackedColumns{common,occupied,0},state)
+  Seen(masks(1n+quota,words,common,occupied),
+    fields(Dense.restrict(Nat.mul(Nat.add(List.length(&2,Word(1n+quota),words),left),1n+quota),
+      Sweep.Cursor{Residual.Rules{1n+quota,modulus},state},flatten(1n+quota,words))))
