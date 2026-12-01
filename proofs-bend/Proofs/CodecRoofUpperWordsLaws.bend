@@ -11,10 +11,10 @@ import ./CodecRoofRawCountLaws.bend as Raw
 def Layout() -> Data:
   +List<U32>
 
-def finish(accepted: Bool,physical: Layout()) -> +List<Layout()>:
+def finish(accepted: Bool) -> +List<Layout()>:
   match accepted:
     case False{}: []
-    case True{}: Con{physical,[]}
+    case True{}: Con{[],[]}
 
 def accepts(query: Raw.Query,+cursor: Upper.Cursor) -> Bool:
   Raw.Query{depth,read,cap,border} = query
@@ -25,22 +25,25 @@ def open_branch(blocked: Bool,descend: Unit -> +List<Layout()>) -> +List<Layout(
     case True{}: []
     case False{}: descend(Unit{})
 
-def append_column(byte: Upper.Byte,physical: Layout()) -> Layout():
-  Upper.Byte{bits,_,_} = byte
-  Con{bits,physical}
+def columns(+bits: U32,layouts: +List<Layout()>) -> +List<Layout()>:
+  match layouts:
+    case Nil{}: []
+    case Con{head,tail}: Con{Con{bits,head},columns(bits,tail)}
 
-# The physical upper columns are accumulated right-to-left. Byte labels
-# are used by the cursor and the emitted layout carries the raw masks.
-def enumerate(+schedule: +List<Upper.Stage>,options: +List<Upper.Byte>,+cursor: Upper.Cursor,+query: Raw.Query,
-  +physical: Layout()) -> +List<Layout()>:
+def prefix(byte: Upper.Byte,layouts: +List<Layout()>) -> +List<Layout()>:
+  Upper.Byte{bits,_,_} = byte
+  columns(bits,layouts)
+
+# Qualifying layouts carry physical bytes in the order of the stages.
+def enumerate(+schedule: +List<Upper.Stage>,options: +List<Upper.Byte>,+cursor: Upper.Cursor,+query: Raw.Query) -> +List<Layout()>:
   match schedule options:
-    case Nil{} _: finish(accepts(query,cursor),physical)
+    case Nil{} _: finish(accepts(query,cursor))
     case Con{_,_} Nil{}: []
     case Con{Upper.Stage{+all,+shapes},+tail} Con{+head,rest}:
       List.append(&2,Layout(),
         open_branch(Frontier.possible(Upper.window(cursor,head),shapes),
-          _ => enumerate(tail,Upper.head_options(tail),Upper.join(cursor,head),query,append_column(head,physical))),
-        enumerate(Con{Upper.Stage{all,shapes},tail},rest,cursor,query,physical))
+          _ => prefix(head,enumerate(tail,Upper.head_options(tail),Upper.join(cursor,head),query))),
+        enumerate(Con{Upper.Stage{all,shapes},tail},rest,cursor,query))
 
 # Guarantees: the raw recurrence counts the actual list of qualifying upper column layouts.
 # Why it matters: a histogram count now has a reference enumerable domain of physical words.
@@ -49,8 +52,7 @@ law codec_roof_upper_enumeration_length:
   for +options: +List<Upper.Byte>
   for +cursor: Upper.Cursor
   for +query: Raw.Query
-  for +physical: Layout()
-  {List.length(&2,Layout(),enumerate(schedule,options,cursor,query,physical)) == Raw.recurrence(schedule,options,cursor,query) : Nat}
+  {List.length(&2,Layout(),enumerate(schedule,options,cursor,query)) == Raw.recurrence(schedule,options,cursor,query) : Nat}
 
 # Guarantees: the fresh native histogram equals the number of explicit upper words that qualify for the observed bin.
 # Why it matters: the direct native counter can supply actual upper-layout multiplicities to the joint-budget proof.
@@ -58,7 +60,7 @@ law codec_roof_upper_histogram_word_list:
   for +schedule: +List<Upper.Stage>
   for +query: Raw.Query
   for +scope: {Nat.is_le(Raw.depth(query),31n) == True{} : Bool}
-  Raw.Ready(query,List.length(&2,Layout(),enumerate(schedule,Upper.head_options(schedule),Upper.initial(),query,[])),
+  Raw.Ready(query,List.length(&2,Layout(),enumerate(schedule,Upper.head_options(schedule),Upper.initial(),query)),
     Raw.run(query,schedule,Upper.head_options(schedule),Upper.initial(),Array.new(Nat,Raw.depth(query),0n)))
 
 def prefix_query(+cap: Nat,read: U32,plan: Frontier.Plan) -> Raw.Query:
@@ -71,7 +73,7 @@ def prefix_schedule(prefix: +List<Bool>,plan: Frontier.Plan) -> +List<Upper.Stag
 
 def from_prefix(+prefix: +List<Bool>,+cap: Nat,+read: U32,+plan: Frontier.Plan) -> +List<Layout()>:
   +schedule = prefix_schedule(prefix,plan)
-  enumerate(schedule,Upper.head_options(schedule),Upper.initial(),prefix_query(cap,read,plan),[])
+  enumerate(schedule,Upper.head_options(schedule),Upper.initial(),prefix_query(cap,read,plan))
 
 # Guarantees: the actual prefix-derived upper reference histogram counts the explicit list of layouts for any observed address.
 # Why it matters: the prefix mask compiler, piece-stage schedule, and production reference histogram share the same physical enumeration.

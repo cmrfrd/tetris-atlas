@@ -948,9 +948,16 @@ populations and hole charges equal the physical values, and the cursor
 label folds those charges and the physical parity for an accurate word.
 [Explicit upper words](Proofs/CodecRoofUpperWordsLaws.bend),
 [native options and labels](Proofs/CodecRoofUpperOptionsLaws.bend).
-The next board-level steps are to carry exact occurrence through the
-upper word list, link the observed addresses to the physical labels
-for those words, and discharge mask consistency from the prefix builder.
+The explicit list stores physical bytes in stage order. The occurrence
+law shows that any complete native upper layout appears once precisely
+when replay of its one physical path accepts at the observed address.
+The word comparison preserves exact column equality, and the native
+option counts prove that the replay cannot hide a second matching
+choice at any stage.
+[Upper layout occurrences](Proofs/CodecRoofUpperMembershipLaws.bend).
+The remaining upper bridge applies the physical-label law to that path
+and identifies the observed address with its reserved hole/parity bin.
+Mask consistency from the prefix builder remains an open caller proof.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

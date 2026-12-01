@@ -3121,6 +3121,25 @@ cover the capped-history premise.
      verification was skipped.
 
 
+163. Prove exact upper-word occurrences by single-path replay.
+     The reference words now store raw bytes in stage order. Their
+     per-layout occurrence count equals the traversal restricted to
+     those bytes, and the native options supply at most one match for
+     every position. The prefix list has one copy exactly when replay
+     reaches its observed bucket. The comparison law identifies exact
+     U32 words. Applying the physical hole/parity label theorem to a
+     successful replay remains open.
+
+     The membership entry checked in 2.97 CPU seconds with 308 MB
+     peak RSS. Both affected entries, the proof index and standard
+     negative controls passed. The checker rejected ignoring a
+     leading byte and accepting an empty target with stages left.
+     A native three-column fixture agreed for two matching routes,
+     a wrong bucket, a reordered word and two short words. The other
+     191 entries retain their sources and imports. Independent kernel
+     verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
