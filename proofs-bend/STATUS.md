@@ -4799,6 +4799,14 @@ cover the capped-history premise.
      limit passed under the original limit when run in isolation.
      Independent kernel verification remains open.
 
+238. Connect appending a native bit to the ordinary subtree route.
+     Bend checks that appending one bit makes exactly the corresponding
+     branch, for any starting route and prefix. The focused entry passed
+     in 10.64 user CPU seconds. The separate physical retry composition
+     exceeded the 330 CPU second heavy check. The checked route identity
+     supports composing the child law at the route level, before
+     expanding either side to physical board counts.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

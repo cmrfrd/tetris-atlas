@@ -49,6 +49,11 @@ def Laws.codec_roof_route_width(prefix,route,left):
       Equal.trans(Nat,Words.full_size(Laws.grow(tail,branch),left),Words.full_size(route,1n+Nat.add(n,left)),Words.full_size(route,Nat.add(1n+n,left)),
         Laws.codec_roof_route_width(tail,branch,left),{==})
 
+def Laws.codec_roof_route_appended_bit(prefix,route,bit):
+  match prefix:
+    case Nil{}: {==}
+    case Con{head,tail}: Laws.codec_roof_route_appended_bit(tail,Words.Branch{head,route},bit)
+
 def built_child(~D: Data,~rule: D -> +List<Bool> -> Bool,+left: Nat,bit: Bool,+data: D,+seen: +List<Bool>) ->
   {Laws.select_child(left,bit,Codec.build(~D,~rule,1n+left,data,seen)) ==
     Codec.build(~D,~rule,left,data,Con{bit,seen}) : Codec.Table<left>}:

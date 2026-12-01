@@ -1328,7 +1328,8 @@ The checked physical child partition equates their sum to the
 parent's physical exclusion count. The [route laws](Proofs/CodecRoofWordRouteLaws.bend) show
 that this table is the subtree selected by those bits from the full
 reference tree and that the native cursor and nonempty count query see
-the same prefix. A branch with zero structural weight has zero
+the same prefix. Appending a single prefix bit extends that exact route
+by the corresponding branch, the same split used by deferred retries. A branch with zero structural weight has zero
 exclusions by the partition, so its synthesized zero receipt satisfies
 the same contract as a native receipt. Run `make verify-roof-subtree`
 for the composed count. The native structural weights, full adaptive

@@ -46,6 +46,14 @@ law codec_roof_route_width:
   for +left: Nat
   {Words.full_size(grow(prefix,route),left) == Words.full_size(route,Nat.add(List.length(&2,Bool,prefix),left)) : Nat}
 
+# Guarantees: appending one physical prefix bit adds exactly one branch to its selected route.
+# Why it matters: the retry partition can reuse the ordinary child law without recomputing physical populations for both representations.
+law codec_roof_route_appended_bit:
+  for +prefix: +List<Bool>
+  for +route: Words.Route
+  for +bit: Bool
+  {grow(List.append(&2,Bool,prefix,[bit]),route) == Words.Branch{bit,grow(prefix,route)} : Words.Route}
+
 # Guarantees: building only the remaining decisions gives the same table as extracting the route from the original counted tree.
 # Why it matters: the exact exclusion count belongs to the ordinary subtree used by rank and select.
 law codec_roof_route_reference_subtree:
