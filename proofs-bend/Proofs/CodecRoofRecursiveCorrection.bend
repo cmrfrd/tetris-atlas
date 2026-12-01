@@ -48,10 +48,10 @@ def row_step(~D: Data,~leaf: Bound.RowLeaf(~D),+context: D,+base: Nat,+row: Nat,
   Bound.Restriction{_,_} = known
   {==}
 
-def Laws.codec_roof_recursive_correction_sound(D,leaf,count,known,partition,empty_zero,full_zero,quota,leaf_sound,
-  context,rows,ones,zeros,fixed,enough,within):
+def Laws.codec_roof_recursive_correction_sound(D,leaf,count,known,partition,quota,context,empty_zero,full_zero,leaf_sound,
+  rows,ones,zeros,fixed,enough,within):
   match rows:
-    case 0n: leaf_sound(context,ones,zeros,fixed)
+    case 0n: leaf_sound(ones,zeros,fixed)
     case 1n++k:
       +base : Nat = 1n+quota
       +known_rows = known(context)
@@ -72,22 +72,22 @@ def Laws.codec_roof_recursive_correction_sound(D,leaf,count,known,partition,empt
       sound_result(base,kept,Bound.correct_rows(~D,~leaf,context,base,1n+k,known_rows,ones,zeros,fixed),expanded,
         row_step(~D,~leaf,context,base,k,known_rows,ones,zeros,fixed),
         sound_step(base,kept,whole,empty,full,expanded,Step.codec_roof_partitioned_correction(quota,kept,miss,fill,total,whole,empty,full,enough,partition(context,k,ones,zeros,within),
-          Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~empty_zero,~full_zero,~quota,~leaf_sound,
-            context,k,ones,zeros,fixed,enough,next),
+          Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~quota,~context,~empty_zero,~full_zero,~leaf_sound,
+            k,ones,zeros,fixed,enough,next),
           sound_uniform(base,miss,empty_open,_ => Bound.correct_rows(~D,~leaf,context,base,k,known_rows,ones,empty_bits,1n+fixed),
-            closed => empty_zero(context,k,ones,zeros,within,closed),
-            _ => Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~empty_zero,~full_zero,~quota,~leaf_sound,
-              context,k,ones,empty_bits,1n+fixed,enough,next)),
+            closed => empty_zero(k,ones,zeros,within,closed),
+            _ => Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~quota,~context,~empty_zero,~full_zero,~leaf_sound,
+              k,ones,empty_bits,1n+fixed,enough,next)),
           sound_uniform(base,fill,full_open,_ => Bound.correct_rows(~D,~leaf,context,base,k,known_rows,full_bits,zeros,1n+fixed),
-            closed => full_zero(context,k,ones,zeros,within,closed),
-            _ => Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~empty_zero,~full_zero,~quota,~leaf_sound,
-              context,k,full_bits,zeros,1n+fixed,enough,next)))))
+            closed => full_zero(k,ones,zeros,within,closed),
+            _ => Laws.codec_roof_recursive_correction_sound(~D,~leaf,~count,~known,~partition,~quota,~context,~empty_zero,~full_zero,~leaf_sound,
+              k,full_bits,zeros,1n+fixed,enough,next)))))
 
 
 def Laws.codec_roof_correction_radix(upper,lower):
   {==}
 
-def Laws.codec_roof_corrected_fixed_sound(count,partition,empty_zero,full_zero,quota,leaf_sound,key,fixed,cap,fuel,enough):
+def Laws.codec_roof_corrected_fixed_sound(count,partition,quota,key,fixed,cap,fuel,empty_zero,full_zero,leaf_sound,enough):
   +context : Bound.RowQuery = Bound.RowQuery{key,fixed,cap,fuel}
   Laws.codec_roof_recursive_correction_sound(~Bound.RowQuery,~Bound.row_leaf,~count,~Bound.row_known,
-    ~partition,~empty_zero,~full_zero,~quota,~leaf_sound,context,7n,0,0,0n,enough,{==})
+    ~partition,~quota,~context,~empty_zero,~full_zero,~leaf_sound,7n,0,0,0n,enough,{==})

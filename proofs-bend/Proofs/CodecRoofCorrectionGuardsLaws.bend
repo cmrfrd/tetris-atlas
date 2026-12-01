@@ -84,10 +84,10 @@ law codec_roof_corrected_from_leaf_counts:
   for ~count: Rows.Count(~Bound.RowQuery)
   for ~partition: Rows.Partition(~Bound.RowQuery,~count)
   for ~quota: Nat
-  for ~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~Bound.row_leaf,quota)
-  for +key: Catalog.Key
-  for +fixed: +List<Count.Fixed>
-  for +cap: Nat
-  for +fuel: Nat
+  for ~key: Catalog.Key
+  for ~fixed: +List<Count.Fixed>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for ~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~Bound.row_leaf,quota,Bound.RowQuery{key,fixed,cap,fuel})
   for enough: {Nat.is_le(1n,quota) == True{} : Bool}
   Step.Sound(1n+quota,count(Bound.RowQuery{key,fixed,cap,fuel},7n,0,0),Bound.corrected_fixed(quota,key,fixed,cap,fuel))

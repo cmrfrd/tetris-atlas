@@ -1173,8 +1173,10 @@ of physical lower layouts satisfying the shared hole and parity
 budget. Appending a forced row intersects the existing column masks
 with that row’s physical cells. Bend checks that each weighted word
 contributes to exactly one of the mixed, empty or full row classes.
-The native leaves still need to produce exact canonical receipts for
-this model. The corrected root still needs to be identified with the
+The full-height correction theorem uses this partition directly.
+Its leaf premise is scoped to the prefix, hole cap and fuel of the
+same query. The native leaves still need to produce exact canonical
+receipts for this model. The corrected root still needs to be identified with the
 canonical full-board population.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),

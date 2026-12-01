@@ -4,6 +4,7 @@ import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecRoofCorrectionLaws.bend as Correction
 import ./CodecRoofJointBudgetLaws.bend as Budget
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofMergeLaws.bend as Merge
@@ -57,3 +58,19 @@ def population(+context: Bound.RowQuery) -> +List<Row.Entry>:
 # Why it matters: no additional partition hypothesis is needed for this specific reference model.
 law codec_roof_relaxed_population_partition:
   Recursive.Partition(~Bound.RowQuery,~Row.model(~Bound.RowQuery,~population))
+
+def full_height(cap: Nat) -> Catalog.Key:
+  Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap}
+
+# Guarantees: any exact correction receipt counts the reference population with seven mixed rows if its masked leaf receipts are sound for this query.
+# Why it matters: no partition assumption or assurance about unrelated key shapes is required.
+law codec_roof_corrected_relaxed_population:
+  for ~quota: Nat
+  for ~prefix: +List<Bool>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for ~leaf_sound: Recursive.LeafSound(~Bound.RowQuery,~Row.model(~Bound.RowQuery,~population),~Bound.row_leaf,quota,
+    Bound.RowQuery{full_height(cap),Upper.masks(10n,prefix),cap,fuel})
+  for enough: {Nat.is_le(1n,quota) == True{} : Bool}
+  Correction.Sound(1n+quota,Row.model(~Bound.RowQuery,~population,Bound.RowQuery{full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
+    Bound.corrected_fixed(quota,full_height(cap),Upper.masks(10n,prefix),cap,fuel))

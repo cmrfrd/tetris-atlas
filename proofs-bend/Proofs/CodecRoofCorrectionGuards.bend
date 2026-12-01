@@ -303,8 +303,8 @@ def absent_count(+kept: Nat,+whole: Nat,+lost: Nat,
   A.le_antisymm(kept,0n,A.le_right(kept,whole,0n,all_zero,at_most),A.zero_le(kept))
 
 def model_void(~count: Rows.Count(~Bound.RowQuery),~partition: Rows.Partition(~Bound.RowQuery,~count),~quota: Nat,
-  ~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~Bound.row_leaf,quota),
-  +context: Bound.RowQuery,rows: Nat,+required: U32,+forbidden: U32,+within: {Nat.is_le(rows,7n) == True{} : Bool},
+  ~context: Bound.RowQuery,~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~Bound.row_leaf,quota,context),
+  rows: Nat,+required: U32,+forbidden: U32,+within: {Nat.is_le(rows,7n) == True{} : Bool},
   conflict: Laws.Conflict(required,forbidden,Bound.row_known(context))) ->
   {count(context,rows,required,forbidden) == 0n : Nat}:
   match rows:
@@ -315,20 +315,21 @@ def model_void(~count: Rows.Count(~Bound.RowQuery),~partition: Rows.Partition(~B
       +z : Upper.Receipt = Upper.Exact{Digits.NumberZero{}}
       zero_count(base,n,RowsProof.sound_result(base,n,z,receipt,
         Equal.sym(Upper.Receipt,receipt,z,zero_leaf(context,required,forbidden,Bound.depth_for(0n),conflict)),
-        leaf_sound(context,required,forbidden,0n)))
+        leaf_sound(required,forbidden,0n)))
     case 1n++k:
       +bit = U32.shln(1,k)
       +lost = Nat.add(count(context,k,required,U32.or(forbidden,bit)),count(context,k,U32.or(required,bit),forbidden))
       absent_count(count(context,1n+k,required,forbidden),count(context,k,required,forbidden),lost,
         partition(context,k,required,forbidden,within),
-        model_void(~count,~partition,~quota,~leaf_sound,context,k,required,forbidden,A.le_step(k,6n,within),conflict))
+        model_void(~count,~partition,~quota,~context,~leaf_sound,k,required,forbidden,A.le_step(k,6n,within),conflict))
 
-def Laws.codec_roof_corrected_from_leaf_counts(count,partition,quota,leaf_sound,key,fixed,cap,fuel,enough):
-  Rows.codec_roof_corrected_fixed_sound(~count,~partition,
-    ~(context => row => required => forbidden => within => closed =>
-      model_void(~count,~partition,~quota,~leaf_sound,context,row,required,U32.or(forbidden,U32.shln(1,row)),A.le_step(row,6n,within),
+def Laws.codec_roof_corrected_from_leaf_counts(count,partition,quota,key,fixed,cap,fuel,leaf_sound,enough):
+  +context : Bound.RowQuery = Bound.RowQuery{key,fixed,cap,fuel}
+  Rows.codec_roof_corrected_fixed_sound(~count,~partition,~quota,~key,~fixed,~cap,~fuel,
+    ~(row => required => forbidden => within => closed =>
+      model_void(~count,~partition,~quota,~context,~leaf_sound,row,required,U32.or(forbidden,U32.shln(1,row)),A.le_step(row,6n,within),
         force_empty(required,forbidden,row,Bound.row_known(context),closed))),
-    ~(context => row => required => forbidden => within => closed =>
-      model_void(~count,~partition,~quota,~leaf_sound,context,row,U32.or(required,U32.shln(1,row)),forbidden,A.le_step(row,6n,within),
+    ~(row => required => forbidden => within => closed =>
+      model_void(~count,~partition,~quota,~context,~leaf_sound,row,U32.or(required,U32.shln(1,row)),forbidden,A.le_step(row,6n,within),
         force_full(required,forbidden,row,Bound.row_known(context),closed))),
-    ~quota,~leaf_sound,key,fixed,cap,fuel,enough)
+    ~leaf_sound,enough)

@@ -3787,6 +3787,22 @@ cover the capped-history premise.
      receipts to these counts in the supported domain and identify
      the corrected root with the canonical full-board population.
 
+186. Specialize the correction theorem to one full-height query.
+     Every descendant carries the same prefix masks, key, hole
+     cap and fuel. Only the forced masks and table depth change.
+     The recursive proof and its zero-branch arguments now take
+     leaf correctness for that query alone. The full-height
+     theorem uses the physical partition directly and binds the
+     leaf premise to the compiled masks for that query.
+
+     The composed proof passed the routine check in 10.40 CPU
+     seconds and 826 MB peak RSS. Four CPU workers completed all
+     241 routine checks. All three extended checks and both
+     standard negative controls passed. A six-row mutation
+     exhausted its extended budget before reporting a verdict.
+     Independent kernel verification was skipped. Exact masked
+     leaf receipts and canonical root correspondence remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
