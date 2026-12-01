@@ -4921,6 +4921,33 @@ cover the capped-history premise.
      per stage. The focused proof passed in 8.00 user CPU seconds. Logs
      are in `../artifacts/codec/roof-prefix/retry-composition/charge-join/`.
 
+246. Share the native charged scan's invariant traversal. Bend now
+     checks both hole support and digit normalization from the same
+     slot reads, skip decisions and cutoff paths. The initialized
+     masked scheduler emits normalized terms assuming normalized
+     scaling through a multiplier of 240, digit addition and a
+     normalized seed. The entry passed the routine check in 14.46
+     user CPU seconds. A direct specialization with the configured
+     native radix reached the machine stack limit. The production
+     radix and lower-join normalization still need to be composed.
+
+247. Verify the empty masked-query branch and lift canonical charged
+     leaf receipts through the seven-row correction. The empty-option
+     guard returns exact zero with zero work, and conflicting forced
+     rows supply the zero branches needed by the shared correction
+     induction. The composed traversal checks at a symbolic positive
+     quota. It still requires the charged leaf proofs instantiated at
+     that quota. Changing the production empty guard to emit one
+     failed at the shared `run_zero` proof. The CPU-only native count
+     suite passed, including the charged zero, exact counts and deferred
+     cases. The plain relaxed-join gate passed under its existing budget
+     after keeping its original proof path. The charged join recheck
+     passed in 171.19 user CPU seconds. All 278 routine entries passed
+     across the manifest run and focused reruns, with all 13 entries
+     affected by the final edits rechecked. The proof index and both
+     standard negative controls passed. Logs are in
+     `../artifacts/codec/roof-prefix/retry-composition/charge-join/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

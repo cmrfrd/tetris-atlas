@@ -27,3 +27,18 @@ law codec_roof_masked_empty_column:
   {Relaxed.from_stages(query,Upper.stages(Bound.columns(Upper.masks(10n,prefix),ones,zeros),Rep.checks(Frontier.compile()))) == [] : +List<Row.Entry>} &
     {Bound.measure(Relaxed.full_height(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) ==
       Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}
+
+# Guarantees: a masked charged scan with any empty column option list matches the empty physical reference and emits exact zero with zero work.
+# Why it matters: the fast guard returns a valid zero even when no scheduler frame is entered.
+law codec_roof_charged_masked_empty_column:
+  for +prefix: +List<Bool>
+  for +ones: U32
+  for +zeros: U32
+  for +cap: Nat
+  for +depth: Nat
+  for +fuel: Nat
+  for +query: Relaxed.Query
+  for +absent: {allowed(prefix,ones,zeros) == False{} : Bool}
+  {Relaxed.from_stages(query,Upper.stages(Bound.columns(Upper.masks(10n,prefix),ones,zeros),Rep.checks(Frontier.compile()))) == [] : +List<Row.Entry>} &
+    {Bound.measure_with(~Merge.scan_charged,Relaxed.full_height(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) ==
+      Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}

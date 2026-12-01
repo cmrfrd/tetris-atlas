@@ -690,8 +690,15 @@ arithmetic premises and retains the original cutoff counters. Run
 `make verify-roof-charged-join` for the composed proof.
 The [multiplicity laws](Proofs/CodecRoofChargeLimitLaws.bend) bound each
 native scale by the number of original options, at most 240 in a masked
-column. Digit normalization and composition through row correction still
-need to be connected to the public receipt.
+column. The [digit laws](Proofs/CodecRoofChargeDigitsLaws.bend) reuse one
+checked traversal for hole support and digit normalization. Given
+normalization for native scaling, addition, and the seed, the initialized
+scheduler returns normalized terms whenever it completes.
+The [empty-column law](Proofs/CodecRoofRelaxedEmptyLaws.bend) gives exact
+zero for the separate mask guard. The [correction law](Proofs/CodecRoofRelaxedPopulationLaws.bend)
+lifts canonical charged leaves through the actual seven-row traversal
+at a symbolic positive quota. The concrete radix specialization and the
+final public receipt still need to be connected.
 To use the opt-in counter in a focused dense plan, supply
 `~Bound.corrected_charged` to the matching focus, encode and decode entry
 points.

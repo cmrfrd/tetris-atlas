@@ -78,6 +78,32 @@ law codec_roof_conflicting_correction_zero:
     Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}
 
 
+def ZeroLeaf(~leaf: Bound.RowLeaf(~Bound.RowQuery)) -> Type:
+  @+query: Bound.RowQuery -> @+required: U32 -> @+forbidden: U32 -> @+depth: Nat -> Conflict(required,forbidden,Bound.row_known(query)) ->
+    {leaf(query,Bound.Restriction{required,forbidden},depth) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}
+
+# Guarantees: incompatible forced rows make the charged production leaf return exact zero.
+# Why it matters: row correction may skip these logically empty branches without searching them.
+law codec_roof_charged_conflicting_leaf_zero:
+  ZeroLeaf(~Bound.charged_leaf)
+
+# Guarantees: canonical leaf counts and a disjoint row partition compose through the same correction traversal for either scanner.
+# Why it matters: a leaf implementation with the zero guard can reuse the checked inclusion-exclusion proof.
+law codec_roof_corrected_with_leaf_counts:
+  for ~leaf: Bound.RowLeaf(~Bound.RowQuery)
+  for ~zero_leaf: ZeroLeaf(~leaf)
+  for ~count: Rows.Count(~Bound.RowQuery)
+  for ~partition: Rows.Partition(~Bound.RowQuery,~count)
+  for ~quota: Nat
+  for ~key: Catalog.Key
+  for ~fixed: +List<Count.Fixed>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for ~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~leaf,quota,Bound.RowQuery{key,fixed,cap,fuel})
+  for enough: {Nat.is_le(1n,quota) == True{} : Bool}
+  Step.Sound(1n+quota,count(Bound.RowQuery{key,fixed,cap,fuel},7n,0,0),
+    Bound.corrected_fixed_with(~leaf,quota,key,fixed,cap,fuel))
+
 # Guarantees: with checked relaxed leaf counts and a disjoint physical row partition, every exact result from production correction has the canonical count.
 # Why it matters: prefix-pruned children need no additional assumptions once the leaf and partition contracts hold.
 law codec_roof_corrected_from_leaf_counts:

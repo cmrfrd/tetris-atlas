@@ -5,6 +5,7 @@ import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
 import ./CodecRoofOptionGuard.bend as Guard
@@ -68,10 +69,20 @@ def masked(+prefix: +List<Bool>,+ones: U32,+zeros: U32,+plans: +List<+List<Game.
   missing(columns,plans,query,A.le_left(length,width,length,Equal.sym(Nat,width,length,same),A.le_refl(length)),absent)
 
 
-def Laws.codec_roof_masked_empty_column(prefix,ones,zeros,cap,depth,fuel,query,absent):
+def empty_measure(~scan: Merge.StageScan(),+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+depth: Nat,+fuel: Nat,
+  absent: {Laws.allowed(prefix,ones,zeros) == False{} : Bool}) ->
+  {Bound.measure_with(~scan,Relaxed.full_height(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) ==
+    Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}:
   +key = Relaxed.full_height(cap)
   +fixed = Upper.masks(10n,prefix)
   +options = Bound.columns(fixed,ones,zeros)
+  Equal.cong(Bool,Merge.Report,legal => Bound.scan_with(~scan,legal,key,fixed,options,depth,cap,fuel),
+    Laws.allowed(prefix,ones,zeros),False{},absent)
+
+def Laws.codec_roof_masked_empty_column(prefix,ones,zeros,cap,depth,fuel,query,absent):
   (masked(prefix,ones,zeros,Rep.checks(Frontier.compile()),query,{==},absent),
-    Equal.cong(Bool,Merge.Report,legal => Bound.scan(legal,key,fixed,options,depth,cap,fuel),
-      Laws.allowed(prefix,ones,zeros),False{},absent))
+    empty_measure(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),prefix,ones,zeros,cap,depth,fuel,absent))
+
+def Laws.codec_roof_charged_masked_empty_column(prefix,ones,zeros,cap,depth,fuel,query,absent):
+  (masked(prefix,ones,zeros,Rep.checks(Frontier.compile()),query,{==},absent),
+    empty_measure(~Merge.scan_charged,prefix,ones,zeros,cap,depth,fuel,absent))

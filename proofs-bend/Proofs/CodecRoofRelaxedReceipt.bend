@@ -127,21 +127,21 @@ def Laws.codec_roof_native_masked_join_receipt(mass,add,merge_add,scale,deposit,
     Budget.codec_roof_join_assembly_budget_receipt(~mass,~(a => b => add(a,b)),~scale,~deposit,~combine,12n,10n,cap,fixed,result,fuel,
       {==},{==},{==},Limits.codec_roof_prefix_valid_physical_rows(10n,prefix,12n,{==}),zero,one))
 
-def prepared_measure_with(~scan: Merge.StageScan(),+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+depth: Nat,+fuel: Nat,
+def prepared_measure(+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+depth: Nat,+fuel: Nat,
   legal: {Laws.allows(prefix,ones,zeros) == True{} : Bool}) ->
-  {Laws.prepared_report_with(~scan,prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile()) ==
-    Bound.measure_with(~scan,Limits.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) : Merge.Report}:
+  {Laws.prepared_report(prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile()) ==
+    Bound.measure(Limits.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) : Merge.Report}:
   +fixed = Upper.masks(10n,prefix)
   +key = Limits.key(cap)
   +options = Bound.columns(fixed,ones,zeros)
   +layout = Merge.layout_limited(depth,2097152n)
-  +report = Laws.prepared_report_with(~scan,prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile())
-  +query = Merge.query_with(~scan,~Merge.relaxed_key,Band.build(key,12n,fixed),options,layout,cap,fuel)
-  Equal.trans(Merge.Report,report,query,Bound.measure_with(~scan,key,fixed,Bound.Restriction{ones,zeros},depth,cap,fuel),
-    Equal.cong(Maybe<&1,Band.Cache>,Merge.Report,cache => Merge.query_with(~scan,~Merge.relaxed_key,cache,options,layout,cap,fuel),
+  +report = Laws.prepared_report(prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile())
+  +query = Merge.query(~Merge.relaxed_key,Band.build(key,12n,fixed),options,layout,cap,fuel)
+  Equal.trans(Merge.Report,report,query,Bound.measure(key,fixed,Bound.Restriction{ones,zeros},depth,cap,fuel),
+    Equal.cong(Maybe<&1,Band.Cache>,Merge.Report,cache => Merge.query(~Merge.relaxed_key,cache,options,layout,cap,fuel),
       Some{Native.prepared(12n,10n,cap,fixed)},Band.build(key,12n,fixed),
       Equal.sym(Maybe<&1,Band.Cache>,Band.build(key,12n,fixed),Some{Native.prepared(12n,10n,cap,fixed)},LimitsProof.prepared_cache(prefix,cap))),
-    Equal.cong(Bool,Merge.Report,ok => Bound.scan_with(~scan,ok,key,fixed,options,depth,cap,fuel),
+    Equal.cong(Bool,Merge.Report,ok => Bound.scan(ok,key,fixed,options,depth,cap,fuel),
       True{},Laws.allows(prefix,ones,zeros),Equal.sym(Bool,Laws.allows(prefix,ones,zeros),True{},legal)))
 
 def carry_counted(~mass: Digits.Number -> Nat,+expected: Nat,+fuel: Nat,+spectrum: Merge.Spectrum,+prepared: Merge.Report,+actual: Merge.Report,
@@ -158,7 +158,7 @@ def Laws.codec_roof_native_masked_measure_receipt(mass,add,merge_add,scale,depos
   carry_counted(~mass,population,fuel,Laws.spectrum(fixed,ones,zeros,depth,2097152n,cap,fuel,plan),
     Laws.prepared_report(prefix,ones,zeros,depth,2097152n,cap,fuel,plan),
     Bound.measure(Limits.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel),
-    prepared_measure_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),prefix,ones,zeros,cap,depth,fuel,legal),
+    prepared_measure(prefix,ones,zeros,cap,depth,fuel,legal),
     Laws.codec_roof_native_masked_join_receipt(~mass,~add,~merge_add,~scale,~deposit,~combine,~prefix,~ones,~zeros,
       ~Rep.checks(Frontier.compile()),~Rep.border(Frontier.compile()),~cap,~depth,~2097152n,~fuel,
       ~Bins.codec_roof_relaxed_compiled_geometry(Bound.columns(Upper.masks(10n,prefix),ones,zeros),Game.pieces()),~scope,~zero,~one))

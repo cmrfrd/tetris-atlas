@@ -28,11 +28,15 @@ scheduler now propagates readiness and geometric support, and returns
 the same terminal bin values as the relaxed backward recurrence under
 the exact scaling and addition premises. The charged lower-row join is
 checked for masked queries with nonempty column options, under the
-native arithmetic premises. Every production scale has a multiplier
-of at most 240. Prove digit normalization for charged layer and
-histogram updates, handle the empty-option branch, and compose the
-normalized weighted result through row correction into exact public
-prefix receipts.
+native arithmetic premises. The empty-option branch gives exact zero.
+Every production scale has a multiplier of at most 240, and the
+initialized charged scheduler emits normalized terms under the
+arithmetic closure premises at a symbolic radix. The seven-row
+correction proof applies to canonical charged leaf counts. Instantiate
+and combine these results at the configured native radix, discharge
+the leaf premises, and connect the result to exact public prefix
+receipts. A direct specialization in one proof hits the checker stack
+limit.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

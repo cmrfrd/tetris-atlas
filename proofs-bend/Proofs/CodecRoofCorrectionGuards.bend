@@ -5,6 +5,7 @@ import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofWeights.bend as Weights
 import ./Arithmetic.bend as A
 import ./Bits.bend as Bits
 import ./CodecRoofCorrectionGuardsLaws.bend as Laws
@@ -199,20 +200,26 @@ def no_schedule(ready: Bool,impossible: {ready == True{} : Bool} -> Empty) -> {r
     case False{}: {==}
     case True{}: Empty.absurd({True{} == False{} : Bool},impossible({==}))
 
-def run_zero(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+required: U32,+forbidden: U32,+depth: Nat,+cap: Nat,+fuel: Nat,
+def run_zero(~scan: Merge.StageScan(),+key: Catalog.Key,+fixed: +List<Count.Fixed>,+required: U32,+forbidden: U32,+depth: Nat,+cap: Nat,+fuel: Nat,
   absent: {Laws.allowed(fixed,required,forbidden) == False{} : Bool}) ->
-  {Bound.measure(key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel) ==
+  {Bound.measure_with(~scan,key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel) ==
     Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}:
-  Equal.cong(Bool,Merge.Report,ready => Bound.scan(ready,key,fixed,Bound.columns(fixed,required,forbidden),depth,cap,fuel),
+  Equal.cong(Bool,Merge.Report,ready => Bound.scan_with(~scan,ready,key,fixed,Bound.columns(fixed,required,forbidden),depth,cap,fuel),
     Laws.allowed(fixed,required,forbidden),False{},absent)
+
+def conflict_measure_with(~scan: Merge.StageScan(),+key: Catalog.Key,+fixed: +List<Count.Fixed>,+required: U32,+forbidden: U32,+depth: Nat,+cap: Nat,+fuel: Nat,
+  conflict: Laws.Conflict(required,forbidden,Bound.known_rows(fixed,0,0))) ->
+  {Bound.measure_with(~scan,key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel) ==
+    Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}:
+  run_zero(~scan,key,fixed,required,forbidden,depth,cap,fuel,no_schedule(Laws.allowed(fixed,required,forbidden),
+    ready => contradiction(required,forbidden,Bound.known_rows(fixed,0,0),conflict,
+      Laws.codec_roof_forced_options_compatible(fixed,required,forbidden,ready))))
 
 def conflict_measure(+key: Catalog.Key,+fixed: +List<Count.Fixed>,+required: U32,+forbidden: U32,+depth: Nat,+cap: Nat,+fuel: Nat,
   conflict: Laws.Conflict(required,forbidden,Bound.known_rows(fixed,0,0))) ->
   {Bound.measure(key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel) ==
     Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}} : Merge.Report}:
-  run_zero(key,fixed,required,forbidden,depth,cap,fuel,no_schedule(Laws.allowed(fixed,required,forbidden),
-    ready => contradiction(required,forbidden,Bound.known_rows(fixed,0,0),conflict,
-      Laws.codec_roof_forced_options_compatible(fixed,required,forbidden,ready))))
+  conflict_measure_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),key,fixed,required,forbidden,depth,cap,fuel,conflict)
 
 def Laws.codec_roof_blocked_empty_measure(key,fixed,required,forbidden,row,depth,cap,fuel,closed):
   conflict_measure(key,fixed,required,U32.or(forbidden,U32.shln(1,row)),depth,cap,fuel,
@@ -243,12 +250,23 @@ def add_required(+required: U32,+forbidden: U32,+extra: U32,known: Bound.Restric
     case Inr{clash}: Inr{deny_extension(Laws.clear(U32.or(required,extra),zeros),Laws.clear(required,zeros),Laws.clear(extra,zeros),
       clear_join(required,extra,zeros),clash)}
 
-def zero_leaf(query: Bound.RowQuery,+required: U32,+forbidden: U32,+depth: Nat,
+def zero_leaf(+query: Bound.RowQuery,+required: U32,+forbidden: U32,+depth: Nat,
   conflict: Laws.Conflict(required,forbidden,Bound.row_known(query))) ->
   {Bound.row_leaf(query,Bound.Restriction{required,forbidden},depth) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}:
   Bound.RowQuery{+key,+fixed,+cap,+fuel} = query
   Equal.cong(Merge.Report,Upper.Receipt,Bound.result,Bound.measure(key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel),
     Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}},conflict_measure(key,fixed,required,forbidden,depth,cap,fuel,conflict))
+
+def charged_zero_leaf(+query: Bound.RowQuery,+required: U32,+forbidden: U32,+depth: Nat,
+  conflict: Laws.Conflict(required,forbidden,Bound.row_known(query))) ->
+  {Bound.charged_leaf(query,Bound.Restriction{required,forbidden},depth) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}:
+  Bound.RowQuery{+key,+fixed,+cap,+fuel} = query
+  Equal.cong(Merge.Report,Upper.Receipt,Bound.result,Bound.measure_with(~Merge.scan_charged,key,fixed,Bound.Restriction{required,forbidden},depth,cap,fuel),
+    Merge.Report{Upper.Exact{Digits.NumberZero{}},0n,Merge.Size{0n,0n}},
+    conflict_measure_with(~Merge.scan_charged,key,fixed,required,forbidden,depth,cap,fuel,conflict))
+
+def Laws.codec_roof_charged_conflicting_leaf_zero():
+  charged_zero_leaf
 
 def zero_uniform(open: Bool,-next: Unit -> Upper.Receipt,zero: {next(Unit{}) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}) ->
   {Bound.uniform(open,next) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}:
@@ -302,8 +320,8 @@ def absent_count(+kept: Nat,+whole: Nat,+lost: Nat,
   +at_most = A.le_right(kept,together,whole,Equal.sym(Nat,whole,together,split),Order.le_append(kept,lost))
   A.le_antisymm(kept,0n,A.le_right(kept,whole,0n,all_zero,at_most),A.zero_le(kept))
 
-def model_void(~count: Rows.Count(~Bound.RowQuery),~partition: Rows.Partition(~Bound.RowQuery,~count),~quota: Nat,
-  ~context: Bound.RowQuery,~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~Bound.row_leaf,quota,context),
+def model_void(~leaf: Bound.RowLeaf(~Bound.RowQuery),~zero: Laws.ZeroLeaf(~leaf),~count: Rows.Count(~Bound.RowQuery),~partition: Rows.Partition(~Bound.RowQuery,~count),~quota: Nat,
+  ~context: Bound.RowQuery,~leaf_sound: Rows.LeafSound(~Bound.RowQuery,~count,~leaf,quota,context),
   rows: Nat,+required: U32,+forbidden: U32,+within: {Nat.is_le(rows,7n) == True{} : Bool},
   conflict: Laws.Conflict(required,forbidden,Bound.row_known(context))) ->
   {count(context,rows,required,forbidden) == 0n : Nat}:
@@ -311,25 +329,28 @@ def model_void(~count: Rows.Count(~Bound.RowQuery),~partition: Rows.Partition(~B
     case 0n:
       +base : Nat = 1n+quota
       +n = count(context,0n,required,forbidden)
-      +receipt = Bound.row_leaf(context,Bound.Restriction{required,forbidden},Bound.depth_for(0n))
+      +receipt = leaf(context,Bound.Restriction{required,forbidden},Bound.depth_for(0n))
       +z : Upper.Receipt = Upper.Exact{Digits.NumberZero{}}
       zero_count(base,n,RowsProof.sound_result(base,n,z,receipt,
-        Equal.sym(Upper.Receipt,receipt,z,zero_leaf(context,required,forbidden,Bound.depth_for(0n),conflict)),
+        Equal.sym(Upper.Receipt,receipt,z,zero(context,required,forbidden,Bound.depth_for(0n),conflict)),
         leaf_sound(required,forbidden,0n)))
     case 1n++k:
       +bit = U32.shln(1,k)
       +lost = Nat.add(count(context,k,required,U32.or(forbidden,bit)),count(context,k,U32.or(required,bit),forbidden))
       absent_count(count(context,1n+k,required,forbidden),count(context,k,required,forbidden),lost,
         partition(context,k,required,forbidden,within),
-        model_void(~count,~partition,~quota,~context,~leaf_sound,k,required,forbidden,A.le_step(k,6n,within),conflict))
+        model_void(~leaf,~zero,~count,~partition,~quota,~context,~leaf_sound,k,required,forbidden,A.le_step(k,6n,within),conflict))
 
-def Laws.codec_roof_corrected_from_leaf_counts(count,partition,quota,key,fixed,cap,fuel,leaf_sound,enough):
+def Laws.codec_roof_corrected_with_leaf_counts(leaf,zero,count,partition,quota,key,fixed,cap,fuel,leaf_sound,enough):
   +context : Bound.RowQuery = Bound.RowQuery{key,fixed,cap,fuel}
-  Rows.codec_roof_corrected_fixed_sound(~count,~partition,~quota,~key,~fixed,~cap,~fuel,
+  Rows.codec_roof_recursive_correction_sound(~Bound.RowQuery,~leaf,~count,~Bound.row_known,~partition,~quota,~context,
     ~(row => required => forbidden => within => closed =>
-      model_void(~count,~partition,~quota,~context,~leaf_sound,row,required,U32.or(forbidden,U32.shln(1,row)),A.le_step(row,6n,within),
+      model_void(~leaf,~zero,~count,~partition,~quota,~context,~leaf_sound,row,required,U32.or(forbidden,U32.shln(1,row)),A.le_step(row,6n,within),
         force_empty(required,forbidden,row,Bound.row_known(context),closed))),
     ~(row => required => forbidden => within => closed =>
-      model_void(~count,~partition,~quota,~context,~leaf_sound,row,U32.or(required,U32.shln(1,row)),forbidden,A.le_step(row,6n,within),
+      model_void(~leaf,~zero,~count,~partition,~quota,~context,~leaf_sound,row,U32.or(required,U32.shln(1,row)),forbidden,A.le_step(row,6n,within),
         force_full(required,forbidden,row,Bound.row_known(context),closed))),
-    ~leaf_sound,enough)
+    ~leaf_sound,7n,0,0,0n,enough,{==})
+
+def Laws.codec_roof_corrected_from_leaf_counts(count,partition,quota,key,fixed,cap,fuel,leaf_sound,enough):
+  Laws.codec_roof_corrected_with_leaf_counts(~Bound.row_leaf,~zero_leaf,~count,~partition,~quota,~key,~fixed,~cap,~fuel,~leaf_sound,enough)

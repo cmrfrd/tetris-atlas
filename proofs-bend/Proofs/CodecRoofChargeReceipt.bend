@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofBandCount.bend as Band
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofGroups.bend as Groups
@@ -17,6 +18,8 @@ import ./CodecRoofChargeScheduleLaws.bend as Scheduler
 import ./CodecRoofJointBudgetLaws.bend as Budget
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
+import ./CodecRoofPrefixConsistency.bend as LimitsProof
+import ./CodecRoofWeightedPolynomialLaws.bend as Native
 import ./CodecRoofRelaxedBins.bend as BinProof
 import ./CodecRoofRelaxedBinsLaws.bend as Bins
 import ./CodecRoofRelaxedReceipt.bend as ReceiptProof
@@ -69,6 +72,23 @@ def weighted_total(~mass: Digits.Number -> Nat,~scale: Ref.ExactScale(~mass),
         Bound.columns(fixed,ones,zeros),Merge.layout_limited(depth,allowance),cap,fuel,plan)),
     Weight.codec_roof_relaxed_masked_weighted_bins(fixed,ones,zeros,plans,model,cap,border,width))
 
+def prepared_measure_with(~scan: Merge.StageScan(),+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+depth: Nat,+fuel: Nat,
+  legal: {Receipt.allows(prefix,ones,zeros) == True{} : Bool}) ->
+  {Receipt.prepared_report_with(~scan,prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile()) ==
+    Bound.measure_with(~scan,Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel) : Merge.Report}:
+  +fixed = Upper.masks(10n,prefix)
+  +key = Prefix.key(cap)
+  +options = Bound.columns(fixed,ones,zeros)
+  +layout = Merge.layout_limited(depth,2097152n)
+  +report = Receipt.prepared_report_with(~scan,prefix,ones,zeros,depth,2097152n,cap,fuel,Frontier.compile())
+  +query = Merge.query_with(~scan,~Merge.relaxed_key,Band.build(key,12n,fixed),options,layout,cap,fuel)
+  Equal.trans(Merge.Report,report,query,Bound.measure_with(~scan,key,fixed,Bound.Restriction{ones,zeros},depth,cap,fuel),
+    Equal.cong(Maybe<&1,Band.Cache>,Merge.Report,cache => Merge.query_with(~scan,~Merge.relaxed_key,cache,options,layout,cap,fuel),
+      Some{Native.prepared(12n,10n,cap,fixed)},Band.build(key,12n,fixed),
+      Equal.sym(Maybe<&1,Band.Cache>,Band.build(key,12n,fixed),Some{Native.prepared(12n,10n,cap,fixed)},LimitsProof.prepared_cache(prefix,cap))),
+    Equal.cong(Bool,Merge.Report,ok => Bound.scan_with(~scan,ok,key,fixed,options,depth,cap,fuel),
+      True{},Receipt.allows(prefix,ones,zeros),Equal.sym(Bool,Receipt.allows(prefix,ones,zeros),True{},legal)))
+
 def Laws.codec_roof_charged_masked_measure(mass,scale,add,merge,deposit,combine,zero,one,prefix,ones,zeros,cap,depth,fuel,scope,legal):
   +fixed = Upper.masks(10n,prefix)
   +plan = Frontier.compile()
@@ -80,7 +100,7 @@ def Laws.codec_roof_charged_masked_measure(mass,scale,add,merge,deposit,combine,
   +prepared = Receipt.prepared_report_with(~Merge.scan_charged,prefix,ones,zeros,depth,2097152n,cap,fuel,plan)
   +actual = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
   ReceiptProof.carry_counted(~mass,expected,fuel,spectrum,prepared,actual,
-    ReceiptProof.prepared_measure_with(~Merge.scan_charged,prefix,ones,zeros,cap,depth,fuel,legal),
+    prepared_measure_with(~Merge.scan_charged,prefix,ones,zeros,cap,depth,fuel,legal),
     ReceiptProof.joined(~mass,model,cap,expected,fuel,spectrum,prepared,
       weighted_total(~mass,~scale,~add,~merge,~zero,~one,~fixed,~ones,~zeros,~plans,~border,~cap,~depth,~2097152n,~fuel,~model,
         ~Bins.codec_roof_relaxed_compiled_geometry(Bound.columns(fixed,ones,zeros),Game.pieces()),~ReceiptProof.width_ok(prefix),~scope),

@@ -11,7 +11,7 @@ ENTRIES += Proofs/CodecRoofChargeTerminal.bend Proofs/CodecRoofChargeSupport.ben
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
-ENTRIES += Proofs/CodecRoofChargeLimit.bend
+ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

@@ -102,3 +102,16 @@ law codec_roof_corrected_relaxed_population:
   for enough: {Nat.is_le(1n,quota) == True{} : Bool}
   Correction.Sound(1n+quota,Row.model(~Bound.RowQuery,~population,Bound.RowQuery{full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
     Bound.corrected_fixed(quota,full_height(cap),Upper.masks(10n,prefix),cap,fuel))
+
+# Guarantees: canonical charged leaf counts imply the physical seven-row count for the charged correction traversal at any positive quota.
+# Why it matters: the charged and plain counters share the reference population and the checked row partition.
+law codec_roof_charged_corrected_relaxed_population:
+  for ~quota: Nat
+  for ~prefix: +List<Bool>
+  for ~cap: Nat
+  for ~fuel: Nat
+  for ~leaf_sound: Recursive.LeafSound(~Bound.RowQuery,~Row.model(~Bound.RowQuery,~population),~Bound.charged_leaf,quota,
+    Bound.RowQuery{full_height(cap),Upper.masks(10n,prefix),cap,fuel})
+  for enough: {Nat.is_le(1n,quota) == True{} : Bool}
+  Correction.Sound(1n+quota,Row.model(~Bound.RowQuery,~population,Bound.RowQuery{full_height(cap),Upper.masks(10n,prefix),cap,fuel},7n,0,0),
+    Bound.corrected_fixed_with(~Bound.charged_leaf,quota,full_height(cap),Upper.masks(10n,prefix),cap,fuel))

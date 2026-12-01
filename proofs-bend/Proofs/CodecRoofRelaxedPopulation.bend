@@ -15,3 +15,8 @@ def Laws.codec_roof_corrected_relaxed_population(quota,prefix,cap,fuel,leaf_soun
   Guards.codec_roof_corrected_from_leaf_counts(~Row.model(~Bound.RowQuery,~Laws.population),
     ~Laws.codec_roof_relaxed_population_partition(),~quota,~Laws.full_height(cap),~Upper.masks(10n,prefix),
     ~cap,~fuel,~leaf_sound,enough)
+
+def Laws.codec_roof_charged_corrected_relaxed_population(quota,prefix,cap,fuel,leaf_sound,enough):
+  Guards.codec_roof_corrected_with_leaf_counts(~Bound.charged_leaf,~Guards.codec_roof_charged_conflicting_leaf_zero(),
+    ~Row.model(~Bound.RowQuery,~Laws.population),~Laws.codec_roof_relaxed_population_partition(),~quota,~Laws.full_height(cap),
+    ~Upper.masks(10n,prefix),~cap,~fuel,~leaf_sound,enough)
