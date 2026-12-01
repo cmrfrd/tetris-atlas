@@ -74,3 +74,26 @@ def Laws.codec_roof_row_correct_native(D,classify,weight,quota,items,whole,empty
   +fill = Ref.class_mass(~D,~classify,~weight,Ref.Filled{},items)
   +mass = restore_total(base,whole,Ref.total(~D,~weight,items),keep,miss,fill,Union.row_partition(~D,~classify,~weight,items),total)
   native_correct(quota,whole,empty,full,keep,miss,fill,mass,penalty(quota,whole,empty,full,keep,miss,fill,enough,mass,missing,filled))
+
+def with_number(+base: Nat,+kept: Nat,
+  +whole: Digits.Number,+empty: Digits.Number,+full: Digits.Number,+number: Digits.Number,
+  known: {Bound.correct_at(base,Upper.Exact{whole},_ => Upper.Exact{empty},_ => Upper.Exact{full}) == Upper.Exact{number} : Upper.Receipt}
+    & Wide.Weight(base,11n,number,kept)) ->
+  Laws.Corrected(base,kept,Upper.Exact{whole},Upper.Exact{empty},Upper.Exact{full},
+    Bound.correct_at(base,Upper.Exact{whole},_ => Upper.Exact{empty},_ => Upper.Exact{full})):
+  (number,known)
+
+def Laws.codec_roof_row_correct_receipt(D,classify,weight,quota,items,whole,empty,full,enough,total,missing,filled):
+  match whole empty full:
+    case Upper.Deferred{} _ _: {==}
+    case Upper.Unsupported{} _ _: {==}
+    case Upper.Exact{_} Upper.Deferred{} _: {==}
+    case Upper.Exact{_} Upper.Unsupported{} _: {==}
+    case Upper.Exact{_} Upper.Exact{_} Upper.Deferred{}: {==}
+    case Upper.Exact{_} Upper.Exact{_} Upper.Unsupported{}: {==}
+    case Upper.Exact{+a} Upper.Exact{+b} Upper.Exact{+c}:
+      +base : Nat = 1n+quota
+      +kept = Ref.class_mass(~D,~classify,~weight,Ref.Mixed{},items)
+      +number = Digits.subtract_at(base,a,Digits.add_at(base,b,c),0n)
+      with_number(base,kept,a,b,c,number,
+        Laws.codec_roof_row_correct_native(~D,~classify,~weight,quota,items,a,b,c,enough,total,missing,filled))

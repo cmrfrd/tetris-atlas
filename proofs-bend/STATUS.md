@@ -3712,6 +3712,19 @@ cover the capped-history premise.
      standard negative controls were rejected. The optional independent
      kernel check was skipped.
 
+183. Verify row-correction receipts at one recursive step.
+     The production correction returns the first non-exact receipt
+     in whole, empty-row, full-row order. Given three sound exact
+     counts it returns an exact canonical count for the mixed-row
+     class. The proof reuses the checked wide-digit subtraction and
+     the disjoint partition of one row. It covers deferred and
+     unsupported children at all three positions.
+
+     The routine correction entry used 7.30 CPU seconds and 579 MB
+     peak RSS. Bend rejected a mutation that replaced a deferred
+     whole result with Unsupported. Full recursive correctness still
+     requires the relaxed leaf and forced-mask proofs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

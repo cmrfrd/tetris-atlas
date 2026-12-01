@@ -1151,10 +1151,18 @@ physical population is empty. This branch needs no arithmetic premises
 or search fuel. The public entry point uses the checked dispatcher,
 including the actual option test and work thresholds for the direct
 and merge paths. The dispatch carries the two radix factors and
-multiplies them on the direct path. Row correction remains open.
+multiplies them on the direct path.
 [Empty option shortcut](Proofs/CodecRoofMissingOptionsLaws.bend),
 [Direct histogram](Proofs/CodecRoofDirectTermsLaws.bend),
 [direct receipt](Proofs/CodecRoofDirectPopulationLaws.bend).
+
+One row correction checks its whole, empty-row and full-row child
+results in that order. It returns the first deferred or unsupported
+receipt. When all three children carry sound canonical counts,
+subtracting the two disjoint uniform classes gives the exact mixed-row
+count with canonical digits. The relaxed leaf count and its relation
+to the recursive forced masks still need proofs.
+[Row correction receipts](Proofs/CodecRoofCorrectionLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

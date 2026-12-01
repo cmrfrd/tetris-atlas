@@ -26,3 +26,37 @@ law codec_roof_row_correct_native:
     Upper.Exact{Digits.subtract_at(1n+quota,whole,Digits.add_at(1n+quota,empty,full),0n)} : Upper.Receipt} &
   Wide.Weight(1n+quota,11n,Digits.subtract_at(1n+quota,whole,Digits.add_at(1n+quota,empty,full),0n),
     Ref.class_mass(~D,~classify,~weight,Ref.Mixed{},items))
+
+def Sound(+base: Nat,+count: Nat,receipt: Upper.Receipt) -> Data:
+  match receipt:
+    case Upper.Exact{number}: Wide.Weight(base,11n,number,count)
+    case _: Unit
+
+def Corrected(+base: Nat,+kept: Nat,whole: Upper.Receipt,empty: Upper.Receipt,full: Upper.Receipt,-result: Upper.Receipt) -> Type:
+  match whole empty full:
+    case Upper.Deferred{} _ _: {result == Upper.Deferred{} : Upper.Receipt}
+    case Upper.Unsupported{} _ _: {result == Upper.Unsupported{} : Upper.Receipt}
+    case Upper.Exact{_} Upper.Deferred{} _: {result == Upper.Deferred{} : Upper.Receipt}
+    case Upper.Exact{_} Upper.Unsupported{} _: {result == Upper.Unsupported{} : Upper.Receipt}
+    case Upper.Exact{_} Upper.Exact{_} Upper.Deferred{}: {result == Upper.Deferred{} : Upper.Receipt}
+    case Upper.Exact{_} Upper.Exact{_} Upper.Unsupported{}: {result == Upper.Unsupported{} : Upper.Receipt}
+    case Upper.Exact{_} Upper.Exact{_} Upper.Exact{_}:
+      Sigma<&1,&1,Digits.Number,n => {result == Upper.Exact{n} : Upper.Receipt} & Wide.Weight(base,11n,n,kept)>
+
+# Guarantees: a correction propagates its first non-exact child receipt. With three sound exact children it returns the exact canonical mixed-row count.
+# Why it matters: the recursive row correction can combine completed children without treating a budget deferral or unsupported query as a count.
+law codec_roof_row_correct_receipt:
+  for ~D: Data
+  for ~classify: @+item: D -> Ref.RowClass
+  for ~weight: @+item: D -> Nat
+  for +quota: Nat
+  for +items: +List<D>
+  for +whole: Upper.Receipt
+  for +empty: Upper.Receipt
+  for +full: Upper.Receipt
+  for +enough: {Nat.is_le(1n,quota) == True{} : Bool}
+  for total: Sound(1n+quota,Ref.total(~D,~weight,items),whole)
+  for missing: Sound(1n+quota,Ref.class_mass(~D,~classify,~weight,Ref.Missing{},items),empty)
+  for filled: Sound(1n+quota,Ref.class_mass(~D,~classify,~weight,Ref.Filled{},items),full)
+  Corrected(1n+quota,Ref.class_mass(~D,~classify,~weight,Ref.Mixed{},items),whole,empty,full,
+    Bound.correct_at(1n+quota,whole,_ => empty,_ => full))
