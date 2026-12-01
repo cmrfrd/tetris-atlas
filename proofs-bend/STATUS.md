@@ -3165,6 +3165,30 @@ cover the capped-history premise.
      verification was skipped.
 
 
+165. Discharge mask consistency at the production prefix merge.
+     The native prefix splitter gives disjoint required and forbidden
+     masks in every column. Every lower-cache window passes its
+     conflict test, and the masks give consistent physical lower rows.
+     For admissible scheduler limits in the 10×20 codec, the actual
+     merge uses the prepared 12×10 table. Its completed receipt has
+     the joint-budget lower assembly weight for the emitted spectrum
+     under the existing digit arithmetic premises. A cutoff still
+     carries the scheduler's transition count and peak sizes.
+
+     The proof entry checked in 5.05 CPU seconds with 442 MB peak RSS
+     at the pinned limits. A native fixture matched the count and
+     counters for six cases, including exact counts of 1 and 323,602,
+     a fuel cutoff, and a table cutoff. The proof index, focused
+     entries and built-in negative controls passed. The checker also
+     rejected a scratch replacement of the overlap test with a union.
+     The 195 existing entries retain their source and imports.
+     The local, board and top roof checks hit the CPU cap on both
+     the preceding commit and this change. The full suite and
+     independent kernel verification were skipped. Connecting the
+     emitted spectrum to the complete physical upper language
+     remains open.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

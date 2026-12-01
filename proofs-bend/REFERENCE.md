@@ -933,6 +933,13 @@ The lower mask check taken row by row equals the mask check taken
 column by column. For any prefix, the native observations split
 exactly into this lower mask gate and the shifted upper gate.
 [Native lower eligibility and the prefix split](Proofs/CodecRoofNativeEligibilityLaws.bend).
+Masks compiled from a prefix are disjoint in every column. They pass
+the native lower-cache conflict check and supply consistent physical
+rows to the assembly proof. For valid scheduler limits, the actual
+10×20 merge uses that prepared 12×10 table. Under the digit arithmetic
+premises, it reports the joint-budget assembly count for its emitted
+spectrum or defers with the scheduler counters.
+[Prefix masks and merge receipt](Proofs/CodecRoofPrefixConsistencyLaws.bend).
 The segmented scan and the full lower-population sum agree when
 filtered by the combined hole and occupied-cell budget. At width ten
 the upper parity label yields the same gate as using the full
@@ -962,8 +969,8 @@ reaches an eligible terminal board and these physical values match the
 bin. The proof covers holes up to both 70 and the requested cap.
 [Replay metrics](Proofs/CodecRoofUpperTraceLaws.bend),
 [physical bin occurrences](Proofs/CodecRoofUpperPhysicalBinLaws.bend).
-The packed histogram connection to the whole-board predicate and mask
-consistency from the prefix builder remain open.
+The packed histogram connection to the whole-board predicate remains
+open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
