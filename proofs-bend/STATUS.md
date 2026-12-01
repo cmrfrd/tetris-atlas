@@ -2980,6 +2980,26 @@ cover the capped-history premise.
      imports. Independent kernel verification was skipped.
 
 
+156. Prove exact occurrences through one assembly step.
+     A layout's occurrence count is the convolution of its own
+     predecessor and row counts. Unique components can produce
+     exactly one copy at their combined population. Missing
+     components produce zero copies. Both results transfer to the
+     actual next table. Direct bit inspection determines the unique
+     admissible free-cell count, with a proof that it lies within
+     the range emitted by the row generator. The next step derives
+     the occurrence witnesses directly from the groups and carries
+     them from the seed through every row.
+
+     The focused entry checked in 3.25 CPU seconds with 437 MB
+     peak RSS. The proof index and standard negative controls
+     passed. The checker rejected ignoring the predecessor layout
+     and treating a forced one as a freely chosen one. The other
+     182 check entries have the same sources and imports.
+     Independent kernel verification and runtime benchmarks were
+     skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -897,10 +897,18 @@ its row table expansion. Each assembly bucket's length equals the
 polynomial coefficient, and the native weighted receipt agrees with
 those lengths under the existing premises.
 [Explicit lower assemblies](Proofs/CodecRoofAssembliesLaws.bend).
-The remaining board-level proof connects the assembly membership
-and uniqueness to the full board predicate, discharges mask
-consistency from the prefix builder, and relates the upper traversal
-to the complete board partition.
+A single assembly step now preserves exact occurrences. If the
+predecessor and its row each occur once in their respective buckets,
+the extension occurs once at their combined population and nowhere
+else in the next table. If either component is absent, the extension
+is absent. The independent row-bit inspection returns either failure
+or the only admissible free-cell population, within the enumerator's
+range.
+[Assembly multiplicity](Proofs/CodecRoofAssemblyMembersLaws.bend).
+The board-level proof still needs to derive the occurrence premises
+from the actual groups and sweep, connect to reconstructed columns,
+discharge mask consistency from the prefix builder, and relate the
+upper traversal to the complete board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
