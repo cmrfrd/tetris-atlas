@@ -3803,6 +3803,24 @@ cover the capped-history premise.
      Independent kernel verification was skipped. Exact masked
      leaf receipts and canonical root correspondence remain open.
 
+187. Finish the 90-hole empty-prefix count with a longer CPU budget.
+     The CPU-only native `Bound.exact` run used the 10×20
+     full-height key with a 90-hole cap and one billion transition
+     units per leaf. The process finished in 849.77 CPU seconds
+     and 959.15 wall seconds, below its 1,200 CPU second cap, and
+     peaked at 209,125,376 bytes RSS.
+
+     The run reported 7,629,856,076,530,984,872,264,220,937,949,315,628,126,845,522,274,452,297,501
+     excluded IDs out of a structural capacity of
+     408,796,735,418,215,333,920,538,135,347,489,639,987,309,183,030,581,643,405,418.
+     The removal share was 1.866418054617%, within the prior
+     measured interval for this key. The remaining
+     401,166,879,341,684,349,048,273,914,409,540,324,359,182,337,508,307,191,107,917
+     IDs require 198 fixed-width bits, down from 199. Independent
+     integer arithmetic reproduced the subtraction and widths.
+     These are native-run results. Universal native-leaf and dense
+     codec correspondence remain on the proof frontier.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
