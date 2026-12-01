@@ -1209,11 +1209,21 @@ query and its supplied plan. The band join preserves normalization
 when the lower coefficients and upper counts are normalized. The
 actual lower cache has that invariant if native addition preserves
 normalization. The lower-row factors, the scale, and the seed are
-checked. A normalized exact count bounded by a canonical structural
-capacity fits its limb budget. The native addition equations, upper
-count invariant, capacity comparison, and final composition through
-recursive correction remain open. Run
-`make verify-roof-relaxed-leaf` for the composition.
+checked. The upper proofs carry normalized digits through bin shifts,
+bin merges, terminal deposits, and the final histogram readout under
+the appropriate addition closure premises. The invariant across the
+complete upper scheduler and the native addition equations remain open.
+
+The relaxed leaf count can exceed structural prefix capacity because it
+includes layouts that row correction will remove. Its exact digit bound
+needs a raw population ceiling. The reference enumeration adds at most
+the product of its stage option counts times a uniform terminal weight
+bound. The actual masked schedule has at most 240 options per column.
+The ten-column path bound is therefore 240^10. Bounding the physical
+terminal weights and fitting the resulting ceiling into the native limb
+budget remain open. The corrected exclusion count then needs its own
+structural capacity comparison and canonical receipt. Run
+`make verify-roof-relaxed-leaf` for the masked scan value law.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
@@ -1230,6 +1240,9 @@ recursive correction remain open. Run
 [canonical band arithmetic](Proofs/CodecRoofBandDigitsLaws.bend),
 [lower-row weight bound and native scaling](Proofs/CodecRoofFactorBoundsLaws.bend),
 [normalized lower coefficient cache](Proofs/CodecRoofLowerDigitsLaws.bend),
+[upper bin normalization](Proofs/CodecRoofBinDigitsLaws.bend),
+[terminal histogram normalization](Proofs/CodecRoofHistogramDigitsLaws.bend),
+[relaxed leaf mass bound](Proofs/CodecRoofRelaxedCeilingLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

@@ -1,0 +1,119 @@
+import Base
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/Game.bend as Game
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ./Arithmetic.bend as A
+import ./CodecPacked.bend as Packed
+import ./CodecRoofMergeLaws.bend as Merge
+import ./CodecRoofRelaxedCeilingLaws.bend as Laws
+import ./CodecRoofRelaxedPopulation.bend as RelaxedProof
+import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
+import ./CodecRoofRowPartitionLaws.bend as Row
+import ./CodecWide.bend as Wide
+
+def at_end(hit: Bool,layout: +List<U32>,+weight: Nat,+ceiling: Nat,+rest: +List<Row.Entry>,
+  bounded: {Nat.is_le(weight,ceiling) == True{} : Bool}) ->
+  {Nat.is_le(Relaxed.mass(Relaxed.record(hit,layout,weight,rest)),Nat.add(Relaxed.mass(rest),Nat.mul(1n,ceiling))) == True{} : Bool}:
+  match hit layout:
+    case True{} Con{_,_}:
+      +prior = Relaxed.mass(rest)
+      +cap = Nat.mul(1n,ceiling)
+      A.le_right(Nat.add(weight,prior),Nat.add(ceiling,prior),Nat.add(prior,cap),
+        Equal.trans(Nat,Nat.add(ceiling,prior),Nat.add(prior,ceiling),Nat.add(prior,cap),A.add_comm(ceiling,prior),
+          Equal.cong(Nat,Nat,n => Nat.add(prior,n),ceiling,cap,Equal.sym(Nat,cap,ceiling,A.add_zero(ceiling)))),
+        A.add_right(weight,ceiling,prior,bounded))
+    case True{} Nil{}: Wide.le_append(Relaxed.mass(rest),Nat.mul(1n,ceiling))
+    case False{} Nil{}: Wide.le_append(Relaxed.mass(rest),Nat.mul(1n,ceiling))
+    case False{} Con{_,_}: Wide.le_append(Relaxed.mass(rest),Nat.mul(1n,ceiling))
+
+def full_choices(stages: +List<Upper.Stage>) -> {Laws.paths(stages,Upper.head_options(stages)) == Laws.choices(stages) : Nat}:
+  match stages:
+    case Nil{}: {==}
+    case Con{Upper.Stage{_,_},_}: {==}
+
+def full_mass(+actual: Nat,+prior: Nat,+ceiling: Nat,+stages: +List<Upper.Stage>,
+  within: {Nat.is_le(actual,Nat.add(prior,Nat.mul(Laws.paths(stages,Upper.head_options(stages)),ceiling))) == True{} : Bool}) ->
+  {Nat.is_le(actual,Nat.add(prior,Nat.mul(Laws.choices(stages),ceiling))) == True{} : Bool}:
+  %full_choices(stages) : {Nat.is_le(actual,Nat.add(prior,Nat.mul(_,ceiling))) == True{} : Bool}
+  within
+
+def visit_bound(denied: Bool,+siblings: +List<Row.Entry>,+limit: Nat,-descend: +List<Row.Entry> -> +List<Row.Entry>,
+  checked: {Nat.is_le(Relaxed.mass(descend(siblings)),Nat.add(Relaxed.mass(siblings),limit)) == True{} : Bool}) ->
+  {Nat.is_le(Relaxed.mass(Relaxed.visit(denied,siblings,descend)),Nat.add(Relaxed.mass(siblings),limit)) == True{} : Bool}:
+  match denied:
+    case True{}: Wide.le_append(Relaxed.mass(siblings),limit)
+    case False{}: checked
+
+def combined(+end: Nat,+prior: Nat,+siblings: Nat,+tail: Nat,+ways: Nat,+ceiling: Nat,
+  sibling_ok: {Nat.is_le(siblings,Nat.add(prior,Nat.mul(ways,ceiling))) == True{} : Bool},
+  branch_ok: {Nat.is_le(end,Nat.add(siblings,Nat.mul(tail,ceiling))) == True{} : Bool}) ->
+  {Nat.is_le(end,Nat.add(prior,Nat.mul(Nat.add(tail,ways),ceiling))) == True{} : Bool}:
+  +a = Nat.mul(tail,ceiling)
+  +b = Nat.mul(ways,ceiling)
+  +before = Nat.add(Nat.add(prior,b),a)
+  +after = Nat.add(prior,Nat.mul(Nat.add(tail,ways),ceiling))
+  A.le_right(end,before,after,
+    Equal.trans(Nat,before,Nat.add(prior,Nat.add(b,a)),after,A.add_assoc(prior,b,a),
+      Equal.cong(Nat,Nat,n => Nat.add(prior,n),Nat.add(b,a),Nat.mul(Nat.add(tail,ways),ceiling),
+        Equal.trans(Nat,Nat.add(b,a),Nat.add(a,b),Nat.mul(Nat.add(tail,ways),ceiling),A.add_comm(b,a),
+          Equal.sym(Nat,Nat.mul(Nat.add(tail,ways),ceiling),Nat.add(a,b),Wide.mul_left_sum(tail,ways,ceiling))))),
+    A.le_trans(end,Nat.add(siblings,a),before,branch_ok,A.add_right(siblings,Nat.add(prior,b),a,sibling_ok)))
+
+def Laws.codec_roof_relaxed_mass_bounded(query,ceiling,weight_ok,stages,options,cursor,reversed,rest):
+  match stages options:
+    case Nil{} _:
+      at_end(Merge.roof_only(cursor,Relaxed.border(query)),List.reverse(&2,U32,reversed),Relaxed.weight(query,cursor),ceiling,rest,weight_ok(cursor))
+    case Con{_,_} Nil{}: Wide.le_append(Relaxed.mass(rest),0n)
+    case Con{Upper.Stage{+all,+shapes},+tail} Con{Upper.Byte{+bits,+holes,+cells},+later}:
+      +head : Upper.Byte = Upper.Byte{bits,holes,cells}
+      +here : +List<Upper.Stage> = Con{Upper.Stage{all,shapes},tail}
+      +remaining = Relaxed.enumerate(here,later,cursor,reversed,query,rest)
+      +next = Upper.join(cursor,head)
+      +history : +List<U32> = Con{bits,reversed}
+      +target = Upper.head_options(tail)
+      +blocked = Relaxed.blocked(query,cursor,head,shapes)
+      +finish = Relaxed.visit(blocked,remaining,
+        more => Relaxed.enumerate(tail,target,next,history,query,more))
+      +count = Laws.choices(tail)
+      combined(Relaxed.mass(finish),Relaxed.mass(rest),Relaxed.mass(remaining),count,Laws.paths(here,later),ceiling,
+        Laws.codec_roof_relaxed_mass_bounded(~query,~ceiling,~weight_ok,here,later,cursor,reversed,rest),
+        visit_bound(blocked,remaining,Nat.mul(count,ceiling),
+          more => Relaxed.enumerate(tail,target,next,history,query,more),
+          full_mass(Relaxed.mass(Relaxed.enumerate(tail,target,next,history,query,remaining)),
+            Relaxed.mass(remaining),ceiling,tail,
+            Laws.codec_roof_relaxed_mass_bounded(~query,~ceiling,~weight_ok,tail,target,next,history,remaining))))
+
+def Laws.codec_roof_relaxed_population_bounded(query,ceiling,weight_ok,stages):
+  full_mass(Relaxed.mass(Relaxed.from_stages(query,stages)),0n,ceiling,stages,
+    Laws.codec_roof_relaxed_mass_bounded(~query,~ceiling,~weight_ok,stages,Upper.head_options(stages),Upper.initial(),[],[]))
+
+def kept_bounded(allowed: Bool,bits: U32,+rest: +List<Upper.Byte>,+limit: Nat,
+  known: {Nat.is_le(List.length(&2,Upper.Byte,rest),limit) == True{} : Bool}) ->
+  {Nat.is_le(List.length(&2,Upper.Byte,Upper.keep_byte(allowed,bits,rest)),1n+limit) == True{} : Bool}:
+  match allowed:
+    case False{}: A.le_step(List.length(&2,Upper.Byte,rest),limit,known)
+    case True{}: known
+
+def options_bounded(left: Nat,+yes: U32,+no: U32) ->
+  {Nat.is_le(List.length(&2,Upper.Byte,Upper.options(left,yes,no)),left) == True{} : Bool}:
+  match left:
+    case 0n: {==}
+    case 1n++k:
+      +bits = U32.from_nat(16n+k)
+      kept_bounded(Upper.matches(bits,yes,no),bits,Upper.options(k,yes,no),k,options_bounded(k,yes,no))
+
+def Laws.codec_roof_masked_upper_paths_bounded(fixed,ones,zeros,plans):
+  match fixed plans:
+    case Nil{} _: {==}
+    case Con{_,+rest} Nil{}:
+      Wide.pow_exponent(0n,1n+List.length(&2,Count.Fixed,rest),240n,{==},{==})
+    case Con{Count.Fixed{ones_above,zeros_above},+rest} Con{_,+more}:
+      +yes = U32.or(ones,U32.shrn(ones_above,12n))
+      +no = U32.or(zeros,U32.shrn(zeros_above,12n))
+      +n = List.length(&2,Upper.Byte,Upper.options(240n,yes,no))
+      +later = Laws.choices(Upper.stages(Bound.columns(rest,ones,zeros),more))
+      +limit = Nat.pow(240n,List.length(&2,Count.Fixed,rest))
+      A.le_trans(Nat.mul(n,later),Nat.mul(240n,later),Nat.mul(240n,limit),
+        Packed.mul_right(n,240n,later,options_bounded(240n,yes,no)),
+        Wide.mul_fixed(240n,later,limit,Laws.codec_roof_masked_upper_paths_bounded(rest,ones,zeros,more)))

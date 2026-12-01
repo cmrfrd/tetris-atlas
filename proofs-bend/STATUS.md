@@ -4095,6 +4095,38 @@ cover the capped-history premise.
      roof-leaf check reached its cap during the parallel checks.
      Independent kernel verification was skipped.
 
+201. Preserve normalized upper digits through bin updates and readout.
+     Bend checked hole-cap filtering, parity shifts, and the native
+     sparse merge under normalization-preserving addition. The same
+     array law from step 200 covers both terminal histogram deposits.
+     Reading the final histogram produces normalized join terms when
+     every coefficient is normalized. Normalization across the full
+     upper scheduler and the native addition equations are still open.
+
+     Both focused entries and the standard negative controls passed.
+     The bin proof rejected a parity-shift mutation that introduced a
+     noncanonical zero digit. Independent kernel verification was skipped.
+
+202. Bound the raw relaxed leaf through its masked schedule.
+     The reference enumeration adds at most the product of its option
+     counts times a uniform bound on the terminal weight. The actual
+     masked compiler contributes at most 240 options per input column,
+     so ten columns give at most 240^10 upper paths. Bounding the
+     physical terminal weights and deriving the limb budget remain open.
+
+     On the 10×20 cap-85 key, with upper row bit 0 required full, a
+     native query at the fully fixed board
+     `824278, 611405, 210933, 146939, 547125, 275546, 317309, 621688, 392811, 69639` returned relaxed count 1.
+     The structural checker rejected the board, so the structural
+     capacity of the complete prefix is zero. The nine-column prefix
+     had relaxed count 215,528. This pins the structural comparison
+     to the corrected count.
+
+     The focused check and standard negative controls used 13.65 CPU
+     seconds and 714 MB peak RSS. All 253 routine entries, the proof
+     index, both negative controls, and all seven composed roof
+     checks passed. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
