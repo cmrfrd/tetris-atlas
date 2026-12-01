@@ -5134,6 +5134,14 @@ cover the capped-history premise.
      both negative controls passed in 9.93 user CPU seconds. A scratch
      mutation that repeated an opened count failed the group proof.
 
+266. Verify the native tracked seed and factor the dispatcher's
+     numeric contribution into a unit row weight times the source
+     coefficient. The two binomial sums preserve this scaling.
+     A sound zero test makes the skip branch contribute the same zero
+     as ordinary multiplication. Thus the native source sum is a
+     natural matrix update. Both registered checks and both negative
+     controls passed in 22.82 user CPU seconds total.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

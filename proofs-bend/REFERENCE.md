@@ -2164,7 +2164,12 @@ weights over the full source table into the actual fresh target layer.
 The [tally laws](Proofs/CodecRowSweepFinishLaws.bend) relate the native
 final accumulator to the sum along its selected residue lane. These
 numeric laws assume addition and scaling preserve the coefficient
-valuation. Rank and select
+valuation. The [seed law](Proofs/CodecRowSweepSeedLaws.bend) verifies one
+empty history and zero mass in the other logical bins. The [matrix
+laws](Proofs/CodecRowSweepMatrixLaws.bend) express each native row as a
+natural-number matrix applied to the source coefficients. The matrix
+depends on the row masks and budgets. A sound zero shortcut does not
+affect its result. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

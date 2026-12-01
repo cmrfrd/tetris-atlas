@@ -87,8 +87,10 @@ under the addition and scaling laws. The source dispatcher connects
 those sums to every in-range decoded entry and checks the dropped-cell
 cutoff. The source-layer scan computes the corresponding grouped sum at
 each destination. The native tally equals the sum of the selected
-residue-lane reads. Propagate the recurrence through the full initialized
-scan and identify its counts with labelled-board completions. Natural packing and decoding are
+residue-lane reads. The initial table has exactly one unit at slot zero.
+The per-row sum equals a coefficient-independent natural matrix update
+under sound zero testing. Propagate the update through the full
+initialized scan and identify its counts with labelled-board completions. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and
