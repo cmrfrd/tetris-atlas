@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRowSweep.bend as Sweep
@@ -281,3 +282,47 @@ def Laws.codec_residual_catalog_prefix_geometry(columns,quota,playable,holes,pre
   +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},height,holes}
   +modulus = U32.from_nat(Catalog.cell_modulus(Nat.mod(columns,4n)))
   native_prefix(columns,quota,modulus,prefix,Residual.initial(key),Laws.seed(height),0,{==})
+
+def masked_append(bit: Bool,+stored: Nat,+before: +List<Bool>) ->
+  {Catalog.mask(1n+stored,Con{bit,before}) == Residual.append_cell(bit,Catalog.mask(stored,before)) : U32}:
+  match bit:
+    case False{}: {==}
+    case True{}:
+      +shifted = U32.shln(Catalog.mask(stored,before),1n)
+      Equal.sym(U32,U32.or(shifted,1),U32.or(1,shifted),PrefixProof.or_one_comm(shifted))
+
+def Laws.codec_residual_catalog_word_mask(n,stored,before,word):
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{+bit,+tail}:
+      +prior = Catalog.mask(stored,before)
+      +more : +List<Bool> = Con{bit,before}
+      +packed = Catalog.mask(1n+stored,more)
+      +next = Residual.append_cell(bit,prior)
+      +bits = Codec.collect(k,more,tail)
+      %A.add_succ(k,stored) : {Catalog.mask(_,bits) == Prefix.pack_prefix(k,next,tail) : U32}
+      Equal.trans(U32,Catalog.mask(Nat.add(k,1n+stored),bits),Prefix.pack_prefix(k,packed,tail),Prefix.pack_prefix(k,next,tail),
+        Laws.codec_residual_catalog_word_mask(k,1n+stored,more,tail),
+        Equal.cong(U32,U32,value => Prefix.pack_prefix(k,value,tail),packed,next,masked_append(bit,stored,before)))
+
+def take_complete(+n: Nat,+word: Word(n),+after: +List<Bool>) ->
+  {Laws.take(n,List.append(&2,Bool,Laws.bits(n,word),after)) == Laws.Complete{word,after} : Laws.Cut<n>}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n+k WCon{+bit,+tail}:
+      Equal.cong(Laws.Cut<k>,Laws.Cut<1n+k>,cut => Laws.prepend(k,bit,cut),
+        Laws.take(k,List.append(&2,Bool,Laws.bits(k,tail),after)),Laws.Complete{tail,after},
+        take_complete(k,tail,after))
+
+def Laws.codec_residual_flattened_masks(height,words,common,occupied):
+  match words:
+    case Nil{}: {==}
+    case Con{+word,+tail}:
+      +later = Laws.flatten(height,tail)
+      +packed = Prefix.pack_prefix(height,0,word)
+      +rest = List.length(&2,Word(height),tail)
+      %Equal.sym(Laws.Cut<height>,Laws.take(height,List.append(&2,Bool,Laws.bits(height,word),later)),
+        Laws.Complete{word,later},take_complete(height,word,later)) :
+        {Laws.observe_cut(height,_,common,occupied,more => mask => filled => Laws.observe(rest,height,more,mask,filled)) ==
+          Laws.masks(height,words,common,occupied) : Prefix.PackedColumns}
+      Laws.codec_residual_flattened_masks(height,tail,U32.and(common,packed),U32.or(occupied,packed))

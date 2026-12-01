@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRoofDense.bend as Dense
@@ -132,3 +133,23 @@ law codec_residual_catalog_prefix_geometry:
     fields(Dense.restrict(Catalog.width(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes}),
       Sweep.Cursor{Residual.rules(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes}),
                    Residual.initial(Catalog.CodecKey{Catalog.Dimensions{columns,playable},1n+quota,holes})},prefix)))
+
+# Guarantees: packing a top-first word onto an existing mask equals the catalog's bottom-first mask of the same cells.
+# Why it matters: prefix geometry and the structural reference can share the same physical column word.
+law codec_residual_catalog_word_mask:
+  for +n: Nat
+  for +stored: Nat
+  for +before: +List<Bool>
+  for +word: Word(n)
+  {Catalog.mask(Nat.add(n,stored),Codec.collect(n,before,word)) ==
+    Prefix.pack_prefix(n,Catalog.mask(stored,before),word) : U32}
+
+# Guarantees: splitting a flattened sequence of complete column words recovers their mask fold.
+# Why it matters: physical word layouts can be substituted for bit-list prefixes without another native replay.
+law codec_residual_flattened_masks:
+  for +height: Nat
+  for +words: +List<Word(height)>
+  for +common: U32
+  for +occupied: U32
+  {observe(List.length(&2,Word(height),words),height,flatten(height,words),common,occupied) ==
+    masks(height,words,common,occupied) : Prefix.PackedColumns}

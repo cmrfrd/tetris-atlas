@@ -7,8 +7,12 @@ import ../Tetris/CodecRowSweep.bend as Sweep
 import ./Arithmetic.bend as A
 import ./CodecFactorOrder.bend as Order
 import ./CodecFactorOrderLaws.bend as Cycle
+import ../Tetris/Solid.bend as Solid
+import ./CodecPrefixChargeLaws.bend as Prefix
+import ./CodecResidualBudgetLaws.bend as Budget
 import ./CodecResidualColumnsLaws.bend as Columns
 import ./CodecResidualBudget.bend as BudgetProof
+import ./CodecResidualColumns.bend as ColumnProof
 import ./CodecWide.bend as Div
 import ./CodecResidualResidueLaws.bend as Laws
 
@@ -127,3 +131,34 @@ def Laws.codec_residual_catalog_prefix_residue(key,prefix):
         Laws.Seen(U32.from_nat(Nat.mod(Laws.cells(span,prefix),_)),
           Columns.fields(Dense.restrict(span,Sweep.Cursor{Residual.Rules{rows,U32.from_nat(_)},initial},prefix)))
       native_residue(span,prefix,radix,0n,rows,initial,Equal.sym(U32,residue(radix,0n),0,zero(radix)))
+
+def rejected_mask(mask: Prefix.PackedColumns,expected: U32) -> {False{} == Laws.observed_accepts(mask,None{},expected) : Bool}:
+  match mask:
+    case Prefix.PackedColumns{_,_,_}: {==}
+
+def accept_observations(+state: Residual.State,+mask: Prefix.PackedColumns,+budget: Maybe<&2,Nat>,+expected: U32,
+  geometry: Columns.Seen(mask,state),payment: {Prefix.budget_reading(state) == budget : Maybe<&2,Nat>},
+  occupancy: Laws.Seen(expected,state)) ->
+  {Residual.accepts(state) == Laws.observed_accepts(mask,budget,expected) : Bool}:
+  match state:
+    case Residual.Rejected{}:
+      %payment : {False{} == Laws.observed_accepts(mask,_,expected) : Bool}
+      rejected_mask(mask,expected)
+    case Residual.Live{+common,+occupied,+current,+left,+residue}:
+      %payment : {Residual.accepts(state) == Laws.observed_accepts(mask,_,expected) : Bool}
+      %geometry : {Residual.accepts(state) == Laws.observed_accepts(_,Some{U32.to_nat(left)},expected) : Bool}
+      %occupancy : {Residual.accepts(state) ==
+        Laws.observed_accepts(Prefix.PackedColumns{common,occupied,current},Some{U32.to_nat(left)},_) : Bool}
+      {==}
+
+def Laws.codec_residual_catalog_observed_acceptance(columns,quota,playable,holes,prefix,room):
+  +rows = {1n+quota : Nat}
+  +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,holes}
+  +packed = Columns.observe(columns,rows,prefix,Columns.seed(rows),0)
+  +paid = Budget.spend(Budget.prefix_holes(columns,rows,prefix),Prefix.budget_reading(Residual.initial(key)))
+  +count = Laws.cells(Catalog.width(key),prefix)
+  +residue = U32.from_nat(Nat.mod(count,Catalog.cell_modulus(Laws.catalog_remainder(key))))
+  accept_observations(Laws.reached(key,prefix),packed,paid,residue,
+    Columns.codec_residual_catalog_prefix_geometry(columns,quota,playable,holes,prefix),
+    Budget.codec_residual_catalog_prefix_budget(columns,quota,playable,holes,prefix,room),
+    Laws.codec_residual_catalog_prefix_residue(key,prefix))

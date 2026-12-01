@@ -5045,6 +5045,17 @@ cover the capped-history premise.
      seconds including both smoke controls. Bend rejected a
      scratch occupancy model that skipped its filled-bit increment.
 
+256. Compose geometry, payments and residue into the exact native
+     acceptance test at an input prefix. The test rejects a failed
+     payment and uses the observed masks and residue on live states.
+     Whole column words recover their mask fold after flattening, and
+     the streaming packed word agrees with the catalog's mask of its
+     bottom-first bits. The proof entry and both smoke controls passed
+     in 9.25 user CPU seconds. The carried-over extended roof checks
+     passed, including the charged join and canonical digit checks.
+     The row-transfer count and the complete catalog-statistics bridge
+     remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2246,8 +2246,12 @@ sums the reference hole debits for those same columns. It checks both
 the exact remaining allowance and rejection when the debit exceeds it.
 The [occupancy law](Proofs/CodecResidualResidueLaws.bend) checks the
 count of consumed filled bits modulo the key's cell modulus on every
-live cursor. The row-transfer proof still has to connect these fields
-to the count of completions.
+live cursor. The same entry combines all three observations into
+the exact residual acceptance decision. The [column laws](Proofs/CodecResidualColumnsLaws.bend)
+also identify top-first packing with the catalog's bottom-first mask
+and recover the completed mask fold from a flat sequence of columns.
+The row-transfer proof still has to connect these fields to the count
+of completions.
 
 Wide counts use only the necessary base-`2^37` digits. Eleven digits
 can hold the `2^392` assignment bound. The grouped transfer multiplies

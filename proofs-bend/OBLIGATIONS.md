@@ -59,8 +59,10 @@ ends live. The catalog-prefix laws now derive the packed geometry and
 exact remaining hole budget from the actual bit list and the initial
 cursor. The budget law covers rejection too. The occupancy law ties
 the live residue to the count of consumed filled bits modulo the
-catalog modulus. Relate these three observations to the completion
-language.
+catalog modulus. The three observations give the exact residual
+acceptance decision. Top-first packing agrees with the old catalog
+mask for each column. Connect the completed board statistics to the
+catalog rule and the prefix observations to row-transfer counts.
 Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
