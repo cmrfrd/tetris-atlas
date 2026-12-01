@@ -648,7 +648,15 @@ supply the complete invariant for fresh and seeded layers. They
 also prove that a grouped scan into a certified destination
 preserves the invariant when it returns a layer. The proof
 covers the production scan with coefficient addition as a
-compile-time template. The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)
+compile-time template. The [relaxed merge laws](Proofs/CodecRoofMergeLaws.bend)
+also check that for a fixed representative column, a byte's ceiling bit
+determines the entire next relaxed key. This identifies the safe grouping
+key for relaxed counting. Choices with equal ceiling bit, hole charge and
+cell parity enter the same geometry key and the same coefficient bin.
+The prototype combines their contributions with a multiplicity. A
+production version still needs to relate the grouped arithmetic and
+resource cutoffs to the existing scan.
+The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)
 compose stage equality and preservation from the actual seed
 through the final histogram. The public merge query with native
 coefficient addition returns exactly the report from the same

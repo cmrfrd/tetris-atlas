@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -67,3 +68,14 @@ law codec_roof_relaxed_terminal_exact:
   for +cap: Nat
   for +border: Frontier.Border
   {Upper.terminal(Merge.cursor(Merge.relaxed_key(before)),cap,border) == roof_only(before,border) : Bool}
+
+# Guarantees: the relaxed transition gives the same next key to bytes with the same ceiling bit in one representative column.
+# Why it matters: a group with equal hole and parity charges can share one geometric update.
+law codec_roof_relaxed_same_ceiling_step:
+  for +before: Upper.Cursor
+  for +column: U32
+  for +left: Upper.Byte
+  for +right: Upper.Byte
+  for same: {Cells.cell(Upper.physical(left),19n) == Cells.cell(Upper.physical(right),19n) : Bool}
+  {Merge.relaxed_key(Upper.with_column(before,column,left)) ==
+    Merge.relaxed_key(Upper.with_column(before,column,right)) : Merge.Key}

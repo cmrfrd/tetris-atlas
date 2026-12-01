@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -68,3 +69,10 @@ def Laws.codec_roof_relaxed_terminal_exact(before, cap, border):
   Upper.Cursor{+tail,+runs,_,_,_,_} = before
   Equal.cong(Bool,Bool,fits => Bool.and(fits,Bool.and(Frontier.separated(runs),Bool.not(Upper.at_wall(tail,border)))),
     Nat.is_le(0n,cap),True{},zero_fits(cap))
+
+def Laws.codec_roof_relaxed_same_ceiling_step(before,column,left,right,same):
+  Upper.Cursor{Upper.Tail{_,+b,+c},+runs,_,_,_,_} = before
+  Upper.Byte{+bits,_,_} = left
+  Upper.Byte{+other,_,_} = right
+  Equal.cong(Bool,Merge.Key, ceiling => Merge.Geometry{Upper.Tail{b,c,column},Frontier.mark(runs,ceiling),0,255},
+    Cells.cell(U32.shln(bits,12n),19n),Cells.cell(U32.shln(other,12n),19n),same)

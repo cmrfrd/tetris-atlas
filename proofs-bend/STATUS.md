@@ -4763,6 +4763,29 @@ cover the capped-history premise.
      was about 18.05 MiB. All returned the same exact count.
      Logs are in `../artifacts/codec/roof-prefix/retry-composition/`.
 
+236. Prove that a representative column and ceiling bit determine the next
+     relaxed geometry key. A scratch counter combined repeated hole and
+     parity charges where its row summaries were already settled. Each
+     native A/B/B/A query kept the 10×20, 85-hole key, the same initial
+     prefix and fuel, and one CPU thread with GPU disabled. The two builds
+     returned identical exact integers.
+
+     | Fixed columns | Baseline query wall | Prototype query wall | Baseline user CPU | Prototype user CPU | Peak RSS, baseline / prototype |
+     | --- | ---: | ---: | ---: | ---: | ---: |
+     | Three | 18.73–19.08 s | 7.63–8.06 s | 14.01–14.39 s | 5.64–5.70 s | 68.5–68.7 / 68.5–68.9 MiB |
+     | Six | 1.21–1.41 s | 0.54 s | 1.09–1.13 s | 0.46–0.48 s | 21.7 / 21.8 MiB |
+     | Eight | 10 ms | 5 ms | below timer resolution | below timer resolution | 2.1 / 2.1 MiB |
+
+     Other local checks ran during both builds' measurements. The root
+     query and cutoff equivalence were outside this comparison. The
+     production scanner still uses the original byte order, and the
+     prototype stays in ignored artifacts. The ordinary relaxed merge
+     check passed in 0.75 user CPU seconds. The checker rejected changing
+     the proved successor to always mark an empty ceiling bit.
+     Independent kernel checking requires the unavailable Lean 4.34.0.
+     Reproduction sources and timing logs are under
+     `../artifacts/codec/roof-prefix/retry-composition/charge-prototype/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
