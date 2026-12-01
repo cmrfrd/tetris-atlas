@@ -1198,11 +1198,16 @@ peak counters when completed or deferred. The production masked scan
 inherits this receipt when every column has options, using its
 standard cache builder and compiled geometry. These laws assume the
 digit addition, scaling, deposit, and accumulation equations for the
-chosen valuation. An empty masked option column produces an empty
-physical population and exact zero with zero work for every fuel
-budget. The canonical digit receipt and the corrected
-root's correspondence with the canonical full-board population
-remain open. Run `make verify-roof-relaxed-join` for the composition.
+chosen valuation. When any column has no options, the masked
+reference has no layouts and the native scan returns exact zero.
+The scan value law covers both branches and identifies each exact
+receipt with the population of the compiled masked schedule. It
+uses the chosen valuation's digit equations. The masked population
+theorem separately relates that schedule to the row-correction
+model. The concrete radix proof, the bound on canonical output
+digits, and the final composition through recursive correction to
+the canonical full-board population remain open. Run
+`make verify-roof-relaxed-leaf` for the composition.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),
@@ -1213,7 +1218,8 @@ remain open. Run `make verify-roof-relaxed-join` for the composition.
 [weighted physical total](Proofs/CodecRoofRelaxedWeightLaws.bend),
 [sparse readout](Proofs/CodecRoofSparseWeightLaws.bend),
 [native masked join and guarded scan](Proofs/CodecRoofRelaxedReceiptLaws.bend),
-[empty masked column options](Proofs/CodecRoofRelaxedEmptyLaws.bend).
+[empty masked column options](Proofs/CodecRoofRelaxedEmptyLaws.bend),
+[masked scan value](Proofs/CodecRoofRelaxedLeafLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

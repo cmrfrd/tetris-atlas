@@ -1,0 +1,50 @@
+import Base
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofFrontier.bend as Frontier
+import ../Tetris/CodecRoofMerge.bend as Merge
+import ../Tetris/CodecRoofWeights.bend as Weights
+import ./CodecRoofBandSumLaws.bend as Sum
+import ./CodecRoofLowerScatterLaws.bend as Scatter
+import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
+import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
+import ./CodecRoofRelaxedReceiptLaws.bend as Receipt
+import ./CodecRoofRepresentativeLaws.bend as Rep
+
+# 262. Value of production masked roof leaves
+
+def plan_mass(+model: Polynomial.Polynomial,+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan) -> Nat:
+  Receipt.population(model,cap,Rep.border(plan),Receipt.schedule(Upper.masks(10n,prefix),ones,zeros,Rep.checks(plan)))
+
+def measure(~prefix: +List<Bool>,~ones: U32,~zeros: U32,~cap: Nat,~depth: Nat,~fuel: Nat) -> Merge.Report:
+  Bound.measure(Relaxed.full_height(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)
+
+def Value(~value: Digits.Number -> Nat,+expected: Nat,receipt: Upper.Receipt) -> Data:
+  match receipt:
+    case Upper.Exact{digits}: {value(digits) == expected : Nat}
+    case _: Unit
+
+# Guarantees: every exact masked scan result has the physical weighted count under the digit equations, including zero for an empty column.
+# Why it matters: the physical model now covers both paths through the native option guard.
+law codec_roof_masked_scan_value:
+  for ~value: Digits.Number -> Nat
+  for ~add: @+a: Digits.Number -> @+b: Digits.Number -> {value(Digits.add(a,b)) == Nat.add(value(a),value(b)) : Nat}
+  for ~merge_add: @+a: Digits.Number -> @+b: Digits.Number -> {value(Weights.native_add(0n,a,b)) == Nat.add(value(a),value(b)) : Nat}
+  for ~scale: Scatter.Scaled(~value,~Digits.scale_weight)
+  for ~deposit: Sum.Deposit(~value)
+  for ~combine: Sum.Combine(~value)
+  for ~zero: {value(Digits.NumberZero{}) == 0n : Nat}
+  for ~one: {value(Digits.single(1n)) == 1n : Nat}
+  for ~prefix: +List<Bool>
+  for ~ones: U32
+  for ~zeros: U32
+  for ~cap: Nat
+  for ~depth: Nat
+  for ~fuel: Nat
+  for ~scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  for allowed: Bool
+  for +known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
+  Value(~value,plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),
+    Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))

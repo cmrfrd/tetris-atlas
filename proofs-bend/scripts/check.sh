@@ -4,7 +4,7 @@ set -eu
 . "$(dirname -- "$0")/common.sh"
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 3 ]; then
-    echo "usage: check.sh FILE [--check-only|--verdict] [--extended|--long]" >&2
+    echo "usage: check.sh FILE [--check-only|--verdict] [--extended|--long|--heavy]" >&2
     exit 2
 fi
 entry=$1
@@ -17,6 +17,7 @@ case "${3-}" in
     '') cpu_limit=20; wall_limit=60 ;;
     --extended) cpu_limit=60; wall_limit=120 ;;
     --long) cpu_limit=90; wall_limit=180 ;;
+    --heavy) cpu_limit=135; wall_limit=270 ;;
     *) echo "invalid check budget: $3" >&2; exit 2 ;;
 esac
 

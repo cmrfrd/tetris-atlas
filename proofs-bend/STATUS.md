@@ -3978,6 +3978,28 @@ cover the capped-history premise.
      option set. The standalone proof used 13.52 CPU seconds
      and 766 MB peak RSS under the routine gate.
 
+195. Verify the exact value of the production masked scan.
+     Both paths through the native guard now have one value law.
+     An exact result equals the population of the compiled masked
+     schedule under the digit equations. The Boolean premise is
+     equality to the actual guard and can always be instantiated
+     with that guard and reflexivity. The scope includes depths
+     through 31 and every fuel budget. A deferred result carries
+     no count.
+
+     The composed CPU check passed in 131.67 CPU seconds with
+     2.99 GB peak RSS under the 135 CPU and 270 wall second gate.
+     All 246 routine entries passed, including the new scale check
+     and the final empty-option recheck. Both negative controls
+     were rejected. The existing extended proof entries had no
+     source changes in their dependency trees. Independent kernel
+     verification was skipped.
+
+     The fixed-radix attempt reached a checker stack overflow
+     when unfolding the radix alias in the native addition law.
+     The eleven-limb bound and the final recursive row-correction
+     composition remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
