@@ -2222,8 +2222,12 @@ residue tally. The [replay laws](Proofs/CodecRowSweepReplayLaws.bend)
 establish the number of rows in every trace and recover its final physical
 state by replaying the recorded words from the empty seed. Traces store the
 rows from bottom to top and replay processes the tail before the last row.
-This exponential enumeration serves as a proof reference for the rolling
-table.
+The [occurrence law](Proofs/CodecRowSweepOccurrenceLaws.bend) proves that
+every full sequence of row words occurs exactly once when replay succeeds,
+and otherwise occurs zero times. The proof isolates the selected row
+within its binary enumeration and uses replay to recover the same physical
+state for every matching parent. This exponential enumeration serves as a
+proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

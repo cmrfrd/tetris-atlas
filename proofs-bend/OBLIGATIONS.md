@@ -109,9 +109,11 @@ counter computes the corresponding residue tally under its arithmetic
 and allocation contracts. The residue tally counts each occurrence with
 the requested recorded residue exactly once. Each counted occurrence
 can retain the complete physical row words with a proof of their number
-and replay result. Establish unique coverage of accepted row words and
-relate replay and the recorded state to the structural prefix language.
-Then discharge production allocation premises. Scalar and symbolic factored wide arithmetic are checked
+and replay result. A full row sequence contributes one copy when replay
+succeeds and zero copies otherwise. Relate replay and its recorded state
+to the structural prefix language, including the column-major layout and
+the final residue test. Then discharge production allocation premises.
+Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

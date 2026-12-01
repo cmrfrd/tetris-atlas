@@ -5242,6 +5242,17 @@ cover the capped-history premise.
      `4330e787` and `b429d78f` each passed all 281 checks and both
      negative controls.
 
+276. Prove exact membership of each full row sequence in the seeded
+     sweep. A singleton counted tree isolates the requested row among
+     all candidate words. Every matching parent replays to the same
+     inspected state, so the next multiplicity is the parent count
+     multiplied by the success test for the new step. The full induction
+     gives one occurrence for successful replay and zero for rejection.
+     The focused check and both negative controls passed in 14.17 user
+     CPU seconds. Counting each success twice failed the insertion
+     proof. The frozen suite at `fcf982f9` passed all 281 checks and
+     both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
