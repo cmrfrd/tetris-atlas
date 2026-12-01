@@ -71,13 +71,17 @@ def factor(width: Nat, row: Row) -> +List<Term>:
   Row{fixed, +free} = row
   row_terms(width, fixed, Factors.write_terms(free, 0n, free, 0n, 1n, []))
 
-def scatter(terms: +List<Term>, +index: Nat, +amount: Digits.Number, target: Array<Digits.Number>) -> Array<Digits.Number>:
+def scatter_with(~add: Digits.Number -> Digits.Number -> Digits.Number, ~scale: Nat -> Digits.Number -> Digits.Number,
+  terms: +List<Term>, +index: Nat, +amount: Digits.Number, target: Array<Digits.Number>) -> Array<Digits.Number>:
   match terms:
     case Nil{}: target
-    case Con{Term{_, 0n}, rest}: scatter(rest, index, amount, target)
+    case Con{Term{_, 0n}, rest}: scatter_with(~add, ~scale, rest, index, amount, target)
     case Con{Term{cells, 1n+w}, rest}:
-      next = Sweep.add_mass(~Digits.Number, ~Digits.add, U32.from_nat(Nat.add(index, cells)), Digits.scale_weight(1n+w, amount), target)
-      scatter(rest, index, amount, next)
+      next = Sweep.add_mass(~Digits.Number, ~add, U32.from_nat(Nat.add(index, cells)), scale(1n+w, amount), target)
+      scatter_with(~add, ~scale, rest, index, amount, next)
+
+def scatter(terms: +List<Term>, +index: Nat, +amount: Digits.Number, target: Array<Digits.Number>) -> Array<Digits.Number>:
+  scatter_with(~Digits.add, ~Digits.scale_weight, terms, index, amount, target)
 
 def scatter_live(zero: Bool, terms: +List<Term>, index: Nat, amount: Digits.Number, target: Array<Digits.Number>) -> Array<Digits.Number>:
   match zero:

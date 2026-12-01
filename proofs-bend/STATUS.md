@@ -2853,6 +2853,34 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+
+150. Verify one native lower coefficient layer as a convolution.
+     The production scatter shares its loop with the generic proof
+     version. Under the digit add and scale equations, the entire
+     scatter adds the weighted choices at an observed slot and keeps
+     the table depth. The layer law reads the actual source array and
+     sums the contributions of all scanned coefficients, including
+     the zero bins the implementation skips.
+
+     In-range writes and destinations give the ordinary natural
+     cell-index convolution. Zero-valued sources need no write
+     bound. The actual physical row factor fits when the previous
+     support bound plus the row width fits. The remaining sweep
+     proof must establish this support from its seed through every
+     row and match the coefficients to physical assignments.
+
+     All 86 affected entries, the proof index and both standard
+     negative controls passed. The other 89 entries retain their
+     import closures. The checker rejected a one-cell write offset
+     and a source scan that advanced by two slots. Independent
+     kernel verification was skipped.
+
+     A/B/B/A native lower-band and merged-prefix fixtures matched
+     byte for byte. CPU time ranges overlapped, and peak RSS was
+     identical within each fixture. The receipts are recorded in
+     `../artifacts/codec/roof-prefix/lower-layer-replay-dir.txt`.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

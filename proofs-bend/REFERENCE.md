@@ -849,8 +849,20 @@ checker to expand the large radix during type conversion.
 [Band arithmetic laws](Proofs/CodecRoofBandCountLaws.bend),
 [scalar lift laws](Proofs/CodecDigitsFactoredLaws.bend).
 
-The fully specialized prefix proof and the correspondence of the
-prepared lower coefficients with the board language remain open.
+The lower coefficient scatter and row-layer laws now check the
+actual native table updates under the add and scale equations. Each
+row layer adds a convolution over its scanned source coefficients.
+With in-range labels, the destinations are ordinary cell totals.
+Zero-valued source coefficients contribute zero and need no write
+bound. A bound on the source support plus one row width suffices for
+the actual row factor.
+[Weighted scatter](Proofs/CodecRoofLowerScatterLaws.bend),
+[native row layer](Proofs/CodecRoofLowerLayerLaws.bend),
+[logical cell indices and support](Proofs/CodecRoofLowerAddressLaws.bend).
+
+The full sweep must still establish that support at every row, starting
+from its seed, and connect the convolution to physical row assignments.
+The fully specialized prefix proof remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
