@@ -4058,6 +4058,28 @@ cover the capped-history premise.
      rejected a mutation that added 1,717 to each legal weight.
      Independent kernel verification was skipped.
 
+199. Carry normalization from the lower coefficient seed to the native cache.
+     A checked read uses the array invariant at the actual
+     address. A scatter changes one coefficient using the
+     bounded scale and normalized addition. The same invariant
+     is preserved across each row and across the full sweep.
+     The ten-column specialization discharges the mask width,
+     seed, and scaling premises. The production cache builder
+     inherits the resulting invariant through its checked
+     prepared-cache equality.
+
+     Native addition preserving normalization is the remaining
+     premise of the cache law. The emitted upper counts and the
+     structural capacity comparison remain open. The native
+     scaling value equation is available separately from step 198.
+
+     The routine proof and standard controls took 10.58 CPU seconds
+     with 773 MB peak RSS. A native fixture matched three reference
+     coefficients and found canonical digits in all 121 meaningful
+     slots for each of two masks. The scatter proof rejected a
+     mutation that emitted a noncanonical zero limb. Independent
+     kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

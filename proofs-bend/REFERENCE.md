@@ -1205,12 +1205,14 @@ receipt with the population of the compiled masked schedule. It
 uses the chosen valuation's digit equations. The prepared-mask
 value law identifies the same masked population with the
 row-correction model at zero mixed rows for a full-height row
-query and its supplied plan. The band join preserves normalization of the accumulator when the
-lower coefficient cells and upper counts are normalized. A
-normalized exact count bounded by a canonical structural capacity
-fits its limb budget. The coefficient and emitted-label invariants,
-the capacity comparison, the concrete radix value proof and the
-final composition through recursive correction remain open. Run
+query and its supplied plan. The band join preserves normalization
+when the lower coefficients and upper counts are normalized. The
+actual lower cache has that invariant if native addition preserves
+normalization. The lower-row factors, the scale, and the seed are
+checked. A normalized exact count bounded by a canonical structural
+capacity fits its limb budget. The native addition equations, upper
+count invariant, capacity comparison, and final composition through
+recursive correction remain open. Run
 `make verify-roof-relaxed-leaf` for the composition.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
@@ -1227,6 +1229,7 @@ final composition through recursive correction remain open. Run
 [masked scan value](Proofs/CodecRoofRelaxedLeafLaws.bend),
 [canonical band arithmetic](Proofs/CodecRoofBandDigitsLaws.bend),
 [lower-row weight bound and native scaling](Proofs/CodecRoofFactorBoundsLaws.bend),
+[normalized lower coefficient cache](Proofs/CodecRoofLowerDigitsLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
