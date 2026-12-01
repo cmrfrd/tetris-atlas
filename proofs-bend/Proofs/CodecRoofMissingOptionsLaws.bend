@@ -1,0 +1,54 @@
+import Base
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecRoofBound.bend as Bound
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecRoofUpper.bend as Upper
+import ./CodecRoofGridPopulationLaws.bend as Population
+import ./CodecRoofLayoutWeightLaws.bend as Layouts
+import ./CodecRoofUpperWordsLaws.bend as Words
+
+# 252. Prefix dispatch and empty upper options
+
+def allowed(prefix: +List<Bool>) -> Bool:
+  List.all(&2,+List<Upper.Byte>,Upper.nonempty,Upper.columns(Upper.masks(10n,prefix)))
+
+# Guarantees: an empty column option set prevents a qualifying upper layout at every label.
+# Why it matters: the shortcut rules out the entire upper band without a histogram or work budget.
+law codec_roof_missing_option_layouts:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +holes: Nat
+  for +odd: Bool
+  for absent: {allowed(prefix) == False{} : Bool}
+  {Layouts.layouts(prefix,cap,holes,odd) == [] : +List<Words.Layout()>}
+
+# Guarantees: there are no physical boards in the exclusion population when any compiled column lacks an option.
+# Why it matters: a zero upper choice makes every complete-board label product empty.
+law codec_roof_missing_option_population:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for absent: {allowed(prefix) == False{} : Bool}
+  {Population.population(prefix,12n,cap) == [] : +List<Population.FullGrid(12n,10n)>}
+
+# Guarantees: every supported query at the public entry point reaches the adaptive dispatcher with the actual column gate and both workload limits.
+# Why it matters: the checked direct, merged and row-corrected branch contracts apply to the same public query.
+law codec_roof_adaptive_dispatch:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  {Bound.exact(Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},prefix,fuel) ==
+    Bound.query_exact(Digits.lower_quota(),Digits.upper_quota(),allowed(prefix),
+      Upper.within(Upper.columns(Upper.masks(10n,prefix)),Nat.min(fuel,1024n)),
+      Upper.within(Upper.columns(Upper.masks(10n,prefix)),65536n),
+      Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},Upper.masks(10n,prefix),Upper.columns(Upper.masks(10n,prefix)),cap,fuel) : Upper.Receipt}
+
+# Guarantees: the public adaptive counter returns exact zero whenever any compiled column lacks an option.
+# Why it matters: this branch needs neither digit arithmetic nor a successful counting run.
+law codec_roof_missing_option_receipt:
+  for +prefix: +List<Bool>
+  for +cap: Nat
+  for +fuel: Nat
+  for inside: {Nat.is_le(List.length(&2,Bool,prefix),200n) == True{} : Bool}
+  for absent: {allowed(prefix) == False{} : Bool}
+  {Bound.exact(Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},prefix,fuel) == Upper.Exact{Digits.NumberZero{}} : Upper.Receipt}

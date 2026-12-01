@@ -1144,8 +1144,15 @@ label. Its digit lift and the lower-band fold give an exact physical
 board count in the same population used by the merge. The direct
 receipt at the production radix needs the remaining scatter addition
 and row-weight scaling equations. Check it with `make verify-roof-direct`.
-The empty-option shortcut and row correction still need correspondence
-proofs.
+The empty-option shortcut returns exact zero for every supported prefix
+with an unavailable column. The stage construction retains every column
+test, so every upper label has an empty layout list and the whole
+physical population is empty. This branch needs no arithmetic premises
+or search fuel. The public entry point uses the checked dispatcher,
+including the actual option test and work thresholds for the direct
+and merge paths. The dispatch carries the two radix factors and
+multiplies them on the direct path. Row correction remains open.
+[Empty option shortcut](Proofs/CodecRoofMissingOptionsLaws.bend),
 [Direct histogram](Proofs/CodecRoofDirectTermsLaws.bend),
 [direct receipt](Proofs/CodecRoofDirectPopulationLaws.bend).
 

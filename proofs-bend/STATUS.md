@@ -3685,6 +3685,33 @@ cover the capped-history premise.
      and passed on retry. Both standard negative controls were rejected.
      The optional independent kernel check was skipped.
 
+182. Prove the public adaptive option gate.
+     Valid public queries reach the dispatcher with the actual
+     compiled column check and both workload limits. The stage
+     construction preserves each option set. If any set is empty,
+     every upper label has an empty layout list and the full
+     excluded-board population is empty. The actual counter returns
+     exact zero at any fuel value, including zero.
+
+     Passing the radix factors through dispatch lets Bend check the
+     public call without expanding the radix. The multiplication is
+     performed on the direct path. The new laws passed the routine
+     gate in 9.96 CPU seconds and 655 MB peak RSS. The extended
+     direct receipt rechecked in 58.65 CPU seconds and 1.88 GB peak
+     RSS, compared with 66.33 CPU seconds and 2.62 GB in the previous
+     checkpoint. The other two extended proof checks also passed.
+
+     The native fixture returned zero for four empty top bits in the
+     tenth column at zero fuel and rejected a 201-bit prefix as
+     unsupported. Bend rejected a mutated shortcut that returned one.
+     Four alternating batches of 1,200 direct queries returned the
+     same checksum. Baseline CPU time was 0.51–0.54 seconds per batch
+     and candidate time was 0.53–0.54 seconds. Peak RSS was 1,769,472
+     and 1,785,856 bytes respectively. These samples show no clear
+     throughput change. All 237 routine entries passed and the two
+     standard negative controls were rejected. The optional independent
+     kernel check was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

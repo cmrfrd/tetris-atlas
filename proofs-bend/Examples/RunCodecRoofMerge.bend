@@ -217,6 +217,8 @@ def compare_adaptive_child(+prefix: +List<Bool>, +bit: Bool) -> IO(Unit):
 def defaults() -> IO(Unit):
   +nine = Fixture.front(9n, 89983)
   +eight = Fixture.front(8n, 89983)
+  +missing_last = List.append(&2,Bool,nine,[False{},False{},False{},False{}])
+  +past_end = List.append(&2,Bool,Fixture.front(10n,0),[False{}])
   +zero = List.take(&2, Bool, Fixture.flatten(Cells.columns(Fixture.sample(89983))), 181n)
   +one = List.take(&2, Bool, Fixture.flatten(Cells.columns(Fixture.sample(614271))), 181n)
   do IO<Unit>:
@@ -242,6 +244,8 @@ def defaults() -> IO(Unit):
     Check.check("overlap_saturates", Digits.show(Bound.lower(Digits.single(10n),Digits.single(12n))), "0")
     Check.check("row_exact_nine", Fixture.show(Bound.corrected(Fixture.key(),nine,1000n)), "323602")
     Check.check("row_exact_eight", Fixture.show(Bound.corrected(Fixture.key(),eight,60000n)), "45325991820")
+    Check.check("adaptive_missing_last_options", Fixture.show(Bound.exact(Fixture.key(),missing_last,0n)), "0")
+    Check.check("adaptive_oversized_prefix", Fixture.show(Bound.exact(Fixture.key(),past_end,0n)), "unsupported")
     Check.check("adaptive_exact_nine", Fixture.show(Bound.exact(Fixture.key(),nine,240n)), "323602")
     Check.check("adaptive_exact_eight", Fixture.show(Bound.exact(Fixture.key(),eight,60000n)), "45325991820")
     compare_adaptive_child(eight,False{})
