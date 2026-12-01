@@ -2635,6 +2635,34 @@ cover the capped-history premise.
      this count and discharging its digit arithmetic premises
      remain open.
 
+
+143. Use a single direct count for the native scheduler and reference.
+     The scheduler's column recurrence now pulls each weighted
+     coefficient back to the direct successor count. It uses the
+     original byte selector throughout. The same callback appears
+     on both sides of the column proof, so the scheduler can check
+     with its concrete merge key and compiled frontier plan. Every
+     completed native spectrum returns that count at each reserved
+     label under the additive and seed valuation premises.
+
+     A separate induction aligns the fixed callback with the
+     reference counter's runtime column mode. The reference
+     histogram law transports its exact read to the native count
+     using the separately checked production selector equality.
+     The concrete scheduler entry took 8.49 CPU seconds and the
+     reference transport took 6.54 CPU seconds in isolated checks.
+     Inlining the selector witness and composing both complete
+     proof closures exceeded the checker limit. The minimal
+     native radix and digit-operation alias checks also exhausted
+     the machine stack. Those experiments leave the digit wrapper
+     premises and the combined check open.
+
+     All eight affected entries, the proof index and both standard
+     negative controls passed. The direct selector proof rejected
+     a fixed callback replaced by physical column selection. The
+     other 157 entries kept their import closures. Independent
+     kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

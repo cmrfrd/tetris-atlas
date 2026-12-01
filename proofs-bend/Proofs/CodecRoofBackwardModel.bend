@@ -32,3 +32,11 @@ def count(~C: Data,~project: Upper.Cursor -> Merge.Key,~represent: C -> Upper.By
 
 def score(~C: Data,~project: Upper.Cursor -> Merge.Key,~represent: C -> Upper.Byte -> U32,+mode: C,+stages: +List<Upper.Stage>) -> @+query: Bin.Bin -> @+key: Merge.Key -> @+holes: Nat -> @+odd: Bool -> Nat:
   query => key => holes => odd => count(~C,~project,~represent,stages,Upper.head_options(stages),mode,query,key,holes,odd)
+
+def fixed_options(~project: Upper.Cursor -> Merge.Key,~represent: Upper.Byte -> U32,
+  +stages: +List<Upper.Stage>,options: +List<Upper.Byte>,+bin: Bin.Bin,+key: Merge.Key,+holes: Nat,+odd: Bool) -> Nat:
+  count(~Unit,~project,~(_ => represent),stages,options,Unit{},bin,key,holes,odd)
+
+def fixed_score(~project: Upper.Cursor -> Merge.Key,~represent: Upper.Byte -> U32,+stages: +List<Upper.Stage>) ->
+  @+query: Bin.Bin -> @+key: Merge.Key -> @+holes: Nat -> @+odd: Bool -> Nat:
+  query => key => holes => odd => fixed_options(~project,~represent,stages,Upper.head_options(stages),query,key,holes,odd)

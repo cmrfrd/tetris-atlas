@@ -789,9 +789,20 @@ the direct representative backward count.
 [exact label routing](Proofs/CodecRoofLabelReadLaws.bend),
 [prefix histogram law](Proofs/CodecRoofReferenceLabelLaws.bend).
 
-The completed native spectrum still needs to be transported through
-the score equality. The additive premises at the actual digit
-operations and the combination with lower-band weights remain open.
+The scheduler now uses the direct continuation count with the
+actual native representative callback. The per-column proof equates
+its score with the weighted source fold. Specializing the scheduler
+to the production merge key and frontier plan gives this count at
+every reserved label of a completed spectrum under the arithmetic
+premises. The reference histogram reads the same count when supplied
+with the separately checked selector equality.
+[Direct stage laws](Proofs/CodecRoofDirectStepLaws.bend),
+[native spectrum law](Proofs/CodecRoofNativeKeyLaws.bend),
+[reference count transport](Proofs/CodecRoofNativeReferenceLaws.bend).
+
+A single checked entry joining those results is still open within the
+checker limit, along with the native digit-wrapper arithmetic and
+the combination with lower-band weights.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

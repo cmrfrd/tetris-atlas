@@ -6,7 +6,8 @@ import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
-import ./CodecRoofBackwardLaws.bend as Backward
+import ./CodecRoofDirectStepLaws.bend as Step
+import ./CodecRoofBackwardModel.bend as Model
 import ./CodecRoofLayerLaws.bend as Ready
 import ./CodecRoofLayerSupportLaws.bend as Support
 import ./CodecRoofScheduleBytesLaws.bend as Bytes
@@ -20,7 +21,7 @@ import ./CodecRoofTermSelectLaws.bend as Sparse
 def Count(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +depth: Nat,+allowance: Nat,+query: Bin.Bin,+stages: +List<Upper.Stage>,source: Merge.Layer,+fuel: Nat,+peak: Merge.Sizes) -> Data:
   Bin.Bin{cap,border,holes,odd} = query
-  Sparse.BinMass(~mass,holes,odd,Backward.amount(~mass,~project,~Groups.representative,query,stages,source),
+  Sparse.BinMass(~mass,holes,odd,Step.amount(~mass,~project,~Groups.representative,query,stages,source),
     Merge.layers(~Merge.scan_layer(~Weights.add,~project),stages,Merge.layout_limited(depth,allowance),cap,border,source,fuel,peak))
 
 # Guarantees: every completed native schedule returns the exact weighted backward count at a reserved bin.
@@ -71,7 +72,7 @@ law codec_roof_native_prefix_score:
   for +zero: {mass(Digits.NumberZero{}) == 0n : Nat}
   for unit: {mass(Digits.single(1n)) == 1n : Nat}
   Sparse.BinMass(~mass,holes,odd,
-    Backward.score(~project,~Groups.representative,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans))(
+    Model.fixed_score(~project,~Groups.representative,Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans))(
       Bin.Bin{cap,border,holes,odd},project(Upper.initial()),0n,False{}),
     Merge.begin(~Merge.scan_layer(~Weights.add,~project),~project,Upper.columns(Upper.masks(10n,prefix)),
       Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))

@@ -7,8 +7,9 @@ import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/Game.bend as Game
 import ./CodecArrayUpdate.bend as U
-import ./CodecRoofBackward.bend as BackwardProof
-import ./CodecRoofBackwardLaws.bend as Backward
+import ./CodecRoofDirectStep.bend as StepProof
+import ./CodecRoofDirectStepLaws.bend as Step
+import ./CodecRoofBackwardModel.bend as Model
 import ./CodecRoofCompletedStage.bend as StageProof
 import ./CodecRoofCompletedStageLaws.bend as Stage
 import ./CodecRoofCompletedTerminal.bend as FinalProof
@@ -58,7 +59,7 @@ def Middle(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +depth: Nat,+allowance: Nat,+cap: Nat,+border: Frontier.Border,+holes: Nat,+odd: Bool,+raw: +List<Upper.Byte>,+shapes: +List<Game.Shape>,
   +tail: +List<Upper.Stage>,layer: Merge.Layer,+fuel: Nat,+peak: Merge.Sizes,resume: Merge.Layer -> Nat -> Merge.Sizes -> Merge.Spectrum) -> Data:
   +query : Bin.Bin = Bin.Bin{cap,border,holes,odd}
-  Sparse.BinMass(~mass,holes,odd,Backward.amount(~mass,~project,~Groups.representative,query,Con{Upper.Stage{raw,shapes},tail},layer),
+  Sparse.BinMass(~mass,holes,odd,Step.amount(~mass,~project,~Groups.representative,query,Con{Upper.Stage{raw,shapes},tail},layer),
     Merge.continue_step(Stage.run(~Weights.add,~project,cap,depth,allowance,border,Upper.Stage{raw,shapes},layer,fuel),peak,resume))
 
 def middle_tree(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
@@ -70,29 +71,29 @@ def middle_tree(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   support: Support.LayerSupport(limit,Merge.Layer{U.build(Merge.Slot,tree),sizes,span}),
   -resume: Merge.Layer -> Nat -> Merge.Sizes -> Merge.Spectrum,
   next: @layer: Merge.Layer -> @fuel: Nat -> @sizes: Merge.Sizes -> Ready.Ready(depth,layer) -> Support.LayerSupport(Nat.add(limit,7n),layer) ->
-    Sparse.BinMass(~mass,holes,odd,Backward.amount(~mass,~project,~Groups.representative,Bin.Bin{cap,border,holes,odd},tail,layer),
+    Sparse.BinMass(~mass,holes,odd,Step.amount(~mass,~project,~Groups.representative,Bin.Bin{cap,border,holes,odd},tail,layer),
       resume(layer,fuel,sizes))) ->
   Middle(~mass,~project,depth,allowance,cap,border,holes,odd,raw,shapes,tail,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel,peak,resume):
   +layout = Merge.layout_limited(depth,allowance)
   +stage : Upper.Stage = Upper.Stage{raw,shapes}
   +query : Bin.Bin = Bin.Bin{cap,border,holes,odd}
   +column : Whole.Column<Bin.Bin> = Whole.Column{query,cap,stage}
-  +amount = Backward.amount(~mass,~project,~Groups.representative,query,Con{stage,tail},Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
-  +pulled = Whole.layer_before(~Bin.Bin,~mass,~Backward.score(~project,~Groups.representative,tail),~project,~Groups.representative,
+  +amount = Step.amount(~mass,~project,~Groups.representative,query,Con{stage,tail},Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
+  +pulled = Whole.layer_before(~Bin.Bin,~mass,~Model.fixed_score(~project,~Groups.representative,tail),~project,~Groups.representative,
     column,Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
   -outcome = Stage.run(~Weights.add,~project,cap,depth,allowance,border,stage,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel)
-  continue_count(~mass,~Observe.layer_amount(~Bin.Bin,~Label.measure(~Bin.Bin,~mass,~Backward.score(~project,~Groups.representative,tail)),query),
+  continue_count(~mass,~Observe.layer_amount(~Bin.Bin,~Label.measure(~Bin.Bin,~mass,~Model.fixed_score(~project,~Groups.representative,tail)),query),
     depth,Nat.add(limit,7n),holes,odd,amount,peak,
     Stage.run(~Weights.add,~project,cap,depth,allowance,border,stage,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel),
     Ready.codec_roof_grouped_scan_ready(~Weights.add,~project,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},raw,depth,allowance,shapes,cap,border,
       fuel,Merge.More{Merge.fresh(layout)},scope,Ready.codec_roof_fresh_ready(layout)),
     Scan.codec_roof_grouped_scan_support(~project,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},raw,depth,allowance,shapes,cap,border,
       limit,fuel,Merge.More{Merge.fresh(layout)},scope,Bytes.codec_roof_schedule_bytes_fit(raw,small),support,Support.codec_roof_fresh_support(layout,Nat.add(limit,7n))),
-    GroupProof.adjust(~Observe.layer_amount(~Bin.Bin,~Label.measure(~Bin.Bin,~mass,~Backward.score(~project,~Groups.representative,tail)),query),
+    GroupProof.adjust(~Observe.layer_amount(~Bin.Bin,~Label.measure(~Bin.Bin,~mass,~Model.fixed_score(~project,~Groups.representative,tail)),query),
       pulled,amount,outcome,
-      Backward.codec_roof_backward_amount(~mass,~project,~Groups.representative,query,stage,tail,Merge.Layer{U.build(Merge.Slot,tree),sizes,span}),
-      Stage.codec_roof_completed_stage_score(~Bin.Bin,~Weights.add,~mass,~Backward.score(~project,~Groups.representative,tail),
-        ~WeightedProof.join_adds(~Bin.Bin,~Weights.native_add,~mass,~Backward.score(~project,~Groups.representative,tail),~0n,~merge_sum),~project,query,cap,depth,allowance,border,stage,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel,scope,ready)),
+      Step.codec_roof_direct_score_amount(~mass,~project,~Groups.representative,query,stage,tail,Merge.Layer{U.build(Merge.Slot,tree),sizes,span}),
+      Stage.codec_roof_completed_stage_score(~Bin.Bin,~Weights.add,~mass,~Model.fixed_score(~project,~Groups.representative,tail),
+        ~WeightedProof.join_adds(~Bin.Bin,~Weights.native_add,~mass,~Model.fixed_score(~project,~Groups.representative,tail),~0n,~merge_sum),~project,query,cap,depth,allowance,border,stage,Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel,scope,ready)),
     resume,next)
 
 def on_layer(~Claim: Merge.Layer -> Data,
@@ -123,11 +124,11 @@ def last_tree(~mass: Digits.Number -> Nat,~project: Upper.Cursor -> Merge.Key,
   +stage : Upper.Stage = Upper.Stage{raw,shapes}
   +column : Whole.Column<Bin.Bin> = Whole.Column{query,cap,stage}
   -before = Whole.layer_before(~Bin.Bin,~mass,~Bin.score,~project,~Groups.representative,column,Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
-  -after = Backward.amount(~mass,~project,~Groups.representative,query,[stage],Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
+  -after = Step.amount(~mass,~project,~Groups.representative,query,[stage],Merge.Layer{U.build(Merge.Slot,tree),sizes,span})
   -outcome = Merge.layers(~Merge.scan_layer(~Weights.add,~project),[stage],Merge.layout_limited(depth,allowance),cap,border,
     Merge.Layer{U.build(Merge.Slot,tree),sizes,span},fuel,peak)
   adjust(~mass,holes,odd,before,after,outcome,
-    Backward.codec_roof_backward_amount(~mass,~project,~Groups.representative,query,stage,[],Merge.Layer{U.build(Merge.Slot,tree),sizes,span}),
+    Step.codec_roof_direct_score_amount(~mass,~project,~Groups.representative,query,stage,[],Merge.Layer{U.build(Merge.Slot,tree),sizes,span}),
     Final.codec_roof_final_spectrum_score(~Weights.add,~mass,~project,~sum,depth,allowance,shapes,cap,border,raw,holes,odd,fuel,peak,limit,
       Merge.Layer{U.build(Merge.Slot,tree),sizes,span},scope,within,ready,support,upper,Bytes.codec_roof_schedule_bytes_fit(raw,small),zero))
 
@@ -163,11 +164,11 @@ def Laws.codec_roof_native_prefix_score(mass,project,sum,merge_sum,depth,allowan
   +key = project(Upper.initial())
   +stages = Upper.stages(Upper.columns(Upper.masks(10n,prefix)),plans)
   +room = ScheduleProof.prefix_budget(prefix,plans)
-  +amount = Backward.amount(~mass,~project,~Groups.representative,query,stages,Merge.seeded_layer(plan,key))
-  +count = Backward.score(~project,~Groups.representative,stages)(query,key,0n,False{})
+  +amount = Step.amount(~mass,~project,~Groups.representative,query,stages,Merge.seeded_layer(plan,key))
+  +count = Model.fixed_score(~project,~Groups.representative,stages)(query,key,0n,False{})
   +result = Merge.layers(~Merge.scan_layer(~Weights.add,~project),stages,plan,cap,border,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n})
   adjust(~mass,holes,odd,amount,count,result,
-    Weighted.codec_roof_weighted_seed(~Bin.Bin,~mass,~Backward.score(~project,~Groups.representative,stages),query,key,plan,zero,unit),
+    Weighted.codec_roof_weighted_seed(~Bin.Bin,~mass,~Model.fixed_score(~project,~Groups.representative,stages),query,key,plan,zero,unit),
     Laws.codec_roof_native_schedule_score(~mass,~project,~sum,~merge_sum,depth,allowance,cap,border,holes,odd,stages,0n,Merge.seeded_layer(plan,key),fuel,Merge.Size{1n,1n},
       scope,within,Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),room,
       Ready.codec_roof_seed_ready(depth,allowance,key,scope),Support.codec_roof_seeded_support(plan,key,0n),zero))
