@@ -910,10 +910,17 @@ actual group list. An eligible row has one occurrence and a rejected
 row has zero. The empty layout occurs once in the zero bucket of the
 seed, which supplies the predecessor for the first exact step.
 [Physical choices and seed](Proofs/CodecRoofAssemblyChoicesLaws.bend).
-The board-level proof still needs to propagate the predecessor
-occurrence across the sweep, connect to reconstructed columns,
-discharge mask consistency from the prefix builder, and relate the
-upper traversal to the complete board partition.
+The seeded sweep carries the occurrence proof through every row.
+For any sequence of width-correct positioned row words, direct
+inspection predicts one copy at their accumulated population if the
+rows pass and the total is in range. All other buckets have zero
+copies of that layout. This also covers any intermediate population
+outside the configured coefficient table.
+[Full-sweep layout occurrences](Proofs/CodecRoofAssemblySweepLaws.bend).
+The remaining board-level proof connects these row sequences
+bijectively to reconstructed columns, discharges mask consistency
+from the prefix builder, and relates the upper traversal to the
+complete board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

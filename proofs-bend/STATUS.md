@@ -3017,6 +3017,25 @@ cover the capped-history premise.
      verification and runtime benchmarks were skipped.
 
 
+158. Carry exact layout occurrences through the full lower sweep.
+     Every typed sequence of positioned row words has exactly the
+     predicted occurrence at each in-range bucket of the seeded
+     sweep. A valid layout occurs once at its accumulated occupied
+     total. A disallowed row or a total outside the table leaves no
+     occurrence. The proof establishes the single-predecessor
+     witness at every layer. The row-to-column correspondence and
+     upper-band join still need board-level proofs.
+
+     The focused check took 2.96 CPU seconds with 417 MB peak RSS.
+     The proof index and standard negative controls passed. The
+     checker rejected resetting the accumulated occupied-cell count
+     and preserving a population beyond the last slot. A native
+     3-by-3 fixture returned one occurrence at the correct total and
+     zero for the wrong total, insufficient capacity and a forbidden
+     cell. The other 184 entries retain their sources and imports.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
