@@ -57,10 +57,17 @@ type Upper is Data:
 
 # Native Nat has 48 immediate bits. Scale by at most 2^11 at a time
 # so a product plus carry against a canonical 37-bit limb still fits.
+def scale_chunk_parts(+lower: Nat, +upper: Nat, size: Nat, quotient: Nat, low: Nat, +value: Digits.Number,
+  next: Nat -> Digits.Number) -> Digits.Number:
+  match quotient:
+    case 0n: Digits.scale_weight_at(lower, upper, low, value)
+    case 1n+k:
+      Digits.add_at(Digits.radix_at(upper, lower), Digits.scale_weight_at(lower, upper, low, value),
+        Digits.scale_weight_at(lower, upper, size, next(1n+k)))
+
 def scale_chunk(+lower: Nat, +upper: Nat, size: Nat, parts: Nat & Nat, +value: Digits.Number, next: Nat -> Digits.Number) -> Digits.Number:
   (quotient, low) = parts
-  Digits.add_at(Digits.radix_at(upper, lower), Digits.scale_weight_at(lower, upper, low, value),
-    Digits.scale_weight_at(lower, upper, size, next(quotient)))
+  scale_chunk_parts(lower, upper, size, quotient, low, value, next)
 
 def scale_limb_at(+lower: Nat, +upper: Nat, +chunk_quota: Nat, chunks: Nat, +factor: Nat, +value: Digits.Number) -> Digits.Number:
   match chunks:

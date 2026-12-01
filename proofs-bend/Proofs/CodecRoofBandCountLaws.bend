@@ -34,12 +34,19 @@ law codec_roof_band_budget_exact:
     Bool.and(Nat.is_le(Nat.add(upper_holes, Nat.sub(lower_area, lower_cells)), cap),
       Nat.is_eq(Nat.mod(Nat.add(upper_cells, lower_cells), modulus), 0n)) : Bool}
 
+def ProductExact(+lower: Nat, +upper: Nat) -> Type:
+  @+left: Digits.Number -> @+right: Digits.Number ->
+    {Numbers.value(Digits.radix_at(upper, lower), Band.product_at(lower, upper, left, right)) ==
+      Nat.mul(Numbers.value(Digits.radix_at(upper, lower), left), Numbers.value(Digits.radix_at(upper, lower), right)) : Nat}
+
 # Guarantees: multiplying wide upper and lower coefficient values gives the exact natural product.
 # Why it matters: neither factor must fit in one native word when summing the independent bands.
 law codec_roof_band_product_exact:
   for +lower: Nat
   for +upper: Nat
-  for +left: Digits.Number
-  for +right: Digits.Number
-  {Numbers.value(Digits.radix_at(upper, lower), Band.product_at(lower, upper, left, right)) ==
-    Nat.mul(Numbers.value(Digits.radix_at(upper, lower), left), Numbers.value(Digits.radix_at(upper, lower), right)) : Nat}
+  ProductExact(lower, upper)
+
+# Guarantees: the configured factored multiplier computes the exact natural product at radix 2^37.
+# Why it matters: specialized proof callers can use the fixed factors without expanding the unary radix.
+law codec_roof_band_product_fixed_exact:
+  ProductExact(Digits.lower_quota(), Digits.upper_quota())

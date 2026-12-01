@@ -100,38 +100,54 @@ def product_terms(+top: Nat, +low: Nat, +right: Nat, +base: Nat) ->
       Equal.cong(Nat, Nat, n => Nat.add(tail, n), other, high, right_to_left), A.add_comm(tail, high)),
     Equal.sym(Nat, Nat.mul(Nat.add(Nat.mul(top, base), low), right), Nat.add(high, tail), Wide.mul_left_sum(Nat.mul(top, base), low, right)))
 
+def quotient_value(+lower: Nat, +upper: Nat, +size: Nat, +factor: Nat, +number: Digits.Number, quotient: Nat, +low: Nat,
+  next: Nat -> Digits.Number, correct: @+q: Nat -> {Numbers.value(Digits.radix_at(upper, lower), next(q)) ==
+    Nat.mul(q, Numbers.value(Digits.radix_at(upper, lower), number)) : Nat},
+  expands: {Wide.join(size, quotient, low) == factor : Nat}) ->
+  {Numbers.value(Digits.radix_at(upper, lower), Band.scale_chunk_parts(lower, upper, size, quotient, low, number, next)) ==
+    Nat.mul(factor, Numbers.value(Digits.radix_at(upper, lower), number)) : Nat}:
+  match quotient:
+    case 0n:
+      +base = Digits.radix_at(upper, lower)
+      +value = Numbers.value(base, number)
+      Equal.trans(Nat, Numbers.value(base, Digits.scale_weight_at(lower, upper, low, number)), Nat.mul(low, value), Nat.mul(factor, value),
+        weighted_value(lower, upper, low, number), Equal.cong(Nat, Nat, n => Nat.mul(n, value), low, factor, expands))
+    case 1n++q:
+      +quotient : Nat = 1n+q
+      +base = Digits.radix_at(upper, lower)
+      +quota = Nat.add(lower, Nat.mul(upper, 1n+lower))
+      +value = Numbers.value(base, number)
+      +high = next(quotient)
+      +left = Digits.scale_weight_at(lower, upper, low, number)
+      +right = Digits.scale_weight_at(lower, upper, size, high)
+      +a = Numbers.value(base, left)
+      +b = Numbers.value(base, right)
+      +low_mass = Nat.mul(low, value)
+      +high_mass = Nat.mul(quotient, value)
+      +recovered = Nat.add(Nat.mul(quotient, size), low)
+      +want = Nat.mul(factor, value)
+      +scale_high = Equal.trans(Nat, b, Nat.mul(size, Numbers.value(base, high)), Nat.mul(high_mass, size),
+        weighted_value(lower, upper, size, high), Equal.trans(Nat, Nat.mul(size, Numbers.value(base, high)),
+          Nat.mul(size, high_mass), Nat.mul(high_mass, size),
+          Equal.cong(Nat, Nat, m => Nat.mul(size, m), Numbers.value(base, high), high_mass, correct(quotient)),
+          Factor.mul_comm(size, high_mass)))
+      Equal.trans(Nat, Numbers.value(base, Digits.add_at(base, left, right)), Nat.add(a, b), want,
+        Numbers.codec_digits_add_exact(quota, left, right),
+        Equal.trans(Nat, Nat.add(a, b), Nat.add(low_mass, Nat.mul(high_mass, size)), want,
+          Equal.trans(Nat, Nat.add(a, b), Nat.add(low_mass, b), Nat.add(low_mass, Nat.mul(high_mass, size)),
+            Equal.cong(Nat, Nat, m => Nat.add(m, b), a, low_mass, weighted_value(lower, upper, low, number)),
+            Equal.cong(Nat, Nat, m => Nat.add(low_mass, m), b, Nat.mul(high_mass, size), scale_high)),
+          Equal.trans(Nat, Nat.add(low_mass, Nat.mul(high_mass, size)), Nat.mul(recovered, value), want,
+            product_terms(quotient, low, value, size), Equal.cong(Nat, Nat, n => Nat.mul(n, value), recovered, factor, expands))))
+
 def chunk_value(+lower: Nat, +upper: Nat, +size: Nat, +factor: Nat, +number: Digits.Number, parts: Nat & Nat,
   next: Nat -> Digits.Number, correct: @+q: Nat -> {Numbers.value(Digits.radix_at(upper, lower), next(q)) ==
     Nat.mul(q, Numbers.value(Digits.radix_at(upper, lower), number)) : Nat},
   expands: {Wide.collapse(size, parts) == factor : Nat}) ->
   {Numbers.value(Digits.radix_at(upper, lower), Band.scale_chunk(lower, upper, size, parts, number, next)) ==
     Nat.mul(factor, Numbers.value(Digits.radix_at(upper, lower), number)) : Nat}:
-  (+quotient, +low) = parts
-  +base = Digits.radix_at(upper, lower)
-  +quota = Nat.add(lower, Nat.mul(upper, 1n+lower))
-  +value = Numbers.value(base, number)
-  +high = next(quotient)
-  +left = Digits.scale_weight_at(lower, upper, low, number)
-  +right = Digits.scale_weight_at(lower, upper, size, high)
-  +a = Numbers.value(base, left)
-  +b = Numbers.value(base, right)
-  +low_mass = Nat.mul(low, value)
-  +high_mass = Nat.mul(quotient, value)
-  +recovered = Nat.add(Nat.mul(quotient, size), low)
-  +want = Nat.mul(factor, value)
-  +scale_high = Equal.trans(Nat, b, Nat.mul(size, Numbers.value(base, high)), Nat.mul(high_mass, size),
-    weighted_value(lower, upper, size, high), Equal.trans(Nat, Nat.mul(size, Numbers.value(base, high)),
-      Nat.mul(size, high_mass), Nat.mul(high_mass, size),
-      Equal.cong(Nat, Nat, m => Nat.mul(size, m), Numbers.value(base, high), high_mass, correct(quotient)),
-      Factor.mul_comm(size, high_mass)))
-  Equal.trans(Nat, Numbers.value(base, Digits.add_at(base, left, right)), Nat.add(a, b), want,
-    Numbers.codec_digits_add_exact(quota, left, right),
-    Equal.trans(Nat, Nat.add(a, b), Nat.add(low_mass, Nat.mul(high_mass, size)), want,
-      Equal.trans(Nat, Nat.add(a, b), Nat.add(low_mass, b), Nat.add(low_mass, Nat.mul(high_mass, size)),
-        Equal.cong(Nat, Nat, m => Nat.add(m, b), a, low_mass, weighted_value(lower, upper, low, number)),
-        Equal.cong(Nat, Nat, m => Nat.add(low_mass, m), b, Nat.mul(high_mass, size), scale_high)),
-      Equal.trans(Nat, Nat.add(low_mass, Nat.mul(high_mass, size)), Nat.mul(recovered, value), want,
-        product_terms(quotient, low, value, size), Equal.cong(Nat, Nat, n => Nat.mul(n, value), recovered, factor, expands))))
+  (quotient, low) = parts
+  quotient_value(lower, upper, size, factor, number, quotient, low, next, correct, expands)
 
 def limb_value(+lower: Nat, +upper: Nat, +chunk_quota: Nat, +chunks: Nat, +factor: Nat, +number: Digits.Number) ->
   {Numbers.value(Digits.radix_at(upper, lower), Band.scale_limb_at(lower, upper, chunk_quota, chunks, factor, number)) ==
@@ -143,7 +159,9 @@ def limb_value(+lower: Nat, +upper: Nat, +chunk_quota: Nat, +chunks: Nat, +facto
         q => Band.scale_limb_at(lower, upper, chunk_quota, k, q, number),
         +q => limb_value(lower, upper, chunk_quota, k, q, number), Wide.division_exact(chunk_quota, factor))
 
-def Laws.codec_roof_band_product_exact(lower, upper, left, right):
+def product_value(+lower: Nat, +upper: Nat, left: Digits.Number, +right: Digits.Number) ->
+  {Numbers.value(Digits.radix_at(upper, lower), Band.product_at(lower, upper, left, right)) ==
+    Nat.mul(Numbers.value(Digits.radix_at(upper, lower), left), Numbers.value(Digits.radix_at(upper, lower), right)) : Nat}:
   match left:
     case Digits.NumberZero{}: {==}
     case Digits.NumberDigit{+low, +high}:
@@ -164,6 +182,13 @@ def Laws.codec_roof_band_product_exact(lower, upper, left, right):
       +lifted = Nat.mul(Numbers.value(base, above), base)
       %Equal.sym(Nat, Nat.add(lifted, 0n), lifted, A.add_zero(lifted)) :
         {Nat.add(Nat.mul(low, b), _) == Nat.mul(Numbers.value(base, Digits.NumberDigit{low, high}), b) : Nat}
-      %Equal.sym(Nat, Numbers.value(base, above), Nat.mul(a, b), Laws.codec_roof_band_product_exact(lower, upper, high, right)) :
+      %Equal.sym(Nat, Numbers.value(base, above), Nat.mul(a, b), product_value(lower, upper, high, right)) :
         {Nat.add(Nat.mul(low, b), Nat.mul(_, base)) == Nat.mul(Numbers.value(base, Digits.NumberDigit{low, high}), b) : Nat}
       product_terms(a, low, b, base)
+
+
+def Laws.codec_roof_band_product_exact(lower, upper):
+  left => right => product_value(lower, upper, left, right)
+
+def Laws.codec_roof_band_product_fixed_exact():
+  Laws.codec_roof_band_product_exact(Digits.lower_quota(), Digits.upper_quota())

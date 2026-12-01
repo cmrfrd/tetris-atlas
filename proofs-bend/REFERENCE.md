@@ -835,9 +835,14 @@ checks in separate entries. Loading both bodies into the same entry
 exceeds the pinned CPU cap.
 [Prefix and receipt agreement](Proofs/CodecRoofPrefixBandLaws.bend).
 
+The factored multiplier now stops splitting when the remaining
+quotient is zero. Its value law checks at the codec's fixed 2^37
+radix as well as at symbolic positive factors.
+[Exact band product laws](Proofs/CodecRoofBandCountLaws.bend).
+
 The default digit-wrapper equations, including the value of the
-reference lift, and the correspondence of the prepared lower
-coefficients with the board language remain open.
+reference lift and the fused product-and-sum, and the correspondence
+of the prepared lower coefficients with the board language remain open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

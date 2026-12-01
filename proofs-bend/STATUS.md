@@ -2791,6 +2791,39 @@ cover the capped-history premise.
      verification was skipped.
 
 
+
+148. Stop scaling a limb once its remaining quotient is zero.
+     The native multiplier skips the remaining splits, upper scale,
+     and addition at that point. The existing product proof now
+     covers that branch. The fixed-radix proof specializes the
+     factored product as a whole function of both operands. Checking
+     a separately written concrete equality for the default product
+     wrapper still overflows the pinned checker stack.
+
+     The A/B/B/A multiplication fixture matched its output on
+     4,000,000 mixed single- and double-limb products per run.
+     The candidate retired about 14.3% fewer instructions and took
+     0.97 CPU seconds versus 1.05–1.06 before. Peak RSS was about
+     1.6 MB on both builds. The lower-band and merged-prefix fixtures
+     matched byte for byte, with overlapping CPU times and peak
+     RSS within 16 KiB. The replay directory is recorded in
+     `../artifacts/codec/roof-prefix/product-replay-dir.txt`.
+
+     The native boundary fixture matched every limb of 121 products,
+     including maximum limbs and both sides of split thresholds.
+     All 81 affected entries, the proof index and both standard
+     negative controls passed. The other 91 entries keep their import
+     closures. A scratch mutation that dropped the last nonzero chunk
+     failed the value proof. In one paired check of the product entry,
+     CPU time was 7.58 seconds before and 7.00 after, with peak RSS
+     of 667 MB and 551 MB, respectively.
+
+     Isolated factorized proofs also checked the reference lift and
+     multiply-and-add step at the fixed factors. Applying the lift
+     proof directly to the default wrapper exceeded the checker stack.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
