@@ -952,6 +952,16 @@ The two band populations add to the catalog population. If all
 columns reach the cut, the catalog hole count is the lower band's
 vacancies plus the upper column holes.
 [Band population and hole totals](Proofs/CodecRoofBandStatsLaws.bend).
+The catalog's intersection and union masks are the reductions of
+the physical rows. With an occupied highest row, the catalog's
+contiguous-occupancy rule requires every row to be nonempty. On a
+joined 10×20 grid the structural test is therefore the lower row
+population test, the upper zero-common and full-occupancy mask test,
+and the catalog budget. For an upper byte word representing an
+eight-row grid, the actual terminal cursor uses that same row gate
+and retains its placement and hole-cap tests.
+[Catalog rows and band gates](Proofs/CodecRoofBandRowsLaws.bend),
+[upper terminal rows](Proofs/CodecRoofTerminalRowsLaws.bend).
 The segmented scan and the full lower-population sum agree when
 filtered by the combined hole and occupied-cell budget. At width ten
 the upper parity label yields the same gate as using the full

@@ -3240,6 +3240,42 @@ cover the capped-history premise.
      still need to be matched to the executable exclusion predicate.
 
 
+168. Identify the catalog's full and empty row gates across the cut.
+     The catalog's raw row intersection and union agree with the
+     physical row reductions. With an occupied top row, its prefix
+     occupancy test requires every represented row to be occupied.
+     The 10×20 structural gate then equals the lower sweep's strict
+     population interval, the upper zero-common and 255-occupancy
+     gate, and the unchanged numeric budget. Folding a represented
+     upper byte word into the actual terminal cursor gives the same
+     upper gate, with its existing ceiling-run, right-wall and hole
+     tests.
+
+     The three new entries checked in 0.48, 1.13 and 2.18 CPU
+     seconds and used 143, 200 and 273 MB peak RSS, respectively.
+     The weighted layout entry, proof index, and standard negative
+     controls also passed. The checker rejected replacing the
+     eight-row occupancy mask by a seven-row mask. Native fixtures
+     admitted a known board and rejected an empty row below the cut,
+     a full row above it, and a tighter cap. The empty-top fixture
+     demonstrated the need for the top-row premise. Native terminal
+     fixtures separately agreed on the valid word, full and empty
+     upper rows, and cap rejection. The full suite and independent
+     kernel verification were skipped.
+
+     A native A/B/B/A comparison repeated twice tested using the
+     already proved prepared cache in place of the lower-cache
+     guard. Each run made 4,096 fully fixed queries and 1,024
+     nine-column queries with caps 84 and 85. Both variants returned
+     checksums 53,248 and 278,617,088. Baseline CPU time was
+     1.15–1.21 s with 1,835,008 bytes peak RSS. The candidate used
+     1.16–1.19 s with 1,818,624 bytes. The CPU ranges overlapped and
+     the production path was retained.
+
+     The full rolling placement path still needs to be matched to
+     the executable exclusion predicate.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
