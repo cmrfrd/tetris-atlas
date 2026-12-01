@@ -449,8 +449,9 @@ builds those lower coefficients once from the prefix's fixed cells and
 combines them with supplied upper multiplicities. It charges each upper
 group's holes before selecting the lower population, enforces the shared
 cell residue, and multiplies wide counts in 11-bit chunks. The
-[segmented laws](Proofs/CodecRoofBandCountLaws.bend) check hole addition,
-the terminal test and exact product value. `make codec-roof-count`
+[band budget laws](Proofs/CodecRoofBandBudgetLaws.bend) check hole addition
+and the terminal test. The [band arithmetic laws](Proofs/CodecRoofBandCountLaws.bend)
+check the exact product value. `make codec-roof-count`
 compares the join against exhaustive 4×4 enumeration and wide
 closed-form counts. The [bounded upper counter](Tetris/CodecRoofUpper.bend)
 interprets a column-major, top-first prefix as fixed masks. It
@@ -932,9 +933,17 @@ The lower mask check taken row by row equals the mask check taken
 column by column. For any prefix, the native observations split
 exactly into this lower mask gate and the shifted upper gate.
 [Native lower eligibility and the prefix split](Proofs/CodecRoofNativeEligibilityLaws.bend).
-The remaining board-level proof discharges mask consistency from
-the prefix builder and combines the exact upper labels with the
-lower assemblies, including the shared total and hole budgets.
+The segmented scan and the full lower-population sum agree when
+filtered by the combined hole and occupied-cell budget. At width ten
+the upper parity label yields the same gate as using the full
+occupied-cell total, and subtracting the joint population from the
+two hull areas gives exactly the joint hole charge. The completed
+native receipt has the full weighted assembly count for the
+supplied upper spectrum under the existing premises.
+[Joint budget and receipt](Proofs/CodecRoofJointBudgetLaws.bend).
+The board-level proof still needs to discharge mask consistency
+from the prefix builder and identify the upper histogram with the
+distinct physical upper layouts used in the join.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

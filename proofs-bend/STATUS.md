@@ -3076,6 +3076,28 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+161. Apply the whole-board hole and parity budget to the native receipt.
+     The lower segment equals a full population scan filtered by
+     the combined budget. Lower and upper hole charges add to the
+     difference between total hull area and total occupancy. Storing
+     upper parity is sufficient for the width-ten gate. For a supplied
+     upper spectrum, a completed native receipt gives the weighted
+     count of lower assemblies that satisfy the combined budget,
+     under the existing arithmetic, address and mask premises.
+
+     Pulling the budget lemmas out of wide-digit arithmetic and
+     reusing the small parity proof reduced the same A/B/B/A budget
+     check from 9.57–10.01 to 2.75–2.94 CPU seconds. Peak RSS
+     went from 646–739 MB to 354–393 MB. The final receipt entry
+     took 3.26 CPU seconds and 387 MB peak RSS. All four affected
+     checks, the proof index and standard negative controls passed.
+     The checker rejected a budget that ignored upper holes. A
+     small native fixture gave identical segmented and full weights
+     at both tested parities and for an exhausted hole budget.
+     The other 186 entries retain their sources and imports.
+     Independent kernel verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

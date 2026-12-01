@@ -5,19 +5,11 @@ import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/Game.bend as Game
 import ./Arithmetic.bend as A
+import ./CodecRoofBandBudget.bend as Budget
 import ./BoardCodec.bend as Board
 import ./CodecPrefixCharge.bend as Prefix
 import ./CodecRoofCountLaws.bend as Laws
 import ./Height.bend as Height
-
-def paired(+a: Nat, +b: Nat, +c: Nat, +d: Nat) ->
-  {Nat.add(Nat.add(a, b), Nat.add(c, d)) == Nat.add(Nat.add(a, c), Nat.add(b, d)) : Nat}:
-  +middle = Nat.add(b, Nat.add(c, d))
-  +swap = Nat.add(c, Nat.add(b, d))
-  Equal.trans(Nat, Nat.add(Nat.add(a, b), Nat.add(c, d)), Nat.add(a, middle),
-    Nat.add(Nat.add(a, c), Nat.add(b, d)), A.add_assoc(a, b, Nat.add(c, d)),
-    Equal.trans(Nat, Nat.add(a, middle), Nat.add(a, swap), Nat.add(Nat.add(a, c), Nat.add(b, d)),
-      Equal.cong(Nat, Nat, inner => Nat.add(a, inner), middle, swap, A.add_swap(b, c, d)), Equal.sym(Nat, Nat.add(Nat.add(a, c), Nat.add(b, d)), Nat.add(a, swap), A.add_assoc(a, c, Nat.add(b, d)))))
 
 def occupied_fits(+column: U32) -> {Nat.is_le(Cells.column_count(column), Game.height(column)) == True{} : Bool}:
   match column:
@@ -37,7 +29,7 @@ def add_column(+column: U32, +stats: Catalog.BoardStats, +heights: Nat,
       +together = Nat.add(cells, holes)
       +rest = Nat.add(other_cells, other_holes)
       Equal.trans(Nat, Nat.add(Nat.add(other_cells, cells), Nat.add(other_holes, holes)),
-        Nat.add(rest, together), Nat.add(height, heights), paired(other_cells, cells, other_holes, holes),
+        Nat.add(rest, together), Nat.add(height, heights), A.regroup(other_cells, cells, other_holes, holes),
         Equal.trans(Nat, Nat.add(rest, together), Nat.add(together, rest), Nat.add(height, heights), A.add_comm(rest, together),
           Equal.trans(Nat, Nat.add(together, rest), Nat.add(height, rest), Nat.add(height, heights),
             Equal.cong(Nat, Nat, n => Nat.add(n, rest), together, height, A.sub_partition(height, cells, occupied_fits(column))),
@@ -59,25 +51,16 @@ def Laws.codec_roof_catalog_holes_exact(masks):
     Equal.sym(Nat, Nat.sub(sum, cells), holes, Board.shifted_sub(cells, holes)),
     Equal.cong(Nat, Nat, n => Nat.sub(n, cells), sum, height, balance(masks)))
 
-def sub_budget(+area: Nat, +removed: Nat, +cap: Nat) ->
-  {Nat.is_le(Nat.sub(area, removed), cap) == Nat.is_le(area, Nat.add(removed, cap)) : Bool}:
-  match area removed:
-    case 0n removed:
-      Equal.trans(Bool, Nat.is_le(0n, cap), True{}, Nat.is_le(0n, Nat.add(removed, cap)), A.zero_le(cap),
-        Equal.sym(Bool, Nat.is_le(0n, Nat.add(removed, cap)), True{}, A.zero_le(Nat.add(removed, cap))))
-    case 1n+a 0n: {==}
-    case 1n+a 1n+r: sub_budget(a, r, cap)
-
 def Laws.codec_roof_count_terminal_exact(area, occupied, cap, modulus):
   +left = Nat.is_le(Nat.sub(area, cap), occupied)
   +right = Nat.is_le(Nat.sub(area, occupied), cap)
   +a = Nat.is_le(area, Nat.add(cap, occupied))
   +b = Nat.is_le(area, Nat.add(occupied, cap))
   Equal.cong(Bool, Bool, fits => Bool.and(fits, Nat.is_eq(Nat.mod(occupied, modulus), 0n)), left, right,
-    Equal.trans(Bool, left, a, right, sub_budget(area, cap, occupied),
+    Equal.trans(Bool, left, a, right, Budget.sub_budget(area, cap, occupied),
       Equal.trans(Bool, a, b, right,
         Equal.cong(Nat, Bool, sum => Nat.is_le(area, sum), Nat.add(cap, occupied), Nat.add(occupied, cap), A.add_comm(cap, occupied)),
-        Equal.sym(Bool, right, b, sub_budget(area, occupied, cap)))))
+        Equal.sym(Bool, right, b, Budget.sub_budget(area, occupied, cap)))))
 
 def less_neq(+cells: Nat, +width: Nat, fits: {Nat.is_le(cells, width) == True{} : Bool}) ->
   {Nat.is_lt(cells, width) == Bool.not(Nat.is_eq(cells, width)) : Bool}:
