@@ -66,3 +66,25 @@ law codec_roof_masked_receipt_canonical:
   for exact: Value(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),count,receipt)
   for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),receipt)
   Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,receipt)
+
+# Guarantees: under the digit arithmetic and normalization premises, every exact production masked scan receipt is canonical for the prepared count.
+# Why it matters: native scan exactness and the digit budget now compose at the actual report, including the option guard's zero branch.
+law codec_roof_masked_scan_canonical:
+  for ~add: @+a: Digits.Number -> @+b: Digits.Number -> {DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Digits.add(a,b)) == Nat.add(DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}
+  for ~merge_add: @+a: Digits.Number -> @+b: Digits.Number -> {DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Weights.native_add(0n,a,b)) == Nat.add(DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}
+  for ~scale: Scatter.Scaled(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),~Digits.scale_weight)
+  for ~deposit: Sum.Deposit(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())))
+  for ~combine: Sum.Combine(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())))
+  for ~prefix: +List<Bool>
+  for ~ones: U32
+  for ~zeros: U32
+  for ~cap: Nat
+  for ~depth: Nat
+  for ~fuel: Nat
+  for ~scope: {Nat.is_le(depth,31n) == True{} : Bool}
+  for allowed: Bool
+  for known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
+  for +count: Nat
+  for +measured: {count == plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) : Nat}
+  for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
+  Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))

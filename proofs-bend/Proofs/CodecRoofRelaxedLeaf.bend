@@ -138,3 +138,18 @@ def for_native(~prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Fron
 def Laws.codec_roof_masked_receipt_canonical(prefix,ones,zeros,cap,plan,count,receipt,measured,exact,normal):
   format(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,receipt,exact,normal,
     for_native(~prefix,ones,zeros,cap,plan,count,measured))
+
+def rebase_value(~value: Digits.Number -> Nat,+count: Nat,+expected: Nat,+receipt: Upper.Receipt,
+  same: {count == expected : Nat},exact: Laws.Value(~value,expected,receipt)) -> Laws.Value(~value,count,receipt):
+  %Equal.sym(Nat,count,expected,same) : Laws.Value(~value,_,receipt)
+  exact
+
+def Laws.codec_roof_masked_scan_canonical(add,merge_add,scale,deposit,combine,prefix,ones,zeros,cap,depth,fuel,scope,
+  allowed,known,count,measured,normal):
+  +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  +actual = Bound.result(Laws.measure(~prefix,~ones,~zeros,~cap,~depth,~fuel))
+  +expected = Laws.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile())
+  Laws.codec_roof_masked_receipt_canonical(~prefix,ones,zeros,cap,Frontier.compile(),count,actual,measured,
+    rebase_value(~Values.value(base),count,expected,actual,measured,
+      Laws.codec_roof_masked_scan_value(~Values.value(base),~add,~merge_add,~scale,~deposit,~combine,~{==},~{==},
+        ~prefix,~ones,~zeros,~cap,~depth,~fuel,~scope,allowed,known)),normal)

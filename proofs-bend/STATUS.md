@@ -4213,6 +4213,24 @@ cover the capped-history premise.
      avoids the reduction triggered by the scratch law-only import.
      Independent kernel verification was skipped.
 
+208. Compose the prepared receipt with the actual native scan.
+     The theorem uses the configured digit valuation and the actual
+     report from the masked scan. Its exact-count witness comes from
+     the production scan law, including the zero receipt when a
+     column has no options. Under the digit arithmetic and output
+     normalization premises, the result satisfies the eleven-limb
+     row-correction format for the compiled prepared count.
+
+     The composed Bend gate passed in 151.39 CPU seconds and 2.71 GB
+     peak RSS. The proof connecting the prepared count to the full
+     recursive query still needs integration. The prepared-mask law
+     passed its regular gate. A scratch bridge exceeded its resource
+     cap when comparing the full query expressions. The native merge
+     addition wrapper also still hits the checker stack limit.
+     All 255 routine entries and all seven composed roof checks
+     passed after bounded retries. Both negative controls and the
+     proof index passed. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
