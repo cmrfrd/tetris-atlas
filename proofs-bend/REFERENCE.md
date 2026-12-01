@@ -941,9 +941,16 @@ two hull areas gives exactly the joint hole charge. The completed
 native receipt has the full weighted assembly count for the
 supplied upper spectrum under the existing premises.
 [Joint budget and receipt](Proofs/CodecRoofJointBudgetLaws.bend).
-The board-level proof still needs to discharge mask consistency
-from the prefix builder and identify the upper histogram with the
-distinct physical upper layouts used in the join.
+The raw prefix histogram now counts the length of an explicit list of
+accepted upper column assignments for each observed address. The native
+options contain each compatible byte in 16 through 255 once. Their stored
+populations and hole charges equal the physical values, and the cursor
+label folds those charges and the physical parity for an accurate word.
+[Explicit upper words](Proofs/CodecRoofUpperWordsLaws.bend),
+[native options and labels](Proofs/CodecRoofUpperOptionsLaws.bend).
+The next board-level steps are to carry exact occurrence through the
+upper word list, link the observed addresses to the physical labels
+for those words, and discharge mask consistency from the prefix builder.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

@@ -3098,6 +3098,29 @@ cover the capped-history premise.
      Independent kernel verification was skipped.
 
 
+162. Interpret raw upper histogram counts as lists of physical words.
+     The prefix-derived raw histogram records exactly the length
+     of the corresponding explicit list of column masks. Exact
+     option membership rules out duplicates within a single
+     column. Every byte in the native 240-code domain carries
+     the correct physical population and hole charge, and folding
+     accurate bytes gives the cursor's physical hole total and
+     occupancy parity. Full-word occurrence and the physical label
+     test for each listed word remain to be composed.
+
+     The upper-word entry checked in 1.98 CPU seconds with 251 MB
+     peak RSS. The options and label entry checked in 2.42 CPU
+     seconds with 285 MB peak RSS. Both affected checks, the proof
+     index and standard negative controls passed. The checker
+     rejected an above-range byte, a blocked branch and an extra
+     hole charge. A native three-column fixture matched both
+     nonempty histogram buckets and an empty bucket. It also
+     confirmed option membership at the minimum, a masked-out
+     code and the first code above the range. The other 190
+     entries retain their sources and imports. Independent kernel
+     verification was skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
