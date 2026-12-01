@@ -1,9 +1,12 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ../Tetris/CodecRoofGroups.bend as Groups
+import ./CodecRoofMerge.bend as GeometryProof
+import ./CodecRoofMergeLaws.bend as Geometry
 import ./CodecRoofWeighted.bend as WeightProof
 import ./CodecRoofWeightedLaws.bend as Weight
 import ./CodecRoofLabelScore.bend as LayerProof
@@ -83,3 +86,36 @@ def Laws.codec_roof_grouped_source_score(C,mass,score,project,represent,source,r
     Equal.trans(Nat,original,sum,weighted,original_score(~C,~mass,~score,~project,~represent,source,raw,bins),
       Equal.sym(Nat,weighted,sum,
         Weight.codec_roof_sum_scores(~Unit,~Upper.Byte,~(_ => mass),~Laws.fixed_byte(~C,~score,~project,~represent,source),raw,Unit{},bins))))
+
+def equal_prior(~C: Data,~score: Layer.Score(~C),+context: C,+cap: Nat,+cost: Nat,+holes: Nat,+odd: Bool,
+  +first: Merge.Key,+second: Merge.Key,+flip: Bool,+other: Bool,
+  keys: {first == second : Merge.Key},parity: {flip == other : Bool}) ->
+  {Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,flip,cap,Layer.AtKey{context,first},holes,odd) ==
+    Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,other,cap,Layer.AtKey{context,second},holes,odd) : Nat}:
+  +before = Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,flip,cap,Layer.AtKey{context,first},holes,odd)
+  +after_flip = Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,other,cap,Layer.AtKey{context,first},holes,odd)
+  +after_key = Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,other,cap,Layer.AtKey{context,second},holes,odd)
+  Equal.trans(Nat,before,after_flip,after_key,
+    Equal.cong(Bool,Nat,bit => Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,bit,cap,Layer.AtKey{context,first},holes,odd),
+      flip,other,parity),
+    Equal.cong(Merge.Key,Nat,key => Weight.prior_score(~Layer.AtKey<C>,~Layer.at_key(~C,~score),cost,other,cap,Layer.AtKey{context,key},holes,odd),
+      first,second,keys))
+
+def same_charge(~C: Data,~score: Layer.Score(~C),
+  blocked: Bool,+source: Choice.Source<C>,+column: U32,+a: U32,+b: U32,+cost: Nat,+cells: Nat,+other: Nat,+holes: Nat,+odd: Bool,
+  ceiling: {Cells.cell(U32.shln(a,12n),19n) == Cells.cell(U32.shln(b,12n),19n) : Bool},
+  parity: {Nat.is_eq(Nat.mod(cells,2n),1n) == Nat.is_eq(Nat.mod(other,2n),1n) : Bool}) ->
+  {Laws.gate(~C,~score,~Merge.relaxed_key,blocked,column,Upper.Byte{a,cost,cells},source,holes,odd) ==
+    Laws.gate(~C,~score,~Merge.relaxed_key,blocked,column,Upper.Byte{b,cost,other},source,holes,odd) : Nat}:
+  match blocked source:
+    case True{} _: {==}
+    case False{} Choice.Source{context,cap,+cursor,_}:
+      +left : Upper.Byte = Upper.Byte{a,cost,cells}
+      +right : Upper.Byte = Upper.Byte{b,cost,other}
+      equal_prior(~C,~score,context,cap,cost,holes,odd,
+        Merge.relaxed_key(Upper.with_column(cursor,column,left)),Merge.relaxed_key(Upper.with_column(cursor,column,right)),
+        Nat.is_eq(Nat.mod(cells,2n),1n),Nat.is_eq(Nat.mod(other,2n),1n),
+        Geometry.codec_roof_relaxed_same_ceiling_step(cursor,column,left,right,ceiling),parity)
+
+def Laws.codec_roof_relaxed_charge_score(C,score,source,column,a,b,cost,cells,other,holes,odd,ceiling,parity):
+  same_charge(~C,~score,Choice.blocked(~C,source,column),source,column,a,b,cost,cells,other,holes,odd,ceiling,parity)

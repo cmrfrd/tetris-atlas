@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -57,3 +58,22 @@ law codec_roof_grouped_source_score:
   for +bins: +List<Weights.Bin>
   {Choice.grouped(~C,~Layer.measure(~C,~mass,~score),~project,Choice.View{source,bins},Groups.choices(~represent,raw)) ==
     weighted_source(~C,~mass,~score,~project,~represent,source,raw,bins) : Nat}
+
+# Guarantees: equal ceiling bits, hole charges and cell parity give equal continuation scores inside one relaxed geometry group.
+# Why it matters: the backward score can count identical contributions with multiplicity independently of the coefficient table.
+law codec_roof_relaxed_charge_score:
+  for ~C: Data
+  for ~score: Layer.Score(~C)
+  for +source: Choice.Source<C>
+  for +column: U32
+  for +a: U32
+  for +b: U32
+  for +cost: Nat
+  for +cells: Nat
+  for +other: Nat
+  for +holes: Nat
+  for +odd: Bool
+  for ceiling: {Cells.cell(U32.shln(a,12n),19n) == Cells.cell(U32.shln(b,12n),19n) : Bool}
+  for parity: {Nat.is_eq(Nat.mod(cells,2n),1n) == Nat.is_eq(Nat.mod(other,2n),1n) : Bool}
+  {gate(~C,~score,~Merge.relaxed_key,Choice.blocked(~C,source,column),column,Upper.Byte{a,cost,cells},source,holes,odd) ==
+    gate(~C,~score,~Merge.relaxed_key,Choice.blocked(~C,source,column),column,Upper.Byte{b,cost,other},source,holes,odd) : Nat}

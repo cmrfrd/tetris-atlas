@@ -653,7 +653,9 @@ also check that for a fixed representative column, a byte's ceiling bit
 determines the entire next relaxed key. This identifies the safe grouping
 key for relaxed counting. Choices with equal ceiling bit, hole charge and
 cell parity enter the same geometry key and the same coefficient bin.
-The prototype combines their contributions with a multiplicity. A
+The [continuation score law](Proofs/CodecRoofStageScoreLaws.bend)
+checks that equality through the shared placement gate and capped charge
+update for any future score and source label. The prototype combines their contributions with a multiplicity. A
 production version still needs to relate the grouped arithmetic and
 resource cutoffs to the existing scan.
 The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)

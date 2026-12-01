@@ -4786,6 +4786,19 @@ cover the capped-history premise.
      Reproduction sources and timing logs are under
      `../artifacts/codec/roof-prefix/retry-composition/charge-prototype/`.
 
+237. Check equal continuation scores for grouped relaxed bytes. The proof
+     carries the shared geometry and ceiling bit through the actual
+     placement gate and verifies the same hole/parity update for any
+     continuation score and source label. The focused Bend check passed
+     in 8.09 user CPU seconds. The whole-source, completed-stage and
+     scheduler-score checks also passed. The checker rejected a mutation replacing
+     the second byte's parity with the first byte's parity in the proof.
+     Native retry reproduced its exact count, enclosing ID and decode.
+     The routine manifest run checked 263 of 266 entries and both
+     standard negative controls. The three entries that hit their CPU
+     limit passed under the original limit when run in isolation.
+     Independent kernel verification remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
