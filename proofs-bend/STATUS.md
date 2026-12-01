@@ -5036,6 +5036,15 @@ cover the capped-history premise.
      The 280-entry suite at `3423e4b7` also passed, including a
      focused rerun after the roof trace guard hit its CPU limit.
 
+255. Verify the native occupancy residue at every live catalog
+     prefix. Counting only the consumed filled bits and reducing
+     modulo the catalog modulus gives the observed residue. The
+     implementation's increment and wrap are checked for moduli
+     one, two and four. The single prefix proof entry checks
+     geometry, payments and residue. It passed in 10.32 user CPU
+     seconds including both smoke controls. Bend rejected a
+     scratch occupancy model that skipped its filled-bit increment.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

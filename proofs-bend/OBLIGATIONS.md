@@ -57,9 +57,10 @@ balance across a step now check. The column-portion law identifies the
 partial word and accumulated masks whenever a fitting single-column scan
 ends live. The catalog-prefix laws now derive the packed geometry and
 exact remaining hole budget from the actual bit list and the initial
-cursor. The budget law covers rejection too. Relate the expected row
-masks and hole budget to the completion language and verify the
-occupancy residue.
+cursor. The budget law covers rejection too. The occupancy law ties
+the live residue to the count of consumed filled bits modulo the
+catalog modulus. Relate these three observations to the completion
+language.
 Lift the checked nonempty/empty
 partition to complete row histories and show its count agrees
 with the grouped transfer whenever the cap cutoff holds.
