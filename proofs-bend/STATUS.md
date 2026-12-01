@@ -4178,6 +4178,18 @@ cover the capped-history premise.
      negative controls passed. Independent kernel verification was
      skipped.
 
+206. Specialize the canonical weight proof to native forced-row masks.
+     The actual prefix supplies a consistent lower row mask and exactly
+     ten columns. An equality relating the exact count to the assembled
+     masked population transports its binary ceiling. With normalized
+     digits, the resulting weight fits the native correction format.
+
+     The combined proof and standard controls used 14.23 CPU seconds
+     and 905 MB peak RSS. Exposing the exact assembly expression in the
+     equality type avoided expanding a reference population during
+     checking. A scratch mutation to seven digits was rejected by the
+     binary budget check. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -1,9 +1,13 @@
 import Base
+import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/Game.bend as Game
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ./CodecDigitSubtract.bend as Sub
+import ./CodecDigitsLaws.bend as Value
+import ./CodecWideSelectLaws.bend as Wide
 import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofLowerCeilingLaws.bend as Lower
 import ./CodecRoofPhysicalRowLaws.bend as Physical
@@ -99,3 +103,21 @@ def prefix_budget(+prefix: +List<Bool>) -> Nat:
 law codec_roof_masked_prefix_ceiling_bits:
   for +prefix: +List<Bool>
   {prefix_budget(prefix) == 291n : Nat}
+
+# Guarantees: a normalized exact number for any native masked reference count fits row correction's eleven-limb format.
+# Why it matters: the native prefix supplies the lower-row consistency proof and the small binary budget.
+law codec_roof_native_masked_weight:
+  for ~prefix: +List<Bool>
+  for +ones: U32
+  for +zeros: U32
+  for +plans: +List<+List<Game.Shape>>
+  for +cap: Nat
+  for +border: Frontier.Border
+  for +count: Nat
+  for +room: Nat
+  for +number: Digits.Number
+  for same: {count == raw(Assembly.sizes(Assembly.assemble(12n,10n,121n,Upper.masks(10n,prefix),Assembly.Seed{})),
+    Upper.masks(10n,prefix),ones,zeros,plans,cap,border) : Nat}
+  for normal: Sub.Valid(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),room,number)
+  for +exact: {Value.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),number) == count : Nat}
+  Wide.Weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,number,count)

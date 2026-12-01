@@ -6,6 +6,10 @@ import ../Tetris/Game.bend as Game
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ./Arithmetic.bend as A
 import ./CodecCapBound.bend as Powers
+import ./CodecDigitPower.bend as DigitProof
+import ./CodecDigitPowerLaws.bend as Power
+import ./CodecRoofPrefixConsistency.bend as PrefixProof
+import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 import ./CodecPacked.bend as Packed
 import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofLowerCeiling.bend as LowerProof
@@ -170,3 +174,35 @@ def Laws.codec_roof_raw_ceiling_bits(rows,width):
 
 def Laws.codec_roof_masked_prefix_ceiling_bits(prefix):
   Equal.cong(Nat,Nat,n => Laws.ceiling_bits(12n,n),List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),10n,Width.masks_length(10n,prefix))
+
+def count_bound(~rows: Nat,~width: Nat,~fixed: +List<Count.Fixed>,~valid: Physical.ValidRows(rows,fixed),
+  +ones: U32,+zeros: U32,+plans: +List<+List<Game.Shape>>,+cap: Nat,+border: Frontier.Border,+count: Nat,
+  same: {count == Laws.raw(Assembly.sizes(Assembly.assemble(rows,width,121n,fixed,Assembly.Seed{})),fixed,ones,zeros,plans,cap,border) : Nat}) ->
+  {Nat.is_le(count,Nat.pow(2n,Laws.ceiling_bits(rows,List.length(&2,Count.Fixed,fixed)))) == True{} : Bool}:
+  +length = List.length(&2,Count.Fixed,fixed)
+  +assembly = Assembly.sizes(Assembly.assemble(rows,width,121n,fixed,Assembly.Seed{}))
+  +population = Laws.raw(assembly,fixed,ones,zeros,plans,cap,border)
+  +binary = Nat.pow(2n,Laws.ceiling_bits(rows,length))
+  A.le_left(population,count,binary,Equal.sym(Nat,count,population,same),
+    A.le_trans(population,Laws.raw_ceiling(rows,length),binary,
+      Laws.codec_roof_masked_assembly_count_bounded(~rows,~width,~fixed,~valid,ones,zeros,plans,cap,border),
+      Laws.codec_roof_raw_ceiling_bits(rows,length)))
+
+def transfer_bits(+count: Nat,+earlier: Nat,+later: Nat,bits: {earlier == later : Nat},
+  bounded: {Nat.is_le(count,Nat.pow(2n,earlier)) == True{} : Bool}) ->
+  {Nat.is_le(count,Nat.pow(2n,later)) == True{} : Bool}:
+  %bits : {Nat.is_le(count,Nat.pow(2n,_)) == True{} : Bool}
+  bounded
+
+def native_prefix_bound(~prefix: +List<Bool>,~valid: Physical.ValidRows(12n,Upper.masks(10n,prefix)),
+  +ones: U32,+zeros: U32,+plans: +List<+List<Game.Shape>>,+cap: Nat,+border: Frontier.Border,+count: Nat,
+  same: {count == Laws.raw(Assembly.sizes(Assembly.assemble(12n,10n,121n,Upper.masks(10n,prefix),Assembly.Seed{})),
+    Upper.masks(10n,prefix),ones,zeros,plans,cap,border) : Nat}) ->
+  {Nat.is_le(count,Nat.pow(2n,291n)) == True{} : Bool}:
+  transfer_bits(count,Laws.prefix_budget(prefix),291n,Laws.codec_roof_masked_prefix_ceiling_bits(prefix),
+    count_bound(~12n,~10n,~Upper.masks(10n,prefix),~valid,ones,zeros,plans,cap,border,count,same))
+
+def Laws.codec_roof_native_masked_weight(prefix,ones,zeros,plans,cap,border,count,room,number,same,normal,exact):
+  Power.codec_roof_native_leaf_digits_fit(room,number,count,normal,exact,
+    native_prefix_bound(~prefix,~Prefix.codec_roof_prefix_valid_physical_rows(10n,prefix,12n,{==}),
+      ones,zeros,plans,cap,border,count,same))
