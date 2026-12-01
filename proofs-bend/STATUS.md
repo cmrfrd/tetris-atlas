@@ -3189,6 +3189,33 @@ cover the capped-history premise.
      remains open.
 
 
+166. Weight the packed spectrum by explicit physical layout counts.
+     The proof accepts the direct reference read and packed lookup
+     of each reserved label as separate contracts. Their common
+     continuation count equals the length of the qualifying upper
+     layout list. The paired sparse fold has the same joint-budget
+     sum as weighting these list lengths by the lower assembly
+     coefficients. A receipt law transfers this equality to an
+     exact result and carries cutoff work and peak sizes unchanged.
+
+     The new entry checked in 4.17 CPU seconds with 482 MB peak RSS.
+     The existing native-key and native-reference entries passed
+     individually. A single combined check exceeded the 10 CPU
+     second cap, including an attempt to compose the whole production
+     receipt. The committed laws accept the prerequisite proof values
+     explicitly and rerun under the existing limit.
+
+     The new entry, native mask receipt, upper physical-bin entry and
+     both standard negative controls passed. The checker rejected
+     a scratch reversal of the parity lanes. Native comparisons
+     agreed at all reserved bins for a nine-column prefix, a fully
+     fixed prefix and a zero-hole cap. Their weighted totals in the
+     small lower test model were 1,063, 7 and 0. A zero-fuel run
+     deferred, as expected. The full suite and independent kernel
+     verification were skipped. The whole-board correspondence,
+     digit arithmetic premises and adaptive traversal remain open.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

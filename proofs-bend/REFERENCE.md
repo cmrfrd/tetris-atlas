@@ -969,8 +969,18 @@ reaches an eligible terminal board and these physical values match the
 bin. The proof covers holes up to both 70 and the requested cap.
 [Replay metrics](Proofs/CodecRoofUpperTraceLaws.bend),
 [physical bin occurrences](Proofs/CodecRoofUpperPhysicalBinLaws.bend).
-The packed histogram connection to the whole-board predicate remains
-open.
+The packed spectrum uses the same continuation count as the raw
+histogram at each reserved label. Given the two checked count
+contracts, its bin is the length of the explicit upper layout list.
+Weighting those lengths by the physical lower assembly counts gives
+the same joint-budget total as the sparse packed bins, including
+labels that become zero and disappear from the spectrum. The generic
+receipt law transfers that total to a completed result and preserves
+the scheduler counters on cutoff.
+[Packed layout weights and receipt](Proofs/CodecRoofLayoutWeightLaws.bend).
+The producer and consumer checks remain separate at the pinned CPU
+cap. The correspondence with the full-board exclusion predicate and
+the adaptive prefix traversal remains open.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty
