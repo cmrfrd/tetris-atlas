@@ -98,7 +98,9 @@ active count and row population match the concrete bits. The physical
 row laws preserve both first-cell choices, geometry gating and grouped
 destinations, and affordable rows fit the enumerated ranges. Every
 matrix entry agrees with the group counts for any matching active mask.
-Lift the one-row correspondence to full labelled histories, connect
+The direct physical row enumeration now gives the same entire matrix
+entry, including words cut off by the hole budget. Lift this result
+to full labelled histories, connect
 their terminal predicate to the structural prefix, and discharge the
 production allocation premises. Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still

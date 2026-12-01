@@ -2192,7 +2192,13 @@ distinguished cell. Affordable physical rows fit the exact group ranges.
 The [labelled matrix laws](Proofs/CodecRowSweepLabelMatrixLaws.bend)
 replace each entry's binomial factors with counts of concrete row words
 and identify each group term with its common physical contribution times
-its cardinality. Rank and select
+its cardinality. The [direct row
+enumeration laws](Proofs/CodecRowSweepRawLaws.bend) identify each matrix
+entry with a sum over all physical suffix words. They exchange the
+finite quota and word sums, recover the unique in-range group for each
+word, and show that a word cut off by the hole budget contributes zero.
+The [word enumeration](Proofs/CodecRowWordListLaws.bend) covers each
+typed row once. Rank and select
 traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

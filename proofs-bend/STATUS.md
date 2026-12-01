@@ -5183,6 +5183,18 @@ cover the capped-history premise.
      language proof. The frozen suite at `ebc86e22` passed all 280
      entries and both controls after the trace guard's serial retry.
 
+271. Identify the tracked matrix entry with direct enumeration of
+     all positioned suffix row words. Every typed word occurs once,
+     and directly testing the words of a counted tree reproduces its
+     count. Within a quota, summing physical contributions gives the
+     matrix term. Exchanging the finite quota and word sums selects
+     one group per in-range word. A word above the dropped-count
+     cutoff contributes zero for both first-cell choices. The
+     registered entry and both controls passed in 13.95 user CPU
+     seconds. In isolation, omitting additional dropped groups
+     failed the quota-grid law. The frozen suite at `c8a17083`
+     passed all 281 entries and both controls on the first attempt.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
