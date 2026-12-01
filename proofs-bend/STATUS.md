@@ -3584,6 +3584,36 @@ cover the capped-history premise.
      arithmetic and every adaptive prefix query still need a single
      verified receipt contract.
 
+179. Prove exact canonical board occurrences.
+     For an arbitrary physical 10×20 grid, prefix, and hole cap,
+     the reference population includes the board once exactly when
+     every column reaches height seventeen, the board matches the
+     prefix, the canonical roof filter excludes it, and the
+     structural catalog accepts it. Otherwise it occurs zero times.
+     Successful geometry implies the fixed upper-hole bound and a
+     passing joint budget implies the configured upper-hole bound.
+     The two physical row gates and the joint budget recover the
+     full catalog decision.
+
+     The composed law passed `make verify-roof-canonical` in 36.18 CPU
+     seconds and 33.62 wall seconds with 1.48 GB peak RSS. Its dedicated
+     limit is 60 CPU and 120 wall seconds. The routine check limits
+     remain 20 CPU and 60 wall seconds. The optional independent
+     kernel check was skipped.
+
+     A native CPU fixture enumerated all four and all 256 completions
+     of two prefixes at hole cap 85. The canonical predicate, explicit
+     population, and native merge receipt agreed at two and 128
+     excluded boards, respectively. Point checks also agreed on one
+     admitted board and four rejections covering prefix, odd cell
+     count, hole cap, and column height. Bend rejected a mutation
+     that changed the canonical floor to eighteen. The resumed
+     routine suite covered all 233 entries and rejected both
+     standard negative controls.
+
+     The production digit arithmetic and adaptive counter must still
+     be tied to this exact population for every prefix.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -1100,13 +1100,25 @@ column reaching at least height seventeen. The guarded trace
 applies the canonical roof exclusion on that domain and returns
 false outside it. A physical codec grid produces a playable game
 board with the exact same columns, and canonical exclusion implies
-the occupied ceiling needed by the catalog row law. These results
-supply the premises for combining the separate band and geometry
-tests into one occurrence law.
+the occupied ceiling needed by the catalog row law.
 [Trace admission](Proofs/CodecRoofTraceAdmissionLaws.bend),
 [guarded geometry](Proofs/CodecRoofTraceGuardedLaws.bend),
 [playable board projection](Proofs/CodecRoofPlayableGridLaws.bend),
 [occupied ceiling](Proofs/CodecRoofOccupiedCeilingLaws.bend).
+
+For every physical 10×20 grid and prefix, the explicit excluded-board
+population contains the grid exactly once if every column reaches height
+seventeen, the board matches the prefix, the canonical roof exclusion
+passes, and the board passes the structural catalog at the requested
+hole cap. It contains the grid zero times otherwise. The geometry and
+combined band budget imply the upper-hole bounds used by the native
+label. The split row gates and combined budget give the same structural
+decision as the catalog when the ceiling is occupied.
+Run `make verify-roof-canonical` from `proofs-bend/` to check the
+complete occurrence proof with the extended CPU allowance.
+[Upper-label bounds](Proofs/CodecRoofAcceptedLabelLaws.bend),
+[catalog row and budget tests](Proofs/CodecRoofCatalogStructureLaws.bend),
+[canonical grid occurrences](Proofs/CodecRoofCanonicalPopulationLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

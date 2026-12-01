@@ -67,12 +67,15 @@ The renewal theorem applies once a concrete family passes independent replay.
 
 ## Validation and documentation
 
-Run `make test` after code changes. Each Bend check must exit successfully with
+Run `make test` after code changes. Each routine Bend check must exit successfully with
 `ALL PROOFS CHECK` under 20 CPU / 60 wall seconds. Keep all pure source files
 reachable from the check entries; inspect imports when files change. The
 small Bend negative controls are a smoke check, not the removed mutation suite.
 Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Keep the checked-in limits fixed for routine validation.
+For the composed canonical roof occurrence law, also run `make verify-roof-canonical`.
+This CPU-only check has a dedicated 60 CPU / 120 wall second budget because it
+rechecks the combined geometry, catalog, and population imports in one invocation.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

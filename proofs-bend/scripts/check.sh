@@ -1,10 +1,10 @@
 #!/bin/sh
-# Limit each ordinary or kernel Bend check to 20 CPU and 60 wall seconds.
+# Bound CPU and wall time independently for each Bend check.
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-    echo "usage: check.sh FILE [--check-only|--verdict]" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 3 ]; then
+    echo "usage: check.sh FILE [--check-only|--verdict] [--extended]" >&2
     exit 2
 fi
 entry=$1
@@ -13,16 +13,21 @@ case "$mode" in
     --check-only|--verdict) ;;
     *) echo "invalid check mode: $mode" >&2; exit 2 ;;
 esac
+case "${3-}" in
+    '') cpu_limit=20; wall_limit=60 ;;
+    --extended) cpu_limit=60; wall_limit=120 ;;
+    *) echo "invalid check budget: $3" >&2; exit 2 ;;
+esac
 
 mkdir -p "$REPO_DIR/artifacts"
 log=$(mktemp "$REPO_DIR/artifacts/bend-check.XXXXXX")
 (
-    ulimit -t 20
+    ulimit -t "$cpu_limit"
     exec "$PROJECT_DIR/scripts/bend" "$entry" "$mode" > "$log" 2>&1
 ) &
 checker=$!
 (
-    sleep 60
+    sleep "$wall_limit"
     kill "$checker" 2>/dev/null || :
 ) &
 watchdog=$!
