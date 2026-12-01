@@ -1226,6 +1226,7 @@ final composition through recursive correction remain open. Run
 [empty masked column options](Proofs/CodecRoofRelaxedEmptyLaws.bend),
 [masked scan value](Proofs/CodecRoofRelaxedLeafLaws.bend),
 [canonical band arithmetic](Proofs/CodecRoofBandDigitsLaws.bend),
+[lower-row weight bound and native scaling](Proofs/CodecRoofFactorBoundsLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

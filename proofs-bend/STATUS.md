@@ -4040,6 +4040,24 @@ cover the capped-history premise.
      exact, normalized, bounded production leaf is still required
      before invoking recursive row correction.
 
+198. Bound lower-row weights and verify the native scale.
+     Each row has at most as many free cells as mask columns.
+     For at most thirteen columns each generated coefficient is
+     at most 1,716. Legal-row filtering preserves that bound.
+     The proof covers the actual binomial term writer used by
+     the lower coefficient sweep.
+
+     The production scale has its exact natural-number valuation
+     at the configured radix. For factors within the lower-row
+     bound, it also preserves normalized digits. The proof uses
+     an explicit equality for the native entry call to avoid
+     unfolding the large unary radix during comparison.
+
+     The focused check and standard negative controls used
+     7.60 CPU seconds and 515 MB peak RSS. The row-weight proof
+     rejected a mutation that added 1,717 to each legal weight.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
