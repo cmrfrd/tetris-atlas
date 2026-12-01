@@ -4856,6 +4856,17 @@ cover the capped-history premise.
      and the plain scanner. Logs and harnesses are in
      `../artifacts/codec/roof-prefix/retry-composition/charged-validation/`.
 
+241. The implemented `roof-charged` executable reproduced the full-root
+     exclusion and retained capacities from pass 96 for the 10×20,
+     85-hole key. It reported the same 198-to-197-bit reduction. The run,
+     including structural capacity readout, used 645.85 s user CPU,
+     758.55 s wall and 199.6 MiB peak RSS on one CPU thread with GPU
+     disabled. The printed capacities satisfy exact subtraction and the
+     two adjacent power-of-two bounds. The raw receipt is in
+     `../artifacts/codec/roof-prefix/retry-composition/charged-validation/root-charged.log`.
+     The dense exhaustive fixture reported zero disagreements and the
+     bounded-retry fixture reproduced the same count, ID and decode.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
