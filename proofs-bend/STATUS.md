@@ -4363,6 +4363,21 @@ cover the capped-history premise.
      leaf check used 292.06 CPU seconds and 3.62 GB peak RSS.
      Independent kernel verification was skipped.
 
+216. Supply leaf normalization inside the native row correction.
+     Apply the masked measure law at the production depth selected
+     for each number of fixed rows. The existing depth law gives
+     the scan range premise and the full-height key equality
+     transports the invariant to the exact correction leaf call.
+     The corrected count now assumes only exact value and
+     normalization preservation for each native addition operation.
+
+     The composed leaf gate passed in 287.41 CPU seconds,
+     324.36 wall seconds, and 3.59 GB peak RSS. The proof index and
+     both negative controls passed. Comparing the configured radix
+     alias with its expanded product still overflowed the checker in
+     an isolated arithmetic test. Independent kernel checking was
+     skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

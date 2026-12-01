@@ -1213,8 +1213,9 @@ actual lower cache has that invariant if native addition preserves
 normalization. The lower-row factors, the scale, and the seed are
 checked. The upper proofs carry normalized digits through bin shifts,
 bin merges, terminal deposits, and the final histogram readout under
-the appropriate addition closure premises. The invariant across the
-complete upper scheduler and the native addition equations remain open.
+the appropriate addition closure premises. The complete upper scheduler
+and the actual cache join now supply the checked normalization invariant
+for each masked measure.
 
 The relaxed leaf count can exceed structural prefix capacity because it
 includes layouts that row correction will remove. Its exact digit bound
@@ -1243,9 +1244,11 @@ outcomes remain inconclusive. The fixed correction core now uses
 these receipts at every forced-row child. Its depth schedule stays
 within the scan proof's range, and the native scale, deposit and
 accumulation equations are supplied by checked proofs. The resulting
-count is the canonical seven-mixed-row population under the two
-native addition equations and leaf normalization. The public guard
-route and the structural capacity comparison remain open.
+count is the canonical seven-mixed-row population under the value and
+normalization-preservation laws for the two native adders. The correction
+uses the masked measure normalization proof at each configured depth.
+The two native addition laws, public guard route, and structural capacity
+comparison remain open.
 The corrected exclusion count needs its own structural capacity
 comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.
