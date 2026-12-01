@@ -33,9 +33,9 @@ def scatter_step(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Numb
   (+tree,+same) = view
   %same : Laws.Table(~base,Count.scatter_with(~plus,~times,rest,index,amount,Sweep.add_mass(~Digits.Number,~plus,at,value,_)))
   resume(Sweep.add_mass(~Digits.Number,~plus,at,value,View.build(Digits.Number,tree)),
-    All.codec_array_all_add_mass(~Digits.Number,~Laws.Digit(~base),~plus,
-      ~(_ => old => increment => old_ok => increment_ok => add(old,increment,old_ok,increment_ok)),0n,at,value,View.build(Digits.Number,tree),
-      ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,table,View.build(Digits.Number,tree),
+    All.codec_array_all_add_mass(~Digits.Number,~Normal.Normal,~plus,
+      base,add,at,value,View.build(Digits.Number,tree),
+      ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,table,View.build(Digits.Number,tree),
         Equal.sym(Array<Digits.Number>,View.build(Digits.Number,tree),table,same),prior),valid))
 
 def Laws.codec_roof_lower_scatter_with_normal(base,plus,times,add,scale,terms,index,amount,table,amount_ok,factors,ready):
@@ -59,7 +59,7 @@ def scatter_call(+terms: +List<Count.Term>,+index: Nat,+amount: Digits.Number,-t
 def Laws.codec_roof_lower_scatter_normal(base,add,scale,terms,index,amount,table,amount_ok,factors,ready):
   -actual = Count.scatter(terms,index,amount,table)
   -opened = Count.scatter_with(~Digits.add,~Digits.scale_weight,terms,index,amount,table)
-  ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,opened,actual,
+  ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,opened,actual,
     Equal.sym(Array<Digits.Number>,actual,opened,scatter_call(terms,index,amount,table)),
     Laws.codec_roof_lower_scatter_with_normal(~base,~Digits.add,~Digits.scale_weight,~add,~scale,terms,index,amount,table,amount_ok,factors,ready))
 
@@ -90,8 +90,8 @@ def advance(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Scaled(~
     Laws.Table(~base,Count.layer(left,1n+index,terms,Count.transfer(terms,index,_,copy)))
   resume(Count.scatter_live(skip,terms,index,amount,View.build(Digits.Number,target_tree)),
     live(~base,~add,~scale,skip,terms,index,amount,View.build(Digits.Number,target_tree),
-      All.codec_array_all_read(~Digits.Number,~Laws.Digit(~base),View.build(Digits.Number,tree),0n,at,amount,source_ok,seen),factors,
-      ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,target,copy,Equal.sym(Array<Digits.Number>,copy,target,same),target_ok)))
+      All.codec_array_all_read(~Digits.Number,~Normal.Normal,View.build(Digits.Number,tree),base,at,amount,source_ok,seen),factors,
+      ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,target,copy,Equal.sym(Array<Digits.Number>,copy,target,same),target_ok)))
 
 def layer(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Scaled(~base,~Digits.scale_weight),
   left: Nat,+index: Nat,+terms: +List<Count.Term>,+tree: View.Tree<Digits.Number>,target: Array<Digits.Number>,
@@ -105,7 +105,7 @@ def layer(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Scaled(~ba
 
 def zeroes(~base: Nat,+depth: Nat) ->
   Laws.Table(~base,Array.new(Digits.Number,depth,Digits.NumberZero{})):
-  All.codec_array_all_uniform(~Digits.Number,~Laws.Digit(~base),depth,0n,Digits.NumberZero{},(0n,{==}))
+  All.codec_array_all_uniform(~Digits.Number,~Normal.Normal,depth,base,Digits.NumberZero{},(0n,{==}))
 
 def sweep_advance(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Scaled(~base,~Digits.scale_weight),
   +rows: Nat,+width: Nat,+slots: Nat,+columns: +List<Count.Fixed>,-source: Array<Digits.Number>,+terms: +List<Count.Term>,
@@ -118,7 +118,7 @@ def sweep_advance(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Sc
   %same : Laws.Table(~base,Count.sweep(rows,width,slots,columns,Count.layer(slots,0n,terms,(_,Array.new(Digits.Number,depth,Digits.NumberZero{})))))
   resume(Count.layer(slots,0n,terms,(View.build(Digits.Number,tree),Array.new(Digits.Number,depth,Digits.NumberZero{}))),
     layer(~base,~add,~scale,slots,0n,terms,tree,Array.new(Digits.Number,depth,Digits.NumberZero{}),
-      ArrayProof.rewrite_table(~Digits.Number,~Laws.Digit(~base),0n,source,copy,Equal.sym(Array<Digits.Number>,copy,source,same),before),
+      ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,source,copy,Equal.sym(Array<Digits.Number>,copy,source,same),before),
       zeroes(~base,depth),factors))
 
 def sweep(~base: Nat,~add: Laws.Added(~base,~Digits.add),~scale: Laws.Scaled(~base,~Digits.scale_weight),
@@ -138,7 +138,7 @@ def Laws.codec_roof_lower_coefficients_normal(base,add,scale,rows,width,area,col
   +depth = Packed.slot_depth(slots)
   initial = Array.set(Digits.Number,Array.new(Digits.Number,depth,Digits.NumberZero{}),0,Digits.single(1n))
   sweep(~base,~add,~scale,rows,width,slots,columns,initial,fits,
-    All.codec_array_all_set(~Digits.Number,~Laws.Digit(~base),Array.new(Digits.Number,depth,Digits.NumberZero{}),0n,0,Digits.single(1n),zeroes(~base,depth),one))
+    All.codec_array_all_set(~Digits.Number,~Normal.Normal,Array.new(Digits.Number,depth,Digits.NumberZero{}),base,0,Digits.single(1n),zeroes(~base,depth),one))
 
 def mask_width(+prefix: +List<Bool>) -> {Nat.is_le(List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),13n) == True{} : Bool}:
   +length = List.length(&2,Count.Fixed,Upper.masks(10n,prefix))

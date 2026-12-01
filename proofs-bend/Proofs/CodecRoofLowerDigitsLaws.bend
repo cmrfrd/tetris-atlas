@@ -10,11 +10,8 @@ import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
 
 # 269. Normalized digits in the native lower coefficient sweep
 
-def Digit(~base: Nat,+limit: Nat,+value: Digits.Number) -> Data:
-  DigitsProof.Normal(base,value)
-
 def Table(~base: Nat,table: Array<Digits.Number>) -> Data:
-  All.All(~Digits.Number,~Digit(~base),0n,table)
+  All.All(~Digits.Number,~DigitsProof.Normal,base,table)
 
 def Added(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number) -> Type:
   @+left: Digits.Number -> @+right: Digits.Number ->

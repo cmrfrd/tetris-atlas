@@ -12,14 +12,12 @@ import ./CodecWideSelectLaws.bend as Wide
 import ./CodecRoofBandDigitsLaws.bend as DigitsProof
 import ./CodecDigitSubtract.bend as Sub
 import ./CodecRoofBandSumLaws.bend as Sum
+import ./CodecRoofLowerDigitsLaws.bend as Lower
 
 # 266. Normalized coefficients through native roof-band accumulation
 
 def Fold(~T: Type,+base: Nat,-cache: T,-result: T & Digits.Number) -> Type:
   Sigma<&1,&1,Digits.Number,n => {result == (cache,n) : T & Digits.Number} & DigitsProof.Normal(base,n)>
-
-def Coefficients(~base: Nat,~tree: View.Tree<Digits.Number>) -> Type:
-  @+index: Nat -> DigitsProof.Normal(base,Sum.coefficient(tree,index))
 
 def Terms(+base: Nat,items: +List<Band.Upper>) -> Type:
   match items:
@@ -41,8 +39,8 @@ def Combine(~base: Nat,~step: Digits.Number -> Digits.Number -> Digits.Number ->
 law codec_roof_band_weight_normal:
   for ~base: Nat
   for ~deposit: Deposit(~base)
-  for ~tree: View.Tree<Digits.Number>
-  for ~cells_ok: Coefficients(~base,~tree)
+  for +tree: View.Tree<Digits.Number>
+  for coefficients: All.All(~Digits.Number,~DigitsProof.Normal,base,View.build(Digits.Number,tree))
   for +area: Nat
   for +cap: Nat
   for +modulus: Nat
@@ -54,8 +52,8 @@ law codec_roof_band_weight_normal:
 # Guarantees: the native band sum preserves the coefficient cache and returns normalized digits from normalized coefficients, labels and initial sum.
 # Why it matters: only the source coefficient invariants and a comparison bound remain to make the joined result canonical within its public limb limit.
 law codec_roof_band_sum_normal:
-  for ~tree: View.Tree<Digits.Number>
-  for ~cells_ok: Coefficients(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~tree)
+  for +tree: View.Tree<Digits.Number>
+  for coefficients: All.All(~Digits.Number,~DigitsProof.Normal,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),View.build(Digits.Number,tree))
   for +area: Nat
   for +cap: Nat
   for +modulus: Nat
@@ -79,8 +77,8 @@ def Output(+base: Nat,receipt: Upper.Receipt) -> Data:
 # Guarantees: the exact result of joining a completed native spectrum has normalized digits under the coefficient and label invariants.
 # Why it matters: the actual join receipt carries the invariant needed by canonical digit comparison and subtraction.
 law codec_roof_join_count_normal:
-  for ~tree: View.Tree<Digits.Number>
-  for ~cells_ok: Coefficients(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~tree)
+  for +tree: View.Tree<Digits.Number>
+  for coefficients: All.All(~Digits.Number,~DigitsProof.Normal,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),View.build(Digits.Number,tree))
   for +area: Nat
   for +cap: Nat
   for +modulus: Nat
@@ -90,13 +88,15 @@ law codec_roof_join_count_normal:
   Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
     Bound.result(Merge.join_count(spectrum,Sum.cache(Sum.Domain{area,cap,modulus,tree}),fuel)))
 
-# Guarantees: an array-wide digit invariant supplies the normalization proof at every coefficient lookup.
-# Why it matters: a proof of the lower sweep's array invariant can feed the native join directly.
-law codec_roof_normal_coefficient_reads:
-  for ~base: Nat
-  for ~tree: View.Tree<Digits.Number>
-  for ~all: All.All(~Digits.Number,~(_ => n => DigitsProof.Normal(base,n)),0n,View.build(Digits.Number,tree))
-  Coefficients(~base,~tree)
+# Guarantees: the actual native join returns normalized digits from a normalized cache and spectrum.
+# Why it matters: a freshly built cache can feed the join through its own array snapshot.
+law codec_roof_join_cache_normal:
+  for cache: Band.Cache
+  for spectrum: Merge.Spectrum
+  for +fuel: Nat
+  for lower: Lower.Cache(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Some{cache})
+  for upper: Ready(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),spectrum)
+  Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(Merge.join_count(spectrum,cache,fuel)))
 
 # Guarantees: an exact normalized count within a canonical upper bound fits that bound's limb budget.
 # Why it matters: a structural prefix capacity can supply the public limb bound for the smaller excluded count.

@@ -4326,6 +4326,22 @@ cover the capped-history premise.
      direct attempt to pass a runtime array witness to the fixed
      weighted sum hit the checker stack limit.
 
+214. Verify normalization of the weighted join on the actual cache.
+     The array proof now carries the radix through its ordinary index.
+     An update needs addition closure only at that index. The lower
+     sweep and terminal histogram use the digit predicate directly.
+     This keeps the fixed radix out of specialization of the recursive
+     array proof. Explicit equalities also connect the accepted weight
+     branch to its segmented loop before comparing digit invariants.
+
+     The fixed weighted fold accepts a runtime array tree and its
+     pointwise invariant. The native cache wrapper snapshots the actual
+     array, runs the fold proof, and transports the result to the actual
+     join using exact cache equality. Cutoff results and every completed
+     weighted sum are covered. The focused proof run passed four entries
+     and both negative controls in 37.48 CPU seconds total, with 898 MB
+     peak RSS.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

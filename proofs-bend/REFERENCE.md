@@ -1286,6 +1286,10 @@ options, the [spectrum law](Proofs/CodecRoofHistogramDigitsLaws.bend)
 checks the seed, the initially zero terminal histogram, and the
 coefficients read out for a completed weighted join. The two native
 addition closure laws remain premises of this spectrum law.
+The [cache join law](Proofs/CodecRoofBandFoldDigitsLaws.bend) accepts the
+actual cache record. Its array snapshot carries the indexed digit
+invariant into the segmented fold, and the explicit cache equality
+transfers normalization to the report returned by the native join.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

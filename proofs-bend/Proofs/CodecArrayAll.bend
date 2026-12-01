@@ -108,32 +108,32 @@ def read_on_view(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,
 def Laws.codec_array_all_read(T, P, table, limit, index, wanted, prior, seen):
   read_on_view(~T,~P,table,limit,index,wanted,prior,seen,U.snapshot(T,table))
 
-def add_found(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,~add: T -> T -> T,~closed: Laws.Closed(~T,~P,~add),
-  +tree: U.Tree<T>,+limit: Nat,+index: U32,+amount: T,
+def add_found(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,~add: T -> T -> T,
+  +tree: U.Tree<T>,+limit: Nat,closed: Laws.Closed(~T,~P,~add,limit),+index: U32,+amount: T,
   +prior: Laws.All(~T,~P,limit,U.build(T,tree)),valid: P(limit,amount),
   found: U.ReadAt(T,U.build(T,tree),Update.extent(T,U.build(T,tree)),index)) ->
   Laws.All(~T,~P,limit,Sweep.add_mass(~T,~add,index,amount,U.build(T,tree))):
   (+old,(+seen,_)) = found
   -table = U.build(T,tree)
   +value = add(old,amount)
-  fresh = closed(limit,old,amount,Laws.codec_array_all_read(~T,~P,U.build(T,tree),limit,index,old,prior,seen),valid)
+  fresh = closed(old,amount,Laws.codec_array_all_read(~T,~P,U.build(T,tree),limit,index,old,prior,seen),valid)
   -updated = Array.set(T,table,index,value)
   -actual = Sweep.add_mass(~T,~add,index,amount,table)
   change = Equal.cong(Array<T> & T,Array<T>,Sweep.sum_at(~T,~add,index,amount),Array.get(T,table,index),(table,old),seen)
   rewrite_table(~T,~P,limit,updated,actual,Equal.sym(Array<T>,actual,updated,change),
     Laws.codec_array_all_set(~T,~P,U.build(T,tree),limit,index,value,prior,fresh))
 
-def add_snapshot(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,~add: T -> T -> T,~closed: Laws.Closed(~T,~P,~add),
-  +limit: Nat,+index: U32,+amount: T,-table: Array<T>,prior: Laws.All(~T,~P,limit,table),
+def add_snapshot(~T: Data,~P: @+limit: Nat -> @+value: T -> Data,~add: T -> T -> T,
+  +limit: Nat,closed: Laws.Closed(~T,~P,~add,limit),+index: U32,+amount: T,-table: Array<T>,prior: Laws.All(~T,~P,limit,table),
   valid: P(limit,amount),view: U.Snapshot(T,table)) ->
   Laws.All(~T,~P,limit,Sweep.add_mass(~T,~add,index,amount,table)):
   (+tree,+same) = view
   -copy = U.build(T,tree)
   +width = Update.extent(T,U.build(T,tree))
   %same : Laws.All(~T,~P,limit,Sweep.add_mass(~T,~add,index,amount,_))
-  add_found(~T,~P,~add,~closed,tree,limit,index,amount,
+  add_found(~T,~P,~add,tree,limit,closed,index,amount,
     rewrite_table(~T,~P,limit,table,copy,Equal.sym(Array<T>,copy,table,same),prior),valid,
     U.native_read_at_known_size(T,U.build(T,tree),width,index,U.size_matches(T,U.build(T,tree))))
 
-def Laws.codec_array_all_add_mass(T,P,add,closed,limit,index,amount,table,prior,valid):
-  add_snapshot(~T,~P,~add,~closed,limit,index,amount,table,prior,valid,U.snapshot(T,table))
+def Laws.codec_array_all_add_mass(T,P,add,limit,closed,index,amount,table,prior,valid):
+  add_snapshot(~T,~P,~add,limit,closed,index,amount,table,prior,valid,U.snapshot(T,table))

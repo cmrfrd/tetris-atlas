@@ -32,18 +32,14 @@ import ./CodecRoofStageBudget.bend as Budget
 import ./CodecRoofLowerDigits.bend as LowerProof
 import ./CodecRoofLowerDigitsLaws.bend as Lower
 
-def closed(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,~add: Lower.Added(~base,~plus)) ->
-  All.Closed(~Digits.Number,~Lower.Digit(~base),~plus):
-  _ => old => amount => old_ok => amount_ok => add(old,amount,old_ok,amount_ok)
-
 def deposit_pair(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,~add: Lower.Added(~base,~plus),
   +holes: Nat,+even: Digits.Number,+odd: Digits.Number,+tree: View.Tree<Digits.Number>,
   before: Lower.Table(~base,View.build(Digits.Number,tree)),even_ok: Normal.Normal(base,even),odd_ok: Normal.Normal(base,odd)) ->
   Lower.Table(~base,Weights.deposit_pair(~plus,holes,even,odd,View.build(Digits.Number,tree))):
   +even_at = U32.from_nat(Nat.mul(holes,2n))
   updated = Sweep.add_mass(~Digits.Number,~plus,even_at,even,View.build(Digits.Number,tree))
-  All.codec_array_all_add_mass(~Digits.Number,~Lower.Digit(~base),~plus,~closed(~base,~plus,~add),0n,U32.add(even_at,1),odd,updated,
-    All.codec_array_all_add_mass(~Digits.Number,~Lower.Digit(~base),~plus,~closed(~base,~plus,~add),0n,even_at,even,View.build(Digits.Number,tree),before,even_ok),
+  All.codec_array_all_add_mass(~Digits.Number,~Normal.Normal,~plus,base,add,U32.add(even_at,1),odd,updated,
+    All.codec_array_all_add_mass(~Digits.Number,~Normal.Normal,~plus,base,add,even_at,even,View.build(Digits.Number,tree),before,even_ok),
     odd_ok)
 
 def emit_next(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,~add: Lower.Added(~base,~plus),
@@ -56,7 +52,7 @@ def emit_next(~base: Nat,~plus: Digits.Number -> Digits.Number -> Digits.Number,
   %same : Lower.Table(~base,Weights.emit_with(~plus,tail,Weights.deposit_pair(~plus,holes,even,odd,_)))
   resume(Weights.deposit_pair(~plus,holes,even,odd,View.build(Digits.Number,tree)),
     deposit_pair(~base,~plus,~add,holes,even,odd,tree,
-      ArrayProof.rewrite_table(~Digits.Number,~Lower.Digit(~base),0n,histogram,copy,Equal.sym(Array<Digits.Number>,copy,histogram,same),known),
+      ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,histogram,copy,Equal.sym(Array<Digits.Number>,copy,histogram,same),known),
       even_ok,odd_ok))
 
 def Laws.codec_roof_histogram_emit_normal(base,plus,add,bins,histogram,valid,before):
@@ -122,7 +118,7 @@ def use_read(+base: Nat,+left: Nat,+index: Nat,-before: Array<Digits.Number> & D
 
 def coeff_ok(~base: Nat,+tree: View.Tree<Digits.Number>,+index: Nat,ready: Lower.Table(~base,View.build(Digits.Number,tree))) ->
   Normal.Normal(base,Sum.coefficient(tree,index)):
-  All.codec_array_all_read(~Digits.Number,~Lower.Digit(~base),View.build(Digits.Number,tree),0n,U32.from_nat(index),
+  All.codec_array_all_read(~Digits.Number,~Normal.Normal,View.build(Digits.Number,tree),base,U32.from_nat(index),
     Sum.coefficient(tree,index),ready,Read.read_exact(tree,index))
 
 def terms(~base: Nat,left: Nat,+index: Nat,+tree: View.Tree<Digits.Number>,+prior: +List<Band.Upper>,
@@ -148,7 +144,7 @@ def finish(~base: Nat,+remaining: Nat,+cap: Nat,+peak: Merge.Sizes,-table: Array
   -copy = View.build(Digits.Number,tree)
   %same : Fold.Ready(base,Merge.finish(Merge.Running{remaining,Merge.Last{_}},cap,peak))
   terms(~base,Nat.sub(Upper.spectrum_slots(cap),1n),0n,tree,[],
-    ArrayProof.rewrite_table(~Digits.Number,~Lower.Digit(~base),0n,table,copy,Equal.sym(Array<Digits.Number>,copy,table,same),ready),Unit{})
+    ArrayProof.rewrite_table(~Digits.Number,~Normal.Normal,base,table,copy,Equal.sym(Array<Digits.Number>,copy,table,same),ready),Unit{})
 
 def Laws.codec_roof_finished_histogram_normal(base,remaining,cap,peak,histogram,ready):
   finish(~base,remaining,cap,peak,histogram,ready,View.snapshot(Digits.Number,histogram))
