@@ -662,14 +662,22 @@ that the coefficient scale and capped shift multiply weighted observations
 by that multiplicity, using the native factored scale. The
 [emission laws](Proofs/CodecRoofChargeEmitLaws.bend) give the actual
 layer and histogram updates under the additive and range premises.
+The [native expansion laws](Proofs/CodecRoofChargeExpandLaws.bend) carry
+these observations through the charged choice loop for one source slot.
+The [reference agreement](Proofs/CodecRoofChargeReferenceLaws.bend) replaces
+the grouped sum with the original-byte sum under exact digit scaling.
+The [intermediate scan laws](Proofs/CodecRoofChargeSpanLaws.bend) lift the
+equality across the actual occupied source span and recover the whole-source
+continuation recurrence when the source layer is ready.
 
 `Bound.corrected_charged` is the opt-in row-correction counter using this
 grouping. It uses the same prefix guards, row correction, hash table
 traversal and capacity limits as the plain counter. It consumes logical
 fuel in units of the original choices and can defer at a different point
 in a partial scan. The default adaptive counter still uses the checked
-plain scan. The remaining proof needs to carry the charged update
-invariants through stages and the row correction to the public receipt.
+plain scan. The grouped scanner still needs terminal-loop and stage
+invariant proofs to lift the recurrence through row correction to the
+public receipt.
 To use the opt-in counter in a focused dense plan, supply
 `~Bound.corrected_charged` to the matching focus, encode and decode entry
 points.

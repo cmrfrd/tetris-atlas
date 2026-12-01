@@ -4867,6 +4867,25 @@ cover the capped-history premise.
      The dense exhaustive fixture reported zero disagreements and the
      bounded-retry fixture reproduced the same count, ID and decode.
 
+242. Prove the intermediate counted-charge scan against the original-byte
+     reference. A complete source-slot expansion adds exactly the grouped
+     contribution. Exact scaling and the checked grouping pass identify
+     that sum with the guarded original-byte sum. The native occupied-span
+     traversal adds those observations across every visited slot. For a
+     ready source layer, the completed stage satisfies the existing
+     whole-source continuation recurrence under the additive join and
+     scaling premises. The prepared charges also preserve each original
+     byte's hole cost bound for the terminal proof.
+
+     The focused proof entries passed at the existing routine limits.
+     Bend rejected changing the real expansion to discard all choices
+     after the first group. The CPU-only native count suite passed. All
+     ten extended checks from the preceding implementation pass finished
+     successfully, including correction population, structural capacity
+     and subtree counting. The charged terminal loop, preservation of
+     stage invariants, and end-to-end charged prefix receipt remain open.
+     Logs are in `../artifacts/codec/roof-prefix/retry-composition/charge-expand/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

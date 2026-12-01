@@ -9,6 +9,7 @@ import ../Tetris/Game.bend as Game
 import ./Bits.bend as Bits
 import ./CodecRoofEmitLaws.bend as Emit
 import ./CodecRoofEmitBoundsLaws.bend as Bounds
+import ./CodecRoofGroupsLaws.bend as Original
 import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofTerminalMassLaws.bend as Terminal
 
@@ -130,3 +131,25 @@ law codec_roof_bounded_terminal_charge_total:
   for known: Terminal.HistogramTotal(~mass,Terminal.native_depth(cap),read,initial,table)
   Terminal.NativeTotal(~mass,Terminal.native_depth(cap),read,Nat.add(initial,charge_amount(~mass,cap,border,before,column,ways,charge,bins,wanted,odd)),
     Merge.emit_charge(fits,ways,charge,Merge.Step{plan,shapes,cap,border},before,column,bins,fuel,Merge.Last{table}))
+
+def ChargeCost(+limit: Nat,charge: Groups.Charge) -> Data:
+  Groups.Charge{_,cost,_} = charge
+  {Nat.is_le(cost,limit) == True{} : Bool}
+
+def ChargesFit(+limit: Nat,charges: +List<Groups.Counted>) -> Data:
+  match charges:
+    case Nil{}: Unit
+    case Con{Groups.Counted{charge,_},rest}: Sigma<&2,&2,ChargeCost(limit,charge),_ => ChargesFit(limit,rest)>
+
+def OptionsFit(+limit: Nat,options: +List<Groups.ChargedChoice>) -> Data:
+  match options:
+    case Nil{}: Unit
+    case Con{Groups.ChargedChoice{_,_,charges},rest}: Sigma<&2,&2,ChargesFit(limit,charges),_ => OptionsFit(limit,rest)>
+
+# Guarantees: preparing a representative column's counted charges preserves the hole cost bound of every original byte.
+# Why it matters: each terminal charge can use the same seven-hole increment bound as the plain scan.
+law codec_roof_charged_options_bound_holes:
+  for +limit: Nat
+  for +options: +List<Groups.Choice>
+  for ready: Original.GroupsFit(limit,options)
+  OptionsFit(limit,Groups.charged_choices(options))

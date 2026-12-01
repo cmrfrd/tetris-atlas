@@ -6,6 +6,7 @@ ENTRIES += Proofs/CodecRoofCorrectionRows.bend Proofs/CodecRoofCorrectionCount.b
 ENTRIES += Proofs/CodecRoofSlice.bend Examples/RunCodecRoofSlice.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
+ENTRIES += Proofs/CodecRoofChargeExpand.bend Proofs/CodecRoofChargeReference.bend Proofs/CodecRoofChargeSpan.bend
 export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
