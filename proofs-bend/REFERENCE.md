@@ -940,6 +940,18 @@ rows to the assembly proof. For valid scheduler limits, the actual
 premises, it reports the joint-budget assembly count for its emitted
 spectrum or defers with the scheduler counters.
 [Prefix masks and merge receipt](Proofs/CodecRoofPrefixConsistencyLaws.bend).
+Splitting a full column grid into physical lower rows and upper
+columns is a bijection, including when one band is empty. At the
+12-row cut the upper words are exactly the native columns shifted
+down by 12. The lower sweep reads the same cells from the other
+end of the row order. The two band mask checks together equal the
+full prefix predicate.
+[Band bijection](Proofs/CodecRoofBandsLaws.bend),
+[prefix and sweep coordinates](Proofs/CodecRoofBandPrefixLaws.bend).
+The two band populations add to the catalog population. If all
+columns reach the cut, the catalog hole count is the lower band's
+vacancies plus the upper column holes.
+[Band population and hole totals](Proofs/CodecRoofBandStatsLaws.bend).
 The segmented scan and the full lower-population sum agree when
 filtered by the combined hole and occupied-cell budget. At width ten
 the upper parity label yields the same gate as using the full

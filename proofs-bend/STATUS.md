@@ -3216,6 +3216,30 @@ cover the capped-history premise.
      digit arithmetic premises and adaptive traversal remain open.
 
 
+167. Reconstruct a complete roof board from its two physical bands.
+     Splitting and joining are inverse on rectangular grids, including
+     an empty band. At the production cut the upper bytes are the
+     native column masks shifted down by 12. The top-first lower
+     sweep reads the very same cells using the reversed row index.
+     The two mask tests recover the full prefix predicate. Catalog
+     population adds across bands for every board, and the catalog
+     hole count adds the lower vacancies and upper holes whenever
+     every column reaches the cut.
+
+     The three new entries checked in 1.01, 7.31 and 4.25 CPU seconds
+     with 182, 530 and 503 MB peak RSS, respectively. All three,
+     the weighted layout entry, the proof index and both standard
+     negative controls passed. The checker rejected shifting the
+     upper band by one extra row. A native 10×20 fixture recovered
+     the original board at the production cut and at both endpoints.
+     Its native upper bytes, 112 occupied cells and 78 holes agreed
+     with the split counts. The full suite and independent kernel
+     verification were skipped.
+
+     Full structural row gates and the raw upper placement test
+     still need to be matched to the executable exclusion predicate.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
