@@ -1,10 +1,17 @@
 import Base
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/Game.bend as Game
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ./Arithmetic.bend as A
+import ./CodecCapBound.bend as Powers
 import ./CodecPacked.bend as Packed
+import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecRoofLowerCeiling.bend as LowerProof
+import ./CodecRoofLowerCeilingLaws.bend as Lower
+import ./CodecRoofStageBudget.bend as Width
+import ./CodecRoofPhysicalRowLaws.bend as Physical
 import ./CodecRoofMergeLaws.bend as Merge
 import ./CodecRoofRelaxedCeilingLaws.bend as Laws
 import ./CodecRoofRelaxedPopulation.bend as RelaxedProof
@@ -117,3 +124,49 @@ def Laws.codec_roof_masked_upper_paths_bounded(fixed,ones,zeros,plans):
       A.le_trans(Nat.mul(n,later),Nat.mul(240n,later),Nat.mul(240n,limit),
         Packed.mul_right(n,240n,later,options_bounded(240n,yes,no)),
         Wide.mul_fixed(240n,later,limit,Laws.codec_roof_masked_upper_paths_bounded(rest,ones,zeros,more)))
+
+def terminal_weight(~rows: Nat,~width: Nat,~fixed: +List<Count.Fixed>,~valid: Physical.ValidRows(rows,fixed),
+  +cap: Nat,+border: Frontier.Border,cursor: Upper.Cursor) ->
+  {Nat.is_le(Relaxed.weight(Relaxed.Query{Assembly.sizes(Assembly.assemble(rows,width,121n,fixed,Assembly.Seed{})),cap,border},cursor),
+    Nat.mul(121n,Lower.ceiling(rows,121n,List.length(&2,Count.Fixed,fixed)))) == True{} : Bool}:
+  Upper.Cursor{_,_,_,_,holes,cells} = cursor
+  Lower.codec_roof_assembly_weight_bounded(~rows,~width,~120n,~fixed,~valid,holes,cells,cap,2n)
+
+def Laws.codec_roof_masked_assembly_count_bounded(rows,width,fixed,valid,ones,zeros,plans,cap,border):
+  +schedule = Upper.stages(Bound.columns(fixed,ones,zeros),plans)
+  +query : Relaxed.Query = Relaxed.Query{Assembly.sizes(Assembly.assemble(rows,width,121n,fixed,Assembly.Seed{})),cap,border}
+  +length = List.length(&2,Count.Fixed,fixed)
+  +lower_limit = Nat.mul(121n,Lower.ceiling(rows,121n,length))
+  +upper_paths = Laws.choices(schedule)
+  +population = Relaxed.mass(Relaxed.from_stages(query,schedule))
+  A.le_trans(population,Nat.mul(upper_paths,lower_limit),Laws.raw_ceiling(rows,length),
+    Laws.codec_roof_relaxed_population_bounded(~query,~lower_limit,~(cursor => terminal_weight(~rows,~width,~fixed,~valid,cap,border,cursor)),schedule),
+    Packed.mul_right(upper_paths,Nat.pow(240n,length),lower_limit,
+      Laws.codec_roof_masked_upper_paths_bounded(fixed,ones,zeros,plans)))
+
+def product_bits(+a: Nat,+b: Nat,+lo: Nat,+hi: Nat,
+  a_ok: {Nat.is_le(a,Nat.pow(2n,lo)) == True{} : Bool},b_ok: {Nat.is_le(b,Nat.pow(2n,hi)) == True{} : Bool}) ->
+  {Nat.is_le(Nat.mul(a,b),Nat.pow(2n,Nat.add(lo,hi))) == True{} : Bool}:
+  +p = Nat.pow(2n,lo)
+  +q = Nat.pow(2n,hi)
+  +out = Nat.pow(2n,Nat.add(lo,hi))
+  A.le_right(Nat.mul(a,b),Nat.mul(p,q),out,
+    Equal.sym(Nat,out,Nat.mul(p,q),Powers.power_add(lo,hi,2n)),Powers.product_le(a,b,p,q,a_ok,b_ok))
+
+def power_bits(+count: Nat,+bound: Nat,+bits: Nat,known: {Nat.is_le(bound,Nat.pow(2n,bits)) == True{} : Bool}) ->
+  {Nat.is_le(Nat.pow(bound,count),Nat.pow(2n,Nat.mul(count,bits))) == True{} : Bool}:
+  A.le_right(Nat.pow(bound,count),Nat.pow(Nat.pow(2n,bits),count),Nat.pow(2n,Nat.mul(count,bits)),
+    Powers.power_twice(count,bits,2n),Wide.pow_base(count,bound,Nat.pow(2n,bits),known))
+
+def Laws.codec_roof_raw_ceiling_bits(rows,width):
+  +upper = Nat.pow(240n,width)
+  +lower = Lower.ceiling(rows,121n,width)
+  +step = Nat.mul(121n,Nat.pow(2n,width))
+  +row_bits : Nat = 7n+width
+  +lower_bits = Nat.mul(rows,row_bits)
+  +step_ok = product_bits(121n,Nat.pow(2n,width),7n,width,{==},A.le_refl(Nat.pow(2n,width)))
+  product_bits(upper,Nat.mul(121n,lower),Nat.mul(width,8n),7n+lower_bits,
+    power_bits(width,240n,8n,{==}),product_bits(121n,lower,7n,lower_bits,{==},power_bits(rows,step,row_bits,step_ok)))
+
+def Laws.codec_roof_masked_prefix_ceiling_bits(prefix):
+  Equal.cong(Nat,Nat,n => Laws.ceiling_bits(12n,n),List.length(&2,Count.Fixed,Upper.masks(10n,prefix)),10n,Width.masks_length(10n,prefix))

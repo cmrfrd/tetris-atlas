@@ -4135,6 +4135,31 @@ cover the capped-history premise.
      both negative controls passed. Independent kernel verification
      was skipped.
 
+204. Bound the entire relaxed masked count with the physical lower band.
+     A coefficient can receive at most the 121 source slots times
+     the aggregate row weight times the previous coefficient bound.
+     The twelve-row assembly and the 121-term terminal fold give a
+     uniform bound regardless of the upper label, parity, or cap.
+     Bend checked the composition with the production masked schedule
+     and bounded its formula by a symbolic power of two. The actual
+     ten-column prefix masks give exponent 291. Consistency of their
+     lower rows is available from the prefix validity theorem.
+
+     The native digit fixture computed `240^10 × 121^13 × 2^120`
+     and checked that it fits eight 37-bit limbs. The direct Nat
+     fixture exceeded the native 48-bit immediate range; the wide
+     digit version uses repeated checked small-factor operations.
+     Direct normalization of the concrete comparison exhausted the
+     routine budget. A larger scratch attempt was stopped at about
+     9.1 GB peak RSS. The formal comparison to the configured radix
+     and the canonical masked receipt remain open.
+
+     All 254 routine entries passed after rerunning four entries
+     against the final source. The proof index and both negative
+     controls passed. All seven composed roof checks passed after
+     retrying the relaxed join under its existing 90 CPU second cap.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

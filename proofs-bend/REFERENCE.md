@@ -1218,11 +1218,18 @@ The relaxed leaf count can exceed structural prefix capacity because it
 includes layouts that row correction will remove. Its exact digit bound
 needs a raw population ceiling. The reference enumeration adds at most
 the product of its stage option counts times a uniform terminal weight
-bound. The actual masked schedule has at most 240 options per column.
-The ten-column path bound is therefore 240^10. Bounding the physical
-terminal weights and fitting the resulting ceiling into the native limb
-budget remain open. The corrected exclusion count then needs its own
-structural capacity comparison and canonical receipt. Run
+bound. A lower row contributes at most two raised to its free-cell
+count. Each coefficient sums at most 121 source slots, and the
+terminal weight sums at most 121 coefficients. On the full-height
+key, this gives a raw ceiling of `240^10 × 121^13 × 2^120`.
+The checked symbolic bound uses seven bits for 121 slots and eight
+for 240 upper bytes. The native prefix masks fix the resulting
+exponent at 291, and the prefix validity law supplies the consistency
+premise for the twelve lower rows. A native wide-digit fixture found
+that the computed ceiling fits eight 37-bit limbs. The formal
+comparison to the configured radix and the canonical leaf receipt
+remain open. The corrected exclusion count needs its own structural
+capacity comparison. Run
 `make verify-roof-relaxed-leaf` for the masked scan value law.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
@@ -1242,7 +1249,8 @@ structural capacity comparison and canonical receipt. Run
 [normalized lower coefficient cache](Proofs/CodecRoofLowerDigitsLaws.bend),
 [upper bin normalization](Proofs/CodecRoofBinDigitsLaws.bend),
 [terminal histogram normalization](Proofs/CodecRoofHistogramDigitsLaws.bend),
-[relaxed leaf mass bound](Proofs/CodecRoofRelaxedCeilingLaws.bend),
+[physical lower-band weight ceiling](Proofs/CodecRoofLowerCeilingLaws.bend),
+[relaxed leaf mass bound and binary ceiling](Proofs/CodecRoofRelaxedCeilingLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID

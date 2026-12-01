@@ -1,10 +1,15 @@
 import Base
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/Game.bend as Game
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ./CodecRoofAssembliesLaws.bend as Assembly
+import ./CodecRoofLowerCeilingLaws.bend as Lower
+import ./CodecRoofPhysicalRowLaws.bend as Physical
 import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
 import ./CodecRoofRowPartitionLaws.bend as Row
+import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 
 # 272. Raw path bound for a relaxed roof leaf
 
@@ -53,3 +58,44 @@ law codec_roof_masked_upper_paths_bounded:
   for +zeros: U32
   for +plans: +List<+List<Game.Shape>>
   {Nat.is_le(choices(Upper.stages(Bound.columns(fixed,ones,zeros),plans)),Nat.pow(240n,List.length(&2,Count.Fixed,fixed))) == True{} : Bool}
+
+def raw(model: Polynomial.Polynomial,+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,
+  +plans: +List<+List<Game.Shape>>,cap: Nat,border: Frontier.Border) -> Nat:
+  Relaxed.mass(Relaxed.from_stages(Relaxed.Query{model,cap,border},Upper.stages(Bound.columns(fixed,ones,zeros),plans)))
+
+def raw_ceiling(+rows: Nat,+width: Nat) -> Nat:
+  Nat.mul(Nat.pow(240n,width),Nat.mul(121n,Lower.ceiling(rows,121n,width)))
+
+# Guarantees: the relaxed enumeration of a masked roof schedule is bounded by the binary lower-band and upper-byte budgets.
+# Why it matters: the raw leaf has a bound that applies before removing nonstructural layouts.
+law codec_roof_masked_assembly_count_bounded:
+  for ~rows: Nat
+  for ~width: Nat
+  for ~fixed: +List<Count.Fixed>
+  for ~valid: Physical.ValidRows(rows,fixed)
+  for +ones: U32
+  for +zeros: U32
+  for +plans: +List<+List<Game.Shape>>
+  for +cap: Nat
+  for +border: Frontier.Border
+  {Nat.is_le(raw(Assembly.sizes(Assembly.assemble(rows,width,121n,fixed,Assembly.Seed{})),fixed,ones,zeros,plans,cap,border),
+    raw_ceiling(rows,List.length(&2,Count.Fixed,fixed))) == True{} : Bool}
+
+def ceiling_bits(+rows: Nat,+width: Nat) -> Nat:
+  Nat.add(Nat.mul(width,8n),Nat.add(7n,Nat.mul(rows,Nat.add(7n,width))))
+
+# Guarantees: the count ceiling fits the stated binary power without evaluating the large population.
+# Why it matters: the final comparison can operate on small bit budgets before relating them to the native radix.
+law codec_roof_raw_ceiling_bits:
+  for +rows: Nat
+  for +width: Nat
+  {Nat.is_le(raw_ceiling(rows,width),Nat.pow(2n,ceiling_bits(rows,width))) == True{} : Bool}
+
+def prefix_budget(+prefix: +List<Bool>) -> Nat:
+  ceiling_bits(12n,List.length(&2,Count.Fixed,Upper.masks(10n,prefix)))
+
+# Guarantees: the binary ceiling formula gives exponent 291 for the native full-height prefix masks.
+# Why it matters: the large population theorem can stay parametric while the compiled geometry is checked as a small equality.
+law codec_roof_masked_prefix_ceiling_bits:
+  for +prefix: +List<Bool>
+  {prefix_budget(prefix) == 291n : Nat}
