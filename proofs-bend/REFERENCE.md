@@ -1260,9 +1260,14 @@ scan and scheduler proofs advance the proof index by seven for hole support
 and keep it fixed for digit normalization. The radix equality identifies
 that index with the configured adder's radix. The checked induction covers
 sparse-bin insertion, the terminal histogram, and all cutoffs.
-The full row correction still takes arithmetic premises. The public guard
-route and structural capacity comparison remain open. Run
-`make verify-roof-relaxed-leaf` for the masked scan value law.
+The [fixed correction law](Proofs/CodecRoofRelaxedLeafLaws.bend) now
+composes those normalization proofs with checked native value equations
+and the checked row partition. Every exact result from the full-height
+seven-row correction carries the canonical count of its weighted mixed-row
+model. Run `make verify-roof-relaxed-leaf` for the composed law.
+Connecting the corrected model to the canonical board population, comparing
+it to structural capacity, and transporting the count through the public
+adaptive dispatcher remain open.
 [Recursive correction](Proofs/CodecRoofRecursiveCorrectionLaws.bend),
 [prefix conflicts](Proofs/CodecRoofCorrectionGuardsLaws.bend),
 [weighted row partition](Proofs/CodecRoofRowPartitionLaws.bend),

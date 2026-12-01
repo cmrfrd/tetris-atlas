@@ -4453,6 +4453,30 @@ cover the capped-history premise.
      normalization law in the same composed check. A candidate reached
      the parallel wall limit and is under isolated verification.
 
+220. Discharge the remaining arithmetic premises of the fixed native
+     row correction. Use the checked native masked-measure normalization
+     at every correction depth. Supply the exact value equations for
+     the native digit and parity-bin adders. The composed law now checks
+     every prefix, hole cap and fuel value for the full-height key.
+     Each exact receipt has canonical digits for the seven-mixed-row
+     model. The law leaves resource cutoffs as non-exact receipts.
+
+     The first parallel scratch attempt reached its wall limit.
+     Isolated scratch verification passed with 258.94 CPU seconds,
+     242.90 wall seconds and 4.66 GB peak RSS. The integrated proof
+     passed the standard composed gate with 259.23 CPU seconds,
+     242.30 wall seconds and 2.89 GB peak RSS. The proof index and
+     negative controls passed again. The other checks do not import
+     the two correction modules changed in this step. Independent
+     kernel verification was skipped.
+
+     Focused scratch proofs also established that the public adaptive
+     counter calls the same correction core for large products and
+     on deferral of the intermediate merge. The branch proofs have
+     yet to be integrated. The corrected model's correspondence to
+     the canonical board population and its structural capacity
+     bound remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

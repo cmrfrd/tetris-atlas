@@ -12,8 +12,7 @@ import ./CodecDigitSubtract.bend as Sub
 import ./CodecDigitsLaws.bend as Values
 import ./CodecRoofBandFoldDigits.bend as NormalProof
 import ./CodecRoofBandFoldDigitsLaws.bend as Normal
-import ./CodecRoofBinDigitsLaws.bend as Bins
-import ./CodecRoofLowerDigitsLaws.bend as LowerDigits
+import ./CodecRoofBandDigitsLaws.bend as Native
 import ./CodecRoofHistogramDigits.bend as HistogramProof
 import ./CodecRoofHistogramDigitsLaws.bend as Histogram
 import ./CodecRoofPrefixConsistencyLaws.bend as Prefix
@@ -267,21 +266,31 @@ def configured_deposit() -> Sum.Deposit(~Values.value(Digits.radix_at(Digits.upp
 def configured_combine() -> Sum.Combine(~Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()))):
   +prior => +left => +right => Counts.codec_roof_band_accumulate_fixed_exact()(prior,left,right)
 
-def leaf_normal(~close_add: LowerDigits.Added(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Digits.add),
-  ~close_merge: Bins.Each(~Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),~Weights.native_add),
-  ~prefix: +List<Bool>,~ones: U32,~zeros: U32,~cap: Nat,~fuel: Nat,~fixed_rows: Nat) ->
+def leaf_normal(~prefix: +List<Bool>,~ones: U32,~zeros: U32,~cap: Nat,~fuel: Nat,~fixed_rows: Nat) ->
   Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
     Bound.result(Laws.measure(~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel))):
   +depth = Bound.depth_for(fixed_rows)
   +source = Bound.measure(Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)
   NormalProof.transport_output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),
     source,Laws.measure(~prefix,~ones,~zeros,~cap,~depth,~fuel),{==},
-    Histogram.codec_roof_masked_measure_normal(~close_merge,~close_add,prefix,ones,zeros,depth,cap,fuel,depth_bound(fixed_rows)))
+    Histogram.codec_roof_native_masked_measure_normal(prefix,ones,zeros,depth,cap,fuel,depth_bound(fixed_rows)))
 
-def Laws.codec_roof_native_corrected_canonical(add,merge_add,close_add,close_merge,prefix,cap,fuel):
+def native_sum() ->
+  @+a: Digits.Number -> @+b: Digits.Number ->
+    {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Digits.add(a,b)) ==
+      Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}:
+  a => b => Native.codec_roof_native_add_value(a,b)
+
+def native_merge_sum() ->
+  @+a: Digits.Number -> @+b: Digits.Number ->
+    {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Weights.native_add(0n,a,b)) ==
+      Nat.add(Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),a),Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),b)) : Nat}:
+  a => b => Native.codec_roof_native_merge_add_value(0n,a,b)
+
+def Laws.codec_roof_native_corrected_canonical(prefix,cap,fuel):
   corrected_from_leaves(~prefix,~cap,~fuel,
     ~(+ones => +zeros => +fixed_rows => +count => measured =>
-      Laws.codec_roof_masked_scan_canonical(~add,~merge_add,~configured_scale(),~configured_deposit(),~configured_combine(),
+      Laws.codec_roof_masked_scan_canonical(~native_sum(),~native_merge_sum(),~configured_scale(),~configured_deposit(),~configured_combine(),
         ~prefix,~ones,~zeros,~cap,~Bound.depth_for(fixed_rows),~fuel,~depth_bound(fixed_rows),
         Receipt.allows(prefix,ones,zeros),{==},count,measured,
-        leaf_normal(~close_add,~close_merge,~prefix,~ones,~zeros,~cap,~fuel,~fixed_rows))))
+        leaf_normal(~prefix,~ones,~zeros,~cap,~fuel,~fixed_rows))))
