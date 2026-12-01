@@ -23,9 +23,12 @@ import ./CodecRoofRepresentativeLaws.bend as Rep
 def schedule(+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,plans: +List<+List<Game.Shape>>) -> +List<Upper.Stage>:
   Upper.stages(Bound.columns(fixed,ones,zeros),plans)
 
-def spectrum(+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Spectrum:
-  Merge.begin(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
+def spectrum_with(~scan: Merge.StageScan(),+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Spectrum:
+  Merge.begin(~scan,~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
     Merge.layout_limited(depth,allowance),cap,fuel,plan)
+
+def spectrum(+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Spectrum:
+  spectrum_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),fixed,ones,zeros,depth,allowance,cap,fuel,plan)
 
 def population(+model: Polynomial.Polynomial,+cap: Nat,+border: Frontier.Border,+stages: +List<Upper.Stage>) -> Nat:
   Relaxed.mass(Relaxed.from_stages(Relaxed.Query{model,cap,border},stages))
@@ -59,9 +62,12 @@ law codec_roof_native_masked_weighted_total:
   Total(~mass,model,cap,population(model,cap,border,schedule(fixed,ones,zeros,plans)),
     spectrum(fixed,ones,zeros,depth,allowance,cap,fuel,Frontier.Plan{plans,border}))
 
-def prepared_report(+prefix: +List<Bool>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Report:
+def prepared_report_with(~scan: Merge.StageScan(),+prefix: +List<Bool>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Report:
   +fixed = Upper.masks(10n,prefix)
-  Merge.join_count(spectrum(fixed,ones,zeros,depth,allowance,cap,fuel,plan),Native.prepared(12n,10n,cap,fixed),fuel)
+  Merge.join_count(spectrum_with(~scan,fixed,ones,zeros,depth,allowance,cap,fuel,plan),Native.prepared(12n,10n,cap,fixed),fuel)
+
+def prepared_report(+prefix: +List<Bool>,+ones: U32,+zeros: U32,+depth: Nat,+allowance: Nat,+cap: Nat,+fuel: Nat,plan: Frontier.Plan) -> Merge.Report:
+  prepared_report_with(~Merge.scan_layer(~Weights.add,~Merge.relaxed_key),prefix,ones,zeros,depth,allowance,cap,fuel,plan)
 
 # Guarantees: the native relaxed join on the prepared lower cache returns the exact physical count, or defers with the scheduler counters.
 # Why it matters: the arithmetic equations and the compiler geometry suffice to connect every completed join receipt to physical layouts.

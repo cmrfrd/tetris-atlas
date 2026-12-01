@@ -683,9 +683,15 @@ grouping. It uses the same prefix guards, row correction, hash table
 traversal and capacity limits as the plain counter. It consumes logical
 fuel in units of the original choices and can defer at a different point
 in a partial scan. The default adaptive counter still uses the checked
-plain scan. The charged schedule's bin result still needs the lower-row
-join and native digit normalization connected through row correction to
-the public receipt.
+plain scan. The [lower-join law](Proofs/CodecRoofChargeReceiptLaws.bend)
+connects the charged scan's spectrum to the physical masked population
+through the production join and prepared lower table. It uses exact
+arithmetic premises and retains the original cutoff counters. Run
+`make verify-roof-charged-join` for the composed proof.
+The [multiplicity laws](Proofs/CodecRoofChargeLimitLaws.bend) bound each
+native scale by the number of original options, at most 240 in a masked
+column. Digit normalization and composition through row correction still
+need to be connected to the public receipt.
 To use the opt-in counter in a focused dense plan, supply
 `~Bound.corrected_charged` to the matching focus, encode and decode entry
 points.

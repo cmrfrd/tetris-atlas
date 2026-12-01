@@ -4905,6 +4905,22 @@ cover the capped-history premise.
      matched CPU benchmarks remains the same. Evidence is in
      `../artifacts/codec/roof-prefix/retry-composition/charge-expand/`.
 
+244. Connect the charged scan to the physical lower-row join. For each
+     masked scan with nonempty column options, the actual prepared cache
+     and the sparse native histogram produce the weighted physical
+     population with the exact digit arithmetic premises. A bounded
+     scan preserves its cutoff, work and peak-size counters. The two
+     counter paths share the prepared-cache proof. The composed charged
+     entry passed in 162.77 user CPU seconds and 157.45 seconds wall,
+     with 3.73 GB maximum RSS. The runtime executable is unaffected.
+
+245. Bound every multiplier by the production column option count.
+     Grouping and counting the charges preserve the total number of
+     original bytes. Each individual multiplicity is bounded by that
+     total, and each masked schedule produces at most 240 raw options
+     per stage. The focused proof passed in 8.00 user CPU seconds. Logs
+     are in `../artifacts/codec/roof-prefix/retry-composition/charge-join/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
