@@ -35,11 +35,6 @@ law codec_roof_relaxed_masked_population:
   {Relaxed.from_stages(query,Upper.stages(Bound.columns(fixed,ones,zeros),shapes)) ==
     select(ones,zeros,Relaxed.from_stages(query,Upper.stages(Upper.columns(fixed),shapes))) : +List<Row.Entry>}
 
-def mass(items: +List<Row.Entry>) -> Nat:
-  match items:
-    case Nil{}: 0n
-    case Con{Row.Entry{_,_,weight},tail}: Nat.add(weight,mass(tail))
-
 # Guarantees: totaling the actual forced-row schedule gives the leaf count required by recursive correction.
 # Why it matters: native counting need only implement the weighted enumeration for its own masked schedule.
 law codec_roof_relaxed_masked_mass:
@@ -48,5 +43,5 @@ law codec_roof_relaxed_masked_mass:
   for +query: Relaxed.Query
   for +ones: U32
   for +zeros: U32
-  {mass(Relaxed.from_stages(query,Upper.stages(Bound.columns(fixed,ones,zeros),shapes))) ==
+  {Relaxed.mass(Relaxed.from_stages(query,Upper.stages(Bound.columns(fixed,ones,zeros),shapes))) ==
     Row.count(0n,ones,zeros,Relaxed.from_stages(query,Upper.stages(Upper.columns(fixed),shapes))) : Nat}

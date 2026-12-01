@@ -4,7 +4,6 @@ import ../Tetris/CodecRoofCount.bend as Count
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
-import ./CodecRoofJointBudgetLaws.bend as Budget
 import ./CodecRoofMergeLaws.bend as Merge
 import ./CodecRoofPrefix.bend as Logic
 import ./CodecRoofPrefixLaws.bend as Prefix
@@ -96,7 +95,7 @@ def byte_bits(byte: Upper.Byte) -> U32:
 def expand_masked(hit: Bool,head: Upper.Byte,+later: +List<Upper.Byte>,+full: +List<Upper.Byte>,+shapes: +List<Game.Shape>,
   +tail: +List<Upper.Stage>,+cursor: Upper.Cursor,+reversed: +List<U32>,+query: Relaxed.Query,+rest: +List<Row.Entry>) ->
   {Relaxed.enumerate(Con{Upper.Stage{full,shapes},tail},List.filter.put(Upper.Byte,head,later,hit),cursor,reversed,query,rest) ==
-    Relaxed.visit(Bool.or(Bool.not(hit),Frontier.possible(Upper.window(cursor,head),shapes)),
+    Relaxed.visit(Bool.or(Bool.not(hit),Relaxed.blocked(query,cursor,head,shapes)),
       Relaxed.enumerate(Con{Upper.Stage{full,shapes},tail},later,cursor,reversed,query,rest),
       next => Relaxed.enumerate(tail,Upper.head_options(tail),Upper.join(cursor,head),Con{byte_bits(head),reversed},query,next)) : +List<Row.Entry>}:
   match hit head:
@@ -148,9 +147,7 @@ def filter_options(+ones: U32,+zeros: U32,+stages: +List<Upper.Stage>,options: +
       Relaxed.enumerate(Laws.stages(ones,zeros,stages),Prefix.refine(ones,zeros,options),cursor,reversed,query,Laws.select(ones,zeros,rest))) : +List<Row.Entry>}:
   match stages options:
     case Nil{} _:
-      Upper.Cursor{_,_,_,_,holes,cells} = cursor
-      Relaxed.Query{lower,cap,border} = query
-      filter_terminal(ones,zeros,Merge.roof_only(cursor,border),reversed,Budget.every(lower,120n,120n,0n,holes,cells,cap,2n),rest)
+      filter_terminal(ones,zeros,Merge.roof_only(cursor,Relaxed.border(query)),reversed,Relaxed.weight(query,cursor),rest)
     case Con{_,_} Nil{}:
       flat_record(Row.fits(reversed,ones,zeros),Laws.select(ones,zeros,rest))
     case Con{Upper.Stage{+all,+shapes},+tail} Con{Upper.Byte{+bits,+holes,+cells},+later}:
@@ -158,7 +155,7 @@ def filter_options(+ones: U32,+zeros: U32,+stages: +List<Upper.Stage>,options: +
       +source : +List<Upper.Stage> = Con{Upper.Stage{all,shapes},tail}
       +prior = Row.fits(reversed,ones,zeros)
       +hit = Prefix.follows(ones,zeros,head)
-      +blocked = Frontier.possible(Upper.window(cursor,head),shapes)
+      +blocked = Relaxed.blocked(query,cursor,head,shapes)
       +next = Upper.join(cursor,head)
       +path : +List<U32> = Con{bits,reversed}
       +target = Laws.stages(ones,zeros,tail)
@@ -226,28 +223,28 @@ def Laws.codec_roof_relaxed_masked_population(fixed,shapes,query,ones,zeros):
     Upper.stages(Upper.columns(fixed),shapes),Upper.stages(Bound.columns(fixed,ones,zeros),shapes),compiled_mask(ones,zeros,fixed,shapes))
 
 def selected_weight(ok: Bool,+first: U32,+rest: +List<U32>,+weight: Nat,+suffix: +List<Row.Entry>) ->
-  {Laws.mass(List.filter.put(Row.Entry,Row.Entry{first,rest,weight},suffix,ok)) ==
-    Nat.add(Weight.charge(ok,weight),Laws.mass(suffix)) : Nat}:
+  {Relaxed.mass(List.filter.put(Row.Entry,Row.Entry{first,rest,weight},suffix,ok)) ==
+    Nat.add(Weight.charge(ok,weight),Relaxed.mass(suffix)) : Nat}:
   match ok:
     case False{}: {==}
     case True{}: {==}
 
 def select_mass(+ones: U32,+zeros: U32,entries: +List<Row.Entry>) ->
-  {Laws.mass(Laws.select(ones,zeros,entries)) == Row.count(0n,ones,zeros,entries) : Nat}:
+  {Relaxed.mass(Laws.select(ones,zeros,entries)) == Row.count(0n,ones,zeros,entries) : Nat}:
   match entries:
     case Nil{}: {==}
     case Con{Row.Entry{+first,+rest,+weight},+tail}:
       +ok = Row.fits(Con{first,rest},ones,zeros)
       +selected = Laws.select(ones,zeros,tail)
       +part = Weight.charge(ok,weight)
-      Equal.trans(Nat,Laws.mass(Laws.select(ones,zeros,entries)),Nat.add(part,Laws.mass(selected)),Nat.add(part,Row.count(0n,ones,zeros,tail)),
+      Equal.trans(Nat,Relaxed.mass(Laws.select(ones,zeros,entries)),Nat.add(part,Relaxed.mass(selected)),Nat.add(part,Row.count(0n,ones,zeros,tail)),
         selected_weight(ok,first,rest,weight,selected),
-        Equal.cong(Nat,Nat,n => Nat.add(part,n),Laws.mass(selected),Row.count(0n,ones,zeros,tail),select_mass(ones,zeros,tail)))
+        Equal.cong(Nat,Nat,n => Nat.add(part,n),Relaxed.mass(selected),Row.count(0n,ones,zeros,tail),select_mass(ones,zeros,tail)))
 
 def Laws.codec_roof_relaxed_masked_mass(fixed,shapes,query,ones,zeros):
   +entries = Relaxed.from_stages(query,Upper.stages(Upper.columns(fixed),shapes))
   +selected = Laws.select(ones,zeros,entries)
   +actual = Relaxed.from_stages(query,Upper.stages(Bound.columns(fixed,ones,zeros),shapes))
-  Equal.trans(Nat,Laws.mass(actual),Laws.mass(selected),Row.count(0n,ones,zeros,entries),
-    Equal.cong(+List<Row.Entry>,Nat,Laws.mass,actual,selected,Laws.codec_roof_relaxed_masked_population(fixed,shapes,query,ones,zeros)),
+  Equal.trans(Nat,Relaxed.mass(actual),Relaxed.mass(selected),Row.count(0n,ones,zeros,entries),
+    Equal.cong(+List<Row.Entry>,Nat,Relaxed.mass,actual,selected,Laws.codec_roof_relaxed_masked_population(fixed,shapes,query,ones,zeros)),
     select_mass(ones,zeros,entries))

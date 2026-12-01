@@ -3867,6 +3867,37 @@ cover the capped-history premise.
      controls were rejected. Independent kernel verification was
      skipped. This was a proof-only change.
 
+190. Identify relaxed scheduler bins with physical upper words.
+     The physical enumerator can emit a lower-board weight or the
+     indicator of a selected hole and parity label. For labeled
+     counts it applies the same cap pruning as the scheduler.
+     The proof keeps the actual byte word while using the checked
+     representative equivalence at every interior and right-wall
+     decision. Holes and occupied-cell parity stay tied to the
+     original bytes across every transition.
+
+     The compiler supplies the required geometry certificates for
+     any option list. With those certificates and the scheduler’s
+     digit-addition premises, each reserved bin of a completed
+     native masked spectrum equals its physical multiplicity.
+     The next step is to sum these multiplicities against their
+     lower weights and prove the canonical native join receipt.
+
+     The native fixture matched all 568 reserved bins across
+     four schedules. The unrestricted, forced-empty, and
+     forced-full schedules had 213, 107, and 106 physical upper
+     words. Contradictory masks left every bin empty. Bend rejected
+     a mutation that assigned the opposite parity to each word.
+
+     The composed bin proof used 30.78 CPU seconds and 978 MB
+     peak RSS under `make verify-roof-bins`. Parameterizing the
+     representative bound avoids repeatedly expanding fixed-width
+     geometry during the inductive proof. Its composed entry
+     runs under the 60 CPU and 120 wall second extended gate.
+     All 242 routine entries and all four extended checks passed.
+     Both standard negative controls were rejected. Independent
+     kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
