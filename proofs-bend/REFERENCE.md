@@ -1047,10 +1047,21 @@ An inspected lower layout has one copy at its eligible population
 and zero if rejected. For any reserved label, the pair multiplicity
 is its upper multiplicity times this lower test. The native receipt
 transfers to the pair count under the weighted-bin and arithmetic
-contracts, preserving deferral. The pair list still needs the
-full-board membership and uniqueness proof across labels and the
-bridge to adaptive prefix traversal.
+contracts, preserving deferral.
 [Explicit prefix pairs and receipts](Proofs/CodecRoofBoardPairsLaws.bend).
+The complete pair-list occurrence is a single indicator. A pair
+can contribute only at its upper word's physical hole/parity label.
+At that label its upper trace and rows, the address bounds, and its
+inspected lower layout's joint budget determine whether it occurs.
+The board projection uses the same native lower recipe and
+transports this indicator along the separately checked canonical
+geometry equality. It applies at the production twelve-row,
+ten-column lower band. The remaining proof must identify the
+reference pair list with the structural full-board population
+through the band bijection and relate it to every adaptive query.
+[Reserved label fold](Proofs/CodecRoofPairLabelsLaws.bend),
+[complete pair membership](Proofs/CodecRoofPairMembershipLaws.bend),
+[native board projection](Proofs/CodecRoofFullPairsLaws.bend).
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

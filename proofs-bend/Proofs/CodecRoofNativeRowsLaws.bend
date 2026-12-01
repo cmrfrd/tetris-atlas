@@ -8,16 +8,11 @@ import ./CodecRoofPhysicalRowLaws.bend as Row
 
 # 200. Native column view of the exact lower sweep
 
-def word(+row: Nat,+fixed: +List<Count.Fixed>,columns: +List<U32>) -> Word(Row.width(Row.constraints(row,fixed))):
-  match fixed columns:
-    case Nil{} _: WNil{}
-    case Con{Count.Fixed{_,_},rest} Nil{}: WCon{False{},word(row,rest,[])}
-    case Con{Count.Fixed{_,_},rest} Con{bits,tail}: WCon{Cells.cell(bits,row),word(row,rest,tail)}
+def word(row: Nat,fixed: +List<Count.Fixed>,columns: +List<U32>) -> Word(Row.width(Row.constraints(row,fixed))):
+  Sweep.native_word(row,fixed,columns)
 
-def words(rows: Nat,+fixed: +List<Count.Fixed>,+columns: +List<U32>) -> Sweep.Rows(rows,fixed):
-  match rows:
-    case 0n: Unit{}
-    case 1n++k: (word(k,fixed,columns),words(k,fixed,columns))
+def words(rows: Nat,fixed: +List<Count.Fixed>,columns: +List<U32>) -> Sweep.Rows(rows,fixed):
+  Sweep.native_rows(rows,fixed,columns)
 
 # Guarantees: the row supplied to the sweep reads the same physical cells as the native column masks at every offset covered by the mask list.
 # Why it matters: the native columns use bottom-origin row indices and the typed sweep reads those exact indices.

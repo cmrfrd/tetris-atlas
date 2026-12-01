@@ -1,5 +1,6 @@
 import Base
 import ../Tetris/BoardCodec.bend as Board
+import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoofCount.bend as Count
 import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofAssemblyChoicesLaws.bend as Choices
@@ -65,6 +66,17 @@ def Rows(rows: Nat,+fixed: +List<Count.Fixed>) -> Data:
   match rows:
     case 0n: Unit
     case 1n+k: Sigma<&2,&2,Word(Row.width(Row.constraints(k,fixed))),_ => Rows(k,fixed)>
+
+def native_word(+row: Nat,+fixed: +List<Count.Fixed>,columns: +List<U32>) -> Word(Row.width(Row.constraints(row,fixed))):
+  match fixed columns:
+    case Nil{} _: WNil{}
+    case Con{Count.Fixed{_,_},rest} Nil{}: WCon{False{},native_word(row,rest,[])}
+    case Con{Count.Fixed{_,_},rest} Con{bits,tail}: WCon{Cells.cell(bits,row),native_word(row,rest,tail)}
+
+def native_rows(rows: Nat,+fixed: +List<Count.Fixed>,+columns: +List<U32>) -> Rows(rows,fixed):
+  match rows:
+    case 0n: Unit{}
+    case 1n++k: (native_word(k,fixed,columns),native_rows(k,fixed,columns))
 
 type Target is Data:
   Target{layout: Assembly.Layout,total: Maybe<&2,Nat>}

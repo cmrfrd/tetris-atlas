@@ -3436,6 +3436,38 @@ cover the capped-history premise.
      then the production arithmetic and adaptive prefix guarantees.
 
 
+175. Prove pointwise membership across the complete pair list.
+     For each pair, there is one possible reserved label, given by
+     the physical holes and occupied-cell parity of its upper word.
+     Summing both parities at every reserved hole count retains
+     exactly the contribution at that label. An out-of-range label
+     contributes zero. The upper-bin and filtered lower-layout laws
+     give an exact zero-or-one indicator for the complete list,
+     including prefix incompatibility, row eligibility and budget.
+
+     The proof uses indexed evidence for the finite labels, so the
+     result applies to runtime inputs as well as fixed fixtures.
+     A board-specific projection uses the same native lower recipe
+     and takes the geometry equality from the earlier full-trace
+     theorem. The direct combined closure exceeded the fixed 20
+     CPU second limit, so the two laws check separately. The new
+     physical pair check used 7.58 CPU seconds and 555 MB peak RSS.
+     The projection adapter used 7.44 CPU seconds and 594 MB RSS.
+
+     The focused checks, proof index and standard negative controls
+     passed. Removing the hole-label comparison failed the fold
+     proof. A native CPU fixture matched direct classification of
+     all four completions with two bits free. The two admitted
+     boards each occurred once and the other two occurred zero
+     times. A different upper prefix and an out-of-range label
+     also returned zero. The full suite and independent kernel
+     check were skipped.
+
+     The pair-list membership proofs still need to transport
+     through reconstructed full boards to cardinality, then
+     connect to the production arithmetic and adaptive query.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
