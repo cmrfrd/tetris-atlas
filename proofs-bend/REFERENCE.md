@@ -1441,6 +1441,20 @@ ID and offset digits. Run `make codec-roof-slice` for the seven- and
 eight-column starting fixtures, absolute ID comparison, and boundary
 and digit guards.
 
+[CodecRoofRetry](Tetris/CodecRoofRetry.bend) is an opt-in counter for
+requests that defer at a fixed per-call fuel. `exact(depth, key, prefix,
+fuel)` retries deferred nodes on both next-bit prefixes, up to the
+smaller of the requested depth and remaining bit count. It combines
+a split only when both children return exact counts. Each probe has
+the original per-call fuel. At depth `d` there are at most
+`2^(d+1) - 1` backend calls. To use it for plan creation and queries,
+pass the same `~CodecRoofRetry.exact(depth)` to the dense
+`focus_with`, `encode_with`, and `decode_with` functions.
+The [retry proof](Proofs/CodecRoofRetryLaws.bend) checks canonical exact
+results from sound backend receipts, exact prefix sums and the digit
+capacity premise. Run `make codec-roof-retry` for the low-fuel count
+and rank/select fixture.
+
 The [cap-gap count](Proofs/CodecCapGapLaws.bend) treats a candidate
 gapped column's unread slots as an upper group and a lower group.
 If exactly two holes are needed and one must fall in the upper group,

@@ -4720,6 +4720,26 @@ cover the capped-history premise.
      Runtime sources are unchanged. Independent kernel verification
      was skipped.
 
+234. Retry deferred roof counts on bounded next-bit prefixes. Exact
+     probes are reused immediately. A deferred prefix can make two
+     smaller requests, clamped to the remaining word length. Only a
+     pair of exact receipts supplies a sum. The proof checks that
+     every resulting exact count has the requested value and fits
+     the canonical eleven-limb representation, under exact backend
+     receipts, the prefix law and the count capacity premise.
+
+     On the eight-column fixture the ordinary count at 8,000 fuel
+     was 45,325,991,820. At fuel 1,000 per call, depth zero deferred
+     and depth six recovered that same count. The retry also
+     prepared the plan, assigned enclosing ID 31,239,388,450 to the
+     fixture word, and decoded it back. The standalone receipt used
+     1.38 CPU seconds and 18.20 MiB process peak RSS. The fixture
+     validates availability at smaller per-call budgets and gives
+     no total-work speedup measurement. The Bend proof entry and
+     native fixture passed. Bend rejected a mutation omitting the
+     right child from the sum. Independent kernel verification was
+     skipped. Raw results are in `../artifacts/codec/roof-prefix/deferred-split/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
