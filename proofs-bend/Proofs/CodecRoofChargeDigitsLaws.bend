@@ -51,6 +51,8 @@ law codec_roof_charged_masked_spectrum_normal:
   for ~scale: Scaled(~radix)
   for ~merge: Bins.Each(~radix,~Weights.native_add)
   for ~add: Lower.Added(~radix,~Digits.add)
+  for +base: Nat
+  for +same: {base == radix : Nat}
   for +fixed: +List<Count.Fixed>
   for +ones: U32
   for +zeros: U32
@@ -61,6 +63,6 @@ law codec_roof_charged_masked_spectrum_normal:
   for +plans: +List<+List<Game.Shape>>
   for +border: Frontier.Border
   for scope: {Nat.is_le(depth,31n) == True{} : Bool}
-  for one: Normal.Normal(radix,Digits.single(1n))
-  Fold.Ready(radix,Merge.begin(~Merge.scan_charged,~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
+  for one: Normal.Normal(base,Digits.single(1n))
+  Fold.Ready(base,Merge.begin(~Merge.scan_charged,~Merge.relaxed_key,Bound.columns(fixed,ones,zeros),
     Merge.layout_limited(depth,allowance),cap,fuel,Frontier.Plan{plans,border}))

@@ -4948,6 +4948,19 @@ cover the capped-history premise.
      standard negative controls passed. Logs are in
      `../artifacts/codec/roof-prefix/retry-composition/charge-join/`.
 
+248. Specialize charged normalization at the configured native radix.
+     Pass the radix as a symbolic index with an equality to the native
+     arithmetic through emission, scan and scheduler stages. This
+     prevents the checker from expanding the wide radix during each
+     type comparison. The final proof uses the existing native
+     normalization laws for scaling, addition, the seed and the
+     lower-cache join. It covers both outcomes of the public mask
+     guard. The composed entry passed in 20.76 user CPU seconds and
+     the registered extended gate passed in 23.75 seconds under
+     concurrent validation. Logs and the isolated diagnostic compiler are
+     in `../artifacts/codec/roof-prefix/retry-composition/charge-native/`.
+     The executable and the pinned toolchain are unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

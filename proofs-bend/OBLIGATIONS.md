@@ -32,11 +32,11 @@ native arithmetic premises. The empty-option branch gives exact zero.
 Every production scale has a multiplier of at most 240, and the
 initialized charged scheduler emits normalized terms under the
 arithmetic closure premises at a symbolic radix. The seven-row
-correction proof applies to canonical charged leaf counts. Instantiate
-and combine these results at the configured native radix, discharge
-the leaf premises, and connect the result to exact public prefix
-receipts. A direct specialization in one proof hits the checker stack
-limit.
+correction proof applies to canonical charged leaf counts. The configured
+native measure now returns normalized digits through the actual upper
+scheduler and lower join, including the exact-zero guard. Combine this
+proof with the exact physical value and row correction to discharge
+the remaining public prefix receipt premises.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

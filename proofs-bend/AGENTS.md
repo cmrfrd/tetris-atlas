@@ -74,15 +74,15 @@ small Bend negative controls are a smoke check, not the removed mutation suite.
 Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Keep the checked-in limits fixed for routine validation.
 For the composed roof laws, run
-`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree`.
-The canonical, merge receipt, relaxed-bin, and prepared-mask checks use 60 CPU / 120 wall seconds.
+`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
+The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.
 The direct receipt, relaxed join, and correction root checks use 90 CPU / 180
 wall seconds.
 The relaxed join check replays the masked scheduler and lower assembly
 proofs in the same entry. The relaxed leaf check uses 330 CPU / 420 wall
 seconds and adds both branches of the masked option guard. The correction population
 check also uses 330 CPU / 420 wall seconds and includes the correction root
-check in its import closure. The structural capacity and ordinary subtree
+check in its import closure. The structural capacity, ordinary subtree, and charged join
 checks use the same 330 CPU / 420 wall allowance. These limits give the larger compositions
 time to check on a shared host.
 
