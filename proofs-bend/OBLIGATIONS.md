@@ -78,8 +78,10 @@ through 14, and a valid in-range nonempty query fits that width.
 The binomial factors are bounded for groups up to thirteen cells.
 Decoding an in-range natural table index bounds the active columns,
 holes, and residue. The per-row hole cutoff, active and occupied bounds,
-and affordable destination slot bound now check. Carry those bounds
-through the grouped loops and prove their exact weights. Natural packing and decoding are
+and affordable destination slot bound now check. Each admitted native
+deposit changes just that logical slot and preserves array depth under
+the explicit allocation bounds. Carry the bounds and exact weighted
+updates through the grouped loops. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Show that reachable transfers preserve the coordinate bounds and

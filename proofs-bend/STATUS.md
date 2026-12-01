@@ -5100,6 +5100,15 @@ cover the capped-history premise.
      the value proof. Both registered proof entries and both negative
      controls passed in 11.53 user CPU seconds total.
 
+262. Verify the actual tracked row deposit at an in-range logical
+     destination. With a positive modulus, a fitting allocation and
+     an affordable row, the destination slot fits the array and the
+     native unsigned address preserves it. The observed read gains the
+     contribution exactly at that destination, and the array depth is
+     preserved. The check and both negative controls passed in 11.51
+     user CPU seconds. The grouped loops still need a full weighted
+     count invariant.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
