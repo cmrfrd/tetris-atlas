@@ -2940,6 +2940,26 @@ cover the capped-history premise.
      unchanged.
 
 
+154. Interpret the polynomial using physically positioned row words.
+     The word table enforces each forced occupied or vacant cell. Its
+     count for a consistent row equals the corresponding binomial
+     coefficient, and every accepted word has exactly the forced
+     population plus the requested free-cell population. Giving empty
+     and full rows zero weight yields the native factor. Replacing every
+     factor by its physical histogram preserves the full lower
+     polynomial and the actual weighted merge receipt under the
+     arithmetic, address and mask-consistency premises.
+
+     A version specialized directly to twelve rows hit the checker CPU
+     cap. The generic composition checked in 3.10 CPU seconds with
+     365 MB peak RSS. Both affected entries, the proof index and both
+     standard negative controls passed. The checker rejected a forced
+     occupied cell interpreted as vacant and a full row admitted by
+     the physical histogram. The other 179 entries retain their
+     sources and imports. Native runtime source was unchanged.
+     Independent kernel verification and runtime benchmarks were skipped.
+
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

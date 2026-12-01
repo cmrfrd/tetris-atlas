@@ -882,9 +882,17 @@ product as its value, and a cutoff produces a deferred receipt with its
 work and peak counters. The 12-by-10 specialization supplies the address
 bounds directly.
 [Polynomial weights and merge receipts](Proofs/CodecRoofWeightedPolynomialLaws.bend).
-The remaining counting step connects the polynomial to the complete
-physical assignments of the fixed-prefix row masks and connects the
-upper traversal's counts to the same board partition.
+A physical row reference counts words that obey the occupied and
+vacant positions in the prefix masks. For consistent masks, grouping
+those words by their occupied-cell counts produces the same row factor
+as the binomial generator. The product of these physical factors
+agrees with the lower polynomial at every coefficient. The native
+merge law then uses that product for any supplied upper spectrum under
+its arithmetic and address premises.
+[Physical row language and product](Proofs/CodecRoofPhysicalRowLaws.bend).
+The board-level proof still needs to combine the row languages into
+complete lower assignments, discharge mask consistency from the prefix
+builder, and relate the upper traversal to the complete board partition.
 
 [CodecRoofDense](Tetris/CodecRoofDense.bend) provides an opt-in ID
 format for the full-height 10×20 keys. `compile` starts at the empty

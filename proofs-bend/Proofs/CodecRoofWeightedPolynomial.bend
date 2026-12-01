@@ -13,6 +13,8 @@ import ./CodecRoofLowerPolynomialLaws.bend as Product
 import ./CodecRoofLowerSweep.bend as SweepProof
 import ./CodecRoofPopulation.bend as PopulationProof
 import ./CodecRoofPopulationLaws.bend as Population
+import ./CodecRoofPhysicalRow.bend as PhysicalProof
+import ./CodecRoofPhysicalRowLaws.bend as Physical
 import ./CodecRoofWeightedPolynomialLaws.bend as Laws
 
 def cell_exact(~mass: Digits.Number -> Nat,+tree: View.Tree<Digits.Number>,+model: Product.Polynomial,
@@ -136,3 +138,26 @@ def Laws.codec_roof_join_population_polynomial(mass,add,scale,deposit,combine,ro
 def Laws.codec_roof_join_standard_population_polynomial(mass,add,scale,deposit,combine,cap,fixed,spectrum,fuel,zero,one):
   Laws.codec_roof_join_population_polynomial(~mass,~add,~scale,~deposit,~combine,12n,10n,cap,fixed,spectrum,fuel,
     {==},{==},{==},zero,one)
+
+def joined_count(~mass: Digits.Number -> Nat,+a: Product.Polynomial,+b: Product.Polynomial,
+  +area: Nat,+cap: Nat,+modulus: Nat,+fuel: Nat,spectrum: Merge.Spectrum,-report: Merge.Report,
+  same: {a == b : Product.Polynomial},
+  proof: Laws.Joined(~mass,a,area,cap,modulus,fuel,spectrum,report)) ->
+  Laws.Joined(~mass,b,area,cap,modulus,fuel,spectrum,report):
+  match spectrum:
+    case Merge.Cutoff{_,_}: proof
+    case Merge.Closed{+upper,_,_}:
+      (+count,(receipt,exact)) = proof
+      +old = Laws.total(~mass,a,area,cap,modulus,upper)
+      +new = Laws.total(~mass,b,area,cap,modulus,upper)
+      (count,(receipt,Equal.trans(Nat,mass(count),old,new,exact,
+        Equal.cong(Product.Polynomial,Nat,p => Laws.total(~mass,p,area,cap,modulus,upper),a,b,same))))
+
+def Laws.codec_roof_join_physical_rows(mass,add,scale,deposit,combine,rows,width,cap,fixed,spectrum,fuel,scope,slots_fit,room,valid,zero,one):
+  +area = Laws.area(rows,width)
+  +native = Laws.lower_product(rows,width,fixed)
+  +physical = Laws.physical_lower(rows,width,fixed)
+  -report = Merge.join_count(spectrum,Laws.prepared(rows,width,cap,fixed),fuel)
+  joined_count(~mass,native,physical,area,cap,Laws.modulus(width),fuel,spectrum,report,
+    Physical.codec_roof_physical_row_product(rows,width,1n+area,fixed,Product.EmptyBand{},valid),
+    Laws.codec_roof_join_population_polynomial(~mass,~add,~scale,~deposit,~combine,rows,width,cap,fixed,spectrum,fuel,scope,slots_fit,room,zero,one))

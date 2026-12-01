@@ -12,6 +12,7 @@ import ./CodecRoofBandSumLaws.bend as Sum
 import ./CodecRoofLowerPolynomialLaws.bend as Polynomial
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofPopulationLaws.bend as Population
+import ./CodecRoofPhysicalRowLaws.bend as Physical
 
 # 193. Polynomial weights and the native segmented dot product
 
@@ -133,3 +134,29 @@ law codec_roof_join_standard_population_polynomial:
   for +one: {mass(Digits.single(1n)) == 1n : Nat}
   Joined(~mass,lower_product(12n,10n,fixed),area(12n,10n),cap,modulus(10n),fuel,spectrum,
     Merge.join_count(spectrum,prepared(12n,10n,cap,fixed),fuel))
+
+def physical_lower(+rows: Nat,+width: Nat,+fixed: +List<Count.Fixed>) -> Polynomial.Polynomial:
+  Physical.product(rows,width,1n+area(rows,width),fixed,Polynomial.EmptyBand{})
+
+# Guarantees: for consistent lower-row constraints, every completed production join uses the lower product of physically enumerated row words.
+# Why it matters: the reported count can be compared to a board language that starts from the positioned prefix masks rather than population summaries.
+law codec_roof_join_physical_rows:
+  for ~mass: Digits.Number -> Nat
+  for ~add: Scatter.Additive(~mass,~Digits.add)
+  for ~scale: Scatter.Scaled(~mass,~Digits.scale_weight)
+  for ~deposit: Sum.Deposit(~mass)
+  for ~combine: Sum.Combine(~mass)
+  for +rows: Nat
+  for +width: Nat
+  for +cap: Nat
+  for +fixed: +List<Count.Fixed>
+  for +spectrum: Merge.Spectrum
+  for +fuel: Nat
+  for +scope: {Nat.is_le(Packed.slot_depth(1n+area(rows,width)),31n) == True{} : Bool}
+  for +slots_fit: {Nat.is_le(1n+area(rows,width),Bits.word_range(Packed.slot_depth(1n+area(rows,width)))) == True{} : Bool}
+  for +room: {Nat.is_le(Nat.mul(rows,width),Bits.word_range(Packed.slot_depth(1n+area(rows,width)))) == True{} : Bool}
+  for valid: Physical.ValidRows(rows,fixed)
+  for +zero: {mass(Digits.NumberZero{}) == 0n : Nat}
+  for +one: {mass(Digits.single(1n)) == 1n : Nat}
+  Joined(~mass,physical_lower(rows,width,fixed),area(rows,width),cap,modulus(width),fuel,spectrum,
+    Merge.join_count(spectrum,prepared(rows,width,cap,fixed),fuel))
