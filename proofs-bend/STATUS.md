@@ -6590,6 +6590,17 @@ cover the capped-history premise.
      passed. The lower-weight and full-board correspondence remain
      separate proof steps.
 
+358. Preserve physical lower weights in the narrowed upper readout.
+     Bend checks that the seven-mixed-row model of a narrowed schedule
+     equals the sum over selected upper layouts with their original
+     lower weights, grouped by holes and parity. Narrowing preserves
+     the existing stage, byte and total hole bounds. A scratch
+     mutation that selected the first column for later-column
+     cutoffs was rejected by the physical upper-word proof.
+     The preceding full routine sweep passed 312 entries and both
+     standard negative controls. The new range proofs have separate
+     focused checks.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

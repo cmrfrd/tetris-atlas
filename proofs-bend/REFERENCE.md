@@ -1644,6 +1644,9 @@ its physical word-population correspondence. The [upper word filter
 laws](Proofs/CodecRoofRangeWordsLaws.bend) prove that narrowing the
 production options exactly filters the original upper-layout list in
 each histogram bin. The list retains its order and multiplicity.
+The [range readout law](Proofs/CodecRoofRangeReadoutLaws.bend)
+checks that the narrowed seven-row model weights these layouts by
+the original lower completion counts.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

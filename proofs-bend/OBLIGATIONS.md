@@ -68,8 +68,9 @@ shifted byte of a playable column has the value of its first eight
 codec bits. A strict prefix count on an exact word population now equals
 the union of skipped subtrees. The narrowed schedule enumerates the exact
 strict subset of upper words at each histogram address, preserving their
-order and multiplicity. Connect this selection and its lower completion
-weights to the full physical roof population.
+order and multiplicity. The seven-row narrowed model equals that
+selection weighted by the original lower completions. Tie the
+weighted count to the corresponding full physical boards.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
