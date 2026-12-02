@@ -6,10 +6,13 @@ import ./Arithmetic.bend as A
 import ./BoardCodec.bend as RefProof
 import ./BoardCodecLaws.bend as Ref
 import ./CodecCatalogDigitBudgetLaws.bend as Laws
+import ./CodecDigitsLaws.bend as Values
 import ./CodecDigitPower.bend as PowerProof
 import ./CodecDigitPowerLaws.bend as Power
 import ./CodecResidualNatural.bend as Natural
+import ./CodecDigitSubtract.bend as Sub
 import ./CodecRoofWordRouteLaws.bend as Route
+import ./CodecWideSelectLaws.bend as Wide
 import ./CodecWide.bend as Order
 import ./CodecWordPopulationLaws.bend as Words
 import ./Equality.bend as E
@@ -55,3 +58,24 @@ def Laws.codec_catalog_prefix_digits_fit(n,key,prefix,room,number,valid,fits,nor
   +target = Codec.count(n,Laws.table(n,key,prefix))
   (exact,Power.codec_digits_fit_below_power(base,11n,room,number,PowerProof.native_positive(),normal,
     PowerProof.bounded_value(base,11n,number,target,Nat.pow(2n,392n),exact,count_ceiling(n,key,prefix,valid,fits),Laws.codec_catalog_native_digit_ceiling())))
+
+def radix_ceiling(+base: Nat,radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
+  {Nat.is_le(1n+Nat.pow(2n,392n),Nat.pow(base,11n)) == True{} : Bool}:
+  +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  %Equal.sym(Nat,base,fixed,radix) : {Nat.is_le(1n+Nat.pow(2n,392n),Nat.pow(_,11n)) == True{} : Bool}
+  Laws.codec_catalog_native_digit_ceiling()
+
+def positive(+base: Nat,radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
+  {Nat.is_le(2n,base) == True{} : Bool}:
+  +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  %Equal.sym(Nat,base,fixed,radix) : {Nat.is_le(2n,_) == True{} : Bool}
+  PowerProof.native_positive()
+
+def fit_at(+base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+number: Digits.Number,+limbs: Nat,
+  valid: {Catalog.valid(key) == True{} : Bool},fits: {Nat.add(List.length(&2,Bool,prefix),n) == Catalog.width(key) : Nat},
+  +radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
+  canonical: Sub.Valid(base,limbs,number),+exact: {Values.value(base,number) == Codec.count(n,Laws.table(n,key,prefix)) : Nat}) ->
+  Wide.Weight(base,11n,number,Codec.count(n,Laws.table(n,key,prefix))):
+  +target = Codec.count(n,Laws.table(n,key,prefix))
+  (exact,Power.codec_digits_fit_below_power(base,11n,limbs,number,positive(base,radix),canonical,
+    PowerProof.bounded_value(base,11n,number,target,Nat.pow(2n,392n),exact,count_ceiling(n,key,prefix,valid,fits),radix_ceiling(base,radix))))

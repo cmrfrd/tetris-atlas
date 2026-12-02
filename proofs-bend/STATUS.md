@@ -5939,6 +5939,26 @@ cover the capped-history premise.
      negative controls passed, including retries at the same limits
      for two roof checks. Independent kernel verification was skipped.
 
+325. Certify structural weights and round trips at full catalog width.
+     The native tracked count supplies the exact canonical eleven-digit
+     weight at every typed live tracked prefix. A single wide prefix
+     decomposition transports both native count routes to chronological
+     prefixes. The public count agrees with the catalog at every fitting
+     prefix, including the shortcut, scalar, wide, and rejected cases.
+     The native structural rank and select proofs now use these weights
+     at every descendant. Both round trips hold at every fitting suffix
+     without the former 47-bit restriction.
+
+     The pinned public-weight check passed in 42.98 user CPU seconds,
+     with 7.87 GiB maximum RSS for the check. The full suffix walks,
+     guarded unrestricted result, tracked weight, and catalog digit
+     budget passed their focused targets. All 290 routine entries, the
+     proof index, and both standard negative controls passed. Bend
+     rejected a scratch mutation returning zero from the scalar count
+     dispatch. Independent kernel verification remains open. The
+     compile-plan connection, public ID guard, and filtered wrappers
+     remain to compose.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

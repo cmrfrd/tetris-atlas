@@ -12,7 +12,7 @@ import ./CodecCatalogShort.bend as Cursor
 import ./CodecCatalogShortLaws.bend as Tree
 import ./CodecDigitSubtract.bend as Sub
 import ./CodecDigitsLaws.bend as Values
-import ./CodecPublicPrefix.bend as PrefixProof
+import ./CodecPublicWeights.bend as PrefixProof
 import ./CodecPublicPrefixLaws.bend as Prefix
 import ./CodecPublicPrefixReadyLaws.bend as Laws
 import ./CodecResidualColumnsLaws.bend as Columns
@@ -82,13 +82,12 @@ def weight_at(+n: Nat,+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
 def node_weight(+n: Nat,+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
   +valid: {Catalog.valid(key) == True{} : Bool},
   +fits: {Nat.add(List.length(&2,Bool,prefix),n) == Catalog.width(key) : Nat},
-  small: {Nat.is_le(n,47n) == True{} : Bool},
   +radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
   roomy: {Nat.is_lt(16n,base) == True{} : Bool}) ->
   Wide.Weight(base,11n,Production.mass_at(base,n,Sweep.Cursor{Residual.rules(key),Native.reached(key,prefix)}),Residual.mass(n,Residual.rules(key),Native.reached(key,prefix))):
   +residual = Residual.mass(n,Residual.rules(key),Native.reached(key,prefix))
   +target = Prefix.Count(key,prefix,n)
-  weight_at(n,base,key,prefix,PrefixProof.bounded(base,key,prefix,n,valid,fits,small,radix,roomy),
+  weight_at(n,base,key,prefix,PrefixProof.prefix_weight(base,key,prefix,n,valid,fits,radix,roomy),
     Equal.sym(Nat,residual,target,Cursor.catalog_mass(key,prefix,n,Cursor.route_width(key,prefix,n,fits),valid)))
 
 def use_child(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+n: Nat,+bit: Bool,
@@ -107,24 +106,21 @@ def leaf(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
 def counts(+base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
   +valid: {Catalog.valid(key) == True{} : Bool},
   +fits: {Nat.add(List.length(&2,Bool,prefix),n) == Catalog.width(key) : Nat},
-  +small: {Nat.is_le(n,47n) == True{} : Bool},
   +radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
   +roomy: {Nat.is_lt(16n,base) == True{} : Bool}) ->
   Ready.Counts_using(~Production.mass_at,base,11n,n,Residual.rules(key),Native.reached(key,prefix)):
   match n:
-    case 0n: leaf(base,key,prefix,node_weight(0n,base,key,prefix,valid,fits,small,radix,roomy))
+    case 0n: leaf(base,key,prefix,node_weight(0n,base,key,prefix,valid,fits,radix,roomy))
     case 1n++k:
-      +child_ok = A.le_trans(k,1n+k,47n,A.le_step(k,k,A.le_refl(k)),small)
-      (node_weight(1n+k,base,key,prefix,valid,fits,small,radix,roomy),
+      (node_weight(1n+k,base,key,prefix,valid,fits,radix,roomy),
         use_child(base,key,prefix,k,False{},fits,counts(base,k,key,append_bit(prefix,False{}),valid,
-          next_fits(key,prefix,k,False{},fits),child_ok,radix,roomy)),
+          next_fits(key,prefix,k,False{},fits),radix,roomy)),
         use_child(base,key,prefix,k,True{},fits,counts(base,k,key,append_bit(prefix,True{}),valid,
-          next_fits(key,prefix,k,True{},fits),child_ok,radix,roomy)))
+          next_fits(key,prefix,k,True{},fits),radix,roomy)))
 
 def ready_at(+base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
   +valid: {Catalog.valid(key) == True{} : Bool},
   +fits: {Nat.add(List.length(&2,Bool,prefix),n) == Catalog.width(key) : Nat},
-  small: {Nat.is_le(n,47n) == True{} : Bool},
   radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
   roomy: {Nat.is_lt(16n,base) == True{} : Bool}) ->
   Wide.Ready_using(~Production.mass_at,base,11n,n,Sweep.Cursor{Residual.rules(key),Native.reached(key,prefix)},
@@ -132,7 +128,7 @@ def ready_at(+base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
   %Tree.codec_residual_catalog_raw_prefix_tree(key,prefix,n,valid,fits) :
     Wide.Ready_using(~Production.mass_at,base,11n,n,Sweep.Cursor{Residual.rules(key),Native.reached(key,prefix)},_)
   Ready.codec_residual_counts_using_ready(~Production.mass_at,base,11n,n,Residual.rules(key),Native.reached(key,prefix),
-    counts(base,n,key,prefix,valid,fits,small,radix,roomy))
+    counts(base,n,key,prefix,valid,fits,radix,roomy))
 
 
 def radix_room(+base: Nat, radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
@@ -140,13 +136,13 @@ def radix_room(+base: Nat, radix: {base == Digits.radix_at(Digits.upper_quota(),
   %Equal.sym(Nat,base,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),radix) : {Nat.is_lt(16n,_) == True{} : Bool}
   {==}
 
-def Laws.codec_row_sweep_public_scalar_suffix_rank(quota,n,key,prefix,word,valid,fits,small,radix):
+def Laws.codec_row_sweep_public_suffix_rank(quota,n,key,prefix,word,valid,fits,radix):
   Rank.codec_wide_native_rank_using_exact(~Production.mass_at,quota,11n,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,
-    ready_at(1n+quota,n,key,prefix,valid,fits,small,radix,radix_room(1n+quota,radix)))
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)))
 
-def Laws.codec_row_sweep_public_scalar_suffix_select(quota,n,key,prefix,id,valid,fits,small,radix,canonical):
+def Laws.codec_row_sweep_public_suffix_select(quota,n,key,prefix,id,valid,fits,radix,canonical):
   Wide.codec_wide_select_using_exact(~Production.mass_at,quota,11n,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,small,radix,radix_room(1n+quota,radix)),canonical)
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),canonical)
 
 def found_rank(+base: Nat,+n: Nat,+id: Digits.Number,+result: Maybe<&2,Digits.Number>,
   same: {result == Some{id} : Maybe<&2,Digits.Number>},
@@ -246,12 +242,12 @@ def round_trip_id(~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number,+quota: N
 def counted_at(+n: Nat,key: Catalog.Key,prefix: +List<Bool>) -> Ref.Counted(n,Laws.table(n,key,prefix)):
   Ref.board_codec_build_counted(~Catalog.Key,~Catalog.structural,n,key,Words.seen(Route.grow(prefix,Words.Root{})))
 
-def Laws.codec_row_sweep_public_scalar_suffix_round_trip_word(quota,n,key,prefix,word,id,valid,fits,small,radix,positive,ranked):
+def Laws.codec_row_sweep_public_suffix_round_trip_word(quota,n,key,prefix,word,id,valid,fits,radix,positive,ranked):
   round_trip_word(~Production.mass_at,quota,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,small,radix,radix_room(1n+quota,radix)),
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),
     counted_at(n,key,prefix),positive,ranked)
 
-def Laws.codec_row_sweep_public_scalar_suffix_round_trip_id(quota,n,key,prefix,word,id,valid,fits,small,radix,positive,id_ok,selected):
+def Laws.codec_row_sweep_public_suffix_round_trip_id(quota,n,key,prefix,word,id,valid,fits,radix,positive,id_ok,selected):
   round_trip_id(~Production.mass_at,quota,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,small,radix,radix_room(1n+quota,radix)),
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),
     counted_at(n,key,prefix),positive,id_ok,selected)

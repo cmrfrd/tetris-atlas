@@ -103,7 +103,7 @@ and untracked wide branches.
 Run `make verify-public-prefix-count` for exact scalar-dispatch weights
 at arbitrary fitting chronological prefixes, including terminal and rejected prefixes.
 Run `make verify-public-prefix-ready` for native rank, select, and both round
-trips on every fitting catalog suffix with at most 47 unread cells.
+trips on every fitting catalog suffix. Run this proof with the long budget.
 Run `make verify-catalog-digit-budget` for the eleven-digit bound across all
 catalog keys. Run this standalone extended check separately from routine
 check batches because checking the radix bound uses several GiB of memory.
@@ -113,7 +113,11 @@ the radix bound and uses the standalone long check budget.
 Run `make verify-tracked-native-digits` for normalization through the actual
 tracked wide count, using the extended budget. Run
 `make verify-tracked-native-value` for exact numerical correspondence
-against the original catalog at valid typed live tracked prefixes.
+against the original catalog at valid typed live tracked prefixes. Run
+`make verify-tracked-native-weight` to check the eleven-digit bound for
+those exact normalized weights. Run `make verify-public-weights` for
+exact canonical count weights at all fitting chronological prefixes. Both
+compositions use the long budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

@@ -4,7 +4,6 @@ import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRowSweepWide.bend as Production
-import ./Arithmetic.bend as A
 import ./CodecCatalogDigitBudget.bend as BudgetProof
 import ./CodecCatalogDigitBudgetLaws.bend as Budget
 import ./CodecFreeDigitNormalLaws.bend as Normal
@@ -17,6 +16,7 @@ import ./CodecPublicUntrackedLaws.bend as Laws
 import ./CodecPrefixFrameLaws.bend as Frame
 import ./CodecPublicPrefix.bend as RawProof
 import ./CodecPublicPrefixLaws.bend as Raw
+import ./CodecPublicWideFrame.bend as WideFrame
 import ./CodecResidualResidueLaws.bend as Native
 import ./CodecRowSweepLiveColumnsLaws.bend as Live
 import ./CodecRowSweepNativeCall.bend as CallProof
@@ -108,63 +108,13 @@ def use_dispatch(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+columns: Nat,+
           weight(Equal.trans(Bool,typed,raw,False{},
             Equal.sym(Bool,raw,typed,typed_tracks(seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue)),disabled)))
 
-def restore(+base: Nat,+from: Catalog.Key,+key: Catalog.Key,+before: +List<Bool>,+prefix: +List<Bool>,+unread: Nat,+n: Nat,
-  geometry: {from == key : Catalog.Key},bits: {before == prefix : +List<Bool>},span: {unread == n : Nat},
-  checked: At(base,from,before,unread)) -> At(base,key,prefix,n):
-  %geometry : At(base,_,prefix,n)
-  %bits : At(base,from,_,n)
-  %span : At(base,from,before,_)
-  checked
-
-def columns_at(+base: Nat,+columns: Nat,+playable: Nat,+cap: Nat,+n: Nat,+prefix: +List<Bool>,
-  +seen: Nat,+bottom: Nat,+suffix: Nat,+word: Word(seen),
-  found: Frame.Columns<Nat.add(seen,1n+bottom),columns,n,prefix,seen,bottom,suffix,word>,
-  valid: {Catalog.valid(Catalog.CodecKey{Catalog.Dimensions{columns,playable},Nat.add(seen,1n+bottom),cap}) == True{} : Bool},
-  long: {Nat.is_le(n,47n) == False{} : Bool},
-  radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
-  At(base,Catalog.CodecKey{Catalog.Dimensions{columns,playable},Nat.add(seen,1n+bottom),cap},prefix,n):
-  Frame.Columns{+done,+width,+span,read} = found
-  +rows = Nat.add(seen,1n+bottom)
-  +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap}
-  +w = Live.columns(rows,suffix,done)
-  +typed = Live.key(rows,suffix,done,playable,cap)
-  +before = Live.prefix_bits(rows,seen,done,word)
-  +unread = Call.remaining(rows,bottom,suffix)
-  +geometry = Equal.cong(Nat,Catalog.Key,d => Catalog.CodecKey{Catalog.Dimensions{d,playable},rows,cap},w,columns,width)
-  +typed_valid = Equal.trans(Bool,Catalog.valid(typed),Catalog.valid(key),True{},
-    Equal.cong(Catalog.Key,Bool,Catalog.valid,typed,key,geometry),valid)
-  restore(base,typed,key,before,prefix,unread,n,geometry,read,span,
-    use_dispatch(base,seen,bottom,suffix,w,playable,cap,before,Native.reached(typed,before),radix,
-      Laws.codec_row_sweep_public_untracked_full_wide_weight(base,seen,bottom,suffix,playable,cap,done,word,typed_valid,
-        RawProof.at_test(unread,n,47n,False{},span,long))))
-
-def frame_at(+base: Nat,+rows: Nat,+columns: Nat,+playable: Nat,+cap: Nat,+n: Nat,+prefix: +List<Bool>,
-  frame: Frame.Frame<rows,columns,n,prefix>,
-  valid: {Catalog.valid(Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap}) == True{} : Bool},
-  long: {Nat.is_le(n,47n) == False{} : Bool},
-  radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
-  At(base,Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap},prefix,n):
-  Frame.Frame{+seen,+bottom,+suffix,+word,+span,found} = frame
-  +height = Nat.add(seen,1n+bottom)
-  +shape = RawProof.move_columns(rows,height,columns,n,prefix,seen,bottom,suffix,word,Equal.sym(Nat,height,rows,span),found)
-  +from : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},height,cap}
-  +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap}
-  +same = Equal.cong(Nat,Catalog.Key,h => Catalog.CodecKey{Catalog.Dimensions{columns,playable},h,cap},height,rows,span)
-  +typed_valid = Equal.trans(Bool,Catalog.valid(from),Catalog.valid(key),True{},
-    Equal.cong(Catalog.Key,Bool,Catalog.valid,from,key,same),valid)
-  restore(base,from,key,prefix,prefix,n,n,same,{==},{==},
-    columns_at(base,columns,playable,cap,n,prefix,seen,bottom,suffix,word,shape,typed_valid,long,radix))
-
-def wide_at(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+n: Nat,
-  valid: {Catalog.valid(key) == True{} : Bool},fits: {Nat.add(Frame.length(prefix),n) == Catalog.width(key) : Nat},
-  long: {Nat.is_le(n,47n) == False{} : Bool},
-  radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) -> At(base,key,prefix,n):
-  match key n:
-    case Catalog.CodecKey{Catalog.Dimensions{_,_},_,_} 0n:
-      Empty.absurd(At(base,key,prefix,0n),A.false_true(Equal.sym(Bool,True{},False{},long)))
-    case Catalog.CodecKey{Catalog.Dimensions{+columns,playable},+rows,cap} 1n++left:
-      frame_at(base,rows,columns,playable,cap,1n+left,prefix,
-        Frame.codec_prefix_frame(columns,rows,left,prefix,fits),valid,long,radix)
+def untracked_typed() -> WideFrame.TypedWide(~At):
+  +base => +seen => +bottom => +suffix => +playable => +cap => +done => +word => valid => long => radix =>
+    +rows = Nat.add(seen,1n+bottom)
+    +key = Live.key(rows,suffix,done,playable,cap)
+    +prefix = Live.prefix_bits(rows,seen,done,word)
+    use_dispatch(base,seen,bottom,suffix,Live.columns(rows,suffix,done),playable,cap,prefix,Native.reached(key,prefix),radix,
+      Laws.codec_row_sweep_public_untracked_full_wide_weight(base,seen,bottom,suffix,playable,cap,done,word,valid,long))
 
 def prefix_weight(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+n: Nat,
   +valid: {Catalog.valid(key) == True{} : Bool},+fits: {Nat.add(Frame.length(prefix),n) == Catalog.width(key) : Nat},
@@ -175,7 +125,7 @@ def prefix_weight(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+n: Nat,
   PublicProof.branch_count(Raw.Weight(base,key,prefix,n),test,test,{==},
     short => RawProof.bounded(base,key,prefix,n,valid,fits,short,radix,roomy),
     long => RawProof.resolve(base,key,prefix,n,Native.reached(key,prefix),{==},valid,fits,
-      wide_at(base,key,prefix,n,valid,fits,long,radix)(disabled)))
+      WideFrame.wide_at(~At,~untracked_typed(),base,key,prefix,n,valid,fits,long,radix)(disabled)))
 
 def Laws.codec_row_sweep_public_untracked_prefix_weight(key,prefix,n,valid,fits,disabled):
   prefix_weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),key,prefix,n,valid,fits,{==},{==},disabled)

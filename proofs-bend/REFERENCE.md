@@ -2476,10 +2476,10 @@ unread bits, including terminal and rejected prefixes. Run
 `make verify-public-prefix-count` for this composition.
 
 The [native suffix laws](Proofs/CodecPublicPrefixReadyLaws.bend) carry
-those weights to every child reached by the native walk. At up to 47
-unread bits, native rank has the same accepted words and numeric IDs as
-the original catalog, and native select returns the same result for each
-canonical index. The walk passes the radix as an argument shared by the
+the full public weights to every child reached by the native walk. On
+every fitting suffix, native rank has the same accepted words and numeric
+IDs as the original catalog, and native select returns the same result
+for each canonical index. The walk passes the radix as an argument shared by the
 counter and digit arithmetic. This keeps the proof symbolic until it
 uses the configured radix. The same check proves both round trips. For
 a successful rank, the subtree capacity bounds the returned digits so
@@ -2516,6 +2516,15 @@ typed live tracked prefix. It uses the same numerical row recurrence
 and physical occurrence proof as the scalar route. Passing the radix
 as proof data allows the checked production addition and scaling to
 instantiate the same recurrence. Run `make verify-tracked-native-value`.
+The [tracked weight law](Proofs/CodecTrackedNativeWeightLaws.bend) also
+proves that each exact result fits the eleven-digit limit at all supported
+catalog dimensions. Run `make verify-tracked-native-weight`.
+
+The [full public weight law](Proofs/CodecPublicWeightsLaws.bend) checks
+the original catalog weight at every fitting chronological prefix,
+including rejected states, the short shortcut, both scalar routes and
+both wide routes. The wide proof shares one prefix decomposition
+with the guarded unrestricted result. Run `make verify-public-weights`.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
