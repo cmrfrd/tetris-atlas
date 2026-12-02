@@ -10,6 +10,29 @@ def Laws.board_codec_build_counted(D, rule, length, context, prefix):
       ({==}, Laws.board_codec_build_counted(~D, ~rule, n, context, Con{False{}, prefix}),
         Laws.board_codec_build_counted(~D, ~rule, n, context, Con{True{}, prefix}))
 
+def leaf_fits(accepted: Bool) -> {Nat.is_le(C.size(accepted),1n) == True{} : Bool}:
+  match accepted:
+    case False{}: {==}
+    case True{}: {==}
+
+def Laws.board_codec_count_fits_words(length,table,counted):
+  match length table:
+    case 0n C.Table{+total,+bit}:
+      A.le_left(C.size(bit),total,1n,Equal.sym(Nat,total,C.size(bit),counted),leaf_fits(bit))
+    case 1n++k C.Table{+total,C.Fork{+zero,+one}}:
+      (exact,zero_ok,one_ok) = counted
+      +lo = C.count(k,zero)
+      +hi = C.count(k,one)
+      +sum = Nat.add(lo,hi)
+      +limit = Nat.pow(2n,k)
+      +combined = Nat.add(limit,limit)
+      +next = Nat.pow(2n,1n+k)
+      A.le_left(sum,total,next,Equal.sym(Nat,total,sum,exact),
+        A.le_right(sum,combined,next,Equal.cong(Nat,Nat,Nat.add(limit),limit,Nat.add(limit,0n),
+          Equal.sym(Nat,Nat.add(limit,0n),limit,A.add_zero(limit))),
+          A.le_trans(sum,Nat.add(limit,hi),combined,A.add_right(lo,limit,hi,Laws.board_codec_count_fits_words(k,zero,zero_ok)),
+            A.add_left(limit,hi,limit,Laws.board_codec_count_fits_words(k,one,one_ok)))))
+
 def Laws.board_codec_build_domain(D, rule, length, context, prefix, board):
   match length board:
     case 0n WNil{}: {==}

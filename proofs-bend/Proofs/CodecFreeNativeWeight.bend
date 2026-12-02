@@ -1,0 +1,127 @@
+import Base
+import ../Tetris/BoardCodec.bend as Codec
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecDigits.bend as Digits
+import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRowSweep.bend as Sweep
+import ../Tetris/CodecRowSweepWide.bend as Production
+import ./Arithmetic.bend as A
+import ./BoardCodec.bend as BoardProof
+import ./BoardCodecLaws.bend as Board
+import ./CodecDigitPower.bend as PowerProof
+import ./CodecDigitPowerLaws.bend as Power
+import ./CodecDigitsLaws.bend as Values
+import ./CodecFreeDigitNormalLaws.bend as Normal
+import ./CodecFreeDigitValueLaws.bend as Value
+import ./CodecFreeNativeDigits.bend as NormalProof
+import ./CodecFreeNativeDigitsLaws.bend as DigitCount
+import ./CodecFreeNativeValue.bend as ValueProof
+import ./CodecFreeNativeValueLaws.bend as Exact
+import ./CodecFreeNativeWeightLaws.bend as Laws
+import ./CodecResidualResidueLaws.bend as Native
+import ./CodecRoofWordRouteLaws.bend as Route
+import ./CodecRowSweepLiveColumnsLaws.bend as Live
+import ./CodecRowSweepNativeCallLaws.bend as Call
+import ./CodecWide.bend as W
+import ./CodecWideSelectLaws.bend as Wide
+import ./CodecWordPopulationLaws.bend as Words
+
+def fixed_value(radix: Normal.Radix,+number: Digits.Number,+expected: Nat,
+  exact: {Value.value(radix,number) == expected : Nat}) ->
+  {Values.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),number) == expected : Nat}:
+  Normal.Radix{+base,_,same,_} = radix
+  +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  Equal.trans(Nat,Values.value(fixed,number),Values.value(base,number),expected,
+    Equal.cong(Nat,Nat,b => Values.value(b,number),fixed,base,Equal.sym(Nat,base,fixed,same)),exact)
+
+def fit(+number: Digits.Number,+expected: Nat,
+  ready: Normal.Ready(Normal.native_radix(),number),
+  exact: {Value.value(Normal.native_radix(),number) == expected : Nat},
+  bound: {Nat.is_le(expected,Nat.pow(2n,291n)) == True{} : Bool}) ->
+  Wide.Weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,number,expected):
+  (+limbs,normalized) = ready
+  Power.codec_roof_native_leaf_digits_fit(limbs,number,expected,normalized,
+    fixed_value(Normal.native_radix(),number,expected,exact),bound)
+
+def from_state(+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State,
+  normal: DigitCount.NormalAt(Nat.add(seen,1n+bottom),bottom,suffix,key,state),
+  exact: Exact.ValueAt(seen,bottom,suffix,key,prefix,state),
+  fits: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),291n) == True{} : Bool}) ->
+  Laws.WeightAt(seen,bottom,suffix,key,prefix,state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{+common,+occupied,+current,+left,+residue}:
+      +rows = Nat.add(seen,1n+bottom)
+      +remaining = Call.remaining(rows,bottom,suffix)
+      +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
+      +saved = Words.seen(Route.grow(prefix,Words.Root{}))
+      +table = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)
+      +target = Codec.count(remaining,table)
+      +limit = Nat.pow(2n,remaining)
+      +disabled =>
+        fit(DigitCount.count(rows,bottom,suffix,key,state),target,normal(disabled),exact(disabled),
+          A.le_trans(target,limit,Nat.pow(2n,291n),
+            Board.board_codec_count_fits_words(remaining,table,Board.board_codec_build_counted(~Catalog.Key,~Catalog.structural,remaining,key,saved)),
+            W.pow_exponent(remaining,291n,2n,fits,{==})))
+
+def Laws.codec_row_sweep_native_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits):
+  +rows = Nat.add(seen,1n+bottom)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +prefix = Live.prefix_bits(rows,seen,done,upper)
+  from_state(seen,bottom,suffix,key,prefix,Native.reached(key,prefix),
+    DigitCount.codec_row_sweep_native_untracked_normal(seen,bottom,suffix,playable,cap,done,upper,valid),
+    Exact.codec_row_sweep_native_untracked_catalog_value(seen,bottom,suffix,playable,cap,done,upper,valid),fits)
+
+def exclude_short(+remaining: Nat,observed: Bool,checked: {Nat.is_le(remaining,4n) == observed : Bool},
+  beyond: {Nat.is_le(remaining,47n) == False{} : Bool}) -> {observed == False{} : Bool}:
+  match observed:
+    case False{}: {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool},A.false_true(
+        Equal.trans(Bool,False{},Nat.is_le(remaining,47n),True{},
+          Equal.sym(Bool,Nat.is_le(remaining,47n),False{},beyond),A.le_trans(remaining,4n,47n,checked,{==}))))
+
+def public_call(+rules: Residual.Rules,+remaining: Nat,+common: U32,+occupied: U32,+current: U32,+left: U32,+residue: U32,
+  +beyond: {Nat.is_le(remaining,47n) == False{} : Bool}) ->
+  {Production.count(rules,remaining,Residual.Live{common,occupied,current,left,residue}) ==
+    Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+      rules,remaining,Residual.Live{common,occupied,current,left,residue}) : Digits.Number}:
+  +short = Nat.is_le(remaining,4n)
+  +plain = Nat.is_le(remaining,47n)
+  +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
+  +result = Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,rules,remaining,state)
+  Equal.trans(Digits.Number,Production.count(rules,remaining,state),Production.count_using(plain,rules,remaining,state),result,
+    Equal.cong(Bool,Digits.Number,b => Production.count_short(b,rules,remaining,state),short,False{},exclude_short(remaining,short,{==},beyond)),
+    Equal.cong(Bool,Digits.Number,b => Production.count_using(b,rules,remaining,state),plain,False{},beyond))
+
+def transfer_weight(+base: Nat,+fuel: Nat,+actual: Digits.Number,+source: Digits.Number,+count: Nat,
+  +same: {actual == source : Digits.Number},ready: Wide.Weight(base,fuel,source,count)) -> Wide.Weight(base,fuel,actual,count):
+  (value,normal) = ready
+  +old = Digits.valid_through_at(base,fuel,source)
+  +new = Digits.valid_through_at(base,fuel,actual)
+  (Equal.trans(Nat,Values.value(base,actual),Values.value(base,source),count,Equal.cong(Digits.Number,Nat,Values.value(base),actual,source,same),value),
+    Equal.trans(Bool,new,old,True{},Equal.cong(Digits.Number,Bool,n => Digits.valid_through_at(base,fuel,n),actual,source,same),normal))
+
+def public_at(+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State,
+  long: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == False{} : Bool},
+  weight: Laws.WeightAt(seen,bottom,suffix,key,prefix,state)) -> Laws.PublicAt(seen,bottom,suffix,key,prefix,state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{+common,+occupied,+current,+left,+residue}:
+      +rows = Nat.add(seen,1n+bottom)
+      +remaining = Call.remaining(rows,bottom,suffix)
+      +saved = Words.seen(Route.grow(prefix,Words.Root{}))
+      +target = Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved))
+      +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
+      +rules = Residual.rules(key)
+      disabled =>
+        transfer_weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,
+          Production.count(rules,remaining,state),DigitCount.count(rows,bottom,suffix,key,state),target,
+          public_call(rules,remaining,common,occupied,current,left,residue,long),weight(disabled))
+
+def Laws.codec_row_sweep_public_untracked_wide_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,long):
+  +rows = Nat.add(seen,1n+bottom)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +prefix = Live.prefix_bits(rows,seen,done,upper)
+  public_at(seen,bottom,suffix,key,prefix,Native.reached(key,prefix),long,
+    Laws.codec_row_sweep_native_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits))

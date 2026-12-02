@@ -5701,6 +5701,19 @@ cover the capped-history premise.
      scratch mutation observing the next output lane. Public codec
      branch selection and canonical limb bounds remain separate.
 
+312. Bound canonical wide weights and check the public long dispatch.
+     A counted binary tree has at most one entry per suffix word.
+     The resulting power bound combines exact value and normalized
+     digits into the public eleven-limb certificate through 291
+     unread bits. Beyond the 47-bit scalar threshold, the actual
+     public count selects that kernel, so the public law covers
+     unrestricted suffixes of 48 through 291 bits. The extended
+     check used 17.72 user CPU seconds and 16.55 wall seconds.
+     Three focused ordinary entries and both negative controls
+     passed. Changing the dispatcher cutoff to 46 failed at the
+     public-call proof. The scalar lift and the larger catalog
+     capacity bound remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

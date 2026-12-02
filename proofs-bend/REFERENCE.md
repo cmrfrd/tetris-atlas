@@ -2438,9 +2438,16 @@ unrestricted arithmetic with exact production addition, scaling and the
 zero and one seeds. The [live value composition](Proofs/CodecFreeNativeValueLaws.bend)
 uses the same dispatch equation on the wide and scalar calls. The scalar
 catalog correspondence then gives the exact value of the wide count at
-every valid typed live prefix that skips holes. The wide codec's outer
-length thresholds and the fixed limb allowance are separate. Run
+every valid typed live prefix that skips holes. Run
 `make verify-free-native-value` for the composition.
+
+The [canonical weight laws](Proofs/CodecFreeNativeWeightLaws.bend)
+use the binary suffix bound and the checked radix capacity to give
+an exact weight within eleven limbs whenever at most 291 bits remain.
+If at least 48 bits remain, the public wide count selects that kernel.
+The proof therefore covers the actual public wide branch in the
+20×10 rectangle when hole tracking is skipped. Run
+`make verify-free-native-weight` for both statements.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

@@ -28,7 +28,7 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
-.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog verify-free-support verify-free-encoded verify-free-count verify-free-native-digits verify-free-native-value
+.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog verify-free-support verify-free-encoded verify-free-count verify-free-native-digits verify-free-native-value verify-free-native-weight
 verify-row-sweep-reference-count:
 	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
@@ -76,6 +76,9 @@ verify-free-native-digits:
 
 verify-free-native-value:
 	./scripts/check.sh Proofs/CodecFreeNativeValue.bend --check-only --extended
+
+verify-free-native-weight:
+	./scripts/check.sh Proofs/CodecFreeNativeWeight.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

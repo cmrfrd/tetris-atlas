@@ -35,6 +35,14 @@ law board_codec_build_counted:
   for +prefix: +List<Bool>
   Counted(length, Codec.build(~D, ~rule, length, context, prefix))
 
+# Guarantees: a counted binary table has at most one entry per remaining bit word.
+# Why it matters: any exact native prefix weight is bounded by the size of its binary suffix domain.
+law board_codec_count_fits_words:
+  for +length: Nat
+  for +table: Codec.Table<length>
+  for counted: Counted(length,table)
+  {Nat.is_le(Codec.count(length,table),Nat.pow(2n,length)) == True{} : Bool}
+
 # Guarantees: the built table accepts a bit word exactly when the independent rule accepts the completed reversed prefix.
 # Why it matters: the encoding domain is fixed by the source rule rather than by rank and select agreeing with themselves.
 law board_codec_build_domain:
