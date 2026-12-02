@@ -2,6 +2,9 @@ import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFreeRows.bend as Free
 import ./CodecMaskLayoutLaws.bend as Layout
+import ./Bits.bend as Bit
+import ./CodecRoofPrefix.bend as Marker
+import ./OccupancyDrop.bend as Occupancy
 import ./CodecPrefixChargeLaws.bend as Charge
 import ./CodecResidualCatalog.bend as CatalogProof
 import ./CodecResidualColumnsLaws.bend as Columns
@@ -12,7 +15,10 @@ import ./CodecRoofWord.bend as WordProof
 import ./CodecRoofWordLaws.bend as Word
 import ./CodecRowSweepRowMasks.bend as DecoderProof
 import ./CodecRowSweepRowMasksLaws.bend as Decoder
+import ./CodecRowSweepRowPlane.bend as PlaneProof
+import ./CodecRowSweepRowPlaneLaws.bend as Plane
 import ./Collapse.bend as Collapse
+import ./Reflection.bend as Reflect
 import ./WordEquality.bend as W
 import ./CodecRowSweepCompletedLaws.bend as Laws
 
@@ -25,6 +31,57 @@ def physical_column(+height: Nat,+word: Word(height)) ->
   Equal.trans(U32,packed,Layout.word_mask(height,word),pack(height,Word.flip(height,word)),
     Equal.sym(U32,Layout.word_mask(height,word),packed,CatalogProof.mask_front(height,[],word)),
     Equal.sym(U32,pack(height,Word.flip(height,word)),Layout.word_mask(height,word),WordProof.mask_decode_column(height,word)))
+
+def or_assoc(n: Nat,a: Word(n),b: Word(n),c: Word(n)) ->
+  {Word.or(n,Word.or(n,a,b),c) == Word.or(n,a,Word.or(n,b,c)) : Word(n)}:
+  match n a b c:
+    case 0n WNil{} WNil{} WNil{}: {==}
+    case 1n++k WCon{+x,+xs} WCon{+y,+ys} WCon{+z,+zs}:
+      %Equal.sym(Bool,Bool.or(Bool.or(x,y),z),Bool.or(x,Bool.or(y,z)),Reflect.or_assoc(x,y,z)) :
+        {WCon{_,Word.or(k,Word.or(k,xs,ys),zs)} == WCon{Bool.or(x,Bool.or(y,z)),Word.or(k,xs,Word.or(k,ys,zs))} : Word(1n+k)}
+      W.cons(k,Bool.or(x,Bool.or(y,z)),Word.or(k,Word.or(k,xs,ys),zs),Word.or(k,xs,Word.or(k,ys,zs)),or_assoc(k,xs,ys,zs))
+
+def merge_into(all: Bool,+n: Nat,+a: Word(n),+b: Word(n),+c: Word(n)) ->
+  {Masks.merge(all,n,Masks.merge(all,n,a,b),c) == Masks.merge(all,n,a,Masks.merge(all,n,c,b)) : Word(n)}:
+  match all:
+    case True{}:
+      Equal.trans(Word(n),Word.and(n,Word.and(n,a,b),c),Word.and(n,a,Word.and(n,b,c)),Word.and(n,a,Word.and(n,c,b)),
+        Bit.and_assoc(n,a,b,c),Equal.cong(Word(n),Word(n),Word.and(n,a),Word.and(n,b,c),Word.and(n,c,b),Reflect.and_comm(n,b,c)))
+    case False{}:
+      Equal.trans(Word(n),Word.or(n,Word.or(n,a,b),c),Word.or(n,a,Word.or(n,b,c)),Word.or(n,a,Word.or(n,c,b)),
+        or_assoc(n,a,b,c),Equal.cong(Word(n),Word(n),Word.or(n,a),Word.or(n,b,c),Word.or(n,c,b),Occupancy.or_comm(n,b,c)))
+
+def merge_identity_right(all: Bool,+n: Nat,+word: Word(n)) ->
+  {Masks.merge(all,n,word,Masks.fill(all,n)) == word : Word(n)}:
+  match all:
+    case False{}: Marker.or_word_zero(n,word)
+    case True{}: Bit.and_ones(n,word)
+
+def completed_physical(+all: Bool,+height: Nat,done: +List<Word(height)>,+carry: Word(height)) ->
+  {Laws.combine_columns(all,height,done,carry) ==
+    Masks.merge(all,height,carry,Masks.mask(all,List.length(&2,Word(height),done),height,Laws.columns(height,done))) : Word(height)}:
+  match done:
+    case Nil{}:
+      Equal.sym(Word(height),Masks.merge(all,height,carry,Masks.fill(all,height)),carry,merge_identity_right(all,height,carry))
+    case Con{+head,+tail}:
+      +physical = Word.flip(height,head)
+      +next = Masks.merge(all,height,carry,physical)
+      +rest = Masks.mask(all,List.length(&2,Word(height),tail),height,Laws.columns(height,tail))
+      Equal.trans(Word(height),Laws.combine_columns(all,height,tail,next),Masks.merge(all,height,next,rest),
+        Masks.merge(all,height,carry,Masks.merge(all,height,rest,physical)),
+        completed_physical(all,height,tail,next),merge_into(all,height,carry,physical,rest))
+
+def Laws.codec_row_sweep_completed_physical_rows(all,height,done):
+  +width = List.length(&2,Word(height),done)
+  +columns = Laws.columns(height,done)
+  +seed = Masks.fill(all,height)
+  +mask = Masks.mask(all,width,height,columns)
+  Equal.trans(Word(height),Laws.completed(all,height,done),Masks.merge(all,height,seed,mask),
+    Masks.rows_mask(all,height,width,Grid.transpose(width,height,columns)),
+    completed_physical(all,height,done,seed),
+    Equal.trans(Word(height),Masks.merge(all,height,seed,mask),mask,
+      Masks.rows_mask(all,height,width,Grid.transpose(width,height,columns)),
+      MaskProof.merge_identity(all,height,mask),Masks.codec_roof_transposed_row_mask(all,width,height,columns)))
 
 def all_pad(dst: Nat,src: Nat) ->
   {Grid.fit(dst,src,Masks.fill(True{},src)) == Cells.low_mask(dst,src) : Word(dst)}:
@@ -114,3 +171,48 @@ def Laws.codec_row_sweep_completed_row_decoding(height,row,done,ones,zeros,fits,
     {Laws.decode_row(row,pack(height,ones),pack(height,zeros),_) ==
       Decoder.observed(height,row,ones,zeros,full,occupied) : Free.Row}
   Decoder.codec_row_sweep_row_masks_physical(height,row,ones,zeros,full,occupied,fits,inside)
+
+def observe_split(+below: Nat,+higher: Nat,+width: Nat,+bottom: Grid.Grid(below,width),+row: Word(width),+above: Grid.Grid(higher,width),
+  +ones: Word(Nat.add(below,1n+higher)),+zeros: Word(Nat.add(below,1n+higher))) ->
+  {Decoder.observed(Nat.add(below,1n+higher),below,ones,zeros,
+    Masks.rows_mask(True{},Nat.add(below,1n+higher),width,Plane.stack(below,1n+higher,width,bottom,Grid.Line{row,above})),
+    Masks.rows_mask(False{},Nat.add(below,1n+higher),width,Plane.stack(below,1n+higher,width,bottom,Grid.Line{row,above}))) ==
+    Free.Row{Bool.not(Cells.bit(Nat.add(below,1n+higher),ones,below)),Bool.not(Cells.bit(Nat.add(below,1n+higher),zeros,below)),
+      Masks.reduce(True{},width,row),Masks.reduce(False{},width,row),Plane.occupied(higher,width,above)} : Free.Row}:
+  +height = Nat.add(below,1n+higher)
+  +grid = Plane.stack(below,1n+higher,width,bottom,Grid.Line{row,above})
+  +full = Masks.rows_mask(True{},height,width,grid)
+  +occupied = Masks.rows_mask(False{},height,width,grid)
+  +empty = Bool.not(Cells.bit(height,ones,below))
+  +filled = Bool.not(Cells.bit(height,zeros,below))
+  +all = Masks.reduce(True{},width,row)
+  +some = Masks.reduce(False{},width,row)
+  +seen = Plane.occupied(higher,width,above)
+  +higher_cells = Bool.not(Decoder.zero_after(height,occupied,1n+below))
+  %Equal.sym(Bool,Cells.bit(height,full,below),all,Plane.codec_row_sweep_mask_at_row(True{},below,higher,width,bottom,row,above)) :
+    {Free.Row{empty,filled,_,Cells.bit(height,occupied,below),higher_cells} == Free.Row{empty,filled,all,some,seen} : Free.Row}
+  %Equal.sym(Bool,Cells.bit(height,occupied,below),some,Plane.codec_row_sweep_mask_at_row(False{},below,higher,width,bottom,row,above)) :
+    {Free.Row{empty,filled,all,_,higher_cells} == Free.Row{empty,filled,all,some,seen} : Free.Row}
+  %Equal.sym(Bool,higher_cells,seen,Plane.codec_row_sweep_mask_above_row(below,higher,width,bottom,row,above)) :
+    {Free.Row{empty,filled,all,some,_} == Free.Row{empty,filled,all,some,seen} : Free.Row}
+  {==}
+
+def Laws.codec_row_sweep_completed_row_at_split(below,higher,done,bottom,row,above,ones,zeros,fits,inside,layout):
+  +height = Nat.add(below,1n+higher)
+  +width = List.length(&2,Word(height),done)
+  +grid = Grid.transpose(width,height,Laws.columns(height,done))
+  +stacked = Plane.stack(below,1n+higher,width,bottom,Grid.Line{row,above})
+  +read = Laws.decode_row(below,pack(height,ones),pack(height,zeros),Columns.masks(height,done,Columns.seed(height),0))
+  +result : Free.Row = Free.Row{Bool.not(Cells.bit(height,ones,below)),Bool.not(Cells.bit(height,zeros,below)),
+    Masks.reduce(True{},width,row),Masks.reduce(False{},width,row),Plane.occupied(higher,width,above)}
+  +full = Laws.completed(True{},height,done)
+  +occupied = Laws.completed(False{},height,done)
+  Equal.trans(Free.Row,read,Decoder.observed(height,below,ones,zeros,full,occupied),result,
+    Laws.codec_row_sweep_completed_row_decoding(height,below,done,ones,zeros,fits,inside),
+    (%Equal.sym(Word(height),full,Masks.rows_mask(True{},height,width,grid),Laws.codec_row_sweep_completed_physical_rows(True{},height,done)) :
+      {Decoder.observed(height,below,ones,zeros,_,occupied) == result : Free.Row}
+     %Equal.sym(Word(height),occupied,Masks.rows_mask(False{},height,width,grid),Laws.codec_row_sweep_completed_physical_rows(False{},height,done)) :
+      {Decoder.observed(height,below,ones,zeros,Masks.rows_mask(True{},height,width,grid),_) == result : Free.Row}
+     %Equal.sym(Grid.Grid(height,width),grid,stacked,layout) :
+      {Decoder.observed(height,below,ones,zeros,Masks.rows_mask(True{},height,width,_),Masks.rows_mask(False{},height,width,_)) == result : Free.Row}
+     observe_split(below,higher,width,bottom,row,above,ones,zeros)))

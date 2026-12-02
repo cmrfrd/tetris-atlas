@@ -5320,6 +5320,19 @@ cover the capped-history premise.
      higher rows. The two focused entries and both negative controls
      passed in 25.65 total user CPU seconds.
 
+284. Verify the geometry of a replay step on the whole physical row.
+     The completed masks agree with the ordered column grid and decode
+     the current and higher rows exactly. The union of replayed pending
+     rows supplies the other half of the above-row flag. The accepted-step
+     law uses the joined physical row rule with the existing fixed-cell
+     and debit gates. An isolated mutation that omitted higher pending
+     cells failed the split-step proof. The final three focused entries
+     and both negative controls passed in 38.71 total user CPU seconds.
+     Sharing the grid operations avoids loading the replay closure for
+     the geometric rectangle proof. The frozen suite at `05086344`
+     passed all 284 checks and both negative controls. The scalar and
+     wide native row-sweep fixtures passed at that revision.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -11,6 +11,16 @@ def Grid(lines: Nat,+width: Nat) -> Data:
     case 0n: Unit
     case 1n+k: Line<k,width>
 
+def row_words(+height: Nat,+width: Nat,grid: Grid(height,width)) -> +List<Word(width)>:
+  match height grid:
+    case 0n Unit{}: []
+    case 1n+k Line{head,tail}: Con{head,row_words(k,width,tail)}
+
+def row_union(+width: Nat,rows: +List<Word(width)>) -> Word(width):
+  match rows:
+    case Nil{}: Word.zero(width)
+    case Con{head,tail}: Word.or(width,row_union(width,tail),head)
+
 def empty_lines(lines: Nat) -> Grid(lines,0n):
   match lines:
     case 0n: Unit{}

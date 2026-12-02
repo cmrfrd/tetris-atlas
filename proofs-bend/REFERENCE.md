@@ -2253,11 +2253,14 @@ and the pending row population, given the same above-row occupancy.
 The [row mask laws](Proofs/CodecRowSweepRowMasksLaws.bend) identify the
 native decoder's four indexed bits and its strictly higher occupancy
 with direct reads of bounded physical words.
-The [completed-column laws](Proofs/CodecRowSweepCompletedLaws.bend) feed
-the native decoder the exact physical union and intersection of the
-closed prefix columns. On the other side of the column split,
-the [replay occupancy law](Proofs/CodecRowSweepStartedLaws.bend) shows
-that the started flags equal the union of the replayed rows.
+The [completed-column laws](Proofs/CodecRowSweepCompletedLaws.bend)
+recover the exact current row and occupancy strictly above it from
+the closed prefix columns. On the pending side, the
+[replay occupancy law](Proofs/CodecRowSweepStartedLaws.bend) gives the
+columnwise union of rows already processed. The
+[split-step laws](Proofs/CodecRowSweepSplitStepLaws.bend) combine both
+regions to use the full-board row test alongside the existing fixed-bit
+and debit checks at a single replay step.
 This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

@@ -11,7 +11,7 @@ import ./CodecRoofBandStatsLaws.bend as Stats
 import ./CodecRoofCountLaws.bend as Count
 import ./CodecRoofGridLaws.bend as Grid
 import ./CodecRowSweepHistoryLaws.bend as History
-import ./CodecRowSweepLabelsLaws.bend as Labels
+import ./CodecRowSweepLabelStats.bend as LabelStats
 import ./CodecRowSweepTraceLaws.bend as Trace
 import ./CodecRowSweepAcceptanceLaws.bend as Accept
 import ./CodecRowSweepReplayLaws.bend as Replay
@@ -74,22 +74,10 @@ def history_records(+n: Nat,+cap: Nat,+quota: Nat,+partial: History.Partial<n>,+
     case _ _ False{}: Unit{}
     case History.Partial{+started,+first,+holes,+residue} Free.Row{_,_,full,here,above} True{}:
       +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
-      +spent = Nat.add(Nat.add(holes,Labels.dropped(n,started,cells)),Free.flag(Bool.and(first,Bool.not(fill))))
+      +spent = History.debit(n,started,first,holes,cells,fill)
       previous = Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))
       passes = Bool.and(Nat.is_le(spent,cap),Free.allows_row(1n+n,occupied,full,here,previous))
       admit_records(n,passes,Word.or(n,started,cells),Bool.or(first,fill),spent,Nat.mod(Nat.add(residue,occupied),1n+quota))
-
-def row_cells_one(+n: Nat,+cells: Word(n),exact: {Nat.add(Cells.count(n,cells),1n) == 1n+Nat.add(Cells.count(n,cells),0n) : Nat}) ->
-  {Nat.add(Cells.count(n,cells),1n) == 1n+Cells.count(n,cells) : Nat}:
-  +count = Cells.count(n,cells)
-  Equal.trans(Nat,Nat.add(count,1n),1n+Nat.add(count,0n),1n+count,exact,
-    Equal.cong(Nat,Nat,k => 1n+k,Nat.add(count,0n),count,A.add_zero(count)))
-
-def row_cells(+n: Nat,fill: Bool,+cells: Word(n)) ->
-  {Nat.add(Cells.count(n,cells),Free.flag(fill)) == Cells.count(1n+n,WCon{fill,cells}) : Nat}:
-  match fill:
-    case False{}: A.add_zero(Cells.count(n,cells))
-    case True{}: row_cells_one(n,cells,A.add_succ(Cells.count(n,cells),0n))
 
 def step_records(+n: Nat,+context: Trace.Context,+r: Free.Row,+fill: Bool,+suffix: Word(n),
   +prior_cells: Nat,+prior: Maybe<&2,History.Partial<n>>,
@@ -109,7 +97,7 @@ def step_records(+n: Nat,+context: Trace.Context,+r: Free.Row,+fill: Bool,+suffi
       +receipt = Equal.trans(Nat,today,Nat.mod(Nat.add(old,physical),base),actual,
         Equal.cong(Nat,Nat,k => Nat.mod(Nat.add(k,physical),base),value,old,known),
         Equal.trans(Nat,Nat.mod(Nat.add(old,physical),base),Nat.mod(Nat.add(old,cells),base),actual,
-          Equal.cong(Nat,Nat,k => Nat.mod(Nat.add(old,k),base),physical,cells,row_cells(n,fill,suffix)),
+          Equal.cong(Nat,Nat,k => Nat.mod(Nat.add(old,k),base),physical,cells,LabelStats.row_count(n,fill,suffix)),
           Equal.sym(Nat,actual,Nat.mod(Nat.add(old,cells),base),remainder_add(quota,prior_cells,cells))))
       %receipt : Laws.Records(n,_,result)
       history_records(n,cap,quota,partial,suffix,fill,r,Replay.allowed(r,fill))

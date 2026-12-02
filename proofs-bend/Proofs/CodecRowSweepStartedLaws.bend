@@ -1,14 +1,10 @@
 import Base
+import ./CodecRoofGridLaws.bend as Grid
 import ./CodecRowSweepHistoryLaws.bend as History
 import ./CodecRowSweepReplayLaws.bend as Replay
 import ./CodecRowSweepTraceLaws.bend as Trace
 
 # 350. Occupied columns in a physical replay
-
-def row_union(+width: Nat,rows: +List<Word(width)>) -> Word(width):
-  match rows:
-    case Nil{}: Word.zero(width)
-    case Con{head,tail}: Word.or(width,row_union(width,tail),head)
 
 def Recorded(+n: Nat,+expected: Word(1n+n),result: Maybe<&2,History.Partial<n>>) -> Data:
   match result:
@@ -22,4 +18,4 @@ law codec_row_sweep_replay_started:
   for +context: Trace.Context
   for +reverse: +List<Word(1n+n)>
   for +at: Nat
-  Recorded(n,row_union(1n+n,reverse),Replay.replay(n,context,reverse,at))
+  Recorded(n,Grid.row_union(1n+n,reverse),Replay.replay(n,context,reverse,at))

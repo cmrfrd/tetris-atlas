@@ -14,11 +14,6 @@ def to_grid(+rows: Nat,+columns: Nat,reverse: +List<Word(columns)>) -> Grid.Grid
     case 1n+k Nil{}: Grid.Line{Word.zero(columns),to_grid(k,columns,[])}
     case 1n+k Con{head,tail}: Grid.Line{head,to_grid(k,columns,tail)}
 
-def from_grid(+rows: Nat,+columns: Nat,grid: Grid.Grid(rows,columns)) -> +List<Word(columns)>:
-  match rows grid:
-    case 0n Unit{}: []
-    case 1n+k Grid.Line{head,tail}: Con{head,from_grid(k,columns,tail)}
-
 def flatten(+columns: Nat,+rows: Nat,grid: Grid.Grid(columns,rows)) -> Word(Nat.mul(columns,rows)):
   match columns grid:
     case 0n Unit{}: WNil{}
@@ -35,7 +30,7 @@ def encode(+rows: Nat,+columns: Nat,reverse: +List<Word(columns)>) -> Word(Nat.m
   flatten(columns,rows,Grid.transpose(rows,columns,to_grid(rows,columns,reverse)))
 
 def decode(+rows: Nat,+columns: Nat,word: Word(Nat.mul(columns,rows))) -> +List<Word(columns)>:
-  from_grid(rows,columns,Grid.transpose(columns,rows,split(columns,rows,word)))
+  Grid.row_words(rows,columns,Grid.transpose(columns,rows,split(columns,rows,word)))
 
 # Guarantees: decoding produces exactly one full-width physical word per row in the rectangle.
 # Why it matters: decoding can feed the trace occurrence theorem without a separate height assumption.

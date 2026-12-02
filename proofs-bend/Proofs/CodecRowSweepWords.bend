@@ -15,12 +15,12 @@ import ./CodecRoofWordLaws.bend as Word
 import ./CodecRowSweepWordsLaws.bend as Laws
 
 def grid_from_list(+rows: Nat,+columns: Nat,+layout: Grid.Grid(rows,columns)) ->
-  {Laws.to_grid(rows,columns,Laws.from_grid(rows,columns,layout)) == layout : Grid.Grid(rows,columns)}:
+  {Laws.to_grid(rows,columns,Grid.row_words(rows,columns,layout)) == layout : Grid.Grid(rows,columns)}:
   match rows layout:
     case 0n Unit{}: {==}
     case 1n++k Grid.Line{+head,+tail}:
       Equal.cong(Grid.Grid(k,columns),Grid.Grid(1n+k,columns),rest => Grid.Line{head,rest},
-        Laws.to_grid(k,columns,Laws.from_grid(k,columns,tail)),tail,grid_from_list(k,columns,tail))
+        Laws.to_grid(k,columns,Grid.row_words(k,columns,tail)),tail,grid_from_list(k,columns,tail))
 
 def predecessor(n: Nat) -> Nat:
   match n:
@@ -29,26 +29,26 @@ def predecessor(n: Nat) -> Nat:
 
 def list_from_grid(+rows: Nat,+columns: Nat,+layout: +List<Word(columns)>,
   sized: {List.length(&2,Word(columns),layout) == rows : Nat}) ->
-  {Laws.from_grid(rows,columns,Laws.to_grid(rows,columns,layout)) == layout : +List<Word(columns)>}:
+  {Grid.row_words(rows,columns,Laws.to_grid(rows,columns,layout)) == layout : +List<Word(columns)>}:
   match rows layout:
     case 0n Nil{}: {==}
     case 0n Con{_,+tail}:
       +n = List.length(&2,Word(columns),tail)
       Empty.absurd({[] == layout : +List<Word(columns)>},Factor.impossible_zero(n,Equal.sym(Nat,1n+n,0n,sized)))
     case 1n+k Nil{}:
-      Empty.absurd({Laws.from_grid(1n+k,columns,Laws.to_grid(1n+k,columns,[])) == [] : +List<Word(columns)>},
+      Empty.absurd({Grid.row_words(1n+k,columns,Laws.to_grid(1n+k,columns,[])) == [] : +List<Word(columns)>},
         Factor.impossible_zero(k,sized))
     case 1n++k Con{+head,+tail}:
       Equal.cong(+List<Word(columns)>,+List<Word(columns)>,rest => Con{head,rest},
-        Laws.from_grid(k,columns,Laws.to_grid(k,columns,tail)),tail,
+        Grid.row_words(k,columns,Laws.to_grid(k,columns,tail)),tail,
         list_from_grid(k,columns,tail,Equal.cong(Nat,Nat,predecessor,1n+List.length(&2,Word(columns),tail),1n+k,sized)))
 
 def list_height(+rows: Nat,+columns: Nat,layout: Grid.Grid(rows,columns)) ->
-  {List.length(&2,Word(columns),Laws.from_grid(rows,columns,layout)) == rows : Nat}:
+  {List.length(&2,Word(columns),Grid.row_words(rows,columns,layout)) == rows : Nat}:
   match rows layout:
     case 0n Unit{}: {==}
     case 1n++k Grid.Line{_,+tail}:
-      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,Word(columns),Laws.from_grid(k,columns,tail)),k,list_height(k,columns,tail))
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,Word(columns),Grid.row_words(k,columns,tail)),k,list_height(k,columns,tail))
 
 def split_flatten(+columns: Nat,+rows: Nat,+layout: Grid.Grid(columns,rows)) ->
   {Laws.split(columns,rows,Laws.flatten(columns,rows,layout)) == layout : Grid.Grid(columns,rows)}:
@@ -103,8 +103,8 @@ def Laws.codec_row_sweep_decode_encode(rows,columns,reverse,sized):
   +decoded = Laws.split(columns,rows,Laws.flatten(columns,rows,layout))
   +view = Grid.transpose(columns,rows,layout)
   +result = Grid.transpose(columns,rows,decoded)
-  Equal.trans(+List<Word(columns)>,Laws.from_grid(rows,columns,result),Laws.from_grid(rows,columns,row),reverse,
-    Equal.cong(Grid.Grid(rows,columns),+List<Word(columns)>,grid => Laws.from_grid(rows,columns,grid),result,row,
+  Equal.trans(+List<Word(columns)>,Grid.row_words(rows,columns,result),Grid.row_words(rows,columns,row),reverse,
+    Equal.cong(Grid.Grid(rows,columns),+List<Word(columns)>,grid => Grid.row_words(rows,columns,grid),result,row,
       Equal.trans(Grid.Grid(rows,columns),result,view,row,
         Equal.cong(Grid.Grid(columns,rows),Grid.Grid(rows,columns),grid => Grid.transpose(columns,rows,grid),decoded,layout,
           split_flatten(columns,rows,layout)),Grid.codec_roof_grid_transpose_involution(rows,columns,row))),
@@ -113,7 +113,7 @@ def Laws.codec_row_sweep_decode_encode(rows,columns,reverse,sized):
 def Laws.codec_row_sweep_encode_decode(rows,columns,word):
   +layout = Laws.split(columns,rows,word)
   +row = Grid.transpose(columns,rows,layout)
-  +decoded = Laws.from_grid(rows,columns,row)
+  +decoded = Grid.row_words(rows,columns,row)
   +restored = Laws.to_grid(rows,columns,decoded)
   +result = Grid.transpose(rows,columns,restored)
   Equal.trans(Word(Nat.mul(columns,rows)),Laws.flatten(columns,rows,result),Laws.flatten(columns,rows,layout),word,

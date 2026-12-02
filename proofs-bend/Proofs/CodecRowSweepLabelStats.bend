@@ -1,11 +1,21 @@
 import Base
 import ../Tetris/Cells.bend as Cells
+import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
 import ./CodecBinomial.bend as Choice
 import ./CodecBinomialLaws.bend as Binomial
 import ./CodecRowSweepLabels.bend as LabelProof
 import ./CodecRowSweepLabelsLaws.bend as Labels
 import ./CodecRowSweepLabelStatsLaws.bend as Laws
+
+def row_count(+n: Nat,fill: Bool,+cells: Word(n)) ->
+  {Nat.add(Cells.count(n,cells),Free.flag(fill)) == Cells.count(1n+n,WCon{fill,cells}) : Nat}:
+  match fill:
+    case False{}: A.add_zero(Cells.count(n,cells))
+    case True{}:
+      +count = Cells.count(n,cells)
+      Equal.trans(Nat,Nat.add(count,1n),1n+Nat.add(count,0n),1n+count,A.add_succ(count,0n),
+        Equal.cong(Nat,Nat,k => 1n+k,Nat.add(count,0n),count,A.add_zero(count)))
 
 def successor_equal(+left: Nat,+right: Nat,same: {left == right : Nat}) -> {1n+left == 1n+right : Nat}:
   Equal.cong(Nat,Nat,n => 1n+n,left,right,same)

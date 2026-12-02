@@ -123,13 +123,15 @@ agrees with applying the actual row guard to the whole board, including
 leading empty rows. Its split-column test agrees with the whole-row test
 when supplied exact occupancy and fullness flags. The live cursor has the
 exact union and intersection of the completed columns and the packed open
-slice. The row decoder reads exact indexed bits and strictly
-higher-row occupancy on the completed-column fold. A successful replay
-records the columnwise union of the occupied cells in its processed
-rows. Compose these into the full-board row test through replay.
-Prove exact hole charges and fixed-cell admission for the restored
-rectangle, connect the typed decomposition to the live count call,
-and discharge production allocation premises.
+slice. The row decoder recovers the actual current row and occupied
+region above it from the completed-column fold and a typed row split.
+The split-step proof combines these physical flags with the exact
+union of the already replayed pending rows. This replaces the sweep
+geometry check with the catalog's row rule at a single step, with the
+existing fixed-bit and debit tests. Carry the result through complete
+replay on the live prefix. Prove exact hole charges and fixed-cell
+admission for the restored rectangle, connect the typed decomposition
+to the live count call, and discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

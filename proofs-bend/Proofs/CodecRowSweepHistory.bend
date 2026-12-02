@@ -12,7 +12,6 @@ import ./CodecRowSweepPhysical.bend as PhysicalProof
 import ./CodecFiniteSumLaws.bend as Finite
 import ./CodecQuery.bend as Sum
 import ./CodecRowWordListLaws.bend as Words
-import ./CodecRowSweepLabelsLaws.bend as Labels
 import ./CodecRowSweepEnumerationLaws.bend as Enum
 import ./CodecRowSweepGroupsLaws.bend as Groups
 import ./CodecRowSweepMatrixLaws.bend as Matrix
@@ -53,7 +52,7 @@ def place_credit(+n: Nat,+cap: Nat,+modulus_tail: Nat,+at: U32,+state: Laws.Part
     case _ _ False{}: {==}
     case Laws.Partial{+started,+first,holes,residue} Free.Row{_,_,full,here,above} True{}:
       +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
-      +spent = Nat.add(Nat.add(holes,Labels.dropped(n,started,cells)),Free.flag(Bool.and(first,Bool.not(fill))))
+      +spent = Laws.debit(n,started,first,holes,cells,fill)
       previous = Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))
       passes = Bool.and(Nat.is_le(spent,cap),Free.allows_row(1n+n,occupied,full,here,previous))
       admit_credit(n,cap,modulus_tail,at,passes,
@@ -174,7 +173,7 @@ def Laws.codec_row_sweep_successor_fits(n,cap,modulus_tail,state,cells,fill,cons
     case _ _ False{}: Unit{}
     case Laws.Partial{+started,+first,holes,residue} Free.Row{_,_,full,here,above} True{}:
       +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
-      +spent = Nat.add(Nat.add(holes,Labels.dropped(n,started,cells)),Free.flag(Bool.and(first,Bool.not(fill))))
+      +spent = Laws.debit(n,started,first,holes,cells,fill)
       previous = Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))
       admitted_fits(n,cap,modulus_tail,Word.or(n,started,cells),Bool.or(first,fill),spent,Nat.add(residue,occupied),
         Nat.is_le(spent,cap),Free.allows_row(1n+n,occupied,full,here,previous),{==})

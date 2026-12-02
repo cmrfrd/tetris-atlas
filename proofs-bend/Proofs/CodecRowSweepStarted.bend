@@ -1,8 +1,8 @@
 import Base
+import ./CodecRoofGridLaws.bend as Grid
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFreeRows.bend as Free
 import ./CodecRowSweepHistoryLaws.bend as History
-import ./CodecRowSweepLabelsLaws.bend as Labels
 import ./CodecRowSweepReplay.bend as ReplayProof
 import ./CodecRowSweepReplayLaws.bend as Replay
 import ./CodecRowSweepTraceLaws.bend as Trace
@@ -22,7 +22,7 @@ def history_started(+n: Nat,+cap: Nat,+quota: Nat,+started: Word(n),+first: Bool
     case _ False{}: Unit{}
     case Free.Row{_,_,full,here,above} True{}:
       +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
-      +spent = Nat.add(Nat.add(holes,Labels.dropped(n,started,cells)),Free.flag(Bool.and(first,Bool.not(fill))))
+      +spent = History.debit(n,started,first,holes,cells,fill)
       +previous = Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))
       +passes = Bool.and(Nat.is_le(spent,cap),Free.allows_row(1n+n,occupied,full,here,previous))
       after_admit(n,passes,Word.or(n,started,cells),Bool.or(first,fill),spent,
@@ -46,5 +46,5 @@ def Laws.codec_row_sweep_replay_started(n,context,reverse,at):
   match reverse:
     case Nil{}: {==}
     case Con{WCon{+fill,+cells},+prior}:
-      step_started(n,context,Trace.row(context,at),cells,fill,Laws.row_union(1n+n,prior),Replay.replay(n,context,prior,1n+at),
+      step_started(n,context,Trace.row(context,at),cells,fill,Grid.row_union(1n+n,prior),Replay.replay(n,context,prior,1n+at),
         Laws.codec_row_sweep_replay_started(n,context,prior,1n+at))
