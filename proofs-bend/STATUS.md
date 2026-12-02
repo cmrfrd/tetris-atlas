@@ -6460,6 +6460,19 @@ cover the capped-history premise.
      `make verify-roof-range-empty`. Nonempty weighted receipts remain
      open.
 
+346. Split the first scan interval across four CPU threads.
+     The partitioned prototype returned the same full-board 85-hole ID
+     as pass 340. It scanned four disjoint subranges for the first
+     column's upper byte and retained the later serial work.
+     Wall time was 824.27 s versus 836.91 s for the grouped serial
+     prototype. User CPU time was 2,132.58 s versus 802.39 s, and
+     maximum RSS was 635.56 MiB versus 199.38 MiB. This single
+     paired comparison gave a 1.5% wall-time reduction for 2.66 times
+     the CPU time and 3.19 times the RSS. The production counter
+     still uses the shared serial scan for this workload.
+     See `../artifacts/codec/roof-physical-343/parallel-rank.log`
+     and `ParallelRangeRank.bend` in that artifact directory.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
