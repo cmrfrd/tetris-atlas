@@ -2481,7 +2481,11 @@ unread bits, native rank has the same accepted words and numeric IDs as
 the original catalog, and native select returns the same result for each
 canonical index. The walk passes the radix as an argument shared by the
 counter and digit arithmetic. This keeps the proof symbolic until it
-uses the configured radix. Run `make verify-public-prefix-ready`.
+uses the configured radix. The same check proves both round trips. For
+a successful rank, the subtree capacity bounds the returned digits so
+selection can consume them directly. For a successful selection, digit
+normalization and uniqueness recover the exact original canonical ID.
+Run `make verify-public-prefix-ready`.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

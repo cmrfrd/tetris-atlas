@@ -87,18 +87,21 @@ def offset_valid(+quota: Nat, +n: Nat, +fuel: Nat, +mass: Digits.Number, +count:
       Addition.add_valid(quota, Nat.add(n, fuel), mass, id, positive,
         Addition.extend_by(n, 1n+quota, fuel, mass, fitted), valid)
 
-def Laws.codec_wide_native_rank_canonical(weight, quota, fuel, n, cursor, table, word, positive, ready):
+def Laws.codec_wide_native_rank_using_canonical(weight, quota, fuel, n, cursor, table, word, positive, ready):
   match n table word:
     case 0n Codec.Table{_, _} WNil{}: leaf_valid(1n+quota, fuel, Sweep.accepts(cursor))
     case 1n+k Codec.Table{_, Codec.Fork{zero, _}} WCon{False{}, +tail}:
       (_, left, _) = ready
       +z = Sweep.step(k, cursor, False{})
-      extend_rank(1n+quota, Nat.add(k, fuel), Wide.rank_at(~weight, 1n+quota, k, z, tail),
-        Laws.codec_wide_native_rank_canonical(~weight, quota, fuel, k, z, zero, tail, positive, left))
+      extend_rank(1n+quota, Nat.add(k, fuel), Wide.rank_using(~weight, 1n+quota, k, z, tail),
+        Laws.codec_wide_native_rank_using_canonical(~weight, quota, fuel, k, z, zero, tail, positive, left))
     case 1n+k Codec.Table{_, Codec.Fork{+zero, one}} WCon{True{}, +tail}:
       (_, left, right) = ready
       +z = Sweep.step(k, cursor, False{})
       +o = Sweep.step(k, cursor, True{})
-      offset_valid(quota, k, fuel, weight(k, z), Codec.count(k, zero), Wide.rank_at(~weight, 1n+quota, k, o, tail),
-        positive, SelectProofs.weight_at(~weight, 1n+quota, fuel, k, z, zero, left),
-        Laws.codec_wide_native_rank_canonical(~weight, quota, fuel, k, o, one, tail, positive, right))
+      offset_valid(quota, k, fuel, weight(1n+quota, k, z), Codec.count(k, zero), Wide.rank_using(~weight, 1n+quota, k, o, tail),
+        positive, SelectProofs.weight_using(~weight, 1n+quota, fuel, k, z, zero, left),
+        Laws.codec_wide_native_rank_using_canonical(~weight, quota, fuel, k, o, one, tail, positive, right))
+
+def Laws.codec_wide_native_rank_canonical(weight, quota, fuel, n, cursor, table, word, positive, ready):
+  Laws.codec_wide_native_rank_using_canonical(~(_ => weight), quota, fuel, n, cursor, table, word, positive, ready)

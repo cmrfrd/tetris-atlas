@@ -5848,6 +5848,22 @@ cover the capped-history premise.
      seconds, respectively. Receipts are in
      `../artifacts/codec/prefix-ready-cpu.yhmHja/`.
 
+320. Prove both native codec round trips at fitting scalar suffixes.
+     Native rank preserves digit normalization. The exact subtree
+     capacity bounds every returned ID and narrows its proof to the
+     public eleven digits. The native decoder then recovers the
+     original word. In the other direction the selected word's
+     numeric rank is the original index, and canonical digit
+     uniqueness gives equality of the encoded IDs. The round-trip
+     argument is reusable for any suffix with checked interval
+     weights and leaves. The public instances cover up to 47 unread
+     bits. The focused check and proof index passed. Bend rejected a
+     mutation that replaced the recovered ID by zero. All 290 routine
+     entries and both negative controls passed. Two entries reached
+     their routine CPU limits during concurrent arithmetic experiments
+     and passed in the resumed checks at the same limits. Independent
+     kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
