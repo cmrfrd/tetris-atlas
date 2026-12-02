@@ -5879,6 +5879,21 @@ cover the capped-history premise.
      change's 290 routine checks passed before adding this
      standalone entry. Independent kernel verification was skipped.
 
+322. Certify unrestricted public weights at every catalog width.
+     The full digit bound now applies directly to the executable
+     wide count when the live dispatcher skips hole tracking. The
+     raw-prefix law reconstructs the same tracking decision from the
+     reached cursor, then applies the checked arithmetic and the full
+     digit bound. The law covers all fitting chronological prefixes
+     through 392 unread bits when that gate is disabled, including
+     terminal and rejected cases. The tracked wide route remains open.
+
+     The pinned composed check passed with 41.42 user CPU seconds,
+     33.83 wall seconds, and 5.96 GiB maximum RSS. Bend rejected
+     inverting the reconstructed tracking gate. The proof index,
+     all 290 routine entries, and both negative controls passed.
+     Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -93,6 +93,10 @@ verify-public-prefix-ready:
 verify-catalog-digit-budget:
 	./scripts/check.sh Proofs/CodecCatalogDigitBudget.bend --check-only --extended
 
+.PHONY: verify-public-untracked
+verify-public-untracked:
+	./scripts/check.sh Proofs/CodecPublicUntracked.bend --check-only --long
+
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy
 

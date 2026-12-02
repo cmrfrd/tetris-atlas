@@ -107,6 +107,9 @@ trips on every fitting catalog suffix with at most 47 unread cells.
 Run `make verify-catalog-digit-budget` for the eleven-digit bound across all
 catalog keys. Run this standalone extended check separately from routine
 check batches because checking the radix bound uses several GiB of memory.
+Run `make verify-public-untracked` for exact native prefix weights across all
+catalog widths when dispatch skips hole tracking. This composition includes
+the radix bound and uses the standalone long check budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

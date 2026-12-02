@@ -2495,6 +2495,13 @@ such count in eleven digits. The law takes exactness and normalization
 as premises. Run `make verify-catalog-digit-budget` for the standalone
 extended check.
 
+The [unrestricted public prefix law](Proofs/CodecPublicUntrackedLaws.bend)
+combines the full digit bound with the executable wide counter's exactness
+and normalization. For a fitting raw prefix whose reached cursor skips
+hole tracking, it checks the exact canonical weight returned by the public
+counter at any catalog width. It also covers terminal and rejected prefixes.
+Run `make verify-public-untracked` for this composition.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.
