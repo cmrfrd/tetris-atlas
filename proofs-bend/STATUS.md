@@ -6087,6 +6087,43 @@ cover the capped-history premise.
      measurement. Sources and receipts are under
      `../artifacts/codec/roof-charged-route/`.
 
+330. Reuse exact roof splits across several hinted board paths.
+     Opening creates an empty cache over the ordinary dense plan.
+     Each successful hint installs its path using the same split
+     receipts and retains both previously prepared and cold branches.
+     Bend checks readiness after opening and warming and exact equality
+     of the public encoder and decoder with the corresponding ordinary
+     operations for every admissible cache. This includes canonical digit
+     guards and unchanged IDs. Scratch mutations attaching a prepared
+     child to the wrong branch and changing the invalid-ID outcome both
+     failed checking. All 295 routine entries passed across the manifest
+     and parallel batches. The proof index, both standard negative
+     controls, and `make codec-roof-memo` also passed. The independent
+     kernel still requires the unavailable Lean 4.34.0.
+
+     CPU-only A/B/B/A used one thread and the 10×20, 85-hole key
+     with six columns fixed. Two hints share the first three suffix
+     columns. The three-board batch queries both hinted boards and a
+     third board whose path takes an unprepared branch. All twelve
+     round trips returned the same three IDs in order across runs.
+     Both modes rejected the capacity endpoint and a noncanonical ID.
+     The cold batches used 13.49–13.65 user CPU seconds. The warm
+     batches, including setup and both hints, used 2.55–2.61 seconds.
+     Peak RSS was 22.25 MiB in all four runs. Warming took 2.14–2.23
+     wall seconds and all subsequent query batches were below the
+     timer's millisecond resolution. Logs are in
+     `../artifacts/codec/roof-memo/`.
+
+     A separate native 200-bit `Dense.focus_with` run using the
+     adaptive grouped backend started with no precomputed root
+     receipt. It reproduced the exact retained capacity from pass
+     96 in 551.95 user CPU seconds and 554.04 wall seconds with
+     199.70 MiB peak RSS. This measures actual whole-board plan
+     setup, including structural capacity. Query throughput outside
+     the leading interval remains open. The cache proof is about
+     equality to the ordinary walk and does not discharge that walk's
+     outstanding adaptive count premises.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -1514,6 +1514,27 @@ ID and offset digits. Run `make codec-roof-slice` for the seven- and
 eight-column starting fixtures, absolute ID comparison, and boundary
 and digit guards.
 
+[CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
+available while preparing several prefix paths. Open a plan produced by
+`CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with
+`open(remaining, plan)`. Each successful
+`warm(steps, remaining - steps, prefix, cache)` returns a plan with the
+new path installed. Use that plan for another hint or call `encode` and
+`decode` with the original suffix length. Each stored node contains the
+ordinary split receipt and two cache children. Warming reuses common
+ancestors, adds at most one split node per hint bit, and stops when the
+excluded mass is zero. An unprepared subtree uses the ordinary dense
+walker. A deferred warm returns no replacement plan.
+
+The [cache laws](Proofs/CodecRoofMemoLaws.bend) prove that opening and
+successful warming preserve readiness. A ready cache gives exactly the
+ordinary encoder's and decoder's outcomes, including capacity guards,
+with the same backend, radix, key, prefix, and fuel. This proof reuses
+the ordinary split operation. Its result is valid independently of the
+proof that an adaptive backend's counts equal the physical population.
+Run `make codec-roof-memo` for two overlapping hints, a query entering
+an unprepared branch, and malformed and out-of-range ID checks.
+
 [CodecRoofRetry](Tetris/CodecRoofRetry.bend) is an opt-in counter for
 requests that defer at a fixed per-call fuel. `exact(depth, key, prefix,
 fuel)` retries deferred nodes on both next-bit prefixes, up to the

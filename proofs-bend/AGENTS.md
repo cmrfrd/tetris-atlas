@@ -140,6 +140,10 @@ The standalone charged correction check uses 600 CPU / 750 wall seconds.
 It checks native value, digit normalization, and the complete seven-row
 correction in one entry. Keep the ordinary check budget at 20 CPU /
 60 wall seconds.
+For changes to the reusable roof prefix cache, run `make codec-roof-memo`.
+Its native comparison exercises overlapping hints, a cold branch, and the
+ID guards. The routine memo proof checks preservation and both queries
+against the same ordinary dense plan.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check
