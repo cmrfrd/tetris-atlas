@@ -8,6 +8,8 @@ import ../Tetris/CodecRowSweepWide.bend as Production
 import ./Arithmetic.bend as A
 import ./BoardCodec.bend as BoardProof
 import ./BoardCodecLaws.bend as Board
+import ./CodecCatalogShort.bend as ShortProof
+import ./CodecCatalogShortLaws.bend as Short
 import ./CodecDigitPower.bend as PowerProof
 import ./CodecDigitPowerLaws.bend as Power
 import ./CodecDigitsLaws.bend as Values
@@ -24,6 +26,7 @@ import ./CodecFreeNativeWeightLaws.bend as Laws
 import ./CodecResidualResidueLaws.bend as Native
 import ./CodecRoofWordRouteLaws.bend as Route
 import ./CodecRowSweepLiveColumnsLaws.bend as Live
+import ./CodecRowSweepLiveColumns.bend as LiveProof
 import ./CodecRowSweepNativeCallLaws.bend as Call
 import ./CodecScalarLift.bend as LiftProof
 import ./CodecScalarLiftLaws.bend as Lift
@@ -217,13 +220,13 @@ def Laws.codec_row_sweep_public_untracked_scalar_weight(seen,bottom,suffix,playa
   scalar_at(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix),after_short,scalar,{==},
     Count.codec_row_sweep_scalar_untracked_catalog_count(seen,bottom,suffix,playable,cap,done,upper,valid))
 
-def choose_proof(-P: Type,+remaining: Nat,flag: Bool,
-  chosen: {Nat.is_le(remaining,47n) == flag : Bool},
-  scalar: {Nat.is_le(remaining,47n) == True{} : Bool} -> P,
-  wide: {Nat.is_le(remaining,47n) == False{} : Bool} -> P) -> P:
+def choose_proof(-P: Type,+remaining: Nat,+cutoff: Nat,flag: Bool,
+  chosen: {Nat.is_le(remaining,cutoff) == flag : Bool},
+  small: {Nat.is_le(remaining,cutoff) == True{} : Bool} -> P,
+  large: {Nat.is_le(remaining,cutoff) == False{} : Bool} -> P) -> P:
   match flag:
-    case True{}: scalar(chosen)
-    case False{}: wide(chosen)
+    case True{}: small(chosen)
+    case False{}: large(chosen)
 
 def Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,after_short):
   +rows = Nat.add(seen,1n+bottom)
@@ -232,6 +235,29 @@ def Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap
   +prefix = Live.prefix_bits(rows,seen,done,upper)
   +state = Native.reached(key,prefix)
   choose_proof(Laws.PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,state),
-    remaining,Nat.is_le(remaining,47n),{==},
+    remaining,47n,Nat.is_le(remaining,47n),{==},
     scalar => Laws.codec_row_sweep_public_untracked_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar),
     wide => Laws.codec_row_sweep_public_untracked_wide_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,wide))
+
+def short_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State,
+  weight: Wide.Weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,
+    Production.count_at(base,Residual.rules(key),Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),state),
+    Codec.count(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),
+      Codec.build(~Catalog.Key,~Catalog.structural,Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),key,Words.seen(Route.grow(prefix,Words.Root{})))))) ->
+  Laws.PublicAt(base,seen,bottom,suffix,key,prefix,state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{_,_,_,_,_}: _ => weight
+
+def Laws.codec_row_sweep_public_untracked_weight_through_limit(seen,bottom,suffix,playable,cap,done,upper,valid,fits):
+  +rows = Nat.add(seen,1n+bottom)
+  +remaining = Call.remaining(rows,bottom,suffix)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +prefix = Live.prefix_bits(rows,seen,done,upper)
+  +state = Native.reached(key,prefix)
+  +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  choose_proof(Laws.PublicAt(base,seen,bottom,suffix,key,prefix,state),remaining,4n,Nat.is_le(remaining,4n),{==},
+    short => short_at(base,seen,bottom,suffix,key,prefix,state,
+      Short.codec_row_sweep_public_short_catalog_weight(base,base,key,prefix,remaining,valid,
+        Live.codec_row_sweep_live_prefix_width(seen,bottom,suffix,done,upper),short,{==})),
+    longer => Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,longer))

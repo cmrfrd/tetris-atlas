@@ -2451,9 +2451,15 @@ prove its value and normalization when the count is below the
 radix squared. The suffix bound discharges that premise. The
 dispatcher carries the radix as an argument, and the proof refers
 to the same fixed specialization used by the public wrapper. The
-combined law covers both arithmetic branches through 291 bits.
-The at-most-four-bit shortcut has its own residual-tree proof. Run
-`make verify-free-native-weight` for the public arithmetic branches.
+combined law covers the short shortcut and both arithmetic branches at
+typed live prefixes through 291 unread bits when hole tracking is skipped.
+The [short count law](Proofs/CodecCatalogShortLaws.bend) separately covers
+every fitting chronological prefix with at most four unread bits, including
+terminal and rejected cursors. It connects the residual mass to the same
+catalog subtree without requiring a hole tracking condition. A second law
+gives the exact canonical zero weight at every fitting rejected prefix,
+regardless of its suffix length. Run
+`make verify-free-native-weight` for the combined public law.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

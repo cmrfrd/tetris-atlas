@@ -101,3 +101,43 @@ def Laws.codec_row_sweep_live_partial_column(seen,bottom,suffix,playable,holes,d
   +packed = Charge.pack_prefix(seen,0,upper)
   seen_current(packed,Laws.with_current(complete,packed),Native.reached(key,bits),
     Laws.codec_row_sweep_live_column_masks(seen,bottom,suffix,playable,holes,done,upper),supplied_current(complete,packed))
+
+def bits_width(+n: Nat,word: Word(n)) -> {List.length(&2,Bool,Columns.bits(n,word)) == n : Nat}:
+  match n word:
+    case 0n WNil{}: {==}
+    case 1n++k WCon{_,+tail}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,Bool,Columns.bits(k,tail)),k,bits_width(k,tail))
+
+def append_width(+prefix: +List<Bool>,+suffix: +List<Bool>) ->
+  {List.length(&2,Bool,List.append(&2,Bool,prefix,suffix)) == Nat.add(List.length(&2,Bool,prefix),List.length(&2,Bool,suffix)) : Nat}:
+  match prefix:
+    case Nil{}: {==}
+    case Con{_,+tail}:
+      Equal.cong(Nat,Nat,n => 1n+n,List.length(&2,Bool,List.append(&2,Bool,tail,suffix)),
+        Nat.add(List.length(&2,Bool,tail),List.length(&2,Bool,suffix)),append_width(tail,suffix))
+
+def Laws.codec_row_sweep_live_prefix_width(seen,bottom,suffix,done,upper):
+  match done:
+    case Nil{}:
+      +rows = Nat.add(seen,1n+bottom)
+      +area = Nat.mul(suffix,rows)
+      +unread = Nat.add(1n+bottom,area)
+      Equal.trans(Nat,Nat.add(List.length(&2,Bool,Columns.bits(seen,upper)),unread),Nat.add(seen,unread),Nat.add(rows,area),
+        Equal.cong(Nat,Nat,n => Nat.add(n,unread),List.length(&2,Bool,Columns.bits(seen,upper)),seen,bits_width(seen,upper)),
+        Equal.sym(Nat,Nat.add(rows,area),Nat.add(seen,unread),A.add_assoc(seen,1n+bottom,area)))
+    case Con{+head,+tail}:
+      +rows = Nat.add(seen,1n+bottom)
+      +left = Columns.bits(rows,head)
+      +past = Laws.prefix_bits(rows,seen,tail,upper)
+      +unread = Nat.add(1n+bottom,Nat.mul(suffix,rows))
+      +outer = List.length(&2,Bool,List.append(&2,Bool,left,past))
+      +l = List.length(&2,Bool,left)
+      +r = List.length(&2,Bool,past)
+      +total = Nat.mul(Laws.columns(rows,suffix,tail),rows)
+      Equal.trans(Nat,Nat.add(outer,unread),Nat.add(Nat.add(l,r),unread),Nat.add(rows,total),
+        Equal.cong(Nat,Nat,n => Nat.add(n,unread),outer,Nat.add(l,r),append_width(left,past)),
+        Equal.trans(Nat,Nat.add(Nat.add(l,r),unread),Nat.add(l,Nat.add(r,unread)),Nat.add(rows,total),A.add_assoc(l,r,unread),
+          Equal.trans(Nat,Nat.add(l,Nat.add(r,unread)),Nat.add(rows,Nat.add(r,unread)),Nat.add(rows,total),
+            Equal.cong(Nat,Nat,n => Nat.add(n,Nat.add(r,unread)),l,rows,bits_width(rows,head)),
+            Equal.cong(Nat,Nat,n => Nat.add(rows,n),Nat.add(r,unread),total,
+              Laws.codec_row_sweep_live_prefix_width(seen,bottom,suffix,tail,upper)))))

@@ -110,3 +110,20 @@ law codec_row_sweep_public_untracked_weight:
   -key = Live.key(rows,suffix,done,playable,cap)
   -prefix = Live.prefix_bits(rows,seen,done,upper)
   PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+# Guarantees: at a valid typed live prefix that skips hole tracking, the public count returns the exact canonical catalog weight through 291 unread bits.
+# Why it matters: one law covers the shortcut, scalar lift and wide sweep without a separate dispatch premise.
+law codec_row_sweep_public_untracked_weight_through_limit:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  for fits: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),291n) == True{} : Bool}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))

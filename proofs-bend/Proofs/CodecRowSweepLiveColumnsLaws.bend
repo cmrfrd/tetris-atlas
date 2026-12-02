@@ -64,3 +64,16 @@ law codec_row_sweep_live_partial_column:
   -key = key(rows,suffix,done,playable,holes)
   -bits = prefix_bits(rows,seen,done,upper)
   Current(Charge.pack_prefix(seen,0,upper),Native.reached(key,bits))
+
+# Guarantees: chronological bits already read and the typed unread suffix add up to the full catalog width.
+# Why it matters: the reference path and executable cursor consume the same number of cells at this typed prefix.
+law codec_row_sweep_live_prefix_width:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  -rows = Nat.add(seen,1n+bottom)
+  -remaining = Nat.add(1n+bottom,Nat.mul(suffix,rows))
+  {Nat.add(List.length(&2,Bool,prefix_bits(rows,seen,done,upper)),remaining) ==
+    Nat.mul(columns(rows,suffix,done),rows) : Nat}

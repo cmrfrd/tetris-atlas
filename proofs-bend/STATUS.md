@@ -5737,6 +5737,23 @@ cover the capped-history premise.
      378 zero-hole configurations and 32,770 wide products.
      Logs are in `../artifacts/codec/scalar-lift-abba.AekKMU/`.
 
+314. Connect the short and rejected counts to the original catalog.
+     A typed prefix has exactly the full board width when joined to
+     its unread bits. The chronological prefix leads to the same
+     cursor and subtree in the executable and the catalog reference.
+     The public shortcut agrees with that subtree for zero through four
+     unread bits, and a rejected cursor has exact canonical zero weight
+     at every suffix length. The combined live law now covers all
+     three dispatch branches through 291 bits when hole tracking is
+     skipped. The composed check used 18.03 CPU seconds and 15.04 wall
+     seconds. Scratch changes that erased the saved prefix or returned
+     zero for every short suffix failed checking. The native wide
+     fixtures passed, and the exhaustive roof suffix fixture found
+     2,036 retained boards with zero failures. All 288 routine entries,
+     the proof index and both standard negative controls passed.
+     Independent kernel verification was skipped. The full catalog
+     limb bound and tracked public weights remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
