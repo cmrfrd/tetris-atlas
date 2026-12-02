@@ -1522,6 +1522,19 @@ ID and offset digits. Run `make codec-roof-slice` for the seven- and
 eight-column starting fixtures, absolute ID comparison, and boundary
 and digit guards.
 
+[CodecRoofRank](Tetris/CodecRoofRank.bend) encodes in the same dense
+order without preparing a counted root. Give `encode` the key, fixed
+chronological prefix, fuel per counter invocation, and suffix word, along
+with the suffix length as its first argument. A zero bit visits the next
+state directly. At a one bit it counts the earlier zero interval and adds
+the structural count minus its roof exclusions. The structural leaf test
+and the complete word's exclusion receipt decide admission. The proof uses
+only the zero intervals skipped by this word and that leaf. With exact
+canonical receipts it gives the retained reference rank. The digit
+law derives the decoder's eleven-digit bound using a canonical bound on
+the retained capacity. Run `make codec-roof-rank` for the matched native
+comparison, including rejection and resource outcomes.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with

@@ -148,6 +148,10 @@ For changes to the grouped coefficient update, check
 `Proofs/CodecRoofFusedShift.bend` and run the standalone
 `make verify-roof-charged-correction` gate. The fused law covers the
 intermediate layer and terminal histogram separately.
+For sparse roof encoding, run `make codec-roof-rank`. The native
+comparison checks exact IDs, empty encoding, excluded leaf membership,
+unsupported prefix length, and deferral. The regular rank proofs cover
+the numeric result and its canonical digit budget.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

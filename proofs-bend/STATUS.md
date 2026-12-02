@@ -6167,6 +6167,30 @@ cover the capped-history premise.
      Receipts are under `../artifacts/codec/roof-memo/` and
      `../artifacts/codec/roof-memo/shift-trial/`.
 
+332. Encode roof IDs without building a root exclusion count. Only a
+     one bit skips a preceding zero interval. The route counts those
+     intervals and checks admission at the complete word. Bend proves
+     the exact retained reference rank from canonical receipts on that
+     path, then bounds successful public IDs by eleven digits using
+     the retained reference capacity. Mutations that lost the
+     accumulated offset on a zero bit or admitted an excluded leaf
+     failed checking. Both new routine entries passed and the 297
+     previously checked entries' source is unchanged. The proof index,
+     standard negative controls and `make codec-roof-rank` passed.
+     The independent kernel still requires the unavailable Lean 4.34.0.
+
+     A/B/B/A used the grouped counter, one CPU thread and GPU off for
+     three cold encodes with six fixed columns at the 10×20, 85-hole
+     key. The two routes returned identical IDs. Ordinary setup took
+     352–408 ms and sparse setup rounded to zero in this fixture.
+     Ordinary runs used 6.53–6.92 user CPU seconds and sparse runs
+     used 3.48–3.61 seconds, including setup. The sparse route retired
+     47.36% fewer instructions and peak RSS fell from 22.16 to 20.83 MiB.
+     The control encoded an empty full board at zero fuel, rejected
+     an excluded board and an invalid prefix length, and preserved a
+     counter deferral. Receipts are under
+     `../artifacts/codec/roof-sparse-rank/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
