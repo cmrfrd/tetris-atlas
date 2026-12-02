@@ -5679,6 +5679,17 @@ cover the capped-history premise.
      Public dispatcher transport, numerical catalog equality and
      the fixed public limb budget remain to check.
 
+310. Carry digit normalization through the live unrestricted dispatch.
+     The actual count call equals the prefix counter, whose untracked
+     branch equals the unrestricted scan on the same factors. The
+     catalog column check establishes the suffix-width premise at
+     every valid typed live prefix. The check used 16.80 user CPU
+     seconds and 15.44 wall seconds. Both focused ordinary entries
+     and both standard negative controls passed. A scratch mutation
+     flipped the required dispatch branch and failed at the dispatch
+     law. The outer wide codec thresholds, numerical equality, and
+     fixed limb budget remain separate.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

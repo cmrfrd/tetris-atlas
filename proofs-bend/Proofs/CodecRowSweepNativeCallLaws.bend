@@ -2,6 +2,7 @@ import Base
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFactors.bend as Factors
+import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ./CodecRowSweepLiveResidueLaws.bend as Residue
@@ -44,3 +45,25 @@ law codec_row_sweep_typed_count_call:
       Residual.Live{common,occupied,current,left,residue}) ==
     Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),
       factors(rows,bottom,suffix,key,common,occupied,current,left,residue)) : D}
+
+def untracked(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~lift: Nat -> D,+rows: Nat,prefix: Factored.Prefix) -> D:
+  Factored.TailFactors{modulus,suffix,_,need,ones,zeros,common,occupied,_} = prefix
+  Free.count(~D,~add,~scale,~lift,rows,suffix,modulus,need,ones,zeros,common,occupied)
+
+# Guarantees: when dispatch skips hole tracking, the prefix call returns the actual unrestricted scan on the supplied factors.
+# Why it matters: numerical and digit-shape evidence can both be transported through the same dispatch equation.
+law codec_row_sweep_untracked_prefix_call:
+  for ~D: Data
+  for ~add: D -> D -> D
+  for ~scale: Nat -> D -> D
+  for ~free_scale: Nat -> D -> D
+  for ~is_zero: D -> Bool
+  for ~lift: Nat -> D
+  for +rows: Nat
+  for +bottom: Nat
+  for +current: U32
+  for +left: U32
+  for +prefix: Factored.Prefix
+  for disabled: {tracks(rows,bottom,current,left,prefix) == False{} : Bool}
+  {Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),prefix) ==
+    untracked(~D,~add,~free_scale,~lift,rows,prefix) : D}

@@ -2428,6 +2428,11 @@ ceiling through as data with equality witnesses to their configured
 values. This keeps the arithmetic symbolic during checking. It
 proves normalized digits at the selected output with an existential
 limb bound. The public maximum limb count is a separate obligation.
+The [live digit law](Proofs/CodecFreeNativeDigitsLaws.bend) applies
+this invariant to the executable wide count call at a typed live
+prefix. It uses the checked splitter and dispatch equation, and the
+key's column limit bounds the actual untouched suffix width.
+Run `make verify-free-native-digits` for this transport.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

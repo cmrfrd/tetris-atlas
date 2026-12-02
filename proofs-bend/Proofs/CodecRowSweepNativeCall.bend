@@ -7,6 +7,7 @@ import ../Tetris/CodecRowSweep.bend as Sweep
 import ./Arithmetic.bend as A
 import ./CodecPrefixCharge.bend as SplitProof
 import ./CodecPrefixChargeLaws.bend as Split
+import ./CodecRowSweepLiveColumnsLaws.bend as Live
 import ./CodecRowSweepLiveResidue.bend as ResidueProof
 import ./CodecRowSweepLiveResidueLaws.bend as Residue
 import ./CodecResidualResidueLaws.bend as Native
@@ -54,3 +55,19 @@ def Laws.codec_row_sweep_typed_count_call(D,add,scale,free_scale,is_zero,lift,se
     Equal.cong(Nat,D,m => Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),
         Factored.prefix_factors(rows,m,suffix,1n+bottom,common,occupied,current,left,residue,Factors.OnDemand{})),
       U32.to_nat(mod),1n+Residue.quota(key),modulus(Nat.mod(columns,4n))))
+
+def suffix_width(+rows: Nat,+suffix: Nat,+done: +List<Word(rows)>,+playable: Nat,+cap: Nat,
+  valid: {Catalog.valid(Live.key(rows,suffix,done,playable,cap)) == True{} : Bool}) ->
+  {Nat.is_le(suffix,13n) == True{} : Bool}:
+  +count = List.length(&2,Word(rows),done)
+  +width = Live.columns(rows,suffix,done)
+  +part = Nat.add(1n+suffix,count)
+  +width_ok = SplitProof.catalog_columns_fit(width,playable,rows,cap,valid)
+  A.le_trans(1n+suffix,part,14n,Div.le_append(1n+suffix,count),A.le_left(width,part,14n,A.add_comm(count,1n+suffix),width_ok))
+
+def Laws.codec_row_sweep_untracked_prefix_call(D,add,scale,free_scale,is_zero,lift,rows,bottom,current,left,prefix,disabled):
+  match prefix:
+    case Factored.TailFactors{+modulus,+suffix,+cap,+need,+ones,+zeros,+common,+occupied,cache}:
+      +p : Factored.Prefix = Factored.TailFactors{modulus,suffix,cap,need,ones,zeros,common,occupied,cache}
+      Equal.cong(Bool,D,track => Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,track,
+        rows,Sweep.Limits{suffix,cap,modulus},need,ones,zeros,common,occupied),Laws.tracks(rows,bottom,current,left,p),False{},disabled)

@@ -197,8 +197,10 @@ counter has the same result under exact addition, free scaling and
 lifting. The scan now preserves any per-value invariant with closed
 addition, admissible coefficient scaling, and valid seeds. The
 production digit operations discharge these premises and normalize the
-unrestricted scan at catalog width. Transport that result through the
-public dispatch, specialize the count comparison to production digits,
+unrestricted scan at catalog width. The executable wide-digit
+`count_with` call inherits normalization at each valid typed live
+prefix when dispatch skips tracking. Specialize the count comparison
+to production digits, connect the outer wide codec thresholds,
 and prove the public limb bound.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
