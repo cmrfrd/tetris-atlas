@@ -6220,6 +6220,35 @@ cover the capped-history premise.
      unsupported for a bad prefix, and preserved deferral.
      Receipts are under `../artifacts/codec/roof-sparse-select/`.
 
+334. Test reusing the upper spectrum across two lower masks. The two
+     prefixes fix 69 bits each and differ in one lower-band bit. The
+     scratch build shares each upper geometry scan and weights its
+     spectrum with two separately built lower tables. Both counts
+     matched their independent native runs. A/B/B/A on one CPU thread
+     with GPU off used 5.04–5.29 user CPU seconds independently and
+     2.24–2.32 seconds with reuse. Both peaked at 54.20 MiB RSS. The
+     shared run retired about half as many instructions.
+
+     Bend checks that the shared upper-mask guard implies identical
+     column option schedules for every pair of forced row masks. The
+     shared leaf returns the same two receipts as the ordinary leaf
+     calls once their schedules agree, including the zero when a
+     lower table is unavailable. The whole correction recursion and
+     its reuse across a rank path still need integration and proof.
+     On the full-board benchmark word, 98 of the 100 skipped
+     intervals permit the tall upper options and there are just 42
+     distinct upper masks among those 98. This counts opportunities
+     to reuse a spectrum. It does not measure full-board speedup.
+
+     The staged ordinary 200-bit round trip, reusing the known root
+     count, reached its 1,800 CPU second limit during encoding,
+     before decoding started. Peak RSS was 195.8 MiB. The serial
+     sparse encode and a four-thread fork-join prototype have
+     separate receipts and CPU limits. The spectrum experiment and
+     its proofs are under `../artifacts/codec/roof-band-reuse/`.
+     The full-board runs are under `../artifacts/codec/roof-memo/`
+     and `../artifacts/codec/roof-sparse-rank/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
