@@ -116,10 +116,12 @@ The residue-filtered population preserves the tally and has one copy of
 each word whose replay succeeds with the requested residue. Replay
 records the exact catalog cell remainder. The prefix residue formula and
 the replay residue check agree with the complete-board condition given
-an exact prefix residue and an exact restored cell split. Establish those
-facts for the actual live prefix and prove that the other replay gates
-match structural catalog acceptance on the restored rectangle. Then
-discharge production allocation premises.
+an exact prefix residue and an exact restored cell split. At the live
+cursor for a typed sequence of whole columns and a partial column,
+these premises follow from the supplied words. Prove that the other
+replay gates match structural catalog acceptance on the restored
+rectangle and connect this typed decomposition to the live count call.
+Then discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

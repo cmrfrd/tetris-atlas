@@ -2238,8 +2238,14 @@ replay records exactly the catalog population modulo the configured base.
 The [prefix residue laws](Proofs/CodecRowSweepPrefixResidueLaws.bend)
 verify the actual required-residue formula. With the prefix's exact
 residue and the restored rectangle's occupied-cell split, the recorded
-check equals the whole-board remainder test. This exponential enumeration
-serves as a proof reference for the rolling table.
+check equals the whole-board remainder test. The
+[restored cell laws](Proofs/CodecRowSweepRestoredLaws.bend) derive that
+split from the packed top of the partial column and the unread words.
+The [live cursor laws](Proofs/CodecRowSweepLiveResidueLaws.bend) derive the
+packed column and exact prefix residue by scanning the supplied prefix.
+They identify the resulting residue test with the catalog population of
+the assembled complete board. This exponential enumeration serves as a
+proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

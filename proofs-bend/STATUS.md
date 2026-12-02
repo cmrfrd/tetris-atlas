@@ -5279,6 +5279,16 @@ cover the capped-history premise.
      residue proof. The frozen suite at `9440ada9` passed all 281
      checks and both negative controls.
 
+279. Derive the restored residue premises from the live prefix.
+     The live cursor packs the consumed portion of the current column
+     exactly. Reassembling the supplied physical words adds the unread
+     cells to the cursor's consumed population, so its restored replay
+     accepts precisely the catalog's whole-board residue on a successful
+     sweep. The focused check and both negative controls passed in
+     18.26 user CPU seconds. Zeroing the restored cells broke the
+     partial-column cell-split law. The frozen suite at `67e5e398`
+     passed all 281 checks and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
