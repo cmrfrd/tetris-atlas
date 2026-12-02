@@ -80,16 +80,15 @@ def earlier_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
 def earlier(+n: Nat, cursor: Gap.Cursor, removed: Nat, word: Word(n)) -> Earlier:
   earlier_with(~Gap.Cursor, ~advance, ~removed_count, n, cursor, removed, word)
 
-def correct(rank: Maybe<&2, Digits.Number>, skipped: Nat) -> Maybe<&2, Digits.Number>:
+def correct_at(base: Nat, skipped: Nat, rank: Maybe<&2, Digits.Number>) -> Maybe<&2, Digits.Number>:
   match rank:
     case None{}: None{}
-    case Some{id}: Some{subtract_count(id, skipped)}
+    case Some{id}: Some{subtract_count_at(base, id, skipped)}
 
-def rank_corrected(+key: Catalog.Key, plan: Wide.Codec<key>, word: Catalog.Board(key), correction: Earlier) ->
-  Maybe<&2, Digits.Number>:
-  match correction:
+def apply_correction_at(earlier: Earlier, base: Nat, rank: Unit -> Maybe<&2, Digits.Number>) -> Maybe<&2, Digits.Number>:
+  match earlier:
     case Excluded{}: None{}
-    case Before{skipped}: correct(Wide.encode(key, plan, word), skipped)
+    case Before{skipped}: correct_at(base, skipped, rank(Unit{}))
 
 def select_with_using(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
   ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number, +base: Nat,
@@ -179,11 +178,15 @@ def earlier_format(+n: Nat, format: Format, excluded: Nat, word: Word(n)) -> Ear
     case MixedFamily{}:
       earlier_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, mixed_start(), excluded, word)
 
-def encode(+key: Catalog.Key, codec: Codec<key>, +word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
+def encode_at(+radix: Nat, +key: Catalog.Key, codec: Codec<key>, +word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
   match codec:
-    case Structural{base}: Wide.encode(key, base, word)
+    case Structural{base}: Wide.encode_at(radix, key, base, word)
     case Filtered{base, size, format, excluded}:
-      rank_corrected(key, base, word, earlier_format(Catalog.width(key), format, excluded, word))
+      apply_correction_at(earlier_format(Catalog.width(key), format, excluded, word), radix,
+        _ => Wide.encode_at(radix, key, base, word))
+
+def encode(+key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
+  encode_at(Digits.radix(), key, codec, word)
 
 def select_if_at(allowed: Bool, +base: Nat, +n: Nat, cursor: Sweep.Cursor, format: Format, excluded: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
   match allowed:

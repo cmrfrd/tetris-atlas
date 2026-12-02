@@ -108,6 +108,25 @@ def rooted_count(~D: Data, ~at: @+p: Nat -> Word(p) -> D, ~step: D -> Bool -> D,
       %same : {mass(_) == Ref.count(~D, ~step, ~accept, n, _) : Nat}
       exact(n, p, prefix, fits)
 
+def rooted_at(~D: Data, ~at: @+p: Nat -> Word(p) -> D, ~push: @+p: Nat -> Word(p) -> Bool -> Word(1n+p),
+  ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> Nat, ~width: Nat,
+  ~append: @+p: Nat -> @+prefix: Word(p) -> @+bit: Bool -> {at(1n+p, push(p, prefix, bit)) == step(at(p, prefix), bit) : D},
+  ~exact: @+n: Nat -> @+p: Nat -> @+prefix: Word(p) -> {Nat.add(p, n) == width : Nat} ->
+    {mass(at(p, prefix)) == Ref.count(~D, ~step, ~accept, n, at(p, prefix)) : Nat},
+  +n: Nat, +p: Nat, +prefix: Word(p), +word: Word(n), +removed: Nat,
+  +fits: {Nat.add(p, n) == width : Nat}, same: {mass(at(p, prefix)) == removed : Nat}) ->
+  {Filter.earlier_with(~D, ~step, ~mass, n, at(p, prefix), removed, word) ==
+    Ref.reference(n, Ref.tree(~D, ~step, ~accept, n, at(p, prefix)), word) : Filter.Earlier}:
+  +state = at(p, prefix)
+  +model = Ref.count(~D, ~step, ~accept, n, state)
+  walk(~D, ~step, ~accept, ~mass,
+    ~(n => s => Laws.Rooted<D, at, width, n, s>),
+    ~(n => s => bit => proof => descend_prefix(~D, ~at, ~push, ~step, ~append, width, n, s, bit, proof)),
+    ~(n => s => proof => rooted_count(~D, ~at, ~step, ~accept, ~mass, ~width, ~exact, n, s, proof)),
+    n, state, removed, word, Laws.Rooted{p, prefix, fits, {==}},
+    Equal.trans(Nat, model, mass(state), removed,
+      Equal.sym(Nat, mass(state), model, exact(n, p, prefix, fits)), same))
+
 def rooted(~D: Data, ~at: @+p: Nat -> Word(p) -> D, ~push: @+p: Nat -> Word(p) -> Bool -> Word(1n+p),
   ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> Nat, ~width: Nat,
   ~append: @+p: Nat -> @+prefix: Word(p) -> @+bit: Bool -> {at(1n+p, push(p, prefix, bit)) == step(at(p, prefix), bit) : D},
@@ -116,11 +135,8 @@ def rooted(~D: Data, ~at: @+p: Nat -> Word(p) -> D, ~push: @+p: Nat -> Word(p) -
   +n: Nat, +p: Nat, +prefix: Word(p), +word: Word(n), fits: {Nat.add(p, n) == width : Nat}) ->
   {Filter.earlier_with(~D, ~step, ~mass, n, at(p, prefix), mass(at(p, prefix)), word) ==
     Ref.reference(n, Ref.tree(~D, ~step, ~accept, n, at(p, prefix)), word) : Filter.Earlier}:
-  Laws.codec_native_exclusion_walk_exact(~D, ~step, ~accept, ~mass,
-    ~(n => s => Laws.Rooted<D, at, width, n, s>),
-    ~(n => s => bit => proof => descend_prefix(~D, ~at, ~push, ~step, ~append, width, n, s, bit, proof)),
-    ~(n => s => proof => rooted_count(~D, ~at, ~step, ~accept, ~mass, ~width, ~exact, n, s, proof)),
-    n, at(p, prefix), word, Laws.Rooted{p, prefix, fits, {==}})
+  rooted_at(~D, ~at, ~push, ~step, ~accept, ~mass, ~width, ~append, ~exact,
+    n, p, prefix, word, mass(at(p, prefix)), fits, {==})
 
 def Ranks(base: Maybe<&2, Nat>, earlier: Filter.Earlier, kept: Maybe<&2, Nat>) -> Data:
   match base earlier kept:

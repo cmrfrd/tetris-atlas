@@ -1615,7 +1615,7 @@ bucket masses, use the common rank and select subtraction, and fall
 back to the structural path when a prefix has zero exclusions.
 The plan keeps the structural cursor and a format tag. Bend checks disjointness through the equivalent whole-board grammar.
 The whole-board witness connects accepted words to the full-height
-geometry. The end-to-end dense codec proof remains open. Use the family format
+geometry. The public rank and select laws verify dense IDs. Use the family format
 for experiments and record the entry point used whenever IDs are saved.
 
 `make codec-cap-gap` checks both formats. `make codec-cap-family-bench`
@@ -1694,10 +1694,16 @@ the production prefix weights to prove that both counted plans return
 the retained reference word at each admitted index. The actual decoder
 returns `None` for malformed and out-of-range indices. The public
 entry calls the radix-aware implementation at the configured radix.
-The public encoder's wide rank correction remains to compose.
-Run `make verify-cap-compile` and `make verify-cap-decode` for the proofs,
-`make codec-cap-gap` for the native controls, and `make codec-cap-mixed-bench`
-to compare structural and mixed queries on identical boards.
+The [public encode and inverse laws](Proofs/CodecCapEncodeLaws.bend)
+check the encoder against the retained reference on every board. The
+exclusion walk bounds the skipped count by the compiled root exclusion
+count. The rank partition bounds it by the structural rank, so native
+subtraction gives the exact retained rank and preserves canonical digits.
+The encoder rejects an excluded word before computing its structural
+rank. Both public round trips check, including equality of the returned
+digit sequence. Run `make verify-cap-compile`, `make verify-cap-decode`
+and `make verify-cap-encode` for the proofs, `make codec-cap-gap` for the
+native controls, and `make codec-cap-mixed-bench` for matched queries.
 The same physical geometry permits one hole in a shorter ordinary
 column, a solid cap, and one cap whose only hole is at `y`. The
 native prefix probe also projects that family. For each height `h`

@@ -14,7 +14,7 @@ BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
 ENTRIES += Proofs/CodecRowSweepRowGate.bend Proofs/CodecFreeNormal.bend Proofs/CodecFreeDigitNormal.bend Proofs/CodecFreeDigitValue.bend Proofs/CodecScalarLift.bend
-ENTRIES += Proofs/CodecCatalogShort.bend Proofs/CodecSlotDepth.bend Proofs/CodecPrefixFrame.bend Proofs/CodecPublicId.bend
+ENTRIES += Proofs/CodecCatalogShort.bend Proofs/CodecSlotDepth.bend Proofs/CodecPrefixFrame.bend Proofs/CodecPublicId.bend Proofs/CodecExclusionRank.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -97,7 +97,7 @@ verify-catalog-digit-budget:
 verify-public-untracked:
 	./scripts/check.sh Proofs/CodecPublicUntracked.bend --check-only --long
 
-.PHONY: verify-tracked-native-digits verify-tracked-native-value verify-tracked-native-weight verify-public-weights verify-cap-compile verify-cap-decode
+.PHONY: verify-tracked-native-digits verify-tracked-native-value verify-tracked-native-weight verify-public-weights verify-cap-compile verify-cap-decode verify-cap-encode
 verify-tracked-native-digits:
 	./scripts/check.sh Proofs/CodecTrackedNativeDigits.bend --check-only --extended
 
@@ -115,6 +115,9 @@ verify-cap-compile:
 
 verify-cap-decode:
 	./scripts/check.sh Proofs/CodecCapDecode.bend --check-only --long
+
+verify-cap-encode:
+	./scripts/check.sh Proofs/CodecCapEncode.bend --check-only --long
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

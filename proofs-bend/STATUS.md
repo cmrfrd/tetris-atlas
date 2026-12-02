@@ -6020,6 +6020,32 @@ cover the capped-history premise.
      Timing and resource receipts are in
      `../artifacts/codec/cap-decode/final-summary.log`.
 
+328. Check public encoding and both native inverses.
+     The counted and mixed encoders reject exactly the words omitted
+     by their retained references. A successful result is the exact
+     retained rank in canonical digits within the eleven-digit bound.
+     The native offset agrees with the counted exclusion tree, is
+     bounded by its total, and is covered by the structural rank.
+     Both encode/decode compositions now recover the original board
+     or the original canonical digit sequence. The public wrappers
+     specialize these laws to the configured radix.
+
+     `make verify-cap-encode` passed in 47.71 user CPU seconds,
+     55.43 wall seconds, and 7.19 GiB maximum RSS. The pinned
+     checker rejected omitting the rank correction. All 292 routine
+     entries, the proof index, both standard negative controls and
+     the three native codec controls passed. Two unchanged roof
+     entries reached their CPU limits in the batch and passed on
+     reruns at the original limits. Independent kernel checking
+     requires the unavailable Lean 4.34.0.
+
+     The three one-thread CPU-only A/B/B/A workloads each round-tripped
+     36 boards per process. Median retired instructions changed by
+     -0.037% to +0.065%. The median peak footprint rose by 16 KiB.
+     Timing varied with other active local work. See the matched
+     build, encoding, decoding and footprint receipts in
+     `../artifacts/codec/cap-encode/benchmark-summary.log`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

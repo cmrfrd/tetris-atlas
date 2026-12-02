@@ -114,9 +114,12 @@ def capacity(-key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   WidePlan{initial, size} = codec
   size
 
-def encode(key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
+def encode_at(+base: Nat, key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
   WidePlan{initial, size} = codec
-  rank(Catalog.width(key), initial, word)
+  rank_using(~mass_at, base, Catalog.width(key), initial, word)
+
+def encode(key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
+  encode_at(Digits.radix(), key, codec, word)
 
 def decode_if_at(+base: Nat, +n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
   match allowed:

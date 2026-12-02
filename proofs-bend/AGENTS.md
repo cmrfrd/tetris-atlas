@@ -122,6 +122,8 @@ compiled structural root, both counted two-cap capacities and their ID
 bounds check. This composition also uses the long budget.
 Run `make verify-cap-decode` under the same budget for the public decoder
 of both counted formats, including malformed and out-of-range IDs.
+Run `make verify-cap-encode` for exact public encoding and both native
+round trips of the counted formats under the long budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.
