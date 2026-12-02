@@ -6655,6 +6655,13 @@ cover the capped-history premise.
      unchanged full-bin entry's CPU limit after 188 passes. The remaining
      entries for that run have separate receipts.
 
+364. Erase redundant prefix tests from the whole counted subtree.
+     Two reference rules that agree on words observing the prefix give
+     identical counted trees below it. The existing capacity equality
+     follows by reading the count of that tree. The routine scope check
+     and `make verify-roof-subtree` passed. The composed regression
+     used 249.78 user CPU seconds.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

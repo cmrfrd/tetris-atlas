@@ -1,5 +1,4 @@
 import Base
-import ./CodecQuery.bend as Arith
 import ./Equality.bend as Eq
 import ./CodecRoofPrefixLaws.bend as PhysicalPrefix
 import ../Tetris/BoardCodec.bend as Codec
@@ -124,33 +123,50 @@ def ancestor_observed(+origin: Words.Route,+current: Words.Route,+before: +List<
   Equal.trans(Bool,Prefix.observe(n,bits,wanted),Prefix.observe(n,bits,Project.forward(origin,[])),True{},
     Equal.cong(+List<Bool>,Bool,p => Prefix.observe(n,bits,p),wanted,Project.forward(origin,[]),same),observes_origin(origin,current,before,follows))
 
-def same_subtree(~D: Data,~E: Data,~map: D -> E,~width: Nat,~prefix: Laws.PrefixOf(~D),~a: Words.BoardTest(~D),~b: Words.BoardTest(~E),~agrees: Laws.AgreesOn(~D,~E,~map,~width,~prefix,~a,~b),
+def same_subtree(~D: Data,~E: Data,~map: D -> E,~width: Nat,~prefix: Laws.PrefixOf(~D),
+  ~a: D -> +List<Bool> -> Bool,~b: E -> +List<Bool> -> Bool,
+  ~agrees: Laws.AgreesOn(~D,~E,~map,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~E,~b)),
   left: Nat,+current: Words.Route,+origin: Words.Route,+before: +List<Bool>,+context: D,
   +at: {Words.full_size(current,left) == width : Nat},+follows: {Project.forward(current,[]) == Project.forward(origin,before) : +List<Bool>},
   +same: {prefix(context) == Project.forward(origin,[]) : +List<Bool>}) ->
-  {Count.restricted(~D,~a,left,current,context) == Count.restricted(~E,~b,left,current,map(context)) : Nat}:
+  {Codec.build(~D,~a,left,context,Words.seen(current)) ==
+    Codec.build(~E,~b,left,map(context),Words.seen(current)) : Codec.Table<left>}:
   match left:
     case 0n:
       +full = Words.full_size(current,0n)
       +bits = Words.fill(current,0n,WNil{})
-      Equal.cong(Bool,Nat,Codec.size,a(full,context,bits),b(full,map(context),bits),
-        agrees(full,context,bits,at,ancestor_observed(origin,current,before,prefix(context),follows,same)))
+      +raw = Codec.collect(full,[],bits)
+      +visited = Words.seen(current)
+      +reads = Count.collect_fill(current,0n,WNil{})
+      +checks = agrees(full,context,bits,at,ancestor_observed(origin,current,before,prefix(context),follows,same))
+      +from = Codec.leaf(a(context,visited))
+      +source = Codec.leaf(a(context,raw))
+      +other = Codec.leaf(b(map(context),raw))
+      +target = Codec.leaf(b(map(context),visited))
+      Equal.trans(Codec.Table<0n>,from,source,target,
+        Equal.cong(+List<Bool>,Codec.Table<0n>,word => Codec.leaf(a(context,word)),visited,raw,
+          Equal.sym(+List<Bool>,raw,visited,reads)),
+        Equal.trans(Codec.Table<0n>,source,other,target,Equal.cong(Bool,Codec.Table<0n>,flag => Codec.leaf(flag),a(context,raw),b(map(context),raw),checks),
+          Equal.cong(+List<Bool>,Codec.Table<0n>,word => Codec.leaf(b(map(context),word)),raw,visited,reads)))
     case 1n++k:
       +zero : Words.Route = Words.Branch{False{},current}
       +one : Words.Route = Words.Branch{True{},current}
       +none = List.append(&2,Bool,before,[False{}])
       +one_more = List.append(&2,Bool,before,[True{}])
-      Arith.sum_exact(Count.restricted(~D,~a,k,zero,context),Count.restricted(~D,~a,k,one,context),
-        Count.restricted(~E,~b,k,zero,map(context)),Count.restricted(~E,~b,k,one,map(context)),
-        same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,zero,origin,none,context,at,extend(origin,current,before,False{},follows),same),
-        same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,one,origin,one_more,context,at,extend(origin,current,before,True{},follows),same))
+      +l = Codec.build(~D,~a,k,context,Words.seen(zero))
+      +r = Codec.build(~D,~a,k,context,Words.seen(one))
+      +new_l = Codec.build(~E,~b,k,map(context),Words.seen(zero))
+      +new_r = Codec.build(~E,~b,k,map(context),Words.seen(one))
+      Equal.trans(Codec.Table<1n+k>,Codec.fork(k,l,r),Codec.fork(k,new_l,r),Codec.fork(k,new_l,new_r),
+        Equal.cong(Codec.Table<k>,Codec.Table<1n+k>,branch => Codec.fork(k,branch,r),l,new_l,
+          same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,zero,origin,none,context,at,extend(origin,current,before,False{},follows),same)),
+        Equal.cong(Codec.Table<k>,Codec.Table<1n+k>,branch => Codec.fork(k,new_l,branch),r,new_r,
+          same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,k,one,origin,one_more,context,at,extend(origin,current,before,True{},follows),same)))
+
+def Laws.codec_roof_prefix_rules_tree_same(D,E,map,width,prefix,a,b,agrees,left,route,context,at,same):
+  same_subtree(~D,~E,~map,~width,~prefix,~a,~b,~agrees,left,route,route,[],context,at,{==},same)
 
 def Laws.codec_roof_prefix_rules_count_same(D,E,map,width,prefix,a,b,agrees,left,route,context,at,same):
-  +first = Codec.count(left,Codec.build(~D,~a,left,context,Words.seen(route)))
-  +last = Codec.count(left,Codec.build(~E,~b,left,map(context),Words.seen(route)))
-  +typed_a = Count.restricted(~D,~Words.read_word(~D,~a),left,route,context)
-  +typed_b = Count.restricted(~E,~Words.read_word(~E,~b),left,route,map(context))
-  Equal.trans(Nat,first,typed_a,last,Equal.sym(Nat,typed_a,first,Count.reference(~D,~a,left,route,context)),
-    Equal.trans(Nat,typed_a,typed_b,last,
-      same_subtree(~D,~E,~map,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~E,~b),~agrees,left,route,route,[],context,at,{==},same),
-      Count.reference(~E,~b,left,route,map(context))))
+  Equal.cong(Codec.Table<left>,Nat,Codec.count(left),Codec.build(~D,~a,left,context,Words.seen(route)),
+    Codec.build(~E,~b,left,map(context),Words.seen(route)),
+    Laws.codec_roof_prefix_rules_tree_same(~D,~E,~map,~width,~prefix,~a,~b,~agrees,left,route,context,at,same))

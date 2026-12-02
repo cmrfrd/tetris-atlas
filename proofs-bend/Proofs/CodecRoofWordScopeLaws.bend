@@ -51,3 +51,22 @@ law codec_roof_prefix_rules_count_same:
   for same: {prefix(context) == Interval.forward(route,[]) : +List<Bool>}
   {Codec.count(left,Codec.build(~D,~a,left,context,Words.seen(route))) ==
     Codec.count(left,Codec.build(~E,~b,left,map(context),Words.seen(route))) : Nat}
+
+# Guarantees: rules that agree on all words observing a selected prefix give identical counted decision trees for its remaining bits.
+# Why it matters: the whole subtree can be shared by rank and select after eliminating its redundant prefix test.
+law codec_roof_prefix_rules_tree_same:
+  for ~D: Data
+  for ~E: Data
+  for ~map: D -> E
+  for ~width: Nat
+  for ~prefix: PrefixOf(~D)
+  for ~a: D -> +List<Bool> -> Bool
+  for ~b: E -> +List<Bool> -> Bool
+  for ~agrees: AgreesOn(~D,~E,~map,~width,~prefix,~Words.read_word(~D,~a),~Words.read_word(~E,~b))
+  for +left: Nat
+  for +route: Words.Route
+  for +context: D
+  for at: {Words.full_size(route,left) == width : Nat}
+  for same: {prefix(context) == Interval.forward(route,[]) : +List<Bool>}
+  {Codec.build(~D,~a,left,context,Words.seen(route)) ==
+    Codec.build(~E,~b,left,map(context),Words.seen(route)) : Codec.Table<left>}

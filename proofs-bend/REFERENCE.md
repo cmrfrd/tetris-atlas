@@ -1665,6 +1665,10 @@ selected column's offset with the length of a column-aligned route. The
 [prefix transport law](Proofs/CodecRoofPrefixMassTransportLaws.bend) then
 preserves an exact count when matching full words are replaced by their
 unread suffixes.
+The [prefix-scope laws](Proofs/CodecRoofWordScopeLaws.bend) prove that
+rules agreeing on all words in the prefix give the same whole counted
+subtree. In particular a temporary fixed-prefix filter can be erased
+from every leaf without changing the skipped weights used by rank.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
