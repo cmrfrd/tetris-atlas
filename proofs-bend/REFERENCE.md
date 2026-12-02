@@ -1581,6 +1581,16 @@ ID and fuel. Together these equalities transfer the ordinary sparse
 round-trip laws under their identical interval and leaf premises.
 `make codec-roof-select` checks all three decoders against the same boards.
 
+The [prefix-block rank laws](Proofs/CodecRoofColumnRankLaws.bend) prove
+that reading a whole prefix block can return its skipped mass and
+descendant table, after which suffix ranking gives the original ID.
+The matching comparison law says to compare the lower blocks only
+when the upper blocks agree. A rank by whole columns can therefore
+charge the strict upper-byte interval and the equal-upper lower interval
+as disjoint cases. The native upper-range experiment filters the byte
+schedule for one column before running the charged correction. Its
+physical count correspondence remains open.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with

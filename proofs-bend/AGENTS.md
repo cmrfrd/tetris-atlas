@@ -161,6 +161,9 @@ It replays the same sparse IDs through the dense, sparse and cached
 decoders and checks the capacity endpoint, malformed IDs, bad prefix length
 and deferral. Check `Proofs/CodecRoofSpectrumSelect.bend` when changing
 selection with the shared adaptive cache.
+For ranking in whole column blocks, run the ordinary
+`Proofs/CodecRoofColumnRank.bend` check. The upper-range experiment is
+separate from the checked sparse query paths.
 For prepared upper-band spectra, run `make codec-roof-spectrum`. It
 compares three compatible prefixes with their independent corrected
 counts and checks mismatched masks and fuel deferral.

@@ -6352,6 +6352,26 @@ cover the capped-history premise.
      peak RSS matched, so the candidate stayed outside production.
      See `../artifacts/codec/roof-spectrum/merge-branch/`.
 
+338. Check the decomposition needed to rank by column.
+     Bend checks that a prefix block's skipped mass plus its suffix
+     rank reproduces the original rank. It also checks that lower bits
+     only affect lexicographic order when the upper blocks agree.
+     The ordinary check, proof index and standard negative controls
+     passed. A scratch mutation letting the lower bits override a
+     smaller upper block failed the comparison proof.
+
+     A CPU-only A/B/B/A prototype with four fixed columns at 85 holes
+     counted the next upper bytes below 223. Both methods returned
+     `20326971310488150232163687362262328`. A single filtered schedule
+     took 2.25–2.27 user CPU seconds, versus 10.83–11.21 for the seven
+     separate prefix corrections. Retired instructions fell from about
+     113.3 billion to 30.4–30.5 billion, and peak RSS rose from about
+     48.4 to 54.1 MiB. The full-board trial with the grouped upper
+     intervals started separately. The native range schedule and its
+     composition with the physical prefix counter still need proofs.
+     Receipts and scratch source are under
+     `../artifacts/codec/roof-physical-343/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
