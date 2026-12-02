@@ -5667,6 +5667,18 @@ cover the capped-history premise.
      residue failed at the output proof. Direct fixed-radix
      specialization still hits the checker stack limit.
 
+309. Normalize the actual unrestricted wide row scan.
+     The production add, scale, zero and one discharge the per-lane
+     premises at catalog width. The proof carries the radix and weight
+     ceiling as data with exact equality witnesses. Matching the
+     conclusion through that same type lets the pinned checker finish
+     without expanding the fixed constants. The standalone check used
+     9.22 user CPU seconds and 7.34 wall seconds. Three focused ordinary
+     entries and both standard negative controls passed. The
+     production proof closure also rejected the wrong-residue mutant.
+     Public dispatcher transport, numerical catalog equality and
+     the fixed public limb budget remain to check.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

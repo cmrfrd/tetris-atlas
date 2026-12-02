@@ -2421,6 +2421,13 @@ carries a per-value predicate through each actual residue lane, the
 leading-empty contribution and final selection. It takes a separate
 admissibility predicate for row weights, so the digit proof can use the
 existing catalog coefficient bound.
+The [wide normalization law](Proofs/CodecFreeDigitNormalLaws.bend)
+discharges those premises using the production digit add, scale, zero
+and one at catalog width. The proof passes the radix and coefficient
+ceiling through as data with equality witnesses to their configured
+values. This keeps the arithmetic symbolic during checking. It
+proves normalized digits at the selected output with an existential
+limb bound. The public maximum limb count is a separate obligation.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

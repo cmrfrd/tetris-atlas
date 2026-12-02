@@ -195,9 +195,11 @@ length now equals the original catalog subtree count, and the
 actual untracked scalar counter returns that count. The generic
 counter has the same result under exact addition, free scaling and
 lifting. The scan now preserves any per-value invariant with closed
-addition, admissible coefficient scaling, and valid seeds. Instantiate
-those premises at the production radix, specialize the count comparison
-to production digits, and prove the public output bounds.
+addition, admissible coefficient scaling, and valid seeds. The
+production digit operations discharge these premises and normalize the
+unrestricted scan at catalog width. Transport that result through the
+public dispatch, specialize the count comparison to production digits,
+and prove the public limb bound.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
