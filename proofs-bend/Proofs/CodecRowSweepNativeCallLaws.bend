@@ -1,0 +1,46 @@
+import Base
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecFactored.bend as Factored
+import ../Tetris/CodecFactors.bend as Factors
+import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRowSweep.bend as Sweep
+import ./CodecRowSweepLiveResidueLaws.bend as Residue
+
+# 375. Actual nonempty row-sweep call at a typed prefix
+
+def remaining(+rows: Nat,bottom: Nat,suffix: Nat) -> Nat:
+  Nat.add(1n+bottom,Nat.mul(suffix,rows))
+
+def factors(+rows: Nat,+bottom: Nat,+suffix: Nat,key: Catalog.Key,common: U32,occupied: U32,current: U32,left: U32,residue: U32) -> Factored.Prefix:
+  Factored.prefix_factors(rows,1n+Residue.quota(key),suffix,1n+bottom,common,occupied,current,left,residue,Factors.OnDemand{})
+
+def tracks(+rows: Nat,+bottom: Nat,+current: U32,+left: U32,prefix: Factored.Prefix) -> Bool:
+  Factored.TailFactors{_,+suffix,cap,_,_,_,_,_,_} = prefix
+  Bool.and(Sweep.tracks_holes(rows,suffix,cap),Sweep.tracks_pending_holes(rows,suffix,1n+bottom,U32.is_ne(current,0),U32.to_nat(left)))
+
+# Guarantees: the production call splits the typed remaining word at the stated column boundary and builds exactly its restored factors.
+# Why it matters: both dispatch branches use the same row, mask, budget and modulus arguments as the reference proof.
+law codec_row_sweep_typed_count_call:
+  for ~D: Data
+  for ~add: D -> D -> D
+  for ~scale: Nat -> D -> D
+  for ~free_scale: Nat -> D -> D
+  for ~is_zero: D -> Bool
+  for ~lift: Nat -> D
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +columns: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +common: U32
+  for +occupied: U32
+  for +current: U32
+  for +left: U32
+  for +residue: U32
+  -rows = Nat.add(seen,1n+bottom)
+  -key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap}
+  {Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),remaining(rows,bottom,suffix),
+      Residual.Live{common,occupied,current,left,residue}) ==
+    Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),
+      factors(rows,bottom,suffix,key,common,occupied,current,left,residue)) : D}

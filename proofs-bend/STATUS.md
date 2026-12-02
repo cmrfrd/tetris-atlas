@@ -5467,6 +5467,25 @@ cover the capped-history premise.
      live count proof. The frozen suite at `da303c8a` passed
      all 282 entries and both negative controls after one retry.
 
+294. Connect the actual tracked sweep to the catalog subtree count.
+     The production splitter reconstructs the typed open column and
+     untouched suffix. The native modulus decodes to the reference
+     modulus. Both dispatch paths receive the same restored factors.
+     For tracked dispatch, the exact native tally gives the size of
+     the encoded replay population and so the original catalog count.
+     A scalar instance discharges the arithmetic equations. The
+     production arguments meet the existing logical table bound's
+     dimensions and cap premises. The native allocation contract and
+     the untracked and fixed-radix wide compositions remain open.
+     The extended tracked check passed in 17.27 user CPU seconds
+     and 15.50 wall seconds. The standalone call and tracked arithmetic
+     tests passed at the ordinary limits with both negative controls.
+     An isolated off-by-one in the unread
+     length failed the typed count-call law. The frozen ordinary suite
+     at `699f3c7b` passed all 281 entries and both negative controls.
+     The composed roof structural capacity regression also passed in
+     162.60 user CPU seconds. Production code stayed at that revision.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

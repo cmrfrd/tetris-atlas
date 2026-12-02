@@ -2327,6 +2327,17 @@ catalog subtree's count. Run `make verify-row-sweep-reference-count`
 for the composed proof at the extended checker budget. The exponential
 enumeration serves as a proof reference for the rolling table.
 
+The [actual count-call law](Proofs/CodecRowSweepNativeCallLaws.bend)
+identifies the quotient, remainder and restored factors supplied by the
+production count at a typed nonempty live prefix. It covers the arguments
+to both dispatch paths. The [tracked count composition](Proofs/CodecRowSweepNativeTrackedLaws.bend)
+connects the actual tracked dispatch to the encoded physical population
+and hence to the original catalog subtree. The scalar specialization
+supplies the arithmetic equations and retains the allocation contract.
+The companion dimensions law gives the row, suffix, modulus and dispatch
+bounds needed for the logical table bound. Run
+`make verify-row-sweep-native-tracked` to check the composition.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

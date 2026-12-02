@@ -161,12 +161,15 @@ since each successful placement satisfies its fixed mask. Stripping
 preserves the whole population's length, and the context-sized reference
 count folds its exact occurrences into the original catalog subtree.
 This holds for a live cursor at the typed nonempty prefix.
-Connect that subtree count and the typed decomposition to the actual
-native live-count call, including the tracked and untracked dispatch.
-Discharge production allocation and arithmetic premises.
-Scalar and symbolic factored wide arithmetic are checked
-for the whole tracked path. Direct fixed-radix specialization still
-needs a checker-safe proof. Natural packing and decoding are
+The actual native call uses that decomposition and the same restored
+factors for both dispatch paths. When it selects the tracked path, its
+numeric result equals the original catalog subtree under allocation and
+arithmetic contracts. The scalar specialization supplies the arithmetic.
+The actual dispatch supplies the logical table bound's dimension and cap
+premises. Connect that bound to native depth and capacity, specialize the
+wide arithmetic to the production radix, and connect the untracked sweep
+to the same catalog subtree. Symbolic factored wide arithmetic is checked
+for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.
 Relate the remaining limb arithmetic model to native word operations.

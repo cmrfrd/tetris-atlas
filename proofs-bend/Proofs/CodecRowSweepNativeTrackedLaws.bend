@@ -1,0 +1,110 @@
+import Base
+import ../Tetris/BoardCodec.bend as Codec
+import ../Tetris/CodecCatalog.bend as Catalog
+import ../Tetris/CodecFactored.bend as Factored
+import ../Tetris/CodecResidual.bend as Residual
+import ../Tetris/CodecRowSweep.bend as Sweep
+import ./Bits.bend as Bits
+import ./CodecHoleBoundLaws.bend as Bound
+import ./CodecResidualResidueLaws.bend as Native
+import ./CodecRoofWordRouteLaws.bend as Route
+import ./CodecRowSweepGroupsLaws.bend as Groups
+import ./CodecRowSweepLiveColumnsLaws.bend as Live
+import ./CodecRowSweepLiveResidueLaws.bend as Residue
+import ./CodecRowSweepMatrixLaws.bend as Matrix
+import ./CodecRowSweepNativeCallLaws.bend as Call
+import ./CodecRowSweepScanLaws.bend as Scan
+import ./CodecRowSweepTransferLaws.bend as Credit
+import ./CodecWordPopulationLaws.bend as Ref
+
+# 376. Reference count of the production tracked branch
+
+def Allocation(+quota: Nat,prefix: Factored.Prefix) -> Data:
+  Factored.TailFactors{_,+suffix,+cap,_,_,_,_,_,_} = prefix
+  +depth = Scan.depth(suffix,cap,quota)
+  Sigma<&2,&2,{Nat.is_le(depth,31n) == True{} : Bool},_ =>
+    {Nat.is_le(Scan.sized(suffix,cap,quota),Bits.word_range(depth)) == True{} : Bool}>
+
+def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,
+  ~mass: D -> Nat,+rows: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+state: Residual.State) -> Type:
+  match state:
+    case Residual.Rejected{}: Unit
+    case Residual.Live{common,occupied,current,left,residue}:
+      +factors = Call.factors(rows,bottom,suffix,key,common,occupied,current,left,residue)
+      +remaining = Call.remaining(rows,bottom,suffix)
+      +saved = Ref.seen(Route.grow(prefix,Ref.Root{}))
+      @_:{Call.tracks(rows,bottom,current,left,factors) == True{} : Bool} -> @_: Allocation(Residue.quota(key),factors) ->
+        {mass(Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),remaining,state)) ==
+          Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)) : Nat}
+
+# Guarantees: at a valid typed live prefix, the actual count call gives the catalog subtree size if dispatch tracks holes and its allocation and arithmetic contracts hold.
+# Why it matters: the branch's reference equivalence now covers the executable splitter, factor arguments, transfer and terminal tally.
+law codec_row_sweep_native_tracked_reference:
+  for ~D: Data
+  for ~add: D -> D -> D
+  for ~scale: Nat -> D -> D
+  for ~free_scale: Nat -> D -> D
+  for ~is_zero: D -> Bool
+  for ~lift: Nat -> D
+  for ~mass: D -> Nat
+  for ~sum: Credit.Additive(~D,~add,~mass)
+  for ~scaled: Groups.Scaled(~D,~scale,~mass)
+  for ~sound: Matrix.SoundZero(~D,~is_zero,~mass)
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  for zero: {mass(lift(0n)) == 0n : Nat}
+  for one: {mass(lift(1n)) == 1n : Nat}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+# Guarantees: the tracked scalar production call has the exact catalog subtree size under its allocation contract.
+# Why it matters: the scalar branch needs only the size of its real allocation to discharge the remaining premises.
+law codec_row_sweep_native_tracked_scalar:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
+    rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+def TableBounds(+rows: Nat,+suffix: Nat,+quota: Nat,+budget: Nat) -> Data:
+  Sigma<&2,&2,{Nat.is_le(rows,28n) == True{} : Bool},_ =>
+    Sigma<&2,&2,{Nat.is_le(suffix,13n) == True{} : Bool},_ =>
+      Sigma<&2,&2,{Nat.is_le(1n+quota,4n) == True{} : Bool},_ =>
+        {Sweep.tracks_holes(rows,suffix,budget) == True{} : Bool}>>>
+
+# Guarantees: the actual tracked dispatch supplies the row, suffix, modulus and cap premises of the logical table bound.
+# Why it matters: the production arguments now meet the existing logical sixteen-bit bound's hypotheses.
+law codec_row_sweep_native_tracked_dimensions:
+  for +rows: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(rows)>
+  for +common: U32
+  for +occupied: U32
+  for +current: U32
+  for +left: U32
+  for +residue: U32
+  for +valid: {Catalog.valid(Live.key(rows,suffix,done,playable,cap)) == True{} : Bool}
+  for enabled: {Call.tracks(rows,bottom,current,left,Call.factors(rows,bottom,suffix,
+    Live.key(rows,suffix,done,playable,cap),common,occupied,current,left,residue)) == True{} : Bool}
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -factors = Call.factors(rows,bottom,suffix,key,common,occupied,current,left,residue)
+  TableBounds(rows,suffix,Residue.quota(key),Bound.restored_cap(factors))
