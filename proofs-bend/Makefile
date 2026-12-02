@@ -97,7 +97,7 @@ verify-catalog-digit-budget:
 verify-public-untracked:
 	./scripts/check.sh Proofs/CodecPublicUntracked.bend --check-only --long
 
-.PHONY: verify-tracked-native-digits verify-tracked-native-value verify-tracked-native-weight verify-public-weights verify-cap-compile
+.PHONY: verify-tracked-native-digits verify-tracked-native-value verify-tracked-native-weight verify-public-weights verify-cap-compile verify-cap-decode
 verify-tracked-native-digits:
 	./scripts/check.sh Proofs/CodecTrackedNativeDigits.bend --check-only --extended
 
@@ -112,6 +112,9 @@ verify-public-weights:
 
 verify-cap-compile:
 	./scripts/check.sh Proofs/CodecCapCompile.bend --check-only --long
+
+verify-cap-decode:
+	./scripts/check.sh Proofs/CodecCapDecode.bend --check-only --long
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

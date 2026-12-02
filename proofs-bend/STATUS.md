@@ -5993,6 +5993,33 @@ cover the capped-history premise.
      family. Both filtered capacities still require 54 bits.
      See `../artifacts/codec/cap-plan-326.zCYigD/final-summary.log`.
 
+327. Check the public counted and mixed decoders.
+     The compiled plan retains the exact root exclusion count for
+     both query paths. The checked decoder uses that count, the
+     production structural prefix weights, and the capacity guard.
+     At every applicable 10×20 key, it returns the retained reference
+     word for each canonical in-range ID and rejects every other ID.
+     The public entry specializes the proved decoder to the configured
+     radix. Public filtered rank and both native round trips still
+     need composition.
+
+     `make verify-cap-decode` passed in 46.98 user CPU seconds,
+     43.35 wall seconds, and 7.98 GiB maximum RSS. The pinned checker
+     rejected bypassing the decoder guard. All 291 routine entries,
+     the proof index, and both standard negative controls passed.
+     The roof full-bin check passed a repeat at the same CPU limit.
+     The original, mixed, and audited native controls passed at the
+     same capacities. The independent kernel verdict requires the
+     unavailable Lean 4.34.0.
+
+     Single-thread, CPU-only A/B/B/A batches round-tripped 36 boards
+     per process in the spaced structural, near-exclusion counted
+     and near-split mixed workloads. Median retired instructions
+     rose by 0.073–0.079% and median peak footprint matched at
+     1,540,480 bytes. Median plan build stayed within 3–4 ms.
+     Timing and resource receipts are in
+     `../artifacts/codec/cap-decode/final-summary.log`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

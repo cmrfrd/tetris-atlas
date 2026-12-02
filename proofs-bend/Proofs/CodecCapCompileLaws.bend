@@ -13,9 +13,9 @@ import ./CodecWideSelectLaws.bend as Wide
 
 # 415. Certified capacities of the compiled two-cap formats
 
-def plan_at(+base: Nat,+key: Catalog.Key,format: Filter.Format,excluded: Nat) -> Filter.Codec<key>:
+def plan_at(+base: Nat,+key: Catalog.Key,format: Filter.Format,+excluded: Nat) -> Filter.Codec<key>:
   +size = Structural.size_at(base,key)
-  Filter.Filtered{Production.WidePlan{Structural.initial(key),size},Filter.subtract_count_at(base,size,excluded),format}
+  Filter.Filtered{Production.WidePlan{Structural.initial(key),size},Filter.subtract_count_at(base,size,excluded),format,excluded}
 
 def Compiled(+base: Nat,+key: Catalog.Key,+format: Filter.Format,+excluded: Nat,+retained: Nat) -> Type:
   {Filter.compile_format_at(base,key,format,_ => excluded) == Some{plan_at(base,key,format,excluded)} : Maybe<&2,Filter.Codec<key>>}

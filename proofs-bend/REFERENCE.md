@@ -1686,12 +1686,18 @@ The [compiled capacity laws](Proofs/CodecCapCompileLaws.bend) connect
 the native empty-prefix plan to both exact exclusion partitions. For
 each 10×20 carrier with at least two allowed holes, the counted and
 mixed compilers store the exact retained capacity in canonical digits.
-The same check proves that the shared native ID guard accepts precisely
-canonical IDs strictly below that capacity. Connecting the guarded public
-walks and native rank correction remains open. Run `make verify-cap-compile`
-for the proof, `make codec-cap-gap` for the native controls, and
-`make codec-cap-mixed-bench` for structural and mixed queries on identical
-boards.
+Each filtered plan also keeps the exact root exclusion count so both
+queries reuse it. The shared native guard accepts precisely canonical IDs
+strictly below the compiled capacity. The
+[public decode laws](Proofs/CodecCapDecodeLaws.bend) use that guard and
+the production prefix weights to prove that both counted plans return
+the retained reference word at each admitted index. The actual decoder
+returns `None` for malformed and out-of-range indices. The public
+entry calls the radix-aware implementation at the configured radix.
+The public encoder's wide rank correction remains to compose.
+Run `make verify-cap-compile` and `make verify-cap-decode` for the proofs,
+`make codec-cap-gap` for the native controls, and `make codec-cap-mixed-bench`
+to compare structural and mixed queries on identical boards.
 The same physical geometry permits one hole in a shorter ordinary
 column, a solid cap, and one cap whose only hole is at `y`. The
 native prefix probe also projects that family. For each height `h`

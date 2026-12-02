@@ -69,7 +69,7 @@ def Laws.codec_cap_mixed_native_select_exact(weight, quota, fuel, n, p, extra, p
   +run = Laws.native(~weight, base, n, cursor, pattern, id)
   Equal.trans(Maybe<&2, Word(n)>, run, Codec.select(n, expect, amount), Codec.select(n, Diff.kept_table(n, state), amount),
     Select.codec_native_exclusion_select_exact(~Filter.MixedCursor, ~(s => b => Filter.mixed_step(s, b)), ~Mixed.accepts,
-      ~Filter.mixed_mass, ~weight, quota, fuel, n, cursor, Diff.base_table(n, state), pattern, id, base_ready,
-      ready_at(n, state, DiffProofs.Valid{extra, p, prefix, width, {==}}), id_ok, small),
+      ~Filter.mixed_mass, ~weight, quota, fuel, n, cursor, Diff.base_table(n, state), pattern, Filter.mixed_mass(pattern), id, base_ready,
+      ready_at(n, state, DiffProofs.Valid{extra, p, prefix, width, {==}}), id_ok, {==}, small),
     Equal.cong(Codec.Table<n>, Maybe<&2, Word(n)>, table => Codec.select(n, table, amount),
       expect, Diff.kept_table(n, state), kept_agrees(n, state)))

@@ -42,17 +42,19 @@ law codec_native_exclusion_select_exact:
   for ~step: D -> Bool -> D
   for ~drop: D -> Bool
   for ~mass: D -> Nat
-  for ~weight: Nat -> Sweep.Cursor -> Digits.Number
+  for ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number
   for +quota: Nat
   for +fuel: Nat
   for +n: Nat
   for +cursor: Sweep.Cursor
   for +table: Codec.Table<n>
   for +pattern: D
+  for +removed: Nat
   for +id: Digits.Number
-  for base_ready: Wide.Ready(~weight, 1n+quota, 2n+fuel, n, cursor, table)
+  for base_ready: Wide.Ready_using(~weight, 1n+quota, 2n+fuel, n, cursor, table)
   for +drop_ready: Ready(~D, ~step, ~drop, ~mass, n, table, pattern)
   for id_ok: Sub.Valid(1n+quota, 2n+fuel, id)
-  for small: FitsScalar(1n+quota, mass(pattern))
-  {Filter.select_with_at(~D, ~step, ~mass, ~weight, 1n+quota, n, cursor, pattern, mass(pattern), id) ==
+  for exact: {mass(pattern) == removed : Nat}
+  for small: FitsScalar(1n+quota, removed)
+  {Filter.select_with_using(~D, ~step, ~mass, ~weight, 1n+quota, n, cursor, pattern, removed, id) ==
     Codec.select(n, kept(~D, ~step, ~drop, n, table, pattern), Values.value(1n+quota, id)) : Maybe<&2, Word(n)>}

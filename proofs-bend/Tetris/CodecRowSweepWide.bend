@@ -118,11 +118,14 @@ def encode(key: Catalog.Key, codec: Codec<key>, word: Catalog.Board(key)) -> May
   WidePlan{initial, size} = codec
   rank(Catalog.width(key), initial, word)
 
-def decode_if(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
+def decode_if_at(+base: Nat, +n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
   match allowed:
     case False{}: None{}
-    case True{}: select(n, cursor, id)
+    case True{}: select_using(~mass_at, base, n, cursor, id)
 
-def decode(key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
+def decode_at(+base: Nat, key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
   WidePlan{initial, size} = codec
-  decode_if(Catalog.width(key), initial, id, Digits.contains_at(Digits.radix(), id, size))
+  decode_if_at(base, Catalog.width(key), initial, id, Digits.contains_at(base, id, size))
+
+def decode(key: Catalog.Key, codec: Codec<key>, id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
+  decode_at(Digits.radix(), key, codec, id)

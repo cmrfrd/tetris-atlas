@@ -130,13 +130,13 @@ def partition_at(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> 
     {Codec.count(n, table) == Nat.add(_, Codec.count(n, Laws.kept(~D, ~step, ~drop, n, table, pattern))) : Nat}
   partition
 
-def native(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat, ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat,
+def native(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat, ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat,
   cursor: Sweep.Cursor, pattern: D, removed: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
-  Filter.select_with_at(~D, ~step, ~mass, ~weight, base, n, cursor, pattern, removed, id)
+  Filter.select_with_using(~D, ~step, ~mass, ~weight, base, n, cursor, pattern, removed, id)
 
-def walk(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> Nat, ~weight: Nat -> Sweep.Cursor -> Digits.Number,
+def walk(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> Nat, ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number,
   +quota: Nat, +fuel: Nat, +n: Nat, +cursor: Sweep.Cursor, +table: Codec.Table<n>, +pattern: D, +removed: Nat, +id: Digits.Number,
-  base_ready: Select.Ready(~weight, 1n+quota, 2n+fuel, n, cursor, table),
+  base_ready: Select.Ready_using(~weight, 1n+quota, 2n+fuel, n, cursor, table),
   drop_ready: Laws.Ready(~D, ~step, ~drop, ~mass, n, table, pattern), id_ok: Sub.Valid(1n+quota, 2n+fuel, id),
   exact: {Walk.count(~D, ~step, ~drop, n, pattern) == removed : Nat}, +small: Laws.FitsScalar(1n+quota, removed)) ->
   {native(~D, ~step, ~mass, ~weight, 1n+quota, n, cursor, pattern, removed, id) ==
@@ -144,8 +144,8 @@ def walk(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> Nat, ~we
   match n table removed:
     case m tbl 0n:
       %clean_table(~D, ~step, ~drop, ~mass, m, tbl, pattern, exact, drop_ready) :
-        {Wide.select_at(~weight, 1n+quota, m, cursor, id) == Codec.select(m, _, Values.value(1n+quota, id)) : Maybe<&2, Word(m)>}
-      Select.codec_wide_select_exact(~weight, quota, 2n+fuel, m, cursor, tbl, id, base_ready, id_ok)
+        {Wide.select_using(~weight, 1n+quota, m, cursor, id) == Codec.select(m, _, Values.value(1n+quota, id)) : Maybe<&2, Word(m)>}
+      Select.codec_wide_select_using_exact(~weight, quota, 2n+fuel, m, cursor, tbl, id, base_ready, id_ok)
     case 0n Codec.Table{_, accept} 1n+r:
       excluded_leaf(accept, drop(pattern), r, exact, Values.value(1n+quota, id))
     case 1n++k Codec.Table{_, Codec.Fork{+zero, +one}} 1n++r:
@@ -168,12 +168,12 @@ def walk(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> Nat, ~we
       +small_left = bounded_child(base, removed_left, Nat.add(removed_left, o_count), 1n+r, sum, NatWide.le_append(removed_left, o_count), small)
       +small_right = rewrite_small(base, o_count, removed_right, right_exact,
         bounded_child(base, o_count, Nat.add(removed_left, o_count), 1n+r, sum, NatWide.le_right_term(removed_left, o_count), small))
-      +left = Filter.subtract_count_at(base, weight(k, zc), removed_left)
+      +left = Filter.subtract_count_at(base, weight(base, k, zc), removed_left)
       +zl = Laws.kept(~D, ~step, ~drop, k, zero, zp)
       +ol = Laws.kept(~D, ~step, ~drop, k, one, op)
       WideProofs.choose_counted(quota, 2n+fuel, k, id, left, zl, ol, id_ok,
-        retained_weight(quota, fuel, weight(k, zc), Codec.count(k, zero), removed_left, Codec.count(k, zl),
-          WideProofs.weight_at(~weight, base, 2n+fuel, k, zc, zero, ready_zero),
+        retained_weight(quota, fuel, weight(base, k, zc), Codec.count(k, zero), removed_left, Codec.count(k, zl),
+          WideProofs.weight_using(~weight, base, 2n+fuel, k, zc, zero, ready_zero),
           partition_at(~D, ~step, ~drop, ~mass, k, zero, zp, z_weight), small_left),
         i => native(~D, ~step, ~mass, ~weight, base, k, zc, zp, removed_left, i),
         i => native(~D, ~step, ~mass, ~weight, base, k, oc, op, removed_right, i),
@@ -182,7 +182,9 @@ def walk(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> Nat, ~we
         +i => ok => walk(~D, ~step, ~drop, ~mass, ~weight, quota, fuel, k, oc, one, op, removed_right, i,
           ready_one, drop_one, ok, right_exact, small_right))
 
-def Laws.codec_native_exclusion_select_exact(D, step, drop, mass, weight, quota, fuel, n, cursor, table, pattern, id, base_ready, drop_ready, id_ok, small):
+def Laws.codec_native_exclusion_select_exact(D, step, drop, mass, weight, quota, fuel, n, cursor, table, pattern, removed, id, base_ready, drop_ready, id_ok, exact, small):
   +eq = mass_exact(~D, ~step, ~drop, ~mass, n, table, pattern, mass_at(~D, ~step, ~drop, ~mass, n, table, pattern, drop_ready))
-  walk(~D, ~step, ~drop, ~mass, ~weight, quota, fuel, n, cursor, table, pattern, mass(pattern), id,
-    base_ready, drop_ready, id_ok, Equal.sym(Nat, mass(pattern), Walk.count(~D, ~step, ~drop, n, pattern), eq), small)
+  walk(~D, ~step, ~drop, ~mass, ~weight, quota, fuel, n, cursor, table, pattern, removed, id,
+    base_ready, drop_ready, id_ok,
+    Equal.trans(Nat, Walk.count(~D, ~step, ~drop, n, pattern), mass(pattern), removed,
+      Equal.sym(Nat, mass(pattern), Walk.count(~D, ~step, ~drop, n, pattern), eq), exact), small)

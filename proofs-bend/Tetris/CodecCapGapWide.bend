@@ -91,24 +91,24 @@ def rank_corrected(+key: Catalog.Key, plan: Wide.Codec<key>, word: Catalog.Board
     case Excluded{}: None{}
     case Before{skipped}: correct(Wide.encode(key, plan, word), skipped)
 
-def select_with_at(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
-  ~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat,
+def select_with_using(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
+  ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number, +base: Nat,
   +n: Nat, +structural: Sweep.Cursor, +pattern: D, removed: Nat, id: Digits.Number) ->
   Maybe<&2, Word(n)>:
   match n removed:
-    case m 0n: Wide.select_at(~weight, base, m, structural, id)
+    case m 0n: Wide.select_using(~weight, base, m, structural, id)
     case 0n 1n+r: None{}
     case 1n++k 1n++r:
       +zero = Sweep.step(k, structural, False{})
       +zero_pattern = step(pattern, False{})
       +left = mass(zero_pattern)
-      Wide.choose_at(k, base, id, subtract_count_at(base, weight(k, zero), left),
-        i => select_with_at(~D, ~step, ~mass, ~weight, base, k, zero, zero_pattern, left, i),
-        i => select_with_at(~D, ~step, ~mass, ~weight, base, k, Sweep.step(k, structural, True{}), step(pattern, True{}), Nat.sub(1n+r, left), i))
+      Wide.choose_at(k, base, id, subtract_count_at(base, weight(base, k, zero), left),
+        i => select_with_using(~D, ~step, ~mass, ~weight, base, k, zero, zero_pattern, left, i),
+        i => select_with_using(~D, ~step, ~mass, ~weight, base, k, Sweep.step(k, structural, True{}), step(pattern, True{}), Nat.sub(1n+r, left), i))
 
 def select_with(~D: Data, ~step: D -> Bool -> D, ~mass: D -> Nat,
-  +n: Nat, structural: Sweep.Cursor, pattern: D, removed: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
-  select_with_at(~D, ~step, ~mass, ~Wide.mass, Digits.radix(), n, structural, pattern, removed, id)
+  +base: Nat, +n: Nat, structural: Sweep.Cursor, pattern: D, removed: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  select_with_using(~D, ~step, ~mass, ~Wide.mass_at, base, n, structural, pattern, removed, id)
 
 type Format is Data:
   AuditedGap{}
@@ -123,7 +123,7 @@ def excluded_at_root(format: Format) -> Nat:
 
 type Codec<-key: Catalog.Key> is Data:
   Structural{base: Wide.Codec<key>}
-  Filtered{base: Wide.Codec<key>, size: Digits.Number, format: Format}
+  Filtered{base: Wide.Codec<key>, size: Digits.Number, format: Format, excluded: Nat}
 
 def family_applies(key: Catalog.Key) -> Bool:
   match key:
@@ -133,7 +133,9 @@ def family_applies(key: Catalog.Key) -> Bool:
 def prepare_if_at(radix: Nat, +key: Catalog.Key, +base: Wide.Codec<key>, format: Format, removed: Unit -> Nat, applies: Bool) -> Codec<key>:
   match applies:
     case False{}: Structural{base}
-    case True{}: Filtered{base, subtract_count_at(radix, Wide.capacity(key, base), removed(Unit{})), format}
+    case True{}:
+      +excluded = removed(Unit{})
+      Filtered{base, subtract_count_at(radix, Wide.capacity(key, base), excluded), format, excluded}
 
 def prepare_format_at(radix: Nat, +key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>, format: Format, removed: Unit -> Nat) -> Maybe<&2, Codec<key>>:
   match base:
@@ -167,34 +169,39 @@ def compile_mixed(key: Catalog.Key) -> Maybe<&2, Codec<key>>:
 def capacity(key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   match codec:
     case Structural{base}: Wide.capacity(key, base)
-    case Filtered{base, size, format}: size
+    case Filtered{base, size, format, excluded}: size
 
-def earlier_format(+n: Nat, format: Format, word: Word(n)) -> Earlier:
+def earlier_format(+n: Nat, format: Format, excluded: Nat, word: Word(n)) -> Earlier:
   match format:
-    case AuditedGap{}: earlier(n, initial(), excluded_at_root(AuditedGap{}), word)
+    case AuditedGap{}: earlier(n, initial(), excluded, word)
     case CountedFamily{}:
-      earlier_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, family_start(), excluded_at_root(CountedFamily{}), word)
+      earlier_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, family_start(), excluded, word)
     case MixedFamily{}:
-      earlier_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, mixed_start(), excluded_at_root(MixedFamily{}), word)
+      earlier_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, mixed_start(), excluded, word)
 
 def encode(+key: Catalog.Key, codec: Codec<key>, +word: Catalog.Board(key)) -> Maybe<&2, Digits.Number>:
   match codec:
     case Structural{base}: Wide.encode(key, base, word)
-    case Filtered{base, size, format}:
-      rank_corrected(key, base, word, earlier_format(Catalog.width(key), format, word))
+    case Filtered{base, size, format, excluded}:
+      rank_corrected(key, base, word, earlier_format(Catalog.width(key), format, excluded, word))
 
-def select_if(+n: Nat, cursor: Sweep.Cursor, format: Format, id: Digits.Number, allowed: Bool) -> Maybe<&2, Word(n)>:
-  match format allowed:
-    case _ False{}: None{}
-    case AuditedGap{} True{}:
-      select_with(~Gap.Cursor, ~advance, ~removed_count, n, cursor, initial(), excluded_at_root(AuditedGap{}), id)
-    case CountedFamily{} True{}:
-      select_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, n, cursor, family_start(), excluded_at_root(CountedFamily{}), id)
-    case MixedFamily{} True{}:
-      select_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, n, cursor, mixed_start(), excluded_at_root(MixedFamily{}), id)
+def select_if_at(allowed: Bool, +base: Nat, +n: Nat, cursor: Sweep.Cursor, format: Format, excluded: Nat, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  match allowed:
+    case False{}: None{}
+    case True{}:
+      match format:
+        case AuditedGap{}:
+          select_with(~Gap.Cursor, ~advance, ~removed_count, base, n, cursor, initial(), excluded, id)
+        case CountedFamily{}:
+          select_with(~BucketCursor, ~cursor => bit => family_step(cursor, bit), ~family_mass, base, n, cursor, family_start(), excluded, id)
+        case MixedFamily{}:
+          select_with(~MixedCursor, ~cursor => bit => mixed_step(cursor, bit), ~mixed_mass, base, n, cursor, mixed_start(), excluded, id)
 
-def decode(+key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
+def decode_at(+radix: Nat, +key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
   match codec:
-    case Structural{base}: Wide.decode(key, base, id)
-    case Filtered{Wide.WidePlan{start, old_size}, size, format}:
-      select_if(Catalog.width(key), start, format, id, Digits.contains_at(Digits.radix(), id, size))
+    case Structural{base}: Wide.decode_at(radix, key, base, id)
+    case Filtered{Wide.WidePlan{start, old_size}, size, format, excluded}:
+      select_if_at(Digits.contains_at(radix, id, size), radix, Catalog.width(key), start, format, excluded, id)
+
+def decode(+key: Catalog.Key, codec: Codec<key>, id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
+  decode_at(Digits.radix(), key, codec, id)

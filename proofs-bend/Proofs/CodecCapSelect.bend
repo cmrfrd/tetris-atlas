@@ -75,7 +75,7 @@ def Laws.codec_two_cap_native_select_exact(weight, quota, fuel, n, p, extra, pre
   +run = Laws.native(~weight, base, n, cursor, state, Diff.removed_mass(state), id)
   Equal.trans(Maybe<&2, Word(n)>, run, Codec.select(n, expect, amount), Codec.select(n, Diff.keep_table(n, state), amount),
     Select.codec_native_exclusion_select_exact(~Filter.BucketCursor, ~(s => b => Filter.family_step(s, b)), ~Union.accepts_family,
-      ~Filter.family_mass, ~weight, quota, fuel, n, cursor, Diff.base_table(n, state), pattern, id, base_ready,
-      ready(n, p, extra, prefix, width), id_ok, small),
+      ~Filter.family_mass, ~weight, quota, fuel, n, cursor, Diff.base_table(n, state), pattern, Diff.removed_mass(state), id, base_ready,
+      ready(n, p, extra, prefix, width), id_ok, {==}, small),
     Equal.cong(Codec.Table<n>, Maybe<&2, Word(n)>, table => Codec.select(n, table, amount),
       expect, Diff.keep_table(n, state), retained_exact(n, state)))
