@@ -85,6 +85,10 @@ verify-free-native-weight:
 verify-public-prefix-count:
 	./scripts/check.sh Proofs/CodecPublicPrefix.bend --check-only --extended
 
+.PHONY: verify-public-prefix-ready
+verify-public-prefix-ready:
+	./scripts/check.sh Proofs/CodecPublicPrefixReady.bend --check-only --extended
+
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy
 

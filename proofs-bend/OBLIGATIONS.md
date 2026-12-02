@@ -210,6 +210,10 @@ shortcut returns the same canonical catalog weight for every fitting
 prefix, including terminal states. The checked prefix decomposition lifts
 both scalar routes from typed columns to arbitrary chronological prefixes.
 One public law now supplies the exact canonical weight through 47 unread bits.
+The native structural rank and select walks at a fitting prefix with at most
+47 unread bits now agree with the catalog using those weights. The proof
+covers every descendant and uses the configured radix. The tracked wide
+counter, the full public ID guard, and the filtered dispatch remain to compose.
 Every fitting rejected prefix has exact canonical zero weight at any
 suffix length. The combined typed live law covers all three branches
 through 291 unread bits when hole tracking is skipped. Extend the limb proof

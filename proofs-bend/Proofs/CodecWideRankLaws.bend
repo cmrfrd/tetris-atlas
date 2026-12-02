@@ -16,6 +16,19 @@ def value(+base: Nat, rank: Maybe<&2, Digits.Number>) -> Maybe<&2, Nat>:
 
 # Guarantees: the native structural encoder accepts the same words and returns the same numeric rank as the reference when the sweep has exact weights and matching leaves.
 # Why it matters: the encoder and decoder can start from one checked structural count and leaf invariant.
+law codec_wide_native_rank_using_exact:
+  for ~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number
+  for +quota: Nat
+  for +fuel: Nat
+  for +n: Nat
+  for +cursor: Sweep.Cursor
+  for +table: Codec.Table<n>
+  for +word: Word(n)
+  for ready: Select.Ready_using(~weight, 1n+quota, fuel, n, cursor, table)
+  {value(1n+quota, Wide.rank_using(~weight, 1n+quota, n, cursor, word)) == Codec.rank(n, table, word) : Maybe<&2, Nat>}
+
+# Guarantees: the radix-independent counter interface gives the same checked rank when weights and leaves agree.
+# Why it matters: the encoder and decoder can start from one checked structural count and leaf invariant.
 law codec_wide_native_rank_value_exact:
   for ~weight: Nat -> Sweep.Cursor -> Digits.Number
   for +quota: Nat

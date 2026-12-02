@@ -2475,6 +2475,14 @@ that decomposition to check every fitting prefix with at most 47
 unread bits, including terminal and rejected prefixes. Run
 `make verify-public-prefix-count` for this composition.
 
+The [native suffix laws](Proofs/CodecPublicPrefixReadyLaws.bend) carry
+those weights to every child reached by the native walk. At up to 47
+unread bits, native rank has the same accepted words and numeric IDs as
+the original catalog, and native select returns the same result for each
+canonical index. The walk passes the radix as an argument shared by the
+counter and digit arithmetic. This keeps the proof symbolic until it
+uses the configured radix. Run `make verify-public-prefix-ready`.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

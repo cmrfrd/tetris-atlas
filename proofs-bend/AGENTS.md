@@ -102,6 +102,8 @@ for canonical digit bounds on both scalar routes and the public short
 and untracked wide branches.
 Run `make verify-public-prefix-count` for exact scalar-dispatch weights
 at arbitrary fitting chronological prefixes, including terminal and rejected prefixes.
+Run `make verify-public-prefix-ready` for native rank and select on every fitting
+catalog suffix with at most 47 unread cells, using the configured radix.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

@@ -37,7 +37,7 @@ def rank_leaf(+quota: Nat, +accepted: Bool) ->
     case False{}: {==}
     case True{}: {==}
 
-def Laws.codec_wide_native_rank_value_exact(weight, quota, fuel, n, cursor, table, word, ready):
+def Laws.codec_wide_native_rank_using_exact(weight, quota, fuel, n, cursor, table, word, ready):
   match n table word:
     case 0n Codec.Table{_, accept} WNil{}:
       (_, exact) = ready
@@ -46,21 +46,24 @@ def Laws.codec_wide_native_rank_value_exact(weight, quota, fuel, n, cursor, tabl
       rank_leaf(quota, accept)
     case 1n+k Codec.Table{_, Codec.Fork{zero, one}} WCon{False{}, tail}:
       (_, left, _) = ready
-      Laws.codec_wide_native_rank_value_exact(~weight, quota, fuel, k, Sweep.step(k, cursor, False{}), zero, tail, left)
+      Laws.codec_wide_native_rank_using_exact(~weight, quota, fuel, k, Sweep.step(k, cursor, False{}), zero, tail, left)
     case 1n+k Codec.Table{_, Codec.Fork{+zero, +one}} WCon{True{}, +tail}:
       (_, left, right) = ready
       +z = Sweep.step(k, cursor, False{})
       +o = Sweep.step(k, cursor, True{})
-      +mass = weight(k, z)
+      +mass = weight(1n+quota, k, z)
       +count = Codec.count(k, zero)
-      +rank = Wide.rank_at(~weight, 1n+quota, k, o, tail)
+      +rank = Wide.rank_using(~weight, 1n+quota, k, o, tail)
       +raw = Laws.value(1n+quota, rank)
       +ref = Codec.rank(k, one, tail)
-      weight_exact = weight_value(1n+quota, fuel, mass, count, SelectProofs.weight_at(~weight, 1n+quota, fuel, k, z, zero, left))
+      weight_exact = weight_value(1n+quota, fuel, mass, count, SelectProofs.weight_using(~weight, 1n+quota, fuel, k, z, zero, left))
       Equal.trans(Maybe<&2, Nat>, Laws.value(1n+quota, Wide.offset_at(1n+quota, mass, rank)), Codec.offset(count, raw), Codec.offset(count, ref),
         rank_offset(quota, mass, count, rank, weight_exact),
         Equal.cong(Maybe<&2, Nat>, Maybe<&2, Nat>, result => Codec.offset(count, result), raw, ref,
-          Laws.codec_wide_native_rank_value_exact(~weight, quota, fuel, k, o, one, tail, right)))
+          Laws.codec_wide_native_rank_using_exact(~weight, quota, fuel, k, o, one, tail, right)))
+
+def Laws.codec_wide_native_rank_value_exact(weight, quota, fuel, n, cursor, table, word, ready):
+  Laws.codec_wide_native_rank_using_exact(~(_ => weight), quota, fuel, n, cursor, table, word, ready)
 
 def extend_rank(+base: Nat, +fuel: Nat, rank: Maybe<&2, Digits.Number>, valid: Laws.ValidRank(base, fuel, rank)) ->
   Laws.ValidRank(base, 1n+fuel, rank):

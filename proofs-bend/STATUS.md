@@ -5821,6 +5821,33 @@ cover the capped-history premise.
      Supplying native rank and select with canonical weights
      throughout the tracked wide route remains open.
 
+319. Verify native rank and select from fitting scalar suffixes.
+     The query walk passes the radix directly to its counter and
+     digit arithmetic. Checked replay of an appended bit gives the
+     same child cursor as the walk and preserves the prefix width.
+     The scalar count law then proves every child interval. For
+     every valid key and fitting chronological prefix with at most
+     47 unread bits, native rank gives the reference numeric rank,
+     and native select gives the reference outcome for any canonical
+     index. The runtime entry uses the same walk and configured
+     radix. The tracked wide weights and filtered public composition
+     remain open.
+
+     The focused check, proof index, and native scalar and wide
+     suites passed. All 290 routine entries and both standard
+     negative controls passed in four CPU batches. Bend rejected
+     substituting the one-child weight for the zero-child interval
+     split. Independent kernel verification was skipped.
+
+     CPU-only A/B/B/A used one thread, the 10×20 two-hole and 85-hole
+     keys, and an interior and last ID for each. All capacities, IDs
+     and decoded boards matched. Median retired instructions differed
+     by at most 0.03% on the four workloads. Median peak footprint
+     was 16 KiB lower in each pair. At 85 holes the interior and last
+     queries used 5.74 versus 5.69 and 7.48 versus 7.52 user CPU
+     seconds, respectively. Receipts are in
+     `../artifacts/codec/prefix-ready-cpu.yhmHja/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

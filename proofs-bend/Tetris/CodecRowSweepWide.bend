@@ -28,6 +28,10 @@ def count_at(base: Nat, +rules: Residual.Rules, +remaining: Nat, state: Residual
 def count(rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Digits.Number:
   count_at(Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), rules, remaining, state)
 
+def mass_at(base: Nat, remaining: Nat, cursor: Sweep.Cursor) -> Digits.Number:
+  Sweep.Cursor{rules, state} = cursor
+  count_at(base, rules, remaining, state)
+
 def mass(remaining: Nat, cursor: Sweep.Cursor) -> Digits.Number:
   Sweep.Cursor{rules, state} = cursor
   count(rules, remaining, state)
@@ -42,16 +46,20 @@ def offset_at(base: Nat, weight: Digits.Number, rank: Maybe<&2, Digits.Number>) 
     case None{}: None{}
     case Some{id}: Some{Digits.add_at(base, weight, id)}
 
-def rank_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, word: Word(n)) ->
+# Pass the radix to the counter as a value so the same walk can be proved at a symbolic radix.
+def rank_using(~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, word: Word(n)) ->
   Maybe<&2, Digits.Number>:
   match n word:
     case 0n WNil{}: leaf_rank(Sweep.accepts(cursor))
-    case 1n+k WCon{False{}, tail}: rank_at(~weight, base, k, Sweep.step(k, cursor, False{}), tail)
+    case 1n+k WCon{False{}, tail}: rank_using(~weight, base, k, Sweep.step(k, cursor, False{}), tail)
     case 1n++k WCon{True{}, tail}:
-      offset_at(base, weight(k, Sweep.step(k, cursor, False{})), rank_at(~weight, base, k, Sweep.step(k, cursor, True{}), tail))
+      offset_at(base, weight(base, k, Sweep.step(k, cursor, False{})), rank_using(~weight, base, k, Sweep.step(k, cursor, True{}), tail))
+
+def rank_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, word: Word(n)) -> Maybe<&2, Digits.Number>:
+  rank_using(~(_ => weight), base, n, cursor, word)
 
 def rank(+n: Nat, cursor: Sweep.Cursor, word: Word(n)) -> Maybe<&2, Digits.Number>:
-  rank_at(~mass, Digits.radix(), n, cursor, word)
+  rank_using(~mass_at, Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), n, cursor, word)
 
 def leaf_select(inside: Bool) -> Maybe<&2, Word(0n)>:
   match inside:
@@ -72,16 +80,19 @@ def choose(-n: Nat, id: Digits.Number, left: Digits.Number,
   zero: Digits.Number -> Maybe<&2, Word(n)>, one: Digits.Number -> Maybe<&2, Word(n)>) -> Maybe<&2, Word(1n+n)>:
   choose_at(n, Digits.radix(), id, left, zero, one)
 
-def select_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
+def select_using(~weight: Nat -> Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
   match n:
     case 0n: leaf_select(Bool.and(Digits.is_zero(id), Sweep.accepts(cursor)))
     case 1n++k:
       +zero = Sweep.step(k, cursor, False{})
-      choose_at(k, base, id, weight(k, zero),
-        i => select_at(~weight, base, k, zero, i), i => select_at(~weight, base, k, Sweep.step(k, cursor, True{}), i))
+      choose_at(k, base, id, weight(base, k, zero),
+        i => select_using(~weight, base, k, zero, i), i => select_using(~weight, base, k, Sweep.step(k, cursor, True{}), i))
+
+def select_at(~weight: Nat -> Sweep.Cursor -> Digits.Number, +base: Nat, +n: Nat, +cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
+  select_using(~(_ => weight), base, n, cursor, id)
 
 def select(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n)>:
-  select_at(~mass, Digits.radix(), n, cursor, id)
+  select_using(~mass_at, Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), n, cursor, id)
 
 type Codec<-key: Catalog.Key> is Data:
   WidePlan{initial: Sweep.Cursor, size: Digits.Number}
