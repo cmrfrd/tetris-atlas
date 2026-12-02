@@ -2346,6 +2346,14 @@ The holes of untouched columns add independently. Run
 `make verify-row-sweep-native-untracked` for both the restored and the
 whole-board cap laws.
 
+The [physical coefficient laws](Proofs/CodecFreePhysicalLaws.bend)
+identify each bin of the actual untracked row loop with a sum over
+explicit physical suffix rows. For each suffix the score tries both
+first-column bits under their fixed masks and the row geometry test
+used for started histories. The [weighted Pascal laws](Proofs/CodecWeightedPascalLaws.bend)
+account for each physical filling once. At a valid catalog modulus and
+destination the bin test is exact remainder equality.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

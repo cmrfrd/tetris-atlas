@@ -169,8 +169,11 @@ The actual dispatch supplies the logical table bound's dimension and cap
 premises. Connect that bound to native depth and capacity, and specialize
 the wide arithmetic to the production radix. Both omission cutoffs
 now establish the original whole-board hole gate for every restoration
-of the live prefix. Connect the unrestricted row transfer and residue
-tally to the corresponding physical population and catalog subtree.
+of the live prefix. Each unrestricted coefficient bin now equals the
+explicit count of physical row choices under the started-history gate,
+with exact catalog remainder selection. Connect convolution and the
+leading-empty history to the complete physical population and catalog
+subtree.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

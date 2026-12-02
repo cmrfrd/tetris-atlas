@@ -5500,6 +5500,20 @@ cover the capped-history premise.
      dispatch predicate to skip all tracking failed the live cutoff
      proof. Production code stayed unchanged.
 
+296. Count the physical row choices in each untracked coefficient bin.
+     A weighted Pascal identity reduces the diagonal sum to binary
+     branching, then identifies both with the explicit physical word
+     enumeration. The actual coefficient loop applies that identity
+     to the two distinguished cell choices and the started-history
+     row gate. At valid catalog moduli the bin test is exact remainder
+     equality. The weighted Pascal, physical coefficient, and existing
+     untracked arithmetic checks passed in 17.95 user CPU seconds
+     combined with both standard negative controls. An isolated
+     mutation that omitted the first-column one from the physical
+     score failed the coefficient proof. Production code stayed
+     unchanged. Convolution and the leading-empty history still need
+     to compose with the complete physical population.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
