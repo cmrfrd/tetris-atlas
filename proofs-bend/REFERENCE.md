@@ -2264,7 +2264,14 @@ saved replay state. The
 [prefix replay laws](Proofs/CodecRowSweepPrefixGeometryLaws.bend) use
 the native completed-column fold to align every row of the context.
 They derive the native replay result by gating the fixed-bit and debit
-replay with the catalog's row rule on the joined board.
+replay with the catalog's row rule on the joined board. The
+[hole geometry law](Proofs/CodecRowSweepHoleGeometryLaws.bend) relates
+row debits to the physical column holes. The
+[debit replay laws](Proofs/CodecRowSweepDebitReplayLaws.bend) prove both
+the saved charge and exact agreement with one final catalog hole cap.
+The [prefix admission law](Proofs/CodecRowSweepPrefixAcceptanceLaws.bend)
+combines that test with the full board's row rule and the supplied
+fixed masks.
 This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

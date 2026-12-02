@@ -80,7 +80,7 @@ def place_equal(+n: Nat,+cap: Nat,+quota: Nat,+started: Word(n),+first: Bool,+ho
   same: {Free.allows_row(1n+n,Nat.add(Cells.count(n,cells),Free.flag(fill)),full,here,
     Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))) == geometry : Bool}) ->
   {History.place(n,cap,quota,History.Partial{started,first,holes,residue},cells,fill,Free.Row{zero,one,full,here,above},allowed) ==
-    Laws.place_checked(n,Trace.Context{cap,quota,0,0,0,0},Some{History.Partial{started,first,holes,residue}},cells,fill,allowed,geometry) : Maybe<&2,History.Partial<n>>}:
+    Replay.place_checked(n,Trace.Context{cap,quota,0,0,0,0},Some{History.Partial{started,first,holes,residue}},cells,fill,allowed,geometry) : Maybe<&2,History.Partial<n>>}:
   match allowed:
     case False{}: {==}
     case True{}:
@@ -94,7 +94,7 @@ def same_state(+done: Nat,+n: Nat,+higher: Nat,+closed: Word(done),+fill: Bool,+
   +context: Trace.Context,+prior: Maybe<&2,History.Partial<n>>,
   same: Laws.physical_step(done,n,higher,closed,fill,cells,above_closed,above_open,prior)) ->
   {Replay.place(n,context,Laws.decoded_row(done,higher,closed,above_closed,zero,one),cells,fill,prior) ==
-   Laws.place_checked(n,context,prior,cells,fill,Replay.allowed(Laws.decoded_row(done,higher,closed,above_closed,zero,one),fill),
+   Replay.place_checked(n,context,prior,cells,fill,Replay.allowed(Laws.decoded_row(done,higher,closed,above_closed,zero,one),fill),
      Laws.physical(done,n,higher,closed,WCon{fill,cells},above_closed,above_open)) : Maybe<&2,History.Partial<n>>}:
   match context prior:
     case _ None{}: {==}
@@ -112,8 +112,8 @@ def Laws.codec_row_sweep_physical_step_equal(done,n,higher,closed,fill,cells,abo
     Laws.codec_row_sweep_replay_step_geometry(done,n,higher,closed,fill,cells,above_closed,above_open,context,at))
 
 def checked_flag(+n: Nat,+context: Trace.Context,+prior: Maybe<&2,History.Partial<n>>,+cells: Word(n),+fill: Bool,fixed: Bool,+geometry: Bool) ->
-  {Maybe.is_some(&2,History.Partial<n>,Laws.place_checked(n,context,prior,cells,fill,fixed,geometry)) ==
-    Laws.checks(n,Laws.hole_cap(context),prior,cells,fill,fixed,geometry) : Bool}:
+  {Maybe.is_some(&2,History.Partial<n>,Replay.place_checked(n,context,prior,cells,fill,fixed,geometry)) ==
+    Laws.checks(n,Replay.hole_cap(context),prior,cells,fill,fixed,geometry) : Bool}:
   match context prior fixed:
     case _ None{} _: {==}
     case _ Some{History.Partial{_,_,_,_}} False{}: {==}
@@ -129,9 +129,9 @@ def Laws.codec_row_sweep_physical_step_acceptance(done,n,higher,closed,fill,cell
   +fixed = Replay.allowed(row,fill)
   +geometry = Laws.physical(done,n,higher,closed,WCon{fill,cells},above_closed,above_open)
   +before = Replay.place(n,context,row,cells,fill,prior)
-  +after = Laws.place_checked(n,context,prior,cells,fill,fixed,geometry)
+  +after = Replay.place_checked(n,context,prior,cells,fill,fixed,geometry)
   Equal.trans(Bool,Maybe.is_some(&2,History.Partial<n>,before),Maybe.is_some(&2,History.Partial<n>,after),
-    Laws.checks(n,Laws.hole_cap(context),prior,cells,fill,fixed,geometry),
+    Laws.checks(n,Replay.hole_cap(context),prior,cells,fill,fixed,geometry),
     Equal.cong(Maybe<&2,History.Partial<n>>,Bool,Maybe.is_some(&2,History.Partial<n>),before,after,
       Laws.codec_row_sweep_physical_step_equal(done,n,higher,closed,fill,cells,above_closed,above_open,zero,one,context,at)),
     checked_flag(n,context,prior,cells,fill,fixed,geometry))

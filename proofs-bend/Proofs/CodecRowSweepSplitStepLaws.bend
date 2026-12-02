@@ -52,22 +52,6 @@ def checks(+n: Nat,cap: Nat,prior: Maybe<&2,History.Partial<n>>,cells: Word(n),f
 def decoded_row(+done: Nat,+higher: Nat,+closed: Word(done),+above: Grid.Grid(higher,done),zero: Bool,one: Bool) -> Free.Row:
   Free.Row{zero,one,Masks.reduce(True{},done,closed),Masks.reduce(False{},done,closed),Plane.occupied(higher,done,above)}
 
-def hole_cap(context: Trace.Context) -> Nat:
-  Trace.Context{cap,_,_,_,_,_} = context
-  cap
-
-def place_live(+n: Nat,context: Trace.Context,prior: History.Partial<n>,cells: Word(n),fill: Bool,
-  fixed: Bool,geometry: Bool) -> Maybe<&2,History.Partial<n>>:
-  match context prior:
-    case Trace.Context{cap,quota,_,_,_,_} History.Partial{started,first,holes,residue}:
-      Bool.pick(Maybe<&2,History.Partial<n>>,fixed,History.place_next(n,cap,quota,started,first,holes,residue,cells,fill,geometry),None{})
-
-def place_checked(+n: Nat,context: Trace.Context,prior: Maybe<&2,History.Partial<n>>,cells: Word(n),fill: Bool,
-  fixed: Bool,geometry: Bool) -> Maybe<&2,History.Partial<n>>:
-  match prior:
-    case None{}: None{}
-    case Some{partial}: place_live(n,context,partial,cells,fill,fixed,geometry)
-
 # Guarantees: substituting the full board's row geometry preserves the replay step's exact saved result.
 # Why it matters: exact equality can compose through subsequent rows, including holes, residue, and rejection.
 law codec_row_sweep_physical_step_equal:
@@ -86,7 +70,7 @@ law codec_row_sweep_physical_step_equal:
   -row = decoded_row(done,higher,closed,above_closed,zero,one)
   -prior = Replay.replay(n,context,Grid.row_words(higher,1n+n,above_open),1n+at)
   {Replay.place(n,context,row,cells,fill,prior) ==
-    place_checked(n,context,prior,cells,fill,Replay.allowed(row,fill),
+    Replay.place_checked(n,context,prior,cells,fill,Replay.allowed(row,fill),
       physical(done,n,higher,closed,WCon{fill,cells},above_closed,above_open)) : Maybe<&2,History.Partial<n>>}
 
 # Guarantees: the actual replay step succeeds exactly when its prefix bit and debit pass and the joined physical row passes the catalog row rule.
@@ -107,4 +91,4 @@ law codec_row_sweep_physical_step_acceptance:
   -row = decoded_row(done,higher,closed,above_closed,zero,one)
   -prior = Replay.replay(n,context,Grid.row_words(higher,1n+n,above_open),1n+at)
   {Maybe.is_some(&2,History.Partial<n>,Replay.place(n,context,row,cells,fill,prior)) ==
-    checks(n,hole_cap(context),prior,cells,fill,Replay.allowed(row,fill),physical(done,n,higher,closed,WCon{fill,cells},above_closed,above_open)) : Bool}
+    checks(n,Replay.hole_cap(context),prior,cells,fill,Replay.allowed(row,fill),physical(done,n,higher,closed,WCon{fill,cells},above_closed,above_open)) : Bool}

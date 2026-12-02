@@ -42,5 +42,5 @@ def Laws.codec_row_sweep_prefix_geometry(height,n,done,pending,cap,quota,ones,ze
   +target = Align.context(height,width,closed,cap,quota,ones,zeros)
   %Equal.sym(Trace.Context,source,target,Laws.codec_row_sweep_prefix_context(height,done,cap,quota,ones,zeros)) :
     {Replay.replay(n,_,Grid.row_words(height,1n+n,pending),0n) ==
-      Board.require_geometry(n,geometry,Board.replay_checks(height,n,pending,_,0n)) : Maybe<&2,History.Partial<n>>}
+      Board.require_geometry(n,geometry,Replay.replay_checks(height,n,pending,_,0n)) : Maybe<&2,History.Partial<n>>}
   Align.codec_row_sweep_board_catalog_geometry(height,width,n,closed,pending,cap,quota,ones,zeros,fits)

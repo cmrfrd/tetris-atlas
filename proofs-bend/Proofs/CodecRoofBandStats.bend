@@ -11,9 +11,9 @@ import ./CodecRoofBands.bend as BandProof
 import ./CodecRoofBandsLaws.bend as Bands
 import ./CodecRoofCount.bend as CountProof
 import ./CodecRoofCountLaws.bend as Count
+import ./CodecRoofGrid.bend as GridProof
 import ./CodecRoofGridLaws.bend as Grid
 import ./CodecQuery.bend as Query
-import ./FilterIndex.bend as Index
 import ./Height.bend as Height
 import ./CodecRoofBandStatsLaws.bend as Laws
 
@@ -32,17 +32,6 @@ def count_join(low: Nat,+high: Nat,+bottom: Word(low),+top: Word(high)) ->
     case 1n++k WCon{True{},+rest}:
       Equal.cong(Nat,Nat,n => 1n+n,Cells.count(Nat.add(k,high),WordPrefix.join(k,high,rest,top)),
         Nat.add(Cells.count(k,rest),Cells.count(high,top)),count_join(k,high,rest,top))
-
-def count_fit(dst: Nat,src: Nat,+word: Word(src),room: {Nat.is_le(src,dst) == True{} : Bool}) ->
-  {Cells.count(dst,Grid.fit(dst,src,word)) == Cells.count(src,word) : Nat}:
-  match dst src word:
-    case 0n 0n WNil{}: {==}
-    case 0n 1n+k _:
-      Empty.absurd({0n == Cells.count(1n+k,word) : Nat},A.false_true(room))
-    case 1n+k 0n WNil{}: Index.count_zero(1n+k)
-    case 1n+k 1n+j WCon{False{},rest}: count_fit(k,j,rest,room)
-    case 1n++k 1n++j WCon{True{},+rest}:
-      Equal.cong(Nat,Nat,n => 1n+n,Cells.count(k,Grid.fit(k,j,rest)),Cells.count(j,rest),count_fit(k,j,rest,room))
 
 def empty_grid(lines: Nat) -> {Laws.population(lines,0n,Grid.empty_lines(lines)) == 0n : Nat}:
   match lines:
@@ -119,7 +108,7 @@ def catalog_cells(width: Nat,+height: Nat,+grid: Grid.Grid(width,height),+inside
       +more = Laws.population(k,height,rest)
       Equal.trans(Nat,Count.cells(Catalog.add_column(column,cells,summary)),Nat.add(saved,cells),Nat.add(c,more),
         stats_add(column,summary),Equal.trans(Nat,Nat.add(saved,cells),Nat.add(cells,saved),Nat.add(c,more),
-          A.add_comm(saved,cells),Query.sum_exact(cells,saved,c,more,count_fit(32n,height,head,inside),catalog_cells(k,height,rest,inside))))
+          A.add_comm(saved,cells),Query.sum_exact(cells,saved,c,more,GridProof.count_fit(32n,height,head,inside),catalog_cells(k,height,rest,inside))))
 
 def Laws.codec_roof_bands_catalog_cells(width,low,high,board,inside):
   +h = Nat.add(low,high)

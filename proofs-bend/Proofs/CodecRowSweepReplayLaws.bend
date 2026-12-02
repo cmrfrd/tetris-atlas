@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofGridLaws.bend as Grid
 import ../Tetris/CodecFreeRows.bend as Free
 import ./CodecRowSweepHistoryLaws.bend as History
 import ./CodecRowSweepTraceLaws.bend as Trace
@@ -22,6 +23,28 @@ def replay(+n: Nat,+context: Trace.Context,reverse: +List<Word(1n+n)>,+at: Nat) 
     case Nil{}: Some{History.Partial{Word.zero(n),False{},0n,0n}}
     case Con{WCon{fill,cells},prior}:
       place(n,context,Trace.row(context,at),cells,fill,replay(n,context,prior,1n+at))
+
+def hole_cap(context: Trace.Context) -> Nat:
+  Trace.Context{cap,_,_,_,_,_} = context
+  cap
+
+def place_live(+n: Nat,context: Trace.Context,prior: History.Partial<n>,cells: Word(n),fill: Bool,
+  fixed: Bool,geometry: Bool) -> Maybe<&2,History.Partial<n>>:
+  match context prior:
+    case Trace.Context{cap,quota,_,_,_,_} History.Partial{started,first,holes,residue}:
+      Bool.pick(Maybe<&2,History.Partial<n>>,fixed,History.place_next(n,cap,quota,started,first,holes,residue,cells,fill,geometry),None{})
+
+def place_checked(+n: Nat,context: Trace.Context,prior: Maybe<&2,History.Partial<n>>,cells: Word(n),fill: Bool,
+  fixed: Bool,geometry: Bool) -> Maybe<&2,History.Partial<n>>:
+  match prior:
+    case None{}: None{}
+    case Some{partial}: place_live(n,context,partial,cells,fill,fixed,geometry)
+
+def replay_checks(height: Nat,+n: Nat,pending: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat) -> Maybe<&2,History.Partial<n>>:
+  match height pending:
+    case 0n Unit{}: Some{History.Partial{Word.zero(n),False{},0n,0n}}
+    case 1n+k Grid.Line{WCon{+fill,cells},higher}:
+      place_checked(n,context,replay_checks(k,n,higher,context,1n+at),cells,fill,allowed(Trace.row(context,at),fill),True{})
 
 def Valid(+n: Nat,+context: Trace.Context,+at: Nat,+depth: Nat,entry: Trace.Trace<n>) -> Data:
   Trace.Trace{+reverse,partial} = entry

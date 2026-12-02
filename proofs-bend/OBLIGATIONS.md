@@ -130,12 +130,15 @@ union of the already replayed pending rows. This replaces the sweep
 geometry check with the catalog's row rule at a single step, with the
 existing fixed-bit and debit tests. The initialized native completed
 column fold now supplies the exact row context throughout a complete
-replay. Its result is the fixed-bit and debit replay gated by the
-catalog's physical board row rule. Connect that context to the actual
-live prefix factors and the packed continuation, prove exact hole
-charges and fixed-cell admission for the restored rectangle, connect
-the typed decomposition to the live count call, and discharge
-production allocation premises.
+replay. The row debits equal the physical hole count of the pending
+rectangle, and monotonicity replaces intermediate cap checks with
+the catalog's single final comparison. Prefix admission now combines
+the full board's row rule, the supplied fixed-mask checks, and the
+pending rectangle's catalog hole budget. Connect that context to the
+actual live prefix factors and packed continuation. Identify the
+supplied masks with the restored cells, the pending budget with the
+original whole-board cap, and the typed decomposition with the live
+count call. Discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

@@ -5346,6 +5346,20 @@ cover the capped-history premise.
      rectangle failed the whole-board geometry proof. The frozen suite
      at `ad6695f6` passed all 284 checks and both negative controls.
 
+286. Verify the row debit against the catalog hole count.
+     A row charges precisely its empty cells with an occupied cell
+     above them. Summing that term across rows agrees with the native
+     column measure. A successful debit replay stores that total, and
+     monotonicity replaces its repeated cap checks with one comparison
+     against the final pending rectangle. The composed prefix admission
+     law uses the full-board row rule, the supplied fixed-cell checks,
+     and the catalog's pending hole cap. It replaces the geometry-only
+     entry in the routine registry. The three focused entries and
+     both negative controls passed in 43.85 total user CPU seconds.
+     A scratch mutation that erased above-row occupancy from the hole
+     charge failed. The frozen suite at `c3278dae` passed all 283
+     checks and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

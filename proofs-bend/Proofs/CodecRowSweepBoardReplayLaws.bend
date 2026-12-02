@@ -27,7 +27,7 @@ def replay_board(height: Nat,+done: Nat,+n: Nat,closed: Grid.Grid(height,done),p
     case 0n Unit{} Unit{}: Some{History.Partial{Word.zero(n),False{},0n,0n}}
     case 1n++k Grid.Line{row,+above} Grid.Line{WCon{+fill,+cells},+higher}:
       +prior = replay_board(k,done,n,above,higher,context,1n+at)
-      Step.place_checked(n,context,prior,cells,fill,Replay.allowed(Trace.row(context,at),fill),
+      Replay.place_checked(n,context,prior,cells,fill,Replay.allowed(Trace.row(context,at),fill),
         Step.physical(done,n,k,row,WCon{fill,cells},above,higher))
 
 # Guarantees: the entire native replay has the exact same result when each row geometry test uses the joined physical board.
@@ -43,12 +43,6 @@ law codec_row_sweep_board_replay:
   for rows: Aligned(height,done,closed,context,at)
   {Replay.replay(n,context,Grid.row_words(height,1n+n,pending),at) ==
     replay_board(height,done,n,closed,pending,context,at) : Maybe<&2,History.Partial<n>>}
-
-def replay_checks(height: Nat,+n: Nat,pending: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat) -> Maybe<&2,History.Partial<n>>:
-  match height pending:
-    case 0n Unit{}: Some{History.Partial{Word.zero(n),False{},0n,0n}}
-    case 1n+k Grid.Line{WCon{+fill,cells},higher}:
-      Step.place_checked(n,context,replay_checks(k,n,higher,context,1n+at),cells,fill,Replay.allowed(Trace.row(context,at),fill),True{})
 
 def require_geometry(-n: Nat,passes: Bool,result: Maybe<&2,History.Partial<n>>) -> Maybe<&2,History.Partial<n>>:
   Bool.pick(Maybe<&2,History.Partial<n>>,passes,result,None{})
@@ -68,4 +62,4 @@ law codec_row_sweep_board_replay_geometry:
   for +at: Nat
   for rows: Aligned(height,done,closed,context,at)
   {Replay.replay(n,context,Grid.row_words(height,1n+n,pending),at) ==
-    require_geometry(n,board_geometry(height,done,n,closed,pending),replay_checks(height,n,pending,context,at)) : Maybe<&2,History.Partial<n>>}
+    require_geometry(n,board_geometry(height,done,n,closed,pending),Replay.replay_checks(height,n,pending,context,at)) : Maybe<&2,History.Partial<n>>}

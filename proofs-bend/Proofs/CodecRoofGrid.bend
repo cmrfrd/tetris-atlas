@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/Cells.bend as Cells
 import ./Arithmetic.bend as A
+import ./FilterIndex.bend as Index
 import ./CodecRoofGridLaws.bend as Laws
 
 def zero_twice(lines: Nat) -> {Laws.transpose(lines,0n,Laws.empty_lines(lines)) == Unit{} : Unit}:
@@ -81,6 +82,17 @@ def fit_cell(dst: Nat,src: Nat,+word: Word(src),+offset: Nat,within: {Nat.is_lt(
     case 1n++k 0n WNil{} r: zero_cell(1n+k,r)
     case 1n+k 1n+j WCon{_,_} 0n: {==}
     case 1n+k 1n+j WCon{_,rest} 1n+r: fit_cell(k,j,rest,r,within)
+
+def count_fit(dst: Nat,src: Nat,+word: Word(src),room: {Nat.is_le(src,dst) == True{} : Bool}) ->
+  {Cells.count(dst,Laws.fit(dst,src,word)) == Cells.count(src,word) : Nat}:
+  match dst src word:
+    case 0n 0n WNil{}: {==}
+    case 0n 1n+k _:
+      Empty.absurd({0n == Cells.count(1n+k,word) : Nat},A.false_true(room))
+    case 1n+k 0n WNil{}: Index.count_zero(1n+k)
+    case 1n+k 1n+j WCon{False{},rest}: count_fit(k,j,rest,room)
+    case 1n++k 1n++j WCon{True{},+rest}:
+      Equal.cong(Nat,Nat,n => 1n+n,Cells.count(k,Laws.fit(k,j,rest)),Cells.count(j,rest),count_fit(k,j,rest,room))
 
 def lower_column_cell(+height: Nat,+columns: +List<U32>,+row: Nat,column: Nat,
   within: {Nat.is_lt(row,height) == True{} : Bool}) ->

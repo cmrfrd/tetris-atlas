@@ -134,7 +134,7 @@ def catalog_exact(+height: Nat,+done: Nat,+n: Nat,+board: Grid.Grid(height,Nat.a
 def Laws.codec_row_sweep_board_catalog_geometry(height,done,n,closed,pending,cap,quota,ones,zeros,fits):
   +ctx = Laws.context(height,done,closed,cap,quota,ones,zeros)
   +raw = Replay.replay(n,ctx,Grid.row_words(height,1n+n,pending),0n)
-  +check = Board.replay_checks(height,n,pending,ctx,0n)
+  +check = Replay.replay_checks(height,n,pending,ctx,0n)
   +joined = Plane.join_rows(height,done,1n+n,closed,pending)
   +catalog = Laws.catalog_gate(height,Nat.add(done,1n+n),joined)
   +physical = Board.board_geometry(height,done,n,closed,pending)

@@ -50,4 +50,4 @@ law codec_row_sweep_prefix_geometry:
   -geometry = Align.catalog_gate(height,Nat.add(width,1n+n),joined)
   -ctx = prefix_context(height,done,cap,quota,ones,zeros)
   {Replay.replay(n,ctx,Grid.row_words(height,1n+n,pending),0n) ==
-    Board.require_geometry(n,geometry,Board.replay_checks(height,n,pending,ctx,0n)) : Maybe<&2,History.Partial<n>>}
+    Board.require_geometry(n,geometry,Replay.replay_checks(height,n,pending,ctx,0n)) : Maybe<&2,History.Partial<n>>}
