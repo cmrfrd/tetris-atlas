@@ -155,6 +155,9 @@ the numeric result and its canonical digit budget.
 For sparse roof decoding or round trips, run `make codec-roof-select`.
 It replays the same sparse IDs through both decoders and checks the
 capacity endpoint, malformed IDs, bad prefix length and deferral.
+For prepared upper-band spectra, run `make codec-roof-spectrum`. It
+compares three compatible prefixes with their independent corrected
+counts and checks mismatched masks and fuel deferral.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

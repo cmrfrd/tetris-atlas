@@ -6247,11 +6247,43 @@ cover the capped-history premise.
      after 873.51 wall seconds, using 404.77 MiB peak RSS. Its
      focused suffix test returned the same ID as the serial route
      and its numeric rank proof checked in scratch. The serial
-     sparse full-board encode remains in progress. The spectrum
-     experiment and its proofs are under
+     sparse full-board encode also stopped at its 1,800 CPU second
+     limit. The spectrum experiment and its proofs are under
      `../artifacts/codec/roof-band-reuse/`.
      The full-board runs are under `../artifacts/codec/roof-memo/`
      and `../artifacts/codec/roof-sparse-rank/`.
+
+335. Verify a reusable spectrum plan for the full row correction.
+     Identical upper masks force equal native column options for
+     every restriction and equal decisions about skipped penalties.
+     Bend checks the complete normal, empty and full correction
+     branches and the public prefix guards. Reading a plan returns
+     the ordinary charged correction receipt for the target, with its
+     own lower-table weights and the saved configuration and fuel.
+     The proofs rejected ignoring required upper cells and dropping
+     a full-row penalty. The cache is reusable across any number
+     of fitting lower prefixes with the matching upper masks.
+
+     The CPU-only A/B/B/A run counted three fitting prefixes at
+     the 10×20, 85-hole key, including lengths 69 and 70. All four
+     runs produced the same exact integers. Independent counting
+     used 7.79–7.86 user CPU seconds and a prepared spectrum used
+     2.13–2.15 seconds including setup. Each set of three reads
+     took about 1 ms after preparing the tree. The prepared runs
+     retired 66.6% fewer instructions and all runs peaked at
+     54.23 MiB RSS. The controls rejected an upper mismatch and
+     reproduced the low-fuel deferral. Both new routine entries,
+     the proof index, both standard negative controls and
+     `make codec-roof-spectrum` passed. The 301 earlier routine
+     entries' source is unchanged. Independent kernel verification
+     remains open. Logs are under `../artifacts/codec/roof-spectrum/`.
+
+     Preparation enumerates the needed correction branches eagerly.
+     It can evaluate more leaves when a scalar query would defer
+     early. The current cold sparse-rank prototype reuses one
+     compatible tree on the large-product adaptive route. Its
+     full-board run is separately metered. Whole-path integration
+     with the production adaptive counter remains open.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took

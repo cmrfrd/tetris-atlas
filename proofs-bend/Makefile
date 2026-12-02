@@ -7,6 +7,7 @@ ENTRIES += Proofs/CodecRoofSlice.bend Examples/RunCodecRoofSlice.bend
 ENTRIES += Proofs/CodecRoofMemo.bend Examples/RunCodecRoofMemo.bend
 ENTRIES += Proofs/CodecRoofRank.bend Examples/RunCodecRoofRank.bend
 ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
+ENTRIES += Proofs/CodecRoofSpectrum.bend Examples/RunCodecRoofSpectrum.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -362,6 +363,19 @@ codec-roof-leading:
 	mkdir -p ../artifacts/codec/roof-leading
 	./scripts/bend Examples/RunCodecRoofLeading.bend -o ../artifacts/codec/roof-leading/run
 	(ulimit -t 60 && ../artifacts/codec/roof-leading/run)
+
+.PHONY: codec-roof-spectrum
+codec-roof-spectrum:
+	mkdir -p ../artifacts/codec/roof-spectrum
+	./scripts/bend Examples/RunCodecRoofSpectrum.bend -o ../artifacts/codec/roof-spectrum/run
+	@set -e; dir=../artifacts/codec/roof-spectrum; \
+	(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" controls); \
+	for mode in ordinary reused; do \
+		(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" "$$mode") > "$$dir/$$mode.log"; \
+		cat "$$dir/$$mode.log"; \
+		sed -n '/^counts=/p' "$$dir/$$mode.log" > "$$dir/$$mode.counts"; \
+	done; \
+	diff -u "$$dir/ordinary.counts" "$$dir/reused.counts"
 
 .PHONY: codec-roof-select
 codec-roof-select:

@@ -1547,6 +1547,19 @@ laws recover both the original word and the original canonical digits.
 Run `make codec-roof-select` for the differential round trips and four
 boundary controls.
 
+[CodecRoofSpectrum](Tetris/CodecRoofSpectrum.bend) prepares the upper
+geometry once for any fitting prefix. The plan is tied to its key and
+fuel and holds the upper spectra of the seven-row correction tree.
+`read` checks that the target has identical required and forbidden
+upper cells in every column. It then weights those spectra using the
+target's lower masks and performs the same correction subtractions.
+The proof checks that the shared upper masks preserve both the column
+options and the skipped row penalties. It equates the complete
+receipt with the ordinary charged correction, including deferrals.
+Use `make codec-roof-spectrum` to compare the prepared and independent
+routes on three lower prefixes. Preparation computes the whole tree
+and can spend extra work when an ordinary run would defer early.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with
