@@ -199,6 +199,9 @@ allowance of 1,800 CPU and 2,250 wall seconds.
 The native cutoff's correspondence with the chronological board word is in
 `Proofs/CodecRoofRangeWordOrder.bend` and uses the routine allowance.
 
+Run `make verify-roof-fit-end-class` under the extended allowance to
+verify guarded representatives at the right-edge fit gate.
+
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check
 that outputs agree, and record timing and peak memory in STATUS.

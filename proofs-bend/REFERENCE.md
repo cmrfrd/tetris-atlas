@@ -419,6 +419,10 @@ The [right-edge laws](Proofs/CodecRoofFitEndLaws.bend) verify that a
 canonical shape can be checked as soon as its last occupied column
 appears in a rolling window. Padding left of the board cannot create a
 fit. This permits earlier rejection while counting completions.
+The [guarded-window laws](Proofs/CodecRoofFitEndClassLaws.bend)
+also transport the existing column-class evidence through the same
+shift and zero padding. A checked representative can therefore be used
+directly at the right edge for every canonical shape.
 
 The [upper-row laws](Proofs/CodecRoofProfileLaws.bend) prove two
 parts of the profile reduction. Equal-height columns with the same

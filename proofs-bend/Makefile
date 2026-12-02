@@ -205,6 +205,10 @@ verify-roof-range-word-mass:
 verify-roof-range-rank:
 	./scripts/check.sh Proofs/CodecRoofRangeRankReceipt.bend --check-only --roof-rank
 
+.PHONY: verify-roof-fit-end-class
+verify-roof-fit-end-class:
+	./scripts/check.sh Proofs/CodecRoofFitEndClass.bend --check-only --extended
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 

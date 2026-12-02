@@ -6789,6 +6789,30 @@ cover the capped-history premise.
      These timings describe one fixed-prefix workload. See the
      `fit-band-bench-*` and `fit-band-adaptive-*` logs.
 
+372. Carry checked representatives through the right-edge fit gate.
+     Bend verifies that guarded column classes survive the shift and
+     zero padding used by the actual gate. Combined with the existing
+     class fit equality, this covers every canonical piece and rotation.
+     The pinned check passed in 21.12 wall seconds with 20.31 user
+     CPU seconds and about 414 MiB peak RSS. Reproduce with
+     `make verify-roof-fit-end-class` under the 60 CPU and 120 wall
+     second allowance. The full scan and the
+     bridge from the cheaper capped-run symbol remain open. The
+     248-byte bridge draft exceeded the shorter proof budgets and
+     was set aside under `FitRunDraft/` in the artifact directory.
+
+     An affine lower-table reuse prototype reproduced the exact
+     85-hole root count, using 266.08 user CPU seconds and about
+     59 MiB peak RSS. The earlier correction took 183.95 user CPU
+     seconds on its recorded run. At six fixed columns, interleaved
+     controls averaged 4.96 total user CPU seconds per round trip
+     compared with 5.00 for reuse, at about 19 MiB in both variants.
+     Every run returned the same ID and complete suffix. These
+     measurements gave no consistent speedup, so the reuse
+     prototype stayed outside the codec. See `fit-band-cached-root.log`
+     and `fit-band-lower-*` under
+     `../artifacts/codec/roof-physical-343/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
