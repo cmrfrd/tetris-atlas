@@ -6403,6 +6403,18 @@ cover the capped-history premise.
      The runtime remains a prototype pending the physical range proof,
      and cold latency still exceeds practical codec throughput.
 
+341. Expose the single-column upper range counter and check its options.
+     For every requested byte, Bend proves the selected column retains
+     its original number of copies below the exclusive bound and zero
+     copies otherwise. All other option lists are unchanged. The native
+     entry uses this filter for every row-correction restriction.
+     The checker rejected changing the exclusive bound to inclusive.
+     The new routine entry, affected example, proof index, standard
+     negative controls and native spectrum suite passed. The native
+     controls reproduce both measured hole-cap counts and check empty,
+     deferred, out-of-range column and overlength-prefix results.
+     The physical population proof for the filtered scan remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

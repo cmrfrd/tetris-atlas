@@ -1591,9 +1591,13 @@ as disjoint cases. The skipped-mass partition checks that the structural
 mass before any block is exactly the sum of the removed and retained
 mass before it. Reading another block adds exactly its skipped mass in
 the descendant table, even when the target board is absent. The native
-upper-range experiment filters the byte schedule for one
-column before running the charged correction. Its physical count
-correspondence remains open.
+[CodecRoofUpperRange.count](Tetris/CodecRoofUpperRange.bend) filters
+the byte schedule for one column before running the charged correction.
+It accepts a fitting prefix, a zero-based column and an exclusive upper
+byte bound. The [schedule laws](Proofs/CodecRoofUpperRangeLaws.bend)
+check exact occurrence counts in the restricted column and preservation
+of every other column. The complete physical count correspondence for
+the filtered scan remains open.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

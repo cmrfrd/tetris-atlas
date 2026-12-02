@@ -3,6 +3,7 @@ import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofSpectrum.bend as Spectrum
 import ../Tetris/CodecRoofUpper.bend as Upper
+import ../Tetris/CodecRoofUpperRange.bend as Range
 import ./RunCodecRoofCount.bend as Check
 import ./RunCodecRoofUpper.bend as Roof
 
@@ -72,9 +73,23 @@ def controls(batches: +List<+List<Bool>>) -> IO(Unit):
     case Con{first,Con{target,_}}: guards(Roof.key(),target,Spectrum.open(Roof.key(),first,0n))
     case _: IO.die(Unit,1,"no control prefixes")
 
+def ranges() -> IO(Unit):
+  +key = Roof.key()
+  +cap90 : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,90n}
+  +prefix = Roof.front(4n,89983)
+  +fuel : Nat = 1000000000n
+  do IO<Unit>:
+    Check.check("upper_range_85",Roof.show(Range.count(key,prefix,4n,223n,fuel)),"20326971310488150232163687362262328")
+    Check.check("upper_range_90",Roof.show(Range.count(cap90,prefix,4n,223n,fuel)),"46362472126617394805405180559396154")
+    Check.check("empty_range",Roof.show(Range.count(key,prefix,4n,16n,fuel)),"0")
+    Check.check("range_cutoff",Roof.show(Range.count(key,prefix,4n,223n,0n)),"deferred")
+    Check.check("range_column",Roof.show(Range.count(key,prefix,10n,223n,fuel)),"unsupported")
+    Check.check("range_prefix",Roof.show(Range.count(key,Con{False{},Roof.front(10n,89983)},4n,223n,fuel)),"unsupported")
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{_,Con{"controls",_}}: controls(requests())
+    case Con{_,Con{"ranges",_}}: ranges()
     case Con{_,Con{"reused",_}}: compare(True{},requests())
     case _: compare(False{},requests())
 

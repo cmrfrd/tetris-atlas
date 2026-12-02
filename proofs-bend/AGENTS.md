@@ -166,7 +166,10 @@ For ranking in whole column blocks, run the ordinary
 separate from the checked sparse query paths.
 For prepared upper-band spectra, run `make codec-roof-spectrum`. It
 compares three compatible prefixes with their independent corrected
-counts and checks mismatched masks and fuel deferral.
+counts and checks mismatched masks and fuel deferral. It also checks
+the strict upper-range count at 85 and 90 holes and its empty, cutoff,
+column and prefix guards. Check `Proofs/CodecRoofUpperRange.bend` when
+changing the scheduled range restriction.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

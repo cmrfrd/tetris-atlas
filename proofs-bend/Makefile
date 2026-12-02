@@ -9,7 +9,7 @@ ENTRIES += Proofs/CodecRoofRank.bend Examples/RunCodecRoofRank.bend
 ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
 ENTRIES += Proofs/CodecRoofSpectrum.bend Examples/RunCodecRoofSpectrum.bend
 ENTRIES += Proofs/CodecRoofSpectrumCache.bend Proofs/CodecRoofSpectrumRank.bend Proofs/CodecRoofSpectrumSelect.bend
-ENTRIES += Proofs/CodecRoofColumnRank.bend
+ENTRIES += Proofs/CodecRoofColumnRank.bend Proofs/CodecRoofUpperRange.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -372,6 +372,7 @@ codec-roof-spectrum:
 	./scripts/bend Examples/RunCodecRoofSpectrum.bend -o ../artifacts/codec/roof-spectrum/run
 	@set -e; dir=../artifacts/codec/roof-spectrum; \
 	(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" controls); \
+	(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" ranges); \
 	for mode in ordinary reused; do \
 		(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" "$$mode") > "$$dir/$$mode.log"; \
 		cat "$$dir/$$mode.log"; \

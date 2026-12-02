@@ -46,8 +46,10 @@ results for every key, prefix, input and fuel. Measure cold full-board
 queries across the retained range. The prefix-block rank and comparison
 laws allow exact earlier-column counts to replace individual bit steps.
 The skipped-mass partition proves structural rank correction by the sum
-of those removed masses. Prove that a filtered upper-byte schedule counts the union of the
-corresponding physical prefixes and compose it with the lower-bit walk.
+of those removed masses. The native range filter preserves the exact
+selected-column multiplicities and every other option list. Prove that
+the filtered native scan counts the union of the corresponding physical
+prefixes and compose it with the lower-bit walk.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
