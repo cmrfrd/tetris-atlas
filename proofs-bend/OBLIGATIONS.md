@@ -78,8 +78,9 @@ laws carry a full-word cutoff to the unread suffix and preserve the exact
 mass on a population that observes the fixed prefix. The guarded native
 range receipt now supplies the exact count of physical boards. That
 physical range count equals the skipped mass in the ordinary reference
-tree at a column-aligned prefix. Check the final receipt composition
-and use it in a complete native rank and select path.
+tree at a column-aligned prefix. The standalone native receipt composition
+now checks through the guarded implementation. Use it in a complete
+native rank and select path.
 
 The fit-only gapped-ceiling filter is checked against full-height
 histories. Its broader column-height domain exceeded the 85-hole

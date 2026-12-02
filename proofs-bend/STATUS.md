@@ -6721,6 +6721,15 @@ cover the capped-history premise.
      `fit-only-core-survey.log` and `fit-only-timing.log` in
      `../artifacts/codec/roof-physical-343/`.
 
+369. Compose the native roof range with the ordinary rank intervals.
+     The pinned checker verifies that a completed guarded byte-range
+     receipt carries the exact excluded mass skipped by reference rank
+     at a fitting 10×20 column boundary. The full composition used
+     1,348.49 user and 21.24 system CPU seconds, 1,292.33 wall seconds
+     and 5.60 GiB peak RSS, within the standalone 1,800 CPU budget.
+     `make verify-roof-range-rank` reproduces the same gate. Complete
+     native rank and select still need their respective walk proofs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

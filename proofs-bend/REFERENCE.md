@@ -1684,6 +1684,11 @@ The [physical word mass law](Proofs/CodecRoofRangeWordMassLaws.bend)
 combines those results at an aligned full-height column. The strict
 cutoff on the actual board population equals the mass skipped by the
 ordinary reference walk. Run `make verify-roof-range-word-mass`.
+The [native rank receipt law](Proofs/CodecRoofRangeRankReceiptLaws.bend)
+composes the guarded production count with that result. At a fitting
+column boundary, every completed strict upper-byte range query carries
+exactly the canonical weight skipped by reference rank. Run
+`make verify-roof-range-rank` separately.
 The [rank subtraction law](Proofs/CodecRoofRankSubtractLaws.bend) uses
 the structural rank and the total number of earlier removed words to
 give the exact retained reference rank. The correction rejects words

@@ -193,6 +193,9 @@ Run `make verify-roof-range-physical-receipt` under the same allowance
 to check the exact physical count returned by the guarded native kernel.
 Run `make verify-roof-range-word-mass` under the composed allowance
 to match the physical range count to the reference rank intervals.
+Run `make verify-roof-range-rank` for the composition with the guarded
+native range counter. Only this standalone gate uses the roof-rank
+allowance of 1,800 CPU and 2,250 wall seconds.
 The native cutoff's correspondence with the chronological board word is in
 `Proofs/CodecRoofRangeWordOrder.bend` and uses the routine allowance.
 
