@@ -5372,6 +5372,18 @@ cover the capped-history premise.
      at `9877ff12` passed all 283 entries and both negative controls after
      one serial retry.
 
+288. Verify the original hole cap at the live cursor.
+     The restored cap plus the completed columns' holes equals the
+     initial cap clipped to the board area. Catalog measurement of
+     the assembled continuation adds precisely those completed
+     charges. The live pending comparison therefore agrees with the
+     original whole-board comparison for any packed continuation at
+     a valid key. The live residue proof now shares the same typed
+     column decomposition. The three affected entries and both
+     negative controls passed in 50.11 total user CPU seconds. The
+     frozen suite at `558586d4` passed all 284 entries and both
+     negative controls after two serial retries.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

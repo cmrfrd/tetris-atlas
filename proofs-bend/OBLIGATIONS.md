@@ -137,10 +137,14 @@ the full board's row rule, the supplied fixed-mask checks, and the
 pending rectangle's catalog hole budget. Independently, the actual
 factor context's fixed-cell replay admits a pending rectangle exactly
 when the first column's physical top slice matches the supplied prefix.
-Connect these laws to the live cursor and packed continuation, link
-the pending budget to the original whole-board cap, and connect the
-typed decomposition to the live count call. Discharge production
-allocation premises.
+The actual live cursor's restored cap and the hole charges of its
+completed columns sum to the clipped initial cap. Adding completed
+columns to a packed continuation adds exactly those charges. Together
+these results give the original catalog hole gate for the assembled
+word. Identify the packed continuation's measure with the replayed
+grid's pending hole count, combine the admission and residue laws,
+and connect the typed decomposition to the live count call.
+Discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

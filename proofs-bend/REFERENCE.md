@@ -2275,7 +2275,18 @@ fixed masks. The [fixed admission laws](Proofs/CodecRowSweepMaskedAdmissionLaws.
 verify that the actual prefix factors enforce precisely the consumed
 top slice of the first pending column. The unread lower cells and all
 other pending columns can vary independently of this check.
-This exponential enumeration serves as a proof reference for the rolling table.
+The [live column laws](Proofs/CodecRowSweepLiveColumnsLaws.bend)
+supply the same typed decomposition to the residue and hole proofs.
+The [restored budget law](Proofs/CodecRowSweepLiveBudgetLaws.bend)
+shows that the actual cursor's restored cap plus the completed columns'
+charges equals the catalog cap clipped to the board area. The
+[whole-board budget laws](Proofs/CodecRowSweepWholeBudgetLaws.bend)
+show that prepending the completed columns to any packed continuation
+adds exactly those columns' holes. The restored comparison on that
+continuation equals the original catalog hole check on the assembled
+word. This comparison applies to a live cursor at a valid key and is
+independent of whether the continuation matches the fixed cells.
+The exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
