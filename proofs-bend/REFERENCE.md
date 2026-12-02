@@ -415,6 +415,10 @@ witness distinguishes columns with the same height and top three cells.
 At height at least 16 the fixed top eight rows contain the full summary.
 The existing guarded column representatives also preserve canonical fits
 and leave the original byte available for hole and parity weights.
+The [right-edge laws](Proofs/CodecRoofFitEndLaws.bend) verify that a
+canonical shape can be checked as soon as its last occupied column
+appears in a rolling window. Padding left of the board cannot create a
+fit. This permits earlier rejection while counting completions.
 
 The [upper-row laws](Proofs/CodecRoofProfileLaws.bend) prove two
 parts of the profile reduction. Equal-height columns with the same

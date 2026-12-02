@@ -6756,6 +6756,39 @@ cover the capped-history premise.
      receipts omit the seven mixed-row constraints. Final counts and
      the proof of the prototype schedule remain separate.
 
+371. Move each fit check to the shape's rightmost occupied column.
+     Bend checks the shifted window for every canonical shape and
+     proves that a zero-padded anchor cannot pass. The early prototype
+     matched the exact prefix controls with the seven mixed-row
+     constraints. At the 85-hole root it returned the same relaxed
+     count as the delayed scan, using 7.69 instead of 28.91 user CPU
+     seconds and 162 instead of 313 MiB peak RSS.
+
+     Two one-thread CPU prototypes with all seven upper rows
+     corrected reported exactly
+     `1205984915994693241755103026956384695092973937004541969357`
+     exclusions in the height-16 fit-only subset. That is 0.59734%
+     of the structural language and reduces the capacity from 198 to
+     197 bits. The delayed scan used 572.62 user CPU seconds and
+     210 MiB peak RSS. The early scan used 183.95 user CPU seconds and
+     59 MiB. The complete-prefix scheduler and the resulting native
+     dense codec still need their proof and timing gates. See
+     `fit-band-root_exact.log` and `fit-band-early_corrected.log`
+     under `../artifacts/codec/roof-physical-343/`.
+
+     With six fixed columns and one CPU thread, interleaved delayed
+     and early scans returned the same retained ID and round-tripped
+     the same 80-bit suffix. The delayed encode/decode took
+     1,982–2,060 / 3,893–3,944 ms and the early version took
+     1,625–1,635 / 3,108–3,128 ms. The structural-only control took
+     22 / 50–52 ms. In a second interleaved comparison, using direct
+     row tracking only for at most 65,536 upper layouts gave the
+     same ID in 967 / 2,137–2,205 ms, at about 23 MiB peak RSS
+     versus 19 MiB for the early masked correction. The direct
+     root run reached its 360 CPU second cap without a count.
+     These timings describe one fixed-prefix workload. See the
+     `fit-band-bench-*` and `fit-band-adaptive-*` logs.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

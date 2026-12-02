@@ -89,6 +89,10 @@ representatives preserve canonical fits. The 85-hole sample exceeds its
 bit-width threshold even for this height-16 subset. Check the actual
 counting schedule and complete-prefix counts, including the upper
 mixed-row gates and dense encode/decode, before assigning IDs.
+Full root prototypes agree on the 197-bit capacity at cap 85.
+Right-aligned windows preserve each placement test. Show that the
+earlier scheduler covers all legal placements exactly and prove
+that original byte charges give the exact completion multiplicities.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
