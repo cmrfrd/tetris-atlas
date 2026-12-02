@@ -6662,6 +6662,13 @@ cover the capped-history premise.
      and `make verify-roof-subtree` passed. The composed regression
      used 249.78 user CPU seconds.
 
+365. Correct structural ranks by subtracting earlier exclusions.
+     Bend checks that subtracting the accumulated earlier removal
+     count from a retained board's structural ID gives its exact
+     retained reference ID. It also checks rejection of every excluded
+     or structurally invalid board. The routine check passed. Bend
+     rejected a scratch mutation that returned the uncorrected ID.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
