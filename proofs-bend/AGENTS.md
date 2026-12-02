@@ -189,6 +189,8 @@ Run `make verify-roof-range-pairs` under the composed allowance to
 connect the restricted histogram with explicit upper and lower board pairs.
 Run `make verify-roof-range-physical` under the physical allowance for the
 correspondence between the corrected range model and actual full boards.
+Run `make verify-roof-range-physical-receipt` under the same allowance
+to check the exact physical count returned by the guarded native kernel.
 The native cutoff's correspondence with the chronological board word is in
 `Proofs/CodecRoofRangeWordOrder.bend` and uses the routine allowance.
 

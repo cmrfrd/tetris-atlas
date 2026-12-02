@@ -6675,6 +6675,15 @@ cover the capped-history premise.
      routine cap twice and passed at the existing extended limit,
      with 20.77 user and 0.84 system CPU seconds.
 
+366. Check the guarded native range receipt against the physical population.
+     The pinned standalone check proves that every completed configured
+     range count carries the canonical count of actual excluded full
+     boards under the selected-byte cutoff. The theorem combines the
+     configured scheduler and all lower-band weights, without runtime
+     board enumeration. The check used 1,109.78 user CPU seconds,
+     1,127.40 wall seconds and 4.85 GiB peak RSS. The final alignment
+     with the reference rank intervals remains a separate gate.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

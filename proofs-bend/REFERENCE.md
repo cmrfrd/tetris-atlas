@@ -1656,6 +1656,10 @@ same pairs from the corresponding full boards and preserve each cutoff
 decision. The seven-mixed-row range model therefore counts precisely
 the original physical exclusion population whose requested upper byte
 is below the bound. Run `make verify-roof-range-physical`.
+The [native physical receipt law](Proofs/CodecRoofRangePhysicalReceiptLaws.bend)
+composes this result with the actual guarded range correction. Each exact
+receipt carries the canonical count of those physical boards. Run
+`make verify-roof-range-physical-receipt`.
 The [word-order laws](Proofs/CodecRoofRangeWordOrderLaws.bend) identify the
 selected native byte with the first eight bits of the corresponding codec
 column at any position. When that column begins a suffix, its upper bits are

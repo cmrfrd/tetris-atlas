@@ -75,8 +75,9 @@ The native cutoff names the same column at every position in the encoded
 word. The seven-row range model now counts the selected full boards
 under the native shift-and-compare cutoff. The alignment and transport
 laws carry a full-word cutoff to the unread suffix and preserve the exact
-mass on a population that observes the fixed prefix. Compose these laws
-with the native receipt and the structural codec's reference rank walk.
+mass on a population that observes the fixed prefix. The guarded native
+range receipt now supplies the exact count of physical boards. Tie this
+receipt to each skipped interval in the reference rank walk.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
