@@ -6502,6 +6502,13 @@ cover the capped-history premise.
      query with the root count already prepared. The earlier
      independent full-root build used 786.51 user CPU seconds.
      The prototype hard-codes the recorded root in its test fixture.
+     Five additional checks matched the exact parent count against the
+     sum of both intervals at the 85- and 90-hole keys. These included
+     four, six and seven fixed columns and both empty interval boundaries.
+     With four fixed columns and a prepared parent, the 85-hole scan
+     took 1.85 s on the complement versus 3.02 s directly. The 90-hole
+     scan took 1.98 s versus 3.95 s. Preparing those parent counts took
+     2.48 s and 3.70 s respectively. See `complement-controls.log`.
      Integration needs range correspondence and a verified prepared
      plan. See `../artifacts/codec/roof-physical-343/ComplementRangeRank.bend`
      and `complement-rank.log` in the same directory.
