@@ -2502,6 +2502,14 @@ hole tracking, it checks the exact canonical weight returned by the public
 counter at any catalog width. It also covers terminal and rejected prefixes.
 Run `make verify-public-untracked` for this composition.
 
+The [tracked normalization law](Proofs/CodecTrackedNativeDigitsLaws.bend)
+covers the executable wide count when its live dispatcher tracks holes.
+It checks the zero and one seeds, both grouped placement loops, every
+array update and the final residue tally. The tracked scan uses the
+same multiplier as the unrestricted scan. Each tracked factor is at
+most 1,716, so the multiplier takes its direct path. Run
+`make verify-tracked-native-digits`.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

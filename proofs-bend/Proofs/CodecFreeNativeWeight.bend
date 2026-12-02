@@ -94,12 +94,12 @@ def exclude_short(+remaining: Nat,observed: Bool,checked: {Nat.is_le(remaining,4
 def public_call(+base: Nat,+rules: Residual.Rules,+remaining: Nat,+common: U32,+occupied: U32,+current: U32,+left: U32,+residue: U32,
   +beyond: {Nat.is_le(remaining,47n) == False{} : Bool}) ->
   {Production.count_at(base,rules,remaining,Residual.Live{common,occupied,current,left,residue}) ==
-    Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+    Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
       rules,remaining,Residual.Live{common,occupied,current,left,residue}) : Digits.Number}:
   +short = Nat.is_le(remaining,4n)
   +plain = Nat.is_le(remaining,47n)
   +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
-  +result = Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,rules,remaining,state)
+  +result = Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,rules,remaining,state)
   Equal.trans(Digits.Number,Production.count_at(base,rules,remaining,state),Production.count_using(base,plain,rules,remaining,state),result,
     Equal.cong(Bool,Digits.Number,b => Production.count_short(base,b,rules,remaining,state),short,False{},exclude_short(remaining,short,{==},beyond)),
     Equal.cong(Bool,Digits.Number,b => Production.count_using(base,b,rules,remaining,state),plain,False{},beyond))

@@ -110,6 +110,8 @@ check batches because checking the radix bound uses several GiB of memory.
 Run `make verify-public-untracked` for exact native prefix weights across all
 catalog widths when dispatch skips hole tracking. This composition includes
 the radix bound and uses the standalone long check budget.
+Run `make verify-tracked-native-digits` for normalization through the actual
+tracked wide count, using the extended budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

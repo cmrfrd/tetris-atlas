@@ -11,7 +11,7 @@ import ./CodecRowSweepNativeCallLaws.bend as Call
 # 394. Digit evidence at a live unrestricted count call
 
 def count(+rows: Nat,+bottom: Nat,+suffix: Nat,key: Catalog.Key,state: Residual.State) -> Digits.Number:
-  Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+  Sweep.count_with(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
     Residual.rules(key),Call.remaining(rows,bottom,suffix),state)
 
 def NormalAt(+rows: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,state: Residual.State) -> Type:

@@ -58,7 +58,7 @@ def from_state(+seen: Nat,+bottom: Nat,+suffix: Nat,+columns: Nat,+playable: Nat
       +disabled =>
         Equal.trans(Nat,Value.value(Normal.native_radix(),actual),Value.value(Normal.native_radix(),wide),target,
           Equal.cong(Digits.Number,Nat,n => Value.value(Normal.native_radix(),n),actual,wide,
-            Call.codec_row_sweep_untracked_live_call(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+            Call.codec_row_sweep_untracked_live_call(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
               seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue,disabled)),
           Equal.trans(Nat,Value.value(Normal.native_radix(),wide),plain,target,facts_value(rows,factors),
             Equal.trans(Nat,plain,scalar,target,Equal.sym(Nat,scalar,plain,

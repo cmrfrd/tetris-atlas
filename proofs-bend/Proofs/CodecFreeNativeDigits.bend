@@ -58,7 +58,7 @@ def from_state(+seen: Nat,+bottom: Nat,+suffix: Nat,+columns: Nat,+playable: Nat
       +untracked = Call.untracked(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.from_nat,rows,factors)
       disabled =>
         transfer(Normal.native_radix(),actual,untracked,
-          Call.codec_row_sweep_untracked_live_call(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+          Call.codec_row_sweep_untracked_live_call(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
             seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue,disabled),
           facts_normal(rows,factors,width))
 

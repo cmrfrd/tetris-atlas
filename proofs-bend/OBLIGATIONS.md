@@ -223,8 +223,9 @@ digit bound now applies to the executable unrestricted wide scan.
 The raw-prefix composition gives exact canonical weights without a separate
 suffix-size bound when the reached cursor skips hole tracking. The proof
 reconstructs the actual tracking decision from the chronological prefix.
-Discharge the tracked wide count and normalization contracts to cover
-every public prefix.
+The actual tracked wide count now has a normalization proof at every valid
+typed live prefix. Prove its exact numerical value and combine both facts
+with the full digit bound to cover every public prefix.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

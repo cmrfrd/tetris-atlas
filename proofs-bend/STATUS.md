@@ -5894,6 +5894,30 @@ cover the capped-history premise.
      all 290 routine entries, and both negative controls passed.
      Independent kernel verification was skipped.
 
+323. Verify digit normalization through the native tracked sweep.
+     The scan, grouped factor loops and final tally preserve a
+     pointwise invariant. Its arithmetic witnesses carry the radix
+     as a value, which lets the checker verify the scan while keeping
+     the large radix symbolic. The tracked count uses the shared
+     wide multiplier. Every tracked factor is at most 1,716, so it
+     uses the direct multiplication path. The production law checks
+     normalization through the actual tracked dispatch at each valid
+     typed live prefix. Exact numerical correspondence on that path
+     remains open.
+
+     The focused normalization check, native wide fixtures and the
+     existing unrestricted-wide and scalar-prefix compositions passed.
+     Bend rejected a scratch mutation reducing the coefficient bound
+     to 1,715. A/B/B/A measured the 10×20 two-hole and 85-hole keys at
+     interior and last IDs on one CPU thread. Every capacity, decoded
+     board and re-encoded ID matched. Median retired instructions
+     increased by 0.07–0.18%, with matching median peak footprints.
+     At 85 holes the interior and last queries used 5.255 versus
+     5.225 and 6.765 versus 6.830 user CPU seconds respectively.
+     Receipts are in `../artifacts/codec/shared-tracked-normal.Ke5pQ0/`.
+     All 290 routine entries, both standard negative controls, and
+     the proof index passed. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

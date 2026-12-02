@@ -11,7 +11,7 @@ def count_using(base: Nat, scalar: Bool, rules: Residual.Rules, remaining: Nat, 
   match scalar:
     case True{}: Digits.from_nat_at(base, Sweep.count(rules, remaining, state))
     case False{}:
-      Sweep.count_with(~Digits.Number, ~Digits.add, ~Digits.scale, ~Digits.scale_weight, ~Digits.is_zero, ~Digits.from_nat,
+      Sweep.count_with(~Digits.Number, ~Digits.add, ~Digits.scale_weight, ~Digits.scale_weight, ~Digits.is_zero, ~Digits.from_nat,
         rules, remaining, state)
 
 def count_short(base: Nat, short: Bool, +rules: Residual.Rules, +remaining: Nat, +state: Residual.State) -> Digits.Number:
