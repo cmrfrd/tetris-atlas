@@ -1621,7 +1621,11 @@ row model remains open.
 The [correction additivity law](Proofs/CodecRoofCorrectionAddLaws.bend)
 lifts a split at all forced-mask leaves through every mixed-row depth.
 It provides the row-correction step of counting a smaller complementary
-byte interval from a prepared parent count.
+byte interval from a prepared parent count. The [byte order
+laws](Proofs/CodecRoofByteOrderLaws.bend) bound the big-endian value
+of any typed bit word and equate numeric comparison to the codec's
+prefix comparison. The physical `U32` projection still needs to
+supply that typed upper word.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

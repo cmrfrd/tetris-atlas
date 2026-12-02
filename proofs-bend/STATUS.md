@@ -6526,6 +6526,14 @@ cover the capped-history premise.
      heavy allowances. Configured normalization, arithmetic and
      this count bound still need the canonical receipt composition.
 
+351. Connect numeric intervals to chronological bit order.
+     Bend checks that the natural number of a big-endian typed word
+     fits its declared width and that comparing those values gives
+     exactly the codec's lexical comparison. This applies to eight
+     upper bits and all other widths. The routine check passed.
+     Reading the physical packed board into that word is a separate
+     step of the interval-to-prefix proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

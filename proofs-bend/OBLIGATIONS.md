@@ -60,7 +60,9 @@ proofs into a canonical native leaf receipt. Connect the range mass to the
 union of the corresponding physical prefixes and compose it with the lower-bit walk.
 The generic mixed-row induction lifts a split at every forced-mask leaf
 to the final corrected counts. Instantiate it with both byte intervals
-before relying on a prepared root complement.
+before relying on a prepared root complement. Big-endian bit value
+and chronological prefix order now agree at every width. Connect the
+native shifted byte to that value.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
