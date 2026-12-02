@@ -199,9 +199,9 @@ addition, admissible coefficient scaling, and valid seeds. The
 production digit operations discharge these premises and normalize the
 unrestricted scan at catalog width. The executable wide-digit
 `count_with` call inherits normalization at each valid typed live
-prefix when dispatch skips tracking. Specialize the count comparison
-to production digits, connect the outer wide codec thresholds,
-and prove the public limb bound.
+prefix when dispatch skips tracking. That same call now represents the
+exact catalog subtree count at the production radix. Connect the outer
+wide codec thresholds and prove the public limb bound.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

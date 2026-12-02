@@ -6,6 +6,37 @@ import ../Tetris/CodecRowSweep.bend as Sweep
 
 # 73. Unrestricted row-transfer arithmetic
 
+def AddValues(~E: Data,~D: Data,~add: D -> D -> D,~value: E -> D -> Nat) -> Type:
+  @+env: E -> @+a: D -> @+b: D -> {value(env,add(a,b)) == Nat.add(value(env,a),value(env,b)) : Nat}
+
+def ScaleValues(~E: Data,~D: Data,~scale: Nat -> D -> D,~value: E -> D -> Nat) -> Type:
+  @+env: E -> @+factor: Nat -> @+mass: D -> {value(env,scale(factor,mass)) == Nat.mul(factor,value(env,mass)) : Nat}
+
+# Guarantees: exact addition and scaling and the two initial values suffice for arithmetic correspondence throughout the scan.
+# Why it matters: the production digit scan only lifts zero and one.
+law codec_free_row_count_seeded_exact:
+  for ~E: Data
+  for ~D: Data
+  for ~add: D -> D -> D
+  for ~scale: Nat -> D -> D
+  for ~lift: Nat -> D
+  for ~value: E -> D -> Nat
+  for ~add_ok: AddValues(~E,~D,~add,~value)
+  for ~scale_ok: ScaleValues(~E,~D,~scale,~value)
+  for +env: E
+  for +rows: Nat
+  for +suffix: Nat
+  for +modulus: Nat
+  for +need: Nat
+  for +ones: U32
+  for +zeros: U32
+  for +common: U32
+  for +occupied: U32
+  for zero_value: {value(env,lift(0n)) == 0n : Nat}
+  for one_value: {value(env,lift(1n)) == 1n : Nat}
+  {value(env,Free.count(~D,~add,~scale,~lift,rows,suffix,modulus,need,ones,zeros,common,occupied)) ==
+    Free.count(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar,rows,suffix,modulus,need,ones,zeros,common,occupied) : Nat}
+
 # Guarantees: interpreting the output of the actual unrestricted row scan gives the scalar count whenever its lift, addition, and scaling preserve values.
 # Why it matters: both codec backends can share one numerical count argument, including the leading-empty history and residue scan.
 law codec_free_row_count_arithmetic_exact:

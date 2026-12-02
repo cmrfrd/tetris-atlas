@@ -95,7 +95,8 @@ multiplicities and the length of the stripped population. Run
 `make verify-free-count` for the aggregate catalog count and its
 composition with the actual untracked counter. Run
 `make verify-free-native-digits` to check digit normalization through
-the actual wide untracked dispatch.
+the actual wide untracked dispatch. Run `make verify-free-native-value`
+for exact catalog values on that dispatch.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

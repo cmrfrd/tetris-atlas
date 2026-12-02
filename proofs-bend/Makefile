@@ -13,7 +13,7 @@ SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
-ENTRIES += Proofs/CodecRowSweepRowGate.bend Proofs/CodecFreeNormal.bend Proofs/CodecFreeDigitNormal.bend
+ENTRIES += Proofs/CodecRowSweepRowGate.bend Proofs/CodecFreeNormal.bend Proofs/CodecFreeDigitNormal.bend Proofs/CodecFreeDigitValue.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -28,7 +28,7 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
-.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog verify-free-support verify-free-encoded verify-free-count verify-free-native-digits
+.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog verify-free-support verify-free-encoded verify-free-count verify-free-native-digits verify-free-native-value
 verify-row-sweep-reference-count:
 	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
@@ -73,6 +73,9 @@ verify-free-count:
 
 verify-free-native-digits:
 	./scripts/check.sh Proofs/CodecFreeNativeDigits.bend --check-only --extended
+
+verify-free-native-value:
+	./scripts/check.sh Proofs/CodecFreeNativeValue.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

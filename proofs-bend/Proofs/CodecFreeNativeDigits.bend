@@ -5,7 +5,6 @@ import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFactors.bend as Factors
 import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecResidual.bend as Residual
-import ../Tetris/CodecRowSweep.bend as Sweep
 import ./CodecFreeDigitNormal.bend as NormalProof
 import ./CodecFreeDigitNormalLaws.bend as Normal
 import ./CodecFreeNativeDigitsLaws.bend as Laws
@@ -56,16 +55,12 @@ def from_state(+seen: Nat,+bottom: Nat,+suffix: Nat,+columns: Nat,+playable: Nat
       +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
       +factors = Call.factors(rows,bottom,suffix,key,common,occupied,current,left,residue)
       +actual = Laws.count(rows,bottom,suffix,key,state)
-      +dispatched = Sweep.count_prefix(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
-        rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),factors)
       +untracked = Call.untracked(~Digits.Number,~Digits.add,~Digits.scale_weight,~Digits.from_nat,rows,factors)
       disabled =>
         transfer(Normal.native_radix(),actual,untracked,
-          Equal.trans(Digits.Number,actual,dispatched,untracked,
-            Call.codec_row_sweep_typed_count_call(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
-              seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue),
-            Call.codec_row_sweep_untracked_prefix_call(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
-              rows,bottom,current,left,factors,disabled)),facts_normal(rows,factors,width))
+          Call.codec_row_sweep_untracked_live_call(~Digits.Number,~Digits.add,~Digits.scale,~Digits.scale_weight,~Digits.is_zero,~Digits.from_nat,
+            seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue,disabled),
+          facts_normal(rows,factors,width))
 
 def Laws.codec_row_sweep_native_untracked_normal(seen,bottom,suffix,playable,cap,done,upper,valid):
   +rows = Nat.add(seen,1n+bottom)

@@ -71,3 +71,16 @@ def Laws.codec_row_sweep_untracked_prefix_call(D,add,scale,free_scale,is_zero,li
       +p : Factored.Prefix = Factored.TailFactors{modulus,suffix,cap,need,ones,zeros,common,occupied,cache}
       Equal.cong(Bool,D,track => Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,track,
         rows,Sweep.Limits{suffix,cap,modulus},need,ones,zeros,common,occupied),Laws.tracks(rows,bottom,current,left,p),False{},disabled)
+
+def Laws.codec_row_sweep_untracked_live_call(D,add,scale,free_scale,is_zero,lift,seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue,disabled):
+  +rows = Nat.add(seen,1n+bottom)
+  +key : Catalog.Key = Catalog.CodecKey{Catalog.Dimensions{columns,playable},rows,cap}
+  +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
+  +prefix = Laws.factors(rows,bottom,suffix,key,common,occupied,current,left,residue)
+  +actual = Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),Laws.remaining(rows,bottom,suffix),state)
+  +dispatched = Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),prefix)
+  +expected = Laws.untracked(~D,~add,~free_scale,~lift,rows,prefix)
+  Equal.trans(D,actual,dispatched,expected,
+    Laws.codec_row_sweep_typed_count_call(~D,~add,~scale,~free_scale,~is_zero,~lift,
+      seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue),
+    Laws.codec_row_sweep_untracked_prefix_call(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,bottom,current,left,prefix,disabled))

@@ -5690,6 +5690,17 @@ cover the capped-history premise.
      law. The outer wide codec thresholds, numerical equality, and
      fixed limb budget remain separate.
 
+311. Prove exact catalog values for the unrestricted wide call.
+     The arithmetic proof takes exact addition and scaling and the
+     two actual seeds. It carries the radix as checked proof data.
+     The resulting native scan equals the scalar scan in value, and
+     the shared live dispatch equation connects both to the scalar
+     catalog correspondence. The extended check used 16.63 user CPU
+     seconds and 15.38 wall seconds. Three focused ordinary entries
+     and both negative controls passed. The checker rejected a
+     scratch mutation observing the next output lane. Public codec
+     branch selection and canonical limb bounds remain separate.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

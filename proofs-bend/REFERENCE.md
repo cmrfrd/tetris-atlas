@@ -2433,6 +2433,14 @@ this invariant to the executable wide count call at a typed live
 prefix. It uses the checked splitter and dispatch equation, and the
 key's column limit bounds the actual untouched suffix width.
 Run `make verify-free-native-digits` for this transport.
+The [native value laws](Proofs/CodecFreeDigitValueLaws.bend) discharge
+unrestricted arithmetic with exact production addition, scaling and the
+zero and one seeds. The [live value composition](Proofs/CodecFreeNativeValueLaws.bend)
+uses the same dispatch equation on the wide and scalar calls. The scalar
+catalog correspondence then gives the exact value of the wide count at
+every valid typed live prefix that skips holes. The wide codec's outer
+length thresholds and the fixed limb allowance are separate. Run
+`make verify-free-native-value` for the composition.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
