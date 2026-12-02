@@ -1620,6 +1620,11 @@ population fits the existing raw-leaf budget of `2^291`. The
 arithmetic equations with the configured operations and combines
 them with normalization and the count bound. Every exact leaf
 matches the forced-row population at any supported scan depth.
+The [configured range law](Proofs/CodecRoofRangeConfiguredLaws.bend)
+uses these receipts at every leaf and proves that the guarded
+`count_config` returns the canonical seven-mixed-row count on
+completion for every fitting full-height prefix, selected column,
+upper bound, hole cap and fuel allowance.
 The [correction additivity law](Proofs/CodecRoofCorrectionAddLaws.bend)
 lifts a split at all forced-mask leaves through every mixed-row depth.
 It provides the row-correction step of counting a smaller complementary

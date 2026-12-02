@@ -6569,6 +6569,18 @@ cover the capped-history premise.
      check passed. The roof range counter still needs to supply this
      physical word-population count.
 
+356. Compose the whole configured range correction.
+     At every fitting 10×20 prefix and selected column, each exact
+     guarded `count_config` receipt has the canonical count of
+     the seven-mixed-row narrowed population. The proof checks
+     the native prefix and column guards, the configured radix, and
+     the exact forced-row leaf supplied to recursive correction.
+     It covers arbitrary byte bounds, hole caps and fuel. Deferred
+     receipts carry no count. The pinned ordinary check passed.
+     Reproduce with `make verify-roof-range-configured`.
+     Physical skipped-prefix correspondence and dense rank/select
+     composition remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -57,8 +57,9 @@ Every exact native range leaf returns normalized digits. Its nonempty value
 matches the weighted schedule under the existing arithmetic contracts and
 the weighted schedule fits the existing raw-leaf count bound. The composed
 native leaf now supplies canonical receipts to the forced-row reference.
-Finish the configured correction proof. Connect the range mass to the
-union of the corresponding physical prefixes and compose it with the lower-bit walk.
+The guarded configured correction now returns the canonical
+seven-mixed-row range model count whenever it completes. Connect this
+range mass to physical prefixes and compose it with the lower-bit walk.
 The generic mixed-row induction lifts a split at every forced-mask leaf
 to the final corrected counts. Instantiate it with both byte intervals
 before relying on a prepared root complement. Big-endian bit value
