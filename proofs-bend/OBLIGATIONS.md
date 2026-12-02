@@ -188,10 +188,10 @@ remainder. The actual saved prefix supplies the alignment and verifies
 the original hole cap at untracked dispatch. For every unread word,
 the restored layout has exactly the original catalog leaf occurrence.
 All emitted layouts now have the exact height and obey every fixed
-first-column mask. Convert those masks to the fixed top word,
-encode and strip the resulting rectangles while preserving
-multiplicity and length, and connect the length to the catalog
-subtree.
+first-column mask. Encoding preserves multiplicity, and the actual
+live prefix's fixed top word can be stripped from the packed
+population without losing any elements. Connect the stripped
+population length to the catalog subtree.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

@@ -2405,6 +2405,10 @@ checks exact layout depth and agreement with the fixed first-column
 cells. Each row attachment preserves these facts, and the leading-empty
 candidate carries the same invariant before it is restored to bin zero.
 Run `make verify-free-support` for the complete scan and readout.
+The [encoding laws](Proofs/CodecFreeEncodedLaws.bend) transport row
+multiplicity to packed board words and use the actual live prefix to
+identify the fixed top word. Stripping that word preserves the full
+history count. Run `make verify-free-encoded` to check both transport laws.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

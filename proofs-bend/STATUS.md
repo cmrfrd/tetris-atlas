@@ -5630,6 +5630,16 @@ cover the capped-history premise.
      failed at the statement's proof. Encoding and stripping these
      supported layouts still need to be related to the catalog count.
 
+306. Transport unrestricted histories to packed unread suffixes.
+     Encoding the full-height layouts preserves the multiplicity of
+     each decoded word. The live mask proof gives the observed top
+     slice in every packed word. Stripping that slice preserves the
+     complete population's length. The extended check passed in
+     19.65 user CPU seconds and 19.01 wall seconds. Both focused
+     ordinary entries and both negative controls passed. A scratch
+     law that counted only the decoded zero word failed at the
+     occurrence proof. The catalog subtree count composition is next.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
