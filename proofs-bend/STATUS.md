@@ -5551,6 +5551,22 @@ cover the capped-history premise.
      failed at the untracked count bridge. Catalog language and exact
      multiplicity for the new physical list remain open.
 
+300. Prove exact layout occurrences across an unrestricted row update.
+     Selecting a wanted row extends each matching predecessor copy
+     once exactly when the row is admitted. The existing physical word
+     enumeration gives one copy of the wanted suffix. The destination
+     law uses the true new residue and reduces to one source lane when
+     the predecessor copies are located there. Restoring the separate
+     leading history adds one copy for the all-zero layout in lane
+     zero. The extended check passed in 16.38 user CPU seconds and
+     17.05 wall seconds. The ordinary physical and arithmetic checks
+     and both negative controls passed. An isolated mutation bypassing
+     the row gate failed at the destination occurrence law. The older
+     tracked occurrence module reports six unresolved imports as a
+     standalone entry at both the baseline and this revision. Its
+     composed import closure checks in the new target. The whole-scan
+     occurrence induction and catalog admission comparison remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

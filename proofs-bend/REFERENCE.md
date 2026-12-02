@@ -2371,6 +2371,13 @@ connect the actual untracked dispatch to that length at every typed live
 prefix. The scalar case supplies its own arithmetic. A generic coefficient
 type requires exact addition, scaling and lifting. Run
 `make verify-row-sweep-native-free` for the composed check.
+The [unrestricted occurrence laws](Proofs/CodecFreeHistoryCopiesLaws.bend)
+show that the row enumerator extends a wanted predecessor once exactly
+when the chosen physical row passes. The destination combines the
+source occurrences using its actual geometry and residue test. A
+predecessor with a known residue contributes from just that source lane.
+Restoring the leading history adds one copy only for the zero layout
+in lane zero. Run `make verify-free-history-copies` for these laws.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
