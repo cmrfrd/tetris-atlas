@@ -59,6 +59,27 @@ def seen(route: Route) -> +List<Bool>:
 def read_word(~D: Data,~rule: D -> +List<Bool> -> Bool,+size: Nat,+context: D,+word: Word(size)) -> Bool:
   rule(context,Codec.collect(size,[],word))
 
+def SizedKnown(~D: Data,~width: D -> Nat,~test: BoardTest(~D),~boards: Boards(~D),~ready: @+context: D -> Data) -> Type:
+  @+size: Nat -> @+context: D -> @+word: Word(size) -> @_: {size == width(context) : Nat} -> @_: ready(context) ->
+    {copies(size,word,boards(size,context)) == Codec.size(test(size,context,word)) : Nat}
+
+# Guarantees: a population with exact occurrences at its context's own width has the reference count at every matching route.
+# Why it matters: width and readiness can be obtained from a live query whose available suffix depends on the cursor.
+law codec_word_population_count_sized:
+  for ~D: Data
+  for ~width: D -> Nat
+  for ~rule: D -> +List<Bool> -> Bool
+  for ~boards: Boards(~D)
+  for ~ready: @+context: D -> Data
+  for ~known: SizedKnown(~D,~width,~read_word(~D,~rule),~boards,~ready)
+  for +left: Nat
+  for +route: Route
+  for +context: D
+  for receipt: ready(context)
+  for same: {full_size(route,left) == width(context) : Nat}
+  {List.length(&2,Word(left),follow(route,left,boards(full_size(route,left),context))) ==
+    Codec.count(left,Codec.build(~D,~rule,left,context,seen(route))) : Nat}
+
 # Guarantees: one correct occurrence per admitted word and zero otherwise give the exact number of suffixes in every reference prefix interval.
 # Why it matters: finite physical populations can be related to dense reference counts without using a cardinality estimate.
 law codec_word_population_count:

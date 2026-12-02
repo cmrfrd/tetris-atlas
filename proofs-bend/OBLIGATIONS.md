@@ -156,11 +156,14 @@ Collecting the restored board agrees with collecting only the unread
 cells from the reference route's saved buffer. After stripping the
 supplied top slice from the encoded replay population, every unread
 suffix now occurs once exactly when the reference leaf accepts it, and
-zero times otherwise. Stripping preserves the list length given support
-of the fixed slice. Prove that support for the whole encoded population
-and fold the exact suffix occurrences into the reference subtree count.
-Then connect the count and typed decomposition to the live count call.
-Discharge production allocation premises.
+zero times otherwise. Every encoded replay word has the fixed slice,
+since each successful placement satisfies its fixed mask. Stripping
+preserves the whole population's length, and the context-sized reference
+count folds its exact occurrences into the original catalog subtree.
+This holds for a live cursor at the typed nonempty prefix.
+Connect that subtree count and the typed decomposition to the actual
+native live-count call, including the tracked and untracked dispatch.
+Discharge production allocation and arithmetic premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

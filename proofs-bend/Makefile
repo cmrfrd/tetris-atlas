@@ -14,7 +14,6 @@ BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
 ENTRIES += Proofs/CodecRowSweepRowGate.bend
-ENTRIES += Proofs/CodecRowSweepReferenceOccurrences.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -28,6 +27,10 @@ check:
 test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
+
+.PHONY: verify-row-sweep-reference-count
+verify-row-sweep-reference-count:
+	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

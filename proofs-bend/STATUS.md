@@ -5449,6 +5449,24 @@ cover the capped-history premise.
      proof. The frozen suite at `e94069cf` passed all 282 entries
      and both negative controls.
 
+293. Match the live replay population to the catalog subtree count.
+     Each successful replay row satisfies its fixed-mask test.
+     Decoding each emitted word, splitting the open column and
+     comparing its fixed top slice prove support for the whole
+     population. Stripping the slice preserves total length. The
+     reference occurrence fold now accepts a context-dependent
+     width and a readiness witness while retaining the original
+     fixed-width interface. The live application uses that fold to
+     obtain the exact count from the original saved prefix.
+     The generic population and word interval checks and both
+     negative controls passed in 7.73 total user CPU seconds.
+     The composed count check passed in 17.90 user CPU seconds
+     under the existing extended budget. It includes the prior
+     standalone occurrence entry, which hit the routine CPU cap.
+     A scratch mutation clearing the saved prefix failed the
+     live count proof. The frozen suite at `da303c8a` passed
+     all 282 entries and both negative controls after one retry.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -2315,8 +2315,17 @@ word. If all source words share the fixed slice, removal also preserves
 the list length. The [live occurrence law](Proofs/CodecRowSweepReferenceOccurrencesLaws.bend)
 uses the actual encoded replay and an exact split of any unread word.
 Its stripped population contains one occurrence when the reference
-catalog leaf accepts, and zero otherwise. The exponential enumeration
-serves as a proof reference for the rolling table.
+catalog leaf accepts, and zero otherwise.
+The [live support laws](Proofs/CodecRowSweepReferenceSupportLaws.bend)
+show that every recorded successful replay respects its fixed masks.
+Decoding each emitted word and splitting its first column identifies
+the consumed top slice, so removing that slice preserves the full
+population's length. The [reference count law](Proofs/CodecRowSweepReferenceCountLaws.bend)
+folds the exact unread occurrences against the original leaf rule
+and saved prefix. The whole live replay population has exactly the
+catalog subtree's count. Run `make verify-row-sweep-reference-count`
+for the composed proof at the extended checker budget. The exponential
+enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

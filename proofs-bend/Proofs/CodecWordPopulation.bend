@@ -57,8 +57,9 @@ def restricted(~D: Data,~test: Laws.BoardTest(~D),left: Nat,+route: Laws.Route,+
     case 0n: Codec.size(test(Laws.full_size(route,0n),context,Laws.fill(route,0n,WNil{})))
     case 1n++k: Nat.add(restricted(~D,~test,k,Laws.Branch{False{},route},context),restricted(~D,~test,k,Laws.Branch{True{},route},context))
 
-def witnessed(~D: Data,~width: Nat,~test: Laws.BoardTest(~D),~boards: Laws.Boards(~D),~known: Laws.Known(~D,~width,~test,~boards),
-  left: Nat,+route: Laws.Route,+context: D,+same: {Laws.full_size(route,left) == width : Nat}) ->
+def witnessed(~D: Data,~width: D -> Nat,~test: Laws.BoardTest(~D),~boards: Laws.Boards(~D),~ready: @+context: D -> Data,
+  ~known: Laws.SizedKnown(~D,~width,~test,~boards,~ready),
+  left: Nat,+route: Laws.Route,+context: D,+receipt: ready(context),+same: {Laws.full_size(route,left) == width(context) : Nat}) ->
   {List.length(&2,Word(left),Laws.follow(route,left,boards(Laws.full_size(route,left),context))) == restricted(~D,~test,left,route,context) : Nat}:
   match left:
     case 0n:
@@ -70,7 +71,7 @@ def witnessed(~D: Data,~width: Nat,~test: Laws.BoardTest(~D),~boards: Laws.Board
       +matched = Laws.copies(full,full_word,items)
       +expected = Codec.size(test(full,context,full_word))
       Equal.trans(Nat,List.length(&2,Word(0n),kept),observed,expected,empty_width(kept),
-        Equal.trans(Nat,observed,matched,expected,occurrence(route,0n,items,WNil{}),known(full,context,full_word,same)))
+        Equal.trans(Nat,observed,matched,expected,occurrence(route,0n,items,WNil{}),known(full,context,full_word,same,receipt)))
     case 1n++k:
       +full = Laws.full_size(route,1n+k)
       +items = Laws.follow(route,1n+k,boards(full,context))
@@ -80,8 +81,8 @@ def witnessed(~D: Data,~width: Nat,~test: Laws.BoardTest(~D),~boards: Laws.Board
       +y = restricted(~D,~test,k,Laws.Branch{True{},route},context)
       Equal.trans(Nat,List.length(&2,Word(1n+k),items),Nat.add(a,b),Nat.add(x,y),partition_length(k,items),
         Arith.sum_exact(a,b,x,y,
-          witnessed(~D,~width,~test,~boards,~known,k,Laws.Branch{False{},route},context,same),
-          witnessed(~D,~width,~test,~boards,~known,k,Laws.Branch{True{},route},context,same)))
+          witnessed(~D,~width,~test,~boards,~ready,~known,k,Laws.Branch{False{},route},context,receipt,same),
+          witnessed(~D,~width,~test,~boards,~ready,~known,k,Laws.Branch{True{},route},context,receipt,same)))
 
 def collect_fill(route: Laws.Route,+left: Nat,+suffix: Word(left)) ->
   {Codec.collect(Laws.full_size(route,left),[],Laws.fill(route,left,suffix)) == Codec.collect(left,Laws.seen(route),suffix) : +List<Bool>}:
@@ -104,9 +105,13 @@ def reference(~D: Data,~rule: D -> +List<Bool> -> Bool,left: Nat,+route: Laws.Ro
         Codec.count(k,Codec.build(~D,~rule,k,context,Laws.seen(a))),Codec.count(k,Codec.build(~D,~rule,k,context,Laws.seen(b))),
         reference(~D,~rule,k,a,context),reference(~D,~rule,k,b,context))
 
-def Laws.codec_word_population_count(D,width,rule,boards,known,left,route,context,same):
+def Laws.codec_word_population_count_sized(D,width,rule,boards,ready,known,left,route,context,receipt,same):
   +view = Laws.follow(route,left,boards(Laws.full_size(route,left),context))
   +value = restricted(~D,~Laws.read_word(~D,~rule),left,route,context)
   +tree = Codec.build(~D,~rule,left,context,Laws.seen(route))
   Equal.trans(Nat,List.length(&2,Word(left),view),value,Codec.count(left,tree),
-    witnessed(~D,~width,~Laws.read_word(~D,~rule),~boards,~known,left,route,context,same),reference(~D,~rule,left,route,context))
+    witnessed(~D,~width,~Laws.read_word(~D,~rule),~boards,~ready,~known,left,route,context,receipt,same),reference(~D,~rule,left,route,context))
+
+def Laws.codec_word_population_count(D,width,rule,boards,known,left,route,context,same):
+  Laws.codec_word_population_count_sized(~D,~(_ => width),~rule,~boards,~(+unused => Unit),
+    ~(+size => +ctx => +word => exact => _ => known(size,ctx,word,exact)),left,route,context,Unit{},same)
