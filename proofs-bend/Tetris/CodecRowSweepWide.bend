@@ -97,15 +97,18 @@ def select(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number) -> Maybe<&2, Word(n
 type Codec<-key: Catalog.Key> is Data:
   WidePlan{initial: Sweep.Cursor, size: Digits.Number}
 
-def compile_if(+key: Catalog.Key, valid: Bool) -> Maybe<&2, Codec<key>>:
+def compile_if_at(base: Nat, +key: Catalog.Key, valid: Bool) -> Maybe<&2, Codec<key>>:
   match valid:
     case False{}: None{}
     case True{}:
       +initial = {Sweep.Cursor{Residual.rules(key), Residual.initial(key)} : Sweep.Cursor}
-      Some{WidePlan{initial, mass(Catalog.width(key), initial)}}
+      Some{WidePlan{initial, mass_at(base, Catalog.width(key), initial)}}
 
-def compile(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
-  compile_if(key, Catalog.valid(key))
+def compile_at(base: Nat, +key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_if_at(base, key, Catalog.valid(key))
+
+def compile(key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_at(Digits.radix(), key)
 
 def capacity(-key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   WidePlan{initial, size} = codec
@@ -122,4 +125,4 @@ def decode_if(+n: Nat, cursor: Sweep.Cursor, id: Digits.Number, allowed: Bool) -
 
 def decode(key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2, Catalog.Board(key)>:
   WidePlan{initial, size} = codec
-  decode_if(Catalog.width(key), initial, id, Bool.and(Digits.canonical(id), Digits.lt(id, size)))
+  decode_if(Catalog.width(key), initial, id, Digits.contains_at(Digits.radix(), id, size))

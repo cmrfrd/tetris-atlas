@@ -117,7 +117,9 @@ against the original catalog at valid typed live tracked prefixes. Run
 `make verify-tracked-native-weight` to check the eleven-digit bound for
 those exact normalized weights. Run `make verify-public-weights` for
 exact canonical count weights at all fitting chronological prefixes. Both
-compositions use the long budget.
+compositions use the long budget. Run `make verify-cap-compile` for the
+compiled structural root, both counted two-cap capacities and their ID
+bounds check. This composition also uses the long budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

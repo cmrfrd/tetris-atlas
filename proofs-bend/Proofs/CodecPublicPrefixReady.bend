@@ -131,18 +131,13 @@ def ready_at(+base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,
     counts(base,n,key,prefix,valid,fits,radix,roomy))
 
 
-def radix_room(+base: Nat, radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
-  {Nat.is_lt(16n,base) == True{} : Bool}:
-  %Equal.sym(Nat,base,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),radix) : {Nat.is_lt(16n,_) == True{} : Bool}
-  {==}
-
 def Laws.codec_row_sweep_public_suffix_rank(quota,n,key,prefix,word,valid,fits,radix):
   Rank.codec_wide_native_rank_using_exact(~Production.mass_at,quota,11n,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,
-    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)))
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,PrefixProof.radix_room(1n+quota,radix)))
 
 def Laws.codec_row_sweep_public_suffix_select(quota,n,key,prefix,id,valid,fits,radix,canonical):
   Wide.codec_wide_select_using_exact(~Production.mass_at,quota,11n,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),canonical)
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,PrefixProof.radix_room(1n+quota,radix)),canonical)
 
 def found_rank(+base: Nat,+n: Nat,+id: Digits.Number,+result: Maybe<&2,Digits.Number>,
   same: {result == Some{id} : Maybe<&2,Digits.Number>},
@@ -244,10 +239,10 @@ def counted_at(+n: Nat,key: Catalog.Key,prefix: +List<Bool>) -> Ref.Counted(n,La
 
 def Laws.codec_row_sweep_public_suffix_round_trip_word(quota,n,key,prefix,word,id,valid,fits,radix,positive,ranked):
   round_trip_word(~Production.mass_at,quota,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,PrefixProof.radix_room(1n+quota,radix)),
     counted_at(n,key,prefix),positive,ranked)
 
 def Laws.codec_row_sweep_public_suffix_round_trip_id(quota,n,key,prefix,word,id,valid,fits,radix,positive,id_ok,selected):
   round_trip_id(~Production.mass_at,quota,n,Laws.cursor(key,prefix),Laws.table(n,key,prefix),word,id,
-    ready_at(1n+quota,n,key,prefix,valid,fits,radix,radix_room(1n+quota,radix)),
+    ready_at(1n+quota,n,key,prefix,valid,fits,radix,PrefixProof.radix_room(1n+quota,radix)),
     counted_at(n,key,prefix),positive,id_ok,selected)

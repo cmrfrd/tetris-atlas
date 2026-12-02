@@ -96,5 +96,10 @@ def prefix_weight(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+n: Nat,
     long => RawProof.resolve(base,key,prefix,n,Native.reached(key,prefix),{==},valid,fits,
       FrameProof.wide_at(~RawProof.At,~typed_wide(),base,key,prefix,n,valid,fits,long,radix)))
 
+def radix_room(+base: Nat, radix: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
+  {Nat.is_lt(16n,base) == True{} : Bool}:
+  %Equal.sym(Nat,base,Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),radix) : {Nat.is_lt(16n,_) == True{} : Bool}
+  {==}
+
 def Laws.codec_row_sweep_public_prefix_weight(key,prefix,n,valid,fits):
   prefix_weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),key,prefix,n,valid,fits,{==},{==})

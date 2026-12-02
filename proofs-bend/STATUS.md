@@ -5959,6 +5959,40 @@ cover the capped-history premise.
      compile-plan connection, public ID guard, and filtered wrappers
      remain to compose.
 
+326. Check the compiled two-cap capacities and the public ID guard.
+     Compiling starts from the structural empty-prefix cursor and stores
+     its exact canonical count. The counted two-cap and mixed compilers
+     subtract their native exclusion counts from that value. Bend checks
+     the resulting eleven-digit capacity against the retained reference
+     count for every 10×20 carrier with at least two allowed holes. The
+     explicit radix and lazy exclusion count keep symbolic arithmetic
+     separate from the large closed count terms during verification.
+     The structural and filtered decoders share a bounds check that
+     accepts exactly canonical digits with value below the certified
+     capacity. The native filtered rank and select compositions remain
+     open.
+
+     All 291 routine checks, the proof index, and both standard negative
+     controls passed, including a final recheck of the 28 dependent
+     entries. Bend rejected removing the exclusion subtraction and
+     allowing equality at the decoder's upper bound. Native tests on
+     the public compile entry points rejected malformed IDs and
+     round-tripped boundary and near-exclusion IDs in all three formats.
+     The focused compiled-capacity and structural round-trip checks
+     passed. Independent kernel verification remains open.
+
+     On one CPU thread with GPU disabled, four A/B/B/A groups each
+     round-tripped 36 boards per run. The groups measured structural
+     spaced, counted-family spaced, counted-family nearby, and mixed
+     split-nearby queries. The median instruction changes ranged from
+     -0.021% to +0.001%. Median peak footprint matched across all
+     groups. The median build times were 3–4 ms, with encode and
+     decode timings in the receipts. The measured capacities stayed
+     at 13,122,489,671,317,846 structurally, 13,114,606,069,477,774
+     for the counted family, and 13,106,722,467,637,702 for the mixed
+     family. Both filtered capacities still require 54 bits.
+     See `../artifacts/codec/cap-plan-326.zCYigD/final-summary.log`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

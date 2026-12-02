@@ -1682,10 +1682,16 @@ supplies the last premise at the production radix. The
 [wide rank laws](Proofs/CodecWideRankLaws.bend) verify the native
 structural rank's value and digit validity under the same exact
 count invariant. Its digit bound permits one extra digit per bit.
-The base row-sweep correspondence, composition with wide exclusion
-correction, and the public index guard remain open. Run `make codec-cap-gap` for native controls
-and `make codec-cap-mixed-bench` for structural vs mixed queries on
-identical boards.
+The [compiled capacity laws](Proofs/CodecCapCompileLaws.bend) connect
+the native empty-prefix plan to both exact exclusion partitions. For
+each 10×20 carrier with at least two allowed holes, the counted and
+mixed compilers store the exact retained capacity in canonical digits.
+The same check proves that the shared native ID guard accepts precisely
+canonical IDs strictly below that capacity. Connecting the guarded public
+walks and native rank correction remains open. Run `make verify-cap-compile`
+for the proof, `make codec-cap-gap` for the native controls, and
+`make codec-cap-mixed-bench` for structural and mixed queries on identical
+boards.
 The same physical geometry permits one hole in a shorter ordinary
 column, a solid cap, and one cap whose only hole is at `y`. The
 native prefix probe also projects that family. For each height `h`

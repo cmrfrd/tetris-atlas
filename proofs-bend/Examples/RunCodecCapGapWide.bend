@@ -46,7 +46,9 @@ def check_ids(+codec: Filter.Codec<Fixture.full_key()>, +old_count: Digits.Numbe
       +exact_drop = Cmp.is_eq(Digits.cmp(Digits.add(size, Digits.from_nat(removed)), old_count))
       +reject = missing_rank(Filter.encode(key, codec, Fixture.full_word()))
       +outside = missing_word(Filter.decode(key, codec, size))
-      report(old_count, size, Bool.and(exact_drop, Bool.and(reject, Bool.and(outside,
+      +malformed = missing_word(Filter.decode(key, codec, Digits.NumberDigit{0n, Digits.NumberZero{}}))
+      +guard = Bool.and(outside, malformed)
+      report(old_count, size, Bool.and(exact_drop, Bool.and(reject, Bool.and(guard,
         Bool.and(round_trip(codec, Digits.NumberZero{}), Bool.and(round_trip(codec, one),
          Bool.and(round_trip(codec, Digits.subtract(witness, one, 0n)),
           Bool.and(round_trip(codec, witness), Bool.and(round_trip(codec, Digits.add(witness, one)), round_trip(codec, last))))))))))
@@ -93,13 +95,13 @@ def check_mixed(+base: Wide.Codec<Fixture.full_key()>, filtered: Maybe<&2, Filte
 def prepare_mixed(base: Maybe<&2, Wide.Codec<Fixture.full_key()>>) -> IO(Unit):
   match base:
     case None{}: IO.die(Unit, 1, "Failed to prepare the original key")
-    case Some{+codec}: check_mixed(codec, Filter.prepare_mixed(Fixture.full_key(), Some{codec}))
+    case Some{+codec}: check_mixed(codec, Filter.compile_mixed(Fixture.full_key()))
 
 def prepare(old: Maybe<&2, Wide.Codec<Fixture.full_key()>>, family: Bool) -> IO(Unit):
   match old family:
     case None{} _: IO.die(Unit, 1, "Failed to prepare the original key")
-    case Some{+base} False{}: check_codec(base, 3672n, Filter.prepare(Fixture.full_key(), Some{base}))
-    case Some{+base} True{}: check_family(base, Filter.prepare_family(Fixture.full_key(), Some{base}))
+    case Some{+base} False{}: check_codec(base, 3672n, Filter.compile(Fixture.full_key()))
+    case Some{+base} True{}: check_family(base, Filter.compile_family(Fixture.full_key()))
 
 def family_result(pass: Bool) -> IO(Unit):
   match pass:

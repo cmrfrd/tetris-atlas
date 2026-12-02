@@ -176,6 +176,9 @@ def valid_through_at(+base: Nat, fuel: Nat, value: Number) -> Bool:
 def canonical(value: Number) -> Bool:
   valid_through_at(radix(), 11n, value)
 
+def contains_at(base: Nat, +id: Number, capacity: Number) -> Bool:
+  Bool.and(valid_through_at(base, 11n, id), lt(id, capacity))
+
 def div_pair(upper: Number, parts: Nat & Nat) -> Number & Nat:
   (low, left) = parts
   (digit(low, upper), left)

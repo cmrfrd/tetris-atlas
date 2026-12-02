@@ -130,33 +130,39 @@ def family_applies(key: Catalog.Key) -> Bool:
     case Catalog.CodecKey{Catalog.Dimensions{10n, 20n}, 20n, 2n+k}: True{}
     case _: False{}
 
-def prepare_if(+key: Catalog.Key, +base: Wide.Codec<key>, +format: Format, applies: Bool) -> Codec<key>:
+def prepare_if_at(radix: Nat, +key: Catalog.Key, +base: Wide.Codec<key>, format: Format, removed: Unit -> Nat, applies: Bool) -> Codec<key>:
   match applies:
     case False{}: Structural{base}
-    case True{}: Filtered{base, subtract_count(Wide.capacity(key, base), excluded_at_root(format)), format}
+    case True{}: Filtered{base, subtract_count_at(radix, Wide.capacity(key, base), removed(Unit{})), format}
 
-def prepare_format(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>, format: Format) -> Maybe<&2, Codec<key>>:
+def prepare_format_at(radix: Nat, +key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>, format: Format, removed: Unit -> Nat) -> Maybe<&2, Codec<key>>:
   match base:
     case None{}: None{}
-    case Some{plan}: Some{prepare_if(key, plan, format, family_applies(key))}
+    case Some{plan}: Some{prepare_if_at(radix, key, plan, format, removed, family_applies(key))}
+
+def prepare_format(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>, +format: Format) -> Maybe<&2, Codec<key>>:
+  prepare_format_at(Digits.radix(), key, base, format, _ => excluded_at_root(format))
+
+def compile_format_at(+radix: Nat, +key: Catalog.Key, format: Format, removed: Unit -> Nat) -> Maybe<&2, Codec<key>>:
+  prepare_format_at(radix, key, Wide.compile_at(radix, key), format, removed)
 
 def prepare(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
   prepare_format(key, base, AuditedGap{})
 
-def compile(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
-  prepare(key, Wide.compile(key))
+def compile(key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_format_at(Digits.radix(), key, AuditedGap{}, _ => removed_count(initial()))
 
 def prepare_family(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
   prepare_format(key, base, CountedFamily{})
 
-def compile_family(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
-  prepare_family(key, Wide.compile(key))
+def compile_family(key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_format_at(Digits.radix(), key, CountedFamily{}, _ => family_mass(family_start()))
 
 def prepare_mixed(+key: Catalog.Key, base: Maybe<&2, Wide.Codec<key>>) -> Maybe<&2, Codec<key>>:
   prepare_format(key, base, MixedFamily{})
 
-def compile_mixed(+key: Catalog.Key) -> Maybe<&2, Codec<key>>:
-  prepare_mixed(key, Wide.compile(key))
+def compile_mixed(key: Catalog.Key) -> Maybe<&2, Codec<key>>:
+  compile_format_at(Digits.radix(), key, MixedFamily{}, _ => mixed_mass(mixed_start()))
 
 def capacity(key: Catalog.Key, codec: Codec<key>) -> Digits.Number:
   match codec:
@@ -191,4 +197,4 @@ def decode(+key: Catalog.Key, codec: Codec<key>, +id: Digits.Number) -> Maybe<&2
   match codec:
     case Structural{base}: Wide.decode(key, base, id)
     case Filtered{Wide.WidePlan{start, old_size}, size, format}:
-      select_if(Catalog.width(key), start, format, id, Bool.and(Digits.canonical(id), Digits.lt(id, size)))
+      select_if(Catalog.width(key), start, format, id, Digits.contains_at(Digits.radix(), id, size))
