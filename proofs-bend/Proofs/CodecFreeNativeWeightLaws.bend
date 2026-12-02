@@ -44,7 +44,7 @@ law codec_row_sweep_native_untracked_weight:
   -prefix = Live.prefix_bits(rows,seen,done,upper)
   WeightAt(seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
 
-def PublicAt(+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State) -> Type:
+def PublicAt(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State) -> Type:
   match state:
     case Residual.Rejected{}: Unit
     case Residual.Live{common,occupied,current,left,residue}:
@@ -54,7 +54,7 @@ def PublicAt(+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +Li
       +saved = Words.seen(Route.grow(prefix,Words.Root{}))
       @_:{Call.tracks(rows,bottom,current,left,factors) == False{} : Bool} ->
         Wide.Weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,
-          Production.count(Residual.rules(key),remaining,Residual.Live{common,occupied,current,left,residue}),
+          Production.count_at(base,Residual.rules(key),remaining,Residual.Live{common,occupied,current,left,residue}),
           Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)))
 
 # Guarantees: for an unrestricted live suffix of 48 through 291 bits, the public wide dispatch returns the exact canonical catalog weight.
@@ -73,4 +73,40 @@ law codec_row_sweep_public_untracked_wide_weight:
   -rows = Nat.add(seen,1n+bottom)
   -key = Live.key(rows,suffix,done,playable,cap)
   -prefix = Live.prefix_bits(rows,seen,done,upper)
-  PublicAt(seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
+  PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+# Guarantees: for an unrestricted live suffix of 5 through 47 bits, the public scalar-lift dispatch returns the exact canonical catalog weight.
+# Why it matters: this covers the scalar fast path without requiring fixed-radix division to be expanded during checking.
+law codec_row_sweep_public_untracked_scalar_weight:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  for after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool}
+  for scalar: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+# Guarantees: for an unrestricted live suffix of 5 through 291 bits, both public arithmetic routes return exact canonical catalog weights.
+# Why it matters: callers need only the suffix bound, without supplying the scalar-versus-wide routing decision.
+law codec_row_sweep_public_untracked_weight:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  for fits: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),291n) == True{} : Bool}
+  for after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))

@@ -114,9 +114,14 @@ def short_lift(+n: Nat, +rules: Residual.Rules, +state: Residual.State, short: {
   match n state:
     case 0n Residual.Rejected{}: {==}
     case 1n+k Residual.Rejected{}: {==}
-    case k Residual.Live{_, _, _, _, _}:
-      Equal.cong(Bool, Digits.Number, flag => Wide.count_short(flag, rules, k, state), True{}, Nat.is_le(k, 4n),
-        Equal.sym(Bool, Nat.is_le(k, 4n), True{}, short))
+    case 0n Residual.Live{_, _, _, _, _}: {==}
+    case 1n Residual.Live{_, _, _, _, _}: {==}
+    case 2n Residual.Live{_, _, _, _, _}: {==}
+    case 3n Residual.Live{_, _, _, _, _}: {==}
+    case 4n Residual.Live{_, _, _, _, _}: {==}
+    case 5n+k Residual.Live{_, _, _, _, _}:
+      Empty.absurd({Digits.single(Residual.mass(5n+k,rules,state)) == Wide.mass(5n+k,Sweep.Cursor{rules,state}) : Digits.Number},
+        A.false_true(short))
 
 def short_weight(+base: Nat, +fuel: Nat, +n: Nat, +rules: Residual.Rules, +state: Residual.State,
   +short: {Nat.is_le(n, 4n) == True{} : Bool}, roomy: {Nat.is_lt(16n, base) == True{} : Bool}) ->
@@ -126,9 +131,16 @@ def short_weight(+base: Nat, +fuel: Nat, +n: Nat, +rules: Residual.Rules, +state
     scalar_weight(base, fuel, size, le_then_lt(size, 16n, base,
       A.le_trans(size, Nat.pow(2n, n), 16n, mass_bound(n, rules, state), Bounds.pow_exponent(n, 4n, 2n, short, {==})), roomy)))
 
+def short_leaf(+base: Nat,+fuel: Nat,+rules: Residual.Rules,+state: Residual.State,
+  ready: Select.Weight(base,1n+fuel,Wide.mass(0n,Sweep.Cursor{rules,state}),Residual.mass(0n,rules,state))) ->
+  Laws.Counts(~Wide.mass,base,1n+fuel,0n,rules,state):
+  (value,valid) = ready
+  (value,valid)
+
 def Laws.codec_wide_short_counts(base, fuel, n, rules, state, short, roomy):
   match n:
-    case 0n: short_weight(base, fuel, 0n, rules, state, short, roomy)
+    case 0n:
+      short_leaf(base,fuel,rules,state,short_weight(base,fuel,0n,rules,state,short,roomy))
     case 1n++k:
       +child_ok = A.le_trans(k, 1n+k, 4n, A.le_step(k, k, A.le_refl(k)), short)
       (short_weight(base, fuel, 1n+k, rules, state, short, roomy),

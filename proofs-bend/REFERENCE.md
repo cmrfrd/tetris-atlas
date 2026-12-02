@@ -2444,10 +2444,16 @@ every valid typed live prefix that skips holes. Run
 The [canonical weight laws](Proofs/CodecFreeNativeWeightLaws.bend)
 use the binary suffix bound and the checked radix capacity to give
 an exact weight within eleven limbs whenever at most 291 bits remain.
-If at least 48 bits remain, the public wide count selects that kernel.
-The proof therefore covers the actual public wide branch in the
-20×10 rectangle when hole tracking is skipped. Run
-`make verify-free-native-weight` for both statements.
+If 48 or more bits remain, the public count selects that kernel.
+From 5 through 47 bits, the public count lifts the scalar result
+at the configured radix. The [scalar-lift laws](Proofs/CodecScalarLiftLaws.bend)
+prove its value and normalization when the count is below the
+radix squared. The suffix bound discharges that premise. The
+dispatcher carries the radix as an argument, and the proof refers
+to the same fixed specialization used by the public wrapper. The
+combined law covers both arithmetic branches through 291 bits.
+The at-most-four-bit shortcut has its own residual-tree proof. Run
+`make verify-free-native-weight` for the public arithmetic branches.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

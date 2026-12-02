@@ -203,8 +203,10 @@ prefix when dispatch skips tracking. That same call now represents the
 exact catalog subtree count at the production radix. The binary suffix
 bound gives the eleven-limb certificate up to 291 remaining bits.
 The public codec selects that kernel beyond its 47-bit scalar threshold.
-Verify the public scalar-lift path and extend the limb proof past 291
-bits to the full catalog limit.
+The scalar fast path now has the same canonical catalog-weight contract
+from 5 through 47 bits. Connect the at-most-four-bit residual-tree
+shortcut to this typed catalog-prefix interface, and extend the limb
+proof past 291 bits to the full catalog limit.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

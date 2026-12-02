@@ -5714,6 +5714,29 @@ cover the capped-history premise.
      public-call proof. The scalar lift and the larger catalog
      capacity bound remain open.
 
+313. Certify the public scalar lift and combine the arithmetic branches.
+     A scalar below the radix squared lifts exactly in at most two
+     canonical digits. The binary suffix bound supplies that premise
+     at the 47-bit threshold. The count dispatcher accepts the scalar
+     radix as a parameter and the public wrapper supplies the same
+     configured factors. The combined law covers 5 through 291 unread
+     bits at valid live prefixes that skip hole tracking. The
+     extended check used 17.15 user CPU seconds and 15.27 wall seconds.
+     The focused codec checks and both negative controls passed.
+     Replacing the scalar count with zero failed at the route proof.
+     The four-bit shortcut retains its residual-tree certificate.
+     Catalog transport for that shortcut and the full catalog limb
+     bound remain open.
+
+     The CPU-only A/B/B/A pair matched all native outputs. The 512-query
+     fixture used 0.22 user CPU seconds in every run. On the standard
+     20×10 fixture, the baseline used 0.26 seconds twice and the candidate
+     used 0.29 and 0.26 seconds. Peak process footprint increased by
+     16 KiB in the paired runs. Build output size was 392,440 bytes on
+     both sides. The remaining native fixtures also matched, including
+     378 zero-hole configurations and 32,770 wide products.
+     Logs are in `../artifacts/codec/scalar-lift-abba.AekKMU/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

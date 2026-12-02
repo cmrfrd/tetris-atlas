@@ -7,23 +7,26 @@ import ./CodecDigits.bend as Digits
 import ./CodecResidual.bend as Residual
 import ./CodecRowSweep.bend as Sweep
 
-def count_using(scalar: Bool, rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Digits.Number:
+def count_using(base: Nat, scalar: Bool, rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Digits.Number:
   match scalar:
-    case True{}: Digits.from_nat(Sweep.count(rules, remaining, state))
+    case True{}: Digits.from_nat_at(base, Sweep.count(rules, remaining, state))
     case False{}:
       Sweep.count_with(~Digits.Number, ~Digits.add, ~Digits.scale, ~Digits.scale_weight, ~Digits.is_zero, ~Digits.from_nat,
         rules, remaining, state)
 
-def count_short(short: Bool, +rules: Residual.Rules, +remaining: Nat, +state: Residual.State) -> Digits.Number:
+def count_short(base: Nat, short: Bool, +rules: Residual.Rules, +remaining: Nat, +state: Residual.State) -> Digits.Number:
   match short:
     case True{}: Digits.single(Residual.mass(remaining, rules, state))
-    case False{}: count_using(Nat.is_le(remaining, 47n), rules, remaining, state)
+    case False{}: count_using(base, Nat.is_le(remaining, 47n), rules, remaining, state)
 
-def count(+rules: Residual.Rules, +remaining: Nat, state: Residual.State) -> Digits.Number:
+def count_at(base: Nat, +rules: Residual.Rules, +remaining: Nat, state: Residual.State) -> Digits.Number:
   match state:
     case Residual.Rejected{}: Digits.NumberZero{}
     case Residual.Live{common, occupied, current, left, residue}:
-      count_short(Nat.is_le(remaining, 4n), rules, remaining, Residual.Live{common, occupied, current, left, residue})
+      count_short(base, Nat.is_le(remaining, 4n), rules, remaining, Residual.Live{common, occupied, current, left, residue})
+
+def count(rules: Residual.Rules, remaining: Nat, state: Residual.State) -> Digits.Number:
+  count_at(Digits.radix_at(Digits.upper_quota(), Digits.lower_quota()), rules, remaining, state)
 
 def mass(remaining: Nat, cursor: Sweep.Cursor) -> Digits.Number:
   Sweep.Cursor{rules, state} = cursor
