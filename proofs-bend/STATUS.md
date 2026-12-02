@@ -6156,6 +6156,14 @@ cover the capped-history premise.
      MiB. The test board begins outside the leading interval.
      A follow-up with the fused emitter logs the encode and decode
      stages separately. These runs measure query cost after setup.
+     A separate fused full-root build reproduced the capacity in
+     pass 330. It retired 3.77% fewer instructions, used 598.47
+     user CPU seconds and 662.29 wall seconds, and peaked at
+     199.59 MiB RSS. The earlier build used 551.95 user CPU seconds.
+     The two executions used different scheduling priorities and
+     shared the host with different workloads. This comparison shows
+     less instruction work and longer observed time. A matched
+     one-thread pair with identical priority is in progress.
      Receipts are under `../artifacts/codec/roof-memo/` and
      `../artifacts/codec/roof-memo/shift-trial/`.
 
