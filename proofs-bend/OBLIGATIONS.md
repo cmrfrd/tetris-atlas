@@ -218,8 +218,11 @@ The tracked wide counter, the full public ID guard, and the filtered
 dispatch remain to compose.
 Every fitting rejected prefix has exact canonical zero weight at any
 suffix length. The combined typed live law covers all three branches
-through 291 unread bits when hole tracking is skipped. Extend the limb proof
-to the full catalog limit and discharge the tracked public count contract.
+through 291 unread bits when hole tracking is skipped. The standalone
+catalog digit law now checks the eleven-digit bound at all fitting prefixes
+through 392 bits given a normalized representation of the exact count.
+Use that law to extend the public untracked composition and discharge the
+tracked public count and normalization contracts.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

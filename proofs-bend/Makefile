@@ -89,6 +89,10 @@ verify-public-prefix-count:
 verify-public-prefix-ready:
 	./scripts/check.sh Proofs/CodecPublicPrefixReady.bend --check-only --extended
 
+.PHONY: verify-catalog-digit-budget
+verify-catalog-digit-budget:
+	./scripts/check.sh Proofs/CodecCatalogDigitBudget.bend --check-only --extended
+
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy
 

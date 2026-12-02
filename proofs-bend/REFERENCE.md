@@ -2487,6 +2487,14 @@ selection can consume them directly. For a successful selection, digit
 normalization and uniqueness recover the exact original canonical ID.
 Run `make verify-public-prefix-ready`.
 
+The [catalog digit bound](Proofs/CodecCatalogDigitBudgetLaws.bend) uses
+the largest supported shape, 14×28. A fitting prefix has at most 392
+unread bits, so its structural count is at most `2^392`.
+The factored radix is at least `2^36`, which leaves room for any
+such count in eleven digits. The law takes exactness and normalization
+as premises. Run `make verify-catalog-digit-budget` for the standalone
+extended check.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

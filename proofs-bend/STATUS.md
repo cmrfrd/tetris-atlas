@@ -5864,6 +5864,21 @@ cover the capped-history premise.
      and passed in the resumed checks at the same limits. Independent
      kernel verification was skipped.
 
+321. Prove the native digit bound at the full catalog width.
+     The configured dimensions bound every fitting suffix by 392
+     bits. Its counted table contains at most one entry per binary
+     word. The configured radix is at least 2^36, so eleven digits
+     cover the complete bound. Every normalized representation of
+     the exact structural prefix count now fits the native digit
+     limit. This discharges the size premise for wider prefixes
+     once their exactness and normalization are established.
+
+     The standalone Bend check passed in 36.29 user CPU seconds
+     with 6.72 GiB maximum RSS. It uses the extended check budget
+     and runs separately from routine batches. The round-trip
+     change's 290 routine checks passed before adding this
+     standalone entry. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
