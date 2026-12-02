@@ -6242,10 +6242,14 @@ cover the capped-history premise.
 
      The staged ordinary 200-bit round trip, reusing the known root
      count, reached its 1,800 CPU second limit during encoding,
-     before decoding started. Peak RSS was 195.8 MiB. The serial
-     sparse encode and a four-thread fork-join prototype have
-     separate receipts and CPU limits. The spectrum experiment and
-     its proofs are under `../artifacts/codec/roof-band-reuse/`.
+     before decoding started. Peak RSS was 195.8 MiB. A four-thread
+     sparse prototype reached the same CPU limit during encoding
+     after 873.51 wall seconds, using 404.77 MiB peak RSS. Its
+     focused suffix test returned the same ID as the serial route
+     and its numeric rank proof checked in scratch. The serial
+     sparse full-board encode remains in progress. The spectrum
+     experiment and its proofs are under
+     `../artifacts/codec/roof-band-reuse/`.
      The full-board runs are under `../artifacts/codec/roof-memo/`
      and `../artifacts/codec/roof-sparse-rank/`.
 
