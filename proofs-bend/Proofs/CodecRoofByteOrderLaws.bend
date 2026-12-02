@@ -54,3 +54,9 @@ law codec_roof_byte_order_upper_cut:
   for +column: Word(20n)
   for +bound: Word(8n)
   {Nat.is_lt(upper_code(column),value(8n,bound)) == Cmp.is_lt(Rank.compare(8n,upper_word(column),bound)) : Bool}
+
+# Guarantees: the physical upper block is exactly the first eight bits that the full column contributes to the codec.
+# Why it matters: the native cutoff names the same prefix subtrees as the board rank walk.
+law codec_roof_byte_order_upper_prefix:
+  for +column: Word(20n)
+  {Grid.fit(8n,20n,Physical.flip(20n,column)) == upper_word(column) : Word(8n)}

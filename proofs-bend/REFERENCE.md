@@ -1627,7 +1627,8 @@ of any typed bit word and equate numeric comparison to the codec's
 prefix comparison. Reversing a bottom-first physical word preserves
 its numeric value under the big-endian interpretation. The native
 shift by twelve gives the numeric value of that ordered eight-bit
-upper block on any playable column. The strict upper cutoff checks
+upper block on any playable column. This block equals the first eight
+bits of the whole column in codec order, and the strict cutoff checks
 the same decision in both representations.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan

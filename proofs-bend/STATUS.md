@@ -6543,6 +6543,13 @@ cover the capped-history premise.
      The routine check passed. Counting the corresponding union of
      physical prefix subtrees remains open.
 
+353. Match the projected upper block to the full codec column.
+     Bend checks that taking the first eight bits from the full
+     top-first column gives exactly the reversed typed upper band.
+     The argument holds at any cut: appending a lower bit to the
+     reversed word leaves its already complete upper prefix unchanged.
+     The routine check passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

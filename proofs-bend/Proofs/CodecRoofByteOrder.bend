@@ -150,3 +150,30 @@ def Laws.codec_roof_byte_order_upper_cut(column,bound):
   Equal.trans(Bool,Nat.is_lt(Laws.upper_code(column),last),Cmp.is_lt(number),Cmp.is_lt(lexical),
     Equal.cong(Nat,Bool,n => Nat.is_lt(n,last),Laws.upper_code(column),here,Laws.codec_roof_byte_order_upper_projection(column)),
     Equal.cong(Cmp,Bool,Cmp.is_lt,number,lexical,Equal.sym(Cmp,lexical,number,Laws.codec_roof_byte_order_exact(8n,word,bound))))
+
+def snoc_prefix(+front: Nat,+width: Nat,+word: Word(width),+bit: Bool,inside: {Nat.is_le(front,width) == True{} : Bool}) ->
+  {Grid.fit(front,1n+width,Physical.snoc(width,bit,word)) == Grid.fit(front,width,word) : Word(front)}:
+  match front width word:
+    case 0n _ _: {==}
+    case 1n+k 0n WNil{}:
+      Empty.absurd({Grid.fit(1n+k,1n,WCon{bit,WNil{}}) == Word.zero(1n+k) : Word(1n+k)},A.false_true(inside))
+    case 1n++k 1n++j WCon{+head,+tail}:
+      Equal.cong(Word(k),Word(1n+k),rest => WCon{head,rest},
+        Grid.fit(k,1n+j,Physical.snoc(j,bit,tail)),Grid.fit(k,j,tail),snoc_prefix(k,j,tail,bit,inside))
+
+def upper_prefix(+low: Nat,+high: Nat,+column: Word(Nat.add(low,high))) ->
+  {Grid.fit(high,Nat.add(low,high),Physical.flip(Nat.add(low,high),column)) ==
+    Physical.flip(high,Bands.drop(low,high,column)) : Word(high)}:
+  match low column:
+    case 0n tail: PhysicalProof.fit_same(high,Physical.flip(high,tail))
+    case 1n++k WCon{+bit,+tail}:
+      +width = Nat.add(k,high)
+      +flipped = Physical.flip(width,tail)
+      +before = Grid.fit(high,1n+width,Physical.snoc(width,bit,flipped))
+      +after = Grid.fit(high,width,flipped)
+      Equal.trans(Word(high),before,after,Physical.flip(high,Bands.drop(k,high,tail)),
+        snoc_prefix(high,width,flipped,bit,A.add_right(0n,k,high,A.zero_le(k))),
+        upper_prefix(k,high,tail))
+
+def Laws.codec_roof_byte_order_upper_prefix(column):
+  upper_prefix(12n,8n,column)
