@@ -118,9 +118,9 @@ def fold_budget(older: Bool,bit: Bool,prior: Bool,after: Bool,
 
 def cutoff_step(+height: Nat,+n: Nat,+rows: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat,
   +cells: Word(n),+fill: Bool,prior_check: {Maybe.is_some(&2,History.Partial<n>,Replay.replay_checks(height,n,rows,context,1n+at)) ==
-    Bool.and(Laws.fixed_cells(height,n,rows,context,1n+at),Nat.is_le(Holes.holes(height,1n+n,rows),Replay.hole_cap(context))) : Bool}) ->
+    Bool.and(Replay.fixed_cells(height,n,rows,context,1n+at),Nat.is_le(Holes.holes(height,1n+n,rows),Replay.hole_cap(context))) : Bool}) ->
   {Maybe.is_some(&2,History.Partial<n>,Replay.replay_checks(1n+height,n,Grid.Line{WCon{fill,cells},rows},context,at)) ==
-    Bool.and(Laws.fixed_cells(1n+height,n,Grid.Line{WCon{fill,cells},rows},context,at),
+    Bool.and(Replay.fixed_cells(1n+height,n,Grid.Line{WCon{fill,cells},rows},context,at),
       Nat.is_le(Holes.holes(1n+height,1n+n,Grid.Line{WCon{fill,cells},rows}),Replay.hole_cap(context))) : Bool}:
   +marked = Grid.row_union(1n+n,Grid.row_words(height,1n+n,rows))
   +before = Holes.holes(height,1n+n,rows)
@@ -129,7 +129,7 @@ def cutoff_step(+height: Nat,+n: Nat,+rows: Grid.Grid(height,1n+n),+context: Tra
   +saved = Replay.replay_checks(height,n,rows,context,1n+at)
   +earlier = Maybe.is_some(&2,History.Partial<n>,saved)
   +budget = Replay.hole_cap(context)
-  +older = Laws.fixed_cells(height,n,rows,context,1n+at)
+  +older = Replay.fixed_cells(height,n,rows,context,1n+at)
   +bit = Replay.allowed(Trace.row(context,at),fill)
   +paid = Nat.is_le(after,budget)
   +old_budget = Nat.is_le(before,budget)
@@ -145,14 +145,14 @@ def cutoff_step(+height: Nat,+n: Nat,+rows: Grid.Grid(height,1n+n),+context: Tra
 
 def replay_budget(+height: Nat,+n: Nat,rows: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat) ->
   {Maybe.is_some(&2,History.Partial<n>,Replay.replay_checks(height,n,rows,context,at)) ==
-    Bool.and(Laws.fixed_cells(height,n,rows,context,at),Nat.is_le(Holes.holes(height,1n+n,rows),Replay.hole_cap(context))) : Bool}:
+    Bool.and(Replay.fixed_cells(height,n,rows,context,at),Nat.is_le(Holes.holes(height,1n+n,rows),Replay.hole_cap(context))) : Bool}:
   match height rows:
     case 0n Unit{}: Equal.sym(Bool,Nat.is_le(0n,Replay.hole_cap(context)),True{},A.zero_le(Replay.hole_cap(context)))
     case 1n++k Grid.Line{WCon{+fill,+cells},+above}:
       cutoff_step(k,n,above,context,at,cells,fill,replay_budget(k,n,above,context,1n+at))
 
 def Laws.codec_row_sweep_debit_replay_budget(height,n,rows,context,at,fits):
-  +fixed = Laws.fixed_cells(height,n,rows,context,at)
+  +fixed = Replay.fixed_cells(height,n,rows,context,at)
   +cap = Replay.hole_cap(context)
   +charged = Holes.holes(height,1n+n,rows)
   +columns = Grid.transpose(height,1n+n,rows)

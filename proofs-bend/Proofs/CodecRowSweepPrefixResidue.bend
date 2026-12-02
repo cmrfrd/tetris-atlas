@@ -128,7 +128,7 @@ def from_total(+quota: Nat,+restored: Nat,+prefix: Nat,+consumed: Nat,+unread: N
 def Laws.codec_row_sweep_prefix_residue_exact(rows,suffix,quota,open,common,occupied,current,left,residue,consumed,unread,known):
   from_total(quota,Cells.column_count(current),U32.to_nat(residue),consumed,unread,known)
 
-def context_modulus(+quota: Nat,prefix: Factored.Prefix) -> {Residue.modulus(Laws.context(quota,prefix)) == 1n+quota : Nat}:
+def context_modulus(+quota: Nat,prefix: Factored.Prefix) -> {Residue.modulus(Trace.factor_context(quota,prefix)) == 1n+quota : Nat}:
   match prefix:
     case Factored.TailFactors{_,_,_,_,_,_,_,_,_}: {==}
 
@@ -136,7 +136,7 @@ def Laws.codec_row_sweep_prefix_word_residue_gate(rows,suffix,quota,open,common,
   inside,known,split):
   +base = {1n+quota : Nat}
   +prefix = Factored.prefix_factors(rows,base,suffix,open,common,occupied,current,left,residue,Factors.OnDemand{})
-  +ctx = Laws.context(quota,prefix)
+  +ctx = Trace.factor_context(quota,prefix)
   +need = Laws.need(prefix)
   +actual_base = Residue.modulus(ctx)
   +result = Replay.replay(suffix,ctx,Layout.decode(rows,1n+suffix,word),0n)

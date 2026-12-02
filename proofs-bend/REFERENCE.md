@@ -2271,7 +2271,10 @@ row debits to the physical column holes. The
 the saved charge and exact agreement with one final catalog hole cap.
 The [prefix admission law](Proofs/CodecRowSweepPrefixAcceptanceLaws.bend)
 combines that test with the full board's row rule and the supplied
-fixed masks.
+fixed masks. The [fixed admission laws](Proofs/CodecRowSweepMaskedAdmissionLaws.bend)
+verify that the actual prefix factors enforce precisely the consumed
+top slice of the first pending column. The unread lower cells and all
+other pending columns can vary independently of this check.
 This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

@@ -46,6 +46,12 @@ def replay_checks(height: Nat,+n: Nat,pending: Grid.Grid(height,1n+n),+context: 
     case 1n+k Grid.Line{WCon{+fill,cells},higher}:
       place_checked(n,context,replay_checks(k,n,higher,context,1n+at),cells,fill,allowed(Trace.row(context,at),fill),True{})
 
+def fixed_cells(height: Nat,+n: Nat,rows: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat) -> Bool:
+  match height rows:
+    case 0n Unit{}: True{}
+    case 1n+k Grid.Line{WCon{fill,_},above}:
+      Bool.and(allowed(Trace.row(context,at),fill),fixed_cells(k,n,above,context,1n+at))
+
 def Valid(+n: Nat,+context: Trace.Context,+at: Nat,+depth: Nat,entry: Trace.Trace<n>) -> Data:
   Trace.Trace{+reverse,partial} = entry
   Sigma<&2,&2,{replay(n,context,reverse,at) == Some{partial} : Maybe<&2,History.Partial<n>>},

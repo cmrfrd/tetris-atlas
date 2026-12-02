@@ -36,7 +36,7 @@ def Laws.codec_row_sweep_prefix_admission(height,n,done,pending,cap,quota,ones,z
   +checked = Replay.replay_checks(height,n,pending,ctx,0n)
   +after = Board.require_geometry(n,geometry,checked)
   +present = Maybe.is_some(&2,History.Partial<n>,checked)
-  +fixed = Debit.fixed_cells(height,n,pending,ctx,0n)
+  +fixed = Replay.fixed_cells(height,n,pending,ctx,0n)
   +holes = Laws.pending_holes(height,1n+n,pending)
   +old = Bool.and(fixed,Nat.is_le(holes,Replay.hole_cap(ctx)))
   +target = Bool.and(geometry,Bool.and(fixed,Nat.is_le(holes,cap)))

@@ -15,12 +15,6 @@ def Measured(+n: Nat,+marked: Word(1n+n),+holes: Nat,result: Maybe<&2,History.Pa
     case Some{History.Partial{started,first,spent,_}}:
       Sigma<&2,&2,{WCon{first,started} == marked : Word(1n+n)},_ => {spent == holes : Nat}>
 
-def fixed_cells(height: Nat,+n: Nat,rows: Grid.Grid(height,1n+n),+context: Trace.Context,+at: Nat) -> Bool:
-  match height rows:
-    case 0n Unit{}: True{}
-    case 1n+k Grid.Line{WCon{fill,_},above}:
-      Bool.and(Replay.allowed(Trace.row(context,at),fill),fixed_cells(k,n,above,context,1n+at))
-
 # Guarantees: a successful fixed-bit and debit replay records exactly the occupied upper columns and the physical hole total.
 # Why it matters: the next row debit is computed from the same cells as the catalog's physical measurement.
 law codec_row_sweep_debit_replay_measure:
@@ -43,4 +37,4 @@ law codec_row_sweep_debit_replay_budget:
   for fits: {Nat.is_le(height,32n) == True{} : Bool}
   -pending_holes = Bound.charged(Catalog.measure(Grid.native_columns(1n+n,height,Grid.transpose(height,1n+n,rows))))
   {Maybe.is_some(&2,History.Partial<n>,Replay.replay_checks(height,n,rows,context,at)) ==
-    Bool.and(fixed_cells(height,n,rows,context,at),Nat.is_le(pending_holes,Replay.hole_cap(context))) : Bool}
+    Bool.and(Replay.fixed_cells(height,n,rows,context,at),Nat.is_le(pending_holes,Replay.hole_cap(context))) : Bool}

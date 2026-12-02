@@ -33,10 +33,6 @@ law codec_row_sweep_prefix_residue_exact:
   {Nat.is_eq(Nat.mod(Nat.add(Cells.column_count(current),unread),1n+quota),need(prefix)) ==
     Nat.is_eq(Nat.mod(Nat.add(consumed,unread),1n+quota),0n) : Bool}
 
-def context(quota: Nat,prefix: Factored.Prefix) -> Trace.Context:
-  Factored.TailFactors{_,_,cap,_,ones,zeros,common,occupied,_} = prefix
-  Trace.Context{cap,quota,ones,zeros,common,occupied}
-
 # Guarantees: for a restored word with the stated cell split, the filtered sweep uses exactly the whole-board residue condition.
 # Why it matters: the remaining acceptance proof can concentrate on the replay gates and on identifying the restored cells of a live prefix.
 law codec_row_sweep_prefix_word_residue_gate:
@@ -56,7 +52,7 @@ law codec_row_sweep_prefix_word_residue_gate:
   for known: {U32.to_nat(residue) == Nat.mod(consumed,1n+quota) : Nat}
   for split: {Residue.catalog_cells(rows,1n+suffix,word) == Nat.add(Cells.column_count(current),unread) : Nat}
   -prefix = Factored.prefix_factors(rows,1n+quota,suffix,open,common,occupied,current,left,residue,Factors.OnDemand{})
-  -ctx = context(quota,prefix)
+  -ctx = Trace.factor_context(quota,prefix)
   -result = Replay.replay(suffix,ctx,Layout.decode(rows,1n+suffix,word),0n)
   {Population.accepted(rows,suffix,ctx,need(prefix),word) ==
     Bool.and(Residue.succeeded(suffix,result),Nat.is_eq(Nat.mod(Nat.add(consumed,unread),1n+quota),0n)) : Bool}

@@ -34,4 +34,4 @@ law codec_row_sweep_prefix_admission:
   -ctx = Prefix.prefix_context(height,done,cap,quota,ones,zeros)
   -holes = pending_holes(height,1n+n,pending)
   {Maybe.is_some(&2,History.Partial<n>,Replay.replay(n,ctx,Grid.row_words(height,1n+n,pending),0n)) ==
-    Bool.and(geometry,Bool.and(Debit.fixed_cells(height,n,pending,ctx,0n),Nat.is_le(holes,cap))) : Bool}
+    Bool.and(geometry,Bool.and(Replay.fixed_cells(height,n,pending,ctx,0n),Nat.is_le(holes,cap))) : Bool}

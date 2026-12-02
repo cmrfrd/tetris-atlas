@@ -1,4 +1,5 @@
 import Base
+import ../Tetris/CodecFactored.bend as Factored
 import ../Tetris/CodecFreeRows.bend as Free
 import ./CodecRowWordListLaws.bend as Words
 import ./CodecRowSweepHistoryLaws.bend as History
@@ -12,6 +13,10 @@ type Context is Data:
 
 type Trace<-n: Nat> is Data:
   Trace{reverse_rows: +List<Word(1n+n)>,state: History.Partial<n>}
+
+def factor_context(quota: Nat,prefix: Factored.Prefix) -> Context:
+  Factored.TailFactors{_,_,cap,_,ones,zeros,common,occupied,_} = prefix
+  Context{cap,quota,ones,zeros,common,occupied}
 
 def row(context: Context,at: Nat) -> Free.Row:
   Context{_,_,ones,zeros,common,occupied} = context

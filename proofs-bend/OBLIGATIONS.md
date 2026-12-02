@@ -134,11 +134,13 @@ replay. The row debits equal the physical hole count of the pending
 rectangle, and monotonicity replaces intermediate cap checks with
 the catalog's single final comparison. Prefix admission now combines
 the full board's row rule, the supplied fixed-mask checks, and the
-pending rectangle's catalog hole budget. Connect that context to the
-actual live prefix factors and packed continuation. Identify the
-supplied masks with the restored cells, the pending budget with the
-original whole-board cap, and the typed decomposition with the live
-count call. Discharge production allocation premises.
+pending rectangle's catalog hole budget. Independently, the actual
+factor context's fixed-cell replay admits a pending rectangle exactly
+when the first column's physical top slice matches the supplied prefix.
+Connect these laws to the live cursor and packed continuation, link
+the pending budget to the original whole-board cap, and connect the
+typed decomposition to the live count call. Discharge production
+allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

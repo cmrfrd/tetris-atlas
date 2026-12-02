@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
+import ./CodecRoofGrid.bend as GridProof
 import ./CodecRoofGridLaws.bend as Grid
 import ./CodecRoofPrefix.bend as Marker
 import ./CodecRoofRowMasksLaws.bend as Masks
@@ -16,28 +17,12 @@ import ./CodecRowSweepRowMasks.bend as Decode
 import ./CodecRowSweepRowPlaneLaws.bend as Plane
 import ./CodecRowSweepTraceLaws.bend as Trace
 import ./FilterIndex.bend as Index
-import ./WordEquality.bend as W
-
-def pad_zeros(n: Nat) -> {Word.shr.pad(n,Word.zero(n)) == Word.zero(1n+n) : Word(1n+n)}:
-  match n:
-    case 0n: {==}
-    case 1n++k: W.cons(1n+k,False{},Word.shr.pad(k,Word.zero(k)),Word.zero(1n+k),pad_zeros(k))
-
-def fit_pad(dst: Nat,src: Nat,word: Word(src),fits: {Nat.is_le(src,dst) == True{} : Bool}) ->
-  {Word.shr.pad(dst,Grid.fit(dst,src,word)) == Grid.fit(1n+dst,src,word) : Word(1n+dst)}:
-  match dst src word:
-    case 0n 0n WNil{}: {==}
-    case 0n 1n+k _:
-      Empty.absurd({WCon{False{},WNil{}} == Grid.fit(1n,1n+k,word) : Word(1n)},A.false_true(fits))
-    case 1n+k 0n WNil{}: pad_zeros(1n+k)
-    case 1n++k 1n++j WCon{+bit,+rest}:
-      W.cons(1n+k,bit,Word.shr.pad(k,Grid.fit(k,j,rest)),Grid.fit(1n+k,j,rest),fit_pad(k,j,rest,fits))
 
 def pack_tail(+all: Bool,+higher: Nat,+done: Nat,+row: Word(done),+above: Grid.Grid(higher,done),
   fits: {Nat.is_le(higher,31n) == True{} : Bool}) ->
   {U32.shr(Laws.pack(all,1n+higher,done,Grid.Line{row,above})) == Laws.pack(all,higher,done,above) : U32}:
   +tail = Masks.rows_mask(all,higher,done,above)
-  W.u32(Word.shr.pad(31n,Grid.fit(31n,higher,tail)),Grid.fit(32n,higher,tail),fit_pad(31n,higher,tail,fits))
+  GridProof.strip_fitted(higher,Masks.reduce(all,done,row),tail,fits)
 
 def after_row(+src: U32,+at: Nat,+all: Bool,+higher: Nat,+done: Nat,+row: Word(done),+above: Grid.Grid(higher,done),
   known: {U32.shrn(src,at) == Laws.pack(all,1n+higher,done,Grid.Line{row,above}) : U32},

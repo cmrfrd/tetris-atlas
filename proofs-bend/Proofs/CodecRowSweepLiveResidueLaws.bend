@@ -1,4 +1,5 @@
 import Base
+import ./CodecRowSweepTraceLaws.bend as Trace
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecResidual.bend as Residual
 import ../Tetris/CodecPrefix.bend as Join
@@ -94,7 +95,7 @@ def Gate(+rows: Nat,+open: Nat,+suffix: Nat,+quota: Nat,+total: Nat,
     case Residual.Rejected{}: Unit
     case Residual.Live{common,occupied,current,left,residue}:
       +prefix = Factored.prefix_factors(rows,1n+quota,suffix,open,common,occupied,current,left,residue,Factors.OnDemand{})
-      +ctx = Prefix.context(quota,prefix)
+      +ctx = Trace.factor_context(quota,prefix)
       +result = Replay.replay(suffix,ctx,Layout.decode(rows,1n+suffix,word),0n)
       {Population.accepted(rows,suffix,ctx,Prefix.need(prefix),word) ==
         Bool.and(Residue.succeeded(suffix,result),Nat.is_eq(Nat.mod(total,1n+quota),0n)) : Bool}

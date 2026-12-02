@@ -5360,6 +5360,18 @@ cover the capped-history premise.
      charge failed. The frozen suite at `c3278dae` passed all 283
      checks and both negative controls.
 
+287. Verify fixed-cell admission for the native prefix factors.
+     The replay's fixed-bit predicate is an exact test of the first
+     physical column. The generated masks pin every consumed top bit
+     and leave the unread lower bits free. For a typed split of the first
+     column, the native factor context accepts exactly when its top slice
+     matches the consumed word. Other pending columns do not affect this
+     result. An isolated mutation that forced unread cells empty failed
+     at the native mask law. The three focused entries and both negative
+     controls passed in 51.14 total user CPU seconds. The frozen suite
+     at `9877ff12` passed all 283 entries and both negative controls after
+     one serial retry.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

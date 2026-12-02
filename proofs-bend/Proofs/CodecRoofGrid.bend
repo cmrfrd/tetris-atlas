@@ -2,6 +2,7 @@ import Base
 import ../Tetris/Cells.bend as Cells
 import ./Arithmetic.bend as A
 import ./FilterIndex.bend as Index
+import ./WordEquality.bend as W
 import ./CodecRoofGridLaws.bend as Laws
 
 def zero_twice(lines: Nat) -> {Laws.transpose(lines,0n,Laws.empty_lines(lines)) == Unit{} : Unit}:
@@ -93,6 +94,25 @@ def count_fit(dst: Nat,src: Nat,+word: Word(src),room: {Nat.is_le(src,dst) == Tr
     case 1n+k 1n+j WCon{False{},rest}: count_fit(k,j,rest,room)
     case 1n++k 1n++j WCon{True{},+rest}:
       Equal.cong(Nat,Nat,n => 1n+n,Cells.count(k,Laws.fit(k,j,rest)),Cells.count(j,rest),count_fit(k,j,rest,room))
+
+def pad_zeros(n: Nat) -> {Word.shr.pad(n,Word.zero(n)) == Word.zero(1n+n) : Word(1n+n)}:
+  match n:
+    case 0n: {==}
+    case 1n++k: W.cons(1n+k,False{},Word.shr.pad(k,Word.zero(k)),Word.zero(1n+k),pad_zeros(k))
+
+def fit_pad(dst: Nat,src: Nat,word: Word(src),fits: {Nat.is_le(src,dst) == True{} : Bool}) ->
+  {Word.shr.pad(dst,Laws.fit(dst,src,word)) == Laws.fit(1n+dst,src,word) : Word(1n+dst)}:
+  match dst src word:
+    case 0n 0n WNil{}: {==}
+    case 0n 1n+k _:
+      Empty.absurd({WCon{False{},WNil{}} == Laws.fit(1n,1n+k,word) : Word(1n)},A.false_true(fits))
+    case 1n+k 0n WNil{}: pad_zeros(1n+k)
+    case 1n++k 1n++j WCon{+bit,+rest}:
+      W.cons(1n+k,bit,Word.shr.pad(k,Laws.fit(k,j,rest)),Laws.fit(1n+k,j,rest),fit_pad(k,j,rest,fits))
+
+def strip_fitted(+height: Nat,+bit: Bool,+tail: Word(height),fits: {Nat.is_le(height,31n) == True{} : Bool}) ->
+  {U32.shr(U32{Laws.fit(32n,1n+height,WCon{bit,tail})}) == U32{Laws.fit(32n,height,tail)} : U32}:
+  W.u32(Word.shr.pad(31n,Laws.fit(31n,height,tail)),Laws.fit(32n,height,tail),fit_pad(31n,height,tail,fits))
 
 def lower_column_cell(+height: Nat,+columns: +List<U32>,+row: Nat,column: Nat,
   within: {Nat.is_lt(row,height) == True{} : Bool}) ->
