@@ -113,9 +113,13 @@ and replay result. A full row sequence contributes one copy when replay
 succeeds and zero copies otherwise. The packed column-major layout
 round-trips and yields the exact masks in the catalog's column extraction.
 The residue-filtered population preserves the tally and has one copy of
-each word whose replay succeeds with the requested residue. Prove that
-the replay gates and residue agree with structural catalog acceptance
-on the restored prefix rectangle. Then discharge production allocation premises.
+each word whose replay succeeds with the requested residue. Replay
+records the exact catalog cell remainder. The prefix residue formula and
+the replay residue check agree with the complete-board condition given
+an exact prefix residue and an exact restored cell split. Establish those
+facts for the actual live prefix and prove that the other replay gates
+match structural catalog acceptance on the restored rectangle. Then
+discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

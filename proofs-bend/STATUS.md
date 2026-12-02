@@ -5266,6 +5266,19 @@ cover the capped-history premise.
      The frozen suite at `390ba58e` passed all 281 checks and both
      negative controls.
 
+278. Verify the replay residue against the catalog's cell count.
+     Every successful step preserves the correct remainder of the
+     exact occupied-cell sum. Transposition and the catalog's
+     column decoder preserve that sum. The required residue from
+     `prefix_factors` accounts for occupied cells restored in the
+     partial column. Under the exact consumed residue and restored
+     cell split, the combined replay tests use the complete-board
+     residue condition. The focused check and both negative controls
+     passed in 16.29 total user CPU seconds. Removing the restored
+     cells from the executable residue formula failed the prefix
+     residue proof. The frozen suite at `9440ada9` passed all 281
+     checks and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

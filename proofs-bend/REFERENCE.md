@@ -2232,8 +2232,14 @@ then writing each column top-first, gives an invertible layout with the
 same physical masks the catalog reads. The [encoded population
 laws](Proofs/CodecRowSweepWordPopulationLaws.bend) keep exactly one copy of
 each catalog-order word whose replay succeeds with the requested residue.
-The length of this population equals the physical sweep tally. This
-exponential enumeration serves as a proof reference for the rolling table.
+The length of this population equals the physical sweep tally. The
+[residue laws](Proofs/CodecRowSweepResidueLaws.bend) show that successful
+replay records exactly the catalog population modulo the configured base.
+The [prefix residue laws](Proofs/CodecRowSweepPrefixResidueLaws.bend)
+verify the actual required-residue formula. With the prefix's exact
+residue and the restored rectangle's occupied-cell split, the recorded
+check equals the whole-board remainder test. This exponential enumeration
+serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
