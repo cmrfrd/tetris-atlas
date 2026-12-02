@@ -1640,7 +1640,10 @@ the same decision in both representations. The [prefix mass
 laws](Proofs/CodecRoofPrefixMassLaws.bend) prove that a strict lexical
 cut in any exact word population counts precisely the union of
 skipped reference subtrees. The weighted range model still needs
-its physical word-population correspondence.
+its physical word-population correspondence. The [upper word filter
+laws](Proofs/CodecRoofRangeWordsLaws.bend) prove that narrowing the
+production options exactly filters the original upper-layout list in
+each histogram bin. The list retains its order and multiplicity.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

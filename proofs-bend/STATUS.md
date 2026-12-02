@@ -6581,6 +6581,15 @@ cover the capped-history premise.
      Physical skipped-prefix correspondence and dense rank/select
      composition remain open.
 
+357. Identify the physical upper words kept by range narrowing.
+     Bend checks that filtering the byte choices in one scheduled
+     column produces exactly the original physical upper layouts
+     passing that cutoff, at any histogram address and cursor.
+     The compilation of narrowed option lists preserves the same
+     result, including order and multiplicity. The routine gate
+     passed. The lower-weight and full-board correspondence remain
+     separate proof steps.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

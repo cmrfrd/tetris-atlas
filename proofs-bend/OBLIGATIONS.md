@@ -66,8 +66,10 @@ before relying on a prepared root complement. Big-endian bit value
 and chronological prefix order now agree at every width. The actual
 shifted byte of a playable column has the value of its first eight
 codec bits. A strict prefix count on an exact word population now equals
-the union of skipped subtrees. Establish that the configured weighted range
-model counts that exact subset of the roof population.
+the union of skipped subtrees. The narrowed schedule enumerates the exact
+strict subset of upper words at each histogram address, preserving their
+order and multiplicity. Connect this selection and its lower completion
+weights to the full physical roof population.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
