@@ -160,6 +160,10 @@ verify-roof-charged-correction:
 verify-roof-physical-correction:
 	./scripts/check.sh Proofs/CodecRoofPhysicalCorrection.bend --check-only --roof-physical
 
+.PHONY: verify-roof-range-empty
+verify-roof-range-empty:
+	./scripts/check.sh Proofs/CodecRoofRangeEmpty.bend --check-only --extended
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 

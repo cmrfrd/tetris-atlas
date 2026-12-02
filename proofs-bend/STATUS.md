@@ -6451,6 +6451,15 @@ cover the capped-history premise.
      `make verify-roof-physical-correction`. Other adaptive routes and
      full rank/select composition remain open.
 
+345. Match the empty range leaf to its weighted reference.
+     Bend checks that any empty narrowed option column gives an exact
+     zero native receipt and a zero weighted population. The proof keeps
+     the original count of ten columns when applying the compiled geometry
+     and covers arbitrary fuel. The extended ordinary check passed after
+     the routine CPU limit was reached. Reproduce it with
+     `make verify-roof-range-empty`. Nonempty weighted receipts remain
+     open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

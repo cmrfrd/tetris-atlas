@@ -1607,8 +1607,9 @@ show that byte narrowing and row restrictions can be applied in either
 order. The range also preserves the original scheduler limits.
 The [range correction](Proofs/CodecRoofRangeCorrectionLaws.bend)
 checks the actual recursive scan and its zero shortcuts conditional on
-canonical native leaf counts. The leaf correspondence for the filtered
-scan remains open.
+canonical native leaf counts. The [empty-option leaf](Proofs/CodecRoofRangeEmptyLaws.bend)
+has exact zero native and reference counts at any fuel. The native
+correspondence for nonempty narrowed schedules remains open.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

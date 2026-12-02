@@ -173,7 +173,9 @@ changing the scheduled range restriction. The range additivity, mask
 and correction checks are routine proof entries. Run
 `make verify-roof-physical-correction` for the composed native
 correction and physical population proof. Its 1,200 CPU second and
-1,500 wall second limits apply only to this standalone gate.
+1,500 wall second limits apply only to this standalone gate. Run
+`make verify-roof-range-empty` under the extended check allowance for
+the empty-option leaf and its reference count.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check
