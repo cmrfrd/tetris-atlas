@@ -1587,9 +1587,12 @@ descendant table, after which suffix ranking gives the original ID.
 The matching comparison law says to compare the lower blocks only
 when the upper blocks agree. A rank by whole columns can therefore
 charge the strict upper-byte interval and the equal-upper lower interval
-as disjoint cases. The native upper-range experiment filters the byte
-schedule for one column before running the charged correction. Its
-physical count correspondence remains open.
+as disjoint cases. The skipped-mass partition checks that the structural
+mass before any block is exactly the sum of the removed and retained
+mass before it. This holds even when the target board is excluded.
+The native upper-range experiment filters the byte schedule for one
+column before running the charged correction. Its physical count
+correspondence remains open.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

@@ -62,3 +62,26 @@ law codec_roof_prefix_block_compare:
   for +limit: Word(left)
   {compare(Nat.add(width,left),append(left,width,prefix,suffix),append(left,width,bound,limit)) ==
     first_difference(compare(width,prefix,bound),compare(left,suffix,limit)) : Cmp}
+
+def skipped(-left: Nat,route: Read<left>) -> Nat:
+  Read{before,_} = route
+  before
+
+def before(~D: Data,~rule: D -> +List<Bool> -> Bool,+left: Nat,+width: Nat,context: D,
+  visited: +List<Bool>,prefix: Word(width)) -> Nat:
+  skipped(left,read(left,width,Codec.build(~D,~rule,Nat.add(width,left),context,visited),prefix))
+
+# Guarantees: the skipped structural mass before any block equals the skipped removed mass plus the skipped retained mass.
+# Why it matters: an encoder can compute structural rank once and subtract the total earlier excluded mass in column groups.
+law codec_roof_prefix_block_partition:
+  for ~D: Data
+  for ~base: D -> +List<Bool> -> Bool
+  for ~exclude: D -> +List<Bool> -> Bool
+  for +left: Nat
+  for +width: Nat
+  for +context: D
+  for +visited: +List<Bool>
+  for +prefix: Word(width)
+  {before(~D,~base,left,width,context,visited,prefix) ==
+    Nat.add(before(~D,~(+d => +bits => Bool.and(base(d,bits),exclude(d,bits))),left,width,context,visited,prefix),
+      before(~D,~(+d => +bits => Bool.and(base(d,bits),Bool.not(exclude(d,bits)))),left,width,context,visited,prefix)) : Nat}

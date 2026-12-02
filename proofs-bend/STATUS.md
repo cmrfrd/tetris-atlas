@@ -6372,6 +6372,16 @@ cover the capped-history premise.
      Receipts and scratch source are under
      `../artifacts/codec/roof-physical-343/`.
 
+339. Partition the mass skipped by a whole block.
+     The skipped mass ahead of any bit prefix is exactly the sum
+     of the skipped removed and retained populations for an arbitrary
+     structural rule and exclusion. The proof charges the same zero
+     subtrees as ordinary rank and applies the existing subtraction
+     partition at each one. The result lets a full encoder compute
+     structural rank once and deduct one accumulated exclusion count.
+     The ordinary check and proof-index validation passed. The native
+     grouped counter must still supply that sum.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
