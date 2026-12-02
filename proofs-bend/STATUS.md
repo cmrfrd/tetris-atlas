@@ -5593,6 +5593,19 @@ cover the capped-history premise.
      whole-board phase alignment, residue and suffix bridge remain
      open. Runtime source stayed unchanged.
 
+303. Match unrestricted replay to whole-board geometry and residue.
+     The leading phase agrees with physical occupancy through every
+     aligned row. Under that invariant the whole replay accepts exactly
+     the existing board row predicate and fixed-cell masks. A separate
+     cell-count induction verifies the physical pending remainder and
+     zero population in the leading phase. The filtered vote combines
+     all three conditions. The composed check passed in 17.64 user CPU
+     seconds and 17.50 wall seconds. The ordinary row checks and both
+     negative controls passed. A scratch mutation ignoring completed
+     columns failed the phase proof. Applying the actual live-prefix
+     alignment and hole cutoff, then transporting occurrences to the
+     unread word, remain open at this stage.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

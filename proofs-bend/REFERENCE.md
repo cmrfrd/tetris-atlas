@@ -2389,6 +2389,11 @@ split the physical row gate into a nonempty row and a leading zero
 row. A live single-path step has the same acceptance when its leading
 status agrees with occupancy above the row. Run
 `make verify-free-geometry` for this step comparison.
+The [whole-board laws](Proofs/CodecFreeBoardLaws.bend) propagate the phase
+invariant through aligned physical masks. They identify acceptance with
+the catalog geometry and fixed-cell predicates. The [residue laws](Proofs/CodecFreeBoardResidueLaws.bend)
+derive the remainder of the actual pending-cell count and compose it
+with that acceptance. Run `make verify-free-board` for the composition.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

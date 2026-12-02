@@ -86,7 +86,8 @@ Run `make verify-free-history-copies` for the unrestricted history
 occurrence recurrence and `make verify-free-replay` for the full
 single-path induction under the same budget.
 Run `make verify-free-geometry` under that budget for the one-row
-comparison with tracked geometry.
+comparison with tracked geometry and `make verify-free-board` for the
+whole-board geometry and residue comparison.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.
