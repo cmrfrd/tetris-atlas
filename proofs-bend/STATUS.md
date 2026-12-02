@@ -6439,6 +6439,18 @@ cover the capped-history premise.
      See `../artifacts/codec/roof-spectrum/full-decode.log` and
      `FullDecode.bend` in that artifact directory.
 
+344. Compose native charged correction with the physical cardinality.
+     Bend now checks the configured receipt against the exact physical
+     exclusion population at every fitting 10×20 prefix. If the receipt
+     is exact its digits are canonical and equal the population size.
+     The composition rewrites the population equality at the goal
+     before applying the existing canonical correction proof. Earlier
+     versions reached the CPU cap or the checker stack limit. The final
+     proof passed the pinned ordinary checker under the standalone
+     1,200 CPU second cap. Its reproduction target is
+     `make verify-roof-physical-correction`. Other adaptive routes and
+     full rank/select composition remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

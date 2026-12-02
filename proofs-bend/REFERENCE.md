@@ -1417,7 +1417,11 @@ receipt proof and complete native rank/select invariant remain open.
 [physical lower-band weight ceiling](Proofs/CodecRoofLowerCeilingLaws.bend),
 [relaxed leaf mass bound and binary ceiling](Proofs/CodecRoofRelaxedCeilingLaws.bend),
 [power bound and native digit budget](Proofs/CodecDigitPowerLaws.bend),
-[join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
+[join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend). The
+[canonical physical receipt](Proofs/CodecRoofPhysicalCorrectionLaws.bend)
+then proves that every exact result of configured charged correction at a
+fitting prefix has the canonical digits of that physical cardinality.
+See `make verify-roof-physical-correction`.
 
 The [fused shift laws](Proofs/CodecRoofFusedShiftLaws.bend) verify the
 charged emitter for both intermediate layers and terminal histograms.

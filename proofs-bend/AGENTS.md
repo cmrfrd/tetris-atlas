@@ -170,7 +170,10 @@ counts and checks mismatched masks and fuel deferral. It also checks
 the strict upper-range count at 85 and 90 holes and its empty, cutoff,
 column and prefix guards. Check `Proofs/CodecRoofUpperRange.bend` when
 changing the scheduled range restriction. The range additivity, mask
-and correction checks are routine proof entries.
+and correction checks are routine proof entries. Run
+`make verify-roof-physical-correction` for the composed native
+correction and physical population proof. Its 1,200 CPU second and
+1,500 wall second limits apply only to this standalone gate.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

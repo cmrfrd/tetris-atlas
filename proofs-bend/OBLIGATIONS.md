@@ -38,8 +38,9 @@ scheduler and lower join, including the exact-zero guard. The composed
 charged correction now gives exact canonical counts against the common
 weighted model for the configured counter. The checked adaptive route
 uses this correction on large products and deferred intermediate merges.
-The common model agrees with the physical population. Compose the complete
-adaptive count and leaf contracts with the root plan and the native walks.
+The composed charged correction receipt now checks the physical
+population directly for every fitting prefix. Compose the remaining
+adaptive routes and the leaf contracts with the root plan and the native walks.
 The one-plan cache preserves the configured adaptive receipts, and
 the cached sparse encoder and decoder agree with their ordinary sparse
 results for every key, prefix, input and fuel. Measure cold full-board

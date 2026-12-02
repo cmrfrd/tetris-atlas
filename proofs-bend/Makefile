@@ -156,6 +156,10 @@ verify-roof-charged-digits:
 verify-roof-charged-correction:
 	./scripts/check.sh Proofs/CodecRoofChargedCorrection.bend --check-only --roof-composed
 
+.PHONY: verify-roof-physical-correction
+verify-roof-physical-correction:
+	./scripts/check.sh Proofs/CodecRoofPhysicalCorrection.bend --check-only --roof-physical
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 
