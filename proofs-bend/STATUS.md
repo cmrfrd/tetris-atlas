@@ -5581,6 +5581,18 @@ cover the capped-history premise.
      read the mask one row too high failed the induction. Catalog
      admission and suffix transport remain open.
 
+302. Relate an unrestricted replay step to the tracked physical gate.
+     The row predicate splits into its started case and a zero choice
+     with no occupied cells above. Exact zero-word comparison agrees
+     with the physical cell count. On a live replay whose leading flag
+     agrees with above-row occupancy, the step accepts exactly the
+     shared fixed-cell and geometric gate. The composed check passed
+     in 16.33 user CPU seconds and 14.70 wall seconds. The ordinary
+     row check and both negative controls passed. A scratch mutation
+     clearing the above-row occupancy failed the geometry law. The
+     whole-board phase alignment, residue and suffix bridge remain
+     open. Runtime source stayed unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

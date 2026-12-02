@@ -2384,6 +2384,11 @@ one path with a rejected, leading-empty, or started status. The two
 live statuses are disjoint. The initialized scan contains that layout
 exactly once when replay accepts it at the requested residue and
 zero times otherwise. Run `make verify-free-replay` for the induction.
+The [unrestricted geometry laws](Proofs/CodecFreeGeometryLaws.bend)
+split the physical row gate into a nonempty row and a leading zero
+row. A live single-path step has the same acceptance when its leading
+status agrees with occupancy above the row. Run
+`make verify-free-geometry` for this step comparison.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

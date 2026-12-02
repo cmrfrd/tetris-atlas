@@ -181,9 +181,11 @@ predecessor multiplicity under its gate, with one valid source
 contributing for a known predecessor residue. Restoring the empty
 history contributes only to the all-zero layout in lane zero. The
 complete untracked occurrence count now agrees exactly with
-single-path physical replay. Identify this replay's geometric,
-fixed-cell and residue predicates with the catalog leaf and transport
-the complete words to the unread suffixes under the verified cutoffs.
+single-path physical replay. One live row uses the same geometry and
+fixed-cell gate as tracked replay when leading status matches physical
+occupancy above it. Propagate this alignment over the complete board
+and connect the residue and hole predicates to the catalog leaf.
+Transport complete words to unread suffixes under the verified cutoffs.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
