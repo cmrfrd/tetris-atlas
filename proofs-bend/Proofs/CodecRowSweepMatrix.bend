@@ -128,14 +128,14 @@ def Laws.codec_row_sweep_source_linear(empty,amount,index,suffix,cap,modulus_tai
           Nat.mul(Laws.weight(index,suffix,cap,modulus_tail,row,at),amount) : Nat}
       drop_scales(left,0n,1n,amount,suffix,cap,modulus_tail,row,source,at)
 
-def Laws.codec_row_sweep_scan_matrix(D,is_zero,mass,sound,left,index,suffix,cap,modulus_tail,row,source,at):
+def Laws.codec_row_sweep_scan_matrix(D,is_zero,E,mass,sound,env,left,index,suffix,cap,modulus_tail,row,source,at):
   match left:
     case 0n: {==}
     case 1n++k:
       +value = Advance.coefficient(~D,source,index)
-      +head = Advance.source_term(~D,~is_zero,~mass,index,suffix,cap,modulus_tail,row,source,at)
-      +tail = Advance.scan_count(~D,~is_zero,~mass,k,1n+index,suffix,cap,modulus_tail,row,source,at)
-      +first = Nat.mul(Laws.weight(index,suffix,cap,modulus_tail,row,at),mass(value))
-      +rest = Laws.dot(~View.Tree<D>,~Laws.numeric_coefficient(~D,~mass),k,1n+index,suffix,cap,modulus_tail,row,source,at)
-      Sum.sum_exact(head,tail,first,rest,Laws.codec_row_sweep_source_linear(is_zero(value),mass(value),index,suffix,cap,modulus_tail,row,at,
-        yes => sound(value,yes)),Laws.codec_row_sweep_scan_matrix(~D,~is_zero,~mass,~sound,k,1n+index,suffix,cap,modulus_tail,row,source,at))
+      +head = Advance.source_term(~D,~is_zero,~E,~mass,env,index,suffix,cap,modulus_tail,row,source,at)
+      +tail = Advance.scan_count(~D,~is_zero,~E,~mass,env,k,1n+index,suffix,cap,modulus_tail,row,source,at)
+      +first = Nat.mul(Laws.weight(index,suffix,cap,modulus_tail,row,at),mass(env,value))
+      +rest = Laws.dot(~Laws.Source<E,D>,~Laws.numeric_coefficient(~D,~E,~mass),k,1n+index,suffix,cap,modulus_tail,row,Laws.Observed{env,source},at)
+      Sum.sum_exact(head,tail,first,rest,Laws.codec_row_sweep_source_linear(is_zero(value),mass(env,value),index,suffix,cap,modulus_tail,row,at,
+        yes => sound(env,value,yes)),Laws.codec_row_sweep_scan_matrix(~D,~is_zero,~E,~mass,~sound,env,k,1n+index,suffix,cap,modulus_tail,row,source,at))

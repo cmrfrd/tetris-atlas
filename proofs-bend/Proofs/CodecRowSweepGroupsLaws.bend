@@ -8,7 +8,10 @@ import ./CodecRowSweepTransferLaws.bend as Transfer
 # 317. Exact weight of the tracked row groups
 
 def Scaled(~D: Data,~scale: Nat -> D -> D,~mass: D -> Nat) -> Type:
-  @+weight: Nat -> @+amount: D -> {mass(scale(weight,amount)) == Nat.mul(weight,mass(amount)) : Nat}
+  @+factor: Nat -> @+value: D -> {mass(scale(factor,value)) == Nat.mul(factor,mass(value)) : Nat}
+
+def ScaledAt(~D: Data,~scale: Nat -> D -> D,~E: Data,~mass: E -> D -> Nat) -> Type:
+  @+env: E -> @+weight: Nat -> @+amount: D -> {mass(env,scale(weight,amount)) == Nat.mul(weight,mass(env,amount)) : Nat}
 
 def active(source: Sweep.State) -> Nat:
   Sweep.State{count,_,_,_} = source
@@ -36,9 +39,11 @@ law codec_row_sweep_start_columns_exact:
   for ~D: Data
   for ~add: D -> D -> D
   for ~scale: Nat -> D -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Scaled(~D,~scale,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: ScaledAt(~D,~scale,~E,~mass)
+  for +env: E
   for +left: Nat
   for +opened: Nat
   for +kept: Nat
@@ -57,8 +62,8 @@ law codec_row_sweep_start_columns_exact:
   for +capacity: {Nat.is_le(Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail}),Bits.word_range(depth)) == True{} : Bool}
   for +fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(depth)) == True{} : Bool}
   for +within: {Nat.is_le(Nat.add(active(source),Nat.add(opened,left)),suffix) == True{} : Bool}
-  for known: Transfer.At(~D,~mass,depth,at,prior,table)
-  Transfer.At(~D,~mass,depth,at,Nat.add(prior,open_count(left,opened,kept,dropped,mass(amount),suffix,cap,modulus_tail,row,source,at)),
+  for known: Transfer.At(~D,~E,~mass,env,depth,at,prior,table)
+  Transfer.At(~D,~E,~mass,env,depth,at,Nat.add(prior,open_count(left,opened,kept,dropped,mass(env,amount),suffix,cap,modulus_tail,row,source,at)),
     Sweep.start_columns(~D,~add,~scale,left,opened,Binomial.choices(opened,left),kept,dropped,amount,
       Sweep.Limits{suffix,cap,1n+modulus_tail},row,source,table))
 
@@ -87,9 +92,11 @@ law codec_row_sweep_use_columns_exact:
   for ~D: Data
   for ~add: D -> D -> D
   for ~scale: Nat -> D -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Scaled(~D,~scale,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: ScaledAt(~D,~scale,~E,~mass)
+  for +env: E
   for +left: Nat
   for +dropped: Nat
   for +amount: D
@@ -107,8 +114,8 @@ law codec_row_sweep_use_columns_exact:
   for +fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(depth)) == True{} : Bool}
   for +active_ok: {Nat.is_le(active(source),suffix) == True{} : Bool}
   for +within: {Nat.is_le(Nat.add(dropped,left),active(source)) == True{} : Bool}
-  for known: Transfer.At(~D,~mass,depth,at,prior,table)
-  Transfer.At(~D,~mass,depth,at,Nat.add(prior,drop_count(left,dropped,mass(amount),suffix,cap,modulus_tail,row,source,at)),
+  for known: Transfer.At(~D,~E,~mass,env,depth,at,prior,table)
+  Transfer.At(~D,~E,~mass,env,depth,at,Nat.add(prior,drop_count(left,dropped,mass(env,amount),suffix,cap,modulus_tail,row,source,at)),
     Sweep.use_columns(~D,~add,~scale,left,dropped,drop_weight(dropped,source),amount,
       Sweep.Limits{suffix,cap,1n+modulus_tail},row,source,table))
 
@@ -128,9 +135,11 @@ law codec_row_sweep_distribute_exact:
   for ~D: Data
   for ~add: D -> D -> D
   for ~scale: Nat -> D -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Scaled(~D,~scale,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: ScaledAt(~D,~scale,~E,~mass)
+  for +env: E
   for +empty: Bool
   for +value: D
   for +index: Nat
@@ -146,8 +155,8 @@ law codec_row_sweep_distribute_exact:
   for capacity: {Nat.is_le(Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail}),Bits.word_range(depth)) == True{} : Bool}
   for fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(depth)) == True{} : Bool}
   for index_ok: {Nat.is_le(1n+index,Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail})) == True{} : Bool}
-  for known: Transfer.At(~D,~mass,depth,at,prior,table)
-  Transfer.At(~D,~mass,depth,at,Nat.add(prior,source_count(empty,mass(value),index,suffix,cap,modulus_tail,row,at)),
+  for known: Transfer.At(~D,~E,~mass,env,depth,at,prior,table)
+  Transfer.At(~D,~E,~mass,env,depth,at,Nat.add(prior,source_count(empty,mass(env,value),index,suffix,cap,modulus_tail,row,at)),
     Sweep.distribute(~D,~add,~scale,empty,value,index,Sweep.Limits{suffix,cap,1n+modulus_tail},row,table))
 
 def affordable_drop(+cap: Nat,+dropped: Nat,source: Sweep.State) -> Bool:

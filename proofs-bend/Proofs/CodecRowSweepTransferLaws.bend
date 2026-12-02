@@ -7,18 +7,21 @@ import ./CodecRowSweepDepositLaws.bend as Write
 
 # 316. Weighted single-row transfer
 
-def read(~D: Data,~mass: D -> Nat,at: U32,table: Array<D>) -> Nat:
-  mass(Pair.snd(Array<D>,D,Array.get(D,table,at)))
+def read(~D: Data,~E: Data,~mass: E -> D -> Nat,+env: E,at: U32,table: Array<D>) -> Nat:
+  mass(env,Pair.snd(Array<D>,D,Array.get(D,table,at)))
 
-def At(~D: Data,~mass: D -> Nat,+depth: Nat,+at: U32,+count: Nat,-table: Array<D>) -> Data:
-  Sigma<&2,&2,ArrayModel.AtDepth(D,depth,table),_ => {read(~D,~mass,at,table) == count : Nat}>
+def At(~D: Data,~E: Data,~mass: E -> D -> Nat,+env: E,+depth: Nat,+at: U32,+count: Nat,-table: Array<D>) -> Data:
+  Sigma<&2,&2,ArrayModel.AtDepth(D,depth,table),_ => {read(~D,~E,~mass,env,at,table) == count : Nat}>
 
 def Additive(~D: Data,~add: D -> D -> D,~mass: D -> Nat) -> Type:
   @+a: D -> @+b: D -> {mass(add(a,b)) == Nat.add(mass(a),mass(b)) : Nat}
 
-def numeric(~D: Data,~mass: D -> Nat,change: Sweep.Change<D>) -> Sweep.Change<Nat>:
+def AdditiveAt(~D: Data,~add: D -> D -> D,~E: Data,~mass: E -> D -> Nat) -> Type:
+  @+env: E -> @+a: D -> @+b: D -> {mass(env,add(a,b)) == Nat.add(mass(env,a),mass(env,b)) : Nat}
+
+def numeric(~D: Data,~E: Data,~mass: E -> D -> Nat,+env: E,change: Sweep.Change<D>) -> Sweep.Change<Nat>:
   Sweep.Change{next,cells,debit,value} = change
-  Sweep.Change{next,cells,debit,mass(value)}
+  Sweep.Change{next,cells,debit,mass(env,value)}
 
 def credit(passes: Bool,+bounds: Sweep.Bounds,state: Sweep.State,at: U32,value: Nat) -> Nat:
   match passes:
@@ -49,8 +52,10 @@ def NextFits(~D: Data,+suffix: Nat,change: Sweep.Change<D>) -> Data:
 law codec_row_sweep_transfer_exact:
   for ~D: Data
   for ~add: D -> D -> D
-  for ~mass: D -> Nat
-  for ~sum: Additive(~D,~add,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: AdditiveAt(~D,~add,~E,~mass)
+  for +env: E
   for +suffix: Nat
   for +cap: Nat
   for +modulus_tail: Nat
@@ -67,8 +72,8 @@ law codec_row_sweep_transfer_exact:
   for capacity: {Nat.is_le(Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail}),Bits.word_range(depth)) == True{} : Bool}
   for fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(depth)) == True{} : Bool}
   for next_ok: NextFits(~D,suffix,change)
-  for known: At(~D,~mass,depth,at,prior,table)
-  At(~D,~mass,depth,at,Nat.add(prior,contribution(allowed,suffix,cap,modulus_tail,row,source,numeric(~D,~mass,change),fill,at)),
+  for known: At(~D,~E,~mass,env,depth,at,prior,table)
+  At(~D,~E,~mass,env,depth,at,Nat.add(prior,contribution(allowed,suffix,cap,modulus_tail,row,source,numeric(~D,~E,~mass,env,change),fill,at)),
     Sweep.transfer(~D,~add,allowed,Sweep.Limits{suffix,cap,1n+modulus_tail},row,source,change,fill,table))
 
 def choices(+suffix: Nat,+cap: Nat,+modulus_tail: Nat,+row: Free.Row,+source: Sweep.State,+change: Sweep.Change<Nat>,+at: U32) -> Nat:
@@ -81,8 +86,10 @@ def choices(+suffix: Nat,+cap: Nat,+modulus_tail: Nat,+row: Free.Row,+source: Sw
 law codec_row_sweep_transfer_first_exact:
   for ~D: Data
   for ~add: D -> D -> D
-  for ~mass: D -> Nat
-  for ~sum: Additive(~D,~add,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: AdditiveAt(~D,~add,~E,~mass)
+  for +env: E
   for +suffix: Nat
   for +cap: Nat
   for +modulus_tail: Nat
@@ -97,6 +104,6 @@ law codec_row_sweep_transfer_first_exact:
   for capacity: {Nat.is_le(Sweep.size(Sweep.Limits{suffix,cap,1n+modulus_tail}),Bits.word_range(depth)) == True{} : Bool}
   for fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(depth)) == True{} : Bool}
   for next_ok: NextFits(~D,suffix,change)
-  for known: At(~D,~mass,depth,at,prior,table)
-  At(~D,~mass,depth,at,Nat.add(prior,choices(suffix,cap,modulus_tail,row,source,numeric(~D,~mass,change),at)),
+  for known: At(~D,~E,~mass,env,depth,at,prior,table)
+  At(~D,~E,~mass,env,depth,at,Nat.add(prior,choices(suffix,cap,modulus_tail,row,source,numeric(~D,~E,~mass,env,change),at)),
     Sweep.transfer_first(~D,~add,Sweep.Limits{suffix,cap,1n+modulus_tail},row,source,change,table))

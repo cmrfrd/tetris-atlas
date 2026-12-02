@@ -77,14 +77,14 @@ def allocation(+rows: Nat,+suffix: Nat,+quota: Nat,+budget: Nat,bounds: Laws.Tab
   array_scope(suffix,budget,quota,Depth.codec_slot_depth_bounded(slots,
     A.le_right(slots,Bits.word_range(bits),Bits.word_range(16n),Equal.cong(Nat,Nat,Bits.word_range,bits,16n,{==}),fits)))
 
-def tracked_rows(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,
-  ~mass: D -> Nat,~sum: Credit.Additive(~D,~add,~mass),~scaled: Groups.Scaled(~D,~scale,~mass),~sound: Matrix.SoundZero(~D,~is_zero,~mass),
+def tracked_rows(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,~E: Data,
+  ~mass: E -> D -> Nat,~sum: Credit.AdditiveAt(~D,~add,~E,~mass),~scaled: Groups.ScaledAt(~D,~scale,~E,~mass),~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass),+env: E,
   +rows: Nat,+quota: Nat,+bottom: Nat,+current: U32,+left: U32,+n: Nat,+cap: Nat,+need: Nat,+ones: U32,+zeros: U32,+common: U32,+occupied: U32,
   +cache: Factors.Cache,
   enabled: {Call.tracks(rows,bottom,current,left,Factored.TailFactors{1n+quota,n,cap,need,ones,zeros,common,occupied,cache}) == True{} : Bool},
   allocation: Laws.Allocation(quota,Factored.TailFactors{1n+quota,n,cap,need,ones,zeros,common,occupied,cache}),
-  +need_ok: {Nat.is_le(need,quota) == True{} : Bool},zero: {mass(lift(0n)) == 0n : Nat},one: {mass(lift(1n)) == 1n : Nat}) ->
-  {mass(Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),
+  +need_ok: {Nat.is_le(need,quota) == True{} : Bool},zero: {mass(env,lift(0n)) == 0n : Nat},one: {mass(env,lift(1n)) == 1n : Nat}) ->
+  {mass(env,Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),
       Factored.TailFactors{1n+quota,n,cap,need,ones,zeros,common,occupied,cache})) ==
     List.length(&2,Word(Nat.mul(1n+n,rows)),Occurs.encoded(rows,n,quota,Factored.TailFactors{1n+quota,n,cap,need,ones,zeros,common,occupied,cache})) : Nat}:
   (scope,capacity) = allocation
@@ -93,23 +93,23 @@ def tracked_rows(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: N
   +native = Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,True{},rows,Sweep.Limits{n,cap,1n+quota},need,ones,zeros,common,occupied)
   +tally = Projection.physical_tally(rows,n,cap,quota,need,ones,zeros,common,occupied)
   +target = List.length(&2,Word(Nat.mul(1n+n,rows)),Occurs.encoded(rows,n,quota,prefix))
-  Equal.trans(Nat,mass(Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),prefix)),
-    mass(native),target,
-    Equal.cong(Bool,Nat,b => mass(Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,b,rows,Sweep.Limits{n,cap,1n+quota},need,ones,zeros,common,occupied)),
+  Equal.trans(Nat,mass(env,Sweep.count_prefix(~D,~add,~scale,~free_scale,~is_zero,~lift,rows,1n+bottom,U32.is_ne(current,0),U32.to_nat(left),prefix)),
+    mass(env,native),target,
+    Equal.cong(Bool,Nat,b => mass(env,Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,b,rows,Sweep.Limits{n,cap,1n+quota},need,ones,zeros,common,occupied)),
       actual,True{},enabled),
-    Equal.trans(Nat,mass(native),tally,target,
-      Projection.codec_row_sweep_native_physical_tally(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,~sum,~scaled,~sound,
+    Equal.trans(Nat,mass(env,native),tally,target,
+      Projection.codec_row_sweep_native_physical_tally(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,~sum,~scaled,~sound,env,
         rows,n,cap,quota,need,ones,zeros,common,occupied,scope,capacity,need_ok,zero,one),
       Words.codec_row_sweep_encoded_length(rows,n,cap,quota,need,ones,zeros,common,occupied,need_ok)))
 
-def from_live(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,
-  ~mass: D -> Nat,~sum: Credit.Additive(~D,~add,~mass),~scaled: Groups.Scaled(~D,~scale,~mass),~sound: Matrix.SoundZero(~D,~is_zero,~mass),
+def from_live(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,~E: Data,
+  ~mass: E -> D -> Nat,~sum: Credit.AdditiveAt(~D,~add,~E,~mass),~scaled: Groups.ScaledAt(~D,~scale,~E,~mass),~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass),+env: E,
   +seen: Nat,+bottom: Nat,+suffix: Nat,+columns: Nat,+playable: Nat,+cap: Nat,+prefix: +List<Bool>,state: Residual.State,
   valid: {Catalog.valid(Catalog.CodecKey{Catalog.Dimensions{columns,playable},Nat.add(seen,1n+bottom),cap}) == True{} : Bool},
   inside: {Nat.is_le(1n+suffix,columns) == True{} : Bool},
   reference: Reference.CountAt(seen,1n+bottom,suffix,Catalog.CodecKey{Catalog.Dimensions{columns,playable},Nat.add(seen,1n+bottom),cap},prefix,state),
-  zero: {mass(lift(0n)) == 0n : Nat},one: {mass(lift(1n)) == 1n : Nat}) ->
-  Laws.TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,Nat.add(seen,1n+bottom),bottom,suffix,
+  zero: {mass(env,lift(0n)) == 0n : Nat},one: {mass(env,lift(1n)) == 1n : Nat}) ->
+  Laws.TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,env,Nat.add(seen,1n+bottom),bottom,suffix,
     Catalog.CodecKey{Catalog.Dimensions{columns,playable},Nat.add(seen,1n+bottom),cap},prefix,state):
   match state:
     case Residual.Rejected{}: Unit{}
@@ -130,27 +130,27 @@ def from_live(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat 
       +target = Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,Ref.seen(Route.grow(prefix,Ref.Root{}))))
       +enabled =>
         room = allocation(rows,suffix,quota,budget,dimensions(rows,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue,valid,inside,enabled))
-        Equal.trans(Nat,mass(actual),mass(count),target,
-          Equal.cong(D,Nat,mass,actual,count,Call.codec_row_sweep_typed_count_call(~D,~add,~scale,~free_scale,~is_zero,~lift,
+        Equal.trans(Nat,mass(env,actual),mass(env,count),target,
+          Equal.cong(D,Nat,mass(env),actual,count,Call.codec_row_sweep_typed_count_call(~D,~add,~scale,~free_scale,~is_zero,~lift,
             seen,bottom,suffix,columns,playable,cap,common,occupied,current,left,residue)),
-          Equal.trans(Nat,mass(count),length,target,
-            tracked_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,~sum,~scaled,~sound,
+          Equal.trans(Nat,mass(env,count),length,target,
+            tracked_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,~sum,~scaled,~sound,env,
               rows,quota,bottom,current,left,suffix,budget,need,ones,zeros,common,occupied,Factors.OnDemand{},enabled,room,
               Div.division_remainder_fits(quota,Nat.sub(Nat.add(Cells.column_count(current),1n+quota),U32.to_nat(residue))),zero,one),
             reference))
 
-def Laws.codec_row_sweep_native_tracked_reference(D,add,scale,free_scale,is_zero,lift,mass,sum,scaled,sound,seen,bottom,suffix,playable,cap,done,upper,valid,zero,one):
+def Laws.codec_row_sweep_native_tracked_reference(D,add,scale,free_scale,is_zero,lift,E,mass,sum,scaled,sound,env,seen,bottom,suffix,playable,cap,done,upper,valid,zero,one):
   +rows = Nat.add(seen,1n+bottom)
   +width = Live.columns(rows,suffix,done)
   +key = Live.key(rows,suffix,done,playable,cap)
   +prefix = Live.prefix_bits(rows,seen,done,upper)
-  from_live(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,~sum,~scaled,~sound,seen,bottom,suffix,width,playable,cap,prefix,
+  from_live(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,~sum,~scaled,~sound,env,seen,bottom,suffix,width,playable,cap,prefix,
     Native.reached(key,prefix),valid,suffix_inside(rows,suffix,done),
     Reference.codec_row_sweep_reference_replay_count(seen,bottom,suffix,playable,cap,done,upper,valid),zero,one)
 
 def Laws.codec_row_sweep_native_tracked_scalar(seen,bottom,suffix,playable,cap,done,upper,valid):
   Laws.codec_row_sweep_native_tracked_reference(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,
-    ~Sweep.scalar,~Scalars.scalar_add,~Scalars.scalar_scale,~Scalars.scalar_zero,seen,bottom,suffix,playable,cap,done,upper,valid,{==},{==})
+    ~Unit,~(_ => Sweep.scalar),~(_ => Scalars.scalar_add),~(_ => Scalars.scalar_scale),~(_ => Scalars.scalar_zero),Unit{},seen,bottom,suffix,playable,cap,done,upper,valid,{==},{==})
 
 def Laws.codec_row_sweep_native_tracked_dimensions(rows,bottom,suffix,playable,cap,done,common,occupied,current,left,residue,valid,enabled):
   +width = Live.columns(rows,suffix,done)

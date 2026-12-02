@@ -282,7 +282,7 @@ def scalar_both_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog
   after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool},
   small: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool},
   +base_exact: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
-  tracked: Tracked.TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
+  tracked: Tracked.TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Unit,~(_ => Sweep.scalar),Unit{},
     Nat.add(seen,1n+bottom),bottom,suffix,key,prefix,state),
   free: Count.NativeAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
     seen,bottom,suffix,key,prefix,state)) -> Laws.ScalarAt(base,seen,bottom,suffix,key,prefix,state):

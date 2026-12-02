@@ -14,12 +14,14 @@ def unit_mass(at: U32) -> Nat:
 law codec_row_sweep_initial_exact:
   for ~D: Data
   for ~lift: Nat -> D
-  for ~mass: D -> Nat
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for +env: E
   for +bounds: Sweep.Bounds
   for +at: U32
   for scope: {Nat.is_le(Packed.slot_depth(Sweep.size(bounds)),31n) == True{} : Bool}
   for fits: {Nat.is_lt(U32.to_nat(at),Bits.word_range(Packed.slot_depth(Sweep.size(bounds)))) == True{} : Bool}
-  for zero: {mass(lift(0n)) == 0n : Nat}
-  for one: {mass(lift(1n)) == 1n : Nat}
+  for zero: {mass(env,lift(0n)) == 0n : Nat}
+  for one: {mass(env,lift(1n)) == 1n : Nat}
   -depth = Packed.slot_depth(Sweep.size(bounds))
-  Transfer.At(~D,~mass,depth,at,unit_mass(at),Array.set(D,Array.new(D,depth,lift(0n)),0,lift(1n)))
+  Transfer.At(~D,~E,~mass,env,depth,at,unit_mass(at),Array.set(D,Array.new(D,depth,lift(0n)),0,lift(1n)))

@@ -97,9 +97,12 @@ verify-catalog-digit-budget:
 verify-public-untracked:
 	./scripts/check.sh Proofs/CodecPublicUntracked.bend --check-only --long
 
-.PHONY: verify-tracked-native-digits
+.PHONY: verify-tracked-native-digits verify-tracked-native-value
 verify-tracked-native-digits:
 	./scripts/check.sh Proofs/CodecTrackedNativeDigits.bend --check-only --extended
+
+verify-tracked-native-value:
+	./scripts/check.sh Proofs/CodecTrackedNativeValue.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

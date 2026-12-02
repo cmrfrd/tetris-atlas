@@ -9,12 +9,12 @@ import ./CodecRowSweepMatrixLaws.bend as Matrix
 
 # 322. Whole tracked sweep on a natural coefficient vector
 
-def Reads(~D: Data,~mass: D -> Nat,values: +List<Nat>,+index: Nat,-native: Array<D>) -> Data:
+def Reads(~D: Data,~E: Data,~mass: E -> D -> Nat,+env: E,values: +List<Nat>,+index: Nat,-native: Array<D>) -> Data:
   match values:
     case Nil{}: Unit
     case Con{head,tail}:
-      Sigma<&2,&2,{Transfer.read(~D,~mass,U32.from_nat(index),native) == head : Nat},
-        _ => Reads(~D,~mass,tail,1n+index,native)>
+      Sigma<&2,&2,{Transfer.read(~D,~E,~mass,env,U32.from_nat(index),native) == head : Nat},
+        _ => Reads(~D,~E,~mass,env,tail,1n+index,native)>
 
 def dot(values: +List<Nat>,+index: Nat,+suffix: Nat,+cap: Nat,+modulus_tail: Nat,+row: Free.Row,+at: U32) -> Nat:
   match values:
@@ -58,10 +58,12 @@ law codec_row_sweep_scan_exact:
   for ~scale: Nat -> D -> D
   for ~is_zero: D -> Bool
   for ~lift: Nat -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Groups.Scaled(~D,~scale,~mass)
-  for ~sound: Matrix.SoundZero(~D,~is_zero,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: Groups.ScaledAt(~D,~scale,~E,~mass)
+  for ~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass)
+  for +env: E
   for +rows: Nat
   for +suffix: Nat
   for +cap: Nat
@@ -74,10 +76,10 @@ law codec_row_sweep_scan_exact:
   for source: Array<D>
   for +scope: {Nat.is_le(depth(suffix,cap,modulus_tail),31n) == True{} : Bool}
   for +capacity: {Nat.is_le(sized(suffix,cap,modulus_tail),Bits.word_range(depth(suffix,cap,modulus_tail))) == True{} : Bool}
-  for +zero: {mass(lift(0n)) == 0n : Nat}
+  for +zero: {mass(env,lift(0n)) == 0n : Nat}
   for width: {List.length(&2,Nat,values) == sized(suffix,cap,modulus_tail) : Nat}
-  for known: Reads(~D,~mass,values,0n,source)
-  Reads(~D,~mass,scan(rows,suffix,cap,modulus_tail,ones,zeros,common,occupied,values),0n,Sweep.scan(~D,~add,~scale,~is_zero,~lift,rows,Sweep.Limits{suffix,cap,1n+modulus_tail},ones,zeros,common,occupied,source))
+  for known: Reads(~D,~E,~mass,env,values,0n,source)
+  Reads(~D,~E,~mass,env,scan(rows,suffix,cap,modulus_tail,ones,zeros,common,occupied,values),0n,Sweep.scan(~D,~add,~scale,~is_zero,~lift,rows,Sweep.Limits{suffix,cap,1n+modulus_tail},ones,zeros,common,occupied,source))
 
 # Guarantees: the actual initialized tracked scan yields exactly the natural coefficient vector for every row.
 # Why it matters: the final tally can use the pure recurrence from one empty history.
@@ -87,10 +89,12 @@ law codec_row_sweep_initialized_exact:
   for ~scale: Nat -> D -> D
   for ~is_zero: D -> Bool
   for ~lift: Nat -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Groups.Scaled(~D,~scale,~mass)
-  for ~sound: Matrix.SoundZero(~D,~is_zero,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: Groups.ScaledAt(~D,~scale,~E,~mass)
+  for ~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass)
+  for +env: E
   for +rows: Nat
   for +suffix: Nat
   for +cap: Nat
@@ -101,9 +105,9 @@ law codec_row_sweep_initialized_exact:
   for +occupied: U32
   for +scope: {Nat.is_le(depth(suffix,cap,modulus_tail),31n) == True{} : Bool}
   for +capacity: {Nat.is_le(sized(suffix,cap,modulus_tail),Bits.word_range(depth(suffix,cap,modulus_tail))) == True{} : Bool}
-  for +zero: {mass(lift(0n)) == 0n : Nat}
-  for one: {mass(lift(1n)) == 1n : Nat}
+  for +zero: {mass(env,lift(0n)) == 0n : Nat}
+  for one: {mass(env,lift(1n)) == 1n : Nat}
   -values = seed_values(sized(suffix,cap,modulus_tail),0n)
   -source = initial(~D,~lift,suffix,cap,modulus_tail)
-  Reads(~D,~mass,scan(rows,suffix,cap,modulus_tail,ones,zeros,common,occupied,values),0n,
+  Reads(~D,~E,~mass,env,scan(rows,suffix,cap,modulus_tail,ones,zeros,common,occupied,values),0n,
     Sweep.scan(~D,~add,~scale,~is_zero,~lift,rows,Sweep.Limits{suffix,cap,1n+modulus_tail},ones,zeros,common,occupied,source))

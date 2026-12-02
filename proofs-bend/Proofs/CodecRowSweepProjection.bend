@@ -190,13 +190,13 @@ def Laws.codec_row_sweep_physical_tally(rows,n,cap,modulus_tail,need,ones,zeros,
     Scan.scan(rows,n,cap,modulus_tail,ones,zeros,common,occupied,initial),Laws.vector(n,cap,modulus_tail,reference),
     Laws.codec_row_sweep_initialized_projection(rows,n,cap,modulus_tail,ones,zeros,common,occupied,scope,capacity))
 
-def Laws.codec_row_sweep_native_physical_tally(D,add,scale,free_scale,is_zero,lift,mass,sum,scaled,sound,
+def Laws.codec_row_sweep_native_physical_tally(D,add,scale,free_scale,is_zero,lift,E,mass,sum,scaled,sound,env,
   rows,n,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,zero,one):
   -native = Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,True{},rows,
     Sweep.Limits{n,cap,1n+modulus_tail},need,ones,zeros,common,occupied)
   +natural = Tracked.count(rows,n,cap,modulus_tail,need,ones,zeros,common,occupied)
   +physical = Laws.physical_tally(rows,n,cap,modulus_tail,need,ones,zeros,common,occupied)
-  Equal.trans(Nat,mass(native),natural,physical,
-    Tracked.codec_row_sweep_tracked_exact(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,~sum,~scaled,~sound,
+  Equal.trans(Nat,mass(env,native),natural,physical,
+    Tracked.codec_row_sweep_tracked_exact(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,~sum,~scaled,~sound,env,
       rows,n,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,zero,one),
     Laws.codec_row_sweep_physical_tally(rows,n,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity))

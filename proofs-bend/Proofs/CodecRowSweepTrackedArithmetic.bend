@@ -22,9 +22,9 @@ def scalar_zero(+mass: Nat,zero: {Sweep.scalar_zero(mass) == True{} : Bool}) -> 
   Index.exact_nat(mass,0n,zero)
 
 def Laws.codec_row_sweep_tracked_scalar_exact(rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok):
-  Tracked.codec_row_sweep_tracked_exact(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
-    ~scalar_add,~scalar_scale,~scalar_zero,
-    rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,{==},{==})
+  Tracked.codec_row_sweep_tracked_exact(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Unit,~(_ => Sweep.scalar),
+    ~(_ => scalar_add),~(_ => scalar_scale),~(_ => scalar_zero),
+    Unit{},rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,{==},{==})
 
 def wide_zero(~lower: Nat,~upper: Nat,+value: Digits.Number,zero: {Digits.is_zero(value) == True{} : Bool}) ->
   {Values.value(Digits.radix_at(upper,lower),value) == 0n : Nat}:
@@ -37,10 +37,10 @@ def Laws.codec_row_sweep_tracked_wide_at_exact(lower,upper,rows,suffix,cap,modul
     ~a => b => Digits.add_factored(upper,lower,a,b),
     ~f => a => Digits.scale_at(Digits.radix_at(upper,lower),f,a),
     ~f => a => Digits.scale_weight_at(lower,upper,f,a),
-    ~Digits.is_zero,~a => Digits.from_nat_at(Digits.radix_at(upper,lower),a),~Values.value(Digits.radix_at(upper,lower)),
-    ~+a => +b => Add.factored_value(upper,lower,a,b),
-    ~+f => +a => Values.codec_digits_scale_exact(DigitProof.combined_quota(lower,upper),f,a),
-    ~wide_zero(~lower,~upper),
-    rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,
+    ~Digits.is_zero,~a => Digits.from_nat_at(Digits.radix_at(upper,lower),a),~Unit,~(_ => Values.value(Digits.radix_at(upper,lower))),
+    ~_ => +a => +b => Add.factored_value(upper,lower,a,b),
+    ~_ => +f => +a => Values.codec_digits_scale_exact(DigitProof.combined_quota(lower,upper),f,a),
+    ~(_ => wide_zero(~lower,~upper)),
+    Unit{},rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied,scope,capacity,need_ok,
     Values.codec_digits_lift_exact(DigitProof.combined_quota(lower,upper),0n),
     Values.codec_digits_lift_exact(DigitProof.combined_quota(lower,upper),1n))

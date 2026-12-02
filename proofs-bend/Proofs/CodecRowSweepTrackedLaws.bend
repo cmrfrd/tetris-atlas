@@ -34,10 +34,12 @@ law codec_row_sweep_tracked_exact:
   for ~free_scale: Nat -> D -> D
   for ~is_zero: D -> Bool
   for ~lift: Nat -> D
-  for ~mass: D -> Nat
-  for ~sum: Transfer.Additive(~D,~add,~mass)
-  for ~scaled: Groups.Scaled(~D,~scale,~mass)
-  for ~sound: Matrix.SoundZero(~D,~is_zero,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: Groups.ScaledAt(~D,~scale,~E,~mass)
+  for ~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass)
+  for +env: E
   for +rows: Nat
   for +suffix: Nat
   for +cap: Nat
@@ -50,7 +52,7 @@ law codec_row_sweep_tracked_exact:
   for scope: {Nat.is_le(Scan.depth(suffix,cap,modulus_tail),31n) == True{} : Bool}
   for capacity: {Nat.is_le(Scan.sized(suffix,cap,modulus_tail),Bits.word_range(Scan.depth(suffix,cap,modulus_tail))) == True{} : Bool}
   for need_ok: {Nat.is_le(need,modulus_tail) == True{} : Bool}
-  for +zero: {mass(lift(0n)) == 0n : Nat}
-  for one: {mass(lift(1n)) == 1n : Nat}
-  {mass(Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,True{},rows,Sweep.Limits{suffix,cap,1n+modulus_tail},
+  for +zero: {mass(env,lift(0n)) == 0n : Nat}
+  for one: {mass(env,lift(1n)) == 1n : Nat}
+  {mass(env,Sweep.count_rows(~D,~add,~scale,~free_scale,~is_zero,~lift,True{},rows,Sweep.Limits{suffix,cap,1n+modulus_tail},
      need,ones,zeros,common,occupied)) == count(rows,suffix,cap,modulus_tail,need,ones,zeros,common,occupied) : Nat}

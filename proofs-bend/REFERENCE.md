@@ -2510,6 +2510,13 @@ same multiplier as the unrestricted scan. Each tracked factor is at
 most 1,716, so the multiplier takes its direct path. Run
 `make verify-tracked-native-digits`.
 
+The [tracked value law](Proofs/CodecTrackedNativeValueLaws.bend) checks
+that these digits represent the exact catalog subtree size at each valid
+typed live tracked prefix. It uses the same numerical row recurrence
+and physical occurrence proof as the scalar route. Passing the radix
+as proof data allows the checked production addition and scaling to
+instantiate the same recurrence. Run `make verify-tracked-native-value`.
+
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
 untouched columns and the cells that follow it in its own column.

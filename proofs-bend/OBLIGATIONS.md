@@ -166,9 +166,7 @@ factors for both dispatch paths. When it selects the tracked path, its
 numeric result equals the original catalog subtree under the arithmetic
 contracts. The actual dispatch supplies the logical table bound's
 dimension and cap premises, and the production depth calculation now
-proves the array fits those slots. The scalar specialization proves
-the arithmetic on this path. Specialize the wide arithmetic to the
-production radix. Both omission cutoffs
+proves the array fits those slots. Both omission cutoffs
 now establish the original whole-board hole gate for every restoration
 of the live prefix. Each unrestricted coefficient bin now equals the
 explicit count of physical row choices under the started-history gate,
@@ -223,9 +221,10 @@ digit bound now applies to the executable unrestricted wide scan.
 The raw-prefix composition gives exact canonical weights without a separate
 suffix-size bound when the reached cursor skips hole tracking. The proof
 reconstructs the actual tracking decision from the chronological prefix.
-The actual tracked wide count now has a normalization proof at every valid
-typed live prefix. Prove its exact numerical value and combine both facts
-with the full digit bound to cover every public prefix.
+The actual tracked wide count now has normalization and numerical
+exactness proofs at every valid typed live tracked prefix. Combine both
+facts with the full digit bound and the public dispatch to cover every
+chronological prefix.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

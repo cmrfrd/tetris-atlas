@@ -5918,6 +5918,27 @@ cover the capped-history premise.
      All 290 routine entries, both standard negative controls, and
      the proof index passed. Independent kernel verification was skipped.
 
+324. Prove the exact catalog value of the native tracked count.
+     The existing coefficient argument now takes an observation context
+     as data. The scalar proof uses a unit context. The production digit
+     proof supplies the configured radix as a value and reuses exact
+     addition, scaling, zero testing and the two initial coefficients.
+     When the actual dispatcher tracks holes at a valid typed live
+     prefix, the digits represent the original catalog subtree count.
+     This change affects proof code only.
+
+     The focused tracked value, tracked allocation, scalar and
+     unrestricted wide prefix checks passed. A scratch proof that
+     replaced the unit seed with zero failed at the seed obligation.
+     The unrestricted full-width check passed a repeat at its existing
+     limit in 45.22 user CPU seconds. A scratch assembly of exact
+     weights at all raw prefixes still hits the pinned checker's stack
+     limit. The tracked canonical budget and public composition remain
+     to check together.
+     All 290 routine entries, the proof index, and both standard
+     negative controls passed, including retries at the same limits
+     for two roof checks. Independent kernel verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

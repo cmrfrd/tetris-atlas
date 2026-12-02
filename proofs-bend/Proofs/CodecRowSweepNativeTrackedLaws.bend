@@ -28,8 +28,8 @@ def Allocation(+quota: Nat,prefix: Factored.Prefix) -> Data:
   Factored.TailFactors{_,suffix,cap,_,_,_,_,_,_} = prefix
   AllocationAt(suffix,cap,quota)
 
-def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,
-  ~mass: D -> Nat,+rows: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+state: Residual.State) -> Type:
+def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,~E: Data,
+  ~mass: E -> D -> Nat,+env: E,+rows: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+state: Residual.State) -> Type:
   match state:
     case Residual.Rejected{}: Unit
     case Residual.Live{common,occupied,current,left,residue}:
@@ -37,7 +37,7 @@ def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat 
       +remaining = Call.remaining(rows,bottom,suffix)
       +saved = Ref.seen(Route.grow(prefix,Ref.Root{}))
       @_:{Call.tracks(rows,bottom,current,left,factors) == True{} : Bool} ->
-        {mass(Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),remaining,state)) ==
+        {mass(env,Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),remaining,state)) ==
           Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)) : Nat}
 
 # Guarantees: at a valid typed live prefix, the actual count call gives the catalog subtree size if dispatch tracks holes and its arithmetic contracts hold.
@@ -49,10 +49,12 @@ law codec_row_sweep_native_tracked_reference:
   for ~free_scale: Nat -> D -> D
   for ~is_zero: D -> Bool
   for ~lift: Nat -> D
-  for ~mass: D -> Nat
-  for ~sum: Credit.Additive(~D,~add,~mass)
-  for ~scaled: Groups.Scaled(~D,~scale,~mass)
-  for ~sound: Matrix.SoundZero(~D,~is_zero,~mass)
+  for ~E: Data
+  for ~mass: E -> D -> Nat
+  for ~sum: Credit.AdditiveAt(~D,~add,~E,~mass)
+  for ~scaled: Groups.ScaledAt(~D,~scale,~E,~mass)
+  for ~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass)
+  for +env: E
   for +seen: Nat
   for +bottom: Nat
   for +suffix: Nat
@@ -61,12 +63,12 @@ law codec_row_sweep_native_tracked_reference:
   for +done: +List<Word(Nat.add(seen,1n+bottom))>
   for +upper: Word(seen)
   for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
-  for zero: {mass(lift(0n)) == 0n : Nat}
-  for one: {mass(lift(1n)) == 1n : Nat}
+  for zero: {mass(env,lift(0n)) == 0n : Nat}
+  for one: {mass(env,lift(1n)) == 1n : Nat}
   -rows = Nat.add(seen,1n+bottom)
   -key = Live.key(rows,suffix,done,playable,cap)
   -prefix = Live.prefix_bits(rows,seen,done,upper)
-  TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
+  TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~E,~mass,env,rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
 
 # Guarantees: at a valid typed live prefix, the tracked scalar count returns the exact catalog subtree size.
 # Why it matters: the scalar branch discharges both the arithmetic and allocation contracts at the actual prefix.
@@ -82,7 +84,7 @@ law codec_row_sweep_native_tracked_scalar:
   -rows = Nat.add(seen,1n+bottom)
   -key = Live.key(rows,suffix,done,playable,cap)
   -prefix = Live.prefix_bits(rows,seen,done,upper)
-  TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
+  TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Unit,~(_ => Sweep.scalar),Unit{},
     rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
 
 def TableBounds(+rows: Nat,+suffix: Nat,+quota: Nat,+budget: Nat) -> Data:
