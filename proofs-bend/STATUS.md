@@ -6343,6 +6343,15 @@ cover the capped-history premise.
      Receipts and the prototype source are under
      `../artifacts/codec/roof-spectrum/`.
 
+     The full serial run finished with 303 passed entries. Its
+     receipts and the final affected checks cover all 306 current
+     entries, recorded in `final-manifest`. A scratch bin merge
+     replaced three branch closures with an explicit comparison.
+     It preserved all three corrected counts and retired about
+     0.15% fewer instructions. The CPU intervals overlapped and
+     peak RSS matched, so the candidate stayed outside production.
+     See `../artifacts/codec/roof-spectrum/merge-branch/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
