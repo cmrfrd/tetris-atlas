@@ -6534,6 +6534,15 @@ cover the capped-history premise.
      Reading the physical packed board into that word is a separate
      step of the interval-to-prefix proof.
 
+352. Identify the native shifted byte with the physical upper word.
+     Bend checks that reversing the bottom-first word preserves its
+     value, including padding into a native 32-bit column. For every
+     playable twenty-bit column the actual shift by twelve yields the
+     chronological top-eight value. The resulting strict comparison
+     agrees with the codec's lexical test against any eight-bit bound.
+     The routine check passed. Counting the corresponding union of
+     physical prefix subtrees remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

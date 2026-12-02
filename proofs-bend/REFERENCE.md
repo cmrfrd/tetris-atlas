@@ -1624,8 +1624,11 @@ It provides the row-correction step of counting a smaller complementary
 byte interval from a prepared parent count. The [byte order
 laws](Proofs/CodecRoofByteOrderLaws.bend) bound the big-endian value
 of any typed bit word and equate numeric comparison to the codec's
-prefix comparison. The physical `U32` projection still needs to
-supply that typed upper word.
+prefix comparison. Reversing a bottom-first physical word preserves
+its numeric value under the big-endian interpretation. The native
+shift by twelve gives the numeric value of that ordered eight-bit
+upper block on any playable column. The strict upper cutoff checks
+the same decision in both representations.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

@@ -1,5 +1,8 @@
 import Base
+import ./CodecRoofBandsLaws.bend as Bands
+import ./CodecRoofGridLaws.bend as Grid
 import ./CodecRoofColumnRankLaws.bend as Rank
+import ./CodecRoofWordLaws.bend as Physical
 
 # 444. Natural and lexical order on upper bits
 
@@ -23,3 +26,31 @@ law codec_roof_byte_order_exact:
   for +left: Word(width)
   for +right: Word(width)
   {Rank.compare(width,left,right) == Nat.cmp(value(width,left),value(width,right)) : Cmp}
+
+
+# Guarantees: reversing a native bottom-first word gives the same value in the codec's top-first order.
+# Why it matters: the packed upper bits and the chronological prefix can use one numeric range bound.
+law codec_roof_byte_order_physical_value:
+  for +width: Nat
+  for +word: Word(width)
+  {value(width,Physical.flip(width,word)) == Word.to_nat(width,word) : Nat}
+
+
+def upper_word(+column: Word(20n)) -> Word(8n):
+  Physical.flip(8n,Bands.drop(12n,8n,column))
+
+def upper_code(+column: Word(20n)) -> Nat:
+  U32.to_nat(U32.shrn(U32{Grid.fit(32n,20n,column)},12n))
+
+# Guarantees: shifting a packed playable column by twelve gives the top-eight codec prefix's value.
+# Why it matters: the production byte filter can compare the exact physical upper block in its native representation.
+law codec_roof_byte_order_upper_projection:
+  for +column: Word(20n)
+  {upper_code(column) == value(8n,upper_word(column)) : Nat}
+
+# Guarantees: a strict numeric byte cutoff is the same test as chronological order against that upper prefix.
+# Why it matters: the upper-range count can replace the skipped lexicographic prefix blocks.
+law codec_roof_byte_order_upper_cut:
+  for +column: Word(20n)
+  for +bound: Word(8n)
+  {Nat.is_lt(upper_code(column),value(8n,bound)) == Cmp.is_lt(Rank.compare(8n,upper_word(column),bound)) : Bool}
