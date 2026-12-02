@@ -5312,6 +5312,14 @@ cover the capped-history premise.
      the law. The frozen suite at `e5fd0186` passed all 281 checks
      and both negative controls.
 
+283. Recover physical occupancy on both sides of a sweep row.
+     The completed-column fold agrees with the typed intersection and
+     union of the supplied columns. Feeding those masks to the native
+     decoder yields the physical row flags. Successful replay on the
+     pending columns stores the exact columnwise union of its supplied
+     higher rows. The two focused entries and both negative controls
+     passed in 25.65 total user CPU seconds.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
