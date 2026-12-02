@@ -40,3 +40,17 @@ law codec_row_sweep_public_rejected_catalog_weight:
   -saved = Words.seen(Route.grow(prefix,Words.Root{}))
   Wide.Weight(base,11n,Production.count_at(scalar_base,Residual.rules(key),remaining,Native.reached(key,prefix)),
     Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)))
+
+# 404. Exact residual subtree at a catalog prefix
+
+# Guarantees: native replay of any fitting chronological prefix gives exactly the original catalog subtree.
+# Why it matters: the residual reference and catalog agree on each descendant count and each leaf decision.
+law codec_residual_catalog_raw_prefix_tree:
+  for +key: Catalog.Key
+  for +prefix: +List<Bool>
+  for +remaining: Nat
+  for valid: {Catalog.valid(key) == True{} : Bool}
+  for width: {Nat.add(List.length(&2,Bool,prefix),remaining) == Catalog.width(key) : Nat}
+  -saved = Words.seen(Route.grow(prefix,Words.Root{}))
+  {Residual.reference(remaining,Residual.rules(key),Native.reached(key,prefix)) ==
+    Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved) : Codec.Table<remaining>}

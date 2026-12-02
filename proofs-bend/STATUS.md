@@ -5808,6 +5808,19 @@ cover the capped-history premise.
      from the transport failed the proof. Independent kernel
      verification was skipped.
 
+318. Identify the exact catalog subtree after replaying a raw prefix.
+     For every valid key and fitting chronological prefix, the
+     residual subtree at the native replay cursor equals the original
+     counted catalog subtree. This matches both branches and every
+     leaf. The count law now takes the mass of this same tree. Bend
+     checked the route and the raw-prefix entries and rejected a
+     scratch mutation that substituted the empty prefix for the input.
+     The public scalar prefix check passed. All 290 routine entries,
+     the proof index and both standard negative controls passed in
+     four CPU batches. Independent kernel verification was skipped.
+     Supplying native rank and select with canonical weights
+     throughout the tracked wide route remains open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

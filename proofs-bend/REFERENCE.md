@@ -2121,10 +2121,13 @@ common-row mask can start with ones only in the configured height because
 the first complete column restricts the old all-ones seed to those same bits.
 
 The [counted reference laws](Proofs/CodecResidualTreeLaws.bend) lift that
-leaf equality to the full counted trees and identify the count of every
-catalog prefix subtree with the reference mass of the exact residual
-cursor reached at that prefix. This pins the common dense ordering and
-gives the native row sweeps a single numeric target at every prefix.
+leaf equality to the full counted trees. The
+[raw prefix law](Proofs/CodecCatalogShortLaws.bend) identifies the entire
+counted subtree after native replay of any fitting chronological prefix
+with the original catalog subtree. The equality preserves child order,
+node weights and leaf decisions, including rejected prefixes. The mass
+law follows by taking the count of that same subtree. This gives the
+native rank and select proofs one reference for both weights and leaves.
 
 Both row-sweep constructors bind one key and expose `capacity`,
 `encode`, and `decode`. Use [`CodecRowSweepWide.compile(key)`](Tetris/CodecRowSweepWide.bend)

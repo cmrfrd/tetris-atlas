@@ -111,12 +111,8 @@ def Laws.codec_residual_catalog_tree_exact(key,valid):
     same_subtrees(n,Words.Root{},key,{==},valid))
 
 
-def reference_at(+left: Nat,cursor: Sweep.Cursor) -> Codec.Table<left>:
-  Sweep.Cursor{rules,state} = cursor
-  Residual.reference(left,rules,state)
-
 def mass_at(+left: Nat,cursor: Sweep.Cursor) ->
-  {Laws.reference_mass(left,cursor) == Codec.count(left,reference_at(left,cursor)) : Nat}:
+  {Laws.reference_mass(left,cursor) == Codec.count(left,Laws.reference_at(left,cursor)) : Nat}:
   Sweep.Cursor{rules,state} = cursor
   Mass.scalar_exact(left,rules,state)
 
@@ -129,26 +125,26 @@ def child_is_step(+left: Nat,bit: Bool,+rules: Residual.Rules,+state: Residual.S
     case True{}: {==}
 
 def reference_child(+left: Nat,bit: Bool,+cursor: Sweep.Cursor) ->
-  {Route.select_child(left,bit,reference_at(1n+left,cursor)) == reference_at(left,Sweep.step(left,cursor,bit)) : Codec.Table<left>}:
+  {Route.select_child(left,bit,Laws.reference_at(1n+left,cursor)) == Laws.reference_at(left,Sweep.step(left,cursor,bit)) : Codec.Table<left>}:
   Sweep.Cursor{+rules,+state} = cursor
   +a = Residual.reference(left,rules,Residual.step(rules,left,state,False{}))
   +b = Residual.reference(left,rules,Residual.step(rules,left,state,True{}))
-  %Equal.sym(Codec.Table<1n+left>,reference_at(1n+left,cursor),Codec.fork(left,a,b),Mass.reference_fork(left,rules,state)) :
-    {Route.select_child(left,bit,_) == reference_at(left,Sweep.step(left,cursor,bit)) : Codec.Table<left>}
+  %Equal.sym(Codec.Table<1n+left>,Laws.reference_at(1n+left,cursor),Codec.fork(left,a,b),Mass.reference_fork(left,rules,state)) :
+    {Route.select_child(left,bit,_) == Laws.reference_at(left,Sweep.step(left,cursor,bit)) : Codec.Table<left>}
   child_is_step(left,bit,rules,state)
 
 def residual_prefix(+route: Words.Route,+left: Nat,+cursor: Sweep.Cursor) ->
-  {reference_at(left,Route.state(route,left,cursor)) ==
-    Route.subtree(route,left,reference_at(Words.full_size(route,left),cursor)) : Codec.Table<left>}:
+  {Laws.reference_at(left,Route.state(route,left,cursor)) ==
+    Route.subtree(route,left,Laws.reference_at(Words.full_size(route,left),cursor)) : Codec.Table<left>}:
   match route:
     case Words.Root{}: {==}
     case Words.Branch{+bit,+parent}:
       +next = Route.state(parent,1n+left,cursor)
-      +branch = reference_at(1n+left,next)
-      +parent_root = Route.subtree(parent,1n+left,reference_at(Words.full_size(parent,1n+left),cursor))
-      Equal.trans(Codec.Table<left>,reference_at(left,Sweep.step(left,next,bit)),Route.select_child(left,bit,branch),
+      +branch = Laws.reference_at(1n+left,next)
+      +parent_root = Route.subtree(parent,1n+left,Laws.reference_at(Words.full_size(parent,1n+left),cursor))
+      Equal.trans(Codec.Table<left>,Laws.reference_at(left,Sweep.step(left,next,bit)),Route.select_child(left,bit,branch),
         Route.select_child(left,bit,parent_root),
-        Equal.sym(Codec.Table<left>,Route.select_child(left,bit,branch),reference_at(left,Sweep.step(left,next,bit)),
+        Equal.sym(Codec.Table<left>,Route.select_child(left,bit,branch),Laws.reference_at(left,Sweep.step(left,next,bit)),
           reference_child(left,bit,next)),
         Equal.cong(Codec.Table<1n+left>,Codec.Table<left>,tree => Route.select_child(left,bit,tree),branch,parent_root,
           residual_prefix(parent,1n+left,cursor)))
@@ -158,15 +154,23 @@ def tree_at_width(+key: Catalog.Key,+size: Nat,width: {Catalog.width(key) == siz
   %width : {streaming(_,key) == original(_,key) : Codec.Table<_>}
   Laws.codec_residual_catalog_tree_exact(key,valid)
 
+def Laws.codec_residual_catalog_prefix_tree(key,route,left,width,valid):
+  +size = Words.full_size(route,left)
+  +cursor : Sweep.Cursor = Sweep.Cursor{Residual.rules(key),Residual.initial(key)}
+  +current = Route.state(route,left,cursor)
+  +reference = Laws.reference_at(left,current)
+  +residual = Route.subtree(route,left,streaming(size,key))
+  +catalog = Route.subtree(route,left,original(size,key))
+  Equal.trans(Codec.Table<left>,reference,residual,catalog,residual_prefix(route,left,cursor),
+    Equal.cong(Codec.Table<size>,Codec.Table<left>,tree => Route.subtree(route,left,tree),streaming(size,key),original(size,key),
+      tree_at_width(key,size,width,valid)))
+
 def Laws.codec_residual_catalog_prefix_mass(key,route,left,width,valid):
   +size = Words.full_size(route,left)
-  +cursor = {Sweep.Cursor{Residual.rules(key),Residual.initial(key)} : Sweep.Cursor}
+  +cursor : Sweep.Cursor = Sweep.Cursor{Residual.rules(key),Residual.initial(key)}
   +current = Route.state(route,left,cursor)
-  +reference = reference_at(left,current)
-  +residual = Route.subtree(route,left,streaming(size,key))
+  +reference = Laws.reference_at(left,current)
   +catalog = Route.subtree(route,left,original(size,key))
   Equal.trans(Nat,Laws.reference_mass(left,current),Codec.count(left,reference),Codec.count(left,catalog),mass_at(left,current),
     Equal.cong(Codec.Table<left>,Nat,tree => Codec.count(left,tree),reference,catalog,
-      Equal.trans(Codec.Table<left>,reference,residual,catalog,residual_prefix(route,left,cursor),
-        Equal.cong(Codec.Table<size>,Codec.Table<left>,tree => Route.subtree(route,left,tree),streaming(size,key),original(size,key),
-          tree_at_width(key,size,width,valid)))))
+      Laws.codec_residual_catalog_prefix_tree(key,route,left,width,valid)))

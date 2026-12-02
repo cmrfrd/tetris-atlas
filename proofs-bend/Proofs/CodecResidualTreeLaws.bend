@@ -20,6 +20,21 @@ def reference_mass(+left: Nat,cursor: Sweep.Cursor) -> Nat:
   Sweep.Cursor{rules,state} = cursor
   Residual.mass(left,rules,state)
 
+def reference_at(+left: Nat,cursor: Sweep.Cursor) -> Codec.Table<left>:
+  Sweep.Cursor{rules,state} = cursor
+  Residual.reference(left,rules,state)
+
+# Guarantees: a fitting route gives the same complete counted subtree in the residual and catalog references.
+# Why it matters: both child ordering and every leaf decision follow the original catalog along that route.
+law codec_residual_catalog_prefix_tree:
+  for +key: Catalog.Key
+  for +route: Words.Route
+  for +left: Nat
+  for width: {Catalog.width(key) == Words.full_size(route,left) : Nat}
+  for valid: {Catalog.valid(key) == True{} : Bool}
+  {reference_at(left,Route.state(route,left,Sweep.Cursor{Residual.rules(key),Residual.initial(key)})) ==
+    Route.subtree(route,left,Codec.build(~Catalog.Key,~Catalog.structural,Words.full_size(route,left),key,[])) : Codec.Table<left>}
+
 # Guarantees: the structural subtree at every valid prefix has the count of the exact residual cursor after those same bits.
 # Why it matters: matching the cursor's reference mass suffices to prove native prefix weights for the original structural catalog.
 law codec_residual_catalog_prefix_mass:

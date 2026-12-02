@@ -9,6 +9,7 @@ import ../Tetris/CodecRowSweepWide.bend as Production
 import ./Arithmetic.bend as A
 import ./CodecCatalogShortLaws.bend as Laws
 import ./CodecDigitsLaws.bend as Values
+import ./CodecMass.bend as Mass
 import ./CodecResidualColumnsLaws.bend as Columns
 import ./CodecResidualReady.bend as Short
 import ./CodecResidualResidue.bend as NativeProof
@@ -60,25 +61,41 @@ def cursor_at(+key: Catalog.Key,+prefix: +List<Bool>,+remaining: Nat,
           Equal.sym(+List<Bool>,read,prefix,Route.codec_roof_route_forward(prefix))),
         Route.codec_roof_native_route_cursor(remaining,route,root))))
 
-def catalog_mass(+key: Catalog.Key,+prefix: +List<Bool>,+remaining: Nat,
+def catalog_tree(+key: Catalog.Key,+prefix: +List<Bool>,+remaining: Nat,
   +width: {Catalog.width(key) == Words.full_size(Route.grow(prefix,Words.Root{}),remaining) : Nat},
+  valid: {Catalog.valid(key) == True{} : Bool}) ->
+  {Residual.reference(remaining,Residual.rules(key),Native.reached(key,prefix)) ==
+    Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,Words.seen(Route.grow(prefix,Words.Root{}))) : Codec.Table<remaining>}:
+  +route = Route.grow(prefix,Words.Root{})
+  +rules = Residual.rules(key)
+  +root : Sweep.Cursor = Sweep.Cursor{rules,Residual.initial(key)}
+  +matched : Sweep.Cursor = Sweep.Cursor{rules,Native.reached(key,prefix)}
+  +current = Route.state(route,remaining,root)
+  +reference = Tree.reference_at(remaining,current)
+  +subtree = Route.subtree(route,remaining,Codec.build(~Catalog.Key,~Catalog.structural,Words.full_size(route,remaining),key,[]))
+  +target = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,Words.seen(route))
+  Equal.trans(Codec.Table<remaining>,Tree.reference_at(remaining,matched),reference,target,
+    Equal.cong(Sweep.Cursor,Codec.Table<remaining>,Tree.reference_at(remaining),matched,current,
+      cursor_at(key,prefix,remaining,width)),
+    Equal.trans(Codec.Table<remaining>,reference,subtree,target,
+      Tree.codec_residual_catalog_prefix_tree(key,route,remaining,width,valid),
+      Route.codec_roof_route_reference_subtree(~Catalog.Key,~Catalog.structural,route,remaining,key)))
+
+def Laws.codec_residual_catalog_raw_prefix_tree(key,prefix,remaining,valid,width):
+  catalog_tree(key,prefix,remaining,route_width(key,prefix,remaining,width),valid)
+
+def catalog_mass(+key: Catalog.Key,+prefix: +List<Bool>,+remaining: Nat,
+  width: {Catalog.width(key) == Words.full_size(Route.grow(prefix,Words.Root{}),remaining) : Nat},
   valid: {Catalog.valid(key) == True{} : Bool}) ->
   {Residual.mass(remaining,Residual.rules(key),Native.reached(key,prefix)) ==
     Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,Words.seen(Route.grow(prefix,Words.Root{})))) : Nat}:
-  +route = Route.grow(prefix,Words.Root{})
-  +seen = Words.seen(route)
-  +actual = Residual.mass(remaining,Residual.rules(key),Native.reached(key,prefix))
-  +root : Sweep.Cursor = Sweep.Cursor{Residual.rules(key),Residual.initial(key)}
-  +current = Route.state(route,remaining,root)
-  +subtree = Route.subtree(route,remaining,Codec.build(~Catalog.Key,~Catalog.structural,Words.full_size(route,remaining),key,[]))
-  +target = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,seen)
-  Equal.trans(Nat,actual,Tree.reference_mass(remaining,current),Codec.count(remaining,target),
-    Equal.cong(Sweep.Cursor,Nat,Tree.reference_mass(remaining),Sweep.Cursor{Residual.rules(key),Native.reached(key,prefix)},current,
-      cursor_at(key,prefix,remaining,width)),
-    Equal.trans(Nat,Tree.reference_mass(remaining,current),Codec.count(remaining,subtree),Codec.count(remaining,target),
-      Tree.codec_residual_catalog_prefix_mass(key,route,remaining,width,valid),
-      Equal.cong(Codec.Table<remaining>,Nat,Codec.count(remaining),subtree,target,
-        Route.codec_roof_route_reference_subtree(~Catalog.Key,~Catalog.structural,route,remaining,key))))
+  +rules = Residual.rules(key)
+  +state = Native.reached(key,prefix)
+  +reference = Residual.reference(remaining,rules,state)
+  +target = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,Words.seen(Route.grow(prefix,Words.Root{})))
+  Equal.trans(Nat,Residual.mass(remaining,rules,state),Codec.count(remaining,reference),Codec.count(remaining,target),
+    Mass.scalar_exact(remaining,rules,state),
+    Equal.cong(Codec.Table<remaining>,Nat,Codec.count(remaining),reference,target,catalog_tree(key,prefix,remaining,width,valid)))
 
 def shortcut(+scalar_base: Nat,+remaining: Nat,+rules: Residual.Rules,state: Residual.State,
   short: {Nat.is_le(remaining,4n) == True{} : Bool}) ->
