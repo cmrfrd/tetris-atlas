@@ -149,8 +149,13 @@ actual fixed-cell check. Decoding the assembled packed word produces
 the same joined grid and catalog statistics. For a restored suffix
 at a live cursor, residue-filtered replay now agrees with the original
 catalog predicate conjoined with the replay's fixed-cell check.
-Prove the fixed-cell check for the packed restoration, then connect
-the typed decomposition and the word population to the live count
+For arbitrary packed candidates that check now compares the decoded
+top slice with the consumed bits. It passes for every restoration of
+the live prefix, so replay agrees exactly with the catalog leaf test.
+Collecting the restored board agrees with collecting only the unread
+cells from the reference route's saved buffer. Prove the bijection
+between that route's unread suffixes and the admitted word population,
+then connect its count and the typed decomposition to the live count
 call. Discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still

@@ -26,7 +26,11 @@ import ./CodecRowSweepPrefixAcceptanceLaws.bend as Admission
 import ./CodecRowSweepPrefixResidueLaws.bend as Need
 import ./CodecRowSweepReplayLaws.bend as Replay
 import ./CodecRowSweepResidueLaws.bend as Residue
+import ./CodecRowSweepRestoredFixed.bend as FixedProof
+import ./CodecRowSweepRestoredFixedLaws.bend as Fixed
 import ./CodecRowSweepRestoredLaws.bend as Restored
+import ./CodecRowSweepSuffixBuffer.bend as BufferProof
+import ./CodecRowSweepSuffixBufferLaws.bend as Buffer
 import ./CodecRowSweepTraceLaws.bend as Trace
 import ./CodecRowSweepWordPopulationLaws.bend as Population
 import ./CodecRowSweepWordsLaws.bend as Words
@@ -121,3 +125,43 @@ def Laws.codec_row_sweep_catalog_replay(seen,bottom,suffix,playable,cap,done,upp
   at_state(rows,open,suffix,playable,cap,done,word,state,
     LiveReplay.codec_row_sweep_live_replay_admission(seen,bottom,suffix,playable,cap,LiveResidue.quota(key),done,upper,word,valid),
     LiveResidue.codec_row_sweep_live_restored_residue(seen,bottom,suffix,playable,cap,done,upper,lower,rest,fits))
+
+def remove_fixed(+rows: Nat,+open: Nat,+suffix: Nat,+playable: Nat,+cap: Nat,+done: +List<Word(rows)>,
+  +word: Word(Nat.mul(1n+suffix,rows)),state: Residual.State,
+  gate: Laws.CatalogGate(rows,open,suffix,playable,cap,done,word,state),
+  fixed: Fixed.FixedAt(rows,open,suffix,LiveResidue.quota(Live.key(rows,suffix,done,playable,cap)),word,True{},state)) ->
+  Laws.ExactCatalogGate(rows,open,suffix,Live.key(rows,suffix,done,playable,cap),word,Laws.packed_bits(rows,suffix,done,word),state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{+common,+occupied,+current,+left,+residue}:
+      +key = Live.key(rows,suffix,done,playable,cap)
+      +quota = LiveResidue.quota(key)
+      +factors = Factored.prefix_factors(rows,1n+quota,suffix,open,common,occupied,current,left,residue,Factors.OnDemand{})
+      +ctx = Trace.factor_context(quota,factors)
+      +pending = Words.to_grid(rows,1n+suffix,Words.decode(rows,1n+suffix,word))
+      +pins = Replay.fixed_cells(rows,suffix,pending,ctx,0n)
+      +whole = Live.prepend_columns(rows,suffix,done,word)
+      +bits = Codec.collect(Nat.mul(Live.columns(rows,suffix,done),rows),[],whole)
+      +structural = Catalog.structural(key,bits)
+      Equal.trans(Bool,Population.accepted(rows,suffix,ctx,Need.need(factors),word),Bool.and(pins,structural),structural,gate,
+        Equal.cong(Bool,Bool,ok => Bool.and(ok,structural),pins,True{},fixed))
+
+def Laws.codec_row_sweep_exact_catalog_replay(seen,bottom,suffix,playable,cap,done,upper,lower,rest,valid):
+  +open = {1n+bottom : Nat}
+  +rows = Nat.add(seen,open)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +word = Restored.word(seen,open,suffix,upper,lower,rest)
+  +state = Native.reached(key,Live.prefix_bits(rows,seen,done,upper))
+  remove_fixed(rows,open,suffix,playable,cap,done,word,state,
+    Laws.codec_row_sweep_catalog_replay(seen,bottom,suffix,playable,cap,done,upper,lower,rest,valid),
+    Fixed.codec_row_sweep_restored_fixed(seen,bottom,suffix,playable,cap,LiveResidue.quota(key),done,upper,lower,rest,valid))
+
+def Laws.codec_row_sweep_exact_leaf_replay(seen,bottom,suffix,playable,cap,done,upper,lower,rest,valid):
+  +open = {1n+bottom : Nat}
+  +rows = Nat.add(seen,open)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +word = Restored.word(seen,open,suffix,upper,lower,rest)
+  +state = Native.reached(key,Live.prefix_bits(rows,seen,done,upper))
+  %Buffer.codec_row_sweep_restored_leaf_buffer(seen,open,suffix,done,upper,lower,rest) :
+    Laws.ExactCatalogGate(rows,open,suffix,key,word,_,state)
+  Laws.codec_row_sweep_exact_catalog_replay(seen,bottom,suffix,playable,cap,done,upper,lower,rest,valid)

@@ -5418,6 +5418,23 @@ cover the capped-history premise.
      snapshot at `3406de73` passed all 284 ordinary entries and both
      negative controls.
 
+291. Verify exact reference-leaf admission for the restored suffix.
+     The fixed-cell replay compares the actual packed candidate's
+     top slice with the consumed bits. Comparing physical bit lists
+     connects top-first packed words to bottom-first row replay.
+     Restoring the consumed slice discharges the fixed-cell check.
+     Collecting all board bits and collecting just the unread bits
+     from the reference route's saved buffer give identical input
+     to the catalog leaf. The composed entry now checks the fixed
+     mask laws as part of the same import closure. That entry and
+     both negative controls passed in 16.50 total user CPU seconds
+     at the ordinary limits. A scratch change accepting arbitrary
+     candidate top slices failed at the packed-top proof. The
+     frozen suite at `619f96e3` passed 282 of 283 ordinary entries
+     and both negative controls. Its standalone masked admission
+     entry hit the CPU limit even on retry. That entry now checks
+     inside the composed entry within the ordinary limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

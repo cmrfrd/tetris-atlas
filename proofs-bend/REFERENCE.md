@@ -2297,11 +2297,19 @@ that the completed columns and pending grid reconstruct exactly the
 decoded full board word and give its exact catalog statistics.
 The [catalog replay law](Proofs/CodecRowSweepCatalogReplayLaws.bend)
 uses those statistics and the restored residue law to recover the
-original catalog predicate on the same whole board. At a live cursor,
-the restored word is accepted exactly when that predicate and the
-actual fixed-cell check both pass. The latter check must still be
-discharged for every packed restoration.
-The exponential enumeration serves as a proof reference for the rolling table.
+original catalog predicate on the same whole board.
+The [restored fixed-cell laws](Proofs/CodecRowSweepRestoredFixedLaws.bend)
+show that any packed candidate passes the actual fixed-cell check
+exactly when its top slice matches the consumed slice. They compare
+the physical bit lists after reversing the first column, so the order
+in which the two word lengths are added does not affect the test.
+Restoring the consumed slice therefore discharges the mask test for
+every unread suffix. The [suffix buffer law](Proofs/CodecRowSweepSuffixBufferLaws.bend)
+also shows that collecting the assembled full board gives the same
+leaf buffer as collecting just the unread bits from the reference
+route's saved prefix. The exact live replay law now compares directly
+with that reference leaf. The exponential enumeration serves as a
+proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
