@@ -28,7 +28,7 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
-.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog
+.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history verify-free-history-copies verify-free-replay verify-free-geometry verify-free-board verify-free-catalog verify-free-support
 verify-row-sweep-reference-count:
 	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
@@ -61,6 +61,9 @@ verify-free-board:
 
 verify-free-catalog:
 	./scripts/check.sh Proofs/CodecFreeCatalog.bend --check-only --extended
+
+verify-free-support:
+	./scripts/check.sh Proofs/CodecFreeSupport.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

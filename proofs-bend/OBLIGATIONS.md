@@ -187,9 +187,11 @@ residue agree with the whole-board geometry, fixed cells and physical
 remainder. The actual saved prefix supplies the alignment and verifies
 the original hole cap at untracked dispatch. For every unread word,
 the restored layout has exactly the original catalog leaf occurrence.
-Prove that all emitted layouts have the full height and fixed top
-slice. Encode them as unread words, preserving multiplicity and
-length, and connect that length to the original catalog subtree.
+All emitted layouts now have the exact height and obey every fixed
+first-column mask. Convert those masks to the fixed top word,
+encode and strip the resulting rectangles while preserving
+multiplicity and length, and connect the length to the catalog
+subtree.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

@@ -2400,6 +2400,11 @@ the replay vote with the original catalog leaf by applying the actual
 hole cutoff to a restoration of the fixed top slice. Each such layout
 occurs exactly once if the original leaf accepts its unread suffix and
 zero times otherwise. Run `make verify-free-catalog` for this proof.
+The [unrestricted history support law](Proofs/CodecFreeSupportLaws.bend)
+checks exact layout depth and agreement with the fixed first-column
+cells. Each row attachment preserves these facts, and the leading-empty
+candidate carries the same invariant before it is restored to bin zero.
+Run `make verify-free-support` for the complete scan and readout.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

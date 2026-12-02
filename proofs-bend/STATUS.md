@@ -5619,6 +5619,17 @@ cover the capped-history premise.
      emitted histories to unread suffixes and aggregate count equality
      remain open.
 
+305. Check exact depth and fixed-cell support of unrestricted histories.
+     Each generated row extends a layout of the previous depth and
+     passes its first-column mask. The separate leading-empty layout
+     obeys the same invariant before bin-zero restoration. The scan
+     carries the invariant through every row and through readout of
+     any residue. The extended check passed in 17.32 user CPU seconds
+     and 16.17 wall seconds. Both focused ordinary entries and both
+     negative controls passed. A scratch law requesting an extra row
+     failed at the statement's proof. Encoding and stripping these
+     supported layouts still need to be related to the catalog count.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
