@@ -6730,6 +6730,32 @@ cover the capped-history premise.
      `make verify-roof-range-rank` reproduces the same gate. Complete
      native rank and select still need their respective walk proofs.
 
+370. Reduce fit-only geometry to a compact column profile.
+     Bend checks that every landed lane occupies at most four rows,
+     a column's height and four top cells determine the fit, and the
+     whole candidate preserves that substitution. A vertical I fits
+     column 15 and fails column 14 although they share height and
+     their top three cells. Columns of height at least 16 retain
+     the complete fit summary in the fixed top eight rows. The
+     existing guarded representatives preserve canonical fit.
+
+     The earlier 85-hole sample contained 400 fit-only exclusions
+     among 66,014 admitted boards with the minimum-column-height
+     condition imposed on the exclusions. That is 0.606% of all
+     admitted boards, above the 0.508% bit-width threshold. At 90
+     holes the corresponding count was 1,061 of 132,839 (0.799%).
+
+     A bounded native prototype retained original byte weights and
+     counted the height-16 subset on CPU. Its top-four and capped-run
+     profiles matched full-board enumeration on a complete word
+     and the two 181-bit prefixes of a nine-column fixture, giving
+     1, 160,641 and 109,294. The capped-run and guarded representatives
+     returned the same relaxed root total in 28.91 and 40.04 user CPU
+     seconds with 313 and 429 MiB peak RSS, respectively. Under the
+     same 2,097,152-bin cap the top-four profile deferred. These
+     receipts omit the seven mixed-row constraints. Final counts and
+     the proof of the prototype schedule remain separate.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

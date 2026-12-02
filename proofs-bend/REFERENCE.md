@@ -409,6 +409,12 @@ original candidate still passes this test, so a gapped-ceiling board
 with no fit cannot arise from any successful history from empty. The
 filter allows all column heights. The next counting experiment can
 group boards by the information needed for fit alone.
+The [fit profile laws](Proofs/CodecRoofFitProfileLaws.bend) prove that
+height and four top cells determine every fit. A checked vertical-I
+witness distinguishes columns with the same height and top three cells.
+At height at least 16 the fixed top eight rows contain the full summary.
+The existing guarded column representatives also preserve canonical fits
+and leave the original byte available for hole and parity weights.
 
 The [upper-row laws](Proofs/CodecRoofProfileLaws.bend) prove two
 parts of the profile reduction. Equal-height columns with the same

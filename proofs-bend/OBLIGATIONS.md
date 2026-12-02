@@ -83,9 +83,12 @@ now checks through the guarded implementation. Use it in a complete
 native rank and select path.
 
 The fit-only gapped-ceiling filter is checked against full-height
-histories. Its broader column-height domain exceeded the 85-hole
-bit-width threshold in the CPU sample. Prove a compact profile and
-exact prefix counts for that domain before assigning IDs.
+histories. Height and four top cells determine each fit, and the fixed
+top eight rows suffice for columns of height at least 16. The guarded
+representatives preserve canonical fits. The 85-hole sample exceeds its
+bit-width threshold even for this height-16 subset. Check the actual
+counting schedule and complete-prefix counts, including the upper
+mixed-row gates and dense encode/decode, before assigning IDs.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
