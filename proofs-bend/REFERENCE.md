@@ -1589,8 +1589,9 @@ when the upper blocks agree. A rank by whole columns can therefore
 charge the strict upper-byte interval and the equal-upper lower interval
 as disjoint cases. The skipped-mass partition checks that the structural
 mass before any block is exactly the sum of the removed and retained
-mass before it. This holds even when the target board is excluded.
-The native upper-range experiment filters the byte schedule for one
+mass before it. Reading another block adds exactly its skipped mass in
+the descendant table, even when the target board is absent. The native
+upper-range experiment filters the byte schedule for one
 column before running the charged correction. Its physical count
 correspondence remains open.
 

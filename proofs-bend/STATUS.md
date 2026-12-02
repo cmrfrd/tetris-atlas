@@ -6382,6 +6382,18 @@ cover the capped-history premise.
      The ordinary check and proof-index validation passed. The native
      grouped counter must still supply that sum.
 
+340. Compose successive skipped blocks for an absent target.
+     The checked full-word law decomposes exact earlier mass at any
+     split. It applies to the exclusion tree where a retained target
+     has no accepted leaf. The native range differential also passed
+     three upper-bound controls with seven fixed columns and a
+     four-column comparison at 90 holes. The empty range at 16 was
+     exactly zero. The checks exercised upper bounds 17, 128, 223 and
+     255 for nonempty ranges at the two measured hole caps. The source
+     and receipts are in `../artifacts/codec/roof-physical-343/`.
+     The grouped full-board prototype and the one-plan decoder were
+     both still running.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

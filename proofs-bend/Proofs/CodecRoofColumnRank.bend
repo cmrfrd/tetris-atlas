@@ -93,3 +93,23 @@ def Laws.codec_roof_prefix_block_partition(D,base,exclude,left,width,context,vis
         skipped_step(~D,~(+d => +bits => Bool.and(base(d,bits),exclude(d,bits))),left,k,context,visited,tail),
         skipped_step(~D,~(+d => +bits => Bool.and(base(d,bits),Bool.not(exclude(d,bits)))),left,k,context,visited,tail),
         skipped_step(~D,~base,left,k,context,visited,tail))
+
+def charge_before(+left: Nat,+suffix: Word(left),+before: Nat,route: Laws.Read<left>) ->
+  {Laws.complete_before(left,suffix,Laws.charge(left,before,route)) ==
+    Nat.add(before,Laws.complete_before(left,suffix,route)) : Nat}:
+  match route:
+    case Laws.Read{later,rest}: A.add_assoc(before,later,Laws.before_word(left,rest,suffix))
+
+def Laws.codec_roof_prefix_block_complete_before(left,width,table,prefix,suffix):
+  match width table prefix:
+    case 0n _ WNil{}: {==}
+    case 1n+k Codec.Table{_,Codec.Fork{zero,_}} WCon{False{},tail}:
+      Laws.codec_roof_prefix_block_complete_before(left,k,zero,tail,suffix)
+    case 1n++k Codec.Table{_,Codec.Fork{zero,+one}} WCon{True{},+tail}:
+      +earlier = Codec.count(Nat.add(k,left),zero)
+      +next = Laws.read(left,k,one,tail)
+      +later = Laws.before_word(Nat.add(k,left),one,Laws.append(left,k,tail,suffix))
+      Equal.trans(Nat,Laws.complete_before(left,suffix,Laws.charge(left,earlier,next)),
+        Nat.add(earlier,Laws.complete_before(left,suffix,next)),Nat.add(earlier,later),charge_before(left,suffix,earlier,next),
+        Equal.cong(Nat,Nat,Nat.add(earlier),Laws.complete_before(left,suffix,next),later,
+          Laws.codec_roof_prefix_block_complete_before(left,k,one,tail,suffix)))

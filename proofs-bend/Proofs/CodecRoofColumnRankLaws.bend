@@ -85,3 +85,26 @@ law codec_roof_prefix_block_partition:
   {before(~D,~base,left,width,context,visited,prefix) ==
     Nat.add(before(~D,~(+d => +bits => Bool.and(base(d,bits),exclude(d,bits))),left,width,context,visited,prefix),
       before(~D,~(+d => +bits => Bool.and(base(d,bits),Bool.not(exclude(d,bits)))),left,width,context,visited,prefix)) : Nat}
+
+# Count the earlier words even when the requested complete word is absent.
+def before_word(n: Nat,table: Codec.Table<n>,word: Word(n)) -> Nat:
+  match n table word:
+    case 0n _ WNil{}: 0n
+    case 1n+k Codec.Table{_,Codec.Fork{zero,_}} WCon{False{},tail}: before_word(k,zero,tail)
+    case 1n+k Codec.Table{_,Codec.Fork{zero,one}} WCon{True{},tail}:
+      Nat.add(Codec.count(k,zero),before_word(k,one,tail))
+
+def complete_before(left: Nat,suffix: Word(left),route: Read<left>) -> Nat:
+  Read{before,rest} = route
+  Nat.add(before,before_word(left,rest,suffix))
+
+# Guarantees: the mass before a complete word is the skipped block mass plus the earlier mass in its descendant subtree.
+# Why it matters: the encoder can add excluded masses for successive columns even when the target is absent from the exclusion tree.
+law codec_roof_prefix_block_complete_before:
+  for +left: Nat
+  for +width: Nat
+  for +table: Codec.Table<Nat.add(width,left)>
+  for +prefix: Word(width)
+  for +suffix: Word(left)
+  {complete_before(left,suffix,read(left,width,table,prefix)) ==
+    before_word(Nat.add(width,left),table,append(left,width,prefix,suffix)) : Nat}
