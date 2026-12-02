@@ -19,11 +19,14 @@ import ./CodecWordPopulationLaws.bend as Ref
 
 # 376. Reference count of the production tracked branch
 
-def Allocation(+quota: Nat,prefix: Factored.Prefix) -> Data:
-  Factored.TailFactors{_,+suffix,+cap,_,_,_,_,_,_} = prefix
+def AllocationAt(+suffix: Nat,+cap: Nat,+quota: Nat) -> Data:
   +depth = Scan.depth(suffix,cap,quota)
   Sigma<&2,&2,{Nat.is_le(depth,31n) == True{} : Bool},_ =>
     {Nat.is_le(Scan.sized(suffix,cap,quota),Bits.word_range(depth)) == True{} : Bool}>
+
+def Allocation(+quota: Nat,prefix: Factored.Prefix) -> Data:
+  Factored.TailFactors{_,suffix,cap,_,_,_,_,_,_} = prefix
+  AllocationAt(suffix,cap,quota)
 
 def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,
   ~mass: D -> Nat,+rows: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+state: Residual.State) -> Type:
@@ -33,12 +36,12 @@ def TrackedAt(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~free_scale: Nat 
       +factors = Call.factors(rows,bottom,suffix,key,common,occupied,current,left,residue)
       +remaining = Call.remaining(rows,bottom,suffix)
       +saved = Ref.seen(Route.grow(prefix,Ref.Root{}))
-      @_:{Call.tracks(rows,bottom,current,left,factors) == True{} : Bool} -> @_: Allocation(Residue.quota(key),factors) ->
+      @_:{Call.tracks(rows,bottom,current,left,factors) == True{} : Bool} ->
         {mass(Sweep.count_with(~D,~add,~scale,~free_scale,~is_zero,~lift,Residual.rules(key),remaining,state)) ==
           Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)) : Nat}
 
-# Guarantees: at a valid typed live prefix, the actual count call gives the catalog subtree size if dispatch tracks holes and its allocation and arithmetic contracts hold.
-# Why it matters: the branch's reference equivalence now covers the executable splitter, factor arguments, transfer and terminal tally.
+# Guarantees: at a valid typed live prefix, the actual count call gives the catalog subtree size if dispatch tracks holes and its arithmetic contracts hold.
+# Why it matters: the branch's proof covers the executable splitter, array allocation, coefficient transfer and terminal tally.
 law codec_row_sweep_native_tracked_reference:
   for ~D: Data
   for ~add: D -> D -> D
@@ -65,8 +68,8 @@ law codec_row_sweep_native_tracked_reference:
   -prefix = Live.prefix_bits(rows,seen,done,upper)
   TrackedAt(~D,~add,~scale,~free_scale,~is_zero,~lift,~mass,rows,bottom,suffix,key,prefix,Native.reached(key,prefix))
 
-# Guarantees: the tracked scalar production call has the exact catalog subtree size under its allocation contract.
-# Why it matters: the scalar branch needs only the size of its real allocation to discharge the remaining premises.
+# Guarantees: at a valid typed live prefix, the tracked scalar count returns the exact catalog subtree size.
+# Why it matters: the scalar branch discharges both the arithmetic and allocation contracts at the actual prefix.
 law codec_row_sweep_native_tracked_scalar:
   for +seen: Nat
   for +bottom: Nat

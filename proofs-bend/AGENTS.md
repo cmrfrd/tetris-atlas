@@ -75,9 +75,10 @@ Optional kernel verification is `make verdict`; the Rust bridge is still open.
 Report passed, failed and skipped gates accurately. Keep the checked-in limits fixed for routine validation.
 For the live row-sweep reference proofs, run `make verify-row-sweep-reference-count`.
 It checks the composed admission, occurrence, support and count laws under 60 CPU / 120 wall seconds.
-Run `make verify-row-sweep-native-tracked` for the production tracked branch
-and `make verify-row-sweep-native-untracked` for the production hole cutoffs
-under the same extended budget.
+Run `make verify-row-sweep-native-tracked` for the production tracked branch,
+including allocation and the scalar count. Run
+`make verify-row-sweep-native-untracked` for the production hole cutoffs.
+Both checks use the same extended budget.
 Run `make verify-free-convolution` for the untracked physical row update and
 its residue arithmetic. Run `make verify-free-history` for its complete
 physical-history scan proof and `make verify-row-sweep-native-free` for the

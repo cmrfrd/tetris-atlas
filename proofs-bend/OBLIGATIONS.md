@@ -163,11 +163,12 @@ count folds its exact occurrences into the original catalog subtree.
 This holds for a live cursor at the typed nonempty prefix.
 The actual native call uses that decomposition and the same restored
 factors for both dispatch paths. When it selects the tracked path, its
-numeric result equals the original catalog subtree under allocation and
-arithmetic contracts. The scalar specialization supplies the arithmetic.
-The actual dispatch supplies the logical table bound's dimension and cap
-premises. Connect that bound to native depth and capacity, and specialize
-the wide arithmetic to the production radix. Both omission cutoffs
+numeric result equals the original catalog subtree under the arithmetic
+contracts. The actual dispatch supplies the logical table bound's
+dimension and cap premises, and the production depth calculation now
+proves the array fits those slots. The scalar specialization proves
+the arithmetic on this path. Specialize the wide arithmetic to the
+production radix. Both omission cutoffs
 now establish the original whole-board hole gate for every restoration
 of the live prefix. Each unrestricted coefficient bin now equals the
 explicit count of physical row choices under the started-history gate,

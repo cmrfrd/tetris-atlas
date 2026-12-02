@@ -14,7 +14,7 @@ BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
 ENTRIES += Proofs/CodecRowSweepRowGate.bend Proofs/CodecFreeNormal.bend Proofs/CodecFreeDigitNormal.bend Proofs/CodecFreeDigitValue.bend Proofs/CodecScalarLift.bend
-ENTRIES += Proofs/CodecCatalogShort.bend
+ENTRIES += Proofs/CodecCatalogShort.bend Proofs/CodecSlotDepth.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

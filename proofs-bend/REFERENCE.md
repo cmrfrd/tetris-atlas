@@ -2332,10 +2332,13 @@ identifies the quotient, remainder and restored factors supplied by the
 production count at a typed nonempty live prefix. It covers the arguments
 to both dispatch paths. The [tracked count composition](Proofs/CodecRowSweepNativeTrackedLaws.bend)
 connects the actual tracked dispatch to the encoded physical population
-and hence to the original catalog subtree. The scalar specialization
-supplies the arithmetic equations and retains the allocation contract.
-The companion dimensions law gives the row, suffix, modulus and dispatch
-bounds needed for the logical table bound. Run
+and hence to the original catalog subtree. The companion dimensions law
+gives the row, suffix, modulus and hole limits needed for the logical
+table bound. The [packed array depth law](Proofs/CodecSlotDepthLaws.bend)
+uses the actual unsigned shift decisions and proves that the array fits
+every logical slot at a depth of at most 16. The composition supplies
+that allocation proof, and the scalar specialization also
+supplies the arithmetic equations. Run
 `make verify-row-sweep-native-tracked` to check the composition.
 The [untracked cutoff laws](Proofs/CodecRowSweepNativeUntrackedLaws.bend)
 show that every restoration of the fixed top slice fits the original

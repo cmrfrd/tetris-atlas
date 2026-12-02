@@ -5754,6 +5754,23 @@ cover the capped-history premise.
      Independent kernel verification was skipped. The full catalog
      limb bound and tracked public weights remain open.
 
+315. Verify the array capacity used by the tracked prefix counter.
+     Shifting a native word right reduces a power-of-two range test
+     by the same number of bits. The actual log search uses that
+     relation at each step. A request for at most 65,536 slots yields
+     a depth of at most 16 with room for the whole request, including
+     capacities at powers of two. The tracked branch supplies the
+     size bound from its restored dimensions, modulus and hole
+     cutoff. Its scalar count now equals the original catalog count
+     at every valid typed live prefix where hole tracking is enabled,
+     with the allocation proved internally. The composed check took
+     18.09 CPU seconds and 19.40 wall seconds. The checker rejected a
+     scratch change that sized the array from capacity minus two.
+     All 289 routine checks, the proof index and both standard
+     negative controls passed across four CPU batches. The scalar
+     and wide native row-sweep fixtures passed. Independent kernel
+     verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
