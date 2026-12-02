@@ -1560,6 +1560,18 @@ Use `make codec-roof-spectrum` to compare the prepared and independent
 routes on three lower prefixes. Preparation computes the whole tree
 and can spend extra work when an ordinary run would defer early.
 
+[CodecRoofSpectrumRank.encode](Tetris/CodecRoofSpectrumRank.bend) is a
+drop-in option for the sparse roof encoder. It retains one prepared
+spectrum tree across successive lower-bit intervals of the current
+column. The counter only tries reuse on its large-product route and
+checks both upper masks before reading the tree. A mismatch replaces
+the single saved tree. The [cache laws](Proofs/CodecRoofSpectrumCacheLaws.bend)
+check the exact adaptive receipt and the cache invariant. The
+[encoder laws](Proofs/CodecRoofSpectrumRankLaws.bend) check that every
+key, prefix, word and fuel gives the ordinary sparse result, including
+deferred and rejected queries. `make codec-roof-rank` compares all three
+encoders and runs the sparse and cached guards.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with

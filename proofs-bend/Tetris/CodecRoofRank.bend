@@ -57,11 +57,16 @@ def encode_if(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Num
     case True{}:
       rank_at(~count,~weight,base,n,key,fuel,root(key,prefix),List.reverse(&2,Bool,prefix),word,Digits.NumberZero{})
 
-def encode_at(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,base: Nat,+n: Nat,+key: Catalog.Key,+prefix: +List<Bool>,fuel: Nat,word: Word(n)) -> Dense.Outcome<Digits.Number>:
-  match key:
-    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,_}:
-      encode_if(~count,~weight,base,n,key,prefix,fuel,word,Nat.is_eq(Nat.add(List.length(&2,Bool,prefix),n),200n))
-    case _: Dense.Unsupported{}
+def encode_config(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,base: Nat,+n: Nat,config: Maybe<&2,Nat>,+prefix: +List<Bool>,fuel: Nat,word: Word(n)) -> Dense.Outcome<Digits.Number>:
+  match config:
+    case Some{cap}:
+      encode_if(~count,~weight,base,n,Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},
+        prefix,fuel,word,Nat.is_eq(Nat.add(List.length(&2,Bool,prefix),n),200n))
+    case None{}: Dense.Unsupported{}
+
+def encode_at(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,base: Nat,n: Nat,key: Catalog.Key,
+  prefix: +List<Bool>,fuel: Nat,word: Word(n)) -> Dense.Outcome<Digits.Number>:
+  encode_config(~count,~weight,base,n,Bound.charged_config(key,True{}),prefix,fuel,word)
 
 def encode_with(~count: Dense.Counter(),n: Nat,key: Catalog.Key,prefix: +List<Bool>,fuel: Nat,word: Word(n)) -> Dense.Outcome<Digits.Number>:
   encode_at(~count,~Wide.mass,Digits.radix(),n,key,prefix,fuel,word)

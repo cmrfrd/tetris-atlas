@@ -8,6 +8,7 @@ ENTRIES += Proofs/CodecRoofMemo.bend Examples/RunCodecRoofMemo.bend
 ENTRIES += Proofs/CodecRoofRank.bend Examples/RunCodecRoofRank.bend
 ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
 ENTRIES += Proofs/CodecRoofSpectrum.bend Examples/RunCodecRoofSpectrum.bend
+ENTRIES += Proofs/CodecRoofSpectrumCache.bend Proofs/CodecRoofSpectrumRank.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -393,12 +394,14 @@ codec-roof-rank:
 	./scripts/bend Examples/RunCodecRoofRank.bend -o ../artifacts/codec/roof-sparse-rank/run
 	@set -e; dir=../artifacts/codec/roof-sparse-rank; \
 	(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" controls); \
-	for mode in ordinary sparse; do \
+	(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" cached-controls); \
+	for mode in ordinary sparse cached; do \
 		(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" "$$mode") > "$$dir/$$mode.log"; \
 		cat "$$dir/$$mode.log"; \
 		sed -n '/^ids=/p' "$$dir/$$mode.log" > "$$dir/$$mode.ids"; \
 	done; \
-	diff -u "$$dir/ordinary.ids" "$$dir/sparse.ids"
+	diff -u "$$dir/ordinary.ids" "$$dir/sparse.ids"; \
+	diff -u "$$dir/sparse.ids" "$$dir/cached.ids"
 
 .PHONY: codec-roof-memo
 codec-roof-memo:

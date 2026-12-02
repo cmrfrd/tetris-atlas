@@ -151,7 +151,11 @@ intermediate layer and terminal histogram separately.
 For sparse roof encoding, run `make codec-roof-rank`. The native
 comparison checks exact IDs, empty encoding, excluded leaf membership,
 unsupported prefix length, and deferral. The regular rank proofs cover
-the numeric result and its canonical digit budget.
+the numeric result and its canonical digit budget. The comparison also
+checks the cached sparse encoder against the ordinary sparse encoder.
+Check `Proofs/CodecRoofSpectrumCache.bend` and
+`Proofs/CodecRoofSpectrumRank.bend` when changing the adaptive cache or its
+use in the sparse walk.
 For sparse roof decoding or round trips, run `make codec-roof-select`.
 It replays the same sparse IDs through both decoders and checks the
 capacity endpoint, malformed IDs, bad prefix length and deferral.

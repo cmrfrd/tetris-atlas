@@ -40,7 +40,10 @@ weighted model for the configured counter. The checked adaptive route
 uses this correction on large products and deferred intermediate merges.
 The common model agrees with the physical population. Compose the complete
 adaptive count and leaf contracts with the root plan and the native walks.
-Measure full-board codec queries across the retained range.
+The one-plan cache preserves the configured adaptive receipts, and
+the cached sparse encoder agrees with the ordinary sparse result for
+every key, prefix, word and fuel. Measure full-board codec queries
+across the retained range and evaluate the same reuse in selection.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

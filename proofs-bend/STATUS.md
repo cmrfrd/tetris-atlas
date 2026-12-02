@@ -6285,6 +6285,31 @@ cover the capped-history premise.
      full-board run is separately metered. Whole-path integration
      with the production adaptive counter remains open.
 
+336. Reuse the upper spectrum in the native sparse encoder.
+     The cache preserves the exact adaptive receipt and carries one
+     plan scoped to the same hole cap and fuel. Encoding tries the
+     cache on large-product queries for lower column bits, with the
+     ordinary direct, intermediate and leaf routes retained. Bend
+     checks both encoders agree on every result, including rejection
+     and deferral. A scratch mutation losing the offset at a zero bit
+     failed the rank induction.
+
+     In single-thread CPU-only A/B/B/A trials at the 85-hole key,
+     encoding three boards with six columns fixed took 2.00 user CPU
+     seconds with reuse and 3.41–3.44 seconds ordinarily, with the
+     same IDs. The measured instructions fell from 49.41–49.42
+     billion to 29.45 billion and maximum RSS was about 20.94 MiB.
+     A board with four fixed columns gave the same ID with both
+     algorithms in 9.88–9.89 versus 20.02–21.04 user CPU seconds.
+     Instructions fell from 229.65–229.68 billion to 118.83–118.85
+     billion and maximum RSS was 48.7–49.0 MiB across the trials.
+     The eight affected routine entries, proof index, both standard
+     negatives and `make codec-roof-rank codec-roof-select` passed.
+     The full serial routine run was still in progress. Independent
+     kernel verification remains open. Logs are under
+     `../artifacts/codec/roof-spectrum/`. Full-board cold throughput
+     and whole retained-roof correspondence remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
