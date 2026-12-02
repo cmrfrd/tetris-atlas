@@ -1631,7 +1631,11 @@ its numeric value under the big-endian interpretation. The native
 shift by twelve gives the numeric value of that ordered eight-bit
 upper block on any playable column. This block equals the first eight
 bits of the whole column in codec order, and the strict cutoff checks
-the same decision in both representations.
+the same decision in both representations. The [prefix mass
+laws](Proofs/CodecRoofPrefixMassLaws.bend) prove that a strict lexical
+cut in any exact word population counts precisely the union of
+skipped reference subtrees. The weighted range model still needs
+its physical word-population correspondence.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

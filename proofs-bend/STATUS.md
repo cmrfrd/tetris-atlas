@@ -6560,6 +6560,15 @@ cover the capped-history premise.
      public correction and the skipped-prefix population still need
      their final composition.
 
+355. Count strict prefix intervals against exact word populations.
+     A zero cutoff bit descends into the matching zero population.
+     A one cutoff bit charges the entire zero population and
+     recurs into the one population. From exact zero-or-one word
+     occurrences, Bend checks that this list count is the reference
+     rank walk's skipped mass at any chronological route. The routine
+     check passed. The roof range counter still needs to supply this
+     physical word-population count.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
