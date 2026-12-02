@@ -53,8 +53,9 @@ mass partitions at any column and the range commutes with forced row
 masks. The actual recursive range correction checks from canonical
 narrowed leaf receipts, including conflicting-prefix zero shortcuts.
 The empty-option leaf has matching exact zero native and reference counts.
-Prove the nonempty native leaf receipts, connect the range mass to the union
-of the corresponding physical prefixes, and compose it with the lower-bit walk.
+Every exact native range leaf returns normalized digits. Prove the nonempty
+leaf count and its limb budget, connect the range mass to the union of the
+corresponding physical prefixes, and compose it with the lower-bit walk.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

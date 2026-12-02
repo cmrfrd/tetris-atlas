@@ -1608,8 +1608,10 @@ order. The range also preserves the original scheduler limits.
 The [range correction](Proofs/CodecRoofRangeCorrectionLaws.bend)
 checks the actual recursive scan and its zero shortcuts conditional on
 canonical native leaf counts. The [empty-option leaf](Proofs/CodecRoofRangeEmptyLaws.bend)
-has exact zero native and reference counts at any fuel. The native
-correspondence for nonempty narrowed schedules remains open.
+has exact zero native and reference counts at any fuel. The [range digits
+law](Proofs/CodecRoofRangeDigitsLaws.bend) checks normalized native digits
+through the narrowed charged scheduler and its lower-band join. The
+nonempty leaf still needs its numeric correspondence and digit bound.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

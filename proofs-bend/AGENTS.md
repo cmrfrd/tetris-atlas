@@ -175,7 +175,9 @@ and correction checks are routine proof entries. Run
 correction and physical population proof. Its 1,200 CPU second and
 1,500 wall second limits apply only to this standalone gate. Run
 `make verify-roof-range-empty` under the extended check allowance for
-the empty-option leaf and its reference count.
+the empty-option leaf and its reference count. Run
+`make verify-roof-range-digits` for native digit normalization through
+the narrowed scheduler and band join.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

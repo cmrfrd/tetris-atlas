@@ -6473,6 +6473,15 @@ cover the capped-history premise.
      See `../artifacts/codec/roof-physical-343/parallel-rank.log`
      and `ParallelRangeRank.bend` in that artifact directory.
 
+347. Check the native range leaf digit normalization.
+     Exact narrowed receipts carry normalized digits through the actual
+     seed, grouped scheduler, and native lower-band join. The theorem
+     covers empty option lists and deferral at any fuel. Rewriting the
+     raw receipt before applying the normalization argument avoided
+     expanding the concrete radix. The pinned ordinary check passed
+     under `make verify-roof-range-digits`. Exact weighted values and
+     the range limb bound are separate obligations.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
