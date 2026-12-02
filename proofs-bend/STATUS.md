@@ -6391,8 +6391,17 @@ cover the capped-history premise.
      exactly zero. The checks exercised upper bounds 17, 128, 223 and
      255 for nonempty ranges at the two measured hole caps. The source
      and receipts are in `../artifacts/codec/roof-physical-343/`.
-     The grouped full-board prototype and the one-plan decoder were
-     both still running.
+     The grouped full-board prototype completed the 85-hole
+     `sample(3)` encode from an empty prefix. It returned the same ID
+     as pass 337 in 802.39 user CPU seconds and 836.91 wall seconds.
+     The previous one-plan encode used 1,407.09 user CPU seconds and
+     1,424.83 wall seconds. Peak RSS changed from 195.63 to 199.38 MiB
+     and retired instructions fell from 10.99 to 5.84 trillion.
+     This run includes native structural rank and the exact leaf
+     acceptance check, with no counted root setup. CPU was 43.0%
+     lower on this board. The one-plan decoder replay remains live.
+     The runtime remains a prototype pending the physical range proof,
+     and cold latency still exceeds practical codec throughput.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
