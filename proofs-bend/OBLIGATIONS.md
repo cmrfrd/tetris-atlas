@@ -194,8 +194,10 @@ population without losing any elements. The stripped population
 length now equals the original catalog subtree count, and the
 actual untracked scalar counter returns that count. The generic
 counter has the same result under exact addition, free scaling and
-lifting. Specialize those operations to the fixed production wide
-radix and prove canonical output bounds.
+lifting. The scan now preserves any per-value invariant with closed
+addition, admissible coefficient scaling, and valid seeds. Instantiate
+those premises at the production radix, specialize the count comparison
+to production digits, and prove the public output bounds.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

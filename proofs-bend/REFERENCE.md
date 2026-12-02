@@ -2416,6 +2416,11 @@ hole tracking, for every valid typed nonempty live prefix. The scalar
 specialization discharges its arithmetic. The general theorem takes
 exact addition, free scaling and lifting as premises. Run
 `make verify-free-count` for the composition.
+The [unrestricted closure law](Proofs/CodecFreeNormalLaws.bend)
+carries a per-value predicate through each actual residue lane, the
+leading-empty contribution and final selection. It takes a separate
+admissibility predicate for row weights, so the digit proof can use the
+existing catalog coefficient bound.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

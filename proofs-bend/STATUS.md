@@ -5655,6 +5655,18 @@ cover the capped-history premise.
      the scalar law. Fixed-radix specialization and canonical output
      bounds remain open.
 
+308. Prove per-lane closure for the unrestricted scan.
+     The actual modulus-one, modulus-two and four-lane convolution
+     preserves a per-value predicate under closed addition and
+     scaling at admissible coefficients. The scan carries the
+     predicate through every active lane, the possible leading-empty
+     addition, and the selected output. This gives the transfer needed
+     for normalized wide digits once the production operations
+     discharge the premises. The focused check and both negative
+     controls passed, and a scratch mutation selecting the next
+     residue failed at the output proof. Direct fixed-radix
+     specialization still hits the checker stack limit.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
