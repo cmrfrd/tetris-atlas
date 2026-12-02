@@ -5253,6 +5253,19 @@ cover the capped-history premise.
      proof. The frozen suite at `fcf982f9` passed all 281 checks and
      both negative controls.
 
+277. Encode the counted physical row traces in the catalog's
+     column-major order at arbitrary rectangular dimensions. The two
+     layouts round-trip, every decoded word has the required height,
+     and the catalog extracts the exact transposed physical masks in
+     right-to-left order. The residue-filtered encoded population has
+     exactly one copy of each word whose replay accepts and no copies
+     of a rejected word. Its length equals the physical tally. The
+     focused check and both negative controls passed in 20.25 total
+     user CPU seconds. The checker rejected both a column written
+     bottom-first and a population filtered using the next residue.
+     The frozen suite at `390ba58e` passed all 281 checks and both
+     negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

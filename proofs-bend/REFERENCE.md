@@ -2226,8 +2226,14 @@ The [occurrence law](Proofs/CodecRowSweepOccurrenceLaws.bend) proves that
 every full sequence of row words occurs exactly once when replay succeeds,
 and otherwise occurs zero times. The proof isolates the selected row
 within its binary enumeration and uses replay to recover the same physical
-state for every matching parent. This exponential enumeration serves as a
-proof reference for the rolling table.
+state for every matching parent. The [rectangular word
+laws](Proofs/CodecRowSweepWordsLaws.bend) prove that transposing these rows,
+then writing each column top-first, gives an invertible layout with the
+same physical masks the catalog reads. The [encoded population
+laws](Proofs/CodecRowSweepWordPopulationLaws.bend) keep exactly one copy of
+each catalog-order word whose replay succeeds with the requested residue.
+The length of this population equals the physical sweep tally. This
+exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
