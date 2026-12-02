@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofFusedTransport.bend as Transport
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofFrontier.bend as Frontier
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -180,9 +181,13 @@ def emit_ready(fits: Bool,+pass: Expand.Pass,+before: Upper.Cursor,+column: U32,
   Ready.ReadyMeter(Expand.depth(pass),Merge.emit_charge(fits,ways,charge,Expand.step(pass),before,column,bins,fuel,target)):
   match fits pass charge:
     case False{} _ _: ReadyProof.exhausted(Expand.depth(pass),target)
-    case True{} Expand.Pass{depth,allowance,cap,shapes,border} Groups.Charge{ceiling,cost,odd}:
-      ReadyProof.emit_ready(~Weights.add,target,depth,allowance,shapes,cap,border,Merge.relaxed_step(before,column,ceiling),
-        Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,Nat.sub(fuel,ways),scope,checked)
+    case True{} Expand.Pass{+depth,+allowance,+cap,+shapes,+border} Groups.Charge{ceiling,+cost,+odd}:
+      +key = Merge.relaxed_step(before,column,ceiling)
+      +remaining = Nat.sub(fuel,ways)
+      Transport.check(~(+n => aim => Ready.TargetReady(n,aim)),~(+n => run => Ready.ReadyMeter(n,run)),depth,
+        ways,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,cost,odd,remaining,target,checked,
+        aim => ready => ReadyProof.emit_ready(~Weights.add,aim,depth,allowance,shapes,cap,border,key,
+          Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,remaining,scope,ready))
 
 def charges_ready(+pass: Expand.Pass,+before: Upper.Cursor,+column: U32,+bins: +List<Weights.Bin>,charges: +List<Groups.Counted>,
   run: Merge.Metered,+scope: {Nat.is_le(Expand.depth(pass),31n) == True{} : Bool},checked: Ready.ReadyMeter(Expand.depth(pass),run)) ->

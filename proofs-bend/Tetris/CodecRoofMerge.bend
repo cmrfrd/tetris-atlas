@@ -271,6 +271,20 @@ def scan_layer(~join: CoefficientJoin(),
   scan_span(~join,~project, span, Groups.choices(~Groups.representative, options),
     Step{plan, shapes, cap, border}, array, Running{remaining, target})
 
+def terminal_scaled(accept: Bool,ways: Nat,bins: +List<Weights.Bin>,holes: Nat,odd: Bool,cap: Nat,
+  histogram: Array<Digits.Number>) -> Array<Digits.Number>:
+  match accept:
+    case False{}: histogram
+    case True{}: Weights.emit_with(~Digits.add,Weights.shift_scaled(ways,bins,holes,odd,cap),histogram)
+
+def emit_scaled(ways: Nat,target: Target,step: ScanStep,key: Key,bins: +List<Weights.Bin>,holes: Nat,odd: Bool,remaining: Nat) -> Metered:
+  match ways target step:
+    case 1n _ _: emit(~Weights.add,target,step,key,bins,holes,odd,remaining)
+    case _ More{layer} Step{plan,_,cap,_}:
+      offer_shifted(~Weights.add,Weights.shift_scaled(ways,bins,holes,odd,cap),remaining,plan,key,layer)
+    case _ Last{histogram} Step{_,_,+cap,border}:
+      Running{remaining,Last{terminal_scaled(Upper.terminal(cursor(key),cap,border),ways,bins,holes,odd,cap,histogram)}}
+
 def emit_charge(fits: Bool,+ways: Nat,charge: Groups.Charge,step: ScanStep,before: Upper.Cursor,
   column: U32,bins: +List<Weights.Bin>,remaining: Nat,target: Target) -> Metered:
   match fits charge:
@@ -278,7 +292,7 @@ def emit_charge(fits: Bool,+ways: Nat,charge: Groups.Charge,step: ScanStep,befor
     case True{} Groups.Charge{ceiling,cost,odd}:
       +key = relaxed_step(before,column,ceiling)
       +next = Nat.sub(remaining,ways)
-      emit(~Weights.add,target,step,key,Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,next)
+      emit_scaled(ways,target,step,key,bins,cost,odd,next)
 
 def expand_charges(charges: +List<Groups.Counted>,+step: ScanStep,+before: Upper.Cursor,+column: U32,
   +bins: +List<Weights.Bin>,state: Metered) -> Metered:

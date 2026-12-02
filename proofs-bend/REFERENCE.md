@@ -1419,6 +1419,14 @@ receipt proof and complete native rank/select invariant remain open.
 [power bound and native digit budget](Proofs/CodecDigitPowerLaws.bend),
 [join normalization and limb limit](Proofs/CodecRoofBandFoldDigitsLaws.bend).
 
+The [fused shift laws](Proofs/CodecRoofFusedShiftLaws.bend) verify the
+charged emitter for both intermediate layers and terminal histograms.
+A single pass shifts, caps and scales the coefficients. Bins above the
+cap are discarded before scaling. A unit charge uses the ordinary
+emission. The proof compares the full metered result with the explicit
+scale-then-shift path, so every fuel and capacity outcome and every
+stored coefficient agrees.
+
 The [layer update laws](Proofs/CodecRoofLayerSupportLaws.bend) share one
 proof of probing and writing a slot for both hole support and normalized
 digits. The seed is normalized at every radix of at least two. Given the

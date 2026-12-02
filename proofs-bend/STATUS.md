@@ -6124,6 +6124,41 @@ cover the capped-history premise.
      equality to the ordinary walk and does not discharge that walk's
      outstanding adaptive count premises.
 
+331. Combine coefficient scaling, shifting and capping in a single
+     traversal on the grouped roof path. Bins above the cap skip
+     multiplication and a unit charge uses the ordinary emitter.
+     Bend checks that the actual metered update returns precisely
+     the scale-then-shift result for both intermediate layers and
+     terminal histograms. The existing bucket, support, span and
+     digit proofs use this equality. A mutation that kept an
+     over-cap bin failed checking. The composed charged correction
+     check passed in 369.41 user CPU seconds, 410.35 wall seconds
+     and 4.66 GiB maximum RSS under the existing standalone budget.
+     All 180 affected routine entries passed, giving 297 passing
+     entries together with the verified unaffected entries. The
+     proof index, standard negative controls and native memo
+     comparison passed. Independent kernel verification remains open.
+
+     A/B/B/A used the same 10×20, 85-hole key, one CPU thread and
+     GPU disabled. The three-fixed-column count returned the same
+     exact count and retired 9.06% fewer instructions. Three cold
+     round trips with six fixed columns used the same IDs and
+     retired 7.57% fewer instructions. Peak RSS changed by at most
+     32 KiB. A CPU-only native exhaustive control checked all
+     16,384 suffixes, with 2,036 retained words and zero
+     disagreements. A separate prototype that removed three
+     lazy merge branches reduced instructions by only 0.04%
+     and stayed in scratch.
+
+     A one-thread full-board round trip using the prior grouped
+     emitter and the precomputed root count reached its 1,200 CPU
+     second limit. It produced no flushed result. Peak RSS was 196
+     MiB. The test board begins outside the leading interval.
+     A follow-up with the fused emitter logs the encode and decode
+     stages separately. These runs measure query cost after setup.
+     Receipts are under `../artifacts/codec/roof-memo/` and
+     `../artifacts/codec/roof-memo/shift-trial/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

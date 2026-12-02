@@ -38,6 +38,20 @@ def scale_bins(~scale: Nat -> Digits.Number -> Digits.Number,ways: Nat,bins: +Li
     case 1n: bins
     case _: scale_list(~scale,ways,bins)
 
+def scaled_bin(fits: Bool,+ways: Nat,odd: Bool,holes: Nat,even: Digits.Number,uneven: Digits.Number,
+  tail: +List<Bin>) -> +List<Bin>:
+  match fits:
+    case False{}: tail
+    case True{}:
+      Con{shift_one(odd,holes,Digits.scale_weight(ways,even),Digits.scale_weight(ways,uneven)),tail}
+
+def shift_scaled(+ways: Nat,bins: +List<Bin>,+extra: Nat,+odd: Bool,+cap: Nat) -> +List<Bin>:
+  match bins:
+    case Nil{}: []
+    case Con{Bin{holes,even,uneven},rest}:
+      +new = Nat.add(holes,extra)
+      scaled_bin(Nat.is_le(new,cap),ways,odd,new,even,uneven,shift_scaled(ways,rest,extra,odd,cap))
+
 def add_bin_with(~each: Nat -> Digits.Number -> Digits.Number -> Digits.Number,
   +base: Nat, +holes: Nat, left: Bin, right: Bin) -> Bin:
   Bin{_, even, odd} = left

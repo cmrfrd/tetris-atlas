@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofFusedTransport.bend as Transport
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/CodecRoofMerge.bend as Merge
@@ -22,10 +23,15 @@ def emit_supported(fits: Bool,+pass: Expand.Pass,+before: Upper.Cursor,+column: 
   S.MeteredSupport(Nat.add(limit,7n),Merge.emit_charge(fits,ways,charge,Expand.step(pass),before,column,bins,fuel,target)):
   match fits pass charge:
     case False{} _ _: Scan.exhausted(~Bounds.HolesAtMost,~S.empty_histogram_check,Nat.add(limit,7n),target)
-    case True{} Expand.Pass{depth,allowance,cap,shapes,border} Groups.Charge{ceiling,cost,odd}:
-      S.codec_roof_emit_support(~Weights.add,target,depth,allowance,limit,shapes,cap,border,Merge.relaxed_step(before,column,ceiling),
-        Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,Nat.sub(fuel,ways),scope,small,valid,
-        Emit.codec_roof_scale_holes_bounded(~Digits.scale_weight,ways,limit,bins,prior),Scan.native_keep)
+    case True{} Expand.Pass{+depth,+allowance,+cap,+shapes,+border} Groups.Charge{ceiling,+cost,+odd}:
+      +key = Merge.relaxed_step(before,column,ceiling)
+      +remaining = Nat.sub(fuel,ways)
+      +next_limit = Nat.add(limit,7n)
+      Transport.check(~(+n => aim => S.TargetSupport(n,aim)),~(+n => run => S.MeteredSupport(n,run)),next_limit,
+        ways,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,cost,odd,remaining,target,valid,
+        aim => ready => S.codec_roof_emit_support(~Weights.add,aim,depth,allowance,limit,shapes,cap,border,key,
+          Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,remaining,scope,small,ready,
+          Emit.codec_roof_scale_holes_bounded(~Digits.scale_weight,ways,limit,bins,prior),Scan.native_keep))
 
 def cost_fits(+_ways: Nat,+charge: Groups.Charge) -> Data:
   Emit.ChargeCost(7n,charge)

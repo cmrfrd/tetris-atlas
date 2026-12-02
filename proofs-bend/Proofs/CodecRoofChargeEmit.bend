@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofFusedShift.bend as Fused
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofGroups.bend as Groups
 import ../Tetris/CodecRoofMerge.bend as Merge
@@ -9,6 +10,7 @@ import ./CodecRoofEmitBoundsLaws.bend as Bounds
 import ./CodecRoofGroups.bend as OriginalProof
 import ./CodecRoofGroupsLaws.bend as Original
 import ./CodecRoofLayerObservation.bend as ObserveProof
+import ./CodecRoofLayerObservationLaws.bend as Observe
 import ./CodecRoofTerminalMass.bend as TerminalProof
 import ./CodecRoofTerminalMassLaws.bend as Terminal
 import ./CodecRoofChargeEmitLaws.bend as Laws
@@ -30,16 +32,22 @@ def Laws.codec_roof_scale_holes_bounded(scale,ways,limit,bins,prior):
 def Laws.codec_roof_emit_charge_adds_observation(C,measure,merge_add,empty,context,depth,allowance,cap,shapes,border,cursor,column,ways,charge,bins,layer,fuel,fits,scope):
   match charge layer fits:
     case _ Merge.Layer{_,_,_} False{}: Unit{}
-    case Groups.Charge{ceiling,cost,odd} _ True{}:
-      ObserveProof.shifted_delta(~C,~Weights.add,~measure,~merge_add,~empty,context,Merge.relaxed_step(cursor,column,ceiling),depth,allowance,
-        Weights.shift(Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,cap),layer,Nat.sub(fuel,ways),scope)
+    case Groups.Charge{ceiling,+cost,+odd} _ True{}:
+      +key = Merge.relaxed_step(cursor,column,ceiling)
+      +remaining = Nat.sub(fuel,ways)
+      %Fused.more(ways,Merge.layout_limited(depth,allowance),shapes,cap,border,key,bins,cost,odd,remaining,layer) :
+        Observe.MoreDelta(~C,~measure,context,Laws.charged_amount(~C,~measure,context,cap,cursor,column,ways,charge,bins),layer,_)
+      ObserveProof.shifted_delta(~C,~Weights.add,~measure,~merge_add,~empty,context,key,depth,allowance,
+        Weights.shift(Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,cap),layer,remaining,scope)
 
 def Laws.codec_roof_emit_charge_terminal_total(mass,sum,plan,shapes,cap,border,before,column,ways,charge,bins,fuel,depth,wanted,odd,read,
   initial,table,fits,scope,read_fit,exact,admitted,known):
   match charge fits:
     case _ False{}: Unit{}
-    case Groups.Charge{ceiling,cost,flip} True{}:
+    case Groups.Charge{ceiling,+cost,+flip} True{}:
       +key = Merge.relaxed_step(before,column,ceiling)
+      %Fused.final(ways,plan,shapes,cap,border,key,bins,cost,flip,Nat.sub(fuel,ways),table) :
+        Terminal.NativeTotal(~mass,depth,read,Nat.add(initial,Laws.charge_amount(~mass,cap,border,before,column,ways,charge,bins,wanted,odd)),_)
       Terminal.codec_roof_terminal_bucket_total(~Digits.add,~mass,~sum,Upper.terminal(Merge.cursor(key),cap,border),wanted,odd,
         Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,flip,cap,depth,read,initial,table,scope,read_fit,exact,admitted,known)
 

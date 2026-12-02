@@ -6,6 +6,7 @@ ENTRIES += Proofs/CodecRoofCorrectionRows.bend Proofs/CodecRoofCorrectionCount.b
 ENTRIES += Proofs/CodecRoofSlice.bend Examples/RunCodecRoofSlice.bend
 ENTRIES += Proofs/CodecRoofMemo.bend Examples/RunCodecRoofMemo.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
+ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
 ENTRIES += Proofs/CodecRoofChargeExpand.bend Proofs/CodecRoofChargeReference.bend Proofs/CodecRoofChargeSpan.bend
 ENTRIES += Proofs/CodecRoofChargeTerminal.bend Proofs/CodecRoofChargeSupport.bend Proofs/CodecRoofChargeFinal.bend Proofs/CodecRoofChargeSchedule.bend

@@ -1,4 +1,5 @@
 import Base
+import ./CodecRoofFusedTransport.bend as Transport
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecPacked.bend as Packed
@@ -77,12 +78,16 @@ def emit_normal(~radix: Nat,~scale: Laws.Scaled(~radix),~merge: Bins.Each(~radix
   Histogram.MeteredNormal(base,Merge.emit_charge(fits,ways,charge,Expand.step(pass),before,column,bins,fuel,target)):
   match fits pass charge:
     case False{} _ _: State.exhausted(~Bins.Bins,~Histogram.histogram_digits,base,target)
-    case True{} Expand.Pass{depth,allowance,cap,shapes,border} Groups.Charge{ceiling,cost,odd}:
+    case True{} Expand.Pass{+depth,+allowance,+cap,+shapes,+border} Groups.Charge{ceiling,+cost,+odd}:
+      +key = Merge.relaxed_step(before,column,ceiling)
+      +remaining = Nat.sub(fuel,ways)
       +radix_ok = Equal.sym(Nat,base,radix,same)
-      HistogramProof.emit_at(~radix,~BinProof.each_at(~radix,~Weights.native_add,~merge),~LowerProof.added_at(~radix,~Digits.add,~add),
-        base,radix_ok,target,depth,allowance,shapes,cap,border,Merge.relaxed_step(before,column,ceiling),
-        Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,Nat.sub(fuel,ways),scope,valid,
-        scale_normal(~radix,~scale,base,radix_ok,ways,bins,small,prior))
+      Transport.check(~(+n => aim => Histogram.TargetNormal(n,aim)),~(+n => run => Histogram.MeteredNormal(n,run)),base,
+        ways,Merge.Step{Merge.layout_limited(depth,allowance),shapes,cap,border},key,bins,cost,odd,remaining,target,valid,
+        aim => ready => HistogramProof.emit_at(~radix,~BinProof.each_at(~radix,~Weights.native_add,~merge),~LowerProof.added_at(~radix,~Digits.add,~add),
+          base,radix_ok,aim,depth,allowance,shapes,cap,border,key,
+          Weights.scale_bins(~Digits.scale_weight,ways,bins),cost,odd,remaining,scope,ready,
+          scale_normal(~radix,~scale,base,radix_ok,ways,bins,small,prior)))
 
 def stage_normal_at(~radix: Nat,~scale: Laws.Scaled(~radix),~merge: Bins.Each(~radix,~Weights.native_add),~add: Lower.Added(~radix,~Digits.add),
   +base: Nat,+same: {base == radix : Nat},source: Merge.Layer,+options: +List<Upper.Byte>,+depth: Nat,+allowance: Nat,

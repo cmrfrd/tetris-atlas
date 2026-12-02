@@ -144,6 +144,10 @@ For changes to the reusable roof prefix cache, run `make codec-roof-memo`.
 Its native comparison exercises overlapping hints, a cold branch, and the
 ID guards. The routine memo proof checks preservation and both queries
 against the same ordinary dense plan.
+For changes to the grouped coefficient update, check
+`Proofs/CodecRoofFusedShift.bend` and run the standalone
+`make verify-roof-charged-correction` gate. The fused law covers the
+intermediate layer and terminal histogram separately.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check
