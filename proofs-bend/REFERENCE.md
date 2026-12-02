@@ -2378,6 +2378,12 @@ source occurrences using its actual geometry and residue test. A
 predecessor with a known residue contributes from just that source lane.
 Restoring the leading history adds one copy only for the zero layout
 in lane zero. Run `make verify-free-history-copies` for these laws.
+The [unrestricted replay laws](Proofs/CodecFreeReplayLaws.bend) apply
+the occurrence recurrence across all rows. Each wanted layout follows
+one path with a rejected, leading-empty, or started status. The two
+live statuses are disjoint. The initialized scan contains that layout
+exactly once when replay accepts it at the requested residue and
+zero times otherwise. Run `make verify-free-replay` for the induction.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

@@ -5567,6 +5567,20 @@ cover the capped-history premise.
      composed import closure checks in the new target. The whole-scan
      occurrence induction and catalog admission comparison remain open.
 
+301. Verify complete unrestricted occurrences by single-path replay.
+     A wanted layout is either rejected, still leading and all zero,
+     or started at one exact residue. A zero continuation and a start
+     are disjoint. The effective input has one occurrence precisely
+     when replay is live. The row transition puts a started occurrence
+     in its exact destination and keeps a leading occurrence outside
+     the bins. Induction over the initialized scan gives exactly one
+     copy for each layout accepted at the requested residue and zero
+     otherwise. The composed check passed in 16.49 user CPU seconds
+     and 15.58 wall seconds. The ordinary physical and arithmetic
+     checks and both negative controls passed. A scratch replay that
+     read the mask one row too high failed the induction. Catalog
+     admission and suffix transport remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

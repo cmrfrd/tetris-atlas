@@ -179,9 +179,11 @@ typed live prefix under checked scalar arithmetic or the generic
 arithmetic contracts. Each physical row extension now preserves exact
 predecessor multiplicity under its gate, with one valid source
 contributing for a known predecessor residue. Restoring the empty
-history contributes only to the all-zero layout in lane zero.
-Induct on the complete physical history and connect the resulting
-occurrences to original catalog admission under the verified cutoffs.
+history contributes only to the all-zero layout in lane zero. The
+complete untracked occurrence count now agrees exactly with
+single-path physical replay. Identify this replay's geometric,
+fixed-cell and residue predicates with the catalog leaf and transport
+the complete words to the unread suffixes under the verified cutoffs.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
