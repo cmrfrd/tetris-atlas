@@ -6668,6 +6668,12 @@ cover the capped-history premise.
      retained reference ID. It also checks rejection of every excluded
      or structurally invalid board. The routine check passed. Bend
      rejected a scratch mutation that returned the uncorrected ID.
+     The focused final run passed all five entries and both standard
+     negative controls. The full manifest audit found 319 distinct
+     routine passes across the original and continuation batches.
+     The unchanged full-bin entry exceeded the 20 CPU second
+     routine cap twice and passed at the existing extended limit,
+     with 20.77 user and 0.84 system CPU seconds.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
