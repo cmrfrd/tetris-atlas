@@ -5514,6 +5514,19 @@ cover the capped-history premise.
      unchanged. Convolution and the leading-empty history still need
      to compose with the complete physical population.
 
+297. Compose the unrestricted physical row update.
+     For moduli one, two, and four, the actual scalar convolution equals
+     the sum of rotated row weights multiplied by prior residue counts.
+     The rotation selects exactly the physical cell counts whose
+     addition gives the destination remainder. Substituting the physical
+     coefficient law gives the production update from its effective
+     source, including the optional leading-empty history at zero.
+     The composed check passed in 19.38 user CPU seconds and 17.04 wall
+     seconds. A scratch mutation routing the modulus-two lane one as
+     lane zero failed the convolution law. The input-history invariant
+     across the complete scan remains open. Production code stayed
+     unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

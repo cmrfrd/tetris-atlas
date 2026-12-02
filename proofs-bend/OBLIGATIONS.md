@@ -171,9 +171,11 @@ the wide arithmetic to the production radix. Both omission cutoffs
 now establish the original whole-board hole gate for every restoration
 of the live prefix. Each unrestricted coefficient bin now equals the
 explicit count of physical row choices under the started-history gate,
-with exact catalog remainder selection. Connect convolution and the
-leading-empty history to the complete physical population and catalog
-subtree.
+with exact catalog remainder selection. The production scalar update
+now convolves those counts with the prior residue masses, including its
+optional residue-zero history. Prove across the whole scan that the
+leading-empty flag and residue masses match the corresponding physical
+histories, then connect the final tally to the catalog subtree.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

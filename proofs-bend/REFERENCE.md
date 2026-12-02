@@ -2353,6 +2353,12 @@ first-column bits under their fixed masks and the row geometry test
 used for started histories. The [weighted Pascal laws](Proofs/CodecWeightedPascalLaws.bend)
 account for each physical filling once. At a valid catalog modulus and
 destination the bin test is exact remainder equality.
+The [physical convolution laws](Proofs/CodecFreeConvolutionLaws.bend)
+connect a production untracked update to one sum over its prior residue
+bins. Each term multiplies the prior mass by the exact physical row count
+that reaches the destination residue. Before the update, the production
+step inserts one residue-zero history if the leading-empty flag is set.
+Run `make verify-free-convolution` to check the transfer composition.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
