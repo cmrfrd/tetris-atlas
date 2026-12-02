@@ -6601,6 +6601,60 @@ cover the capped-history premise.
      standard negative controls. The new range proofs have separate
      focused checks.
 
+359. Count the actual accepted upper and lower layout pairs.
+     The weighted range readout equals the number of pairs passing the
+     cutoff. The proof distributes the cutoff through pairing and
+     uses the exact lower list length for each hole and parity bin.
+     The pinned composed check passed in 169.38 wall seconds with
+     150.31 user CPU seconds and 3.37 GiB peak RSS. A simpler
+     unfolding of the fixed-dimension pair root reached the previous
+     check limit. The explicit pair-root rewrite allows the check to finish.
+
+360. Match the native range cutoff to the selected column in codec order.
+     The checked comparison uses the first eight bits of the requested
+     column of the encoded board at every column index. It preserves the
+     harmless missing-column case. A separate checked law identifies those
+     same bits at the front of an aligned suffix. The routine check passed.
+     Bend rejected a scratch proof that used the next column for all later
+     requested indices.
+
+361. Measure a prepared first-byte checkpoint and check exact ranges.
+     At 85 holes, a CPU-only one-thread prototype derives the excluded
+     count below 196 from the previously prepared full root and the
+     complementary interval. Building this additional checkpoint took
+     374.43 seconds. With the checkpoint, encoding the same sample whose
+     first byte is 201 took 410.59 seconds and returned the same ID as
+     the prepared-root comparison's 498.18 seconds. Combined elapsed time
+     was 785.36 seconds with 126.14 MiB peak RSS. This is one sample,
+     and its extra checkpoint pays back only through reuse. The prototype
+     stays outside the public codec.
+
+     Seven CPU-only controls matched independently counted full-board
+     layouts with nine fixed columns, including empty and full byte
+     intervals and partial last-column prefixes. The whole byte domain
+     contained 323,602 exclusions. The receipts are
+     `checkpoint-rank.log` and `range-physical-controls.log` in
+     `../artifacts/codec/roof-physical-343/`.
+
+362. Count the reconstructed full physical boards under a strict range.
+     Bend checks that every pair reconstructs a board with the same
+     cutoff result and that the seven-mixed-row model counts exactly
+     those boards. It also checks that the physical test reads the
+     actual shifted native columns. The pinned standalone physical check
+     passed in 359.06 wall seconds, 376.52 user CPU seconds and
+     5.67 GiB peak RSS. The production receipt and the composition with
+     skipped reference intervals are separate checks.
+
+363. Preserve the selected range when stripping a fixed prefix.
+     Bend checks that exact per-word cutoff decisions lift to the whole
+     population as long as every full word observes that prefix.
+     The native column cutoff agrees with skipping the corresponding
+     number of chronological bits. At an aligned route it agrees with
+     the comparison against the first eight unread bits. Both new
+     routine checks passed. The complete routine rerun stopped at the
+     unchanged full-bin entry's CPU limit after 188 passes. The remaining
+     entries for that run have separate receipts.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

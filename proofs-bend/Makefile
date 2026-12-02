@@ -10,6 +10,7 @@ ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
 ENTRIES += Proofs/CodecRoofSpectrum.bend Examples/RunCodecRoofSpectrum.bend
 ENTRIES += Proofs/CodecRoofSpectrumCache.bend Proofs/CodecRoofSpectrumRank.bend Proofs/CodecRoofSpectrumSelect.bend
 ENTRIES += Proofs/CodecRoofColumnRank.bend Proofs/CodecRoofUpperRange.bend Proofs/CodecRoofRangeMasks.bend Proofs/CodecRoofRangeAdd.bend Proofs/CodecRoofRangeCorrection.bend Proofs/CodecRoofCorrectionAdd.bend Proofs/CodecRoofByteOrder.bend Proofs/CodecRoofPrefixMass.bend Proofs/CodecRoofRangeWords.bend Proofs/CodecRoofRangeReadout.bend
+ENTRIES += Proofs/CodecRoofRangeWordOrder.bend Proofs/CodecRoofPrefixMassTransport.bend Proofs/CodecRoofRangeAligned.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -182,6 +183,14 @@ verify-roof-range-leaf:
 .PHONY: verify-roof-range-configured
 verify-roof-range-configured:
 	./scripts/check.sh Proofs/CodecRoofRangeConfigured.bend --check-only --roof-physical
+
+.PHONY: verify-roof-range-pairs
+verify-roof-range-pairs:
+	./scripts/check.sh Proofs/CodecRoofRangePairs.bend --check-only --roof-composed
+
+.PHONY: verify-roof-range-physical
+verify-roof-range-physical:
+	./scripts/check.sh Proofs/CodecRoofRangePhysical.bend --check-only --roof-physical
 
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended

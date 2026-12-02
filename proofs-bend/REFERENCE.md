@@ -1647,6 +1647,24 @@ each histogram bin. The list retains its order and multiplicity.
 The [range readout law](Proofs/CodecRoofRangeReadoutLaws.bend)
 checks that the narrowed seven-row model weights these layouts by
 the original lower completion counts.
+The [range pair law](Proofs/CodecRoofRangePairsLaws.bend) proves that this
+weighted sum is the exact count of accepted upper and lower layout pairs.
+It counts each selected upper word once for every matching lower layout and
+adds the disjoint hole and parity bins. Run `make verify-roof-range-pairs`.
+The [physical range laws](Proofs/CodecRoofRangePhysicalLaws.bend) recover the
+same pairs from the corresponding full boards and preserve each cutoff
+decision. The seven-mixed-row range model therefore counts precisely
+the original physical exclusion population whose requested upper byte
+is below the bound. Run `make verify-roof-range-physical`.
+The [word-order laws](Proofs/CodecRoofRangeWordOrderLaws.bend) identify the
+selected native byte with the first eight bits of the corresponding codec
+column at any position. When that column begins a suffix, its upper bits are
+also the first eight bits of the suffix.
+The [alignment laws](Proofs/CodecRoofRangeAlignedLaws.bend) identify the
+selected column's offset with the length of a column-aligned route. The
+[prefix transport law](Proofs/CodecRoofPrefixMassTransportLaws.bend) then
+preserves an exact count when matching full words are replaced by their
+unread suffixes.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

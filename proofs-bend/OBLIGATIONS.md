@@ -69,8 +69,14 @@ codec bits. A strict prefix count on an exact word population now equals
 the union of skipped subtrees. The narrowed schedule enumerates the exact
 strict subset of upper words at each histogram address, preserving their
 order and multiplicity. The seven-row narrowed model equals that
-selection weighted by the original lower completions. Tie the
-weighted count to the corresponding full physical boards.
+selection weighted by the original lower completions. The weighted
+readout counts exactly the selected physical upper and lower pairs.
+The native cutoff names the same column at every position in the encoded
+word. The seven-row range model now counts the selected full boards
+under the native shift-and-compare cutoff. The alignment and transport
+laws carry a full-word cutoff to the unread suffix and preserve the exact
+mass on a population that observes the fixed prefix. Compose these laws
+with the native receipt and the structural codec's reference rank walk.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

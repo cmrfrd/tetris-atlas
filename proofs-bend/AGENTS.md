@@ -185,6 +185,12 @@ Run `make verify-roof-range-leaf` under the standalone physical
 allowance for the composed canonical row-correction leaf.
 Run `make verify-roof-range-configured` with the same allowance
 for the guarded core's canonical seven-mixed-row receipts.
+Run `make verify-roof-range-pairs` under the composed allowance to
+connect the restricted histogram with explicit upper and lower board pairs.
+Run `make verify-roof-range-physical` under the physical allowance for the
+correspondence between the corrected range model and actual full boards.
+The native cutoff's correspondence with the chronological board word is in
+`Proofs/CodecRoofRangeWordOrder.bend` and uses the routine allowance.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check
