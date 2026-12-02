@@ -12,9 +12,9 @@ export QUERY
 SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
-ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend Proofs/CodecRowSweepLiveResidue.bend
+ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
 ENTRIES += Proofs/CodecRowSweepRowGate.bend
-ENTRIES += Proofs/CodecRowSweepMaskedAdmission.bend Proofs/CodecRowSweepLiveAdmission.bend
+ENTRIES += Proofs/CodecRowSweepMaskedAdmission.bend Proofs/CodecRowSweepCatalogReplay.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

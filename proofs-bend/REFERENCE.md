@@ -2292,7 +2292,15 @@ The [live admission laws](Proofs/CodecRowSweepLiveAdmissionLaws.bend)
 transport the packed-word test through the actual factor context.
 The completed-column masks supply the joined grid's geometry, and the
 hole comparison is the original cap on the assembled board word.
-The live test still includes the actual fixed-cell predicate.
+The [joined board laws](Proofs/CodecRowSweepBoardWordLaws.bend) show
+that the completed columns and pending grid reconstruct exactly the
+decoded full board word and give its exact catalog statistics.
+The [catalog replay law](Proofs/CodecRowSweepCatalogReplayLaws.bend)
+uses those statistics and the restored residue law to recover the
+original catalog predicate on the same whole board. At a live cursor,
+the restored word is accepted exactly when that predicate and the
+actual fixed-cell check both pass. The latter check must still be
+discharged for every packed restoration.
 The exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

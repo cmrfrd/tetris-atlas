@@ -5401,6 +5401,23 @@ cover the capped-history premise.
      one CPU thread with GPU disabled. The exhaustive fixture checked
      all 2,036 retained IDs with zero failures.
 
+290. Verify the catalog rule at the restored replay.
+     Joining the completed-column rows and the decoded continuation
+     reconstructs the exact decoded whole-board word, including when
+     no column is complete. Catalog statistics therefore agree on
+     both representations. The live replay's full-row, internal gap,
+     hole and cell residue tests now compose to the original catalog
+     rule for the restored suffix, with the actual fixed-cell check
+     still explicit. The combined entry imports the checked live
+     admission and residue proofs in one closure. Three affected
+     entries and both negative controls passed in 44.27 total user
+     CPU seconds. The unchanged masked admission entry had reached
+     the ordinary CPU limit during a concurrent run and passed on
+     the final serial run. A scratch claim substituting zero for
+     the original hole cap failed in the composed proof. The prior
+     snapshot at `3406de73` passed all 284 ordinary entries and both
+     negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

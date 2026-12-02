@@ -145,10 +145,13 @@ word. The packed continuation's catalog measure agrees with its
 decoded physical grid, and the live factors supply the same restored
 cap and completed-column geometry to that replay. Its admission uses
 the original whole-board hole cap, the joined grid's geometry and the
-actual fixed-cell check. Connect the joined grid to the packed
-whole-board word, compose fixed-cell and residue admission on the same
-suffix, and connect the typed decomposition to the live count call.
-Discharge production allocation premises.
+actual fixed-cell check. Decoding the assembled packed word produces
+the same joined grid and catalog statistics. For a restored suffix
+at a live cursor, residue-filtered replay now agrees with the original
+catalog predicate conjoined with the replay's fixed-cell check.
+Prove the fixed-cell check for the packed restoration, then connect
+the typed decomposition and the word population to the live count
+call. Discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are
