@@ -2259,8 +2259,12 @@ the closed prefix columns. On the pending side, the
 [replay occupancy law](Proofs/CodecRowSweepStartedLaws.bend) gives the
 columnwise union of rows already processed. The
 [split-step laws](Proofs/CodecRowSweepSplitStepLaws.bend) combine both
-regions to use the full-board row test alongside the existing fixed-bit
-and debit checks at a single replay step.
+regions to use the full-board row test while preserving the exact
+saved replay state. The
+[prefix replay laws](Proofs/CodecRowSweepPrefixGeometryLaws.bend) use
+the native completed-column fold to align every row of the context.
+They derive the native replay result by gating the fixed-bit and debit
+replay with the catalog's row rule on the joined board.
 This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

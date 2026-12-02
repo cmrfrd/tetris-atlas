@@ -5333,6 +5333,19 @@ cover the capped-history premise.
      passed all 284 checks and both negative controls. The scalar and
      wide native row-sweep fixtures passed at that revision.
 
+285. Verify the catalog geometry through the entire physical replay.
+     A row substitution now preserves the exact saved replay state,
+     including rejection. The aligned replay splits into the catalog's
+     full-row and occupied-prefix test on the joined board and the
+     unchanged fixed-bit and hole-debit checks. The native completed
+     column fold supplies the two exact masks for all rows, including
+     empty prefixes. The composed entry replaces the separate completed
+     and split-step checks in the routine registry. Both affected
+     entries and both negative controls passed in 34.02 total user CPU
+     seconds. An isolated mutation that checked only the pending
+     rectangle failed the whole-board geometry proof. The frozen suite
+     at `ad6695f6` passed all 284 checks and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

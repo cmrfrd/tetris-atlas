@@ -24,16 +24,21 @@ def admit(-n: Nat,passes: Bool,next: Partial<n>) -> Maybe<&2,Partial<n>>:
 def debit(+n: Nat,+started: Word(n),first: Bool,holes: Nat,cells: Word(n),fill: Bool) -> Nat:
   Nat.add(Nat.add(holes,Labels.dropped(n,started,cells)),Free.flag(Bool.and(first,Bool.not(fill))))
 
+def place_next(+n: Nat,cap: Nat,modulus_tail: Nat,+started: Word(n),+first: Bool,holes: Nat,residue: Nat,
+  +cells: Word(n),+fill: Bool,geometry: Bool) -> Maybe<&2,Partial<n>>:
+  +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
+  +spent = debit(n,started,first,holes,cells,fill)
+  admit(n,Bool.and(Nat.is_le(spent,cap),geometry),
+    Partial{Word.or(n,started,cells),Bool.or(first,fill),spent,Nat.mod(Nat.add(residue,occupied),1n+modulus_tail)})
+
 def place(+n: Nat,+cap: Nat,+modulus_tail: Nat,+partial: Partial<n>,+cells: Word(n),
   +fill: Bool,constraints: Free.Row,allowed: Bool) -> Maybe<&2,Partial<n>>:
   match partial constraints allowed:
     case _ _ False{}: None{}
     case Partial{+started,+first,holes,residue} Free.Row{_,_,full,here,above} True{}:
-      +occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
-      +spent = debit(n,started,first,holes,cells,fill)
+      occupied = Nat.add(Cells.count(n,cells),Free.flag(fill))
       previous = Bool.or(above,Bool.or(first,Nat.is_lt(0n,Cells.count(n,started))))
-      passes = Bool.and(Nat.is_le(spent,cap),Free.allows_row(1n+n,occupied,full,here,previous))
-      admit(n,passes,Partial{Word.or(n,started,cells),Bool.or(first,fill),spent,Nat.mod(Nat.add(residue,occupied),1n+modulus_tail)})
+      place_next(n,cap,modulus_tail,started,first,holes,residue,cells,fill,Free.allows_row(1n+n,occupied,full,here,previous))
 
 def push(-n: Nat,next: Maybe<&2,Partial<n>>,rest: +List<Partial<n>>) -> +List<Partial<n>>:
   match next:
