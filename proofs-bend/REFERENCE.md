@@ -1611,7 +1611,13 @@ canonical native leaf counts. The [empty-option leaf](Proofs/CodecRoofRangeEmpty
 has exact zero native and reference counts at any fuel. The [range digits
 law](Proofs/CodecRoofRangeDigitsLaws.bend) checks normalized native digits
 through the narrowed charged scheduler and its lower-band join. The
-nonempty leaf still needs its numeric correspondence and digit bound.
+[weighted value law](Proofs/CodecRoofRangeMeasureLaws.bend) checks
+every exact nonempty receipt against the same physical option schedule
+under the stated arithmetic equations. The [range ceiling
+law](Proofs/CodecRoofRangeCeilingLaws.bend) checks that the weighted
+population fits the existing raw-leaf budget of `2^291`. Composing the
+configured arithmetic, normalization and count bound into the exact
+row model remains open.
 The [correction additivity law](Proofs/CodecRoofCorrectionAddLaws.bend)
 lifts a split at all forced-mask leaves through every mixed-row depth.
 It provides the row-correction step of counting a smaller complementary

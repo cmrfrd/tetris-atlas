@@ -168,6 +168,13 @@ verify-roof-range-empty:
 verify-roof-range-digits:
 	./scripts/check.sh Proofs/CodecRoofRangeDigits.bend --check-only --roof-composed
 
+.PHONY: verify-roof-range-measure verify-roof-range-ceiling
+verify-roof-range-measure:
+	./scripts/check.sh Proofs/CodecRoofRangeMeasure.bend --check-only --roof-composed
+
+verify-roof-range-ceiling:
+	./scripts/check.sh Proofs/CodecRoofRangeCeiling.bend --check-only --heavy
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 

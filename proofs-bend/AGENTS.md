@@ -177,7 +177,10 @@ correction and physical population proof. Its 1,200 CPU second and
 `make verify-roof-range-empty` under the extended check allowance for
 the empty-option leaf and its reference count. Run
 `make verify-roof-range-digits` for native digit normalization through
-the narrowed scheduler and band join.
+the narrowed scheduler and band join. Run
+`make verify-roof-range-measure` for the weighted value of a completed
+range scan and `make verify-roof-range-ceiling` for its independent
+count bound. These use the standalone composed and heavy budgets.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

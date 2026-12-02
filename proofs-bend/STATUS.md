@@ -6506,6 +6506,19 @@ cover the capped-history premise.
      plan. See `../artifacts/codec/roof-physical-343/ComplementRangeRank.bend`
      and `complement-rank.log` in the same directory.
 
+350. Check the native range leaf value and population bound.
+     With the exact arithmetic contracts for the grouped scheduler
+     and native lower join, every exact nonempty range receipt has
+     the weighted count of its narrowed schedule. The proof uses
+     the existing scatter addition contract to avoid importing
+     the unfiltered charged receipt proof as a dependency.
+     A separate bound uses the fact that narrowing never increases
+     the product of option-list lengths. Bend checks that the
+     narrowed count is at most `2^291`, the existing raw-leaf
+     ceiling. The pinned ordinary checks passed at the composed and
+     heavy allowances. Configured normalization, arithmetic and
+     this count bound still need the canonical receipt composition.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
