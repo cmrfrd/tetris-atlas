@@ -169,7 +169,8 @@ compares three compatible prefixes with their independent corrected
 counts and checks mismatched masks and fuel deferral. It also checks
 the strict upper-range count at 85 and 90 holes and its empty, cutoff,
 column and prefix guards. Check `Proofs/CodecRoofUpperRange.bend` when
-changing the scheduled range restriction.
+changing the scheduled range restriction. The range additivity, mask
+and correction checks are routine proof entries.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

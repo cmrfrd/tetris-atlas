@@ -1596,8 +1596,15 @@ the byte schedule for one column before running the charged correction.
 It accepts a fitting prefix, a zero-based column and an exclusive upper
 byte bound. The [schedule laws](Proofs/CodecRoofUpperRangeLaws.bend)
 check exact occurrence counts in the restricted column and preservation
-of every other column. The complete physical count correspondence for
-the filtered scan remains open.
+of every other column. The [range partition](Proofs/CodecRoofRangeAddLaws.bend)
+checks additivity at any chosen column, including all earlier and later
+columns and their lower completion weights. The [forced-row laws](Proofs/CodecRoofRangeMasksLaws.bend)
+show that byte narrowing and row restrictions can be applied in either
+order. The range also preserves the original scheduler limits.
+The [range correction](Proofs/CodecRoofRangeCorrectionLaws.bend)
+checks the actual recursive scan and its zero shortcuts conditional on
+canonical native leaf counts. The leaf correspondence for the filtered
+scan remains open.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by

@@ -6399,7 +6399,7 @@ cover the capped-history premise.
      and retired instructions fell from 10.99 to 5.84 trillion.
      This run includes native structural rank and the exact leaf
      acceptance check, with no counted root setup. CPU was 43.0%
-     lower on this board. The one-plan decoder replay remains live.
+     lower on this board. Pass 343 records the completed replay.
      The runtime remains a prototype pending the physical range proof,
      and cold latency still exceeds practical codec throughput.
 
@@ -6414,6 +6414,30 @@ cover the capped-history premise.
      controls reproduce both measured hole-cap counts and check empty,
      deferred, out-of-range column and overlength-prefix results.
      The physical population proof for the filtered scan remains open.
+
+342. Partition weighted roof mass and preserve the range scan's guards.
+     Bend checks additivity for any split of a selected column's option
+     list, including arbitrary earlier columns and the rest of the
+     schedule. The strict range and its complement sum exactly to the
+     original weighted mass. Range narrowing commutes with forced rows,
+     preserves the scheduler's hole and option bounds, and cannot revive
+     an empty column. Prefix conflicts return exact zero in the native
+     range leaf. The seven-row native correction is checked conditional
+     on canonical leaf receipts for the narrowed population. The routine
+     entries, proof index and standard negative controls passed. The
+     range leaf's native weighted value and canonical digits still need
+     composition.
+
+343. Replay the cold full-board ID.
+     The one-thread CPU-only decoder recovered all 200 bits of the
+     original 85-hole board from pass 337 with the empty prefix.
+     The `round_trip=1` receipt took 2,495.56 user CPU seconds and
+     2,589.04 wall seconds. Maximum RSS was 195.64 MiB. The grouped
+     encoder produced exactly the same ID in pass 340. These two
+     independently run native paths complete a cold round trip on one
+     board. Full-board query latency remains impractical.
+     See `../artifacts/codec/roof-spectrum/full-decode.log` and
+     `FullDecode.bend` in that artifact directory.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
