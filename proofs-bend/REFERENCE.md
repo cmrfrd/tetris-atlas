@@ -2250,6 +2250,9 @@ derive the catalog's row geometry by applying the native row guard across
 the complete rectangle, including empty ceilings and the empty board.
 The guard also gives the same row decision with completed-column flags
 and the pending row population, given the same above-row occupancy.
+The [row mask laws](Proofs/CodecRowSweepRowMasksLaws.bend) identify the
+native decoder's four indexed bits and its strictly higher occupancy
+with direct reads of bounded physical words.
 This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

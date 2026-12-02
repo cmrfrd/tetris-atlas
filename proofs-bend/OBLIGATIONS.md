@@ -123,10 +123,12 @@ agrees with applying the actual row guard to the whole board, including
 leading empty rows. Its split-column test agrees with the whole-row test
 when supplied exact occupancy and fullness flags. The live cursor has the
 exact union and intersection of the completed columns and the packed open
-slice. Connect the per-row reads of those masks and the sweep's accumulated
-occupancy to the physical rows. Prove exact hole charges and fixed-cell admission for the restored
-rectangle, connect the typed decomposition to the live count call, and
-discharge production allocation premises.
+slice. The native row decoder reads exact indexed bits and strictly
+higher-row occupancy on any fitting typed mask. Connect its inputs to
+the physical prefix and the sweep's accumulated occupancy.
+Prove exact hole charges and fixed-cell admission for the restored
+rectangle, connect the typed decomposition to the live count call,
+and discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

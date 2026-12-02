@@ -5304,6 +5304,14 @@ cover the capped-history premise.
      from the native initial masks. Both registered focused entries and
      both negative controls passed in 20.54 total user CPU seconds.
 
+282. Verify the native row mask decoder against physical bit reads.
+     Four fields read the required, forbidden, full and occupied masks
+     at the given row. The fifth checks occupancy strictly above it.
+     The focused check and both negative controls passed in 3.24 user
+     CPU seconds. Including the current row in the above-row scan broke
+     the law. The frozen suite at `e5fd0186` passed all 281 checks
+     and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
