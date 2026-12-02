@@ -174,9 +174,10 @@ explicit count of physical row choices under the started-history gate,
 with exact catalog remainder selection. Projecting explicit history
 lists to their lengths now commutes with the production scalar update
 and the initialized scan, including its optional residue-zero history.
-Connect the physical list language and multiplicity to original catalog
-admission under the verified cutoffs, and lift the specialized native
-dispatch into that composition.
+The native untracked dispatch gives the length of the same list at a
+typed live prefix under checked scalar arithmetic or the generic
+arithmetic contracts. Connect that list's language and multiplicity to
+the original catalog admission under the verified cutoffs.
 Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its

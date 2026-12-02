@@ -80,7 +80,8 @@ and `make verify-row-sweep-native-untracked` for the production hole cutoffs
 under the same extended budget.
 Run `make verify-free-convolution` for the untracked physical row update and
 its residue arithmetic. Run `make verify-free-history` for its complete
-physical-history scan proof under the same budget.
+physical-history scan proof and `make verify-row-sweep-native-free` for the
+live dispatch composition under the same budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

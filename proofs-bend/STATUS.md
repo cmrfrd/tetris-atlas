@@ -5539,6 +5539,18 @@ cover the capped-history premise.
      The reference membership and multiplicity bridge to the catalog
      remains open. Runtime source stayed unchanged.
 
+299. Connect the live untracked dispatch to its physical history tally.
+     The actual nonempty native call uses the typed prefix splitter,
+     restored masks, and destination residue. When its cutoff disables
+     hole tracking, exact lift, addition and scaling reduce the output
+     to the checked scalar scan and its explicit history count. The
+     scalar specialization discharges these operations. The composed
+     check passed in 17.42 user CPU seconds and 15.42 wall seconds.
+     The ordinary arithmetic check and both negative controls passed.
+     A scratch mutation fixing the history readout to residue zero
+     failed at the untracked count bridge. Catalog language and exact
+     multiplicity for the new physical list remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

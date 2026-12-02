@@ -28,7 +28,7 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
-.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-free-convolution verify-free-history
+.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked verify-row-sweep-native-free verify-free-convolution verify-free-history
 verify-row-sweep-reference-count:
 	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
@@ -37,6 +37,9 @@ verify-row-sweep-native-tracked:
 
 verify-row-sweep-native-untracked:
 	./scripts/check.sh Proofs/CodecRowSweepNativeUntracked.bend --check-only --extended
+
+verify-row-sweep-native-free:
+	./scripts/check.sh Proofs/CodecRowSweepNativeFree.bend --check-only --extended
 
 verify-free-convolution:
 	./scripts/check.sh Proofs/CodecFreeConvolution.bend --check-only --extended

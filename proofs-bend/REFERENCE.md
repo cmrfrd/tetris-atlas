@@ -2366,6 +2366,11 @@ final readout selects residue zero. Projecting the lists to their lengths
 commutes with the scalar production update, including unused bins.
 The complete initialized scan then returns the physical list length at
 the selected residue. Run `make verify-free-history` for the induction.
+The [live untracked count laws](Proofs/CodecRowSweepNativeFreeLaws.bend)
+connect the actual untracked dispatch to that length at every typed live
+prefix. The scalar case supplies its own arithmetic. A generic coefficient
+type requires exact addition, scaling and lifting. Run
+`make verify-row-sweep-native-free` for the composed check.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
