@@ -28,12 +28,15 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
-.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked
+.PHONY: verify-row-sweep-reference-count verify-row-sweep-native-tracked verify-row-sweep-native-untracked
 verify-row-sweep-reference-count:
 	./scripts/check.sh Proofs/CodecRowSweepReferenceCount.bend --check-only --extended
 
 verify-row-sweep-native-tracked:
 	./scripts/check.sh Proofs/CodecRowSweepNativeTracked.bend --check-only --extended
+
+verify-row-sweep-native-untracked:
+	./scripts/check.sh Proofs/CodecRowSweepNativeUntracked.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

@@ -76,6 +76,7 @@ Report passed, failed and skipped gates accurately. Keep the checked-in limits f
 For the live row-sweep reference proofs, run `make verify-row-sweep-reference-count`.
 It checks the composed admission, occurrence, support and count laws under 60 CPU / 120 wall seconds.
 Run `make verify-row-sweep-native-tracked` for the production tracked branch
+and `make verify-row-sweep-native-untracked` for the production hole cutoffs
 under the same extended budget.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.

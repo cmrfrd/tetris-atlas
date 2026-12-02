@@ -166,9 +166,12 @@ factors for both dispatch paths. When it selects the tracked path, its
 numeric result equals the original catalog subtree under allocation and
 arithmetic contracts. The scalar specialization supplies the arithmetic.
 The actual dispatch supplies the logical table bound's dimension and cap
-premises. Connect that bound to native depth and capacity, specialize the
-wide arithmetic to the production radix, and connect the untracked sweep
-to the same catalog subtree. Symbolic factored wide arithmetic is checked
+premises. Connect that bound to native depth and capacity, and specialize
+the wide arithmetic to the production radix. Both omission cutoffs
+now establish the original whole-board hole gate for every restoration
+of the live prefix. Connect the unrestricted row transfer and residue
+tally to the corresponding physical population and catalog subtree.
+Symbolic factored wide arithmetic is checked
 for the whole tracked path. Natural packing and decoding are
 mutual inverses on the logical table. The tracked table and its
 native addresses fit for bounded states at catalog dimensions.

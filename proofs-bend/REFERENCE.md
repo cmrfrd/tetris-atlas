@@ -2337,6 +2337,14 @@ supplies the arithmetic equations and retains the allocation contract.
 The companion dimensions law gives the row, suffix, modulus and dispatch
 bounds needed for the logical table bound. Run
 `make verify-row-sweep-native-tracked` to check the composition.
+The [untracked cutoff laws](Proofs/CodecRowSweepNativeUntrackedLaws.bend)
+show that every restoration of the fixed top slice fits the original
+catalog hole cap whenever either production cutoff disables tracking.
+For the unread-cell cutoff, packing the fixed slice and the unread
+column adds exactly the unread hole charge to the already paid charge.
+The holes of untouched columns add independently. Run
+`make verify-row-sweep-native-untracked` for both the restored and the
+whole-board cap laws.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

@@ -5486,6 +5486,20 @@ cover the capped-history premise.
      The composed roof structural capacity regression also passed in
      162.60 user CPU seconds. Production code stayed at that revision.
 
+295. Prove the two untracked cutoffs at the actual live prefix.
+     The saturated cutoff bounds the entire restored rectangle. The
+     unread-cell cutoff splits the open column at its fixed top slice.
+     Its measured holes equal the paid prefix charge plus the new
+     debit, and untouched columns contribute their own measured holes.
+     The existing whole-board gate then proves that every restoration
+     meets the original catalog cap whenever production skips tracking.
+     The exact unrestricted row transfer and residue tally remain open.
+     The extended check passed in 15.90 user CPU seconds and 13.74 wall
+     seconds. The ordinary prefix-charge and whole-board budget checks
+     passed with both negative controls. In a scratch copy, forcing the
+     dispatch predicate to skip all tracking failed the live cutoff
+     proof. Production code stayed unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
