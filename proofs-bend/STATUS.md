@@ -6491,6 +6491,21 @@ cover the capped-history premise.
      The particular strict range and complement still need their
      forced-mask split instantiated.
 
+349. Reuse a prepared full-root count to scan the smaller first interval.
+     The single-thread CPU prototype used the reproduced 85-hole root
+     count from pass 96. For the full-board sample from pass 340,
+     it scanned upper bytes 201 through 255 and subtracted their
+     exclusion count from the root count. The unchanged later
+     columns produced the same complete ID. Wall time fell from
+     836.91 to 498.53 s, user CPU from 802.39 to 486.86 s, and
+     maximum RSS from 199.38 to 125.36 MiB. This is one paired
+     query with the root count already prepared. The earlier
+     independent full-root build used 786.51 user CPU seconds.
+     The prototype hard-codes the recorded root in its test fixture.
+     Integration needs range correspondence and a verified prepared
+     plan. See `../artifacts/codec/roof-physical-343/ComplementRangeRank.bend`
+     and `complement-rank.log` in the same directory.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
