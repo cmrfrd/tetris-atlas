@@ -181,6 +181,8 @@ the narrowed scheduler and band join. Run
 `make verify-roof-range-measure` for the weighted value of a completed
 range scan and `make verify-roof-range-ceiling` for its independent
 count bound. These use the standalone composed and heavy budgets.
+Run `make verify-roof-range-leaf` under the standalone physical
+allowance for the composed canonical row-correction leaf.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

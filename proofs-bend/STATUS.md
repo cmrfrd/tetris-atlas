@@ -6550,6 +6550,16 @@ cover the capped-history premise.
      reversed word leaves its already complete upper prefix unchanged.
      The routine check passed.
 
+354. Supply canonical native receipts for every forced-row range leaf.
+     The actual range scan counts the forced-row model on completion.
+     The proof covers a missing option column and any supported
+     scheduler depth. It composes the numeric value, configured
+     arithmetic, digit normalization and the raw-leaf bound into the
+     eleven-limb format. The pinned ordinary check passed.
+     Reproduce it with `make verify-roof-range-leaf`. The configured
+     public correction and the skipped-prefix population still need
+     their final composition.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

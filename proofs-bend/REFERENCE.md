@@ -1615,9 +1615,11 @@ through the narrowed charged scheduler and its lower-band join. The
 every exact nonempty receipt against the same physical option schedule
 under the stated arithmetic equations. The [range ceiling
 law](Proofs/CodecRoofRangeCeilingLaws.bend) checks that the weighted
-population fits the existing raw-leaf budget of `2^291`. Composing the
-configured arithmetic, normalization and count bound into the exact
-row model remains open.
+population fits the existing raw-leaf budget of `2^291`. The
+[canonical leaf law](Proofs/CodecRoofRangeLeafLaws.bend) supplies the
+arithmetic equations with the configured operations and combines
+them with normalization and the count bound. Every exact leaf
+matches the forced-row population at any supported scan depth.
 The [correction additivity law](Proofs/CodecRoofCorrectionAddLaws.bend)
 lifts a split at all forced-mask leaves through every mixed-row depth.
 It provides the row-correction step of counting a smaller complementary

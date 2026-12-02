@@ -175,6 +175,10 @@ verify-roof-range-measure:
 verify-roof-range-ceiling:
 	./scripts/check.sh Proofs/CodecRoofRangeCeiling.bend --check-only --heavy
 
+.PHONY: verify-roof-range-leaf
+verify-roof-range-leaf:
+	./scripts/check.sh Proofs/CodecRoofRangeLeaf.bend --check-only --roof-physical
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 
