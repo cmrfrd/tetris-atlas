@@ -2286,6 +2286,13 @@ adds exactly those columns' holes. The restored comparison on that
 continuation equals the original catalog hole check on the assembled
 word. This comparison applies to a live cursor at a valid key and is
 independent of whether the continuation matches the fixed cells.
+The [packed word laws](Proofs/CodecRowSweepWordsLaws.bend) identify the
+catalog statistics with those of the exact grid consumed by replay.
+The [live admission laws](Proofs/CodecRowSweepLiveAdmissionLaws.bend)
+transport the packed-word test through the actual factor context.
+The completed-column masks supply the joined grid's geometry, and the
+hole comparison is the original cap on the assembled board word.
+The live test still includes the actual fixed-cell predicate.
 The exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.

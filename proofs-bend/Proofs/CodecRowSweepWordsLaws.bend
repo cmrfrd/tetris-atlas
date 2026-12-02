@@ -66,3 +66,22 @@ law codec_row_sweep_catalog_columns:
   -word = encode(rows,columns,reverse)
   {Catalog.columns(columns,rows,Codec.collect(Nat.mul(columns,rows),[],word)) ==
     List.reverse(&2,U32,Grid.native_columns(columns,rows,Grid.transpose(rows,columns,to_grid(rows,columns,reverse)))) : +List<U32>}
+
+# Guarantees: catalog measurement of a packed word equals measurement of its decoded physical rows.
+# Why it matters: replay and the original catalog see the same hole count, cell population and row masks.
+law codec_row_sweep_catalog_measure:
+  for +rows: Nat
+  for +columns: Nat
+  for +word: Word(Nat.mul(columns,rows))
+  -grid = to_grid(rows,columns,decode(rows,columns,word))
+  {Catalog.measure(Catalog.columns(columns,rows,Codec.collect(Nat.mul(columns,rows),[],word))) ==
+    Catalog.measure(Grid.native_columns(columns,rows,Grid.transpose(rows,columns,grid))) : Catalog.BoardStats}
+
+# Guarantees: the decoded words are the rows of the reconstructed grid in replay order.
+# Why it matters: grid-based admission laws apply to the row list consumed by replay.
+law codec_row_sweep_decode_grid_rows:
+  for +rows: Nat
+  for +columns: Nat
+  for +word: Word(Nat.mul(columns,rows))
+  -decoded = decode(rows,columns,word)
+  {Grid.row_words(rows,columns,to_grid(rows,columns,decoded)) == decoded : +List<Word(columns)>}

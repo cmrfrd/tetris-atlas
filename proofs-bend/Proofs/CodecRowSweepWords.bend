@@ -5,6 +5,7 @@ import ../Tetris/CodecPrefix.bend as Prefix
 import ./Arithmetic.bend as A
 import ./CodecCapCarrier.bend as Carrier
 import ./CodecCapGeometryLaws.bend as Cut
+import ./CodecCatalogColumnOrder.bend as Order
 import ./CodecFactorOrder.bend as Factor
 import ./CodecMaskLayout.bend as MaskProof
 import ./CodecMaskLayoutLaws.bend as Mask
@@ -164,3 +165,23 @@ def Laws.codec_row_sweep_catalog_columns(rows,columns,reverse):
   Equal.trans(+List<U32>,Catalog.columns(columns,rows,bits),Catalog.columns(Nat.add(columns,0n),rows,bits),reference,
     Equal.cong(Nat,+List<U32>,c => Catalog.columns(c,rows,bits),columns,Nat.add(columns,0n),Equal.sym(Nat,Nat.add(columns,0n),columns,A.add_zero(columns))),
     scan_catalog(columns,rows,0n,grid,[]))
+
+def Laws.codec_row_sweep_catalog_measure(rows,columns,word):
+  +size = Nat.mul(columns,rows)
+  +reverse = Laws.decode(rows,columns,word)
+  +encoded = Laws.encode(rows,columns,reverse)
+  +original = Catalog.columns(columns,rows,Codec.collect(size,[],word))
+  +read = Catalog.columns(columns,rows,Codec.collect(size,[],encoded))
+  +grid = Grid.transpose(rows,columns,Laws.to_grid(rows,columns,reverse))
+  +native = Grid.native_columns(columns,rows,grid)
+  +flipped = List.reverse(&2,U32,native)
+  Equal.trans(Catalog.BoardStats,Catalog.measure(original),Catalog.measure(flipped),Catalog.measure(native),
+    Equal.cong(+List<U32>,Catalog.BoardStats,Catalog.measure,original,flipped,
+      Equal.trans(+List<U32>,original,read,flipped,
+        Equal.cong(Word(size),+List<U32>,w => Catalog.columns(columns,rows,Codec.collect(size,[],w)),word,encoded,
+          Equal.sym(Word(size),encoded,word,Laws.codec_row_sweep_encode_decode(rows,columns,word))),
+        Laws.codec_row_sweep_catalog_columns(rows,columns,reverse))),
+    Order.measure_reverse(native))
+
+def Laws.codec_row_sweep_decode_grid_rows(rows,columns,word):
+  list_from_grid(rows,columns,Laws.decode(rows,columns,word),Laws.codec_row_sweep_decoded_height(rows,columns,word))

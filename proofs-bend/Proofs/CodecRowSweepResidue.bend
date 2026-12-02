@@ -4,7 +4,6 @@ import ../Tetris/BoardCodec.bend as Board
 import ../Tetris/CodecCatalog.bend as Catalog
 import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
-import ./CodecCatalogColumnOrder.bend as Order
 import ./CodecFactorOrder.bend as Factor
 import ./CodecRoofBandStats.bend as StatsProof
 import ./CodecRoofBandStatsLaws.bend as Stats
@@ -132,36 +131,20 @@ def rows_population(+rows: Nat,+width: Nat,+reverse: +List<Word(width)>,
         Equal.cong(Nat,Nat,k => Nat.add(chosen,k),actual,wanted,rows_population(k,width,prior,
           Equal.cong(Nat,Nat,A.predecessor,1n+List.length(&2,Word(width),prior),1n+k,sized))),A.add_comm(chosen,wanted))
 
-def encoded_population(+rows: Nat,+width: Nat,+reverse: +List<Word(width)>,
-  sized: {List.length(&2,Word(width),reverse) == rows : Nat},inside: {Nat.is_le(rows,32n) == True{} : Bool}) ->
-  {Laws.catalog_cells(rows,width,Layout.encode(rows,width,reverse)) == Laws.cells(width,reverse) : Nat}:
+def Laws.codec_row_sweep_catalog_cell_count(rows,width,word,inside):
+  +reverse = Layout.decode(rows,width,word)
   +row_grid = Layout.to_grid(rows,width,reverse)
   +col_grid = Grid.transpose(rows,width,row_grid)
-  +columns = Grid.native_columns(width,rows,col_grid)
-  +reversed = List.reverse(&2,U32,columns)
-  +word = Layout.encode(rows,width,reverse)
-  +observed = Catalog.columns(width,rows,Board.collect(Nat.mul(width,rows),[],word))
-  +read = Count.cells(Catalog.measure(observed))
-  +native = Count.cells(Catalog.measure(columns))
+  +native = Catalog.measure(Grid.native_columns(width,rows,col_grid))
+  +original = Catalog.measure(Catalog.columns(width,rows,Board.collect(Nat.mul(width,rows),[],word)))
   +by_columns = Stats.population(width,rows,col_grid)
   +by_rows = Stats.population(rows,width,row_grid)
   +actual = Laws.cells(width,reverse)
-  Equal.trans(Nat,read,native,actual,
-    Equal.trans(Nat,read,Count.cells(Catalog.measure(reversed)),native,
-      Equal.cong(+List<U32>,Nat,cols => Count.cells(Catalog.measure(cols)),observed,reversed,
-        Layout.codec_row_sweep_catalog_columns(rows,width,reverse)),
-      Equal.cong(Catalog.BoardStats,Nat,Count.cells,Catalog.measure(reversed),Catalog.measure(columns),Order.measure_reverse(columns))),
-    Equal.trans(Nat,native,by_columns,actual,StatsProof.catalog_cells(width,rows,col_grid,inside),
+  Equal.trans(Nat,Count.cells(original),Count.cells(native),actual,
+    Equal.cong(Catalog.BoardStats,Nat,Count.cells,original,native,Layout.codec_row_sweep_catalog_measure(rows,width,word)),
+    Equal.trans(Nat,Count.cells(native),by_columns,actual,StatsProof.catalog_cells(width,rows,col_grid,inside),
       Equal.trans(Nat,by_columns,by_rows,actual,Stats.codec_roof_grid_population_transpose(rows,width,row_grid),
-        rows_population(rows,width,reverse,sized))))
-
-def Laws.codec_row_sweep_catalog_cell_count(rows,width,word,inside):
-  +reverse = Layout.decode(rows,width,word)
-  +encoded = Layout.encode(rows,width,reverse)
-  Equal.trans(Nat,Laws.catalog_cells(rows,width,word),Laws.catalog_cells(rows,width,encoded),Laws.cells(width,reverse),
-    Equal.cong(Word(Nat.mul(width,rows)),Nat,w => Laws.catalog_cells(rows,width,w),word,encoded,
-      Equal.sym(Word(Nat.mul(width,rows)),encoded,word,Layout.codec_row_sweep_encode_decode(rows,width,word))),
-    encoded_population(rows,width,reverse,Layout.codec_row_sweep_decoded_height(rows,width,word),inside))
+        rows_population(rows,width,reverse,Layout.codec_row_sweep_decoded_height(rows,width,word)))))
 
 def residue_gate(+n: Nat,+need: Nat,+want: Nat,result: Maybe<&2,History.Partial<n>>,record: Laws.Records(n,want,result)) ->
   {Population.admits(n,need,result) == Bool.and(Laws.succeeded(n,result),Nat.is_eq(want,need)) : Bool}:

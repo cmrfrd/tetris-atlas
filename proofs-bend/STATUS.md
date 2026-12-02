@@ -5384,6 +5384,23 @@ cover the capped-history premise.
      frozen suite at `558586d4` passed all 284 entries and both
      negative controls after two serial retries.
 
+289. Verify structural replay at the actual live cursor.
+     The decoded rows and the packed continuation have identical catalog
+     statistics. The cell-count proof now reuses this law. The actual
+     factor context supplies the completed-column geometry, and replay
+     uses the original catalog hole cap on the assembled board alongside
+     the joined grid's row tests and the fixed-cell test. The combined
+     entry checks both earlier admission and budget proofs in one import
+     closure. The three affected entries and both negative controls
+     passed in 49.09 total user CPU seconds at ordinary limits. A
+     scratch mutation charging leading empty cells as holes failed at
+     the prefix budget proof. Exchanging the replay's occupied and full
+     masks failed at the context equality. The frozen suite at
+     `5844a6bc` passed all 285 entries after two serial retries.
+     Both native row-sweep suites and the dense roof fixture passed on
+     one CPU thread with GPU disabled. The exhaustive fixture checked
+     all 2,036 retained IDs with zero failures.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
