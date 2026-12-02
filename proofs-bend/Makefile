@@ -13,6 +13,7 @@ SEARCH_FUEL ?= 32
 BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend Proofs/CodecRowSweepLiveResidue.bend
+ENTRIES += Proofs/CodecRowSweepRowGate.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

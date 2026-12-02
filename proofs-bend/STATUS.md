@@ -5289,6 +5289,15 @@ cover the capped-history premise.
      partial-column cell-split law. The frozen suite at `67e5e398`
      passed all 281 checks and both negative controls.
 
+280. Verify the catalog's full-row and internal-gap rules through the
+     sweep's native row guard. The scan accepts arbitrary empty rows
+     above the highest occupied row, including the empty board. The
+     same guard on the pending row gives the whole-row decision when
+     supplied exact completed-column flags and above-row occupancy.
+     The registered focused check and both negative controls passed in
+     2.23 user CPU seconds. An isolated mutation that ignored occupancy
+     above the row failed the native guard proof.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

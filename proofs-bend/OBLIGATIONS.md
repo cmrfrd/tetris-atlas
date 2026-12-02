@@ -118,10 +118,14 @@ records the exact catalog cell remainder. The prefix residue formula and
 the replay residue check agree with the complete-board condition given
 an exact prefix residue and an exact restored cell split. At the live
 cursor for a typed sequence of whole columns and a partial column,
-these premises follow from the supplied words. Prove that the other
-replay gates match structural catalog acceptance on the restored
-rectangle and connect this typed decomposition to the live count call.
-Then discharge production allocation premises.
+these premises follow from the supplied words. The catalog's row geometry
+agrees with applying the actual row guard to the whole board, including
+leading empty rows. Its split-column test agrees with the whole-row test
+when supplied exact occupancy and fullness flags. Derive those flags and
+the above-row occupancy from each live replay state and the completed
+columns. Prove exact hole charges and fixed-cell admission for the restored
+rectangle, connect the typed decomposition to the live count call, and
+discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

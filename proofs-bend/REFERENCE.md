@@ -2244,8 +2244,12 @@ split from the packed top of the partial column and the unread words.
 The [live cursor laws](Proofs/CodecRowSweepLiveResidueLaws.bend) derive the
 packed column and exact prefix residue by scanning the supplied prefix.
 They identify the resulting residue test with the catalog population of
-the assembled complete board. This exponential enumeration serves as a
-proof reference for the rolling table.
+the assembled complete board. The [row gate laws](Proofs/CodecRowSweepRowGateLaws.bend)
+derive the catalog's row geometry by applying the native row guard across
+the complete rectangle, including empty ceilings and the empty board.
+The guard also gives the same row decision with completed-column flags
+and the pending row population, given the same above-row occupancy.
+This exponential enumeration serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
