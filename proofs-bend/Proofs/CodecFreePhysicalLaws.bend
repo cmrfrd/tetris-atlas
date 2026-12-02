@@ -19,9 +19,12 @@ def lane(residue: Nat) -> Nat:
 def same_lane(need: Nat,residue: Nat) -> Bool:
   Nat.is_eq(lane(need),lane(residue))
 
-def allowed_score(+width: Nat,+modulus: Nat,+need: Nat,allowed: Bool,full: Bool,occupied: Bool,+filled: Nat) -> Nat:
-  Free.flag(Bool.and(Bool.and(allowed,Free.allows_row(width,filled,full,occupied,True{})),
-    same_lane(need,Nat.mod(filled,modulus))))
+def allowed_row(+width: Nat,+modulus: Nat,+need: Nat,allowed: Bool,full: Bool,occupied: Bool,+filled: Nat) -> Bool:
+  Bool.and(Bool.and(allowed,Free.allows_row(width,filled,full,occupied,True{})),
+    same_lane(need,Nat.mod(filled,modulus)))
+
+def allowed_score(width: Nat,modulus: Nat,need: Nat,allowed: Bool,full: Bool,occupied: Bool,filled: Nat) -> Nat:
+  Free.flag(allowed_row(width,modulus,need,allowed,full,occupied,filled))
 
 def choices(query: Query,+filled: Nat) -> Nat:
   Query{+width,+modulus,+need,Free.Row{zero,one,+full,+occupied,_}} = query

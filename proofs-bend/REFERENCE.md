@@ -2359,6 +2359,13 @@ bins. Each term multiplies the prior mass by the exact physical row count
 that reaches the destination residue. Before the update, the production
 step inserts one residue-zero history if the leading-empty flag is set.
 Run `make verify-free-convolution` to check the transfer composition.
+The [explicit history laws](Proofs/CodecFreeHistoryLaws.bend) extend actual
+suffix row words at each source residue. The model keeps an all-zero
+layout outside the started bins until a legal row starts it or the
+final readout selects residue zero. Projecting the lists to their lengths
+commutes with the scalar production update, including unused bins.
+The complete initialized scan then returns the physical list length at
+the selected residue. Run `make verify-free-history` for the induction.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

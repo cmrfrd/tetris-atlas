@@ -5527,6 +5527,18 @@ cover the capped-history premise.
      across the complete scan remains open. Production code stayed
      unchanged.
 
+298. Project explicit row histories through the initialized untracked scan.
+     The reference keeps physical row words in the supported residue
+     bins. Each selected row extends every prior history once. The
+     separate leading flag contributes one zero layout in residue zero.
+     Taking lengths commutes with the complete scalar update and with
+     final selection after the scan. The extended check passed in 15.89
+     user CPU seconds and 13.95 wall seconds. The ordinary physical row
+     check and both negative controls passed. A scratch mutation
+     dropping the leading layout failed the projection proof.
+     The reference membership and multiplicity bridge to the catalog
+     remains open. Runtime source stayed unchanged.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
