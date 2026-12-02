@@ -152,6 +152,9 @@ For sparse roof encoding, run `make codec-roof-rank`. The native
 comparison checks exact IDs, empty encoding, excluded leaf membership,
 unsupported prefix length, and deferral. The regular rank proofs cover
 the numeric result and its canonical digit budget.
+For sparse roof decoding or round trips, run `make codec-roof-select`.
+It replays the same sparse IDs through both decoders and checks the
+capacity endpoint, malformed IDs, bad prefix length and deferral.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

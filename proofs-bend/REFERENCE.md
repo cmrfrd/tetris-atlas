@@ -1535,6 +1535,18 @@ law derives the decoder's eleven-digit bound using a canonical bound on
 the retained capacity. Run `make codec-roof-rank` for the matched native
 comparison, including rejection and resource outcomes.
 
+[CodecRoofSelect](Tetris/CodecRoofSelect.bend) decodes the same IDs
+without preparing a counted root. Each step derives the retained zero
+interval from its structural count and exact removal receipt. If that
+interval has no exclusions and contains the ID, the structural decoder
+finishes the suffix. Otherwise the sparse walk continues. The complete
+word must be admitted, and the index left after the walk must be zero.
+The canonical digit guard runs before any query. Using the same counted
+reference and exact receipt premises as the encoder, the checked public
+laws recover both the original word and the original canonical digits.
+Run `make codec-roof-select` for the differential round trips and four
+boundary controls.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with

@@ -6,6 +6,7 @@ ENTRIES += Proofs/CodecRoofCorrectionRows.bend Proofs/CodecRoofCorrectionCount.b
 ENTRIES += Proofs/CodecRoofSlice.bend Examples/RunCodecRoofSlice.bend
 ENTRIES += Proofs/CodecRoofMemo.bend Examples/RunCodecRoofMemo.bend
 ENTRIES += Proofs/CodecRoofRank.bend Examples/RunCodecRoofRank.bend
+ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -361,6 +362,16 @@ codec-roof-leading:
 	mkdir -p ../artifacts/codec/roof-leading
 	./scripts/bend Examples/RunCodecRoofLeading.bend -o ../artifacts/codec/roof-leading/run
 	(ulimit -t 60 && ../artifacts/codec/roof-leading/run)
+
+.PHONY: codec-roof-select
+codec-roof-select:
+	mkdir -p ../artifacts/codec/roof-sparse-select
+	./scripts/bend Examples/RunCodecRoofSelect.bend -o ../artifacts/codec/roof-sparse-select/run
+	@set -e; dir=../artifacts/codec/roof-sparse-select; \
+	for mode in controls ordinary sparse; do \
+		(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" "$$mode") > "$$dir/$$mode.log"; \
+		cat "$$dir/$$mode.log"; \
+	done
 
 .PHONY: codec-roof-rank
 codec-roof-rank:

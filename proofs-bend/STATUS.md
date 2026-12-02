@@ -6161,9 +6161,12 @@ cover the capped-history premise.
      user CPU seconds and 662.29 wall seconds, and peaked at
      199.59 MiB RSS. The earlier build used 551.95 user CPU seconds.
      The two executions used different scheduling priorities and
-     shared the host with different workloads. This comparison shows
-     less instruction work and longer observed time. A matched
-     one-thread pair with identical priority is in progress.
+     shared the host with different workloads. A subsequent pair
+     held priority, thread count and the expected capacity fixed.
+     The baseline and fused runs used 567.57 and 579.78 user CPU
+     seconds, respectively. The fused route retired 3.83% fewer
+     instructions. Other local jobs varied between runs. Both
+     comparisons showed less instruction work and longer elapsed time.
      Receipts are under `../artifacts/codec/roof-memo/` and
      `../artifacts/codec/roof-memo/shift-trial/`.
 
@@ -6190,6 +6193,32 @@ cover the capped-history premise.
      an excluded board and an invalid prefix length, and preserved a
      counter deferral. Receipts are under
      `../artifacts/codec/roof-sparse-rank/`.
+
+333. Decode from zero intervals without a counted root. At each fork
+     the new decoder queries just the structural and removed counts
+     needed to choose its next branch. On a zero branch with no
+     exclusions, it finishes with structural selection. It checks
+     both leaf admission and that the remaining rank is zero. Bend
+     proves reference selection for all canonical IDs under exact
+     zero-interval and leaf receipts, early rejection for malformed
+     IDs, and both inverse laws with the sparse encoder under the
+     shared counted reference. Mutations accepting a nonzero leaf
+     rank or changing the malformed-ID result failed checking.
+     Both new routine entries, the proof index, both standard
+     negative controls and `make codec-roof-select` passed. Sources
+     for the 299 earlier routine entries are unchanged. Independent
+     kernel verification remains open.
+
+     Both native decoders recovered the same three words from sparse
+     IDs at the 10×20, 85-hole key with six columns fixed. All
+     ordinary and sparse runs used one CPU thread and GPU off.
+     Ordinary plan setup took 529–559 ms and sparse setup rounded
+     to zero. The matched processes, including the common generation
+     of input IDs, retired about 3.75% fewer instructions. Decode wall
+     times overlapped and varied with other local work. The controls
+     rejected the capacity endpoint and a malformed ID, returned
+     unsupported for a bad prefix, and preserved deferral.
+     Receipts are under `../artifacts/codec/roof-sparse-select/`.
 
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
