@@ -2409,6 +2409,13 @@ The [encoding laws](Proofs/CodecFreeEncodedLaws.bend) transport row
 multiplicity to packed board words and use the actual live prefix to
 identify the fixed top word. Stripping that word preserves the full
 history count. Run `make verify-free-encoded` to check both transport laws.
+The [untracked count laws](Proofs/CodecFreeCountLaws.bend) fold the exact
+suffix occurrences into the original catalog subtree count. The native
+count agrees with that subtree whenever its actual dispatch disables
+hole tracking, for every valid typed nonempty live prefix. The scalar
+specialization discharges its arithmetic. The general theorem takes
+exact addition, free scaling and lifting as premises. Run
+`make verify-free-count` for the composition.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

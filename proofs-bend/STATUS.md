@@ -5640,6 +5640,21 @@ cover the capped-history premise.
      law that counted only the decoded zero word failed at the
      occurrence proof. The catalog subtree count composition is next.
 
+307. Prove the aggregate catalog count for the actual untracked dispatch.
+     Split any unread word into the open column and following
+     columns, restore its saved top cells, and transport multiplicity
+     through encoding to the original leaf. The exact suffix counts
+     sum to the original catalog subtree. Length preservation and the
+     checked row counter give the actual native value at every valid
+     typed nonempty live prefix where hole tracking is disabled. The
+     scalar proof supplies its arithmetic. The generic result uses
+     exact addition, free scaling and lifting. The extended check
+     passed in 20.59 user CPU seconds and 20.05 wall seconds. Both
+     focused ordinary entries and both negative controls passed.
+     Clearing the saved word prefix in the scalar contract failed at
+     the scalar law. Fixed-radix specialization and canonical output
+     bounds remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
