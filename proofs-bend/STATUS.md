@@ -6482,6 +6482,15 @@ cover the capped-history premise.
      under `make verify-roof-range-digits`. Exact weighted values and
      the range limb bound are separate obligations.
 
+348. Preserve additive splits through mixed-row correction.
+     Bend checks that a partition at every forced-mask leaf remains
+     additive after requiring any number of mixed rows from zero
+     through seven. The proof cancels the now-equal empty and full
+     penalties. The routine check passed. The checker rejected a
+     scratch mutation that dropped a forced empty row in the induction.
+     The particular strict range and complement still need their
+     forced-mask split instantiated.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

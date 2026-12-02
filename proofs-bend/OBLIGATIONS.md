@@ -56,6 +56,9 @@ The empty-option leaf has matching exact zero native and reference counts.
 Every exact native range leaf returns normalized digits. Prove the nonempty
 leaf count and its limb budget, connect the range mass to the union of the
 corresponding physical prefixes, and compose it with the lower-bit walk.
+The generic mixed-row induction lifts a split at every forced-mask leaf
+to the final corrected counts. Instantiate it with both byte intervals
+before relying on a prepared root complement.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial

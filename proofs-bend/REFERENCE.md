@@ -1612,6 +1612,10 @@ has exact zero native and reference counts at any fuel. The [range digits
 law](Proofs/CodecRoofRangeDigitsLaws.bend) checks normalized native digits
 through the narrowed charged scheduler and its lower-band join. The
 nonempty leaf still needs its numeric correspondence and digit bound.
+The [correction additivity law](Proofs/CodecRoofCorrectionAddLaws.bend)
+lifts a split at all forced-mask leaves through every mixed-row depth.
+It provides the row-correction step of counting a smaller complementary
+byte interval from a prepared parent count.
 
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
