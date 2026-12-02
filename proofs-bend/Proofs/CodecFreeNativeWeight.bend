@@ -28,6 +28,8 @@ import ./CodecRoofWordRouteLaws.bend as Route
 import ./CodecRowSweepLiveColumnsLaws.bend as Live
 import ./CodecRowSweepLiveColumns.bend as LiveProof
 import ./CodecRowSweepNativeCallLaws.bend as Call
+import ./CodecRowSweepNativeTracked.bend as TrackedProof
+import ./CodecRowSweepNativeTrackedLaws.bend as Tracked
 import ./CodecScalarLift.bend as LiftProof
 import ./CodecScalarLiftLaws.bend as Lift
 import ./CodecWide.bend as W
@@ -187,6 +189,24 @@ def lift_in_base(+base: Nat,+count: Nat,+target: Nat,
   transfer_weight(fixed,11n,Digits.from_nat_at(base,count),Digits.from_nat_at(fixed,count),target,
     Equal.cong(Nat,Digits.Number,r => Digits.from_nat_at(r,count),base,fixed,same),scalar_weight(count,target,exact,room))
 
+def scalar_from_exact(+base: Nat,+rules: Residual.Rules,+remaining: Nat,+common: U32,+occupied: U32,+current: U32,+left: U32,+residue: U32,
+  +table: Codec.Table<remaining>,counted: Board.Counted(remaining,table),
+  after_short: {Nat.is_le(remaining,4n) == False{} : Bool},
+  +small: {Nat.is_le(remaining,47n) == True{} : Bool},
+  base_exact: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
+  exact: {Sweep.count(rules,remaining,Residual.Live{common,occupied,current,left,residue}) == Codec.count(remaining,table) : Nat}) ->
+  Wide.Weight(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),11n,
+    Production.count_at(base,rules,remaining,Residual.Live{common,occupied,current,left,residue}),Codec.count(remaining,table)):
+  +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+  +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
+  +count = Sweep.count(rules,remaining,state)
+  +target = Codec.count(remaining,table)
+  transfer_weight(fixed,11n,Production.count_at(base,rules,remaining,state),Digits.from_nat_at(base,count),target,
+    scalar_call(base,rules,remaining,common,occupied,current,left,residue,after_short,small),
+    lift_in_base(base,count,target,base_exact,exact,
+      A.le_trans(target,Nat.pow(2n,remaining),Nat.pow(2n,47n),
+        Board.board_codec_count_fits_words(remaining,table,counted),W.pow_exponent(remaining,47n,2n,small,{==}))))
+
 def scalar_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State,
   after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool},
   +small: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool},
@@ -200,18 +220,9 @@ def scalar_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,
       +remaining = Call.remaining(rows,bottom,suffix)
       +saved = Words.seen(Route.grow(prefix,Words.Root{}))
       +table = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)
-      +target = Codec.count(remaining,table)
-      +state : Residual.State = Residual.Live{common,occupied,current,left,residue}
-      +rules = Residual.rules(key)
-      +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
-      +count = Sweep.count(rules,remaining,state)
       disabled =>
-        transfer_weight(fixed,11n,Production.count_at(base,rules,remaining,state),Digits.from_nat_at(base,count),target,
-          scalar_call(base,rules,remaining,common,occupied,current,left,residue,after_short,small),
-          lift_in_base(base,count,target,base_exact,value(disabled),
-            A.le_trans(target,Nat.pow(2n,remaining),Nat.pow(2n,47n),
-              Board.board_codec_count_fits_words(remaining,table,Board.board_codec_build_counted(~Catalog.Key,~Catalog.structural,remaining,key,saved)),
-              W.pow_exponent(remaining,47n,2n,small,{==}))))
+        scalar_from_exact(base,Residual.rules(key),remaining,common,occupied,current,left,residue,table,
+          Board.board_codec_build_counted(~Catalog.Key,~Catalog.structural,remaining,key,saved),after_short,small,base_exact,value(disabled))
 
 def Laws.codec_row_sweep_public_untracked_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar):
   +rows = Nat.add(seen,1n+bottom)
@@ -220,13 +231,11 @@ def Laws.codec_row_sweep_public_untracked_scalar_weight(seen,bottom,suffix,playa
   scalar_at(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix),after_short,scalar,{==},
     Count.codec_row_sweep_scalar_untracked_catalog_count(seen,bottom,suffix,playable,cap,done,upper,valid))
 
-def choose_proof(-P: Type,+remaining: Nat,+cutoff: Nat,flag: Bool,
-  chosen: {Nat.is_le(remaining,cutoff) == flag : Bool},
-  small: {Nat.is_le(remaining,cutoff) == True{} : Bool} -> P,
-  large: {Nat.is_le(remaining,cutoff) == False{} : Bool} -> P) -> P:
-  match flag:
-    case True{}: small(chosen)
-    case False{}: large(chosen)
+def branch_count(-P: Type,+test: Bool,result: Bool,read: {test == result : Bool},
+  yes: {test == True{} : Bool} -> P,no: {test == False{} : Bool} -> P) -> P:
+  match result:
+    case True{}: yes(read)
+    case False{}: no(read)
 
 def Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,after_short):
   +rows = Nat.add(seen,1n+bottom)
@@ -234,8 +243,9 @@ def Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap
   +key = Live.key(rows,suffix,done,playable,cap)
   +prefix = Live.prefix_bits(rows,seen,done,upper)
   +state = Native.reached(key,prefix)
-  choose_proof(Laws.PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,state),
-    remaining,47n,Nat.is_le(remaining,47n),{==},
+  +test = Nat.is_le(remaining,47n)
+  branch_count(Laws.PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,state),
+    test,test,{==},
     scalar => Laws.codec_row_sweep_public_untracked_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar),
     wide => Laws.codec_row_sweep_public_untracked_wide_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,wide))
 
@@ -256,8 +266,48 @@ def Laws.codec_row_sweep_public_untracked_weight_through_limit(seen,bottom,suffi
   +prefix = Live.prefix_bits(rows,seen,done,upper)
   +state = Native.reached(key,prefix)
   +base = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
-  choose_proof(Laws.PublicAt(base,seen,bottom,suffix,key,prefix,state),remaining,4n,Nat.is_le(remaining,4n),{==},
+  +test = Nat.is_le(remaining,4n)
+  branch_count(Laws.PublicAt(base,seen,bottom,suffix,key,prefix,state),test,test,{==},
     short => short_at(base,seen,bottom,suffix,key,prefix,state,
       Short.codec_row_sweep_public_short_catalog_weight(base,base,key,prefix,remaining,valid,
         Live.codec_row_sweep_live_prefix_width(seen,bottom,suffix,done,upper),short,{==})),
     longer => Laws.codec_row_sweep_public_untracked_weight(seen,bottom,suffix,playable,cap,done,upper,valid,fits,longer))
+
+def transfer_radix(+from: Nat,+to: Nat,+number: Digits.Number,+target: Nat,
+  chosen: {from == to : Nat},ready: Wide.Weight(from,11n,number,target)) -> Wide.Weight(to,11n,number,target):
+  %chosen : Wide.Weight(_,11n,number,target)
+  ready
+
+def scalar_both_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State,
+  after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool},
+  small: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool},
+  +base_exact: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat},
+  tracked: Tracked.TrackedAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
+    Nat.add(seen,1n+bottom),bottom,suffix,key,prefix,state),
+  free: Count.NativeAt(~Nat,~Sweep.scalar_add,~Sweep.scalar_scale,~Sweep.scalar_scale,~Sweep.scalar_zero,~Sweep.scalar,~Sweep.scalar,
+    seen,bottom,suffix,key,prefix,state)) -> Laws.ScalarAt(base,seen,bottom,suffix,key,prefix,state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{+common,+occupied,+current,+left,+residue}:
+      +rows = Nat.add(seen,1n+bottom)
+      +remaining = Call.remaining(rows,bottom,suffix)
+      +saved = Words.seen(Route.grow(prefix,Words.Root{}))
+      +table = Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)
+      +test = Call.tracks(rows,bottom,current,left,Call.factors(rows,bottom,suffix,key,common,occupied,current,left,residue))
+      +rules = Residual.rules(key)
+      +count = Sweep.count(rules,remaining,Residual.Live{common,occupied,current,left,residue})
+      +target = Codec.count(remaining,table)
+      +fixed = Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())
+      transfer_radix(fixed,base,Production.count_at(base,rules,remaining,Residual.Live{common,occupied,current,left,residue}),target,
+        Equal.sym(Nat,base,fixed,base_exact),
+        scalar_from_exact(base,rules,remaining,common,occupied,current,left,residue,table,
+          Board.board_codec_build_counted(~Catalog.Key,~Catalog.structural,remaining,key,saved),after_short,small,base_exact,
+          branch_count({count == target : Nat},test,test,{==},tracked,free)))
+
+def Laws.codec_row_sweep_public_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar):
+  +rows = Nat.add(seen,1n+bottom)
+  +key = Live.key(rows,suffix,done,playable,cap)
+  +prefix = Live.prefix_bits(rows,seen,done,upper)
+  scalar_both_at(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix),after_short,scalar,{==},
+    Tracked.codec_row_sweep_native_tracked_scalar(seen,bottom,suffix,playable,cap,done,upper,valid),
+    Count.codec_row_sweep_scalar_untracked_catalog_count(seen,bottom,suffix,playable,cap,done,upper,valid))

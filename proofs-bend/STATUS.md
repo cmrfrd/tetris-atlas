@@ -5771,6 +5771,30 @@ cover the capped-history premise.
      and wide native row-sweep fixtures passed. Independent kernel
      verification was skipped.
 
+316. Verify both hole-tracking cases of the public scalar dispatch.
+     For any valid typed live prefix with 5 through 47 unread bits,
+     the actual tracking test picks the corresponding exact scalar
+     count proof. The shared lift checks that this count fits in two
+     canonical radix digits and represents the original catalog subtree.
+     The composed check took 20.23 CPU seconds and 21.57 wall seconds.
+     All 289 routine checks, the proof index and both standard negative
+     controls passed in four CPU batches. Returning zero on the scalar
+     branch failed the dispatch proof. Independent kernel verification
+     was skipped.
+
+     A separate CPU-only trial compared sharing the existing wide
+     scaler across both tracking routes. Four interleaved samples
+     per revision used the 10×20 two-hole and 85-hole keys, at one
+     interior ID and the last ID. Every capacity, decoded board and
+     re-encoded ID matched. Median retired instructions rose by
+     0.149–0.174% at two holes and 0.079–0.080% at 85 holes.
+     Median peak footprint matched in all four workloads. At 85 holes
+     the interior query took 5.25 versus 5.26 user CPU seconds and
+     the last-ID query took 6.81 versus 6.89. This candidate remains
+     an experiment while specialization of the tracked wide arithmetic
+     exceeds the Bend checker's stack. Receipts are in
+     `../artifacts/codec/tracked-wide-shared-scale.su2mm6/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

@@ -204,9 +204,10 @@ prefix when dispatch skips tracking. That same call now represents the
 exact catalog subtree count at the production radix. The binary suffix
 bound gives the eleven-limb certificate up to 291 remaining bits.
 The public codec selects that kernel beyond its 47-bit scalar threshold.
-The scalar fast path now has the same canonical catalog-weight contract
-from 5 through 47 bits. The at-most-four-bit shortcut now returns the same
-canonical catalog weight for every fitting prefix, including terminal states.
+The scalar fast path now supplies exact canonical catalog weights
+from 5 through 47 bits on both hole-tracking routes. The at-most-four-bit
+shortcut returns the same canonical catalog weight for every fitting
+prefix, including terminal states.
 Every fitting rejected prefix has exact canonical zero weight at any
 suffix length. The combined typed live law covers all three branches
 through 291 unread bits when hole tracking is skipped. Extend the limb proof

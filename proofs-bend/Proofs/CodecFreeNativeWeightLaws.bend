@@ -127,3 +127,35 @@ law codec_row_sweep_public_untracked_weight_through_limit:
   -key = Live.key(rows,suffix,done,playable,cap)
   -prefix = Live.prefix_bits(rows,seen,done,upper)
   PublicAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))
+
+
+# 401. Canonical catalog weights on the public scalar dispatch
+
+def ScalarAt(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State) -> Type:
+  match state:
+    case Residual.Rejected{}: Unit
+    case Residual.Live{common,occupied,current,left,residue}:
+      +rows = Nat.add(seen,1n+bottom)
+      +remaining = Call.remaining(rows,bottom,suffix)
+      +saved = Words.seen(Route.grow(prefix,Words.Root{}))
+      Wide.Weight(base,11n,
+        Production.count_at(base,Residual.rules(key),remaining,Residual.Live{common,occupied,current,left,residue}),
+        Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)))
+
+# Guarantees: every valid typed live prefix with 5 through 47 unread bits gives the exact canonical catalog weight.
+# Why it matters: the scalar dispatch and its fixed-radix lift cover both outcomes of the hole-tracking decision.
+law codec_row_sweep_public_scalar_weight:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +cap: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  for +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool}
+  for after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool}
+  for scalar: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool}
+  -rows = Nat.add(seen,1n+bottom)
+  -key = Live.key(rows,suffix,done,playable,cap)
+  -prefix = Live.prefix_bits(rows,seen,done,upper)
+  ScalarAt(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix))

@@ -2453,9 +2453,11 @@ at the configured radix. The [scalar-lift laws](Proofs/CodecScalarLiftLaws.bend)
 prove its value and normalization when the count is below the
 radix squared. The suffix bound discharges that premise. The
 dispatcher carries the radix as an argument, and the proof refers
-to the same fixed specialization used by the public wrapper. The
-combined law covers the short shortcut and both arithmetic branches at
-typed live prefixes through 291 unread bits when hole tracking is skipped.
+to the same fixed specialization used by the public wrapper. For
+typed live prefixes the scalar law covers both decisions of the
+hole-tracking test, using the proved allocation on the tracked
+route. The combined untracked law covers the short shortcut and both
+arithmetic branches at typed live prefixes through 291 unread bits.
 The [short count law](Proofs/CodecCatalogShortLaws.bend) separately covers
 every fitting chronological prefix with at most four unread bits, including
 terminal and rejected cursors. It connects the residual mass to the same
