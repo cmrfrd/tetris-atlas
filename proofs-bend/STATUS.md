@@ -6694,6 +6694,33 @@ cover the capped-history premise.
      routine budget. All 320 routine entries have successful receipts
      across the batches, and both negative controls passed.
 
+368. Try a simpler full-height exclusion that drops the contact test.
+     Bend checks that every original fit-and-contact candidate is
+     also a fit-only candidate. A gapped-ceiling board with no fit
+     is unreachable from empty under the full 20-row history theorem.
+     The routine check passed. The checker rejected a scratch
+     mutation that removed the gapped-ceiling prerequisite.
+
+     A CPU-only survey of 524,288 seeded raw layouts per key called
+     the checked filter on every structurally admitted board. At
+     85 holes it excluded 949 of 66,014 admitted layouts (1.438%).
+     Only 211 of those layouts had all columns at least 17 high
+     (0.320%). At 90 holes the corresponding counts were 2,176 of
+     132,839 (1.638%) and 583 (0.439%). The survey found zero
+     exclusions that passed the original fit-and-contact filter and
+     used 3.22 user CPU seconds and 9.58 MiB peak RSS. The 85-hole
+     point estimate is above its 0.508% bit boundary. The 90-hole
+     estimate is below its 1.728% boundary. Exact masses remain open.
+
+     In a separate A/B/B/A 85-hole scan over the same raw layouts,
+     fit-only took 1,189 ms in both trials, and fit plus contact
+     took 1,206–1,215 ms. The filtered outputs differ as expected.
+     Shared board generation and structural checks are included.
+     This measures membership evaluation. Dense ID performance
+     still needs exact counts and a separate benchmark. See
+     `fit-only-core-survey.log` and `fit-only-timing.log` in
+     `../artifacts/codec/roof-physical-343/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

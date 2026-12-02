@@ -81,6 +81,11 @@ physical range count equals the skipped mass in the ordinary reference
 tree at a column-aligned prefix. Check the final receipt composition
 and use it in a complete native rank and select path.
 
+The fit-only gapped-ceiling filter is checked against full-height
+histories. Its broader column-height domain exceeded the 85-hole
+bit-width threshold in the CPU sample. Prove a compact profile and
+exact prefix counts for that domain before assigning IDs.
+
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
 multiplicity and the empty and full row decisions. Prove that

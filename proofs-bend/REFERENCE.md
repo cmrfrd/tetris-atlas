@@ -402,6 +402,14 @@ test relaxes whole-board predecessor constraints. The survey prints
 `local_exclusions` and fails if an excluded sample has a parent
 in the full-height replay scan.
 
+The [fit-only filter](Tetris/CodecRoofFit.bend) keeps sprite containment
+and exact lane heights at the inferred shift. It omits the contact
+condition. The [fit laws](Proofs/CodecRoofFitLaws.bend) prove that every
+original candidate still passes this test, so a gapped-ceiling board
+with no fit cannot arise from any successful history from empty. The
+filter allows all column heights. The next counting experiment can
+group boards by the information needed for fit alone.
+
 The [upper-row laws](Proofs/CodecRoofProfileLaws.bend) prove two
 parts of the profile reduction. Equal-height columns with the same
 upper slice give the same fit result for a sprite contained in that
