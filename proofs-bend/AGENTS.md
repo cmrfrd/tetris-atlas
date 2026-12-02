@@ -157,8 +157,10 @@ Check `Proofs/CodecRoofSpectrumCache.bend` and
 `Proofs/CodecRoofSpectrumRank.bend` when changing the adaptive cache or its
 use in the sparse walk.
 For sparse roof decoding or round trips, run `make codec-roof-select`.
-It replays the same sparse IDs through both decoders and checks the
-capacity endpoint, malformed IDs, bad prefix length and deferral.
+It replays the same sparse IDs through the dense, sparse and cached
+decoders and checks the capacity endpoint, malformed IDs, bad prefix length
+and deferral. Check `Proofs/CodecRoofSpectrumSelect.bend` when changing
+selection with the shared adaptive cache.
 For prepared upper-band spectra, run `make codec-roof-spectrum`. It
 compares three compatible prefixes with their independent corrected
 counts and checks mismatched masks and fuel deferral.

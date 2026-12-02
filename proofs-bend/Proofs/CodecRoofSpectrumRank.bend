@@ -13,16 +13,6 @@ import ./CodecRoofSpectrumCache.bend as MemoProof
 import ./CodecRoofSpectrumCacheLaws.bend as Memo
 import ./CodecRoofSpectrumRankLaws.bend as Laws
 
-def demand(empty: Bool,share: Bool,+cache: Maybe<&2,Spectrum.Plan>,+cap: Nat,+fuel: Nat,+rev: +List<Bool>,
-  ready: Memo.Ready(cap,fuel,cache)) ->
-  Memo.Checked(cap,fuel,Cached.demand(empty,share,cache,cap,fuel,rev),
-    Dense.query(~Bound.exact_charged,Cache.key(cap),rev,fuel,empty)):
-  match empty:
-    case True{}: (ready,{==})
-    case False{}:
-      Memo.codec_roof_spectrum_cache_count_exact(share,cache,Digits.lower_quota(),Digits.upper_quota(),
-        cap,fuel,List.reverse(&2,Bool,rev),ready)
-
 def bind(+result: Dense.Outcome<Digits.Number>,-left: @+i: Digits.Number -> Dense.Outcome<Digits.Number>,
   -right: @+i: Digits.Number -> Dense.Outcome<Digits.Number>,
   agrees: @+i: Digits.Number -> {left(i) == right(i) : Dense.Outcome<Digits.Number>}) ->
@@ -60,15 +50,15 @@ def Laws.codec_roof_spectrum_rank_walk_exact(weight,base,n,cap,fuel,cursor,rev,w
     case 1n++k WCon{True{},+tail}:
       +all = weight(k,Sweep.step(k,cursor,False{}))
       +empty = Digits.is_zero(all)
-      +share = Cached.can_share(k)
+      +share = Cache.can_share(k)
       +zero : +List<Bool> = Con{False{},rev}
       +one : +List<Bool> = Con{True{},rev}
       +next = Sweep.step(k,cursor,True{})
-      follow(base,all,offset,cap,fuel,Cached.demand(empty,share,cache,cap,fuel,zero),
+      follow(base,all,offset,cap,fuel,Cache.demand(empty,share,cache,cap,fuel,zero),
         Dense.query(~Bound.exact_charged,Cache.key(cap),zero,fuel,empty),
         saved => i => Cached.rank_at(~weight,base,k,cap,fuel,next,one,tail,saved,i),
         i => Rank.rank_at(~Bound.exact_charged,~weight,base,k,Cache.key(cap),fuel,next,one,tail,i),
-        demand(empty,share,cache,cap,fuel,zero,ready),
+        Memo.codec_roof_spectrum_cache_query_exact(empty,share,cache,cap,fuel,zero,ready),
         saved => proof => i => Laws.codec_roof_spectrum_rank_walk_exact(~weight,base,k,cap,fuel,next,one,tail,saved,i,proof))
 
 def encode_if(~weight: Nat -> Sweep.Cursor -> Digits.Number,+base: Nat,+n: Nat,+cap: Nat,+prefix: +List<Bool>,+fuel: Nat,

@@ -1,6 +1,7 @@
 import Base
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRoofSpectrum.bend as Spectrum
 import ../Tetris/CodecRoofSpectrumCache.bend as Cache
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -43,3 +44,16 @@ law codec_roof_spectrum_cache_count_exact:
   for ready: Ready(cap,fuel,cache)
   Checked(cap,fuel,Cache.count_at(share,cache,lower,upper,cap,fuel,prefix),
     Bound.exact_domain_with(~Bound.charged_leaf,lower,upper,Cache.key(cap),prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n)))
+
+# Guarantees: the sparse walks share one exact receipt check for reversed prefixes and structurally empty intervals.
+# Why it matters: rank and select can thread the cache through the same count API.
+law codec_roof_spectrum_cache_query_exact:
+  for +empty: Bool
+  for +share: Bool
+  for +cache: Maybe<&2,Spectrum.Plan>
+  for +cap: Nat
+  for +fuel: Nat
+  for +rev: +List<Bool>
+  for ready: Ready(cap,fuel,cache)
+  Checked(cap,fuel,Cache.demand(empty,share,cache,cap,fuel,rev),
+    Dense.query(~Bound.exact_charged,Cache.key(cap),rev,fuel,empty))

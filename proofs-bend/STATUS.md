@@ -6310,6 +6310,39 @@ cover the capped-history premise.
      `../artifacts/codec/roof-spectrum/`. Full-board cold throughput
      and whole retained-roof correspondence remain open.
 
+337. Reuse the adaptive cache in sparse selection.
+     Bend checks receipt equality at each branch and selection outcome
+     equality for every key, prefix, ID and fuel. The decoder reuses the
+     ordinary sparse routing, structural shortcut and leaf guard. A scratch
+     mutation ignoring the leaf remainder failed the walk proof. The
+     seven affected routine entries, proof index, both standard negatives
+     and `make codec-roof-select` passed. Independent kernel verification
+     remains open.
+
+     On one CPU thread with GPU off, A/B/B/A decoder-only runs at 85
+     holes recovered the same three six-fixed-column boards. Cached
+     decoding used 4.33–4.42 user CPU seconds versus 6.36–6.41, with
+     the same 21.52 MiB peak RSS. On one four-fixed-column board it used
+     24.19–24.69 versus 47.42–48.84 seconds. Retired instructions fell
+     from 519.53–519.63 billion to 269.10–269.12 billion. Peak RSS was
+     49.05 MiB with reuse and 48.70 MiB ordinarily. The input IDs were
+     taken from the matched native rank benchmark, so these times do
+     not include encoding.
+
+     The single-thread full-board sparse-rank prototype from pass 335
+     completed on the 85-hole `sample(3)` board with no fixed prefix.
+     Under a 1,800 CPU second cap it returned
+     `154758076149510810708528089969390421616497532926455984645324`
+     in 1,407.09 user CPU seconds and 1,424.83 wall seconds, with
+     195.63 MiB peak RSS. The earlier ordinary sparse runs reached
+     their 1,800 CPU second caps on the same board. A one-second
+     stack sample during the cached run showed the merge-table scan,
+     bin-list merges and runtime reference drops as hot operations.
+     The full-board decode replay is separately metered. This is one
+     completed full-board encoding, with cold latency still impractical.
+     Receipts and the prototype source are under
+     `../artifacts/codec/roof-spectrum/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

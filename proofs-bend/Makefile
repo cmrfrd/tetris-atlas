@@ -8,7 +8,7 @@ ENTRIES += Proofs/CodecRoofMemo.bend Examples/RunCodecRoofMemo.bend
 ENTRIES += Proofs/CodecRoofRank.bend Examples/RunCodecRoofRank.bend
 ENTRIES += Proofs/CodecRoofSelect.bend Examples/RunCodecRoofSelect.bend
 ENTRIES += Proofs/CodecRoofSpectrum.bend Examples/RunCodecRoofSpectrum.bend
-ENTRIES += Proofs/CodecRoofSpectrumCache.bend Proofs/CodecRoofSpectrumRank.bend
+ENTRIES += Proofs/CodecRoofSpectrumCache.bend Proofs/CodecRoofSpectrumRank.bend Proofs/CodecRoofSpectrumSelect.bend
 ENTRIES += Proofs/CodecRoofRetry.bend Examples/RunCodecRoofRetry.bend
 ENTRIES += Proofs/CodecRoofFusedShift.bend Proofs/CodecRoofFusedTransport.bend
 ENTRIES += Proofs/CodecRoofChargeFold.bend Proofs/CodecRoofChargeScale.bend Proofs/CodecRoofChargeEmit.bend
@@ -383,7 +383,7 @@ codec-roof-select:
 	mkdir -p ../artifacts/codec/roof-sparse-select
 	./scripts/bend Examples/RunCodecRoofSelect.bend -o ../artifacts/codec/roof-sparse-select/run
 	@set -e; dir=../artifacts/codec/roof-sparse-select; \
-	for mode in controls ordinary sparse; do \
+	for mode in controls cached-controls ordinary sparse cached; do \
 		(ulimit -t 60 && BENDRTS='--threads 1 --gpu off' "$$dir/run" "$$mode") > "$$dir/$$mode.log"; \
 		cat "$$dir/$$mode.log"; \
 	done

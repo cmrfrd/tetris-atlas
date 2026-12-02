@@ -7,17 +7,8 @@ import ./CodecRoofDense.bend as Dense
 import ./CodecRoofRank.bend as Rank
 import ./CodecRoofSpectrum.bend as Spectrum
 import ./CodecRoofSpectrumCache.bend as Cache
-import ./CodecRoofUpper.bend as Upper
 import ./CodecRowSweep.bend as Sweep
 import ./CodecRowSweepWide.bend as Wide
-
-def can_share(remaining: Nat) -> Bool:
-  Nat.is_lt(Nat.mod(remaining,20n),12n)
-
-def demand(empty: Bool,share: Bool,cache: Maybe<&2,Spectrum.Plan>,cap: Nat,fuel: Nat,rev: +List<Bool>) -> Cache.Lookup:
-  match empty:
-    case True{}: Cache.Looked{cache,Upper.Exact{Digits.NumberZero{}}}
-    case False{}: Cache.count(share,cache,cap,fuel,List.reverse(&2,Bool,rev))
 
 def follow(base: Nat,all: Digits.Number,offset: Digits.Number,looked: Cache.Lookup,
   next: @+cache: Maybe<&2,Spectrum.Plan> -> @+i: Digits.Number -> Dense.Outcome<Digits.Number>) -> Dense.Outcome<Digits.Number>:
@@ -34,7 +25,7 @@ def rank_at(~weight: Nat -> Sweep.Cursor -> Digits.Number,+base: Nat,+n: Nat,+ca
       rank_at(~weight,base,k,cap,fuel,Sweep.step(k,cursor,False{}),Con{False{},rev},tail,cache,offset)
     case 1n++k WCon{True{},tail}:
       +all = weight(k,Sweep.step(k,cursor,False{}))
-      follow(base,all,offset,demand(Digits.is_zero(all),can_share(k),cache,cap,fuel,Con{False{},rev}),
+      follow(base,all,offset,Cache.demand(Digits.is_zero(all),Cache.can_share(k),cache,cap,fuel,Con{False{},rev}),
         +saved => i => rank_at(~weight,base,k,cap,fuel,Sweep.step(k,cursor,True{}),Con{True{},rev},tail,saved,i))
 
 def encode_if(~weight: Nat -> Sweep.Cursor -> Digits.Number,base: Nat,n: Nat,+cap: Nat,

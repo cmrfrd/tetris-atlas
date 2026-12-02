@@ -54,13 +54,17 @@ def decode_if(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Num
     case True{} True{}:
       select_at(~count,~weight,base,n,key,fuel,Rank.root(key,prefix),List.reverse(&2,Bool,prefix),id)
 
-def decode_at(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,+base: Nat,+n: Nat,
-  +key: Catalog.Key,+prefix: +List<Bool>,fuel: Nat,+id: Digits.Number) -> Dense.Outcome<Word(n)>:
-  match key:
-    case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,_}:
-      decode_if(~count,~weight,base,n,key,prefix,fuel,id,Nat.is_eq(Nat.add(List.length(&2,Bool,prefix),n),200n),
-        Digits.valid_through_at(base,11n,id))
-    case _: Dense.Unsupported{}
+def decode_config(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,+base: Nat,+n: Nat,
+  config: Maybe<&2,Nat>,+prefix: +List<Bool>,fuel: Nat,+id: Digits.Number) -> Dense.Outcome<Word(n)>:
+  match config:
+    case None{}: Dense.Unsupported{}
+    case Some{cap}:
+      decode_if(~count,~weight,base,n,Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,cap},prefix,fuel,id,
+        Nat.is_eq(Nat.add(List.length(&2,Bool,prefix),n),200n),Digits.valid_through_at(base,11n,id))
+
+def decode_at(~count: Dense.Counter(),~weight: Nat -> Sweep.Cursor -> Digits.Number,base: Nat,n: Nat,
+  key: Catalog.Key,prefix: +List<Bool>,fuel: Nat,id: Digits.Number) -> Dense.Outcome<Word(n)>:
+  decode_config(~count,~weight,base,n,Bound.charged_config(key,True{}),prefix,fuel,id)
 
 def decode(n: Nat,key: Catalog.Key,prefix: +List<Bool>,fuel: Nat,id: Digits.Number) -> Dense.Outcome<Word(n)>:
   decode_at(~Bound.exact_charged,~Wide.mass,Digits.radix(),n,key,prefix,fuel,id)

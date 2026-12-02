@@ -1572,6 +1572,15 @@ key, prefix, word and fuel gives the ordinary sparse result, including
 deferred and rejected queries. `make codec-roof-rank` compares all three
 encoders and runs the sparse and cached guards.
 
+[CodecRoofSpectrumSelect.decode](Tetris/CodecRoofSpectrumSelect.bend)
+uses the same cache and prefix query. It reuses the existing zero-interval
+decision, structural shortcut, and checked leaf outcome. The
+[decoder laws](Proofs/CodecRoofSpectrumSelectLaws.bend) equate the full
+returned outcome with ordinary sparse selection for every key, prefix,
+ID and fuel. Together these equalities transfer the ordinary sparse
+round-trip laws under their identical interval and leaf premises.
+`make codec-roof-select` checks all three decoders against the same boards.
+
 [CodecRoofMemo](Tetris/CodecRoofMemo.bend) keeps the whole enclosing plan
 available while preparing several prefix paths. Open a plan produced by
 `CodecRoofDense.focus_with(~CodecRoofBound.exact_charged, ...)` with

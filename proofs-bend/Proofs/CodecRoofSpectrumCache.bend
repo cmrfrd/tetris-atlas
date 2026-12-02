@@ -1,6 +1,8 @@
 import Base
+import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofBound.bend as Bound
 import ../Tetris/CodecRoofCount.bend as Count
+import ../Tetris/CodecRoofDense.bend as Dense
 import ../Tetris/CodecRoofSpectrum.bend as Spectrum
 import ../Tetris/CodecRoofSpectrumCache.bend as Cache
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -65,3 +67,10 @@ def count_if(fits: Bool,share: Bool,+cache: Maybe<&2,Spectrum.Plan>,+lower: Nat,
 
 def Laws.codec_roof_spectrum_cache_count_exact(share,cache,lower,upper,cap,fuel,prefix,ready):
   count_if(Nat.is_le(List.length(&2,Bool,prefix),200n),share,cache,lower,upper,cap,fuel,prefix,ready)
+
+def Laws.codec_roof_spectrum_cache_query_exact(empty,share,cache,cap,fuel,rev,ready):
+  match empty:
+    case True{}: (ready,{==})
+    case False{}:
+      Laws.codec_roof_spectrum_cache_count_exact(share,cache,Digits.lower_quota(),Digits.upper_quota(),
+        cap,fuel,List.reverse(&2,Bool,rev),ready)

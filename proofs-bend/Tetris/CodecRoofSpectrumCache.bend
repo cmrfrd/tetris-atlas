@@ -56,3 +56,11 @@ def count_at(share: Bool,cache: Maybe<&2,Spectrum.Plan>,lower: Nat,upper: Nat,ca
 
 def count(share: Bool,cache: Maybe<&2,Spectrum.Plan>,cap: Nat,fuel: Nat,prefix: +List<Bool>) -> Lookup:
   count_at(share,cache,Digits.lower_quota(),Digits.upper_quota(),cap,fuel,prefix)
+
+def can_share(remaining: Nat) -> Bool:
+  Nat.is_lt(Nat.mod(remaining,20n),12n)
+
+def demand(empty: Bool,share: Bool,cache: Maybe<&2,Spectrum.Plan>,cap: Nat,fuel: Nat,rev: +List<Bool>) -> Lookup:
+  match empty:
+    case True{}: Looked{cache,Upper.Exact{Digits.NumberZero{}}}
+    case False{}: count(share,cache,cap,fuel,List.reverse(&2,Bool,rev))
