@@ -1639,8 +1639,7 @@ bits of the whole column in codec order, and the strict cutoff checks
 the same decision in both representations. The [prefix mass
 laws](Proofs/CodecRoofPrefixMassLaws.bend) prove that a strict lexical
 cut in any exact word population counts precisely the union of
-skipped reference subtrees. The weighted range model still needs
-its physical word-population correspondence. The [upper word filter
+skipped reference subtrees. The [upper word filter
 laws](Proofs/CodecRoofRangeWordsLaws.bend) prove that narrowing the
 production options exactly filters the original upper-layout list in
 each histogram bin. The list retains its order and multiplicity.
@@ -1673,6 +1672,10 @@ The [prefix-scope laws](Proofs/CodecRoofWordScopeLaws.bend) prove that
 rules agreeing on all words in the prefix give the same whole counted
 subtree. In particular a temporary fixed-prefix filter can be erased
 from every leaf without changing the skipped weights used by rank.
+The [physical word mass law](Proofs/CodecRoofRangeWordMassLaws.bend)
+combines those results at an aligned full-height column. The strict
+cutoff on the actual board population equals the mass skipped by the
+ordinary reference walk. Run `make verify-roof-range-word-mass`.
 The [rank subtraction law](Proofs/CodecRoofRankSubtractLaws.bend) uses
 the structural rank and the total number of earlier removed words to
 give the exact retained reference rank. The correction rejects words

@@ -196,6 +196,10 @@ verify-roof-range-physical:
 verify-roof-range-physical-receipt:
 	./scripts/check.sh Proofs/CodecRoofRangePhysicalReceipt.bend --check-only --roof-physical
 
+.PHONY: verify-roof-range-word-mass
+verify-roof-range-word-mass:
+	./scripts/check.sh Proofs/CodecRoofRangeWordMass.bend --check-only --roof-composed
+
 verify-roof-bins:
 	./scripts/check.sh Proofs/CodecRoofRelaxedBins.bend --check-only --extended
 

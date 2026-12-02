@@ -6684,6 +6684,16 @@ cover the capped-history premise.
      1,127.40 wall seconds and 4.85 GiB peak RSS. The final alignment
      with the reference rank intervals remains a separate gate.
 
+367. Identify physical roof range counts with the intervals skipped by rank.
+     Bend checks that filtering the physical board population by a strict
+     byte cutoff equals the ordinary reference rank mass at a column
+     boundary. Encoding and removing the fixed prefix preserve the
+     counts. The pinned composed proof passed in 288.54 wall seconds,
+     298.73 user CPU seconds and 4.11 GiB peak RSS. With fewer concurrent
+     checks, the unchanged full-bin entry also passed within its original
+     routine budget. All 320 routine entries have successful receipts
+     across the batches, and both negative controls passed.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

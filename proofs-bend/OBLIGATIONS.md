@@ -76,8 +76,10 @@ word. The seven-row range model now counts the selected full boards
 under the native shift-and-compare cutoff. The alignment and transport
 laws carry a full-word cutoff to the unread suffix and preserve the exact
 mass on a population that observes the fixed prefix. The guarded native
-range receipt now supplies the exact count of physical boards. Tie this
-receipt to each skipped interval in the reference rank walk.
+range receipt now supplies the exact count of physical boards. That
+physical range count equals the skipped mass in the ordinary reference
+tree at a column-aligned prefix. Check the final receipt composition
+and use it in a complete native rank and select path.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
