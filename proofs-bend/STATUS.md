@@ -5298,6 +5298,12 @@ cover the capped-history premise.
      2.23 user CPU seconds. An isolated mutation that ignored occupancy
      above the row failed the native guard proof.
 
+281. Verify all three live prefix masks with the same physical-column
+     induction. The open slice remains the input to residue restoration,
+     and the completed columns give their exact union and intersection
+     from the native initial masks. Both registered focused entries and
+     both negative controls passed in 20.54 total user CPU seconds.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

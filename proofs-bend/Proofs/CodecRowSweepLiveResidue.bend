@@ -71,16 +71,17 @@ def current(columns: Charge.PackedColumns) -> U32:
   Charge.PackedColumns{_,_,bits} = columns
   bits
 
-def observed_current(+seen: Nat,+bottom: Nat,+suffix: Nat,+done: +List<Word(Nat.add(seen,1n+bottom))>,+upper: Word(seen),
+def observed_columns(+seen: Nat,+bottom: Nat,+suffix: Nat,+done: +List<Word(Nat.add(seen,1n+bottom))>,+upper: Word(seen),
   +common: U32,+occupied: U32) ->
-  {current(Columns.observe(Nat.add(List.length(&2,Word(Nat.add(seen,1n+bottom)),done),1n+suffix),Nat.add(seen,1n+bottom),
-    Laws.prefix_bits(Nat.add(seen,1n+bottom),seen,done,upper),common,occupied)) == Charge.pack_prefix(seen,0,upper) : U32}:
+  {Columns.observe(Nat.add(List.length(&2,Word(Nat.add(seen,1n+bottom)),done),1n+suffix),Nat.add(seen,1n+bottom),
+    Laws.prefix_bits(Nat.add(seen,1n+bottom),seen,done,upper),common,occupied) ==
+    Laws.with_current(Columns.masks(Nat.add(seen,1n+bottom),done,common,occupied),Charge.pack_prefix(seen,0,upper)) : Charge.PackedColumns}:
   match done:
     case Nil{}:
       +rows = Nat.add(seen,1n+bottom)
       +read = Columns.take(rows,Columns.bits(seen,upper))
-      Equal.cong(Columns.Cut<rows>,U32,
-        part => current(Columns.observe_cut(rows,part,common,occupied,more => mask => filled => Columns.observe(suffix,rows,more,mask,filled))),
+      Equal.cong(Columns.Cut<rows>,Charge.PackedColumns,
+        part => Columns.observe_cut(rows,part,common,occupied,more => mask => filled => Columns.observe(suffix,rows,more,mask,filled)),
         read,Columns.Partial{seen,bottom,upper,{==}},take_partial(seen,bottom,upper))
     case Con{+head,+tail}:
       +rows = Nat.add(seen,1n+bottom)
@@ -88,14 +89,16 @@ def observed_current(+seen: Nat,+bottom: Nat,+suffix: Nat,+done: +List<Word(Nat.
       +after = Laws.prefix_bits(rows,seen,tail,upper)
       +left = Nat.add(List.length(&2,Word(rows),tail),1n+suffix)
       +read = Columns.take(rows,List.append(&2,Bool,Columns.bits(rows,head),after))
-      +expected = Charge.pack_prefix(seen,0,upper)
-      +remaining = current(Columns.observe(left,rows,after,U32.and(common,stored),U32.or(occupied,stored)))
-      Equal.trans(U32,current(Columns.observe_cut(rows,read,common,occupied,more => mask => filled => Columns.observe(left,rows,more,mask,filled))),
+      +closed = U32.and(common,stored)
+      +filled = U32.or(occupied,stored)
+      +expected = Laws.with_current(Columns.masks(rows,tail,closed,filled),Charge.pack_prefix(seen,0,upper))
+      +remaining = Columns.observe(left,rows,after,closed,filled)
+      Equal.trans(Charge.PackedColumns,Columns.observe_cut(rows,read,common,occupied,more => m => f => Columns.observe(left,rows,more,m,f)),
         remaining,expected,
-        Equal.cong(Columns.Cut<rows>,U32,
-          part => current(Columns.observe_cut(rows,part,common,occupied,more => mask => filled => Columns.observe(left,rows,more,mask,filled))),
+        Equal.cong(Columns.Cut<rows>,Charge.PackedColumns,
+          part => Columns.observe_cut(rows,part,common,occupied,more => m => f => Columns.observe(left,rows,more,m,f)),
           read,Columns.Complete{head,after},ColumnProof.take_complete(rows,head,after)),
-        observed_current(seen,bottom,suffix,tail,upper,U32.and(common,stored),U32.or(occupied,stored)))
+        observed_columns(seen,bottom,suffix,tail,upper,closed,filled))
 
 def geometry(+columns: Nat,+seen: Nat,+bottom: Nat,+playable: Nat,+holes: Nat,+bits: +List<Bool>) ->
   Columns.Seen(Columns.observe(columns,Nat.add(seen,1n+bottom),bits,Columns.seed(Nat.add(seen,1n+bottom)),0),
@@ -113,14 +116,39 @@ def seen_current(+expected: U32,+view: Charge.PackedColumns,+state: Residual.Sta
       Equal.trans(U32,packed,current(view),expected,
         Equal.cong(Charge.PackedColumns,U32,current,Charge.PackedColumns{common,occupied,packed},view,seen),exact)
 
-def Laws.codec_row_sweep_live_partial_column(seen,bottom,suffix,playable,holes,done,upper):
+def transport_columns(+actual: Charge.PackedColumns,+expected: Charge.PackedColumns,+state: Residual.State,
+  seen: Columns.Seen(actual,state),same: {actual == expected : Charge.PackedColumns}) ->
+  Columns.Seen(expected,state):
+  match state:
+    case Residual.Rejected{}: Unit{}
+    case Residual.Live{common,occupied,packed,_,_}:
+      Equal.trans(Charge.PackedColumns,Charge.PackedColumns{common,occupied,packed},actual,expected,seen,same)
+
+def Laws.codec_row_sweep_live_column_masks(seen,bottom,suffix,playable,holes,done,upper):
   +rows = Nat.add(seen,1n+bottom)
   +columns = Nat.add(List.length(&2,Word(rows),done),1n+suffix)
   +bits = Laws.prefix_bits(rows,seen,done,upper)
   +key = Laws.key(rows,suffix,done,playable,holes)
   +common = Columns.seed(rows)
-  seen_current(Charge.pack_prefix(seen,0,upper),Columns.observe(columns,rows,bits,common,0),Native.reached(key,bits),
-    geometry(columns,seen,bottom,playable,holes,bits),observed_current(seen,bottom,suffix,done,upper,common,0))
+  +state = Native.reached(key,bits)
+  +actual = Columns.observe(columns,rows,bits,common,0)
+  +expected = Laws.with_current(Columns.masks(rows,done,common,0),Charge.pack_prefix(seen,0,upper))
+  transport_columns(actual,expected,state,geometry(columns,seen,bottom,playable,holes,bits),
+    observed_columns(seen,bottom,suffix,done,upper,common,0))
+
+def supplied_current(columns: Charge.PackedColumns,+bits: U32) ->
+  {current(Laws.with_current(columns,bits)) == bits : U32}:
+  match columns:
+    case Charge.PackedColumns{_,_,_}: {==}
+
+def Laws.codec_row_sweep_live_partial_column(seen,bottom,suffix,playable,holes,done,upper):
+  +rows = Nat.add(seen,1n+bottom)
+  +key = Laws.key(rows,suffix,done,playable,holes)
+  +bits = Laws.prefix_bits(rows,seen,done,upper)
+  +complete = Columns.masks(rows,done,Columns.seed(rows),0)
+  +packed = Charge.pack_prefix(seen,0,upper)
+  seen_current(packed,Laws.with_current(complete,packed),Native.reached(key,bits),
+    Laws.codec_row_sweep_live_column_masks(seen,bottom,suffix,playable,holes,done,upper),supplied_current(complete,packed))
 
 def gate_for_state(+seen: Nat,+bottom: Nat,+suffix: Nat,+quota: Nat,+consumed: Nat,
   +upper: Word(seen),+lower: Word(1n+bottom),+rest: Word(Nat.mul(suffix,Nat.add(seen,1n+bottom))),state: Residual.State,

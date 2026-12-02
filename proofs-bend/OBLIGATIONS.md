@@ -121,9 +121,10 @@ cursor for a typed sequence of whole columns and a partial column,
 these premises follow from the supplied words. The catalog's row geometry
 agrees with applying the actual row guard to the whole board, including
 leading empty rows. Its split-column test agrees with the whole-row test
-when supplied exact occupancy and fullness flags. Derive those flags and
-the above-row occupancy from each live replay state and the completed
-columns. Prove exact hole charges and fixed-cell admission for the restored
+when supplied exact occupancy and fullness flags. The live cursor has the
+exact union and intersection of the completed columns and the packed open
+slice. Connect the per-row reads of those masks and the sweep's accumulated
+occupancy to the physical rows. Prove exact hole charges and fixed-cell admission for the restored
 rectangle, connect the typed decomposition to the live count call, and
 discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked

@@ -53,6 +53,26 @@ law codec_row_sweep_live_natural_residue:
   for +bits: +List<Bool>
   NaturalResidue(Native.cells(Catalog.width(key),bits),quota(key),Native.reached(key,bits))
 
+def with_current(columns: Charge.PackedColumns,bits: U32) -> Charge.PackedColumns:
+  Charge.PackedColumns{common,occupied,_} = columns
+  Charge.PackedColumns{common,occupied,bits}
+
+# Guarantees: the native cursor stores the intersection and union of all completed physical columns and the packed slice of the open column.
+# Why it matters: the row guard can recover its completed-column flags from the same typed prefix used to restore the full board.
+law codec_row_sweep_live_column_masks:
+  for +seen: Nat
+  for +bottom: Nat
+  for +suffix: Nat
+  for +playable: Nat
+  for +holes: Nat
+  for +done: +List<Word(Nat.add(seen,1n+bottom))>
+  for +upper: Word(seen)
+  -rows = Nat.add(seen,1n+bottom)
+  -key = key(rows,suffix,done,playable,holes)
+  -bits = prefix_bits(rows,seen,done,upper)
+  -expected = with_current(Columns.masks(rows,done,Columns.seed(rows),0),Charge.pack_prefix(seen,0,upper))
+  Columns.Seen(expected,Native.reached(key,bits))
+
 # Guarantees: the actual cursor packs the typed top slice as its partial column whenever the prefix stays live.
 # Why it matters: restoring this slice adds exactly the fixed cells counted by the cursor.
 law codec_row_sweep_live_partial_column:

@@ -2242,7 +2242,8 @@ check equals the whole-board remainder test. The
 [restored cell laws](Proofs/CodecRowSweepRestoredLaws.bend) derive that
 split from the packed top of the partial column and the unread words.
 The [live cursor laws](Proofs/CodecRowSweepLiveResidueLaws.bend) derive the
-packed column and exact prefix residue by scanning the supplied prefix.
+packed open column, completed-column intersection and union, and exact
+prefix residue by scanning the supplied prefix.
 They identify the resulting residue test with the catalog population of
 the assembled complete board. The [row gate laws](Proofs/CodecRowSweepRowGateLaws.bend)
 derive the catalog's row geometry by applying the native row guard across
