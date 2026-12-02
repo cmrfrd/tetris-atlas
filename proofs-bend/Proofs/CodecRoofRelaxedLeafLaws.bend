@@ -10,6 +10,7 @@ import ./CodecRoofBandFoldDigitsLaws.bend as Normal
 import ./CodecRoofCorrectionLaws.bend as Correction
 import ./CodecRoofMissingOptionsLaws.bend as Dispatch
 import ./CodecRoofBandSumLaws.bend as Sum
+import ./CodecRoofJointBudgetLaws.bend as Budget
 import ./CodecRoofLowerScatterLaws.bend as Scatter
 import ./CodecRoofRelaxedPopulationLaws.bend as Relaxed
 import ./CodecRoofAssembliesLaws.bend as Assembly
@@ -20,16 +21,8 @@ import ./CodecRoofRowPartitionLaws.bend as Row
 
 # 262. Value of production masked roof leaves
 
-def plan_mass(+model: Polynomial.Polynomial,+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan) -> Nat:
-  Receipt.population(model,cap,Rep.border(plan),Receipt.schedule(Upper.masks(10n,prefix),ones,zeros,Rep.checks(plan)))
-
 def measure(~prefix: +List<Bool>,~ones: U32,~zeros: U32,~cap: Nat,~depth: Nat,~fuel: Nat) -> Merge.Report:
   Bound.measure(Relaxed.full_height(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)
-
-def Value(~value: Digits.Number -> Nat,+expected: Nat,receipt: Upper.Receipt) -> Data:
-  match receipt:
-    case Upper.Exact{digits}: {value(digits) == expected : Nat}
-    case _: Unit
 
 # Guarantees: every exact masked scan result has the physical weighted count under the digit equations, including zero for an empty column.
 # Why it matters: the physical model now covers both paths through the native option guard.
@@ -51,7 +44,7 @@ law codec_roof_masked_scan_value:
   for ~scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for allowed: Bool
   for +known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
-  Value(~value,plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),
+  Budget.ResultValue(~value,Receipt.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),
     Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
 
 # Guarantees: exact normalized digits for the compiled masked reference are canonical for row correction.
@@ -64,8 +57,8 @@ law codec_roof_masked_receipt_canonical:
   for +plan: Frontier.Plan
   for +count: Nat
   for +receipt: Upper.Receipt
-  for measured: {count == plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,plan) : Nat}
-  for exact: Value(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),count,receipt)
+  for measured: {count == Receipt.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,plan) : Nat}
+  for exact: Budget.ResultValue(~DigitsValue.value(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota())),count,receipt)
   for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),receipt)
   Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,receipt)
 
@@ -87,7 +80,7 @@ law codec_roof_masked_scan_canonical:
   for allowed: Bool
   for known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
   for +count: Nat
-  for +measured: {count == plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) : Nat}
+  for +measured: {count == Receipt.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()) : Nat}
   for normal: Normal.Output(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
   Correction.Sound(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),count,Bound.result(measure(~prefix,~ones,~zeros,~cap,~depth,~fuel)))
 

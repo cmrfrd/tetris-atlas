@@ -227,6 +227,11 @@ def compare_charged() -> IO(Unit):
     Check.check("charged_zero",Fixture.show(Bound.corrected_charged(key,missing_last,0n)),"0")
     Check.check("charged_short_fuel",Fixture.show(Bound.corrected_charged(key,nine,1n)),"deferred")
     Check.check("charged_long_prefix",Fixture.show(Bound.corrected_charged(key,past_end,0n)),"unsupported")
+    Check.check("adaptive_charged_direct",Fixture.show(Bound.exact_charged(key,nine,1000n)),"323602")
+    Check.check("adaptive_charged_merge",Fixture.show(Bound.exact_charged(key,eight,60000n)),"45325991820")
+    Check.check("adaptive_charged_correction",Fixture.show(Bound.exact_charged(key,Fixture.front(6n,89983),1000000000n)),"12908185896768686282195")
+    Check.check("adaptive_charged_zero",Fixture.show(Bound.exact_charged(key,missing_last,0n)),"0")
+    Check.check("adaptive_charged_long_prefix",Fixture.show(Bound.exact_charged(key,past_end,0n)),"unsupported")
 
 def compare_adaptive_child(+prefix: +List<Bool>, +bit: Bool) -> IO(Unit):
   +child = List.append(&2,Bool,prefix,[bit])

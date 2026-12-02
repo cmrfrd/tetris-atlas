@@ -34,6 +34,9 @@ def spectrum(+fixed: +List<Count.Fixed>,+ones: U32,+zeros: U32,+depth: Nat,+allo
 def population(+model: Polynomial.Polynomial,+cap: Nat,+border: Frontier.Border,+stages: +List<Upper.Stage>) -> Nat:
   Relaxed.mass(Relaxed.from_stages(Relaxed.Query{model,cap,border},stages))
 
+def plan_mass(+model: Polynomial.Polynomial,+prefix: +List<Bool>,+ones: U32,+zeros: U32,+cap: Nat,+plan: Frontier.Plan) -> Nat:
+  population(model,cap,Rep.border(plan),schedule(Upper.masks(10n,prefix),ones,zeros,Rep.checks(plan)))
+
 def Total(~mass: Digits.Number -> Nat,+model: Polynomial.Polynomial,+cap: Nat,+expected: Nat,spectrum: Merge.Spectrum) -> Data:
   match spectrum:
     case Merge.Cutoff{_,_}: Unit

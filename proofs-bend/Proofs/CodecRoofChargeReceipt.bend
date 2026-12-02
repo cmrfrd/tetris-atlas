@@ -103,7 +103,7 @@ def Laws.codec_roof_charged_masked_measure(mass,scale,add,merge,deposit,combine,
   +plans = Rep.checks(plan)
   +border = Rep.border(plan)
   +model = Assembly.assembled_model(12n,10n,fixed)
-  +expected = Receipt.population(model,cap,border,Receipt.schedule(fixed,ones,zeros,plans))
+  +expected = Receipt.plan_mass(model,prefix,ones,zeros,cap,plan)
   +spectrum = Receipt.spectrum_with(~Merge.scan_charged,fixed,ones,zeros,depth,2097152n,cap,fuel,plan)
   +prepared = Receipt.prepared_report_with(~Merge.scan_charged,prefix,ones,zeros,depth,2097152n,cap,fuel,plan)
   +actual = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
@@ -135,13 +135,13 @@ def Laws.codec_roof_charged_masked_measure_value(mass,scale,add,merge,deposit,co
       +model = Assembly.assembled_model(12n,10n,fixed)
       +query : Relaxed.Query = Relaxed.Query{model,cap,Rep.border(plan)}
       +report = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
-      empty_value(~mass,Receipt.population(model,cap,Rep.border(plan),schedule),report,Relaxed.from_stages(query,schedule),
+      empty_value(~mass,Receipt.plan_mass(model,prefix,ones,zeros,cap,plan),report,Relaxed.from_stages(query,schedule),
         Empty.codec_roof_charged_masked_empty_column(prefix,ones,zeros,cap,depth,fuel,query,known),{==},zero)
     case True{}:
       +fixed = Upper.masks(10n,prefix)
       +plan = Frontier.compile()
       +model = Assembly.assembled_model(12n,10n,fixed)
-      +expected = Receipt.population(model,cap,Rep.border(plan),Receipt.schedule(fixed,ones,zeros,Rep.checks(plan)))
+      +expected = Receipt.plan_mass(model,prefix,ones,zeros,cap,plan)
       +spectrum = Receipt.spectrum_with(~Merge.scan_charged,fixed,ones,zeros,depth,2097152n,cap,fuel,plan)
       +report = Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),fixed,Bound.Restriction{ones,zeros},depth,cap,fuel)
       BudgetProof.counted(~mass,expected,fuel,spectrum,report,

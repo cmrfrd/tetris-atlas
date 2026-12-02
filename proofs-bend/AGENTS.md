@@ -125,7 +125,7 @@ of both counted formats, including malformed and out-of-range IDs.
 Run `make verify-cap-encode` for exact public encoding and both native
 round trips of the counted formats under the long budget.
 For the composed roof laws, run
-`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
+`make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits verify-roof-charged-correction`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.
 The direct receipt, relaxed join, and correction root checks use 90 CPU / 180
 wall seconds.
@@ -136,6 +136,10 @@ check also uses 330 CPU / 420 wall seconds and includes the correction root
 check in its import closure. The structural capacity, ordinary subtree, and charged join
 checks use the same 330 CPU / 420 wall allowance. These limits give the larger compositions
 time to check on a shared host.
+The standalone charged correction check uses 600 CPU / 750 wall seconds.
+It checks native value, digit normalization, and the complete seven-row
+correction in one entry. Keep the ordinary check budget at 20 CPU /
+60 wall seconds.
 
 Periodically revisit native runtime and proof-check performance during proof
 research. Compare representative workloads with the previous build, check

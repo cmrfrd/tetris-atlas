@@ -40,8 +40,7 @@ law codec_roof_charged_masked_measure:
   for ~scope: {Nat.is_le(depth,31n) == True{} : Bool}
   for +legal: {Receipt.allows(prefix,ones,zeros) == True{} : Bool}
   Budget.Counted(~mass,
-    Receipt.population(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),cap,
-      Rep.border(Frontier.compile()),Receipt.schedule(Upper.masks(10n,prefix),ones,zeros,Rep.checks(Frontier.compile()))),fuel,
+    Receipt.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),fuel,
     Receipt.spectrum_with(~Merge.scan_charged,Upper.masks(10n,prefix),ones,zeros,depth,2097152n,cap,fuel,Frontier.compile()),
     Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel))
 
@@ -66,6 +65,5 @@ law codec_roof_charged_masked_measure_value:
   for allowed: Bool
   for +known: {Receipt.allows(prefix,ones,zeros) == allowed : Bool}
   Budget.ResultValue(~mass,
-    Receipt.population(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),cap,
-      Rep.border(Frontier.compile()),Receipt.schedule(Upper.masks(10n,prefix),ones,zeros,Rep.checks(Frontier.compile()))),
+    Receipt.plan_mass(Assembly.assembled_model(12n,10n,Upper.masks(10n,prefix)),prefix,ones,zeros,cap,Frontier.compile()),
     Bound.result(Bound.measure_with(~Merge.scan_charged,Prefix.key(cap),Upper.masks(10n,prefix),Bound.Restriction{ones,zeros},depth,cap,fuel)))

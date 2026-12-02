@@ -204,25 +204,36 @@ def fallback(first: Upper.Receipt, next: Unit -> Upper.Receipt) -> Upper.Receipt
 # Direct enumeration has low overhead on tiny products. The merged
 # table with row summaries handles intermediate products. Row correction
 # uses the wider bounded table when the intermediate budget cannot finish.
-def query_exact(lower: Nat, upper: Nat, legal: Bool, small: Bool, medium: Bool, +key: Catalog.Key, +fixed: +List<Count.Fixed>,
+def query_exact_with(~leaf: RowLeaf(~RowQuery),lower: Nat, upper: Nat, legal: Bool, small: Bool, medium: Bool, +key: Catalog.Key, +fixed: +List<Count.Fixed>,
   options: +List<+List<Upper.Byte>>, +cap: Nat, +fuel: Nat) -> Upper.Receipt:
   match legal small medium:
     case False{} _ _: Upper.Exact{Digits.NumberZero{}}
     case True{} True{} _: Upper.count_cached(Digits.radix_at(upper,lower),Band.build(key,12n,fixed),cap,options)
     case True{} False{} True{}:
       fallback(result(Merge.query(~Merge.key,Band.build(key,12n,fixed),options,Merge.layout(10n),cap,fuel)),
-        _ => corrected_fixed(correction_quota(upper,lower),key,fixed,cap,fuel))
-    case True{} False{} False{}: corrected_fixed(correction_quota(upper,lower),key,fixed,cap,fuel)
+        _ => corrected_fixed_with(~leaf,correction_quota(upper,lower),key,fixed,cap,fuel))
+    case True{} False{} False{}: corrected_fixed_with(~leaf,correction_quota(upper,lower),key,fixed,cap,fuel)
 
-def exact_domain(+key: Catalog.Key, prefix: +List<Bool>, +fuel: Nat, allowed: Bool) -> Upper.Receipt:
+def query_exact(lower: Nat, upper: Nat, legal: Bool, small: Bool, medium: Bool, key: Catalog.Key, fixed: +List<Count.Fixed>,
+  options: +List<+List<Upper.Byte>>, cap: Nat, fuel: Nat) -> Upper.Receipt:
+  query_exact_with(~row_leaf,lower,upper,legal,small,medium,key,fixed,options,cap,fuel)
+
+def exact_domain_with(~leaf: RowLeaf(~RowQuery),lower: Nat,upper: Nat,+key: Catalog.Key, prefix: +List<Bool>, +fuel: Nat, allowed: Bool) -> Upper.Receipt:
   match key allowed:
     case Catalog.CodecKey{Catalog.Dimensions{10n,20n},20n,+cap} True{}:
       +fixed = Upper.masks(10n,prefix)
       +options = Upper.columns(fixed)
-      query_exact(Digits.lower_quota(),Digits.upper_quota(),
+      query_exact_with(~leaf,lower,upper,
         List.all(&2,+List<Upper.Byte>,Upper.nonempty,options),
         Upper.within(options,Nat.min(fuel,1024n)),Upper.within(options,65536n),key,fixed,options,cap,fuel)
     case _ _: Upper.Unsupported{}
 
+def exact_domain(key: Catalog.Key, prefix: +List<Bool>, fuel: Nat, allowed: Bool) -> Upper.Receipt:
+  exact_domain_with(~row_leaf,Digits.lower_quota(),Digits.upper_quota(),key,prefix,fuel,allowed)
+
 def exact(+key: Catalog.Key, +prefix: +List<Bool>, +fuel: Nat) -> Upper.Receipt:
   exact_domain(key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))
+
+# Keep the adaptive small and intermediate routes, and group only correction charges.
+def exact_charged(+key: Catalog.Key, +prefix: +List<Bool>, +fuel: Nat) -> Upper.Receipt:
+  exact_domain_with(~charged_leaf,Digits.lower_quota(),Digits.upper_quota(),key,prefix,fuel,Nat.is_le(List.length(&2,Bool,prefix),200n))

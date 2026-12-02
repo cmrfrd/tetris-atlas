@@ -707,11 +707,17 @@ masked measure, including its lower join and empty-option guard. Run
 The [charged prefix guard laws](Proofs/CodecRoofChargeRouteLaws.bend)
 carry a canonical prepared receipt through the actual length and key
 dispatch at a supplied quota. The overlength branch returns unsupported.
-Exact value and normalized digits still need to be composed for the
-prepared receipt and specialized through the default wrapper.
-To use the opt-in counter in a focused dense plan, supply
-`~Bound.corrected_charged` to the matching focus, encode and decode entry
-points.
+The [composed correction laws](Proofs/CodecRoofChargedCorrectionLaws.bend)
+combine actual masked values and normalization with the verified seven-row
+traversal. Every exact result has the configured canonical digits and the
+same physical model as the ordinary correction. The public
+`Bound.exact_charged` counter uses grouped correction for large products
+and after a deferred intermediate merge. A [dispatch law](Proofs/CodecRoofChargedDispatchLaws.bend)
+checks both switches and equality with the ordinary adaptive receipt in
+the other branches. Supply `~Bound.exact_charged` to
+`Dense.focus_with`, `Dense.encode_with`, and `Dense.decode_with` to use it
+throughout a focused plan. Run `make verify-roof-charged-correction` for the
+composed proof.
 `make codec-roof-count` exercises the opt-in native fixtures. The built
 `roof-merge` executable accepts `roof-charged` for a full-root run.
 The [scheduler laws](Proofs/CodecRoofScheduleLaws.bend)

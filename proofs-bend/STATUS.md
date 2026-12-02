@@ -6046,6 +6046,47 @@ cover the capped-history premise.
      build, encoding, decoding and footprint receipts in
      `../artifacts/codec/cap-encode/benchmark-summary.log`.
 
+329. Verify and expose grouped adaptive roof correction.
+     Common receipt proofs now serve both scanners. The charged
+     scanner's exact masked count and normalized digits supply the
+     checked seven-row correction. For each fitting full-height
+     prefix, every exact result has the canonical value of the common
+     physical count model. The opt-in adaptive entry switches only
+     the large-product and deferred intermediate routes. Tiny and
+     completed intermediate queries keep their ordinary receipts.
+
+     The focused dispatch proof passed at the routine limit. Bend
+     rejected forcing the plain scanner in the large-product case.
+     The composed charged proof reached its former 330 CPU second
+     limit. It passed in 374.40 user CPU seconds, 405.02 wall seconds,
+     and 5.52 GiB maximum RSS under the standalone 600 CPU / 750 wall
+     budget. The shared plain correction proof passed its existing
+     gate in 269.39 user CPU seconds. All 293 routine entries, the proof
+     index and both negative controls passed, including two roof checks
+     that passed on retry at their original budgets. Native controls
+     passed direct, merge, correction, missing-option, fuel and overlength
+     cases. The exhaustive reference checked all 16,384 suffixes with
+     zero disagreements. Independent kernel verification remains open.
+
+     CPU-only A/B/B/A used one thread and the 10×20 85-hole key.
+     Exact counts matched. The dense runs returned the same IDs
+     in order and decoded each back to its input board.
+
+     | Workload | Plain user CPU | Grouped user CPU | Peak RSS plain / grouped |
+     | --- | ---: | ---: | ---: |
+     | Count, three fixed columns | 13.66 s | 4.875 s | 68.94 / 69.27 MiB |
+     | Count, six fixed columns | 1.07 s | 0.355 s | 21.70 / 21.70 MiB |
+     | Two round trips, six fixed columns | 19.07 s | 8.85 s | 22.16 / 22.16 MiB |
+     | Six round trips, seven fixed columns | 6.165 s | 5.065 s | 18.40 / 18.37 MiB |
+
+     At six fixed columns, median setup, encode and decode wall
+     times were 1.096, 10.292 and 10.314 s for the plain route and
+     0.472, 4.715 and 4.790 s for grouped correction. Other local
+     proof checks ran during the benchmark. These are focused
+     suffix queries. Full-board query throughput still needs
+     measurement. Sources and receipts are under
+     `../artifacts/codec/roof-charged-route/`.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

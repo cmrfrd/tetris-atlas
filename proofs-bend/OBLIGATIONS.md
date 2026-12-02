@@ -34,10 +34,13 @@ initialized charged scheduler emits normalized terms under the
 arithmetic closure premises at a symbolic radix. The seven-row
 correction proof applies to canonical charged leaf counts. The configured
 native measure now returns normalized digits through the actual upper
-scheduler and lower join, including the exact-zero guard. Compose the
-exact value, digit normalization, and row correction into one canonical
-prepared receipt. The checked prefix guard transports that receipt at
-a supplied quota. Specialize the guarded result through the default wrapper.
+scheduler and lower join, including the exact-zero guard. The composed
+charged correction now gives exact canonical counts against the common
+weighted model for the configured counter. The checked adaptive route
+uses this correction on large products and deferred intermediate merges.
+The common model agrees with the physical population. Compose the complete
+adaptive count and leaf contracts with the root plan and the native walks.
+Measure full-board codec queries across the retained range.
 
 The executable [row sweep](Tetris/CodecRowSweep.bend) now uses two
 rolling layers of grouped counts. Its local laws check binomial
