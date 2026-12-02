@@ -5435,6 +5435,20 @@ cover the capped-history premise.
      entry hit the CPU limit even on retry. That entry now checks
      inside the composed entry within the ordinary limit.
 
+292. Verify the exact reference occurrences among unread suffixes.
+     Stripping a fixed top slice uses the reference word population's
+     bit partition. It preserves the occurrence of every restored
+     suffix and preserves total length given support of the slice.
+     An arbitrary unread word splits into the lower part of the open
+     column and the untouched columns without loss. The encoded
+     replay's occurrence law and the exact catalog leaf law now give
+     one copy per admitted unread word and zero copies otherwise.
+     The two affected entries and both negative controls passed in
+     17.52 total user CPU seconds at ordinary limits. Inverting the
+     stripped bit in an isolated control failed at the occurrence
+     proof. The frozen suite at `e94069cf` passed all 282 entries
+     and both negative controls.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

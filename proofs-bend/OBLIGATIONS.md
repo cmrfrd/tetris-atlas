@@ -153,10 +153,14 @@ For arbitrary packed candidates that check now compares the decoded
 top slice with the consumed bits. It passes for every restoration of
 the live prefix, so replay agrees exactly with the catalog leaf test.
 Collecting the restored board agrees with collecting only the unread
-cells from the reference route's saved buffer. Prove the bijection
-between that route's unread suffixes and the admitted word population,
-then connect its count and the typed decomposition to the live count
-call. Discharge production allocation premises.
+cells from the reference route's saved buffer. After stripping the
+supplied top slice from the encoded replay population, every unread
+suffix now occurs once exactly when the reference leaf accepts it, and
+zero times otherwise. Stripping preserves the list length given support
+of the fixed slice. Prove that support for the whole encoded population
+and fold the exact suffix occurrences into the reference subtree count.
+Then connect the count and typed decomposition to the live count call.
+Discharge production allocation premises.
 Scalar and symbolic factored wide arithmetic are checked
 for the whole tracked path. Direct fixed-radix specialization still
 needs a checker-safe proof. Natural packing and decoding are

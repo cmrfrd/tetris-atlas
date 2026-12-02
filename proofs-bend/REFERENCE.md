@@ -2308,8 +2308,15 @@ every unread suffix. The [suffix buffer law](Proofs/CodecRowSweepSuffixBufferLaw
 also shows that collecting the assembled full board gives the same
 leaf buffer as collecting just the unread bits from the reference
 route's saved prefix. The exact live replay law now compares directly
-with that reference leaf. The exponential enumeration serves as a
-proof reference for the rolling table.
+with that reference leaf. The [suffix population laws](Proofs/CodecRowSweepSuffixPopulationLaws.bend)
+remove a supplied top slice by dropping the corresponding branch heads.
+Occurrences of each unread suffix equal occurrences of its restored
+word. If all source words share the fixed slice, removal also preserves
+the list length. The [live occurrence law](Proofs/CodecRowSweepReferenceOccurrencesLaws.bend)
+uses the actual encoded replay and an exact split of any unread word.
+Its stripped population contains one occurrence when the reference
+catalog leaf accepts, and zero otherwise. The exponential enumeration
+serves as a proof reference for the rolling table.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full
