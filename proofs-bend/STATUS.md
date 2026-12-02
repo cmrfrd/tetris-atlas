@@ -5795,6 +5795,19 @@ cover the capped-history premise.
      exceeds the Bend checker's stack. Receipts are in
      `../artifacts/codec/tracked-wide-shared-scale.su2mm6/`.
 
+317. Check the public scalar count at every fitting chronological prefix.
+     A positive unread length gives a checked decomposition into whole
+     columns, an open column and unread columns. The reconstruction
+     preserves the catalog key, the ordered bits and the remaining length.
+     The public count law uses that decomposition for 5 through 47 bits
+     and the existing shortcut for 0 through 4 bits. It supplies the same
+     canonical catalog weight at live, terminal and rejected prefixes.
+     The composed check took 20.00 CPU seconds and 20.69 wall seconds.
+     All 290 routine checks, the proof index and both standard negative
+     controls passed in four CPU batches. Removing the bit-list equality
+     from the transport failed the proof. Independent kernel
+     verification was skipped.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.

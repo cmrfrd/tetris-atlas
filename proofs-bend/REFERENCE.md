@@ -2465,6 +2465,12 @@ catalog subtree without requiring a hole tracking condition. A second law
 gives the exact canonical zero weight at every fitting rejected prefix,
 regardless of its suffix length. Run
 `make verify-free-native-weight` for the combined public law.
+The [prefix decomposition](Proofs/CodecPrefixFrameLaws.bend) derives the
+completed columns, open column and unread width from the chronological
+bit list. The [public prefix law](Proofs/CodecPublicPrefixLaws.bend) uses
+that decomposition to check every fitting prefix with at most 47
+unread bits, including terminal and rejected prefixes. Run
+`make verify-public-prefix-count` for this composition.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

@@ -14,7 +14,7 @@ BEAM_WIDTH ?= 4
 ENTRIES += Proofs/CodecRoofChargeLimit.bend Proofs/CodecRoofChargeDigits.bend
 ENTRIES += Proofs/CodecRoofChargeRoute.bend Proofs/CodecResidualTree.bend
 ENTRIES += Proofs/CodecRowSweepRowGate.bend Proofs/CodecFreeNormal.bend Proofs/CodecFreeDigitNormal.bend Proofs/CodecFreeDigitValue.bend Proofs/CodecScalarLift.bend
-ENTRIES += Proofs/CodecCatalogShort.bend Proofs/CodecSlotDepth.bend
+ENTRIES += Proofs/CodecCatalogShort.bend Proofs/CodecSlotDepth.bend Proofs/CodecPrefixFrame.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -80,6 +80,10 @@ verify-free-native-value:
 
 verify-free-native-weight:
 	./scripts/check.sh Proofs/CodecFreeNativeWeight.bend --check-only --extended
+
+.PHONY: verify-public-prefix-count
+verify-public-prefix-count:
+	./scripts/check.sh Proofs/CodecPublicPrefix.bend --check-only --extended
 
 verify-roof-subtree:
 	./scripts/check.sh Proofs/CodecRoofSubtree.bend --check-only --heavy

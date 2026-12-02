@@ -100,6 +100,8 @@ the actual wide untracked dispatch. Run `make verify-free-native-value`
 for exact catalog values on that dispatch. Run `make verify-free-native-weight`
 for canonical digit bounds on both scalar routes and the public short
 and untracked wide branches.
+Run `make verify-public-prefix-count` for exact scalar-dispatch weights
+at arbitrary fitting chronological prefixes, including terminal and rejected prefixes.
 For the composed roof laws, run
 `make verify-roof-canonical verify-roof-receipt verify-roof-direct verify-roof-bins verify-roof-relaxed-join verify-roof-relaxed-leaf verify-roof-prepared-masks verify-roof-correction-population verify-roof-structural-capacity verify-roof-subtree verify-roof-charged-join verify-roof-charged-digits`.
 The canonical, merge receipt, relaxed-bin, prepared-mask, and charged-digit checks use 60 CPU / 120 wall seconds.

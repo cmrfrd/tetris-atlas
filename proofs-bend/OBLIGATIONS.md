@@ -207,7 +207,9 @@ The public codec selects that kernel beyond its 47-bit scalar threshold.
 The scalar fast path now supplies exact canonical catalog weights
 from 5 through 47 bits on both hole-tracking routes. The at-most-four-bit
 shortcut returns the same canonical catalog weight for every fitting
-prefix, including terminal states.
+prefix, including terminal states. The checked prefix decomposition lifts
+both scalar routes from typed columns to arbitrary chronological prefixes.
+One public law now supplies the exact canonical weight through 47 unread bits.
 Every fitting rejected prefix has exact canonical zero weight at any
 suffix length. The combined typed live law covers all three branches
 through 291 unread bits when hole tracking is skipped. Extend the limb proof

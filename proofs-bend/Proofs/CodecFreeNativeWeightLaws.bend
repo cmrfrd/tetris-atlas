@@ -131,16 +131,17 @@ law codec_row_sweep_public_untracked_weight_through_limit:
 
 # 401. Canonical catalog weights on the public scalar dispatch
 
-def ScalarAt(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog.Key,+prefix: +List<Bool>,state: Residual.State) -> Type:
+def ScalarPrefixAt(+base: Nat,+key: Catalog.Key,+prefix: +List<Bool>,+remaining: Nat,state: Residual.State) -> Type:
   match state:
     case Residual.Rejected{}: Unit
     case Residual.Live{common,occupied,current,left,residue}:
-      +rows = Nat.add(seen,1n+bottom)
-      +remaining = Call.remaining(rows,bottom,suffix)
       +saved = Words.seen(Route.grow(prefix,Words.Root{}))
       Wide.Weight(base,11n,
         Production.count_at(base,Residual.rules(key),remaining,Residual.Live{common,occupied,current,left,residue}),
         Codec.count(remaining,Codec.build(~Catalog.Key,~Catalog.structural,remaining,key,saved)))
+
+def ScalarAt(base: Nat,seen: Nat,+bottom: Nat,suffix: Nat,key: Catalog.Key,prefix: +List<Bool>,state: Residual.State) -> Type:
+  ScalarPrefixAt(base,key,prefix,Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),state)
 
 # Guarantees: every valid typed live prefix with 5 through 47 unread bits gives the exact canonical catalog weight.
 # Why it matters: the scalar dispatch and its fixed-radix lift cover both outcomes of the hole-tracking decision.

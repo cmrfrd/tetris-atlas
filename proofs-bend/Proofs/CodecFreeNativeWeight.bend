@@ -304,10 +304,21 @@ def scalar_both_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+key: Catalog
           Board.board_codec_build_counted(~Catalog.Key,~Catalog.structural,remaining,key,saved),after_short,small,base_exact,
           branch_count({count == target : Nat},test,test,{==},tracked,free)))
 
-def Laws.codec_row_sweep_public_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar):
+def scalar_call_at(+base: Nat,+seen: Nat,+bottom: Nat,+suffix: Nat,+playable: Nat,+cap: Nat,
+  +done: +List<Word(Nat.add(seen,1n+bottom))>,+upper: Word(seen),
+  +valid: {Catalog.valid(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap)) == True{} : Bool},
+  after_short: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),4n) == False{} : Bool},
+  scalar: {Nat.is_le(Call.remaining(Nat.add(seen,1n+bottom),bottom,suffix),47n) == True{} : Bool},
+  base_exact: {base == Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()) : Nat}) ->
+  Laws.ScalarAt(base,seen,bottom,suffix,Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap),
+    Live.prefix_bits(Nat.add(seen,1n+bottom),seen,done,upper),
+    Native.reached(Live.key(Nat.add(seen,1n+bottom),suffix,done,playable,cap),Live.prefix_bits(Nat.add(seen,1n+bottom),seen,done,upper))):
   +rows = Nat.add(seen,1n+bottom)
   +key = Live.key(rows,suffix,done,playable,cap)
   +prefix = Live.prefix_bits(rows,seen,done,upper)
-  scalar_both_at(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,key,prefix,Native.reached(key,prefix),after_short,scalar,{==},
+  scalar_both_at(base,seen,bottom,suffix,key,prefix,Native.reached(key,prefix),after_short,scalar,base_exact,
     Tracked.codec_row_sweep_native_tracked_scalar(seen,bottom,suffix,playable,cap,done,upper,valid),
     Count.codec_row_sweep_scalar_untracked_catalog_count(seen,bottom,suffix,playable,cap,done,upper,valid))
+
+def Laws.codec_row_sweep_public_scalar_weight(seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar):
+  scalar_call_at(Digits.radix_at(Digits.upper_quota(),Digits.lower_quota()),seen,bottom,suffix,playable,cap,done,upper,valid,after_short,scalar,{==})
