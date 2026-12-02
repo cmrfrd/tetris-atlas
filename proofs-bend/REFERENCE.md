@@ -2394,6 +2394,12 @@ invariant through aligned physical masks. They identify acceptance with
 the catalog geometry and fixed-cell predicates. The [residue laws](Proofs/CodecFreeBoardResidueLaws.bend)
 derive the remainder of the actual pending-cell count and compose it
 with that acceptance. Run `make verify-free-board` for the composition.
+The [untracked catalog occurrence law](Proofs/CodecFreeCatalogLaws.bend)
+discharges alignment with the saved prefix's native masks. It equates
+the replay vote with the original catalog leaf by applying the actual
+hole cutoff to a restoration of the fixed top slice. Each such layout
+occurs exactly once if the original leaf accepts its unread suffix and
+zero times otherwise. Run `make verify-free-catalog` for this proof.
 
 Rank and select traverse cells in column-major, top-first order.
 A nonempty query splits the length after the current cell into full

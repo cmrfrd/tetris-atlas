@@ -5606,6 +5606,19 @@ cover the capped-history premise.
      alignment and hole cutoff, then transporting occurrences to the
      unread word, remain open at this stage.
 
+304. Compare unrestricted history occurrences with live catalog leaves.
+     For every unread suffix at a valid nonempty live prefix, its
+     restored physical layout occurs exactly once when the catalog
+     accepts the suffix and zero times otherwise. The proof uses the
+     actual untracked dispatch and its hole cutoff. It aligns the
+     supplied prefix masks and relates the physical row and residue
+     test to the original leaf. The extended check passed in 16.63
+     user CPU seconds and 15.04 wall seconds. Both focused ordinary
+     entries and the two negative controls passed. Inverting the first
+     unread bit failed the catalog occurrence law. Transport of all
+     emitted histories to unread suffixes and aggregate count equality
+     remain open.
+
 The A/B/B/A native pilot round-tripped the same 12 spaced boards
 per run. Plan build was 2 ms throughout. Structural encode/decode took
 202–208/799–820 ms per batch, and the family format took 203/801 ms.
