@@ -193,20 +193,48 @@ It also includes narrow and tall boundary cases.
 Both paths use the same graph constructor and packing rules. They produce the same IDs.
 A type-level switch prevents cached configurations from instantiating the const constructor.
 The fallback preserves support for other parameters without a registration requirement.
+The workspace limits in [`src/construction.rs`](src/construction.rs) apply to both paths.
+The symbolic node budget controls scratch space. The emitted table stores only live packed records.
 
 Each configuration has independent runtime arrays. The linker can discard unused tables.
 The build does not create a universal pool or an excluded-board list.
 Runtime queries do not use construction scratch arrays.
 
-The cache lives under `target/`, in Cargo's private build output directory.
-It checks generated-source digests before reuse, then stages a verified compiler input.
-Unchanged inputs keep their timestamps so they do not cause another build. Changes to generator inputs or linked engine
-code select a new cache entry. Library-only edits reuse the generated graphs.
-Deleting Cargo's build outputs removes the cache; it is not stored in the repository.
+[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs) lists the configurations
+generated at build time and selects the fixed scratch workspace for each native constructor call.
+The build script writes the resulting graph to a binary table. Tests use the same native builder
+to compare the embedded tables against fresh graphs.
+The generated `codec-tables.rs` lists each configuration and its binary file.
+[`src/decision.rs`](src/decision.rs) uses that catalogue to embed the tables and resolve counts
+and typed arrays at compile time. Little-endian targets use a checked whole-array cast for
+decision nodes. Big-endian targets convert the integer fields during constant evaluation.
+
+The cache lives in Cargo's private build output directory under `target/`. The build verifies
+each file's digest before the compiler embeds it directly from the cache. Cache files use the
+generator's timestamp so publishing them avoids an extra Cargo rebuild. Cargo watches the active
+blobs and checksums for changes. The cache directory is keyed by the SHA-256 digest of the compiled
+generator, which includes the linked engine code. Library-only edits reuse the generated graphs.
+Deleting Cargo's build outputs removes the cache.
+The build writes generation times, table sizes, and cache hits to `codec-build.tsv`.
 
 Unregistered configurations can still take a long time in const evaluation and emit progress
 warnings. Add frequently used configurations to the crate's native generation set when needed.
 The set is bounded: generating every possible parameter combination is not practical.
+
+### Binary table format
+
+Binary files are under `cache/<fingerprint>/` in the codec build script's `OUT_DIR` and
+are named by columns, row cap, and hole cap, as in `10-4-2.bin`. The generated
+`codec-tables.rs` names the cache directory used by that build. The format
+uses unsigned little-endian integers. The packet diagram in
+[`src/binary_table.rs`](src/binary_table.rs) defines the file layout, including
+the supported node widths and optional traversal sections.
+
+Rust inspection tools can pass a byte slice to `binary_table::BinaryTable::parse`
+and read its decision nodes, levels, and prefix jumps. The reader checks the header
+and section bounds. Its `header()` method exposes the configuration and graph
+metadata as native integers. Codec tests compare the decoded records and
+accelerators with the shared graph constructor.
 
 ### Runtime queries
 

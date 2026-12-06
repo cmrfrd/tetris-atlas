@@ -1,11 +1,94 @@
 //! Selects native cached tables or constructs and packs an unregistered const configuration.
 
 use crate::board::Nodes;
-use crate::construction::{Diagram, Node, build, capacity, occupancy_modulus, slots};
-use crate::packing::{PREFIX_BITS, levels, medium, prefix, small, storage_kind, wide};
+use crate::construction::{Diagram, Node, build, capacity, clamp_holes, hash_slots, record_slots};
+use crate::packing::{
+    NodeKind, level_count, levels, medium, prefix, prefix_count, small, storage_kind, wide,
+};
 use crate::{CompiledConfig, Dimensions, Tables, private};
 
-mod cached {
+macro_rules! include_table {
+    ($file:literal) => {
+        use crate::{
+            binary_table::{BinaryTable, TableHeader},
+            board::Nodes,
+            packing::{MediumNode, NodeKind, PrefixJump, SmallNode, WideNode},
+        };
+
+        pub(crate) const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), $file));
+
+        #[allow(
+            clippy::panic,
+            reason = "invalid generated blobs must fail constant evaluation"
+        )]
+        const DATA: BinaryTable<'static> = match BinaryTable::parse(BYTES) {
+            Ok(table) => table,
+            Err(_) => panic!("invalid embedded codec table"),
+        };
+
+        const SMALL: [SmallNode; DATA.node_count_for(NodeKind::Small)] = DATA.small_nodes();
+        static NODES: [MediumNode; DATA.node_count_for(NodeKind::Medium)] = DATA.medium_nodes();
+        const WIDE: [WideNode; DATA.node_count_for(NodeKind::Wide)] = DATA.wide_nodes();
+        const LEVELS: [u16; DATA.level_count()] = DATA.levels();
+        const PREFIX: [PrefixJump; DATA.prefix_count()] = DATA.prefix_jumps();
+
+        const HEADER: TableHeader = DATA.header();
+        pub(super) const COUNT: u64 = HEADER.board_count;
+        pub(super) const TABLES: &crate::Tables = &crate::Tables {
+            holes: HEADER.max_holes as usize,
+            root: HEADER.root,
+            count: COUNT,
+            nodes: if !SMALL.is_empty() {
+                Nodes::Small(&SMALL)
+            } else if !NODES.is_empty() {
+                Nodes::Medium(&NODES)
+            } else {
+                Nodes::Wide(&WIDE)
+            },
+            levels: &LEVELS,
+            prefix: &PREFIX,
+        };
+    };
+}
+
+macro_rules! register_tables {
+    ($($module:ident($cols:literal, $rows:literal, $holes:literal) => $file:literal,)*) => {
+        $(
+            pub(crate) mod $module {
+                include_table!($file);
+            }
+        )*
+
+        use crate::construction::{MIN_ROWS, clamp_holes};
+
+        // Count queries can evaluate the header without unpacking the table records.
+        pub(super) const fn count(cols: usize, rows: usize, holes: usize) -> Option<u64> {
+            if rows < MIN_ROWS {
+                return None;
+            }
+            match (cols, rows, clamp_holes(cols, rows, holes)) {
+                $(($cols, $rows, $holes) => Some($module::COUNT),)*
+                _ => None,
+            }
+        }
+
+        pub(super) const fn lookup(
+            cols: usize,
+            rows: usize,
+            holes: usize,
+        ) -> Option<&'static crate::Tables> {
+            if rows < MIN_ROWS {
+                return None;
+            }
+            match (cols, rows, clamp_holes(cols, rows, holes)) {
+                $(($cols, $rows, $holes) => Some($module::TABLES),)*
+                _ => None,
+            }
+        }
+    };
+}
+
+pub(crate) mod cached {
     include!(concat!(env!("OUT_DIR"), "/codec-tables.rs"));
 }
 
@@ -20,9 +103,18 @@ struct Fallback<const C: usize, const R: usize, const H: usize, const BUILD: boo
 /// Borrows the live uncompressed fallback graph, without imposing its workspace type.
 struct RawGraph {
     nodes: &'static [Node],
-    len: usize,
     root: u32,
     count: u64,
+}
+
+impl RawGraph {
+    const fn packed_len(&self, kind: NodeKind) -> usize {
+        if storage_kind(self.nodes.len(), self.count) as u8 == kind as u8 {
+            self.nodes.len()
+        } else {
+            0
+        }
+    }
 }
 
 /// Selects an empty placeholder or the actual constructor at the type level.
@@ -33,7 +125,6 @@ trait Construct {
 impl<const C: usize, const R: usize, const H: usize> Construct for Fallback<C, R, H, false> {
     const RAW: RawGraph = RawGraph {
         nodes: &[],
-        len: 0,
         root: 0,
         count: 0,
     };
@@ -42,49 +133,50 @@ impl<const C: usize, const R: usize, const H: usize> Construct for Fallback<C, R
 impl<const C: usize, const R: usize, const H: usize> Fallback<C, R, H, true>
 where
     [(); capacity(C, R, H)]:,
-    [(); slots(C, R, H)]:,
-    [(); capacity(C, R, H) * 2]:,
+    [(); hash_slots(capacity(C, R, H))]:,
+    [(); record_slots(capacity(C, R, H))]:,
 {
     /// Only unregistered configurations instantiate this expensive const constructor.
-    const GRAPH: Diagram<{ capacity(C, R, H) * 2 }> =
-        build::<{ capacity(C, R, H) }, { slots(C, R, H) }, { capacity(C, R, H) * 2 }>(C, R, H);
+    const GRAPH: Diagram<{ record_slots(capacity(C, R, H)) }> = build::<
+        { capacity(C, R, H) },
+        { hash_slots(capacity(C, R, H)) },
+        { record_slots(capacity(C, R, H)) },
+    >(C, R, H);
 }
 
 impl<const C: usize, const R: usize, const H: usize> Construct for Fallback<C, R, H, true>
 where
     [(); capacity(C, R, H)]:,
-    [(); slots(C, R, H)]:,
-    [(); capacity(C, R, H) * 2]:,
+    [(); hash_slots(capacity(C, R, H))]:,
+    [(); record_slots(capacity(C, R, H))]:,
 {
-    const RAW: RawGraph = RawGraph {
-        nodes: &Self::GRAPH.nodes,
-        len: Self::GRAPH.len,
-        root: Self::GRAPH.root,
-        count: Self::GRAPH.count,
+    const RAW: RawGraph = {
+        let graph = &Self::GRAPH;
+        RawGraph {
+            nodes: graph.nodes.split_at(graph.len).0,
+            root: graph.root,
+            count: graph.count,
+        }
     };
 }
 
 /// Projects a shared diagram into the lengths and data needed for runtime packing.
-pub(crate) trait Source: private::Sealed {
+trait Source: private::Sealed {
     /// Finished native tables when the configuration is registered.
     const CACHED: Option<&'static Tables>;
     /// Hole budget clamped to the configured geometry.
     const HOLES: usize;
-    /// Uncompressed fallback storage; empty when native tables are available.
-    const NODES: &'static [Node];
-    /// Live fallback record count, or zero when native tables are available.
-    const LEN: usize;
-    /// Direct index of the root decision or terminal.
-    const ROOT: u32;
+    /// Live fallback graph, or an empty placeholder when native tables are available.
+    const FALLBACK: RawGraph;
     /// Number of assignments accepted by the root.
     const COUNT: u64;
 
     /// Live record count when u16 children and counts are selected; otherwise zero.
-    const SMALL: usize;
+    const SMALL: usize = Self::FALLBACK.packed_len(NodeKind::Small);
     /// Live record count when u16 children and u32 counts are selected; otherwise zero.
-    const MEDIUM: usize;
+    const MEDIUM: usize = Self::FALLBACK.packed_len(NodeKind::Medium);
     /// Live record count when u32 children and u64 counts are selected; otherwise zero.
-    const WIDE: usize;
+    const WIDE: usize = Self::FALLBACK.packed_len(NodeKind::Wide);
     /// Decision-level entries needed when variables can be skipped; otherwise zero.
     const LEVELS: usize;
     /// Encoding-prefix entries when the prefix optimization applies; otherwise zero.
@@ -97,60 +189,26 @@ impl<const C: usize, const R: usize, const H: usize> Source for Dimensions<C, R,
 where
     Fallback<C, R, H, { needs_construction(C, R, H) }>: Construct,
     [(); capacity(C, R, H)]:,
-    [(); slots(C, R, H)]:,
-    [(); capacity(C, R, H) * 2]:,
+    [(); hash_slots(capacity(C, R, H))]:,
+    [(); record_slots(capacity(C, R, H))]:,
 {
     const CACHED: Option<&'static Tables> = cached::lookup(C, R, H);
-    const HOLES: usize = if H < C * (R - 1) { H } else { C * (R - 1) };
+    const HOLES: usize = clamp_holes(C, R, H);
 
-    const NODES: &'static [Node] =
-        <Fallback<C, R, H, { needs_construction(C, R, H) }> as Construct>::RAW.nodes;
-    const LEN: usize = <Fallback<C, R, H, { needs_construction(C, R, H) }> as Construct>::RAW.len;
-    const ROOT: u32 = <Fallback<C, R, H, { needs_construction(C, R, H) }> as Construct>::RAW.root;
+    const FALLBACK: RawGraph =
+        <Fallback<C, R, H, { needs_construction(C, R, H) }> as Construct>::RAW;
     const COUNT: u64 = match cached::count(C, R, H) {
         Some(count) => count,
-        None => <Fallback<C, R, H, { needs_construction(C, R, H) }> as Construct>::RAW.count,
-    };
-
-    const SMALL: usize = if !needs_construction(C, R, H) {
-        0
-    } else if storage_kind(Self::LEN, Self::COUNT) == 0 {
-        Self::LEN
-    } else {
-        0
-    };
-
-    const MEDIUM: usize = if !needs_construction(C, R, H) {
-        0
-    } else if storage_kind(Self::LEN, Self::COUNT) == 1 {
-        Self::LEN
-    } else {
-        0
-    };
-
-    const WIDE: usize = if !needs_construction(C, R, H) {
-        0
-    } else if storage_kind(Self::LEN, Self::COUNT) == 2 {
-        Self::LEN
-    } else {
-        0
+        None => Self::FALLBACK.count,
     };
 
     const PREFIX: usize = if !needs_construction(C, R, H) {
         0
-    } else if occupancy_modulus(C) > 1 && C * R >= PREFIX_BITS && C * R <= u64::BITS as usize {
-        1 << PREFIX_BITS
     } else {
-        0
+        prefix_count(C, R)
     };
 
-    const LEVELS: usize = if !needs_construction(C, R, H) {
-        0
-    } else if occupancy_modulus(C) == 1 {
-        Self::LEN
-    } else {
-        0
-    };
+    const LEVELS: usize = level_count(C, Self::FALLBACK.nodes.len());
 }
 
 impl<T: Source> CompiledConfig for T
@@ -166,20 +224,20 @@ where
         Some(tables) => tables,
         None => &Tables {
             holes: T::HOLES,
-            root: T::ROOT,
+            root: T::FALLBACK.root,
             count: T::COUNT,
             nodes: if T::SMALL != 0 {
-                Nodes::Small(&small::<{ T::SMALL }>(T::NODES))
+                Nodes::Small(&small::<{ T::SMALL }>(T::FALLBACK.nodes))
             } else if T::MEDIUM != 0 {
-                Nodes::Medium(&medium::<{ T::MEDIUM }>(T::NODES))
+                Nodes::Medium(&medium::<{ T::MEDIUM }>(T::FALLBACK.nodes))
             } else {
-                Nodes::Wide(&wide::<{ T::WIDE }>(T::NODES))
+                Nodes::Wide(&wide::<{ T::WIDE }>(T::FALLBACK.nodes))
             },
-            levels: &levels::<{ T::LEVELS }>(T::NODES),
+            levels: &levels::<{ T::LEVELS }>(T::FALLBACK.nodes),
             prefix: if T::PREFIX == 0 {
                 &[]
             } else {
-                &prefix::<{ T::PREFIX }>(T::NODES, T::ROOT)
+                &prefix::<{ T::PREFIX }>(T::FALLBACK.nodes, T::FALLBACK.root)
             },
         },
     };
@@ -191,27 +249,30 @@ mod tests {
     use crate::{
         CompiledConfig, Dimensions,
         board::Nodes,
-        construction::{build, capacity, occupancy_modulus},
-        packing::{self, PREFIX_BITS},
+        codec_configuration::{
+            CONSTRUCTION_STACK_BYTES, CodecConfiguration, NativeGraph, registered,
+        },
+        construction::occupancy_modulus,
+        packing::{self, PREFIX_BITS, PREFIX_ENTRIES},
     };
 
     /// Compares every emitted field with the original constructor and packing rules.
-    fn compare<const N: usize, const M: usize, const OUT: usize>(
-        cols: usize,
-        rows: usize,
-        holes: usize,
-    ) {
-        let graph = build::<N, M, OUT>(cols, rows, holes);
+    fn compare(configuration: CodecConfiguration, graph: NativeGraph<'_>) {
+        let CodecConfiguration {
+            cols,
+            rows,
+            max_holes: holes,
+        } = configuration;
         let table = cached::lookup(cols, rows, holes).expect("registered native configuration");
         assert_eq!(table.count, graph.count);
         assert_eq!(cached::count(cols, rows, holes), Some(graph.count));
         assert_eq!(table.root, graph.root);
         assert_eq!(table.holes, holes);
-        let nodes = &graph.nodes[..graph.len];
+        let nodes = graph.nodes;
 
         macro_rules! check_records {
             ($records:expr) => {{
-                assert_eq!($records.len(), graph.len);
+                assert_eq!($records.len(), nodes.len());
                 for (packed, original) in $records.iter().zip(nodes) {
                     assert_eq!(u32::from(packed.zero), original.zero);
                     assert_eq!(u32::from(packed.one), original.one);
@@ -225,7 +286,7 @@ mod tests {
             Nodes::Wide(records) => check_records!(records),
         }
         if occupancy_modulus(cols) == 1 {
-            assert_eq!(table.levels.len(), graph.len);
+            assert_eq!(table.levels.len(), nodes.len());
             for (level, node) in table.levels.iter().zip(nodes) {
                 assert_eq!(*level, node.var);
             }
@@ -233,8 +294,10 @@ mod tests {
             assert!(table.levels.is_empty());
         }
 
-        if occupancy_modulus(cols) > 1 && (PREFIX_BITS..=64).contains(&(cols * rows)) {
-            let expected = packing::prefix::<{ 1 << PREFIX_BITS }>(nodes, graph.root);
+        if occupancy_modulus(cols) > 1
+            && (PREFIX_BITS..=u64::BITS as usize).contains(&(cols * rows))
+        {
+            let expected = packing::prefix::<PREFIX_ENTRIES>(nodes, graph.root);
             assert_eq!(table.prefix.len(), expected.len());
             for (actual, expected) in table.prefix.iter().zip(expected) {
                 assert_eq!(actual.edge, expected.edge);
@@ -248,20 +311,15 @@ mod tests {
     #[test]
     fn native_tables_preserve_every_registered_graph_and_rank_weight() {
         std::thread::Builder::new()
-            .stack_size(1024 * 1024 * 1024)
+            .stack_size(CONSTRUCTION_STACK_BYTES)
             .spawn(|| {
-                for (c, r, h) in crate::configurations::registered() {
-                    match capacity(c, r, h) {
-                        8_192 => compare::<8_192, 16_384, 16_384>(c, r, h),
-                        16_384 => compare::<16_384, 32_768, 32_768>(c, r, h),
-                        32_768 => compare::<32_768, 65_536, 65_536>(c, r, h),
-                        65_536 => compare::<65_536, 131_072, 131_072>(c, r, h),
-                        131_072 => compare::<131_072, 262_144, 262_144>(c, r, h),
-                        262_144 => compare::<262_144, 524_288, 524_288>(c, r, h),
-                        524_288 => compare::<524_288, 1_048_576, 1_048_576>(c, r, h),
-                        1_048_576 => compare::<1_048_576, 2_097_152, 2_097_152>(c, r, h),
-                        _ => panic!("unregistered workspace size"),
-                    }
+                for configuration in registered() {
+                    configuration
+                        .with_graph(|graph| {
+                            compare(configuration, graph);
+                            Ok(())
+                        })
+                        .expect("build registered codec graph");
                 }
             })
             .expect("start native table comparison")
@@ -271,10 +329,9 @@ mod tests {
 
     #[test]
     fn cached_types_skip_const_construction_and_other_parameters_keep_the_fallback() {
-        assert_eq!(<Dimensions<10, 4, 2> as Source>::LEN, 0);
-        assert!(<Dimensions<10, 4, 2> as Source>::NODES.is_empty());
+        assert!(<Dimensions<10, 4, 2> as Source>::FALLBACK.nodes.is_empty());
         assert!(cached::lookup(3, 2, 0).is_none());
-        const { assert!(<Dimensions<3, 2, 0> as Source>::LEN > 0) };
+        const { assert!(!<Dimensions<3, 2, 0> as Source>::FALLBACK.nodes.is_empty()) };
         let codec = crate::BoardCodec::<crate::board::tests::Game<3, 20>, 2, 0>::new();
         for id in 0..codec.len() {
             let rows = codec.rows_from_u64(id).expect("fallback ID decodes");

@@ -31,6 +31,7 @@
 //! # Ok::<(), tetris_codec::Error>(())
 //! ```
 
+pub mod binary_table;
 pub mod board;
 
 #[cfg(test)]
@@ -38,8 +39,8 @@ pub mod board;
 mod cache;
 
 #[cfg(test)]
-#[path = "../codegen/configurations.rs"]
-mod configurations;
+#[path = "../codegen/codec_configuration.rs"]
+mod codec_configuration;
 
 mod construction;
 mod decision;

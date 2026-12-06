@@ -2,8 +2,9 @@
 
 use tetris_macros::inline_conditioned;
 
-use crate::packing::{MediumNode, PREFIX_BITS, PrefixJump, SmallNode, WideNode};
-use crate::{IdConfig, construction::occupancy_modulus, private};
+use crate::construction::{MAX_PLAYABLE_ROWS, MIN_ROWS, occupancy_modulus};
+use crate::packing::{MediumNode, PREFIX_BITS, PREFIX_ENTRIES, PrefixJump, SmallNode, WideNode};
+use crate::{IdConfig, private};
 use std::{fmt, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
@@ -192,7 +193,7 @@ fn rank_nodes<T: Decision>(
         let start = if prefix.is_empty() {
             0
         } else {
-            debug_assert_eq!(prefix.len(), 1 << PREFIX_BITS);
+            debug_assert_eq!(prefix.len(), PREFIX_ENTRIES);
             debug_assert!(vars >= PREFIX_BITS, "prefix exceeds the board bit count");
             let mut index = 0;
             for level in 0..PREFIX_BITS {
@@ -458,7 +459,10 @@ where
     // All four cells must start above the previous board. Near the top of the
     // engine's u32 columns, abs_diff-based placement can overlap existing cells,
     // invalidating even the occupancy residue invariant, not just the last-move rule.
-    const VALID_CONFIGURATION: bool = ROWS >= 2 && ROWS <= 28 && ROWS <= C::ROWS && C::ROWS <= 28;
+    const VALID_CONFIGURATION: bool = ROWS >= MIN_ROWS
+        && ROWS <= MAX_PLAYABLE_ROWS
+        && ROWS <= C::ROWS
+        && C::ROWS <= MAX_PLAYABLE_ROWS;
 
     /// Number of boards represented by this configuration.
     pub const BOARD_COUNT: u64 = {
@@ -506,7 +510,9 @@ where
             return Err(Error::InvalidConfiguration);
         }
 
-        Ok(Self::new())
+        Ok(Self {
+            config: PhantomData,
+        })
     }
 
     /// Returns total bytes for densely packed entries of `bits_per_entry` bits per board.
@@ -541,12 +547,6 @@ where
         nodes
             + std::mem::size_of_val(Self::TABLES.levels)
             + std::mem::size_of_val(Self::TABLES.prefix)
-    }
-
-    /// Returns the most specific admission error available for these rows.
-    #[inline_conditioned]
-    fn rejection(&self, rows: &[u16; ROWS]) -> Error {
-        self.validate(rows).err().unwrap_or(Error::ImpossibleBoard)
     }
 
     /// Encodes a native board as a dense ID, rejecting boards outside the configured language.
@@ -603,26 +603,22 @@ where
             .ok_or_else(|| self.rejection(rows))
     }
 
-    /// Checks the structural rules and returns the occupied height.
+    /// Diagnoses width-checked rows rejected by the decision graph.
     #[inline_conditioned]
-    fn validate(&self, rows: &[u16; ROWS]) -> Result<usize, Error> {
+    fn rejection(&self, rows: &[u16; ROWS]) -> Error {
         let full = (1u16 << C::COLS) - 1;
-        if rows.iter().any(|&r| r & !full != 0) {
-            return Err(Error::InvalidRowMask);
-        }
-
         let height = rows.iter().rposition(|&row| row != 0).map_or(0, |i| i + 1);
         if rows[..height].contains(&0) {
-            return Err(Error::EmptyInternalRow);
+            return Error::EmptyInternalRow;
         }
 
         if rows[..height].contains(&full) {
-            return Err(Error::FullRow);
+            return Error::FullRow;
         }
 
         let occupied: u32 = rows.iter().map(|row| row.count_ones()).sum();
         if !(occupied as usize).is_multiple_of(Self::OCCUPANCY_MODULUS) {
-            return Err(Error::OccupancyResidue);
+            return Error::OccupancyResidue;
         }
 
         let mut seen = 0u16;
@@ -633,17 +629,17 @@ where
         }
 
         if holes > Self::TABLES.holes {
-            return Err(Error::TooManyHoles);
+            return Error::TooManyHoles;
         }
 
         if C::COLS >= 4
             && height == ROWS
             && !top_supported(rows[height - 1], rows[height - 2], C::COLS)
         {
-            return Err(Error::UnsupportedTopRun);
+            return Error::UnsupportedTopRun;
         }
 
-        Ok(height)
+        Error::ImpossibleBoard
     }
 
     /// Decodes a range-checked ID into the exact native board.
@@ -1287,6 +1283,10 @@ pub(crate) mod tests {
     /// Audits admission, dense ranks, and decoding without another const-generated carrier.
     #[test]
     fn runtime_graphs_match_engine_admission_across_hole_budgets() {
+        use crate::construction::{build, capacity, hash_slots, record_slots};
+
+        const WORKSPACE_NODES: usize = capacity(5, 3, 4);
+
         // The bounded builder uses fixed scratch arrays larger than the test runner's stack.
         std::thread::Builder::new()
             .stack_size(32 * 1024 * 1024)
@@ -1301,7 +1301,11 @@ pub(crate) mod tests {
 
                 for (holes, admitted) in predicates.into_iter().enumerate() {
                     // A local call executes at test runtime, avoiding const graph instantiation.
-                    let graph = crate::construction::build::<32_768, 65_536, 65_536>(5, 3, holes);
+                    let graph = build::<
+                        WORKSPACE_NODES,
+                        { hash_slots(WORKSPACE_NODES) },
+                        { record_slots(WORKSPACE_NODES) },
+                    >(5, 3, holes);
                     let nodes: Vec<WideNode> = graph.nodes[..graph.len]
                         .iter()
                         .map(|node| WideNode {
@@ -2043,96 +2047,6 @@ pub(crate) mod tests {
                 assert_eq!(CODEC.board_from_u64(id), Ok(board));
             }
         }
-    }
-
-    #[test]
-    #[ignore = "bounded release-only traversal ablation"]
-    fn profile_parity_traversal() -> Result<(), String> {
-        use std::{hint::black_box, time::Instant};
-
-        let Nodes::Medium(nodes) = Standard::TABLES.nodes else {
-            return Err("expected medium nodes".into());
-        };
-
-        // Parity graphs visit every level; recover levels from their direct child edges.
-        let mut levels = vec![u16::MAX; nodes.len()];
-        levels[Standard::TABLES.root as usize] = 0;
-        for index in (2..nodes.len()).rev() {
-            let node = nodes[index];
-            for child in [node.zero, node.one] {
-                if child > 1 {
-                    levels[usize::from(child)] = levels[index] + 1;
-                }
-            }
-        }
-
-        let mut seed = 0xb04d_c0de;
-        let mut codes = Vec::new();
-        for _ in 0..256 {
-            let board = CODEC
-                .board_from_u64(random(&mut seed) % CODEC.len())
-                .expect("valid fixture in profile_parity_traversal");
-            codes.push(
-                board
-                    .as_limbs()
-                    .to_owned()
-                    .iter()
-                    .fold(0u64, |code, &col| (code << 4) | u64::from(col)),
-            );
-        }
-
-        for &code in &codes {
-            let a = rank_nodes(
-                nodes,
-                &levels,
-                Standard::TABLES.root,
-                CODEC.len(),
-                40,
-                &[],
-                |level| code & (1 << (39 - level)) != 0,
-            );
-            let b = rank_nodes(
-                nodes,
-                &[],
-                Standard::TABLES.root,
-                CODEC.len(),
-                40,
-                &[],
-                |level| code & (1 << (39 - level)) != 0,
-            );
-            assert_eq!(a, b);
-        }
-
-        for (trial, generic) in [false, true, true, false, true, false, false, true]
-            .into_iter()
-            .enumerate()
-        {
-            let selected = black_box(if generic { levels.as_slice() } else { &[] });
-            let start = Instant::now();
-            let mut checksum = 0u64;
-            for _ in 0..4096 {
-                for &code in &codes {
-                    let code = black_box(code);
-                    let rank = rank_nodes(
-                        black_box(nodes),
-                        selected,
-                        black_box(Standard::TABLES.root),
-                        black_box(CODEC.len()),
-                        40,
-                        &[],
-                        |level| code & (1 << (39 - level)) != 0,
-                    )
-                    .expect("valid fixture in profile_parity_traversal");
-                    checksum = checksum.wrapping_add(black_box(rank));
-                }
-            }
-            println!(
-                "{{\"trial\":{trial},\"generic\":{generic},\"ns_per_call\":{},\"checksum\":{checksum}}}",
-                start.elapsed().as_secs_f64() * 1e9 / (4096.0 * 256.0)
-            );
-        }
-
-        Ok(())
     }
 
     /// Keeps low boards reached through taller histories available under larger caps.

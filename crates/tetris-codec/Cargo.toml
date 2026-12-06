@@ -9,13 +9,20 @@ default = []
 never-inline = []
 
 [dependencies]
+bytemuck = { version = "1", features = ["derive", "min_const_generics", "must_cast"] }
 tetris-game.workspace = true
 tetris-macros.workspace = true
 
 [build-dependencies]
 anyhow.workspace = true
+bytemuck = { version = "1", features = ["derive", "min_const_generics", "must_cast"] }
+csv = "1.4"
+quote = "1"
+serde.workspace = true
 sha2 = "0.10.9"
+tempfile = "3"
 tetris-game.workspace = true
+tetris-macros.workspace = true
 
 [lints]
 workspace = true
@@ -23,3 +30,4 @@ workspace = true
 [dev-dependencies]
 anyhow.workspace = true
 sha2 = "0.10.9"
+tempfile = "3"

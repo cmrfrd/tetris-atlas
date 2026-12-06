@@ -2,6 +2,51 @@
 
 use tetris_game::{Rotation, TetrisPiece};
 
+/// Largest width whose canonical engine placement catalog fits in a byte.
+pub(crate) const MAX_COLS: usize = 14;
+/// Smallest height supported by the codec.
+pub(crate) const MIN_ROWS: usize = 2;
+/// Largest height supported by the symbolic constructor.
+pub(crate) const MAX_SYMBOLIC_ROWS: usize = 31;
+/// Playable height with room in the engine's backing column for a whole piece.
+pub(crate) const MAX_PLAYABLE_ROWS: usize = 28;
+const MAX_VARS: usize = MAX_COLS * MAX_SYMBOLIC_ROWS;
+
+pub(crate) const MIN_WORKSPACE_NODES: usize = 8_192;
+const LARGE_BOARD_MIN_WORKSPACE_NODES: usize = 32_768;
+pub(crate) const MAX_WORKSPACE_NODES: usize = 1_048_576;
+const WORKSPACE_NODES_PER_CELL: usize = 32;
+const WIDTH_SCALING_BASE_COLS: usize = 6;
+const LARGE_BOARD_MIN_COLS: usize = 5;
+const LARGE_BOARD_MIN_ROWS: usize = 3;
+const DOUBLE_HOLE_WORKSPACE_THRESHOLD: usize = 3;
+const QUADRUPLE_HOLE_WORKSPACE_THRESHOLD: usize = 4;
+
+/// Leaves room for probing in the unique-node table.
+const HASH_SLOTS_PER_SYMBOLIC_NODE: usize = 2;
+/// A symbolic node can contribute both a positive and a complemented record.
+const RECORDS_PER_SYMBOLIC_NODE: usize = 2;
+pub(crate) const TERMINAL_NODE_COUNT: usize = 2;
+
+pub(crate) const fn hash_slots(symbolic_nodes: usize) -> usize {
+    symbolic_nodes * HASH_SLOTS_PER_SYMBOLIC_NODE
+}
+
+pub(crate) const fn record_slots(symbolic_nodes: usize) -> usize {
+    symbolic_nodes * RECORDS_PER_SYMBOLIC_NODE
+}
+
+/// Maximum holes that can lie below the highest occupied cell of each column.
+pub(crate) const fn maximum_holes(cols: usize, rows: usize) -> usize {
+    cols * (rows - 1)
+}
+
+/// Normalizes a requested hole cap to the board geometry.
+pub(crate) const fn clamp_holes(cols: usize, rows: usize, holes: usize) -> usize {
+    let max = maximum_holes(cols, rows);
+    if holes < max { holes } else { max }
+}
+
 /// Returns `gcd(4, cols)`, the cell-count modulus preserved by play.
 ///
 /// A tetromino adds four cells; each cleared line removes `cols` cells.
@@ -14,12 +59,6 @@ pub(crate) const fn occupancy_modulus(cols: usize) -> usize {
         1
     }
 }
-
-/// Largest width whose canonical engine placement catalog fits in a byte.
-pub(crate) const MAX_COLS: usize = 14;
-
-/// Scratch entries covering every cell in the symbolic dimension range.
-const MAX_VARS: usize = MAX_COLS * 31;
 
 /// A construction node whose child edges may be complemented.
 ///
@@ -67,31 +106,33 @@ impl Node {
 /// checks actual node usage; an estimate above the budget still permits a build.
 pub const fn capacity(cols: usize, rows: usize, max_holes: usize) -> usize {
     // Validate geometry before estimating scratch storage.
-    assert!(rows >= 2, "codec requires at least two rows");
+    assert!(rows >= MIN_ROWS, "codec requires at least two rows");
     assert!(
-        cols >= 1 && cols <= MAX_COLS && rows <= 31,
+        cols >= 1 && cols <= MAX_COLS && rows <= MAX_SYMBOLIC_ROWS,
         "codec dimensions out of range"
     );
 
     // Budgets above the maximum possible hole count need no extra storage.
-    let holes = if max_holes < cols * (rows - 1) {
-        max_holes
-    } else {
-        cols * (rows - 1)
-    };
+    let holes = clamp_holes(cols, rows, max_holes);
 
     // Scale the estimate for wider boards and larger hole budgets.
-    let width_scale = if cols > 6 { 1 << (cols - 6) } else { 1 };
-    let hole_scale = if holes >= 4 {
+    let width_scale = 1 << cols.saturating_sub(WIDTH_SCALING_BASE_COLS);
+    let hole_scale = if holes >= QUADRUPLE_HOLE_WORKSPACE_THRESHOLD {
         4
-    } else if holes >= 3 {
+    } else if holes >= DOUBLE_HOLE_WORKSPACE_THRESHOLD {
         2
     } else {
         1
     };
 
-    let estimate = (cols * rows * (holes + 1) * 32 * width_scale * hole_scale).next_power_of_two();
-    let minimum = if cols > 4 && rows >= 3 { 32_768 } else { 8_192 };
+    let estimate =
+        (cols * rows * (holes + 1) * WORKSPACE_NODES_PER_CELL * width_scale * hole_scale)
+            .next_power_of_two();
+    let minimum = if cols >= LARGE_BOARD_MIN_COLS && rows >= LARGE_BOARD_MIN_ROWS {
+        LARGE_BOARD_MIN_WORKSPACE_NODES
+    } else {
+        MIN_WORKSPACE_NODES
+    };
     let capacity = if estimate < minimum {
         minimum
     } else {
@@ -100,16 +141,11 @@ pub const fn capacity(cols: usize, rows: usize, max_holes: usize) -> usize {
 
     // An estimate above the budget does not establish that the actual diagram is too large.
     // Attempt construction within the budget; node insertion checks the actual capacity.
-    if capacity > 1_048_576 {
-        1_048_576
+    if capacity > MAX_WORKSPACE_NODES {
+        MAX_WORKSPACE_NODES
     } else {
         capacity
     }
-}
-
-/// Returns the size of the symbolic unique-node hash table.
-pub const fn slots(cols: usize, rows: usize, max_holes: usize) -> usize {
-    capacity(cols, rows, max_holes) * 2
 }
 
 /// Mixes a node key for indexing a power-of-two hash table.
@@ -473,7 +509,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         // Threshold q means at least q holes. Update backwards so each hole is counted once.
         let mut thresholds = [0u32; MAX_VARS + 1];
         thresholds[0] = 1;
-        if holes < self.cols * (self.rows - 1) {
+        if holes < maximum_holes(self.cols, self.rows) {
             let mut x = 0;
             while x < self.cols {
                 let mut y = 0;
@@ -724,7 +760,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
     const fn rules(&mut self, holes: usize) -> u32 {
         // Start with structural constraints and remove the isolated cap family.
         let mut carrier = self.carrier(holes);
-        if self.cols > 4 && self.rows >= 4 && self.rows <= 28 && holes > 0 {
+        if self.cols > 4 && self.rows >= 4 && self.rows <= MAX_PLAYABLE_ROWS && holes > 0 {
             carrier = self.collect(carrier, 0).0;
             let excluded = self.isolated_cap_family();
             carrier = self.and(carrier, excluded ^ 1);
@@ -739,7 +775,7 @@ impl<const N: usize, const M: usize> Builder<N, M> {
             self.rows >= 4 && holes <= 1 && (holes == 0 || self.rows > 4 || self.cols & 1 == 0);
 
         // Skip predecessor filtering outside its domain or when it is redundant.
-        if self.cols <= 4 || self.rows > 28 || simple_predecessor {
+        if self.cols <= 4 || self.rows > MAX_PLAYABLE_ROWS || simple_predecessor {
             return self.collect(carrier, 0).0;
         }
 
@@ -926,18 +962,14 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
     max_holes: usize,
 ) -> Diagram<OUT> {
     // Construct the symbolic rule predicate with a geometry-bounded hole budget.
-    let holes = if max_holes < cols * (rows - 1) {
-        max_holes
-    } else {
-        cols * (rows - 1)
-    };
+    let holes = clamp_holes(cols, rows, max_holes);
     let mut builder = Builder::<N, M>::new(cols, rows);
     let root = builder.rules(holes);
 
     // Reserve separate false and true terminals in the runtime diagram.
     let mut result = Diagram {
         nodes: [Node::EMPTY; OUT],
-        len: 2,
+        len: TERMINAL_NODE_COUNT,
         root: 0,
         count: 0,
     };
@@ -1093,8 +1125,8 @@ mod tests {
     /// Checks the geometry boundary independently of the workspace estimate.
     #[test]
     fn large_estimates_attempt_construction_within_the_workspace_budget() {
-        assert_eq!(super::capacity(14, 10, 0), 1_048_576);
-        assert_eq!(super::capacity(10, 6, 4), 1_048_576);
+        assert_eq!(super::capacity(14, 10, 0), super::MAX_WORKSPACE_NODES);
+        assert_eq!(super::capacity(10, 6, 4), super::MAX_WORKSPACE_NODES);
         assert_eq!(TetrisPiecePlacement::<14>::NUM_PLACEMENTS, 238);
     }
 
