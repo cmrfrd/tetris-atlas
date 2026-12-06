@@ -71,16 +71,8 @@ impl Sources {
                 )),
             ]),
 
-            // Both construction paths and packing determine the recorded codec IDs.
+            // Graph construction, the table format and traversal determine the recorded codec IDs.
             codec: fingerprint(&[
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/construction.rs"
-                )),
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/packing.rs"
-                )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/build.rs"
@@ -91,15 +83,15 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/codegen/configurations.rs"
+                    "/../tetris-codec/codegen/codec_configuration.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/decision.rs"
+                    "/../tetris-codec/codegen/construction.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/lib.rs"
+                    "/../tetris-codec/src/binary_table.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
@@ -107,7 +99,23 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/decision.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/src/id.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/lib.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/limits.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/packing.rs"
                 )),
             ]),
 

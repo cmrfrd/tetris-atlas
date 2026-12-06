@@ -10,8 +10,10 @@ mod binary_table;
 mod cache;
 #[path = "codegen/codec_configuration.rs"]
 mod codec_configuration;
-#[path = "src/construction.rs"]
+#[path = "codegen/construction.rs"]
 mod construction;
+#[path = "src/limits.rs"]
+mod limits;
 #[path = "src/packing.rs"]
 mod packing;
 
@@ -121,7 +123,7 @@ fn main() -> Result<()> {
         "build.rs",
         "codegen",
         "src/binary_table.rs",
-        "src/construction.rs",
+        "src/limits.rs",
         "src/packing.rs",
     ] {
         println!("cargo::rerun-if-changed={input}");

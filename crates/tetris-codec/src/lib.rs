@@ -1,20 +1,13 @@
 #![feature(generic_const_exprs)]
-#![allow(
-    long_running_const_eval,
-    reason = "Unregistered configurations use a const fallback that can exceed the progress threshold."
-)]
-#![doc(test(attr(
-    feature(generic_const_exprs),
-    allow(incomplete_features, long_running_const_eval)
-)))]
+#![doc(test(attr(feature(generic_const_exprs), allow(incomplete_features))))]
 //! Reversible, dense integer IDs for bounded families of canonical engine boards.
 //!
 //! [`BoardCodec<C, ROWS, MAX_HOLES>`] uses `C::COLS` and accepts native
 //! [`tetris_game::TetrisBoard`] values. Counts are available as compile-time constants.
-//! Every configuration uses a compiled decision graph with shared admission rules.
-//! Runtime construction and lookup do not allocate.
-//! Height caps must be at least two. Counts describe admissible patterns, not
-//! proven reachable or winning states.
+//! Each supported configuration has a decision graph that the build script generates and
+//! the library embeds; `codegen/codec_configuration.rs` lists them. A codec for any other
+//! configuration does not compile. Runtime lookup does not allocate.
+//! Counts describe admissible patterns, not proven reachable or winning states.
 //!
 //! ```
 //! use tetris_codec::BoardCodec;
@@ -34,21 +27,25 @@
 pub mod binary_table;
 pub mod board;
 
+// The build script generates each supported configuration's table with the `codegen`
+// modules. Unit tests compile them too, to audit the embedded tables against fresh graphs.
 #[cfg(test)]
 #[path = "../codegen/cache.rs"]
 mod cache;
-
 #[cfg(test)]
 #[path = "../codegen/codec_configuration.rs"]
 mod codec_configuration;
-
+#[cfg(test)]
+#[path = "../codegen/construction.rs"]
 mod construction;
+
 mod decision;
 mod id;
+mod limits;
 mod packing;
 
 pub use board::{BoardCodec, CompiledConfig, Dimensions, Error, GameDimensions, Tables};
-pub use id::{BoardId, IdConfig};
+pub use id::BoardId;
 
 mod private {
     /// Restricts compiled carriers to the implementations supplied by this crate.

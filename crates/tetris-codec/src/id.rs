@@ -1,7 +1,8 @@
 //! Compile-time integer storage and configuration-specific board IDs.
 //!
-//! The width predicate and bridge types must be public because they occur in the
-//! public `IdConfig::Id` definition. This module stays private; callers use `BoardId`.
+//! The width function and bridge types must be public because they occur in the bounds
+//! of the public `CompiledConfig` implementation. This module stays private; callers
+//! use `BoardId`.
 
 use crate::{BoardCodec, CompiledConfig, Error, GameDimensions};
 use std::{fmt, hash::Hash, marker::PhantomData};
@@ -33,14 +34,12 @@ pub const fn id_bytes(board_count: u64) -> usize {
 
 /// Type-level bridge from a const-evaluated byte width to an integer type.
 ///
-/// [`IdStorage`] maps widths 1, 2, 4, and 8 to their unsigned integers. This bridge
-/// must be public because it occurs in [`IdConfig`]'s associated type definition;
-/// the containing module remains private. Callers use [`BoardId`] instead.
+/// [`IdStorage`] maps widths 1, 2, 4, and 8 to their unsigned integers.
+/// Callers use [`BoardId`] instead.
 pub struct IdWidth<const BYTES: usize>;
 
 /// Maps the four supported [`IdWidth`] values to `u8`, `u16`, `u32`, or `u64`.
 ///
-/// This public bridge is required by [`IdConfig`]'s associated type definition.
 /// Const evaluation selects the width; these implementations supply the Rust type.
 pub trait IdStorage {
     /// Unsigned integer with exactly the selected number of bytes.
@@ -58,22 +57,6 @@ macro_rules! integer_storage {
 }
 
 integer_storage!(1 => u8, 2 => u16, 4 => u32, 8 => u64);
-
-/// Dimensions with automatically selected `u8`, `u16`, `u32`, or `u64` ID storage.
-/// Implemented automatically from [`CompiledConfig::BOARD_COUNT`]. The const count
-/// selects a byte width, and the crate's type-level mapping selects the integer.
-/// Callers do not implement this trait or configure a storage width themselves.
-pub trait IdConfig: CompiledConfig {
-    /// Smallest supported unsigned integer that fits every admitted board ID.
-    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
-}
-
-impl<T: CompiledConfig> IdConfig for T
-where
-    IdWidth<{ id_bytes(T::BOARD_COUNT) }>: IdStorage,
-{
-    type Id = <IdWidth<{ id_bytes(T::BOARD_COUNT) }> as IdStorage>::Id;
-}
 
 /// A range-checked board ID belonging to one codec configuration.
 ///
@@ -106,7 +89,7 @@ where
 /// ```compile_fail
 /// use tetris_codec::BoardId;
 /// use tetris_game::StandardTetris;
-/// fn change_height(id: BoardId<StandardTetris, 2, 1>) -> BoardId<StandardTetris, 3, 1> {
+/// fn change_height(id: BoardId<StandardTetris, 4, 1>) -> BoardId<StandardTetris, 5, 1> {
 ///     id
 /// }
 /// ```
@@ -139,12 +122,12 @@ where
 /// };
 /// ```
 ///
-/// ID types also reject one-row configurations at compile time:
+/// ID types exist only for supported configurations:
 ///
-/// ```compile_fail
+/// ```compile_fail,E0277
 /// use tetris_codec::BoardId;
 /// use tetris_game::StandardTetris;
-/// let _: Option<BoardId<StandardTetris, 1, 0>> = None;
+/// let _: Option<BoardId<StandardTetris, 3, 2>> = None;
 /// ```
 ///
 /// The default decoder requires a configuration-specific ID; use `board_from_u64` for an
@@ -161,19 +144,19 @@ where
 #[repr(transparent)]
 pub struct BoardId<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
-    value: <GameDimensions<C, ROWS, MAX_HOLES> as IdConfig>::Id,
+    value: <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id,
     config: PhantomData<fn() -> C>,
 }
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     /// Returns the selected backing integer without the configuration type.
     #[inline_conditioned]
-    pub fn get(self) -> <GameDimensions<C, ROWS, MAX_HOLES> as IdConfig>::Id {
+    pub fn get(self) -> <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id {
         self.value
     }
 }
@@ -181,7 +164,7 @@ where
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> TryFrom<u64>
     for BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     type Error = Error;
 
@@ -195,7 +178,7 @@ where
             return Err(Error::InvalidId);
         }
 
-        let value = <GameDimensions<C, ROWS, MAX_HOLES> as IdConfig>::Id::try_from(value)
+        let value = <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id::try_from(value)
             .map_err(|_| Error::InvalidId)?;
         Ok(Self {
             value,
@@ -207,7 +190,7 @@ where
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
     From<BoardId<C, ROWS, MAX_HOLES>> for u64
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     /// Returns the raw numeric ID without its configuration type.
     #[inline_conditioned]
@@ -219,7 +202,7 @@ where
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> fmt::Display
     for BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     /// Formats the numeric ID using decimal notation.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -230,7 +213,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::{BoardId, id_bytes};
-    use crate::{BoardCodec, Error, GameDimensions, IdConfig, board::tests::Game};
+    use crate::{BoardCodec, CompiledConfig, Error, GameDimensions, board::tests::Game};
     use tetris_game::{StandardTetris, TetrisGameConfig};
 
     #[test]
@@ -257,15 +240,15 @@ mod tests {
     fn ids_retain_the_selected_integer_layout() {
         fn check<C: TetrisGameConfig, const R: usize, const H: usize>()
         where
-            GameDimensions<C, R, H>: IdConfig,
+            GameDimensions<C, R, H>: CompiledConfig,
         {
             assert_eq!(
                 std::mem::size_of::<BoardId<C, R, H>>(),
-                std::mem::size_of::<<GameDimensions<C, R, H> as IdConfig>::Id>(),
+                std::mem::size_of::<<GameDimensions<C, R, H> as CompiledConfig>::Id>(),
             );
             assert_eq!(
                 std::mem::align_of::<BoardId<C, R, H>>(),
-                std::mem::align_of::<<GameDimensions<C, R, H> as IdConfig>::Id>(),
+                std::mem::align_of::<<GameDimensions<C, R, H> as CompiledConfig>::Id>(),
             );
         }
 
@@ -298,7 +281,7 @@ mod tests {
     fn raw_ids_check_dense_range_before_integer_narrowing() {
         fn check<C: TetrisGameConfig, const R: usize, const H: usize>()
         where
-            GameDimensions<C, R, H>: IdConfig,
+            GameDimensions<C, R, H>: CompiledConfig,
         {
             let count = BoardCodec::<C, R, H>::BOARD_COUNT;
             for raw in [0, count / 2, count - 1] {

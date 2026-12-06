@@ -1,8 +1,13 @@
-//! Registered configurations and the native graph builder used by Cargo and tests.
+//! The codec configurations this crate supports, and how to build each one's graph.
+//!
+//! [`registered`] is the single list. The build script generates one embedded table per
+//! entry, and the library implements the codec for exactly those dimensions. To support
+//! another combination of width, height cap and hole cap, add it here.
 
 use crate::construction::{
-    MAX_WORKSPACE_NODES, MIN_WORKSPACE_NODES, Node, build, capacity, hash_slots, record_slots,
+    MAX_WORKSPACE_NODES, MIN_WORKSPACE_NODES, build, capacity, hash_slots, record_slots,
 };
+use crate::packing::Node;
 use anyhow::Result;
 use std::fmt;
 
@@ -11,7 +16,7 @@ pub(super) const CONSTRUCTION_STACK_BYTES: usize = 1 << 30;
 
 const _: () = assert!(MIN_WORKSPACE_NODES << 7 == MAX_WORKSPACE_NODES);
 
-/// Board geometry and limits for a table generated at build time.
+/// One supported configuration: board width, height cap and hole cap.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct CodecConfiguration {
     pub cols: usize,
@@ -90,7 +95,7 @@ impl fmt::Display for CodecConfiguration {
     }
 }
 
-/// Enumerates registered geometries without constructing a universal runtime pool.
+/// Every supported configuration, sorted and without duplicates.
 pub(super) fn registered() -> Vec<CodecConfiguration> {
     let mut configs = Vec::new();
     for rows in 4..=6 {

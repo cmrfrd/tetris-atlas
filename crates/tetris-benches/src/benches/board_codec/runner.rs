@@ -2,7 +2,7 @@
 
 use crate::fixtures::codec::SAMPLES;
 use criterion::{Criterion, Throughput, black_box};
-use tetris_codec::{BoardCodec, GameDimensions, IdConfig};
+use tetris_codec::{BoardCodec, CompiledConfig, GameDimensions};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
 /// Times both public representations after checking the fixed fixtures and all inverses.
@@ -12,7 +12,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     name: &str,
     rows: &[[u16; R]],
 ) where
-    GameDimensions<C, R, H>: IdConfig,
+    GameDimensions<C, R, H>: CompiledConfig,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {

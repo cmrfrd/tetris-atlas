@@ -1,8 +1,4 @@
 #![feature(generic_const_exprs)]
-#![allow(
-    long_running_const_eval,
-    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
-)]
 //! Continuous codec reachability research. See `crates/tetris-codec/README.md`.
 
 mod proof;

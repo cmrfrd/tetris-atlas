@@ -1,6 +1,22 @@
-//! Lossless record widths and traversal accelerators shared by both construction paths.
+//! Decision-node records and the rules that select a table's optional sections.
 
-use crate::construction::{Node, occupancy_modulus};
+use crate::limits::occupancy_modulus;
+
+/// The false and true terminals occupy node indices 0 and 1.
+pub(crate) const TERMINAL_NODE_COUNT: usize = 2;
+
+/// A decision node before it is packed to the narrowest record that fits.
+///
+/// `zero` and `one` are node indices. `zero_count` is the number of accepted boards
+/// below the zero branch, including any free cells skipped before the zero child.
+/// `var` is the cell this node decides.
+#[derive(Clone, Copy)]
+pub(crate) struct Node {
+    pub zero: u32,
+    pub one: u32,
+    pub zero_count: u64,
+    pub var: u16,
+}
 
 /// Number of leading decisions covered by the encoding jump table.
 pub(crate) const PREFIX_BITS: usize = 8;
@@ -83,135 +99,6 @@ pub(crate) const fn prefix_count(cols: usize, rows: usize) -> usize {
     } else {
         0
     }
-}
-
-/// Packs nodes whose children and completion counts fit in u16.
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Each record is asserted to fit its u16 children and completion count before narrowing."
-)]
-pub(crate) const fn small<const N: usize>(nodes: &[Node]) -> [SmallNode; N] {
-    let mut out = [SmallNode {
-        zero: 0,
-        one: 0,
-        weight: 0,
-    }; N];
-
-    // Retain only the live records in the selected runtime representation.
-    let mut i = 0;
-    while i < N {
-        let n = nodes[i];
-        assert!(
-            n.zero <= u16::MAX as u32
-                && n.one <= u16::MAX as u32
-                && n.zero_count <= u16::MAX as u64
-        );
-        out[i] = SmallNode {
-            zero: n.zero as u16,
-            one: n.one as u16,
-            weight: n.zero_count as u16,
-        };
-        i += 1;
-    }
-
-    out
-}
-
-/// Packs u16 children with u32 completion counts.
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Each record is asserted to fit its u16 children and u32 completion count before narrowing."
-)]
-pub(crate) const fn medium<const N: usize>(nodes: &[Node]) -> [MediumNode; N] {
-    let mut out = [MediumNode {
-        zero: 0,
-        one: 0,
-        weight: 0,
-    }; N];
-
-    // Retain only the live records in the selected runtime representation.
-    let mut i = 0;
-    while i < N {
-        let n = nodes[i];
-        assert!(
-            n.zero <= u16::MAX as u32
-                && n.one <= u16::MAX as u32
-                && n.zero_count <= u32::MAX as u64
-        );
-        out[i] = MediumNode {
-            zero: n.zero as u16,
-            one: n.one as u16,
-            weight: n.zero_count as u32,
-        };
-        i += 1;
-    }
-
-    out
-}
-
-/// Packs u32 children with u64 completion counts.
-pub(crate) const fn wide<const N: usize>(nodes: &[Node]) -> [WideNode; N] {
-    let mut out = [WideNode {
-        zero: 0,
-        one: 0,
-        weight: 0,
-    }; N];
-
-    // Retain only the live records in the selected runtime representation.
-    let mut i = 0;
-    while i < N {
-        let n = nodes[i];
-        out[i] = WideNode {
-            zero: n.zero,
-            one: n.one,
-            weight: n.zero_count,
-        };
-        i += 1;
-    }
-
-    out
-}
-
-/// Extracts decision levels for diagrams with skipped variables.
-pub(crate) const fn levels<const N: usize>(nodes: &[Node]) -> [u16; N] {
-    let mut out = [0; N];
-
-    // Preserve variable positions for traversal across skipped decisions.
-    let mut i = 0;
-    while i < N {
-        out[i] = nodes[i].var;
-        i += 1;
-    }
-
-    out
-}
-
-/// Builds prefix jumps from the first `PREFIX_BITS` significant board decisions.
-pub(crate) const fn prefix<const N: usize>(nodes: &[Node], root: u32) -> [PrefixJump; N] {
-    let mut out = [PrefixJump { edge: 0, rank: 0 }; N];
-    let mut index = 0;
-
-    // Precompute the destination and accumulated rank for each leading bit pattern.
-    while index < N {
-        let mut edge = root;
-        let mut rank = 0;
-        let mut bit = PREFIX_BITS;
-        while bit > 0 && edge != 0 {
-            bit -= 1;
-            assert!(edge > 1);
-            let node = nodes[edge as usize];
-            if index & (1 << bit) == 0 {
-                edge = node.zero;
-            } else {
-                rank += node.zero_count;
-                edge = node.one;
-            }
-        }
-        out[index] = PrefixJump { edge, rank };
-        index += 1;
-    }
-
-    out
 }
 
 #[cfg(test)]

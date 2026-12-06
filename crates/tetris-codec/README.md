@@ -10,9 +10,10 @@ IDs fill the range `0..BOARD_COUNT` without gaps. The empty board has ID `0`.
                    decode
 ```
 
-The build generates common configurations natively and caches their tables.
-The compiler selects the ID backing integer. Other configurations use the same constructor in const evaluation.
-Runtime queries read shared tables and do not allocate memory.
+The crate supports a fixed list of configurations, declared in
+[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs). The build script generates a
+table for each one and the library embeds it. A codec for any other configuration does not compile.
+The compiler selects the ID backing integer. Runtime queries read shared tables and do not allocate memory.
 
 The codec rejects boards that break its rules. Some boards that pass these rules can still be unreachable during play.
 An ID does not certify reachability or a strategy that survives forever.
@@ -23,7 +24,7 @@ Use the repository's pinned nightly Rust toolchain.
 
 ```rust
 #![feature(generic_const_exprs)]
-#![allow(incomplete_features, long_running_const_eval)]
+#![allow(incomplete_features)]
 
 use tetris_codec::BoardCodec;
 use tetris_game::{StandardTetris, TetrisBoard};
@@ -56,14 +57,18 @@ Earlier boards can exceed the hole limit. A placed piece can extend above the he
 The rules consider all seven tetrominoes, including when `C::PIECE_SET` contains fewer pieces.
 They do not track bag order.
 
-The supported range is 1 to 14 columns and a height cap of 2 to 28 rows.
-The cap must fit the native game height. The native game height must also be at most 28 rows.
-One-row configurations fail at compile time.
+### Supported configurations
 
-These ranges do not guarantee that every combination compiles.
-Construction must fit the node budget, and the board count must fit `u64`.
-Large hole limits can make compilation slow or exceed those limits.
-`try_new()` returns constructor configuration errors, but it cannot recover from a const-evaluation failure.
+Each supported combination of columns, height cap and hole cap is one entry in
+[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs). Using any other combination
+stops compilation with a message that names that file. To support a new combination, add an entry.
+
+An entry must stay within 1 to 14 columns and a height cap of at least 2 rows, its hole cap must
+not exceed what the board can hold, its graph must fit the constructor's node budget, and its
+board count must fit `u64`. The build fails if an entry breaks one of these limits.
+
+A codec's height cap must also fit the native game height, and the native game height must be
+at most 28 rows. `try_new()` reports a violation of these two as `Error::InvalidConfiguration`.
 
 ## IDs and sizes
 
@@ -155,71 +160,57 @@ The canonical engine supplies the piece geometry and game behavior.
 
 ### Build-time construction
 
-The crate generates a fixed set of configurations for the examples, tests, and benchmarks.
-This set includes 10 columns, heights 4 through 6, and hole limits 0 through 4.
-It also includes narrow and tall boundary cases.
+The build script constructs the decision graph of every supported configuration and writes it
+as a binary table. The library embeds each table and resolves a codec's table at compile time.
 
 ```text
-    rules + canonical piece geometry
-                   |
-           native graph builder
-                   |
-        pack each configuration separately
-                   |
-       checked cache in Cargo OUT_DIR
+    codegen/codec_configuration.rs
+    (the supported configurations)
                    |
                    v
-    GameDimensions<C, ROWS, MAX_HOLES>
+    build script, once per configuration:
+    rules + canonical piece geometry
                    |
-          configuration registered?
-             /             \
-           yes              no
-            |                |
-      cached records    const graph builder
-            |                |
-            |           pack live records
-             \              /
-              v            v
-           CompiledConfig::TABLES
-           +-- Small, Medium, or Wide records
-           +-- optional cell levels
-           +-- optional encoding prefixes
+            graph constructor
                    |
-            compiled board count
+        binary table in Cargo OUT_DIR
                    |
-            smallest ID integer
+                   v
+    library: embed and parse each table
+                   |
+    lookup(columns, height cap, hole cap)
+                   |
+        +----------+-----------+
+        |                      |
+    supported             not supported
+        |                      |
+    Tables                compile error
+    +-- Small, Medium, or Wide records
+    +-- optional cell levels
+    +-- optional encoding prefixes
+        |
+    board count -> smallest ID integer
 ```
 
-Both paths use the same graph constructor and packing rules. They produce the same IDs.
-A type-level switch prevents cached configurations from instantiating the const constructor.
-The fallback preserves support for other parameters without a registration requirement.
-The workspace limits in [`src/construction.rs`](src/construction.rs) apply to both paths.
-The symbolic node budget controls scratch space. The emitted table stores only live packed records.
+Graph construction never runs in the library or at run time. The constructor in
+[`codegen/construction.rs`](codegen/construction.rs) is compiled into the build script, and
+into unit tests that compare each embedded table with a freshly constructed graph.
 
 Each configuration has independent runtime arrays. The linker can discard unused tables.
 The build does not create a universal pool or an excluded-board list.
-Runtime queries do not use construction scratch arrays.
 
-[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs) lists the configurations
-generated at build time and selects the fixed scratch workspace for each native constructor call.
-The build script writes the resulting graph to a binary table. Tests use the same native builder
-to compare the embedded tables against fresh graphs.
 The generated `codec-tables.rs` lists each configuration and its binary file.
-[`src/decision.rs`](src/decision.rs) uses that catalogue to embed the tables and resolve counts
-and typed arrays at compile time. Little-endian targets use a checked whole-array cast for
+[`src/decision.rs`](src/decision.rs) uses that catalogue to embed the tables and to map a
+configuration to its table. Little-endian targets use a checked whole-array cast for
 decision nodes. Big-endian targets convert the integer fields during constant evaluation.
 
-The cache lives in Cargo's private build output directory under `target/`. The build verifies
+The tables are cached in Cargo's private build output directory under `target/`. The build verifies
 each file's digest before the compiler embeds it directly from the cache. Cache files use the
 generator's timestamp so publishing them avoids an extra Cargo rebuild. Cargo watches the active
 blobs and checksums for changes. The cache directory is keyed by the SHA-256 digest of the compiled
 generator, which includes the linked engine code. Library-only edits reuse the generated graphs.
 Deleting Cargo's build outputs removes the cache.
 The build writes generation times, table sizes, and cache hits to `codec-build.tsv`.
-
-Unregistered configurations can still take a long time in const evaluation and emit progress
-warnings. Add frequently used configurations to the crate's native generation set when needed.
-The set is bounded: generating every possible parameter combination is not practical.
 
 ### Binary table format
 

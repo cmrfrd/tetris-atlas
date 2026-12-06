@@ -50,10 +50,11 @@
 //! ```
 
 use crate::{
-    construction::{
-        MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, Node, TERMINAL_NODE_COUNT, maximum_holes,
+    limits::{MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes},
+    packing::{
+        self, MediumNode, Node, NodeKind, PREFIX_BITS, PREFIX_ENTRIES, PrefixJump, SmallNode,
+        TERMINAL_NODE_COUNT, WideNode,
     },
-    packing::{self, MediumNode, NodeKind, PrefixJump, SmallNode, WideNode},
 };
 use bytemuck::{Pod, Zeroable};
 use tetris_macros::Getters;
@@ -361,11 +362,41 @@ const fn decode_prefix(bytes: [u8; PREFIX_BYTES]) -> PrefixJump {
     }
 }
 
-/// Encodes the graph with the same record widths and accelerators as native traversal.
-#[allow(
-    dead_code,
-    reason = "The build script writes tables through this shared module"
+/// Follows the first `PREFIX_BITS` decisions for every leading bit pattern.
+///
+/// Each entry holds the node reached and the rank accumulated on the way, so encoding
+/// can replace its first `PREFIX_BITS` steps with one lookup.
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "only the build script writes tables")
 )]
+pub(crate) fn prefix_jumps(nodes: &[Node], root: u32) -> [PrefixJump; PREFIX_ENTRIES] {
+    std::array::from_fn(|pattern| {
+        let mut edge = root;
+        let mut rank = 0;
+        for bit in (0..PREFIX_BITS).rev() {
+            if edge == 0 {
+                break;
+            }
+            let node = nodes[edge as usize];
+            if pattern & (1 << bit) == 0 {
+                edge = node.zero;
+            } else {
+                rank += node.zero_count;
+                edge = node.one;
+            }
+        }
+        PrefixJump { edge, rank }
+    })
+}
+
+/// Serializes a decision graph in the layout documented at the top of this module.
+///
+/// # Panics
+///
+/// Panics if a node field does not fit the record width selected for the graph, which
+/// would mean a child index or branch count exceeds the node or board count.
+#[allow(dead_code, reason = "only the build script writes tables")]
 pub(crate) fn encode(
     cols: u8,
     rows: u8,
@@ -401,27 +432,33 @@ pub(crate) fn encode(
     bytes.extend_from_slice(bytemuck::bytes_of(&header.swap_on_big_endian()));
 
     macro_rules! append_nodes {
-        ($pack:ident) => {
+        ($record:ident) => {
             for node in nodes {
-                let [mut packed] = packing::$pack(core::slice::from_ref(node));
+                let mut packed = $record {
+                    zero: node.zero.try_into().expect("child index fits the record"),
+                    one: node.one.try_into().expect("child index fits the record"),
+                    weight: node
+                        .zero_count
+                        .try_into()
+                        .expect("branch count fits the record"),
+                };
                 node_endianness!(packed);
                 bytes.extend_from_slice(bytemuck::bytes_of(&packed));
             }
         };
     }
     match node_kind {
-        NodeKind::Small => append_nodes!(small),
-        NodeKind::Medium => append_nodes!(medium),
-        NodeKind::Wide => append_nodes!(wide),
+        NodeKind::Small => append_nodes!(SmallNode),
+        NodeKind::Medium => append_nodes!(MediumNode),
+        NodeKind::Wide => append_nodes!(WideNode),
     }
     if level_count != 0 {
         for node in nodes {
-            let [level] = packing::levels(core::slice::from_ref(node));
-            bytes.extend_from_slice(&level.to_le_bytes());
+            bytes.extend_from_slice(&node.var.to_le_bytes());
         }
     }
     if prefix_count != 0 {
-        for jump in packing::prefix::<{ packing::PREFIX_ENTRIES }>(nodes, root) {
+        for jump in prefix_jumps(nodes, root) {
             let record = PrefixRecord {
                 edge: jump.edge.to_le_bytes(),
                 rank: jump.rank.to_le_bytes(),
@@ -436,7 +473,7 @@ pub(crate) fn encode(
 #[cfg(test)]
 mod tests {
     use super::{BinaryNode, BinaryTable, HEADER_BYTES, ParseError, VERSION};
-    use crate::decision::cached::{
+    use crate::decision::supported::{
         c5_r4_h1::BYTES as SMALL, c10_r4_h2::BYTES as MEDIUM, c10_r20_h0::BYTES as WIDE,
     };
 

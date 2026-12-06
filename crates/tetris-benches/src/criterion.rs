@@ -1,8 +1,4 @@
 #![feature(generic_const_exprs)]
-#![allow(
-    long_running_const_eval,
-    reason = "The fixed codec benchmark grid constructs decision graphs during const evaluation."
-)]
 //! Criterion configuration and profiling entry point.
 
 use criterion::{Criterion, criterion_group, criterion_main};

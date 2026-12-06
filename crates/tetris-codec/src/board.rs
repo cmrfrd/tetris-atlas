@@ -2,10 +2,10 @@
 
 use tetris_macros::inline_conditioned;
 
-use crate::construction::{MAX_PLAYABLE_ROWS, MIN_ROWS, occupancy_modulus};
+use crate::limits::{MAX_PLAYABLE_ROWS, MIN_ROWS, occupancy_modulus};
 use crate::packing::{MediumNode, PREFIX_BITS, PREFIX_ENTRIES, PrefixJump, SmallNode, WideNode};
-use crate::{IdConfig, private};
-use std::{fmt, marker::PhantomData};
+use crate::private;
+use std::{fmt, hash::Hash, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
 /// Checks the top-row support restriction at the capped-history boundary.
@@ -87,17 +87,23 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Type-level geometry sharing a compiled necessary-condition carrier.
+/// Type-level codec configuration: board width, height cap and hole cap.
 pub struct Dimensions<const COLS: usize, const ROWS: usize, const MAX_HOLES: usize>;
 
 /// Compiled dimensions derived from the game configuration.
 pub type GameDimensions<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> =
     Dimensions<{ C::COLS }, ROWS, MAX_HOLES>;
 
-/// A compiled carrier with a board count and shared rule storage.
+/// A supported configuration: its board count, embedded tables and ID integer.
+///
+/// Usable only for the configurations listed in `codegen/codec_configuration.rs`.
+/// Any other [`Dimensions`] fail to compile where this trait is required.
 pub trait CompiledConfig: private::Sealed {
     /// Number of admitted boards, including the empty board.
     const BOARD_COUNT: u64;
+
+    /// Smallest of `u8`, `u16`, `u32` and `u64` that holds every ID below the board count.
+    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
 
     /// Shared rule storage used by [`BoardCodec`].
     ///
@@ -423,23 +429,29 @@ impl Tables {
 ///
 /// IDs order boards lexicographically by column, top cell first.
 /// Codec values are zero-sized; their type supplies the shared compiled tables.
-/// Symbolic workspace or count overflows can fail const evaluation before construction.
 ///
-/// Height caps below two are rejected by the type's compiled-configuration bound,
-/// including when the type is named without constructing a value:
+/// Only supported configurations compile. A supported one names its type freely:
 ///
-/// ```compile_fail
+/// ```
 /// use tetris_codec::BoardCodec;
 /// use tetris_game::StandardTetris;
-/// let _: Option<BoardCodec<StandardTetris, 1, 0>> = None;
+/// let _: Option<BoardCodec<StandardTetris, 4, 2>> = None;
 /// ```
 ///
-/// The fallible constructor also requires at least two rows at compile time:
+/// An unlisted combination is rejected even when no value is constructed:
 ///
-/// ```compile_fail
+/// ```compile_fail,E0277
 /// use tetris_codec::BoardCodec;
 /// use tetris_game::StandardTetris;
-/// let _ = BoardCodec::<StandardTetris, 0, 0>::try_new();
+/// let _: Option<BoardCodec<StandardTetris, 3, 2>> = None;
+/// ```
+///
+/// Height caps below two are never supported:
+///
+/// ```compile_fail,E0277
+/// use tetris_codec::BoardCodec;
+/// use tetris_game::StandardTetris;
+/// let _ = BoardCodec::<StandardTetris, 1, 0>::try_new();
 /// ```
 #[derive(Clone, Copy)]
 pub struct BoardCodec<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
@@ -503,7 +515,7 @@ where
     /// # Errors
     ///
     /// Returns [`Error::InvalidConfiguration`] if `ROWS > C::ROWS`, `ROWS > 28`,
-    /// or `C::ROWS > 28`. Compile-time dimension and workspace checks still apply.
+    /// or `C::ROWS > 28`. Unsupported configurations are rejected at compile time.
     #[inline_conditioned]
     pub const fn try_new() -> Result<Self, Error> {
         if !Self::VALID_CONFIGURATION {
@@ -686,7 +698,7 @@ where
 /// Encoding and decoding with IDs tied to this codec configuration.
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: IdConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     /// Storage width of the selected integer, independent of packed `ID_BITS`.
     pub const ID_BYTES: usize = std::mem::size_of::<crate::BoardId<C, ROWS, MAX_HOLES>>();
@@ -941,7 +953,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// Exhausts the small carrier, samples larger IDs, and preserves the wide-board fallback.
+    /// Exhausts the small carrier, samples larger IDs, and checks tall boards have no prefix.
     #[test]
     fn prefix_ranking_preserves_scalar_ids() {
         check_prefix_ranking::<2, 0>();
@@ -956,19 +968,17 @@ pub(crate) mod tests {
 
     /// A canonical placement applied to an empty standard board.
     struct Footprint {
-        placement: TetrisPiecePlacement<{ crate::construction::MAX_COLS }>,
-        columns: [u32; crate::construction::MAX_COLS],
+        placement: TetrisPiecePlacement<{ crate::limits::MAX_COLS }>,
+        columns: [u32; crate::limits::MAX_COLS],
         height: usize,
     }
     static FOOTPRINTS: LazyLock<Vec<Footprint>> = LazyLock::new(|| {
-        TetrisPiecePlacement::<{ crate::construction::MAX_COLS }>::ALL_PLACEMENTS
+        TetrisPiecePlacement::<{ crate::limits::MAX_COLS }>::ALL_PLACEMENTS
             .iter()
             .copied()
             .map(|placement| {
-                let mut b = TetrisBoard::<
-                    { crate::construction::MAX_COLS },
-                    { StandardTetris::ROWS },
-                >::new();
+                let mut b =
+                    TetrisBoard::<{ crate::limits::MAX_COLS }, { StandardTetris::ROWS }>::new();
                 b.apply_piece_placement(placement);
                 Footprint {
                     placement,
@@ -1137,7 +1147,7 @@ pub(crate) mod tests {
     /// Checks known one-hole counts, typed IDs and graph traversal boundaries.
     fn one_hole_api<const R: usize>(count: u64, bits: u32)
     where
-        GameDimensions<StandardTetris, R, 1>: IdConfig,
+        GameDimensions<StandardTetris, R, 1>: CompiledConfig,
     {
         let codec = BoardCodec::<StandardTetris, R, 1>::new();
         assert_eq!(codec.len(), count);
@@ -1189,7 +1199,7 @@ pub(crate) mod tests {
     /// Checks the shared family across hole budgets using a small even-width game.
     fn closed_family<const H: usize>()
     where
-        GameDimensions<Game<6, 20>, 4, H>: IdConfig,
+        GameDimensions<Game<6, 20>, 4, H>: CompiledConfig,
     {
         let codec = BoardCodec::<Game<6, 20>, 4, H>::new();
         let before = [11, 0, 15, 1, 0, 0];
@@ -1240,7 +1250,7 @@ pub(crate) mod tests {
     /// Compares every small raw board with the independent admission oracle.
     fn exhaustive<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: IdConfig,
+        GameDimensions<C, R, H>: CompiledConfig,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -1385,7 +1395,7 @@ pub(crate) mod tests {
     /// Checks deterministic ID round-trips and exact board mirrors.
     fn sampled<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: IdConfig,
+        GameDimensions<C, R, H>: CompiledConfig,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -1546,7 +1556,7 @@ pub(crate) mod tests {
     /// Enumerates arbitrary-piece-order engine successors under the height cap.
     fn forward_closure<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: IdConfig,
+        GameDimensions<C, R, H>: CompiledConfig,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
@@ -1643,7 +1653,7 @@ pub(crate) mod tests {
     /// Samples legal bag histories while retaining parents above the target hole budget.
     fn legal_histories<C: TetrisGameConfig, const R: usize, const H: usize>()
     where
-        GameDimensions<C, R, H>: IdConfig,
+        GameDimensions<C, R, H>: CompiledConfig,
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {

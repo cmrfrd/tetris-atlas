@@ -1,15 +1,13 @@
-//! Symbolic rule construction, shared by native generation and the const fallback.
+//! Symbolic construction of a configuration's decision graph.
+//!
+//! Runs only at build time (and in unit tests that audit the embedded tables).
 
+use crate::limits::{
+    MAX_COLS, MAX_PLAYABLE_ROWS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes, occupancy_modulus,
+};
+use crate::packing::{Node, TERMINAL_NODE_COUNT};
 use tetris_game::{Rotation, TetrisPiece};
 
-/// Largest width whose canonical engine placement catalog fits in a byte.
-pub(crate) const MAX_COLS: usize = 14;
-/// Smallest height supported by the codec.
-pub(crate) const MIN_ROWS: usize = 2;
-/// Largest height supported by the symbolic constructor.
-pub(crate) const MAX_SYMBOLIC_ROWS: usize = 31;
-/// Playable height with room in the engine's backing column for a whole piece.
-pub(crate) const MAX_PLAYABLE_ROWS: usize = 28;
 const MAX_VARS: usize = MAX_COLS * MAX_SYMBOLIC_ROWS;
 
 pub(crate) const MIN_WORKSPACE_NODES: usize = 8_192;
@@ -26,7 +24,6 @@ const QUADRUPLE_HOLE_WORKSPACE_THRESHOLD: usize = 4;
 const HASH_SLOTS_PER_SYMBOLIC_NODE: usize = 2;
 /// A symbolic node can contribute both a positive and a complemented record.
 const RECORDS_PER_SYMBOLIC_NODE: usize = 2;
-pub(crate) const TERMINAL_NODE_COUNT: usize = 2;
 
 pub(crate) const fn hash_slots(symbolic_nodes: usize) -> usize {
     symbolic_nodes * HASH_SLOTS_PER_SYMBOLIC_NODE
@@ -34,30 +31,6 @@ pub(crate) const fn hash_slots(symbolic_nodes: usize) -> usize {
 
 pub(crate) const fn record_slots(symbolic_nodes: usize) -> usize {
     symbolic_nodes * RECORDS_PER_SYMBOLIC_NODE
-}
-
-/// Maximum holes that can lie below the highest occupied cell of each column.
-pub(crate) const fn maximum_holes(cols: usize, rows: usize) -> usize {
-    cols * (rows - 1)
-}
-
-/// Normalizes a requested hole cap to the board geometry.
-pub(crate) const fn clamp_holes(cols: usize, rows: usize, holes: usize) -> usize {
-    let max = maximum_holes(cols, rows);
-    if holes < max { holes } else { max }
-}
-
-/// Returns `gcd(4, cols)`, the cell-count modulus preserved by play.
-///
-/// A tetromino adds four cells; each cleared line removes `cols` cells.
-pub(crate) const fn occupancy_modulus(cols: usize) -> usize {
-    if cols.is_multiple_of(4) {
-        4
-    } else if cols.is_multiple_of(2) {
-        2
-    } else {
-        1
-    }
 }
 
 /// A construction node whose child edges may be complemented.
@@ -79,27 +52,6 @@ impl Raw {
     };
 }
 
-/// A counted node after complemented edges have been expanded into direct indices.
-///
-/// Indices 0 and 1 are the false and true terminals. `zero_count` includes any
-/// free variables skipped between this decision and its zero-branch child.
-#[derive(Clone, Copy)]
-pub(crate) struct Node {
-    pub zero: u32,
-    pub one: u32,
-    pub zero_count: u64,
-    pub var: u16,
-}
-
-impl Node {
-    const EMPTY: Self = Self {
-        zero: 0,
-        one: 0,
-        zero_count: 0,
-        var: u16::MAX,
-    };
-}
-
 /// Estimates symbolic workspace size, clamped to the construction node budget.
 ///
 /// This is scratch capacity, not the number of admitted boards. The builder
@@ -112,8 +64,11 @@ pub const fn capacity(cols: usize, rows: usize, max_holes: usize) -> usize {
         "codec dimensions out of range"
     );
 
-    // Budgets above the maximum possible hole count need no extra storage.
-    let holes = clamp_holes(cols, rows, max_holes);
+    assert!(
+        max_holes <= maximum_holes(cols, rows),
+        "hole cap exceeds what the board geometry can hold"
+    );
+    let holes = max_holes;
 
     // Scale the estimate for wider boards and larger hole budgets.
     let width_scale = 1 << cols.saturating_sub(WIDTH_SCALING_BASE_COLS);
@@ -463,7 +418,6 @@ impl<const N: usize, const M: usize> Builder<N, M> {
         let b = self.map[(b / 2) as usize] ^ (b & 1);
         self.len = len;
 
-        // Bulk initialization avoids interpreting a slot-by-slot clearing loop in const evaluation.
         self.unique = [0; M];
 
         // Rebuild the unique-node table using the compacted indices.
@@ -905,6 +859,14 @@ impl<const N: usize, const M: usize> Builder<N, M> {
     }
 }
 
+/// Fills terminal slots and the unused tail of a diagram's node storage.
+const UNUSED_NODE: Node = Node {
+    zero: 0,
+    one: 0,
+    zero_count: 0,
+    var: u16::MAX,
+};
+
 /// A counted diagram with reserved terminal slots and a live prefix of node storage.
 ///
 /// Only `nodes[..len]` are used. Remaining entries are construction workspace;
@@ -951,7 +913,7 @@ const fn assignments<const N: usize>(
     v as u64
 }
 
-/// Constructs a reduced decision diagram and its completion counts natively or in const evaluation.
+/// Constructs a reduced decision diagram and its completion counts.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "Workspace indices fit u32; every u128 completion total is checked against u64::MAX before narrowing."
@@ -961,14 +923,12 @@ pub const fn build<const N: usize, const M: usize, const OUT: usize>(
     rows: usize,
     max_holes: usize,
 ) -> Diagram<OUT> {
-    // Construct the symbolic rule predicate with a geometry-bounded hole budget.
-    let holes = clamp_holes(cols, rows, max_holes);
     let mut builder = Builder::<N, M>::new(cols, rows);
-    let root = builder.rules(holes);
+    let root = builder.rules(max_holes);
 
     // Reserve separate false and true terminals in the runtime diagram.
     let mut result = Diagram {
-        nodes: [Node::EMPTY; OUT],
+        nodes: [UNUSED_NODE; OUT],
         len: TERMINAL_NODE_COUNT,
         root: 0,
         count: 0,

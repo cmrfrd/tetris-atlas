@@ -1,8 +1,4 @@
 #![feature(generic_const_exprs)]
-#![allow(
-    long_running_const_eval,
-    reason = "Decision-graph construction can exceed the const evaluator's progress threshold."
-)]
 
 use tetris_codec::{BoardCodec, BoardId};
 use tetris_game::{StandardTetris, TetrisBoard, TetrisGameConfig};
