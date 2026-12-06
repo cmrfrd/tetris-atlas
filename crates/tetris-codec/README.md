@@ -118,7 +118,7 @@ For example, a 29-bit ID uses a four-byte `u32`.
 | Methods ending in `_u64` | Convert with explicit `u64` IDs. |
 | `BOARD_COUNT` | Number of represented boards. |
 | `ID_BITS` / `ID_BYTES` | Minimum packed bits and native integer bytes. |
-| `table_payload_bytes()` | Bytes in the retained node, level, and prefix arrays. Excludes metadata and compiler scratch memory. |
+| `table_payload_bytes()` | Bytes in the embedded node and prefix arrays. Excludes metadata. |
 | `required_bytes(bits)` | Bytes for a dense payload with this many bits per board. Does not allocate or create a file. |
 
 A one-byte payload per board needs `BOARD_COUNT` bytes.
@@ -184,10 +184,9 @@ as a binary table. The library embeds each table and resolves a codec's table at
         |                      |
     supported             not supported
         |                      |
-    Tables                compile error
-    +-- Small, Medium, or Wide records
-    +-- optional cell levels
-    +-- optional encoding prefixes
+    DecisionTable         compile error
+    +-- Narrow or Wide node records
+    +-- encoding prefix jumps
         |
     board count -> smallest ID integer
 ```
@@ -224,7 +223,7 @@ uses unsigned little-endian integers. The packet diagram in
 the supported node widths and optional traversal sections.
 
 Rust inspection tools can pass a byte slice to `table_format::BinaryTable::parse`
-and read its decision nodes, levels, and prefix jumps. The reader checks the header
+and read its decision nodes and prefix jumps. The reader checks the header
 and section bounds. Its `header()` method exposes the configuration and graph
 metadata as native integers. Codec tests compare the decoded records and
 accelerators with the shared graph constructor.
@@ -256,9 +255,9 @@ Its type supplies the shared tables. Creating another handle does not rebuild th
       |<--- Ok(board) ---|                    |
 ```
 
-Some configurations use a prefix table to skip the first eight encoding decisions.
-Graphs that skip cell decisions retain cell levels for traversal.
-Both paths use the same graph rules and ID order.
+Every table decides every cell on every accepting path, so encoding and decoding are each one
+walk from the root with one step per cell. A table for a board with at least eight cells also
+stores prefix jumps, which replace the first eight steps of encoding with one lookup.
 
 Invalid boards and out-of-range IDs return `Error` values.
 Encoding checks native board height or row-mask width before graph traversal.

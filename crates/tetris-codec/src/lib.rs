@@ -42,7 +42,7 @@ mod generator;
 pub use board_id::BoardId;
 pub use codec::BoardCodec;
 pub use configuration::{CompiledConfig, Dimensions, GameDimensions};
-pub use decision_table::Tables;
+pub use decision_table::DecisionTable;
 pub use error::Error;
 
 mod private {

@@ -1,9 +1,13 @@
 //! Binary layout of a configuration's decision table, with its reader and writer.
 //!
-//! Each row shows four bytes in file order. Integers are unsigned and little-endian.
-//! The header gives the number of nodes (N), levels (L), and prefix jumps (P).
-//! Node kind selects the record width (W). The node, level, and prefix indices
-//! below start at zero. The node section includes both terminals.
+//! A table stores one decision graph. Node 0 rejects and node 1 accepts. Every other
+//! node decides one board cell and refers to earlier nodes, and every accepting path
+//! decides every cell in order. A node's zero-branch count is the number of admitted
+//! boards that leave its cell empty.
+//!
+//! Each row below shows four bytes in file order. Integers are unsigned and
+//! little-endian. The header gives the number of nodes (N) and prefix jumps (P), and
+//! the node kind selects the record width (W). Indices start at zero.
 //!
 //! ```text
 //!                   0                   1                   2                   3
@@ -21,141 +25,127 @@
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 //! 20               |                   Board count (high 32 bits)                  |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//! 24               |         Hole cap (u16)        |   Prefix jump count P (u16)   |
+//! 24               |                         Hole cap (u32)                        |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//! 28               |                       Level count L (u32)                     |
+//! 28               |                   Prefix jump count P (u32)                   |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ Node i
-//!                  |                    Small (kind 1, W = 6)                      |
-//! 32 + W*i         |        Zero child (u16)       |        One child (u16)        |
-//! 36 + W*i         |    Zero-branch count (u16)    |
-//!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//!                  |                    Medium (kind 2, W = 8)                     |
+//!                  |                    Narrow (kind 1, W = 8)                     |
 //! 32 + W*i         |                    Zero-branch count (u32)                    |
 //! 36 + W*i         |        Zero child (u16)       |        One child (u16)        |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//!                  |                    Wide (kind 3, W = 16)                      |
+//!                  |                    Wide (kind 2, W = 16)                      |
 //! 32 + W*i         |                 Zero-branch count (low 32 bits)               |
 //! 36 + W*i         |                 Zero-branch count (high 32 bits)              |
 //! 40 + W*i         |                        Zero child (u32)                       |
 //! 44 + W*i         |                        One child (u32)                        |
-//!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ Levels
-//! 32 + W*N + 2*j   |    Decision level j (u16)     |
-//!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ Prefix jumps
-//! 32+W*N+2*L+12*k  |                    Destination edge (u32)                     |
+//!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ Prefix jump k
+//! 32 + W*N + 12*k  |                    Destination node (u32)                     |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//! 36+W*N+2*L+12*k  |                 Accumulated rank (low 32 bits)                |
+//! 36 + W*N + 12*k  |                 Accumulated rank (low 32 bits)                |
 //!                  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-//! 40+W*N+2*L+12*k  |                Accumulated rank (high 32 bits)                 |
-//! 32+W*N+2*L+12*P  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ End of file
+//! 40 + W*N + 12*k  |                Accumulated rank (high 32 bits)                |
+//! 32 + W*N + 12*P  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ End of file
 //! ```
 
-use crate::limits::{MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes, occupancy_modulus};
+use crate::limits::{MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes};
 use bytemuck::{Pod, Zeroable};
-use tetris_macros::Getters;
 
 const MAGIC: [u8; 4] = *b"TCOD";
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 const HEADER_BYTES: usize = size_of::<TableHeader>();
 const PREFIX_BYTES: usize = size_of::<PrefixRecord>();
-const LEVEL_BYTES: usize = size_of::<u16>();
 
-/// The false and true terminals occupy node indices 0 and 1.
+/// Index of the node that rejects a board.
+pub(crate) const REJECT: u32 = 0;
+/// Index of the node that accepts a board.
+pub(crate) const ACCEPT: u32 = 1;
+/// The two terminals occupy the first node indices.
 pub(crate) const TERMINAL_NODE_COUNT: usize = 2;
 
-/// A decision node before it is packed to the narrowest record that fits.
+/// Number of leading cells an encoding prefix jump covers.
+pub(crate) const PREFIX_CELLS: usize = 8;
+/// Number of prefix jumps: one per pattern of the leading cells.
+pub(crate) const PREFIX_ENTRIES: usize = 1 << PREFIX_CELLS;
+
+/// Returns how many prefix jumps a table for a board of `cells` cells stores.
 ///
-/// `zero` and `one` are node indices. `zero_count` is the number of accepted boards
-/// below the zero branch, including any free cells skipped before the zero child.
-/// `var` is the cell this node decides.
-#[derive(Clone, Copy)]
-pub(crate) struct Node {
-    pub zero: u32,
-    pub one: u32,
-    pub zero_count: u64,
-    pub var: u16,
-}
-
-/// Number of leading decisions covered by the encoding jump table.
-pub(crate) const PREFIX_BITS: usize = 8;
-pub(crate) const PREFIX_ENTRIES: usize = 1 << PREFIX_BITS;
-
-/// Decision record with u16 child indices and completion counts.
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct SmallNode {
-    pub zero: u16,
-    pub one: u16,
-    pub weight: u16,
-}
-
-/// Decision record with u16 children and u32 completion counts.
-///
-/// The binary medium format uses this field order and little-endian integers.
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C, align(8))]
-pub(crate) struct MediumNode {
-    pub weight: u32,
-    pub zero: u16,
-    pub one: u16,
-}
-
-/// Decision record with u32 child indices and u64 completion counts.
-///
-/// Putting the weight first preserves the native layout used before binary embedding.
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct WideNode {
-    pub weight: u64,
-    pub zero: u32,
-    pub one: u32,
-}
-
-/// A compiled decision prefix and its preceding completion count.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct PrefixJump {
-    pub edge: u32,
-    pub rank: u64,
-}
-
-/// The lossless widths used for both binary and native decision records.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub(crate) enum NodeKind {
-    Small = 1,
-    Medium = 2,
-    Wide = 3,
-}
-
-/// Selects the smallest records that can represent the graph.
-///
-/// The total board count provides a conservative bound on zero-branch weights.
-pub(crate) const fn storage_kind(len: usize, count: u64) -> NodeKind {
-    if len <= u16::MAX as usize + 1 && count <= u16::MAX as u64 {
-        NodeKind::Small
-    } else if len <= u16::MAX as usize + 1 && count <= u32::MAX as u64 {
-        NodeKind::Medium
-    } else {
-        NodeKind::Wide
-    }
-}
-
-/// Returns one level per node for carriers whose graph can skip variables.
-pub(crate) const fn level_entries(cols: usize, nodes: usize) -> usize {
-    if occupancy_modulus(cols) == 1 {
-        nodes
-    } else {
-        0
-    }
-}
-
-/// Returns the prefix table size for carriers with a parity-constrained bit code.
-pub(crate) const fn prefix_entries(cols: usize, rows: usize) -> usize {
-    let cells = cols * rows;
-    if occupancy_modulus(cols) > 1 && cells >= PREFIX_BITS && cells <= u64::BITS as usize {
+/// A board with fewer cells than a prefix covers has none.
+pub(crate) const fn prefix_entries(cells: usize) -> usize {
+    if cells >= PREFIX_CELLS {
         PREFIX_ENTRIES
     } else {
         0
     }
+}
+
+/// One decision node with full-width fields.
+///
+/// `zero` and `one` are the node indices taken when the node's cell is empty or
+/// occupied. `zero_count` is the number of admitted boards below the zero branch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TableNode {
+    pub zero: u32,
+    pub one: u32,
+    pub zero_count: u64,
+}
+
+/// Stored node with `u16` children and a `u32` count.
+///
+/// The count comes first and the record is aligned to its eight bytes, so one load
+/// fetches the whole node.
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C, align(8))]
+pub(crate) struct NarrowNode {
+    pub zero_count: u32,
+    pub zero: u16,
+    pub one: u16,
+}
+
+/// Stored node with `u32` children and a `u64` count.
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct WideNode {
+    pub zero_count: u64,
+    pub zero: u32,
+    pub one: u32,
+}
+
+/// The stored node widths. A table uses the narrowest one that holds its graph.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum NodeKind {
+    Narrow = 1,
+    Wide = 2,
+}
+
+impl NodeKind {
+    /// Selects the narrowest records for a graph of `node_count` nodes.
+    ///
+    /// No zero-branch count exceeds the board count, so the board count bounds them all.
+    pub(crate) const fn for_graph(node_count: usize, board_count: u64) -> Self {
+        if node_count <= u16::MAX as usize + 1 && board_count <= u32::MAX as u64 {
+            Self::Narrow
+        } else {
+            Self::Wide
+        }
+    }
+
+    const fn record_bytes(self) -> usize {
+        match self {
+            Self::Narrow => size_of::<NarrowNode>(),
+            Self::Wide => size_of::<WideNode>(),
+        }
+    }
+}
+
+/// The result of following the first [`PREFIX_CELLS`] decisions for one cell pattern.
+///
+/// `node` is the node reached and `rank` the sum of the zero-branch counts passed on
+/// the way, so encoding can replace those steps with one lookup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrefixJump {
+    pub node: u32,
+    pub rank: u64,
 }
 
 /// Configuration and graph metadata in the binary header's field order.
@@ -172,9 +162,8 @@ pub struct TableHeader {
     pub root: u32,
     node_count: u32,
     pub board_count: u64,
-    pub max_holes: u16,
-    prefix_count: u16,
-    level_count: u32,
+    pub max_holes: u32,
+    prefix_count: u32,
 }
 
 impl TableHeader {
@@ -186,7 +175,6 @@ impl TableHeader {
             board_count: self.board_count.to_le(),
             max_holes: self.max_holes.to_le(),
             prefix_count: self.prefix_count.to_le(),
-            level_count: self.level_count.to_le(),
             ..self
         }
     }
@@ -195,16 +183,8 @@ impl TableHeader {
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]
 struct PrefixRecord {
-    edge: [u8; 4],
+    node: [u8; 4],
     rank: [u8; 8],
-}
-
-/// A decoded decision record, widened to fit every node kind.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BinaryNode {
-    pub zero: u32,
-    pub one: u32,
-    pub weight: u64,
 }
 
 /// Structural error in a binary table.
@@ -227,36 +207,31 @@ impl core::fmt::Display for ParseError {
 
 impl core::error::Error for ParseError {}
 
-impl NodeKind {
-    const fn record_bytes(self) -> usize {
-        match self {
-            Self::Small => size_of::<SmallNode>(),
-            Self::Medium => size_of::<MediumNode>(),
-            Self::Wide => size_of::<WideNode>(),
-        }
-    }
-}
-
-// Node integers use the same byte positions as their native records.
-macro_rules! node_endianness {
+// A stored node's integers sit at the same byte positions as the native record's, so
+// converting between file and native order is a per-field byte swap on big-endian targets.
+macro_rules! swap_node_on_big_endian {
     ($node:ident) => {
         $node.zero = $node.zero.to_le();
         $node.one = $node.one.to_le();
-        $node.weight = $node.weight.to_le();
+        $node.zero_count = $node.zero_count.to_le();
     };
 }
 
-macro_rules! native_nodes {
+/// Defines the reader method that copies a table's nodes into an array of one record type.
+macro_rules! node_array_reader {
     ($name:ident, $record:ty) => {
+        /// Copies the stored nodes into native records during constant evaluation.
+        ///
+        /// `N` is the node count for the table's own record type and zero for the other.
         pub(crate) const fn $name<const N: usize>(self) -> [$record; N] {
             let bytes = if N == 0 { &[] } else { self.nodes };
-            let mut nodes: [$record; N] = native_array::<N, { size_of::<$record>() }, _>(bytes);
+            let mut nodes: [$record; N] = cast_records::<N, { size_of::<$record>() }, _>(bytes);
 
             if cfg!(target_endian = "big") {
                 let mut index = 0;
                 while index < N {
                     let node = &mut nodes[index];
-                    node_endianness!(node);
+                    swap_node_on_big_endian!(node);
                     index += 1;
                 }
             }
@@ -265,16 +240,14 @@ macro_rules! native_nodes {
     };
 }
 
-/// Read-only view of a binary table. Parsing checks layout and header bounds.
+/// Read-only view of a binary table. Parsing checks the layout and the header's bounds.
+///
 /// Inspecting records is safe even when their graph values are inconsistent.
-#[derive(Clone, Copy, Debug, Getters)]
+#[derive(Clone, Copy, Debug)]
 pub struct BinaryTable<'a> {
-    /// Returns the configuration and graph metadata.
-    #[getter(copy)]
     header: TableHeader,
     node_kind: NodeKind,
     nodes: &'a [u8],
-    levels: &'a [[u8; LEVEL_BYTES]],
     prefix: &'a [[u8; PREFIX_BYTES]],
 }
 
@@ -293,7 +266,7 @@ impl<'a> BinaryTable<'a> {
         }
 
         let node_count = header.node_count as usize;
-        let node_kind = storage_kind(node_count, header.board_count);
+        let node_kind = NodeKind::for_graph(node_count, header.board_count);
         let cols = header.cols as usize;
         let rows = header.rows as usize;
         if cols == 0
@@ -309,21 +282,12 @@ impl<'a> BinaryTable<'a> {
             return Err(ParseError::InvalidHeader);
         }
 
-        let level_count = header.level_count as usize;
         let prefix_count = header.prefix_count as usize;
         let node_width = node_kind.record_bytes();
-        if level_count != level_entries(cols, node_count)
-            || prefix_count != prefix_entries(cols, rows)
-            || node_count > payload.len() / node_width
-        {
+        if prefix_count != prefix_entries(cols * rows) || node_count > payload.len() / node_width {
             return Err(ParseError::InvalidSections);
         }
-        let (nodes, remaining) = payload.split_at(node_count * node_width);
-        if level_count > remaining.len() / LEVEL_BYTES {
-            return Err(ParseError::InvalidSections);
-        }
-        let (level_bytes, prefix_bytes) = remaining.split_at(level_count * LEVEL_BYTES);
-        let (levels, _) = level_bytes.as_chunks::<LEVEL_BYTES>();
+        let (nodes, prefix_bytes) = payload.split_at(node_count * node_width);
         let (prefix, trailing) = prefix_bytes.as_chunks::<PREFIX_BYTES>();
         if prefix.len() != prefix_count || !trailing.is_empty() {
             return Err(ParseError::InvalidSections);
@@ -333,18 +297,22 @@ impl<'a> BinaryTable<'a> {
             header,
             node_kind,
             nodes,
-            levels,
             prefix,
         })
     }
 
-    /// Returns the number of decision records, including both terminals.
+    /// Returns the configuration and graph metadata.
+    pub const fn header(&self) -> TableHeader {
+        self.header
+    }
+
+    /// Returns the number of nodes, including both terminals.
     pub const fn node_count(&self) -> usize {
         self.header.node_count as usize
     }
 
-    /// Decodes one decision record.
-    pub fn node(self, index: usize) -> Option<BinaryNode> {
+    /// Decodes one node.
+    pub fn node(self, index: usize) -> Option<TableNode> {
         let offset = index.checked_mul(self.node_kind.record_bytes())?;
         let bytes = self.nodes.get(offset..)?;
 
@@ -352,32 +320,22 @@ impl<'a> BinaryTable<'a> {
             ($record:ty) => {{
                 let mut node: $record =
                     bytemuck::must_cast(*bytes.first_chunk::<{ size_of::<$record>() }>()?);
-                node_endianness!(node);
-                BinaryNode {
+                swap_node_on_big_endian!(node);
+                TableNode {
                     zero: node.zero.into(),
                     one: node.one.into(),
-                    weight: node.weight.into(),
+                    zero_count: node.zero_count.into(),
                 }
             }};
         }
 
         Some(match self.node_kind {
-            NodeKind::Small => decode!(SmallNode),
-            NodeKind::Medium => decode!(MediumNode),
+            NodeKind::Narrow => decode!(NarrowNode),
             NodeKind::Wide => decode!(WideNode),
         })
     }
 
-    /// Reads the variable index stored for a node when the graph can skip decisions.
-    pub const fn level(self, index: usize) -> Option<u16> {
-        if index < self.levels.len() {
-            Some(u16::from_le_bytes(self.levels[index]))
-        } else {
-            None
-        }
-    }
-
-    /// Decodes an accelerator entry indexed by the leading board bits.
+    /// Decodes the prefix jump for one pattern of the leading cells.
     pub const fn prefix_jump(self, index: usize) -> Option<PrefixJump> {
         if index < self.prefix.len() {
             Some(decode_prefix(self.prefix[index]))
@@ -386,6 +344,7 @@ impl<'a> BinaryTable<'a> {
         }
     }
 
+    /// Returns the node count if the table stores `kind` records, and zero otherwise.
     pub(crate) const fn node_count_for(self, kind: NodeKind) -> usize {
         if self.node_kind as u8 == kind as u8 {
             self.node_count()
@@ -394,34 +353,17 @@ impl<'a> BinaryTable<'a> {
         }
     }
 
-    pub(crate) const fn level_count(self) -> usize {
-        self.levels.len()
-    }
-
+    /// Returns the number of stored prefix jumps.
     pub(crate) const fn prefix_count(self) -> usize {
         self.prefix.len()
     }
 
-    native_nodes!(small_nodes, SmallNode);
-    native_nodes!(medium_nodes, MediumNode);
-    native_nodes!(wide_nodes, WideNode);
+    node_array_reader!(narrow_nodes, NarrowNode);
+    node_array_reader!(wide_nodes, WideNode);
 
-    /// Materializes the native decision levels during constant evaluation.
-    pub(crate) const fn levels<const N: usize>(self) -> [u16; N] {
-        let mut levels: [u16; N] = native_array::<N, LEVEL_BYTES, _>(self.levels.as_flattened());
-        if cfg!(target_endian = "big") {
-            let mut index = 0;
-            while index < N {
-                levels[index] = u16::from_le(levels[index]);
-                index += 1;
-            }
-        }
-        levels
-    }
-
-    /// Materializes the native prefix accelerator during constant evaluation.
+    /// Copies the stored prefix jumps into an array during constant evaluation.
     pub(crate) const fn prefix_jumps<const N: usize>(self) -> [PrefixJump; N] {
-        let mut prefix = [PrefixJump { edge: 0, rank: 0 }; N];
+        let mut prefix = [PrefixJump { node: 0, rank: 0 }; N];
         let mut index = 0;
         while index < N {
             prefix[index] = decode_prefix(self.prefix[index]);
@@ -431,11 +373,12 @@ impl<'a> BinaryTable<'a> {
     }
 }
 
+/// Reinterprets a byte section as exactly `N` records of `W` bytes each.
 #[allow(
     clippy::panic,
     reason = "Invalid embedded records must fail constant evaluation"
 )]
-const fn native_array<const N: usize, const W: usize, T: Pod>(bytes: &[u8]) -> [T; N] {
+const fn cast_records<const N: usize, const W: usize, T: Pod>(bytes: &[u8]) -> [T; N] {
     let (records, []) = bytes.as_chunks::<W>() else {
         panic!("incomplete embedded codec record");
     };
@@ -448,36 +391,36 @@ const fn native_array<const N: usize, const W: usize, T: Pod>(bytes: &[u8]) -> [
 const fn decode_prefix(bytes: [u8; PREFIX_BYTES]) -> PrefixJump {
     let record: PrefixRecord = bytemuck::must_cast(bytes);
     PrefixJump {
-        edge: u32::from_le_bytes(record.edge),
+        node: u32::from_le_bytes(record.node),
         rank: u64::from_le_bytes(record.rank),
     }
 }
 
-/// Follows the first `PREFIX_BITS` decisions for every leading bit pattern.
+/// Follows the first [`PREFIX_CELLS`] decisions for every pattern of the leading cells.
 ///
-/// Each entry holds the node reached and the rank accumulated on the way, so encoding
-/// can replace its first `PREFIX_BITS` steps with one lookup.
+/// A pattern's most significant bit is the first cell. A pattern the graph rejects
+/// early keeps the rejecting node.
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "only the build script writes tables")
 )]
-pub(crate) fn prefix_jumps(nodes: &[Node], root: u32) -> [PrefixJump; PREFIX_ENTRIES] {
+pub(crate) fn prefix_jumps(nodes: &[TableNode], root: u32) -> [PrefixJump; PREFIX_ENTRIES] {
     std::array::from_fn(|pattern| {
-        let mut edge = root;
+        let mut node = root;
         let mut rank = 0;
-        for bit in (0..PREFIX_BITS).rev() {
-            if edge == 0 {
+        for cell in (0..PREFIX_CELLS).rev() {
+            if node == REJECT {
                 break;
             }
-            let node = nodes[edge as usize];
-            if pattern & (1 << bit) == 0 {
-                edge = node.zero;
+            let decision = nodes[node as usize];
+            if pattern & (1 << cell) == 0 {
+                node = decision.zero;
             } else {
-                rank += node.zero_count;
-                edge = node.one;
+                rank += decision.zero_count;
+                node = decision.one;
             }
         }
-        PrefixJump { edge, rank }
+        PrefixJump { node, rank }
     })
 }
 
@@ -485,96 +428,86 @@ pub(crate) fn prefix_jumps(nodes: &[Node], root: u32) -> [PrefixJump; PREFIX_ENT
 ///
 /// # Panics
 ///
-/// Panics if a node field does not fit the record width selected for the graph, which
-/// would mean a child index or branch count exceeds the node or board count.
+/// Panics if a header field or node field does not fit its stored width. A node field
+/// that does not fit means a child index or count exceeds the node or board count.
 #[allow(dead_code, reason = "only the build script writes tables")]
 pub(crate) fn encode(
-    cols: u8,
-    rows: u8,
-    max_holes: u16,
+    cols: usize,
+    rows: usize,
+    max_holes: usize,
     root: u32,
     board_count: u64,
-    nodes: &[Node],
-) -> Result<Vec<u8>, ParseError> {
-    let node_kind = storage_kind(nodes.len(), board_count);
-    let level_count = level_entries(usize::from(cols), nodes.len());
-    let prefix_count = prefix_entries(usize::from(cols), usize::from(rows));
+    nodes: &[TableNode],
+) -> Vec<u8> {
+    let node_kind = NodeKind::for_graph(nodes.len(), board_count);
+    let prefix_count = prefix_entries(cols * rows);
 
     let header = TableHeader {
         magic: MAGIC,
         version: VERSION,
-        cols,
-        rows,
+        cols: u8::try_from(cols).expect("column count fits u8"),
+        rows: u8::try_from(rows).expect("row cap fits u8"),
         node_kind: node_kind as u8,
         root,
-        node_count: u32::try_from(nodes.len()).map_err(|_| ParseError::InvalidHeader)?,
+        node_count: u32::try_from(nodes.len()).expect("node count fits u32"),
         board_count,
-        max_holes,
-        prefix_count: u16::try_from(prefix_count).map_err(|_| ParseError::InvalidSections)?,
-        level_count: u32::try_from(level_count).map_err(|_| ParseError::InvalidSections)?,
+        max_holes: u32::try_from(max_holes).expect("hole cap fits u32"),
+        prefix_count: u32::try_from(prefix_count).expect("prefix count fits u32"),
     };
 
     let mut bytes = Vec::with_capacity(
-        HEADER_BYTES
-            + nodes.len() * node_kind.record_bytes()
-            + level_count * LEVEL_BYTES
-            + prefix_count * PREFIX_BYTES,
+        HEADER_BYTES + nodes.len() * node_kind.record_bytes() + prefix_count * PREFIX_BYTES,
     );
     bytes.extend_from_slice(bytemuck::bytes_of(&header.swap_on_big_endian()));
 
     macro_rules! append_nodes {
         ($record:ident) => {
             for node in nodes {
-                let mut packed = $record {
+                let mut stored = $record {
                     zero: node.zero.try_into().expect("child index fits the record"),
                     one: node.one.try_into().expect("child index fits the record"),
-                    weight: node
+                    zero_count: node
                         .zero_count
                         .try_into()
-                        .expect("branch count fits the record"),
+                        .expect("zero-branch count fits the record"),
                 };
-                node_endianness!(packed);
-                bytes.extend_from_slice(bytemuck::bytes_of(&packed));
+                swap_node_on_big_endian!(stored);
+                bytes.extend_from_slice(bytemuck::bytes_of(&stored));
             }
         };
     }
     match node_kind {
-        NodeKind::Small => append_nodes!(SmallNode),
-        NodeKind::Medium => append_nodes!(MediumNode),
+        NodeKind::Narrow => append_nodes!(NarrowNode),
         NodeKind::Wide => append_nodes!(WideNode),
     }
-    if level_count != 0 {
-        for node in nodes {
-            bytes.extend_from_slice(&node.var.to_le_bytes());
-        }
-    }
+
     if prefix_count != 0 {
         for jump in prefix_jumps(nodes, root) {
             let record = PrefixRecord {
-                edge: jump.edge.to_le_bytes(),
+                node: jump.node.to_le_bytes(),
                 rank: jump.rank.to_le_bytes(),
             };
             bytes.extend_from_slice(bytemuck::bytes_of(&record));
         }
     }
 
-    Ok(bytes)
+    bytes
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        BinaryNode, BinaryTable, HEADER_BYTES, MediumNode, NodeKind, ParseError, SmallNode,
-        VERSION, WideNode, storage_kind,
+        BinaryTable, HEADER_BYTES, NarrowNode, NodeKind, PREFIX_ENTRIES, ParseError, VERSION,
+        WideNode,
     };
     use crate::embedded_tables::supported::{
-        c5_r4_h1::BYTES as SMALL, c10_r4_h2::BYTES as MEDIUM, c10_r20_h0::BYTES as WIDE,
+        c5_r4_h1::BYTES as ODD_WIDTH, c10_r4_h2::BYTES as NARROW, c10_r20_h0::BYTES as WIDE,
     };
 
     #[test]
-    fn reads_a_medium_table_with_prefixes_from_unaligned_bytes() {
+    fn reads_a_narrow_table_from_unaligned_bytes() {
         let mut padded = vec![0];
-        padded.extend_from_slice(MEDIUM);
+        padded.extend_from_slice(NARROW);
         let table = BinaryTable::parse(&padded[1..]).expect("open little-endian table");
         let header = table.header();
 
@@ -582,50 +515,38 @@ mod tests {
         assert_eq!(header.rows, 4);
         assert_eq!(header.max_holes, 2);
         assert_eq!(header.board_count, 392_054_014);
+        assert_eq!(table.node_count_for(NodeKind::Narrow), table.node_count());
+        assert_eq!(table.node_count_for(NodeKind::Wide), 0);
         assert!(table.node(header.root as usize).is_some());
         assert!(table.node(table.node_count()).is_none());
         assert!(table.node(usize::MAX).is_none());
-        assert!(table.level(header.root as usize).is_none());
-        assert!(table.prefix_jump(255).is_some());
-        assert!(table.prefix_jump(256).is_none());
+        assert!(table.prefix_jump(PREFIX_ENTRIES - 1).is_some());
+        assert!(table.prefix_jump(PREFIX_ENTRIES).is_none());
     }
 
     #[test]
-    fn reads_small_and_wide_nodes_and_optional_levels() {
-        let small = BinaryTable::parse(SMALL).expect("open small table");
-        let root = small.header().root as usize;
-        assert_eq!(
-            small.node(root),
-            Some(BinaryNode {
-                zero: 391,
-                one: 407,
-                weight: 11_666
-            })
-        );
-        assert_eq!(small.level(root), Some(0));
-        assert_eq!(small.level(small.node_count()), None);
-        assert_eq!(small.prefix_jump(0), None);
-
+    fn reads_wide_tables_and_tables_of_odd_width() {
         let wide = BinaryTable::parse(WIDE).expect("open wide table");
-        let root = wide.header().root as usize;
-        assert_eq!(
-            wide.node(root),
-            Some(BinaryNode {
-                zero: 1340,
-                one: 1342,
-                weight: 3_078_800_465_810
-            })
-        );
-        assert_eq!(wide.level(root), None);
-        assert_eq!(wide.prefix_jump(0), None);
+        assert_eq!(wide.node_count_for(NodeKind::Wide), wide.node_count());
+        let root = wide
+            .node(wide.header().root as usize)
+            .expect("root is stored");
+        assert_eq!(root.zero_count, 3_078_800_465_810);
+
+        // The first cell of an empty board is empty, so the zero branch holds ID 0.
+        let odd = BinaryTable::parse(ODD_WIDTH).expect("open odd-width table");
+        let root = odd
+            .node(odd.header().root as usize)
+            .expect("root is stored");
+        assert!(root.zero_count > 0 && root.zero_count < odd.header().board_count);
     }
 
     #[test]
     fn rejects_malformed_layout() {
-        for length in [0, HEADER_BYTES - 1, HEADER_BYTES, MEDIUM.len() - 1] {
-            assert!(BinaryTable::parse(&MEDIUM[..length]).is_err());
+        for length in [0, HEADER_BYTES - 1, HEADER_BYTES, NARROW.len() - 1] {
+            assert!(BinaryTable::parse(&NARROW[..length]).is_err());
         }
-        let mut bytes = MEDIUM.to_vec();
+        let mut bytes = NARROW.to_vec();
         bytes.push(0);
         assert_eq!(
             BinaryTable::parse(&bytes).expect_err("reject trailing bytes"),
@@ -633,12 +554,12 @@ mod tests {
         );
         bytes.pop();
 
+        // Offsets: 0 magic, 4 version, 5 columns, 7 node kind, 28 prefix jump count.
         for (offset, value, error) in [
             (0, b'X', ParseError::InvalidHeader),
             (4, VERSION.wrapping_add(1), ParseError::UnsupportedVersion),
             (5, 0, ParseError::InvalidHeader),
             (7, 0, ParseError::InvalidHeader),
-            (26, 1, ParseError::InvalidSections),
             (28, 1, ParseError::InvalidSections),
         ] {
             bytes[offset] = value;
@@ -646,7 +567,7 @@ mod tests {
                 BinaryTable::parse(&bytes).expect_err("reject malformed header"),
                 error
             );
-            bytes[offset] = MEDIUM[offset];
+            bytes[offset] = NARROW[offset];
         }
         bytes[8..12].copy_from_slice(&u32::MAX.to_le_bytes());
         assert_eq!(
@@ -656,16 +577,25 @@ mod tests {
     }
 
     #[test]
-    fn packed_children_and_weights_are_selected_without_narrowing_loss() {
-        assert_eq!(size_of::<SmallNode>(), 6);
-        assert_eq!(std::mem::size_of::<MediumNode>(), 8);
-        assert_eq!(std::mem::align_of::<MediumNode>(), 8);
+    fn record_layouts_match_the_documented_widths() {
+        assert_eq!(size_of::<NarrowNode>(), 8);
+        assert_eq!(align_of::<NarrowNode>(), 8);
         assert_eq!(size_of::<WideNode>(), 16);
-        assert_eq!(std::mem::offset_of!(WideNode, weight), 0);
-        assert_eq!(storage_kind(65536, 65535), NodeKind::Small);
-        assert_eq!(storage_kind(65536, 65536), NodeKind::Medium);
-        assert_eq!(storage_kind(65536, u32::MAX as u64), NodeKind::Medium);
-        assert_eq!(storage_kind(65536, u32::MAX as u64 + 1), NodeKind::Wide);
-        assert_eq!(storage_kind(65537, 1), NodeKind::Wide);
+        assert_eq!(std::mem::offset_of!(NarrowNode, zero_count), 0);
+        assert_eq!(std::mem::offset_of!(WideNode, zero_count), 0);
+    }
+
+    #[test]
+    fn narrow_records_are_selected_exactly_when_every_field_fits() {
+        assert_eq!(NodeKind::for_graph(65536, 1), NodeKind::Narrow);
+        assert_eq!(
+            NodeKind::for_graph(65536, u32::MAX as u64),
+            NodeKind::Narrow
+        );
+        assert_eq!(
+            NodeKind::for_graph(65536, u32::MAX as u64 + 1),
+            NodeKind::Wide
+        );
+        assert_eq!(NodeKind::for_graph(65537, 1), NodeKind::Wide);
     }
 }

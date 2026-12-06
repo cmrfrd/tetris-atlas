@@ -7,8 +7,8 @@
 )]
 
 use super::*;
-use crate::decision_table::{Decision, rank_nodes, select_nodes};
-use crate::table_format::{SmallNode, WideNode};
+use crate::decision_table::{StoredNode, StoredNodes, rank, unrank};
+use crate::table_format::{ACCEPT, NarrowNode, REJECT, WideNode};
 use std::sync::LazyLock;
 use tetris_game::{
     StandardTetris, TetrisGame, TetrisPiece, TetrisPieceBagState, TetrisPiecePlacement,
@@ -36,124 +36,112 @@ fn codec_handles_are_zero_sized() {
     assert_eq!(std::mem::size_of::<BoardCodec<StandardTetris, 20, 0>>(), 0);
 }
 
-/// Recomputes packed graph counts with u128 arithmetic and independent level inference.
-fn check_table_counts(tables: &Tables, vars: usize) {
-    let records: Vec<_> = match tables.nodes {
-        Nodes::Small(nodes) => nodes
+/// Recomputes every stored zero-branch count bottom-up with u128 arithmetic, and checks
+/// that every path decides every cell in order.
+fn check_table_counts(table: &DecisionTable, cells: usize) {
+    let records: Vec<_> = match table.nodes {
+        StoredNodes::Narrow(nodes) => nodes
             .iter()
-            .map(|n| (n.zero(), n.one(), n.weight()))
+            .map(|n| (n.zero(), n.one(), n.zero_count()))
             .collect(),
-        Nodes::Medium(nodes) => nodes
+        StoredNodes::Wide(nodes) => nodes
             .iter()
-            .map(|n| (n.zero(), n.one(), n.weight()))
-            .collect(),
-        Nodes::Wide(nodes) => nodes
-            .iter()
-            .map(|n| (n.zero(), n.one(), n.weight()))
+            .map(|n| (n.zero(), n.one(), n.zero_count()))
             .collect(),
     };
-
     assert!(records.len() >= 2);
-    let mut levels = vec![vars; records.len()];
-    let mut totals = vec![0u128; records.len()];
-    totals[1] = 1;
 
-    for (index, &(zero, one, weight)) in records.iter().enumerate().skip(2) {
+    // The accepting terminal sits after the last cell; every node decides the cell
+    // before its children's.
+    let mut cell_of = vec![cells; records.len()];
+    let mut boards = vec![0u128; records.len()];
+    boards[ACCEPT as usize] = 1;
+
+    for (index, &(zero, one, zero_count)) in records.iter().enumerate().skip(2) {
         let zero = zero as usize;
         let one = one as usize;
         assert!(zero < index && one < index, "children precede their parent");
-        assert_ne!(zero, one, "stored decisions must be reduced");
 
-        let level = if tables.levels.is_empty() {
-            levels[if zero == 0 { one } else { zero }] - 1
-        } else {
-            usize::from(tables.levels[index])
-        };
-        assert!(level < vars);
-        levels[index] = level;
+        let accepting_child = if zero == REJECT as usize { one } else { zero };
+        assert_ne!(
+            accepting_child, REJECT as usize,
+            "a node accepts some board"
+        );
+        let cell = cell_of[accepting_child] - 1;
+        for child in [zero, one] {
+            assert!(
+                child == REJECT as usize || cell_of[child] == cell + 1,
+                "node {index} skips a cell"
+            );
+        }
+        cell_of[index] = cell;
 
-        let count = |child: usize| {
-            if child == 0 {
-                return 0;
-            }
-
-            assert!(levels[child] > level);
-            if tables.levels.is_empty() {
-                assert_eq!(levels[child], level + 1, "all live bits are significant");
-            }
-            totals[child] << (levels[child] - level - 1)
-        };
-
-        let zero_count = count(zero);
-        let one_count = count(one);
-        assert_eq!(u128::from(weight), zero_count, "node {index}");
-        totals[index] = zero_count + one_count;
-        assert!(totals[index] > 0 && totals[index] <= u128::from(u64::MAX));
+        assert_eq!(u128::from(zero_count), boards[zero], "node {index}");
+        boards[index] = boards[zero] + boards[one];
+        assert!(boards[index] > 0 && boards[index] <= u128::from(u64::MAX));
     }
 
-    let root = tables.root as usize;
+    let root = table.root as usize;
     assert!(root < records.len());
-    assert_eq!(totals[root] << levels[root], u128::from(tables.count));
+    assert_eq!(cell_of[root], 0, "the root decides the first cell");
+    assert_eq!(boards[root], u128::from(table.board_count));
 }
 
-/// Covers narrow, medium and wide records, free variables, and terminal-only carriers.
+/// Covers both record widths, odd widths with undecided cells, and one-column boards.
 #[test]
-fn packed_graph_counts_match_independent_bottom_up_counting() {
-    check_table_counts(BoardCodec::<Game<1, 20>, 3, 2>::TABLES, 3);
-    check_table_counts(BoardCodec::<Game<3, 20>, 3, 2>::TABLES, 9);
-    check_table_counts(BoardCodec::<Game<5, 20>, 2, 1>::TABLES, 10);
-    check_table_counts(BoardCodec::<Game<6, 20>, 3, 2>::TABLES, 18);
-    check_table_counts(Standard::TABLES, 40);
-    check_table_counts(BoardCodec::<Game<9, 20>, 20, 0>::TABLES, 180);
-    check_table_counts(BoardCodec::<StandardTetris, 20, 0>::TABLES, 200);
+fn stored_counts_match_independent_bottom_up_counting() {
+    check_table_counts(BoardCodec::<Game<1, 20>, 3, 2>::TABLE, 3);
+    check_table_counts(BoardCodec::<Game<3, 20>, 3, 2>::TABLE, 9);
+    check_table_counts(BoardCodec::<Game<5, 20>, 2, 1>::TABLE, 10);
+    check_table_counts(BoardCodec::<Game<6, 20>, 3, 2>::TABLE, 18);
+    check_table_counts(Standard::TABLE, 40);
+    check_table_counts(BoardCodec::<Game<9, 20>, 20, 0>::TABLE, 180);
+    check_table_counts(BoardCodec::<StandardTetris, 20, 0>::TABLE, 200);
 }
 
-/// Ensures the graph audit rejects a deliberately incorrect stored branch count.
+/// Ensures the audit rejects a deliberately incorrect stored zero-branch count.
 #[test]
 #[should_panic(expected = "node 2")]
-fn packed_graph_audit_rejects_corrupt_completion_counts() {
-    let tables = Tables {
-        holes: 0,
+fn count_audit_rejects_a_corrupt_zero_branch_count() {
+    const TERMINAL: NarrowNode = NarrowNode {
+        zero: 0,
+        one: 0,
+        zero_count: 0,
+    };
+    // The only node accepts one board through its zero branch but stores a count of zero.
+    static NODES: [NarrowNode; 3] = [
+        TERMINAL,
+        TERMINAL,
+        NarrowNode {
+            zero: 1,
+            one: 0,
+            zero_count: 0,
+        },
+    ];
+    let table = DecisionTable {
+        max_holes: 0,
         root: 2,
-        count: 1,
-        nodes: Nodes::Small(&[
-            SmallNode {
-                zero: 0,
-                one: 0,
-                weight: 0,
-            },
-            SmallNode {
-                zero: 0,
-                one: 0,
-                weight: 0,
-            },
-            SmallNode {
-                zero: 1,
-                one: 0,
-                weight: 0,
-            },
-        ]),
-        levels: &[],
+        board_count: 1,
+        nodes: StoredNodes::Narrow(&NODES),
         prefix: &[],
     };
 
-    check_table_counts(&tables, 1);
+    check_table_counts(&table, 1);
 }
 
-/// Compares jump-table ranking with the original scalar walk on the same graph.
+/// Compares encoding through the prefix jumps with the plain walk on the same graph.
 fn check_prefix_ranking<const R: usize, const H: usize>()
 where
     GameDimensions<StandardTetris, R, H>: CompiledConfig,
 {
     let codec = BoardCodec::<StandardTetris, R, H>::new();
-    let tables = BoardCodec::<StandardTetris, R, H>::TABLES;
-    assert!(!tables.prefix.is_empty());
-    let scalar = Tables {
-        holes: tables.holes,
-        root: tables.root,
-        count: tables.count,
-        nodes: tables.nodes,
-        levels: tables.levels,
+    let table = BoardCodec::<StandardTetris, R, H>::TABLE;
+    assert!(!table.prefix.is_empty());
+    let without_prefix = DecisionTable {
+        max_holes: table.max_holes,
+        root: table.root,
+        board_count: table.board_count,
+        nodes: table.nodes,
         prefix: &[],
     };
 
@@ -174,23 +162,22 @@ where
         }))
     {
         let rows = codec.rows_from_u64(id).expect("valid prefix fixture");
-        let bit = |level: usize| rows[R - 1 - level % R] & (1 << (level / R)) != 0;
-        assert_eq!(scalar.rank(bit, 10 * R), Some(id));
-        assert_eq!(tables.rank(bit, 10 * R), Some(id));
+        let is_occupied = |cell: usize| rows[R - 1 - cell % R] & (1 << (cell / R)) != 0;
+        assert_eq!(without_prefix.rank(10 * R, is_occupied), Some(id));
+        assert_eq!(table.rank(10 * R, is_occupied), Some(id));
     }
 }
 
-/// Exhausts the small carrier, samples larger IDs, and checks tall boards have no prefix.
+/// Exhausts a small configuration and samples larger ones, including a tall board.
 #[test]
-fn prefix_ranking_preserves_scalar_ids() {
+fn prefix_jumps_preserve_ids() {
     check_prefix_ranking::<2, 0>();
     check_prefix_ranking::<4, 2>();
     check_prefix_ranking::<6, 0>();
-    assert!(
-        BoardCodec::<StandardTetris, 20, 0>::TABLES
-            .prefix
-            .is_empty()
-    );
+    check_prefix_ranking::<20, 0>();
+
+    // A board with fewer cells than a prefix covers stores none.
+    assert!(BoardCodec::<Game<1, 20>, 3, 2>::TABLE.prefix.is_empty());
 }
 
 /// A canonical placement applied to an empty standard board.
@@ -509,92 +496,59 @@ fn exhaustive_small_carriers_match_engine_rule_with_dense_coverage() {
     exhaustive::<Game<5, 20>, 4, 1>();
 }
 
-/// Audits admission, dense ranks, and decoding without another const-generated carrier.
+/// Audits freshly built graphs for every hole cap of one odd-width board: admission
+/// matches the oracle, and IDs follow the lexicographic order of the cells.
 #[test]
-fn runtime_graphs_match_engine_admission_across_hole_budgets() {
+fn fresh_graphs_match_engine_admission_across_hole_caps() {
     use crate::generator::{CodecConfiguration, build_graph};
 
-    {
-        {
-            let predicates: [fn(&[u16; 3]) -> bool; 5] = [
-                admitted::<Game<5, 20>, 3, 0>,
-                admitted::<Game<5, 20>, 3, 1>,
-                admitted::<Game<5, 20>, 3, 2>,
-                admitted::<Game<5, 20>, 3, 3>,
-                admitted::<Game<5, 20>, 3, 4>,
-            ];
+    let predicates: [fn(&[u16; 3]) -> bool; 5] = [
+        admitted::<Game<5, 20>, 3, 0>,
+        admitted::<Game<5, 20>, 3, 1>,
+        admitted::<Game<5, 20>, 3, 2>,
+        admitted::<Game<5, 20>, 3, 3>,
+        admitted::<Game<5, 20>, 3, 4>,
+    ];
 
-            for (holes, admitted) in predicates.into_iter().enumerate() {
-                let graph = build_graph(CodecConfiguration::new(5, 3, holes));
-                let nodes: Vec<WideNode> = graph
-                    .nodes
-                    .iter()
-                    .map(|node| WideNode {
-                        zero: node.zero,
-                        one: node.one,
-                        weight: node.zero_count,
-                    })
-                    .collect();
-                let levels: Vec<u16> = graph.nodes.iter().map(|node| node.var).collect();
-                let mut next_id = 0;
+    for (holes, admitted) in predicates.into_iter().enumerate() {
+        let graph = build_graph(CodecConfiguration::new(5, 3, holes));
+        let nodes: Vec<WideNode> = graph
+            .nodes
+            .iter()
+            .map(|node| WideNode {
+                zero: node.zero,
+                one: node.one,
+                zero_count: node.zero_count,
+            })
+            .collect();
+        let mut next_id = 0;
 
-                // Numeric bit order is the codec's column-major lexicographic rank order.
-                for code in 0u32..1 << 15 {
-                    let rows = std::array::from_fn(|y| {
-                        (0..5).fold(0u16, |row, x| {
-                            row | ((((code >> ((4 - x) * 3 + y)) & 1) as u16) << x)
-                        })
-                    });
-                    let actual = rank_nodes(
-                        &nodes,
-                        &levels,
-                        graph.root,
-                        graph.board_count,
-                        15,
-                        &[],
-                        |level| code & (1 << (14 - level)) != 0,
-                    );
+        // Counting upward visits boards in the codec's order: by column, top cell first.
+        for code in 0u32..1 << 15 {
+            let rows = std::array::from_fn(|y| {
+                (0..5).fold(0u16, |row, x| {
+                    row | ((((code >> ((4 - x) * 3 + y)) & 1) as u16) << x)
+                })
+            });
+            let actual = rank(&nodes, graph.root, &[], 15, |cell| {
+                code & (1 << (14 - cell)) != 0
+            });
 
-                    if !admitted(&rows) {
-                        assert_eq!(actual, None, "holes={holes}, rows={rows:?}");
-                        continue;
-                    }
-
-                    assert_eq!(actual, Some(next_id), "holes={holes}, rows={rows:?}");
-
-                    let mut decoded = 0u32;
-                    select_nodes(
-                        &nodes,
-                        &levels,
-                        graph.root,
-                        graph.board_count,
-                        next_id,
-                        15,
-                        |level, one| decoded |= u32::from(one) << (14 - level),
-                    )
-                    .expect("an admitted board has a decodable rank");
-                    assert_eq!(decoded, code, "holes={holes}, id={next_id}");
-                    next_id += 1;
-                }
-
-                assert_eq!(next_id, graph.board_count, "holes={holes}");
-
-                let mut emitted = false;
-                assert_eq!(
-                    select_nodes(
-                        &nodes,
-                        &levels,
-                        graph.root,
-                        graph.board_count,
-                        graph.board_count,
-                        15,
-                        |_, _| emitted = true,
-                    ),
-                    Err(Error::InvalidId)
-                );
-                assert!(!emitted, "an invalid ID must not emit partial board bits");
+            if !admitted(&rows) {
+                assert_eq!(actual, None, "holes={holes}, rows={rows:?}");
+                continue;
             }
+            assert_eq!(actual, Some(next_id), "holes={holes}, rows={rows:?}");
+
+            let mut decoded = 0u32;
+            unrank(&nodes, graph.root, next_id, 15, |cell, occupied| {
+                decoded |= u32::from(occupied) << (14 - cell)
+            });
+            assert_eq!(decoded, code, "holes={holes}, id={next_id}");
+            next_id += 1;
         }
+
+        assert_eq!(next_id, graph.board_count, "holes={holes}");
     }
 }
 

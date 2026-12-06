@@ -32,16 +32,16 @@ use std::{
 const TABLE_DIRECTORY: &str = "tables";
 
 /// Builds one configuration's decision graph and serializes it as a binary table.
-fn generate_table(configuration: CodecConfiguration) -> Result<Vec<u8>> {
+fn generate_table(configuration: CodecConfiguration) -> Vec<u8> {
     let graph = generator::build_graph(configuration);
-    Ok(table_format::encode(
-        u8::try_from(configuration.cols)?,
-        u8::try_from(configuration.rows)?,
-        u16::try_from(configuration.max_holes)?,
+    table_format::encode(
+        configuration.cols,
+        configuration.rows,
+        configuration.max_holes,
         graph.root,
         graph.board_count,
         &graph.nodes,
-    )?)
+    )
 }
 
 /// Writes a file unless it already holds `contents`.
@@ -80,8 +80,7 @@ fn main() -> Result<()> {
         } = configuration;
 
         let start = Instant::now();
-        let table = generate_table(configuration)
-            .with_context(|| format!("generate codec table {configuration}"))?;
+        let table = generate_table(configuration);
         let seconds = start.elapsed().as_secs_f64();
         write_if_changed(&tables.join(format!("{configuration}.bin")), &table)?;
 

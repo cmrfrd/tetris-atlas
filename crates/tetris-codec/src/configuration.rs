@@ -1,7 +1,7 @@
 //! Type-level codec configurations and the trait that marks the supported ones.
 
-use crate::decision_table::Tables;
-use crate::embedded_tables::{board_count, tables};
+use crate::decision_table::DecisionTable;
+use crate::embedded_tables::{board_count, table};
 use crate::private;
 use std::{fmt, hash::Hash};
 use tetris_game::TetrisGameConfig;
@@ -27,7 +27,7 @@ pub trait CompiledConfig: private::Sealed {
     /// Shared rule storage used by [`BoardCodec`].
     ///
     /// Retains packed decision records and optional level and encoding-prefix tables.
-    const TABLES: &'static Tables;
+    const TABLE: &'static DecisionTable;
 }
 
 impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
@@ -37,7 +37,7 @@ where
     IdWidth<{ id_bytes(board_count(C, R, H)) }>: IdStorage,
 {
     const BOARD_COUNT: u64 = board_count(C, R, H);
-    const TABLES: &'static Tables = tables(C, R, H);
+    const TABLE: &'static DecisionTable = table(C, R, H);
     type Id = <IdWidth<{ id_bytes(board_count(C, R, H)) }> as IdStorage>::Id;
 }
 

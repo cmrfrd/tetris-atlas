@@ -1,6 +1,6 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
-use crate::decision_table::{Nodes, Tables};
+use crate::decision_table::DecisionTable;
 use crate::limits::{MAX_PLAYABLE_ROWS, MIN_ROWS, occupancy_modulus};
 use crate::{CompiledConfig, Error, GameDimensions};
 use std::{fmt, marker::PhantomData};
@@ -86,7 +86,8 @@ where
     GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
 {
     /// Tables fixed by the codec's type-level configuration.
-    const TABLES: &'static Tables = <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::TABLES;
+    const TABLE: &'static DecisionTable =
+        <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::TABLE;
 
     // All four cells must start above the previous board. Near the top of the
     // engine's u32 columns, abs_diff-based placement can overlap existing cells,
@@ -170,15 +171,7 @@ where
     /// Excludes table metadata and compiler scratch space.
     #[inline_conditioned]
     pub fn table_payload_bytes(&self) -> usize {
-        let nodes = match Self::TABLES.nodes {
-            Nodes::Small(n) => std::mem::size_of_val(n),
-            Nodes::Medium(n) => std::mem::size_of_val(n),
-            Nodes::Wide(n) => std::mem::size_of_val(n),
-        };
-
-        nodes
-            + std::mem::size_of_val(Self::TABLES.levels)
-            + std::mem::size_of_val(Self::TABLES.prefix)
+        Self::TABLE.payload_bytes()
     }
 
     /// Encodes a native board as a dense ID, rejecting boards outside the configured language.
@@ -197,15 +190,13 @@ where
             let code = cols
                 .iter()
                 .fold(0u64, |code, &col| (code << ROWS) | u64::from(col));
-            Self::TABLES.rank(
-                |level| code & (1 << (C::COLS * ROWS - 1 - level)) != 0,
-                C::COLS * ROWS,
-            )
+            Self::TABLE.rank(C::COLS * ROWS, |cell| {
+                code & (1 << (C::COLS * ROWS - 1 - cell)) != 0
+            })
         } else {
-            Self::TABLES.rank(
-                |level| cols[level / ROWS] & (1 << (ROWS - 1 - level % ROWS)) != 0,
-                C::COLS * ROWS,
-            )
+            Self::TABLE.rank(C::COLS * ROWS, |cell| {
+                cols[cell / ROWS] & (1 << (ROWS - 1 - cell % ROWS)) != 0
+            })
         };
 
         result.ok_or_else(|| {
@@ -227,11 +218,10 @@ where
             return Err(Error::InvalidRowMask);
         }
 
-        Self::TABLES
-            .rank(
-                |level| rows[ROWS - 1 - level % ROWS] & (1 << (level / ROWS)) != 0,
-                C::COLS * ROWS,
-            )
+        Self::TABLE
+            .rank(C::COLS * ROWS, |cell| {
+                rows[ROWS - 1 - cell % ROWS] & (1 << (cell / ROWS)) != 0
+            })
             .ok_or_else(|| self.rejection(rows))
     }
 
@@ -260,7 +250,7 @@ where
             seen |= row;
         }
 
-        if holes > Self::TABLES.holes {
+        if holes > Self::TABLE.max_holes {
             return Error::TooManyHoles;
         }
 
@@ -281,11 +271,15 @@ where
         [(); C::COLS]:,
         [(); C::ROWS]:,
     {
+        if id >= Self::BOARD_COUNT {
+            return Err(Error::InvalidId);
+        }
+
         if C::COLS * ROWS <= 64 {
             let mut code = 0u64;
-            Self::TABLES.select(id, C::COLS * ROWS, |_, one| {
-                code = (code << 1) | u64::from(one)
-            })?;
+            Self::TABLE.unrank(id, C::COLS * ROWS, |_, occupied| {
+                code = (code << 1) | u64::from(occupied)
+            });
 
             Ok(TetrisBoard::<{ C::COLS }, { C::ROWS }>::from_limbs(
                 std::array::from_fn(|x| {
@@ -295,9 +289,9 @@ where
             ))
         } else {
             let mut cols = [0u32; C::COLS];
-            Self::TABLES.select(id, C::COLS * ROWS, |level, one| {
-                cols[level / ROWS] |= u32::from(one) << (ROWS - 1 - level % ROWS)
-            })?;
+            Self::TABLE.unrank(id, C::COLS * ROWS, |cell, occupied| {
+                cols[cell / ROWS] |= u32::from(occupied) << (ROWS - 1 - cell % ROWS)
+            });
 
             Ok(TetrisBoard::<{ C::COLS }, { C::ROWS }>::from_limbs(cols))
         }
@@ -306,10 +300,14 @@ where
     /// Decodes a range-checked ID into bottom-first row masks.
     #[inline_conditioned]
     pub fn rows_from_u64(&self, id: u64) -> Result<[u16; ROWS], Error> {
+        if id >= Self::BOARD_COUNT {
+            return Err(Error::InvalidId);
+        }
+
         let mut rows = [0; ROWS];
-        Self::TABLES.select(id, C::COLS * ROWS, |level, one| {
-            rows[ROWS - 1 - level % ROWS] |= u16::from(one) << (level / ROWS)
-        })?;
+        Self::TABLE.unrank(id, C::COLS * ROWS, |cell, occupied| {
+            rows[ROWS - 1 - cell % ROWS] |= u16::from(occupied) << (cell / ROWS)
+        });
 
         Ok(rows)
     }

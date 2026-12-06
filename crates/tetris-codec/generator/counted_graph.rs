@@ -1,61 +1,41 @@
 //! Turns a finished decision diagram into the counted nodes a table stores.
 //!
-//! The diagram shares one node between a function and its complement. A table has no
-//! complemented edges, so each node is written once per form that the root reaches.
-//! Every table node also records how many admitted boards lie below its zero branch,
-//! which is what lets a walk through the table compute a board's ID.
+//! A table differs from the diagram in three ways, and this module bridges each one.
+//!
+//! - The diagram shares one node between a function and its complement. A table has no
+//!   complemented edges, so a node is written once per form that the root reaches.
+//! - The diagram omits a decision that does not affect the result. A table decides
+//!   every cell on every accepting path, so each omitted cell gets a node whose two
+//!   branches agree.
+//! - Every table node records how many admitted boards lie below its zero branch,
+//!   which is what lets a walk through the table compute a board's ID.
 
 use super::decision_diagram::{DecisionDiagram, Edge, TRUE};
-use crate::limits::occupancy_modulus;
-use crate::table_format::{Node, TERMINAL_NODE_COUNT};
-
-/// Table index of the terminal that rejects.
-const REJECT: u32 = 0;
-/// Table index of the terminal that accepts.
-const ACCEPT: u32 = 1;
+use crate::table_format::{ACCEPT, REJECT, TERMINAL_NODE_COUNT, TableNode};
 
 /// A configuration's decision graph, ready to be written as a table.
 ///
 /// `nodes[0]` and `nodes[1]` are the rejecting and accepting terminals. Every other
 /// node refers to earlier nodes.
 pub(crate) struct CountedGraph {
-    pub nodes: Vec<Node>,
+    pub nodes: Vec<TableNode>,
     pub root: u32,
     pub board_count: u64,
 }
 
 impl CountedGraph {
-    /// Expands `root` into table nodes and counts the boards below every branch.
-    ///
-    /// `cols` and `rows` give the board the diagram's variables describe.
+    /// Expands `root` into table nodes over a board of `cells` cells.
     ///
     /// # Panics
     ///
-    /// Panics if the board count does not fit `u64`, or if the graph of a
-    /// residue-constrained width skips a cell.
-    pub(crate) fn new(diagram: &DecisionDiagram, root: Edge, cols: usize, rows: usize) -> Self {
-        let cells = cols * rows;
+    /// Panics if the board count does not fit `u64`.
+    pub(crate) fn new(diagram: &DecisionDiagram, root: Edge, cells: usize) -> Self {
         let reached = reached_forms(diagram, root);
+        let mut graph = GraphBuilder::new(cells);
 
-        // Terminal slots are never read as decisions.
-        let terminal = Node {
-            zero: 0,
-            one: 0,
-            zero_count: 0,
-            var: u16::MAX,
-        };
-        let mut nodes = vec![terminal; TERMINAL_NODE_COUNT];
-
-        // `boards_below[i]` counts the boards table node `i` accepts over the cells from
-        // its own cell onward. `table_index[edge]` is the table node written for an edge.
-        let mut boards_below = vec![0u64; TERMINAL_NODE_COUNT];
-        boards_below[ACCEPT as usize] = 1;
+        // `table_index[edge]` is the table node written for a diagram edge.
         let mut table_index = vec![REJECT; diagram.node_count() * 2];
         table_index[TRUE as usize] = ACCEPT;
-
-        let count = |nodes: &[Node], boards_below: &[u64], child: u32, from_cell: usize| {
-            boards_from(nodes, boards_below, child, from_cell, cells)
-        };
 
         // Children precede their parents, so every child is written before it is used.
         for index in 1..diagram.node_count() {
@@ -68,54 +48,20 @@ impl CountedGraph {
 
                 let zero = table_index[(node.zero ^ complement) as usize];
                 let one = table_index[(node.one ^ complement) as usize];
-                let zero_count = count(&nodes, &boards_below, zero, cell + 1);
-                let one_count = count(&nodes, &boards_below, one, cell + 1);
-                let total = zero_count
-                    .checked_add(one_count)
-                    .expect("codec count exceeds u64");
-
-                table_index[index * 2 + complement as usize] =
-                    u32::try_from(nodes.len()).expect("table node index fits u32");
-                nodes.push(Node {
-                    zero,
-                    one,
-                    zero_count,
-                    var: node.variable,
-                });
-                boards_below.push(total);
+                let zero = graph.deciding_from(zero, cell + 1);
+                let one = graph.deciding_from(one, cell + 1);
+                table_index[index * 2 + complement as usize] = graph.push(cell, zero, one);
             }
         }
 
-        let root = table_index[root as usize];
-        let board_count = count(&nodes, &boards_below, root, 0);
+        let root = graph.deciding_from(table_index[root as usize], 0);
+        let board_count = graph.boards_below[root as usize];
         assert!(board_count > 0, "a codec must contain the empty board");
 
-        let graph = Self {
-            nodes,
+        Self {
+            nodes: graph.nodes,
             root,
             board_count,
-        };
-        if occupancy_modulus(cols) > 1 {
-            graph.assert_every_cell_is_decided(cells);
-        }
-        graph
-    }
-
-    /// Checks that every accepting path decides every cell in order.
-    ///
-    /// The cell-count rule of even widths makes each cell matter, and the table then
-    /// omits per-node cell levels. A skipped cell would silently corrupt that walk.
-    fn assert_every_cell_is_decided(&self, cells: usize) {
-        assert!(self.root > ACCEPT && self.nodes[self.root as usize].var == 0);
-
-        for node in &self.nodes[TERMINAL_NODE_COUNT..] {
-            for child in [node.zero, node.one] {
-                if child == ACCEPT {
-                    assert!(usize::from(node.var) + 1 == cells);
-                } else if child != REJECT {
-                    assert!(self.nodes[child as usize].var == node.var + 1);
-                }
-            }
         }
     }
 }
@@ -145,28 +91,114 @@ fn reached_forms(diagram: &DecisionDiagram, root: Edge) -> Vec<u8> {
     reached
 }
 
-/// Counts the boards `child` accepts over the cells from `from_cell` onward.
-///
-/// Cells between `from_cell` and the child's own cell are free: each doubles the count.
-fn boards_from(
-    nodes: &[Node],
-    boards_below: &[u64],
-    child: u32,
-    from_cell: usize,
-    cells: usize,
-) -> u64 {
-    if child == REJECT {
-        return 0;
+/// Accumulates table nodes together with the bookkeeping needed to count boards.
+struct GraphBuilder {
+    nodes: Vec<TableNode>,
+
+    /// The cell each node decides. The accepting terminal sits after the last cell.
+    cell_of: Vec<usize>,
+
+    /// The number of boards each node accepts over the cells from its own cell onward.
+    boards_below: Vec<u64>,
+
+    /// For each node, the node that precedes it by one undecided cell, or zero if none
+    /// has been needed yet.
+    free_cell_parent: Vec<u32>,
+}
+
+impl GraphBuilder {
+    fn new(cells: usize) -> Self {
+        // Terminal slots are never read as decisions.
+        let terminal = TableNode {
+            zero: REJECT,
+            one: REJECT,
+            zero_count: 0,
+        };
+        let mut boards_below = vec![0; TERMINAL_NODE_COUNT];
+        boards_below[ACCEPT as usize] = 1;
+
+        Self {
+            nodes: vec![terminal; TERMINAL_NODE_COUNT],
+            cell_of: vec![cells; TERMINAL_NODE_COUNT],
+            boards_below,
+            free_cell_parent: vec![0; TERMINAL_NODE_COUNT],
+        }
     }
 
-    let child_cell = if child == ACCEPT {
-        cells
-    } else {
-        usize::from(nodes[child as usize].var)
-    };
-    let free_cells = child_cell - from_cell;
-    assert!(free_cells < 64, "codec count exceeds u64");
+    /// Appends the node that decides `cell` and returns its index.
+    ///
+    /// Each child must reject or decide the next cell.
+    fn push(&mut self, cell: usize, zero: u32, one: u32) -> u32 {
+        for child in [zero, one] {
+            assert!(
+                child == REJECT || self.cell_of[child as usize] == cell + 1,
+                "a table node's children must decide the next cell"
+            );
+        }
 
-    let boards = u128::from(boards_below[child as usize]) << free_cells;
-    u64::try_from(boards).expect("codec count exceeds u64")
+        let zero_count = self.boards_below[zero as usize];
+        let boards = zero_count
+            .checked_add(self.boards_below[one as usize])
+            .expect("codec count exceeds u64");
+
+        let index = u32::try_from(self.nodes.len()).expect("table node index fits u32");
+        self.nodes.push(TableNode {
+            zero,
+            one,
+            zero_count,
+        });
+        self.cell_of.push(cell);
+        self.boards_below.push(boards);
+        self.free_cell_parent.push(0);
+        index
+    }
+
+    /// Returns a node that accepts what `node` accepts and starts deciding at `cell`.
+    ///
+    /// The cells before `node`'s own cell do not affect the result, so each gets a node
+    /// whose two branches agree. These nodes are shared between all callers.
+    fn deciding_from(&mut self, mut node: u32, cell: usize) -> u32 {
+        if node == REJECT {
+            return REJECT;
+        }
+
+        while self.cell_of[node as usize] > cell {
+            if self.free_cell_parent[node as usize] == 0 {
+                let parent = self.push(self.cell_of[node as usize] - 1, node, node);
+                self.free_cell_parent[node as usize] = parent;
+            }
+            node = self.free_cell_parent[node as usize];
+        }
+        node
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CountedGraph;
+    use crate::generator::decision_diagram::{DecisionDiagram, not};
+    use crate::table_format::{ACCEPT, REJECT};
+
+    /// A function of the middle cell alone gets a node for every cell.
+    #[test]
+    fn undecided_cells_receive_nodes_whose_branches_agree() {
+        let mut diagram = DecisionDiagram::new(3);
+        let middle = diagram.variable(1);
+        let graph = CountedGraph::new(&diagram, not(middle), 3);
+
+        // Four of the eight boards leave the middle cell empty.
+        assert_eq!(graph.board_count, 4);
+
+        let first = graph.nodes[graph.root as usize];
+        assert_eq!(first.zero, first.one);
+        assert_eq!(first.zero_count, 2);
+
+        let second = graph.nodes[first.zero as usize];
+        assert_eq!(second.one, REJECT);
+        assert_eq!(second.zero_count, 2);
+
+        let third = graph.nodes[second.zero as usize];
+        assert_eq!((third.zero, third.one), (ACCEPT, ACCEPT));
+        assert_eq!(third.zero_count, 1);
+    }
 }

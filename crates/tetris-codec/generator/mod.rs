@@ -27,5 +27,5 @@ pub(crate) use counted_graph::CountedGraph;
 pub(crate) fn build_graph(configuration: CodecConfiguration) -> CountedGraph {
     configuration.assert_within_limits();
     let (diagram, boards) = admission_rules::admitted_boards(configuration);
-    CountedGraph::new(&diagram, boards, configuration.cols, configuration.rows)
+    CountedGraph::new(&diagram, boards, configuration.cols * configuration.rows)
 }

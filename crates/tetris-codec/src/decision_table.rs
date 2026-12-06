@@ -1,325 +1,177 @@
 //! A configuration's embedded decision graph and the two walks over it.
 //!
-//! Every node decides one board cell. Its zero-branch count is the number of admitted
-//! boards that leave the cell empty, so an ID is the sum of the counts skipped by taking
-//! one-branches. `rank` turns board cells into that sum; `select` inverts it.
+//! Every node decides one board cell, in the same order along every path. A node's
+//! zero-branch count is the number of admitted boards that leave its cell empty. An ID
+//! is therefore the sum of the counts a board skips by taking one-branches:
+//! [`DecisionTable::rank`] computes that sum from a board's cells, and
+//! [`DecisionTable::unrank`] recovers the cells from the sum.
 
-use crate::Error;
 use crate::table_format::{
-    MediumNode, PREFIX_BITS, PREFIX_ENTRIES, PrefixJump, SmallNode, WideNode,
+    ACCEPT, NarrowNode, PREFIX_CELLS, PREFIX_ENTRIES, PrefixJump, REJECT, WideNode,
 };
 use tetris_macros::inline_conditioned;
 
-/// Reads packed fields using the traversal's index and count types.
-pub(crate) trait Decision: Copy {
-    /// Returns the zero-branch child index.
+/// Field access shared by the two stored node widths.
+pub(crate) trait StoredNode: Copy {
+    /// Returns the node taken when the cell is empty.
     fn zero(self) -> u32;
 
-    /// Returns the one-branch child index.
+    /// Returns the node taken when the cell is occupied.
     fn one(self) -> u32;
 
-    /// Returns the zero-branch completion count.
-    fn weight(self) -> u64;
+    /// Returns the number of admitted boards below the zero branch.
+    fn zero_count(self) -> u64;
 }
 
-macro_rules! impl_decision {
-    ($($ty:ty),+) => {
-        $(impl Decision for $ty {
-            /// Returns the zero-branch child index.
+macro_rules! impl_stored_node {
+    ($($record:ty),+) => {
+        $(impl StoredNode for $record {
             #[inline_conditioned(always)]
             fn zero(self) -> u32 {
                 u32::from(self.zero)
             }
 
-            /// Returns the one-branch child index.
             #[inline_conditioned(always)]
             fn one(self) -> u32 {
                 u32::from(self.one)
             }
 
-            /// Returns the zero-branch completion count.
             #[inline_conditioned(always)]
-            fn weight(self) -> u64 {
-                u64::from(self.weight)
+            fn zero_count(self) -> u64 {
+                u64::from(self.zero_count)
             }
         })+
     };
 }
 
-impl_decision!(SmallNode, MediumNode, WideNode);
+impl_stored_node!(NarrowNode, WideNode);
 
-/// Borrows the losslessly packed records selected during construction.
+/// A table's nodes in the record width chosen when the table was generated.
 #[derive(Clone, Copy)]
-pub(crate) enum Nodes {
-    Small(&'static [SmallNode]),
-    Medium(&'static [MediumNode]),
+pub(crate) enum StoredNodes {
+    Narrow(&'static [NarrowNode]),
     Wide(&'static [WideNode]),
 }
 
-/// Compiled decision records, completion counts and optional traversal tables.
+/// One supported configuration's decision graph, embedded at compile time.
 ///
-/// Fields are private because their layout depends on the carrier. Use
-/// [`BoardCodec`] for encoding, decoding, counts, and storage statistics.
-pub struct Tables {
-    pub(crate) holes: usize,
+/// Fields are private to the crate. Use [`BoardCodec`](crate::BoardCodec) for encoding,
+/// decoding, counts and storage statistics.
+pub struct DecisionTable {
+    pub(crate) max_holes: usize,
     pub(crate) root: u32,
-    pub(crate) count: u64,
-    pub(crate) nodes: Nodes,
-    pub(crate) levels: &'static [u16],
+    pub(crate) board_count: u64,
+    pub(crate) nodes: StoredNodes,
+
+    /// One jump per pattern of the first [`PREFIX_CELLS`] cells, or empty for a board
+    /// with fewer cells. Encoding uses it to skip those decisions.
     pub(crate) prefix: &'static [PrefixJump],
 }
 
-/// Traverses completion counts to rank the supplied board bits.
-#[inline_conditioned]
-pub(crate) fn rank_nodes<T: Decision>(
-    nodes: &[T],
-    levels: &[u16],
-    root: u32,
-    total: u64,
-    vars: usize,
-    prefix: &[PrefixJump],
-    mut bit: impl FnMut(usize) -> bool,
-) -> Option<u64> {
-    #[cfg(debug_assertions)]
-    {
-        debug_assert!(total > 0, "a graph carrier must contain the empty board");
-        debug_assert!((root as usize) < nodes.len(), "root must be a stored node");
-        debug_assert!(
-            levels.is_empty() || levels.len() == nodes.len(),
-            "node levels are inconsistent"
-        );
+impl DecisionTable {
+    /// Returns the ID of the board whose cells `is_occupied` reports, in decision order.
+    ///
+    /// Returns `None` when the configuration does not admit the board.
+    #[inline_conditioned]
+    pub(crate) fn rank(&self, cells: usize, is_occupied: impl FnMut(usize) -> bool) -> Option<u64> {
+        match self.nodes {
+            StoredNodes::Narrow(nodes) => rank(nodes, self.root, self.prefix, cells, is_occupied),
+            StoredNodes::Wide(nodes) => rank(nodes, self.root, self.prefix, cells, is_occupied),
+        }
     }
 
-    let mut edge = root;
-    let mut rank = 0;
+    /// Reports every cell of the board with ID `id` to `emit`, in decision order.
+    ///
+    /// `id` must be below the table's board count.
+    #[inline_conditioned]
+    pub(crate) fn unrank(&self, id: u64, cells: usize, emit: impl FnMut(usize, bool)) {
+        debug_assert!(id < self.board_count, "ID is outside the dense range");
+        match self.nodes {
+            StoredNodes::Narrow(nodes) => unrank(nodes, self.root, id, cells, emit),
+            StoredNodes::Wide(nodes) => unrank(nodes, self.root, id, cells, emit),
+        }
+    }
 
-    if levels.is_empty() {
-        // A nontrivial occupancy modulus makes every live bit significant.
-        let start = if prefix.is_empty() {
-            0
-        } else {
-            debug_assert_eq!(prefix.len(), PREFIX_ENTRIES);
-            debug_assert!(vars >= PREFIX_BITS, "prefix exceeds the board bit count");
-            let mut index = 0;
-            for level in 0..PREFIX_BITS {
-                index = (index << 1) | usize::from(bit(level));
-            }
-            let jump = prefix[index];
-            edge = jump.edge;
-            rank = jump.rank;
-            PREFIX_BITS
+    /// Returns the bytes held by the node and prefix arrays.
+    pub(crate) fn payload_bytes(&self) -> usize {
+        let nodes = match self.nodes {
+            StoredNodes::Narrow(nodes) => size_of_val(nodes),
+            StoredNodes::Wide(nodes) => size_of_val(nodes),
         };
+        nodes + size_of_val(self.prefix)
+    }
+}
 
-        for level in start..vars {
-            if edge == 0 {
-                return None;
-            }
+/// Walks from the root along the board's cells and sums the skipped zero-branch counts.
+#[inline_conditioned]
+pub(crate) fn rank<N: StoredNode>(
+    nodes: &[N],
+    root: u32,
+    prefix: &[PrefixJump],
+    cells: usize,
+    mut is_occupied: impl FnMut(usize) -> bool,
+) -> Option<u64> {
+    let mut node = root;
+    let mut rank = 0;
+    let mut first_cell = 0;
 
-            #[cfg(debug_assertions)]
-            {
-                debug_assert!(
-                    edge > 1,
-                    "significant variables must not skip to a terminal"
-                );
-            }
+    // A prefix jump replaces the walk over the leading cells with one lookup.
+    if !prefix.is_empty() {
+        debug_assert_eq!(prefix.len(), PREFIX_ENTRIES);
+        debug_assert!(cells >= PREFIX_CELLS, "prefix exceeds the board's cells");
 
-            let node = nodes[edge as usize];
-            if bit(level) {
-                rank += node.weight();
-                edge = node.one();
-            } else {
-                edge = node.zero();
-            }
+        let mut pattern = 0;
+        for cell in 0..PREFIX_CELLS {
+            pattern = (pattern << 1) | usize::from(is_occupied(cell));
         }
-
-        #[cfg(debug_assertions)]
-        {
-            debug_assert!(edge != 1 || rank < total, "rank must fit the carrier");
-        }
-
-        return (edge == 1).then_some(rank);
+        let jump = prefix[pattern];
+        node = jump.node;
+        rank = jump.rank;
+        first_cell = PREFIX_CELLS;
     }
 
-    let mut count = total;
-    for level in 0..vars {
-        if count == 0 {
+    for cell in first_cell..cells {
+        if node == REJECT {
             return None;
         }
+        debug_assert!(node != ACCEPT, "a path must decide every cell");
 
-        let node = nodes[edge as usize];
-        let decision = edge > 1 && levels[edge as usize] as usize == level;
-        let zero = if decision { node.weight() } else { count / 2 };
-
-        #[cfg(debug_assertions)]
-        {
-            debug_assert!(zero <= count, "zero branch exceeds the remaining count");
-            debug_assert!(
-                decision || count.is_multiple_of(2),
-                "free bits must split evenly"
-            );
-        }
-
-        if bit(level) {
-            rank += zero;
-            count -= zero;
-            if decision {
-                edge = node.one();
-            }
+        let decision = nodes[node as usize];
+        if is_occupied(cell) {
+            rank += decision.zero_count();
+            node = decision.one();
         } else {
-            count = zero;
-            if decision {
-                edge = node.zero();
-            }
+            node = decision.zero();
         }
     }
 
-    (edge == 1 && count == 1).then_some(rank)
+    (node == ACCEPT).then_some(rank)
 }
 
-/// Decodes a dense ID by emitting its board bits to the callback.
+/// Walks from the root, choosing at each node the branch that contains `rank`.
 #[inline_conditioned]
-pub(crate) fn select_nodes<T: Decision>(
-    nodes: &[T],
-    levels: &[u16],
+pub(crate) fn unrank<N: StoredNode>(
+    nodes: &[N],
     root: u32,
-    total: u64,
     mut rank: u64,
-    vars: usize,
-    mut bit: impl FnMut(usize, bool),
-) -> Result<(), Error> {
-    if rank >= total {
-        return Err(Error::InvalidId);
-    }
+    cells: usize,
+    mut emit: impl FnMut(usize, bool),
+) {
+    let mut node = root;
+    for cell in 0..cells {
+        debug_assert!(node > ACCEPT, "a path must decide every cell");
 
-    #[cfg(debug_assertions)]
-    {
-        debug_assert!((root as usize) < nodes.len(), "root must be a stored node");
-        debug_assert!(
-            levels.is_empty() || levels.len() == nodes.len(),
-            "node levels are inconsistent"
-        );
-    }
-
-    let mut edge = root;
-
-    if levels.is_empty() {
-        for level in 0..vars {
-            #[cfg(debug_assertions)]
-            {
-                debug_assert!(
-                    edge > 1,
-                    "significant variables must not skip to a terminal"
-                );
-            }
-
-            let node = nodes[edge as usize];
-            let one = rank >= node.weight();
-            if one {
-                rank -= node.weight();
-                edge = node.one();
-            } else {
-                edge = node.zero();
-            }
-
-            bit(level, one);
-        }
-
-        return if edge == 1 && rank == 0 {
-            Ok(())
+        // IDs below the zero-branch count belong to boards that leave this cell empty.
+        let decision = nodes[node as usize];
+        let occupied = rank >= decision.zero_count();
+        if occupied {
+            rank -= decision.zero_count();
+            node = decision.one();
         } else {
-            Err(Error::InvalidId)
-        };
-    }
-
-    let mut count = total;
-    for level in 0..vars {
-        let node = nodes[edge as usize];
-        let decision = edge > 1 && levels[edge as usize] as usize == level;
-        let zero = if decision { node.weight() } else { count / 2 };
-
-        #[cfg(debug_assertions)]
-        {
-            debug_assert!(zero <= count, "zero branch exceeds the remaining count");
-            debug_assert!(
-                decision || count.is_multiple_of(2),
-                "free bits must split evenly"
-            );
-            debug_assert!(rank < count, "rank must fit the remaining suffix");
+            node = decision.zero();
         }
-
-        let one = rank >= zero;
-        if one {
-            rank -= zero;
-            count -= zero;
-            if decision {
-                edge = node.one();
-            }
-        } else {
-            count = zero;
-            if decision {
-                edge = node.zero();
-            }
-        }
-
-        bit(level, one);
+        emit(cell, occupied);
     }
 
-    if edge == 1 && rank == 0 && count == 1 {
-        Ok(())
-    } else {
-        Err(Error::InvalidId)
-    }
-}
-
-impl Tables {
-    /// Ranks board bits using the configured node representation.
-    #[inline_conditioned]
-    pub(crate) fn rank(&self, bit: impl FnMut(usize) -> bool, vars: usize) -> Option<u64> {
-        match self.nodes {
-            Nodes::Small(n) => rank_nodes(
-                n,
-                self.levels,
-                self.root,
-                self.count,
-                vars,
-                self.prefix,
-                bit,
-            ),
-            Nodes::Medium(n) => rank_nodes(
-                n,
-                self.levels,
-                self.root,
-                self.count,
-                vars,
-                self.prefix,
-                bit,
-            ),
-            Nodes::Wide(n) => rank_nodes(
-                n,
-                self.levels,
-                self.root,
-                self.count,
-                vars,
-                self.prefix,
-                bit,
-            ),
-        }
-    }
-
-    /// Emits the board bits selected by a range-checked dense ID.
-    #[inline_conditioned]
-    pub(crate) fn select(
-        &self,
-        rank: u64,
-        vars: usize,
-        bit: impl FnMut(usize, bool),
-    ) -> Result<(), Error> {
-        match self.nodes {
-            Nodes::Small(n) => select_nodes(n, self.levels, self.root, self.count, rank, vars, bit),
-            Nodes::Medium(n) => {
-                select_nodes(n, self.levels, self.root, self.count, rank, vars, bit)
-            }
-            Nodes::Wide(n) => select_nodes(n, self.levels, self.root, self.count, rank, vars, bit),
-        }
-    }
+    debug_assert!(node == ACCEPT && rank == 0, "ID does not name a board");
 }
