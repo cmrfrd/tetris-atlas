@@ -4,6 +4,18 @@
 //! configuration listed in `generator/codec_configuration.rs`. Each entry becomes a module
 //! holding the parsed table, and `lookup` maps the three dimensions to it. The lookup is
 //! evaluated at compile time, so a codec for an unlisted configuration does not compile.
+//!
+//! ```text
+//!     OUT_DIR/codec-tables.rs                     OUT_DIR/tables/10-4-2.bin
+//!     register_tables! {                                      |
+//!         c10_r4_h2(10, 4, 2) => "/tables/10-4-2.bin",        | include_bytes!
+//!         ...                                                 v
+//!     }                                           mod c10_r4_h2
+//!               |                                   BYTES   the file
+//!               v                                   NARROW  or WIDE: its nodes
+//!     lookup(10, 4, 2) -> Some(c10_r4_h2::TABLE)    PREFIX  its prefix jumps
+//!     lookup(10, 3, 0) -> None                      TABLE   &DecisionTable over them
+//! ```
 
 use crate::decision_table::DecisionTable;
 

@@ -5,6 +5,32 @@
 //! is therefore the sum of the counts a board skips by taking one-branches:
 //! [`DecisionTable::rank`] computes that sum from a board's cells, and
 //! [`DecisionTable::unrank`] recovers the cells from the sum.
+//!
+//! ```text
+//!     A made-up table over three cells that admits four boards.
+//!     Each node shows the cell it decides and its zero-branch count.
+//!
+//!                        root: cell 0, count 3
+//!                       0 /                 \ 1
+//!             A: cell 1, count 2         D: cell 1, count 1
+//!             0 /           \ 1          0 /           \ 1
+//!     B: cell 2,       C: cell 2,     E: cell 2,       reject
+//!        count 1          count 0        count 1
+//!      0 /   \ 1       0 /   \ 1      0 /   \ 1
+//!    accept accept   reject accept  accept reject
+//!
+//!     board    path               counts added on one-branches     ID
+//!     0 0 0    root, A, B         none                              0
+//!     0 0 1    root, A, B         B: 1                              1
+//!     0 1 1    root, A, C         A: 2, then C: 0                   2
+//!     1 0 0    root, D, E         root: 3                           3
+//!
+//!     unrank(2):  root  2 < 3   cell 0 empty
+//!                 A     2 >= 2  cell 1 occupied, 0 remains
+//!                 C     0 >= 0  cell 2 occupied            ->  board 0 1 1
+//! ```
+//!
+//! The test at the end of this module builds exactly this table.
 
 use crate::table_format::{
     ACCEPT, NarrowNode, PREFIX_CELLS, PREFIX_ENTRIES, PrefixJump, REJECT, WideNode,
@@ -174,4 +200,55 @@ pub(crate) fn unrank<N: StoredNode>(
     }
 
     debug_assert!(node == ACCEPT && rank == 0, "ID does not name a board");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{rank, unrank};
+    use crate::table_format::{ACCEPT, REJECT, WideNode};
+
+    /// Builds the table drawn in the module documentation and checks every row of it.
+    #[test]
+    fn documented_example_ranks_and_unranks_its_four_boards() {
+        const fn node(zero: u32, one: u32, zero_count: u64) -> WideNode {
+            WideNode {
+                zero_count,
+                zero,
+                one,
+            }
+        }
+        let terminal = node(REJECT, REJECT, 0);
+        const B: u32 = 2;
+        const C: u32 = 3;
+        const E: u32 = 4;
+        const A: u32 = 5;
+        const D: u32 = 6;
+        const ROOT: u32 = 7;
+        let nodes = [
+            terminal,
+            terminal,
+            node(ACCEPT, ACCEPT, 1), // B
+            node(REJECT, ACCEPT, 0), // C
+            node(ACCEPT, REJECT, 1), // E
+            node(B, C, 2),           // A
+            node(E, REJECT, 1),      // D
+            node(A, D, 3),           // root
+        ];
+
+        let admitted = [[0, 0, 0], [0, 0, 1], [0, 1, 1], [1, 0, 0]];
+        for board in 0..8u64 {
+            let cells = [board >> 2 & 1, board >> 1 & 1, board & 1];
+            let expected = admitted.iter().position(|&b| b == cells);
+            let id = rank(&nodes, ROOT, &[], 3, |cell| cells[cell] == 1);
+            assert_eq!(id, expected.map(|id| id as u64), "board {cells:?}");
+
+            if let Some(id) = id {
+                let mut decoded = [0; 3];
+                unrank(&nodes, ROOT, id, 3, |cell, occupied| {
+                    decoded[cell] = u64::from(occupied)
+                });
+                assert_eq!(decoded, cells);
+            }
+        }
+    }
 }

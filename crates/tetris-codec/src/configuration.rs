@@ -1,4 +1,17 @@
 //! Type-level codec configurations and the trait that marks the supported ones.
+//!
+//! ```text
+//!     BoardCodec<C, ROWS, MAX_HOLES>
+//!                 |  width = C::COLS
+//!                 v
+//!     Dimensions<COLS, ROWS, MAX_HOLES>: SupportedConfiguration
+//!                 |
+//!                 +-- TABLE        embedded_tables::table(COLS, ROWS, MAX_HOLES)
+//!                 |                a compile error if the configuration is not listed
+//!                 +-- BOARD_COUNT  the table's board count
+//!                 +-- Id           IdWidth<{ id_bytes(BOARD_COUNT) }>
+//!                                  1 -> u8,  2 -> u16,  4 -> u32,  8 -> u64
+//! ```
 
 use crate::decision_table::DecisionTable;
 use crate::embedded_tables::{board_count, table};

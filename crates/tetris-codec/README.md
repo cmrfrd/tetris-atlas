@@ -87,6 +87,21 @@ rows. A game that breaks this fails to compile.
 ID, and has that integer's size and alignment. The configuration is part of the type, so Rust
 rejects an ID from another game, height cap or hole cap even when both use the same integer.
 
+```text
+    BOARD_COUNT of the configuration
+                 |
+                 v
+    largest ID = BOARD_COUNT - 1
+                 |
+                 v
+    smallest of u8, u16, u32, u64 that holds it
+                 |
+                 v
+    BoardId<C, ROWS, MAX_HOLES>
+    +-- that integer
+    +-- zero-sized marker for the game configuration
+```
+
 | Columns | Height cap | Hole cap | Boards | ID bits | ID integer |
 |---:|---:|---:|---:|---:|---|
 | 10 | 2 | 0 | 25,635 | 15 | `u16` |
@@ -98,6 +113,18 @@ rejects an ID from another game, height cap or hole cap even when both use the s
 
 An ID is a board's position among the admitted boards, ordered by column and within a column from
 the top cell down. Mirrored boards have distinct IDs unless the board is symmetric.
+
+```text
+    A 4-column board with a height cap of 3. The numbers give the order in which
+    cells are compared, most significant first. The table decides them in this order.
+
+    row 2 (top)      0   3   6   9
+    row 1            1   4   7  10
+    row 0 (floor)    2   5   8  11
+
+                    col col col col
+                     0   1   2   3
+```
 
 IDs depend on the rules. After a rule changes, stored IDs name different boards: create new
 datasets or encode the original boards again. The crate has no compatibility decoder.
@@ -127,6 +154,32 @@ Each node stores the number of admitted boards below its zero branch. Encoding a
 whenever it takes the one branch, and the total is the ID. Decoding compares the ID with the same
 number to choose a branch.
 
+```text
+    A made-up table over three cells that admits four boards.
+    Each node shows the cell it decides and its zero-branch count.
+
+                       root: cell 0, count 3
+                      0 /                 \ 1
+            A: cell 1, count 2         D: cell 1, count 1
+            0 /           \ 1          0 /           \ 1
+    B: cell 2,       C: cell 2,     E: cell 2,       reject
+       count 1          count 0        count 1
+     0 /   \ 1       0 /   \ 1      0 /   \ 1
+   accept accept   reject accept  accept reject
+
+    board    path               counts added on one-branches     ID
+    0 0 0    root, A, B         none                              0
+    0 0 1    root, A, B         B: 1                              1
+    0 1 1    root, A, C         A: 2, then C: 0                   2
+    1 0 0    root, D, E         root: 3                           3
+
+    Decoding ID 2:  root  2 < 3   cell 0 empty
+                    A     2 >= 2  cell 1 occupied, 0 remains
+                    C     0 >= 0  cell 2 occupied            ->  board 0 1 1
+```
+
+A unit test in [`src/decision_table.rs`](src/decision_table.rs) builds exactly this table.
+
 The graph admits a board when it passes these rules. Each is a necessary condition for a board to
 arise in play that respects the height cap, so the rules never exclude such a board.
 
@@ -138,6 +191,35 @@ arise in play that respects the height cap, so the rules never exclude such a bo
 6. A board with two or more separate runs at the height cap is the result of placing some
    tetromino without clearing a row.
 
+```text
+    #  occupied      .  empty      o  the last piece      height cap of 4 in each picture
+
+    rule 2: a hole            rule 3: a full row         rule 3: a floating row
+    . . . .                   . . . .                    . . . .
+    # # # .                   . . . .                    # . . #
+    . # # .  <- empty cell    # # # #  <- should have    . . . .  <- empty row below
+    # # # .     under a cell  # . # #     been cleared   # # . #     an occupied row
+
+    rule 4: two unsupported top runs
+    # . . . # .     The top row has two runs, in columns 0 and 4. Neither has a
+    . # . . . #     cell directly below it. A piece that ends at the cap can
+    # # # . # #     leave one such run of at most three cells, never two.
+    # # # . # #
+
+    rule 5: the isolated-cap family
+    # . # . . .     Columns 0 and 2 reach the cap and are not adjacent.
+    . . # . . .     Column 0 holds the board's only hole, above the floor.
+    # . # . . .     Every other column is solid and no taller than the hole's row.
+    # . # # . .     Lifting any last piece off leaves a board of the same family.
+
+    rule 6: separate runs at the cap need a last piece
+    o . . . # .     The top row has two runs, so one piece cannot have made both.
+    o . . . # .     Some tetromino must lift off and leave no empty row. Here the
+    o . . . # #     vertical I marked o can: it stands on the floor and every row
+    o # # . # #     keeps another cell. This board is admitted.
+```
+
+A unit test encodes each pictured board and checks the outcome shown.
 Rules 4 to 6 apply only where they are sound and not already implied.
 [`generator/admission_rules.rs`](generator/admission_rules.rs) states the conditions and the
 argument for each rule. The canonical engine supplies the piece shapes.
@@ -172,6 +254,29 @@ The build script runs again only when the generator, the table format or the can
 changes. It then rebuilds every table, which takes roughly ten seconds, and rewrites only the
 files whose contents changed. It records each table's generation time and size in
 `codec-build.tsv` next to the tables.
+
+At run time a call touches only the codec's own table:
+
+```text
+    Caller               BoardCodec                DecisionTable
+      |                      |                          |
+      | new()                |                          |
+      |--------------------->|   zero-sized: the type selects the table
+      |                      |                          |
+      | encode(&board)       |                          |
+      |--------------------->| board within the cap?    |
+      |                      | rank(cells)              |
+      |                      |------------------------->| prefix jump, then
+      |                      |<------- Some(rank) ------| one step per cell
+      |<---- Ok(BoardId) ----|                          |
+      |                      |   None: name the broken rule and return Err
+      |                      |                          |
+      | decode(id)           |                          |
+      |--------------------->| unrank(id)               |
+      |                      |------------------------->| one step per cell
+      |                      |<------ cell values ------|
+      |<------- board -------|                          |
+```
 
 Each configuration has its own embedded arrays, so the linker can discard the tables a program
 does not use. A table stores its nodes in one of two widths, chosen by the size of the graph. A

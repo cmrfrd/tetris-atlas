@@ -215,6 +215,41 @@ fn prefix_jumps_preserve_ids() {
     assert!(BoardCodec::<Game<1, 20>, 3, 2>::TABLE.prefix.is_empty());
 }
 
+/// Encodes the boards pictured in the README and in `generator/admission_rules.rs`.
+///
+/// Row masks are listed bottom row first; bit `x` is column `x`.
+#[test]
+fn documented_rule_pictures_have_the_outcomes_shown() {
+    let four_columns = BoardCodec::<Game<4, 20>, 4, 0>::new();
+    assert_eq!(
+        four_columns.encode_rows(&[0b0111, 0b0110, 0b0111, 0]),
+        Err(Error::TooManyHoles)
+    );
+    assert_eq!(
+        four_columns.encode_rows(&[0b1101, 0b1111, 0, 0]),
+        Err(Error::FullRow)
+    );
+    assert_eq!(
+        four_columns.encode_rows(&[0b1011, 0, 0b1001, 0]),
+        Err(Error::EmptyInternalRow)
+    );
+
+    let six_columns = BoardCodec::<Game<6, 20>, 4, 2>::new();
+    assert_eq!(
+        six_columns.encode_rows(&[0b110111, 0b110111, 0b100010, 0b010001]),
+        Err(Error::UnsupportedTopRun)
+    );
+    assert_eq!(
+        six_columns.encode_rows(&[0b001101, 0b000101, 0b000100, 0b000101]),
+        Err(Error::ImpossibleBoard)
+    );
+    assert!(
+        six_columns
+            .encode_rows(&[0b110111, 0b110001, 0b010001, 0b010001])
+            .is_ok()
+    );
+}
+
 /// A canonical placement applied to an empty standard board.
 struct Footprint {
     placement: TetrisPiecePlacement<{ crate::limits::MAX_COLS }>,

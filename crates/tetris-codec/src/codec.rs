@@ -20,6 +20,21 @@ use tetris_macros::inline_conditioned;
 ///
 /// A codec value is zero-sized; its type selects the embedded table.
 ///
+/// ```text
+///     A 4-column board with a height cap of 3. The numbers give the order in which
+///     the table decides cells, which is also the order IDs sort boards by.
+///
+///     row 2 (top)      0   3   6   9
+///     row 1            1   4   7  10
+///     row 0 (floor)    2   5   8  11
+///
+///                     col col col col
+///                      0   1   2   3
+///
+///     engine board: one mask per column, bit y = row y      [c0, c1, c2, c3]
+///     row masks:    one mask per row, bit x = column x      [r0, r1, r2]
+/// ```
+///
 /// ```
 /// use tetris_codec::{BoardCodec, BoardId};
 /// use tetris_game::{StandardTetris, TetrisBoard};

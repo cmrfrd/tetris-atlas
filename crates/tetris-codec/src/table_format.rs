@@ -138,7 +138,7 @@ impl NodeKind {
     }
 }
 
-/// The result of following the first [`PREFIX_CELLS`] decisions for one cell pattern.
+/// The result of following the first `PREFIX_CELLS` (eight) decisions for one cell pattern.
 ///
 /// `node` is the node reached and `rank` the sum of the zero-branch counts passed on
 /// the way, so encoding can replace those steps with one lookup.

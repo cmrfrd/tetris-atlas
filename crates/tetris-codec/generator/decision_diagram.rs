@@ -6,6 +6,21 @@
 //!
 //! Two properties make the result canonical. Variables are decided in increasing order
 //! along every path, and no two nodes are equal, so a function has exactly one edge.
+//!
+//! ```text
+//!     edge = node index * 2 + complement bit
+//!
+//!     edge 0  FALSE          edge 1  TRUE  (the complement of FALSE)
+//!
+//!     node 1: variable 0                 edge 2  "variable 0 is true"
+//!        zero -> FALSE, one -> TRUE      edge 3  "variable 0 is false"  (same node)
+//!
+//!     and(a, b):  split both on the earliest variable either decides,
+//!                 solve the zero halves and the one halves, then
+//!                 decide(variable, zero result, one result)
+//!     or(a, b)  = not(and(not(a), not(b)))
+//!     not(a)    = a ^ 1
+//! ```
 
 /// A Boolean function, as a reference into a [`DecisionDiagram`].
 ///

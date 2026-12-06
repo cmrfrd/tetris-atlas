@@ -9,6 +9,21 @@
 //!   branches agree.
 //! - Every table node records how many admitted boards lie below its zero branch,
 //!   which is what lets a walk through the table compute a board's ID.
+//!
+//! ```text
+//!     diagram: cell 1 does not matter          table: every cell is decided
+//!     after cell 0 is empty
+//!
+//!          cell 0                                   cell 0, count 2
+//!         0 /  \ 1                                 0 /  \ 1
+//!       cell 2   reject                         cell 1    reject
+//!      0 /  \ 1                                0 |  | 1    both branches agree,
+//!    accept  reject                             cell 2      count 1: half of its
+//!                                              0 /  \ 1     two boards
+//!                                            accept  reject
+//!
+//!     admitted boards: 0 0 0 and 0 1 0         IDs 0 and 1
+//! ```
 
 use super::decision_diagram::{DecisionDiagram, Edge, TRUE};
 use crate::table_format::{ACCEPT, REJECT, TERMINAL_NODE_COUNT, TableNode};

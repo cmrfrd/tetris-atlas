@@ -44,6 +44,6 @@ pub use decision_table::DecisionTable;
 pub use error::Error;
 
 mod private {
-    /// Restricts compiled carriers to the implementations supplied by this crate.
+    /// Keeps `SupportedConfiguration` from being implemented outside this crate.
     pub trait Sealed {}
 }
