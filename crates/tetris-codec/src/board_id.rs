@@ -1,15 +1,15 @@
 //! Board IDs that carry their codec configuration in their type.
 
-use crate::{BoardCodec, CompiledConfig, Error, GameDimensions};
+use crate::{BoardCodec, Error, GameDimensions, SupportedConfiguration};
 use std::{fmt, hash::Hash, marker::PhantomData};
 use tetris_game::TetrisGameConfig;
 use tetris_macros::inline_conditioned;
 
-/// A range-checked board ID belonging to one codec configuration.
+/// The ID of one admitted board under one codec configuration.
 ///
-/// The backing integer is selected at compile time. This transparent wrapper has
-/// the same size and alignment as that integer. Fields are private so safe callers
-/// create IDs through encoding or checked conversion from `u64`.
+/// An ID is always below the configuration's board count. It wraps the smallest of
+/// `u8`, `u16`, `u32` and `u64` that holds every ID, and has that integer's size and
+/// alignment. Encoding returns IDs; [`TryFrom<u64>`] checks a plain integer.
 ///
 /// ```
 /// use tetris_codec::BoardId;
@@ -18,10 +18,12 @@ use tetris_macros::inline_conditioned;
 /// let raw: u16 = id.get();
 /// assert_eq!(raw, 0);
 /// assert_eq!(std::mem::size_of_val(&id), 2);
+/// assert_eq!(u64::from(id), 0);
 /// # Ok::<(), tetris_codec::Error>(())
 /// ```
 ///
-/// Changing the hole limit produces a different type, even with the same backing width:
+/// The configuration is part of the type, so an ID cannot be used with another codec.
+/// A different hole cap is a different type, even when the backing integer matches:
 ///
 /// ```compile_fail
 /// use tetris_codec::BoardId;
@@ -31,7 +33,7 @@ use tetris_macros::inline_conditioned;
 /// }
 /// ```
 ///
-/// Changing the height cap also produces a different type:
+/// So is a different height cap:
 ///
 /// ```compile_fail
 /// use tetris_codec::BoardId;
@@ -41,7 +43,7 @@ use tetris_macros::inline_conditioned;
 /// }
 /// ```
 ///
-/// Game configurations remain distinct even when their dimensions match:
+/// And a different game, even with the same dimensions:
 ///
 /// ```compile_fail
 /// use tetris_codec::BoardId;
@@ -58,14 +60,14 @@ use tetris_macros::inline_conditioned;
 /// }
 /// ```
 ///
-/// Callers cannot construct an ID by writing its fields:
+/// An ID cannot be built from its fields:
 ///
 /// ```compile_fail
 /// use tetris_codec::BoardId;
 /// use tetris_game::StandardTetris;
 /// let _ = BoardId::<StandardTetris, 2, 0> {
 ///     value: 0u16,
-///     config: std::marker::PhantomData,
+///     game: std::marker::PhantomData,
 /// };
 /// ```
 ///
@@ -77,69 +79,91 @@ use tetris_macros::inline_conditioned;
 /// let _: Option<BoardId<StandardTetris, 3, 2>> = None;
 /// ```
 ///
-/// The default decoder requires a configuration-specific ID; use `board_from_u64` for an
-/// external `u64` value, which is range-checked before decoding.
+/// Decoding takes an ID, not a plain integer:
 ///
 /// ```compile_fail
 /// use tetris_codec::BoardCodec;
 /// use tetris_game::StandardTetris;
 /// let codec = BoardCodec::<StandardTetris, 2, 0>::new();
-/// let external_id: u64 = 0;
-/// codec.board_from_id(external_id).expect("ID zero represents the empty board");
+/// let plain: u64 = 0;
+/// codec.decode(plain);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub struct BoardId<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
-    value: <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id,
-    config: PhantomData<fn() -> C>,
+    value: <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::Id,
+    game: PhantomData<fn() -> C>,
 }
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
-    /// Returns the selected backing integer without the configuration type.
+    /// Wraps a rank that the configuration's table produced.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `rank` is not below the board count, which a table never produces.
     #[inline_conditioned]
-    pub fn get(self) -> <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id {
+    pub(crate) fn from_rank(rank: u64) -> Self {
+        debug_assert!(rank < BoardCodec::<C, ROWS, MAX_HOLES>::BOARD_COUNT);
+        let Ok(value) = rank.try_into() else {
+            unreachable_rank()
+        };
+        Self {
+            value,
+            game: PhantomData,
+        }
+    }
+
+    /// Returns the ID as its backing integer.
+    #[inline_conditioned]
+    pub fn get(self) -> <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::Id {
         self.value
     }
+}
+
+/// Reports a rank outside the ID integer, kept out of line from the encoding path.
+#[cold]
+#[inline(never)]
+#[allow(clippy::panic, reason = "a table that returns such a rank is corrupt")]
+fn unreachable_rank() -> ! {
+    panic!("a decision table returned a rank outside its ID range")
 }
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> TryFrom<u64>
     for BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
     type Error = Error;
 
-    /// Checks the game configuration and rejects values outside `0..BOARD_COUNT`.
+    /// Accepts integers below the board count.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidId`] for any other integer, including one that fits the
+    /// backing integer.
     #[inline_conditioned]
     fn try_from(value: u64) -> Result<Self, Self::Error> {
-        BoardCodec::<C, ROWS, MAX_HOLES>::try_new()?;
+        let () = BoardCodec::<C, ROWS, MAX_HOLES>::GAME_FITS;
 
-        // Fitting the integer width alone does not establish a valid dense rank.
-        if value >= <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::BOARD_COUNT {
+        if value >= BoardCodec::<C, ROWS, MAX_HOLES>::BOARD_COUNT {
             return Err(Error::InvalidId);
         }
-
-        let value = <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::Id::try_from(value)
-            .map_err(|_| Error::InvalidId)?;
-        Ok(Self {
-            value,
-            config: PhantomData,
-        })
+        Ok(Self::from_rank(value))
     }
 }
 
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
     From<BoardId<C, ROWS, MAX_HOLES>> for u64
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
-    /// Returns the raw numeric ID without its configuration type.
+    /// Returns the ID as a plain integer, without its configuration.
     #[inline_conditioned]
     fn from(id: BoardId<C, ROWS, MAX_HOLES>) -> Self {
         id.value.into()
@@ -149,9 +173,9 @@ where
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> fmt::Display
     for BoardId<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
-    /// Formats the numeric ID using decimal notation.
+    /// Formats the ID as a decimal number.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(&u64::from(*self), formatter)
     }
@@ -161,7 +185,7 @@ where
 mod tests {
     use super::BoardId;
     use crate::configuration::id_bytes;
-    use crate::{BoardCodec, CompiledConfig, Error, GameDimensions, codec::tests::Game};
+    use crate::{BoardCodec, Error, GameDimensions, SupportedConfiguration, codec::tests::Game};
     use tetris_game::{StandardTetris, TetrisGameConfig};
 
     #[test]
@@ -188,15 +212,15 @@ mod tests {
     fn ids_retain_the_selected_integer_layout() {
         fn check<C: TetrisGameConfig, const R: usize, const H: usize>()
         where
-            GameDimensions<C, R, H>: CompiledConfig,
+            GameDimensions<C, R, H>: SupportedConfiguration,
         {
             assert_eq!(
                 std::mem::size_of::<BoardId<C, R, H>>(),
-                std::mem::size_of::<<GameDimensions<C, R, H> as CompiledConfig>::Id>(),
+                std::mem::size_of::<<GameDimensions<C, R, H> as SupportedConfiguration>::Id>(),
             );
             assert_eq!(
                 std::mem::align_of::<BoardId<C, R, H>>(),
-                std::mem::align_of::<<GameDimensions<C, R, H> as CompiledConfig>::Id>(),
+                std::mem::align_of::<<GameDimensions<C, R, H> as SupportedConfiguration>::Id>(),
             );
         }
 
@@ -229,7 +253,7 @@ mod tests {
     fn raw_ids_check_dense_range_before_integer_narrowing() {
         fn check<C: TetrisGameConfig, const R: usize, const H: usize>()
         where
-            GameDimensions<C, R, H>: CompiledConfig,
+            GameDimensions<C, R, H>: SupportedConfiguration,
         {
             let count = BoardCodec::<C, R, H>::BOARD_COUNT;
             for raw in [0, count / 2, count - 1] {
@@ -252,18 +276,6 @@ mod tests {
         check::<StandardTetris, 20, 0>();
     }
 
-    /// Keeps checked construction unavailable when the native game cannot fit the codec.
-    #[test]
-    fn invalid_game_configuration_cannot_create_an_id() {
-        type Invalid = BoardId<Game<10, 2>, 4, 2>;
-        let _: Option<Invalid> = None;
-        assert_eq!(Invalid::try_from(0), Err(Error::InvalidConfiguration));
-        assert_eq!(
-            BoardId::<Game<1, 31>, 2, 0>::try_from(0),
-            Err(Error::InvalidConfiguration),
-        );
-    }
-
     /// Preserves ordinary value traits without exposing mutation of the numeric ID.
     #[test]
     fn copied_ids_preserve_order_hashing_and_display() {
@@ -283,8 +295,8 @@ mod tests {
         assert_eq!(values.get(&one), Some(&"replacement"));
 
         let codec = BoardCodec::<StandardTetris, 4, 2>::new();
-        let id = codec.id_rows(&[3, 3, 0, 0]).expect("floor O encodes");
-        assert_eq!(codec.rows_from_id(id), Ok([3, 3, 0, 0]));
+        let id = codec.encode_rows(&[3, 3, 0, 0]).expect("floor O encodes");
+        assert_eq!(codec.decode_rows(id), [3, 3, 0, 0]);
         assert_eq!(BoardId::try_from(u64::from(id)), Ok(id));
     }
 }

@@ -9,30 +9,30 @@ use tetris_game::TetrisGameConfig;
 /// Type-level codec configuration: board width, height cap and hole cap.
 pub struct Dimensions<const COLS: usize, const ROWS: usize, const MAX_HOLES: usize>;
 
-/// Compiled dimensions derived from the game configuration.
+/// The codec configuration of a game: its width with a height cap and a hole cap.
 pub type GameDimensions<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> =
     Dimensions<{ C::COLS }, ROWS, MAX_HOLES>;
 
-/// A supported configuration: its board count, embedded tables and ID integer.
+/// A supported configuration: its board count, ID integer and embedded table.
 ///
-/// Usable only for the configurations listed in `generator/codec_configuration.rs`.
-/// Any other [`Dimensions`] fail to compile where this trait is required.
-pub trait CompiledConfig: private::Sealed {
+/// Holds only for the configurations listed in `generator/codec_configuration.rs`.
+/// Requiring it of any other [`Dimensions`] stops compilation with a message that
+/// names that file. Generic code states the bound as
+/// `GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration`.
+pub trait SupportedConfiguration: private::Sealed {
     /// Number of admitted boards, including the empty board.
     const BOARD_COUNT: u64;
 
     /// Smallest of `u8`, `u16`, `u32` and `u64` that holds every ID below the board count.
     type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
 
-    /// Shared rule storage used by [`BoardCodec`].
-    ///
-    /// Retains packed decision records and optional level and encoding-prefix tables.
+    /// The decision graph [`BoardCodec`](crate::BoardCodec) walks to encode and decode.
     const TABLE: &'static DecisionTable;
 }
 
 impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
 
-impl<const C: usize, const R: usize, const H: usize> CompiledConfig for Dimensions<C, R, H>
+impl<const C: usize, const R: usize, const H: usize> SupportedConfiguration for Dimensions<C, R, H>
 where
     IdWidth<{ id_bytes(board_count(C, R, H)) }>: IdStorage,
 {

@@ -27,6 +27,41 @@ impl<const COLS: usize, const ROWS: usize> TetrisGameConfig for Game<COLS, ROWS>
 type Standard = BoardCodec<StandardTetris, 4, 2>;
 const CODEC: Standard = Standard::new();
 
+/// Plain-integer shorthands over the public interface, for tests that enumerate or
+/// sample IDs. Each converts through [`BoardId`], so out-of-range integers are errors.
+impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
+where
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
+{
+    fn len(&self) -> u64 {
+        Self::BOARD_COUNT
+    }
+
+    fn id_u64(&self, board: &TetrisBoard<{ C::COLS }, { C::ROWS }>) -> Result<u64, Error>
+    where
+        [(); C::COLS]:,
+        [(); C::ROWS]:,
+    {
+        self.encode(board).map(u64::from)
+    }
+
+    fn id_rows_u64(&self, rows: &[u16; ROWS]) -> Result<u64, Error> {
+        self.encode_rows(rows).map(u64::from)
+    }
+
+    fn board_from_u64(&self, id: u64) -> Result<TetrisBoard<{ C::COLS }, { C::ROWS }>, Error>
+    where
+        [(); C::COLS]:,
+        [(); C::ROWS]:,
+    {
+        Ok(self.decode(BoardId::try_from(id)?))
+    }
+
+    fn rows_from_u64(&self, id: u64) -> Result<[u16; ROWS], Error> {
+        Ok(self.decode_rows(BoardId::try_from(id)?))
+    }
+}
+
 /// Checks that typed codec handles retain no per-instance configuration storage.
 #[test]
 fn codec_handles_are_zero_sized() {
@@ -132,7 +167,7 @@ fn count_audit_rejects_a_corrupt_zero_branch_count() {
 /// Compares encoding through the prefix jumps with the plain walk on the same graph.
 fn check_prefix_ranking<const R: usize, const H: usize>()
 where
-    GameDimensions<StandardTetris, R, H>: CompiledConfig,
+    GameDimensions<StandardTetris, R, H>: SupportedConfiguration,
 {
     let codec = BoardCodec::<StandardTetris, R, H>::new();
     let table = BoardCodec::<StandardTetris, R, H>::TABLE;
@@ -354,7 +389,7 @@ where
 /// Checks known one-hole counts, typed IDs and graph traversal boundaries.
 fn one_hole_api<const R: usize>(count: u64, bits: u32)
 where
-    GameDimensions<StandardTetris, R, 1>: CompiledConfig,
+    GameDimensions<StandardTetris, R, 1>: SupportedConfiguration,
 {
     let codec = BoardCodec::<StandardTetris, R, 1>::new();
     assert_eq!(codec.len(), count);
@@ -376,11 +411,11 @@ where
         assert_eq!(codec.id_u64(&board), Ok(id));
         assert_eq!(codec.id_rows_u64(&rows), Ok(id));
 
-        let typed = codec.id(&board).expect("valid fixture in one_hole_api");
-        assert_eq!(codec.board_from_id(typed), Ok(board));
-
-        let typed_rows = codec.id_rows(&rows).expect("valid fixture in one_hole_api");
-        assert_eq!(codec.rows_from_id(typed_rows), Ok(rows));
+        let typed = codec.encode(&board).expect("valid fixture in one_hole_api");
+        assert_eq!(u64::from(typed), id);
+        assert_eq!(codec.decode(typed), board);
+        assert_eq!(codec.encode_rows(&rows), Ok(typed));
+        assert_eq!(codec.decode_rows(typed), rows);
     }
 
     assert_eq!(codec.board_from_u64(count), Err(Error::InvalidId));
@@ -406,7 +441,7 @@ fn one_hole_graphs_preserve_counts_and_use_dense_u32_ids() {
 /// Checks the shared family across hole budgets using a small even-width game.
 fn closed_family<const H: usize>()
 where
-    GameDimensions<Game<6, 20>, 4, H>: CompiledConfig,
+    GameDimensions<Game<6, 20>, 4, H>: SupportedConfiguration,
 {
     let codec = BoardCodec::<Game<6, 20>, 4, H>::new();
     let before = [11, 0, 15, 1, 0, 0];
@@ -457,7 +492,7 @@ fn random(s: &mut u64) -> u64 {
 /// Compares every small raw board with the independent admission oracle.
 fn exhaustive<C: TetrisGameConfig, const R: usize, const H: usize>()
 where
-    GameDimensions<C, R, H>: CompiledConfig,
+    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -555,7 +590,7 @@ fn fresh_graphs_match_engine_admission_across_hole_caps() {
 /// Checks deterministic ID round-trips and exact board mirrors.
 fn sampled<C: TetrisGameConfig, const R: usize, const H: usize>()
 where
-    GameDimensions<C, R, H>: CompiledConfig,
+    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -572,8 +607,8 @@ where
         let native = codec.board_from_u64(id).expect("valid fixture in sampled");
         assert_eq!(codec.id_u64(&native), Ok(id));
 
-        let typed = codec.id(&native).expect("valid fixture in sampled");
-        assert_eq!(codec.board_from_id(typed), Ok(native));
+        let typed = codec.encode(&native).expect("valid fixture in sampled");
+        assert_eq!(codec.decode(typed), native);
 
         let reflected = std::array::from_fn(|y| rows[y].reverse_bits() >> (16 - C::COLS));
         let mirror = codec
@@ -614,7 +649,6 @@ fn compiler_derives_counts_widths_and_compact_tables() {
     );
     assert!(CODEC.table_payload_bytes() <= 384_424);
     assert_eq!(std::mem::size_of::<Standard>(), 0);
-    assert_eq!(Standard::required_bytes(64), 3_136_432_112);
     assert_eq!(CODEC.id_rows_u64(&[0; 4]), Ok(0));
 }
 
@@ -716,7 +750,7 @@ fn all_reachable_three_column_two_row_bag_states_are_admitted() {
 /// Enumerates arbitrary-piece-order engine successors under the height cap.
 fn forward_closure<C: TetrisGameConfig, const R: usize, const H: usize>()
 where
-    GameDimensions<C, R, H>: CompiledConfig,
+    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -813,7 +847,7 @@ fn all_piece_order_forward_closures_have_no_false_exclusions() {
 /// Samples legal bag histories while retaining parents above the target hole budget.
 fn legal_histories<C: TetrisGameConfig, const R: usize, const H: usize>()
 where
-    GameDimensions<C, R, H>: CompiledConfig,
+    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -1073,27 +1107,12 @@ fn cap_boundary_stacks_and_four_column_self_clears_roundtrip() {
 }
 
 #[test]
-fn unsupported_spawn_overlap_heights_are_rejected() {
-    assert!(BoardCodec::<Game<1, 28>, 28, 0>::try_new().is_ok());
-    assert_eq!(
-        BoardCodec::<Game<1, 31>, 28, 0>::try_new().expect_err("invalid fixture must be rejected"),
-        Error::InvalidConfiguration
-    );
-    assert_eq!(
-        BoardCodec::<Game<1, 28>, 29, 0>::try_new().expect_err("invalid fixture must be rejected"),
-        Error::InvalidConfiguration
-    );
-    assert_eq!(
-        BoardCodec::<Game<1, 28>, 30, 0>::try_new().expect_err("invalid fixture must be rejected"),
-        Error::InvalidConfiguration
-    );
-    assert_eq!(
-        BoardCodec::<Game<1, 28>, 31, 0>::try_new().expect_err("invalid fixture must be rejected"),
-        Error::InvalidConfiguration
-    );
+fn boards_above_the_height_cap_are_rejected() {
+    // The tallest supported cap constructs: 28 rows leave the engine room for a piece.
+    let _ = BoardCodec::<Game<1, 28>, 28, 0>::new();
 
-    // The previous engine accepted this spawn-overlap board after a 31-row
-    // replay. Current gameplay rejects those dimensions before placement.
+    // An earlier engine accepted this board, whose columns reach row 31, after a
+    // placement overlapped existing cells. No codec admits a board above its cap.
     let old = TetrisBoard::<10, 20>::from_limbs([
         8_388_607,
         268_435_455,
@@ -1140,11 +1159,6 @@ fn invalid_inputs_preserve_precise_errors_and_are_never_truncated() {
     }
 
     assert_eq!(CODEC.board_from_u64(u64::MAX), Err(Error::InvalidId));
-
-    type Invalid = BoardCodec<Game<10, 2>, 4, 2>;
-    let error = Invalid::try_new().expect_err("invalid fixture must be rejected");
-    assert_eq!(error, Error::InvalidConfiguration);
-    assert!(!format!("{error:?}").is_empty());
 }
 
 #[test]

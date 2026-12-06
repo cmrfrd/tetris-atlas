@@ -4,10 +4,10 @@
 pub(crate) const MAX_COLS: usize = 14;
 /// Smallest height cap supported by the codec.
 pub(crate) const MIN_ROWS: usize = 2;
-/// Largest height cap the graph constructor accepts.
-pub(crate) const MAX_SYMBOLIC_ROWS: usize = 31;
-/// Playable height with room in the engine's backing column for a whole piece.
-pub(crate) const MAX_PLAYABLE_ROWS: usize = 28;
+/// Largest height cap, and largest game height a codec accepts.
+///
+/// The engine's 32-bit columns need room above the board for a whole piece.
+pub(crate) const MAX_ROWS: usize = 28;
 
 /// Maximum holes that can lie below the highest occupied cell of each column.
 pub(crate) const fn maximum_holes(cols: usize, rows: usize) -> usize {

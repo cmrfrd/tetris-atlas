@@ -1,8 +1,6 @@
 use crate::{
     proof::{Finding, Prover, describe},
-    state::{
-        Bits, Board, CODEC, COLS, Codec, FULL_BAG, MAX_HOLES, PlayTotals, ROWS, Rng, State, holes,
-    },
+    state::{Bits, Board, COLS, Codec, FULL_BAG, MAX_HOLES, PlayTotals, ROWS, Rng, State, holes},
 };
 use anyhow::{Result, ensure};
 use rayon::prelude::*;
@@ -28,7 +26,7 @@ pub fn batch(state: &mut State, prover: &Prover, pool: &rayon::ThreadPool) -> Re
                             0
                         }
                     }));
-                    if let Ok(id) = CODEC.id_u64(&board) {
+                    if let Ok(id) = crate::state::board_id(&board) {
                         consider(state, prover, board, id, "control", &mut findings)?;
                     }
                 }
@@ -48,7 +46,7 @@ pub fn batch(state: &mut State, prover: &Prover, pool: &rayon::ThreadPool) -> Re
                 let mut hits = 0;
                 let mut fresh = 0;
                 for &id in ids {
-                    let board = CODEC.board_from_u64(id)?;
+                    let board = crate::state::board_from_id(id)?;
                     for &placement in &prover.actions {
                         moves += 1;
                         let mut next = board;
@@ -57,7 +55,7 @@ pub fn batch(state: &mut State, prover: &Prover, pool: &rayon::ThreadPool) -> Re
                             continue;
                         }
 
-                        if let Ok(id) = CODEC.id_u64(&next) {
+                        if let Ok(id) = crate::state::board_id(&next) {
                             ensure!(
                                 !state.bits[3].contains(id),
                                 "incoming edge contradicts an impossibility proof"
@@ -115,7 +113,7 @@ pub fn batch(state: &mut State, prover: &Prover, pool: &rayon::ThreadPool) -> Re
             continue;
         }
 
-        let board = CODEC.board_from_u64(id)?;
+        let board = crate::state::board_from_id(id)?;
         consider(state, prover, board, id, "uniform", &mut findings)?;
     }
 
@@ -237,9 +235,9 @@ fn play(
             totals.max_holes = totals.max_holes.max(h);
             let id = if h as usize <= MAX_HOLES {
                 if relaxed {
-                    CODEC.id_u64(&board).ok()
+                    crate::state::board_id(&board).ok()
                 } else {
-                    Some(CODEC.id_u64(&board)?)
+                    Some(crate::state::board_id(&board)?)
                 }
             } else {
                 None
@@ -303,7 +301,7 @@ mod tests {
             .filter_map(|&p| {
                 let mut board = Board::new();
                 board.apply_piece_placement(p);
-                CODEC.id_u64(&board).ok()
+                crate::state::board_id(&board).ok()
             })
             .collect();
         watch.sort_unstable();

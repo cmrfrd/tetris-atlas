@@ -47,7 +47,7 @@
 //! 32 + W*N + 12*P  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ End of file
 //! ```
 
-use crate::limits::{MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes};
+use crate::limits::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
 use bytemuck::{Pod, Zeroable};
 
 const MAGIC: [u8; 4] = *b"TCOD";
@@ -272,7 +272,7 @@ impl<'a> BinaryTable<'a> {
         if cols == 0
             || cols > MAX_COLS
             || rows < MIN_ROWS
-            || rows > MAX_SYMBOLIC_ROWS
+            || rows > MAX_ROWS
             || header.max_holes as usize > maximum_holes(cols, rows)
             || node_count < TERMINAL_NODE_COUNT
             || header.root as usize >= node_count

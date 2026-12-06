@@ -312,7 +312,7 @@ impl Store {
             "batch,codec_id,incoming_hit,strict_witness,relaxed_witness,proved_impossible,columns"
         )?;
         for &id in &state.header.watch {
-            let board = crate::state::CODEC.board_from_u64(id)?;
+            let board = crate::state::board_from_id(id)?;
             let columns = board
                 .as_limbs()
                 .to_owned()

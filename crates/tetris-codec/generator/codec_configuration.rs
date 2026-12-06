@@ -4,7 +4,7 @@
 //! embedded table per entry, and a codec exists for exactly those entries. To support
 //! another combination of width, height cap and hole cap, add it here.
 
-use crate::limits::{MAX_COLS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes};
+use crate::limits::{MAX_COLS, MAX_ROWS, MIN_ROWS, maximum_holes};
 use std::fmt;
 
 /// One supported configuration: board width, height cap and hole cap.
@@ -35,8 +35,8 @@ impl CodecConfiguration {
             "{self}: width must be 1..={MAX_COLS}"
         );
         assert!(
-            (MIN_ROWS..=MAX_SYMBOLIC_ROWS).contains(&self.rows),
-            "{self}: height cap must be {MIN_ROWS}..={MAX_SYMBOLIC_ROWS}"
+            (MIN_ROWS..=MAX_ROWS).contains(&self.rows),
+            "{self}: height cap must be {MIN_ROWS}..={MAX_ROWS}"
         );
         assert!(
             self.max_holes <= maximum_holes(self.cols, self.rows),
@@ -106,9 +106,6 @@ pub(crate) const SUPPORTED_CONFIGURATIONS: &[CodecConfiguration] = &[
     config(7, 7, 1),
     // Tall and wide boards: skipped cells, every ID integer width and the size limits.
     config(1, 28, 0),
-    config(1, 29, 0),
-    config(1, 30, 0),
-    config(1, 31, 0),
     config(9, 20, 0),
     config(14, 10, 0),
 ];

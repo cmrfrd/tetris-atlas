@@ -10,8 +10,8 @@ fn main() -> Result<(), tetris_codec::Error> {
     let board: TetrisBoard<{ StandardTetris::COLS }, { StandardTetris::ROWS }> =
         TetrisBoard::from_limbs([3, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
 
-    let id: BoardId<StandardTetris, 4, 2> = CODEC.id(&board)?;
-    assert_eq!(CODEC.board_from_id(id)?, board);
+    let id: BoardId<StandardTetris, 4, 2> = CODEC.encode(&board)?;
+    assert_eq!(CODEC.decode(id), board);
 
     println!(
         "count={} bits={} bytes={} tables={} id={id}",

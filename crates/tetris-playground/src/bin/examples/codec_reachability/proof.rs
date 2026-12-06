@@ -192,7 +192,7 @@ impl Prover {
                             "strict witness exceeds hole cap"
                         );
                         CODEC
-                            .id_u64(&board)
+                            .encode(&board)
                             .context("strict witness prefix rejected by current codec")?;
                     }
                     bag &= !bit;
@@ -211,7 +211,7 @@ impl Prover {
 
                 if !relaxed_holes {
                     CODEC
-                        .id_u64(&board)
+                        .encode(&board)
                         .context("strict witness target rejected by current codec")?;
                 }
             }
@@ -239,7 +239,7 @@ mod tests {
             }
         }));
         assert_eq!(
-            CODEC.id_u64(&bad),
+            crate::state::board_id(&bad),
             Err(tetris_codec::Error::ImpossibleBoard)
         );
         assert!(p.impossible(&bad));

@@ -18,7 +18,7 @@
 
 use super::codec_configuration::CodecConfiguration;
 use super::decision_diagram::{DecisionDiagram, Edge, FALSE, TRUE, not};
-use crate::limits::{MAX_COLS, MAX_PLAYABLE_ROWS, maximum_holes, occupancy_modulus};
+use crate::limits::{MAX_COLS, maximum_holes, occupancy_modulus};
 use tetris_game::{Rotation, TetrisPiece};
 
 /// Number of last-piece predicates combined before they are applied and the diagram is
@@ -251,7 +251,7 @@ impl Rules {
     /// Removing the last piece of such a board without a clear leaves a board in the
     /// same family, so no board of the family descends from the empty board.
     fn reject_isolated_cap_family(&mut self, boards: Edge) -> Edge {
-        if self.cols <= 4 || self.rows < 4 || self.rows > MAX_PLAYABLE_ROWS || self.max_holes == 0 {
+        if self.cols <= 4 || self.rows < 4 || self.max_holes == 0 {
             return boards;
         }
 
@@ -340,7 +340,7 @@ impl Rules {
         let implied_by_earlier_rules = self.rows >= 4
             && self.max_holes <= 1
             && (self.max_holes == 0 || self.rows > 4 || self.cols.is_multiple_of(2));
-        if self.cols <= 4 || self.rows > MAX_PLAYABLE_ROWS || implied_by_earlier_rules {
+        if self.cols <= 4 || implied_by_earlier_rules {
             return boards;
         }
 

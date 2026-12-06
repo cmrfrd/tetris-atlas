@@ -1,20 +1,275 @@
 //! The public codec: converts engine boards and row masks to and from dense IDs.
 
 use crate::decision_table::DecisionTable;
-use crate::limits::{MAX_PLAYABLE_ROWS, MIN_ROWS, occupancy_modulus};
-use crate::{CompiledConfig, Error, GameDimensions};
+use crate::limits::{MAX_ROWS, occupancy_modulus};
+use crate::{BoardId, Error, GameDimensions, SupportedConfiguration};
 use std::{fmt, marker::PhantomData};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 use tetris_macros::inline_conditioned;
 
-/// Checks the top-row support restriction at the capped-history boundary.
+/// Converts boards to dense IDs and back for one supported configuration.
 ///
-/// At widths >=4, at most one top-row run may lack support underneath;
-/// that unsupported run can have at most three cells. The caller applies this
-/// restriction only at the history cap and widths of at least four.
-#[inline_conditioned]
-pub(crate) const fn top_supported(top: u16, below: u16, cols: usize) -> bool {
-    let mut unsupported = 0;
+/// `C` supplies the board width and the engine's board height. `ROWS` is the height
+/// cap: the codec assumes play that never leaves a board taller than this after a
+/// clear. `MAX_HOLES` caps the holes of an encoded board.
+///
+/// An ID is a board's position among the admitted boards, ordered by column and within
+/// a column from the top cell down. IDs fill `0..BOARD_COUNT` and the empty board is 0.
+/// Admission checks necessary conditions and does not establish reachability. The rules
+/// consider all seven tetrominoes, even if `C::PIECE_SET` is smaller.
+///
+/// A codec value is zero-sized; its type selects the embedded table.
+///
+/// ```
+/// use tetris_codec::{BoardCodec, BoardId};
+/// use tetris_game::{StandardTetris, TetrisBoard};
+///
+/// const CODEC: BoardCodec<StandardTetris, 4, 2> = BoardCodec::new();
+///
+/// let board = TetrisBoard::from_limbs([3, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
+/// let id = CODEC.encode(&board)?;
+/// assert_eq!(CODEC.decode(id), board);
+///
+/// // An ID converts to and from a plain integer; the conversion back is range-checked.
+/// let raw = u64::from(id);
+/// assert_eq!(BoardId::try_from(raw)?, id);
+/// # Ok::<(), tetris_codec::Error>(())
+/// ```
+///
+/// Only the configurations listed in `generator/codec_configuration.rs` compile:
+///
+/// ```compile_fail,E0277
+/// use tetris_codec::BoardCodec;
+/// use tetris_game::StandardTetris;
+/// let _: Option<BoardCodec<StandardTetris, 3, 2>> = None;
+/// ```
+///
+/// The height cap must fit the engine's board:
+///
+/// ```compile_fail,E0080
+/// use tetris_codec::BoardCodec;
+/// use tetris_game::{TetrisGameConfig, TetrisPieceBagState};
+/// #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// struct ThreeRows;
+/// impl TetrisGameConfig for ThreeRows {
+///     const COLS: usize = 10;
+///     const ROWS: usize = 3;
+///     const PIECE_SET: TetrisPieceBagState = TetrisPieceBagState::full();
+/// }
+/// let _ = BoardCodec::<ThreeRows, 4, 2>::new();
+/// ```
+#[derive(Clone, Copy)]
+pub struct BoardCodec<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
+where
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
+{
+    game: PhantomData<C>,
+}
+
+impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
+where
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
+{
+    const TABLE: &'static DecisionTable =
+        <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::TABLE;
+
+    /// Number of cells the table decides.
+    const CELLS: usize = C::COLS * ROWS;
+
+    /// Stops compilation when the height cap does not fit the game's board.
+    ///
+    /// The engine needs room above the cap for a whole piece. Without it a placement
+    /// can overlap existing cells, which breaks even the cell-count rule.
+    pub(crate) const GAME_FITS: () = assert!(
+        ROWS <= C::ROWS && C::ROWS <= MAX_ROWS,
+        "the codec's height cap must fit the game's rows, and the game must have at most 28 rows"
+    );
+
+    /// Number of boards this configuration admits.
+    pub const BOARD_COUNT: u64 =
+        <GameDimensions<C, ROWS, MAX_HOLES> as SupportedConfiguration>::BOARD_COUNT;
+
+    /// Fewest bits that hold every ID.
+    pub const ID_BITS: u32 = u64::BITS - (Self::BOARD_COUNT - 1).leading_zeros();
+
+    /// Size in bytes of [`BoardId`]'s backing integer.
+    pub const ID_BYTES: usize = size_of::<BoardId<C, ROWS, MAX_HOLES>>();
+
+    /// Creates the codec. Every check happens at compile time.
+    #[inline_conditioned]
+    pub const fn new() -> Self {
+        let () = Self::GAME_FITS;
+        Self { game: PhantomData }
+    }
+
+    /// Returns the bytes of the embedded node and prefix arrays, excluding metadata.
+    pub fn table_payload_bytes(&self) -> usize {
+        Self::TABLE.payload_bytes()
+    }
+
+    /// Returns the ID of an engine board.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::HeightExceeded`] if the board rises above the height cap, and
+    /// otherwise the rule the board breaks if the configuration does not admit it.
+    #[inline_conditioned]
+    pub fn encode(
+        &self,
+        board: &TetrisBoard<{ C::COLS }, { C::ROWS }>,
+    ) -> Result<BoardId<C, ROWS, MAX_HOLES>, Error>
+    where
+        [(); C::COLS]:,
+        [(); C::ROWS]:,
+    {
+        let columns = board.as_limbs();
+        if columns.iter().any(|&column| column >> ROWS != 0) {
+            return Err(Error::HeightExceeded);
+        }
+
+        // Cells are decided by column, top cell first. A board of at most 64 cells is
+        // packed into one word in that order, which makes each cell a single bit test.
+        let rank = if Self::CELLS <= u64::BITS as usize {
+            let packed = columns
+                .iter()
+                .fold(0u64, |packed, &column| (packed << ROWS) | u64::from(column));
+            Self::TABLE.rank(Self::CELLS, |cell| {
+                packed & (1 << (Self::CELLS - 1 - cell)) != 0
+            })
+        } else {
+            Self::TABLE.rank(Self::CELLS, |cell| {
+                columns[cell / ROWS] & (1 << (ROWS - 1 - cell % ROWS)) != 0
+            })
+        };
+
+        match rank {
+            Some(rank) => Ok(BoardId::from_rank(rank)),
+            None => Err(Self::rejection(&rows_of(columns))),
+        }
+    }
+
+    /// Returns the board with the given ID.
+    #[inline_conditioned]
+    pub fn decode(&self, id: BoardId<C, ROWS, MAX_HOLES>) -> TetrisBoard<{ C::COLS }, { C::ROWS }>
+    where
+        [(); C::COLS]:,
+        [(); C::ROWS]:,
+    {
+        let mut columns = [0u32; C::COLS];
+        if Self::CELLS <= u64::BITS as usize {
+            let mut packed = 0u64;
+            Self::TABLE.unrank(id.into(), Self::CELLS, |_, occupied| {
+                packed = (packed << 1) | u64::from(occupied)
+            });
+
+            let column_mask = (1u64 << ROWS) - 1;
+            for (x, column) in columns.iter_mut().enumerate() {
+                let bits = (packed >> ((C::COLS - 1 - x) * ROWS)) & column_mask;
+                *column = u32::try_from(bits).expect("a masked column fits u32");
+            }
+        } else {
+            Self::TABLE.unrank(id.into(), Self::CELLS, |cell, occupied| {
+                columns[cell / ROWS] |= u32::from(occupied) << (ROWS - 1 - cell % ROWS)
+            });
+        }
+
+        TetrisBoard::from_limbs(columns)
+    }
+
+    /// Returns the ID of a board given as row masks, bottom row first.
+    ///
+    /// Bit `x` of a mask is the cell in column `x`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidRowMask`] if a mask has a bit outside the board's
+    /// columns, and otherwise the rule the board breaks if it is not admitted.
+    #[inline_conditioned]
+    pub fn encode_rows(&self, rows: &[u16; ROWS]) -> Result<BoardId<C, ROWS, MAX_HOLES>, Error> {
+        let full_row = (1u16 << C::COLS) - 1;
+        if rows.iter().any(|&row| row & !full_row != 0) {
+            return Err(Error::InvalidRowMask);
+        }
+
+        let rank = Self::TABLE.rank(Self::CELLS, |cell| {
+            rows[ROWS - 1 - cell % ROWS] & (1 << (cell / ROWS)) != 0
+        });
+        match rank {
+            Some(rank) => Ok(BoardId::from_rank(rank)),
+            None => Err(Self::rejection(rows)),
+        }
+    }
+
+    /// Returns the board with the given ID as row masks, bottom row first.
+    #[inline_conditioned]
+    pub fn decode_rows(&self, id: BoardId<C, ROWS, MAX_HOLES>) -> [u16; ROWS] {
+        let mut rows = [0; ROWS];
+        Self::TABLE.unrank(id.into(), Self::CELLS, |cell, occupied| {
+            rows[ROWS - 1 - cell % ROWS] |= u16::from(occupied) << (cell / ROWS)
+        });
+        rows
+    }
+
+    /// Names the first rule a board the table rejected breaks.
+    ///
+    /// The table only answers whether a board is admitted. This restates the simple
+    /// rules to give callers a specific error, and reports every other rejection as
+    /// [`Error::ImpossibleBoard`].
+    fn rejection(rows: &[u16; ROWS]) -> Error {
+        let full_row = (1u16 << C::COLS) - 1;
+        let height = rows.iter().rposition(|&row| row != 0).map_or(0, |y| y + 1);
+        let occupied_rows = &rows[..height];
+
+        if occupied_rows.contains(&0) {
+            return Error::EmptyInternalRow;
+        }
+        if occupied_rows.contains(&full_row) {
+            return Error::FullRow;
+        }
+
+        let cells: u32 = rows.iter().map(|row| row.count_ones()).sum();
+        if !(cells as usize).is_multiple_of(occupancy_modulus(C::COLS)) {
+            return Error::OccupancyResidue;
+        }
+
+        // Scanning down, an empty cell under a column's occupied cell is a hole.
+        let mut occupied_above = 0u16;
+        let mut holes = 0;
+        for &row in occupied_rows.iter().rev() {
+            holes += (occupied_above & !row).count_ones() as usize;
+            occupied_above |= row;
+        }
+        if holes > Self::TABLE.max_holes {
+            return Error::TooManyHoles;
+        }
+
+        if C::COLS >= 4
+            && height == ROWS
+            && !top_runs_are_supported(rows[height - 1], rows[height - 2], C::COLS)
+        {
+            return Error::UnsupportedTopRun;
+        }
+
+        Error::ImpossibleBoard
+    }
+}
+
+/// Converts column masks to row masks, bottom row first.
+fn rows_of<const COLS: usize, const ROWS: usize>(columns: &[u32; COLS]) -> [u16; ROWS] {
+    std::array::from_fn(|y| {
+        columns.iter().enumerate().fold(0, |row, (x, &column)| {
+            row | u16::from((column >> y) & 1 == 1) << x
+        })
+    })
+}
+
+/// Returns whether the top row obeys the support rule at the height cap.
+///
+/// At most one run of top-row cells may have no occupied cell directly below it, and
+/// that run may have at most three cells. The caller applies this only to boards that
+/// reach the cap, at widths of at least four.
+const fn top_runs_are_supported(top: u16, below: u16, cols: usize) -> bool {
+    let mut unsupported_runs = 0;
     let mut x = 0;
     while x < cols {
         if top & (1 << x) == 0 {
@@ -30,8 +285,8 @@ pub(crate) const fn top_supported(top: u16, below: u16, cols: usize) -> bool {
         }
 
         if !supported {
-            unsupported += 1;
-            if unsupported > 1 || x - start > 3 {
+            unsupported_runs += 1;
+            if unsupported_runs > 1 || x - start > 3 {
                 return false;
             }
         }
@@ -40,333 +295,10 @@ pub(crate) const fn top_supported(top: u16, below: u16, cols: usize) -> bool {
     true
 }
 
-/// Dense board IDs for a game's width, a history height cap and a target hole budget.
-///
-/// `C` supplies the native board dimensions. `ROWS` is the assumed cap on every
-/// post-clear board in a history; `MAX_HOLES` limits only the encoded target.
-/// The rules consider all seven tetrominoes, even if `C::PIECE_SET` is smaller.
-/// Admission checks necessary conditions and does not establish reachability.
-///
-/// IDs order boards lexicographically by column, top cell first.
-/// Codec values are zero-sized; their type supplies the shared compiled tables.
-///
-/// Only supported configurations compile. A supported one names its type freely:
-///
-/// ```
-/// use tetris_codec::BoardCodec;
-/// use tetris_game::StandardTetris;
-/// let _: Option<BoardCodec<StandardTetris, 4, 2>> = None;
-/// ```
-///
-/// An unlisted combination is rejected even when no value is constructed:
-///
-/// ```compile_fail,E0277
-/// use tetris_codec::BoardCodec;
-/// use tetris_game::StandardTetris;
-/// let _: Option<BoardCodec<StandardTetris, 3, 2>> = None;
-/// ```
-///
-/// Height caps below two are never supported:
-///
-/// ```compile_fail,E0277
-/// use tetris_codec::BoardCodec;
-/// use tetris_game::StandardTetris;
-/// let _ = BoardCodec::<StandardTetris, 1, 0>::try_new();
-/// ```
-#[derive(Clone, Copy)]
-pub struct BoardCodec<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
-{
-    config: PhantomData<C>,
-}
-
-impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
-{
-    /// Tables fixed by the codec's type-level configuration.
-    const TABLE: &'static DecisionTable =
-        <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::TABLE;
-
-    // All four cells must start above the previous board. Near the top of the
-    // engine's u32 columns, abs_diff-based placement can overlap existing cells,
-    // invalidating even the occupancy residue invariant, not just the last-move rule.
-    const VALID_CONFIGURATION: bool = ROWS >= MIN_ROWS
-        && ROWS <= MAX_PLAYABLE_ROWS
-        && ROWS <= C::ROWS
-        && C::ROWS <= MAX_PLAYABLE_ROWS;
-
-    /// Number of boards represented by this configuration.
-    pub const BOARD_COUNT: u64 = {
-        assert!(
-            Self::VALID_CONFIGURATION,
-            "codec cap must be 2..=28 and fit a game with at most 28 rows"
-        );
-        <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::BOARD_COUNT
-    };
-
-    /// Minimum packed width of a dense board ID.
-    pub const ID_BITS: u32 = 64 - (Self::BOARD_COUNT - 1).leading_zeros();
-
-    /// Board width supplied by the game configuration.
-    pub const COLS: usize = C::COLS;
-
-    /// Cell-count modulus preserved by placements and line clears.
-    pub const OCCUPANCY_MODULUS: usize = occupancy_modulus(C::COLS);
-
-    /// Creates a codec whose rules and counts are evaluated at compile time.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `ROWS > C::ROWS`, `ROWS > 28`, or `C::ROWS > 28`.
-    #[inline_conditioned]
-    pub const fn new() -> Self {
-        assert!(
-            Self::VALID_CONFIGURATION,
-            "codec cap must be 2..=28 and fit a game with at most 28 rows"
-        );
-        Self {
-            config: PhantomData,
-        }
-    }
-
-    /// Creates a codec after checking the game and history height bounds.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidConfiguration`] if `ROWS > C::ROWS`, `ROWS > 28`,
-    /// or `C::ROWS > 28`. Unsupported configurations are rejected at compile time.
-    #[inline_conditioned]
-    pub const fn try_new() -> Result<Self, Error> {
-        if !Self::VALID_CONFIGURATION {
-            return Err(Error::InvalidConfiguration);
-        }
-
-        Ok(Self {
-            config: PhantomData,
-        })
-    }
-
-    /// Returns total bytes for densely packed entries of `bits_per_entry` bits per board.
-    #[inline_conditioned]
-    pub const fn required_bytes(bits_per_entry: u32) -> u128 {
-        (Self::BOARD_COUNT as u128 * bits_per_entry as u128).div_ceil(8)
-    }
-
-    /// Returns the number of boards in the dense ID range.
-    #[inline_conditioned]
-    pub const fn len(&self) -> u64 {
-        Self::BOARD_COUNT
-    }
-
-    /// Returns whether the dense ID range is empty.
-    #[inline_conditioned]
-    pub const fn is_empty(&self) -> bool {
-        Self::BOARD_COUNT == 0
-    }
-
-    /// Returns the retained bytes of the node, level and prefix arrays.
-    ///
-    /// Excludes table metadata and compiler scratch space.
-    #[inline_conditioned]
-    pub fn table_payload_bytes(&self) -> usize {
-        Self::TABLE.payload_bytes()
-    }
-
-    /// Encodes a native board as a dense ID, rejecting boards outside the configured language.
-    #[inline_conditioned]
-    pub fn id_u64(&self, board: &TetrisBoard<{ C::COLS }, { C::ROWS }>) -> Result<u64, Error>
-    where
-        [(); C::COLS]:,
-        [(); C::ROWS]:,
-    {
-        let cols = board.as_limbs();
-        if cols.iter().any(|&col| col >> ROWS != 0) {
-            return Err(Error::HeightExceeded);
-        }
-
-        let result = if C::COLS * ROWS <= 64 {
-            let code = cols
-                .iter()
-                .fold(0u64, |code, &col| (code << ROWS) | u64::from(col));
-            Self::TABLE.rank(C::COLS * ROWS, |cell| {
-                code & (1 << (C::COLS * ROWS - 1 - cell)) != 0
-            })
-        } else {
-            Self::TABLE.rank(C::COLS * ROWS, |cell| {
-                cols[cell / ROWS] & (1 << (ROWS - 1 - cell % ROWS)) != 0
-            })
-        };
-
-        result.ok_or_else(|| {
-            let rows = std::array::from_fn(|y| {
-                cols.iter()
-                    .enumerate()
-                    .fold(0, |row, (x, &col)| row | (((col >> y) & 1) as u16) << x)
-            });
-
-            self.rejection(&rows)
-        })
-    }
-
-    /// Encodes bottom-first rows as a dense ID, rejecting invalid masks or inadmissible boards.
-    #[inline_conditioned]
-    pub fn id_rows_u64(&self, rows: &[u16; ROWS]) -> Result<u64, Error> {
-        let full = (1u16 << C::COLS) - 1;
-        if rows.iter().any(|&row| row & !full != 0) {
-            return Err(Error::InvalidRowMask);
-        }
-
-        Self::TABLE
-            .rank(C::COLS * ROWS, |cell| {
-                rows[ROWS - 1 - cell % ROWS] & (1 << (cell / ROWS)) != 0
-            })
-            .ok_or_else(|| self.rejection(rows))
-    }
-
-    /// Diagnoses width-checked rows rejected by the decision graph.
-    #[inline_conditioned]
-    fn rejection(&self, rows: &[u16; ROWS]) -> Error {
-        let full = (1u16 << C::COLS) - 1;
-        let height = rows.iter().rposition(|&row| row != 0).map_or(0, |i| i + 1);
-        if rows[..height].contains(&0) {
-            return Error::EmptyInternalRow;
-        }
-
-        if rows[..height].contains(&full) {
-            return Error::FullRow;
-        }
-
-        let occupied: u32 = rows.iter().map(|row| row.count_ones()).sum();
-        if !(occupied as usize).is_multiple_of(Self::OCCUPANCY_MODULUS) {
-            return Error::OccupancyResidue;
-        }
-
-        let mut seen = 0u16;
-        let mut holes = 0;
-        for &row in rows[..height].iter().rev() {
-            holes += (seen & !row).count_ones() as usize;
-            seen |= row;
-        }
-
-        if holes > Self::TABLE.max_holes {
-            return Error::TooManyHoles;
-        }
-
-        if C::COLS >= 4
-            && height == ROWS
-            && !top_supported(rows[height - 1], rows[height - 2], C::COLS)
-        {
-            return Error::UnsupportedTopRun;
-        }
-
-        Error::ImpossibleBoard
-    }
-
-    /// Decodes a range-checked ID into the exact native board.
-    #[inline_conditioned]
-    pub fn board_from_u64(&self, id: u64) -> Result<TetrisBoard<{ C::COLS }, { C::ROWS }>, Error>
-    where
-        [(); C::COLS]:,
-        [(); C::ROWS]:,
-    {
-        if id >= Self::BOARD_COUNT {
-            return Err(Error::InvalidId);
-        }
-
-        if C::COLS * ROWS <= 64 {
-            let mut code = 0u64;
-            Self::TABLE.unrank(id, C::COLS * ROWS, |_, occupied| {
-                code = (code << 1) | u64::from(occupied)
-            });
-
-            Ok(TetrisBoard::<{ C::COLS }, { C::ROWS }>::from_limbs(
-                std::array::from_fn(|x| {
-                    u32::try_from((code >> ((C::COLS - 1 - x) * ROWS)) & ((1u64 << ROWS) - 1))
-                        .expect("masked codec column fits u32")
-                }),
-            ))
-        } else {
-            let mut cols = [0u32; C::COLS];
-            Self::TABLE.unrank(id, C::COLS * ROWS, |cell, occupied| {
-                cols[cell / ROWS] |= u32::from(occupied) << (ROWS - 1 - cell % ROWS)
-            });
-
-            Ok(TetrisBoard::<{ C::COLS }, { C::ROWS }>::from_limbs(cols))
-        }
-    }
-
-    /// Decodes a range-checked ID into bottom-first row masks.
-    #[inline_conditioned]
-    pub fn rows_from_u64(&self, id: u64) -> Result<[u16; ROWS], Error> {
-        if id >= Self::BOARD_COUNT {
-            return Err(Error::InvalidId);
-        }
-
-        let mut rows = [0; ROWS];
-        Self::TABLE.unrank(id, C::COLS * ROWS, |cell, occupied| {
-            rows[ROWS - 1 - cell % ROWS] |= u16::from(occupied) << (cell / ROWS)
-        });
-
-        Ok(rows)
-    }
-}
-
-/// Encoding and decoding with IDs tied to this codec configuration.
-impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> BoardCodec<C, ROWS, MAX_HOLES>
-where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
-{
-    /// Storage width of the selected integer, independent of packed `ID_BITS`.
-    pub const ID_BYTES: usize = std::mem::size_of::<crate::BoardId<C, ROWS, MAX_HOLES>>();
-
-    /// Encodes a board into a range-checked ID belonging to this configuration.
-    #[inline_conditioned]
-    pub fn id(
-        &self,
-        board: &TetrisBoard<{ C::COLS }, { C::ROWS }>,
-    ) -> Result<crate::BoardId<C, ROWS, MAX_HOLES>, Error>
-    where
-        [(); C::COLS]:,
-        [(); C::ROWS]:,
-    {
-        crate::BoardId::try_from(self.id_u64(board)?)
-    }
-
-    /// Encodes bottom-first rows into an ID belonging to this configuration.
-    #[inline_conditioned]
-    pub fn id_rows(&self, rows: &[u16; ROWS]) -> Result<crate::BoardId<C, ROWS, MAX_HOLES>, Error> {
-        crate::BoardId::try_from(self.id_rows_u64(rows)?)
-    }
-
-    /// Recovers the exact native board from an ID belonging to this configuration.
-    #[inline_conditioned]
-    pub fn board_from_id(
-        &self,
-        id: crate::BoardId<C, ROWS, MAX_HOLES>,
-    ) -> Result<TetrisBoard<{ C::COLS }, { C::ROWS }>, Error>
-    where
-        [(); C::COLS]:,
-        [(); C::ROWS]:,
-    {
-        self.board_from_u64(id.into())
-    }
-
-    /// Recovers bottom-first rows from an ID belonging to this configuration.
-    #[inline_conditioned]
-    pub fn rows_from_id(
-        &self,
-        id: crate::BoardId<C, ROWS, MAX_HOLES>,
-    ) -> Result<[u16; ROWS], Error> {
-        self.rows_from_u64(id.into())
-    }
-}
-
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> Default
     for BoardCodec<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
     fn default() -> Self {
         Self::new()
@@ -376,17 +308,15 @@ where
 impl<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> fmt::Debug
     for BoardCodec<C, ROWS, MAX_HOLES>
 where
-    GameDimensions<C, ROWS, MAX_HOLES>: CompiledConfig,
+    GameDimensions<C, ROWS, MAX_HOLES>: SupportedConfiguration,
 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Result::unwrap_err and Result's Debug instantiate this even when
-        // try_new rejected C::ROWS. Do not evaluate the guarded BOARD_COUNT.
-        let dimension_count = <GameDimensions<C, ROWS, MAX_HOLES> as CompiledConfig>::BOARD_COUNT;
-        f.debug_struct("BoardCodec")
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("BoardCodec")
             .field("columns", &C::COLS)
             .field("rows", &ROWS)
             .field("max_holes", &MAX_HOLES)
-            .field("board_count", &dimension_count)
+            .field("board_count", &Self::BOARD_COUNT)
             .finish()
     }
 }

@@ -1,7 +1,7 @@
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
-use tetris_codec::BoardCodec;
+use tetris_codec::{BoardCodec, BoardId};
 use tetris_game::{StandardTetris, TetrisBoard, TetrisGameConfig};
 
 // Change these compile-time parameters together to investigate another codec.
@@ -13,6 +13,16 @@ pub type Board = TetrisBoard<{ Game::COLS }, { Game::ROWS }>;
 pub type Columns = [u32; COLS];
 pub type Codec = BoardCodec<Game, ROWS, MAX_HOLES>;
 pub const CODEC: Codec = Codec::new();
+
+/// Returns a board's codec ID as the plain integer that datasets store.
+pub fn board_id(board: &Board) -> Result<u64, tetris_codec::Error> {
+    CODEC.encode(board).map(u64::from)
+}
+
+/// Returns the board a stored plain-integer ID names.
+pub fn board_from_id(id: u64) -> Result<Board, tetris_codec::Error> {
+    Ok(CODEC.decode(BoardId::try_from(id)?))
+}
 pub const FULL_BAG: u8 = 0x7f;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

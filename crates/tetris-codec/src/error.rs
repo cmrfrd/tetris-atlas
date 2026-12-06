@@ -2,11 +2,9 @@
 
 use std::fmt;
 
-/// Reports invalid codec configurations, malformed boards and out-of-range IDs.
+/// Why a board has no ID, or why an integer is not an ID.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// The codec height cap does not fit a supported game configuration.
-    InvalidConfiguration,
     /// The board extends above the codec height cap.
     HeightExceeded,
     /// A supplied row contains cells outside the configured columns.
@@ -30,9 +28,6 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidConfiguration => {
-                "codec cap must be 2..=28 and fit a game with at most 28 rows"
-            }
             Self::HeightExceeded => "board exceeds the codec height cap",
             Self::InvalidRowMask => "row has occupied cells outside C::COLS",
             Self::EmptyInternalRow => "board has an empty row below an occupied row",

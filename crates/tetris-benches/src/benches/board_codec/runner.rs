@@ -2,7 +2,7 @@
 
 use crate::fixtures::codec::SAMPLES;
 use criterion::{Criterion, Throughput, black_box};
-use tetris_codec::{BoardCodec, CompiledConfig, GameDimensions};
+use tetris_codec::{BoardCodec, GameDimensions, SupportedConfiguration};
 use tetris_game::{TetrisBoard, TetrisGameConfig};
 
 /// Times both public representations after checking the fixed fixtures and all inverses.
@@ -12,7 +12,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     name: &str,
     rows: &[[u16; R]],
 ) where
-    GameDimensions<C, R, H>: CompiledConfig,
+    GameDimensions<C, R, H>: SupportedConfiguration,
     [(); C::COLS]:,
     [(); C::ROWS]:,
 {
@@ -21,7 +21,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
 
     let ids: Vec<_> = rows
         .iter()
-        .map(|r| codec.id_rows(r).expect("legal fixture encodes"))
+        .map(|r| codec.encode_rows(r).expect("legal fixture encodes"))
         .collect();
 
     let mut boards = Vec::with_capacity(rows.len());
@@ -37,9 +37,9 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     }
 
     for ((row, board), &id) in rows.iter().zip(&boards).zip(&ids) {
-        assert_eq!(codec.id(board), Ok(id));
-        assert_eq!(codec.board_from_id(id), Ok(*board));
-        assert_eq!(codec.rows_from_id(id), Ok(*row));
+        assert_eq!(codec.encode(board), Ok(id));
+        assert_eq!(codec.decode(id), *board);
+        assert_eq!(codec.decode_rows(id), *row);
     }
 
     let fixture_hash = rows
@@ -52,7 +52,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     eprintln!(
         "CODEC_FIXTURE {name} samples={} hash={fixture_hash:016x} states={} bits={} id_bytes={} node_bytes={}",
         rows.len(),
-        codec.len(),
+        BoardCodec::<C, R, H>::BOARD_COUNT,
         BoardCodec::<C, R, H>::ID_BITS,
         BoardCodec::<C, R, H>::ID_BYTES,
         codec.table_payload_bytes()
@@ -66,7 +66,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
             for row in rows {
                 black_box(
                     black_box(&codec)
-                        .id_rows(black_box(row))
+                        .encode_rows(black_box(row))
                         .expect("fixture encodes"),
                 );
             }
@@ -78,7 +78,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
             for board in &boards {
                 black_box(
                     black_box(&codec)
-                        .id(black_box(board))
+                        .encode(black_box(board))
                         .expect("fixture encodes"),
                 );
             }
@@ -88,11 +88,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     group.bench_function("decode_rows_256", |b| {
         b.iter(|| {
             for &id in &ids {
-                black_box(
-                    black_box(&codec)
-                        .rows_from_id(black_box(id))
-                        .expect("fixture decodes"),
-                );
+                black_box(black_box(&codec).decode_rows(black_box(id)));
             }
         })
     });
@@ -100,11 +96,7 @@ pub(super) fn bench_config<C: TetrisGameConfig, const R: usize, const H: usize>(
     group.bench_function("decode_native_256", |b| {
         b.iter(|| {
             for &id in &ids {
-                black_box(
-                    black_box(&codec)
-                        .board_from_id(black_box(id))
-                        .expect("fixture decodes"),
-                );
+                black_box(black_box(&codec).decode(black_box(id)));
             }
         })
     });
