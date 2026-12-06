@@ -210,19 +210,15 @@ The generated `codec-tables.rs` lists each configuration and its binary file.
 configuration to its table. Little-endian targets use a checked whole-array cast for
 decision nodes. Big-endian targets convert the integer fields during constant evaluation.
 
-The tables are cached in Cargo's private build output directory under `target/`. The build verifies
-each file's digest before the compiler embeds it directly from the cache. Cache files use the
-generator's timestamp so publishing them avoids an extra Cargo rebuild. Cargo watches the active
-blobs and checksums for changes. The cache directory is keyed by the SHA-256 digest of the compiled
-generator, which includes the linked engine code. Library-only edits reuse the generated graphs.
-Deleting Cargo's build outputs removes the cache.
-The build writes generation times, table sizes, and cache hits to `codec-build.tsv`.
+The build script runs again only when the generator, the table format or the canonical engine
+changes. It then rebuilds every table, which takes roughly ten seconds, and rewrites only the
+files whose contents changed. It records each table's generation time and size in
+`codec-build.tsv` next to the tables.
 
 ### Binary table format
 
-Binary files are under `cache/<fingerprint>/` in the codec build script's `OUT_DIR` and
-are named by columns, row cap, and hole cap, as in `10-4-2.bin`. The generated
-`codec-tables.rs` names the cache directory used by that build. The format
+Binary files are under `tables/` in the codec build script's `OUT_DIR` and
+are named by columns, row cap, and hole cap, as in `10-4-2.bin`. The format
 uses unsigned little-endian integers. The packet diagram in
 [`src/table_format.rs`](src/table_format.rs) defines the file layout, including
 the supported node widths and optional traversal sections.

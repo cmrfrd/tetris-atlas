@@ -83,10 +83,6 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/generator/cache.rs"
-                )),
-                include_bytes!(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
                     "/../tetris-codec/generator/codec_configuration.rs"
                 )),
                 include_bytes!(concat!(
