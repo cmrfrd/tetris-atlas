@@ -2,19 +2,18 @@
 //!
 //! `codec-tables.rs` in Cargo's `OUT_DIR` invokes `register_tables!` with one entry per
 //! configuration listed in `codegen/codec_configuration.rs`. Each entry becomes a module
-//! holding the parsed table, and `lookup` maps the three dimensions to it. `CompiledConfig`
-//! is implemented through that lookup, which is evaluated at compile time: a codec for an
-//! unlisted configuration does not compile.
+//! holding the parsed table, and `lookup` maps the three dimensions to it. The lookup is
+//! evaluated at compile time, so a codec for an unlisted configuration does not compile.
 
-use crate::id::{IdStorage, IdWidth, id_bytes};
-use crate::{CompiledConfig, Dimensions, Tables, private};
+use crate::decision_table::Tables;
 
 macro_rules! include_table {
     ($file:literal) => {
         use crate::{
-            binary_table::{BinaryTable, TableHeader},
-            board::Nodes,
-            packing::{MediumNode, NodeKind, PrefixJump, SmallNode, WideNode},
+            decision_table::{Nodes, Tables},
+            table_format::{
+                BinaryTable, MediumNode, NodeKind, PrefixJump, SmallNode, TableHeader, WideNode,
+            },
         };
 
         pub(crate) const BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), $file));
@@ -36,7 +35,7 @@ macro_rules! include_table {
         const PREFIX: [PrefixJump; DATA.prefix_count()] = DATA.prefix_jumps();
 
         const HEADER: TableHeader = DATA.header();
-        pub(super) const TABLES: &crate::Tables = &crate::Tables {
+        pub(super) const TABLES: &Tables = &Tables {
             holes: HEADER.max_holes as usize,
             root: HEADER.root,
             count: HEADER.board_count,
@@ -66,7 +65,7 @@ macro_rules! register_tables {
             cols: usize,
             rows: usize,
             holes: usize,
-        ) -> Option<&'static $crate::Tables> {
+        ) -> Option<&'static $crate::decision_table::Tables> {
             match (cols, rows, holes) {
                 $(($cols, $rows, $holes) => Some($module::TABLES),)*
                 _ => None,
@@ -104,28 +103,16 @@ pub const fn board_count(cols: usize, rows: usize, max_holes: usize) -> u64 {
     tables(cols, rows, max_holes).count
 }
 
-impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
-
-impl<const C: usize, const R: usize, const H: usize> CompiledConfig for Dimensions<C, R, H>
-where
-    IdWidth<{ id_bytes(board_count(C, R, H)) }>: IdStorage,
-{
-    const BOARD_COUNT: u64 = board_count(C, R, H);
-    const TABLES: &'static Tables = tables(C, R, H);
-    type Id = <IdWidth<{ id_bytes(board_count(C, R, H)) }> as IdStorage>::Id;
-}
-
 #[cfg(test)]
 mod tests {
     use super::supported;
     use crate::{
-        binary_table::prefix_jumps,
-        board::Nodes,
         codec_configuration::{
             CONSTRUCTION_STACK_BYTES, CodecConfiguration, NativeGraph, registered,
         },
+        decision_table::Nodes,
         limits::occupancy_modulus,
-        packing::PREFIX_BITS,
+        table_format::{PREFIX_BITS, prefix_jumps},
     };
 
     /// Compares every embedded field with a freshly constructed graph.

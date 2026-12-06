@@ -7,7 +7,7 @@
 use crate::construction::{
     MAX_WORKSPACE_NODES, MIN_WORKSPACE_NODES, build, capacity, hash_slots, record_slots,
 };
-use crate::packing::Node;
+use crate::table_format::Node;
 use anyhow::Result;
 use std::fmt;
 

@@ -1,0 +1,91 @@
+//! Type-level codec configurations and the trait that marks the supported ones.
+
+use crate::decision_table::Tables;
+use crate::embedded_tables::{board_count, tables};
+use crate::private;
+use std::{fmt, hash::Hash};
+use tetris_game::TetrisGameConfig;
+
+/// Type-level codec configuration: board width, height cap and hole cap.
+pub struct Dimensions<const COLS: usize, const ROWS: usize, const MAX_HOLES: usize>;
+
+/// Compiled dimensions derived from the game configuration.
+pub type GameDimensions<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES: usize> =
+    Dimensions<{ C::COLS }, ROWS, MAX_HOLES>;
+
+/// A supported configuration: its board count, embedded tables and ID integer.
+///
+/// Usable only for the configurations listed in `codegen/codec_configuration.rs`.
+/// Any other [`Dimensions`] fail to compile where this trait is required.
+pub trait CompiledConfig: private::Sealed {
+    /// Number of admitted boards, including the empty board.
+    const BOARD_COUNT: u64;
+
+    /// Smallest of `u8`, `u16`, `u32` and `u64` that holds every ID below the board count.
+    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
+
+    /// Shared rule storage used by [`BoardCodec`].
+    ///
+    /// Retains packed decision records and optional level and encoding-prefix tables.
+    const TABLES: &'static Tables;
+}
+
+impl<const C: usize, const R: usize, const H: usize> private::Sealed for Dimensions<C, R, H> {}
+
+impl<const C: usize, const R: usize, const H: usize> CompiledConfig for Dimensions<C, R, H>
+where
+    IdWidth<{ id_bytes(board_count(C, R, H)) }>: IdStorage,
+{
+    const BOARD_COUNT: u64 = board_count(C, R, H);
+    const TABLES: &'static Tables = tables(C, R, H);
+    type Id = <IdWidth<{ id_bytes(board_count(C, R, H)) }> as IdStorage>::Id;
+}
+
+/// Returns the smallest integer width in bytes that fits every ID in `0..board_count`.
+///
+/// Supported widths are 1, 2, 4, and 8 bytes. Selection uses the largest ID,
+/// `board_count - 1`, so a count of 256 still fits in one byte.
+///
+/// # Panics
+///
+/// Panics if `board_count` is zero: every codec must contain the empty board.
+pub const fn id_bytes(board_count: u64) -> usize {
+    assert!(board_count > 0, "a codec must contain the empty board");
+
+    let max_id = board_count - 1;
+    if max_id <= u8::MAX as u64 {
+        1
+    } else if max_id <= u16::MAX as u64 {
+        2
+    } else if max_id <= u32::MAX as u64 {
+        4
+    } else {
+        8
+    }
+}
+
+/// Type-level bridge from a const-evaluated byte width to an integer type.
+///
+/// [`IdStorage`] maps widths 1, 2, 4, and 8 to their unsigned integers.
+/// Callers use [`BoardId`] instead.
+pub struct IdWidth<const BYTES: usize>;
+
+/// Maps the four supported [`IdWidth`] values to `u8`, `u16`, `u32`, or `u64`.
+///
+/// Const evaluation selects the width; these implementations supply the Rust type.
+pub trait IdStorage {
+    /// Unsigned integer with exactly the selected number of bytes.
+    type Id: Copy + fmt::Debug + Eq + Ord + Hash + TryFrom<u64> + Into<u64>;
+}
+
+// Rust macros cannot evaluate BOARD_COUNT. Const evaluation chooses the width;
+// this macro supplies the four type mappings, entirely within this crate.
+macro_rules! integer_storage {
+    ($($bytes:literal => $integer:ty),+ $(,)?) => {
+        $(impl IdStorage for IdWidth<$bytes> {
+            type Id = $integer;
+        })+
+    };
+}
+
+integer_storage!(1 => u8, 2 => u16, 4 => u32, 8 => u64);

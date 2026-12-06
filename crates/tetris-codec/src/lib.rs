@@ -24,8 +24,14 @@
 //! # Ok::<(), tetris_codec::Error>(())
 //! ```
 
-pub mod binary_table;
-pub mod board;
+mod board_id;
+mod codec;
+mod configuration;
+mod decision_table;
+mod embedded_tables;
+mod error;
+mod limits;
+pub mod table_format;
 
 // The build script generates each supported configuration's table with the `codegen`
 // modules. Unit tests compile them too, to audit the embedded tables against fresh graphs.
@@ -39,13 +45,11 @@ mod codec_configuration;
 #[path = "../codegen/construction.rs"]
 mod construction;
 
-mod decision;
-mod id;
-mod limits;
-mod packing;
-
-pub use board::{BoardCodec, CompiledConfig, Dimensions, Error, GameDimensions, Tables};
-pub use id::BoardId;
+pub use board_id::BoardId;
+pub use codec::BoardCodec;
+pub use configuration::{CompiledConfig, Dimensions, GameDimensions};
+pub use decision_table::Tables;
+pub use error::Error;
 
 mod private {
     /// Restricts compiled carriers to the implementations supplied by this crate.

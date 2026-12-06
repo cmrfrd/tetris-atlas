@@ -5,7 +5,7 @@
 use crate::limits::{
     MAX_COLS, MAX_PLAYABLE_ROWS, MAX_SYMBOLIC_ROWS, MIN_ROWS, maximum_holes, occupancy_modulus,
 };
-use crate::packing::{Node, TERMINAL_NODE_COUNT};
+use crate::table_format::{Node, TERMINAL_NODE_COUNT};
 use tetris_game::{Rotation, TetrisPiece};
 
 const MAX_VARS: usize = MAX_COLS * MAX_SYMBOLIC_ROWS;

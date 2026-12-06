@@ -1,11 +1,5 @@
 //! Builds the routine codec configurations natively and reuses content-checked output.
 
-#[path = "src/binary_table.rs"]
-#[allow(
-    dead_code,
-    reason = "The build script uses the writer from this shared module"
-)]
-mod binary_table;
 #[path = "codegen/cache.rs"]
 mod cache;
 #[path = "codegen/codec_configuration.rs"]
@@ -14,8 +8,12 @@ mod codec_configuration;
 mod construction;
 #[path = "src/limits.rs"]
 mod limits;
-#[path = "src/packing.rs"]
-mod packing;
+#[path = "src/table_format.rs"]
+#[allow(
+    dead_code,
+    reason = "The build script uses the writer from this shared module"
+)]
+mod table_format;
 
 use anyhow::{Context, Result};
 use codec_configuration::{CONSTRUCTION_STACK_BYTES, CodecConfiguration};
@@ -35,7 +33,7 @@ struct BuildMeasurement {
 /// Encodes the live records for one registered configuration.
 fn generate_table(configuration: CodecConfiguration) -> Result<Vec<u8>> {
     configuration.with_graph(|graph| {
-        Ok(binary_table::encode(
+        Ok(table_format::encode(
             u8::try_from(configuration.cols)?,
             u8::try_from(configuration.rows)?,
             u16::try_from(configuration.max_holes)?,
@@ -122,9 +120,8 @@ fn main() -> Result<()> {
     for input in [
         "build.rs",
         "codegen",
-        "src/binary_table.rs",
         "src/limits.rs",
-        "src/packing.rs",
+        "src/table_format.rs",
     ] {
         println!("cargo::rerun-if-changed={input}");
     }

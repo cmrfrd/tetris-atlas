@@ -91,19 +91,27 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/binary_table.rs"
+                    "/../tetris-codec/src/board_id.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/board.rs"
+                    "/../tetris-codec/src/codec.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/decision.rs"
+                    "/../tetris-codec/src/configuration.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/id.rs"
+                    "/../tetris-codec/src/decision_table.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/embedded_tables.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/src/error.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
@@ -115,7 +123,7 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/src/packing.rs"
+                    "/../tetris-codec/src/table_format.rs"
                 )),
             ]),
 

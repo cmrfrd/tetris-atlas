@@ -200,7 +200,7 @@ Each configuration has independent runtime arrays. The linker can discard unused
 The build does not create a universal pool or an excluded-board list.
 
 The generated `codec-tables.rs` lists each configuration and its binary file.
-[`src/decision.rs`](src/decision.rs) uses that catalogue to embed the tables and to map a
+[`src/embedded_tables.rs`](src/embedded_tables.rs) uses that catalogue to embed the tables and to map a
 configuration to its table. Little-endian targets use a checked whole-array cast for
 decision nodes. Big-endian targets convert the integer fields during constant evaluation.
 
@@ -218,10 +218,10 @@ Binary files are under `cache/<fingerprint>/` in the codec build script's `OUT_D
 are named by columns, row cap, and hole cap, as in `10-4-2.bin`. The generated
 `codec-tables.rs` names the cache directory used by that build. The format
 uses unsigned little-endian integers. The packet diagram in
-[`src/binary_table.rs`](src/binary_table.rs) defines the file layout, including
+[`src/table_format.rs`](src/table_format.rs) defines the file layout, including
 the supported node widths and optional traversal sections.
 
-Rust inspection tools can pass a byte slice to `binary_table::BinaryTable::parse`
+Rust inspection tools can pass a byte slice to `table_format::BinaryTable::parse`
 and read its decision nodes, levels, and prefix jumps. The reader checks the header
 and section bounds. Its `header()` method exposes the configuration and graph
 metadata as native integers. Codec tests compare the decoded records and
