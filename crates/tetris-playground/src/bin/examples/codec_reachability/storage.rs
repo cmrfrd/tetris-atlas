@@ -79,15 +79,27 @@ impl Sources {
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/codegen/cache.rs"
+                    "/../tetris-codec/generator/admission_rules.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/codegen/codec_configuration.rs"
+                    "/../tetris-codec/generator/cache.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../tetris-codec/codegen/construction.rs"
+                    "/../tetris-codec/generator/codec_configuration.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/generator/counted_graph.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/generator/decision_diagram.rs"
+                )),
+                include_bytes!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../tetris-codec/generator/mod.rs"
                 )),
                 include_bytes!(concat!(
                     env!("CARGO_MANIFEST_DIR"),

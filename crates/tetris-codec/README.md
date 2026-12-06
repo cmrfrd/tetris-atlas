@@ -11,7 +11,7 @@ IDs fill the range `0..BOARD_COUNT` without gaps. The empty board has ID `0`.
 ```
 
 The crate supports a fixed list of configurations, declared in
-[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs). The build script generates a
+[`generator/codec_configuration.rs`](generator/codec_configuration.rs). The build script generates a
 table for each one and the library embeds it. A codec for any other configuration does not compile.
 The compiler selects the ID backing integer. Runtime queries read shared tables and do not allocate memory.
 
@@ -60,12 +60,12 @@ They do not track bag order.
 ### Supported configurations
 
 Each supported combination of columns, height cap and hole cap is one entry in
-[`codegen/codec_configuration.rs`](codegen/codec_configuration.rs). Using any other combination
+[`generator/codec_configuration.rs`](generator/codec_configuration.rs). Using any other combination
 stops compilation with a message that names that file. To support a new combination, add an entry.
 
 An entry must stay within 1 to 14 columns and a height cap of at least 2 rows, its hole cap must
-not exceed what the board can hold, its graph must fit the constructor's node budget, and its
-board count must fit `u64`. The build fails if an entry breaks one of these limits.
+not exceed what the board can hold, and its board count must fit `u64`. The build fails if an
+entry breaks one of these limits.
 
 A codec's height cap must also fit the native game height, and the native game height must be
 at most 28 rows. `try_new()` reports a violation of these two as `Error::InvalidConfiguration`.
@@ -164,7 +164,7 @@ The build script constructs the decision graph of every supported configuration 
 as a binary table. The library embeds each table and resolves a codec's table at compile time.
 
 ```text
-    codegen/codec_configuration.rs
+    generator/codec_configuration.rs
     (the supported configurations)
                    |
                    v
@@ -192,9 +192,15 @@ as a binary table. The library embeds each table and resolves a codec's table at
     board count -> smallest ID integer
 ```
 
-Graph construction never runs in the library or at run time. The constructor in
-[`codegen/construction.rs`](codegen/construction.rs) is compiled into the build script, and
-into unit tests that compare each embedded table with a freshly constructed graph.
+Graph construction never runs in the library or at run time. The code in
+[`generator/`](generator/) is compiled into the build script, and into unit tests that compare
+each embedded table with a freshly built graph. It has three parts:
+
+| File | Role |
+|---|---|
+| [`decision_diagram.rs`](generator/decision_diagram.rs) | General engine for Boolean functions of the board's cells. |
+| [`admission_rules.rs`](generator/admission_rules.rs) | The rules that decide which boards a configuration admits. |
+| [`counted_graph.rs`](generator/counted_graph.rs) | Converts the result into table nodes with board counts. |
 
 Each configuration has independent runtime arrays. The linker can discard unused tables.
 The build does not create a universal pool or an excluded-board list.

@@ -1,22 +1,25 @@
-//! Builds the routine codec configurations natively and reuses content-checked output.
+//! Generates the decision table of every supported codec configuration.
+//!
+//! For each entry of `generator/codec_configuration.rs` this script builds the
+//! configuration's decision graph and writes it as a binary table under `OUT_DIR`. It
+//! then writes `codec-tables.rs`, a catalogue the library includes to embed the tables.
+//!
+//! The modules below are shared with the library by path: `limits` and `table_format`
+//! are part of the library, and `generator` is compiled into its unit tests.
 
-#[path = "codegen/cache.rs"]
-mod cache;
-#[path = "codegen/codec_configuration.rs"]
-mod codec_configuration;
-#[path = "codegen/construction.rs"]
-mod construction;
+#[path = "generator/mod.rs"]
+mod generator;
 #[path = "src/limits.rs"]
 mod limits;
 #[path = "src/table_format.rs"]
 #[allow(
     dead_code,
-    reason = "The build script uses the writer from this shared module"
+    reason = "The build script uses only the writer half of this shared module"
 )]
 mod table_format;
 
 use anyhow::{Context, Result};
-use codec_configuration::{CONSTRUCTION_STACK_BYTES, CodecConfiguration};
+use generator::{CodecConfiguration, SUPPORTED_CONFIGURATIONS, cache};
 use quote::{format_ident, quote};
 use std::{env, fmt::Write, fs, path::PathBuf, time::Instant};
 
@@ -30,23 +33,23 @@ struct BuildMeasurement {
     bytes: usize,
 }
 
-/// Encodes the live records for one registered configuration.
+/// Builds one configuration's decision graph and serializes it as a binary table.
 fn generate_table(configuration: CodecConfiguration) -> Result<Vec<u8>> {
-    configuration.with_graph(|graph| {
-        Ok(table_format::encode(
-            u8::try_from(configuration.cols)?,
-            u8::try_from(configuration.rows)?,
-            u16::try_from(configuration.max_holes)?,
-            graph.root,
-            graph.count,
-            graph.nodes,
-        )?)
-    })
+    let graph = generator::build_graph(configuration);
+    Ok(table_format::encode(
+        u8::try_from(configuration.cols)?,
+        u8::try_from(configuration.rows)?,
+        u16::try_from(configuration.max_holes)?,
+        graph.root,
+        graph.board_count,
+        &graph.nodes,
+    )?)
 }
 
-fn table_catalogue(configurations: &[CodecConfiguration], cache_key: &str) -> Result<String> {
+/// Writes the `register_tables!` invocation that tells the library where each table is.
+fn table_catalogue(cache_key: &str) -> Result<String> {
     let mut source = String::from("register_tables! {\n");
-    for &configuration in configurations {
+    for &configuration in SUPPORTED_CONFIGURATIONS {
         let CodecConfiguration {
             cols,
             rows,
@@ -61,8 +64,16 @@ fn table_catalogue(configurations: &[CodecConfiguration], cache_key: &str) -> Re
     Ok(source)
 }
 
-/// Generates or validates each independently linkable table and writes the catalogue.
-fn generate_tables() -> Result<()> {
+fn main() -> Result<()> {
+    for input in [
+        "build.rs",
+        "generator",
+        "src/limits.rs",
+        "src/table_format.rs",
+    ] {
+        println!("cargo::rerun-if-changed={input}");
+    }
+
     let out = PathBuf::from(env::var_os("OUT_DIR").context("Cargo did not supply OUT_DIR")?);
     let executable_path = env::current_exe().context("locate codec generator")?;
     let generator_modified = fs::metadata(&executable_path)
@@ -73,21 +84,19 @@ fn generate_tables() -> Result<()> {
     let directory = out.join("cache").join(&key);
     fs::create_dir_all(&directory).context("create codec cache directory")?;
 
-    let configurations = codec_configuration::registered();
     let mut report = csv::WriterBuilder::new()
         .delimiter(b'\t')
         .from_writer(Vec::new());
-    for &configuration in &configurations {
+    for &configuration in SUPPORTED_CONFIGURATIONS {
         let start = Instant::now();
-        let filename = format!("{configuration}.bin");
-        let path = directory.join(&filename);
+        let path = directory.join(format!("{configuration}.bin"));
         println!("cargo::rerun-if-changed={}", path.display());
         println!(
             "cargo::rerun-if-changed={}",
             path.with_extension(cache::CHECKSUM_EXTENSION).display()
         );
+
         let cached = cache::verified_size(&path)?;
-        let hit = cached.is_some();
         let size = if let Some(size) = cached {
             size
         } else {
@@ -100,12 +109,13 @@ fn generate_tables() -> Result<()> {
             columns: configuration.cols,
             rows: configuration.rows,
             holes: configuration.max_holes,
-            cache_hit: hit,
+            cache_hit: cached.is_some(),
             seconds: format!("{:.6}", start.elapsed().as_secs_f64()),
             bytes: size,
         })?;
     }
-    let catalogue = table_catalogue(&configurations, &key)?;
+
+    let catalogue = table_catalogue(&key)?;
     cache::stage(&out.join("codec-tables.rs"), catalogue.as_bytes())
         .context("stage codec table catalogue")?;
     let report = report
@@ -113,23 +123,4 @@ fn generate_tables() -> Result<()> {
         .context("finish codec build measurements")?;
     fs::write(out.join("codec-build.tsv"), report).context("write codec build measurements")?;
     Ok(())
-}
-
-/// Gives the existing bounded fixed-array builder sufficient temporary stack space.
-fn main() -> Result<()> {
-    for input in [
-        "build.rs",
-        "codegen",
-        "src/limits.rs",
-        "src/table_format.rs",
-    ] {
-        println!("cargo::rerun-if-changed={input}");
-    }
-    std::thread::Builder::new()
-        .name("codec-generator".into())
-        .stack_size(CONSTRUCTION_STACK_BYTES)
-        .spawn(generate_tables)
-        .context("start native codec generator")?
-        .join()
-        .map_err(|_| anyhow::anyhow!("native codec generator panicked"))?
 }

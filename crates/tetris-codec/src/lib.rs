@@ -5,7 +5,7 @@
 //! [`BoardCodec<C, ROWS, MAX_HOLES>`] uses `C::COLS` and accepts native
 //! [`tetris_game::TetrisBoard`] values. Counts are available as compile-time constants.
 //! Each supported configuration has a decision graph that the build script generates and
-//! the library embeds; `codegen/codec_configuration.rs` lists them. A codec for any other
+//! the library embeds; `generator/codec_configuration.rs` lists them. A codec for any other
 //! configuration does not compile. Runtime lookup does not allocate.
 //! Counts describe admissible patterns, not proven reachable or winning states.
 //!
@@ -33,17 +33,11 @@ mod error;
 mod limits;
 pub mod table_format;
 
-// The build script generates each supported configuration's table with the `codegen`
-// modules. Unit tests compile them too, to audit the embedded tables against fresh graphs.
+// The build script generates each supported configuration's table with this module.
+// Unit tests compile it too, to audit the embedded tables against freshly built graphs.
 #[cfg(test)]
-#[path = "../codegen/cache.rs"]
-mod cache;
-#[cfg(test)]
-#[path = "../codegen/codec_configuration.rs"]
-mod codec_configuration;
-#[cfg(test)]
-#[path = "../codegen/construction.rs"]
-mod construction;
+#[path = "../generator/mod.rs"]
+mod generator;
 
 pub use board_id::BoardId;
 pub use codec::BoardCodec;

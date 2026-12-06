@@ -1,7 +1,7 @@
 //! Embeds the table that the build script generated for each supported configuration.
 //!
 //! `codec-tables.rs` in Cargo's `OUT_DIR` invokes `register_tables!` with one entry per
-//! configuration listed in `codegen/codec_configuration.rs`. Each entry becomes a module
+//! configuration listed in `generator/codec_configuration.rs`. Each entry becomes a module
 //! holding the parsed table, and `lookup` maps the three dimensions to it. The lookup is
 //! evaluated at compile time, so a codec for an unlisted configuration does not compile.
 
@@ -93,7 +93,7 @@ pub const fn tables(cols: usize, rows: usize, max_holes: usize) -> &'static Tabl
         Some(tables) => tables,
         None => panic!(
             "unsupported board codec configuration: add this width, height cap and hole cap \
-             to crates/tetris-codec/codegen/codec_configuration.rs"
+             to crates/tetris-codec/generator/codec_configuration.rs"
         ),
     }
 }
@@ -107,26 +107,24 @@ pub const fn board_count(cols: usize, rows: usize, max_holes: usize) -> u64 {
 mod tests {
     use super::supported;
     use crate::{
-        codec_configuration::{
-            CONSTRUCTION_STACK_BYTES, CodecConfiguration, NativeGraph, registered,
-        },
         decision_table::Nodes,
+        generator::{CodecConfiguration, CountedGraph, SUPPORTED_CONFIGURATIONS, build_graph},
         limits::occupancy_modulus,
         table_format::{PREFIX_BITS, prefix_jumps},
     };
 
-    /// Compares every embedded field with a freshly constructed graph.
-    fn compare(configuration: CodecConfiguration, graph: NativeGraph<'_>) {
+    /// Compares every embedded field with a freshly built graph.
+    fn compare(configuration: CodecConfiguration, graph: &CountedGraph) {
         let CodecConfiguration {
             cols,
             rows,
-            max_holes: holes,
+            max_holes,
         } = configuration;
-        let table = supported::lookup(cols, rows, holes).expect("supported configuration");
-        assert_eq!(table.count, graph.count);
+        let table = supported::lookup(cols, rows, max_holes).expect("supported configuration");
+        assert_eq!(table.count, graph.board_count);
         assert_eq!(table.root, graph.root);
-        assert_eq!(table.holes, holes);
-        let nodes = graph.nodes;
+        assert_eq!(table.holes, max_holes);
+        let nodes = &graph.nodes;
 
         macro_rules! check_records {
             ($records:expr) => {{
@@ -143,6 +141,7 @@ mod tests {
             Nodes::Medium(records) => check_records!(records),
             Nodes::Wide(records) => check_records!(records),
         }
+
         if occupancy_modulus(cols) == 1 {
             assert_eq!(table.levels.len(), nodes.len());
             for (level, node) in table.levels.iter().zip(nodes) {
@@ -167,22 +166,10 @@ mod tests {
     }
 
     #[test]
-    fn embedded_tables_preserve_every_supported_graph_and_rank_weight() {
-        std::thread::Builder::new()
-            .stack_size(CONSTRUCTION_STACK_BYTES)
-            .spawn(|| {
-                for configuration in registered() {
-                    configuration
-                        .with_graph(|graph| {
-                            compare(configuration, graph);
-                            Ok(())
-                        })
-                        .expect("build supported codec graph");
-                }
-            })
-            .expect("start embedded table comparison")
-            .join()
-            .expect("embedded tables match the graph constructor");
+    fn embedded_tables_match_freshly_built_graphs() {
+        for &configuration in SUPPORTED_CONFIGURATIONS {
+            compare(configuration, &build_graph(configuration));
+        }
     }
 
     #[test]

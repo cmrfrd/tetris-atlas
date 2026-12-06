@@ -15,7 +15,7 @@ pub type GameDimensions<C: TetrisGameConfig, const ROWS: usize, const MAX_HOLES:
 
 /// A supported configuration: its board count, embedded tables and ID integer.
 ///
-/// Usable only for the configurations listed in `codegen/codec_configuration.rs`.
+/// Usable only for the configurations listed in `generator/codec_configuration.rs`.
 /// Any other [`Dimensions`] fail to compile where this trait is required.
 pub trait CompiledConfig: private::Sealed {
     /// Number of admitted boards, including the empty board.

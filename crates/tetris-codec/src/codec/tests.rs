@@ -512,14 +512,10 @@ fn exhaustive_small_carriers_match_engine_rule_with_dense_coverage() {
 /// Audits admission, dense ranks, and decoding without another const-generated carrier.
 #[test]
 fn runtime_graphs_match_engine_admission_across_hole_budgets() {
-    use crate::construction::{build, capacity, hash_slots, record_slots};
+    use crate::generator::{CodecConfiguration, build_graph};
 
-    const WORKSPACE_NODES: usize = capacity(5, 3, 4);
-
-    // The bounded builder uses fixed scratch arrays larger than the test runner's stack.
-    std::thread::Builder::new()
-        .stack_size(32 * 1024 * 1024)
-        .spawn(|| {
+    {
+        {
             let predicates: [fn(&[u16; 3]) -> bool; 5] = [
                 admitted::<Game<5, 20>, 3, 0>,
                 admitted::<Game<5, 20>, 3, 1>,
@@ -529,13 +525,9 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
             ];
 
             for (holes, admitted) in predicates.into_iter().enumerate() {
-                // A local call executes at test runtime, avoiding const graph instantiation.
-                let graph = build::<
-                    WORKSPACE_NODES,
-                    { hash_slots(WORKSPACE_NODES) },
-                    { record_slots(WORKSPACE_NODES) },
-                >(5, 3, holes);
-                let nodes: Vec<WideNode> = graph.nodes[..graph.len]
+                let graph = build_graph(CodecConfiguration::new(5, 3, holes));
+                let nodes: Vec<WideNode> = graph
+                    .nodes
                     .iter()
                     .map(|node| WideNode {
                         zero: node.zero,
@@ -543,10 +535,7 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                         weight: node.zero_count,
                     })
                     .collect();
-                let levels: Vec<u16> = graph.nodes[..graph.len]
-                    .iter()
-                    .map(|node| node.var)
-                    .collect();
+                let levels: Vec<u16> = graph.nodes.iter().map(|node| node.var).collect();
                 let mut next_id = 0;
 
                 // Numeric bit order is the codec's column-major lexicographic rank order.
@@ -556,10 +545,15 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                             row | ((((code >> ((4 - x) * 3 + y)) & 1) as u16) << x)
                         })
                     });
-                    let actual =
-                        rank_nodes(&nodes, &levels, graph.root, graph.count, 15, &[], |level| {
-                            code & (1 << (14 - level)) != 0
-                        });
+                    let actual = rank_nodes(
+                        &nodes,
+                        &levels,
+                        graph.root,
+                        graph.board_count,
+                        15,
+                        &[],
+                        |level| code & (1 << (14 - level)) != 0,
+                    );
 
                     if !admitted(&rows) {
                         assert_eq!(actual, None, "holes={holes}, rows={rows:?}");
@@ -573,7 +567,7 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                         &nodes,
                         &levels,
                         graph.root,
-                        graph.count,
+                        graph.board_count,
                         next_id,
                         15,
                         |level, one| decoded |= u32::from(one) << (14 - level),
@@ -583,7 +577,7 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                     next_id += 1;
                 }
 
-                assert_eq!(next_id, graph.count, "holes={holes}");
+                assert_eq!(next_id, graph.board_count, "holes={holes}");
 
                 let mut emitted = false;
                 assert_eq!(
@@ -591,8 +585,8 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                         &nodes,
                         &levels,
                         graph.root,
-                        graph.count,
-                        graph.count,
+                        graph.board_count,
+                        graph.board_count,
                         15,
                         |_, _| emitted = true,
                     ),
@@ -600,10 +594,8 @@ fn runtime_graphs_match_engine_admission_across_hole_budgets() {
                 );
                 assert!(!emitted, "an invalid ID must not emit partial board bits");
             }
-        })
-        .expect("graph audit thread starts")
-        .join()
-        .expect("graph audit succeeds");
+        }
+    }
 }
 
 /// Checks deterministic ID round-trips and exact board mirrors.
