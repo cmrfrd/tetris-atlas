@@ -544,6 +544,22 @@ output, so an exact match means the file is correct apart from its holes.
 With no open leaves the file must print `ALL PROOFS CHECK`. `make
 frontier-lock` rewrites the lock and is for setup only.
 
+### Board sets for family membership
+
+`Tetris/BoardSet.bend` gives `empty`, `insert`, `has`, `boards`,
+`from_list` and `size` on the `BoardSet` trie. `boards(set)` lists every
+stored board and `Tetris/BoundaryStates.bend` maps a board list to its
+exhausted-bag states. `Proofs/BoardSet.bend` states `has_sound` in exactly
+the shape a closed-family law needs for its board test:
+
+```
+{S.has(set, board) == True{} : Bool} ->
+{P.member(G.State{board, 0}, B.boundary_states(S.boards(set))) == True{} : Bool}
+```
+
+Use `S.has` as the test that runs and `has_sound` as the proof that it
+implies the linear membership in the frozen return target.
+
 ### Independent hole variations at a bag boundary
 
 A shared online reply can cover several physical boards. The producer

@@ -57,7 +57,7 @@ until it is integrated and the tree above changes.
 | --- | --- | --- | --- | --- |
 | worker-1 | `experiment/w1-family-soundness` | reduce | Prove that a list of bag-boundary boards, each winning its next bag into the list for every order, plus a winning first bag from `G.init()`, gives `Branches.InfinitePlay()`. The within-bag strategy is computed by a `wins` function, not stored. | L1 to L4 would be replaced by a board list and one decidable `Bool` equation. Easier because the witness is a list of boards rather than literal trees of depth 35, and the check is a closed computation. |
 | worker-2 | `experiment/w2-family-search` | tool | Native Bend search for such a closed family from the empty board in the 20-row game, with a separate replay. Height and hole limits are acceptance knobs only. | Supplies the witness, or measured evidence about why a given acceptance setting has none. |
-| worker-3 | `experiment/w3-board-set` | tool | A persistent board set whose fast `has` is proven to imply linear `P.member`. | Lets the closed-family check run in time proportional to the key, natively and in the checker. |
+| worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

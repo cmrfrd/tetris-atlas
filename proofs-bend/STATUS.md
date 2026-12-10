@@ -57,6 +57,24 @@ minutes of wall time with four jobs. The six-row renewal experiment is
 retired as a rule for new work; its results below are history. No leaf
 has been proven or refuted since the tree was written.
 
+### Board set with proven lookup
+
+[Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:
+a binary trie over the bits of a 32-bit hash of the ten columns, with one
+board per leaf in the usual case. Every lookup ends in an exact ten-column
+comparison, so the hash affects speed and never the answer.
+[Proofs/BoardSet.bend](Proofs/BoardSet.bend) proves `has_sound` (a positive
+lookup implies linear `P.member` of the exhausted-bag state among the
+stored boards), `has_member`, `insert_has`, `insert_keeps` and
+`from_list_has`, for every value of the type. A general converse of
+`has_sound` is false for hand-built tries and is not claimed.
+
+The three entries pass the routine check in at most two seconds each on
+the integration tree. The worker reported, and I did not rerun, a native
+benchmark on one thread: at one million boards about 600 thousand inserts
+and 440 thousand lookups per second, 212 MB peak, about 210 bytes per
+board. `make board-set-bench` reruns it.
+
 ### Certified move selection and phase policies
 
 The full and reduced catalogs return the same successful outcomes,

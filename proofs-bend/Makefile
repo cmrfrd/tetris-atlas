@@ -42,6 +42,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend
+ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -73,6 +74,15 @@ verify-bag-opening:
 safety-probe:
 	mkdir -p ../artifacts/safety-proof
 	./scripts/bend Examples/SafetyProbe.bend -o ../artifacts/safety-proof/probe
+
+.PHONY: board-set-bench
+board-set-bench:
+	mkdir -p ../artifacts/board-set
+	./scripts/bend Examples/RunBoardSet.bend -o ../artifacts/board-set/run
+	@set -e; for n in 100000 1000000; do \
+		(ulimit -t 120 && /usr/bin/time -l ../artifacts/board-set/run $$n +RTS --threads 1 --gpu off) > ../artifacts/board-set/$$n.log 2>&1; \
+		grep -E 'n=|check=|maximum resident' ../artifacts/board-set/$$n.log; \
+	done
 
 .PHONY: bag-family
 bag-family:
