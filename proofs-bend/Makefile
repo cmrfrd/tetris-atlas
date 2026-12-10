@@ -54,6 +54,7 @@ ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
 ENTRIES += Proofs/MirrorLayers.bend Examples/MirrorLayers.bend
 ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
+ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
 # Link proofs evaluate a whole strategy table, and the chain file imports
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/Chain.bend
