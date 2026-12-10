@@ -622,6 +622,18 @@ the shape a closed-family law needs for its board test:
 Use `S.has` as the test that runs and `has_sound` as the proof that it
 implies the linear membership in the frozen return target.
 
+### Layered families
+
+`Tetris/LayeredFamily.bend` (alias `L`): `L.any_has(layers, board)`,
+`L.all_boards(layers)`, `L.handoff(~cands, ~into, from)` and
+`L.handoffs(~cands, ~all, layers)`. `Proofs/LayeredFamily.bend`:
+`wins_mono`, `closed_mono`, `closed_append`, `layer_has`, `layers_cover`,
+`handoffs_closed`, `handoffs_cons`, `layered_family_plays_forever` and
+`two_layer_family_plays_forever`. To use a link proven into one layer
+inside the general law, widen its landing test with `closed_mono` and
+`layer_has`. A `~` argument must be closed at compile time, so a link's
+landing test cannot come out of a run-time list.
+
 ### Strategy tables
 
 `Tetris/StrategyTable.bend` (alias `T`): `Table` is a hashed trie from a

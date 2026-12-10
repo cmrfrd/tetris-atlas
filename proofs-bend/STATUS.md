@@ -364,6 +364,38 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Layered families: one handoff per layer
+
+[Tetris/LayeredFamily.bend](Tetris/LayeredFamily.bend) and
+[Proofs/LayeredFamily.bend](Proofs/LayeredFamily.bend) (worker-1,
+integrated 2026-12-10; I reran the three files, each about one CPU
+second) let the closed-family obligation be stated layer by layer.
+
+- `L.handoff(~cands, ~into, from)`: every board of `from` wins one bag
+  and lands where `into` accepts.
+- `wins_mono`, `closed_mono`: a won bag stays won under a weaker landing
+  test. `closed_append`, `layer_has`, `handoffs_cons` assemble links.
+- `layered_family_plays_forever`: a list of layers, the first holding the
+  empty board, each handing off into some layer of the list, implies
+  `Branches.InfinitePlay()`.
+- `two_layer_family_plays_forever`: the same with the two links as
+  separate premises, `step` into the second layer and `fold` back into
+  either.
+
+The chain I first asked for, each layer into the next one in a run-time
+list, cannot be written: a `~` argument must be closed at compile time,
+so a recursive definition cannot hand each link its own next layer. The
+delivered premise is weaker (into any layer), so the law is stronger, and
+a link proven into one named layer lifts to it by `closed_mono` and
+`layer_has`. Exact per-link chains exist only for a fixed number of
+layers.
+
+The worker reports that `--verdict` rejects `wins_mono` because the
+proven kernel has no model for a `~` proof parameter. Every reduction on
+the path (R2, R3) has such parameters. `make check` and `make frontier`
+use the ordinary check; whether `--verdict` can ever pass on the root is
+open and I have not tested it.
+
 ### Table form of the two-hole reduction, cheap hash, and what a split check costs
 
 Worker-1, integrated 2026-12-10; I reran every touched file on the
