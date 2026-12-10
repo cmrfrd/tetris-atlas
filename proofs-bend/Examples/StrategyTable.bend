@@ -34,7 +34,7 @@ def table() -> T.Table:
 def table_size() -> {T.size(table()) == 196n : Nat}:
   {==}
 
-# The flat check: 620 plays, each followed by one move lookup and one key lookup.
+# The flat check: 196 move lookups, one per stored state, and 620 plays, each followed by one key lookup.
 def table_checked() -> {T.check(~anything, table()) == True{} : Bool}:
   {==}
 
