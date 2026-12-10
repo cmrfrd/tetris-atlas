@@ -88,11 +88,12 @@ possible.
 
 Round 6 (2026-12-10, compute only): plan-only growth is closed above.
 
-Round 7 started on 2026-12-10, compute only, run by the director.
+Round 7 started on 2026-12-10. Pacing allows one worker.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/f-h4k1b8c28` | compute | Full prune of the complete universe height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 (2,196,407 boards) to its greatest fixed point at beam four, in four-hour slices. The 9% that survive round one are the boards that can recover in one bag; the open question is whether they return to each other. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
+| director | `artifacts/family/f-h4k1b8c28` | compute | Full prune of the complete universe height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 (2,196,407 boards) to its greatest fixed point at beam four. Round one runs at about 172 checks per second on six cores after the fork fix, about three and a half hours. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
+| worker-2 | `experiment/w2-family-guided` | tool | Plan-guided adaptive search: the plan's moves are tried first and its good end boards are the targets; the adaptive search repairs only the orders where the plan ends badly. Measure end boards per root on 300 boards, then grow a family with it. | If strategies end on tens of boards while staying sustainable, a family may close at a size the checker can afford. If the median stays above 64, the hybrid is closed with numbers. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

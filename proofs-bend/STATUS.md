@@ -244,7 +244,10 @@ About three roots in four had no valid plan even under the loosest limit.
 Fixed placements end on few boards but clear too few lines, and the
 damage accumulates within two or three bags. The adaptive beam search is
 the reverse: about 1% of its roots die and it ends on about 500 boards.
-A family needs something between the two. These runs are at one plan
+A family needs something between the two. With every end board required
+to stay within six rows and two holes, the plan search (my run on commit
+38290a8b) found a plan for 132 of the same 300 sample boards, 23 ending
+on two boards and 109 on three or four, and none for the other 168. These runs are at one plan
 search setting and prove nothing about what other plans could do.
 
 #### The search now uses the machine
