@@ -371,10 +371,17 @@ bag after the empty board, 466,402 end-board uses, 135,670 distinct end
 boards).
 
 Hub test (director, native `table` mode, beam widening to 8, at most two
-holes inside the bag): none of the 949 roots can win its bag landing only
-on the 1,000 most used end boards; 947 searches finished with a loss and
-2 ran out of budget. Larger target sets were still running when this was
-written.
+holes inside the bag): how many of the 949 roots can win
+their bag landing only on the K most used end boards:
+
+| K | Won | Finished with a loss | Out of budget |
+| --- | --- | --- | --- |
+| 1,000 | 0 | 947 | 2 |
+| 5,000 | 23 | 918 | 8 |
+| 20,000 | 274 | 675 | 0 |
+
+Losses are for that search, not exact. Even a target of 20,000 boards,
+a seventh of all end boards seen, serves under a third of the roots.
 
 Anatomy (worker-3, `scripts/analysis/`; I reran `hub_predicate.py`, the
 other numbers are the worker's):
