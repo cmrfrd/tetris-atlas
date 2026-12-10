@@ -116,6 +116,7 @@ Round 10 started on 2026-12-10 from the commit that records this table.
 | --- | --- | --- | --- | --- |
 | worker-1 | `experiment/w1-table-family` | tool | Integrated: cheap board-set hash, `table_closed_family_plays_forever`, `check_split`. Finding: a file re-checks its imports, so the whole closure check runs in one process; about 700,000 table edges fit in a 4-hour run. | No change to the leaf count. Sets the size a family may have. See [STATUS](STATUS.md#table-form-of-the-two-hole-reduction-cheap-hash-and-what-a-split-check-costs). |
 | worker-2 | `experiment/w2-solver-widen` | tool | Make the family search widen its beam step by step so a wider limit never loses a win, add a limit on holes inside a bag, and re-measure first-round survival on fixed samples of the flat and well universes. | No change to the tree. Decides whether "empty at beam four" was the search or the boards. |
+| worker-3 | `experiment/w3-fast-play` | tool | Profile the 20 ms a table edge costs the checker, then prove `Fast.play(turn, rotation, column) == G.play(turn, rotation, column)` for all inputs for a cheaper formulation and a table check that uses it, aiming at three times cheaper. | No change to the leaf count. Triples the number of table edges, and so the family size, that fits in one checker run. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
