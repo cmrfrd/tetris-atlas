@@ -192,6 +192,15 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-1 | `experiment/w1-frame` | reduce | Integrated: the frame laws, including `play_frame` and `collapse_cols`. | No change to the tree. Groundwork for family-level certificates. |
 | director | `artifacts/family/x-f-h4k1b6c24` | compute | Second slice of the exact prune of the 341,271-board flat universe (86,080 checked, 4.7% surviving). | As before. |
 | worker-1 | `experiment/w1-invariant` | reduce | Integrated as R6 `invariant_plays_forever`. | An alternative route is available; the frontier stays on the chain form. |
+| worker-3 | `experiment/w3-complete-plans` | tool | A plan search that is complete for a class, with no ranking: enumerate every fixed-placement plan that gives at most D boards for every subset of the bag, follow all of them from the empty board, and compute the closed core. Calibrate on {O,S,Z} and {S,L}, where it must find the known 7-board and 13-board families, then run the six-kind games and the full game. | A closed core containing the empty board in the full game would be a family of cheap plans small enough to check: F1 and F2. An exhausted search with none is the first real "no" for that plan class. |
+
+Not ours: `Proofs/FirstLossSeries.bend` in the integration checkout belongs
+to a separate agent working independently on another research direction
+(owner's note, 2026-12-10). The director and workers do not edit, stage or
+commit it, and integration commits name their files explicitly. If it
+ever holds a `?` hole, `make frontier-only` will fail on it, because the
+gate allows holes only in the frontier file; that would be reported, not
+worked around.
 
 Known gap, not on the goal's path: `--verdict` passes on every reduction
 file except `Proofs/Chain.bend`, which runs out of the proven kernel's

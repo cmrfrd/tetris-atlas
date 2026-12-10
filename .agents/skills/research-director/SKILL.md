@@ -136,6 +136,13 @@ Standing rules for every worker:
 6. Record rejected or refuted work in the tree's dead-route list with the
    reason, so nobody repeats it.
 
+## Files that are not ours
+
+Other agents may work in the same checkout on separate directions. Their
+files are listed in the in-flight section of OBLIGATIONS.md. Never edit,
+stage or commit them: commit with explicit paths, never `git add -A`, and
+tell each worker which files to leave alone.
+
 ## Pacing token use
 
 The run must keep going without exhausting the subscription. Running out
