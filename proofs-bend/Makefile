@@ -34,7 +34,7 @@ ENTRIES += Proofs/PhasePolicy.bend Proofs/ValueHorizon.bend Examples/Safety.bend
 ENTRIES += Proofs/SafetySuffix.bend Proofs/BagSubset.bend Proofs/BagSurvival.bend Proofs/HandoffBudget.bend Proofs/PhaseSearch.bend
 ENTRIES += Examples/RenewalBounds.bend Examples/RunSafetySuffix.bend Examples/RunHandoffBudget.bend
 ENTRIES += Proofs/BagFamily.bend Examples/BagFamily.bend Examples/RunBagFamily.bend
-ENTRIES += Tetris/FamilySearch.bend Tetris/FamilyWalk.bend Tetris/FamilyGrow.bend Tetris/FamilyPlan.bend Tetris/FamilyReplay.bend Examples/RunFamilySearch.bend Examples/RunFamilyReplay.bend
+ENTRIES += Tetris/FamilySearch.bend Tetris/FamilyWalk.bend Tetris/FamilyGrow.bend Tetris/FamilyPlan.bend Tetris/FamilyGuided.bend Tetris/FamilyReplay.bend Examples/RunFamilySearch.bend Examples/RunFamilyReplay.bend
 
 ENTRIES += Proofs/LossRank.bend Proofs/HandoffBarrier.bend Proofs/RecoveryRank.bend
 ENTRIES += Examples/BoundaryRanks.bend Examples/HandoffBarrier.bend Examples/RankedRecovery.bend

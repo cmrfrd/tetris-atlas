@@ -243,10 +243,47 @@ def live(tag: U32) -> Bool:
 # boards (status 5) that pass the predicate, and on the last piece of a bag
 # tries live members before trial boards, so a found strategy ends on as few
 # trial boards as the walk can manage.
+#
+# Guided (Tetris/FamilyGuided.bend) wraps one of these acceptance modes and
+# adds a hint: before the last piece of a bag the hint's move for the drawn
+# piece and the remaining set is tried first, then the ranked beam.
 type Mode is Data:
   Known{}
   Fresh{}
   Trial{}
+  Guided{base: Mode, hint: Hint}
+
+# A bag plan as a hint: one move per piece, or a second move while the
+# partner piece is still in the bag after this one is drawn (the Rule of
+# Tetris/FamilyPlan.bend). mid bounds the boards the hinted move may enter
+# (at most 15, so they pack); it may differ from the beam's mid.
+type HRule is Data:
+  HRule{absent: P.AtlasMove, present: P.AtlasMove, partner: U32}
+
+type Hint is Data:
+  Hint{o: HRule, i: HRule, s: HRule, z: HRule, t: HRule, l: HRule, j: HRule, mid: Nat}
+
+def hint_rule(piece: G.Piece, hint: Hint) -> HRule:
+  match piece hint:
+    case G.O{} Hint{o, i, s, z, t, l, j, mid}: o
+    case G.I{} Hint{o, i, s, z, t, l, j, mid}: i
+    case G.S{} Hint{o, i, s, z, t, l, j, mid}: s
+    case G.Z{} Hint{o, i, s, z, t, l, j, mid}: z
+    case G.T{} Hint{o, i, s, z, t, l, j, mid}: t
+    case G.L{} Hint{o, i, s, z, t, l, j, mid}: l
+    case G.J{} Hint{o, i, s, z, t, l, j, mid}: j
+
+def hint_mid(hint: Hint) -> Nat:
+  Hint{o, i, s, z, t, l, j, mid} = hint
+  mid
+
+# The hinted move for a piece drawn when `after` is the set still in the bag.
+def rule_move(rule: HRule, +after: U32) -> P.AtlasMove:
+  HRule{absent, present, partner} = rule
+  Bool.pick(P.AtlasMove, U32.is_ne(U32.and(after, partner), 0), present, absent)
+
+def hint_move(+hint: Hint, piece: G.Piece, +after: U32) -> P.AtlasMove:
+  rule_move(hint_rule(piece, hint), after)
 
 type Env is Data:
   Env{knobs: Knobs, mode: Mode, family: BSet}
@@ -256,6 +293,7 @@ def member_ok(mode: Mode, +tag: U32) -> Bool:
     case Known{}: live(tag)
     case Fresh{}: U32.is_ne(status(tag), 3)
     case Trial{}: Bool.or(live(tag), U32.is_eq(status(tag), 5))
+    case Guided{inner, hint}: member_ok(inner, tag)
 
 def accept_in(mode: Mode, +knobs: Knobs, family: BSet, +board: G.Board) -> Bool:
   and_then(board_passes(knobs, board), _ => member_ok(mode, find(family, pack(board))))
@@ -270,6 +308,7 @@ def last_rank(mode: Mode, +tag: U32, +base: Nat) -> Nat:
     case Known{}: base
     case Fresh{}: Bool.pick(Nat, live(tag), base, Nat.add(base, Nat.mul(1000n, 1000n)))
     case Trial{}: Bool.pick(Nat, live(tag), base, Nat.add(base, Nat.mul(1000n, 1000n)))
+    case Guided{inner, hint}: last_rank(inner, tag, base)
 
 # ---------------------------------------------------------------- generator
 
@@ -373,13 +412,54 @@ def width_of(env: Env, last: Bool) -> Nat:
   Env{Knobs{height, holes, mid, beam, budget}, mode, family} = env
   width_for(last, beam)
 
+def drop_on(same: Bool, cand: Cand, rest: +List<Cand>, later: Unit -> +List<Cand>) -> +List<Cand>:
+  match same:
+    case True{}: rest
+    case False{}: Con{cand, later(Unit{})}
+
+def drop_key(+key: Pack, list: +List<Cand>) -> +List<Cand>:
+  match list:
+    case Nil{}: []
+    case Con{Cand{move, board, +k, rank}, +rest}:
+      drop_on(key_same(k, key), Cand{move, board, k, rank}, rest, _ => drop_key(key, rest))
+
+def hinted_on(fits: Bool, +move: P.AtlasMove, +board: G.Board, list: +List<Cand>) -> +List<Cand>:
+  match fits:
+    case True{}:
+      +key = pack(board)
+      Con{Cand{move, board, key, 0n}, drop_key(key, list)}
+    case False{}: list
+
+def hinted(+mid: Nat, +move: P.AtlasMove, outcome: G.Outcome, list: +List<Cand>) -> +List<Cand>:
+  match outcome:
+    case G.Played{G.State{+board, remaining}, lines}:
+      hinted_on(Nat.is_le(G.height(O.rows(board)), mid), move, board, list)
+    case _: list
+
+def guide_mode(mode: Mode, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
+  match mode:
+    case Guided{inner, +hint}:
+      G.Turn{+board, +remaining, +piece} = turn
+      +move = hint_move(hint, piece, remaining)
+      hinted(hint_mid(hint), move, P.play_move(G.Turn{board, remaining, piece}, move), list)
+    case _: list
+
+# Before the last piece a guided search puts the hinted move's board first
+# (a valid play within the hint's mid), then the ranked beam without it.
+def guide(env: Env, last: Bool, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
+  Env{knobs, mode, family} = env
+  match last:
+    case True{}: list
+    case False{}: guide_mode(mode, turn, list)
+
 # The candidate generator: ranked placements for one visible turn, one per
 # exact successor. Before the last piece it keeps the best `beam` successors
 # that stay within `mid`; on the last piece it keeps every accepted one.
 def ranked(+env: Env, turn: G.Turn) -> +List<Cand>:
   G.Turn{+board, +remaining, +piece} = turn
   +last = U32.is_zero(remaining)
-  scan_rotations(Pre.rotations(piece), piece, G.Turn{board, remaining, piece}, env, width_of(env, last), last, [])
+  +now : G.Turn = G.Turn{board, remaining, piece}
+  guide(env, last, now, scan_rotations(Pre.rotations(piece), piece, now, env, width_of(env, last), last, []))
 
 def cand_moves(list: +List<Cand>) -> +List<P.AtlasMove>:
   match list:

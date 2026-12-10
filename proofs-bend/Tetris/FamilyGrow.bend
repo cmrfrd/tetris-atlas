@@ -347,15 +347,16 @@ def then_step(st: Step, +spent: Nat, go: Next -> +List<F.Pack> -> Nat -> Shrunk)
   go(next, best, spent)
 
 # At most `left` re-solves; each tests acceptance F plus the tested list.
-def shrink(left: Nat, +knobs: F.Knobs, +family: F.BSet, +key: F.Pack, next: Next, best: +List<F.Pack>,
+# trial is F.Trial, or F.Guided around it (Tetris/FamilyGuided.bend).
+def shrink(left: Nat, +knobs: F.Knobs, +trial: F.Mode, +family: F.BSet, +key: F.Pack, next: Next, best: +List<F.Pack>,
   +resolves: Nat, +plays: Nat) -> Shrunk:
   match left next:
     case _ Stop{}: Shrunk{best, resolves, plays}
     case 0n Go{dd}: Shrunk{best, resolves, plays}
     case 1n+more Go{+dd}:
-      +outcome = F.solve(F.Env{knobs, F.Trial{}, with_keys(tested(dd), family)}, F.unpack(key))
+      +outcome = F.solve(F.Env{knobs, trial, with_keys(tested(dd), family)}, F.unpack(key))
       then_step(step(outcome, family, dd, best), plays_of(outcome),
-        n2 => b2 => spent => shrink(more, knobs, family, key, n2, b2, 1n+resolves, Nat.add(plays, spent)))
+        n2 => b2 => spent => shrink(more, knobs, trial, family, key, n2, b2, 1n+resolves, Nat.add(plays, spent)))
 
 # ---------------------------------------------------------------- one root
 
@@ -378,7 +379,7 @@ def loose_won(+knobs: F.Knobs, +cap: Nat, +family: F.BSet, +key: F.Pack, +leaves
   +cand = by_cost(fresh_keys(family, leaves))
   +len = count(cand)
   shrunk_result(family, key, len, spent,
-    shrink(cap, knobs, family, key, go_if(Nat.is_le(2n, len), DD{cand, 2n, 0n, Subs{}}), leaves, 0n, 0n))
+    shrink(cap, knobs, F.Trial{}, family, key, go_if(Nat.is_le(2n, len), DD{cand, 2n, 0n, Subs{}}), leaves, 0n, 0n))
 
 def loose_then(+knobs: F.Knobs, +cap: Nat, +family: F.BSet, +key: F.Pack, +spent: Nat, second: F.Outcome) -> Rooted:
   match second:

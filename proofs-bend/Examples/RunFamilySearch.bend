@@ -9,6 +9,8 @@
 #   grow   H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS
 #   plan   MID BEAM BUDGET LANE WIDTH IN N RNG [H K]
 #   grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE
+#   probe  H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE
+#   grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15). BEAM: placements tried
@@ -59,6 +61,23 @@
 # grow checkpoint). Prints grow's counters plus plan wins, fallbacks, the D
 # histogram of plan wins and decoded-plan replay mismatches.
 #
+# probe (Tetris/FamilyGuided.bend): a measurement on N solved members of the
+# grow checkpoint IN picked with seed RNG. STYLE guided: a bag plan (PMID
+# PBEAM PBUDGET LANE as in plan, any end board) gives targets T (end boards
+# passing H K) and the first move tried per piece; the AND-OR search
+# (MID BEAM BUDGET) accepts T first, then any board passing H K, and CAP
+# re-solves minimise the boards outside T. STYLE plain: no plan (grow's
+# loose step and minimiser on an empty family). Prints per root (GUIDED_ROOT)
+# |T|, plan D, end boards before and after minimising, how many are in T,
+# and a histogram and median of the final count (GUIDED_HIST).
+#
+# grow-guided: grow, whose loose step is the guided step (plan goal: fewest
+# rejected ends, then fewest ends outside the family; members and T are
+# targets; a guided search that does not win falls back to grow's plain
+# step). Shares grow.txt's format. Prints grow's counters plus guided steps,
+# roots without a valid plan, fallbacks, and the end-board histogram, means
+# of D, |T|, end boards and end boards in T over guided wins.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -68,6 +87,7 @@ import ../Tetris/FamilySearch.bend as F
 import ../Tetris/FamilyWalk.bend as W
 import ../Tetris/FamilyGrow.bend as R
 import ../Tetris/FamilyPlan.bend as FP
+import ../Tetris/FamilyGuided.bend as FG
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -876,6 +896,156 @@ def grow_plan(+cfg: PlanGrowCfg, +input: String, output: String, family: String)
       start, start)
     pg_done(output, family, PlanGrowCfg{pg, width, limit}, start, result)
 
+# ---------------------------------------------------------------- probe
+
+type ProbeTally is Data:
+  ProbeTally{roots: Nat, solved: Nat, h4: Nat, h8: Nat, h16: Nat, h32: Nat, h64: Nat, h256: Nat, hmore: Nat,
+    g: Nat, d: Nat, first: Nat, ends: Nat, in_g: Nat, plays: Nat, counts: +List<Nat>}
+
+def zero_probe_tally() -> ProbeTally:
+  ProbeTally{0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, []}
+
+def probe_add(+ok: Nat, +n: Nat, +gd: Nat, +d: Nat, +first: Nat, +in_g: Nat, +plays: Nat, t: ProbeTally) -> ProbeTally:
+  ProbeTally{roots, solved, h4, h8, h16, h32, h64, h256, hmore, sg, sd, sf, se, si, sp, counts} = t
+  ProbeTally{1n+roots, Nat.add(solved, ok), Nat.add(h4, Nat.mul(ok, within(n, 1n, 4n))), Nat.add(h8, Nat.mul(ok, within(n, 5n, 8n))),
+    Nat.add(h16, Nat.mul(ok, within(n, 9n, 16n))), Nat.add(h32, Nat.mul(ok, within(n, 17n, 32n))),
+    Nat.add(h64, Nat.mul(ok, within(n, 33n, 64n))), Nat.add(h256, Nat.mul(ok, within(n, 65n, 256n))),
+    Nat.add(hmore, Nat.mul(ok, bit_of(Nat.is_le(257n, n)))), Nat.add(sg, gd), Nat.add(sd, d), Nat.add(sf, Nat.mul(ok, first)),
+    Nat.add(se, Nat.mul(ok, n)), Nat.add(si, Nat.mul(ok, in_g)), Nat.add(sp, plays),
+    Con{Bool.pick(Nat, Nat.is_eq(ok, 1n), n, 1000000n), counts}}
+
+def tally_probes(probes: +List<FG.Probe>, t: ProbeTally) -> ProbeTally:
+  match probes:
+    case Nil{}: t
+    case Con{FG.Probe{key, g, d, solved, first, ends, in_g, resolves, plays}, rest}:
+      tally_probes(rest, probe_add(bit_of(solved), ends, g, d, first, in_g, plays, t))
+
+def probe_line(probe: FG.Probe) -> String:
+  FG.Probe{key, g, d, solved, first, ends, in_g, resolves, plays} = probe
+  "GUIDED_ROOT board=[" ++ board_text(key) ++ "] G=" ++ Nat.show(g) ++ " D=" ++ Nat.show(d) ++ " solved=" ++
+    Bool.pick(String, solved, "yes", "no") ++ " first=" ++ Nat.show(first) ++ " ends=" ++ Nat.show(ends) ++ " in_G=" ++
+    Nat.show(in_g) ++ " resolves=" ++ Nat.show(resolves) ++ " plays=" ++ Nat.show(plays)
+
+def print_probes(probes: +List<FG.Probe>) -> IO(Unit):
+  match probes:
+    case Nil{}: IO.pure(Unit, Unit{})
+    case Con{probe, rest}:
+      do IO<Unit>:
+        IO.print(probe_line(probe))
+        print_probes(rest)
+
+def probe_batches(fuel: Nat, +gd: FG.Guide, +width: Nat, roots: +List<F.Pack>, t: ProbeTally) -> IO(ProbeTally):
+  match fuel roots:
+    case 0n _: IO.pure(ProbeTally, t)
+    case _ Nil{}: IO.pure(ProbeTally, t)
+    case 1n+more Con{+head, +tail}:
+      +probes = FG.probe_par(gd, List.take(&2, F.Pack, Con{head, tail}, width))
+      do IO<ProbeTally>:
+        print_probes(probes)
+        probe_batches(more, gd, width, List.drop(&2, F.Pack, Con{head, tail}, width), tally_probes(probes, t))
+
+# Means over all roots (G, D) and over solved roots (first, ends, in_G); the
+# median counts an unsolved root as 1000000.
+def probe_hist_text(t: ProbeTally, +ms: Nat) -> String:
+  ProbeTally{+roots, +solved, h4, h8, h16, h32, h64, h256, hmore, g, d, first, ends, in_g, plays, +counts} = t
+  "GUIDED_HIST roots=" ++ Nat.show(roots) ++ " solved=" ++ Nat.show(solved) ++ " unsolved=" ++ Nat.show(Nat.sub(roots, solved)) ++
+    " ends_hist=1-4:" ++ Nat.show(h4) ++ ",5-8:" ++ Nat.show(h8) ++ ",9-16:" ++ Nat.show(h16) ++ ",17-32:" ++ Nat.show(h32) ++
+    ",33-64:" ++ Nat.show(h64) ++ ",65-256:" ++ Nat.show(h256) ++ ",257+:" ++ Nat.show(hmore) ++ median_text(counts) ++
+    " mean_G_x100=" ++ Nat.show(per(g, roots, 100n)) ++ " mean_D_x100=" ++ Nat.show(per(d, roots, 100n)) ++
+    " mean_first_x100=" ++ Nat.show(per(first, solved, 100n)) ++ " mean_ends_x100=" ++ Nat.show(per(ends, solved, 100n)) ++
+    " mean_in_G_x100=" ++ Nat.show(per(in_g, solved, 100n)) ++ " plays_per_root=" ++ Nat.show(per(plays, roots, 1n)) ++
+    " ms=" ++ Nat.show(ms) ++ " ms_per_root=" ++ Nat.show(per(ms, roots, 1n))
+
+def guide_text(gd: FG.Guide) -> String:
+  FG.Guide{grow, plan, guided} = gd
+  Bool.pick(String, guided, "guided", "plain") ++ " " ++ grow_head(grow) ++ " plan: " ++ plan_knob_text(plan)
+
+def probe_run(+gd: FG.Guide, +width: Nat, +input: String, +need: U32, +rng: U32) -> IO(Unit):
+  do IO<Unit>:
+    IO.print_err("Bend family probe " ++ guide_text(gd) ++ " width=" ++ Nat.show(width) ++ " rng=" ++ U32.show(rng))
+    +roots : +List<F.Pack> <- plan_sampled(String.eq(input, "-"), input, need, rng)
+    IO.print_err("sampled " ++ Nat.show(List.length(&2, F.Pack, roots)))
+    +start : Nat <- IO.now()
+    t : ProbeTally <- probe_batches(Nat.mul(1000n, 1000n), gd, width, roots, zero_probe_tally())
+    +now : Nat <- IO.now()
+    IO.print(probe_hist_text(t, Nat.sub(now, start)) ++ " " ++ guide_text(gd))
+
+# ---------------------------------------------------------------- grow-guided
+
+type GuidedCfg is Data:
+  GuidedCfg{gd: FG.Guide, width: Nat, limit: Nat}
+
+def guided_stats_text(stats: FG.Stats) -> String:
+  FG.Stats{guided, noplan, fell, dead, +wins, d, g, ends, in_g, h4, h8, h16, h32, h64, h256, hmore} = stats
+  "guided=" ++ Nat.show(guided) ++ " noplan=" ++ Nat.show(noplan) ++ " guided_fell_back=" ++ Nat.show(fell) ++
+    " step_dead=" ++ Nat.show(dead) ++
+    " guided_wins=" ++ Nat.show(wins) ++ " ends_hist=1-4:" ++ Nat.show(h4) ++ ",5-8:" ++ Nat.show(h8) ++ ",9-16:" ++
+    Nat.show(h16) ++ ",17-32:" ++ Nat.show(h32) ++ ",33-64:" ++ Nat.show(h64) ++ ",65-256:" ++ Nat.show(h256) ++
+    ",257+:" ++ Nat.show(hmore) ++ " mean_D_x100=" ++ Nat.show(per(d, wins, 100n)) ++ " mean_G_x100=" ++
+    Nat.show(per(g, wins, 100n)) ++ " mean_ends_x100=" ++ Nat.show(per(ends, wins, 100n)) ++ " mean_in_G_x100=" ++
+    Nat.show(per(in_g, wins, 100n))
+
+def ggrower_text(gg: FG.Grower, +ms: Nat) -> String:
+  FG.Grower{g, stats} = gg
+  grower_text(g, ms) ++ " " ++ guided_stats_text(stats)
+
+def gg_continue(+cfg: GuidedCfg, gg: FG.Grower, +start: Nat, +last: Nat, +now: Nat,
+  again: FG.Grower -> Nat -> IO(FG.Grower & String)) -> IO(FG.Grower & String):
+  GuidedCfg{gd, width, limit} = cfg
+  +next = FG.guided_step(gd, width, gg)
+  +due = Nat.is_le(10000n, Nat.sub(now, last))
+  do IO<FG.Grower & String>:
+    progress(due, ggrower_text(next, Nat.sub(now, start)))
+    again(next, Bool.pick(Nat, due, now, last))
+
+def gg_idle(gg: FG.Grower) -> Bool:
+  FG.Grower{g, stats} = gg
+  R.grow_idle(g)
+
+def gg_choose(idle: Bool, late: Bool, gg: FG.Grower, go: FG.Grower -> IO(FG.Grower & String)) -> IO(FG.Grower & String):
+  match idle late:
+    case True{} _: IO.pure(FG.Grower & String, (gg, "GROW_CLOSED"))
+    case False{} True{}: IO.pure(FG.Grower & String, (gg, "GROW_PAUSED"))
+    case False{} False{}: go(gg)
+
+def gg_loop(fuel: Nat, +cfg: GuidedCfg, +gg: FG.Grower, +start: Nat, +last: Nat) -> IO(FG.Grower & String):
+  match fuel:
+    case 0n: IO.pure(FG.Grower & String, (gg, "GROW_PAUSED"))
+    case 1n+ +more:
+      GuidedCfg{gd, width, +limit} = cfg
+      do IO<FG.Grower & String>:
+        +now : Nat <- IO.now()
+        result : FG.Grower & String <- gg_choose(gg_idle(gg), Nat.is_le(limit, Nat.sub(now, start)), gg,
+          w => gg_continue(cfg, w, start, last, now, w2 => l => gg_loop(more, cfg, w2, start, l)))
+        return result
+
+def gg_grower(gg: FG.Grower) -> R.Grower:
+  FG.Grower{g, stats} = gg
+  g
+
+def gg_done(output: String, family: String, +cfg: GuidedCfg, +start: Nat, result: FG.Grower & String) -> IO(Unit):
+  GuidedCfg{+gd, width, limit} = cfg
+  (+gg, +verdict) = result
+  +g = gg_grower(gg)
+  +set = grow_set(g)
+  +knobs = FG.knobs_of(gd)
+  do IO<Unit>:
+    +now : Nat <- IO.now()
+    +text : String = ggrower_text(gg, Nat.sub(now, start))
+    save(output, "# family-grow-guided " ++ guide_text(gd) ++ " " ++ verdict ++ " " ++ text, Entries{R.grow_rows(g)})
+    write_family(String.eq(verdict, "GROW_CLOSED"), family, knobs, W.live_boards(set), entry_text(W.entry(knobs, set)))
+    IO.print(verdict ++ " " ++ text)
+
+def grow_guided(+cfg: GuidedCfg, +input: String, output: String, family: String) -> IO(Unit):
+  GuidedCfg{+gd, +width, +limit} = cfg
+  do IO<Unit>:
+    +g : R.Grower <- grow_from_if(String.eq(input, "-"), input, FG.lcf_of(gd))
+    +gg : FG.Grower = FG.Grower{g, FG.zero_stats()}
+    IO.print_err("Bend family grow-guided " ++ guide_text(gd) ++ " width=" ++ Nat.show(width) ++ " start " ++ ggrower_text(gg, 0n))
+    +start : Nat <- IO.now()
+    result : FG.Grower & String <- gg_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), GuidedCfg{gd, width, limit}, gg, start, start)
+    gg_done(output, family, GuidedCfg{gd, width, limit}, start, result)
+
 # ---------------------------------------------------------------- arguments
 
 def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>,
@@ -973,6 +1143,26 @@ def grow_plan_args(cfg: Maybe<&2, PlanGrowCfg>, input: String, output: String, f
     case Some{+c}: grow_plan(c, input, output, family)
     case None{}: IO.die(Unit, 2, "invalid grow-plan arguments (ORDER fifo|cost, MID at most 15)")
 
+def style_of(+name: String) -> Maybe<&2, Bool>:
+  Bool.pick(Maybe<&2, Bool>, String.eq(name, "guided"), Some{True{}},
+    Bool.pick(Maybe<&2, Bool>, String.eq(name, "plain"), Some{False{}}, None{}))
+
+def probe_args(grow: Maybe<&2, GrowCfg>, knobs: Maybe<&2, FP.PlanKnobs>, style: Maybe<&2, Bool>, input: String,
+  need: Maybe<&2, U32>, rng: Maybe<&2, U32>) -> IO(Unit):
+  match grow knobs style need rng:
+    case Some{GrowCfg{g, +w, t}} Some{k} Some{s} Some{+n} Some{+r}: probe_run(FG.Guide{g, k, s}, w, input, n, r)
+    case _ _ _ _ _: IO.die(Unit, 2, "invalid probe arguments (STYLE guided|plain, MID and PMID at most 15)")
+
+def guided_cfg(grow: Maybe<&2, GrowCfg>, knobs: Maybe<&2, FP.PlanKnobs>) -> Maybe<&2, GuidedCfg>:
+  match grow knobs:
+    case Some{GrowCfg{g, w, t}} Some{k}: Some{GuidedCfg{FG.Guide{g, k, True{}}, w, t}}
+    case _ _: None{}
+
+def grow_guided_args(cfg: Maybe<&2, GuidedCfg>, input: String, output: String, family: String) -> IO(Unit):
+  match cfg:
+    case Some{+c}: grow_guided(c, input, output, family)
+    case None{}: IO.die(Unit, 2, "invalid grow-guided arguments (ORDER fifo|cost, MID and PMID at most 15)")
+
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
@@ -1006,8 +1196,17 @@ def dispatch(args: +List<String>) -> IO(Unit):
       grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
         plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
+    case [exe, "probe", h, k, mid, beam, budget, cap, pmid, pbeam, pbudget, lane, width, input, need, rng, style]:
+      probe_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Nat.read(cap), Some{False{}}, Nat.read(width), Some{0n}),
+        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), style_of(style), input,
+        U32.read(need), U32.read(rng))
+    case [exe, "grow-guided", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds, pmid, pbeam, pbudget, lane]:
+      grow_guided_args(guided_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
+        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE")
 
 def copy(args: List<String>) -> +List<String>:
   match args:

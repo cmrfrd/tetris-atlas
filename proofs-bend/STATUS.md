@@ -268,6 +268,35 @@ keeps 27 after round one because it removes losers as it goes, so later
 boards are checked against a smaller set. Both orders of removal are
 sound steps toward the same greatest fixed point, and both end empty.
 
+#### Plan-guided adaptive search
+
+[Tetris/FamilyGuided.bend](Tetris/FamilyGuided.bend) combines the two
+styles. The best plan's moves are tried first at every turn, its end
+boards within six rows and two holes are the targets, other boards under
+that limit are accepted only as trial boards, and the trial boards are
+then minimised.
+
+On the same 300 smooth boards (worker's run; I read the summary line and
+did not rerun):
+
+| | Guided | Plain |
+| --- | --- | --- |
+| Solved | 289 | 300 |
+| Median end boards | 20 | 494 |
+| Ending on at most four boards | 76 | 0 |
+| Ending on more than 64 | 47 | 300 |
+
+So a strategy can be both adaptive and about twenty times more
+concentrated, on smooth boards. Growing a family with it for fifteen
+minutes did not sustain play: of 877 roots, 263 died, against 11 of 961
+for plain growth; 448 guided searches failed and fell back; new members
+per root stayed near 150 and the queue grew linearly. The queue fills
+with the plan's own end boards, which pass the height and hole limit but
+are rough. Height and holes are therefore too coarse a test of which
+boards a strategy may end on. That closes this setting, not the hybrid:
+the targets need a smoothness test, or the plan should be kept only when
+its end boards are already members.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

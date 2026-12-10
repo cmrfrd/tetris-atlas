@@ -58,6 +58,7 @@ gives the rules for changing this table.
 | Take every board under a low height, hole, bumpiness and cell limit as the family | closed on sampled evidence, not exactly | First-round survival at beam four is 1% to 12% across four universes of 0.3 to 4.3 million boards. |
 | Shrink the end-board set of beam-found strategies while growing a family | closed | Mean 491 to 583 end boards per root, none below 65, queue growing in three runs. The beam picks early moves without regard to where the bag ends. |
 | Grow a family from fixed-placement bag plans alone | closed | About 75% of plan end boards have no valid plan of their own, at end-board limits up to height 14 and nine holes; the empty board dies at height 8, three holes. |
+| Grow a family with the plan-guided search, targets tested by height ≤ 6 and holes ≤ 2 only | closed for this target test | 30% of roots die and the queue grows; the plan's end boards pass the limit but are rough. On smooth boards the same search ends on a median of 20 boards against 494. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -88,12 +89,16 @@ possible.
 
 Round 6 (2026-12-10, compute only): plan-only growth is closed above.
 
-Round 7 started on 2026-12-10. Pacing allows one worker.
+Round 7 (2026-12-10): the plan-guided search is integrated. It
+concentrates strategies on smooth boards but does not sustain a family
+with a height-and-holes target test.
+
+Round 8 started on 2026-12-10, compute only, run by the director.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/f-h4k1b8c28` | compute | Full prune of the complete universe height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 (2,196,407 boards) to its greatest fixed point at beam four. Round one runs at about 172 checks per second on six cores after the fork fix, about three and a half hours. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
-| worker-2 | `experiment/w2-family-guided` | tool | Plan-guided adaptive search: the plan's moves are tried first and its good end boards are the targets; the adaptive search repairs only the orders where the plan ends badly. Measure end boards per root on 300 boards, then grow a family with it. | If strategies end on tens of boards while staying sustainable, a family may close at a size the checker can afford. If the median stays above 64, the hybrid is closed with numbers. |
+| director | `artifacts/family/f-h4k1b8c28` | compute | Finish the full prune of the 2,196,407-board flat universe to its greatest fixed point at beam four. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
+| director | worker-2 worktree, `artifacts/w2/s3-long` | compute | Resume the height ≤ 6, holes ≤ 2 adaptive walk for hours and record known boards against roots processed, to see whether the adaptive closure saturates below about thirty million boards, the 8 GiB limit. | Saturation would give a universe that pruning can turn into a native candidate for F1. No saturation puts natural families above thirty million boards. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

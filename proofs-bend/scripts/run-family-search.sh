@@ -11,6 +11,8 @@
 #   run-family-search.sh grow   NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS
 #   run-family-search.sh plan   NAME MID BEAM BUDGET LANE WIDTH IN N RNG [H K]
 #   run-family-search.sh grow-plan NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PBEAM PBUDGET LANE
+#   run-family-search.sh probe  NAME H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE
+#   run-family-search.sh grow-guided NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PMID PBEAM PBUDGET LANE
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # Files live in $FAMILY_DIR (default ../artifacts/w2/NAME): walk.txt is the
@@ -42,6 +44,16 @@
 # passing H and K; no valid plan falls back to grow's AND-OR step. It shares
 # grow.txt (resumed when present) and adds a tag-10 row after a planned
 # member's uses holding its encoded plan.
+# probe (Tetris/FamilyGuided.bend) is a measurement on N solved members of
+# the grow checkpoint IN picked with seed RNG: STYLE guided searches a bag
+# plan (PMID PBEAM PBUDGET LANE, any end board), whose end boards passing H K
+# are targets, then the AND-OR search tries the plan's move first, accepts
+# targets first and other boards passing H K after, and CAP re-solves
+# minimise the boards outside the targets; STYLE plain is grow's loose step
+# and minimiser with no plan. It prints per root (GUIDED_ROOT) and a
+# histogram and median of the final end-board count (GUIDED_HIST).
+# grow-guided is grow with the guided step after the strict one (plan goal:
+# end boards members first), sharing grow.txt's format.
 # confirm it with prune SEED grow (seeds from grow.txt's solved members,
 # checkpoint prune-grow.txt) and replay. bench runs the walk's searches on the first
 # COUNT pending boards of walk.txt against its fixed set and prints plays/s
@@ -56,13 +68,15 @@
 #   run-family-search.sh prune  g1-h6k2 6 2 12 4 20000 8 3600 grow
 #   run-family-search.sh plan   p1 14 8 8000 12 3 ../artifacts/w2/g1-fifo/grow.txt 300 1
 #   run-family-search.sh grow-plan gp1 8 3 14 4 20000 40 fifo 3 900 8 4000 12
+#   run-family-search.sh probe  gd1 6 2 12 4 20000 40 14 8 8000 12 12 ../artifacts/w2/g1-fifo/grow.txt 300 1 guided
+#   run-family-search.sh grow-guided gg1 6 2 12 4 20000 40 fifo 6 900 14 8 4000 12
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,57p' "$0" >&2
+    sed -n '2,71p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -135,6 +149,20 @@ case "$mode" in
         seconds=$9
         set -- "$bin_dir/family-search" grow-plan "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$input" "$dir/grow.next" "$dir/family.next" "$seconds" "${10}" "${11}" "${12}"
         ;;
+    probe)
+        [ "$#" -eq 15 ] || { echo "probe needs H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=$wall_cap
+        set -- "$bin_dir/family-search" probe "$@"
+        ;;
+    grow-guided)
+        [ "$#" -eq 13 ] || { echo "grow-guided needs H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PMID PBEAM PBUDGET LANE" >&2; exit 2; }
+        build RunFamilySearch family-search
+        input=-
+        if [ -f "$dir/grow.txt" ]; then input=$dir/grow.txt; fi
+        seconds=$9
+        set -- "$bin_dir/family-search" grow-guided "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$input" "$dir/grow.next" "$dir/family.next" "$seconds" "${10}" "${11}" "${12}" "${13}"
+        ;;
     plan)
         [ "$#" -eq 8 ] || [ "$#" -eq 10 ] || { echo "plan needs MID BEAM BUDGET LANE WIDTH IN N RNG [H K]" >&2; exit 2; }
         build RunFamilySearch family-search
@@ -146,7 +174,7 @@ case "$mode" in
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune, sample, bench, grow, grow-plan, plan or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench, grow, grow-plan, grow-guided, plan, probe or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
@@ -188,7 +216,7 @@ if [ "$reason" != FINISHED ] || [ "$status" -ne 0 ]; then
 fi
 case "$mode" in
     walk) mv "$dir/walk.next" "$dir/walk.txt" ;;
-    grow|grow-plan|prune)
+    grow|grow-plan|grow-guided|prune)
         if [ "$mode" != prune ]; then checkpoint=grow; fi
         mv "$dir/$checkpoint.next" "$dir/$checkpoint.txt"
         if [ -f "$dir/family.next" ]; then
