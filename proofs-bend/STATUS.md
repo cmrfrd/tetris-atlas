@@ -364,6 +364,37 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Link 1 is proven
+
+Worker-1, integrated 2026-12-10. `Proofs/ChainLink1.bend` proves `link1`:
+both boards of layer 1 win their next bag against every order, under
+every rotation at every column, and land on a board of layer 2 or the
+mirror image of one. The table has 473 states and 1,438 edges; my rerun
+took 13.3 CPU seconds. `handoff_widen_side` widens such a link to a whole
+layer list, and `mirrored_chain_from_link1` (director, `Proofs/Chain.bend`,
+17.4 CPU seconds with both link tables imported) is the chain law that
+starts after link 1.
+
+Layer 2 has ten boards, six reached from one layer-1 board and four from
+the other, none shared and no two mirror images of each other. All have
+26 cells, height 4 and two holes. How it was chosen (worker's runs):
+fixed plans end on two boards per root but all four lose their next bag;
+plans with looser end limits give twelve boards of which eight lose; an
+unrestricted adaptive search ends on 728 and 555 boards. A greedy
+minimiser that reruns the table search with fewer landing boards
+converged to the same six and four from every restart. Next-bag check
+into height ≤ 6 and two holes: six of the ten win in the exact search
+with at most two holes inside the bag; the other four lose there and win
+only with unlimited holes inside the bag and height 14.
+
+The frontier still starts after link 0. It moves onto link 1 when the
+layer builder has shown that these ten boards can be continued.
+
+Link proofs and the chain file now have their own list in the Makefile,
+`CHAIN_ENTRIES`, checked one at a time under the heavy budget by
+`scripts/check-chain.sh` as part of `make check`; the routine 20-second
+budget is too small for a file that evaluates whole tables.
+
 ### Line clears are cheap in the table check
 
 Worker-2, integrated 2026-12-10. `Fast.play` now clears rows with

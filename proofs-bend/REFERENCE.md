@@ -640,6 +640,13 @@ from the table in `Proofs/ChainLink0Table.bend`, with `handoff_intro`.
 `handoff_widen` and `mirrored_layers_play_forever`. A link proven into one
 named layer enters the frontier form through `handoff_widen`.
 
+`Proofs/ChainLink1.bend` proves `link1` into `Chain.layer2()` up to
+mirror; `link1_mirrored` and `mirrored_chain_from_link1(~later, tail)` in
+`Proofs/Chain.bend` are the forms for a frontier that starts after link 1.
+List link proofs and the chain file in `CHAIN_ENTRIES` in the Makefile,
+not `ENTRIES`: `make check` runs them through `scripts/check-chain.sh`
+under the heavy budget.
+
 To prove a further link: run
 `./scripts/run-family-search.sh table NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]`
 to write `table.txt` (a verdict row per root and the winning strategy as
