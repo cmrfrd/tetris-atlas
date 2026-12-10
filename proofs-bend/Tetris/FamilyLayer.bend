@@ -164,9 +164,10 @@ type Way is Data:
   WSkipped{}
 
 # found: the strategy (FT.Solved) or the last failure; dead: end boards that
-# failed their own bag; tries: searches used; merged: replaced in pass 2.
+# failed their own bag; outs: how many of those checks ran out of budget
+# (UNKNOWN, not lost); tries: searches used; merged: replaced in pass 2.
 type Done is Data:
-  LDone{key: F.Pack, found: FT.Found, dead: +List<F.Pack>, tries: Nat, way: Way, merged: Bool}
+  LDone{key: F.Pack, found: FT.Found, dead: +List<F.Pack>, outs: Nat, tries: Nat, way: Way, merged: Bool}
 
 def found_leaves(found: FT.Found) -> +List<F.Pack>:
   match found:
@@ -252,16 +253,17 @@ def attempt(+lay: Layer, +fam: F.BSet, +key: F.Pack) -> Walked:
 
 # An end board is alive when it wins its own next bag in the search (Fresh:
 # any board passing H and K that is not dead).
-def alive(+lay: Layer, +fam: F.BSet, +key: F.Pack) -> Bool:
-  F.won_flag(F.solve(F.Env{knobs_of(lay), F.Fresh{}, fam}, F.unpack(key)))
+def alive(+lay: Layer, +fam: F.BSet, +key: F.Pack) -> F.Outcome:
+  F.solve(F.Env{knobs_of(lay), F.Fresh{}, fam}, F.unpack(key))
 
+# outs: dead checks that ran out of budget rather than finishing.
 type Checked is Data:
-  LChecked{good: +List<F.Pack>, bad: +List<F.Pack>}
+  LChecked{good: +List<F.Pack>, bad: +List<F.Pack>, outs: Nat}
 
-def sort_end(ok: Bool, +key: F.Pack, acc: Checked) -> Checked:
-  match ok acc:
-    case True{} LChecked{good, bad}: LChecked{Con{key, good}, bad}
-    case False{} LChecked{good, bad}: LChecked{good, Con{key, bad}}
+def sort_end(outcome: F.Outcome, +key: F.Pack, acc: Checked) -> Checked:
+  match outcome acc:
+    case F.Won{leaves, nodes, plays, lost} LChecked{good, bad, outs}: LChecked{Con{key, good}, bad, outs}
+    case F.Unknown{nodes, plays, lost, out} LChecked{good, bad, outs}: LChecked{good, Con{key, bad}, Nat.add(outs, R.b1(out))}
 
 def check_ends(keys: +List<F.Pack>, +lay: Layer, +fam: F.BSet, acc: Checked) -> Checked:
   match keys:
@@ -273,34 +275,34 @@ def check_ends(keys: +List<F.Pack>, +lay: Layer, +fam: F.BSet, acc: Checked) -> 
 # A search whose new end boards all win their own bag is final; otherwise
 # `again` searches once more with the family the root has learned.
 def settle_bad(bad: +List<F.Pack>, good: +List<F.Pack>, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
-  dead: +List<F.Pack>, +used: Nat, again: F.BSet -> +List<F.Pack> -> Done) -> Done:
+  dead: +List<F.Pack>, +outs: Nat, +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
   match bad:
-    case Nil{}: LDone{key, found, dead, used, way, False{}}
+    case Nil{}: LDone{key, found, dead, outs, used, way, False{}}
     case Con{+b, +bs}:
-      again(insert_all(Con{b, bs}, 3, insert_all(good, 2, fam)), List.append(&2, F.Pack, Con{b, bs}, dead))
+      again(insert_all(Con{b, bs}, 3, insert_all(good, 2, fam)), List.append(&2, F.Pack, Con{b, bs}, dead), outs)
 
 def settle_checked(checked: Checked, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
-  dead: +List<F.Pack>, +used: Nat, again: F.BSet -> +List<F.Pack> -> Done) -> Done:
-  LChecked{good, bad} = checked
-  settle_bad(bad, good, found, way, fam, key, dead, used, again)
+  dead: +List<F.Pack>, +outs: Nat, +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
+  LChecked{good, bad, more} = checked
+  settle_bad(bad, good, found, way, fam, key, dead, Nat.add(outs, more), used, again)
 
-def settle_try(walked: Walked, +lay: Layer, +fam: F.BSet, +key: F.Pack, dead: +List<F.Pack>,
-  +used: Nat, again: F.BSet -> +List<F.Pack> -> Done) -> Done:
+def settle_try(walked: Walked, +lay: Layer, +fam: F.BSet, +key: F.Pack, dead: +List<F.Pack>, +outs: Nat,
+  +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
   LWalked{+found, +way} = walked
-  settle_checked(check_ends(outside(fam, found_leaves(found)), lay, fam, LChecked{[], []}), found, way, fam, key,
-    dead, used, again)
+  settle_checked(check_ends(outside(fam, found_leaves(found)), lay, fam, LChecked{[], [], 0n}), found, way, fam, key,
+    dead, outs, used, again)
 
 # fam: the batch's family plus this root's checked end boards (alive: tag 2,
 # dead: tag 3), so a retry avoids the dead ones and reuses the live ones.
-def root_try(tries: Nat, +lay: Layer, +fam: F.BSet, +key: F.Pack, dead: +List<F.Pack>, +used: Nat) -> Done:
+def root_try(tries: Nat, +lay: Layer, +fam: F.BSet, +key: F.Pack, dead: +List<F.Pack>, +outs: Nat, +used: Nat) -> Done:
   match tries:
-    case 0n: LDone{key, FT.Unsolved{0, 0, True{}}, dead, used, WNone{}, False{}}
+    case 0n: LDone{key, FT.Unsolved{0, 0, True{}}, dead, outs, used, WNone{}, False{}}
     case 1n+more:
-      settle_try(attempt(lay, fam, key), lay, fam, key, dead, 1n+used,
-        f => d => root_try(more, lay, f, key, d, 1n+used))
+      settle_try(attempt(lay, fam, key), lay, fam, key, dead, outs, 1n+used,
+        f => d => o => root_try(more, lay, f, key, d, o, 1n+used))
 
 def root_one(+lay: Layer, +fam: F.BSet, +key: F.Pack) -> Done:
-  root_try(tries_of(lay), lay, fam, key, [], 0n)
+  root_try(tries_of(lay), lay, fam, key, [], 0n, 0n)
 
 # The roots of a batch run as parallel calls against one family.
 def root_all(+lay: Layer, +fam: F.BSet, keys: +List<F.Pack>) -> +List<Done>:
@@ -337,7 +339,7 @@ def dead_all(keys: +List<F.Pack>, set: F.BSet) -> F.BSet:
     case Con{+key, rest}: dead_all(rest, mark_dead(set, key))
 
 def fold(+done: Done, fam: F.BSet) -> F.BSet:
-  LDone{key, found, dead, tries, way, merged} = done
+  LDone{key, found, dead, outs, tries, way, merged} = done
   insert_all(found_leaves(found), 2, dead_all(dead, fam))
 
 def fold_all(results: +List<Done>, b: Builder) -> Builder:
@@ -355,7 +357,7 @@ def build_step(+lay: Layer, +width: Nat, b: Builder) -> Builder:
 def skipped(keys: +List<F.Pack>, acc: +List<Done>) -> +List<Done>:
   match keys:
     case Nil{}: acc
-    case Con{key, rest}: skipped(rest, Con{LDone{key, FT.Unsolved{0, 0, True{}}, [], 0n, WSkipped{}, False{}}, acc})
+    case Con{key, rest}: skipped(rest, Con{LDone{key, FT.Unsolved{0, 0, True{}}, [], 0n, 0n, WSkipped{}, False{}}, acc})
 
 # Out of time: the roots still queued are reported as skipped.
 def build_stop(b: Builder) -> Builder:
@@ -375,7 +377,7 @@ def bump(keys: +List<F.Pack>, +delta: Bool, counts: F.BSet) -> F.BSet:
     case Con{+key, rest}: bump(rest, delta, bump_one(delta, key, counts))
 
 def mine(+done: Done, +earlier: F.BSet) -> +List<F.Pack>:
-  LDone{key, found, dead, tries, way, merged} = done
+  LDone{key, found, dead, outs, tries, way, merged} = done
   canon_new(found_leaves(found), earlier, [])
 
 def count_all(list: +List<Done>, +earlier: F.BSet, counts: F.BSet) -> F.BSet:
@@ -407,14 +409,14 @@ type Merged is Data:
 
 def merged_if(won: Bool, +found: FT.Found, +done: Done) -> Merged:
   match won done:
-    case True{} LDone{key, old, dead, tries, way, merged}: LMerged{LDone{key, found, dead, tries, way, True{}}, True{}, True{}}
-    case False{} LDone{key, old, dead, tries, way, merged}: LMerged{LDone{key, old, dead, tries, way, merged}, True{}, False{}}
+    case True{} LDone{key, old, dead, outs, tries, way, merged}: LMerged{LDone{key, found, dead, outs, tries, way, True{}}, True{}, True{}}
+    case False{} LDone{key, old, dead, outs, tries, way, merged}: LMerged{LDone{key, old, dead, outs, tries, way, merged}, True{}, False{}}
 
 def merge_try(excl: +List<F.Pack>, +lay: Layer, +fam: F.BSet, +done: Done) -> Merged:
   match excl:
     case Nil{}: LMerged{done, False{}, False{}}
     case Con{+k, +ks}:
-      LDone{+key, found, dead, tries, way, merged} = done
+      LDone{+key, found, dead, outs, tries, way, merged} = done
       +again = FT.strategy(F.Env{knobs_of(lay), F.Known{}, insert_all(Con{k, ks}, 4, fam)}, F.unpack(key))
       merged_if(FT.is_won(again), again, done)
 
@@ -496,10 +498,10 @@ def layer_keys(m: Merger) -> +List<F.Pack>:
 # Summary counters over the finished roots.
 type Tally is Data:
   LTally{roots: Nat, won: Nat, none: Nat, skipped: Nat, strict: Nat, guided: Nat, plain: Nat, loose: Nat, retries: Nat,
-    dead: Nat, merged: Nat, folded_roots: Nat, lines: Nat, ends: Nat, olds: +List<F.Pack>}
+    dead: Nat, outs: Nat, merged: Nat, folded_roots: Nat, lines: Nat, ends: Nat, olds: +List<F.Pack>}
 
 def zero_tally() -> Tally:
-  LTally{0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, []}
+  LTally{0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, []}
 
 def is_way(way: Way, +n: Nat) -> Nat:
   match way:
@@ -516,14 +518,14 @@ def union(keys: +List<F.Pack>, +acc: +List<F.Pack>) -> +List<F.Pack>:
     case Con{+key, rest}: union(rest, add_canon(Bool.not(R.contains(acc, key)), key, acc))
 
 def tally_one(+done: Done, +earlier: F.BSet, t: Tally) -> Tally:
-  LDone{key, +found, dead, +tries, +way, merged} = done
-  LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dd, mm, fr, lines, ends, olds} = t
+  LDone{key, +found, dead, douts, +tries, +way, merged} = done
+  LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dd, oo, mm, fr, lines, ends, olds} = t
   +won1 = FT.is_won(found)
   +leaves = found_leaves(found)
   +new = canon_new(leaves, earlier, [])
   LTally{1n+roots, Nat.add(won, b1(won1)), Nat.add(none, is_way(way, 4n)), Nat.add(skip, is_way(way, 5n)),
     Nat.add(strict, is_way(way, 0n)), Nat.add(guided, is_way(way, 1n)), Nat.add(plain, is_way(way, 2n)),
-    Nat.add(loose, is_way(way, 3n)), Nat.add(retries, Nat.sub(tries, 1n)), Nat.add(dd, List.length(&2, F.Pack, dead)),
+    Nat.add(loose, is_way(way, 3n)), Nat.add(retries, Nat.sub(tries, 1n)), Nat.add(dd, List.length(&2, F.Pack, dead)), Nat.add(oo, douts),
     Nat.add(mm, b1(merged)), Nat.add(fr, b1(Bool.and(won1, List.is_empty(&2, F.Pack, new)))),
     Nat.add(lines, found_lines(found)), Nat.add(ends, List.length(&2, F.Pack, leaves)),
     union(canon_old(leaves, earlier, []), olds)}
@@ -534,10 +536,10 @@ def tally_all(list: +List<Done>, +earlier: F.BSet, t: Tally) -> Tally:
     case Con{+done, rest}: tally_all(rest, earlier, tally_one(done, earlier, t))
 
 def tally_text(t: Tally) -> String:
-  LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dead, merged, fr, lines, ends, +olds} = t
+  LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dead, outs, merged, fr, lines, ends, +olds} = t
   "roots=" ++ Nat.show(roots) ++ " won=" ++ Nat.show(won) ++ " no_strategy=" ++ Nat.show(none) ++ " skipped=" ++
     Nat.show(skip) ++ " strict=" ++ Nat.show(strict) ++ " guided=" ++ Nat.show(guided) ++ " plain=" ++ Nat.show(plain) ++
-    " loose=" ++ Nat.show(loose) ++ " retries=" ++ Nat.show(retries) ++ " dead_ends=" ++ Nat.show(dead) ++
+    " loose=" ++ Nat.show(loose) ++ " retries=" ++ Nat.show(retries) ++ " dead_ends=" ++ Nat.show(dead) ++ " dead_out_of_budget=" ++ Nat.show(outs) ++
     " merged_roots=" ++ Nat.show(merged) ++ " all_fold_roots=" ++ Nat.show(fr) ++ " folded_boards=" ++
     Nat.show(List.length(&2, F.Pack, olds)) ++ " lines=" ++ Nat.show(lines) ++ " end_boards_summed=" ++ Nat.show(ends)
 
@@ -561,13 +563,13 @@ def way_text(way: Way) -> String:
 # else "R <board> no_strategy" or "R <board> skipped"; then a "W" row with
 # the way, the searches used and the dead end boards found.
 def done_text(+earlier: F.BSet, done: Done) -> +List<String>:
-  LDone{+key, +found, +dead, tries, +way, merged} = done
+  LDone{+key, +found, +dead, outs, tries, +way, merged} = done
   +board = F.unpack(key)
   +head = Bool.pick(+List<String>, FT.is_won(found), FT.result_text(board, found),
     ["R " ++ FT.board_words(board) ++ " " ++ Bool.pick(String, Nat.is_eq(is_way(way, 5n), 1n), "skipped", "no_strategy") ++ "\n"])
   List.append(&2, String, head,
     ["W " ++ FT.board_words(board) ++ " way=" ++ way_text(way) ++ " searches=" ++ Nat.show(tries) ++ " dead=" ++
-      Nat.show(List.length(&2, F.Pack, dead)) ++ " new=" ++ Nat.show(List.length(&2, F.Pack, canon_new(found_leaves(found), earlier, []))) ++
+      Nat.show(List.length(&2, F.Pack, dead)) ++ " dead_out_of_budget=" ++ Nat.show(outs) ++ " new=" ++ Nat.show(List.length(&2, F.Pack, canon_new(found_leaves(found), earlier, []))) ++
       " merged=" ++ Bool.pick(String, merged, "yes", "no") ++ "\n"])
 
 def done_rows(list: +List<Done>, +earlier: F.BSet) -> +List<String>:
