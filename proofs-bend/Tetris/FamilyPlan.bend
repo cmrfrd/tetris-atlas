@@ -262,23 +262,158 @@ def improves(cand: Eval, best: Eval) -> Bool:
     case Good{s, t, h, e, p} Bad{q}: True{}
     case Good{s, t, h, e, p} Good{s2, t2, h2, e2, q}: is_lt(score_cmp(s, s2))
 
+# ---------------------------------------------------------------- alternatives
+
+# The plan-tree search (Tetris/FamilyPlanTree.bend) needs several plans per
+# board, not only the best. Every plan the search below evaluates that plays
+# every order (Good, whatever its goal score) is offered to a pool of up to
+# `room` alternatives with distinct end-board sets, kept in Rank order: end
+# boards outside the target class first, then D, the worst end cost, the
+# largest end cell count (fewest rows cleared in the worst order: an end
+# board has root cells + 28 - 10 * rows) and the sum of end costs. Two plans
+# have the same end set when D and an order-free hash of the end keys agree;
+# the first one kept stays. A pool with room 0 keeps nothing and leaves the
+# search exactly as it was.
+type Target is Data:
+  Target{height: Nat, holes: Nat, bump: Nat}
+
+def in_target(target: Target, shape: F.Profile) -> Bool:
+  Target{height, limit, most} = target
+  F.Profile{top, holes, total, bump, cells} = shape
+  Bool.and(Nat.is_le(top, height), Bool.and(Nat.is_le(holes, limit), Nat.is_le(bump, most)))
+
+def target_has(target: Target, key: F.Pack) -> Bool:
+  in_target(target, F.profile(F.unpack(key)))
+
+type Rank is Data:
+  Rank{out: Nat, d: Nat, worst: Nat, cells: Nat, sum: Nat}
+
+type Alt is Data:
+  Alt{plan: Plan, rank: Rank, sig: U32, ends: +List<F.Pack>, plays: U32}
+
+type Pool is Data:
+  Pool{room: Nat, target: Target, alts: +List<Alt>}
+
+def no_pool() -> Pool:
+  Pool{0n, Target{0n, 0n, 0n}, []}
+
+def one_if(value: Bool) -> Nat:
+  match value:
+    case True{}: 1n
+    case False{}: 0n
+
+def cells_of(shape: F.Profile) -> Nat:
+  F.Profile{top, holes, total, bump, cells} = shape
+  cells
+
+def rank_end(+target: Target, +key: F.Pack, acc: Rank & U32) -> Rank & U32:
+  (rank, sig) = acc
+  Rank{out, d, worst, cells, sum} = rank
+  +shape = F.profile(F.unpack(key))
+  +c = F.cost(shape)
+  (Rank{Nat.add(out, one_if(Bool.not(in_target(target, shape)))), 1n+d, Nat.max(worst, c), Nat.max(cells, cells_of(shape)),
+    Nat.add(sum, c)}, (sig + F.hash(key, 0) : U32))
+
+def rank_ends(keys: +List<F.Pack>, +target: Target, acc: Rank & U32) -> Rank & U32:
+  match keys:
+    case Nil{}: acc
+    case Con{+key, rest}: rank_ends(rest, target, rank_end(target, key, acc))
+
+def rank_cmp(a: Rank, b: Rank) -> Cmp:
+  Rank{o1, d1, w1, c1, s1} = a
+  Rank{o2, d2, w2, c2, s2} = b
+  F.then_cmp(Nat.cmp(o1, o2), F.then_cmp(Nat.cmp(d1, d2), F.then_cmp(Nat.cmp(w1, w2),
+    F.then_cmp(Nat.cmp(c1, c2), Nat.cmp(s1, s2)))))
+
+def not_gt(c: Cmp) -> Bool:
+  match c:
+    case GT{}: False{}
+    case _: True{}
+
+def rank_le(a: Rank, b: Rank) -> Bool:
+  not_gt(rank_cmp(a, b))
+
+def alt_rank(alt: Alt) -> Rank:
+  Alt{plan, rank, sig, ends, plays} = alt
+  rank
+
+def rank_d(rank: Rank) -> Nat:
+  Rank{o, d, w, c, s} = rank
+  d
+
+def same_set(alt: Alt, +sig: U32, +d: Nat) -> Bool:
+  Alt{plan, rank, sig2, ends, plays} = alt
+  Bool.and(U32.is_eq(sig, sig2), Nat.is_eq(d, rank_d(rank)))
+
+def has_set(alts: +List<Alt>, +sig: U32, +d: Nat) -> Bool:
+  match alts:
+    case Nil{}: False{}
+    case Con{alt, rest}: Bool.or(same_set(alt, sig, d), has_set(rest, sig, d))
+
+def place_alt(later_than_head: Bool, +room: Nat, alt: Alt, head: Alt, tail: +List<Alt>,
+  later: Unit -> +List<Alt>) -> +List<Alt>:
+  match later_than_head:
+    case True{}: Con{head, later(Unit{})}
+    case False{}: Con{alt, List.take(&2, Alt, Con{head, tail}, room)}
+
+# Insert after every alternative of equal or better rank; keep `width`.
+def insert_alt(width: Nat, +alt: Alt, list: +List<Alt>) -> +List<Alt>:
+  match width list:
+    case 0n _: []
+    case 1n+room Nil{}: [alt]
+    case 1n+ +room Con{+head, +tail}:
+      place_alt(rank_le(alt_rank(head), alt_rank(alt)), room, alt, head, tail, _ => insert_alt(room, alt, tail))
+
+def offer_new(fresh: Bool, +room: Nat, alt: Alt, alts: +List<Alt>) -> +List<Alt>:
+  match fresh:
+    case True{}: insert_alt(room, alt, alts)
+    case False{}: alts
+
+def offer_ranked(pair: Rank & U32, plan: Plan, +ends: +List<F.Pack>, plays: U32, +room: Nat, +alts: +List<Alt>) ->
+  +List<Alt>:
+  (rank, +sig) = pair
+  Rank{o, +d, w, c, s} = rank
+  offer_new(Bool.not(has_set(alts, sig, d)), room, Alt{plan, Rank{o, d, w, c, s}, sig, ends, plays}, alts)
+
+def offer(+eval: Eval, plan: Plan, +room: Nat, +target: Target, alts: +List<Alt>) -> +List<Alt>:
+  match eval:
+    case Bad{p}: alts
+    case Good{score, top, holes, +ends, plays}:
+      offer_ranked(rank_ends(ends, target, (Rank{0n, 0n, 0n, 0n, 0n}, 0)), plan, ends, plays, room, alts)
+
+def pool_if(empty: Bool, +room: Nat, +target: Target, alts: +List<Alt>, +eval: Eval, plan: Plan) -> Pool:
+  match empty:
+    case True{}: Pool{room, target, alts}
+    case False{}: Pool{room, target, offer(eval, plan, room, target, alts)}
+
+def pool_add(pool: Pool, +eval: Eval, plan: Plan) -> Pool:
+  Pool{+room, +target, alts} = pool
+  pool_if(Nat.is_eq(room, 0n), room, target, alts, eval, plan)
+
+def pool_alts(pool: Pool) -> +List<Alt>:
+  Pool{room, target, alts} = pool
+  alts
+
 # ---------------------------------------------------------------- search
 
 type Job is Data:
   Job{goal: Goal, knobs: PlanKnobs, root: G.Board}
 
 type Best is Data:
-  Best{plan: Plan, eval: Eval, evals: Nat, gains: Nat, plays: Nat}
+  Best{plan: Plan, eval: Eval, evals: Nat, gains: Nat, plays: Nat, pool: Pool}
+
+def none_with(pool: Pool) -> Best:
+  Best{blank(), Bad{0}, 0n, 0n, 0n, pool}
 
 def none_yet() -> Best:
-  Best{blank(), Bad{0}, 0n, 0n, 0n}
+  none_with(no_pool())
 
 def plan_of(best: Best) -> Plan:
-  Best{plan, eval, evals, gains, plays} = best
+  Best{plan, eval, evals, gains, plays, pool} = best
   plan
 
 def gains_of(best: Best) -> Nat:
-  Best{plan, eval, evals, gains, plays} = best
+  Best{plan, eval, evals, gains, plays, pool} = best
   gains
 
 def budget_of(job: Job) -> Nat:
@@ -286,14 +421,15 @@ def budget_of(job: Job) -> Nat:
   budget
 
 def keep_on(better: Bool, cand: Eval, plan: Plan, bplan: Plan, beval: Eval, +evals: Nat, +gains: Nat,
-  +plays: Nat) -> Best:
+  +plays: Nat, +pool: Pool) -> Best:
   match better:
-    case True{}: Best{plan, cand, evals, 1n+gains, plays}
-    case False{}: Best{bplan, beval, evals, gains, plays}
+    case True{}: Best{plan, cand, evals, 1n+gains, plays, pool}
+    case False{}: Best{bplan, beval, evals, gains, plays, pool}
 
-def keep_better(+cand: Eval, plan: Plan, best: Best) -> Best:
-  Best{bplan, +beval, evals, gains, plays} = best
-  keep_on(improves(cand, beval), cand, plan, bplan, beval, 1n+evals, gains, Nat.add(plays, eval_plays(cand)))
+def keep_better(+cand: Eval, +plan: Plan, best: Best) -> Best:
+  Best{bplan, +beval, evals, gains, plays, pool} = best
+  keep_on(improves(cand, beval), cand, plan, bplan, beval, 1n+evals, gains, Nat.add(plays, eval_plays(cand)),
+    pool_add(pool, cand, plan))
 
 def spend(open: Bool, +job: Job, +plan: Plan, best: Best) -> Best:
   match open:
@@ -304,13 +440,13 @@ def spend(open: Bool, +job: Job, +plan: Plan, best: Best) -> Best:
 
 # Evaluate a candidate plan while the budget lasts; keep it if it scores better.
 def consider(+job: Job, plan: Plan, best: Best) -> Best:
-  Best{bplan, beval, +evals, gains, plays} = best
-  spend(Nat.is_lt(evals, budget_of(job)), job, plan, Best{bplan, beval, evals, gains, plays})
+  Best{bplan, beval, +evals, gains, plays, pool} = best
+  spend(Nat.is_lt(evals, budget_of(job)), job, plan, Best{bplan, beval, evals, gains, plays, pool})
 
 # Static descent: one piece's move at a time.
 def try_static(+job: Job, piece: G.Piece, +move: P.AtlasMove, best: Best) -> Best:
-  Best{+plan, eval, evals, gains, plays} = best
-  consider(job, with_rule(piece, plan, static(move)), Best{plan, eval, evals, gains, plays})
+  Best{+plan, eval, evals, gains, plays, pool} = best
+  consider(job, with_rule(piece, plan, static(move)), Best{plan, eval, evals, gains, plays, pool})
 
 def try_moves(moves: +List<P.AtlasMove>, +job: Job, +piece: G.Piece, best: Best) -> Best:
   match moves:
@@ -369,9 +505,9 @@ def side_rule(side: Bool, rule: Rule, move: P.AtlasMove, partner: U32) -> Rule:
       Rule{move, present, partner}
 
 def try_side(side: Bool, +job: Job, +piece: G.Piece, partner: U32, move: P.AtlasMove, best: Best) -> Best:
-  Best{+plan, eval, evals, gains, plays} = best
+  Best{+plan, eval, evals, gains, plays, pool} = best
   consider(job, with_rule(piece, plan, side_rule(side, rule_of(piece, plan), move, partner)),
-    Best{plan, eval, evals, gains, plays})
+    Best{plan, eval, evals, gains, plays, pool})
 
 def try_partner_moves(moves: +List<P.AtlasMove>, +job: Job, +piece: G.Piece, +partner: U32, best: Best) -> Best:
   match moves:
@@ -512,9 +648,9 @@ def try_pairings(list: +List<Pairing>, +job: Job, +p: G.Piece, +q: G.Piece, best
   match list:
     case Nil{}: best
     case Con{Pairing{forward, backward, rank}, rest}:
-      Best{+plan, eval, evals, gains, plays} = best
+      Best{+plan, eval, evals, gains, plays, pool} = best
       try_pairings(rest, job, p, q,
-        consider(job, paired_plan(p, q, forward, backward, plan), Best{plan, eval, evals, gains, plays}))
+        consider(job, paired_plan(p, q, forward, backward, plan), Best{plan, eval, evals, gains, plays, pool}))
 
 def pair_with(+job: Job, +p: G.Piece, +q: G.Piece, +lane: U32, best: Best) -> Best:
   Job{goal, PlanKnobs{+mid, beam, budget, weight}, +root} = job
@@ -608,14 +744,15 @@ def beam_pieces(pieces: +List<G.Piece>, +knobs: PlanKnobs, +width: Nat, parts: +
     case Con{+piece, rest}: beam_pieces(rest, knobs, width, extend_all(parts, knobs, piece, width, []))
 
 def eval_of(best: Best) -> Eval:
-  Best{plan, eval, evals, gains, plays} = best
+  Best{plan, eval, evals, gains, plays, pool} = best
   eval
 
+# The pool of the later search already holds the earlier one's.
 def merged(+use_local: Bool, global: Best, local: Best) -> Best:
-  Best{gplan, geval, gevals, ggains, gplays} = global
-  Best{lplan, leval, levals, lgains, lplays} = local
+  Best{gplan, geval, gevals, ggains, gplays, gpool} = global
+  Best{lplan, leval, levals, lgains, lplays, lpool} = local
   Best{Bool.pick(Plan, use_local, lplan, gplan), Bool.pick(Eval, use_local, leval, geval), levals,
-    Nat.add(ggains, lgains), lplays}
+    Nat.add(ggains, lgains), lplays, lpool}
 
 # The better of two searches; the budget counters come from the later one.
 def merge(+global: Best, +local: Best) -> Best:
@@ -623,8 +760,8 @@ def merge(+global: Best, +local: Best) -> Best:
 
 # Static descent and the partner pass from one seed plan, sharing the budget.
 def local_search(+job: Job, +plan: Plan, global: Best) -> Best:
-  Best{gplan, geval, evals, gains, plays} = global
-  partner_loop(16n, job, descend(16n, job, consider(job, plan, Best{plan, Bad{0}, evals, 0n, plays})))
+  Best{gplan, geval, evals, gains, plays, pool} = global
+  partner_loop(16n, job, descend(16n, job, consider(job, plan, Best{plan, Bad{0}, evals, 0n, plays, pool})))
 
 # Every final beam plan seeds its own local search (restarts).
 def restarts(parts: +List<Part>, +job: Job, +global: Best) -> Best:
@@ -638,7 +775,7 @@ type Found is Data:
   Found{root: F.Pack, plan: Plan, eval: Eval, evals: Nat, plays: Nat}
 
 def found_of(+root: G.Board, best: Best) -> Found:
-  Best{plan, eval, evals, gains, plays} = best
+  Best{plan, eval, evals, gains, plays, pool} = best
   Found{F.pack(root), plan, eval, evals, plays}
 
 # Search a plan for one boundary board: beam, static descent, partner pass.
@@ -650,6 +787,21 @@ def plan_root(+goal: Goal, +knobs: PlanKnobs, +root: G.Board) -> Found:
   +beam = beam_of(knobs)
   +job : Job = Job{goal, knobs, root}
   found_of(root, restarts(beam_pieces(canonical(), knobs, beam, [Part{root, 0, blank(), 0n}]), job, none_yet()))
+
+# The same search, keeping the `room` best alternatives (see Pool) for the
+# plan-tree search. Search order and budget are those of plan_root.
+type Alts is Data:
+  Alts{alts: +List<Alt>, evals: Nat, plays: Nat}
+
+def alts_of(best: Best) -> Alts:
+  Best{plan, eval, evals, gains, plays, pool} = best
+  Alts{pool_alts(pool), evals, plays}
+
+def plan_alts(+goal: Goal, +knobs: PlanKnobs, +room: Nat, +target: Target, +root: G.Board) -> Alts:
+  +beam = beam_of(knobs)
+  +job : Job = Job{goal, knobs, root}
+  alts_of(restarts(beam_pieces(canonical(), knobs, beam, [Part{root, 0, blank(), 0n}]), job,
+    none_with(Pool{room, target, []})))
 
 # ---------------------------------------------------------------- text
 

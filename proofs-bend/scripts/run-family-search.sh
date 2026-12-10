@@ -15,6 +15,7 @@
 #   run-family-search.sh grow-guided NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PMID PBEAM PBUDGET LANE
 #   run-family-search.sh table  NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]
 #   run-family-search.sh layer  NAME H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER SECONDS
+#   run-family-search.sh plan-tree NAME TH TK TB MID PBEAM PBUDGET LANE MS DS BUDGET WIDTH IN N RNG ROUNDS RN SECONDS
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # MID may be M or M/I: I limits the holes of every board entered before the
@@ -87,6 +88,15 @@
 # win its own bag, TRIES searches per root; then a merge pass). It writes
 # layer.txt (canonical new boards, ten columns) and table.txt (R/E/L rows per
 # root plus a W row) to the run directory; both passes stop at SECONDS.
+# plan-tree (Tetris/FamilyPlanTree.bend) is lookahead over bag plans: a
+# root (the empty board and N boards of IN in the target class height <= TH,
+# holes <= TK, bumpiness <= TB, picked with seed RNG) is SAFE at depth D
+# when one of the first M plans of its plan search (MID PBEAM PBUDGET LANE)
+# ends every order on a target board or on a board SAFE at D - 1. MS and DS
+# are comma lists; BUDGET bounds plan searches per root search; ROUNDS
+# closure rounds then solve up to RN untried leaves each. Writes
+# trees-mM.txt (root verdicts and the union's plan-tree nodes) to the run
+# directory and stops starting batches after SECONDS.
 # FAMILY_BIN_DIR (artifacts/w2/bin) holds the built binaries.
 #
 # Examples:
@@ -102,13 +112,14 @@
 #   run-family-search.sh grow-guided gg1 6 2 12 4 20000 40 fifo 6 900 14 8 4000 12
 #   run-family-search.sh table  link0 6 2 12/2 w0 2000000 1 roots.txt layer1.txt plan.txt 12
 #   run-family-search.sh layer  l2 6 2 12/2 w8 200000 40 14 8 4000 12 3 3 layer-1.txt earlier-1.txt 1800
+#   run-family-search.sh plan-tree pt1 3 0 6 12 8 1500 12 4,16,64 1,2,3,5 60 4 walk.txt 200 1 2 200 1500
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,104p' "$0" >&2
+    sed -n '2,115p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -217,12 +228,18 @@ case "$mode" in
         seconds=${15}
         set -- "$bin_dir/family-search" layer "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}" "${11}" "${12}" "${13}" "${14}" "$dir" "$seconds"
         ;;
+    plan-tree)
+        [ "$#" -eq 17 ] || { echo "plan-tree needs TH TK TB MID PBEAM PBUDGET LANE MS DS BUDGET WIDTH IN N RNG ROUNDS RN SECONDS" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=${17}
+        set -- "$bin_dir/family-search" plan-tree "$@" "$dir"
+        ;;
     replay)
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune, sample, bench, grow, grow-plan, grow-guided, plan, probe, table, layer or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench, grow, grow-plan, grow-guided, plan, probe, table, layer, plan-tree or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
