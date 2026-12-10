@@ -566,6 +566,27 @@ height or hole limits used while searching for one are not part of any
 statement. The frontier file instantiates `cands` with `F.every_move` and
 `mem` with `Boards.has(family(), ·)`.
 
+### Searching for a closed family
+
+```sh
+./scripts/run-family-search.sh walk   NAME H K MID BEAM BUDGET STRICT WIDTH SECONDS
+./scripts/run-family-search.sh prune  NAME H K MID BEAM BUDGET WIDTH SECONDS
+./scripts/run-family-search.sh replay NAME
+```
+
+`H` and `K` are the acceptance height and hole limits for a new boundary
+board, `MID` the highest board entered inside a bag, `BEAM` the ranked
+placements tried per reveal before the last piece (zero means all),
+`BUDGET` the memo misses allowed per root and `WIDTH` the roots searched
+in parallel. Each run is one resumable slice under a wall, CPU and memory
+watchdog. Set `FAMILY_DIR` for the checkpoint directory, `FAMILY_THREADS`
+for native threads and `FAMILY_RSS_MB` for the memory limit. `walk.txt`
+holds every known board with its status, `prune.txt` the pruning state,
+and `family.txt` a fixed point when one is reached. `replay` re-decides
+`closed` and `entry` for `family.txt` from the game alone. A family is
+evidence for F1 to F3 only after that replay accepts it; a proof still
+needs the checker to evaluate `F.closed` and `F.wins`.
+
 ### Board sets for family membership
 
 `Tetris/BoardSet.bend` gives `empty`, `insert`, `has`, `boards`,

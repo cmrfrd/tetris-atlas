@@ -65,7 +65,7 @@ until it is integrated and the tree above changes.
 | Worker | Branch | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
 | worker-1 | `experiment/w1-family-soundness` | reduce | Integrated as R2. | Holes moved from four to three; see the hole-move table. |
-| worker-2 | `experiment/w2-family-search` | tool | Native Bend search for such a closed family from the empty board in the 20-row game, with a separate replay. Height and hole limits are acceptance knobs only. | Supplies the witness, or measured evidence about why a given acceptance setting has none. |
+| worker-2 | `experiment/w2-family-search` | tool | Integrated: native walk, prune and independent replay. Three acceptance settings each ended UNKNOWN with the walk unclosed. | No change to the tree. See [STATUS](STATUS.md#first-search-for-a-closed-boundary-family). |
 | worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 
 The intended direction: reduce the root to a single decidable statement

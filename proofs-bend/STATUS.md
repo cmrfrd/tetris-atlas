@@ -82,6 +82,41 @@ about 15 ms per `G.play`. A family member therefore costs at least three
 and a half CPU minutes to check by reduction, before any failed
 candidates. I reran the entry checks, not these timings.
 
+### First search for a closed boundary family
+
+[Tetris/FamilySearch.bend](Tetris/FamilySearch.bend) and
+[Tetris/FamilyWalk.bend](Tetris/FamilyWalk.bend) search natively for a
+family that satisfies leaves F1 to F3. A walk starts at the empty board,
+solves each board's next bag for every order with a beam of ranked
+placements, and adds the resulting boards. A prune then removes boards
+that cannot win into the surviving set and repeats.
+[Tetris/FamilyReplay.bend](Tetris/FamilyReplay.bend) is a separate
+checker that shares only the game with the producer. Acceptance height
+and hole limits, the mid-bag height limit, the beam and the memo budget
+are search knobs. A miss under any of them is UNKNOWN.
+
+No closed family was found on 2026-12-10, and nothing was refuted. Each
+walk stopped at a thirty-minute slice with most discovered boards still
+pending, so each prune ran on the solved boards alone and emptied. These
+are the worker's numbers from its own logs; I checked the five entries on
+the integration tree and read the first two run logs, and did not rerun
+the searches.
+
+| Acceptance | Roots tried | Solved | Unsolved | Pending | Prune of solved |
+| --- | --- | --- | --- | --- | --- |
+| height ≤ 4, holes ≤ 1 | 10,012 | 7,718 | 2,294 | 575,105 | 7,718 → 1 → 0 |
+| height ≤ 5, holes ≤ 1 | 10,357 | 8,884 | 1,473 | 939,163 | 8,884 → 3 → 0 |
+| height ≤ 6, holes ≤ 2 | 10,390 | 9,854 | 536 | 1,543,768 | 9,854 → 2 → 0 |
+
+All three used a beam of four and three threads, at about 1.6 million
+plays and 5.7 roots per second and under 400 MB. At height four, new
+boards per solved root fell from about 250 to about 21, and about 60% of
+solved roots landed only on boards already known. Unsolved boards there
+stayed unsolved at beams of six and eight. Pruning an unclosed walk says
+nothing about whether a family exists; the walk has to close, or the
+prune has to start from every known board, before its result means
+anything. Checkpoints are under `artifacts/w2/` in the worker-2 worktree.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:
