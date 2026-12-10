@@ -280,3 +280,11 @@ law boundary_bank_plays_forever:
 def boundary_bank_plays_forever(boards, closed, entry):
   boundary_family_plays_forever(~F.every_move, ~(board => F.listed(boards, board)), ~boards,
     ~(+board => found => found), closed, entry)
+
+# A closed instance of the reduction, at the empty family. It changes no law:
+# `--verdict` reads each `~` hypothesis of a law as a constant of its type and
+# needs one closed argument tuple that inhabits it, which a bend2 instance in
+# the book supplies. Every template on this file's path is instantiated here.
+def empty_bank_instance(entry: {F.wins(~F.every_move, ~(board => F.listed([], board)), 7n, G.init()) == True{} : Bool}) ->
+  Branches.InfinitePlay():
+  boundary_bank_plays_forever(~[], {==}, entry)
