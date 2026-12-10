@@ -45,7 +45,7 @@ ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmet
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
-ENTRIES += Proofs/Mirror.bend
+ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

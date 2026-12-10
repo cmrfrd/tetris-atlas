@@ -54,3 +54,9 @@ def column(+span: Nat, +left: Nat) -> Nat:
 def move(+kind: G.Piece, choice: P.AtlasMove) -> P.AtlasMove:
   P.AtlasMove{+rotation, left} = choice
   P.AtlasMove{Reflection.rotation(kind, rotation), column(width(kind, rotation), left)}
+
+# The mirror of a candidate list for a turn holding `kind`, in the same order.
+def moves(+kind: G.Piece, list: +List<P.AtlasMove>) -> +List<P.AtlasMove>:
+  match list:
+    case Nil{}: Nil{}
+    case Con{choice, rest}: Con{move(kind, choice), moves(kind, rest)}
