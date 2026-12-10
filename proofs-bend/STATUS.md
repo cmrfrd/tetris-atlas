@@ -117,6 +117,34 @@ nothing about whether a family exists; the walk has to close, or the
 prune has to start from every known board, before its result means
 anything. Checkpoints are under `artifacts/w2/` in the worker-2 worktree.
 
+#### Walks do not close; partial walks do not prune
+
+A further half-hour slice of the height ≤ 4, holes ≤ 1 walk on eight
+threads, taking pending boards in shuffled order, processed about 5,200
+roots. 55% were unsolved, against 23% in the first ten thousand, and the
+pending count rose from 575,105 to about 883,000, roughly 59 new boards
+per root. Eight threads ran at about 2.8 roots per second, slower than
+three had. I stopped the slice; the earlier checkpoint is unchanged. The
+set reachable under "accept any low board" is in effect the whole space of
+low boards, so closing a walk by exhaustion is ruled out at this speed.
+
+The prune can now start from every board of a checkpoint and has a
+sampling mode. The worker sampled 3,000 boards from each of two
+checkpoints for a win into the whole known set at beam four. 338 survived
+at height ≤ 4 (11.3%) and 238 at height ≤ 6, holes ≤ 2 (7.9%). Every
+sampled solved board survived and about 10% of pending boards did. A
+surviving board uses about 600 distinct leaf boards. A partial walk is a
+poor seed: a frontier board survives only if some strategy lands entirely
+on boards the walk happened to list.
+
+A profile put about 87% of the time in set lookups and reference counts.
+Stopping the last piece at its first accepted placement and testing the
+height and hole limits before any lookup raised throughput on the same
+2,000 roots and two threads from 4.5 to 26 roots per second, with
+identical play and node counts. One to two threads gave 1.58 times;
+eight threads were not measured after the change. These are the worker's
+measurements. I checked the entries and did not rerun the benchmarks.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

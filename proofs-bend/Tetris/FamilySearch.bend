@@ -116,6 +116,16 @@ def passes(knobs: Knobs, shape: Profile) -> Bool:
   Profile{top, holes, total, bump, cells} = shape
   Bool.and(Nat.is_le(top, height), Nat.is_le(holes, limit))
 
+def or_else(hit: Bool, rest: Unit -> Bool) -> Bool:
+  match hit:
+    case True{}: True{}
+    case False{}: rest(Unit{})
+
+def and_then(hit: Bool, rest: Unit -> Bool) -> Bool:
+  match hit:
+    case True{}: rest(Unit{})
+    case False{}: False{}
+
 def board_passes(knobs: Knobs, board: G.Board) -> Bool:
   passes(knobs, profile(board))
 
@@ -125,14 +135,15 @@ def within_mid(knobs: Knobs, board: G.Board) -> Bool:
 
 # ---------------------------------------------------------------- family set
 
-# A persistent search tree of boards ordered by hash and then by key. Tags:
-# 1 pending, 2 solved (or alive while pruning), 3 unsolved, 4 removed.
+# A persistent search tree of boards ordered by hash and then by key. A tag's
+# low three bits are its status: 1 pending, 2 solved (or alive while
+# pruning), 3 unsolved, 4 removed. A prune set keeps a board index in the
+# bits above (tag = status + 8 * index); walk tags are plain statuses.
+# The key's five words sit in the node itself, so a lookup step touches one
+# node; the key is compared only on a hash tie.
 type BSet is Data:
   Tip{}
-  Bin{left: BSet, hash: U32, key: Pack, tag: U32, right: BSet}
-
-def order(+h: U32, +k: Pack, +h2: U32, +k2: Pack) -> Cmp:
-  then_cmp(U32.cmp(h, h2), key_cmp(k, k2))
+  Bin{left: BSet, hash: U32, a: U32, b: U32, c: U32, d: U32, e: U32, tag: U32, right: BSet}
 
 def side(c: Cmp, +tag: U32, lt: Unit -> U32, gt: Unit -> U32) -> U32:
   match c:
@@ -140,33 +151,59 @@ def side(c: Cmp, +tag: U32, lt: Unit -> U32, gt: Unit -> U32) -> U32:
     case GT{}: gt(Unit{})
     case EQ{}: tag
 
+def by_hash(c: Cmp, +k: Pack, +a: U32, +b: U32, +c2: U32, +d: U32, +e: U32, +tag: U32,
+  lt: Unit -> U32, gt: Unit -> U32) -> U32:
+  match c:
+    case LT{}: lt(Unit{})
+    case GT{}: gt(Unit{})
+    case EQ{}: side(key_cmp(k, Pack{a, b, c2, d, e}), tag, lt, gt)
+
 def find_at(set: BSet, +h: U32, +k: Pack) -> U32:
   match set:
     case Tip{}: 0
-    case Bin{left, +h2, +k2, +tag, right}:
-      side(order(h, k, h2, k2), tag, _ => find_at(left, h, k), _ => find_at(right, h, k))
+    case Bin{left, +h2, +a, +b, +c, +d, +e, +tag, right}:
+      by_hash(U32.cmp(h, h2), k, a, b, c, d, e, tag, _ => find_at(left, h, k), _ => find_at(right, h, k))
 
 # Tag of a board, 0 when absent.
 def find(set: BSet, +k: Pack) -> U32:
   find_at(set, hash(k, 0), k)
 
-def rebuild(c: Cmp, +left: BSet, +h: U32, +k: Pack, +old: U32, +right: BSet, +tag: U32,
-  lt: Unit -> BSet, gt: Unit -> BSet) -> BSet:
-  match c:
-    case LT{}: Bin{lt(Unit{}), h, k, old, right}
-    case GT{}: Bin{left, h, k, old, gt(Unit{})}
-    case EQ{}: Bin{left, h, k, tag, right}
+def order(+h: U32, +k: Pack, +h2: U32, +k2: Pack) -> Cmp:
+  then_cmp(U32.cmp(h, h2), key_cmp(k, k2))
 
-def insert_at(set: BSet, +h: U32, +k: Pack, +tag: U32) -> BSet:
+def rebuild(c: Cmp, +left: BSet, +h: U32, +a: U32, +b: U32, +c2: U32, +d: U32, +e: U32, +old: U32, +right: BSet,
+  +tag: U32, lt: Unit -> BSet, gt: Unit -> BSet) -> BSet:
+  match c:
+    case LT{}: Bin{lt(Unit{}), h, a, b, c2, d, e, old, right}
+    case GT{}: Bin{left, h, a, b, c2, d, e, old, gt(Unit{})}
+    case EQ{}: Bin{left, h, a, b, c2, d, e, tag, right}
+
+def insert_at(set: BSet, +h: U32, +a: U32, +b: U32, +c: U32, +d: U32, +e: U32, +tag: U32) -> BSet:
   match set:
-    case Tip{}: Bin{Tip{}, h, k, tag, Tip{}}
-    case Bin{+left, +h2, +k2, +old, +right}:
-      rebuild(order(h, k, h2, k2), left, h2, k2, old, right, tag,
-        _ => insert_at(left, h, k, tag), _ => insert_at(right, h, k, tag))
+    case Tip{}: Bin{Tip{}, h, a, b, c, d, e, tag, Tip{}}
+    case Bin{+left, +h2, +p, +q, +r, +s, +t, +old, +right}:
+      rebuild(order(h, Pack{a, b, c, d, e}, h2, Pack{p, q, r, s, t}), left, h2, p, q, r, s, t, old, right, tag,
+        _ => insert_at(left, h, a, b, c, d, e, tag), _ => insert_at(right, h, a, b, c, d, e, tag))
+
+def insert_key(set: BSet, +h: U32, k: Pack, +tag: U32) -> BSet:
+  Pack{a, b, c, d, e} = k
+  insert_at(set, h, a, b, c, d, e, tag)
 
 # Insert a board or replace its tag.
 def insert(set: BSet, +k: Pack, +tag: U32) -> BSet:
-  insert_at(set, hash(k, 0), k, tag)
+  insert_key(set, hash(k, 0), k, tag)
+
+# A copy of the top `depth` levels sharing everything below. Each root search
+# reads its own copy, so threads do not contend on the reference counts of
+# the few nodes every lookup passes through.
+def private(depth: Nat, set: BSet) -> BSet:
+  match depth set:
+    case 0n s: s
+    case 1n+more Tip{}: Tip{}
+    case 1n+ +more Bin{l, h, a, b, c, d, e, t, r}: Bin{private(more, l), h, a, b, c, d, e, t, private(more, r)}
+
+def private_depth() -> Nat:
+  12n
 
 type Entry is Data:
   Entry{key: Pack, tag: U32}
@@ -174,7 +211,7 @@ type Entry is Data:
 def entries_at(set: BSet, acc: +List<Entry>) -> +List<Entry>:
   match set:
     case Tip{}: acc
-    case Bin{left, h, k, tag, right}: Con{Entry{k, tag}, entries_at(left, entries_at(right, acc))}
+    case Bin{left, h, a, b, c, d, e, tag, right}: Con{Entry{Pack{a, b, c, d, e}, tag}, entries_at(left, entries_at(right, acc))}
 
 # Pre-order: inserting the entries again in this order rebuilds the same
 # tree shape. (In-order output is sorted by hash, and inserting a sorted list
@@ -182,15 +219,25 @@ def entries_at(set: BSet, acc: +List<Entry>) -> +List<Entry>:
 def entries(set: BSet) -> +List<Entry>:
   entries_at(set, [])
 
-def live(+tag: U32) -> Bool:
-  Bool.or(U32.is_eq(tag, 1), U32.is_eq(tag, 2))
+def status(tag: U32) -> U32:
+  U32.and(tag, 7)
+
+def index_of(tag: U32) -> U32:
+  U32.shrn(tag, 3n)
+
+def live(tag: U32) -> Bool:
+  +s = status(tag)
+  Bool.or(U32.is_eq(s, 1), U32.is_eq(s, 2))
 
 # ---------------------------------------------------------------- acceptance
 
-# Known accepts exactly the pending or solved members of the family.
-# Fresh accepts every board passing the knob predicate except boards the
-# walk already failed to solve, and on the last piece of a bag it tries
-# boards already in the family first.
+# Known accepts the pending or solved members of the family that pass the
+# knob predicate. Members always pass it when the knobs bound the family:
+# walk members passed it when found (for the same knobs), and prune and
+# sample set the knobs to the family's own maximum height and holes. So the
+# predicate only spares lookups. Fresh accepts every board passing the knob
+# predicate except boards the walk already failed to solve, and on the last
+# piece of a bag it tries boards already in the family first.
 type Mode is Data:
   Known{}
   Fresh{}
@@ -198,26 +245,28 @@ type Mode is Data:
 type Env is Data:
   Env{knobs: Knobs, mode: Mode, family: BSet}
 
-def accept_in(mode: Mode, knobs: Knobs, family: BSet, +board: G.Board) -> Bool:
+def member_ok(mode: Mode, +tag: U32) -> Bool:
   match mode:
-    case Known{}: live(find(family, pack(board)))
-    case Fresh{}: Bool.and(U32.is_ne(find(family, pack(board)), 3), board_passes(knobs, board))
+    case Known{}: live(tag)
+    case Fresh{}: U32.is_ne(status(tag), 3)
+
+def accept_in(mode: Mode, +knobs: Knobs, family: BSet, +board: G.Board) -> Bool:
+  and_then(board_passes(knobs, board), _ => member_ok(mode, find(family, pack(board))))
 
 def accept(env: Env, +board: G.Board) -> Bool:
   Env{knobs, mode, family} = env
   accept_in(mode, knobs, family, board)
 
 # Ranking on the last piece: family members first in Fresh mode.
-def last_rank(mode: Mode, family: BSet, +board: G.Board, +base: Nat) -> Nat:
+def last_rank(mode: Mode, +tag: U32, +base: Nat) -> Nat:
   match mode:
     case Known{}: base
-    case Fresh{}:
-      Bool.pick(Nat, live(find(family, pack(board))), base, Nat.add(base, Nat.mul(1000n, 1000n)))
+    case Fresh{}: Bool.pick(Nat, live(tag), base, Nat.add(base, Nat.mul(1000n, 1000n)))
 
 # ---------------------------------------------------------------- generator
 
 type Cand is Data:
-  Cand{move: P.AtlasMove, board: G.Board, rank: Nat}
+  Cand{move: P.AtlasMove, board: G.Board, key: Pack, rank: Nat}
 
 type Where is Data:
   Before{}
@@ -230,10 +279,16 @@ def where_of(less: Bool, same: Bool) -> Where:
     case False{} True{}: Same{}
     case False{} False{}: After{}
 
+def where_cmp(c: Cmp, k1: Pack, k2: Pack) -> Where:
+  match c:
+    case LT{}: Before{}
+    case GT{}: After{}
+    case EQ{}: where_of(False{}, key_same(k1, k2))
+
 def compare_cand(cand: Cand, head: Cand) -> Where:
-  Cand{m1, b1, +r1} = cand
-  Cand{m2, b2, +r2} = head
-  where_of(Nat.is_lt(r1, r2), Bool.and(Nat.is_eq(r1, r2), key_same(pack(b1), pack(b2))))
+  Cand{m1, b1, k1, +r1} = cand
+  Cand{m2, b2, k2, +r2} = head
+  where_cmp(Nat.cmp(r1, r2), k1, k2)
 
 def place_cand(w: Where, +room: Nat, +cand: Cand, +head: Cand, +tail: +List<Cand>,
   later: Unit -> +List<Cand>) -> +List<Cand>:
@@ -257,15 +312,24 @@ def keep_if(ok: Bool, +width: Nat, cand: Unit -> Cand, list: +List<Cand>) -> +Li
     case True{}: insert_cand(width, cand(Unit{}), list)
     case False{}: list
 
+def admit_last(ok: Bool, +mode: Mode, family: BSet, +width: Nat, +move: P.AtlasMove, +board: G.Board,
+  +shape: Profile, list: +List<Cand>) -> +List<Cand>:
+  match ok:
+    case False{}: list
+    case True{}:
+      +key = pack(board)
+      +tag = find(family, key)
+      keep_if(member_ok(mode, tag), width, _ => Cand{move, board, key, last_rank(mode, tag, cost(shape))}, list)
+
 def admit(env: Env, +width: Nat, last: Bool, +move: P.AtlasMove, +board: G.Board,
   list: +List<Cand>) -> +List<Cand>:
-  Env{+knobs, +mode, +family} = env
+  Env{+knobs, +mode, family} = env
   match last:
     case False{}:
-      keep_if(within_mid(knobs, board), width, _ => Cand{move, board, cost(profile(board))}, list)
+      keep_if(within_mid(knobs, board), width, _ => Cand{move, board, pack(board), cost(profile(board))}, list)
     case True{}:
-      keep_if(accept_in(mode, knobs, family, board), width,
-        _ => Cand{move, board, last_rank(mode, family, board, cost(profile(board)))}, list)
+      +shape = profile(board)
+      admit_last(passes(knobs, shape), mode, family, width, move, board, shape, list)
 
 def add_outcome(+env: Env, +width: Nat, +last: Bool, +move: P.AtlasMove, outcome: G.Outcome,
   list: +List<Cand>) -> +List<Cand>:
@@ -312,18 +376,45 @@ def ranked(+env: Env, turn: G.Turn) -> +List<Cand>:
 def cand_moves(list: +List<Cand>) -> +List<P.AtlasMove>:
   match list:
     case Nil{}: []
-    case Con{Cand{move, board, rank}, rest}: Con{move, cand_moves(rest)}
+    case Con{Cand{move, board, key, rank}, rest}: Con{move, cand_moves(rest)}
 
 def cand_boards(list: +List<Cand>) -> +List<G.Board>:
   match list:
     case Nil{}: []
-    case Con{Cand{move, board, rank}, rest}: Con{board, cand_boards(rest)}
+    case Con{Cand{move, board, key, rank}, rest}: Con{board, cand_boards(rest)}
 
 def candidates(+env: Env, turn: G.Turn) -> +List<P.AtlasMove>:
   cand_moves(ranked(env, turn))
 
 def successors(+env: Env, turn: G.Turn) -> +List<G.Board>:
   cand_boards(ranked(env, turn))
+
+# The last piece of a bag needs only one accepted placement: the search
+# stops at the first. (The ranked list in `successors` is nonempty exactly
+# when one exists; the leaf walk uses that list to choose.)
+def outcome_ok(+env: Env, outcome: G.Outcome) -> Bool:
+  match outcome:
+    case G.Invalid{}: False{}
+    case G.TopOut{}: False{}
+    case G.Played{G.State{board, remaining}, lines}: accept(env, board)
+
+def any_columns(count: Nat, +column: Nat, +rotation: G.Rotation, +turn: G.Turn, +env: Env) -> Bool:
+  match count:
+    case 0n: False{}
+    case 1n+more:
+      or_else(outcome_ok(env, P.play_move(turn, P.AtlasMove{rotation, column})),
+        _ => any_columns(more, 1n+column, rotation, turn, env))
+
+def any_rotations(rotations: +List<G.Rotation>, +piece: G.Piece, +turn: G.Turn, +env: Env) -> Bool:
+  match rotations:
+    case Nil{}: False{}
+    case Con{+rotation, rest}:
+      or_else(any_columns(Pre.starts(G.shape(piece, rotation)), 0n, rotation, turn, env),
+        _ => any_rotations(rest, piece, turn, env))
+
+def any_accepted(+env: Env, turn: G.Turn) -> Bool:
+  G.Turn{+board, +remaining, +piece} = turn
+  any_rotations(Pre.rotations(piece), piece, G.Turn{board, remaining, piece}, env)
 
 # Plays the generator attempts for a piece: one per rotation and column.
 def tries(piece: G.Piece) -> U32:
@@ -514,8 +605,9 @@ def search(fuel: Nat, +env: Env, ctx: Ctx, work: Work) -> Ctx & Bool:
       +after = U32.and(mask, U32.not(G.piece_mask(piece)))
       branch(U32.is_zero(todo), ctx,
         c => (c, True{}),
-        c => all_then(search(more, env, add_plays(c, tries(piece)),
-            Moves{after, successors(env, G.Turn{board, after, piece})}),
+        c => all_then(branch(U32.is_zero(after), add_plays(c, tries(piece)),
+            c1 => (c1, any_accepted(env, G.Turn{board, after, piece})),
+            c1 => search(more, env, c1, Moves{after, successors(env, G.Turn{board, after, piece})})),
           c2 => search(more, env, c2, Pieces{board, mask, U32.and(todo, U32.not(G.piece_mask(piece)))})))
     case 1n+more Moves{after, Nil{}}: (ctx, False{})
     case 1n+ +more Moves{+after, Con{next, rest}}:
@@ -547,6 +639,41 @@ def visit_code(pair: Ctx & U32, +key: Pack, +mask: U32, fresh: Ctx -> Ctx) -> Ct
   (ctx, +code) = pair
   visit_on(U32.is_eq(code, 3), U32.is_eq(code, 1), ctx, key, mask, fresh)
 
+# Leaves are recorded once: the walk marks (board, 0) in the memo, a mask
+# the search never stores. A full memo only lets a duplicate through.
+def marked(nodes: U32, plays: U32, lost: U32, leaves: +List<Pack>, pair: Array<Slot> & Bool) -> Ctx:
+  (memo, ok) = pair
+  Ctx{memo, nodes, plays, lost, leaves}
+
+def mark(ctx: Ctx, +key: Pack) -> Ctx:
+  Ctx{memo, nodes, plays, lost, leaves} = ctx
+  marked(nodes, plays, lost, leaves, put(probes(), memo, hash(key, 0), key, 0, 3))
+
+def leaf_once(pair: Ctx & U32, +key: Pack) -> Ctx:
+  (ctx, +code) = pair
+  go(U32.is_eq(code, 3), ctx, c => c, c => add_leaf(mark(c, key), key))
+
+# On the last piece every listed successor is accepted, so the walk may take
+# any of them: it takes one already recorded as a leaf of this root when
+# there is one (fewer distinct leaves), else the best ranked.
+def chosen_if(hit: Bool, ctx: Ctx, +board: G.Board, next: Ctx -> Ctx & G.Board) -> Ctx & G.Board:
+  match hit:
+    case True{}: (ctx, board)
+    case False{}: next(ctx)
+
+def pick_marked(pair: Ctx & U32, +board: G.Board, next: Ctx -> Ctx & G.Board) -> Ctx & G.Board:
+  (ctx, +code) = pair
+  chosen_if(U32.is_eq(code, 3), ctx, board, next)
+
+def choose_last(list: +List<G.Board>, ctx: Ctx, +first: G.Board) -> Ctx & G.Board:
+  match list:
+    case Nil{}: (ctx, first)
+    case Con{+board, rest}: pick_marked(lookup(ctx, pack(board), 0), board, c => choose_last(rest, c, first))
+
+def then_visit(pair: Ctx & G.Board, next: Ctx -> G.Board -> Ctx) -> Ctx:
+  (ctx, board) = pair
+  next(ctx, board)
+
 def won_code(pair: Ctx & U32, yes: Ctx -> Ctx, no: Ctx -> Ctx) -> Ctx:
   (ctx, +code) = pair
   go(Bool.or(U32.is_eq(code, 1), U32.is_eq(code, 3)), ctx, yes, no)
@@ -557,7 +684,7 @@ def collect(fuel: Nat, +env: Env, ctx: Ctx, work: Walk) -> Ctx:
     case 1n+ +more Visit{+board, +mask}:
       +key = pack(board)
       go(U32.is_zero(mask), ctx,
-        c => add_leaf(c, key),
+        c => leaf_once(lookup(c, key, 0), key),
         c => visit_code(lookup(c, key, mask), key, mask,
           c2 => collect(more, env, c2, Each{board, mask, mask})))
     case 1n+ +more Each{+board, +mask, +todo}:
@@ -568,10 +695,11 @@ def collect(fuel: Nat, +env: Env, ctx: Ctx, work: Walk) -> Ctx:
         c => collect(more, env, c, Pick{board, mask, todo, after, successors(env, G.Turn{board, after, piece})}))
     case 1n+ +more Pick{+board, +mask, +todo, after, Nil{}}:
       collect(more, env, lose(ctx), Each{board, mask, U32.and(todo, U32.not(G.piece_mask(next_piece(todo))))})
-    case 1n+ +more Pick{+board, +mask, +todo, +after, Con{+next, rest}}:
+    case 1n+ +more Pick{+board, +mask, +todo, +after, Con{+next, +rest}}:
       +done = U32.and(todo, U32.not(G.piece_mask(next_piece(todo))))
       go(U32.is_zero(after), ctx,
-        c => collect(more, env, collect(more, env, c, Visit{next, after}), Each{board, mask, done}),
+        c => then_visit(choose_last(Con{next, rest}, c, next),
+          c2 => last => collect(more, env, collect(more, env, c2, Visit{last, after}), Each{board, mask, done})),
         c => won_code(lookup(c, pack(next), after),
           c2 => collect(more, env, collect(more, env, c2, Visit{next, after}), Each{board, mask, done}),
           c2 => collect(more, env, c2, Pick{board, mask, todo, after, rest})))
@@ -617,8 +745,10 @@ def settle(+env: Env, +board: G.Board, pair: Ctx & Bool) -> Outcome:
     case False{}: unknown(ctx)
 
 # Search one boundary board, whose next draw starts a full bag.
-def solve(+env: Env, +board: G.Board) -> Outcome:
-  settle(env, board, search(fuel(), env, fresh(), Node{board, 127}))
+def solve(env: Env, +board: G.Board) -> Outcome:
+  Env{knobs, mode, family} = env
+  +own : Env = Env{knobs, mode, private(private_depth(), family)}
+  settle(own, board, search(fuel(), own, fresh(), Node{board, 127}))
 
 def won_flag(outcome: Outcome) -> Bool:
   match outcome:

@@ -53,6 +53,8 @@ gives the rules for changing this table.
 | Height-one renewal at every bag boundary, six rows and two holes | refuted | Complete inverse and independent replay. |
 | One-bag handoff from a bag boundary to the 37- or 40-class residue-zero target, six rows and two holes | refuted | The six-reveal inverse layer has no state at masks 63, 95 or 125. |
 | Core made only of the two endpoints | closed for cost | Every return is a multiple of 35 placements, so each row would be a literal tree with up to 5040^5 branches. |
+| Find a family by walking outward from the empty board under height ≤ 4, holes ≤ 1 until the walk closes | closed for cost | The walk expands by about 59 boards per root with 55% of frontier roots unsolved; the reachable set is in effect every low board. |
+| Prune a partial walk to a closed family | closed as uninformative | Sampled first-round survival is 11% and 8%, driven by which boards the walk happened to list. The seed must be a complete universe. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -68,13 +70,15 @@ until it is integrated and the tree above changes.
 | worker-2 | `experiment/w2-family-search` | tool | Integrated: native walk, prune and independent replay. Three acceptance settings each ended UNKNOWN with the walk unclosed. | No change to the tree. See [STATUS](STATUS.md#first-search-for-a-closed-boundary-family). |
 | worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 
-Round 2 started on 2026-12-10 from commit 0d77bece. Pacing allows one
-worker, so slots 1 and 3 are idle by choice.
+Round 2 ended on 2026-12-10: the walk route and partial-walk pruning are
+closed above, and the prune now accepts a complete seed.
+
+Round 3 started on 2026-12-10. It is compute only, run by the director,
+so no worker is in flight and no tokens are spent while it runs.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/s1-h4k1` | compute | Resume the height ≤ 4, holes ≤ 1 walk in four-hour slices on eight threads until it closes or its size rules that out. | A closed walk is the first universe on which pruning can give a real answer for F1 to F3. |
-| worker-2 | `experiment/w2-family-prune` | tool | Prune seeded from every known board, a sampling estimate of first-round survival, incremental rounds, and higher throughput. | Tells within minutes whether pruning a universe can end nonempty, and makes full rounds affordable. |
+| director | `artifacts/family/u-h2k1` and up | compute | Enumerate a complete universe of boundary boards (every valid board with even cell count under a height and hole limit) and run the prune on all of it to its greatest fixed point. Start at height ≤ 2, holes ≤ 1 and widen. | A nonempty fixed point that the new game wins into, confirmed by the separate replay, is a candidate for F1 with native evidence for F2 and F3. An empty fixed point at beam zero rules that universe out exactly. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

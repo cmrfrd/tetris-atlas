@@ -5,22 +5,37 @@
 # the work since its last checkpoint.
 #
 #   run-family-search.sh walk   NAME H K MID BEAM BUDGET STRICT WIDTH SECONDS
-#   run-family-search.sh prune  NAME H K MID BEAM BUDGET WIDTH SECONDS
+#   run-family-search.sh prune  NAME H K MID BEAM BUDGET WIDTH SECONDS [SEED]
+#   run-family-search.sh sample NAME SEED H K MID BEAM BUDGET WIDTH N RNG
+#   run-family-search.sh bench  NAME H K MID BEAM BUDGET STRICT WIDTH COUNT
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # Files live in $FAMILY_DIR (default ../artifacts/w2/NAME): walk.txt is the
-# walk checkpoint (resumed when present), prune.txt the prune checkpoint
-# (resumed when present, else seeded from walk.txt), family.txt the live
-# boards at a prune fixed point and family.sha256 its digest. Logs are
-# appended to NAME.log. Environment: FAMILY_THREADS (3), FAMILY_RSS_MB
-# (8192), FAMILY_WALL_SECONDS (14400, hard cap per slice).
+# walk checkpoint (resumed when present). prune seeds from walk.txt: SEED
+# solved (default) takes its solved boards and checkpoints to prune.txt,
+# SEED all takes every board it lists and checkpoints to prune-all.txt; an
+# existing checkpoint is resumed instead. Rounds are incremental (a board is
+# checked again only when a leaf of its strategy was removed); a resumed
+# slice checks its passed boards once more, since leaves are not saved.
+# family.txt holds the live boards at a prune fixed point, family.sha256 its
+# digest. sample tests N boards of the seed, picked with seed RNG, for a win
+# into the whole seed set and prints won/tried by walk status: the survival
+# rate of a first prune round. bench runs the walk's searches on the first
+# COUNT pending boards of walk.txt against its fixed set and prints plays/s
+# and roots/s. Logs are appended to NAME.log. Environment: FAMILY_THREADS
+# (3), FAMILY_RSS_MB (8192), FAMILY_WALL_SECONDS (14400, hard cap per slice).
+#
+# Examples:
+#   run-family-search.sh prune  s1-h4k1 4 1 10 4 20000 8 3600 all
+#   run-family-search.sh sample s1-h4k1 all 4 1 10 4 20000 2 3000 1
+#   run-family-search.sh bench  s1-h4k1 4 1 10 4 200000 20000 8 2000
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,19p' "$0" >&2
+    sed -n '2,34p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -51,19 +66,37 @@ case "$mode" in
         set -- "$bin_dir/family-search" walk "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$input" "$dir/walk.next" "$seconds"
         ;;
     prune)
-        [ "$#" -eq 7 ] || { echo "prune needs H K MID BEAM BUDGET WIDTH SECONDS" >&2; exit 2; }
+        [ "$#" -eq 7 ] || [ "$#" -eq 8 ] || { echo "prune needs H K MID BEAM BUDGET WIDTH SECONDS [SEED]" >&2; exit 2; }
         build RunFamilySearch family-search
+        seed=${8:-solved}
+        case "$seed" in
+            solved) checkpoint=prune ;;
+            all) checkpoint=prune-all ;;
+            *) echo "SEED must be solved or all" >&2; exit 2 ;;
+        esac
         input=$dir/walk.txt
-        if [ -f "$dir/prune.txt" ]; then input=$dir/prune.txt; fi
+        if [ -f "$dir/$checkpoint.txt" ]; then input=$dir/$checkpoint.txt; seed=resume; fi
         seconds=$7
-        set -- "$bin_dir/family-search" prune "$1" "$2" "$3" "$4" "$5" "$6" "$input" "$dir/prune.next" "$dir/family.next" "$seconds"
+        set -- "$bin_dir/family-search" prune "$seed" "$1" "$2" "$3" "$4" "$5" "$6" "$input" "$dir/$checkpoint.next" "$dir/family.next" "$seconds"
+        ;;
+    sample)
+        [ "$#" -eq 9 ] || { echo "sample needs SEED H K MID BEAM BUDGET WIDTH N RNG" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=$wall_cap
+        set -- "$bin_dir/family-search" sample "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$dir/walk.txt" "$8" "$9"
+        ;;
+    bench)
+        [ "$#" -eq 8 ] || { echo "bench needs H K MID BEAM BUDGET STRICT WIDTH COUNT" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=$wall_cap
+        set -- "$bin_dir/family-search" bench "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$dir/walk.txt" "$8"
         ;;
     replay)
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
@@ -106,7 +139,7 @@ fi
 case "$mode" in
     walk) mv "$dir/walk.next" "$dir/walk.txt" ;;
     prune)
-        mv "$dir/prune.next" "$dir/prune.txt"
+        mv "$dir/$checkpoint.next" "$dir/$checkpoint.txt"
         if [ -f "$dir/family.next" ]; then
             mv "$dir/family.next" "$dir/family.txt"
             (cd "$dir" && shasum -a 256 family.txt > family.sha256)
@@ -114,6 +147,6 @@ case "$mode" in
         fi
         ;;
 esac
-for f in walk.txt prune.txt; do
+for f in walk.txt prune.txt prune-all.txt; do
     if [ -f "$dir/$f" ]; then record "checkpoint $(cd "$dir" && shasum -a 256 "$f")"; fi
 done
