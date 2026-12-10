@@ -364,6 +364,30 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Where a table edge's 24 ms goes
+
+Worker-3 profiled the checker on throwaway files (nothing committed;
+its numbers, not rerun by me). Per call, checker CPU:
+
+| Step | ms |
+| --- | --- |
+| `G.play` on the example's low boards, no clears | 8 to 11 |
+| of which `place_window` (four `G.height` by `U32.log2`, shifts by up to 28) | 5.3 |
+| `G.play` on tall boards or with clears | 22 to 25 |
+| `T.lookup` of the move (hash 4.8, trie walk 2.6) | 7.4 |
+| `T.has` of the successor | 7.4 |
+| `T.owed` of the successor key | 2.3 to 3.0 |
+| per state: seven `G.draw` and `P.node_valid`, per edge | about 4.6 |
+
+The play is 35 to 40% of an edge. With unproven prototypes the example
+check fell from 15.0 CPU seconds to 11.1 with a faster play alone, 9.9
+with faster lookups alone, 5.8 with both and about 5 with one move lookup
+per state and bit-level draws: about three times cheaper in all. A
+prototype law `height_same: for x: U32 {F.height(x) == G.height(x)}`
+checks in 0.7 CPU seconds by splitting the word into its bits, so the
+faster play can be proven equal to `G.play`; the `ctz` in `clear` needs a
+separate word lemma.
+
 ### Layered families: one handoff per layer
 
 [Tetris/LayeredFamily.bend](Tetris/LayeredFamily.bend) and
