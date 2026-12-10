@@ -145,6 +145,32 @@ identical play and node counts. One to two threads gave 1.58 times;
 eight threads were not measured after the change. These are the worker's
 measurements. I checked the entries and did not rerun the benchmarks.
 
+#### Complete low universes: sampled first-round survival
+
+A prune seeded with every valid board under a limit gives a real answer
+for that universe. Before paying for full prunes I sampled 3,000 boards
+of each universe for a win into the whole universe, at beam four, budget
+20,000 and mid-bag height twelve. Seeds list every board with even cell
+count and no full row; they were written by a host script kept under
+`artifacts/director/`. I ran these samples myself on commit 76128ddd.
+
+| Universe | Boards | Survive of 3,000 |
+| --- | --- | --- |
+| height ≤ 3, holes ≤ 1 | 4,323,393 | 99 (3.3%) |
+| height ≤ 4, holes ≤ 1, bumpiness ≤ 6, cells ≤ 24 | 341,271 | 37 (1.2%) |
+| height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 | 2,196,407 | 276 (9.2%) |
+| height ≤ 5, holes ≤ 1, bumpiness ≤ 8, cells ≤ 30 | 3,532,785 | 347 (11.6%) |
+
+A full prune of the 127,423-board height ≤ 2, holes ≤ 1 universe had
+kept 25 of its first 63,756 boards when this was written. Survivors again
+end on about 650 distinct boards each. Nine boards in ten of even the
+flattest universe cannot return to it within one bag at this beam, so a
+second round would have to find, for each survivor, a strategy that lands
+only on the surviving tenth. These are estimates at beam four, not
+refutations. They say that low predicate universes are a poor place to
+look, and that the number of distinct end boards per strategy is the
+quantity to attack.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

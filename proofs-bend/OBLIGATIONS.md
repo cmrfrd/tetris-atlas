@@ -55,6 +55,7 @@ gives the rules for changing this table.
 | Core made only of the two endpoints | closed for cost | Every return is a multiple of 35 placements, so each row would be a literal tree with up to 5040^5 branches. |
 | Find a family by walking outward from the empty board under height ≤ 4, holes ≤ 1 until the walk closes | closed for cost | The walk expands by about 59 boards per root with 55% of frontier roots unsolved; the reachable set is in effect every low board. |
 | Prune a partial walk to a closed family | closed as uninformative | Sampled first-round survival is 11% and 8%, driven by which boards the walk happened to list. The seed must be a complete universe. |
+| Take every board under a low height, hole, bumpiness and cell limit as the family | closed on sampled evidence, not exactly | First-round survival at beam four is 1% to 12% across four universes of 0.3 to 4.3 million boards. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -70,15 +71,17 @@ until it is integrated and the tree above changes.
 | worker-2 | `experiment/w2-family-search` | tool | Integrated: native walk, prune and independent replay. Three acceptance settings each ended UNKNOWN with the walk unclosed. | No change to the tree. See [STATUS](STATUS.md#first-search-for-a-closed-boundary-family). |
 | worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 
-Round 2 ended on 2026-12-10: the walk route and partial-walk pruning are
-closed above, and the prune now accepts a complete seed.
+Round 3 (2026-12-10, compute only): complete low universes were sampled
+and look closed; see [STATUS](STATUS.md#complete-low-universes-sampled-first-round-survival).
+Full prunes of the height ≤ 2 and height ≤ 3 universes are finishing
+their slices as a check on the samples.
 
-Round 3 started on 2026-12-10. It is compute only, run by the director,
-so no worker is in flight and no tokens are spent while it runs.
+Round 4 started on 2026-12-10 from commit 76128ddd. Pacing allows one
+worker.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/u-h2k1` and up | compute | Enumerate a complete universe of boundary boards (every valid board with even cell count under a height and hole limit) and run the prune on all of it to its greatest fixed point. Start at height ≤ 2, holes ≤ 1 and widen. | A nonempty fixed point that the new game wins into, confirmed by the separate replay, is a candidate for F1 with native evidence for F2 and F3. An empty fixed point at beam zero rules that universe out exactly. |
+| worker-2 | `experiment/w2-family-grow` | tool | A `grow` mode that builds a family from the empty board by adding as few new boards per member as possible: solve into the current family first, otherwise minimise the set of new end boards by re-solving, and re-queue users of any board found dead. Reports how many distinct end boards a strategy really needs. | If strategies need tens of end boards instead of about 650, a family may close at a size the checker can afford, which would supply F1 and make F2 and F3 computable. If not, that hypothesis is closed with numbers. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
