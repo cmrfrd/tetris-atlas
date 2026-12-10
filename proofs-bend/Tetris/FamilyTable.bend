@@ -189,7 +189,7 @@ def finished(+before: U32, acc: Acc) -> Found:
 
 def walk_root(+env: F.Env, +board: G.Board, pair: F.Ctx & U32) -> Found:
   (ctx, +before) = pair
-  finished(before, walk(F.fuel(), env, Acc{ctx, []}, TVisit{board, 127}))
+  finished(before, walk(F.fuel(), env, Acc{ctx, []}, TVisit{board, F.kinds_of(env)}))
 
 def unsolved(+budget: U32, +spent: U32, ctx: F.Ctx) -> Found:
   F.Ctx{memo, +nodes, plays, lost, leaves} = ctx
@@ -219,12 +219,12 @@ def stages(count: Nat, +env: F.Env, +board: G.Board, +beam: Nat, +spent: U32, ct
     case 0n: unsolved(F.budget_of(env), spent, ctx)
     case 1n+more:
       +here = F.with_beam(env, beam)
-      after_stage(F.search(F.fuel(), here, ctx, F.Node{board, 127}), here, board, spent, Nat.is_eq(beam, F.top_of(env)),
+      after_stage(F.search(F.fuel(), here, ctx, F.Node{board, F.kinds_of(here)}), here, board, spent, Nat.is_eq(beam, F.top_of(env)),
         c => n => stages(more, env, board, F.next_beam(beam, F.top_of(env)), (spent + n : U32), c))
 
 def strategy_own(widen: Bool, +env: F.Env, +board: G.Board) -> Found:
   match widen:
-    case False{}: settle(env, board, F.search(F.fuel(), env, F.fresh(), F.Node{board, 127}))
+    case False{}: settle(env, board, F.search(F.fuel(), env, F.fresh(), F.Node{board, F.kinds_of(env)}))
     case True{}: stages(32n, env, board, 1n, 0, F.fresh_wide())
 
 # Search one boundary board as F.solve does, and return its strategy.

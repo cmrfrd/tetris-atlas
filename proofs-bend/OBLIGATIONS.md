@@ -112,6 +112,14 @@ F  a closed family exists
 | Build the family from the most used end boards of a grown family | closed at these sizes | Of 949 roots, none can win landing only on the top 1,000 end boards, 23 on the top 5,000 and 274 on the top 20,000 (beam-eight losses, not exact). The popular boards are the outcomes of good orders; bad orders leave tall boards that no other root shares. |
 | Build the family from trees of fixed-placement plans that return to a low class | closed for plans with one partner dependency | Of about 75,000 boards visited in each of two low classes, none has a plan with every end board in the class; with a loose class 3 of 201 roots are safe for one bag and none of their leaves is. Seven pieces do not fit in separate columns, so fixed placements stack differently by order. |
 
+Calibration, 2026-12-10: on sub-bag games with known closed families of
+7 and 13 boards, the plan, plan-tree, layer and walk searches all fail to
+find them. The routes above that are closed by those searches (plan-only
+growth, the plan-guided search, the chain from layer 1, plan trees, and
+the hub test, whose targets came from a beam search) show what those
+searches cannot find, not that a small family is absent. The exact
+prunes and the refutations under caps stand as stated.
+
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
 
@@ -178,7 +186,7 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-3 | `experiment/w3-plan-trees` | tool | Integrated: the `plan-tree` mode. No board of either low class has a fixed-placement plan whose end boards all stay in the class, at any depth or width tried. | No change to the tree. Closes fixed-placement plans as a route for low classes. |
 | worker-1 | read-only survey | tool | Done: the November board-family research found no closed family either and did not test our routes. Lead: a rule-graph certificate over families of boards given by predicates, with one uniform move per rule. | No change to the tree. See [STATUS](STATUS.md#earlier-board-family-research-by-the-owner-survey). |
 | worker-2 | read-only survey | tool | Done: parking schedules win {O,S}, {O,S,Z}, {S,L} and any five kinds at width 10 with one boundary board per bag; in-lane hole-free play is proven lost; the gap is seven kinds into five lanes, needing straddling moves that the Lean model excluded. | No change to the tree. Lead: schedules with straddling placements, searched natively. See [STATUS](STATUS.md#earlier-strategy-and-no-go-results-by-the-owner-survey). |
-| worker-3 | `experiment/w3-sub-bags` | tool | Add a piece-set knob to the native search and calibrate it on games proven winnable with tiny families (five kinds by lanes, {O,S,Z} and {S,L} by parking, {S,Z} as the lost control), then run the seven six-kind games, which are open. | Tells us whether the tools' negative results on the full game can be trusted, and where between five and seven kinds small families stop existing. |
+| worker-3 | `experiment/w3-sub-bags` | tool | Integrated: the piece-set knob and the calibration. The finders miss the known 7-board and 13-board families of {O,S,Z} and {S,L}; the exact prune confirms every known family when seeded with it. | No change to the tree. The closed routes that rest on plan, plan-tree, layer and walk searches are uninformative about whether a small family exists. |
 | worker-1 | `experiment/w1-frame` | reduce | Integrated: the frame laws, including `play_frame` and `collapse_cols`. | No change to the tree. Groundwork for family-level certificates. |
 | director | `artifacts/family/x-f-h4k1b6c24` | compute | Second slice of the exact prune of the 341,271-board flat universe (86,080 checked, 4.7% surviving). | As before. |
 | worker-1 | `experiment/w1-invariant` | reduce | Prove `invariant_plays_forever`: a Boolean test on boards that holds for the empty board and is preserved by one bag implies `InfinitePlay`, with no list of boards in the statement. | The open leaves could then be a described class and a general proof that it is closed. It supplies no class; none is known. |

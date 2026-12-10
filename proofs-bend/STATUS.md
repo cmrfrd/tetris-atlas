@@ -408,6 +408,47 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Calibration: the search tools miss small families that are known to exist
+
+Worker-3 added a piece-set knob (`FAMILY_KINDS`, a 7-bit mask; the bag
+holds exactly those kinds and refills to them; `F.draw_sub` in
+`Tetris/FamilySearch.bend`) and ran the tools on sub-bag games that the
+Lean project proves winnable on the standard board (worker's runs; I
+reran the checks of the nine changed files, not the searches).
+
+| Game | Known | Plan from empty | Plan tree | Layer builder from empty | Exact prune seeded with the known family |
+| --- | --- | --- | --- | --- | --- |
+| {O,I,L,J,T} | won | one end board | core up to 12 boards, empty board not in it | folds: 4 layers, 4 boards | all 4 kept |
+| {O,I,L,J,S} | won | one end board | core at most 1 | dies with holes ≤ 3; folds with holes ≤ 6: 5 boards | all 4 kept |
+| {O,S,Z} | won | one end board | nothing | dies at layer 8 | all 7 kept |
+| {S,L} | won | one end board | nothing | dies at layer 17 | all 13 kept |
+| {S,Z} | lost | one end board | nothing | dies at layer 11 | walk closes at 161 boards, prune empty |
+| each six-kind game | open | one or two end boards | nothing | dies at layer 1 or 2 | walk and prune cut by time |
+
+The worker rebuilt the published parking and lane strategies in an
+independent Python simulator; seeding the exact prune with their boards
+returns every one as a fixed point with the entry won, so the engine,
+the simulator and the exact search agree.
+
+What this says:
+
+- The exact prune is sound and confirms known families.
+- Finding a family works only for five kinds, and only through the layer
+  builder. For {O,S,Z} and {S,L}, where closed families of 7 and 13
+  boards exist and are made of fixed-placement plans with one end board,
+  every finder fails: the plan search ranks plans by the cost of the next
+  board and never reaches the parking moves, the plan tree takes its
+  alternatives from that ranking, the layer builder looks one bag ahead,
+  walks do not close, and the generated universes allow one hole where
+  the parking families need two to six.
+- So the negative results of the plan, plan-tree, layer, walk and
+  universe searches on the full game do not show that small families are
+  absent. They show these searches would not find one. The closed routes
+  that rest on them are marked below.
+
+What is needed is a search that is complete for a class of plans, with no
+ranking, calibrated to find the 7-board and 13-board families first.
+
 ### Frame laws: what a placement reads and writes
 
 [Tetris/Frame.bend](Tetris/Frame.bend) and

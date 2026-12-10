@@ -588,6 +588,13 @@ or plain step, and `grow-guided` grows a family with the guided step.
 runs a prune as rounds of shard processes and resumes from the last
 completed round.
 
+Set `FAMILY_KINDS` to a 7-bit mask (O=1, I=2, S=4, Z=8, T=16, L=32, J=64;
+default 127) to search a sub-bag game in which every bag holds exactly
+those kinds; `replay` stays seven-kind only. The finders (`plan`,
+`plan-tree`, `layer`, `walk`) do not find the known small families of
+{O,S,Z} and {S,L}, so a negative result from them is not evidence that
+no small family exists; an exact `prune` of a given seed is sound.
+
 `BEAM` given as `wB` widens the beam in stages 1, 2, 4, … up to `B`
 (`w0`: all placements) and returns the first win; `MID` given as `M/I`
 also limits holes inside a bag to `I`. With `w0` and `M/I`, a
