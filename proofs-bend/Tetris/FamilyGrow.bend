@@ -332,12 +332,12 @@ def step(outcome: F.Outcome, +family: F.BSet, dd: DD, best: +List<F.Pack>) -> St
     case F.Won{leaves, nodes, plays, lost}:
       DD{cand, +n, i, phase} = dd
       on_won(family, won_n(phase, n), leaves)
-    case F.Unknown{nodes, plays, lost}: Step{advance(dd), best}
+    case F.Unknown{nodes, plays, lost, out}: Step{advance(dd), best}
 
 def plays_of(outcome: F.Outcome) -> Nat:
   match outcome:
     case F.Won{leaves, nodes, plays, lost}: U32.to_nat(plays)
-    case F.Unknown{nodes, plays, lost}: U32.to_nat(plays)
+    case F.Unknown{nodes, plays, lost, out}: U32.to_nat(plays)
 
 type Shrunk is Data:
   Shrunk{best: +List<F.Pack>, resolves: Nat, plays: Nat}
@@ -384,12 +384,12 @@ def loose_won(+knobs: F.Knobs, +cap: Nat, +family: F.BSet, +key: F.Pack, +leaves
 def loose_then(+knobs: F.Knobs, +cap: Nat, +family: F.BSet, +key: F.Pack, +spent: Nat, second: F.Outcome) -> Rooted:
   match second:
     case F.Won{leaves, nodes, plays, lost}: loose_won(knobs, cap, family, key, leaves, Nat.add(spent, U32.to_nat(plays)))
-    case F.Unknown{nodes, plays, lost}: Dead{key, Nat.add(spent, U32.to_nat(plays))}
+    case F.Unknown{nodes, plays, lost, out}: Dead{key, Nat.add(spent, U32.to_nat(plays))}
 
 def strict_then(+knobs: F.Knobs, +cap: Nat, +family: F.BSet, +key: F.Pack, first: F.Outcome) -> Rooted:
   match first:
     case F.Won{leaves, nodes, plays, lost}: Solved{key, leaves, True{}, 0n, 0n, 0n, U32.to_nat(plays)}
-    case F.Unknown{nodes, plays, lost}:
+    case F.Unknown{nodes, plays, lost, out}:
       loose_then(knobs, cap, family, key, U32.to_nat(plays), F.solve(F.Env{knobs, F.Fresh{}, family}, F.unpack(key)))
 
 def grow_one(+grow: Grow, +family: F.BSet, +key: F.Pack) -> Rooted:

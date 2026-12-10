@@ -15,6 +15,15 @@
 #   run-family-search.sh grow-guided NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PMID PBEAM PBUDGET LANE
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
+# MID may be M or M/I: I limits the holes of every board entered before the
+# last piece of a bag (default: no limit). BEAM may be B (one depth-first
+# search at beam B, 0 = all placements) or wB: iterative widening at beam
+# 1, 2, 4, ... up to B (w0: up to all placements, after 16), each stage
+# with its own BUDGET and a 2^20-slot memo kept across stages (wins kept,
+# losses forgotten), first win returned; raising B never loses a win.
+# sample prints out_of_budget (searches that did not finish) and
+# finished_lost (no win in the class the knobs allow); with w0 and M/I a
+# finished loss is exact for that class (mid <= M, inner holes <= I).
 # Files live in $FAMILY_DIR (default ../artifacts/w2/NAME): walk.txt is the
 # walk checkpoint (resumed when present). prune seeds from walk.txt: SEED
 # solved (default) takes its solved boards and checkpoints to prune.txt,
@@ -63,6 +72,7 @@
 # Examples:
 #   run-family-search.sh prune  s1-h4k1 4 1 10 4 20000 8 3600 all
 #   run-family-search.sh sample s1-h4k1 all 4 1 10 4 20000 2 3000 1
+#   run-family-search.sh sample s1-h4k1 all 4 1 12/1 w0 2000000 64 200 1
 #   run-family-search.sh bench  s1-h4k1 4 1 10 4 200000 20000 8 2000
 #   run-family-search.sh grow   g1-h6k2 6 2 12 4 20000 40 fifo 6 900
 #   run-family-search.sh prune  g1-h6k2 6 2 12 4 20000 8 3600 grow
@@ -76,7 +86,7 @@ set -eu
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,71p' "$0" >&2
+    sed -n '2,82p' "$0" >&2
     exit 2
 fi
 shift 2

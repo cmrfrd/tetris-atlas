@@ -102,7 +102,7 @@ def ran_of(outcome: F.Outcome, +knobs: F.Knobs, +cap: Nat, +trial: F.Mode, +fami
       +len = R.count(cand)
       shrunk_ran(R.count(R.fresh_keys(base, all)), U32.to_nat(plays),
         R.shrink(cap, knobs, trial, family, key, R.go_if(Nat.is_le(2n, len), R.DD{cand, 2n, 0n, R.Subs{}}), all, 0n, 0n))
-    case F.Unknown{nodes, plays, lost}: Ran{False{}, [], 0n, 0n, U32.to_nat(plays)}
+    case F.Unknown{nodes, plays, lost, out}: Ran{False{}, [], 0n, 0n, U32.to_nat(plays)}
 
 # Search with `loose` acceptance into `family`, then minimise with `trial`.
 def run(+knobs: F.Knobs, +cap: Nat, +loose: F.Mode, +trial: F.Mode, +family: F.BSet, +base: F.BSet, +key: F.Pack) -> Ran:
@@ -232,7 +232,7 @@ def strict_member(first: F.Outcome, +gd: Guide, +family: F.BSet, +key: F.Pack) -
   match first:
     case F.Won{leaves, nodes, plays, lost}:
       Member{R.Solved{key, leaves, True{}, 0n, 0n, 0n, U32.to_nat(plays)}, 0n, 0n, False{}, 0n, 0n, False{}}
-    case F.Unknown{nodes, plays, lost}:
+    case F.Unknown{nodes, plays, lost, out}:
       settle(plan_step(guided_of(gd), gd, FP.Into{knobs_of(gd), family}, family, key), gd, family, key)
 
 def grow_member(+gd: Guide, +family: F.BSet, +key: F.Pack) -> Member:

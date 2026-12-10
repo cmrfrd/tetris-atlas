@@ -364,6 +364,40 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### The search widens step by step and can be exact for a placement class
+
+Worker-2, integrated 2026-12-10. `BEAM` may be `wB`: beams 1, 2, 4, …
+up to `B` (`w0`: up to all placements), each stage with the full budget,
+first win returned, with a larger memo. `MID` may be `M/I`: `I` limits
+the holes of every board entered inside a bag. With `w0` and `M/I` a
+finished search with no win is a real "no" for that class (height inside
+the bag ≤ M, holes inside the bag ≤ I, end board in the universe).
+`sample` now prints `out_of_budget` and `finished_lost` separately. The
+old mode is unchanged: I reran the six changed files' checks, and the
+worker reports the old beam-4 sample reproduces 28 of 200 exactly.
+
+First-round survival of 200 boards per universe with the exact search
+for holes inside a bag ≤ 2 (my runs on the merged code, budget
+2,000,000, no root out of budget):
+
+| Universe | Boards | Won |
+| --- | --- | --- |
+| height ≤ 2, holes ≤ 1 | 127,423 | 9 (4.5%) |
+| height ≤ 3, holes ≤ 1 | 4,323,393 | 18 (9%) |
+| flat, height ≤ 4, bumpiness ≤ 6, cells ≤ 24 | 341,271 | 15 (7.5%) |
+| flat, height ≤ 4, bumpiness ≤ 8, cells ≤ 28 | 2,196,407 | 42 (21%) |
+| flat, height ≤ 5, bumpiness ≤ 8, cells ≤ 30 | 3,532,785 | 67 (33.5%) |
+
+The worker's runs on the same flat sample: beam 4 wins 28, `w8` wins 65,
+and `w16` and `w0` without a hole limit run out of budget on the other
+135. On 200 well boards: beam 4 wins 10, `w8` 26, exact with ≤ 2 holes
+26, with ≤ 3 holes 33. So the beam-four numbers understated survival
+two to three times, and survival rises with the size of the universe,
+but two boards in three still lose their first round in the largest
+universe tried. The exact search runs at 12 to 15 roots per second on
+eight threads, so a full exact prune of a universe of millions is a
+multi-day run.
+
 ### Any candidates lift to every move
 
 [Proofs/EveryMove.bend](Proofs/EveryMove.bend) (worker-1, integrated

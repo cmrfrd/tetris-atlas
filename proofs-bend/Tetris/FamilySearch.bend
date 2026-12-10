@@ -29,8 +29,18 @@ import ./Occupancy.bend as O
 # beam: placements tried per revealed piece before the last one (0 = all).
 # The last piece of a bag always tries every placement.
 # budget: memo misses allowed per root search before it reports UNKNOWN.
+# inner: holes allowed on every board entered before the last piece of a
+# bag (Unlimited: no limit, the old behaviour). Holes are covered empty
+# cells, as in Profile.
+# widen: iterative widening (see solve). False runs one search at `beam`.
+# With widen, `beam` is the widest stage (0 = all placements) and `budget`
+# is the budget of each stage.
+type Limit is Data:
+  Unlimited{}
+  AtMost{holes: Nat}
+
 type Knobs is Data:
-  Knobs{height: Nat, holes: Nat, mid: Nat, beam: Nat, budget: U32}
+  Knobs{height: Nat, holes: Nat, mid: Nat, beam: Nat, budget: U32, inner: Limit, widen: Bool}
 
 # ---------------------------------------------------------------- boards
 
@@ -112,7 +122,7 @@ def cost(shape: Profile) -> Nat:
   Nat.add(Nat.mul(holes, 64n), Nat.add(Nat.mul(total, 2n), Nat.add(bump, Nat.mul(top, 4n))))
 
 def passes(knobs: Knobs, shape: Profile) -> Bool:
-  Knobs{height, limit, mid, beam, budget} = knobs
+  Knobs{height, limit, mid, beam, budget, inner, widen} = knobs
   Profile{top, holes, total, bump, cells} = shape
   Bool.and(Nat.is_le(top, height), Nat.is_le(holes, limit))
 
@@ -129,9 +139,20 @@ def and_then(hit: Bool, rest: Unit -> Bool) -> Bool:
 def board_passes(knobs: Knobs, board: G.Board) -> Bool:
   passes(knobs, profile(board))
 
-def within_mid(knobs: Knobs, board: G.Board) -> Bool:
-  Knobs{height, holes, mid, beam, budget} = knobs
-  Nat.is_le(G.height(O.rows(board)), mid)
+def holes_within(shape: Profile, most: Nat) -> Bool:
+  Profile{top, holes, total, bump, cells} = shape
+  Nat.is_le(holes, most)
+
+def inside_ok(inner: Limit, +board: G.Board) -> Bool:
+  match inner:
+    case Unlimited{}: True{}
+    case AtMost{most}: holes_within(profile(board), most)
+
+# A board entered before the last piece: height at most mid and, when the
+# inner limit is set, holes at most that limit.
+def within_mid(knobs: Knobs, +board: G.Board) -> Bool:
+  Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
+  and_then(Nat.is_le(G.height(O.rows(board)), mid), _ => inside_ok(inner, board))
 
 # ---------------------------------------------------------------- family set
 
@@ -409,7 +430,7 @@ def width_for(last: Bool, beam: Nat) -> Nat:
     case False{} 1n+room: 1n+room
 
 def width_of(env: Env, last: Bool) -> Nat:
-  Env{Knobs{height, holes, mid, beam, budget}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
   width_for(last, beam)
 
 def drop_on(same: Bool, cand: Cand, rest: +List<Cand>, later: Unit -> +List<Cand>) -> +List<Cand>:
@@ -430,27 +451,28 @@ def hinted_on(fits: Bool, +move: P.AtlasMove, +board: G.Board, list: +List<Cand>
       Con{Cand{move, board, key, 0n}, drop_key(key, list)}
     case False{}: list
 
-def hinted(+mid: Nat, +move: P.AtlasMove, outcome: G.Outcome, list: +List<Cand>) -> +List<Cand>:
+def hinted(+mid: Nat, +limit: Limit, +move: P.AtlasMove, outcome: G.Outcome, list: +List<Cand>) -> +List<Cand>:
   match outcome:
     case G.Played{G.State{+board, remaining}, lines}:
-      hinted_on(Nat.is_le(G.height(O.rows(board)), mid), move, board, list)
+      hinted_on(and_then(Nat.is_le(G.height(O.rows(board)), mid), _ => inside_ok(limit, board)), move, board, list)
     case _: list
 
-def guide_mode(mode: Mode, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
+def guide_mode(mode: Mode, +limit: Limit, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
   match mode:
     case Guided{inner, +hint}:
       G.Turn{+board, +remaining, +piece} = turn
       +move = hint_move(hint, piece, remaining)
-      hinted(hint_mid(hint), move, P.play_move(G.Turn{board, remaining, piece}, move), list)
+      hinted(hint_mid(hint), limit, move, P.play_move(G.Turn{board, remaining, piece}, move), list)
     case _: list
 
 # Before the last piece a guided search puts the hinted move's board first
-# (a valid play within the hint's mid), then the ranked beam without it.
+# (a valid play within the hint's mid and the knobs' inner hole limit), then
+# the ranked beam without it.
 def guide(env: Env, last: Bool, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
-  Env{knobs, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
   match last:
     case True{}: list
-    case False{}: guide_mode(mode, turn, list)
+    case False{}: guide_mode(mode, inner, turn, list)
 
 # The candidate generator: ranked placements for one visible turn, one per
 # exact successor. Before the last piece it keeps the best `beam` successors
@@ -541,6 +563,14 @@ def probes() -> Nat:
 def fresh() -> Ctx:
   Ctx{Array.new(Slot, memo_depth(), Free{}), 0, 0, 0, []}
 
+# Widening keeps one memo across its stages and its exact stages need more
+# room: 2^20 slots per root. A full memo only drops results (recomputed).
+def wide_memo_depth() -> Nat:
+  20n
+
+def fresh_wide() -> Ctx:
+  Ctx{Array.new(Slot, wide_memo_depth(), Free{}), 0, 0, 0, []}
+
 def tick(ctx: Ctx) -> Ctx:
   Ctx{memo, nodes, plays, lost, leaves} = ctx
   Ctx{memo, (nodes + 1 : U32), plays, lost, leaves}
@@ -558,7 +588,7 @@ def add_leaf(ctx: Ctx, key: Pack) -> Ctx:
   Ctx{memo, nodes, plays, lost, Con{key, leaves}}
 
 def over_budget(env: Env, ctx: Ctx) -> Ctx & Bool:
-  Env{Knobs{height, holes, mid, beam, budget}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
   Ctx{memo, +nodes, plays, lost, leaves} = ctx
   (Ctx{memo, nodes, plays, lost, leaves}, U32.is_le(budget, nodes))
 
@@ -795,17 +825,28 @@ def collect(fuel: Nat, +env: Env, ctx: Ctx, work: Walk) -> Ctx:
 # ---------------------------------------------------------------- roots
 
 # Won carries every exhausted-bag board the committed strategy reaches.
-# Unknown is a beam, budget or memo miss: it proves nothing.
+# Unknown is a beam, budget or memo miss: it proves nothing about the game.
+# out is True when the search did not finish: its (last) stage reached the
+# budget, or the leaf walk of a won search lost track. The budget gate
+# admits a miss only while nodes < budget, so out counts a search that
+# ended exactly at the budget as unfinished too. With out False the search
+# finished without a win: a "no" for the placement class the knobs allow
+# (beam, mid, inner) against this acceptance test, never for the game.
 type Outcome is Data:
   Won{leaves: +List<Pack>, nodes: U32, plays: U32, lost: U32}
-  Unknown{nodes: U32, plays: U32, lost: U32}
+  Unknown{nodes: U32, plays: U32, lost: U32, out: Bool}
 
 def fuel() -> Nat:
   4096n
 
-def unknown(ctx: Ctx) -> Outcome:
-  Ctx{memo, nodes, plays, lost, leaves} = ctx
-  Unknown{nodes, plays, lost}
+def budget_of(env: Env) -> U32:
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  budget
+
+# spent: the nodes of earlier widening stages (0 without widening).
+def unknown(+budget: U32, +spent: U32, ctx: Ctx) -> Outcome:
+  Ctx{memo, +nodes, plays, lost, leaves} = ctx
+  Unknown{(spent + nodes : U32), plays, lost, U32.is_le(budget, nodes)}
 
 def lost_of(ctx: Ctx) -> Ctx & U32:
   Ctx{memo, nodes, plays, +lost, leaves} = ctx
@@ -816,7 +857,7 @@ def lost_of(ctx: Ctx) -> Ctx & U32:
 def walked_if(clean: Bool, leaves: +List<Pack>, nodes: U32, plays: U32, lost: U32) -> Outcome:
   match clean:
     case True{}: Won{leaves, nodes, plays, lost}
-    case False{}: Unknown{nodes, plays, lost}
+    case False{}: Unknown{nodes, plays, lost, True{}}
 
 def walked(before: U32, ctx: Ctx) -> Outcome:
   Ctx{memo, nodes, plays, +lost, leaves} = ctx
@@ -830,15 +871,97 @@ def settle(+env: Env, +board: G.Board, pair: Ctx & Bool) -> Outcome:
   (ctx, ok) = pair
   match ok:
     case True{}: walk_from(env, board, lost_of(ctx))
-    case False{}: unknown(ctx)
+    case False{}: unknown(budget_of(env), 0, ctx)
+
+# ---------------------------------------------------------------- widening
+
+# Iterative widening runs the search at beam 1, 2, 4, ... up to the knobs'
+# beam (the top; 0 = all placements, reached after 16), each stage with the
+# full per-stage budget, and stops at the first win. A stage depends only
+# on the stages before it, so raising the top never loses a win found at a
+# narrower beam. Between stages the memo keeps its wins (a strategy found
+# at a narrower beam is a strategy at a wider one) and forgets its losses
+# (a loss at a narrow beam is not a loss at a wider one): their slots keep
+# the key with code 0, which reads as absent and is overwritten in place.
+# The leaf walk of a win runs with the beam of the stage that won.
+
+def with_beam(env: Env, +beam: Nat) -> Env:
+  Env{Knobs{height, holes, mid, old, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family}
+
+def top_of(env: Env) -> Nat:
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  beam
+
+def widen_of(env: Env) -> Bool:
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  widen
+
+def next_beam(+beam: Nat, +top: Nat) -> Nat:
+  Bool.pick(Nat, Nat.is_eq(top, 0n),
+    Bool.pick(Nat, Nat.is_le(16n, beam), 0n, Nat.add(beam, beam)),
+    Nat.min(Nat.add(beam, beam), top))
+
+def forget_code(+code: U32) -> U32:
+  Bool.pick(U32, U32.is_eq(code, 2), 0, code)
+
+def forget_slot(slot: Slot) -> Slot:
+  match slot:
+    case Free{}: Free{}
+    case Used{key, mask, code}: Used{key, mask, forget_code(code)}
+
+def forget(memo: Array<Slot>) -> Array<Slot>:
+  match memo:
+    case ALeaf{slot}: ALeaf{forget_slot(slot)}
+    case ANode{xs, ys}: ANode{forget(xs), forget(ys)}
+
+# The next stage's context and the node count of the stage that ended.
+def restart(ctx: Ctx) -> Ctx & U32:
+  Ctx{memo, nodes, plays, lost, leaves} = ctx
+  (Ctx{forget(memo), 0, plays, lost, leaves}, nodes)
+
+def restarted(pair: Ctx & U32, next: Ctx -> U32 -> Outcome) -> Outcome:
+  (ctx, nodes) = pair
+  next(ctx, nodes)
+
+def add_nodes(ctx: Ctx, spent: U32) -> Ctx:
+  Ctx{memo, nodes, plays, lost, leaves} = ctx
+  Ctx{memo, (spent + nodes : U32), plays, lost, leaves}
+
+def after_stage(pair: Ctx & Bool, +here: Env, +board: G.Board, +spent: U32, last: Bool,
+  next: Ctx -> U32 -> Outcome) -> Outcome:
+  (ctx, ok) = pair
+  match ok last:
+    case True{} _: walk_from(here, board, lost_of(add_nodes(ctx, spent)))
+    case False{} True{}: unknown(budget_of(here), spent, ctx)
+    case False{} False{}: restarted(restart(ctx), next)
+
+def stages(count: Nat, +env: Env, +board: G.Board, +beam: Nat, +spent: U32, ctx: Ctx) -> Outcome:
+  match count:
+    case 0n: unknown(budget_of(env), spent, ctx)
+    case 1n+more:
+      +here = with_beam(env, beam)
+      after_stage(search(fuel(), here, ctx, Node{board, 127}), here, board, spent, Nat.is_eq(beam, top_of(env)),
+        c => n => stages(more, env, board, next_beam(beam, top_of(env)), (spent + n : U32), c))
+
+def solve_own(widen: Bool, +env: Env, +board: G.Board) -> Outcome:
+  match widen:
+    case False{}: settle(env, board, search(fuel(), env, fresh(), Node{board, 127}))
+    case True{}: stages(32n, env, board, 1n, 0, fresh_wide())
 
 # Search one boundary board, whose next draw starts a full bag.
 def solve(env: Env, +board: G.Board) -> Outcome:
   Env{knobs, mode, family} = env
   +own : Env = Env{knobs, mode, private(private_depth(), family)}
-  settle(own, board, search(fuel(), own, fresh(), Node{board, 127}))
+  solve_own(widen_of(own), own, board)
 
 def won_flag(outcome: Outcome) -> Bool:
   match outcome:
     case Won{leaves, nodes, plays, lost}: True{}
-    case Unknown{nodes, plays, lost}: False{}
+    case Unknown{nodes, plays, lost, out}: False{}
+
+# True for an Unknown whose search did not finish (see Outcome).
+def out_flag(outcome: Outcome) -> Bool:
+  match outcome:
+    case Won{leaves, nodes, plays, lost}: False{}
+    case Unknown{nodes, plays, lost, out}: out

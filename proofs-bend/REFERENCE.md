@@ -588,7 +588,11 @@ or plain step, and `grow-guided` grows a family with the guided step.
 runs a prune as rounds of shard processes and resumes from the last
 completed round.
 
-The search is depth-first and is not monotone in `BEAM`: under one
+`BEAM` given as `wB` widens the beam in stages 1, 2, 4, … up to `B`
+(`w0`: all placements) and returns the first win; `MID` given as `M/I`
+also limits holes inside a bag to `I`. With `w0` and `M/I`, a
+`finished_lost` root is an exact loss for that placement class; an
+`out_of_budget` root is unknown. With a plain number, the search is depth-first and is not monotone in `BEAM`: under one
 budget a wider beam can win fewer roots. Compare beams only with budgets
 that no root exhausts. `K` limits end boards only; placements inside a
 bag are limited by `MID` alone.

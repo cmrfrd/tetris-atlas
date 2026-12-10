@@ -57,13 +57,13 @@ type Explored is Data:
   Explored{key: F.Pack, outcome: F.Outcome, strict: Bool, plays: U32, nodes: U32}
 
 def with_budget(knobs: F.Knobs, budget: U32) -> F.Knobs:
-  F.Knobs{height, holes, mid, beam, old} = knobs
-  F.Knobs{height, holes, mid, beam, budget}
+  F.Knobs{height, holes, mid, beam, old, inner, widen} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen}
 
 def cost_of(outcome: F.Outcome) -> U32 & U32:
   match outcome:
     case F.Won{leaves, nodes, plays, lost}: (plays, nodes)
-    case F.Unknown{nodes, plays, lost}: (plays, nodes)
+    case F.Unknown{nodes, plays, lost, out}: (plays, nodes)
 
 def total(first: U32 & U32, second: U32 & U32) -> U32 & U32:
   (a, b) = first
@@ -78,14 +78,14 @@ def second(+knobs: F.Knobs, +family: F.BSet, +key: F.Pack, first: F.Outcome) -> 
   match first:
     case F.Won{leaves, +nodes, +plays, lost}:
       Explored{key, F.Won{leaves, nodes, plays, lost}, True{}, plays, nodes}
-    case F.Unknown{nodes, plays, lost}:
+    case F.Unknown{nodes, plays, lost, out}:
       +fresh = F.solve(F.Env{knobs, F.Fresh{}, family}, F.unpack(key))
       explored(key, fresh, False{}, total((plays, nodes), cost_of(fresh)))
 
 # Known first (when strict > 0), then Fresh.
 def first(skip: Bool, +knobs: F.Knobs, +strict: U32, +family: F.BSet, +key: F.Pack) -> F.Outcome:
   match skip:
-    case True{}: F.Unknown{0, 0, 0}
+    case True{}: F.Unknown{0, 0, 0, True{}}
     case False{}: F.solve(F.Env{with_budget(knobs, strict), F.Known{}, family}, F.unpack(key))
 
 def explore(+knobs: F.Knobs, +strict: U32, +family: F.BSet, +key: F.Pack) -> Explored:
@@ -146,7 +146,7 @@ def absorb(walker: Walker, result: Explored) -> Walker:
   match outcome:
     case F.Won{leaves, n, p, l}:
       add_leaves(leaves, Walker{F.insert(set, key, 2), queue, counted(stats, True{}, strict, plays, nodes)})
-    case F.Unknown{n, p, l}:
+    case F.Unknown{n, p, l, o}:
       Walker{F.insert(set, key, 3), queue, counted(stats, False{}, strict, plays, nodes)}
 
 def absorb_all(results: +List<Explored>, walker: Walker) -> Walker:
@@ -287,9 +287,9 @@ def seed_bounds(entries: +List<F.Entry>, +seed: Seed, acc: Nat & Nat) -> Nat & N
       seed_bounds(rest, seed, widen(seed_keeps(seed, tag), F.profile(F.unpack(key)), acc))
 
 def with_bounds(knobs: F.Knobs, pair: Nat & Nat) -> F.Knobs:
-  F.Knobs{height, holes, mid, beam, budget} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
   (top, most) = pair
-  F.Knobs{top, most, mid, beam, budget}
+  F.Knobs{top, most, mid, beam, budget, inner, widen}
 
 def bounded(+seed: Seed, knobs: F.Knobs, entries: +List<F.Entry>) -> F.Knobs:
   with_bounds(knobs, seed_bounds(entries, seed, (0n, 0n)))
@@ -341,7 +341,7 @@ def judged(pruner: Pruner, result: Explored) -> Pruner:
   Explored{+key, outcome, strict, plays, nodes} = result
   match outcome:
     case F.Won{leaves, n, p, l}: kept(pruner, key, leaves, plays)
-    case F.Unknown{n, p, l}: dropped(pruner, key, plays)
+    case F.Unknown{n, p, l, o}: dropped(pruner, key, plays)
 
 def judge_all(results: +List<Explored>, pruner: Pruner) -> Pruner:
   match results:
@@ -569,17 +569,20 @@ def sweep_batch(+knobs: F.Knobs, +family: F.BSet, keys: +List<F.Pack>, sweep: Sw
 # ---------------------------------------------------------------- sample, bench
 
 # Counts by walk status (1 pending, 2 solved, 3 unsolved): boards tried and
-# boards won. The leaves count only won boards.
+# boards won. The leaves count only won boards. out counts the boards whose
+# search did not finish (F.out_flag): tried - won - out finished without a
+# win for the knobs' placement class.
 type Tally is Data:
-  Tally{n1: U32, w1: U32, n2: U32, w2: U32, n3: U32, w3: U32, strict: U32, leaves: Nat, plays: Nat, nodes: Nat}
+  Tally{n1: U32, w1: U32, n2: U32, w2: U32, n3: U32, w3: U32, strict: U32, leaves: Nat, plays: Nat, nodes: Nat,
+    out: U32}
 
 def leaf_count(outcome: F.Outcome) -> Nat:
   match outcome:
     case F.Won{leaves, nodes, plays, lost}: List.length(&2, F.Pack, leaves)
-    case F.Unknown{nodes, plays, lost}: 0n
+    case F.Unknown{nodes, plays, lost, out}: 0n
 
 def tally_one(tally: Tally, +tag: U32, result: Explored) -> Tally:
-  Tally{n1, w1, n2, w2, n3, w3, old_strict, old_leaves, old_plays, old_nodes} = tally
+  Tally{n1, w1, n2, w2, n3, w3, old_strict, old_leaves, old_plays, old_nodes, old_out} = tally
   Explored{key, +outcome, +strict, plays, nodes} = result
   +won = F.won_flag(outcome)
   +one = U32.is_eq(tag, 1)
@@ -589,7 +592,8 @@ def tally_one(tally: Tally, +tag: U32, result: Explored) -> Tally:
     (n2 + b32(two) : U32), (w2 + b32(Bool.and(two, won)) : U32),
     (n3 + b32(three) : U32), (w3 + b32(Bool.and(three, won)) : U32),
     (old_strict + b32(Bool.and(won, strict)) : U32), Nat.add(old_leaves, leaf_count(outcome)),
-    Nat.add(old_plays, U32.to_nat(plays)), Nat.add(old_nodes, U32.to_nat(nodes))}
+    Nat.add(old_plays, U32.to_nat(plays)), Nat.add(old_nodes, U32.to_nat(nodes)),
+    (old_out + b32(F.out_flag(outcome)) : U32)}
 
 def tally_all(tags: +List<U32>, results: +List<Explored>, tally: Tally) -> Tally:
   match tags results:
