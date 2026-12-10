@@ -48,6 +48,7 @@ ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
 ENTRIES += Proofs/FamilyEntry.bend Examples/FamilyEntry.bend
 ENTRIES += Proofs/StrategyTable.bend Examples/StrategyTable.bend Proofs/TableFamily.bend
+ENTRIES += Examples/StrategyTableData.bend Examples/StrategyTableZero.bend Examples/StrategyTableOne.bend Examples/StrategyTableJoin.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
