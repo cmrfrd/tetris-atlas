@@ -3,7 +3,8 @@
 # A bag plan (Tetris/FamilyPlan.bend) answers each piece of a bag with a
 # fixed move, keyed at most on one partner piece, and is replayed over all
 # 5,040 orders. Its end boards are the boards it leaves after the seventh
-# piece. This file decides, for a boundary board and a depth D,
+# piece (the last kind of a sub-bag with PlanKnobs.kinds below 127). This
+# file decides, for a boundary board and a depth D,
 #
 #   SAFE(b, d, root) = (not root and b is in the target class)
 #                   or (d > 0 and some plan of b has every end board
@@ -69,17 +70,17 @@ def with_width(knobs: Knobs, +width: Nat) -> Knobs:
 
 # The plan search goal: end boards within the target's height and holes
 # count as accepted, so FP ranks plans by how many ends leave the class.
-def goal_of(target: FP.Target) -> FP.Goal:
+def goal_of(target: FP.Target, kinds: U32) -> FP.Goal:
   FP.Target{height, holes, bump} = target
-  FP.Into{F.Knobs{height, holes, 15n, 0n, 0, F.Unlimited{}, False{}}, F.Tip{}}
+  FP.Into{F.Knobs{height, holes, 15n, 0n, 0, F.Unlimited{}, False{}, kinds}, F.Tip{}}
 
 def alts_list(found: FP.Alts) -> +List<FP.Alt>:
   FP.Alts{alts, evals, plays} = found
   alts
 
 def fresh_alts(knobs: Knobs, +key: F.Pack) -> +List<FP.Alt>:
-  Knobs{+target, plan, cap, width, budget} = knobs
-  alts_list(FP.plan_alts(goal_of(target), plan, cap, target, F.unpack(key)))
+  Knobs{+target, +plan, cap, width, budget} = knobs
+  alts_list(FP.plan_alts(goal_of(target, FP.kinds_of(plan)), plan, cap, target, F.unpack(key)))
 
 def keep_pack(keep: Bool, key: F.Pack, rest: +List<F.Pack>) -> +List<F.Pack>:
   match keep:

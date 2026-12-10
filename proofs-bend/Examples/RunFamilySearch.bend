@@ -273,10 +273,15 @@ def widen_text(widen: Bool) -> String:
     case True{}: " widen"
     case False{}: ""
 
+# The piece set of a sub-bag game (FAMILY_KINDS); nothing for the 7-bag, so
+# default output is unchanged.
+def kinds_text(+kinds: U32) -> String:
+  Bool.pick(String, U32.is_eq(kinds, 127), "", " kinds=" ++ U32.show(kinds))
+
 def knob_text(knobs: F.Knobs) -> String:
-  F.Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen, kinds} = knobs
   "height<=" ++ Nat.show(height) ++ " holes<=" ++ Nat.show(holes) ++ " mid<=" ++ Nat.show(mid) ++
-    " beam=" ++ Nat.show(beam) ++ " budget=" ++ U32.show(budget) ++ inner_text(inner) ++ widen_text(widen)
+    " beam=" ++ Nat.show(beam) ++ " budget=" ++ U32.show(budget) ++ inner_text(inner) ++ widen_text(widen) ++ kinds_text(kinds)
 
 def stats_text(stats: W.Stats) -> String:
   W.Stats{roots, solved, strict, unsolved, pending, known, plays, nodes} = stats
@@ -832,11 +837,12 @@ def plan_hist_text(t: PlanTally, +ms: Nat) -> String:
     " ms_per_root=" ++ Nat.show(per(ms, roots, 1n))
 
 def plan_knob_text(knobs: FP.PlanKnobs) -> String:
-  FP.PlanKnobs{mid, beam, budget, lane} = knobs
-  "mid<=" ++ Nat.show(mid) ++ " beam=" ++ Nat.show(beam) ++ " budget=" ++ Nat.show(budget) ++ " lane=" ++ Nat.show(lane)
+  FP.PlanKnobs{mid, beam, budget, lane, kinds} = knobs
+  "mid<=" ++ Nat.show(mid) ++ " beam=" ++ Nat.show(beam) ++ " budget=" ++ Nat.show(budget) ++ " lane=" ++ Nat.show(lane) ++
+    kinds_text(kinds)
 
 def plan_mid(knobs: FP.PlanKnobs) -> Nat:
-  FP.PlanKnobs{mid, beam, budget, lane} = knobs
+  FP.PlanKnobs{mid, beam, budget, lane, kinds} = knobs
   mid
 
 def opening_text(e: FP.Eval) -> String:
@@ -860,14 +866,14 @@ def plan_sampled(skip: Bool, input: String, +need: U32, +rng: U32) -> IO(+List<F
 def goal_text(goal: FP.Goal) -> String:
   match goal:
     case FP.Open{}: "ends=any"
-    case FP.Into{F.Knobs{height, holes, mid, beam, budget, inner, widen}, family}:
+    case FP.Into{F.Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, family}:
       "ends_height<=" ++ Nat.show(height) ++ " ends_holes<=" ++ Nat.show(holes)
 
 def plan(+goal: FP.Goal, +knobs: FP.PlanKnobs, +width: Nat, +input: String, +need: U32, +rng: U32) -> IO(Unit):
   do IO<Unit>:
     IO.print_err("Bend family plan " ++ plan_knob_text(knobs) ++ " " ++ goal_text(goal) ++ " width=" ++ Nat.show(width) ++
       " rng=" ++ U32.show(rng))
-    IO.print(opening_text(FP.evaluate(FP.Open{}, FP.opening_plan(), plan_mid(knobs), G.empty())))
+    IO.print(opening_text(FP.evaluate(FP.Open{}, FP.opening_plan(), plan_mid(knobs), 127, G.empty())))
     print_founds("PLAN_NAMED", True{}, plan_all(goal, knobs, named_roots()))
     +roots : +List<F.Pack> <- plan_sampled(String.eq(input, "-"), input, need, rng)
     IO.print_err("sampled " ++ Nat.show(List.length(&2, F.Pack, roots)))
@@ -1002,11 +1008,11 @@ def layer_choose(idle: Bool, late: Bool, b: FL.Builder, go: FL.Builder -> IO(FL.
     case False{} False{}: go(b)
 
 def layer_continue(+cfg: LayerCfg, b: FL.Builder, +start: Nat, again: FL.Builder -> IO(FL.Builder)) -> IO(FL.Builder):
-  LayerCfg{lay, width, limit} = cfg
+  LayerCfg{+lay, width, limit} = cfg
   +next = FL.build_step(lay, width, b)
   do IO<FL.Builder>:
     +now : Nat <- IO.now()
-    IO.print_err("progress " ++ FL.builder_text(next) ++ " ms=" ++ Nat.show(Nat.sub(now, start)))
+    IO.print_err("progress " ++ FL.builder_text(FL.sym_of(lay), next) ++ " ms=" ++ Nat.show(Nat.sub(now, start)))
     again(next)
 
 def layer_loop(fuel: Nat, +cfg: LayerCfg, +b: FL.Builder, +start: Nat) -> IO(FL.Builder):
@@ -1045,6 +1051,10 @@ def merge_loop(fuel: Nat, +cfg: LayerCfg, +m: FL.Merger, +start: Nat) -> IO(FL.M
           x => merge_continue(cfg, x, start, x2 => merge_loop(more, cfg, x2, start)))
         return result
 
+def layer_sym(cfg: LayerCfg) -> Bool:
+  LayerCfg{lay, width, limit} = cfg
+  FL.sym_of(lay)
+
 def layer_head(+cfg: LayerCfg) -> String:
   LayerCfg{FL.LLayer{knobs, cap, plan, tries}, width, limit} = cfg
   knob_text(knobs) ++ " cap=" ++ Nat.show(cap) ++ " plan: " ++ plan_knob_text(plan) ++ " tries=" ++ Nat.show(tries) ++
@@ -1058,14 +1068,15 @@ def layer_run(+cfg: LayerCfg, +roots_path: String, +earlier_path: String, +out_d
     earlier : +List<F.Entry> <- load(earlier_path)
     IO.print_err("Bend family layer " ++ layer_head(cfg) ++ " roots=" ++ roots_path ++ " earlier=" ++ earlier_path)
     +start : Nat <- IO.now()
-    +built : FL.Builder <- layer_loop(Nat.mul(1000n, 1000n), cfg, FL.start(W.entry_keys(earlier), W.entry_keys(roots)), start)
-    +merged : FL.Merger <- merge_loop(Nat.mul(1000n, 1000n), cfg, FL.merge_start(built), start)
+    +sym : Bool = layer_sym(cfg)
+    +built : FL.Builder <- layer_loop(Nat.mul(1000n, 1000n), cfg, FL.start(sym, W.entry_keys(earlier), W.entry_keys(roots)), start)
+    +merged : FL.Merger <- merge_loop(Nat.mul(1000n, 1000n), cfg, FL.merge_start(sym, built), start)
     +now : Nat <- IO.now()
-    save(out_dir ++ "/layer.txt", "# family-layer " ++ layer_head(cfg) ++ " " ++ FL.merger_text(merged), Keys{FL.layer_keys(merged)})
+    save(out_dir ++ "/layer.txt", "# family-layer " ++ layer_head(cfg) ++ " " ++ FL.merger_text(sym, merged), Keys{FL.layer_keys(merged)})
     file : File <- IO.try(File, File.open(out_dir ++ "/table.txt", "w"))
-    file1 : File <- write_blocks(Con{"# family-layer " ++ layer_head(cfg) ++ "\n", FL.rows_text(merged)}, file)
+    file1 : File <- write_blocks(Con{"# family-layer " ++ layer_head(cfg) ++ "\n", FL.rows_text(sym, merged)}, file)
     Unit <- File.close(file1)
-    IO.print("LAYER " ++ FL.merger_text(merged) ++ " ms=" ++ Nat.show(Nat.sub(now, start)) ++ " " ++ layer_head(cfg))
+    IO.print("LAYER " ++ FL.merger_text(sym, merged) ++ " ms=" ++ Nat.show(Nat.sub(now, start)) ++ " " ++ layer_head(cfg))
 
 # ---------------------------------------------------------------- grow-plan
 
@@ -1558,6 +1569,24 @@ def bool_text(value: Bool) -> String:
     case True{}: "yes"
     case False{}: "no"
 
+# closure.txt after each closure round: an R row per tried root with its
+# verdict, a C row per root of the closed core, and the N rows (plan nodes)
+# of the union of the SAFE roots' trees.
+def tried_lines(entries: +List<F.Entry>) -> +List<String>:
+  match entries:
+    case Nil{}: []
+    case Con{F.Entry{key, +tag}, rest}: Con{"R " ++ verdict_name(tag) ++ " [" ++ board_text(key) ++ "]\n", tried_lines(rest)}
+
+def core_lines(core: +List<PT.Rooted>) -> +List<String>:
+  match core:
+    case Nil{}: []
+    case Con{PT.Rooted{key, leaves}, rest}: Con{"C [" ++ board_text(key) ++ "]\n", core_lines(rest)}
+
+def closure_lines(+target: FP.Target, +memo: PT.Memo, +tried: F.BSet, union: Union) -> +List<String>:
+  List.append(&2, String, tried_lines(F.entries(tried)),
+    List.append(&2, String, core_lines(PT.core(1000n, PT.rooted_of(target, memo, PT.tried_safe(F.entries(tried))))),
+      node_lines(union_nodes(union))))
+
 # Closure rounds at the last M and D: the untried leaves of the SAFE roots'
 # trees become roots, at most N per round, while time and ROUNDS last.
 def round_loop(fuel: Nat, +cfg: TreeCfg, +knobs: PT.Knobs, +depth: Nat, +deadline: Nat, +round: Nat, tried: F.BSet,
@@ -1565,7 +1594,7 @@ def round_loop(fuel: Nat, +cfg: TreeCfg, +knobs: PT.Knobs, +depth: Nat, +deadlin
   match fuel:
     case 0n: IO.pure(Unit, Unit{})
     case 1n+more:
-      TreeCfg{k, ms, ds, +par, +rounds, +n, outdir} = cfg
+      TreeCfg{k, ms, ds, +par, +rounds, +n, +outdir} = cfg
       Pass{+memo, +verdicts, +late} = pass
       +now_tried = tried_of(verdicts, tried)
       +union = union_of(PT.target_of(knobs), memo, now_tried)
@@ -1573,6 +1602,7 @@ def round_loop(fuel: Nat, +cfg: TreeCfg, +knobs: PT.Knobs, +depth: Nat, +deadlin
       do IO<Unit>:
         IO.print(union_text("PT_CLOSURE round=" ++ Nat.show(round) ++ " tried=" ++
           Nat.show(List.length(&2, F.Entry, F.entries(now_tried))) ++ " time_out=" ++ bool_text(late), union))
+        write_lines(outdir ++ "/closure.txt", closure_lines(PT.target_of(knobs), memo, now_tried, union))
         round_step(Bool.or(Bool.or(late, List.is_empty(&2, F.Pack, next)), Nat.is_le(rounds, round)), knobs, depth, par, deadline,
           next, Pass{memo, [], late}, p => round_loop(more, cfg, knobs, depth, deadline, 1n+round, now_tried, p))
 
@@ -1708,11 +1738,11 @@ def beam_of(widen: Bool, text: String) -> Maybe<&2, BeamArg>:
 def beam_read(+text: String) -> Maybe<&2, BeamArg>:
   beam_of(String.starts_with(text, "w"), text)
 
-def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, MidArg>, beam: Maybe<&2, BeamArg>,
+def knobs_of(kinds: U32, h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, MidArg>, beam: Maybe<&2, BeamArg>,
   budget: Maybe<&2, U32>) -> Maybe<&2, F.Knobs>:
   match h k mid beam budget:
     case Some{a} Some{b} Some{MidArg{+c, i}} Some{BeamArg{d, w}} Some{e}:
-      Bool.pick(Maybe<&2, F.Knobs>, Nat.is_le(c, 15n), Some{F.Knobs{a, b, c, d, e, i, w}}, None{})
+      Bool.pick(Maybe<&2, F.Knobs>, Nat.is_le(c, 15n), Some{F.Knobs{a, b, c, d, e, i, w, kinds}}, None{})
     case _ _ _ _ _: None{}
 
 def cfg_of(knobs: Maybe<&2, F.Knobs>, strict: Maybe<&2, U32>, width: Maybe<&2, Nat>, seconds: Maybe<&2, Nat>) -> Maybe<&2, Cfg>:
@@ -1773,18 +1803,18 @@ def grow_args(cfg: Maybe<&2, GrowCfg>, input: String, output: String, family: St
     case Some{+c}: grow(c, input, output, family)
     case None{}: IO.die(Unit, 2, "invalid grow arguments (ORDER fifo|cost, MID at most 15)")
 
-def plan_knobs(mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>, budget: Maybe<&2, Nat>, lane: Maybe<&2, Nat>) ->
+def plan_knobs(kinds: U32, mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>, budget: Maybe<&2, Nat>, lane: Maybe<&2, Nat>) ->
   Maybe<&2, FP.PlanKnobs>:
   match mid beam budget lane:
     case Some{+m} Some{b} Some{u} Some{l}:
-      Bool.pick(Maybe<&2, FP.PlanKnobs>, Nat.is_le(m, 15n), Some{FP.PlanKnobs{m, b, u, l}}, None{})
+      Bool.pick(Maybe<&2, FP.PlanKnobs>, Nat.is_le(m, 15n), Some{FP.PlanKnobs{m, b, u, l, kinds}}, None{})
     case _ _ _ _: None{}
 
 # Without H K every end board is accepted; with them an end board must have
 # height <= H and holes <= K.
-def plan_goal(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>) -> Maybe<&2, FP.Goal>:
+def plan_goal(kinds: U32, h: Maybe<&2, Nat>, k: Maybe<&2, Nat>) -> Maybe<&2, FP.Goal>:
   match h k:
-    case Some{a} Some{b}: Some{FP.Into{F.Knobs{a, b, 15n, 0n, 0, F.Unlimited{}, False{}}, F.Tip{}}}
+    case Some{a} Some{b}: Some{FP.Into{F.Knobs{a, b, 15n, 0n, 0, F.Unlimited{}, False{}, kinds}, F.Tip{}}}
     case _ _: None{}
 
 def plan_args(goal: Maybe<&2, FP.Goal>, knobs: Maybe<&2, FP.PlanKnobs>, width: Maybe<&2, Nat>, input: String,
@@ -1838,61 +1868,61 @@ def layer_args(knobs: Maybe<&2, F.Knobs>, cap: Maybe<&2, Nat>, plan: Maybe<&2, F
       layer_run(LayerCfg{FL.LLayer{k, c, p, t}, w, Nat.mul(s, 1000n)}, roots, earlier, out)
     case _ _ _ _ _ _: IO.die(Unit, 2, "invalid layer arguments (MID and PMID at most 15)")
 
-def dispatch(args: +List<String>) -> IO(Unit):
+def dispatch(+kinds: U32, args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
-      walk_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      walk_args(cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Nat.read(seconds)), input, output)
     case [exe, "prune", seed, h, k, mid, beam, budget, width, input, output, family, seconds]:
-      prune_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      prune_args(seed_of(seed), cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Nat.read(seconds)), input, output, family)
     case [exe, "sample", seed, h, k, mid, beam, budget, width, input, need, rng]:
-      sample_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      sample_args(seed_of(seed), cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Some{0n}), input, U32.read(need), U32.read(rng))
     case [exe, "shard", h, k, mid, beam, budget, width, input, output, r, m]:
-      shard_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      shard_args(cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Some{0n}), input, output, U32.read(r), U32.read(m))
     case [exe, "family", h, k, mid, beam, budget, input, family]:
-      family_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      family_args(cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Some{1n}, Some{0n}), input, family)
     case [exe, "bench", h, k, mid, beam, budget, strict, width, input, count]:
-      bench_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      bench_args(cfg_of(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Some{0n}), input, Nat.read(count))
     case [exe, "grow", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds]:
-      grow_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      grow_args(grow_cfg(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)), input, output, family)
     case [exe, "plan", mid, beam, budget, lane, width, input, need, rng]:
-      plan_args(Some{FP.Open{}}, plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width),
+      plan_args(Some{FP.Open{}}, plan_knobs(kinds, Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width),
         input, U32.read(need), U32.read(rng))
     case [exe, "plan", mid, beam, budget, lane, width, input, need, rng, h, k]:
-      plan_args(plan_goal(Nat.read(h), Nat.read(k)), plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width), input,
+      plan_args(plan_goal(kinds, Nat.read(h), Nat.read(k)), plan_knobs(kinds, Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width), input,
         U32.read(need), U32.read(rng))
     case [exe, "grow-plan", h, k, +mid, beam, budget, cap, order, width, input, output, family, seconds, pbeam, pbudget, lane]:
-      grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
-        plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
+        plan_knobs(kinds, Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case [exe, "probe", h, k, mid, beam, budget, cap, pmid, pbeam, pbudget, lane, width, input, need, rng, style]:
-      probe_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      probe_args(grow_cfg(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), Some{False{}}, Nat.read(width), Some{0n}),
-        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), style_of(style), input,
+        plan_knobs(kinds, Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), style_of(style), input,
         U32.read(need), U32.read(rng))
     case [exe, "grow-guided", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds, pmid, pbeam, pbudget, lane]:
-      grow_guided_args(guided_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
+      grow_guided_args(guided_cfg(grow_cfg(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
-        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
+        plan_knobs(kinds, Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case [exe, "table", h, k, mid, beam, budget, width, roots, landing, output]:
-      table_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
+      table_args(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
         roots, landing, output, "-", Some{15n})
     case [exe, "table", h, k, mid, beam, budget, width, roots, landing, output, plans, pmid]:
-      table_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
+      table_args(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
         roots, landing, output, plans, Nat.read(pmid))
     case [exe, "layer", h, k, mid, beam, budget, cap, pmid, pbeam, pbudget, lane, tries, width, roots, earlier, out, seconds]:
-      layer_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(cap),
-        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), Nat.read(tries), Nat.read(width),
+      layer_args(knobs_of(kinds, Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(cap),
+        plan_knobs(kinds, Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), Nat.read(tries), Nat.read(width),
         Nat.read(seconds), roots, earlier, out)
     case [exe, "plan-tree", th, tk, tb, mid, pbeam, pbudget, lane, ms, ds, budget, width, input, need, rng, rounds, more, seconds, outdir]:
       tree_args(tree_cfg(tree_target(Nat.read(th), Nat.read(tk), Nat.read(tb)),
-        plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), nats(String.split(ms, ',')),
+        plan_knobs(kinds, Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), nats(String.split(ms, ',')),
         nats(String.split(ds, ',')), Nat.read(budget), Nat.read(width), Nat.read(rounds), U32.read(more), outdir), input,
         U32.read(need), U32.read(rng), Nat.read(seconds))
     case _:
@@ -1903,7 +1933,24 @@ def copy(args: List<String>) -> +List<String>:
     case Nil{}: []
     case Con{head, tail}: Con{head, copy(tail)}
 
+# FAMILY_KINDS: the piece set of every bag as a 7-bit G.piece_mask set
+# (O 1, I 2, S 4, Z 8, T 16, L 32, J 64), default 127, the standard 7-bag.
+# Below 127 every mode searches the sub-bag game of that set (F.draw_sub).
+def kinds_valid(+kinds: U32) -> Bool:
+  Bool.and(U32.is_lt(0, kinds), U32.is_le(kinds, 127))
+
+def kinds_read(value: Result<&1, &1, U32 & String, String>) -> Maybe<&2, U32>:
+  match value:
+    case Fail{e}: Some{127}
+    case Done{text}: U32.read(text)
+
+def with_kinds(kinds: Maybe<&2, U32>, args: +List<String>) -> IO(Unit):
+  match kinds:
+    case Some{+k}: Bool.pick(IO(Unit), kinds_valid(k), dispatch(k, args), IO.die(Unit, 2, "FAMILY_KINDS must be 1 to 127"))
+    case None{}: IO.die(Unit, 2, "FAMILY_KINDS must be a number from 1 to 127")
+
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<String> <- IO.args()
-    dispatch(copy(args))
+    env : Result<&1, &1, U32 & String, String> <- IO.get_env("FAMILY_KINDS")
+    with_kinds(kinds_read(env), copy(args))

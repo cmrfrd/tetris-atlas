@@ -57,8 +57,8 @@ type Explored is Data:
   Explored{key: F.Pack, outcome: F.Outcome, strict: Bool, plays: U32, nodes: U32}
 
 def with_budget(knobs: F.Knobs, budget: U32) -> F.Knobs:
-  F.Knobs{height, holes, mid, beam, old, inner, widen} = knobs
-  F.Knobs{height, holes, mid, beam, budget, inner, widen}
+  F.Knobs{height, holes, mid, beam, old, inner, widen, kinds} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen, kinds}
 
 def cost_of(outcome: F.Outcome) -> U32 & U32:
   match outcome:
@@ -287,9 +287,9 @@ def seed_bounds(entries: +List<F.Entry>, +seed: Seed, acc: Nat & Nat) -> Nat & N
       seed_bounds(rest, seed, widen(seed_keeps(seed, tag), F.profile(F.unpack(key)), acc))
 
 def with_bounds(knobs: F.Knobs, pair: Nat & Nat) -> F.Knobs:
-  F.Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen, kinds} = knobs
   (top, most) = pair
-  F.Knobs{top, most, mid, beam, budget, inner, widen}
+  F.Knobs{top, most, mid, beam, budget, inner, widen, kinds}
 
 def bounded(+seed: Seed, knobs: F.Knobs, entries: +List<F.Entry>) -> F.Knobs:
   with_bounds(knobs, seed_bounds(entries, seed, (0n, 0n)))

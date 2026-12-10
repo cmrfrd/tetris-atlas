@@ -8,6 +8,9 @@
 # with remaining set m comes from a board with set m + p by playing p.
 # `evaluate` runs that walk once per remaining set, from 127 down to 1,
 # keeping each set's boards distinct, and reports the end boards (set 0).
+# With PlanKnobs.kinds below 127 (a sub-bag game, F.draw_sub) the bag is
+# that set: the walk starts at `kinds`, and the beam and the sweeps place
+# and vary only the kinds of the set (the rules of other kinds stay blank).
 # A plan is valid when no order makes an invalid play, tops out or enters a
 # board above MID (the boards are packed in sixteen bits per column).
 #
@@ -48,7 +51,7 @@ import ./FamilyGrow.bend as R
 # ---------------------------------------------------------------- plans
 
 type PlanKnobs is Data:
-  PlanKnobs{mid: Nat, beam: Nat, budget: Nat, lane: Nat}
+  PlanKnobs{mid: Nat, beam: Nat, budget: Nat, lane: Nat, kinds: U32}
 
 # partner is a piece mask; 0 makes the rule static (absent always).
 type Rule is Data:
@@ -229,9 +232,9 @@ def finish(goal: Goal, run: Run) -> Eval:
   judged(ok, Array.swap(F.BSet, sets, 0, F.Tip{}), goal, plays)
 
 # Replay a plan over every order of one full bag from a boundary board.
-def evaluate(goal: Goal, +plan: Plan, +mid: Nat, root: G.Board) -> Eval:
-  start = Array.set(F.BSet, Array.new(F.BSet, 7n, F.Tip{}), 127, F.insert(F.Tip{}, F.pack(root), 1))
-  finish(goal, sweep(127n, plan, mid, 127, Run{start, 0, True{}}))
+def evaluate(goal: Goal, +plan: Plan, +mid: Nat, +kinds: U32, root: G.Board) -> Eval:
+  start = Array.set(F.BSet, Array.new(F.BSet, 7n, F.Tip{}), kinds, F.insert(F.Tip{}, F.pack(root), 1))
+  finish(goal, sweep(U32.to_nat(kinds), plan, mid, kinds, Run{start, 0, True{}}))
 
 def eval_plays(e: Eval) -> Nat:
   match e:
@@ -270,7 +273,8 @@ def improves(cand: Eval, best: Eval) -> Bool:
 # `room` alternatives with distinct end-board sets, kept in Rank order: end
 # boards outside the target class first, then D, the worst end cost, the
 # largest end cell count (fewest rows cleared in the worst order: an end
-# board has root cells + 28 - 10 * rows) and the sum of end costs. Two plans
+# board has root cells + 28 - 10 * rows, or 4 |kinds| for a sub-bag) and
+# the sum of end costs. Two plans
 # have the same end set when D and an order-free hash of the end keys agree;
 # the first one kept stays. A pool with room 0 keeps nothing and leaves the
 # search exactly as it was.
@@ -417,7 +421,7 @@ def gains_of(best: Best) -> Nat:
   gains
 
 def budget_of(job: Job) -> Nat:
-  Job{goal, PlanKnobs{mid, beam, budget, lane}, root} = job
+  Job{goal, PlanKnobs{mid, beam, budget, lane, kinds}, root} = job
   budget
 
 def keep_on(better: Bool, cand: Eval, plan: Plan, bplan: Plan, beval: Eval, +evals: Nat, +gains: Nat,
@@ -435,8 +439,8 @@ def spend(open: Bool, +job: Job, +plan: Plan, best: Best) -> Best:
   match open:
     case False{}: best
     case True{}:
-      Job{goal, PlanKnobs{mid, beam, budget, lane}, root} = job
-      keep_better(evaluate(goal, plan, mid, root), plan, best)
+      Job{goal, PlanKnobs{mid, beam, budget, lane, kinds}, root} = job
+      keep_better(evaluate(goal, plan, mid, kinds, root), plan, best)
 
 # Evaluate a candidate plan while the budget lasts; keep it if it scores better.
 def consider(+job: Job, plan: Plan, best: Best) -> Best:
@@ -463,11 +467,31 @@ def go_on(gained: Bool, best: Best, next: Best -> Best) -> Best:
     case True{}: next(best)
     case False{}: best
 
+# The kinds of a sub-bag (all seven for 127), in the given order.
+def kind_if(keep: Bool, piece: G.Piece, rest: +List<G.Piece>) -> +List<G.Piece>:
+  match keep:
+    case True{}: Con{piece, rest}
+    case False{}: rest
+
+def in_kinds(pieces: +List<G.Piece>, +kinds: U32) -> +List<G.Piece>:
+  match pieces:
+    case Nil{}: []
+    case Con{+piece, rest}:
+      kind_if(U32.is_ne(U32.and(kinds, G.piece_mask(piece)), 0), piece, in_kinds(rest, kinds))
+
+def kinds_of(knobs: PlanKnobs) -> U32:
+  PlanKnobs{mid, beam, budget, lane, kinds} = knobs
+  kinds
+
+def job_pieces(job: Job) -> +List<G.Piece>:
+  Job{goal, knobs, root} = job
+  in_kinds(G.pieces(), kinds_of(knobs))
+
 def descend(fuel: Nat, +job: Job, +best: Best) -> Best:
   match fuel:
     case 0n: best
     case 1n+more:
-      +after = static_sweep(G.pieces(), job, best)
+      +after = static_sweep(job_pieces(job), job, best)
       go_on(Nat.is_lt(gains_of(best), gains_of(after)), after, b => descend(more, job, b))
 
 # Partner pass: footprints decide which pieces may serve as partners.
@@ -528,7 +552,7 @@ def partner_sweep(pieces: +List<G.Piece>, +job: Job, +best: Best) -> Best:
     case Con{+piece, rest}:
       +plan = plan_of(best)
       partner_sweep(rest, job,
-        try_partners(overlaps(G.pieces(), piece, plan, rule_foot(piece, rule_of(piece, plan))), job, piece, best))
+        try_partners(overlaps(job_pieces(job), piece, plan, rule_foot(piece, rule_of(piece, plan))), job, piece, best))
 
 # Commuting pairs. Two pieces p, q sharing a lane can make the lane's board
 # independent of their order: p plays a1 when it comes first (q still in the
@@ -653,7 +677,7 @@ def try_pairings(list: +List<Pairing>, +job: Job, +p: G.Piece, +q: G.Piece, best
         consider(job, paired_plan(p, q, forward, backward, plan), Best{plan, eval, evals, gains, plays, pool}))
 
 def pair_with(+job: Job, +p: G.Piece, +q: G.Piece, +lane: U32, best: Best) -> Best:
-  Job{goal, PlanKnobs{+mid, beam, budget, weight}, +root} = job
+  Job{goal, PlanKnobs{+mid, beam, budget, weight, kinds}, +root} = job
   try_pairings(common(F.entries(two_boards(in_lane(Pre.actions(q), q, lane), mid, root, q, p, lane, F.Tip{})),
     two_boards(in_lane(Pre.actions(p), p, lane), mid, root, p, q, lane, F.Tip{}), []), job, p, q, best)
 
@@ -680,14 +704,14 @@ def pair_sweep(pieces: +List<G.Piece>, +job: Job, +best: Best) -> Best:
     case Con{+piece, rest}:
       +plan = plan_of(best)
       pair_sweep(rest, job,
-        pair_partners(later_only(overlaps(G.pieces(), piece, plan, rule_foot(piece, rule_of(piece, plan))), piece), job,
+        pair_partners(later_only(overlaps(job_pieces(job), piece, plan, rule_foot(piece, rule_of(piece, plan))), piece), job,
           piece, plan, best))
 
 def partner_loop(fuel: Nat, +job: Job, +best: Best) -> Best:
   match fuel:
     case 0n: best
     case 1n+more:
-      +after = static_sweep(G.pieces(), job, partner_sweep(G.pieces(), job, pair_sweep(G.pieces(), job, best)))
+      +after = static_sweep(job_pieces(job), job, partner_sweep(job_pieces(job), job, pair_sweep(job_pieces(job), job, best)))
       go_on(Nat.is_lt(gains_of(best), gains_of(after)), after, b => partner_loop(more, job, b))
 
 # Cooperative beam over one canonical order.
@@ -727,7 +751,7 @@ def extend_moves(moves: +List<P.AtlasMove>, +knobs: PlanKnobs, +piece: G.Piece, 
   match moves:
     case Nil{}: list
     case Con{+move, rest}:
-      PlanKnobs{mid, beam, budget, lane} = knobs
+      PlanKnobs{mid, beam, budget, lane, kinds} = knobs
       Part{board, cols, plan, rank} = part
       extend_moves(rest, knobs, piece, part, width,
         grow_part(landed(mid, P.play_move(G.Turn{board, 0, piece}, move)), lane, cols, foot(piece, move),
@@ -780,13 +804,14 @@ def found_of(+root: G.Board, best: Best) -> Found:
 
 # Search a plan for one boundary board: beam, static descent, partner pass.
 def beam_of(knobs: PlanKnobs) -> Nat:
-  PlanKnobs{mid, beam, budget, lane} = knobs
+  PlanKnobs{mid, beam, budget, lane, kinds} = knobs
   beam
 
 def plan_root(+goal: Goal, +knobs: PlanKnobs, +root: G.Board) -> Found:
   +beam = beam_of(knobs)
   +job : Job = Job{goal, knobs, root}
-  found_of(root, restarts(beam_pieces(canonical(), knobs, beam, [Part{root, 0, blank(), 0n}]), job, none_yet()))
+  found_of(root, restarts(beam_pieces(in_kinds(canonical(), kinds_of(knobs)), knobs, beam, [Part{root, 0, blank(), 0n}]), job,
+    none_yet()))
 
 # The same search, keeping the `room` best alternatives (see Pool) for the
 # plan-tree search. Search order and budget are those of plan_root.
@@ -800,7 +825,7 @@ def alts_of(best: Best) -> Alts:
 def plan_alts(+goal: Goal, +knobs: PlanKnobs, +room: Nat, +target: Target, +root: G.Board) -> Alts:
   +beam = beam_of(knobs)
   +job : Job = Job{goal, knobs, root}
-  alts_of(restarts(beam_pieces(canonical(), knobs, beam, [Part{root, 0, blank(), 0n}]), job,
+  alts_of(restarts(beam_pieces(in_kinds(canonical(), kinds_of(knobs)), knobs, beam, [Part{root, 0, blank(), 0n}]), job,
     none_with(Pool{room, target, []})))
 
 # ---------------------------------------------------------------- text
@@ -886,7 +911,7 @@ def planned_goal(grow: R.Grow, family: F.BSet) -> Goal:
   Into{knobs, family}
 
 def mid_of(knobs: PlanKnobs) -> Nat:
-  PlanKnobs{mid, beam, budget, lane} = knobs
+  PlanKnobs{mid, beam, budget, lane, kinds} = knobs
   mid
 
 def member_if(ok: Bool, ends: +List<F.Pack>, +fresh: Nat, +d: Nat, +worst: Nat, +sum: Nat, plan: Plan, +grow: R.Grow,
@@ -896,7 +921,8 @@ def member_if(ok: Bool, ends: +List<F.Pack>, +fresh: Nat, +d: Nat, +worst: Nat, 
     case True{}:
       +code = encode_plan(plan)
       Member{R.Planned{key, ends, fresh, code, plays}, d,
-        score_is(evaluate(planned_goal(grow, family), decode_plan(code), mid_of(knobs), F.unpack(key)), fresh, d, worst, sum)}
+        score_is(evaluate(planned_goal(grow, family), decode_plan(code), mid_of(knobs), kinds_of(knobs), F.unpack(key)), fresh, d,
+          worst, sum)}
 
 # A valid plan makes the member Planned; otherwise grow's AND-OR step runs.
 def member_of(eval: Eval, plan: Plan, +grow: R.Grow, +knobs: PlanKnobs, +family: F.BSet, +key: F.Pack, +plays: Nat) -> Member:
