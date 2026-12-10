@@ -332,3 +332,11 @@ def two_layer_family_plays_forever(cands, first, second, step, fold):
         ~(+board => found => layer_has([Boards.insert(first, G.empty()), second], second, Inr{Inl{{==}}}, board, found)),
         Boards.boards(Boards.insert(first, G.empty())), step),
       handoffs_cons(~cands, ~[Boards.insert(first, G.empty()), second], second, [], fold, {==})))
+
+# A closed instance of the landing-test widening, at one test widened to itself.
+# It changes no law: `--verdict` reads each `~` hypothesis of a law as a
+# constant of its type and needs one closed argument tuple that inhabits it,
+# which a bend2 instance in the book supplies. It instantiates `closed_mono`,
+# `wins_mono`, `evaluate_mono` and `landing_mono`.
+def same_test_instance() -> {F.closed(~F.every_move, ~(board => False{}), []) == True{} : Bool}:
+  closed_mono(~F.every_move, ~(board => False{}), ~(board => False{}), ~(+board => found => found), [], {==})
