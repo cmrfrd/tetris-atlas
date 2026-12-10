@@ -364,6 +364,23 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Round 9 gate and the long grow run
+
+`make frontier` on commit 55e075db: 385 entries pass and the gate reports
+`FRONTIER OK: 2 open leaves, 2 holes, no other error`
+(log `artifacts/director/make-frontier-55e075db.log`). `--verdict` was
+not run on the files added in this round.
+
+The minimal-additions grow run (height ≤ 6, holes ≤ 2, beam four, fifo)
+was resumed from worker-2's 943-root checkpoint on eight threads and
+stopped by the director after 89 minutes to free cores. It processed
+3,824 further roots at about 0.7 roots per second. Members rose from
+137,190 to about 793,000. New members per root fell from about 300 to
+about 125; 464 roots (12%) won using existing members only and 684 (18%)
+died. The first run's fall from 481 to 53 new members per root came from
+its roots all lying next to the empty board. At this rate the queue
+grows without bound in any run this machine can hold.
+
 ### Strategy tables: one play per stored edge
 
 [Tetris/StrategyTable.bend](Tetris/StrategyTable.bend) and

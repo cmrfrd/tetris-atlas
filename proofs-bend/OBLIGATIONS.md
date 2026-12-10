@@ -59,7 +59,7 @@ gives the rules for changing this table.
 | Find a family by walking outward from the empty board under height ≤ 4, holes ≤ 1 until the walk closes | closed for cost | The walk expands by about 59 boards per root with 55% of frontier roots unsolved; the reachable set is in effect every low board. |
 | Prune a partial walk to a closed family | closed as uninformative | Sampled first-round survival is 11% and 8%, driven by which boards the walk happened to list. The seed must be a complete universe. |
 | Take every board under a low height, hole, bumpiness and cell limit as the family | closed on sampled evidence, not exactly | First-round survival at beam four is 1% to 12% across four universes of 0.3 to 4.3 million boards. |
-| Shrink the end-board set of beam-found strategies while growing a family | closed | Mean 491 to 583 end boards per root, none below 65, queue growing in three runs. The beam picks early moves without regard to where the bag ends. |
+| Shrink the end-board set of beam-found strategies while growing a family | closed, measured twice | Short runs: mean 491 to 583 end boards per root, none below 65. Long run (3,824 further roots, eight threads): members rose from 137,190 to about 793,000, still about 125 new per root; 12% of roots won from existing members and 18% died. The fast early decline came from roots next to the empty board. |
 | Grow a family from fixed-placement bag plans alone | closed | About 75% of plan end boards have no valid plan of their own, at end-board limits up to height 14 and nine holes; the empty board dies at height 8, three holes. |
 | Grow a family with the plan-guided search, targets tested by height ≤ 6 and holes ≤ 2 only | closed for this target test | 30% of roots die and the queue grows; the plan's end boards pass the limit but are rough. On smooth boards the same search ends on a median of 20 boards against 494. |
 | Take the 2,196,407-board flat universe (height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28) as the family | closed at beam four, exactly | The full prune ends empty in three rounds: 78,838, then 39, then none. |
@@ -105,14 +105,17 @@ the long adaptive walk did not saturate, and the beam ladder showed the
 search is not monotone in its beam. All three are closed above; see
 [STATUS](STATUS.md#flat-universes-are-empty-at-beam-four-the-adaptive-walk-does-not-saturate).
 
-Round 9 started on 2026-12-10 from commit 9b6f6f24: one compute run and two theory workers.
+Round 9 (2026-12-10): the frontier went from three holes to two (R3, F3),
+strategy tables and mirror symmetry were integrated, and the long grow
+run closed that route again. `make frontier` passes on commit 55e075db:
+385 entries, two open leaves.
 
-| Who | Where | Kind | Task | Effect on the tree if it lands |
+Round 10 started on 2026-12-10 from the commit that records this table.
+
+| Who | Branch | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | worker-2 worktree, `artifacts/w2/g1-long` | compute | Resume the minimal-additions `grow` run (height ≤ 6, holes ≤ 2, beam four, fifo) for hours on eight threads. In its first 943 roots the new members per root fell from 481 to 53 and half of the latest roots won using existing members only. Measure whether that decline continues. | If additions per root fall below one, the queue drains and the run ends on a natively closed family: a candidate for F1 of perhaps a few hundred thousand boards, too large for the checker but the first closed family. If the decline stalls, the route stays closed with a longer measurement. |
-| worker-1 | `experiment/w1-table-closure` | reduce | Integrated: `table_wins`, `table_entry`, `table_closed`, `check_append`, `table_family_plays_forever`. Measured 620 edges for a first bag against 13,699 tree plays, about 20 ms per edge. | No change to the leaf count. F2 can be discharged through a table when a family exists. See [STATUS](STATUS.md#strategy-tables-one-play-per-stored-edge). |
-| worker-3 | `experiment/w3-mirror` | tool | Integrated: `play_mirror`, `draw_mirror`, `valid_mirror` and `wins_mirror` for all boards. | No change to the tree. Still to do: a law that checks one board of each mirror pair, on top of the strategy table. See [STATUS](STATUS.md#mirror-symmetry-of-the-game-up-to-a-won-bag). |
-| worker-3 | `experiment/w3-entry` | reduce | Integrated as R3 and F3. The director replaced two proof steps with structural ones so the frontier still checks in seconds. | Holes moved from three to two; see the hole-move table. |
+| worker-1 | `experiment/w1-table-family` | tool | Replace the multiplying hash of `Tetris/BoardSet.bend` (about 45 ms per lookup in the checker) with a shift-and-xor hash, keeping every law; prove the table form of R3, with no entry premise; show a table check split over two files and joined by `check_append`. | No change to the leaf count. Makes F2 affordable per board once a family exists. |
+| worker-2 | `experiment/w2-solver-widen` | tool | Make the family search widen its beam step by step so a wider limit never loses a win, add a limit on holes inside a bag, and re-measure first-round survival on fixed samples of the flat and well universes. | No change to the tree. Decides whether "empty at beam four" was the search or the boards. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
