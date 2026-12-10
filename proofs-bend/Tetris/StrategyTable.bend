@@ -349,24 +349,29 @@ def draw_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, +found: Maybe<&2, 
     case None{}: True{}
     case Some{+turn}: reply_ok(~mem, table, left, pick(found, turn_piece(turn)), turn)
 
-def answers(~mem: G.Board -> Bool, +table: Table, +left: Nat, +state: G.State, +found: Maybe<&2, Reply>) -> Bool:
-  Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.O{})),
-    Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.I{})),
-      Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.S{})),
-        Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.Z{})),
-          Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.T{})),
-            Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.L{})),
-              draw_ok(~mem, table, left, found, G.draw(state, G.J{}))))))))
+# The seven draws read the state's refilled bag mask bit by bit (`Fast.draw`).
+def answers(~mem: G.Board -> Bool, +table: Table, +left: Nat, +board: G.Board, +mask: U32, +found: Maybe<&2, Reply>) -> Bool:
+  Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.O{})),
+    Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.I{})),
+      Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.S{})),
+        Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.Z{})),
+          Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.T{})),
+            Bool.and(draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.L{})),
+              draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.J{}))))))))
+
+def answers_at(~mem: G.Board -> Bool, +table: Table, +left: Nat, state: G.State, +found: Maybe<&2, Reply>) -> Bool:
+  G.State{board, +remaining} = state
+  answers(~mem, table, left, board, G.refill(remaining, U32.is_zero(remaining)), found)
 
 # One move lookup per state: every piece reads the same found reply.
 def owed_ok(~mem: G.Board -> Bool, +table: Table, debt: Nat, +state: G.State) -> Bool:
   match debt:
     case 0n: False{}
-    case 1n+ +left: answers(~mem, table, left, state, find(table, key(state)))
+    case 1n+ +left: answers_at(~mem, table, left, state, find(table, key(state)))
 
-# One stored key: valid, and every available piece is answered.
+# One stored key: valid (`Fast.valid`, equal to `P.node_valid`), and every available piece is answered.
 def check_state(~mem: G.Board -> Bool, +table: Table, +state: G.State) -> Bool:
-  Bool.and(P.node_valid(state), owed_ok(~mem, table, owed(state), state))
+  Bool.and(Fast.valid(state), owed_ok(~mem, table, owed(state), state))
 
 def check_entries(~mem: G.Board -> Bool, +table: Table, list: +List<Entry>) -> Bool:
   match list:

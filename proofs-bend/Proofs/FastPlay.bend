@@ -1,6 +1,8 @@
 import Base
 import ../Tetris/Game.bend as G
+import ../Tetris/Policy.bend as P
 import ../Tetris/FastPlay.bend as Fast
+import ./Arithmetic.bend as A
 
 # 08. Online policies and entry
 #
@@ -982,3 +984,482 @@ law fast_play_same:
 
 def fast_play_same(turn, rotation, column):
   play_at(turn, rotation, column)
+
+
+# Draws: a bit read and a bit clear match G.draw's mask arithmetic.
+
+def single(n: Nat, k: Nat) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match k:
+        case 0n: WCon{True{}, Word.zero(p)}
+        case 1n+j: WCon{False{}, single(p, j)}
+
+def and_zero(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.zero(n)) == Word.zero(n) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+def and_ones(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.not(n, Word.zero(n))) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %and_ones(p, t) : {WCon{True{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %and_ones(p, t) : {WCon{False{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+# A clear bit masks to the zero word.
+def clear_word(n: Nat, k: Nat, +w: Word(n), unset: {Fast.bit(n, k, w) == False{} : Bool}) ->
+  {Word.and(n, w, single(n, k)) == Word.zero(n) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  Empty.absurd({Word.and(1n+p, WCon{True{}, t}, single(1n+p, 0n)) == Word.zero(1n+p) : Word(1n+p)},
+                    A.false_true(Equal.sym(Bool, True{}, False{}, unset)))
+                case False{}:
+                  %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+        case 1n+ +j:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %clear_word(p, j, t, unset) : {WCon{False{}, Word.and(p, t, single(p, j))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  %clear_word(p, j, t, unset) : {WCon{False{}, Word.and(p, t, single(p, j))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+
+# A set bit masks to the single-bit word.
+def keep_word(n: Nat, k: Nat, +w: Word(n), set: {Fast.bit(n, k, w) == True{} : Bool}) ->
+  {Word.and(n, w, single(n, k)) == single(n, k) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %and_zero(p, t) : {WCon{True{}, Word.and(p, t, Word.zero(p))} == WCon{True{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  Empty.absurd({Word.and(1n+p, WCon{False{}, t}, single(1n+p, 0n)) == single(1n+p, 0n) : Word(1n+p)},
+                    A.false_true(set))
+        case 1n+ +j:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %keep_word(p, j, t, set) : {WCon{False{}, Word.and(p, t, single(p, j))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  %keep_word(p, j, t, set) : {WCon{False{}, Word.and(p, t, single(p, j))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+
+# Clearing bit k is masking with the complement of the single-bit word.
+def clear_same(n: Nat, k: Nat, +w: Word(n)) ->
+  {Fast.clear_bit(n, k, w) == Word.and(n, w, Word.not(n, single(n, k))) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %and_ones(p, t) : {WCon{False{}, _} == WCon{False{}, Word.and(p, t, Word.not(p, Word.zero(p)))} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  %and_ones(p, t) : {WCon{False{}, _} == WCon{False{}, Word.and(p, t, Word.not(p, Word.zero(p)))} : Word(1n+p)}
+                  {==}
+        case 1n+ +j:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %clear_same(p, j, t) : {WCon{True{}, Fast.clear_bit(p, j, t)} == WCon{True{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  %clear_same(p, j, t) : {WCon{False{}, Fast.clear_bit(p, j, t)} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+
+def u32_clear(+w: Word(32n), +k: Nat) ->
+  {U32{Fast.clear_bit(32n, k, w)} == U32{Word.and(32n, w, Word.not(32n, single(32n, k)))} : U32}:
+  %clear_same(32n, k, w) : {U32{Fast.clear_bit(32n, k, w)} == U32{_} : U32}
+  {==}
+
+def allowed_split(+w: Word(32n), +k: Nat, b: Bool, +aligned: {Fast.bit(32n, k, w) == b : Bool},
+  nonzero: {U32.is_ne(U32{single(32n, k)}, 0) == True{} : Bool}) ->
+  {b == U32.is_ne(U32{Word.and(32n, w, single(32n, k))}, 0) : Bool}:
+  match b:
+    case True{}:
+      %Equal.sym(Word(32n), Word.and(32n, w, single(32n, k)), single(32n, k), keep_word(32n, k, w, aligned)) :
+        {True{} == U32.is_ne(U32{_}, 0) : Bool}
+      Equal.sym(Bool, U32.is_ne(U32{single(32n, k)}, 0), True{}, nonzero)
+    case False{}:
+      %Equal.sym(Word(32n), Word.and(32n, w, single(32n, k)), Word.zero(32n), clear_word(32n, k, w, aligned)) :
+        {False{} == U32.is_ne(U32{_}, 0) : Bool}
+      {==}
+
+# Bit k decides availability: the masked word is nonzero exactly when the bit is set.
+def allowed_same(+w: Word(32n), +k: Nat, nonzero: {U32.is_ne(U32{single(32n, k)}, 0) == True{} : Bool}) ->
+  {Fast.bit(32n, k, w) == U32.is_ne(U32{Word.and(32n, w, single(32n, k))}, 0) : Bool}:
+  allowed_split(w, k, Fast.bit(32n, k, w), {==}, nonzero)
+
+def draw_if_same(+board: G.Board, +w: Word(32n), +piece: G.Piece, allowed: Bool) ->
+  {Fast.draw_if(board, U32.and(U32{w}, U32.not(G.piece_mask(piece))), piece, allowed) == G.draw_if(board, U32{w}, piece, allowed) : Maybe<&2, G.Turn>}:
+  match allowed:
+    case False{}: {==}
+    case True{}: {==}
+
+def draw_rest(+board: G.Board, +w: Word(32n), +piece: G.Piece, +rest: U32, allowed: Bool,
+  same: {rest == U32.and(U32{w}, U32.not(G.piece_mask(piece))) : U32}) ->
+  {Fast.draw_if(board, rest, piece, allowed) == G.draw_if(board, U32{w}, piece, allowed) : Maybe<&2, G.Turn>}:
+  %Equal.sym(U32, rest, U32.and(U32{w}, U32.not(G.piece_mask(piece))), same) : {Fast.draw_if(board, _, piece, allowed) == G.draw_if(board, U32{w}, piece, allowed) : Maybe<&2, G.Turn>}
+  draw_if_same(board, w, piece, allowed)
+
+def draw_word(+board: G.Board, +mask: U32, piece: G.Piece) ->
+  {Fast.draw(board, mask, piece) == G.draw_if(board, mask, piece, U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0)) : Maybe<&2, G.Turn>}:
+  match mask:
+    case U32{+w}:
+      match piece:
+        case G.O{}:
+          %allowed_same(w, 0n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 0n, w)}, G.O{}, Fast.bit(32n, 0n, w)) == G.draw_if(board, U32{w}, G.O{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.O{}, U32{Fast.clear_bit(32n, 0n, w)}, Fast.bit(32n, 0n, w), u32_clear(w, 0n))
+        case G.I{}:
+          %allowed_same(w, 1n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 1n, w)}, G.I{}, Fast.bit(32n, 1n, w)) == G.draw_if(board, U32{w}, G.I{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.I{}, U32{Fast.clear_bit(32n, 1n, w)}, Fast.bit(32n, 1n, w), u32_clear(w, 1n))
+        case G.S{}:
+          %allowed_same(w, 2n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 2n, w)}, G.S{}, Fast.bit(32n, 2n, w)) == G.draw_if(board, U32{w}, G.S{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.S{}, U32{Fast.clear_bit(32n, 2n, w)}, Fast.bit(32n, 2n, w), u32_clear(w, 2n))
+        case G.Z{}:
+          %allowed_same(w, 3n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 3n, w)}, G.Z{}, Fast.bit(32n, 3n, w)) == G.draw_if(board, U32{w}, G.Z{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.Z{}, U32{Fast.clear_bit(32n, 3n, w)}, Fast.bit(32n, 3n, w), u32_clear(w, 3n))
+        case G.T{}:
+          %allowed_same(w, 4n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 4n, w)}, G.T{}, Fast.bit(32n, 4n, w)) == G.draw_if(board, U32{w}, G.T{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.T{}, U32{Fast.clear_bit(32n, 4n, w)}, Fast.bit(32n, 4n, w), u32_clear(w, 4n))
+        case G.L{}:
+          %allowed_same(w, 5n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 5n, w)}, G.L{}, Fast.bit(32n, 5n, w)) == G.draw_if(board, U32{w}, G.L{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.L{}, U32{Fast.clear_bit(32n, 5n, w)}, Fast.bit(32n, 5n, w), u32_clear(w, 5n))
+        case G.J{}:
+          %allowed_same(w, 6n, {==}) :
+            {Fast.draw_if(board, U32{Fast.clear_bit(32n, 6n, w)}, G.J{}, Fast.bit(32n, 6n, w)) == G.draw_if(board, U32{w}, G.J{}, _) : Maybe<&2, G.Turn>}
+          draw_rest(board, w, G.J{}, U32{Fast.clear_bit(32n, 6n, w)}, Fast.bit(32n, 6n, w), u32_clear(w, 6n))
+
+# A refilled mask is not zero, so `G.available` reads it without refilling again.
+def draw_full(+board: G.Board, +mask: U32, +piece: G.Piece, +full: {U32.is_zero(mask) == False{} : Bool}) ->
+  {Fast.draw(board, mask, piece) == G.draw_if(board, mask, piece, G.available(mask, piece)) : Maybe<&2, G.Turn>}:
+  %Equal.sym(Bool, U32.is_zero(mask), False{}, full) :
+    {Fast.draw(board, mask, piece) == G.draw_if(board, mask, piece, U32.is_ne(U32.and(G.refill(mask, _), G.piece_mask(piece)), 0)) : Maybe<&2, G.Turn>}
+  draw_word(board, mask, piece)
+
+def draw_at(+board: G.Board, +remaining: U32, +piece: G.Piece, zero: Bool, +aligned: {U32.is_zero(remaining) == zero : Bool}) ->
+  {Fast.draw(board, G.refill(remaining, U32.is_zero(remaining)), piece) == G.draw(G.State{board, remaining}, piece) : Maybe<&2, G.Turn>}:
+  match zero:
+    case True{}:
+      %Equal.sym(Bool, U32.is_zero(remaining), True{}, aligned) :
+        {Fast.draw(board, G.refill(remaining, _), piece) ==
+          G.draw_if(board, G.refill(remaining, _), piece, G.available(G.refill(remaining, _), piece)) : Maybe<&2, G.Turn>}
+      draw_full(board, 127, piece, {==})
+    case False{}:
+      %Equal.sym(Bool, U32.is_zero(remaining), False{}, aligned) :
+        {Fast.draw(board, G.refill(remaining, _), piece) ==
+          G.draw_if(board, G.refill(remaining, _), piece, G.available(G.refill(remaining, _), piece)) : Maybe<&2, G.Turn>}
+      draw_full(board, remaining, piece, aligned)
+
+def draw_from(+board: G.Board, +remaining: U32, +piece: G.Piece) ->
+  {Fast.draw(board, G.refill(remaining, U32.is_zero(remaining)), piece) == G.draw(G.State{board, remaining}, piece) : Maybe<&2, G.Turn>}:
+  draw_at(board, remaining, piece, U32.is_zero(remaining), {==})
+
+# Guarantees: drawing a piece from a state's refilled bag mask by its bit gives exactly `G.draw` of that state, for every board, mask and piece.
+# Why it matters: the table check reads each piece's availability as one bit and clears it, without U32 masking per draw.
+law draw_same:
+  for board: G.Board
+  for remaining: U32
+  for piece: G.Piece
+  {Fast.draw(board, G.refill(remaining, U32.is_zero(remaining)), piece) == G.draw(G.State{board, remaining}, piece) : Maybe<&2, G.Turn>}
+
+def draw_same(board, remaining, piece):
+  draw_from(board, remaining, piece)
+
+# Validity: the bag test reads bits 7..31.
+
+def small_7(b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b7:
+    case True{}: {==}
+    case False{}: {==}
+
+def small_8(b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b8:
+    case True{}: {==}
+    case False{}: small_7(b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_9(b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b9:
+    case True{}: {==}
+    case False{}: small_8(b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_10(b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b10:
+    case True{}: {==}
+    case False{}: small_9(b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_11(b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b11:
+    case True{}: {==}
+    case False{}: small_10(b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_12(b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b12:
+    case True{}: {==}
+    case False{}: small_11(b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_13(b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b13:
+    case True{}: {==}
+    case False{}: small_12(b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_14(b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b14:
+    case True{}: {==}
+    case False{}: small_13(b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_15(b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b15:
+    case True{}: {==}
+    case False{}: small_14(b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_16(b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b16:
+    case True{}: {==}
+    case False{}: small_15(b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_17(b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b17:
+    case True{}: {==}
+    case False{}: small_16(b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_18(b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b18:
+    case True{}: {==}
+    case False{}: small_17(b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_19(b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b19:
+    case True{}: {==}
+    case False{}: small_18(b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_20(b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b20:
+    case True{}: {==}
+    case False{}: small_19(b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_21(b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b21:
+    case True{}: {==}
+    case False{}: small_20(b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_22(b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b22:
+    case True{}: {==}
+    case False{}: small_21(b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_23(b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, False{}, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b23:
+    case True{}: {==}
+    case False{}: small_22(b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_24(b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, False{}, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, False{}, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b24:
+    case True{}: {==}
+    case False{}: small_23(b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_25(b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, False{}, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, False{}, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b25:
+    case True{}: {==}
+    case False{}: small_24(b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_26(b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, False{}, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, False{}, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b26:
+    case True{}: {==}
+    case False{}: small_25(b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_27(b27: Bool, b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, False{}, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, False{}, False{}, False{}, False{}), 7n)) : Bool}:
+  match b27:
+    case True{}: {==}
+    case False{}: small_26(b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_28(b28: Bool, b27: Bool, b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, False{}, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, False{}, False{}, False{}), 7n)) : Bool}:
+  match b28:
+    case True{}: {==}
+    case False{}: small_27(b27, b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_29(b29: Bool, b28: Bool, b27: Bool, b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, False{}, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, False{}, False{}), 7n)) : Bool}:
+  match b29:
+    case True{}: {==}
+    case False{}: small_28(b28, b27, b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_30(b30: Bool, b29: Bool, b28: Bool, b27: Bool, b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, b30, False{})) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, b30, False{}), 7n)) : Bool}:
+  match b30:
+    case True{}: {==}
+    case False{}: small_29(b29, b28, b27, b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_31(b31: Bool, b30: Bool, b29: Bool, b28: Bool, b27: Bool, b26: Bool, b25: Bool, b24: Bool, b23: Bool, b22: Bool, b21: Bool, b20: Bool, b19: Bool, b18: Bool, b17: Bool, b16: Bool, b15: Bool, b14: Bool, b13: Bool, b12: Bool, b11: Bool, b10: Bool, b9: Bool, b8: Bool, b7: Bool, b6: Bool, b5: Bool, b4: Bool, b3: Bool, b2: Bool, b1: Bool, b0: Bool) ->
+  {Fast.small(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, b30, b31)) == U32.is_zero(U32.shrn(word(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29, b30, b31), 7n)) : Bool}:
+  match b31:
+    case True{}: {==}
+    case False{}: small_30(b30, b29, b28, b27, b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def small_word(bits: U32) -> {Fast.small(bits) == U32.is_zero(U32.shrn(bits, 7n)) : Bool}:
+  match bits:
+    case U32{w0}:
+      match w0:
+        case WCon{b0, w1}:
+          match w1:
+            case WCon{b1, w2}:
+              match w2:
+                case WCon{b2, w3}:
+                  match w3:
+                    case WCon{b3, w4}:
+                      match w4:
+                        case WCon{b4, w5}:
+                          match w5:
+                            case WCon{b5, w6}:
+                              match w6:
+                                case WCon{b6, w7}:
+                                  match w7:
+                                    case WCon{b7, w8}:
+                                      match w8:
+                                        case WCon{b8, w9}:
+                                          match w9:
+                                            case WCon{b9, w10}:
+                                              match w10:
+                                                case WCon{b10, w11}:
+                                                  match w11:
+                                                    case WCon{b11, w12}:
+                                                      match w12:
+                                                        case WCon{b12, w13}:
+                                                          match w13:
+                                                            case WCon{b13, w14}:
+                                                              match w14:
+                                                                case WCon{b14, w15}:
+                                                                  match w15:
+                                                                    case WCon{b15, w16}:
+                                                                      match w16:
+                                                                        case WCon{b16, w17}:
+                                                                          match w17:
+                                                                            case WCon{b17, w18}:
+                                                                              match w18:
+                                                                                case WCon{b18, w19}:
+                                                                                  match w19:
+                                                                                    case WCon{b19, w20}:
+                                                                                      match w20:
+                                                                                        case WCon{b20, w21}:
+                                                                                          match w21:
+                                                                                            case WCon{b21, w22}:
+                                                                                              match w22:
+                                                                                                case WCon{b22, w23}:
+                                                                                                  match w23:
+                                                                                                    case WCon{b23, w24}:
+                                                                                                      match w24:
+                                                                                                        case WCon{b24, w25}:
+                                                                                                          match w25:
+                                                                                                            case WCon{b25, w26}:
+                                                                                                              match w26:
+                                                                                                                case WCon{b26, w27}:
+                                                                                                                  match w27:
+                                                                                                                    case WCon{b27, w28}:
+                                                                                                                      match w28:
+                                                                                                                        case WCon{b28, w29}:
+                                                                                                                          match w29:
+                                                                                                                            case WCon{b29, w30}:
+                                                                                                                              match w30:
+                                                                                                                                case WCon{b30, w31}:
+                                                                                                                                  match w31:
+                                                                                                                                    case WCon{b31, w32}:
+                                                                                                                                      match w32:
+                                                                                                                                        case WNil{}: small_31(b31, b30, b29, b28, b27, b26, b25, b24, b23, b22, b21, b20, b19, b18, b17, b16, b15, b14, b13, b12, b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0)
+
+def valid_at(+board: G.Board, +remaining: U32) -> {Fast.valid(G.State{board, remaining}) == P.node_valid(G.State{board, remaining}) : Bool}:
+  %lost_same(board) :
+    {Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(Fast.is_lost(board)), Fast.small(remaining))) ==
+      Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(_), U32.is_zero(U32.shrn(remaining, 7n)))) : Bool}
+  %small_word(remaining) :
+    {Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(Fast.is_lost(board)), Fast.small(remaining))) ==
+      Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(Fast.is_lost(board)), _)) : Bool}
+  {==}
+
+# Guarantees: the bit-level validity test equals `P.node_valid` on every state.
+# Why it matters: the table check tests each stored key's validity without a 20-step and a 7-step shift.
+law valid_same:
+  for state: G.State
+  {Fast.valid(state) == P.node_valid(state) : Bool}
+
+def valid_same(state):
+  match state:
+    case G.State{+board, +remaining}: valid_at(board, remaining)

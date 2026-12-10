@@ -416,3 +416,70 @@ def play_kinds(board: G.Board, remaining: U32, kinds: Kinds, +column: Nat) -> G.
 def play(turn: G.Turn, rotation: G.Rotation, column: Nat) -> G.Outcome:
   G.Turn{board, remaining, current} = turn
   play_kinds(board, remaining, kinds(current, rotation), column)
+
+
+# Draws and validity at bit level, as the table check uses them.
+
+# A word's bit k, lowest first; False past the word's end.
+def bit(n: Nat, k: Nat, w: Word(n)) -> Bool:
+  match n:
+    case 0n: False{}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, t}: b
+        case 1n+j:
+          match w:
+            case WCon{b, t}: bit(p, j, t)
+
+# The word with bit k cleared.
+def clear_bit(n: Nat, k: Nat, w: Word(n)) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, t}: WCon{False{}, t}
+        case 1n+j:
+          match w:
+            case WCon{b, t}: WCon{b, clear_bit(p, j, t)}
+
+def piece_bit(piece: G.Piece) -> Nat:
+  match piece:
+    case G.O{}: 0n
+    case G.I{}: 1n
+    case G.S{}: 2n
+    case G.Z{}: 3n
+    case G.T{}: 4n
+    case G.L{}: 5n
+    case G.J{}: 6n
+
+def draw_if(board: G.Board, rest: U32, piece: G.Piece, allowed: Bool) -> Maybe<&2, G.Turn>:
+  match allowed:
+    case False{}: None{}
+    case True{}: Some{G.Turn{board, rest, piece}}
+
+# `G.draw` from a state's refilled bag mask: the piece's bit decides, and
+# clearing it gives the bag left (`draw_same`).
+def draw(board: G.Board, mask: U32, +piece: G.Piece) -> Maybe<&2, G.Turn>:
+  match mask:
+    case U32{+w}:
+      +k = piece_bit(piece)
+      draw_if(board, U32{clear_bit(32n, k, w)}, piece, bit(32n, k, w))
+
+# No bag bit above the seven piece bits.
+def small_bits(w: Word(32n)) -> Bool:
+  match w:
+    case WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WCon{b8, WCon{b9, WCon{b10, WCon{b11, WCon{b12, WCon{b13, WCon{b14, WCon{b15, WCon{b16, WCon{b17, WCon{b18, WCon{b19, WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WCon{b28, WCon{b29, WCon{b30, WCon{b31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      Bool.not(Bool.or(b31, Bool.or(b30, Bool.or(b29, Bool.or(b28, Bool.or(b27, Bool.or(b26, Bool.or(b25, Bool.or(b24, Bool.or(b23, Bool.or(b22, Bool.or(b21, Bool.or(b20, Bool.or(b19, Bool.or(b18, Bool.or(b17, Bool.or(b16, Bool.or(b15, Bool.or(b14, Bool.or(b13, Bool.or(b12, Bool.or(b11, Bool.or(b10, Bool.or(b9, Bool.or(b8, b7)))))))))))))))))))))))))
+
+def small(bits: U32) -> Bool:
+  match bits:
+    case U32{w}: small_bits(w)
+
+# `P.node_valid` with the bit-level loss and bag tests (`valid_same`).
+def valid(state: G.State) -> Bool:
+  G.State{+board, remaining} = state
+  Bool.and(U32.is_zero(G.full_rows(board)), Bool.and(Bool.not(is_lost(board)), small(remaining)))
