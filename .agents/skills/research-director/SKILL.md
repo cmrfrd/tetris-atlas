@@ -153,7 +153,14 @@ stops everything, so spend on what moves the tree.
   ten failed checker attempts on one lemma, a worker stops and reports the
   goal it is stuck on.
 - **Reports stay under 300 words.** Detail lives in the branch.
-- **Three workers is the ceiling, not a quota.** Run
+- **Do not leave slots idle behind a long run.** A compute job that takes
+  hours occupies cores, not workers. While one runs, keep worker slots
+  busy with independent tasks: proofs, reductions, tools, measurements.
+  Keep a short queue of ready tasks in the in-flight section of
+  OBLIGATIONS.md so a freed slot is refilled in the same turn. Hold a
+  slot empty only when the pacing script says the budget requires it,
+  and say so in the report.
+- **Three workers is the ceiling.** Run
   `proofs-bend/scripts/usage-pace.sh` at the start of every turn, before
   launching anything. It prints `workers=N`: the number of workers that
   may be running. At 0, let running workers finish and launch nothing
