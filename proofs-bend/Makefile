@@ -51,6 +51,7 @@ ENTRIES += Proofs/LayeredFamily.bend Examples/LayeredFamily.bend
 ENTRIES += Proofs/StrategyTable.bend Examples/StrategyTable.bend Proofs/TableFamily.bend
 ENTRIES += Examples/StrategyTableData.bend Examples/StrategyTableZero.bend Examples/StrategyTableOne.bend Examples/StrategyTableJoin.bend
 ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
+ENTRIES += Tetris/FamilyTable.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

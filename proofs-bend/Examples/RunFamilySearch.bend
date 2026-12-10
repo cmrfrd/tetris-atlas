@@ -11,6 +11,7 @@
 #   grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE
 #   probe  H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE
 #   grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE
+#   table  H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID]
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15); "M/I" also limits the
@@ -80,6 +81,20 @@
 # roots without a valid plan, fallbacks, and the end-board histogram, means
 # of D, |T|, end boards and end boards in T over guided wins.
 #
+# table (Tetris/FamilyTable.bend): every board of ROOTS (walk checkpoint
+# rows, tag ignored) is searched for one bag, WIDTH roots in parallel. With
+# LANDING a file of the same format, the bag must end on one of its boards
+# (Known acceptance; H K must bound them); with LANDING "-", on any board of
+# height <= H and holes <= K (Fresh acceptance). OUT receives, per root, an
+# "R" row (won, out_of_budget or finished_lost), and for a won root its
+# strategy as "E" rows (state, piece, move, successor) and its end boards as
+# "L" rows; scripts/gen-strategy-table.py turns them into a literal table.
+# PLANS (optional) holds one plan row per root, in root order: a tag and
+# the ten words of FP.encode_plan (gen-strategy-table.py plan-row writes one
+# from a printed plan). The search then tries the plan's move first at every
+# turn before the last piece (boards up to PMID), so a valid plan's own
+# strategy is found at once.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -90,6 +105,7 @@ import ../Tetris/FamilyWalk.bend as W
 import ../Tetris/FamilyGrow.bend as R
 import ../Tetris/FamilyPlan.bend as FP
 import ../Tetris/FamilyGuided.bend as FG
+import ../Tetris/FamilyTable.bend as FT
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -823,6 +839,121 @@ def plan(+goal: FP.Goal, +knobs: FP.PlanKnobs, +width: Nat, +input: String, +nee
     +now : Nat <- IO.now()
     IO.print(plan_hist_text(t, Nat.sub(now, start)) ++ " " ++ plan_knob_text(knobs) ++ " " ++ goal_text(goal))
 
+# ---------------------------------------------------------------- table
+
+type TableTally is Data:
+  TableTally{won: Nat, out: Nat, lost: Nat, lines: Nat, leaves: Nat}
+
+type Rooted is Data:
+  Rooted{key: F.Pack, found: FT.Found}
+
+def tally_found(found: FT.Found, t: TableTally) -> TableTally:
+  match found t:
+    case FT.Solved{more, ends, nodes, plays} TableTally{won, out, lost, lines, leaves}:
+      TableTally{1n+won, out, lost, Nat.add(lines, List.length(&2, FT.Line, more)), Nat.add(leaves, List.length(&2, F.Pack, ends))}
+    case FT.Unsolved{nodes, plays, +over} TableTally{won, out, lost, lines, leaves}:
+      TableTally{won, Nat.add(out, bit_of(over)), Nat.add(lost, bit_of(Bool.not(over))), lines, leaves}
+
+def tally_rooted(list: +List<Rooted>, t: TableTally) -> TableTally:
+  match list:
+    case Nil{}: t
+    case Con{Rooted{key, found}, rest}: tally_rooted(rest, tally_found(found, t))
+
+def rooted_lines(list: +List<Rooted>) -> +List<String>:
+  match list:
+    case Nil{}: []
+    case Con{Rooted{key, found}, rest}: List.append(&2, String, FT.result_text(F.unpack(key), found), rooted_lines(rest))
+
+def rooted_verdicts(list: +List<Rooted>) -> +List<String>:
+  match list:
+    case Nil{}: []
+    case Con{Rooted{key, found}, rest}: List.append(&2, String, List.take(&2, String, FT.result_text(F.unpack(key), found), 1n), rooted_verdicts(rest))
+
+# With a plan row for the root, the search tries the plan's move first at
+# every turn before the last piece (F.Guided, boards up to `mid`).
+def guided(env: F.Env, +mid: Nat, code: F.Pack) -> F.Env:
+  F.Env{knobs, mode, family} = env
+  F.Env{knobs, F.Guided{mode, FG.hint_of(FP.decode_plan(code), mid)}, family}
+
+def env_for(+env: F.Env, +mid: Nat, plans: +List<F.Pack>) -> F.Env:
+  match plans:
+    case Nil{}: env
+    case Con{code, rest}: guided(env, mid, code)
+
+def plans_rest(plans: +List<F.Pack>) -> +List<F.Pack>:
+  match plans:
+    case Nil{}: []
+    case Con{code, rest}: rest
+
+# The independent roots of a batch run as parallel calls.
+def table_all(+env: F.Env, +mid: Nat, roots: +List<F.Pack>, +plans: +List<F.Pack>) -> +List<Rooted>:
+  match roots:
+    case Nil{}: []
+    case Con{+key, rest}:
+      x xs = FT.strategy(env_for(env, mid, plans), F.unpack(key)) table_all(env, mid, rest, plans_rest(plans))
+      Con{Rooted{key, x}, xs}
+
+def table_close(file: File, t: TableTally) -> IO(TableTally):
+  do IO<TableTally>:
+    Unit <- File.close(file)
+    return t
+
+def table_batches(fuel: Nat, +env: F.Env, +mid: Nat, +width: Nat, roots: +List<F.Pack>, +plans: +List<F.Pack>, file: File,
+  t: TableTally) -> IO(TableTally):
+  match fuel roots:
+    case 0n _: table_close(file, t)
+    case _ Nil{}: table_close(file, t)
+    case 1n+more Con{+head, +tail}:
+      +found = table_all(env, mid, List.take(&2, F.Pack, Con{head, tail}, width), List.take(&2, F.Pack, plans, width))
+      do IO<TableTally>:
+        file2 : File <- write_blocks(rooted_lines(found), file)
+        IO.print(String.join(rooted_verdicts(found), ""))
+        table_batches(more, env, mid, width, List.drop(&2, F.Pack, Con{head, tail}, width), List.drop(&2, F.Pack, plans, width),
+          file2, tally_rooted(found, t))
+
+def live_set(entries: +List<F.Entry>, set: F.BSet) -> F.BSet:
+  match entries:
+    case Nil{}: set
+    case Con{F.Entry{+key, tag}, rest}: live_set(rest, F.insert(set, key, 2))
+
+def landing_set(fresh: Bool, path: String) -> IO(F.BSet):
+  match fresh:
+    case True{}: IO.pure(F.BSet, F.Tip{})
+    case False{}:
+      do IO<F.BSet>:
+        entries : +List<F.Entry> <- load(path)
+        return live_set(entries, F.Tip{})
+
+def table_text(t: TableTally) -> String:
+  TableTally{won, out, lost, lines, leaves} = t
+  "won=" ++ Nat.show(won) ++ " out_of_budget=" ++ Nat.show(out) ++ " finished_lost=" ++ Nat.show(lost) ++
+    " lines=" ++ Nat.show(lines) ++ " leaves=" ++ Nat.show(leaves)
+
+def plans_of(none: Bool, path: String) -> IO(+List<F.Entry>):
+  match none:
+    case True{}: IO.pure(+List<F.Entry>, [])
+    case False{}: load(path)
+
+def table(+knobs: F.Knobs, +width: Nat, roots_path: String, +landing: String, output: String, +plans_path: String,
+  +mid: Nat) -> IO(Unit):
+  +fresh = String.eq(landing, "-")
+  do IO<Unit>:
+    +roots : +List<F.Entry> <- load(roots_path)
+    +plans : +List<F.Entry> <- plans_of(String.eq(plans_path, "-"), plans_path)
+    +family : F.BSet <- landing_set(fresh, landing)
+    +env : F.Env = F.Env{knobs, Bool.pick(F.Mode, fresh, F.Fresh{}, F.Known{}), family}
+    IO.print_err("Bend family table " ++ knob_text(knobs) ++ " width=" ++ Nat.show(width) ++ " roots=" ++
+      Nat.show(List.length(&2, F.Entry, roots)) ++ " landing=" ++ landing ++ " plans=" ++ plans_path ++ " plan_mid=" ++ Nat.show(mid))
+    file : File <- IO.try(File, File.open(output, "w"))
+    file1 : File <- write_blocks(["# family-table " ++ knob_text(knobs) ++ " landing=" ++ landing ++ "\n"], file)
+    +start : Nat <- IO.now()
+    t : TableTally <- table_batches(Nat.mul(1000n, 1000n), env, mid, width, W.entry_keys(roots), W.entry_keys(plans), file1,
+      TableTally{0n, 0n, 0n, 0n, 0n})
+    +now : Nat <- IO.now()
+    IO.print("TABLE roots=" ++ Nat.show(List.length(&2, F.Entry, roots)) ++ " " ++ table_text(t) ++ " ms=" ++
+      Nat.show(Nat.sub(now, start)) ++ " " ++ knob_text(knobs) ++ " landing=" ++ landing)
+
+
 # ---------------------------------------------------------------- grow-plan
 
 type PlanGrowCfg is Data:
@@ -1219,6 +1350,14 @@ def grow_guided_args(cfg: Maybe<&2, GuidedCfg>, input: String, output: String, f
     case Some{+c}: grow_guided(c, input, output, family)
     case None{}: IO.die(Unit, 2, "invalid grow-guided arguments (ORDER fifo|cost, MID and PMID at most 15)")
 
+def table_args(knobs: Maybe<&2, F.Knobs>, width: Maybe<&2, Nat>, roots: String, landing: String, output: String,
+  plans: String, mid: Maybe<&2, Nat>) -> IO(Unit):
+  match knobs width mid:
+    case Some{+k} Some{+w} Some{+m}:
+      Bool.pick(IO(Unit), Nat.is_le(m, 15n), table(k, w, roots, landing, output, plans, m),
+        IO.die(Unit, 2, "invalid table arguments (PMID at most 15)"))
+    case _ _ _: IO.die(Unit, 2, "invalid table arguments (MID at most 15)")
+
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
@@ -1261,8 +1400,14 @@ def dispatch(args: +List<String>) -> IO(Unit):
       grow_guided_args(guided_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
         plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
+    case [exe, "table", h, k, mid, beam, budget, width, roots, landing, output]:
+      table_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
+        roots, landing, output, "-", Some{15n})
+    case [exe, "table", h, k, mid, beam, budget, width, roots, landing, output, plans, pmid]:
+      table_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
+        roots, landing, output, plans, Nat.read(pmid))
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE | table H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID]")
 
 def copy(args: List<String>) -> +List<String>:
   match args:
