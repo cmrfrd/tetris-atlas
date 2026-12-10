@@ -98,6 +98,11 @@
 # trees-mM.txt (root verdicts and the union's plan-tree nodes) to the run
 # directory and stops starting batches after SECONDS.
 # FAMILY_BIN_DIR (artifacts/w2/bin) holds the built binaries.
+# FAMILY_KINDS (127) is the piece set of every bag as a 7-bit mask (O 1, I 2,
+# S 4, Z 8, T 16, L 32, J 64). Below 127 every mode of family-search plays
+# that sub-bag game: each bag holds exactly those kinds once, in any order
+# (F.draw_sub in Tetris/FamilySearch.bend). replay always checks the 7-bag.
+# Sub-bag games are calibration targets, not the standard game.
 #
 # Examples:
 #   run-family-search.sh prune  s1-h4k1 4 1 10 4 20000 8 3600 all
@@ -125,6 +130,8 @@ fi
 shift 2
 
 threads=${FAMILY_THREADS:-3}
+kinds=${FAMILY_KINDS:-127}
+export FAMILY_KINDS=$kinds
 rss_mb=${FAMILY_RSS_MB:-8192}
 wall_cap=${FAMILY_WALL_SECONDS:-14400}
 dir=${FAMILY_DIR:-$REPO_DIR/artifacts/w2/$name}
@@ -235,6 +242,7 @@ case "$mode" in
         set -- "$bin_dir/family-search" plan-tree "$@" "$dir"
         ;;
     replay)
+        [ "$kinds" -eq 127 ] || { echo "replay checks the 7-bag only; unset FAMILY_KINDS" >&2; exit 2; }
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
@@ -248,7 +256,7 @@ if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
 hard=$((seconds + 600))
 if [ "$hard" -gt "$wall_cap" ]; then hard=$wall_cap; fi
 revision=$(git -C "$REPO_DIR" rev-parse HEAD)
-record "start $(date -u +%Y-%m-%dT%H:%M:%SZ) revision=$revision mode=$mode threads=$threads rss_mib=$rss_mb wall_seconds=$hard"
+record "start $(date -u +%Y-%m-%dT%H:%M:%SZ) revision=$revision mode=$mode kinds=$kinds threads=$threads rss_mib=$rss_mb wall_seconds=$hard"
 record "command $*"
 
 started=$(date +%s)

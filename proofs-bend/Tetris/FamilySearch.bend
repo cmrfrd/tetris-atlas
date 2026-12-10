@@ -7,7 +7,8 @@
 # wins(7, State{b, 0}) from the family brief: the environment reveals a piece,
 # the player then picks a move, and the remaining-piece mask is the only
 # extra information. The search state is (board, remaining mask); mask 127
-# stands for the refilled bag that G.draw makes from State{b, 0}.
+# stands for the refilled bag that G.draw makes from State{b, 0}. With the
+# kinds knob below 127 the root mask is that set instead (draw_sub).
 #
 # This file is a producer. Its knobs (acceptance height and holes, the
 # highest intermediate board it will enter, the beam width before the last
@@ -35,12 +36,16 @@ import ./Occupancy.bend as O
 # widen: iterative widening (see solve). False runs one search at `beam`.
 # With widen, `beam` is the widest stage (0 = all placements) and `budget`
 # is the budget of each stage.
+# kinds: the piece set of a bag as a G.piece_mask bit set (127: all seven,
+# the standard game). Below 127 the search plays a sub-bag game: every bag
+# holds exactly the kinds of the set, once each, in any order (see draw_sub).
+# A sub-bag game is a calibration target, not the standard game.
 type Limit is Data:
   Unlimited{}
   AtMost{holes: Nat}
 
 type Knobs is Data:
-  Knobs{height: Nat, holes: Nat, mid: Nat, beam: Nat, budget: U32, inner: Limit, widen: Bool}
+  Knobs{height: Nat, holes: Nat, mid: Nat, beam: Nat, budget: U32, inner: Limit, widen: Bool, kinds: U32}
 
 # ---------------------------------------------------------------- boards
 
@@ -122,7 +127,7 @@ def cost(shape: Profile) -> Nat:
   Nat.add(Nat.mul(holes, 64n), Nat.add(Nat.mul(total, 2n), Nat.add(bump, Nat.mul(top, 4n))))
 
 def passes(knobs: Knobs, shape: Profile) -> Bool:
-  Knobs{height, limit, mid, beam, budget, inner, widen} = knobs
+  Knobs{height, limit, mid, beam, budget, inner, widen, kinds} = knobs
   Profile{top, holes, total, bump, cells} = shape
   Bool.and(Nat.is_le(top, height), Nat.is_le(holes, limit))
 
@@ -151,7 +156,7 @@ def inside_ok(inner: Limit, +board: G.Board) -> Bool:
 # A board entered before the last piece: height at most mid and, when the
 # inner limit is set, holes at most that limit.
 def within_mid(knobs: Knobs, +board: G.Board) -> Bool:
-  Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
+  Knobs{height, holes, mid, beam, budget, inner, widen, kinds} = knobs
   and_then(Nat.is_le(G.height(O.rows(board)), mid), _ => inside_ok(inner, board))
 
 # ---------------------------------------------------------------- family set
@@ -309,6 +314,33 @@ def hint_move(+hint: Hint, piece: G.Piece, +after: U32) -> P.AtlasMove:
 type Env is Data:
   Env{knobs: Knobs, mode: Mode, family: BSet}
 
+# ---------------------------------------------------------------- sub-bags
+
+# The piece set of every bag (Knobs.kinds; 127 for the standard 7-bag).
+def knob_kinds(knobs: Knobs) -> U32:
+  Knobs{height, holes, mid, beam, budget, inner, widen, kinds} = knobs
+  kinds
+
+def kinds_of(env: Env) -> U32:
+  Env{knobs, mode, family} = env
+  knob_kinds(knobs)
+
+# The draw of a sub-bag game. G.draw (frozen) refills an exhausted bag to
+# all seven kinds; draw_sub refills it to `kinds` and otherwise is G.draw:
+# a piece is legal only while it is still in the bag, and drawing removes
+# it. With kinds 127 it is G.draw. The search below never calls a draw: it
+# walks the same (board, remaining) states directly, starting every bag at
+# mask `kinds` (refill_sub(kinds, 0)) and removing each drawn kind.
+def refill_sub(kinds: U32, mask: U32, exhausted: Bool) -> U32:
+  match exhausted:
+    case True{}: kinds
+    case False{}: mask
+
+def draw_sub(kinds: U32, state: G.State, +piece: G.Piece) -> Maybe<&2, G.Turn>:
+  G.State{board, +remaining} = state
+  +mask = refill_sub(kinds, remaining, U32.is_zero(remaining))
+  G.draw_if(board, mask, piece, G.available(mask, piece))
+
 def member_ok(mode: Mode, +tag: U32) -> Bool:
   match mode:
     case Known{}: live(tag)
@@ -430,7 +462,7 @@ def width_for(last: Bool, beam: Nat) -> Nat:
     case False{} 1n+room: 1n+room
 
 def width_of(env: Env, last: Bool) -> Nat:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   width_for(last, beam)
 
 def drop_on(same: Bool, cand: Cand, rest: +List<Cand>, later: Unit -> +List<Cand>) -> +List<Cand>:
@@ -469,7 +501,7 @@ def guide_mode(mode: Mode, +limit: Limit, +turn: G.Turn, list: +List<Cand>) -> +
 # (a valid play within the hint's mid and the knobs' inner hole limit), then
 # the ranked beam without it.
 def guide(env: Env, last: Bool, +turn: G.Turn, list: +List<Cand>) -> +List<Cand>:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   match last:
     case True{}: list
     case False{}: guide_mode(mode, inner, turn, list)
@@ -588,7 +620,7 @@ def add_leaf(ctx: Ctx, key: Pack) -> Ctx:
   Ctx{memo, nodes, plays, lost, Con{key, leaves}}
 
 def over_budget(env: Env, ctx: Ctx) -> Ctx & Bool:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   Ctx{memo, +nodes, plays, lost, leaves} = ctx
   (Ctx{memo, nodes, plays, lost, leaves}, U32.is_le(budget, nodes))
 
@@ -840,7 +872,7 @@ def fuel() -> Nat:
   4096n
 
 def budget_of(env: Env) -> U32:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   budget
 
 # spent: the nodes of earlier widening stages (0 without widening).
@@ -865,7 +897,7 @@ def walked(before: U32, ctx: Ctx) -> Outcome:
 
 def walk_from(+env: Env, +board: G.Board, pair: Ctx & U32) -> Outcome:
   (ctx, +before) = pair
-  walked(before, collect(fuel(), env, ctx, Visit{board, 127}))
+  walked(before, collect(fuel(), env, ctx, Visit{board, kinds_of(env)}))
 
 def settle(+env: Env, +board: G.Board, pair: Ctx & Bool) -> Outcome:
   (ctx, ok) = pair
@@ -886,15 +918,15 @@ def settle(+env: Env, +board: G.Board, pair: Ctx & Bool) -> Outcome:
 # The leaf walk of a win runs with the beam of the stage that won.
 
 def with_beam(env: Env, +beam: Nat) -> Env:
-  Env{Knobs{height, holes, mid, old, budget, inner, widen}, mode, family} = env
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family}
+  Env{Knobs{height, holes, mid, old, budget, inner, widen, kinds}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family}
 
 def top_of(env: Env) -> Nat:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   beam
 
 def widen_of(env: Env) -> Bool:
-  Env{Knobs{height, holes, mid, beam, budget, inner, widen}, mode, family} = env
+  Env{Knobs{height, holes, mid, beam, budget, inner, widen, kinds}, mode, family} = env
   widen
 
 def next_beam(+beam: Nat, +top: Nat) -> Nat:
@@ -941,12 +973,12 @@ def stages(count: Nat, +env: Env, +board: G.Board, +beam: Nat, +spent: U32, ctx:
     case 0n: unknown(budget_of(env), spent, ctx)
     case 1n+more:
       +here = with_beam(env, beam)
-      after_stage(search(fuel(), here, ctx, Node{board, 127}), here, board, spent, Nat.is_eq(beam, top_of(env)),
+      after_stage(search(fuel(), here, ctx, Node{board, kinds_of(here)}), here, board, spent, Nat.is_eq(beam, top_of(env)),
         c => n => stages(more, env, board, next_beam(beam, top_of(env)), (spent + n : U32), c))
 
 def solve_own(widen: Bool, +env: Env, +board: G.Board) -> Outcome:
   match widen:
-    case False{}: settle(env, board, search(fuel(), env, fresh(), Node{board, 127}))
+    case False{}: settle(env, board, search(fuel(), env, fresh(), Node{board, kinds_of(env)}))
     case True{}: stages(32n, env, board, 1n, 0, fresh_wide())
 
 # Search one boundary board, whose next draw starts a full bag.

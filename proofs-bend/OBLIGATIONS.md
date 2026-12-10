@@ -21,7 +21,8 @@ R  infinite_play_from_empty                                   ○ open, 2 holes
    └─ F2 tail     layer 1 and each later layer hand off       ○ open
                   onto a listed board or the mirror of one
 
-Off the path, still proven: chain_from_link0 and
+Off the path, still proven: R6 invariant_plays_forever (no list of
+boards), chain_from_link0 and
 layered_family_plays_forever (the forms without the mirror), R3
 closed_family_plays_forever, R1 from_renewals, E1 first_bag_entry.
 Retired without proof: L1 to L4, the literal-tree leaves.
@@ -41,6 +42,7 @@ gives the rules for changing this table.
 | K0 | R4 | link | proven | `law link0: {L.handoff(~F.every_move, ~(board => Boards.has(Chain.layer1(), board)), Chain.layer0()) == True{} : Bool}` | `Proofs/ChainLink0.bend`: a 158-state, 528-edge strategy table checked by `T.check`, lifted by `closed_every_move`. Layer 1 is the two boards `[15,6,7,2,1,1,1,1,7,1]` and `[6,15,7,2,1,1,1,1,7,1]` (column masks). |
 | K1 | R4 | link | proven | `law link1: {L.handoff(~F.every_move, ~(board => ML.either_side([Chain.layer2()], board)), Chain.layer1()) == True{} : Bool}` | `Proofs/ChainLink1.bend`: a 473-state, 1,438-edge strategy table. Layer 2 is ten boards of 26 cells, height 4, two holes each (`Tetris/Chain.bend`). Not yet used by the frontier: `mirrored_chain_from_link1` in `Proofs/Chain.bend` is proven and ready, and the frontier moves onto it once the layer builder shows layer 2 can be continued. |
 | R3 | R | reduction | proven | `law closed_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~rest: Boards.BoardSet, closed: {F.closed(~cands, ~(board => Boards.has(Boards.insert(rest, G.empty()), board)), Boards.boards(Boards.insert(rest, G.empty()))) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/FamilyEntry.bend`. Off the path since the chain form; the frontier returns to it if layer 1 is ever refuted (saved as `artifacts/director/InfinitePlay.r3.bend`). |
+| R6 | R | reduction | proven | `law invariant_plays_forever: for ~cands, ~inv: G.Board -> Bool, ~step: Inv.Step(~cands, ~inv), start: {inv(G.empty()) == True{} : Bool}` concludes `Branches.InfinitePlay()`, where `Inv.Step` is `@+board -> {inv(board) == True{}} -> {F.wins(~cands, ~inv, 7n, G.State{board, 0}) == True{}}` | `Proofs/Invariant.bend`. Off the path: an alternative to R4 for a described class of boards with a general closure proof. |
 | R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
 | C1 | R2 | reduction | proven | `Family.Covers(~mem, ~boards)` for the layers and their mirror images, by `sides_cover` and `BoardLaws.has_sound` | `Proofs/MirrorLayers.bend`, `Proofs/BoardSet.bend`. |
 | F1 | R4 | leaf | open | `def later() -> +List<Boards.BoardSet>` | Data: the layers after layer 1, listing one board of each mirror pair. With layer 0 (the empty board) and layer 1 they must span five cell-count residues mod 10. |
@@ -112,6 +114,14 @@ F  a closed family exists
 | Build the family from the most used end boards of a grown family | closed at these sizes | Of 949 roots, none can win landing only on the top 1,000 end boards, 23 on the top 5,000 and 274 on the top 20,000 (beam-eight losses, not exact). The popular boards are the outcomes of good orders; bad orders leave tall boards that no other root shares. |
 | Build the family from trees of fixed-placement plans that return to a low class | closed for plans with one partner dependency | Of about 75,000 boards visited in each of two low classes, none has a plan with every end board in the class; with a loose class 3 of 201 roots are safe for one bag and none of their leaves is. Seven pieces do not fit in separate columns, so fixed placements stack differently by order. |
 
+Calibration, 2026-12-10: on sub-bag games with known closed families of
+7 and 13 boards, the plan, plan-tree, layer and walk searches all fail to
+find them. The routes above that are closed by those searches (plan-only
+growth, the plan-guided search, the chain from layer 1, plan trees, and
+the hub test, whose targets came from a beam search) show what those
+searches cannot find, not that a small family is absent. The exact
+prunes and the refutations under caps stand as stated.
+
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
 
@@ -178,10 +188,19 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-3 | `experiment/w3-plan-trees` | tool | Integrated: the `plan-tree` mode. No board of either low class has a fixed-placement plan whose end boards all stay in the class, at any depth or width tried. | No change to the tree. Closes fixed-placement plans as a route for low classes. |
 | worker-1 | read-only survey | tool | Done: the November board-family research found no closed family either and did not test our routes. Lead: a rule-graph certificate over families of boards given by predicates, with one uniform move per rule. | No change to the tree. See [STATUS](STATUS.md#earlier-board-family-research-by-the-owner-survey). |
 | worker-2 | read-only survey | tool | Done: parking schedules win {O,S}, {O,S,Z}, {S,L} and any five kinds at width 10 with one boundary board per bag; in-lane hole-free play is proven lost; the gap is seven kinds into five lanes, needing straddling moves that the Lean model excluded. | No change to the tree. Lead: schedules with straddling placements, searched natively. See [STATUS](STATUS.md#earlier-strategy-and-no-go-results-by-the-owner-survey). |
-| worker-3 | `experiment/w3-sub-bags` | tool | Add a piece-set knob to the native search and calibrate it on games proven winnable with tiny families (five kinds by lanes, {O,S,Z} and {S,L} by parking, {S,Z} as the lost control), then run the seven six-kind games, which are open. | Tells us whether the tools' negative results on the full game can be trusted, and where between five and seven kinds small families stop existing. |
+| worker-3 | `experiment/w3-sub-bags` | tool | Integrated: the piece-set knob and the calibration. The finders miss the known 7-board and 13-board families of {O,S,Z} and {S,L}; the exact prune confirms every known family when seeded with it. | No change to the tree. The closed routes that rest on plan, plan-tree, layer and walk searches are uninformative about whether a small family exists. |
 | worker-1 | `experiment/w1-frame` | reduce | Integrated: the frame laws, including `play_frame` and `collapse_cols`. | No change to the tree. Groundwork for family-level certificates. |
 | director | `artifacts/family/x-f-h4k1b6c24` | compute | Second slice of the exact prune of the 341,271-board flat universe (86,080 checked, 4.7% surviving). | As before. |
-| worker-1 | `experiment/w1-invariant` | reduce | Prove `invariant_plays_forever`: a Boolean test on boards that holds for the empty board and is preserved by one bag implies `InfinitePlay`, with no list of boards in the statement. | The open leaves could then be a described class and a general proof that it is closed. It supplies no class; none is known. |
+| worker-1 | `experiment/w1-invariant` | reduce | Integrated as R6 `invariant_plays_forever`. | An alternative route is available; the frontier stays on the chain form. |
+| worker-3 | `experiment/w3-complete-plans` | tool | A plan search that is complete for a class, with no ranking: enumerate every fixed-placement plan that gives at most D boards for every subset of the bag, follow all of them from the empty board, and compute the closed core. Calibrate on {O,S,Z} and {S,L}, where it must find the known 7-board and 13-board families, then run the six-kind games and the full game. | A closed core containing the empty board in the full game would be a family of cheap plans small enough to check: F1 and F2. An exhausted search with none is the first real "no" for that plan class. |
+
+Not ours: `Proofs/FirstLossSeries.bend` in the integration checkout belongs
+to a separate agent working independently on another research direction
+(owner's note, 2026-12-10). The director and workers do not edit, stage or
+commit it, and integration commits name their files explicitly. If it
+ever holds a `?` hole, `make frontier-only` will fail on it, because the
+gate allows holes only in the frontier file; that would be reported, not
+worked around.
 
 Known gap, not on the goal's path: `--verdict` passes on every reduction
 file except `Proofs/Chain.bend`, which runs out of the proven kernel's

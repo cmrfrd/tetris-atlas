@@ -111,6 +111,15 @@ A brief contains, in this order:
 
 Standing rules for every worker:
 
+- Compute-heavy work (searches, enumerations, prunes, anything that runs
+  for minutes on many cores) is written in C for speed, under
+  `proofs-bend/search-c/`, built with `cc -O3` into ignored `artifacts/`.
+  The C code must reproduce the Bend engine exactly and be cross-checked
+  against it on a large random sample of placements before a result is
+  trusted. Anything it finds is still confirmed in Bend: natively by the
+  exact prune or replay, and finally by the checker. Proofs, reductions
+  and the checker's inputs stay in Bend.
+
 - Work only in your worktree and commit only on your branch. Never push.
 - Never edit `Proofs/InfinitePlay.bend`, `frontier.lock`, any file listed in
   it, or the five documentation files. Propose doc text in the report.
@@ -135,6 +144,13 @@ Standing rules for every worker:
    per integrated result.
 6. Record rejected or refuted work in the tree's dead-route list with the
    reason, so nobody repeats it.
+
+## Files that are not ours
+
+Other agents may work in the same checkout on separate directions. Their
+files are listed in the in-flight section of OBLIGATIONS.md. Never edit,
+stage or commit them: commit with explicit paths, never `git add -A`, and
+tell each worker which files to leave alone.
 
 ## Pacing token use
 

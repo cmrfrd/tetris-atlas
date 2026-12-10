@@ -48,7 +48,12 @@
 # Cell count: a bag adds 28 cells and a cleared row removes 10, so a board
 # with c cells lands only on boards with c + 28 (mod 10) cells; layer k can
 # fold only onto layers k - 5, k - 10, ... (layer 5 onto layer 0, the empty
-# board; layer 6 onto layer 1).
+# board; layer 6 onto layer 1). A sub-bag game (F.Knobs kinds, n kinds)
+# adds 4n cells a bag: with n = 5 every layer may fold onto every earlier
+# one, with n = 2, 3, 4 or 6 again only every fifth.
+#
+# Mirror pairs are merged only when the piece set is mirror-closed
+# (sym_kinds); for another sub-bag set each board stands for itself.
 #
 # This file is a producer. Every knob (height, holes, mid, beam, budget,
 # cap, plan knobs, tries) is a search limit, never a rule of the game; a
@@ -78,25 +83,37 @@ def canon_pick(c: Cmp, board: G.Board, mirror: G.Board) -> G.Board:
     case LT{}: board
     case EQ{}: board
 
+# sym: whether a board and its mirror count as one. The mirror of a board
+# is equivalent only when the piece set is mirror-closed (M.mask(kinds) =
+# kinds: S with Z, L with J), as for the 7-bag. For any other sub-bag set
+# (FamilySearch kinds) sym is False and every board stands for itself.
+def sym_kinds(+kinds: U32) -> Bool:
+  U32.is_eq(M.mask(kinds), kinds)
+
+def mirror_on(sym: Bool, +board: G.Board) -> G.Board:
+  match sym:
+    case True{}: M.board(board)
+    case False{}: board
+
 # The representative of a mirror pair: the smaller board in column order.
-def canon(+board: G.Board) -> G.Board:
-  +mirror = M.board(board)
+def canon(+sym: Bool, +board: G.Board) -> G.Board:
+  +mirror = mirror_on(sym, board)
   canon_pick(board_cmp(board, mirror), board, mirror)
 
-def canon_key(key: F.Pack) -> F.Pack:
-  F.pack(canon(F.unpack(key)))
+def canon_key(+sym: Bool, key: F.Pack) -> F.Pack:
+  F.pack(canon(sym, F.unpack(key)))
 
-def mirror_key(key: F.Pack) -> F.Pack:
-  F.pack(M.board(F.unpack(key)))
+def mirror_key(+sym: Bool, key: F.Pack) -> F.Pack:
+  F.pack(mirror_on(sym, F.unpack(key)))
 
 # A board and its mirror image, with one tag.
-def insert_both(set: F.BSet, +key: F.Pack, +tag: U32) -> F.BSet:
-  F.insert(F.insert(set, key, tag), mirror_key(key), tag)
+def insert_both(+sym: Bool, set: F.BSet, +key: F.Pack, +tag: U32) -> F.BSet:
+  F.insert(F.insert(set, key, tag), mirror_key(sym, key), tag)
 
-def insert_all(keys: +List<F.Pack>, +tag: U32, set: F.BSet) -> F.BSet:
+def insert_all(+sym: Bool, keys: +List<F.Pack>, +tag: U32, set: F.BSet) -> F.BSet:
   match keys:
     case Nil{}: set
-    case Con{+key, rest}: insert_all(rest, tag, insert_both(set, key, tag))
+    case Con{+key, rest}: insert_all(sym, rest, tag, insert_both(sym, set, key, tag))
 
 def is_live(+set: F.BSet, +key: F.Pack) -> Bool:
   F.live(F.find(set, key))
@@ -113,20 +130,20 @@ def add_canon(fresh: Bool, +key: F.Pack, acc: +List<F.Pack>) -> +List<F.Pack>:
     case False{}: acc
 
 # The canonical keys of the end boards outside `earlier`, each once.
-def canon_new(leaves: +List<F.Pack>, +earlier: F.BSet, +acc: +List<F.Pack>) -> +List<F.Pack>:
+def canon_new(+sym: Bool, leaves: +List<F.Pack>, +earlier: F.BSet, +acc: +List<F.Pack>) -> +List<F.Pack>:
   match leaves:
     case Nil{}: acc
     case Con{+key, rest}:
-      +c = canon_key(key)
-      canon_new(rest, earlier, add_canon(Bool.and(Bool.not(is_live(earlier, key)), Bool.not(R.contains(acc, c))), c, acc))
+      +c = canon_key(sym, key)
+      canon_new(sym, rest, earlier, add_canon(Bool.and(Bool.not(is_live(earlier, key)), Bool.not(R.contains(acc, c))), c, acc))
 
 # The canonical keys of the end boards inside `earlier`, each once.
-def canon_old(leaves: +List<F.Pack>, +earlier: F.BSet, +acc: +List<F.Pack>) -> +List<F.Pack>:
+def canon_old(+sym: Bool, leaves: +List<F.Pack>, +earlier: F.BSet, +acc: +List<F.Pack>) -> +List<F.Pack>:
   match leaves:
     case Nil{}: acc
     case Con{+key, rest}:
-      +c = canon_key(key)
-      canon_old(rest, earlier, add_canon(Bool.and(is_live(earlier, key), Bool.not(R.contains(acc, c))), c, acc))
+      +c = canon_key(sym, key)
+      canon_old(sym, rest, earlier, add_canon(Bool.and(is_live(earlier, key), Bool.not(R.contains(acc, c))), c, acc))
 
 # ---------------------------------------------------------------- knobs
 
@@ -151,6 +168,11 @@ def plan_of(lay: Layer) -> FP.PlanKnobs:
 def tries_of(lay: Layer) -> Nat:
   LLayer{knobs, cap, plan, tries} = lay
   tries
+
+# Mirror pairs are merged only for a mirror-closed piece set.
+def sym_of(lay: Layer) -> Bool:
+  LLayer{knobs, cap, plan, tries} = lay
+  sym_kinds(F.knob_kinds(knobs))
 
 # ---------------------------------------------------------------- one root
 
@@ -274,22 +296,22 @@ def check_ends(keys: +List<F.Pack>, +lay: Layer, +fam: F.BSet, acc: Checked) -> 
 
 # A search whose new end boards all win their own bag is final; otherwise
 # `again` searches once more with the family the root has learned.
-def settle_bad(bad: +List<F.Pack>, good: +List<F.Pack>, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
+def settle_bad(bad: +List<F.Pack>, good: +List<F.Pack>, +sym: Bool, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
   dead: +List<F.Pack>, +outs: Nat, +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
   match bad:
     case Nil{}: LDone{key, found, dead, outs, used, way, False{}}
     case Con{+b, +bs}:
-      again(insert_all(Con{b, bs}, 3, insert_all(good, 2, fam)), List.append(&2, F.Pack, Con{b, bs}, dead), outs)
+      again(insert_all(sym, Con{b, bs}, 3, insert_all(sym, good, 2, fam)), List.append(&2, F.Pack, Con{b, bs}, dead), outs)
 
-def settle_checked(checked: Checked, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
+def settle_checked(checked: Checked, +sym: Bool, +found: FT.Found, +way: Way, +fam: F.BSet, +key: F.Pack,
   dead: +List<F.Pack>, +outs: Nat, +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
   LChecked{good, bad, more} = checked
-  settle_bad(bad, good, found, way, fam, key, dead, Nat.add(outs, more), used, again)
+  settle_bad(bad, good, sym, found, way, fam, key, dead, Nat.add(outs, more), used, again)
 
 def settle_try(walked: Walked, +lay: Layer, +fam: F.BSet, +key: F.Pack, dead: +List<F.Pack>, +outs: Nat,
   +used: Nat, again: F.BSet -> +List<F.Pack> -> Nat -> Done) -> Done:
   LWalked{+found, +way} = walked
-  settle_checked(check_ends(outside(fam, found_leaves(found)), lay, fam, LChecked{[], [], 0n}), found, way, fam, key,
+  settle_checked(check_ends(outside(fam, found_leaves(found)), lay, fam, LChecked{[], [], 0n}), sym_of(lay), found, way, fam, key,
     dead, outs, used, again)
 
 # fam: the batch's family plus this root's checked end boards (alive: tag 2,
@@ -320,8 +342,8 @@ def root_all(+lay: Layer, +fam: F.BSet, keys: +List<F.Pack>) -> +List<Done>:
 type Builder is Data:
   LBuilder{fam: F.BSet, earlier: F.BSet, done: +List<Done>, queue: +List<F.Pack>}
 
-def start(earlier: +List<F.Pack>, roots: +List<F.Pack>) -> Builder:
-  +set = insert_all(earlier, 2, F.Tip{})
+def start(+sym: Bool, earlier: +List<F.Pack>, roots: +List<F.Pack>) -> Builder:
+  +set = insert_all(sym, earlier, 2, F.Tip{})
   LBuilder{set, set, [], roots}
 
 def build_idle(b: Builder) -> Bool:
@@ -330,28 +352,28 @@ def build_idle(b: Builder) -> Bool:
 
 # A dead mark never overrides a live board: a board that won its bag in one
 # root's check satisfies the requirement even if another root's check missed.
-def mark_dead(+set: F.BSet, +key: F.Pack) -> F.BSet:
-  Bool.pick(F.BSet, is_live(set, key), set, insert_both(set, key, 3))
+def mark_dead(+sym: Bool, +set: F.BSet, +key: F.Pack) -> F.BSet:
+  Bool.pick(F.BSet, is_live(set, key), set, insert_both(sym, set, key, 3))
 
-def dead_all(keys: +List<F.Pack>, set: F.BSet) -> F.BSet:
+def dead_all(+sym: Bool, keys: +List<F.Pack>, set: F.BSet) -> F.BSet:
   match keys:
     case Nil{}: set
-    case Con{+key, rest}: dead_all(rest, mark_dead(set, key))
+    case Con{+key, rest}: dead_all(sym, rest, mark_dead(sym, set, key))
 
-def fold(+done: Done, fam: F.BSet) -> F.BSet:
+def fold(+sym: Bool, +done: Done, fam: F.BSet) -> F.BSet:
   LDone{key, found, dead, outs, tries, way, merged} = done
-  insert_all(found_leaves(found), 2, dead_all(dead, fam))
+  insert_all(sym, found_leaves(found), 2, dead_all(sym, dead, fam))
 
-def fold_all(results: +List<Done>, b: Builder) -> Builder:
+def fold_all(+sym: Bool, results: +List<Done>, b: Builder) -> Builder:
   match results:
     case Nil{}: b
     case Con{+done, rest}:
       LBuilder{fam, earlier, list, queue} = b
-      fold_all(rest, LBuilder{fold(done, fam), earlier, Con{done, list}, queue})
+      fold_all(sym, rest, LBuilder{fold(sym, done, fam), earlier, Con{done, list}, queue})
 
 def build_step(+lay: Layer, +width: Nat, b: Builder) -> Builder:
   LBuilder{+fam, earlier, done, +queue} = b
-  fold_all(root_all(lay, fam, List.take(&2, F.Pack, queue, width)),
+  fold_all(sym_of(lay), root_all(lay, fam, List.take(&2, F.Pack, queue, width)),
     LBuilder{fam, earlier, done, List.drop(&2, F.Pack, queue, width)})
 
 def skipped(keys: +List<F.Pack>, acc: +List<Done>) -> +List<Done>:
@@ -376,14 +398,14 @@ def bump(keys: +List<F.Pack>, +delta: Bool, counts: F.BSet) -> F.BSet:
     case Nil{}: counts
     case Con{+key, rest}: bump(rest, delta, bump_one(delta, key, counts))
 
-def mine(+done: Done, +earlier: F.BSet) -> +List<F.Pack>:
+def mine(+sym: Bool, +done: Done, +earlier: F.BSet) -> +List<F.Pack>:
   LDone{key, found, dead, outs, tries, way, merged} = done
-  canon_new(found_leaves(found), earlier, [])
+  canon_new(sym, found_leaves(found), earlier, [])
 
-def count_all(list: +List<Done>, +earlier: F.BSet, counts: F.BSet) -> F.BSet:
+def count_all(+sym: Bool, list: +List<Done>, +earlier: F.BSet, counts: F.BSet) -> F.BSet:
   match list:
     case Nil{}: counts
-    case Con{+done, rest}: count_all(rest, earlier, bump(mine(done, earlier), True{}, counts))
+    case Con{+done, rest}: count_all(sym, rest, earlier, bump(mine(sym, done, earlier), True{}, counts))
 
 def exclusive(keys: +List<F.Pack>, +counts: F.BSet) -> +List<F.Pack>:
   match keys:
@@ -394,10 +416,10 @@ def exclusive(keys: +List<F.Pack>, +counts: F.BSet) -> +List<F.Pack>:
 type Merger is Data:
   LMerger{fam: F.BSet, earlier: F.BSet, counts: F.BSet, todo: +List<Done>, out: +List<Done>, tried: Nat, merged: Nat}
 
-def merge_start(b: Builder) -> Merger:
+def merge_start(+sym: Bool, b: Builder) -> Merger:
   LBuilder{fam, +earlier, +done, queue} = b
   +order = List.reverse(&2, Done, done)
-  LMerger{fam, earlier, count_all(order, earlier, F.Tip{}), order, [], 0n, 0n}
+  LMerger{fam, earlier, count_all(sym, order, earlier, F.Tip{}), order, [], 0n, 0n}
 
 def merge_idle(m: Merger) -> Bool:
   LMerger{fam, earlier, counts, todo, out, tried, merged} = m
@@ -417,11 +439,11 @@ def merge_try(excl: +List<F.Pack>, +lay: Layer, +fam: F.BSet, +done: Done) -> Me
     case Nil{}: LMerged{done, False{}, False{}}
     case Con{+k, +ks}:
       LDone{+key, found, dead, outs, tries, way, merged} = done
-      +again = FT.strategy(F.Env{knobs_of(lay), F.Known{}, insert_all(Con{k, ks}, 4, fam)}, F.unpack(key))
+      +again = FT.strategy(F.Env{knobs_of(lay), F.Known{}, insert_all(sym_of(lay), Con{k, ks}, 4, fam)}, F.unpack(key))
       merged_if(FT.is_won(again), again, done)
 
 def merge_one(+lay: Layer, +fam: F.BSet, +earlier: F.BSet, +counts: F.BSet, +done: Done) -> Merged:
-  merge_try(exclusive(mine(done, earlier), counts), lay, fam, done)
+  merge_try(exclusive(mine(sym_of(lay), done, earlier), counts), lay, fam, done)
 
 def merge_all(+lay: Layer, +fam: F.BSet, +earlier: F.BSet, +counts: F.BSet, list: +List<Done>) -> +List<Merged>:
   match list:
@@ -431,41 +453,43 @@ def merge_all(+lay: Layer, +fam: F.BSet, +earlier: F.BSet, +counts: F.BSet, list
       Con{x, xs}
 
 # The tag of a canonical new board after a count change, on both sides.
-def retag(keys: +List<F.Pack>, +counts: F.BSet, fam: F.BSet) -> F.BSet:
+def retag(+sym: Bool, keys: +List<F.Pack>, +counts: F.BSet, fam: F.BSet) -> F.BSet:
   match keys:
     case Nil{}: fam
     case Con{+key, rest}:
-      retag(rest, counts, insert_both(fam, key, Bool.pick(U32, U32.is_zero(F.find(counts, key)), 4, 2)))
+      retag(sym, rest, counts, insert_both(sym, fam, key, Bool.pick(U32, U32.is_zero(F.find(counts, key)), 4, 2)))
 
 def b1(value: Bool) -> Nat:
   match value:
     case True{}: 1n
     case False{}: 0n
 
-def absorb_merge(changed: Bool, +old: +List<F.Pack>, +new: +List<F.Pack>, +counts: F.BSet, +fam: F.BSet) -> F.BSet & F.BSet:
+def absorb_merge(changed: Bool, +sym: Bool, +old: +List<F.Pack>, +new: +List<F.Pack>, +counts: F.BSet, +fam: F.BSet) ->
+  F.BSet & F.BSet:
   match changed:
     case False{}: (counts, fam)
     case True{}:
       +next = bump(new, True{}, bump(old, False{}, counts))
-      (next, retag(new, next, retag(old, next, fam)))
+      (next, retag(sym, new, next, retag(sym, old, next, fam)))
 
 def merge_put(pair: F.BSet & F.BSet, +earlier: F.BSet, todo: +List<Done>, out: +List<Done>, +tried: Nat, +merged: Nat) -> Merger:
   (counts, fam) = pair
   LMerger{fam, earlier, counts, todo, out, tried, merged}
 
-def merge_fold(results: +List<Merged>, +before: +List<Done>, m: Merger) -> Merger:
+def merge_fold(+sym: Bool, results: +List<Merged>, +before: +List<Done>, m: Merger) -> Merger:
   match results before:
     case Nil{} _: m
     case Con{LMerged{+done, +tried, +changed}, rest} Nil{}: m
     case Con{LMerged{+done, +tried, +changed}, rest} Con{+prev, prevs}:
       LMerger{fam, +earlier, counts, todo, out, n, k} = m
-      merge_fold(rest, prevs, merge_put(absorb_merge(changed, mine(prev, earlier), mine(done, earlier), counts, fam), earlier,
+      merge_fold(sym, rest, prevs, merge_put(absorb_merge(changed, sym, mine(sym, prev, earlier), mine(sym, done, earlier), counts,
+        fam), earlier,
         todo, Con{done, out}, Nat.add(n, b1(tried)), Nat.add(k, b1(changed))))
 
 def merge_step(+lay: Layer, +width: Nat, m: Merger) -> Merger:
   LMerger{+fam, +earlier, +counts, +todo, out, tried, merged} = m
   +batch = List.take(&2, Done, todo, width)
-  merge_fold(merge_all(lay, fam, earlier, counts, batch), batch,
+  merge_fold(sym_of(lay), merge_all(lay, fam, earlier, counts, batch), batch,
     LMerger{fam, earlier, counts, List.drop(&2, Done, todo, width), out, tried, merged})
 
 # Out of time: the roots not yet tried keep their pass-1 strategies.
@@ -517,23 +541,23 @@ def union(keys: +List<F.Pack>, +acc: +List<F.Pack>) -> +List<F.Pack>:
     case Nil{}: acc
     case Con{+key, rest}: union(rest, add_canon(Bool.not(R.contains(acc, key)), key, acc))
 
-def tally_one(+done: Done, +earlier: F.BSet, t: Tally) -> Tally:
+def tally_one(+sym: Bool, +done: Done, +earlier: F.BSet, t: Tally) -> Tally:
   LDone{key, +found, dead, douts, +tries, +way, merged} = done
   LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dd, oo, mm, fr, lines, ends, olds} = t
   +won1 = FT.is_won(found)
   +leaves = found_leaves(found)
-  +new = canon_new(leaves, earlier, [])
+  +new = canon_new(sym, leaves, earlier, [])
   LTally{1n+roots, Nat.add(won, b1(won1)), Nat.add(none, is_way(way, 4n)), Nat.add(skip, is_way(way, 5n)),
     Nat.add(strict, is_way(way, 0n)), Nat.add(guided, is_way(way, 1n)), Nat.add(plain, is_way(way, 2n)),
     Nat.add(loose, is_way(way, 3n)), Nat.add(retries, Nat.sub(tries, 1n)), Nat.add(dd, List.length(&2, F.Pack, dead)), Nat.add(oo, douts),
     Nat.add(mm, b1(merged)), Nat.add(fr, b1(Bool.and(won1, List.is_empty(&2, F.Pack, new)))),
     Nat.add(lines, found_lines(found)), Nat.add(ends, List.length(&2, F.Pack, leaves)),
-    union(canon_old(leaves, earlier, []), olds)}
+    union(canon_old(sym, leaves, earlier, []), olds)}
 
-def tally_all(list: +List<Done>, +earlier: F.BSet, t: Tally) -> Tally:
+def tally_all(+sym: Bool, list: +List<Done>, +earlier: F.BSet, t: Tally) -> Tally:
   match list:
     case Nil{}: t
-    case Con{+done, rest}: tally_all(rest, earlier, tally_one(done, earlier, t))
+    case Con{+done, rest}: tally_all(sym, rest, earlier, tally_one(sym, done, earlier, t))
 
 def tally_text(t: Tally) -> String:
   LTally{roots, won, none, skip, strict, guided, plain, loose, retries, dead, outs, merged, fr, lines, ends, +olds} = t
@@ -543,12 +567,12 @@ def tally_text(t: Tally) -> String:
     " merged_roots=" ++ Nat.show(merged) ++ " all_fold_roots=" ++ Nat.show(fr) ++ " folded_boards=" ++
     Nat.show(List.length(&2, F.Pack, olds)) ++ " lines=" ++ Nat.show(lines) ++ " end_boards_summed=" ++ Nat.show(ends)
 
-def merger_text(m: Merger) -> String:
+def merger_text(+sym: Bool, m: Merger) -> String:
   LMerger{fam, +earlier, +counts, todo, +out, tried, merged} = m
   +entries = F.entries(counts)
   "new=" ++ Nat.show(List.length(&2, F.Pack, used_keys(entries))) ++ " shared=" ++ Nat.show(shared_count(entries)) ++
     " merge_tried=" ++ Nat.show(tried) ++ " merge_won=" ++ Nat.show(merged) ++ " " ++
-    tally_text(tally_all(List.reverse(&2, Done, out), earlier, zero_tally()))
+    tally_text(tally_all(sym, List.reverse(&2, Done, out), earlier, zero_tally()))
 
 def way_text(way: Way) -> String:
   match way:
@@ -562,30 +586,30 @@ def way_text(way: Way) -> String:
 # Per root: FamilyTable's rows for a won root (R ... won, E rows, L rows),
 # else "R <board> no_strategy" or "R <board> skipped"; then a "W" row with
 # the way, the searches used and the dead end boards found.
-def done_text(+earlier: F.BSet, done: Done) -> +List<String>:
+def done_text(+sym: Bool, +earlier: F.BSet, done: Done) -> +List<String>:
   LDone{+key, +found, +dead, outs, tries, +way, merged} = done
   +board = F.unpack(key)
   +head = Bool.pick(+List<String>, FT.is_won(found), FT.result_text(board, found),
     ["R " ++ FT.board_words(board) ++ " " ++ Bool.pick(String, Nat.is_eq(is_way(way, 5n), 1n), "skipped", "no_strategy") ++ "\n"])
   List.append(&2, String, head,
     ["W " ++ FT.board_words(board) ++ " way=" ++ way_text(way) ++ " searches=" ++ Nat.show(tries) ++ " dead=" ++
-      Nat.show(List.length(&2, F.Pack, dead)) ++ " dead_out_of_budget=" ++ Nat.show(outs) ++ " new=" ++ Nat.show(List.length(&2, F.Pack, canon_new(found_leaves(found), earlier, []))) ++
+      Nat.show(List.length(&2, F.Pack, dead)) ++ " dead_out_of_budget=" ++ Nat.show(outs) ++ " new=" ++ Nat.show(List.length(&2, F.Pack, canon_new(sym, found_leaves(found), earlier, []))) ++
       " merged=" ++ Bool.pick(String, merged, "yes", "no") ++ "\n"])
 
-def done_rows(list: +List<Done>, +earlier: F.BSet) -> +List<String>:
+def done_rows(+sym: Bool, list: +List<Done>, +earlier: F.BSet) -> +List<String>:
   match list:
     case Nil{}: []
-    case Con{done, rest}: List.append(&2, String, done_text(earlier, done), done_rows(rest, earlier))
+    case Con{done, rest}: List.append(&2, String, done_text(sym, earlier, done), done_rows(sym, rest, earlier))
 
 # The table rows of every root, in input order.
-def rows_text(m: Merger) -> +List<String>:
+def rows_text(+sym: Bool, m: Merger) -> +List<String>:
   LMerger{fam, +earlier, counts, todo, out, tried, merged} = m
-  done_rows(List.reverse(&2, Done, out), earlier)
+  done_rows(sym, List.reverse(&2, Done, out), earlier)
 
-def builder_text(b: Builder) -> String:
+def builder_text(+sym: Bool, b: Builder) -> String:
   LBuilder{fam, +earlier, +done, queue} = b
   "pass=1 done=" ++ Nat.show(List.length(&2, Done, done)) ++ " queued=" ++ Nat.show(List.length(&2, F.Pack, queue)) ++ " " ++
-    tally_text(tally_all(List.reverse(&2, Done, done), earlier, zero_tally()))
+    tally_text(tally_all(sym, List.reverse(&2, Done, done), earlier, zero_tally()))
 
 def merging_text(m: Merger) -> String:
   LMerger{fam, earlier, counts, todo, out, tried, merged} = m

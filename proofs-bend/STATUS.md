@@ -419,6 +419,78 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Any invariant preserved by one bag gives infinite play
+
+[Tetris/Invariant.bend](Tetris/Invariant.bend) and
+[Proofs/Invariant.bend](Proofs/Invariant.bend) (worker-1, integrated
+2026-12-10; I reran the three files, each under two CPU seconds) prove
+
+```
+law invariant_plays_forever:
+  for ~cands: G.Turn -> +List<P.AtlasMove>
+  for ~inv: G.Board -> Bool
+  for ~step: Inv.Step(~cands, ~inv)
+  for start: {inv(G.empty()) == True{} : Bool}
+  Branches.InfinitePlay()
+```
+
+where `Inv.Step(~cands, ~inv)` says every board that passes `inv` wins
+one whole bag, against every order, into boards that pass. No list of
+boards and no covering premise appear. The list that the family
+reduction needs exists as a term, the enumeration of all boards filtered
+by `inv`, and is never evaluated: `board_listed` shows every board is in
+the enumeration by induction on the bits of a word, and every statement
+spells the enumeration the same way so the checker never unfolds it.
+
+`--verdict` cannot pass on the final law: the proven kernel normalises
+`~` arguments in full, and here one is a list of 2^320 boards. The
+ordinary check, which the gate uses, passes.
+
+This is an alternative to the chain form the frontier uses. It asks for a
+described class and a general proof that it is closed. No such class is
+known for the real game.
+
+### Calibration: the search tools miss small families that are known to exist
+
+Worker-3 added a piece-set knob (`FAMILY_KINDS`, a 7-bit mask; the bag
+holds exactly those kinds and refills to them; `F.draw_sub` in
+`Tetris/FamilySearch.bend`) and ran the tools on sub-bag games that the
+Lean project proves winnable on the standard board (worker's runs; I
+reran the checks of the nine changed files, not the searches).
+
+| Game | Known | Plan from empty | Plan tree | Layer builder from empty | Exact prune seeded with the known family |
+| --- | --- | --- | --- | --- | --- |
+| {O,I,L,J,T} | won | one end board | core up to 12 boards, empty board not in it | folds: 4 layers, 4 boards | all 4 kept |
+| {O,I,L,J,S} | won | one end board | core at most 1 | dies with holes ≤ 3; folds with holes ≤ 6: 5 boards | all 4 kept |
+| {O,S,Z} | won | one end board | nothing | dies at layer 8 | all 7 kept |
+| {S,L} | won | one end board | nothing | dies at layer 17 | all 13 kept |
+| {S,Z} | lost | one end board | nothing | dies at layer 11 | walk closes at 161 boards, prune empty |
+| each six-kind game | open | one or two end boards | nothing | dies at layer 1 or 2 | walk and prune cut by time |
+
+The worker rebuilt the published parking and lane strategies in an
+independent Python simulator; seeding the exact prune with their boards
+returns every one as a fixed point with the entry won, so the engine,
+the simulator and the exact search agree.
+
+What this says:
+
+- The exact prune is sound and confirms known families.
+- Finding a family works only for five kinds, and only through the layer
+  builder. For {O,S,Z} and {S,L}, where closed families of 7 and 13
+  boards exist and are made of fixed-placement plans with one end board,
+  every finder fails: the plan search ranks plans by the cost of the next
+  board and never reaches the parking moves, the plan tree takes its
+  alternatives from that ranking, the layer builder looks one bag ahead,
+  walks do not close, and the generated universes allow one hole where
+  the parking families need two to six.
+- So the negative results of the plan, plan-tree, layer, walk and
+  universe searches on the full game do not show that small families are
+  absent. They show these searches would not find one. The closed routes
+  that rest on them are marked below.
+
+What is needed is a search that is complete for a class of plans, with no
+ranking, calibrated to find the 7-board and 13-board families first.
+
 ### Frame laws: what a placement reads and writes
 
 [Tetris/Frame.bend](Tetris/Frame.bend) and
