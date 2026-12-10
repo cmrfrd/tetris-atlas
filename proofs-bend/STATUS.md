@@ -247,6 +247,24 @@ the reverse: about 1% of its roots die and it ends on about 500 boards.
 A family needs something between the two. These runs are at one plan
 search setting and prove nothing about what other plans could do.
 
+#### The search now uses the machine
+
+A full prune of the 2,196,407-board flat universe on eight threads ran at
+36 checks per second on about 1.4 cores. The cause was the parallel split:
+each batch forked into one board and the rest of the list, and the
+runtime never moves a task once placed, so most of a batch ran on one
+core. Batches now split in balanced halves, and one process on eight
+threads uses about seven cores (worker's measurement on the 127,423-board
+universe; I checked the entries and have not yet remeasured).
+
+`scripts/run-family-prune-parallel.sh` also runs a prune as rounds of
+independent shard processes that each see the whole round input. On the
+height ≤ 2 universe it keeps 150 boards after round one and none after
+round two, identically for one and eight shards. The single-process prune
+keeps 27 after round one because it removes losers as it goes, so later
+boards are checked against a smaller set. Both orders of removal are
+sound steps toward the same greatest fixed point, and both end empty.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

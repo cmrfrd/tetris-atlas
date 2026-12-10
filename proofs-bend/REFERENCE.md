@@ -582,6 +582,9 @@ family by minimal additions and checkpoints to `grow.txt`.
 `plan NAME MID BEAM BUDGET LANE WIDTH IN N RNG [H K]` measures how few
 end boards a per-root bag plan needs, and `grow-plan` is `grow` with that
 plan search tried first. The script header lists every argument.
+`./scripts/run-family-prune-parallel.sh NAME H K MID BEAM BUDGET SHARDS SECONDS`
+runs a prune as rounds of shard processes and resumes from the last
+completed round.
 
 `H` and `K` are the acceptance height and hole limits for a new boundary
 board, `MID` the highest board entered inside a bag, `BEAM` the ranked

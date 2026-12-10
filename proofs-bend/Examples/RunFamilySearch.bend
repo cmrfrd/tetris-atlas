@@ -3,6 +3,8 @@
 #   walk   H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS
 #   prune  SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS
 #   sample SEED H K MID BEAM BUDGET WIDTH IN N RNG
+#   shard  H K MID BEAM BUDGET WIDTH IN OUT R M
+#   family H K MID BEAM BUDGET IN FAMILY
 #   bench  H K MID BEAM BUDGET STRICT WIDTH IN COUNT
 #   grow   H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS
 #   plan   MID BEAM BUDGET LANE WIDTH IN N RNG [H K]
@@ -23,7 +25,13 @@
 # when a leaf board of its found strategy is removed.
 # sample: N boards of the seed picked by selection sampling with seed RNG,
 # each searched for a Known win into the whole seed set; prints won/tried by
-# walk status. bench: the walk's two searches on the first COUNT pending
+# walk status. shard: one shard of a Jacobi prune round for process-level
+# parallelism: every board of the walk checkpoint IN is in the family, which
+# stays fixed; the boards at positions R modulo M are checked and the winners
+# written to OUT as solved rows (scripts/run-family-prune-parallel.sh merges
+# the shards and repeats to a fixed point). family: writes the boards of IN
+# to FAMILY in prune's format, with the entry check of the empty board.
+# bench: the walk's two searches on the first COUNT pending
 # boards of IN against its fixed set; prints plays/s and roots/s.
 #
 # grow (Tetris/FamilyGrow.bend): each queued member is searched into the
@@ -374,6 +382,77 @@ def prune(+seed: W.Seed, +cfg: Cfg, input: String, output: String, family: Strin
     result : W.Pruner & String <- prune_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), out, Cfg{knobs, strict, width, limit},
       pruner, start, start)
     prune_done(out, family, Cfg{knobs, strict, width, limit}, result)
+
+# ---------------------------------------------------------------- shard, family
+
+def sweep_counts(+survived: Nat, +checked: Nat, +plays: Nat) -> String:
+  "checked=" ++ Nat.show(checked) ++ " survived=" ++ Nat.show(survived) ++ " plays=" ++ Nat.show(plays)
+
+def sweep_text(sweep: W.Sweep) -> W.Sweep & String:
+  W.Sweep{won, +survived, +checked, +plays} = sweep
+  (W.Sweep{won, survived, checked, plays}, sweep_counts(survived, checked, plays))
+
+def shard_tick(pair: W.Sweep & String, +start: Nat, +last: Nat, +now: Nat,
+  again: W.Sweep -> Nat -> IO(W.Sweep)) -> IO(W.Sweep):
+  (sweep, text) = pair
+  +due = Nat.is_le(10000n, Nat.sub(now, last))
+  do IO<W.Sweep>:
+    progress(due, text ++ " ms=" ++ Nat.show(Nat.sub(now, start)))
+    again(sweep, Bool.pick(Nat, due, now, last))
+
+# Checks the shard's boards WIDTH at a time against the fixed family.
+def shard_loop(fuel: Nat, +knobs: F.Knobs, +family: F.BSet, +width: Nat, +start: Nat, +last: Nat,
+  keys: +List<F.Pack>, sweep: W.Sweep) -> IO(W.Sweep):
+  match fuel keys:
+    case 0n _: IO.pure(W.Sweep, sweep)
+    case _ Nil{}: IO.pure(W.Sweep, sweep)
+    case 1n+more Con{+head, +tail}:
+      +next = W.sweep_batch(knobs, family, List.take(&2, F.Pack, Con{head, tail}, width), sweep)
+      do IO<W.Sweep>:
+        +now : Nat <- IO.now()
+        result : W.Sweep <- shard_tick(sweep_text(next), start, last, now,
+          s => l => shard_loop(more, knobs, family, width, start, l, List.drop(&2, F.Pack, Con{head, tail}, width), s))
+        return result
+
+def shard_done(output: String, knobs: F.Knobs, +r: U32, +m: U32, +total: Nat, sweep: W.Sweep) -> IO(Unit):
+  W.Sweep{won, +survived, +checked, +plays} = sweep
+  +text = "r=" ++ U32.show(r) ++ " m=" ++ U32.show(m) ++ " in=" ++ Nat.show(total) ++ " " ++
+    sweep_counts(survived, checked, plays)
+  do IO<Unit>:
+    save(output, "# family-shard " ++ knob_text(knobs) ++ " " ++ text, Entries{W.tagged(won, 2, [])})
+    IO.print("SHARD_DONE " ++ text)
+
+# One shard of a Jacobi prune round (see W.shard_of): every seed member of
+# IN is in the family; members at positions R modulo M are checked; those
+# that win are written to OUT as solved (tag 2) walk-checkpoint rows.
+def shard(+cfg: Cfg, input: String, output: String, +r: U32, +m: U32) -> IO(Unit):
+  Cfg{given, strict, +width, limit} = cfg
+  do IO<Unit>:
+    +entries : +List<F.Entry> <- load(input)
+    +knobs : F.Knobs = W.bounded(W.All{}, given, entries)
+    +family : F.BSet = W.seed_set(W.All{}, entries)
+    +keys : +List<F.Pack> = W.shard_of(entries, W.All{}, 0, r, m)
+    +total : Nat = List.length(&2, F.Pack, keys)
+    IO.print_err("Bend family shard r=" ++ U32.show(r) ++ " m=" ++ U32.show(m) ++ " " ++ knob_text(knobs) ++
+      " width=" ++ Nat.show(width) ++ " keys=" ++ Nat.show(total))
+    +start : Nat <- IO.now()
+    result : W.Sweep <- shard_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), knobs, family, width, start, start, keys,
+      W.Sweep{[], 0n, 0n, 0n})
+    shard_done(output, knobs, r, m, total, result)
+
+# A prune fixed point given as a walk checkpoint IN (every member checked
+# against IN by the shard rounds): writes FAMILY as prune does, with the entry
+# check of the empty board against IN.
+def family_of(+cfg: Cfg, input: String, family: String) -> IO(Unit):
+  Cfg{given, strict, width, limit} = cfg
+  do IO<Unit>:
+    +entries : +List<F.Entry> <- load(input)
+    +knobs : F.Knobs = W.bounded(W.All{}, given, entries)
+    +set : F.BSet = W.seed_set(W.All{}, entries)
+    +keys : +List<F.Pack> = W.live_boards(set)
+    +entry : String = entry_text(W.entry(knobs, set))
+    write_family(True{}, family, knobs, keys, entry)
+    IO.print("FAMILY live=" ++ Nat.show(List.length(&2, F.Pack, keys)) ++ " " ++ entry ++ " " ++ knob_text(knobs))
 
 # ---------------------------------------------------------------- sample, bench
 
@@ -832,6 +911,18 @@ def sample_args(seed: Maybe<&2, W.Seed>, cfg: Maybe<&2, Cfg>, input: String, nee
     case Some{+s} Some{+c} Some{+n} Some{+r}: sample(s, c, input, n, r)
     case _ _ _ _: IO.die(Unit, 2, "invalid sample arguments (SEED solved|all, MID at most 15)")
 
+def shard_args(cfg: Maybe<&2, Cfg>, input: String, output: String, r: Maybe<&2, U32>, m: Maybe<&2, U32>) -> IO(Unit):
+  match cfg r m:
+    case Some{+c} Some{+a} Some{+b}:
+      Bool.pick(IO(Unit), U32.is_lt(a, b), shard(c, input, output, a, b),
+        IO.die(Unit, 2, "invalid shard arguments (R < M required)"))
+    case _ _ _: IO.die(Unit, 2, "invalid shard arguments (MID at most 15)")
+
+def family_args(cfg: Maybe<&2, Cfg>, input: String, family: String) -> IO(Unit):
+  match cfg:
+    case Some{+c}: family_of(c, input, family)
+    case None{}: IO.die(Unit, 2, "invalid family arguments (MID at most 15)")
+
 def bench_args(cfg: Maybe<&2, Cfg>, input: String, count: Maybe<&2, Nat>) -> IO(Unit):
   match cfg count:
     case Some{+c} Some{+n}: bench(c, input, n)
@@ -893,6 +984,12 @@ def dispatch(args: +List<String>) -> IO(Unit):
     case [exe, "sample", seed, h, k, mid, beam, budget, width, input, need, rng]:
       sample_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Some{0n}), input, U32.read(need), U32.read(rng))
+    case [exe, "shard", h, k, mid, beam, budget, width, input, output, r, m]:
+      shard_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Some{0}, Nat.read(width), Some{0n}), input, output, U32.read(r), U32.read(m))
+    case [exe, "family", h, k, mid, beam, budget, input, family]:
+      family_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Some{0}, Some{1n}, Some{0n}), input, family)
     case [exe, "bench", h, k, mid, beam, budget, strict, width, input, count]:
       bench_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Some{0n}), input, Nat.read(count))
@@ -910,7 +1007,7 @@ def dispatch(args: +List<String>) -> IO(Unit):
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
         plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE")
 
 def copy(args: List<String>) -> +List<String>:
   match args:

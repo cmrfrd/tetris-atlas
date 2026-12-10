@@ -360,12 +360,32 @@ def recheck_all(+knobs: F.Knobs, +family: F.BSet, keys: +List<F.Pack>) -> +List<
       x xs = recheck(knobs, family, key) recheck_all(knobs, family, rest)
       Con{x, xs}
 
+# The scheduler deals each task of a parallel call to a core once and never
+# moves it, so a fork over a list's head and tail (recheck_all) leaves most
+# roots of a batch on one core. recheck_par halves the batch at every level
+# instead, so each core gets a share. Results keep the order of `keys`.
+def recheck_tree(fuel: Nat, +knobs: F.Knobs, +family: F.BSet, count: Nat, keys: +List<F.Pack>) -> +List<Explored>:
+  match fuel count:
+    case 0n _: recheck_all(knobs, family, keys)
+    case _ 0n: recheck_all(knobs, family, keys)
+    case _ 1n: recheck_all(knobs, family, keys)
+    case 1n+ +more 2n+ +rest:
+      +half = Nat.div(2n+rest, 2n)
+      +all = keys
+      a b = recheck_tree(more, knobs, family, half, List.take(&2, F.Pack, all, half)) recheck_tree(more, knobs, family, Nat.sub(2n+rest, half), List.drop(&2, F.Pack, all, half))
+      List.append(&2, Explored, a, b)
+
+def recheck_par(+knobs: F.Knobs, +family: F.BSet, keys: +List<F.Pack>) -> +List<Explored>:
+  +all = keys
+  +count = List.length(&2, F.Pack, all)
+  recheck_tree(count, knobs, family, count, all)
+
 def prune_batch(+knobs: F.Knobs, pruner: Pruner, batch: Batch) -> Pruner:
   Pruner{set, todo, held, gone, round, removed, live, plays, checks, stored} = pruner
   Batch{keys, queue} = batch
   Queue{front, back} = queue
   +family = set
-  judge_all(recheck_all(knobs, family, keys), Pruner{family, front, held, gone, round, removed, live, plays, checks, stored})
+  judge_all(recheck_par(knobs, family, keys), Pruner{family, front, held, gone, round, removed, live, plays, checks, stored})
 
 # Check up to `width` boards of the current round against the live set as it
 # stands at the start of the batch, which contains the fixed point.
@@ -511,6 +531,41 @@ def leaf_total(held: +List<Held>) -> Nat:
 def entry(+knobs: F.Knobs, +set: F.BSet) -> F.Outcome:
   F.solve(F.Env{knobs, F.Known{}, set}, G.empty())
 
+# ---------------------------------------------------------------- shard
+
+# One shard of a Jacobi prune round, for process-level parallelism: the
+# family is the whole seed and never changes during the round, and the shard
+# checks the seed members whose position among the kept entries is R modulo
+# M. Since every check sees the same family, the survivors of a round do not
+# depend on M, R, the batch width or the order of checks; the union over
+# R < M of the shard survivors is the round's survivor set.
+def shard_of(entries: +List<F.Entry>, +seed: Seed, +index: U32, +r: U32, +m: U32) -> +List<F.Pack>:
+  match entries:
+    case Nil{}: []
+    case Con{F.Entry{+key, +tag}, rest}:
+      +keep = seed_keeps(seed, tag)
+      cons_if(Bool.and(keep, U32.is_eq(U32.mod(index, m), r)), key,
+        shard_of(rest, seed, (index + b32(keep) : U32), r, m))
+
+# won: the checked boards that won into the family (newest first).
+type Sweep is Data:
+  Sweep{won: +List<F.Pack>, survived: Nat, checked: Nat, plays: Nat}
+
+def swept_one(result: Explored, sweep: Sweep) -> Sweep:
+  Explored{key, +outcome, strict, plays, nodes} = result
+  Sweep{won, survived, checked, total} = sweep
+  +hit = F.won_flag(outcome)
+  Sweep{cons_if(hit, key, won), Nat.add(survived, bit(hit)), 1n+checked, Nat.add(total, U32.to_nat(plays))}
+
+def swept(results: +List<Explored>, sweep: Sweep) -> Sweep:
+  match results:
+    case Nil{}: sweep
+    case Con{result, rest}: swept(rest, swept_one(result, sweep))
+
+def sweep_batch(+knobs: F.Knobs, +family: F.BSet, keys: +List<F.Pack>, sweep: Sweep) -> Sweep:
+  swept(recheck_par(knobs, family, keys), sweep)
+
+
 # ---------------------------------------------------------------- sample, bench
 
 # Counts by walk status (1 pending, 2 solved, 3 unsolved): boards tried and
@@ -555,7 +610,7 @@ def entry_tags(entries: +List<F.Entry>) -> +List<U32>:
 # search with the given strict budget (bench). The family never changes.
 def judge_batch(+knobs: F.Knobs, +known: Bool, +strict: U32, +family: F.BSet, keys: +List<F.Pack>) -> +List<Explored>:
   match known:
-    case True{}: recheck_all(knobs, family, keys)
+    case True{}: recheck_par(knobs, family, keys)
     case False{}: explore_all(knobs, strict, family, keys)
 
 def run_fixed(fuel: Nat, +knobs: F.Knobs, +known: Bool, +strict: U32, +family: F.BSet, +width: Nat,
