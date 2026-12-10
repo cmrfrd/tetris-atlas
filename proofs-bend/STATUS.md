@@ -364,6 +364,40 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Earlier board-family research by the owner (survey)
+
+Worker-1 read, without changing anything, the sibling checkouts
+`tetris-atlas-family-*` (one snapshot, 2026-11-20) and their
+continuation `tetris-atlas-board-families` (to 2026-11-23). That work is
+in Lean with a hole cap of one to three at every retained state. The
+worker's summary, not checked by me; its notes are in
+`artifacts/director/survey/family-checkouts-survey.md`.
+
+- Proven there: an online first bag from the empty board for every order
+  (`FreshBayFirstBag.online_seven`), 210 plans each with one adaptive
+  pair; one-step "response hubs" (three columns at heights a, a, a+1 where
+  every piece has a fixed reply that adds no hole); a 42-order two-piece
+  recovery from a two-hole state; the law that holes after a placement
+  plus four equals holes before plus the rise of the footprint.
+- Proven impossible there: a fixed seven-placement plan whose placements
+  never move each other's landings (`no_orderFree_bag_plan_standard`: the
+  minimum widths sum to 13 columns). Several closure and renewal
+  candidates are refuted with counterexamples.
+- Measured there: the first bag ends on 236 boards, 34 of which fail
+  within two draws at cap two. No closed family was found; renewal stayed
+  open.
+- Not tested there: landing only on popular boards, chains of small
+  layers, pruning a universe of low boards. Our results add those and do
+  not contradict theirs.
+
+The lead worth following is a certificate format, `FamilySimulation.RuleGraph`
+with `RuleCompiler.check` and `TaxonomyAtlas.checked_survival`: a node
+is a family of boards given by a geometric predicate, a rule is one move
+proven to work for every board of the family, and a closed finite graph
+with the start in it gives survival without listing boards. That is the
+kind of certificate that would escape the table budget here. It was not
+closed in Lean either.
+
 ### How the table check scales: memory is the limit
 
 Worker-1 generated real strategy tables of rising size and checked them
