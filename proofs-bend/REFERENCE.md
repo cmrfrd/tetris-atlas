@@ -647,6 +647,11 @@ List link proofs and the chain file in `CHAIN_ENTRIES` in the Makefile,
 not `ENTRIES`: `make check` runs them through `scripts/check-chain.sh`
 under the heavy budget.
 
+`./scripts/run-family-search.sh layer NAME H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER SECONDS`
+builds the next layer from the boards in `ROOTS`, reusing `EARLIER`, and
+writes `layer.txt` and `table.txt`. It checks the time only between
+batches, so `SECONDS` must leave room for one batch.
+
 To prove a further link: run
 `./scripts/run-family-search.sh table NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]`
 to write `table.txt` (a verdict row per root and the winning strategy as

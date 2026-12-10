@@ -364,6 +364,39 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### The chain from layer 1 widens and dies
+
+Worker-3 built a layer builder ([Tetris/FamilyLayer.bend](Tetris/FamilyLayer.bend),
+mode `layer` of the native search): for a layer it chooses one-bag
+strategies by a greedy set cover that minimises new end boards, counting
+a board and its mirror once, reusing boards of earlier layers, and
+requiring every new end board to win its own next bag; a second pass
+tries to merge roots. Its runs from layer 1 (worker's numbers, recounted
+by its own independent script, not rerun by me):
+
+| Search limits | Layer | Roots | Tried | No acceptable strategy | New boards | Folded |
+| --- | --- | --- | --- | --- | --- | --- |
+| end boards height ≤ 6, holes ≤ 2 | 2 | 2 | 2 | 0 | 75 | 0 |
+| same | 3 | 75 | 15 | 12 | 479 | 0 |
+| end boards height ≤ 8, holes ≤ 3 | 2 | 2 | 2 | 0 | 41 | 0 |
+| same | 3 | 41 | 18 | 14 | 460 | 0 |
+
+A layer-2 root that wins adds 115 to 245 new boards; no end board is
+shared between roots and the merge pass removed nothing. About four in
+five layer-2 roots tried have no strategy whose end boards all win their
+next bag. The failed end-board checks finished their search, but at beam
+eight, so they are losses for that search and not exact. Folds are
+impossible by cell count before layer 6, which was not reached.
+
+Read with the earlier results this is the same trade as before, now
+measured on the chain itself. Strategies with few end boards run onto
+boards that die within two bags; strategies that keep winning spread
+over hundreds of boards per root. The ten-board layer 2 of link 1 was
+the minimum without the next-bag requirement on every board; with it the
+minimum found is 41 to 75. A chain of small layers from this layer 1 is
+not in sight, and each further link would multiply the table by about a
+hundred.
+
 ### Link 1 is proven
 
 Worker-1, integrated 2026-12-10. `Proofs/ChainLink1.bend` proves `link1`:

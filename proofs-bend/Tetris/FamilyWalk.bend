@@ -707,10 +707,13 @@ def numbers(fields: +List<String>) -> Maybe<&2, +List<U32>>:
     case Nil{}: Some{[]}
     case Con{field, rest}: numbers_from(U32.read(field), numbers(rest))
 
+# A checkpoint row, or a family row (ten columns, read with tag 1).
 def entry_of(values: Maybe<&2, +List<U32>>) -> Maybe<&2, F.Entry>:
   match values:
     case Some{[t, a, b, c, d, e, f, g, h, i, j]}:
       Some{F.Entry{F.pack(G.Board{a, b, c, d, e, f, g, h, i, j}), t}}
+    case Some{[a, b, c, d, e, f, g, h, i, j]}:
+      Some{F.Entry{F.pack(G.Board{a, b, c, d, e, f, g, h, i, j}), 1}}
     case _: None{}
 
 def parse_entry(line: String) -> Maybe<&2, F.Entry>:
