@@ -622,6 +622,19 @@ the shape a closed-family law needs for its board test:
 Use `S.has` as the test that runs and `has_sound` as the proof that it
 implies the linear membership in the frozen return target.
 
+### Mirror maps for symmetry reductions
+
+`Tetris/Mirror.bend` (alias `M`) packages the left-right mirror:
+`M.board`, `M.piece` (S with Z, L with J), `M.mask`, `M.state`, `M.turn`,
+`M.outcome`, `M.drawn`, and `M.move(piece, move)`, which mirrors a fitting
+column and keeps one that does not fit. `M.moves(piece, list)` maps a
+candidate list in order. `Proofs/Mirror.bend` has the involutions and
+`play_mirror`, `draw_mirror`, `valid_mirror`; `Proofs/MirrorFamily.bend`
+has `wins_mirror` under `Commutes(~cands)` and `Invariant(~mem)`. To use
+`wins_mirror`, supply a candidate function with
+`cands(M.turn(t)) == M.moves(M.current(t), cands(t))` and a family test
+with `mem(M.board(b)) == mem(b)`.
+
 ### Independent hole variations at a bag boundary
 
 A shared online reply can cover several physical boards. The producer

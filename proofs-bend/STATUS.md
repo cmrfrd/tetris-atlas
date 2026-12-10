@@ -364,6 +364,34 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Mirror symmetry of the game up to a won bag
+
+[Tetris/Mirror.bend](Tetris/Mirror.bend), [Proofs/Mirror.bend](Proofs/Mirror.bend)
+and [Proofs/MirrorFamily.bend](Proofs/MirrorFamily.bend) (worker-3,
+integrated 2026-12-10) prove, for every board, piece, rotation and column:
+
+- `play_mirror`: `P.play_move(M.turn(turn), M.move(M.current(turn), move)) == M.outcome(P.play_move(turn, move))`,
+  with no fit hypothesis. The older reflection laws mapped a column that
+  does not fit to column 0 and needed the placement to fit; `M.move`
+  keeps such a column, so both sides are `Invalid`.
+- `draw_mirror` and `valid_mirror` for `G.draw` and `P.node_valid`.
+- `wins_mirror`: `F.wins(~cands, ~mem, depth, M.state(s)) == F.wins(~cands, ~mem, depth, s)`
+  at every depth, when the candidate lists commute with the mirror in
+  order (`Commutes`) and the family test cannot tell a board from its
+  mirror (`Invariant`).
+
+All three files pass the routine check on the integration tree
+(`./scripts/check.sh FILE --check-only`), and `make frontier-only` still
+reports three open leaves. The worker reports that `--verdict` on
+`Proofs/MirrorFamily.bend` hit the 20-second CPU limit; I have not rerun
+it with a larger budget.
+
+Not yet done: `F.every_move` is one fixed list, so it does not satisfy
+`Commutes`; a candidate function built from a strategy table can. No law
+yet turns "one board of each mirror pair is checked" into
+`F.closed` for the whole family. That wiring waits for the strategy
+table.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:
