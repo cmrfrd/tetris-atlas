@@ -717,6 +717,18 @@ checkpoint and report which end boards are used most, their features,
 the best simple predicate for them and the coverage per root.
 `hubs_common.py` holds the shared reading and features.
 
+### Frame laws
+
+`Tetris/Frame.bend` (alias `Frame`): `col(board, k)` projects column k,
+`outside(column, width, k)` says k is not one of the columns
+`column .. column + width - 1`, and `clip` cuts a window at the right
+wall. `Proofs/Frame.bend`: `merge_outside`, `put_window_frame`,
+`merge_window`, `merge_window_fit`, `merge_reads_window`,
+`shape_width_cells`, `place_window_tail`, `play_no_clear`,
+`collapse_cols`, `full_rows_cols`, `play_frame`. Use `play_frame` to
+show that a move in one group of columns leaves another group alone
+when no row completes, and `collapse_cols` for what a clear does to it.
+
 ### Finding a law
 
 `make proof-index QUERY=word` lists laws by name, by their `Guarantees`

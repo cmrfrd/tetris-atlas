@@ -398,6 +398,30 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Frame laws: what a placement reads and writes
+
+[Tetris/Frame.bend](Tetris/Frame.bend) and
+[Proofs/Frame.bend](Proofs/Frame.bend) (worker-1, integrated 2026-12-10;
+I reran both files, under one CPU second each) prove, for every board:
+
+- `merge_outside`, `put_window_frame`: a placement writes only its
+  four-column window, and only the fields below the shape's width.
+- `merge_window` (clipped at the wall), `merge_window_fit` (unclipped,
+  for real shapes at a fitting column) and `merge_reads_window`: the new
+  window depends only on the old window.
+- `shape_width_cells`, `place_window_tail`: a shape has no cells at or
+  past its width.
+- `play_no_clear`: a fitting placement that completes no row is
+  `G.finish` of the merged board with no lines.
+- `collapse_cols`, `full_rows_cols`: a clear acts on each column
+  separately, and a row is full exactly when it is set in every column.
+- `play_frame`: with no row completed, every column outside the piece's
+  own columns is unchanged after `G.play`.
+
+The worker reports `--verdict` passes on `Proofs/Frame.bend`. Nothing
+uses these laws yet. They are the first step toward a certificate over
+families of boards given by a local pattern.
+
 ### Plan trees die at the first level
 
 Worker-3 built a `plan-tree` mode
