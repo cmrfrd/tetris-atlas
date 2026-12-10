@@ -364,6 +364,43 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Link 0 is proven and the frontier is a chain
+
+Worker-1 and the director, 2026-12-10.
+
+- [Tetris/Chain.bend](Tetris/Chain.bend) holds the layers as literal
+  board sets. Layer 0 is the empty board; layer 1 is the two end boards of
+  the five-lane opening, each with 18 cells, height 4 and two holes.
+- [Proofs/ChainLink0.bend](Proofs/ChainLink0.bend) proves `link0`: the
+  empty board wins its first bag against every order, under every
+  rotation at every column, and lands in layer 1. The strategy is a
+  158-state, 528-edge literal table checked by `T.check`. I reran it on
+  the integration tree after the faster check landed: 4.1 CPU seconds.
+- [Proofs/Chain.bend](Proofs/Chain.bend) (director): `link0_widened`
+  and `chain_from_link0`, which leaves only the handoffs of layer 1 and
+  of the later layers as premises.
+- The frontier file uses `chain_from_link0`. It checks in about five CPU
+  seconds and reports two holes: the later layers and their handoffs.
+
+How layer 1 was chosen (worker's runs, not rerun by me): 17 distinct end
+sets of first-bag plans, two to eight boards each, were tested with the
+exact search (all placements, at most two holes inside a bag, end boards
+within height 6 and two holes). Seven sets passed, ten had a board with an
+exact loss for that class, including both other two-board sets. Equal
+five-minute walks from three passing sets left 14.0% of processed roots
+unsolved for the opening pair, 16.6% for the smoothest four-board set and
+12.6% for the eight-board set. A ten-minute walk from the pair alone:
+2,586 roots, 479 unsolved (18.5%). These are search results under search
+limits; they do not show that layer 1 can be continued forever.
+
+The native search now has a `table` mode that prints a winning strategy
+as state, piece, move and successor rows, and
+`scripts/gen-strategy-table.py` turns them into the literal trie. Without
+a plan hint the search from the empty board ran out of a four-million
+node budget before landing exactly on the pair; link 0 was found with the
+opening plan as a hint. Plain adaptive strategies end on 400 or more
+boards and need tables of about 4,000 edges per root.
+
 ### The table check is about three times cheaper
 
 Worker-3, integrated 2026-12-10; no law statement in

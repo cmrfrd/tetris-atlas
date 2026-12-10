@@ -52,6 +52,7 @@ ENTRIES += Proofs/StrategyTable.bend Examples/StrategyTable.bend Proofs/TableFam
 ENTRIES += Examples/StrategyTableData.bend Examples/StrategyTableZero.bend Examples/StrategyTableOne.bend Examples/StrategyTableJoin.bend
 ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
 ENTRIES += Proofs/FastPlay.bend
+ENTRIES += Tetris/FamilyTable.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink0.bend Proofs/Chain.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

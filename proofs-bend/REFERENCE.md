@@ -626,6 +626,23 @@ the shape a closed-family law needs for its board test:
 Use `S.has` as the test that runs and `has_sound` as the proof that it
 implies the linear membership in the frozen return target.
 
+### The chain of links
+
+`Tetris/Chain.bend` holds `layer0()` and `layer1()` as literal board
+sets; add later layers there. `Proofs/ChainLink0.bend` proves `link0`
+from the table in `Proofs/ChainLink0Table.bend`, with `handoff_intro`.
+`Proofs/Chain.bend` has `handoff_elim`, `relabel`, `link0_widened` and
+`chain_from_link0(~later, tail)`, the law the frontier applies.
+
+To prove a further link: run
+`./scripts/run-family-search.sh table NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]`
+to write `table.txt` (a verdict row per root and the winning strategy as
+state, piece, move, successor rows), turn it into a literal with
+`scripts/gen-strategy-table.py table` (and `boards` for a board-set
+literal), prove `T.check` and `T.roots` by `{==}`, then apply
+`table_closed`, `closed_every_move` and `handoff_intro` as `link0` does.
+Keep layers abstract in every step that mentions `F.closed`.
+
 ### Layered families
 
 `Tetris/LayeredFamily.bend` (alias `L`): `L.any_has(layers, board)`,

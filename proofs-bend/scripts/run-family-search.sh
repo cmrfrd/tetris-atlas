@@ -13,6 +13,7 @@
 #   run-family-search.sh grow-plan NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PBEAM PBUDGET LANE
 #   run-family-search.sh probe  NAME H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE
 #   run-family-search.sh grow-guided NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PMID PBEAM PBUDGET LANE
+#   run-family-search.sh table  NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # MID may be M or M/I: I limits the holes of every board entered before the
@@ -68,6 +69,16 @@
 # COUNT pending boards of walk.txt against its fixed set and prints plays/s
 # and roots/s. Logs are appended to NAME.log. Environment: FAMILY_THREADS
 # (3), FAMILY_RSS_MB (8192), FAMILY_WALL_SECONDS (14400, hard cap per slice).
+# table searches one bag from every board of ROOTS (walk checkpoint rows,
+# tag ignored) and writes table.txt: per root an R row with the verdict,
+# and for a won root its strategy as E rows (board, mask, piece, rotation,
+# column, successor board, mask after) and its end boards as L rows. With
+# LANDING a file of rows, every bag must end on one of its boards (H K must
+# bound them); with LANDING -, on any board of height <= H and holes <= K.
+# PLANS holds one plan row per root (gen-strategy-table.py plan-row), whose
+# moves are tried first (boards up to PMID). scripts/gen-strategy-table.py
+# writes the literal table from table.txt.
+# FAMILY_BIN_DIR (artifacts/w2/bin) holds the built binaries.
 #
 # Examples:
 #   run-family-search.sh prune  s1-h4k1 4 1 10 4 20000 8 3600 all
@@ -80,13 +91,14 @@
 #   run-family-search.sh grow-plan gp1 8 3 14 4 20000 40 fifo 3 900 8 4000 12
 #   run-family-search.sh probe  gd1 6 2 12 4 20000 40 14 8 8000 12 12 ../artifacts/w2/g1-fifo/grow.txt 300 1 guided
 #   run-family-search.sh grow-guided gg1 6 2 12 4 20000 40 fifo 6 900 14 8 4000 12
+#   run-family-search.sh table  link0 6 2 12/2 w0 2000000 1 roots.txt layer1.txt plan.txt 12
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,82p' "$0" >&2
+    sed -n '2,94p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -95,7 +107,7 @@ threads=${FAMILY_THREADS:-3}
 rss_mb=${FAMILY_RSS_MB:-8192}
 wall_cap=${FAMILY_WALL_SECONDS:-14400}
 dir=${FAMILY_DIR:-$REPO_DIR/artifacts/w2/$name}
-bin_dir=$REPO_DIR/artifacts/w2/bin
+bin_dir=${FAMILY_BIN_DIR:-$REPO_DIR/artifacts/w2/bin}
 mkdir -p "$dir" "$bin_dir"
 log=$dir/$name.log
 
@@ -179,12 +191,22 @@ case "$mode" in
         seconds=$wall_cap
         set -- "$bin_dir/family-search" plan "$@"
         ;;
+    table)
+        [ "$#" -eq 8 ] || [ "$#" -eq 10 ] || { echo "table needs H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=$wall_cap
+        if [ "$#" -eq 10 ]; then
+            set -- "$bin_dir/family-search" table "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$dir/table.txt" "$9" "${10}"
+        else
+            set -- "$bin_dir/family-search" table "$@" "$dir/table.txt"
+        fi
+        ;;
     replay)
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune, sample, bench, grow, grow-plan, grow-guided, plan, probe or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench, grow, grow-plan, grow-guided, plan, probe, table or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi

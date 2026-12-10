@@ -9,15 +9,18 @@ no height or hole cap. The root claim is
 ## Obligation tree
 
 ```
-R  infinite_play_from_empty                                  ○ open, 2 holes
-└─ R3 closed_family_plays_forever   closed family ⇒ R        ✓ proven
-   ├─ R2 boundary_family_plays_forever   used inside R3      ✓ proven
-   ├─ C1 covers   set test implies list membership           ✓ proven
-   ├─ F3 entry    follows from closure at the empty board    ✓ proven
-   ├─ F1 rest     the family's boards besides the empty one  ○ open
-   └─ F2 closed   every member wins its next bag             ○ open
+R  infinite_play_from_empty                                   ○ open, 2 holes
+└─ R4 chain_from_link0   link 0 and the later handoffs ⇒ R    ✓ proven
+   ├─ R5 layered_family_plays_forever   layers ⇒ R            ✓ proven
+   │  └─ R2 boundary_family_plays_forever                     ✓ proven
+   │     ├─ C1 covers   set test implies list membership      ✓ proven
+   │     └─ F3 entry    follows from the empty board's link   ✓ proven
+   ├─ K0 link 0   the empty board hands off into layer 1      ✓ proven
+   ├─ F1 later    the layers after layer 1                    ○ open
+   └─ F2 tail     layer 1 and each later layer hand off       ○ open
 
-Off the path, still proven: R1 from_renewals, E1 first_bag_entry.
+Off the path, still proven: R3 closed_family_plays_forever, R1
+from_renewals, E1 first_bag_entry.
 Retired without proof: L1 to L4, the literal-tree leaves.
 ```
 
@@ -30,12 +33,15 @@ gives the rules for changing this table.
 | Id | Parent | Kind | Status | Bend statement | Evidence or reason |
 | --- | --- | --- | --- | --- | --- |
 | R | none | root | open | `law infinite_play_from_empty: Branches.InfinitePlay()` in `Proofs/InfinitePlay.bend`, where `InfinitePlay()` is `Exists(+List<Bank.Row>, rows => Exists(R.ReturnTree, entry => @+pieces: +List<G.Piece> -> {Bank.run(pieces, rows, entry)(G.init()) == True{} : Bool}))` | Pinned by `frontier.lock`. Closed when F1 and F2 close. |
-| R3 | R | reduction | proven | `law closed_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~rest: Boards.BoardSet, closed: {F.closed(~cands, ~(board => Boards.has(Boards.insert(rest, G.empty()), board)), Boards.boards(Boards.insert(rest, G.empty()))) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/FamilyEntry.bend`, routine entry, integrated 2026-12-10. Applies R2 with covering from `has_sound` and entry from F3. |
-| R2 | R3 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
-| C1 | R3 | reduction | proven | `Family.Covers(~mem, ~boards)` for `mem = Boards.has(family, ·)` and `boards = Boards.boards(family)`, by `BoardLaws.has_sound` | `Proofs/BoardSet.bend`. Now supplied inside R3. |
-| F1 | R3 | leaf | open | `def rest() -> Boards.BoardSet` | Data: the exhausted-bag boards of the family other than the empty board. The family is `Boards.insert(rest(), Game.empty())` and must span five cell-count residues mod 10. |
-| F2 | R3 | leaf | open | `def closed() -> {F.closed(~moves, ~(board => Boards.has(Boards.insert(rest(), Game.empty()), board)), Boards.boards(Boards.insert(rest(), Game.empty()))) == True{} : Bool}` with `moves = F.every_move` | A closed `Bool` equation. Decidable by running `F.closed`, or through a strategy table by `table_closed_family_plays_forever` at about 6 ms per table edge on low boards. The whole check runs in one checker process, so about 2.5 million edges fit in a 4-hour run. Includes the first bag of the new game, because the empty board is a member. |
-| F3 | R3 | reduction | proven | `{F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` from `closed` and `E.Member(G.Board, G.empty(), boards)`, by `closed_member_wins`, `wins_same_draws` and `entry_from_boundary` | `Proofs/FamilyEntry.bend`. A full bag and an exhausted bag give the same seven draws, so the new game is the empty board at a bag boundary. Was a leaf until 2026-12-10. |
+| R4 | R | reduction | proven | `law chain_from_link0: for ~later: +List<Boards.BoardSet>, tail: {L.handoffs(~F.every_move, ~Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}}, Con{Chain.layer1(), later}) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/Chain.bend`, written by the director 2026-12-10. Combines K0 with R5. |
+| R5 | R4 | reduction | proven | `law layered_family_plays_forever: for ~cands, ~first: Boards.BoardSet, ~later: +List<Boards.BoardSet>, handed: {L.handoffs(~cands, ~Con{Boards.insert(first, G.empty()), later}, Con{Boards.insert(first, G.empty()), later}) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/LayeredFamily.bend`. Applies R2 to the union of the layers. |
+| K0 | R4 | link | proven | `law link0: {L.handoff(~F.every_move, ~(board => Boards.has(Chain.layer1(), board)), Chain.layer0()) == True{} : Bool}` | `Proofs/ChainLink0.bend`: a 158-state, 528-edge strategy table checked by `T.check`, lifted by `closed_every_move`. Layer 1 is the two boards `[15,6,7,2,1,1,1,1,7,1]` and `[6,15,7,2,1,1,1,1,7,1]` (column masks). |
+| R3 | R | reduction | proven | `law closed_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~rest: Boards.BoardSet, closed: {F.closed(~cands, ~(board => Boards.has(Boards.insert(rest, G.empty()), board)), Boards.boards(Boards.insert(rest, G.empty()))) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/FamilyEntry.bend`. Off the path since the chain form; the frontier returns to it if layer 1 is ever refuted (saved as `artifacts/director/InfinitePlay.r3.bend`). |
+| R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
+| C1 | R2 | reduction | proven | `Family.Covers(~mem, ~boards)` for the layers, by `layers_cover` and `BoardLaws.has_sound` | `Proofs/LayeredFamily.bend`, `Proofs/BoardSet.bend`. |
+| F1 | R4 | leaf | open | `def later() -> +List<Boards.BoardSet>` | Data: the layers after layer 1. With layer 0 (the empty board) and layer 1 they must span five cell-count residues mod 10. |
+| F2 | R4 | leaf | open | `def tail() -> {L.handoffs(~F.every_move, ~Con{Boards.insert(Boards.empty(), Game.empty()), Con{Chain.layer1(), later()}}, Con{Chain.layer1(), later()}) == True{} : Bool}` | A conjunction of one handoff per layer, each a closed `Bool` equation once `later` is given. A link is proven with its own strategy table (about 6 ms per edge) and lifted by `closed_every_move`, then widened by `closed_mono`. The whole check runs in one checker process: about 2.5 million edges per 4-hour run. |
+| F3 | R2 | reduction | proven | `{F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` from `closed` and `E.Member(G.Board, G.empty(), boards)`, by `closed_member_wins`, `wins_same_draws` and `entry_from_boundary` | `Proofs/FamilyEntry.bend`. A full bag and an exhausted bag give the same seven draws. |
 | R1 | R | reduction | proven | `Branches.from_renewals(+nodes, renewals: Renewals(nodes, R.Atlas{nodes}), initial: Entry(R.Atlas{nodes})) -> InfinitePlay()` | `Proofs/ReturnBranches.bend`. No longer used by the frontier; R2 is built on its `repeat_bank`. |
 | E1 | R | reduction | proven | `Opening.first_bag_entry` for the two-endpoint opening | `Proofs/BagOpening.bend`, `make verify-bag-opening`. No longer used by the frontier. |
 <!-- frontier-tree:end -->
@@ -46,6 +52,7 @@ gives the rules for changing this table.
 | --- | --- | --- | --- | --- |
 | 2026-12-10 | Four holes (`core`, `from_z_first`, `from_t_first`, `renewals`: a state list and literal return trees) became three (F1, F2, F3). | R2 and C1 pass the routine check; the frontier reports exactly three holes. | The witness is a set of boards. The strategy inside a bag is computed by `F.wins`, so no tree is stored and the 35-placement return period no longer forces deep literals. F2 and F3 are closed decidable equations. The frontier check fell from 294 to about one CPU second because it no longer imports the first-bag opening. | The new leaves hold exactly when the root does: from any winning strategy, the boards at exhausted-bag boundaries from which the player can still play forever form such a family, and `every_move` offers every placement. This is an argument, not a checked law. |
 | 2026-12-10 | Three holes (F1 family, F2 closed, F3 entry) became two (F1 `rest`, F2 closed). | R3 `closed_family_plays_forever` passes the routine check; the frontier reports exactly two holes. | One obligation fewer and nothing added: the family gains the empty board, and entry is then a consequence of closure. | Equivalent, so nothing to refute: if a closed family is entered by the new game, adding the empty board keeps it closed, since the empty board wins its bag by the entry itself. That converse is an argument, not a checked law. |
+| 2026-12-10 | F1 `rest` and F2 `closed` (one family, one closure equation) became F1 `later` and F2 `tail` (the layers after layer 1 and their handoffs), with link 0 proven. | R4 `chain_from_link0` and K0 `link0` pass the routine check; the frontier reports exactly two holes. | The empty board's bag is no longer part of the open equation: it is proven in the checker. What is left is stated layer by layer, so each further link is a separate lemma. | Layer 1 could be a dead end, which would make the new leaves false. Tried: exact search (all placements, at most two holes inside the bag) finds a next-bag win for both layer-1 boards; a ten-minute native walk from layer 1 processed 2,586 descendant boards and left 479 unsolved under its limits, about the same rate as the two other first layers compared. No refutation, and no strong evidence either. If layer 1 is refuted the frontier returns to R3. |
 
 ### Planned breakdown of F1 and F2
 
@@ -149,7 +156,7 @@ Round 10 started on 2026-12-10 from the commit that records this table.
 | worker-3 | `experiment/w3-fast-play` | tool | Profile done, nothing to integrate: the play is 35 to 40% of an edge; prototypes reach about three times cheaper with a faster play, faster lookups and one lookup per state. Follow-up `experiment/w3-fast-check` builds and proves them. | No change to the leaf count. Would raise the edges that fit in one run from about 700,000 to about two million. |
 | worker-1 | `experiment/w1-layered` | reduce | Integrated: `layered_family_plays_forever`, `two_layer_family_plays_forever`, `wins_mono`, `handoffs_cons`. The frontier is not rewired yet: that waits for a concrete first link. | The split of F1 and F2 into links is now available as checked laws. |
 | worker-1 | `experiment/w1-any-cands` | reduce | Integrated: `wins_every_move`, `closed_every_move`. | Links proven with separate tables now combine under `F.every_move`. |
-| worker-1 | `experiment/w1-link0` | prove | Link 0: choose layer 1 (every board shown to survive further bags in native search) and prove `link0: L.handoff(~F.every_move, ~(board => Boards.has(Chain.layer1(), board)), Chain.layer0()) == True`; add a native mode that prints a winning strategy as a table. | First proven link. The frontier is then rewired so link 0 is a lemma and the holes sit on the layers after it. |
+| worker-1 | `experiment/w1-link0` | prove | Integrated: K0 `link0` and the native `table` mode with `scripts/gen-strategy-table.py`. The director added R4 and rewired the frontier. | Link 0 is a proven lemma; the holes now sit on the layers after layer 1. |
 | worker-3 | `experiment/w3-fast-check` | tool | Integrated: `fast_play_same` for every input, faster lookups, `T.check` through `Fast.play`. The example table checks in 4.3 CPU seconds, down from 12.7. | No change to the leaf count. About 2.5 million table edges now fit in one 4-hour run. |
 
 The intended direction: reduce the root to a single decidable statement
