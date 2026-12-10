@@ -42,7 +42,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
-ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend
+ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/FirstLossSeries.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend

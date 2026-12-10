@@ -181,6 +181,7 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-3 | `experiment/w3-sub-bags` | tool | Add a piece-set knob to the native search and calibrate it on games proven winnable with tiny families (five kinds by lanes, {O,S,Z} and {S,L} by parking, {S,Z} as the lost control), then run the seven six-kind games, which are open. | Tells us whether the tools' negative results on the full game can be trusted, and where between five and seven kinds small families stop existing. |
 | worker-1 | `experiment/w1-frame` | reduce | Integrated: the frame laws, including `play_frame` and `collapse_cols`. | No change to the tree. Groundwork for family-level certificates. |
 | director | `artifacts/family/x-f-h4k1b6c24` | compute | Second slice of the exact prune of the 341,271-board flat universe (86,080 checked, 4.7% surviving). | As before. |
+| worker-1 | `experiment/w1-invariant` | reduce | Prove `invariant_plays_forever`: a Boolean test on boards that holds for the empty board and is preserved by one bag implies `InfinitePlay`, with no list of boards in the statement. | The open leaves could then be a described class and a general proof that it is closed. It supplies no class; none is known. |
 
 Known gap, not on the goal's path: `--verdict` passes on every reduction
 file except `Proofs/Chain.bend`, which runs out of the proven kernel's

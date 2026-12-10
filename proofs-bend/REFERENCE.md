@@ -3802,6 +3802,21 @@ check` for all entries or `make test` to add two Bend negative controls.
 backend. The small controls do not replace the removed mutation and runtime
 integration suites. A missing verdict, cap hit or parser error is unresolved.
 
+## First-loss coefficients for a fixed policy
+
+The numerator for turn `n` counts legal input prefixes on which the policy
+first fails at exactly that turn. Dividing by the number of legal length-`n`
+prefixes gives the Taylor coefficient under uniformly shuffled bags. Every
+legal finite prefix has positive probability, so a single losing stream
+would contribute a positive coefficient at its first failure.
+
+The Bend laws connect zero counts at every turn with safety on every legal
+prefix, in both directions. They also show how a proved recurrence that
+propagates a window of zeros, together with that initial window, would
+certify play from the empty board. The module defines the whole-bag operator
+and records the outstanding work to bound the recurrence order for a concrete
+policy. [Definitions, proofs and research roadmap](Proofs/FirstLossSeries.bend)
+
 ## Value functions for online safety
 
 Let `t` be the current `Game.Turn`, which contains the exact board, the

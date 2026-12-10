@@ -28,7 +28,14 @@ cat "$HOME"/.claude/usage-snapshot*.json 2>/dev/null | jq -cs --argjson now "$no
   | (max_by(.seven_day.used_percentage // 0)) as $week
   | (max_by(.five_hour.used_percentage // 0)) as $five
   | {captured_at: $week.captured_at, five_hour: $five.five_hour, seven_day: $week.seven_day,
-     models: (map(.model // "unknown") | unique), read_at: $now}' >> "$log"
+     models: (map(.model // "unknown") | unique), read_at: $now}' > "$log.new"
+if [ ! -s "$log.new" ]; then
+    rm -f "$log.new"
+    echo "workers=unknown (no usage snapshot in the last half hour)"
+    exit 0
+fi
+cat "$log.new" >> "$log"
+rm -f "$log.new"
 
 # Weekly burn since the first log line of this weekly window, in percent per hour.
 jq -rs '

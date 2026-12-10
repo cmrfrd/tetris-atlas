@@ -42,6 +42,16 @@ arithmetic form for binary indicators, and the
 natural-rank bound on target-free transitions. Finding a compact score with
 closure and entry from the actual empty board remains open.
 
+The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
+statements for the same fixed policy. Every first-loss numerator vanishes
+if and only if every legal finite input survives. The Bend frontend also
+checks the conditional new-game certificate from an initial window of zeros
+and a rule extending every such window. A policy-specific recurrence bound
+and its initial window remain open. A fixed wall-drop policy distinguishes
+two equal-population boards even at the next bag boundary. The independent
+kernel accepted the window induction in isolation. Runtime-dependent template
+arguments still block its verdict on the complete module.
+
 ### Frontier gate and director setup
 
 On 2026-12-10 the open theorem moved under a mechanical gate. The
