@@ -136,6 +136,45 @@ Standing rules for every worker:
 6. Record rejected or refuted work in the tree's dead-route list with the
    reason, so nobody repeats it.
 
+## Pacing token use
+
+The run must keep going without exhausting the subscription. Running out
+stops everything, so spend on what moves the tree.
+
+- **Director turns stay small.** Never read STATUS.md or REFERENCE.md in
+  full; search them. Read a worker diff with `git diff --stat` first and
+  open only the files that carry statements. Do not re-derive what the
+  tree records.
+- **Compute is free of tokens; agents are not.** Prefer one long bounded
+  native run that ends in a notification over an agent that polls. A
+  worker waiting on a run ends its turn or does nothing; it never loops on
+  status checks.
+- **Briefs set a stop rule in attempts, not only in results.** After about
+  ten failed checker attempts on one lemma, a worker stops and reports the
+  goal it is stuck on.
+- **Reports stay under 300 words.** Detail lives in the branch.
+- **Three workers is the ceiling, not a quota.** Run
+  `proofs-bend/scripts/usage-pace.sh` at the start of every turn, before
+  launching anything. It prints `workers=N`: the number of workers that
+  may be running. At 0, let running workers finish and launch nothing
+  until the window resets. It lowers N when the five-hour window is above
+  70% or the weekly window is on course to pass 90% before its reset. If
+  it prints `workers=unknown`, launch a replacement only when its task is
+  ready and clearly the best next step. Never run two workers on
+  overlapping questions.
+- **A limit pause is expensive.** Claude Code waits for a reset and
+  continues by itself at most three times per goal, so the aim is never to
+  reach a limit at all.
+- **Gate once per integration.** `make frontier-only` costs five CPU
+  minutes but no tokens; rerunning it is fine. Re-reading its log is not.
+- **After a limit pause,** resume from the tree and the in-flight table,
+  not from memory of the conversation.
+
+The figures come from `~/.claude/usage-snapshot.json`, which the user's
+status line script `~/.claude/statusline-usage.sh` rewrites from Claude
+Code's own `rate_limits` data. The pacing script logs each reading to
+`artifacts/director/usage.log` and estimates the weekly burn rate from it.
+
 ## Reporting
 
 After every third integration, and whenever a leaf is proven or refuted,
