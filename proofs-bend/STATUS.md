@@ -364,6 +364,39 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### How the table check scales: memory is the limit
+
+Worker-1 generated real strategy tables of rising size and checked them
+(its runs; not rerun by me, logs under its worktree's
+`artifacts/w1/scale/`).
+
+| Edges | States | Literal | CPU s | Peak memory | ms per edge | Checks |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3,726 | 1,961 | 0.68 MB | 33 | 0.93 GB | 8.1 | yes |
+| 7,266 | 3,804 | 1.36 MB | 65 | 1.35 GB | 8.5 | yes |
+| 25,096 | 13,311 | 4.9 MB | 199 | 3.30 GB | 7.8 | yes |
+| 55,019 | 28,937 | 10.8 MB | 482 | 8.7 GB | 8.6 | proofs passed, then killed at 8 GiB |
+| 55,019, 6 GiB cap | | | 536 | 5.85 GB | 9.6 | yes |
+| 108,760, 6 GiB cap | 56,558 | 21.6 MB | 1,207 | 7.0 GB | 11.0 | yes |
+
+CPU is close to linear at 8 to 11 ms per edge. Memory is what stops a
+large table: the live heap is small, but the checker's collector lets
+resident memory pass 8 GiB at about 55,000 edges. Setting
+`BUN_JSC_forceRAMSize` bounds it at a cost in CPU. The parsed literal
+itself takes 7 to 9 KB per edge. The worker's projection for one 4-hour,
+8 GiB run is 200,000 to 250,000 edges, a tenth of the figure assumed
+until now; nothing above 108,760 edges was run.
+
+`scripts/gen-strategy-table.py` now writes each move as a reference to
+one small definition, which cuts the literal by 23%; the committed
+tables are unchanged. A landing test (`Boards.has`) costs about 5 ms on a
+3,876-board set and is about a third of a check; a faster one needs
+`insert_has` re-proven.
+
+What that budget buys: about 60 boards with adaptive strategies of 4,000
+edges each, or several hundred with fixed-placement plans of 130 to 450
+edges each.
+
 ### What the most used end boards are, and why they do not close
 
 Two measurements on the long grow run's checkpoint (949 solved roots one

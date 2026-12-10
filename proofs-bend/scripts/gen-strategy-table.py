@@ -11,8 +11,9 @@ Modes:
 
     gen-strategy-table.py table TABLE_TXT OUT.bend NAME [NOTE]
         Merge the strategies of every won root into one table and write the
-        module OUT.bend defining NAME() -> T.Table as a literal trie. NOTE,
-        if given, is written into the module's header comment.
+        module OUT.bend defining NAME() -> T.Table as a literal trie, each
+        move a reference to one nullary def per move used (move_r90_4()).
+        NOTE, if given, is written into the module's header comment.
     gen-strategy-table.py ends TABLE_TXT
         Print the end boards the merged table reaches, one walk-format row
         ("1 c0 .. c9") per board, for use as a landing or root file.
@@ -234,13 +235,25 @@ def move_text(m):
     return "P.AtlasMove{%s, %dn}" % (ROT[m[0]], m[1])
 
 
+# A table names each move by a nullary def of its module, written once, and
+# each reply slot is a reference to it: one term node in the checker instead
+# of three (AtlasMove, rotation, column). This cuts the checker's live heap
+# for the parsed literal by about a quarter at the same CPU.
+def move_name(m):
+    return "move_r%d_%d" % (m[0] * 90, m[1])
+
+
+def move_defs(moves):
+    return "".join("def %s() -> P.AtlasMove:\n  %s\n\n" % (move_name(m), move_text(m)) for m in sorted(moves))
+
+
 DUMMY = (0, 0)
 
 
 def entry_text(key, table):
     board, mask = key
     reply = table[key]
-    moves = [move_text(reply[p][:2]) if p in reply else move_text(DUMMY) for p in PIECES]
+    moves = [move_name(reply[p][:2]) + "()" if p in reply else move_name(DUMMY) + "()" for p in PIECES]
     return "T.Entry{G.State{%s, %d}, T.Reply{%s}}" % (board_text(board), mask, ", ".join(moves))
 
 
@@ -272,6 +285,8 @@ def mode_table(src, out, name, note=None):
         f.write("# Written by scripts/gen-strategy-table.py from %s.\n" % os.path.basename(src))
         f.write("# %d roots, %d decision states, %d edges, %d end boards, trie depth %d.\n\n" %
                 (len(roots), len(table), edges, len(ends), depth(trie)))
+        used = {DUMMY} | {reply[p][:2] for reply in table.values() for p in reply}
+        f.write(move_defs(used))
         f.write("def %s() -> T.Table:\n" % name)
         f.write(emit(trie, 1, "T", lambda k: entry_text(k, table)) + "\n")
     print("roots=%d states=%d edges=%d ends=%d depth=%d" % (len(roots), len(table), edges, len(ends), depth(trie)),

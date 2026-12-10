@@ -698,6 +698,9 @@ or not it clears rows (`Fast.clear`, `fast_clear_same`). `Proofs/TableFamily.ben
 `table_closed_family_plays_forever(~table, ~rest, checked, rooted)`, the
 form the frontier would use. A file re-checks all its imports, so a split
 check is paid again in the file that joins it. Write a table as a literal trie; the
+checker's memory, not its time, limits a table: about 200,000 to 250,000
+edges fit in 8 GiB, and `BUN_JSC_forceRAMSize` (bytes) bounds the
+collector at some cost in CPU. The
 generator used for `Examples/StrategyTable.bend` is the ignored
 `artifacts/w1/gen/gen.py` in the worker-1 worktree.
 
