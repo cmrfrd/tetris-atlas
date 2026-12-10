@@ -364,6 +364,29 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### The table check is about three times cheaper
+
+Worker-3, integrated 2026-12-10; no law statement in
+`Proofs/StrategyTable.bend` or `Proofs/TableFamily.bend` changed.
+
+- Lookups: a one-pass hash with the same values, a trie walk on the hash
+  bits, a bit-count `owed`, and one reply lookup per state shared by its
+  pieces (lemma `drawn_key`).
+- [Tetris/FastPlay.bend](Tetris/FastPlay.bend) and
+  [Proofs/FastPlay.bend](Proofs/FastPlay.bend): `fast_play_same` proves
+  `Fast.play(turn, rotation, column) == G.play(turn, rotation, column)`
+  for every input, with `height_same`, `lost_same`, `draw_same` and
+  `valid_same`. `Fast.play` still calls `G.full_rows` and `G.clear`, so
+  an edge that clears lines is no faster.
+- `T.check` calls `Fast.play`, and the table laws are re-proven through
+  `fast_play_same`.
+
+My reruns on the integration tree: `Examples/StrategyTable.bend` checks
+in 4.3 CPU seconds (12.7 before), the joined split example in 5.1, the
+lifted example in 4.4. The worker measures 5.7 ms per edge net of
+imports, against 18.7. At that rate a 4-hour run holds about 2.5 million
+edges of the example's kind; tall boards and clears cost more.
+
 ### The search widens step by step and can be exact for a placement class
 
 Worker-2, integrated 2026-12-10. `BEAM` may be `wB`: beams 1, 2, 4, …

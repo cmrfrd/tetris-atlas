@@ -10,6 +10,8 @@ import ./Equality.bend as Equality
 import ./Policy.bend as Logic
 import ./BoundaryFamily.bend as Family
 import ./ReturnBranches.bend as Branches
+import ./FastPlay.bend as FastPlay
+import ../Tetris/FastPlay.bend as Fast
 
 # 08. Online policies and entry
 #
@@ -19,7 +21,10 @@ import ./ReturnBranches.bend as Branches
 # Table value, however it was built: a positive lookup ends in an exact state
 # comparison against an entry that `T.entries` lists, and `T.check` covered
 # that entry. The depth each key owes is computed (`T.owed`) and compared per
-# edge, so no lemma about bag masks is needed.
+# edge. The check plays with `Fast.play`, and `fast_play_same` carries each
+# verdict over to `G.play`. The check finds a state's reply once for all seven pieces; the one
+# bag-mask fact needed is `drawn_key`: a drawn turn's key is the state it
+# was drawn from.
 #
 # Cost note: `table` is a template parameter (it must be closed inside
 # `~T.moves(table)`), and the checker re-checks every template instance with
@@ -126,25 +131,184 @@ def skip(~mem: G.Board -> Bool, +table: T.Table, +set: T.Table, +rest: +List<T.E
     case T.Fork{+zero, +one}:
       skip(~mem, table, one, rest, skip(~mem, table, zero, T.entries_onto(one, rest), all))
 
-def has_at_checked(~mem: G.Board -> Bool, +table: T.Table, +set: T.Table, +here: Bool, +mask: U32, +h: U32,
-  +state: G.State, +rest: +List<T.Entry>,
-  found: {T.has_at(set, here, mask, h, state) == True{} : Bool},
+def has_zero_checked(~mem: G.Board -> Bool, +table: T.Table, +set: T.Table, +state: G.State, +rest: +List<T.Entry>,
+  found: {T.has_zero(set, state) == True{} : Bool},
   all: {T.check_entries(~mem, table, T.entries_onto(set, rest)) == True{} : Bool}) ->
   {T.check_state(~mem, table, state) == True{} : Bool}:
-  match set here:
-    case T.Vacant{} _: Empty.absurd({T.check_state(~mem, table, state) == True{} : Bool}, A.false_true(found))
-    case T.Bucket{+bucket} _: bucket_checked(~mem, table, bucket, rest, state, found, all)
-    case T.Fork{+zero, +one} False{}:
-      has_at_checked(~mem, table, zero, S.bit(h, U32.shl(mask)), U32.shl(mask), h, state, T.entries_onto(one, rest), found, all)
-    case T.Fork{+zero, +one} True{}:
-      has_at_checked(~mem, table, one, S.bit(h, U32.shl(mask)), U32.shl(mask), h, state, rest, found,
-        skip(~mem, table, zero, T.entries_onto(one, rest), all))
+  match set:
+    case T.Vacant{}: Empty.absurd({T.check_state(~mem, table, state) == True{} : Bool}, A.false_true(found))
+    case T.Bucket{+bucket}: bucket_checked(~mem, table, bucket, rest, state, found, all)
+    case T.Fork{+zero, +one}:
+      has_zero_checked(~mem, table, zero, state, T.entries_onto(one, rest), found, all)
+
+def has_w_checked(~mem: G.Board -> Bool, +table: T.Table, +set: T.Table, n: Nat, w: Word(n),
+  +state: G.State, +rest: +List<T.Entry>,
+  found: {T.has_w(set, n, w, state) == True{} : Bool},
+  all: {T.check_entries(~mem, table, T.entries_onto(set, rest)) == True{} : Bool}) ->
+  {T.check_state(~mem, table, state) == True{} : Bool}:
+  match set:
+    case T.Vacant{}: Empty.absurd({T.check_state(~mem, table, state) == True{} : Bool}, A.false_true(found))
+    case T.Bucket{+bucket}: bucket_checked(~mem, table, bucket, rest, state, found, all)
+    case T.Fork{+zero, +one}:
+      match n:
+        case 0n: has_zero_checked(~mem, table, zero, state, T.entries_onto(one, rest), found, all)
+        case 1n+p:
+          match w:
+            case WCon{True{}, t}:
+              has_w_checked(~mem, table, one, p, t, state, rest, found,
+                skip(~mem, table, zero, T.entries_onto(one, rest), all))
+            case WCon{False{}, t}:
+              has_w_checked(~mem, table, zero, p, t, state, T.entries_onto(one, rest), found, all)
+
+def hash_checked(~mem: G.Board -> Bool, +table: T.Table, h: U32, +state: G.State,
+  checked: {T.check(~mem, table) == True{} : Bool},
+  found: {T.has_hash(h, table, state) == True{} : Bool}) ->
+  {T.check_state(~mem, table, state) == True{} : Bool}:
+  match h:
+    case U32{w}: has_w_checked(~mem, table, table, 32n, w, state, [], found, checked)
 
 def has_checked(~mem: G.Board -> Bool, +table: T.Table, checked: {T.check(~mem, table) == True{} : Bool},
   +state: G.State, found: {T.has(table, state) == True{} : Bool}) ->
   {T.check_state(~mem, table, T.key(state)) == True{} : Bool}:
-  has_at_checked(~mem, table, table, S.bit(T.hash(T.key(state)), 1), 1, T.hash(T.key(state)), T.key(state), [],
-    found, checked)
+  hash_checked(~mem, table, T.hash(T.key(state)), T.key(state), checked, found)
+
+# A drawn turn comes from its decision state
+#
+# The check finds a state's reply once and uses it for every piece, while
+# `T.lookup` finds the reply under the drawn turn's key. The two keys are
+# equal: drawing a piece clears its bit of the refilled mask, and
+# `T.turn_key` sets it again. The word lemmas below show this bit by bit.
+
+def keep_rest(n: Nat, +w: Word(n)) ->
+  {Word.or(n, Word.and(n, w, Word.not(n, Word.zero(n))), Word.zero(n)) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %keep_rest(p, t) :
+                {WCon{True{}, Word.or(p, Word.and(p, t, Word.not(p, Word.zero(p))), Word.zero(p))} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %keep_rest(p, t) :
+                {WCon{False{}, Word.or(p, Word.and(p, t, Word.not(p, Word.zero(p))), Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+def restore_word(n: Nat, k: Nat, +w: Word(n), set: {Fast.bit(n, k, w) == True{} : Bool}) ->
+  {Word.or(n, Word.and(n, w, Word.not(n, FastPlay.single(n, k))), FastPlay.single(n, k)) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match k:
+        case 0n:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %keep_rest(p, t) :
+                    {WCon{True{}, Word.or(p, Word.and(p, t, Word.not(p, Word.zero(p))), Word.zero(p))} == WCon{True{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  Empty.absurd({Word.or(1n+p, Word.and(1n+p, WCon{False{}, t}, Word.not(1n+p, FastPlay.single(1n+p, 0n))), FastPlay.single(1n+p, 0n)) == WCon{False{}, t} : Word(1n+p)},
+                    A.false_true(set))
+        case 1n+ +j:
+          match w:
+            case WCon{b, +t}:
+              match b:
+                case True{}:
+                  %restore_word(p, j, t, set) :
+                    {WCon{True{}, Word.or(p, Word.and(p, t, Word.not(p, FastPlay.single(p, j))), FastPlay.single(p, j))} == WCon{True{}, _} : Word(1n+p)}
+                  {==}
+                case False{}:
+                  %restore_word(p, j, t, set) :
+                    {WCon{False{}, Word.or(p, Word.and(p, t, Word.not(p, FastPlay.single(p, j))), FastPlay.single(p, j))} == WCon{False{}, _} : Word(1n+p)}
+                  {==}
+
+def masked_zero(+w: Word(32n), +k: Nat, cleared: {Word.and(32n, w, FastPlay.single(32n, k)) == Word.zero(32n) : Word(32n)},
+  avail: {U32.is_ne(U32{Word.and(32n, w, FastPlay.single(32n, k))}, 0) == True{} : Bool}) ->
+  {U32.is_ne(U32{Word.zero(32n)}, 0) == True{} : Bool}:
+  %cleared : {U32.is_ne(U32{_}, 0) == True{} : Bool}
+  avail
+
+def restore_split(+w: Word(32n), +k: Nat, b: Bool, +aligned: {Fast.bit(32n, k, w) == b : Bool},
+  avail: {U32.is_ne(U32{Word.and(32n, w, FastPlay.single(32n, k))}, 0) == True{} : Bool}) ->
+  {U32{Word.or(32n, Word.and(32n, w, Word.not(32n, FastPlay.single(32n, k))), FastPlay.single(32n, k))} == U32{w} : U32}:
+  match b:
+    case True{}:
+      %restore_word(32n, k, w, aligned) :
+        {U32{Word.or(32n, Word.and(32n, w, Word.not(32n, FastPlay.single(32n, k))), FastPlay.single(32n, k))} == U32{_} : U32}
+      {==}
+    case False{}:
+      Empty.absurd({U32{Word.or(32n, Word.and(32n, w, Word.not(32n, FastPlay.single(32n, k))), FastPlay.single(32n, k))} == U32{w} : U32},
+        A.false_true(masked_zero(w, k, FastPlay.clear_word(32n, k, w, aligned), avail)))
+
+def restore_at(+w: Word(32n), +k: Nat, avail: {U32.is_ne(U32{Word.and(32n, w, FastPlay.single(32n, k))}, 0) == True{} : Bool}) ->
+  {U32{Word.or(32n, Word.and(32n, w, Word.not(32n, FastPlay.single(32n, k))), FastPlay.single(32n, k))} == U32{w} : U32}:
+  restore_split(w, k, Fast.bit(32n, k, w), {==}, avail)
+
+# An available piece's bit, cleared by the draw and set by `T.turn_key`, restores the mask.
+def restore(+mask: U32, piece: G.Piece, avail: {U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0) == True{} : Bool}) ->
+  {U32.or(U32.and(mask, U32.not(G.piece_mask(piece))), G.piece_mask(piece)) == mask : U32}:
+  match mask:
+    case U32{+w}:
+      match piece:
+        case G.O{}: restore_at(w, 0n, avail)
+        case G.I{}: restore_at(w, 1n, avail)
+        case G.S{}: restore_at(w, 2n, avail)
+        case G.Z{}: restore_at(w, 3n, avail)
+        case G.T{}: restore_at(w, 4n, avail)
+        case G.L{}: restore_at(w, 5n, avail)
+        case G.J{}: restore_at(w, 6n, avail)
+
+# A drawn turn's key is the state it was drawn from.
+def Drawn(key: G.State, drawn: Maybe<&2, G.Turn>) -> Type:
+  match drawn:
+    case None{}: Unit
+    case Some{turn}: {T.turn_key(turn) == key : G.State}
+
+def drawn_if(+board: G.Board, +mask: U32, +piece: G.Piece, allowed: Bool,
+  +aligned: {U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0) == allowed : Bool}) ->
+  Drawn(G.State{board, mask}, G.draw_if(board, mask, piece, allowed)):
+  match allowed:
+    case False{}: Unit{}
+    case True{}:
+      %restore(mask, piece, aligned) :
+        {G.State{board, U32.or(U32.and(mask, U32.not(G.piece_mask(piece))), G.piece_mask(piece))} == G.State{board, _} : G.State}
+      {==}
+
+# A refilled mask is not zero, so `G.available` reads it without refilling again.
+def drawn_full(+board: G.Board, +mask: U32, +piece: G.Piece, +full: {U32.is_zero(mask) == False{} : Bool}) ->
+  Drawn(G.State{board, mask}, G.draw_if(board, mask, piece, G.available(mask, piece))):
+  %Equal.sym(Bool, U32.is_zero(mask), False{}, full) :
+    Drawn(G.State{board, mask}, G.draw_if(board, mask, piece,
+      U32.is_ne(U32.and(G.refill(mask, _), G.piece_mask(piece)), 0)))
+  drawn_if(board, mask, piece, U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0), {==})
+
+def drawn_at(+board: G.Board, +remaining: U32, +piece: G.Piece, zero: Bool,
+  +aligned: {U32.is_zero(remaining) == zero : Bool}) ->
+  Drawn(T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, piece)):
+  match zero:
+    case True{}:
+      %Equal.sym(Bool, U32.is_zero(remaining), True{}, aligned) :
+        Drawn(G.State{board, G.refill(remaining, _)},
+          G.draw_if(board, G.refill(remaining, _), piece, G.available(G.refill(remaining, _), piece)))
+      drawn_full(board, 127, piece, {==})
+    case False{}:
+      %Equal.sym(Bool, U32.is_zero(remaining), False{}, aligned) :
+        Drawn(G.State{board, G.refill(remaining, _)},
+          G.draw_if(board, G.refill(remaining, _), piece, G.available(G.refill(remaining, _), piece)))
+      drawn_full(board, remaining, piece, aligned)
+
+def drawn_key(+state: G.State, +piece: G.Piece) -> Drawn(T.key(state), G.draw(state, piece)):
+  match state:
+    case G.State{+board, +remaining}:
+      drawn_at(board, remaining, piece, U32.is_zero(remaining), {==})
 
 # A normalized key wins exactly where its state does
 
@@ -223,6 +387,17 @@ def outcome_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, outcome: G.O
     case G.Played{+next, lines}:
       follow_win(~table, ~mem, left, T.exhausted(next), next, ok, onward)
 
+def play_fast_same(turn: G.Turn, move: P.AtlasMove) -> {T.play_fast(turn, move) == P.play_move(turn, move) : G.Outcome}:
+  match move:
+    case P.AtlasMove{rotation, column}: FastPlay.fast_play_same(turn, rotation, column)
+
+# The check plays with `Fast.play`; its verdict carries over to `G.play`.
+def played_ok(~mem: G.Board -> Bool, +table: T.Table, +left: Nat, +turn: G.Turn, +move: P.AtlasMove,
+  ok: {T.outcome_ok(~mem, table, left, T.play_fast(turn, move)) == True{} : Bool}) ->
+  {T.outcome_ok(~mem, table, left, P.play_move(turn, move)) == True{} : Bool}:
+  %play_fast_same(turn, move) : {T.outcome_ok(~mem, table, left, _) == True{} : Bool}
+  ok
+
 def reply_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, list: +List<P.AtlasMove>, +turn: G.Turn,
   ok: {T.reply_ok(~mem, table, left, list, turn) == True{} : Bool},
   onward: Onward(~table, ~mem, left)) ->
@@ -232,15 +407,82 @@ def reply_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, list: +List<P.
       Empty.absurd({F.evaluate(~T.moves(table), ~mem, left, F.Known{False{}}) == True{} : Bool}, A.false_true(ok))
     case Con{+move, +rest}:
       any_intro(~T.moves(table), ~mem, left, F.outcome_goal(P.play_move(turn, move)), F.reply_goal(rest, turn),
-        outcome_win(~table, ~mem, left, P.play_move(turn, move), ok, onward))
+        outcome_win(~table, ~mem, left, P.play_move(turn, move), played_ok(~mem, table, left, turn, move, ok), onward))
 
-def draw_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, drawn: Maybe<&2, G.Turn>,
-  ok: {T.draw_ok(~mem, table, left, drawn) == True{} : Bool},
+def lookup_ok(~mem: G.Board -> Bool, +table: T.Table, +left: Nat, +key: G.State, +turn: G.Turn,
+  same: {T.turn_key(turn) == key : G.State},
+  ok: {T.reply_ok(~mem, table, left, T.pick(T.find(table, key), T.turn_piece(turn)), turn) == True{} : Bool}) ->
+  {T.reply_ok(~mem, table, left, T.lookup(table, turn), turn) == True{} : Bool}:
+  %Equal.sym(G.State, T.turn_key(turn), key, same) :
+    {T.reply_ok(~mem, table, left, T.pick(T.find(table, _), T.turn_piece(turn)), turn) == True{} : Bool}
+  ok
+
+def draw_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, +key: G.State, drawn: Maybe<&2, G.Turn>,
+  same: Drawn(key, drawn),
+  ok: {T.draw_ok(~mem, table, left, T.find(table, key), drawn) == True{} : Bool},
   onward: Onward(~table, ~mem, left)) ->
   {F.evaluate(~T.moves(table), ~mem, left, F.draw_goal(~T.moves(table), drawn)) == True{} : Bool}:
   match drawn:
     case None{}: known_true(~T.moves(table), ~mem, left)
-    case Some{+turn}: reply_win(~table, ~mem, left, T.lookup(table, turn), turn, ok, onward)
+    case Some{+turn}:
+      reply_win(~table, ~mem, left, T.lookup(table, turn), turn, lookup_ok(~mem, table, left, key, turn, same, ok), onward)
+
+# The check draws by bits (`Fast.draw`); `draw_same` carries its verdict to `G.draw`.
+def took_ok(~mem: G.Board -> Bool, +table: T.Table, +left: Nat, +found: Maybe<&2, T.Reply>, +board: G.Board, +remaining: U32,
+  +piece: G.Piece,
+  ok: {T.draw_ok(~mem, table, left, found, Fast.draw(board, G.refill(remaining, U32.is_zero(remaining)), piece)) == True{} : Bool}) ->
+  {T.draw_ok(~mem, table, left, found, G.draw(G.State{board, remaining}, piece)) == True{} : Bool}:
+  %FastPlay.draw_same(board, remaining, piece) : {T.draw_ok(~mem, table, left, found, _) == True{} : Bool}
+  ok
+
+def expand_at(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, +board: G.Board, +remaining: U32,
+  +debt: {T.owed_ok(~mem, table, 1n+left, G.State{board, remaining}) == True{} : Bool},
+  ro: Onward(~table, ~mem, left), ri: Onward(~table, ~mem, left), rs: Onward(~table, ~mem, left),
+  rz: Onward(~table, ~mem, left), rt: Onward(~table, ~mem, left), rl: Onward(~table, ~mem, left),
+  rj: Onward(~table, ~mem, left)) ->
+  {F.evaluate(~T.moves(table), ~mem, left, F.expand(~T.moves(table), G.State{board, remaining})) == True{} : Bool}:
+  +mask = G.refill(remaining, U32.is_zero(remaining))
+  +found = T.find(table, T.key(G.State{board, remaining}))
+  +co = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.O{}))
+  +ci = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.I{}))
+  +cs = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.S{}))
+  +cz = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.Z{}))
+  +ct = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.T{}))
+  +cl = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.L{}))
+  +cj = T.draw_ok(~mem, table, left, found, Fast.draw(board, mask, G.J{}))
+  +go = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.O{}))
+  +gi = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.I{}))
+  +gs = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.S{}))
+  +gz = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.Z{}))
+  +gt = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.T{}))
+  +gl = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.L{}))
+  +gj = F.draw_goal(~T.moves(table), G.draw(G.State{board, remaining}, G.J{}))
+  +d1 = Equality.and_right(co, Bool.and(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))))), debt)
+  +d2 = Equality.and_right(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj)))), d1)
+  +d3 = Equality.and_right(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))), d2)
+  +d4 = Equality.and_right(cz, Bool.and(ct, Bool.and(cl, cj)), d3)
+  +d5 = Equality.and_right(ct, Bool.and(cl, cj), d4)
+  +d6 = Equality.and_right(cl, cj, d5)
+  +wo = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.O{}), drawn_key(G.State{board, remaining}, G.O{}),
+    took_ok(~mem, table, left, found, board, remaining, G.O{}, Equality.and_left(co, Bool.and(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))))), debt)), ro)
+  +wi = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.I{}), drawn_key(G.State{board, remaining}, G.I{}),
+    took_ok(~mem, table, left, found, board, remaining, G.I{}, Equality.and_left(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj)))), d1)), ri)
+  +ws = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.S{}), drawn_key(G.State{board, remaining}, G.S{}),
+    took_ok(~mem, table, left, found, board, remaining, G.S{}, Equality.and_left(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))), d2)), rs)
+  +wz = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.Z{}), drawn_key(G.State{board, remaining}, G.Z{}),
+    took_ok(~mem, table, left, found, board, remaining, G.Z{}, Equality.and_left(cz, Bool.and(ct, Bool.and(cl, cj)), d3)), rz)
+  +wt = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.T{}), drawn_key(G.State{board, remaining}, G.T{}),
+    took_ok(~mem, table, left, found, board, remaining, G.T{}, Equality.and_left(ct, Bool.and(cl, cj), d4)), rt)
+  +wl = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.L{}), drawn_key(G.State{board, remaining}, G.L{}),
+    took_ok(~mem, table, left, found, board, remaining, G.L{}, Equality.and_left(cl, cj, d5)), rl)
+  +wj = draw_win(~table, ~mem, left, T.key(G.State{board, remaining}), G.draw(G.State{board, remaining}, G.J{}), drawn_key(G.State{board, remaining}, G.J{}),
+    took_ok(~mem, table, left, found, board, remaining, G.J{}, d6), rj)
+  all_intro(~T.moves(table), ~mem, left, go, F.All{gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}}, wo,
+    all_intro(~T.moves(table), ~mem, left, gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}, wi,
+      all_intro(~T.moves(table), ~mem, left, gs, F.All{gz, F.All{gt, F.All{gl, gj}}}, ws,
+        all_intro(~T.moves(table), ~mem, left, gz, F.All{gt, F.All{gl, gj}}, wz,
+          all_intro(~T.moves(table), ~mem, left, gt, F.All{gl, gj}, wt,
+            all_intro(~T.moves(table), ~mem, left, gl, gj, wl, wj))))))
 
 def expand_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, +state: G.State,
   +debt: {T.owed_ok(~mem, table, 1n+left, state) == True{} : Bool},
@@ -248,44 +490,8 @@ def expand_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, +state: G.Sta
   rz: Onward(~table, ~mem, left), rt: Onward(~table, ~mem, left), rl: Onward(~table, ~mem, left),
   rj: Onward(~table, ~mem, left)) ->
   {F.evaluate(~T.moves(table), ~mem, left, F.expand(~T.moves(table), state)) == True{} : Bool}:
-  +co = T.draw_ok(~mem, table, left, G.draw(state, G.O{}))
-  +ci = T.draw_ok(~mem, table, left, G.draw(state, G.I{}))
-  +cs = T.draw_ok(~mem, table, left, G.draw(state, G.S{}))
-  +cz = T.draw_ok(~mem, table, left, G.draw(state, G.Z{}))
-  +ct = T.draw_ok(~mem, table, left, G.draw(state, G.T{}))
-  +cl = T.draw_ok(~mem, table, left, G.draw(state, G.L{}))
-  +cj = T.draw_ok(~mem, table, left, G.draw(state, G.J{}))
-  +go = F.draw_goal(~T.moves(table), G.draw(state, G.O{}))
-  +gi = F.draw_goal(~T.moves(table), G.draw(state, G.I{}))
-  +gs = F.draw_goal(~T.moves(table), G.draw(state, G.S{}))
-  +gz = F.draw_goal(~T.moves(table), G.draw(state, G.Z{}))
-  +gt = F.draw_goal(~T.moves(table), G.draw(state, G.T{}))
-  +gl = F.draw_goal(~T.moves(table), G.draw(state, G.L{}))
-  +gj = F.draw_goal(~T.moves(table), G.draw(state, G.J{}))
-  +d1 = Equality.and_right(co, Bool.and(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))))), debt)
-  +d2 = Equality.and_right(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj)))), d1)
-  +d3 = Equality.and_right(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))), d2)
-  +d4 = Equality.and_right(cz, Bool.and(ct, Bool.and(cl, cj)), d3)
-  +d5 = Equality.and_right(ct, Bool.and(cl, cj), d4)
-  +d6 = Equality.and_right(cl, cj, d5)
-  +wo = draw_win(~table, ~mem, left, G.draw(state, G.O{}),
-    Equality.and_left(co, Bool.and(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))))), debt), ro)
-  +wi = draw_win(~table, ~mem, left, G.draw(state, G.I{}),
-    Equality.and_left(ci, Bool.and(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj)))), d1), ri)
-  +ws = draw_win(~table, ~mem, left, G.draw(state, G.S{}),
-    Equality.and_left(cs, Bool.and(cz, Bool.and(ct, Bool.and(cl, cj))), d2), rs)
-  +wz = draw_win(~table, ~mem, left, G.draw(state, G.Z{}),
-    Equality.and_left(cz, Bool.and(ct, Bool.and(cl, cj)), d3), rz)
-  +wt = draw_win(~table, ~mem, left, G.draw(state, G.T{}),
-    Equality.and_left(ct, Bool.and(cl, cj), d4), rt)
-  +wl = draw_win(~table, ~mem, left, G.draw(state, G.L{}), Equality.and_left(cl, cj, d5), rl)
-  +wj = draw_win(~table, ~mem, left, G.draw(state, G.J{}), d6, rj)
-  all_intro(~T.moves(table), ~mem, left, go, F.All{gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}}, wo,
-    all_intro(~T.moves(table), ~mem, left, gi, F.All{gs, F.All{gz, F.All{gt, F.All{gl, gj}}}}, wi,
-      all_intro(~T.moves(table), ~mem, left, gs, F.All{gz, F.All{gt, F.All{gl, gj}}}, ws,
-        all_intro(~T.moves(table), ~mem, left, gz, F.All{gt, F.All{gl, gj}}, wz,
-          all_intro(~T.moves(table), ~mem, left, gt, F.All{gl, gj}, wt,
-            all_intro(~T.moves(table), ~mem, left, gl, gj, wl, wj))))))
+  match state:
+    case G.State{+board, +remaining}: expand_at(~table, ~mem, left, board, remaining, debt, ro, ri, rs, rz, rt, rl, rj)
 
 def retag(~mem: G.Board -> Bool, +table: T.Table, +state: G.State, +depth: Nat,
   eq: {T.owed(state) == depth : Nat},
@@ -295,8 +501,15 @@ def retag(~mem: G.Board -> Bool, +table: T.Table, +state: G.State, +depth: Nat,
   holds
 
 # Induction on the placements owed: a checked key owing `depth` wins `depth`.
+# The check tests validity by bits (`Fast.valid`); `valid_same` carries it to `P.node_valid`.
+def valid_ok(~mem: G.Board -> Bool, +table: T.Table, +state: G.State,
+  ok: {T.check_state(~mem, table, state) == True{} : Bool}) ->
+  {Bool.and(P.node_valid(state), T.owed_ok(~mem, table, T.owed(state), state)) == True{} : Bool}:
+  %FastPlay.valid_same(state) : {Bool.and(_, T.owed_ok(~mem, table, T.owed(state), state)) == True{} : Bool}
+  ok
+
 def core(~table: T.Table, ~mem: G.Board -> Bool, depth: Nat, +state: G.State,
-  +ok: {T.check_state(~mem, table, state) == True{} : Bool},
+  +ok: {Bool.and(P.node_valid(state), T.owed_ok(~mem, table, T.owed(state), state)) == True{} : Bool},
   eq: {T.owed(state) == depth : Nat},
   +checked: {T.check(~mem, table) == True{} : Bool}) ->
   {F.wins(~T.moves(table), ~mem, depth, state) == True{} : Bool}:
@@ -312,19 +525,26 @@ def core(~table: T.Table, ~mem: G.Board -> Bool, depth: Nat, +state: G.State,
           retag(~mem, table, state, 1n+left, eq,
             Equality.and_right(P.node_valid(state), T.owed_ok(~mem, table, T.owed(state), state), ok)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked)),
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked)),
           +next => found => owes => transfer(~table, ~mem, left, next,
-            core(~table, ~mem, left, T.key(next), has_checked(~mem, table, checked, next, found), owes, checked))))
+            core(~table, ~mem, left, T.key(next),
+              valid_ok(~mem, table, T.key(next), has_checked(~mem, table, checked, next, found)), owes, checked))))
 
 # Public laws
 
@@ -342,7 +562,8 @@ law table_wins:
 
 def table_wins(table, mem, checked, depth, state, found, owes):
   transfer(~table, ~mem, depth, state,
-    core(~table, ~mem, depth, T.key(state), has_checked(~mem, table, checked, state, found), owes, checked))
+    core(~table, ~mem, depth, T.key(state),
+      valid_ok(~mem, table, T.key(state), has_checked(~mem, table, checked, state, found)), owes, checked))
 
 # Guarantees: a checked table that stores the new game's decision state wins the whole first bag from `G.init()` into the family.
 # Why it matters: this discharges the `entry` premise of `boundary_family_plays_forever` by a flat table check.
