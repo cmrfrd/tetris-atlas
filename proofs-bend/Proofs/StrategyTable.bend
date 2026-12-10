@@ -10,6 +10,7 @@ import ./Equality.bend as Equality
 import ./Policy.bend as Logic
 import ./BoundaryFamily.bend as Family
 import ./ReturnBranches.bend as Branches
+import ./FastPlay.bend as FastPlay
 
 # 08. Online policies and entry
 #
@@ -19,7 +20,8 @@ import ./ReturnBranches.bend as Branches
 # Table value, however it was built: a positive lookup ends in an exact state
 # comparison against an entry that `T.entries` lists, and `T.check` covered
 # that entry. The depth each key owes is computed (`T.owed`) and compared per
-# edge. The check finds a state's reply once for all seven pieces; the one
+# edge. The check plays with `Fast.play`, and `fast_play_same` carries each
+# verdict over to `G.play`. The check finds a state's reply once for all seven pieces; the one
 # bag-mask fact needed is `drawn_key`: a drawn turn's key is the state it
 # was drawn from.
 #
@@ -451,6 +453,17 @@ def outcome_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, outcome: G.O
     case G.Played{+next, lines}:
       follow_win(~table, ~mem, left, T.exhausted(next), next, ok, onward)
 
+def play_fast_same(turn: G.Turn, move: P.AtlasMove) -> {T.play_fast(turn, move) == P.play_move(turn, move) : G.Outcome}:
+  match move:
+    case P.AtlasMove{rotation, column}: FastPlay.fast_play_same(turn, rotation, column)
+
+# The check plays with `Fast.play`; its verdict carries over to `G.play`.
+def played_ok(~mem: G.Board -> Bool, +table: T.Table, +left: Nat, +turn: G.Turn, +move: P.AtlasMove,
+  ok: {T.outcome_ok(~mem, table, left, T.play_fast(turn, move)) == True{} : Bool}) ->
+  {T.outcome_ok(~mem, table, left, P.play_move(turn, move)) == True{} : Bool}:
+  %play_fast_same(turn, move) : {T.outcome_ok(~mem, table, left, _) == True{} : Bool}
+  ok
+
 def reply_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, list: +List<P.AtlasMove>, +turn: G.Turn,
   ok: {T.reply_ok(~mem, table, left, list, turn) == True{} : Bool},
   onward: Onward(~table, ~mem, left)) ->
@@ -460,7 +473,7 @@ def reply_win(~table: T.Table, ~mem: G.Board -> Bool, +left: Nat, list: +List<P.
       Empty.absurd({F.evaluate(~T.moves(table), ~mem, left, F.Known{False{}}) == True{} : Bool}, A.false_true(ok))
     case Con{+move, +rest}:
       any_intro(~T.moves(table), ~mem, left, F.outcome_goal(P.play_move(turn, move)), F.reply_goal(rest, turn),
-        outcome_win(~table, ~mem, left, P.play_move(turn, move), ok, onward))
+        outcome_win(~table, ~mem, left, P.play_move(turn, move), played_ok(~mem, table, left, turn, move, ok), onward))
 
 def lookup_ok(~mem: G.Board -> Bool, +table: T.Table, +left: Nat, +key: G.State, +turn: G.Turn,
   same: {T.turn_key(turn) == key : G.State},

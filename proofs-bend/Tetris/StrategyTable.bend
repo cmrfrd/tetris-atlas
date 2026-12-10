@@ -4,6 +4,7 @@ import ./Equality.bend as E
 import ./Policy.bend as P
 import ./BoardSet.bend as S
 import ./BoundaryFamily.bend as F
+import ./FastPlay.bend as Fast
 
 # A stored within-bag strategy: one chosen move per decision state and piece.
 #
@@ -18,7 +19,7 @@ import ./BoundaryFamily.bend as F
 #
 # `check` visits every stored key once, finds its stored reply once, and,
 # for each piece still in its bag, plays the selected move with one
-# `P.play_move`. The successor must be a stored key owing one piece fewer,
+# `Fast.play`, which equals `G.play` on every input (Proofs/FastPlay.bend). The successor must be a stored key owing one piece fewer,
 # or, when the bag is exhausted, a valid family board. No height or hole
 # cap appears.
 
@@ -332,10 +333,15 @@ def outcome_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, outcome: G.Outc
     case G.Played{+next, lines}: follow(~mem, table, left, exhausted(next), next)
     case _: False{}
 
+# `P.play_move` with the faster play.
+def play_fast(turn: G.Turn, move: P.AtlasMove) -> G.Outcome:
+  match move:
+    case P.AtlasMove{rotation, column}: Fast.play(turn, rotation, column)
+
 def reply_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, moves: +List<P.AtlasMove>, +turn: G.Turn) -> Bool:
   match moves:
     case Nil{}: False{}
-    case Con{move, rest}: outcome_ok(~mem, table, left, P.play_move(turn, move))
+    case Con{move, rest}: outcome_ok(~mem, table, left, play_fast(turn, move))
 
 # `found` is the reply stored for the state the piece is drawn from.
 def draw_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, +found: Maybe<&2, Reply>, drawn: Maybe<&2, G.Turn>) -> Bool:
