@@ -12,6 +12,7 @@
 #   probe  H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG STYLE
 #   grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE
 #   table  H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID]
+#   layer  H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER OUTDIR SECONDS
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15); "M/I" also limits the
@@ -95,6 +96,20 @@
 # turn before the last piece (boards up to PMID), so a valid plan's own
 # strategy is found at once.
 #
+# layer (Tetris/FamilyLayer.bend): builds the next layer of the chain from
+# the boards of ROOTS (the current layer) given EARLIER (every board of the
+# earlier layers, one per mirror pair; rows of ten columns or walk rows).
+# Per root, a strategy into EARLIER plus the new boards chosen so far (all
+# with mirrors); else a bag plan (PMID PBEAM PBUDGET LANE, goal: end on
+# known boards first), the plan-guided AND-OR search and CAP re-solves of
+# the minimiser; every new end board must win its own next bag (else it is
+# marked dead and the root searched again, TRIES searches per root). A
+# second pass re-solves roots without their exclusive new boards. WIDTH
+# roots in parallel, both passes within SECONDS. Writes OUTDIR/layer.txt
+# (one canonical board per mirror pair, ten columns, the smaller board in
+# column order) and OUTDIR/table.txt (table's R/E/L rows per root, then a W
+# row with how it was found), and prints a LAYER summary.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -106,6 +121,7 @@ import ../Tetris/FamilyGrow.bend as R
 import ../Tetris/FamilyPlan.bend as FP
 import ../Tetris/FamilyGuided.bend as FG
 import ../Tetris/FamilyTable.bend as FT
+import ../Tetris/FamilyLayer.bend as FL
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -953,6 +969,82 @@ def table(+knobs: F.Knobs, +width: Nat, roots_path: String, +landing: String, ou
     IO.print("TABLE roots=" ++ Nat.show(List.length(&2, F.Entry, roots)) ++ " " ++ table_text(t) ++ " ms=" ++
       Nat.show(Nat.sub(now, start)) ++ " " ++ knob_text(knobs) ++ " landing=" ++ landing)
 
+# ---------------------------------------------------------------- layer
+
+type LayerCfg is Data:
+  LayerCfg{lay: FL.Layer, width: Nat, limit: Nat}
+
+def layer_choose(idle: Bool, late: Bool, b: FL.Builder, go: FL.Builder -> IO(FL.Builder)) -> IO(FL.Builder):
+  match idle late:
+    case True{} _: IO.pure(FL.Builder, b)
+    case False{} True{}: IO.pure(FL.Builder, FL.build_stop(b))
+    case False{} False{}: go(b)
+
+def layer_continue(+cfg: LayerCfg, b: FL.Builder, +start: Nat, again: FL.Builder -> IO(FL.Builder)) -> IO(FL.Builder):
+  LayerCfg{lay, width, limit} = cfg
+  +next = FL.build_step(lay, width, b)
+  do IO<FL.Builder>:
+    +now : Nat <- IO.now()
+    IO.print_err("progress " ++ FL.builder_text(next) ++ " ms=" ++ Nat.show(Nat.sub(now, start)))
+    again(next)
+
+def layer_loop(fuel: Nat, +cfg: LayerCfg, +b: FL.Builder, +start: Nat) -> IO(FL.Builder):
+  match fuel:
+    case 0n: IO.pure(FL.Builder, FL.build_stop(b))
+    case 1n+ +more:
+      LayerCfg{lay, width, +limit} = cfg
+      do IO<FL.Builder>:
+        +now : Nat <- IO.now()
+        result : FL.Builder <- layer_choose(FL.build_idle(b), Nat.is_le(limit, Nat.sub(now, start)), b,
+          x => layer_continue(cfg, x, start, x2 => layer_loop(more, cfg, x2, start)))
+        return result
+
+def merge_choose(idle: Bool, late: Bool, m: FL.Merger, go: FL.Merger -> IO(FL.Merger)) -> IO(FL.Merger):
+  match idle late:
+    case True{} _: IO.pure(FL.Merger, m)
+    case False{} True{}: IO.pure(FL.Merger, FL.merge_stop(m))
+    case False{} False{}: go(m)
+
+def merge_continue(+cfg: LayerCfg, m: FL.Merger, +start: Nat, again: FL.Merger -> IO(FL.Merger)) -> IO(FL.Merger):
+  LayerCfg{lay, width, limit} = cfg
+  +next = FL.merge_step(lay, width, m)
+  do IO<FL.Merger>:
+    +now : Nat <- IO.now()
+    IO.print_err("progress " ++ FL.merging_text(next) ++ " ms=" ++ Nat.show(Nat.sub(now, start)))
+    again(next)
+
+def merge_loop(fuel: Nat, +cfg: LayerCfg, +m: FL.Merger, +start: Nat) -> IO(FL.Merger):
+  match fuel:
+    case 0n: IO.pure(FL.Merger, FL.merge_stop(m))
+    case 1n+ +more:
+      LayerCfg{lay, width, +limit} = cfg
+      do IO<FL.Merger>:
+        +now : Nat <- IO.now()
+        result : FL.Merger <- merge_choose(FL.merge_idle(m), Nat.is_le(limit, Nat.sub(now, start)), m,
+          x => merge_continue(cfg, x, start, x2 => merge_loop(more, cfg, x2, start)))
+        return result
+
+def layer_head(+cfg: LayerCfg) -> String:
+  LayerCfg{FL.LLayer{knobs, cap, plan, tries}, width, limit} = cfg
+  knob_text(knobs) ++ " cap=" ++ Nat.show(cap) ++ " plan: " ++ plan_knob_text(plan) ++ " tries=" ++ Nat.show(tries) ++
+    " width=" ++ Nat.show(width)
+
+# Both passes share the SECONDS wall: pass 1 stops early with the queued
+# roots reported as skipped; pass 2 stops early keeping pass-1 strategies.
+def layer_run(+cfg: LayerCfg, +roots_path: String, +earlier_path: String, +out_dir: String) -> IO(Unit):
+  do IO<Unit>:
+    roots : +List<F.Entry> <- load(roots_path)
+    earlier : +List<F.Entry> <- load(earlier_path)
+    IO.print_err("Bend family layer " ++ layer_head(cfg) ++ " roots=" ++ roots_path ++ " earlier=" ++ earlier_path)
+    +start : Nat <- IO.now()
+    +built : FL.Builder <- layer_loop(Nat.mul(1000n, 1000n), cfg, FL.start(W.entry_keys(earlier), W.entry_keys(roots)), start)
+    +merged : FL.Merger <- merge_loop(Nat.mul(1000n, 1000n), cfg, FL.merge_start(built), start)
+    +now : Nat <- IO.now()
+    save(out_dir ++ "/layer.txt", "# family-layer " ++ layer_head(cfg) ++ " " ++ FL.merger_text(merged), Keys{FL.layer_keys(merged)})
+    file : File <- IO.try(File, File.open(out_dir ++ "/table.txt", "w"))
+    file1 : File <- write_blocks(Con{"# family-layer " ++ layer_head(cfg) ++ "\n", FL.rows_text(merged)}, file)
+    Unit <- File.close(file1)
+    IO.print("LAYER " ++ FL.merger_text(merged) ++ " ms=" ++ Nat.show(Nat.sub(now, start)) ++ " " ++ layer_head(cfg))
 
 # ---------------------------------------------------------------- grow-plan
 
@@ -1358,6 +1450,13 @@ def table_args(knobs: Maybe<&2, F.Knobs>, width: Maybe<&2, Nat>, roots: String, 
         IO.die(Unit, 2, "invalid table arguments (PMID at most 15)"))
     case _ _ _: IO.die(Unit, 2, "invalid table arguments (MID at most 15)")
 
+def layer_args(knobs: Maybe<&2, F.Knobs>, cap: Maybe<&2, Nat>, plan: Maybe<&2, FP.PlanKnobs>, tries: Maybe<&2, Nat>,
+  width: Maybe<&2, Nat>, seconds: Maybe<&2, Nat>, roots: String, earlier: String, out: String) -> IO(Unit):
+  match knobs cap plan tries width seconds:
+    case Some{k} Some{c} Some{p} Some{t} Some{w} Some{s}:
+      layer_run(LayerCfg{FL.LLayer{k, c, p, t}, w, Nat.mul(s, 1000n)}, roots, earlier, out)
+    case _ _ _ _ _ _: IO.die(Unit, 2, "invalid layer arguments (MID and PMID at most 15)")
+
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
@@ -1406,8 +1505,12 @@ def dispatch(args: +List<String>) -> IO(Unit):
     case [exe, "table", h, k, mid, beam, budget, width, roots, landing, output, plans, pmid]:
       table_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(width),
         roots, landing, output, plans, Nat.read(pmid))
+    case [exe, "layer", h, k, mid, beam, budget, cap, pmid, pbeam, pbudget, lane, tries, width, roots, earlier, out, seconds]:
+      layer_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(cap),
+        plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), Nat.read(tries), Nat.read(width),
+        Nat.read(seconds), roots, earlier, out)
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE | table H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID]")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE | table H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID] | layer H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER OUTDIR SECONDS")
 
 def copy(args: List<String>) -> +List<String>:
   match args:
