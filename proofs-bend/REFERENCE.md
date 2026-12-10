@@ -701,6 +701,17 @@ check is paid again in the file that joins it. Write a table as a literal trie; 
 generator used for `Examples/StrategyTable.bend` is the ignored
 `artifacts/w1/gen/gen.py` in the worker-1 worktree.
 
+### Passing `--verdict`
+
+The proven kernel needs a value for every `~` parameter. A law with a
+`~` proof parameter (`~covers`, `~implies`, `~lists`, `~inside`,
+`~invariant`) passes `--verdict` only if the same file, or one it is
+checked with, holds one closed instance of the law; see
+`empty_bank_instance` in `Proofs/BoundaryFamily.bend`. The kernel has a
+fixed fuel: a table check must be split into short runs of entries
+(`check_take_drop` in `Proofs/StrategyTable.bend`, used by
+`Proofs/ChainLink0.bend`). `Proofs/Chain.bend` does not pass yet.
+
 ### Wiring a family into the root
 
 `Proofs/FamilyEntry.bend` gives the form the frontier uses:

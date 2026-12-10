@@ -364,6 +364,46 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### What the proven kernel accepts
+
+Worker-2 mapped `--verdict` and fixed the "no model" failures; no law
+statement or parameter mode changed. Integrated 2026-12-10. I reran
+`--check-only` on every touched file, the three chain files, and
+`--verdict` on `Proofs/BoundaryFamily.bend`, which now passes in 2.3 CPU
+seconds.
+
+The kernel treats each `~` parameter as a constant and needs a value for
+it. It takes one from a closed instance of the law elsewhere in the
+checked files, or else a default guess (false, the empty list, the empty
+set), and those guesses make `Covers`, `Implies`, `Lists` and `Member`
+unsatisfiable. One closed instance per file fixes it
+(`empty_bank_instance`, `same_test_instance`, `every_move_instance`,
+`one_layer_instance`, `empty_table_instance`).
+
+`--verdict` results reported by the worker, CPU seconds:
+
+| File | Result |
+| --- | --- |
+| `Proofs/BoundaryFamily.bend` | passes, 2.4 |
+| `Proofs/FamilyEntry.bend` | passes, 6.1 |
+| `Proofs/LayeredFamily.bend` | passes, 13.8 |
+| `Proofs/EveryMove.bend` | passes, 14.8 |
+| `Proofs/MirrorFamily.bend` | passes, 264 |
+| `Proofs/MirrorLayers.bend` | passes, 294 |
+| `Proofs/StrategyTable.bend` | passes, 168 |
+| `Proofs/TableFamily.bend` | passes, 170 |
+| `Proofs/ChainLink0.bend` | passes, 268, after splitting the table check into runs of four entries (`check_take_drop`) to stay under the kernel's fixed fuel |
+| `Proofs/Chain.bend` | fails after 559: `out of fuel` in an instance of `layered_family_plays_forever` |
+
+Two limits follow. The kernel evaluates `~` arguments fully but leaves
+ordinary arguments as written, so in `Proofs/Chain.bend` two `F.closed`
+terms differ by an unevaluated layer and the kernel runs a bag search to
+compare them; fixing that needs explicit conversion steps in the layered
+laws. And link 0 costs the proven kernel about half a second per table
+edge, against 6 ms for the ordinary check. A `--verdict` pass on a root
+proved from millions of edges is out of reach at that rate. The goal's
+gate is the ordinary check.
+
 ### The chain from layer 1 widens and dies
 
 Worker-3 built a layer builder ([Tetris/FamilyLayer.bend](Tetris/FamilyLayer.bend),

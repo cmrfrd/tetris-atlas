@@ -642,6 +642,34 @@ def check_split(mem, table, xs, ys, listed, left, right):
     {T.check_entries(~mem, table, _) == True{} : Bool}
   check_append(~mem, table, xs, ys, left, right)
 
+# Guarantees: if the first `n` entries of a run pass the check and the run after them, named `rest`, passes too, the whole run passes.
+# Why it matters: a table check too large for one kernel reduction is proven as a chain of short runs, each its own equation.
+law check_take_drop:
+  for ~mem: G.Board -> Bool
+  for +table: T.Table
+  for +list: +List<T.Entry>
+  for +n: Nat
+  for +rest: +List<T.Entry>
+  for same: {List.drop(&2, T.Entry, list, n) == rest : +List<T.Entry>}
+  for +head: {T.check_entries(~mem, table, List.take(&2, T.Entry, list, n)) == True{} : Bool}
+  for tail: {T.check_entries(~mem, table, rest) == True{} : Bool}
+  {T.check_entries(~mem, table, list) == True{} : Bool}
+
+def check_take_drop(mem, table, list, n, rest, same, head, tail):
+  match list n:
+    case Nil{} _: {==}
+    case Con{+entry, +more} 0n:
+      %Equal.sym(+List<T.Entry>, Con{entry, more}, rest, same) : {T.check_entries(~mem, table, _) == True{} : Bool}
+      tail
+    case Con{+entry, +more} 1n+ +p:
+      Logic.and_intro(T.check_state(~mem, table, T.entry_key(entry)), T.check_entries(~mem, table, more),
+        Equality.and_left(T.check_state(~mem, table, T.entry_key(entry)),
+          T.check_entries(~mem, table, List.take(&2, T.Entry, more, p)), head),
+        check_take_drop(~mem, table, more, p, rest, same,
+          Equality.and_right(T.check_state(~mem, table, T.entry_key(entry)),
+            T.check_entries(~mem, table, List.take(&2, T.Entry, more, p)), head),
+          tail))
+
 # Guarantees: a checked strategy table that stores the new game and every listed boundary board, with a family test covered by the list, plays forever under every legal draw sequence.
 # Why it matters: infinite play reduces to one flat table check, one Boolean root test and one entry lookup.
 law table_family_plays_forever:
@@ -657,3 +685,14 @@ law table_family_plays_forever:
 def table_family_plays_forever(table, mem, boards, covers, checked, rooted, start):
   Family.boundary_family_plays_forever(~T.moves(table), ~mem, ~boards, ~covers,
     table_closed(~table, ~mem, boards, checked, rooted), table_entry(~table, ~mem, checked, start))
+
+# A closed instance of the table reduction, at the empty table and family.
+# It changes no law: `--verdict` reads each `~` hypothesis of a law as a
+# constant of its type and needs one closed argument tuple that inhabits it,
+# which a bend2 instance in the book supplies. It instantiates
+# `table_family_plays_forever`.
+def empty_table_instance(+checked: {T.check(~(board => F.listed([], board)), T.Vacant{}) == True{} : Bool},
+  rooted: {T.roots(T.Vacant{}, []) == True{} : Bool}, start: {T.has(T.Vacant{}, G.init()) == True{} : Bool}) ->
+  Branches.InfinitePlay():
+  table_family_plays_forever(~T.Vacant{}, ~(board => F.listed([], board)), ~[], ~(+board => found => found),
+    checked, rooted, start)

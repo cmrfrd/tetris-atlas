@@ -294,3 +294,13 @@ def closed_every_move(cands, mem, boards, closed):
           Equality.and_left(F.wins(~cands, ~mem, 7n, G.State{board, 0}), F.closed(~cands, ~mem, rest), closed)),
         closed_every_move(~cands, ~mem, rest,
           Equality.and_right(F.wins(~cands, ~mem, 7n, G.State{board, 0}), F.closed(~cands, ~mem, rest), closed)))
+
+# A closed instance of the candidate widening, from no candidates to F.every_move.
+# It changes no law: `--verdict` reads each `~` hypothesis of a law as a
+# constant of its type and needs one closed argument tuple that inhabits it,
+# which a bend2 instance in the book supplies. It instantiates `wins_wider`,
+# `wins_lift`, `draw_lift` and `hit_lift`.
+def every_move_instance(+depth: Nat, +state: G.State,
+  won: {F.wins(~(turn => []), ~(board => False{}), depth, state) == True{} : Bool}) ->
+  {F.wins(~F.every_move, ~(board => False{}), depth, state) == True{} : Bool}:
+  wins_wider(~(turn => []), ~F.every_move, ~(board => False{}), ~every_lists, depth, state, won)

@@ -168,14 +168,14 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-1 | `experiment/w1-link1` | prove | Integrated: K1 `link1` into a ten-board layer 2, and `handoff_widen_side`. The director added `mirrored_chain_from_link1`. The frontier is not moved yet. | Second proven link. |
 | worker-2 | `experiment/w2-fast-clear` | tool | Integrated: `fast_clear_same` for every input; a clearing edge costs about the same as a plain one. | No change to the leaf count. Later links, where most bags clear rows, stay near 6 ms per edge. |
 | worker-3 | `experiment/w3-layer-builder` | tool | Integrated: the `layer` mode. From layer 1 it finds 41 to 75 boards for layer 2 when every board must win its next bag, and about four in five of those have no acceptable strategy for layer 3; winners add 115 to 245 boards each. No merges, no folds. | No change to the tree. The frontier stays after link 0; link 1 stays proven but unwired. See the closed route below. |
-| worker-2 | `experiment/w2-verdict` | tool | Map which parameter forms `--verdict` accepts, then refactor the reductions on the path so the proven kernel validates them, with `mirrored_chain_from_link0` unchanged. | No change to the tree. Closes the known gap below if a supported form exists. |
+| worker-2 | `experiment/w2-verdict` | tool | Integrated: closed instances make nine of the ten path files pass `--verdict`; `Proofs/Chain.bend` still runs out of kernel fuel. The proven kernel costs about half a second per table edge. | No change to the tree. The gap below is narrowed to one file. |
 | worker-1 | `experiment/w1-scale` | tool | Measure how checker CPU and memory scale with strategy-table size, from 2,000 to 100,000 edges, and find what limits a large table. | No change to the tree. Confirms or corrects the planning figure of about 2.5 million edges per 4-hour run. |
 
-Known gap, not on the goal's path: `--verdict` rejects
-`Proofs/BoundaryFamily.bend` with "no model for extract~covers" (my run,
-2026-12-10). The proven kernel cannot yet validate a law with a `~`
-proof parameter, and R2 has one. `make check` and `make frontier` use the
-ordinary check.
+Known gap, not on the goal's path: `--verdict` passes on every reduction
+file except `Proofs/Chain.bend`, which runs out of the proven kernel's
+fuel comparing two closure terms. At about half a second per table edge
+the proven kernel could not validate a root built on millions of edges
+in any case. `make check` and `make frontier` use the ordinary check.
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
