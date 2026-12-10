@@ -398,6 +398,41 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Earlier strategy and no-go results by the owner (survey)
+
+Worker-2 read, without changing anything, the Lean bridge work in
+`tetris-atlas-proofs/proofs/` and the round-9 board-family work in
+`tetris-atlas-strategy-abstractions/proofs/`. The worker's summary, not
+checked by me; notes in
+`artifacts/director/survey/survey-prior-strategies.md`.
+
+- Proven winnable there: the seven-piece game on 14 columns
+  (`wide_tetrisSolvableValidFor`), each kind in its own two-column lane,
+  so order inside a bag never matters; any five kinds at width 10
+  (`subBag_five`); and at width 10 the piece sets {O,S}, {O,S,Z} and
+  {S,L} by parking, a schedule by bag number in which the bag-boundary
+  board is the same for every order, with periods of 5 or 10 bags and 24
+  to 39 states.
+- Proven impossible there: play made only of hole-free placements inside
+  aligned lanes is lost within 121 bags (`lane_nogo`); every return to
+  the same state takes a multiple of 35 pieces, and one that is not a
+  multiple of 70 needs a clear above an unfinished row, so a buried hole
+  (`san_cycle`, `torn_thirtyfive_needs_hole`).
+- The stated gap for the real game: seven kinds into five lanes. Two
+  pieces of a bag must share a lane, so play must branch on order, and
+  lane parity has to change through parking or through placements that
+  straddle lanes. The Lean lane-word model excludes straddling moves, and
+  an in-lane seven-kind search was lost at heights 6 and 7. No design
+  exists.
+- "Online build-clear" certifies two draws from a hub; "family rules"
+  lift one checked move to every board with the same low-band summary.
+  Neither gives a closed family.
+
+Lead: the parking schedules are exactly cheap per-bag plans with very few
+boundary boards. What was never searched is the same kind of schedule
+with straddling placements and holes allowed, which the native plan
+search here can express.
+
 ### How the table check scales: memory is the limit
 
 Worker-1 generated real strategy tables of rising size and checked them
