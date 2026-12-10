@@ -161,9 +161,13 @@ count and no full row; they were written by a host script kept under
 | height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 | 2,196,407 | 276 (9.2%) |
 | height ≤ 5, holes ≤ 1, bumpiness ≤ 8, cells ≤ 30 | 3,532,785 | 347 (11.6%) |
 
-A full prune of the 127,423-board height ≤ 2, holes ≤ 1 universe had
-kept 25 of its first 63,756 boards when this was written. Survivors again
-end on about 650 distinct boards each. Nine boards in ten of even the
+The full prune of the 127,423-board height ≤ 2, holes ≤ 1 universe
+finished: 27 boards survived the first round and none the second, in 965
+seconds on four threads and 11.3 billion plays. That universe is empty at
+beam four. I stopped the height ≤ 3 prune after 38,540 boards, of which
+seven had survived, because a full first round would take about a day and
+the sample already answers it. Survivors in the larger universes end on
+about 650 distinct boards each. Nine boards in ten of even the
 flattest universe cannot return to it within one bag at this beam, so a
 second round would have to find, for each survivor, a strategy that lands
 only on the surviving tenth. These are estimates at beam four, not
