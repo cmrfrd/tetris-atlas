@@ -347,3 +347,19 @@ def mirrored_layers_play_forever(first, later, handed):
           ML.mirror_boards(L.all_boards(Con{Boards.insert(first, G.empty()), later})), G.empty(),
           Layered.join_left(Boards.boards(Boards.insert(first, G.empty())), L.all_boards(later), G.empty(),
             BoardLaws.has_member(Boards.insert(first, G.empty()), G.empty(), BoardLaws.insert_has(first, G.empty())))))))
+
+# A closed instance of the handoff widening, into a one-layer list holding
+# the empty board. It changes no law: `--verdict` reads each `~` hypothesis of
+# a law as a constant of its type and needs one closed argument tuple that
+# inhabits it, which a bend2 instance in the book supplies. The layer is not
+# empty, so `Boards.has` stays stuck on an abstract board: with an empty
+# layer the instance reduces to an absurd branch whose rewrite the kernel
+# translation cannot type.
+def start_inside() -> E.Member(Boards.BoardSet, Boards.insert(Boards.Vacant{}, G.empty()), [Boards.insert(Boards.Vacant{}, G.empty())]):
+  Inl{{==}}
+
+def one_layer_instance(from: Boards.BoardSet,
+  handed: {L.handoff(~F.every_move, ~(board => Boards.has(Boards.insert(Boards.Vacant{}, G.empty()), board)), from) == True{} : Bool}) ->
+  {L.handoff(~F.every_move, ~(board => ML.either_side([Boards.insert(Boards.Vacant{}, G.empty())], board)), from) == True{} : Bool}:
+  handoff_widen(~F.every_move, ~[Boards.insert(Boards.Vacant{}, G.empty())], ~Boards.insert(Boards.Vacant{}, G.empty()),
+    ~start_inside(), from, handed)
