@@ -147,17 +147,24 @@ strategy tables and mirror symmetry were integrated, and the long grow
 run closed that route again. `make frontier` passes on commit 55e075db:
 385 entries, two open leaves.
 
-Round 10 started on 2026-12-10 from the commit that records this table.
+Round 10 (2026-12-10): the frontier became a chain with link 0 proven
+(R4, K0), and layered families, the any-candidates lift, the staged
+search and the faster table check were integrated. `make frontier`
+passes on commit 0aa48f5b: 400 entries, two open leaves.
 
-| Who | Branch | Kind | Task | Effect on the tree if it lands |
+Round 11 started on 2026-12-10 from commit 0aa48f5b.
+
+| Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| worker-1 | `experiment/w1-table-family` | tool | Integrated: cheap board-set hash, `table_closed_family_plays_forever`, `check_split`. Finding: a file re-checks its imports, so the whole closure check runs in one process; about 700,000 table edges fit in a 4-hour run. | No change to the leaf count. Sets the size a family may have. See [STATUS](STATUS.md#table-form-of-the-two-hole-reduction-cheap-hash-and-what-a-split-check-costs). |
-| worker-2 | `experiment/w2-solver-widen` | tool | Integrated: staged widening and a hole limit inside a bag, exact for a placement class. Exact first-round survival is 4.5% to 33.5% across five universes, two to three times the beam-four figures. | No change to the tree. "Empty at beam four" understated survival, but most boards of every tried universe still lose their first round. |
-| worker-3 | `experiment/w3-fast-play` | tool | Profile done, nothing to integrate: the play is 35 to 40% of an edge; prototypes reach about three times cheaper with a faster play, faster lookups and one lookup per state. Follow-up `experiment/w3-fast-check` builds and proves them. | No change to the leaf count. Would raise the edges that fit in one run from about 700,000 to about two million. |
-| worker-1 | `experiment/w1-layered` | reduce | Integrated: `layered_family_plays_forever`, `two_layer_family_plays_forever`, `wins_mono`, `handoffs_cons`. The frontier is not rewired yet: that waits for a concrete first link. | The split of F1 and F2 into links is now available as checked laws. |
-| worker-1 | `experiment/w1-any-cands` | reduce | Integrated: `wins_every_move`, `closed_every_move`. | Links proven with separate tables now combine under `F.every_move`. |
-| worker-1 | `experiment/w1-link0` | prove | Integrated: K0 `link0` and the native `table` mode with `scripts/gen-strategy-table.py`. The director added R4 and rewired the frontier. | Link 0 is a proven lemma; the holes now sit on the layers after layer 1. |
-| worker-3 | `experiment/w3-fast-check` | tool | Integrated: `fast_play_same` for every input, faster lookups, `T.check` through `Fast.play`. The example table checks in 4.3 CPU seconds, down from 12.7. | No change to the leaf count. About 2.5 million table edges now fit in one 4-hour run. |
+| director | `artifacts/family/g-exact` | compute | Grow a family from the empty board by minimal additions with the staged search (`w8`, at most two holes inside a bag), 3.5-hour slice on five threads. The beam-four run added about 125 boards per root with 18% of roots dying. | If the stronger search lets most roots win from existing members, growth flattens toward a closed family: a candidate for the later layers. Otherwise the route is closed for this search too. |
+| director | `artifacts/family/x-f-h4k1b6c24` | compute | Exact prune (all placements, at most two holes inside a bag) of the 341,271-board flat universe, in slices on four threads. | A nonempty fixed point is a closed family; an empty one is the first exact "no" for a whole universe and placement class. |
+| worker-3 | `experiment/w3-mirror-layers` | reduce | Prove `wins_every_move_mirror` and `mirrored_layers_play_forever`: a handoff may land on a listed board or on the mirror image of one. | No change to the leaf count. Layers and tables need one board of each mirror pair. |
+
+Known gap, not on the goal's path: `--verdict` rejects
+`Proofs/BoundaryFamily.bend` with "no model for extract~covers" (my run,
+2026-12-10). The proven kernel cannot yet validate a law with a `~`
+proof parameter, and R2 has one. `make check` and `make frontier` use the
+ordinary check.
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
