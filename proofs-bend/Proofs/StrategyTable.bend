@@ -657,3 +657,14 @@ law table_family_plays_forever:
 def table_family_plays_forever(table, mem, boards, covers, checked, rooted, start):
   Family.boundary_family_plays_forever(~T.moves(table), ~mem, ~boards, ~covers,
     table_closed(~table, ~mem, boards, checked, rooted), table_entry(~table, ~mem, checked, start))
+
+# A closed instance of the table reduction, at the empty table and family.
+# It changes no law: `--verdict` reads each `~` hypothesis of a law as a
+# constant of its type and needs one closed argument tuple that inhabits it,
+# which a bend2 instance in the book supplies. It instantiates
+# `table_family_plays_forever`.
+def empty_table_instance(+checked: {T.check(~(board => F.listed([], board)), T.Vacant{}) == True{} : Bool},
+  rooted: {T.roots(T.Vacant{}, []) == True{} : Bool}, start: {T.has(T.Vacant{}, G.init()) == True{} : Bool}) ->
+  Branches.InfinitePlay():
+  table_family_plays_forever(~T.Vacant{}, ~(board => F.listed([], board)), ~[], ~(+board => found => found),
+    checked, rooted, start)
