@@ -701,6 +701,14 @@ check is paid again in the file that joins it. Write a table as a literal trie; 
 generator used for `Examples/StrategyTable.bend` is the ignored
 `artifacts/w1/gen/gen.py` in the worker-1 worktree.
 
+### Analysing a grow checkpoint
+
+`scripts/analysis/hub_predicate.py`, `hub_anatomy.py` and `hub_roots.py`
+(run in that order, each with optional `GROW_TXT OUT_DIR`) read a grow
+checkpoint and report which end boards are used most, their features,
+the best simple predicate for them and the coverage per root.
+`hubs_common.py` holds the shared reading and features.
+
 ### Finding a law
 
 `make proof-index QUERY=word` lists laws by name, by their `Guarantees`

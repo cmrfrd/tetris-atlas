@@ -364,6 +364,45 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### What the most used end boards are, and why they do not close
+
+Two measurements on the long grow run's checkpoint (949 solved roots one
+bag after the empty board, 466,402 end-board uses, 135,670 distinct end
+boards).
+
+Hub test (director, native `table` mode, beam widening to 8, at most two
+holes inside the bag): none of the 949 roots can win its bag landing only
+on the 1,000 most used end boards; 947 searches finished with a loss and
+2 ran out of budget. Larger target sets were still running when this was
+written.
+
+Anatomy (worker-3, `scripts/analysis/`; I reran `hub_predicate.py`, the
+other numbers are the worker's):
+
+| | Top 100 | Top 1,000 | Top 5,000 | Used once |
+| --- | --- | --- | --- | --- |
+| mean cells | 10.0 | 13.3 | 16.2 | 31.3 |
+| no hole | 100% | 96% | 94% | 25% |
+| mean height | 1.8 | 2.5 | 3.0 | 5.1 |
+| mean bumpiness | 3.4 | 5.1 | 6.5 | 11.3 |
+
+- The most used boards are what a bag leaves when it clears four or five
+  rows: low, smooth and hole-free. `holes == 0 and height <= 3 and
+  bumpiness <= 6` takes 81% of the uses of the top 1,000 and admits 2,872
+  end boards, but only 20% of all uses.
+- Each root's end boards span four to five cell counts. The orders that
+  allow few clears leave boards of 26 to 36 cells with holes, and those
+  are nearly all different: 119,142 surface shapes for 135,670 boards.
+- The median root has 15% of its end boards in the top 1,000 and 39% in
+  the top 5,000.
+- The ranking is inflated by search order: 99.4% of the top 1,000 were
+  first used in the first tenth of the run.
+
+So the popular boards are describable, but a strategy cannot stay on
+them: the adversary's bad orders push every root onto tall boards that
+no other root shares. That is where the size of every family found so
+far comes from.
+
 ### The proof index covers the newer laws
 
 Worker-2, integrated 2026-12-10: `scripts/proof-index.sh` now also lists
