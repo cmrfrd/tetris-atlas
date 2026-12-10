@@ -622,6 +622,21 @@ the shape a closed-family law needs for its board test:
 Use `S.has` as the test that runs and `has_sound` as the proof that it
 implies the linear membership in the frozen return target.
 
+### Wiring a family into the root
+
+`Proofs/FamilyEntry.bend` gives the form the frontier uses:
+`closed_family_plays_forever(~cands, ~rest, closed)`, where the family is
+`Boards.insert(rest, G.empty())`, the family test is `Boards.has` on it
+and the member list is `Boards.boards` of it. `wins_same_draws` transfers
+`F.wins` between two states with equal `P.node_valid` and equal draws.
+
+Laws with `~` parameters are re-checked for every instance with the
+concrete arguments substituted. In such a law, never prove an equation
+between `F.wins` or `F.closed` terms by `{==}`, and never `%`-rewrite
+inside one: with a concrete candidate list the checker normalises the
+whole search. State the step on abstract states or Booleans and combine
+with `Equal.trans`.
+
 ### Mirror maps for symmetry reductions
 
 `Tetris/Mirror.bend` (alias `M`) packages the left-right mirror:

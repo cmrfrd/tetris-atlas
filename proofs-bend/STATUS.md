@@ -364,6 +364,32 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Entry follows from closure: two holes left
+
+[Proofs/FamilyEntry.bend](Proofs/FamilyEntry.bend) (worker-3, integrated
+2026-12-10 with two proof steps rewritten by the director) proves
+
+- `wins_same_draws`: two states with the same validity bit and the same
+  seven draws win the same positive depths;
+- `fresh_bag`: `State{board, 127}` and `State{board, 0}` win the same
+  positive depths, since `G.draw` refills an exhausted bag;
+- `closed_member_wins`: a closed list gives a won bag for each listed board;
+- `closed_family_plays_forever`: for any board set `rest`, closure of
+  `Boards.insert(rest, G.empty())` under any candidate function implies
+  `Branches.InfinitePlay()`. No entry and no covering premise.
+
+The frontier file now has two holes: `rest` and `closed`. The first bag of
+the new game is the empty board's row of the closure check.
+`make frontier-only` reports two open leaves and two holes.
+
+The worker's first proofs of `fresh_bag` and of the entry step were
+correct but made the frontier check run past 330 CPU seconds. The checker
+re-checks a law's body for each template instance, here with the concrete
+candidate list. A `{==}` across two `F.wins` terms, or a `%` rewrite inside
+one, then normalises a whole bag search. Both steps now compare the states
+through their draws on abstract states and chain with `Equal.trans`; the
+frontier checks in under two CPU seconds.
+
 ### Mirror symmetry of the game up to a won bag
 
 [Tetris/Mirror.bend](Tetris/Mirror.bend), [Proofs/Mirror.bend](Proofs/Mirror.bend)
