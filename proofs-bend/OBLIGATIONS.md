@@ -172,7 +172,7 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-1 | `experiment/w1-scale` | tool | Measure how checker CPU and memory scale with strategy-table size, from 2,000 to 100,000 edges, and find what limits a large table. | No change to the tree. Confirms or corrects the planning figure of about 2.5 million edges per 4-hour run. |
 | director | `artifacts/family/hub` | compute | Hub test: can the 949 boards one bag after the empty board each win their next bag landing only on the 1,000, 5,000 or 20,000 most used end boards of the long grow run? | If most can, a family built from the most used boards of each cell-count class is the next candidate, far smaller than a grown family. |
 | worker-3 | `experiment/w3-hub-anatomy` | tool | Analyse the most used end boards of the grow run: what separates them from boards used once, and whether a simple predicate describes them. | A describable class of landing boards would give a universe with high survival and a route to a compact family. |
-| worker-2 | `experiment/w2-proof-index` | tool | Make `make proof-index` list laws whose body sits in the same file, which covers every proof file added since the family reduction. | No change to the tree. Workers can find the newer laws. |
+| worker-2 | `experiment/w2-proof-index` | tool | Integrated: the index lists same-file laws with their statements. | No change to the tree. |
 
 Known gap, not on the goal's path: `--verdict` passes on every reduction
 file except `Proofs/Chain.bend`, which runs out of the proven kernel's

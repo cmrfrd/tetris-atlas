@@ -701,6 +701,14 @@ check is paid again in the file that joins it. Write a table as a literal trie; 
 generator used for `Examples/StrategyTable.bend` is the ignored
 `artifacts/w1/gen/gen.py` in the worker-1 worktree.
 
+### Finding a law
+
+`make proof-index QUERY=word` lists laws by name, by their `Guarantees`
+text and by their statement. The index also lists laws whose body is a
+`def` of the same name in the same `Proofs/` file, with their statement;
+that covers every proof file added since the family reduction.
+`make proof-index-test` runs its self-test.
+
 ### Passing `--verdict`
 
 The proven kernel needs a value for every `~` parameter. A law with a

@@ -364,6 +364,16 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### The proof index covers the newer laws
+
+Worker-2, integrated 2026-12-10: `scripts/proof-index.sh` now also lists
+laws whose body is a `def` of the same name in the same `Proofs/` file,
+85 laws in 21 files by the worker's count, with their statements; a
+query matches name, guarantee and statement. I ran the self-test
+(`scripts/test-proof-index.sh`, also `make proof-index-test`): it
+passes, and `QUERY=wins_every_move` finds the law in
+`Proofs/EveryMove.bend`.
+
 ### What the proven kernel accepts
 
 Worker-2 mapped `--verdict` and fixed the "no model" failures; no law
