@@ -57,6 +57,7 @@ gives the rules for changing this table.
 | Prune a partial walk to a closed family | closed as uninformative | Sampled first-round survival is 11% and 8%, driven by which boards the walk happened to list. The seed must be a complete universe. |
 | Take every board under a low height, hole, bumpiness and cell limit as the family | closed on sampled evidence, not exactly | First-round survival at beam four is 1% to 12% across four universes of 0.3 to 4.3 million boards. |
 | Shrink the end-board set of beam-found strategies while growing a family | closed | Mean 491 to 583 end boards per root, none below 65, queue growing in three runs. The beam picks early moves without regard to where the bag ends. |
+| Grow a family from fixed-placement bag plans alone | closed | About 75% of plan end boards have no valid plan of their own, at end-board limits up to height 14 and nine holes; the empty board dies at height 8, three holes. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -85,11 +86,13 @@ on two to four boards for all 300 sampled boards, against about 500 for
 the beam search. This is the first evidence that a small family is
 possible.
 
-Round 6 started on 2026-12-10, compute only, run by the director.
+Round 6 (2026-12-10, compute only): plan-only growth is closed above.
+
+Round 7 started on 2026-12-10, compute only, run by the director.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/gp-*` | compute | Grow a family with plans only: give the fallback search no budget so a root without a valid plan is dead and its users re-plan around it. Vary the end-board limits. Watch new members per root and the dead count. | A queue that empties leaves a closed family of plan-solved boards: a candidate for F1 whose stored plans make F2 and F3 cheap to recheck. A queue that grows without bound, or the empty board dying, closes this setting. |
+| director | `artifacts/family/f-h4k1b8c28` | compute | Full prune of the complete universe height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28 (2,196,407 boards) to its greatest fixed point at beam four, in four-hour slices. The 9% that survive round one are the boards that can recover in one bag; the open question is whether they return to each other. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

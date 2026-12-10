@@ -228,6 +228,25 @@ rest fell back and each added about 330 boards. The fallback's boards sit
 at the hole limit, where plans rarely keep the limit. The fallback, not
 the plans, drove that growth.
 
+#### Plans alone do not sustain play
+
+I ran plan-only growth from the empty board on commit 94852be8, giving
+the fallback search no budget so that a root with no valid plan is dead
+and its users must re-plan around it.
+
+| End-board limit | Roots | Planned | Dead | Outcome |
+| --- | --- | --- | --- | --- |
+| height ≤ 8, holes ≤ 3 | 79 | 19 | 60 | the empty board died after 38 seconds |
+| height ≤ 10, holes ≤ 5 | 864 | 204 | 660 | paused at five minutes, 124 members alive |
+| height ≤ 14, holes ≤ 9 | 1,718 | 486 | 1,232 | paused at five minutes, 667 members alive |
+
+About three roots in four had no valid plan even under the loosest limit.
+Fixed placements end on few boards but clear too few lines, and the
+damage accumulates within two or three bags. The adaptive beam search is
+the reverse: about 1% of its roots die and it ends on about 500 boards.
+A family needs something between the two. These runs are at one plan
+search setting and prove nothing about what other plans could do.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:
