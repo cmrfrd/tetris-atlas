@@ -578,8 +578,10 @@ Further modes: `prune ... all` seeds from every board of `walk.txt`,
 `sample NAME SEED H K MID BEAM BUDGET WIDTH N RNG` estimates first-round
 survival, `bench` measures throughput, and
 `grow NAME H K MID BEAM BUDGET CAP fifo|cost WIDTH SECONDS` grows a
-family by minimal additions and checkpoints to `grow.txt`. The script
-header lists every argument.
+family by minimal additions and checkpoints to `grow.txt`.
+`plan NAME MID BEAM BUDGET LANE WIDTH IN N RNG [H K]` measures how few
+end boards a per-root bag plan needs, and `grow-plan` is `grow` with that
+plan search tried first. The script header lists every argument.
 
 `H` and `K` are the acceptance height and hole limits for a new boundary
 board, `MID` the highest board entered inside a bag, `BEAM` the ranked

@@ -121,8 +121,10 @@ def pop_n(count: Nat, queue: +List<Bucket>, acc: +List<F.Pack>) -> Taken:
 
 # uses: the boards a solved member's strategy ends on. users: members that
 # listed this board among their uses (possibly stale; checked on use).
+# plan: empty, or the one encoded bag plan (Tetris/FamilyPlan.bend) that
+# solved the member; setting new uses clears it.
 type Rec is Data:
-  Rec{uses: +List<F.Pack>, users: +List<F.Pack>}
+  Rec{uses: +List<F.Pack>, users: +List<F.Pack>, plan: +List<F.Pack>}
 
 type Book is Data:
   BTip{}
@@ -131,14 +133,16 @@ type Book is Data:
 type Op is Data:
   SetUses{list: +List<F.Pack>}
   AddUser{user: F.Pack}
+  SetPlan{code: F.Pack}
   Forget{}
 
 def apply(rec: Rec, op: Op) -> Rec:
-  Rec{uses, users} = rec
+  Rec{uses, users, plan} = rec
   match op:
-    case SetUses{list}: Rec{list, users}
-    case AddUser{user}: Rec{uses, Con{user, users}}
-    case Forget{}: Rec{[], []}
+    case SetUses{list}: Rec{list, users, []}
+    case AddUser{user}: Rec{uses, Con{user, users}, plan}
+    case SetPlan{code}: Rec{uses, users, [code]}
+    case Forget{}: Rec{[], [], []}
 
 def book_rebuild(o: Cmp, +left: Book, +h: U32, +key: F.Pack, +rec: Rec, +right: Book, +op: Op,
   lt: Unit -> Book, gt: Unit -> Book) -> Book:
@@ -149,7 +153,7 @@ def book_rebuild(o: Cmp, +left: Book, +h: U32, +key: F.Pack, +rec: Rec, +right: 
 
 def alter_at(book: Book, +h: U32, +key: F.Pack, +op: Op) -> Book:
   match book:
-    case BTip{}: BBin{BTip{}, h, key, apply(Rec{[], []}, op), BTip{}}
+    case BTip{}: BBin{BTip{}, h, key, apply(Rec{[], [], []}, op), BTip{}}
     case BBin{+left, +h2, +k2, +rec, +right}:
       book_rebuild(F.order(h, key, h2, k2), left, h2, k2, rec, right, op,
         _ => alter_at(left, h, key, op), _ => alter_at(right, h, key, op))
@@ -165,7 +169,7 @@ def rec_side(o: Cmp, +rec: Rec, lt: Unit -> Rec, gt: Unit -> Rec) -> Rec:
 
 def get_at(book: Book, +h: U32, +key: F.Pack) -> Rec:
   match book:
-    case BTip{}: Rec{[], []}
+    case BTip{}: Rec{[], [], []}
     case BBin{left, +h2, +k2, +rec, right}:
       rec_side(F.order(h, key, h2, k2), rec, _ => get_at(left, h, key), _ => get_at(right, h, key))
 
@@ -173,12 +177,16 @@ def get(book: Book, +key: F.Pack) -> Rec:
   get_at(book, F.hash(key, 0), key)
 
 def uses_of(rec: Rec) -> +List<F.Pack>:
-  Rec{uses, users} = rec
+  Rec{uses, users, plan} = rec
   uses
 
 def users_of(rec: Rec) -> +List<F.Pack>:
-  Rec{uses, users} = rec
+  Rec{uses, users, plan} = rec
   users
+
+def plan_rec(rec: Rec) -> +List<F.Pack>:
+  Rec{uses, users, plan} = rec
+  plan
 
 def contains(list: +List<F.Pack>, +key: F.Pack) -> Bool:
   match list:
@@ -354,9 +362,13 @@ def shrink(left: Nat, +knobs: F.Knobs, +family: F.BSet, +key: F.Pack, next: Next
 # Solved: uses are the leaves of the final strategy; first and last count
 # its boards outside the family before and after minimising (0 for a strict
 # win). Dead: neither search won within budget (UNKNOWN, not lost).
+# Planned: a bag plan (FamilyPlan.bend) wins; uses are its end boards, fresh
+# of them outside the family, and code is the encoded plan kept with the
+# member.
 type Rooted is Data:
   Solved{key: F.Pack, uses: +List<F.Pack>, strict: Bool, first: Nat, last: Nat, resolves: Nat, plays: Nat}
   Dead{key: F.Pack, plays: Nat}
+  Planned{key: F.Pack, uses: +List<F.Pack>, fresh: Nat, code: F.Pack, plays: Nat}
 
 def shrunk_result(+family: F.BSet, +key: F.Pack, +first: Nat, +spent: Nat, shrunk: Shrunk) -> Rooted:
   Shrunk{+best, resolves, plays} = shrunk
@@ -575,11 +587,21 @@ def absorb_dead(g: Grower, +lcf: Bool, +key: F.Pack, +spent: Nat) -> Grower:
   requeue_users(users_of(get(book, key)), lcf, key,
     Grower{F.insert(set, key, 3), alter(book, key, Forget{}), queue, counts_dead(counts, spent), hist, window_add(window, 0n)})
 
+def with_plan(g: Grower, +key: F.Pack, +code: F.Pack) -> Grower:
+  Grower{set, book, queue, counts, hist, window} = g
+  Grower{set, alter(book, key, SetPlan{code}), queue, counts, hist, window}
+
+# A planned win counts as strict when it adds no board. Its plan is recorded
+# after the uses (which clear any older plan); a root queued again because
+# a use died keeps a stale plan that the next solve clears, and only solved
+# rows write plans.
 def absorb(g: Grower, +lcf: Bool, result: Rooted) -> Grower:
   match result:
     case Solved{key, uses, strict, first, last, resolves, plays}:
       absorb_solved(g, lcf, key, uses, strict, first, last, resolves, plays)
     case Dead{key, plays}: absorb_dead(g, lcf, key, plays)
+    case Planned{+key, uses, +fresh, code, plays}:
+      with_plan(absorb_solved(g, lcf, key, uses, Nat.is_eq(fresh, 0n), fresh, fresh, 0n, plays), key, code)
 
 def absorb_all(results: +List<Rooted>, +lcf: Bool, g: Grower) -> Grower:
   match results:
@@ -611,15 +633,23 @@ def grow_start(+lcf: Bool) -> Grower:
 
 # Rows: every board of the set with its tag (1 queued, 2 solved, 3 dead) in
 # tree pre-order; each solved row is followed by one tag-9 row per board of
-# its uses. Prune seeds (solved: tag 2, all: tags 1-3) ignore tag-9 rows.
-def use_rows(uses: +List<F.Pack>, tail: +List<F.Entry>) -> +List<F.Entry>:
-  match uses:
+# its uses, then by a tag-10 row holding its encoded plan when a bag plan
+# solved it (seven rule words in the first seven columns). Prune seeds
+# (solved: tag 2, all: tags 1-3) ignore tag-9 and tag-10 rows.
+def tagged_rows(list: +List<F.Pack>, +tag: U32, tail: +List<F.Entry>) -> +List<F.Entry>:
+  match list:
     case Nil{}: tail
-    case Con{key, rest}: Con{F.Entry{key, 9}, use_rows(rest, tail)}
+    case Con{key, rest}: Con{F.Entry{key, tag}, tagged_rows(rest, tag, tail)}
+
+def use_rows(uses: +List<F.Pack>, tail: +List<F.Entry>) -> +List<F.Entry>:
+  tagged_rows(uses, 9, tail)
+
+def rec_rows(+rec: Rec, tail: +List<F.Entry>) -> +List<F.Entry>:
+  use_rows(uses_of(rec), tagged_rows(plan_rec(rec), 10, tail))
 
 def rows_after(solved: Bool, +book: Book, +key: F.Pack, tail: +List<F.Entry>) -> +List<F.Entry>:
   match solved:
-    case True{}: use_rows(uses_of(get(book, key)), tail)
+    case True{}: rec_rows(get(book, key), tail)
     case False{}: tail
 
 def rows_of(entries: +List<F.Entry>, +book: Book) -> +List<F.Entry>:
@@ -633,22 +663,28 @@ def grow_rows(g: Grower) -> +List<F.Entry>:
   rows_of(F.entries(set), book)
 
 type Uses is Data:
-  Uses{uses: +List<F.Pack>, rest: +List<F.Entry>}
+  Uses{uses: +List<F.Pack>, plan: +List<F.Pack>, rest: +List<F.Entry>}
 
 def cons_use(+key: F.Pack, u: Uses) -> Uses:
-  Uses{uses, rest} = u
-  Uses{Con{key, uses}, rest}
+  Uses{uses, plan, rest} = u
+  Uses{Con{key, uses}, plan, rest}
 
-def uses_on(is_use: Bool, +key: F.Pack, +tag: U32, +rest: +List<F.Entry>, more: Unit -> Uses) -> Uses:
-  match is_use:
-    case True{}: cons_use(key, more(Unit{}))
-    case False{}: Uses{[], Con{F.Entry{key, tag}, rest}}
+def cons_plan(+key: F.Pack, u: Uses) -> Uses:
+  Uses{uses, plan, rest} = u
+  Uses{uses, Con{key, plan}, rest}
 
-# The tag-9 rows at the head of a row list, and the rows after them.
+def uses_on(is_use: Bool, is_plan: Bool, +key: F.Pack, +tag: U32, +rest: +List<F.Entry>, more: Unit -> Uses) -> Uses:
+  match is_use is_plan:
+    case True{} _: cons_use(key, more(Unit{}))
+    case False{} True{}: cons_plan(key, more(Unit{}))
+    case False{} False{}: Uses{[], [], Con{F.Entry{key, tag}, rest}}
+
+# The tag-9 and tag-10 rows at the head of a row list, and the rows after.
 def split_uses(entries: +List<F.Entry>) -> Uses:
   match entries:
-    case Nil{}: Uses{[], []}
-    case Con{F.Entry{+key, +tag}, +rest}: uses_on(U32.is_eq(tag, 9), key, tag, rest, _ => split_uses(rest))
+    case Nil{}: Uses{[], [], []}
+    case Con{F.Entry{+key, +tag}, +rest}:
+      uses_on(U32.is_eq(tag, 9), U32.is_eq(tag, 10), key, tag, rest, _ => split_uses(rest))
 
 def add_users(list: +List<F.Pack>, +root: F.Pack, g: Grower) -> Grower:
   match list:
@@ -681,17 +717,22 @@ def kind_of(+tag: U32) -> RowKind:
   Bool.pick(RowKind, U32.is_eq(tag, 1), RowQueued{}, Bool.pick(RowKind, U32.is_eq(tag, 2), RowSolved{},
     Bool.pick(RowKind, U32.is_eq(tag, 3), RowDead{}, RowOther{})))
 
-def restore_one(kind: RowKind, +lcf: Bool, +key: F.Pack, +uses: +List<F.Pack>, g: Grower) -> Grower:
+def plan_back(plan: +List<F.Pack>, +key: F.Pack, g: Grower) -> Grower:
+  match plan:
+    case Nil{}: g
+    case Con{code, rest}: with_plan(g, key, code)
+
+def restore_one(kind: RowKind, +lcf: Bool, +key: F.Pack, +uses: +List<F.Pack>, plan: +List<F.Pack>, g: Grower) -> Grower:
   match kind:
     case RowQueued{}: enqueue(g, lcf, key, 1, False{})
-    case RowSolved{}: mark_solved(add_users(uses, key, live_member(g)), key, uses)
+    case RowSolved{}: plan_back(plan, key, mark_solved(add_users(uses, key, live_member(g)), key, uses))
     case RowDead{}: buried(g, key)
     case RowOther{}: g
 
 def restore_with(u: Uses, +lcf: Bool, +key: F.Pack, +tag: U32, g: Grower,
   next: +List<F.Entry> -> Grower -> Grower) -> Grower:
-  Uses{+uses, rest} = u
-  next(rest, restore_one(kind_of(tag), lcf, key, uses, g))
+  Uses{+uses, plan, rest} = u
+  next(rest, restore_one(kind_of(tag), lcf, key, uses, plan, g))
 
 # Rebuild a grower from checkpoint rows. Queued members rejoin the queue in
 # row order (so FIFO order is not kept across slices).

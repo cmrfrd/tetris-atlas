@@ -202,6 +202,32 @@ contrast the fixed-lane first bag in `Proofs/BagOpening.bend` ends on two
 boards from the empty board. Whether few-end-board strategies exist for
 typical boards is therefore still open; this search could not see them.
 
+#### Bag plans end on about four boards
+
+[Tetris/FamilyPlan.bend](Tetris/FamilyPlan.bend) searches for a plan per
+root: one move per piece, which may depend on whether one partner piece
+is still in the bag, as the first-bag opening does. A plan is replayed
+over every order through the game and scored by its number of distinct
+end boards, then by their quality. The evaluator reproduces the opening:
+two end boards from the empty board.
+
+On 300 boards drawn from the solved members of an earlier grow run
+(height ≤ 6, holes ≤ 2), every board had a valid plan: 77 ended on two
+boards and 223 on three or four, none on more. The empty board and both
+opening end boards came out at four, or two for the empty board when end
+boards were limited to height eight and three holes, so the search finds
+local optima. The price is rougher end boards: the worst one averaged 5.6
+rows and 3.2 holes. With end boards limited to height eight and three
+holes, 90 of 100 boards still had a plan. A root took about 8,000 plan
+evaluations and 0.6 seconds on three threads. These are the worker's
+numbers; I read the first hundred from its log and did not rerun them.
+
+Growing a family with plans did not close in a fourteen-minute run with
+the old search as fallback: 19 of 696 roots were solved by a plan, the
+rest fell back and each added about 330 boards. The fallback's boards sit
+at the hole limit, where plans rarely keep the limit. The fallback, not
+the plans, drove that growth.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

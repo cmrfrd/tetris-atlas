@@ -5,6 +5,8 @@
 #   sample SEED H K MID BEAM BUDGET WIDTH IN N RNG
 #   bench  H K MID BEAM BUDGET STRICT WIDTH IN COUNT
 #   grow   H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS
+#   plan   MID BEAM BUDGET LANE WIDTH IN N RNG [H K]
+#   grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15). BEAM: placements tried
@@ -32,6 +34,23 @@
 # (start: the empty board queued). An empty queue writes the solved members
 # to FAMILY with the entry check and prints GROW_CLOSED.
 #
+# plan (Tetris/FamilyPlan.bend): a measurement. It first replays the
+# fixed-lane opening plan from the empty board (OPENING_CHECK, expect D=2),
+# then searches a bag plan for the empty board and the two opening end
+# boards (PLAN_NAMED), then for N solved members of the grow checkpoint IN
+# picked with seed RNG (PLAN_ROOT; IN "-" skips them). BEAM partial plans,
+# LANE cost per shared column, BUDGET plan evaluations per root; with H K a
+# plan must also end every order on a board of height <= H and holes <= K.
+# Prints D,
+# the worst end board's height and holes, and a histogram and median of D.
+#
+# grow-plan: grow, with a bag-plan search (PBEAM, PBUDGET, LANE as in plan)
+# first for every queued member; its end boards must be live members or new
+# boards passing H and K. No valid plan falls back to grow's AND-OR step
+# (BEAM, BUDGET, CAP). The plan is kept with the member (tag-10 rows of the
+# grow checkpoint). Prints grow's counters plus plan wins, fallbacks, the D
+# histogram of plan wins and decoded-plan replay mismatches.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -40,6 +59,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/FamilySearch.bend as F
 import ../Tetris/FamilyWalk.bend as W
 import ../Tetris/FamilyGrow.bend as R
+import ../Tetris/FamilyPlan.bend as FP
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -507,6 +527,276 @@ def grow(+cfg: GrowCfg, +input: String, output: String, family: String) -> IO(Un
     result : R.Grower & String <- grow_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), GrowCfg{grow, width, limit}, g, start, start)
     grow_done(output, family, GrowCfg{grow, width, limit}, start, result)
 
+
+# ---------------------------------------------------------------- plan
+
+type PlanTally is Data:
+  PlanTally{h1: Nat, h2: Nat, h4: Nat, h8: Nat, h16: Nat, h32: Nat, h64: Nat, hmore: Nat, none: Nat,
+    tops: Nat, holes: Nat, evals: Nat, plays: Nat, ds: +List<Nat>}
+
+def zero_plan_tally() -> PlanTally:
+  PlanTally{0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, []}
+
+def bit_of(value: Bool) -> Nat:
+  match value:
+    case True{}: 1n
+    case False{}: 0n
+
+def within(+d: Nat, lo: Nat, hi: Nat) -> Nat:
+  bit_of(Bool.and(Nat.is_le(lo, d), Nat.is_le(d, hi)))
+
+def hist_add(+d: Nat, t: PlanTally) -> PlanTally:
+  PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, none, tops, holes, evals, plays, ds} = t
+  PlanTally{Nat.add(h1, within(d, 1n, 1n)), Nat.add(h2, within(d, 2n, 2n)), Nat.add(h4, within(d, 3n, 4n)),
+    Nat.add(h8, within(d, 5n, 8n)), Nat.add(h16, within(d, 9n, 16n)), Nat.add(h32, within(d, 17n, 32n)),
+    Nat.add(h64, within(d, 33n, 64n)), Nat.add(hmore, bit_of(Nat.is_le(65n, d))), none, tops, holes, evals, plays,
+    Con{d, ds}}
+
+def tally_invalid(+evals: Nat, +plays: Nat, t: PlanTally) -> PlanTally:
+  PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, none, tops, holes, ev, pl, ds} = t
+  PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, 1n+none, tops, holes, Nat.add(ev, evals), Nat.add(pl, plays),
+    Con{1000000n, ds}}
+
+def tally_valid(+d: Nat, +top: Nat, +hole: Nat, +evals: Nat, +plays: Nat, t: PlanTally) -> PlanTally:
+  PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, none, tops, holes, ev, pl, ds} = t
+  hist_add(d, PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, none, Nat.add(tops, top), Nat.add(holes, hole),
+    Nat.add(ev, evals), Nat.add(pl, plays), ds})
+
+def tally_good(ok: Bool, +d: Nat, +top: Nat, +hole: Nat, +evals: Nat, +plays: Nat, t: PlanTally) -> PlanTally:
+  match ok:
+    case True{}: tally_valid(d, top, hole, evals, plays, t)
+    case False{}: tally_invalid(evals, plays, t)
+
+def tally_eval(e: FP.Eval, +evals: Nat, +plays: Nat, t: PlanTally) -> PlanTally:
+  match e:
+    case FP.Bad{p}: tally_invalid(evals, plays, t)
+    case FP.Good{FP.Score{viol, fresh, +d, worst, sum}, top, hole, ends, p}:
+      tally_good(Nat.is_eq(viol, 0n), d, top, hole, evals, plays, t)
+
+def tally_founds(founds: +List<FP.Found>, t: PlanTally) -> PlanTally:
+  match founds:
+    case Nil{}: t
+    case Con{FP.Found{root, plan, eval, evals, plays}, rest}: tally_founds(rest, tally_eval(eval, evals, plays, t))
+
+def board_text(key: F.Pack) -> String:
+  String.join(W.column_words(F.unpack(key)), " ")
+
+def ends_text(keys: +List<F.Pack>) -> String:
+  match keys:
+    case Nil{}: ""
+    case Con{key, rest}: "[" ++ board_text(key) ++ "]" ++ ends_text(rest)
+
+def eval_text(e: FP.Eval, +show_ends: Bool) -> String:
+  match e:
+    case FP.Bad{p}: "D=none"
+    case FP.Good{FP.Score{viol, fresh, +d, worst, +sum}, top, holes, ends, p}:
+      "D=" ++ Nat.show(d) ++ " rejected_ends=" ++ Nat.show(viol) ++ " fresh=" ++ Nat.show(fresh) ++ " worst_top=" ++ Nat.show(top) ++
+        " worst_holes=" ++ Nat.show(holes) ++ " worst_cost=" ++ Nat.show(worst) ++ " mean_cost_x10=" ++
+        Nat.show(per(sum, d, 10n)) ++ Bool.pick(String, show_ends, " ends=" ++ ends_text(ends), "")
+
+def found_line(+label: String, +show_ends: Bool, found: FP.Found) -> String:
+  FP.Found{root, plan, eval, evals, plays} = found
+  label ++ " board=[" ++ board_text(root) ++ "] " ++ eval_text(eval, show_ends) ++ " evals=" ++ Nat.show(evals) ++
+    " plays=" ++ Nat.show(plays) ++ " plan=" ++ FP.plan_text(plan)
+
+def print_founds(+label: String, +show_ends: Bool, founds: +List<FP.Found>) -> IO(Unit):
+  match founds:
+    case Nil{}: IO.pure(Unit, Unit{})
+    case Con{found, rest}:
+      do IO<Unit>:
+        IO.print(found_line(label, show_ends, found))
+        print_founds(label, show_ends, rest)
+
+# The independent roots of a batch run as parallel calls.
+def plan_all(+goal: FP.Goal, +knobs: FP.PlanKnobs, roots: +List<F.Pack>) -> +List<FP.Found>:
+  match roots:
+    case Nil{}: []
+    case Con{key, rest}:
+      x xs = FP.plan_root(goal, knobs, F.unpack(key)) plan_all(goal, knobs, rest)
+      Con{x, xs}
+
+def plan_batches(fuel: Nat, +goal: FP.Goal, +knobs: FP.PlanKnobs, +width: Nat, roots: +List<F.Pack>, t: PlanTally) -> IO(PlanTally):
+  match fuel roots:
+    case 0n _: IO.pure(PlanTally, t)
+    case _ Nil{}: IO.pure(PlanTally, t)
+    case 1n+more Con{+head, +tail}:
+      +found = plan_all(goal, knobs, List.take(&2, F.Pack, Con{head, tail}, width))
+      do IO<PlanTally>:
+        print_founds("PLAN_ROOT", False{}, found)
+        plan_batches(more, goal, knobs, width, List.drop(&2, F.Pack, Con{head, tail}, width), tally_founds(found, t))
+
+def ins_on(first: Bool, +x: Nat, +y: Nat, rest: +List<Nat>, later: Unit -> +List<Nat>) -> +List<Nat>:
+  match first:
+    case True{}: Con{x, Con{y, rest}}
+    case False{}: Con{y, later(Unit{})}
+
+def ins(+x: Nat, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}: [x]
+    case Con{+y, +rest}: ins_on(Nat.is_le(x, y), x, y, rest, _ => ins(x, rest))
+
+def sorted(xs: +List<Nat>, acc: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}: acc
+    case Con{x, rest}: sorted(rest, ins(x, acc))
+
+def head_or(xs: +List<Nat>) -> Nat:
+  match xs:
+    case Nil{}: 0n
+    case Con{x, rest}: x
+
+# Median of D over the sampled roots; a root without a valid plan counts as
+# 1000000 (above every D).
+def median_text(+ds: +List<Nat>) -> String:
+  +n = List.length(&2, Nat, ds)
+  +all = sorted(ds, [])
+  " median_lo=" ++ Nat.show(head_or(List.drop(&2, Nat, all, Nat.div(Nat.sub(n, 1n), 2n)))) ++
+    " median_hi=" ++ Nat.show(head_or(List.drop(&2, Nat, all, Nat.div(n, 2n))))
+
+def plan_hist_text(t: PlanTally, +ms: Nat) -> String:
+  PlanTally{h1, h2, h4, h8, h16, h32, h64, hmore, +none, +tops, +holes, +evals, +plays, +ds} = t
+  +roots = List.length(&2, Nat, ds)
+  +valid = Nat.sub(roots, none)
+  "PLAN_HIST roots=" ++ Nat.show(roots) ++ " D_hist=1:" ++ Nat.show(h1) ++ ",2:" ++ Nat.show(h2) ++ ",3-4:" ++
+    Nat.show(h4) ++ ",5-8:" ++ Nat.show(h8) ++ ",9-16:" ++ Nat.show(h16) ++ ",17-32:" ++ Nat.show(h32) ++
+    ",33-64:" ++ Nat.show(h64) ++ ",65+:" ++ Nat.show(hmore) ++ ",none:" ++ Nat.show(none) ++ median_text(ds) ++
+    " mean_worst_top_x100=" ++ Nat.show(per(tops, valid, 100n)) ++ " mean_worst_holes_x100=" ++
+    Nat.show(per(holes, valid, 100n)) ++ " evals_per_root=" ++ Nat.show(per(evals, roots, 1n)) ++
+    " plays_per_root=" ++ Nat.show(per(plays, roots, 1n)) ++ " ms=" ++ Nat.show(ms) ++
+    " ms_per_root=" ++ Nat.show(per(ms, roots, 1n))
+
+def plan_knob_text(knobs: FP.PlanKnobs) -> String:
+  FP.PlanKnobs{mid, beam, budget, lane} = knobs
+  "mid<=" ++ Nat.show(mid) ++ " beam=" ++ Nat.show(beam) ++ " budget=" ++ Nat.show(budget) ++ " lane=" ++ Nat.show(lane)
+
+def plan_mid(knobs: FP.PlanKnobs) -> Nat:
+  FP.PlanKnobs{mid, beam, budget, lane} = knobs
+  mid
+
+def opening_text(e: FP.Eval) -> String:
+  match e:
+    case FP.Bad{p}: "OPENING_CHECK D=none"
+    case FP.Good{FP.Score{viol, fresh, d, worst, sum}, top, holes, ends, p}:
+      "OPENING_CHECK D=" ++ Nat.show(d) ++ " ends=" ++ ends_text(ends)
+
+# The empty board and the two end boards of the fixed-lane opening.
+def named_roots() -> +List<F.Pack>:
+  [F.pack(G.empty()), F.pack(G.Board{15, 6, 7, 2, 1, 1, 1, 1, 7, 1}), F.pack(G.Board{6, 15, 7, 2, 1, 1, 1, 1, 7, 1})]
+
+def plan_sampled(skip: Bool, input: String, +need: U32, +rng: U32) -> IO(+List<F.Pack>):
+  match skip:
+    case True{}: IO.pure(+List<F.Pack>, [])
+    case False{}:
+      do IO<+List<F.Pack>>:
+        entries : +List<F.Entry> <- load(input)
+        return W.entry_keys(W.sample_of(W.keep_seeded(entries, W.Solved{}), rng, need))
+
+def goal_text(goal: FP.Goal) -> String:
+  match goal:
+    case FP.Open{}: "ends=any"
+    case FP.Into{F.Knobs{height, holes, mid, beam, budget}, family}:
+      "ends_height<=" ++ Nat.show(height) ++ " ends_holes<=" ++ Nat.show(holes)
+
+def plan(+goal: FP.Goal, +knobs: FP.PlanKnobs, +width: Nat, +input: String, +need: U32, +rng: U32) -> IO(Unit):
+  do IO<Unit>:
+    IO.print_err("Bend family plan " ++ plan_knob_text(knobs) ++ " " ++ goal_text(goal) ++ " width=" ++ Nat.show(width) ++
+      " rng=" ++ U32.show(rng))
+    IO.print(opening_text(FP.evaluate(FP.Open{}, FP.opening_plan(), plan_mid(knobs), G.empty())))
+    print_founds("PLAN_NAMED", True{}, plan_all(goal, knobs, named_roots()))
+    +roots : +List<F.Pack> <- plan_sampled(String.eq(input, "-"), input, need, rng)
+    IO.print_err("sampled " ++ Nat.show(List.length(&2, F.Pack, roots)))
+    +start : Nat <- IO.now()
+    t : PlanTally <- plan_batches(Nat.mul(1000n, 1000n), goal, knobs, width, roots, zero_plan_tally())
+    +now : Nat <- IO.now()
+    IO.print(plan_hist_text(t, Nat.sub(now, start)) ++ " " ++ plan_knob_text(knobs) ++ " " ++ goal_text(goal))
+
+# ---------------------------------------------------------------- grow-plan
+
+type PlanGrowCfg is Data:
+  PlanGrowCfg{pg: FP.PlanGrow, width: Nat, limit: Nat}
+
+def plan_stats_text(stats: FP.PlanStats) -> String:
+  FP.PlanStats{planned, fallback, fell_dead, mismatch, h1, h2, h4, h8, h16, h32, h64, hmore} = stats
+  "planned=" ++ Nat.show(planned) ++ " fallback=" ++ Nat.show(fallback) ++ " fallback_dead=" ++ Nat.show(fell_dead) ++
+    " replay_mismatch=" ++ Nat.show(mismatch) ++ " plan_D_hist=1:" ++ Nat.show(h1) ++ ",2:" ++ Nat.show(h2) ++ ",3-4:" ++
+    Nat.show(h4) ++ ",5-8:" ++ Nat.show(h8) ++ ",9-16:" ++ Nat.show(h16) ++ ",17-32:" ++ Nat.show(h32) ++ ",33-64:" ++
+    Nat.show(h64) ++ ",65+:" ++ Nat.show(hmore)
+
+def pgrower_text(pgr: FP.PlanGrower, +ms: Nat) -> String:
+  FP.PlanGrower{g, stats} = pgr
+  grower_text(g, ms) ++ " " ++ plan_stats_text(stats)
+
+def pg_head(pg: FP.PlanGrow) -> String:
+  FP.PlanGrow{grow, knobs} = pg
+  grow_head(grow) ++ " plan: " ++ plan_knob_text(knobs)
+
+def pg_continue(+cfg: PlanGrowCfg, pgr: FP.PlanGrower, +start: Nat, +last: Nat, +now: Nat,
+  again: FP.PlanGrower -> Nat -> IO(FP.PlanGrower & String)) -> IO(FP.PlanGrower & String):
+  PlanGrowCfg{pg, width, limit} = cfg
+  +next = FP.plan_grow_step(pg, width, pgr)
+  +due = Nat.is_le(10000n, Nat.sub(now, last))
+  do IO<FP.PlanGrower & String>:
+    progress(due, pgrower_text(next, Nat.sub(now, start)))
+    again(next, Bool.pick(Nat, due, now, last))
+
+def pg_idle(pgr: FP.PlanGrower) -> Bool:
+  FP.PlanGrower{g, stats} = pgr
+  R.grow_idle(g)
+
+def pg_choose(idle: Bool, late: Bool, pgr: FP.PlanGrower, go: FP.PlanGrower -> IO(FP.PlanGrower & String)) ->
+  IO(FP.PlanGrower & String):
+  match idle late:
+    case True{} _: IO.pure(FP.PlanGrower & String, (pgr, "GROW_CLOSED"))
+    case False{} True{}: IO.pure(FP.PlanGrower & String, (pgr, "GROW_PAUSED"))
+    case False{} False{}: go(pgr)
+
+def pg_loop(fuel: Nat, +cfg: PlanGrowCfg, +pgr: FP.PlanGrower, +start: Nat, +last: Nat) -> IO(FP.PlanGrower & String):
+  match fuel:
+    case 0n: IO.pure(FP.PlanGrower & String, (pgr, "GROW_PAUSED"))
+    case 1n+ +more:
+      PlanGrowCfg{pg, width, +limit} = cfg
+      do IO<FP.PlanGrower & String>:
+        +now : Nat <- IO.now()
+        result : FP.PlanGrower & String <- pg_choose(pg_idle(pgr), Nat.is_le(limit, Nat.sub(now, start)), pgr,
+          w => pg_continue(cfg, w, start, last, now, w2 => l => pg_loop(more, cfg, w2, start, l)))
+        return result
+
+def pg_grower(pgr: FP.PlanGrower) -> R.Grower:
+  FP.PlanGrower{g, stats} = pgr
+  g
+
+def pg_knobs(pg: FP.PlanGrow) -> F.Knobs:
+  FP.PlanGrow{R.Grow{knobs, cap, lcf}, plan} = pg
+  knobs
+
+def pg_done(output: String, family: String, +cfg: PlanGrowCfg, +start: Nat, result: FP.PlanGrower & String) -> IO(Unit):
+  PlanGrowCfg{+pg, width, limit} = cfg
+  (+pgr, +verdict) = result
+  +g = pg_grower(pgr)
+  +set = grow_set(g)
+  +knobs = pg_knobs(pg)
+  do IO<Unit>:
+    +now : Nat <- IO.now()
+    +text : String = pgrower_text(pgr, Nat.sub(now, start))
+    save(output, "# family-grow-plan " ++ pg_head(pg) ++ " " ++ verdict ++ " " ++ text, Entries{R.grow_rows(g)})
+    write_family(String.eq(verdict, "GROW_CLOSED"), family, knobs, W.live_boards(set), entry_text(W.entry(knobs, set)))
+    IO.print(verdict ++ " " ++ text)
+
+def pg_lcf(pg: FP.PlanGrow) -> Bool:
+  FP.PlanGrow{R.Grow{knobs, cap, lcf}, plan} = pg
+  lcf
+
+def grow_plan(+cfg: PlanGrowCfg, +input: String, output: String, family: String) -> IO(Unit):
+  PlanGrowCfg{+pg, +width, +limit} = cfg
+  do IO<Unit>:
+    +g : R.Grower <- grow_from_if(String.eq(input, "-"), input, pg_lcf(pg))
+    +pgr : FP.PlanGrower = FP.PlanGrower{g, FP.zero_stats()}
+    IO.print_err("Bend family grow-plan " ++ pg_head(pg) ++ " width=" ++ Nat.show(width) ++ " start " ++ pgrower_text(pgr, 0n))
+    +start : Nat <- IO.now()
+    result : FP.PlanGrower & String <- pg_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), PlanGrowCfg{pg, width, limit}, pgr,
+      start, start)
+    pg_done(output, family, PlanGrowCfg{pg, width, limit}, start, result)
+
 # ---------------------------------------------------------------- arguments
 
 def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>,
@@ -562,6 +852,36 @@ def grow_args(cfg: Maybe<&2, GrowCfg>, input: String, output: String, family: St
     case Some{+c}: grow(c, input, output, family)
     case None{}: IO.die(Unit, 2, "invalid grow arguments (ORDER fifo|cost, MID at most 15)")
 
+def plan_knobs(mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>, budget: Maybe<&2, Nat>, lane: Maybe<&2, Nat>) ->
+  Maybe<&2, FP.PlanKnobs>:
+  match mid beam budget lane:
+    case Some{+m} Some{b} Some{u} Some{l}:
+      Bool.pick(Maybe<&2, FP.PlanKnobs>, Nat.is_le(m, 15n), Some{FP.PlanKnobs{m, b, u, l}}, None{})
+    case _ _ _ _: None{}
+
+# Without H K every end board is accepted; with them an end board must have
+# height <= H and holes <= K.
+def plan_goal(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>) -> Maybe<&2, FP.Goal>:
+  match h k:
+    case Some{a} Some{b}: Some{FP.Into{F.Knobs{a, b, 15n, 0n, 0}, F.Tip{}}}
+    case _ _: None{}
+
+def plan_args(goal: Maybe<&2, FP.Goal>, knobs: Maybe<&2, FP.PlanKnobs>, width: Maybe<&2, Nat>, input: String,
+  need: Maybe<&2, U32>, rng: Maybe<&2, U32>) -> IO(Unit):
+  match goal knobs width need rng:
+    case Some{+g} Some{+k} Some{+w} Some{+n} Some{+r}: plan(g, k, w, input, n, r)
+    case _ _ _ _ _: IO.die(Unit, 2, "invalid plan arguments (MID at most 15)")
+
+def grow_plan_cfg(grow: Maybe<&2, GrowCfg>, knobs: Maybe<&2, FP.PlanKnobs>) -> Maybe<&2, PlanGrowCfg>:
+  match grow knobs:
+    case Some{GrowCfg{g, w, t}} Some{k}: Some{PlanGrowCfg{FP.PlanGrow{g, k}, w, t}}
+    case _ _: None{}
+
+def grow_plan_args(cfg: Maybe<&2, PlanGrowCfg>, input: String, output: String, family: String) -> IO(Unit):
+  match cfg:
+    case Some{+c}: grow_plan(c, input, output, family)
+    case None{}: IO.die(Unit, 2, "invalid grow-plan arguments (ORDER fifo|cost, MID at most 15)")
+
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
@@ -579,8 +899,18 @@ def dispatch(args: +List<String>) -> IO(Unit):
     case [exe, "grow", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds]:
       grow_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)), input, output, family)
+    case [exe, "plan", mid, beam, budget, lane, width, input, need, rng]:
+      plan_args(Some{FP.Open{}}, plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width),
+        input, U32.read(need), U32.read(rng))
+    case [exe, "plan", mid, beam, budget, lane, width, input, need, rng, h, k]:
+      plan_args(plan_goal(Nat.read(h), Nat.read(k)), plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width), input,
+        U32.read(need), U32.read(rng))
+    case [exe, "grow-plan", h, k, +mid, beam, budget, cap, order, width, input, output, family, seconds, pbeam, pbudget, lane]:
+      grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
+        plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE")
 
 def copy(args: List<String>) -> +List<String>:
   match args:

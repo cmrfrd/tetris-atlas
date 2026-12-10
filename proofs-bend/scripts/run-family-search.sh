@@ -9,6 +9,8 @@
 #   run-family-search.sh sample NAME SEED H K MID BEAM BUDGET WIDTH N RNG
 #   run-family-search.sh bench  NAME H K MID BEAM BUDGET STRICT WIDTH COUNT
 #   run-family-search.sh grow   NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS
+#   run-family-search.sh plan   NAME MID BEAM BUDGET LANE WIDTH IN N RNG [H K]
+#   run-family-search.sh grow-plan NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PBEAM PBUDGET LANE
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # Files live in $FAMILY_DIR (default ../artifacts/w2/NAME): walk.txt is the
@@ -28,6 +30,18 @@
 # new boards with height <= H and holes <= K, keeping as few new boards as
 # CAP re-solves can find; no win marks it dead and requeues its users. ORDER
 # is fifo or cost. An empty queue prints GROW_CLOSED and writes family.txt;
+# plan (Tetris/FamilyPlan.bend) is a measurement: it checks the opening plan
+# (OPENING_CHECK D=2), then searches one memoryless-in-bag plan per root for
+# the empty board, the two opening end boards and N solved members of the
+# grow checkpoint IN (a path, or - for none) picked with seed RNG, and prints
+# D (distinct end boards) per root with a histogram and median. BEAM partial
+# plans, LANE cost per shared column, BUDGET plan evaluations per root;
+# with H K every end board must also have height <= H and holes <= K.
+# grow-plan is grow with a bag-plan search (PBEAM PBUDGET LANE as in plan)
+# tried first for each queued member, its end boards members or new boards
+# passing H and K; no valid plan falls back to grow's AND-OR step. It shares
+# grow.txt (resumed when present) and adds a tag-10 row after a planned
+# member's uses holding its encoded plan.
 # confirm it with prune SEED grow (seeds from grow.txt's solved members,
 # checkpoint prune-grow.txt) and replay. bench runs the walk's searches on the first
 # COUNT pending boards of walk.txt against its fixed set and prints plays/s
@@ -40,13 +54,15 @@
 #   run-family-search.sh bench  s1-h4k1 4 1 10 4 200000 20000 8 2000
 #   run-family-search.sh grow   g1-h6k2 6 2 12 4 20000 40 fifo 6 900
 #   run-family-search.sh prune  g1-h6k2 6 2 12 4 20000 8 3600 grow
+#   run-family-search.sh plan   p1 14 8 8000 12 3 ../artifacts/w2/g1-fifo/grow.txt 300 1
+#   run-family-search.sh grow-plan gp1 8 3 14 4 20000 40 fifo 3 900 8 4000 12
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,42p' "$0" >&2
+    sed -n '2,57p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -111,12 +127,26 @@ case "$mode" in
         seconds=$9
         set -- "$bin_dir/family-search" grow "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$input" "$dir/grow.next" "$dir/family.next" "$seconds"
         ;;
+    grow-plan)
+        [ "$#" -eq 12 ] || { echo "grow-plan needs H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS PBEAM PBUDGET LANE" >&2; exit 2; }
+        build RunFamilySearch family-search
+        input=-
+        if [ -f "$dir/grow.txt" ]; then input=$dir/grow.txt; fi
+        seconds=$9
+        set -- "$bin_dir/family-search" grow-plan "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$input" "$dir/grow.next" "$dir/family.next" "$seconds" "${10}" "${11}" "${12}"
+        ;;
+    plan)
+        [ "$#" -eq 8 ] || [ "$#" -eq 10 ] || { echo "plan needs MID BEAM BUDGET LANE WIDTH IN N RNG [H K]" >&2; exit 2; }
+        build RunFamilySearch family-search
+        seconds=$wall_cap
+        set -- "$bin_dir/family-search" plan "$@"
+        ;;
     replay)
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune, sample, bench, grow or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench, grow, grow-plan, plan or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
@@ -158,8 +188,8 @@ if [ "$reason" != FINISHED ] || [ "$status" -ne 0 ]; then
 fi
 case "$mode" in
     walk) mv "$dir/walk.next" "$dir/walk.txt" ;;
-    grow|prune)
-        if [ "$mode" = grow ]; then checkpoint=grow; fi
+    grow|grow-plan|prune)
+        if [ "$mode" != prune ]; then checkpoint=grow; fi
         mv "$dir/$checkpoint.next" "$dir/$checkpoint.txt"
         if [ -f "$dir/family.next" ]; then
             mv "$dir/family.next" "$dir/family.txt"

@@ -80,11 +80,16 @@ their slices as a check on the samples.
 Round 4 (2026-12-10): the minimal-additions `grow` mode is integrated; it
 did not concentrate strategies. See the closed routes above.
 
-Round 5 started on 2026-12-10. Pacing allows one worker.
+Round 5 (2026-12-10): the plan search is integrated. A planned bag ends
+on two to four boards for all 300 sampled boards, against about 500 for
+the beam search. This is the first evidence that a small family is
+possible.
+
+Round 6 started on 2026-12-10, compute only, run by the director.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| worker-2 | `experiment/w2-family-plan` | tool | Plan-seeking search: for a board, choose one placement per piece type (optionally depending on which pieces remain), replay all 5,040 orders, and minimise the number of distinct end boards. First measure that minimum on sample boards, then grow a family with it. | Answers whether strategies with few end boards exist for typical boards. If they do, a family may close at a size the checker can afford. |
+| director | `artifacts/family/gp-*` | compute | Grow a family with plans only: give the fallback search no budget so a root without a valid plan is dead and its users re-plan around it. Vary the end-board limits. Watch new members per root and the dead count. | A queue that empties leaves a closed family of plan-solved boards: a candidate for F1 whose stored plans make F2 and F3 cheap to recheck. A queue that grows without bound, or the empty board dying, closes this setting. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
