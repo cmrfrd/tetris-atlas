@@ -16,10 +16,11 @@ import ./BoundaryFamily.bend as F
 #   turn ── turn_key ──> State{board, remaining | piece} ── hash ──> trie path
 #                                                                 └─ Entry{key, Reply}
 #
-# `check` visits every stored key once and, for each piece still in its bag,
-# plays the stored move with one `P.play_move`. The successor must be a
-# stored key owing one piece fewer, or, when the bag is exhausted, a valid
-# family board. No height or hole cap appears.
+# `check` visits every stored key once, finds its stored reply once, and,
+# for each piece still in its bag, plays the selected move with one
+# `P.play_move`. The successor must be a stored key owing one piece fewer,
+# or, when the bag is exhausted, a valid family board. No height or hole
+# cap appears.
 
 type Reply is Data:
   Reply{o: P.AtlasMove, i: P.AtlasMove, s: P.AtlasMove, z: P.AtlasMove,
@@ -49,17 +50,45 @@ def turn_piece(turn: G.Turn) -> G.Piece:
   current
 
 # A cheap hash: no multiplication, since the checker evaluates U32 words bit
-# by bit. Each step is h * 8 + (h xor column); the odd factor keeps every
-# column in the low bits the trie reads first, and the final fold brings the
-# high bits down.
-def fold(+h: U32, column: U32) -> U32:
-  U32.add(U32.shl(U32.shl(U32.shl(h))), U32.xor(h, column))
+# by bit. Each step is h * 8 + (h xor column), computed in one pass over the
+# bits with a ripple carry; the odd factor keeps every column in the low bits
+# the trie reads first, and the final fold brings the high bits down.
+#
+#   bit i of the step = h[i-3] + (h[i] xor column[i]) + carry
+#                       └ d3 ┘   └──── hb xor cb ───┘
+
+def fold_con(-p: Nat, s: Bool & Bool, rest: Bool -> Word(p)) -> Word(1n+p):
+  (sum, carry) = s
+  WCon{sum, rest(carry)}
+
+# d1, d2, d3 hold the previous three bits of h.
+def fold_go(n: Nat, hw: Word(n), cw: Word(n), d1: Bool, d2: Bool, d3: Bool, carry: Bool) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match hw cw:
+        case WCon{+hb, ht} WCon{cb, ct}:
+          fold_con(p, Bool.full_add(d3, Bool.xor(hb, cb), carry), k => fold_go(p, ht, ct, hb, d1, d2, k))
+
+def fold(h: U32, column: U32) -> U32:
+  match h column:
+    case U32{hw} U32{cw}: U32{fold_go(32n, hw, cw, False{}, False{}, False{}, False{})}
+
+def high_half(w: Word(32n)) -> U32:
+  match w:
+    case WCon{b0, WCon{b1, WCon{b2, WCon{b3, WCon{b4, WCon{b5, WCon{b6, WCon{b7, WCon{b8, WCon{b9, WCon{b10, WCon{b11, WCon{b12, WCon{b13, WCon{b14, WCon{b15, WCon{b16, WCon{b17, WCon{b18, WCon{b19, WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WCon{b28, WCon{b29, WCon{b30, WCon{b31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}:
+      U32{WCon{b16, WCon{b17, WCon{b18, WCon{b19, WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WCon{b28, WCon{b29, WCon{b30, WCon{b31, Word.zero(16n)}}}}}}}}}}}}}}}}}
+
+# U32.shrn(x, 16n) in one step.
+def shr16(x: U32) -> U32:
+  match x:
+    case U32{w}: high_half(w)
 
 def hash(state: G.State) -> U32:
   G.State{board, remaining} = state
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
   +x = fold(fold(fold(fold(fold(fold(fold(fold(fold(fold(fold(0, a), b), c), d), e), f), g), h), i), j), remaining)
-  U32.xor(x, U32.shrn(x, 16n))
+  U32.xor(x, shr16(x))
 
 def entry_key(entry: Entry) -> G.State:
   Entry{state, reply} = entry
@@ -76,6 +105,10 @@ def select(piece: G.Piece, reply: Reply) -> P.AtlasMove:
     case G.J{} Reply{o, i, s, z, t, l, j}: j
 
 # Membership
+#
+# A lookup walks the trie on the hash word's bits, lowest first: bit k picks
+# the side of a fork at depth k. Past the 32 bits a fork is followed on its
+# zero side, as insertion stores it.
 
 def entry_is(+state: G.State, entry: Entry) -> Bool:
   Entry{key, reply} = entry
@@ -86,58 +119,86 @@ def bucket_has(+state: G.State, bucket: +List<Entry>) -> Bool:
     case Nil{}: False{}
     case Con{head, tail}: P.member_next(entry_is(state, head), unit => bucket_has(state, tail))
 
-# `here` is S.bit(h, mask) for the queried key, passed in so a Fork matches on it.
-def has_at(set: Table, here: Bool, +mask: U32, +h: U32, +state: G.State) -> Bool:
-  match set here:
-    case Vacant{} _: False{}
-    case Bucket{bucket} _: bucket_has(state, bucket)
-    case Fork{zero, one} False{}:
-      +next = U32.shl(mask)
-      has_at(zero, S.bit(h, next), next, h, state)
-    case Fork{zero, one} True{}:
-      +next = U32.shl(mask)
-      has_at(one, S.bit(h, next), next, h, state)
+def has_zero(set: Table, +state: G.State) -> Bool:
+  match set:
+    case Vacant{}: False{}
+    case Bucket{bucket}: bucket_has(state, bucket)
+    case Fork{zero, one}: has_zero(zero, state)
+
+def has_w(set: Table, n: Nat, w: Word(n), +state: G.State) -> Bool:
+  match set:
+    case Vacant{}: False{}
+    case Bucket{bucket}: bucket_has(state, bucket)
+    case Fork{zero, one}:
+      match n:
+        case 0n: has_zero(zero, state)
+        case 1n+p:
+          match w:
+            case WCon{True{}, t}: has_w(one, p, t, state)
+            case WCon{False{}, t}: has_w(zero, p, t, state)
+
+def has_hash(h: U32, set: Table, +state: G.State) -> Bool:
+  match h:
+    case U32{w}: has_w(set, 32n, w, state)
 
 def has_key(set: Table, +state: G.State) -> Bool:
-  +h = hash(state)
-  has_at(set, S.bit(h, 1), 1, h, state)
+  has_hash(hash(state), set, state)
 
 # Is the decision state (after normalization) stored?
 def has(set: Table, state: G.State) -> Bool:
   has_key(set, key(state))
 
-# Move lookup
+# Move lookup: the reply of the first entry stored under a key, found once
+# per decision state and shared by all seven pieces.
 
-def hit_moves(same: Bool, move: P.AtlasMove, rest: Unit -> +List<P.AtlasMove>) -> +List<P.AtlasMove>:
+def hit_find(same: Bool, reply: Reply, rest: Unit -> Maybe<&2, Reply>) -> Maybe<&2, Reply>:
   match same:
-    case True{}: [move]
+    case True{}: Some{reply}
     case False{}: rest(Unit{})
 
-def entry_moves(+state: G.State, piece: G.Piece, entry: Entry, rest: Unit -> +List<P.AtlasMove>) -> +List<P.AtlasMove>:
+def entry_find(+state: G.State, entry: Entry, rest: Unit -> Maybe<&2, Reply>) -> Maybe<&2, Reply>:
   Entry{key, reply} = entry
-  hit_moves(E.state_same(state, key), select(piece, reply), rest)
+  hit_find(E.state_same(state, key), reply, rest)
 
-def bucket_moves(+state: G.State, +piece: G.Piece, bucket: +List<Entry>) -> +List<P.AtlasMove>:
+def bucket_find(+state: G.State, bucket: +List<Entry>) -> Maybe<&2, Reply>:
   match bucket:
-    case Nil{}: []
-    case Con{head, tail}: entry_moves(state, piece, head, unit => bucket_moves(state, piece, tail))
+    case Nil{}: None{}
+    case Con{head, tail}: entry_find(state, head, unit => bucket_find(state, tail))
 
-def moves_at(set: Table, here: Bool, +mask: U32, +h: U32, +state: G.State, +piece: G.Piece) -> +List<P.AtlasMove>:
-  match set here:
-    case Vacant{} _: []
-    case Bucket{bucket} _: bucket_moves(state, piece, bucket)
-    case Fork{zero, one} False{}:
-      +next = U32.shl(mask)
-      moves_at(zero, S.bit(h, next), next, h, state, piece)
-    case Fork{zero, one} True{}:
-      +next = U32.shl(mask)
-      moves_at(one, S.bit(h, next), next, h, state, piece)
+def find_zero(set: Table, +state: G.State) -> Maybe<&2, Reply>:
+  match set:
+    case Vacant{}: None{}
+    case Bucket{bucket}: bucket_find(state, bucket)
+    case Fork{zero, one}: find_zero(zero, state)
+
+def find_w(set: Table, n: Nat, w: Word(n), +state: G.State) -> Maybe<&2, Reply>:
+  match set:
+    case Vacant{}: None{}
+    case Bucket{bucket}: bucket_find(state, bucket)
+    case Fork{zero, one}:
+      match n:
+        case 0n: find_zero(zero, state)
+        case 1n+p:
+          match w:
+            case WCon{True{}, t}: find_w(one, p, t, state)
+            case WCon{False{}, t}: find_w(zero, p, t, state)
+
+def find_hash(h: U32, set: Table, +state: G.State) -> Maybe<&2, Reply>:
+  match h:
+    case U32{w}: find_w(set, 32n, w, state)
+
+# The reply stored for an exact key, if any.
+def find(set: Table, +state: G.State) -> Maybe<&2, Reply>:
+  find_hash(hash(state), set, state)
+
+def pick(found: Maybe<&2, Reply>, piece: G.Piece) -> +List<P.AtlasMove>:
+  match found:
+    case None{}: []
+    case Some{reply}: [select(piece, reply)]
 
 # The singleton list of the stored move for this turn, or [] when absent.
 def lookup(set: Table, +turn: G.Turn) -> +List<P.AtlasMove>:
-  +state = turn_key(turn)
-  +h = hash(state)
-  moves_at(set, S.bit(h, 1), 1, h, state, turn_piece(turn))
+  pick(find(set, turn_key(turn)), turn_piece(turn))
 
 def moves(+set: Table) -> G.Turn -> +List<P.AtlasMove>:
   turn => lookup(set, turn)
@@ -217,17 +278,25 @@ def size(set: Table) -> Nat:
 
 # Pieces owed
 
-def one_if(present: Bool) -> Nat:
-  match present:
-    case True{}: 1n
-    case False{}: 0n
+def count_bit(b: Bool, n: Nat) -> Nat:
+  match b:
+    case True{}: 1n+n
+    case False{}: n
 
-def held(+mask: U32, piece: G.Piece) -> Nat:
-  one_if(U32.is_ne(U32.and(mask, G.piece_mask(piece)), 0))
+# The number of set bits among the low k bits of a word.
+def count_w(k: Nat, n: Nat, w: Word(n)) -> Nat:
+  match k:
+    case 0n: 0n
+    case 1n+kp:
+      match n:
+        case 0n: 0n
+        case 1n+p:
+          match w:
+            case WCon{b, t}: count_bit(b, count_w(kp, p, t))
 
-def count(+mask: U32) -> Nat:
-  Nat.add(held(mask, G.O{}), Nat.add(held(mask, G.I{}), Nat.add(held(mask, G.S{}),
-    Nat.add(held(mask, G.Z{}), Nat.add(held(mask, G.T{}), Nat.add(held(mask, G.L{}), held(mask, G.J{})))))))
+def count(mask: U32) -> Nat:
+  match mask:
+    case U32{w}: count_w(7n, 32n, w)
 
 # Placements still owed before this decision state's bag is exhausted; 7 at a boundary.
 def owed(state: G.State) -> Nat:
@@ -268,22 +337,26 @@ def reply_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, moves: +List<P.At
     case Nil{}: False{}
     case Con{move, rest}: outcome_ok(~mem, table, left, P.play_move(turn, move))
 
-def draw_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, drawn: Maybe<&2, G.Turn>) -> Bool:
+# `found` is the reply stored for the state the piece is drawn from.
+def draw_ok(~mem: G.Board -> Bool, +table: Table, +left: Nat, +found: Maybe<&2, Reply>, drawn: Maybe<&2, G.Turn>) -> Bool:
   match drawn:
     case None{}: True{}
-    case Some{+turn}: reply_ok(~mem, table, left, lookup(table, turn), turn)
+    case Some{+turn}: reply_ok(~mem, table, left, pick(found, turn_piece(turn)), turn)
 
+def answers(~mem: G.Board -> Bool, +table: Table, +left: Nat, +state: G.State, +found: Maybe<&2, Reply>) -> Bool:
+  Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.O{})),
+    Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.I{})),
+      Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.S{})),
+        Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.Z{})),
+          Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.T{})),
+            Bool.and(draw_ok(~mem, table, left, found, G.draw(state, G.L{})),
+              draw_ok(~mem, table, left, found, G.draw(state, G.J{}))))))))
+
+# One move lookup per state: every piece reads the same found reply.
 def owed_ok(~mem: G.Board -> Bool, +table: Table, debt: Nat, +state: G.State) -> Bool:
   match debt:
     case 0n: False{}
-    case 1n+ +left:
-      Bool.and(draw_ok(~mem, table, left, G.draw(state, G.O{})),
-        Bool.and(draw_ok(~mem, table, left, G.draw(state, G.I{})),
-          Bool.and(draw_ok(~mem, table, left, G.draw(state, G.S{})),
-            Bool.and(draw_ok(~mem, table, left, G.draw(state, G.Z{})),
-              Bool.and(draw_ok(~mem, table, left, G.draw(state, G.T{})),
-                Bool.and(draw_ok(~mem, table, left, G.draw(state, G.L{})),
-                  draw_ok(~mem, table, left, G.draw(state, G.J{}))))))))
+    case 1n+ +left: answers(~mem, table, left, state, find(table, key(state)))
 
 # One stored key: valid, and every available piece is answered.
 def check_state(~mem: G.Board -> Bool, +table: Table, +state: G.State) -> Bool:
