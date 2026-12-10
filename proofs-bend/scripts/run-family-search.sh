@@ -8,6 +8,7 @@
 #   run-family-search.sh prune  NAME H K MID BEAM BUDGET WIDTH SECONDS [SEED]
 #   run-family-search.sh sample NAME SEED H K MID BEAM BUDGET WIDTH N RNG
 #   run-family-search.sh bench  NAME H K MID BEAM BUDGET STRICT WIDTH COUNT
+#   run-family-search.sh grow   NAME H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS
 #   run-family-search.sh replay NAME [BEAM [BUDGET [WIDTH [LIMIT]]]]
 #
 # Files live in $FAMILY_DIR (default ../artifacts/w2/NAME): walk.txt is the
@@ -20,7 +21,15 @@
 # family.txt holds the live boards at a prune fixed point, family.sha256 its
 # digest. sample tests N boards of the seed, picked with seed RNG, for a win
 # into the whole seed set and prints won/tried by walk status: the survival
-# rate of a first prune round. bench runs the walk's searches on the first
+# rate of a first prune round. grow (Tetris/FamilyGrow.bend) checkpoints to
+# grow.txt (resumed when present): tag 1 queued, 2 solved, 3 dead rows, each
+# solved row followed by tag-9 rows listing the boards its strategy uses.
+# Each queued member is searched into the family, else into the family plus
+# new boards with height <= H and holes <= K, keeping as few new boards as
+# CAP re-solves can find; no win marks it dead and requeues its users. ORDER
+# is fifo or cost. An empty queue prints GROW_CLOSED and writes family.txt;
+# confirm it with prune SEED grow (seeds from grow.txt's solved members,
+# checkpoint prune-grow.txt) and replay. bench runs the walk's searches on the first
 # COUNT pending boards of walk.txt against its fixed set and prints plays/s
 # and roots/s. Logs are appended to NAME.log. Environment: FAMILY_THREADS
 # (3), FAMILY_RSS_MB (8192), FAMILY_WALL_SECONDS (14400, hard cap per slice).
@@ -29,13 +38,15 @@
 #   run-family-search.sh prune  s1-h4k1 4 1 10 4 20000 8 3600 all
 #   run-family-search.sh sample s1-h4k1 all 4 1 10 4 20000 2 3000 1
 #   run-family-search.sh bench  s1-h4k1 4 1 10 4 200000 20000 8 2000
+#   run-family-search.sh grow   g1-h6k2 6 2 12 4 20000 40 fifo 6 900
+#   run-family-search.sh prune  g1-h6k2 6 2 12 4 20000 8 3600 grow
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
 mode=${1:-}
 name=${2:-}
 if [ -z "$mode" ] || [ -z "$name" ]; then
-    sed -n '2,34p' "$0" >&2
+    sed -n '2,42p' "$0" >&2
     exit 2
 fi
 shift 2
@@ -69,12 +80,13 @@ case "$mode" in
         [ "$#" -eq 7 ] || [ "$#" -eq 8 ] || { echo "prune needs H K MID BEAM BUDGET WIDTH SECONDS [SEED]" >&2; exit 2; }
         build RunFamilySearch family-search
         seed=${8:-solved}
+        input=$dir/walk.txt
         case "$seed" in
             solved) checkpoint=prune ;;
             all) checkpoint=prune-all ;;
-            *) echo "SEED must be solved or all" >&2; exit 2 ;;
+            grow) checkpoint=prune-grow; seed=solved; input=$dir/grow.txt ;;
+            *) echo "SEED must be solved, all or grow" >&2; exit 2 ;;
         esac
-        input=$dir/walk.txt
         if [ -f "$dir/$checkpoint.txt" ]; then input=$dir/$checkpoint.txt; seed=resume; fi
         seconds=$7
         set -- "$bin_dir/family-search" prune "$seed" "$1" "$2" "$3" "$4" "$5" "$6" "$input" "$dir/$checkpoint.next" "$dir/family.next" "$seconds"
@@ -91,12 +103,20 @@ case "$mode" in
         seconds=$wall_cap
         set -- "$bin_dir/family-search" bench "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$dir/walk.txt" "$8"
         ;;
+    grow)
+        [ "$#" -eq 9 ] || { echo "grow needs H K MID BEAM BUDGET CAP ORDER WIDTH SECONDS" >&2; exit 2; }
+        build RunFamilySearch family-search
+        input=-
+        if [ -f "$dir/grow.txt" ]; then input=$dir/grow.txt; fi
+        seconds=$9
+        set -- "$bin_dir/family-search" grow "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$input" "$dir/grow.next" "$dir/family.next" "$seconds"
+        ;;
     replay)
         build RunFamilyReplay family-replay
         seconds=$wall_cap
         set -- "$bin_dir/family-replay" "$dir/family.txt" "$@"
         ;;
-    *) echo "expected walk, prune, sample, bench or replay" >&2; exit 2 ;;
+    *) echo "expected walk, prune, sample, bench, grow or replay" >&2; exit 2 ;;
 esac
 
 if [ "$seconds" -gt "$wall_cap" ]; then seconds=$wall_cap; fi
@@ -138,7 +158,8 @@ if [ "$reason" != FINISHED ] || [ "$status" -ne 0 ]; then
 fi
 case "$mode" in
     walk) mv "$dir/walk.next" "$dir/walk.txt" ;;
-    prune)
+    grow|prune)
+        if [ "$mode" = grow ]; then checkpoint=grow; fi
         mv "$dir/$checkpoint.next" "$dir/$checkpoint.txt"
         if [ -f "$dir/family.next" ]; then
             mv "$dir/family.next" "$dir/family.txt"
@@ -147,6 +168,6 @@ case "$mode" in
         fi
         ;;
 esac
-for f in walk.txt prune.txt prune-all.txt; do
+for f in walk.txt prune.txt prune-all.txt grow.txt prune-grow.txt; do
     if [ -f "$dir/$f" ]; then record "checkpoint $(cd "$dir" && shasum -a 256 "$f")"; fi
 done

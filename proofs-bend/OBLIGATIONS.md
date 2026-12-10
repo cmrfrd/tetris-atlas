@@ -56,6 +56,7 @@ gives the rules for changing this table.
 | Find a family by walking outward from the empty board under height ≤ 4, holes ≤ 1 until the walk closes | closed for cost | The walk expands by about 59 boards per root with 55% of frontier roots unsolved; the reachable set is in effect every low board. |
 | Prune a partial walk to a closed family | closed as uninformative | Sampled first-round survival is 11% and 8%, driven by which boards the walk happened to list. The seed must be a complete universe. |
 | Take every board under a low height, hole, bumpiness and cell limit as the family | closed on sampled evidence, not exactly | First-round survival at beam four is 1% to 12% across four universes of 0.3 to 4.3 million boards. |
+| Shrink the end-board set of beam-found strategies while growing a family | closed | Mean 491 to 583 end boards per root, none below 65, queue growing in three runs. The beam picks early moves without regard to where the bag ends. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -76,12 +77,14 @@ and look closed; see [STATUS](STATUS.md#complete-low-universes-sampled-first-rou
 Full prunes of the height ≤ 2 and height ≤ 3 universes are finishing
 their slices as a check on the samples.
 
-Round 4 started on 2026-12-10 from commit 76128ddd. Pacing allows one
-worker.
+Round 4 (2026-12-10): the minimal-additions `grow` mode is integrated; it
+did not concentrate strategies. See the closed routes above.
+
+Round 5 started on 2026-12-10. Pacing allows one worker.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| worker-2 | `experiment/w2-family-grow` | tool | A `grow` mode that builds a family from the empty board by adding as few new boards per member as possible: solve into the current family first, otherwise minimise the set of new end boards by re-solving, and re-queue users of any board found dead. Reports how many distinct end boards a strategy really needs. | If strategies need tens of end boards instead of about 650, a family may close at a size the checker can afford, which would supply F1 and make F2 and F3 computable. If not, that hypothesis is closed with numbers. |
+| worker-2 | `experiment/w2-family-plan` | tool | Plan-seeking search: for a board, choose one placement per piece type (optionally depending on which pieces remain), replay all 5,040 orders, and minimise the number of distinct end boards. First measure that minimum on sample boards, then grow a family with it. | Answers whether strategies with few end boards exist for typical boards. If they do, a family may close at a size the checker can afford. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

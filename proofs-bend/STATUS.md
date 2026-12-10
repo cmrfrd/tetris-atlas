@@ -175,6 +175,33 @@ refutations. They say that low predicate universes are a poor place to
 look, and that the number of distinct end boards per strategy is the
 quantity to attack.
 
+#### Growing a family by minimal additions
+
+[Tetris/FamilyGrow.bend](Tetris/FamilyGrow.bend) grows a family from the
+empty board. Each member is first solved into the current family; failing
+that, into the family plus boards passing a loose predicate, and the set
+of new end boards is then shrunk by re-solving against subsets of it.
+Members found unwinnable are marked dead and their users re-queued.
+
+Three fifteen-minute runs at loose predicate height ≤ 6, holes ≤ 2, three
+threads (worker's logs; I read the first run's summary and did not rerun):
+
+| Order, beam | Roots | Members | Queued | Dead | End boards per solved root | New per root, early to late |
+| --- | --- | --- | --- | --- | --- | --- |
+| first in first out, 4 | 961 | 137,190 | 136,241 | 11 | mean 491 | 481 to 54 |
+| lowest cost first, 4 | 421 | 84,959 | 84,538 | 0 | mean 583 | 862 to 82 |
+| first in first out, 6 | 427 | 107,771 | 107,357 | 12 | mean 533 | 504 to 119 |
+
+No solved root used fewer than 65 end boards, and over 92% used 257 or
+more. Shrinking removed about a quarter of the new boards at forty
+re-solves per root and about half at four hundred. The queue grew in
+every run. Shrinking the end-board set of a strategy the beam already
+chose does not find strategies with few end boards, because the moves
+early in the bag were chosen without regard to where the bag ends. By
+contrast the fixed-lane first bag in `Proofs/BagOpening.bend` ends on two
+boards from the empty board. Whether few-end-board strategies exist for
+typical boards is therefore still open; this search could not see them.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

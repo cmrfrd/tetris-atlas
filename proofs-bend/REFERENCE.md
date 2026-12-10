@@ -574,6 +574,13 @@ statement. The frontier file instantiates `cands` with `F.every_move` and
 ./scripts/run-family-search.sh replay NAME
 ```
 
+Further modes: `prune ... all` seeds from every board of `walk.txt`,
+`sample NAME SEED H K MID BEAM BUDGET WIDTH N RNG` estimates first-round
+survival, `bench` measures throughput, and
+`grow NAME H K MID BEAM BUDGET CAP fifo|cost WIDTH SECONDS` grows a
+family by minimal additions and checkpoints to `grow.txt`. The script
+header lists every argument.
+
 `H` and `K` are the acceptance height and hole limits for a new boundary
 board, `MID` the highest board entered inside a bag, `BEAM` the ranked
 placements tried per reveal before the last piece (zero means all),

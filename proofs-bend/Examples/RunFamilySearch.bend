@@ -4,6 +4,7 @@
 #   prune  SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS
 #   sample SEED H K MID BEAM BUDGET WIDTH IN N RNG
 #   bench  H K MID BEAM BUDGET STRICT WIDTH IN COUNT
+#   grow   H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15). BEAM: placements tried
@@ -23,6 +24,14 @@
 # walk status. bench: the walk's two searches on the first COUNT pending
 # boards of IN against its fixed set; prints plays/s and roots/s.
 #
+# grow (Tetris/FamilyGrow.bend): each queued member is searched into the
+# family first; else into the family plus new boards passing H and K, after
+# which at most CAP re-solves minimise the new boards it adds. A board with
+# no win is dead and requeues the members whose strategy used it. ORDER is
+# fifo or cost (lowest search cost first). IN is a grow checkpoint or "-"
+# (start: the empty board queued). An empty queue writes the solved members
+# to FAMILY with the entry check and prints GROW_CLOSED.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -30,6 +39,7 @@ import Base
 import ../Tetris/Game.bend as G
 import ../Tetris/FamilySearch.bend as F
 import ../Tetris/FamilyWalk.bend as W
+import ../Tetris/FamilyGrow.bend as R
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -396,6 +406,107 @@ def bench(+cfg: Cfg, input: String, +count: Nat) -> IO(Unit):
     +start : Nat <- IO.now()
     timed("BENCH", start, W.run_fixed(List.length(&2, F.Entry, roots), knobs, False{}, strict, family, width, roots, zero_tally()))
 
+# ---------------------------------------------------------------- grow
+
+type GrowCfg is Data:
+  GrowCfg{grow: R.Grow, width: Nat, limit: Nat}
+
+def per(+num: Nat, +den: Nat, +scale: Nat) -> Nat:
+  Nat.div(Nat.mul(num, scale), Nat.max(den, 1n))
+
+def hist_text(hist: R.Hist, +solved: Nat) -> String:
+  R.Hist{h1, h4, h16, h64, h256, hmore, +total} = hist
+  " uses_hist=1:" ++ Nat.show(h1) ++ ",2-4:" ++ Nat.show(h4) ++ ",5-16:" ++ Nat.show(h16) ++ ",17-64:" ++ Nat.show(h64) ++
+    ",65-256:" ++ Nat.show(h256) ++ ",257+:" ++ Nat.show(hmore) ++ " uses_total=" ++ Nat.show(total) ++
+    " uses_mean_x100=" ++ Nat.show(per(total, solved, 100n))
+
+def span_text(window: R.Span) -> String:
+  R.Span{roots, fresh, early, late, full} = window
+  " new_per_root_x1000_first1000=" ++ Nat.show(early) ++ " new_per_root_x1000_last1000=" ++ Nat.show(late) ++
+    " windows=" ++ Nat.show(full) ++ " open_window_new/roots=" ++ Nat.show(fresh) ++ "/" ++ Nat.show(roots)
+
+def grower_text(g: R.Grower, +ms: Nat) -> String:
+  R.Grower{set, book, queue, counts, hist, window} = g
+  R.Counts{roots, strict, +loose, dead, requeues, +members, +queued, added, +resolves, +plays, first, last, shrunk} = counts
+  +solved = Nat.sub(members, queued)
+  "members=" ++ Nat.show(members) ++ " solved=" ++ Nat.show(solved) ++ " queued=" ++ Nat.show(queued) ++
+    " dead=" ++ Nat.show(dead) ++ " roots=" ++ Nat.show(roots) ++ " strict_wins=" ++ Nat.show(strict) ++
+    " loose_wins=" ++ Nat.show(loose) ++ " requeues=" ++ Nat.show(requeues) ++ " added=" ++ Nat.show(added) ++
+    hist_text(hist, solved) ++ span_text(window) ++
+    " minimise_first_new=" ++ Nat.show(first) ++ " minimise_final_new=" ++ Nat.show(last) ++
+    " minimise_shrunk=" ++ Nat.show(shrunk) ++ " resolves=" ++ Nat.show(resolves) ++
+    " resolves_per_loose_x100=" ++ Nat.show(per(resolves, loose, 100n)) ++ " plays=" ++ Nat.show(plays) ++
+    " plays_per_s=" ++ Nat.show(per(plays, ms, 1000n)) ++ " ms=" ++ Nat.show(ms)
+
+def order_name(lcf: Bool) -> String:
+  match lcf:
+    case True{}: "cost"
+    case False{}: "fifo"
+
+def grow_head(grow: R.Grow) -> String:
+  R.Grow{knobs, cap, lcf} = grow
+  knob_text(knobs) ++ " cap=" ++ Nat.show(cap) ++ " order=" ++ order_name(lcf)
+
+def grow_continue(+cfg: GrowCfg, g: R.Grower, +start: Nat, +last: Nat, +now: Nat,
+  again: R.Grower -> Nat -> IO(R.Grower & String)) -> IO(R.Grower & String):
+  GrowCfg{grow, width, limit} = cfg
+  +next = R.grow_step(grow, width, g)
+  +due = Nat.is_le(10000n, Nat.sub(now, last))
+  do IO<R.Grower & String>:
+    progress(due, grower_text(next, Nat.sub(now, start)))
+    again(next, Bool.pick(Nat, due, now, last))
+
+def grow_choose(idle: Bool, late: Bool, g: R.Grower, go: R.Grower -> IO(R.Grower & String)) -> IO(R.Grower & String):
+  match idle late:
+    case True{} _: IO.pure(R.Grower & String, (g, "GROW_CLOSED"))
+    case False{} True{}: IO.pure(R.Grower & String, (g, "GROW_PAUSED"))
+    case False{} False{}: go(g)
+
+def grow_loop(fuel: Nat, +cfg: GrowCfg, +g: R.Grower, +start: Nat, +last: Nat) -> IO(R.Grower & String):
+  match fuel:
+    case 0n: IO.pure(R.Grower & String, (g, "GROW_PAUSED"))
+    case 1n+ +more:
+      GrowCfg{grow, width, +limit} = cfg
+      do IO<R.Grower & String>:
+        +now : Nat <- IO.now()
+        result : R.Grower & String <- grow_choose(R.grow_idle(g), Nat.is_le(limit, Nat.sub(now, start)), g,
+          w => grow_continue(cfg, w, start, last, now, w2 => l => grow_loop(more, cfg, w2, start, l)))
+        return result
+
+def grow_set(g: R.Grower) -> F.BSet:
+  R.Grower{set, book, queue, counts, hist, window} = g
+  set
+
+def grow_done(output: String, family: String, +cfg: GrowCfg, +start: Nat, result: R.Grower & String) -> IO(Unit):
+  GrowCfg{+grow, width, limit} = cfg
+  R.Grow{+knobs, cap, lcf} = grow
+  (+g, +verdict) = result
+  +set = grow_set(g)
+  do IO<Unit>:
+    +now : Nat <- IO.now()
+    +text : String = grower_text(g, Nat.sub(now, start))
+    save(output, "# family-grow " ++ grow_head(grow) ++ " " ++ verdict ++ " " ++ text, Entries{R.grow_rows(g)})
+    write_family(String.eq(verdict, "GROW_CLOSED"), family, knobs, W.live_boards(set), entry_text(W.entry(knobs, set)))
+    IO.print(verdict ++ " " ++ text)
+
+def grow_from_if(fresh: Bool, input: String, +lcf: Bool) -> IO(R.Grower):
+  match fresh:
+    case True{}: IO.pure(R.Grower, R.grow_start(lcf))
+    case False{}:
+      do IO<R.Grower>:
+        entries : +List<F.Entry> <- load(input)
+        return R.grow_restore(entries, lcf)
+
+def grow(+cfg: GrowCfg, +input: String, output: String, family: String) -> IO(Unit):
+  GrowCfg{+grow, +width, +limit} = cfg
+  R.Grow{knobs, cap, +lcf} = grow
+  do IO<Unit>:
+    +g : R.Grower <- grow_from_if(String.eq(input, "-"), input, lcf)
+    IO.print_err("Bend family grow " ++ grow_head(grow) ++ " width=" ++ Nat.show(width) ++ " start " ++ grower_text(g, 0n))
+    +start : Nat <- IO.now()
+    result : R.Grower & String <- grow_loop(Nat.mul(Nat.mul(1000n, 1000n), 1000n), GrowCfg{grow, width, limit}, g, start, start)
+    grow_done(output, family, GrowCfg{grow, width, limit}, start, result)
+
 # ---------------------------------------------------------------- arguments
 
 def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>,
@@ -436,6 +547,21 @@ def bench_args(cfg: Maybe<&2, Cfg>, input: String, count: Maybe<&2, Nat>) -> IO(
     case Some{+c} Some{+n}: bench(c, input, n)
     case _ _: IO.die(Unit, 2, "invalid bench arguments (MID at most 15)")
 
+def order_of(+name: String) -> Maybe<&2, Bool>:
+  Bool.pick(Maybe<&2, Bool>, String.eq(name, "fifo"), Some{False{}},
+    Bool.pick(Maybe<&2, Bool>, String.eq(name, "cost"), Some{True{}}, None{}))
+
+def grow_cfg(knobs: Maybe<&2, F.Knobs>, cap: Maybe<&2, Nat>, order: Maybe<&2, Bool>, width: Maybe<&2, Nat>,
+  seconds: Maybe<&2, Nat>) -> Maybe<&2, GrowCfg>:
+  match knobs cap order width seconds:
+    case Some{k} Some{c} Some{o} Some{w} Some{t}: Some{GrowCfg{R.Grow{k, c, o}, w, Nat.mul(t, 1000n)}}
+    case _ _ _ _ _: None{}
+
+def grow_args(cfg: Maybe<&2, GrowCfg>, input: String, output: String, family: String) -> IO(Unit):
+  match cfg:
+    case Some{+c}: grow(c, input, output, family)
+    case None{}: IO.die(Unit, 2, "invalid grow arguments (ORDER fifo|cost, MID at most 15)")
+
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
@@ -450,8 +576,11 @@ def dispatch(args: +List<String>) -> IO(Unit):
     case [exe, "bench", h, k, mid, beam, budget, strict, width, input, count]:
       bench_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Some{0n}), input, Nat.read(count))
+    case [exe, "grow", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds]:
+      grow_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+        Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)), input, output, family)
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS")
 
 def copy(args: List<String>) -> +List<String>:
   match args:

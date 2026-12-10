@@ -238,9 +238,15 @@ def live(tag: U32) -> Bool:
 # predicate only spares lookups. Fresh accepts every board passing the knob
 # predicate except boards the walk already failed to solve, and on the last
 # piece of a bag it tries boards already in the family first.
+#
+# Trial (FamilyGrow's minimiser) accepts the live members and the trial
+# boards (status 5) that pass the predicate, and on the last piece of a bag
+# tries live members before trial boards, so a found strategy ends on as few
+# trial boards as the walk can manage.
 type Mode is Data:
   Known{}
   Fresh{}
+  Trial{}
 
 type Env is Data:
   Env{knobs: Knobs, mode: Mode, family: BSet}
@@ -249,6 +255,7 @@ def member_ok(mode: Mode, +tag: U32) -> Bool:
   match mode:
     case Known{}: live(tag)
     case Fresh{}: U32.is_ne(status(tag), 3)
+    case Trial{}: Bool.or(live(tag), U32.is_eq(status(tag), 5))
 
 def accept_in(mode: Mode, +knobs: Knobs, family: BSet, +board: G.Board) -> Bool:
   and_then(board_passes(knobs, board), _ => member_ok(mode, find(family, pack(board))))
@@ -257,11 +264,12 @@ def accept(env: Env, +board: G.Board) -> Bool:
   Env{knobs, mode, family} = env
   accept_in(mode, knobs, family, board)
 
-# Ranking on the last piece: family members first in Fresh mode.
+# Ranking on the last piece: family members first in Fresh and Trial modes.
 def last_rank(mode: Mode, +tag: U32, +base: Nat) -> Nat:
   match mode:
     case Known{}: base
     case Fresh{}: Bool.pick(Nat, live(tag), base, Nat.add(base, Nat.mul(1000n, 1000n)))
+    case Trial{}: Bool.pick(Nat, live(tag), base, Nat.add(base, Nat.mul(1000n, 1000n)))
 
 # ---------------------------------------------------------------- generator
 
