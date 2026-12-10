@@ -52,6 +52,17 @@ two equal-population boards even at the next bag boundary. The independent
 kernel accepted the window induction in isolation. Runtime-dependent template
 arguments still block its verdict on the complete module.
 
+The [bag-loss decomposition](Proofs/BagLossSeries.bend) now bridges the
+piece and bag counts, including arbitrary endpoint weights and all later
+bags. Iterating the whole-bag operator preserves those exact counts.
+Zero bag counts and universal finite-prefix safety from the actual
+new game imply each other for the same policy. The [fresh-bag conservation
+law](Proofs/BagLossMass.bend) accounts for all 5,040 orders independently
+of the board or policy. These are Bend frontend results. The independent
+kernel still rejects runtime-dependent template arguments in the imported
+series. Constructing a policy-specific recurrence and an initial zero
+window remains open.
+
 ### Frontier gate and director setup
 
 On 2026-12-10 the open theorem moved under a mechanical gate. The

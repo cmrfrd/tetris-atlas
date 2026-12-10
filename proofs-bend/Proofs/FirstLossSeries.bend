@@ -468,16 +468,16 @@ def first_loss_population_collision():
 # TODO (normalization): prove the mixed-radix prefix_count formula for every
 # valid bag mask and certify the numerator/denominator interpretation over
 # uniform independent bags. The safety theorems above work directly on counts.
-# TODO (bag equivalence): prove that the bag loss numerator divided by 7!
-# equals the sum of the seven piece-level probabilities on a fresh bag.
-# Lift this to successive bags so a proved bag recurrence certifies all turns.
+# BagLossSeries proves the integer bag decomposition at every bag index and
+# both implications between zero bag losses and survival of every legal prefix.
+# BagLossMass proves mass conservation for every policy and starting board.
 # TODO (small order): fix a policy and a partition or feature basis. Try to
 # refute it by finding two in-domain boards of one class with different exact
 # outcome counts. If none are found, prove the identities on the whole domain,
 # including entry, refill, intermediate losses and any mirror convention.
 # TODO (certificate): derive 'extend' for that policy from the proved rational
-# identity and establish the initial window from G.init(). A bag-level identity
-# needs its bag-to-piece safety bridge before applying the piece-level result.
+# identity and establish the initial window from G.init(). For an identity
+# indexed by the whole-bag operator use BagLossSeries.bag_loss_boundary_certificate.
 # TODO (root witness): compile the certified online moves to ReturnBank rows
 # and an entry tree. Show that Bank.run and V.run agree on all legal prefixes
 # from G.init(). Those concrete witnesses inhabit ReturnBranches.InfinitePlay().

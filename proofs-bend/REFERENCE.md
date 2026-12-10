@@ -3810,12 +3810,36 @@ prefixes gives the Taylor coefficient under uniformly shuffled bags. Every
 legal finite prefix has positive probability, so a single losing stream
 would contribute a positive coefficient at its first failure.
 
-The Bend laws connect zero counts at every turn with safety on every legal
-prefix, in both directions. They also show how a proved recurrence that
-propagates a window of zeros, together with that initial window, would
-certify play from the empty board. The module defines the whole-bag operator
-and records the outstanding work to bound the recurrence order for a concrete
-policy. [Definitions, proofs and research roadmap](Proofs/FirstLossSeries.bend)
+The [first-loss series](Proofs/FirstLossSeries.bend) connects zero counts at
+every turn with safety on every legal prefix in both directions.
+
+For a fixed online policy, let `L_j` count prefixes whose first loss is on
+turn `j`. In the first bag the number of complete orders that fail is
+`720 L_1 + 120 L_2 + 24 L_3 + 6 L_4 + 2 L_5 + L_6 + L_7`. For later
+bags shift the seven turn indices by the number of previous draws. Each
+failing prefix has one completion per ordering of its unseen suffix. Surviving
+orders contribute their endpoint weights, with multiplicity. On the first
+bag, dividing by 5,040 gives its loss probability. For bag number `b` counted
+from one, divide the first-loss numerator by `5040^b`.
+
+The [bag decomposition and zero laws](Proofs/BagLossSeries.bend) use
+`width = 7` or `width_minus_one = 6`. The arbitrary positive block width in
+the induction lets the checker reason symbolically. Only width seven has
+the complete-bag interpretation. The actual game state flows through every
+successful move, including refill. Zero in every bag is equivalent to
+prefix safety from `G.init()`. The executable `boundary_loss` carries only
+surviving endpoints across earlier bags and counts first losses in the
+requested bag. The law `bag_loss_boundary_exact` proves this recursive
+calculation equals the direct turn count at every index. A recurrence on
+this operator plugs into `bag_loss_boundary_certificate`. A concrete policy,
+its recurrence and the initial zero window remain open.
+
+The [mass conservation proof](Proofs/BagLossMass.bend) assigns weight one
+to failure and to each live endpoint. Every policy on every fresh board
+then contributes exactly 5,040. It proves that each draw removes one named
+piece and one physical mask bit, and that placement preserves the mask.
+With an indicator for endpoints outside a candidate family, zero weight
+certifies a loss-free handoff into that family.
 
 ## Value functions for online safety
 
