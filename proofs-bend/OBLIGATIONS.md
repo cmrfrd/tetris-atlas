@@ -148,7 +148,7 @@ Round 10 started on 2026-12-10 from the commit that records this table.
 | worker-2 | `experiment/w2-solver-widen` | tool | Make the family search widen its beam step by step so a wider limit never loses a win, add a limit on holes inside a bag, and re-measure first-round survival on fixed samples of the flat and well universes. | No change to the tree. Decides whether "empty at beam four" was the search or the boards. |
 | worker-3 | `experiment/w3-fast-play` | tool | Profile done, nothing to integrate: the play is 35 to 40% of an edge; prototypes reach about three times cheaper with a faster play, faster lookups and one lookup per state. Follow-up `experiment/w3-fast-check` builds and proves them. | No change to the leaf count. Would raise the edges that fit in one run from about 700,000 to about two million. |
 | worker-1 | `experiment/w1-layered` | reduce | Integrated: `layered_family_plays_forever`, `two_layer_family_plays_forever`, `wins_mono`, `handoffs_cons`. The frontier is not rewired yet: that waits for a concrete first link. | The split of F1 and F2 into links is now available as checked laws. |
-| worker-1 | `experiment/w1-any-cands` | reduce | Prove `wins_every_move` and `closed_every_move`: a bag won with any candidate function is won with every rotation at every column. | Each link or merge lemma can then be proven with its own strategy table and still combine under the frontier's one candidate function. |
+| worker-1 | `experiment/w1-any-cands` | reduce | Integrated: `wins_every_move`, `closed_every_move`. | Links proven with separate tables now combine under `F.every_move`. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

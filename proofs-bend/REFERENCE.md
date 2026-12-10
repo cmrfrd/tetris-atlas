@@ -634,6 +634,14 @@ inside the general law, widen its landing test with `closed_mono` and
 `layer_has`. A `~` argument must be closed at compile time, so a link's
 landing test cannot come out of a run-time list.
 
+### Lifting to the frontier's candidates
+
+`Proofs/EveryMove.bend`: `wins_every_move(~cands, ~mem, depth, state, won)`
+and `closed_every_move(~cands, ~mem, boards, closed)` turn a result for
+any candidate function, such as `T.moves(table)`, into the same result
+for `F.every_move`. `wins_wider` is the general form for a candidate
+function with `Lists(~wide)`.
+
 ### Strategy tables
 
 `Tetris/StrategyTable.bend` (alias `T`): `Table` is a hashed trie from a

@@ -364,6 +364,18 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Any candidates lift to every move
+
+[Proofs/EveryMove.bend](Proofs/EveryMove.bend) (worker-1, integrated
+2026-12-10; I reran both files): `played_is_candidate` shows a move that
+plays is one of the forty of `F.every_move`; `wins_wider` lifts a won bag
+to any candidate function that lists every playing move;
+`wins_every_move` and `closed_every_move` are the case of
+`F.every_move`. A link proven with its own strategy table therefore
+holds for the frontier's candidate function, and separate links
+combine. `Examples/EveryMove.bend` lifts the example table's first-bag
+win in 14.1 CPU seconds, the cost of the table check alone.
+
 ### Where a table edge's 24 ms goes
 
 Worker-3 profiled the checker on throwaway files (nothing committed;
