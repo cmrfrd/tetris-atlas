@@ -168,6 +168,7 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-2 | `experiment/w2-fast-clear` | tool | Integrated: `fast_clear_same` for every input; a clearing edge costs about the same as a plain one. | No change to the leaf count. Later links, where most bags clear rows, stay near 6 ms per edge. |
 | worker-3 | `experiment/w3-layer-builder` | tool | Build the native layer builder: from a layer, choose strategies that minimise new end boards, counting mirror pairs once, merging roots and folding onto earlier layers, with every new board alive at depth one. Run it from layer 1 toward layer 6 and report layer sizes and folds. | Supplies layers 2 onward for the link proofs and measures directly whether the chain can fold. |
 | worker-2 | `experiment/w2-verdict` | tool | Map which parameter forms `--verdict` accepts, then refactor the reductions on the path so the proven kernel validates them, with `mirrored_chain_from_link0` unchanged. | No change to the tree. Closes the known gap below if a supported form exists. |
+| worker-1 | `experiment/w1-scale` | tool | Measure how checker CPU and memory scale with strategy-table size, from 2,000 to 100,000 edges, and find what limits a large table. | No change to the tree. Confirms or corrects the planning figure of about 2.5 million edges per 4-hour run. |
 
 Known gap, not on the goal's path: `--verdict` rejects
 `Proofs/BoundaryFamily.bend` with "no model for extract~covers" (my run,
