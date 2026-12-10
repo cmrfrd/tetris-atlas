@@ -59,7 +59,8 @@ Zero bag counts and universal finite-prefix safety from the actual
 new game imply each other for the same policy. The [fresh-bag conservation
 law](Proofs/BagLossMass.bend) accounts for all 5,040 orders independently
 of the board or policy. These are Bend frontend results. The independent
-kernel still rejects runtime-dependent template arguments in the imported
+kernel accepted the isolated block-window induction and common-denominator
+proof. It still rejects runtime-dependent template arguments in the complete
 series. Constructing a policy-specific recurrence and an initial zero
 window remains open.
 
