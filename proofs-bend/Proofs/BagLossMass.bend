@@ -4,6 +4,7 @@
 # contribute the same number of suffixes when every complete order weighs one.
 import Base
 import ./Arithmetic.bend as A
+import ./Cycles.bend as Cycles
 import ./FirstLossSeries.bend as S
 import ./BagLossSeries.bend as B
 import ./MaskHistory.bend as Mask
@@ -204,3 +205,22 @@ law bag_loss_standard_width:
   BagWidth(7n,127) & {B.completions(7n) == 5040n : Nat}
 def bag_loss_standard_width():
   (({==},{==},{==}),{==})
+
+# Multiply a prefix denominator by its remaining legal completions. 'gap'
+# counts the draws after the prefix. Advancing the prefix by one step removes
+# the same factor from both representations, so the product stays constant.
+# Guarantees: at every legal depth, clearing the piece denominator to the full bag denominator gives exactly the factorial weight in the decomposition.
+law bag_loss_common_denominator:
+  for +turns: Nat
+  for +gap: Nat
+  {Nat.mul(S.prefix_count(turns,Nat.add(turns,gap)),B.completions(gap)) == B.completions(Nat.add(turns,gap)) : Nat}
+def bag_loss_common_denominator(turns,gap):
+  match turns:
+    case 0n: A.add_zero(B.completions(gap))
+    case 1n++n:
+      +left = Nat.add(1n,Nat.add(n,gap))
+      +count = S.prefix_count(n,Nat.add(n,gap))
+      +suffix = B.completions(gap)
+      Equal.trans(Nat,Nat.mul(Nat.mul(left,count),suffix),Nat.mul(left,Nat.mul(count,suffix)),B.completions(left),
+        Cycles.mul_assoc(left,count,suffix),Equal.cong(Nat,Nat,value => Nat.mul(left,value),
+          Nat.mul(count,suffix),B.completions(Nat.add(n,gap)),bag_loss_common_denominator(n,gap)))

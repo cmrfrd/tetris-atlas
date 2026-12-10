@@ -3855,6 +3855,8 @@ The [mass conservation proof](Proofs/BagLossMass.bend) assigns weight one
 to failure and to each live endpoint. Every policy on every fresh board
 then contributes exactly 5,040. It proves that each draw removes one named
 piece and one physical mask bit, and that placement preserves the mask.
+The common-denominator law also proves that each prefix denominator times
+the number of suffix completions equals the full-bag denominator.
 With an indicator for endpoints outside a candidate family, zero weight
 certifies a loss-free handoff into that family.
 

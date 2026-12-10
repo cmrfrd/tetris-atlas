@@ -467,7 +467,8 @@ def first_loss_population_collision():
 # 8. Research TODOs, in dependency order
 # TODO (normalization): prove the mixed-radix prefix_count formula for every
 # valid bag mask and certify the numerator/denominator interpretation over
-# uniform independent bags. The safety theorems above work directly on counts.
+# uniform independent bags. BagLossMass already proves the within-bag
+# common-denominator identity. The safety theorems work directly on counts.
 # BagLossSeries proves the integer bag decomposition at every bag index and
 # both implications between zero bag losses and survival of every legal prefix.
 # BagLossMass proves mass conservation for every policy and starting board.
