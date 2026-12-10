@@ -4664,3 +4664,252 @@ empty restart because refill gives the same first draw.
 `Examples/ReturnSearch.bend` checks a two-line return and rejects using the same
 board with the wrong bag as the restart state. A concrete verified family and
 the Rust engine bridge remain open.
+
+## Background: why the 7-bag game on 14 columns is solved
+
+This section explains a result of the separate Lean project, not of this Bend
+project: the checkout `tetris-atlas-proofs/proofs/` (branch `tetris-proofs`),
+theorem `wide_tetrisSolvableValidFor`. Paths below are relative to that
+directory. It was written by worker-1 on 2026-12-10 from the Lean source and
+`BRIDGES.md`; statements marked "my reading" are the writer's derivations from
+the tables in the source. The director checked the theorem name and location,
+the lane order `wideKind`, the hole set `wideX0`, and the statements of
+`lane_nogo`, `subBag_lanes`, `subBag_five` and `mln_wide_solvable` against the
+source, and nothing else.
+
+It is here because it is the one fully solved case of the game, and it shows
+what the missing object for 10 columns would look like: a strategy whose
+board after each bag does not depend on the order of the pieces, certified by
+an arithmetic invariant with no list of boards. The open leaves of this
+project are the same question at width 10, where that lane argument is
+proven not to work.
+
+### 1. The statement
+
+`wide_tetrisSolvableValidFor : TetrisSolvableValidFor wideCfg14`
+(`Proofs/Bridges/WideBoardEmpty.lean`).
+
+- **Board:** `wideCfg14`, 14 columns by 20 rows (`WideBoard.lean`). A board is lost when any
+  cell reaches row 20 (`Board.isLost`, `Proofs/Model/Board.lean`).
+- **Pieces and randomiser:** the seven tetrominoes and the 7-bag. The bag is the set of kinds not
+  yet drawn; drawing removes a kind and refills to all seven when empty (`Bag.draw`,
+  `Proofs/Model/Bag.lean`). A legal sequence draws only kinds still in the bag
+  (`LegalSequence`, `Proofs/Safety/Adversarial.lean`).
+- **Moves:** hard drops only. A placement is a kind, a rotation and a column; the piece falls
+  straight down, then full rows clear (`Placement.applyStep`, `Proofs/Model/Placement.lean`).
+- **Information:** a `Solver` is a function `GameState → Piece → Placement`. It sees the
+  board, the remaining bag and the current piece. There are no previews and no hold.
+- **Start:** `GameState.init`, the empty board with a full bag.
+- **Solvable:** `TetrisSolvableValidFor cfg` means some solver plays only valid placements of the
+  announced piece and never loses against any legal sequence (`SolvesTetrisValid`).
+  `tetrisSolvableValidFor_iff_init_safe` (`Proofs/Safety/SafeSet.lean`) shows this is equivalent
+  to `GameState.init ∈ safe cfg`. Here `safe` is the greatest fixed point of "not lost, and every
+  piece in the bag has a valid move back into the set".
+
+### 2. The layout
+
+A **lane** is a column pair `2k, 2k+1`. Lane `k` serves exactly one kind (`wideKind`):
+
+```
+column: 0  1 | 2  3 | 4  5 | 6  7 | 8  9 | 10 11 | 12 13
+lane:    0   |  1   |  2   |  3   |  4   |   5   |   6
+kind:    O   |  I   |  L   |  J   |  S   |   Z   |   T
+```
+
+Every placement stays inside its kind's lane and is upright or square. It is **flush**: it leaves
+no empty cell between the old and the new top of any column (`Flush`,
+`Proofs/Bridges/TropicalProjective.lean`). The lane move lemmas are `wideO`, `wideIl`, `wideIr`,
+`wideL1`, `wideL3`, `wideJ1`, `wideJ3`, `wideS`, `wideZ`, `wideT1` and `wideT3`.
+
+### 3. Each kind in its lane
+
+Bags come in pairs. The **phase** `s` is 0 in the first bag of a pair and 1 in the second. A
+kind's move depends only on the phase (table `wideLR`, lemma `wide_move`). Each lane condition
+below is a requirement on (left height, right height):
+
+| kind | phase 0 | phase 1 | lane rise (left, right) |
+|---|---|---|---|
+| O | square, needs a level lane | same | (+2, +2), (+2, +2) |
+| I | upright in the left column | upright in the right column | (+4, 0), (0, +4) |
+| L | rotation 1, needs a level lane | rotation 3, needs left = right + 2 | (+3, +1), (+1, +3) |
+| J | rotation 3, needs a level lane | rotation 1, needs right = left + 2 | (+1, +3), (+3, +1) |
+| S | rotation 1, needs left = right + 1 | same | (+2, +2), (+2, +2) |
+| Z | rotation 1, needs right = left + 1 | same | (+2, +2), (+2, +2) |
+| T | rotation 1, needs left = right + 1 | rotation 3, needs right = left + 1 | (+1, +3), (+3, +1) |
+
+The pictures show each lane from the empty board, after bag 1 and after bag 2, with clears
+ignored. A clear deletes the same row from every lane at once. I drew them from the cell lists
+`shapeUp_lane*` (`SubBag.lean`, `SubBagSchedules.lean`). Bottom row at the bottom, `#` filled,
+`.` empty.
+
+```
+      O          I          L          J
+row  b1 b2     b1 b2      b1 b2      b1 b2
+ 3   .. ##     #. ##      .. ##      .. ##
+ 2   .. ##     #. ##      #. ##      .# ##
+ 1   ## ##     #. ##      #. ##      .# ##
+ 0   ## ##     #. ##      ## ##      ## ##
+
+      S          Z          T
+row  b1 b2     b1 b2      b1 b2
+ 4   .. #.     .. .#      .. #.
+ 3   .. ##     .. ##      .. ##
+ 2   #. ##     .# ##      .# ##
+ 1   ## ##     ## ##      ## ##
+ 0   .# .#     #. #.      .# .#
+```
+
+O, I, L and J end each pair of bags level. L and J build a 4 x 2 block from two interlocking
+pieces. I fills one column per bag.
+
+S, Z and T need an odd lane difference, and an empty lane has difference 0. So the first S, Z
+and T cannot be flush. Each one buries one cell in row 0: `(8,0)`, `(11,0)` and `(12,0)`, the
+set `wideX0`. After that, S keeps its lane at left = right + 1, Z keeps it at right = left + 1,
+and T flips between the two.
+
+The proof does not treat the empty board as holey. It writes the empty board as a **virtual
+profile** `wideH0` (S lane (1,0), Z lane (0,1), T lane (1,0), all other lanes 0) minus the
+three holes (`wideFloor_init`). Every move is flush on the virtual profile. Two lemmas make that
+the real move:
+
+- `wfloor_dropOffset_eq`: the real hard-drop height equals the virtual one when the piece raises
+  some column that has no hole. `wide_tab_used` checks that every move does this.
+- `wfloor_clear`: row 0 is never full, so it never clears. Rows 1 to (minimum − 1) of the
+  virtual profile are full, and clearing them lowers the virtual profile by that amount.
+
+The holes therefore act as a permanent floor that never needs to clear. They need not even stay
+covered. The doc comment notes that a clear can expose the T hole and the next T covers it again.
+This case is not formalised and not needed.
+
+### 4. Why bag order does not matter, and why rows fill
+
+Lane `k`'s heights depend only on how many kind-`k` pieces have landed. That number is the phase
+plus one if kind `k` has already been drawn in this bag (`wideCnt`). The invariant `WideR q f`
+says that the profile equals `wideProf s q` plus a constant. Here `q` is the set of kinds still
+in the bag.
+
+That is the key point. The board depends on which kinds have been drawn, not on their order.
+Pieces never leave their lane, and a flush move reads only its own lane's two columns. A clear
+lowers every column by the same amount, which only changes the constant. So the reply to a piece
+never depends on the other pieces of the bag.
+
+Cell counts:
+
+- Each bag puts one piece, 4 cells, in every lane: 28 cells in all.
+- A row holds 14 cells, so each bag adds exactly 2 rows of material, 2 per column on average.
+- Over two bags every column rises by exactly 4 (`wide_tab_wrap`).
+- Within a pair, the profile stays between 0 and 5 above its base (`wide_tab_bounds`).
+
+No lane runs ahead of the others, and rows complete across all 14 columns.
+
+### 5. The cycle and the certificate
+
+The cycle is 2 bags (14 pieces) long. My reading of the boundary boards, from `wideLR` and the
+clear rule:
+
+- After bag 1 from the empty board, the profile is `wideLR(·,·,1)`. Column 3 is still empty, so
+  no row has cleared.
+- After bag 2, and after every later second bag of a pair, the board is `B0`.
+- After every later first bag of a pair, the board is `B1`.
+
+```
+B0 (phase-0 boundary)          B1 (phase-1 boundary)
+                               row 4  ..#...........
+                               row 3  ..#.#..##..#.#
+                               row 2  ###.#..#######
+row 1  ........#..##.          row 1  ###.##########
+row 0  ########.##..#          row 0  ########.##..#
+```
+
+My reading of the timing: no row clears in the first bag of a pair, because column 3 (the I
+lane's right column) stays at the minimum. In the second bag, four rows clear once the I fills
+column 3.
+
+The invariant bounds the virtual height by 6: the minimum is at most 1 and the spread at most 5
+(doc comment "W ≤ 6 always"). `subBag_lanes` needs only 6 rows. My reading: 6 is reached when T
+or S comes before I in the second bag of a pair.
+
+The certificate is a `FloorCert` (`WideBoardEmpty.lean`) with predicate `WideP q W`. It holds
+when `q` is nonempty, `WideR q W` holds, `W ≥ 1` on the three hole columns and `min W ≤ 1`.
+There are three obligations:
+
+- `wideP_init`: holds at the empty board.
+- `wideP_height`: `W ≤ 20`.
+- `wideP_step`: every piece in the bag has a valid placement whose result again satisfies
+  `WideP`.
+
+A bag refill moves the phase from `s` to `s + 1 mod 2`, and the constant gains 4 on the wrap
+(the refill branch of `wide_step`). So one statement covers every prefix of every bag order.
+
+`FloorCert.safe` takes the set of states satisfying the predicate, which is closed under the
+safe-move operator. By the greatest-fixed-point property (`safe_greatest`) that set lies in the
+safe set, which gives `wide_empty_arena`. Then `wide_init_safe` carries this to the library's
+`safe` (`tetrisArena_safe`, `safe_of_altSim`), and `tetrisSolvableValidFor_iff_init_safe` turns
+it into a solver. There is no enumeration of boards: the certificate is an arithmetic invariant
+checked by `decide` and `omega`.
+
+A version from a prepared hole-free board is `wide_full_bag_safe` (`WideBoard.lean`).
+
+### 6. Why it does not carry to 10 columns
+
+There are seven kinds and five lanes. A 7-bag puts 28 cells on 10 columns, which is 2.8 per
+column per bag, not the 2 that seven two-column lanes give (`WideBoard.lean` doc). Two kinds must
+share a lane, and then their order inside the bag matters.
+
+Parity makes this worse. An in-lane piece puts `a + b = 4` cells in the lane's two columns, so
+the lane difference changes by an even amount. Upright flush O, L and J need an even difference,
+S, Z and T need an odd one, and I fits either. So these two classes cannot share a lane without a
+parity change (`SubBagSchedules.lean`, "Target C"). A fixed split into `e` even lanes and `5 − e`
+odd lanes would need 16/(2e) = 12/(2(5 − e)), so `e = 20/7`. That argument is informal there.
+
+Proven:
+
+- **`lane_nogo`** (`LaneNoGo.lean`): on 10 x 20, any play of valid flush placements, each inside
+  one aligned lane, against a legal 7-bag sequence from any hole-free start, is lost within 847
+  placements (121 bags). `lane_nogo_any_bag` proves the same from any bag state, within 854.
+- **`LaneParity.lean`**: with holes allowed, in-lane play from the empty board keeps every lane's
+  cell count even (`lane_count_even_play`). A flush S, Z or T needs an odd number of holes in its
+  lane (`lane_hole_parity`, `lane_first_stz_not_clean`).
+- **`bfu_not_solvable`**: the bags-{S, Z} game on 10 columns is lost for every play.
+  **`bdi_dichotomy`**: on width `2n`, {S, Z} is survivable iff `n` is even.
+
+According to the sources, a 10-column solution needs the following (`BRIDGES.md` §4 and Open
+item 0):
+
+- It must change lane parities again and again, either by burying a cell and exposing it later
+  (parking, buried clears) or by placements that straddle two lanes.
+- Its strategy must branch on bag order.
+- `lwa_tetris_of_cert` (`LaneWordsAll.lean`) would turn a five-lane word certificate into
+  `TetrisSolvableValid`. No such certificate is known.
+- A computation outside Lean (`lwsolve.rs`) found in-lane 7-kind play lost at caps H = 7,
+  HP = 2. The sources read this as "very likely has to place pieces across lane boundaries".
+
+### 7. What generalises
+
+The lane tables are generic: `olkLR`, indexed by kind (`OneLanePerKind.lean`). The theorems are
+about the sub-bag game for a kind set `A`, in which every bag is exactly the kinds of `A`:
+
+| theorem | file | statement |
+|---|---|---|
+| `subBag_lanes` | `OneLanePerKind.lean` | any `A`, width `2·|A|`, ≥ 6 rows, from empty |
+| `subBag_five` | same | any 5 kinds on 10 x 20 |
+| `mln_lanes` | `MultiLane.lean` | any `A`, width `2·m·|A|`, ≥ 6 rows; `m` copies served round-robin, one copy per bag |
+| `mln_single` | same | any single kind on 10 x 20 |
+| `mln_SZ_even` | same | {S, Z} on width `4m` |
+| `mln_wide_solvable` | same | full 7-bag on width `14m`, ≥ 6 rows (library predicate) |
+| `bur_wide_solvable` | `BurgielLanes.lean` | 14 columns, any height ≥ 6 |
+
+Widths covered for a set of `n` kinds are the multiples of `2n`: every even width for one kind,
+multiples of 4 for two kinds, and so on up to multiples of 14 for seven. Holes appear only in the
+S, Z and T lanes (`olkX`).
+
+### What I did not verify
+
+- I did not build anything or check axioms. The "green, base axioms" status is from `BRIDGES.md`.
+- I did not read the proof bodies of `LaneNoGo`, `LaneParity`, `OneLanePerKind`, `MultiLane`,
+  `LaneWords*` or `BurgielLanes` beyond their statements and doc comments.
+- I worked out the boundary boards `B0` and `B1`, the clear timing, and the claim that height 6
+  is reached by hand. No Lean theorem states them.
+- I did not check the `lwsolve.rs` results.
+- I relied on the rotation numbering as named in the Lean, and drew the pictures from the cell
+  lists.

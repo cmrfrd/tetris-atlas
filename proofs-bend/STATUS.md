@@ -398,6 +398,21 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### The 14-column method is written down
+
+At the owner's request (2026-12-10) worker-1 wrote an explanation of why
+the seven-piece 7-bag game is solved on 14 columns, from the Lean proof
+`wide_tetrisSolvableValidFor`. It is the last section of
+[REFERENCE](REFERENCE.md#background-why-the-7-bag-game-on-14-columns-is-solved).
+In short: each kind owns a two-column lane and plays one fixed move per
+bag phase, so the board depends on which kinds have been drawn and not
+on their order; 28 cells per bag are exactly two 14-cell rows, so every
+column rises four per two bags and rows complete across the board; three
+cells buried in row 0 by the first S, Z and T act as a floor; and the
+certificate is an arithmetic invariant closed under every move, with no
+list of boards. The director spot-checked names and statements against
+the Lean source, not the mechanism.
+
 ### Earlier strategy and no-go results by the owner (survey)
 
 Worker-2 read, without changing anything, the Lean bridge work in
