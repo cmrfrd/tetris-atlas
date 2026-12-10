@@ -520,6 +520,30 @@ from different destinations can still give a smaller target. See the
 [subset law](Proofs/PhaseSearchLaws.bend) and the [53-board second-bag
 handoff](STATUS.md#two-endpoints-after-the-first-bag).
 
+### The frontier gate
+
+The open theorem is kept in one file,
+[Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend), which is the only Bend
+file allowed to contain `?TODO`. Each hole is one open leaf of the
+[obligation tree](OBLIGATIONS.md#obligation-tree). Reductions are ordinary
+hole-free laws that the frontier file applies to its holes.
+
+```sh
+make frontier-only   # lock, hole placement, hole count, frontier check
+make frontier        # the same after the full `make check`
+```
+
+[scripts/frontier-digest.sh](scripts/frontier-digest.sh) hashes every file
+in the import closure of `Tetris/ReturnBank.bend` and the text of the root
+claim. [frontier.lock](frontier.lock) stores the result and the gate fails
+if either differs. [scripts/check-frontier.sh](scripts/check-frontier.sh)
+then requires that holes occur only in the frontier file, that no file
+imports it, and that the checker output is exactly `Error: N TODOs found.`
+for the N open leaves. A type error replaces that line in the checker's
+output, so an exact match means the file is correct apart from its holes.
+With no open leaves the file must print `ALL PROOFS CHECK`. `make
+frontier-lock` rewrites the lock and is for setup only.
+
 ### Independent hole variations at a bag boundary
 
 A shared online reply can cover several physical boards. The producer

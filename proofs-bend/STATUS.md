@@ -42,6 +42,21 @@ arithmetic form for binary indicators, and the
 natural-rank bound on target-free transitions. Finding a compact score with
 closure and entry from the actual empty board remains open.
 
+### Frontier gate and director setup
+
+On 2026-12-10 the open theorem moved under a mechanical gate. The
+[obligation tree](OBLIGATIONS.md#obligation-tree) lists four open leaves,
+all in [Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend). `make
+frontier-only` passed on commit 19d87dc7 plus the gate files: the digests
+match `frontier.lock`, no other Bend file has a hole, nothing imports the
+frontier file, and the checker reports exactly four holes and no other
+error. That check used 294 CPU seconds of its 330-second heavy budget,
+almost all of it re-checking the imported first-bag opening. The full
+`make check` passed all 366 entries on the same tree in about eleven
+minutes of wall time with four jobs. The six-row renewal experiment is
+retired as a rule for new work; its results below are history. No leaf
+has been proven or refuted since the tree was written.
+
 ### Certified move selection and phase policies
 
 The full and reduced catalogs return the same successful outcomes,

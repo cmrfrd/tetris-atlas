@@ -1,33 +1,57 @@
 # Open obligations
 
 The goal is one online strategy that survives forever from the actual empty
-board for every legal sequence of seven-piece bags.
+board for every legal sequence of seven-piece bags, in the standard game with
+no height or hole cap. The root claim is
+`infinite_play_from_empty : Branches.InfinitePlay()` in
+[Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend).
 
-The [infinite-play candidate](Proofs/InfinitePlay.bend) uses a fixed
-[online first bag](Proofs/BagOpening.bend) that reaches one of two
-exact exhausted-bag states. Each can follow its own finite route into
-the same recurring core.
-Four witness obligations remain.
+## Obligation tree
 
-1. Choose the states of the recurring core.
-2. Give a safe online entry to the core from the Z-first endpoint.
-3. Give a safe online entry to the core from the T-first endpoint.
-4. Give a positive-length return to the core from each core state for every legal reveal.
+```
+R  infinite_play_from_empty                        open, 4 holes
+├─ R1 from_renewals      core renewals + entry ⇒ R ✓ proven
+├─ E1 first_bag_entry    empty reaches z or t      ✓ proven
+├─ L1 other_core_states  extra core states         ○ open
+├─ L2 renew_z_first      return from z endpoint    ○ open
+├─ L3 renew_t_first      return from t endpoint    ○ open
+└─ L4 other_renewals     returns from L1 states    ○ open
+```
 
-The [entry composition](Proofs/ReturnGraft.bend) joins the opening to
-the two continuations. The [return-bank theorem](Proofs/ReturnBranches.bend)
-assembles these witnesses into one policy covering every legal prefix. This particular
-opening requires some plays to exceed six rows or two holes to continue
-indefinitely. The standard game allows both. The generic return-bank
-theorem also accepts a different opening. See the [search and certificate
-results](STATUS.md#two-endpoints-after-the-first-bag).
+Each `leaf` row with status `open` is exactly one `?TODO` in the frontier
+file. `make frontier-only` checks the count, and that holes appear nowhere
+else. The [research-director skill](../.agents/skills/research-director/SKILL.md)
+gives the rules for changing this table.
 
-The previously checked six-row, two-hole policy uses a different opening
-and guarantees 30 placements from empty for
-every legal draw sequence. The checked prefix and its continuation bank
-provide a finite entry result. An inductively
-closed family and guaranteed entry into that family remain open. See the
-[checked status](STATUS.md).
+<!-- frontier-tree:begin -->
+| Id | Parent | Kind | Status | Bend statement | Evidence or reason |
+| --- | --- | --- | --- | --- | --- |
+| R | none | root | open | `law infinite_play_from_empty: Branches.InfinitePlay()` in `Proofs/InfinitePlay.bend`, where `InfinitePlay()` is `Exists(+List<Bank.Row>, rows => Exists(R.ReturnTree, entry => @+pieces: +List<G.Piece> -> {Bank.run(pieces, rows, entry)(G.init()) == True{} : Bool}))` | Pinned by `frontier.lock`. Closed when L1 to L4 close. |
+| R1 | R | reduction | proven | `Branches.from_renewals(+nodes, renewals: Renewals(nodes, R.Atlas{nodes}), initial: Entry(R.Atlas{nodes})) -> InfinitePlay()` | `Proofs/ReturnBranches.bend`, routine entry. |
+| E1 | R | reduction | proven | `Opening.entry(+rest) : Exists(R.ReturnTree, t => {R.check(t, Opening.targets(rest), G.init()) == True{} : Bool})` | `Proofs/BagOpening.bend`, `make verify-bag-opening` (heavy budget). Holds for any `rest`. |
+| L1 | R | leaf | open | `def other_core_states() -> +List<Game.State>` | Data. Must cut every return path, since by `equal_area_boundary_return_period` a return between the two endpoints takes a multiple of 35 placements and a literal 35-deep `ReturnTree` is out of reach. |
+| L2 | R | leaf | open | `def renew_z_first() -> Branches.Responses(Opening.z_first(), target())` | Needs a checked reply to each of the seven reveals at `G.State{G.Board{15,6,7,2,1,1,1,1,7,1},0}`. |
+| L3 | R | leaf | open | `def renew_t_first() -> Branches.Responses(Opening.t_first(), target())` | Same at `G.State{G.Board{6,15,7,2,1,1,1,1,7,1},0}`. |
+| L4 | R | leaf | open | `def other_renewals() -> Branches.Renewals(other_core_states(), target())` | One `Responses` per state of L1. |
+<!-- frontier-tree:end -->
+
+### Closed routes
+
+| Route | Outcome | Reason |
+| --- | --- | --- |
+| Close L2 to L4 inside six rows and two holes | refuted | Each endpoint has a rank-12 loss certificate, replayed in Bend and Rust. The guarantee from empty with this opening and these caps is exactly 18 pieces. See [STATUS](STATUS.md#two-endpoints-after-the-first-bag). |
+| Reorder the five opening lane groups | refuted under the same caps | All 120 layouts lose within 18 pieces; 240 further low-hole endpoint pairs also lose. |
+| Height-one renewal at every bag boundary, six rows and two holes | refuted | Complete inverse and independent replay. |
+| One-bag handoff from a bag boundary to the 37- or 40-class residue-zero target, six rows and two holes | refuted | The six-reveal inverse layer has no state at masks 63, 95 or 125. |
+| Core made only of the two endpoints | closed for cost | Every return is a multiple of 35 placements, so each row would be a literal tree with up to 5040^5 branches. |
+
+The caps in the first four rows are search limits. They rule out those
+witnesses, and say nothing about the standard game.
+
+## Supporting obligations
+
+The remaining rows record open work that supports the tree or stands beside
+it. See the [checked status](STATUS.md).
 
 | Claim | Completion criterion |
 | --- | --- |

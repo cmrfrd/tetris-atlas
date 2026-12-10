@@ -30,3 +30,6 @@ data/
 
 # local scripts
 scripts/*.py
+
+# python bytecode caches
+__pycache__/

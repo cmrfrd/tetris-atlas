@@ -80,6 +80,7 @@ policies, and workload choices. Resolve implementation details against the curre
 | [rust-code-style](.agents/skills/rust-code-style/SKILL.md) | Writing, reviewing, or refactoring Rust; API, ownership, error-handling, lint, and low-level code decisions |
 | [rust-performance-optimization](.agents/skills/rust-performance-optimization/SKILL.md) | Investigating performance, changing hot paths or benchmark fixtures, and comparing candidate implementations |
 | [proof-building](.agents/skills/proof-building/SKILL.md) | Establishing or reviewing engine invariants, codec properties, bounded verification, and Atlas survival claims |
+| [research-director](.agents/skills/research-director/SKILL.md) | Directing the Bend2 infinite-play effort: the obligation tree, worker briefs, integration, and the rules for moving `?TODO` holes |
 
 This guide owns the mission, canonical semantics, and required validation. Skills supply the
 task-specific procedures and completion gates; using one does not expand the task or its execution

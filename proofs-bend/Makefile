@@ -53,6 +53,18 @@ test: check
 	@./scripts/proof-index.sh "" >/dev/null
 	./scripts/check-negative.sh
 
+# Gate for the open infinite-play theorem. See OBLIGATIONS.md and
+# ../.agents/skills/research-director/SKILL.md.
+.PHONY: frontier frontier-only frontier-lock
+frontier: check frontier-only
+
+frontier-only:
+	./scripts/check-frontier.sh
+
+# Rewrites the lock. Run only when setting up; the root and game are frozen.
+frontier-lock:
+	./scripts/frontier-digest.sh > frontier.lock
+
 .PHONY: verify-bag-opening
 verify-bag-opening:
 	./scripts/check.sh Proofs/BagOpening.bend --check-only --heavy

@@ -4,8 +4,8 @@ This worktree is the Bend2 proof project. Its target is infinite safe play from
 an empty 20×10 board, with hard drop only, no hold or lookahead, and every legal
 ordering of every seven-piece bag. The environment reveals the current piece;
 the player then chooses a move. The player may know which pieces remain in the
-current bag. The scoped low-band renewal experiment is authorized; broader
-infinite-play claims remain open.
+current bag. Infinite play is open; the
+[obligation tree](OBLIGATIONS.md) records what is proven and what is not.
 
 ## Read first
 
@@ -31,7 +31,8 @@ witnesses in `Examples/`, and paired statements and proof bodies in the check
 entries listed in [REFERENCE.md](REFERENCE.md). Preserve the fixed rules, complete state, exact bag
 consumption/refill, clear-before-loss, and the direct `init`, `draw`, `play`
 interface. Keep statements and proof bodies free of holes, unsafe definitions,
-foreign effects and unproved assumptions. A claimed engine correspondence needs
+foreign effects and unproved assumptions. The single exception is the
+frontier file described below. A claimed engine correspondence needs
 an actual bridge to canonical Rust.
 
 New substantial search, pruning, policy selection and certificate checking
@@ -52,18 +53,26 @@ closed-policy milestone requires a nonempty set with a response for every legal
 next piece and every complete successor inside the set. Entry from actual
 `Game.init()` is a separate milestone.
 
-For the current experiment, keep the global completed-board height at most six,
-return only at exhausted-bag boundaries of height at most one, and permit at
-most five bags per return episode. Start with empty and treat each newly
-discovered low board as a pending root obligation. Deduplicate placements only
-by exact successor state and line count for the same visible turn. Keep move
-selection dependent only on board, remaining bag and current piece. A candidate
-requires every root, leaf, initial entry and repeated-turn choice to check.
-The heuristic beam may prune player placements during candidate generation.
-Keep every legal environment draw and independently replay any positive
-candidate. A beam miss is UNKNOWN. Width zero keeps the original move order
-for comparisons. A ranking does not make backtracked choices consistent.
-The renewal theorem applies once a concrete family passes independent replay.
+The target theorem is about the standard game. No statement on the path to
+`infinite_play_from_empty` may assume a height or hole cap. Caps are search
+knobs for finding witnesses, and a result found under a cap is reported
+with that cap. The earlier six-row, height-one renewal experiment is retired;
+its results stay in STATUS as history. When searching, keep every legal
+environment draw, deduplicate placements only by exact successor state and
+line count for the same visible turn, and replay any positive candidate
+independently. A beam miss or cap hit is UNKNOWN.
+
+### The open theorem and its holes
+
+[Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend) is the frontier file. It
+is the only Bend file that may contain `?TODO`, each hole is one open leaf of
+the [obligation tree](OBLIGATIONS.md), and no file may import it. Reductions
+are ordinary hole-free laws in `Proofs/` that the frontier file wires
+together. [frontier.lock](frontier.lock) pins the root claim and the game
+files that `Bank.run` evaluates; do not edit them. Run `make frontier-only`
+after any change near the frontier and `make frontier` for the full gate.
+The [research-director skill](../.agents/skills/research-director/SKILL.md)
+gives the rules for moving a hole and for worker agents.
 
 ## Validation and documentation
 
