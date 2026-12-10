@@ -9,13 +9,15 @@ no height or hole cap. The root claim is
 ## Obligation tree
 
 ```
-R  infinite_play_from_empty                        open, 4 holes
-├─ R1 from_renewals      core renewals + entry ⇒ R ✓ proven
-├─ E1 first_bag_entry    empty reaches z or t      ✓ proven
-├─ L1 other_core_states  extra core states         ○ open
-├─ L2 renew_z_first      return from z endpoint    ○ open
-├─ L3 renew_t_first      return from t endpoint    ○ open
-└─ L4 other_renewals     returns from L1 states    ○ open
+R  infinite_play_from_empty                              ○ open, 3 holes
+└─ R2 boundary_family_plays_forever   family ⇒ R         ✓ proven
+   ├─ C1 covers    set test implies list membership      ✓ proven
+   ├─ F1 family    a set of bag-boundary boards          ○ open
+   ├─ F2 closed    every member wins its next bag        ○ open
+   └─ F3 entry     the new game wins its first bag       ○ open
+
+Off the path, still proven: R1 from_renewals, E1 first_bag_entry.
+Retired without proof: L1 to L4, the literal-tree leaves.
 ```
 
 Each `leaf` row with status `open` is exactly one `?TODO` in the frontier
@@ -26,14 +28,21 @@ gives the rules for changing this table.
 <!-- frontier-tree:begin -->
 | Id | Parent | Kind | Status | Bend statement | Evidence or reason |
 | --- | --- | --- | --- | --- | --- |
-| R | none | root | open | `law infinite_play_from_empty: Branches.InfinitePlay()` in `Proofs/InfinitePlay.bend`, where `InfinitePlay()` is `Exists(+List<Bank.Row>, rows => Exists(R.ReturnTree, entry => @+pieces: +List<G.Piece> -> {Bank.run(pieces, rows, entry)(G.init()) == True{} : Bool}))` | Pinned by `frontier.lock`. Closed when L1 to L4 close. |
-| R1 | R | reduction | proven | `Branches.from_renewals(+nodes, renewals: Renewals(nodes, R.Atlas{nodes}), initial: Entry(R.Atlas{nodes})) -> InfinitePlay()` | `Proofs/ReturnBranches.bend`, routine entry. |
-| E1 | R | reduction | proven | `Opening.entry(+rest) : Exists(R.ReturnTree, t => {R.check(t, Opening.targets(rest), G.init()) == True{} : Bool})` | `Proofs/BagOpening.bend`, `make verify-bag-opening` (heavy budget). Holds for any `rest`. |
-| L1 | R | leaf | open | `def other_core_states() -> +List<Game.State>` | Data. Must cut every return path, since by `equal_area_boundary_return_period` a return between the two endpoints takes a multiple of 35 placements and a literal 35-deep `ReturnTree` is out of reach. |
-| L2 | R | leaf | open | `def renew_z_first() -> Branches.Responses(Opening.z_first(), target())` | Needs a checked reply to each of the seven reveals at `G.State{G.Board{15,6,7,2,1,1,1,1,7,1},0}`. |
-| L3 | R | leaf | open | `def renew_t_first() -> Branches.Responses(Opening.t_first(), target())` | Same at `G.State{G.Board{6,15,7,2,1,1,1,1,7,1},0}`. |
-| L4 | R | leaf | open | `def other_renewals() -> Branches.Renewals(other_core_states(), target())` | One `Responses` per state of L1. |
+| R | none | root | open | `law infinite_play_from_empty: Branches.InfinitePlay()` in `Proofs/InfinitePlay.bend`, where `InfinitePlay()` is `Exists(+List<Bank.Row>, rows => Exists(R.ReturnTree, entry => @+pieces: +List<G.Piece> -> {Bank.run(pieces, rows, entry)(G.init()) == True{} : Bool}))` | Pinned by `frontier.lock`. Closed when F1 to F3 close. |
+| R2 | R | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry, integrated 2026-12-10. `F.wins(d, s)` holds when `s` is valid and, for `d` more reveals, every available piece has a candidate move whose play succeeds and whose successor wins; at depth zero the bag is exhausted and the board passes `mem`. |
+| C1 | R2 | reduction | proven | `def covers() -> Family.Covers(~in_family, ~members())` by `BoardLaws.has_sound` | `Proofs/BoardSet.bend`. Written out in the frontier file with no hole. |
+| F1 | R2 | leaf | open | `def family() -> Boards.BoardSet` | Data: the set of exhausted-bag boards. Must be nonempty and span five cell-count residues mod 10. |
+| F2 | R2 | leaf | open | `def closed() -> {F.closed(~moves, ~in_family, members()) == True{} : Bool}` with `moves = F.every_move`, `in_family = Boards.has(family(), ·)`, `members = Boards.boards(family())` | A closed `Bool` equation. Decidable by running `F.closed`; a proof by `{==}` costs the checker about 15 ms per `G.play` and at least 13,699 plays per member. |
+| F3 | R2 | leaf | open | `def entry() -> {F.wins(~moves, ~in_family, 7n, Game.init()) == True{} : Bool}` | A closed `Bool` equation. With an accept-all test the same depth-seven check from `G.init()` took 207 CPU seconds. |
+| R1 | R | reduction | proven | `Branches.from_renewals(+nodes, renewals: Renewals(nodes, R.Atlas{nodes}), initial: Entry(R.Atlas{nodes})) -> InfinitePlay()` | `Proofs/ReturnBranches.bend`. No longer used by the frontier; R2 is built on its `repeat_bank`. |
+| E1 | R | reduction | proven | `Opening.first_bag_entry` for the two-endpoint opening | `Proofs/BagOpening.bend`, `make verify-bag-opening`. No longer used by the frontier. |
 <!-- frontier-tree:end -->
+
+### Hole moves
+
+| Date | Move | Sound | Why easier | Not known false |
+| --- | --- | --- | --- | --- |
+| 2026-12-10 | Four holes (`core`, `from_z_first`, `from_t_first`, `renewals`: a state list and literal return trees) became three (F1, F2, F3). | R2 and C1 pass the routine check; the frontier reports exactly three holes. | The witness is a set of boards. The strategy inside a bag is computed by `F.wins`, so no tree is stored and the 35-placement return period no longer forces deep literals. F2 and F3 are closed decidable equations. The frontier check fell from 294 to about one CPU second because it no longer imports the first-bag opening. | The new leaves hold exactly when the root does: from any winning strategy, the boards at exhausted-bag boundaries from which the player can still play forever form such a family, and `every_move` offers every placement. This is an argument, not a checked law. |
 
 ### Closed routes
 
@@ -55,7 +64,7 @@ until it is integrated and the tree above changes.
 
 | Worker | Branch | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| worker-1 | `experiment/w1-family-soundness` | reduce | Prove that a list of bag-boundary boards, each winning its next bag into the list for every order, plus a winning first bag from `G.init()`, gives `Branches.InfinitePlay()`. The within-bag strategy is computed by a `wins` function, not stored. | L1 to L4 would be replaced by a board list and one decidable `Bool` equation. Easier because the witness is a list of boards rather than literal trees of depth 35, and the check is a closed computation. |
+| worker-1 | `experiment/w1-family-soundness` | reduce | Integrated as R2. | Holes moved from four to three; see the hole-move table. |
 | worker-2 | `experiment/w2-family-search` | tool | Native Bend search for such a closed family from the empty board in the 20-row game, with a separate replay. Height and hole limits are acceptance knobs only. | Supplies the witness, or measured evidence about why a given acceptance setting has none. |
 | worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 

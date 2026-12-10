@@ -43,6 +43,7 @@ ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
+ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 
 bootstrap:
 	./scripts/bootstrap.sh

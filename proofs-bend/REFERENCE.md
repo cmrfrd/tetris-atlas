@@ -544,6 +544,28 @@ output, so an exact match means the file is correct apart from its holes.
 With no open leaves the file must print `ALL PROOFS CHECK`. `make
 frontier-lock` rewrites the lock and is for setup only.
 
+### Closed boundary families
+
+`Tetris/BoundaryFamily.bend` defines the check and
+`Proofs/BoundaryFamily.bend` its meaning.
+
+```
+F.wins(~cands, ~mem, depth, state)   # Bool
+  depth 0   : state is valid, its bag is exhausted, mem(board)
+  depth 1+n : state is valid and every available piece has a move in
+              cands(turn) whose play succeeds and whose successor wins n
+F.closed(~cands, ~mem, boards)       # every board wins 7 from State{board, 0}
+```
+
+`cands` and `mem` are template parameters, so a caller passes closed
+terms such as top-level definitions. Any `cands` is sound: it only limits
+which moves are tried, in order. `mem` needs the `Covers` premise, that a
+positive test implies `P.member` of the exhausted-bag state in
+`boundary_states(boards)`. A family is a witness for the standard game;
+height or hole limits used while searching for one are not part of any
+statement. The frontier file instantiates `cands` with `F.every_move` and
+`mem` with `Boards.has(family(), ·)`.
+
 ### Board sets for family membership
 
 `Tetris/BoardSet.bend` gives `empty`, `insert`, `has`, `boards`,

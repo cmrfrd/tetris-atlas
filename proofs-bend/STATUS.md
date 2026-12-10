@@ -45,7 +45,7 @@ closure and entry from the actual empty board remains open.
 ### Frontier gate and director setup
 
 On 2026-12-10 the open theorem moved under a mechanical gate. The
-[obligation tree](OBLIGATIONS.md#obligation-tree) lists four open leaves,
+[obligation tree](OBLIGATIONS.md#obligation-tree) listed four open leaves at that point,
 all in [Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend). `make
 frontier-only` passed on commit 19d87dc7 plus the gate files: the digests
 match `frontier.lock`, no other Bend file has a hole, nothing imports the
@@ -54,8 +54,33 @@ error. That check used 294 CPU seconds of its 330-second heavy budget,
 almost all of it re-checking the imported first-bag opening. The full
 `make check` passed all 366 entries on the same tree in about eleven
 minutes of wall time with four jobs. The six-row renewal experiment is
-retired as a rule for new work; its results below are history. No leaf
-has been proven or refuted since the tree was written.
+retired as a rule for new work; its results below are history. The next
+section records the first hole move.
+
+### Infinite play reduced to a closed board family
+
+[Proofs/BoundaryFamily.bend](Proofs/BoundaryFamily.bend) proves
+`boundary_family_plays_forever`: a list of exhausted-bag boards in which
+every member wins one whole bag back into the list for every order, plus
+the same from `G.init()`, gives `Branches.InfinitePlay()`. The reply at
+each reveal is the first candidate move whose subgame wins, so no strategy
+tree is stored. The candidate generator and the board test are parameters.
+`boundary_bank_plays_forever` is the instance with every rotation and
+column as candidates and exact list membership as the test. No statement
+has a height or hole cap.
+
+The frontier file now applies this law with the proven board set as the
+test. Its holes went from four to three: the family, the closed check and
+the entry check. `make frontier-only` reports exactly three holes and the
+check takes about one CPU second. Nothing about the existence of a family
+is proven; that is the content of the three holes.
+
+The worker measured the ordinary checker on `F.wins` with an accept-all
+test: 64 plays in 1.43 CPU seconds, 325 in 5.24, and the full depth-seven
+tree from `G.init()`, 13,699 plays, in 207 CPU seconds and 222 MB. That is
+about 15 ms per `G.play`. A family member therefore costs at least three
+and a half CPU minutes to check by reduction, before any failed
+candidates. I reran the entry checks, not these timings.
 
 ### Board set with proven lookup
 

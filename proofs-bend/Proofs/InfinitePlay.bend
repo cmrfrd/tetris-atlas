@@ -1,45 +1,54 @@
 import Base
 import ../Tetris/Game.bend as Game
-import ../Tetris/Return.bend as Return
-import ../Tetris/OpeningBoundary.bend as Boundary
-import ./BagOpening.bend as Opening
+import ../Tetris/Policy.bend as Policy
+import ../Tetris/BoardSet.bend as Boards
+import ../Tetris/BoundaryFamily.bend as F
+import ./BoardSet.bend as BoardLaws
+import ./BoundaryFamily.bend as Family
 import ./ReturnBranches.bend as Branches
-import ./ReturnGraft.bend as Graft
 
-# The two first-bag endpoints may enter the same bank at different times.
-# Only the states actually chosen for that bank need recurring returns.
-def core() -> +List<Game.State>:
+# The frontier of the infinite-play theorem. This is the only file that may
+# contain holes, and each hole is one open leaf of the tree in OBLIGATIONS.md.
+#
+#   infinite_play_from_empty
+#   └─ boundary_family_plays_forever   proven, Proofs/BoundaryFamily.bend
+#      ├─ family   a set of bag-boundary boards            open
+#      ├─ closed   every member wins its next bag into it  open
+#      ├─ entry    the new game wins its first bag into it open
+#      └─ covers   the set test implies list membership    proven, has_sound
+#
+# The game is the standard one. A family may happen to be low; no statement
+# here assumes a height or hole limit.
+
+# Leaf F1. The family of exhausted-bag boards.
+def family() -> Boards.BoardSet:
   ?TODO
 
-def target() -> Return.ReturnTarget:
-  Return.Atlas{core()}
+# Candidate moves tried for a visible turn: every rotation at every column.
+def moves(turn: Game.Turn) -> +List<Policy.AtlasMove>:
+  F.every_move(turn)
 
-def from_z_first() -> Graft.Checked(Boundary.z_first(),target()):
+def in_family(board: Game.Board) -> Bool:
+  Boards.has(family(), board)
+
+def members() -> +List<Game.Board>:
+  Boards.boards(family())
+
+# Leaf F2. From every member, each of the 5,040 orders of the next bag has a
+# reply at every reveal, and the board after the seventh piece is a member.
+def closed() -> {F.closed(~moves, ~in_family, members()) == True{} : Bool}:
   ?TODO
 
-def from_t_first() -> Graft.Checked(Boundary.t_first(),target()):
+# Leaf F3. The same from the actual new game.
+def entry() -> {F.wins(~moves, ~in_family, 7n, Game.init()) == True{} : Bool}:
   ?TODO
 
-def renewals() -> Branches.Renewals(core(),target()):
-  ?TODO
-
-def continue_opening(+prefix: Return.ReturnTree,
-  checked: {Return.check(prefix,Opening.target(),Game.init()) == True{} : Bool}) ->
-  Graft.Checked(Game.init(),target()):
-  Graft.compose_pair_entry(prefix,Game.init(),Boundary.z_first(),Boundary.t_first(),
-    target(),checked,from_z_first(),from_t_first())
-
-def entry(opening: Branches.Entry(Opening.target())) -> Graft.Checked(Game.init(),target()):
-  (+prefix,checked) = opening
-  continue_opening(prefix,checked)
-
-def from_entry(witness: Graft.Checked(Game.init(),target())) -> Branches.InfinitePlay():
-  (+tree,checked) = witness
-  Branches.from_renewals(core(),renewals(),(tree,checked))
+def covers() -> Family.Covers(~in_family, ~members()):
+  +board => found => BoardLaws.has_sound(family(), board, found)
 
 # Guarantees: the same online strategy survives every finite legal prefix.
 # Why it matters: a loss from the actual new game would have a finite prefix.
 law infinite_play_from_empty:
   Branches.InfinitePlay()
 def infinite_play_from_empty():
-  from_entry(entry(Opening.first_bag_entry()))
+  Family.boundary_family_plays_forever(~moves, ~in_family, ~members(), ~covers(), closed(), entry())
