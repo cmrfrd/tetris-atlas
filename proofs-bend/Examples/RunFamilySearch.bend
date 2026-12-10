@@ -13,9 +13,11 @@
 #   grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
-# MID: highest board entered inside a bag (<= 15). BEAM: placements tried
-# per piece before the last one (0 = all). BUDGET: memo misses per root
-# search. STRICT: budget of the Known-only first search (0 skips it).
+# MID: highest board entered inside a bag (<= 15); "M/I" also limits the
+# holes of every board entered before the last piece to I. BEAM: placements
+# tried per piece before the last one (0 = all); "wB" widens iteratively at
+# beam 1, 2, 4, ... up to B (F.solve), BUDGET applying to each stage.
+# BUDGET: memo misses per root search. STRICT: budget of the Known-only first search (0 skips it).
 # WIDTH: roots searched in parallel per batch. IN: a checkpoint, or "-" to
 # start from the empty board. OUT: the checkpoint written at the end.
 # FAMILY: the live boards written at a prune fixed point. SECONDS: slice
@@ -208,10 +210,20 @@ def load(path: String) -> IO(+List<F.Entry>):
 
 # ---------------------------------------------------------------- walk
 
+def inner_text(inner: F.Limit) -> String:
+  match inner:
+    case F.Unlimited{}: ""
+    case F.AtMost{most}: " inner_holes<=" ++ Nat.show(most)
+
+def widen_text(widen: Bool) -> String:
+  match widen:
+    case True{}: " widen"
+    case False{}: ""
+
 def knob_text(knobs: F.Knobs) -> String:
-  F.Knobs{height, holes, mid, beam, budget} = knobs
+  F.Knobs{height, holes, mid, beam, budget, inner, widen} = knobs
   "height<=" ++ Nat.show(height) ++ " holes<=" ++ Nat.show(holes) ++ " mid<=" ++ Nat.show(mid) ++
-    " beam=" ++ Nat.show(beam) ++ " budget=" ++ U32.show(budget)
+    " beam=" ++ Nat.show(beam) ++ " budget=" ++ U32.show(budget) ++ inner_text(inner) ++ widen_text(widen)
 
 def stats_text(stats: W.Stats) -> String:
   W.Stats{roots, solved, strict, unsolved, pending, known, plays, nodes} = stats
@@ -360,7 +372,7 @@ def prune_loop(fuel: Nat, output: String, +cfg: Cfg, +pruner: W.Pruner, +start: 
 def entry_text(outcome: F.Outcome) -> String:
   match outcome:
     case F.Won{leaves, nodes, plays, lost}: "entry=WON"
-    case F.Unknown{nodes, plays, lost}: "entry=UNKNOWN"
+    case F.Unknown{nodes, plays, lost, out}: "entry=UNKNOWN"
 
 def write_family(fixed: Bool, path: String, knobs: F.Knobs, +keys: +List<F.Pack>, entry: String) -> IO(Unit):
   match fixed:
@@ -477,22 +489,24 @@ def family_of(+cfg: Cfg, input: String, family: String) -> IO(Unit):
 # ---------------------------------------------------------------- sample, bench
 
 def tally_text(tally: W.Tally) -> String:
-  W.Tally{n1, w1, n2, w2, n3, w3, strict, leaves, plays, nodes} = tally
+  W.Tally{+n1, +w1, +n2, +w2, +n3, +w3, strict, leaves, plays, nodes, +out} = tally
+  +lost = (((n1 + (n2 + n3 : U32) : U32) - (w1 + (w2 + w3 : U32) : U32) : U32) - out : U32)
   "pending=" ++ U32.show(w1) ++ "/" ++ U32.show(n1) ++ " solved=" ++ U32.show(w2) ++ "/" ++ U32.show(n2) ++
     " unsolved=" ++ U32.show(w3) ++ "/" ++ U32.show(n3) ++ " won_known_leaves=" ++ U32.show(strict) ++
-    " leaves=" ++ Nat.show(leaves) ++ " plays=" ++ Nat.show(plays) ++ " nodes=" ++ Nat.show(nodes)
+    " leaves=" ++ Nat.show(leaves) ++ " plays=" ++ Nat.show(plays) ++ " nodes=" ++ Nat.show(nodes) ++
+    " out_of_budget=" ++ U32.show(out) ++ " finished_lost=" ++ U32.show(lost)
 
 def zero_tally() -> W.Tally:
-  W.Tally{0, 0, 0, 0, 0, 0, 0, 0n, 0n, 0n}
+  W.Tally{0, 0, 0, 0, 0, 0, 0, 0n, 0n, 0n, 0}
 
 def rate(+count: Nat, +ms: Nat) -> String:
   Nat.show(Nat.div(Nat.mul(count, 1000n), Nat.max(ms, 1n)))
 
 def timed(+label: String, +start: Nat, tally: W.Tally) -> IO(Unit):
-  W.Tally{+n1, w1, +n2, w2, +n3, w3, strict, leaves, +plays, nodes} = tally
+  W.Tally{+n1, w1, +n2, w2, +n3, w3, strict, leaves, +plays, nodes, out} = tally
   +roots = U32.to_nat((n1 + (n2 + n3 : U32) : U32))
   do IO<Unit>:
-    IO.print(label ++ " " ++ tally_text(W.Tally{n1, w1, n2, w2, n3, w3, strict, leaves, plays, nodes}))
+    IO.print(label ++ " " ++ tally_text(W.Tally{n1, w1, n2, w2, n3, w3, strict, leaves, plays, nodes, out}))
     +now : Nat <- IO.now()
     +ms : Nat = Nat.sub(now, start)
     IO.print(label ++ "_TIME roots=" ++ Nat.show(roots) ++ " ms=" ++ Nat.show(ms) ++ " plays_per_s=" ++ rate(plays, ms) ++
@@ -793,7 +807,7 @@ def plan_sampled(skip: Bool, input: String, +need: U32, +rng: U32) -> IO(+List<F
 def goal_text(goal: FP.Goal) -> String:
   match goal:
     case FP.Open{}: "ends=any"
-    case FP.Into{F.Knobs{height, holes, mid, beam, budget}, family}:
+    case FP.Into{F.Knobs{height, holes, mid, beam, budget, inner, widen}, family}:
       "ends_height<=" ++ Nat.show(height) ++ " ends_holes<=" ++ Nat.show(holes)
 
 def plan(+goal: FP.Goal, +knobs: FP.PlanKnobs, +width: Nat, +input: String, +need: U32, +rng: U32) -> IO(Unit):
@@ -1048,11 +1062,53 @@ def grow_guided(+cfg: GuidedCfg, +input: String, output: String, family: String)
 
 # ---------------------------------------------------------------- arguments
 
-def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>,
+# MID is "M" or "M/I": I limits the holes of every board entered before the
+# last piece of a bag (F.Knobs inner; absent = no limit).
+type MidArg is Data:
+  MidArg{mid: Nat, inner: F.Limit}
+
+def mid_one(mid: Maybe<&2, Nat>) -> Maybe<&2, MidArg>:
+  match mid:
+    case Some{m}: Some{MidArg{m, F.Unlimited{}}}
+    case None{}: None{}
+
+def mid_two(mid: Maybe<&2, Nat>, inner: Maybe<&2, Nat>) -> Maybe<&2, MidArg>:
+  match mid inner:
+    case Some{m} Some{i}: Some{MidArg{m, F.AtMost{i}}}
+    case _ _: None{}
+
+def mid_fields(fields: List<&2, String>) -> Maybe<&2, MidArg>:
+  match fields:
+    case [m]: mid_one(Nat.read(m))
+    case [m, i]: mid_two(Nat.read(m), Nat.read(i))
+    case _: None{}
+
+def mid_read(text: String) -> Maybe<&2, MidArg>:
+  mid_fields(String.split(text, '/'))
+
+# BEAM is "B" (one search at beam B) or "wB": iterative widening at beam
+# 1, 2, 4, ... up to B, 0 meaning all placements (F.solve).
+type BeamArg is Data:
+  BeamArg{beam: Nat, widen: Bool}
+
+def beam_value(beam: Maybe<&2, Nat>, widen: Bool) -> Maybe<&2, BeamArg>:
+  match beam:
+    case Some{b}: Some{BeamArg{b, widen}}
+    case None{}: None{}
+
+def beam_of(widen: Bool, text: String) -> Maybe<&2, BeamArg>:
+  match widen:
+    case True{}: beam_value(Nat.read(String.drop(text, 1n)), True{})
+    case False{}: beam_value(Nat.read(text), False{})
+
+def beam_read(+text: String) -> Maybe<&2, BeamArg>:
+  beam_of(String.starts_with(text, "w"), text)
+
+def knobs_of(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, mid: Maybe<&2, MidArg>, beam: Maybe<&2, BeamArg>,
   budget: Maybe<&2, U32>) -> Maybe<&2, F.Knobs>:
   match h k mid beam budget:
-    case Some{a} Some{b} Some{+c} Some{d} Some{e}:
-      Bool.pick(Maybe<&2, F.Knobs>, Nat.is_le(c, 15n), Some{F.Knobs{a, b, c, d, e}}, None{})
+    case Some{a} Some{b} Some{MidArg{+c, i}} Some{BeamArg{d, w}} Some{e}:
+      Bool.pick(Maybe<&2, F.Knobs>, Nat.is_le(c, 15n), Some{F.Knobs{a, b, c, d, e, i, w}}, None{})
     case _ _ _ _ _: None{}
 
 def cfg_of(knobs: Maybe<&2, F.Knobs>, strict: Maybe<&2, U32>, width: Maybe<&2, Nat>, seconds: Maybe<&2, Nat>) -> Maybe<&2, Cfg>:
@@ -1124,7 +1180,7 @@ def plan_knobs(mid: Maybe<&2, Nat>, beam: Maybe<&2, Nat>, budget: Maybe<&2, Nat>
 # height <= H and holes <= K.
 def plan_goal(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>) -> Maybe<&2, FP.Goal>:
   match h k:
-    case Some{a} Some{b}: Some{FP.Into{F.Knobs{a, b, 15n, 0n, 0}, F.Tip{}}}
+    case Some{a} Some{b}: Some{FP.Into{F.Knobs{a, b, 15n, 0n, 0, F.Unlimited{}, False{}}, F.Tip{}}}
     case _ _: None{}
 
 def plan_args(goal: Maybe<&2, FP.Goal>, knobs: Maybe<&2, FP.PlanKnobs>, width: Maybe<&2, Nat>, input: String,
@@ -1166,25 +1222,25 @@ def grow_guided_args(cfg: Maybe<&2, GuidedCfg>, input: String, output: String, f
 def dispatch(args: +List<String>) -> IO(Unit):
   match args:
     case [exe, "walk", h, k, mid, beam, budget, strict, width, input, output, seconds]:
-      walk_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      walk_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Nat.read(seconds)), input, output)
     case [exe, "prune", seed, h, k, mid, beam, budget, width, input, output, family, seconds]:
-      prune_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      prune_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Nat.read(seconds)), input, output, family)
     case [exe, "sample", seed, h, k, mid, beam, budget, width, input, need, rng]:
-      sample_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      sample_args(seed_of(seed), cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Some{0n}), input, U32.read(need), U32.read(rng))
     case [exe, "shard", h, k, mid, beam, budget, width, input, output, r, m]:
-      shard_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      shard_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Nat.read(width), Some{0n}), input, output, U32.read(r), U32.read(m))
     case [exe, "family", h, k, mid, beam, budget, input, family]:
-      family_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      family_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Some{0}, Some{1n}, Some{0n}), input, family)
     case [exe, "bench", h, k, mid, beam, budget, strict, width, input, count]:
-      bench_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      bench_args(cfg_of(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         U32.read(strict), Nat.read(width), Some{0n}), input, Nat.read(count))
     case [exe, "grow", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds]:
-      grow_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      grow_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)), input, output, family)
     case [exe, "plan", mid, beam, budget, lane, width, input, need, rng]:
       plan_args(Some{FP.Open{}}, plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width),
@@ -1193,16 +1249,16 @@ def dispatch(args: +List<String>) -> IO(Unit):
       plan_args(plan_goal(Nat.read(h), Nat.read(k)), plan_knobs(Nat.read(mid), Nat.read(beam), Nat.read(budget), Nat.read(lane)), Nat.read(width), input,
         U32.read(need), U32.read(rng))
     case [exe, "grow-plan", h, k, +mid, beam, budget, cap, order, width, input, output, family, seconds, pbeam, pbudget, lane]:
-      grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      grow_plan_args(grow_plan_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
         plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case [exe, "probe", h, k, mid, beam, budget, cap, pmid, pbeam, pbudget, lane, width, input, need, rng, style]:
-      probe_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      probe_args(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), Some{False{}}, Nat.read(width), Some{0n}),
         plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), style_of(style), input,
         U32.read(need), U32.read(rng))
     case [exe, "grow-guided", h, k, mid, beam, budget, cap, order, width, input, output, family, seconds, pmid, pbeam, pbudget, lane]:
-      grow_guided_args(guided_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), Nat.read(mid), Nat.read(beam), U32.read(budget)),
+      grow_guided_args(guided_cfg(grow_cfg(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)),
         Nat.read(cap), order_of(order), Nat.read(width), Nat.read(seconds)),
         plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane))), input, output, family)
     case _:
