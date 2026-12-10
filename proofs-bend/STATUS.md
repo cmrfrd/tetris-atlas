@@ -408,6 +408,37 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Any invariant preserved by one bag gives infinite play
+
+[Tetris/Invariant.bend](Tetris/Invariant.bend) and
+[Proofs/Invariant.bend](Proofs/Invariant.bend) (worker-1, integrated
+2026-12-10; I reran the three files, each under two CPU seconds) prove
+
+```
+law invariant_plays_forever:
+  for ~cands: G.Turn -> +List<P.AtlasMove>
+  for ~inv: G.Board -> Bool
+  for ~step: Inv.Step(~cands, ~inv)
+  for start: {inv(G.empty()) == True{} : Bool}
+  Branches.InfinitePlay()
+```
+
+where `Inv.Step(~cands, ~inv)` says every board that passes `inv` wins
+one whole bag, against every order, into boards that pass. No list of
+boards and no covering premise appear. The list that the family
+reduction needs exists as a term, the enumeration of all boards filtered
+by `inv`, and is never evaluated: `board_listed` shows every board is in
+the enumeration by induction on the bits of a word, and every statement
+spells the enumeration the same way so the checker never unfolds it.
+
+`--verdict` cannot pass on the final law: the proven kernel normalises
+`~` arguments in full, and here one is a list of 2^320 boards. The
+ordinary check, which the gate uses, passes.
+
+This is an alternative to the chain form the frontier uses. It asks for a
+described class and a general proof that it is closed. No such class is
+known for the real game.
+
 ### Calibration: the search tools miss small families that are known to exist
 
 Worker-3 added a piece-set knob (`FAMILY_KINDS`, a 7-bit mask; the bag

@@ -724,6 +724,16 @@ checkpoint and report which end boards are used most, their features,
 the best simple predicate for them and the coverage per root.
 `hubs_common.py` holds the shared reading and features.
 
+### Invariants
+
+`Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`
+concludes `Branches.InfinitePlay()` from a Boolean test `inv` on boards,
+`start: inv(G.empty()) == True` and `~step: Inv.Step(~cands, ~inv)`, a
+proof that every board passing `inv` wins one bag into boards passing
+`inv`. Use it when the family is a described class with a general
+closure proof. Never unfold `Inv.all_boards(Inv.wrap(Inv.words(32n)))`
+or spell it differently in two places.
+
 ### Frame laws
 
 `Tetris/Frame.bend` (alias `Frame`): `col(board, k)` projects column k,

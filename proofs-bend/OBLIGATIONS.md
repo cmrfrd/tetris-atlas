@@ -21,7 +21,8 @@ R  infinite_play_from_empty                                   ○ open, 2 holes
    └─ F2 tail     layer 1 and each later layer hand off       ○ open
                   onto a listed board or the mirror of one
 
-Off the path, still proven: chain_from_link0 and
+Off the path, still proven: R6 invariant_plays_forever (no list of
+boards), chain_from_link0 and
 layered_family_plays_forever (the forms without the mirror), R3
 closed_family_plays_forever, R1 from_renewals, E1 first_bag_entry.
 Retired without proof: L1 to L4, the literal-tree leaves.
@@ -41,6 +42,7 @@ gives the rules for changing this table.
 | K0 | R4 | link | proven | `law link0: {L.handoff(~F.every_move, ~(board => Boards.has(Chain.layer1(), board)), Chain.layer0()) == True{} : Bool}` | `Proofs/ChainLink0.bend`: a 158-state, 528-edge strategy table checked by `T.check`, lifted by `closed_every_move`. Layer 1 is the two boards `[15,6,7,2,1,1,1,1,7,1]` and `[6,15,7,2,1,1,1,1,7,1]` (column masks). |
 | K1 | R4 | link | proven | `law link1: {L.handoff(~F.every_move, ~(board => ML.either_side([Chain.layer2()], board)), Chain.layer1()) == True{} : Bool}` | `Proofs/ChainLink1.bend`: a 473-state, 1,438-edge strategy table. Layer 2 is ten boards of 26 cells, height 4, two holes each (`Tetris/Chain.bend`). Not yet used by the frontier: `mirrored_chain_from_link1` in `Proofs/Chain.bend` is proven and ready, and the frontier moves onto it once the layer builder shows layer 2 can be continued. |
 | R3 | R | reduction | proven | `law closed_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~rest: Boards.BoardSet, closed: {F.closed(~cands, ~(board => Boards.has(Boards.insert(rest, G.empty()), board)), Boards.boards(Boards.insert(rest, G.empty()))) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/FamilyEntry.bend`. Off the path since the chain form; the frontier returns to it if layer 1 is ever refuted (saved as `artifacts/director/InfinitePlay.r3.bend`). |
+| R6 | R | reduction | proven | `law invariant_plays_forever: for ~cands, ~inv: G.Board -> Bool, ~step: Inv.Step(~cands, ~inv), start: {inv(G.empty()) == True{} : Bool}` concludes `Branches.InfinitePlay()`, where `Inv.Step` is `@+board -> {inv(board) == True{}} -> {F.wins(~cands, ~inv, 7n, G.State{board, 0}) == True{}}` | `Proofs/Invariant.bend`. Off the path: an alternative to R4 for a described class of boards with a general closure proof. |
 | R2 | R5 | reduction | proven | `law boundary_family_plays_forever: for ~cands: G.Turn -> +List<P.AtlasMove>, ~mem: G.Board -> Bool, ~boards: +List<G.Board>, ~covers: Covers(~mem, ~boards), closed: {F.closed(~cands, ~mem, boards) == True{} : Bool}, entry: {F.wins(~cands, ~mem, 7n, G.init()) == True{} : Bool}` concludes `Branches.InfinitePlay()` | `Proofs/BoundaryFamily.bend`, routine entry. |
 | C1 | R2 | reduction | proven | `Family.Covers(~mem, ~boards)` for the layers and their mirror images, by `sides_cover` and `BoardLaws.has_sound` | `Proofs/MirrorLayers.bend`, `Proofs/BoardSet.bend`. |
 | F1 | R4 | leaf | open | `def later() -> +List<Boards.BoardSet>` | Data: the layers after layer 1, listing one board of each mirror pair. With layer 0 (the empty board) and layer 1 they must span five cell-count residues mod 10. |
@@ -189,7 +191,7 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-3 | `experiment/w3-sub-bags` | tool | Integrated: the piece-set knob and the calibration. The finders miss the known 7-board and 13-board families of {O,S,Z} and {S,L}; the exact prune confirms every known family when seeded with it. | No change to the tree. The closed routes that rest on plan, plan-tree, layer and walk searches are uninformative about whether a small family exists. |
 | worker-1 | `experiment/w1-frame` | reduce | Integrated: the frame laws, including `play_frame` and `collapse_cols`. | No change to the tree. Groundwork for family-level certificates. |
 | director | `artifacts/family/x-f-h4k1b6c24` | compute | Second slice of the exact prune of the 341,271-board flat universe (86,080 checked, 4.7% surviving). | As before. |
-| worker-1 | `experiment/w1-invariant` | reduce | Prove `invariant_plays_forever`: a Boolean test on boards that holds for the empty board and is preserved by one bag implies `InfinitePlay`, with no list of boards in the statement. | The open leaves could then be a described class and a general proof that it is closed. It supplies no class; none is known. |
+| worker-1 | `experiment/w1-invariant` | reduce | Integrated as R6 `invariant_plays_forever`. | An alternative route is available; the frontier stays on the chain form. |
 
 Known gap, not on the goal's path: `--verdict` passes on every reduction
 file except `Proofs/Chain.bend`, which runs out of the proven kernel's
