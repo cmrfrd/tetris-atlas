@@ -45,3 +45,59 @@ def layer1() -> Boards.BoardSet:
       Boards.Fork{
         Boards.Bucket{[G.Board{15, 6, 7, 2, 1, 1, 1, 1, 7, 1}]},
         Boards.Bucket{[G.Board{6, 15, 7, 2, 1, 1, 1, 1, 7, 1}]}}}}
+
+# Layer 2 was chosen on 2026-12-10 for link 1 (Proofs/ChainLink1.bend). It
+# lists one board of each mirror pair (no two of these ten are mirror
+# images). A greedy minimiser dropped end boards from the native exact
+# search (w0, MID 12/2) of both layer-1 boards into every board of height
+# <= 6 with at most 2 holes (728 and 555 end boards) while both roots still
+# won: six end boards for Z before T, four for T before Z, none shared,
+# 1,438 table edges. Static bag plans end on fewer boards (two per root) but
+# every such end board loses its next bag in the native search. Every board
+# below wins its next bag into boards of height <= 6 with at most 2 holes:
+# six by the exact search, the four marked * by the w8 search (MID 14). All
+# have 26 cells, height 4 and two holes. Search knobs, not caps.
+#
+#   from Z before T                       from T before Z
+#     [3, 6, 15, 6, 7, 1, 7, 7, 7, 7]       [6, 15, 3, 6, 7, 1, 7, 7, 7, 7] *
+#     [3, 6, 15, 6, 7, 7, 7, 7, 1, 7]       [6, 15, 3, 6, 7, 7, 7, 7, 1, 7] *
+#     [7, 6, 15, 6, 3, 1, 7, 7, 7, 7]       [6, 15, 15, 6, 1, 1, 7, 7, 7, 7]
+#     [7, 6, 15, 6, 3, 7, 7, 7, 1, 7]       [6, 15, 15, 6, 1, 7, 7, 7, 1, 7] *
+#     [7, 6, 3, 6, 15, 1, 7, 7, 7, 7] *
+#     [7, 6, 3, 6, 15, 7, 7, 7, 1, 7]
+#
+#   [7, 6, 15, 6, 3, 1, 7, 7, 7, 7] (bottom row last):
+#
+#     ..#.......
+#     ####..####
+#     #####.####
+#     #.#.######
+
+def layer2() -> Boards.BoardSet:
+  Boards.Fork{
+    Boards.Fork{
+      Boards.Bucket{[G.Board{7, 6, 15, 6, 3, 1, 7, 7, 7, 7}]},
+      Boards.Fork{
+        Boards.Fork{
+          Boards.Fork{
+            Boards.Bucket{[G.Board{6, 15, 3, 6, 7, 1, 7, 7, 7, 7}]},
+            Boards.Bucket{[G.Board{6, 15, 3, 6, 7, 7, 7, 7, 1, 7}]}},
+          Boards.Vacant{}},
+        Boards.Fork{
+          Boards.Fork{
+            Boards.Bucket{[G.Board{3, 6, 15, 6, 7, 1, 7, 7, 7, 7}]},
+            Boards.Bucket{[G.Board{3, 6, 15, 6, 7, 7, 7, 7, 1, 7}]}},
+          Boards.Vacant{}}}},
+    Boards.Fork{
+      Boards.Fork{
+        Boards.Vacant{},
+        Boards.Fork{
+          Boards.Fork{
+            Boards.Bucket{[G.Board{6, 15, 15, 6, 1, 7, 7, 7, 1, 7}]},
+            Boards.Fork{
+              Boards.Bucket{[G.Board{6, 15, 15, 6, 1, 1, 7, 7, 7, 7}]},
+              Boards.Bucket{[G.Board{7, 6, 15, 6, 3, 7, 7, 7, 1, 7}]}}},
+          Boards.Fork{
+            Boards.Bucket{[G.Board{7, 6, 3, 6, 15, 7, 7, 7, 1, 7}]},
+            Boards.Bucket{[G.Board{7, 6, 3, 6, 15, 1, 7, 7, 7, 7}]}}}},
+      Boards.Vacant{}}}

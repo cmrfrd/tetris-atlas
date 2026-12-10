@@ -8,6 +8,7 @@ import ../Tetris/BoundaryStates.bend as B
 import ../Tetris/BoundaryFamily.bend as F
 import ../Tetris/LayeredFamily.bend as L
 import ../Tetris/MirrorLayers.bend as ML
+import ./Arithmetic.bend as A
 import ./Equality.bend as Equality
 import ./Policy.bend as Logic
 import ./BoardSet.bend as BoardLaws
@@ -306,6 +307,52 @@ def handoff_widen(cands, all, target, inside, from, handed):
   Layered.closed_mono(~cands, ~(board => Boards.has(target, board)), ~(board => ML.either_side(all, board)),
     ~(+board => found => Layered.either_left(L.any_has(all, board), unit => L.any_has(all, M.board(board)),
       Layered.layer_has(all, target, inside, board, found))),
+    Boards.boards(from), handed)
+
+# A board that the one-layer list holds is held by that layer.
+def single_split(+target: Boards.BoardSet, +board: G.Board,
+  split: Or({Boards.has(target, board) == True{} : Bool}, {L.any_has([], board) == True{} : Bool})) ->
+  {Boards.has(target, board) == True{} : Bool}:
+  match split:
+    case Inl{hit}: hit
+    case Inr{none}: Empty.absurd({Boards.has(target, board) == True{} : Bool}, A.false_true(none))
+
+def single_has(+target: Boards.BoardSet, +board: G.Board,
+  found: {L.any_has([target], board) == True{} : Bool}) -> {Boards.has(target, board) == True{} : Bool}:
+  single_split(target, board, Family.either_cases(Boards.has(target, board), unit => L.any_has([], board), found))
+
+def side_split(+all: +List<Boards.BoardSet>, +target: Boards.BoardSet, inside: E.Member(Boards.BoardSet, target, all),
+  +board: G.Board,
+  split: Or({L.any_has([target], board) == True{} : Bool}, {L.any_has([target], M.board(board)) == True{} : Bool})) ->
+  {ML.either_side(all, board) == True{} : Bool}:
+  match split:
+    case Inl{hit}:
+      Layered.either_left(L.any_has(all, board), unit => L.any_has(all, M.board(board)),
+        Layered.layer_has(all, target, inside, board, single_has(target, board, hit)))
+    case Inr{hit}:
+      Layered.either_right(L.any_has(all, board), unit => L.any_has(all, M.board(board)),
+        Layered.layer_has(all, target, inside, M.board(board), single_has(target, M.board(board), hit)))
+
+# The either-side test of one named layer implies the either-side test of a list holding it.
+def side_widen(+all: +List<Boards.BoardSet>, +target: Boards.BoardSet, inside: E.Member(Boards.BoardSet, target, all),
+  +board: G.Board, found: {ML.either_side([target], board) == True{} : Bool}) ->
+  {ML.either_side(all, board) == True{} : Bool}:
+  side_split(all, target, inside, board,
+    Family.either_cases(L.any_has([target], board), unit => L.any_has([target], M.board(board)), found))
+
+# Guarantees: a handoff whose landing test is the either-side test of one named layer, where that layer is one of the listed layers, is a handoff into the either-side test of the list.
+# Why it matters: a link proven onto the next layer up to mirror becomes a premise of `mirrored_layers_play_forever`.
+law handoff_widen_side:
+  for ~cands: G.Turn -> +List<P.AtlasMove>
+  for ~all: +List<Boards.BoardSet>
+  for ~target: Boards.BoardSet
+  for ~inside: E.Member(Boards.BoardSet, target, all)
+  for from: Boards.BoardSet
+  for handed: {L.handoff(~cands, ~(board => ML.either_side([target], board)), from) == True{} : Bool}
+  {L.handoff(~cands, ~(board => ML.either_side(all, board)), from) == True{} : Bool}
+def handoff_widen_side(cands, all, target, inside, from, handed):
+  Layered.closed_mono(~cands, ~(board => ML.either_side([target], board)), ~(board => ML.either_side(all, board)),
+    ~(+board => found => side_widen(all, target, inside, board, found)),
     Boards.boards(from), handed)
 
 # `sides_cover` with the board list written as the join it unfolds to, on abstract layers.
