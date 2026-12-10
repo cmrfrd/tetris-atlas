@@ -364,6 +364,42 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Strategy tables: one play per stored edge
+
+[Tetris/StrategyTable.bend](Tetris/StrategyTable.bend) and
+[Proofs/StrategyTable.bend](Proofs/StrategyTable.bend) (worker-1,
+integrated 2026-12-10) replace the recursive bag search by a flat check
+over a hashed trie keyed by state, each key holding one move per
+available piece.
+
+- `T.check(~mem, table)` plays each stored move once. A successor with an
+  exhausted bag must be a landing (valid, board in the family) and its
+  parent must owe exactly one placement; any other successor must be a
+  key owing one fewer.
+- `table_wins`, `table_entry` and `table_closed` turn a passed check into
+  `F.wins` and `F.closed` for the candidate function `T.moves(table)`.
+- `check_append` joins checks of two entry lists, so a table can be
+  checked in several files.
+- `table_family_plays_forever` feeds these into R2.
+
+Keys are normalised (an exhausted bag is stored as a full one). The
+worker corrected my brief: "successor is a key, or is exhausted" would
+have let an exhausted non-landing pass, so the check counts owed
+placements per edge.
+
+I reran the three files on the integration tree: all check, the example
+in 12.9 CPU seconds. The example is a first-bag strategy from the empty
+board with an accept-all family test: 196 keys and 620 edges, about
+20 ms per edge with both lookups. The same bag as a tree is 13,699
+plays, and the every-move search took 207 CPU seconds.
+
+Two costs the worker measured and I have not rerun: the multiplying hash
+of `Tetris/BoardSet.bend` costs about 45 ms per hash in the checker, and
+a table built by `T.from_list` is rebuilt in every template instance, so
+tables must be written as literal tries. The board-set hash is still the
+multiplying one and will dominate a family test at each landing; it
+needs the same shift-and-xor replacement before F2 is evaluated.
+
 ### Entry follows from closure: two holes left
 
 [Proofs/FamilyEntry.bend](Proofs/FamilyEntry.bend) (worker-3, integrated

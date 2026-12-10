@@ -622,6 +622,20 @@ the shape a closed-family law needs for its board test:
 Use `S.has` as the test that runs and `has_sound` as the proof that it
 implies the linear membership in the frozen return target.
 
+### Strategy tables
+
+`Tetris/StrategyTable.bend` (alias `T`): `Table` is a hashed trie from a
+normalised `G.State` to an `Entry` of per-piece replies. `T.moves(table)`
+is the candidate function (a singleton list, or `Nil` when the state is
+absent), `T.has(table, state)` the key test, `T.check(~mem, table)` the
+flat check, `T.check_entries(~mem, table, entries)` the same over part of
+the entries, and `T.roots(table, boards)` tests that every listed board's
+boundary state is a key. Laws in `Proofs/StrategyTable.bend`:
+`table_wins`, `table_entry`, `table_closed`, `check_append`,
+`table_family_plays_forever`. Write a table as a literal trie; the
+generator used for `Examples/StrategyTable.bend` is the ignored
+`artifacts/w1/gen/gen.py` in the worker-1 worktree.
+
 ### Wiring a family into the root
 
 `Proofs/FamilyEntry.bend` gives the form the frontier uses:
