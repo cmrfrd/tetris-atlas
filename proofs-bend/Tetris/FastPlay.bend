@@ -11,10 +11,11 @@ import ./Game.bend as G
 #   G.height: U32.log2                height: one scan over the bits
 #   U32.shrn(cells, shift)            a table of the shifted cells per shift
 #   is_lost: shrn(columns, 20) != 0   any of bits 20..31 of the columns
+#   G.clear: keep = 2^ctz(mask) - 1   clear: one walk to the mask's lowest bit
 #
 # A shape column is named by its kind (`Col`), so one window lemma covers
-# every piece and rotation. The full-row mask and `G.clear` are the
-# original ones on every path, including line clears; `G.read_window`,
+# every piece and rotation. The full-row mask is the original
+# `G.full_rows`, and `clear` keeps `G.clear`'s fuel and stop test; `G.read_window`,
 # `G.put_window` and the column-range test are shared too. The shift tables
 # are written out by the ignored generator artifacts/w3/s2/gen.py in the
 # worker-3 worktree.
@@ -398,10 +399,48 @@ def finish(remaining: U32, cleared: G.Board & Nat) -> G.Outcome:
   (+board, count) = cleared
   G.finish_if(board, remaining, count, is_lost(board))
 
-# Rows clear with the original `G.full_rows` and `G.clear`.
+# Row clearing by a bit walk. `G.clear` removes the mask's lowest full row
+# with keep = 2^ctz(mask) - 1 and a collapse of every column through keep;
+# `ctz` is a popcount with a 32-bit multiplication. Here one walk per word
+# goes up the mask to its lowest set bit, keeps the column bits below it,
+# drops the bit there and moves the rest down one row:
+#
+#   mask    0 0 1 m..        column  a b c d..
+#   result  a b d.. 0        (the top row refills empty)
+#
+# `fast_clear_same` in Proofs/FastPlay.bend proves `clear` equal to `G.clear`
+# on every fuel, mask and board.
+
+def drop_bits(n: Nat, m: Word(n), w: Word(n)) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match m w:
+        case WCon{True{}, mt} WCon{b, t}: Word.shr.pad(p, t)
+        case WCon{False{}, mt} WCon{b, t}: WCon{b, drop_bits(p, mt, t)}
+
+# A column with the row of the mask's lowest set bit removed.
+def drop_col(m: U32, x: U32) -> U32:
+  match m x:
+    case U32{mw} U32{xw}: U32{drop_bits(32n, mw, xw)}
+
+def drop_rows(+m: U32, board: G.Board) -> G.Board:
+  G.Board{a, b, c, d, e, f, g, h, i, j} = board
+  G.Board{drop_col(m, a), drop_col(m, b), drop_col(m, c), drop_col(m, d), drop_col(m, e), drop_col(m, f), drop_col(m, g), drop_col(m, h), drop_col(m, i), drop_col(m, j)}
+
+# `G.clear` with each step done by `drop_col`: the same fuel, count and stop test.
+def clear(fuel: Nat, +mask: U32, board: G.Board, count: Nat, done: Bool) -> G.Board & Nat:
+  match fuel done:
+    case 0n _: (board, count)
+    case 1n+p True{}: (board, count)
+    case 1n+p False{}:
+      +next = drop_col(mask, mask)
+      clear(p, next, drop_rows(mask, board), 1n+count, U32.is_zero(next))
+
+# Rows clear with the original `G.full_rows` and the bit-walk `clear`.
 def settle(remaining: U32, +placed: G.Board) -> G.Outcome:
   +mask = G.full_rows(placed)
-  finish(remaining, G.clear(4n, mask, placed, 0n, U32.is_zero(mask)))
+  finish(remaining, clear(4n, mask, placed, 0n, U32.is_zero(mask)))
 
 def fit(+board: G.Board, remaining: U32, +column: Nat, p: Col, q: Col, r: Col, s: Col, valid: Bool) -> G.Outcome:
   match valid:

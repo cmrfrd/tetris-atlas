@@ -681,7 +681,8 @@ boundary state is a key. Laws in `Proofs/StrategyTable.bend`:
 `table_wins`, `table_entry`, `table_closed`, `check_append`,
 `table_family_plays_forever`, `check_split`. `T.check` plays through
 `Fast.play` (`Tetris/FastPlay.bend`), proven equal to `G.play` by
-`fast_play_same` in `Proofs/FastPlay.bend`; about 6 ms per edge. `Proofs/TableFamily.bend` has
+`fast_play_same` in `Proofs/FastPlay.bend`; about 6 ms per edge, whether
+or not it clears rows (`Fast.clear`, `fast_clear_same`). `Proofs/TableFamily.bend` has
 `table_closed_family_plays_forever(~table, ~rest, checked, rooted)`, the
 form the frontier would use. A file re-checks all its imports, so a split
 check is paid again in the file that joins it. Write a table as a literal trie; the

@@ -364,6 +364,31 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Line clears are cheap in the table check
+
+Worker-2, integrated 2026-12-10. `Fast.play` now clears rows with
+`Fast.clear`, which removes each full row by one walk per column up to
+the mask's lowest set bit, with no `ctz`, popcount, multiply or
+subtraction. `fast_clear_same` proves
+`Fast.clear(fuel, mask, board, count, done) == G.clear(fuel, mask, board, count, done)`
+for every input, with `keep_same` for the keep mask; `fast_play_same`
+keeps its statement. I reran the touched files: `Proofs/ChainLink0.bend`
+4.9 CPU seconds, `Proofs/Chain.bend` 6.8, unchanged, since only 22 of
+link 0's 528 edges clear a row.
+
+The worker's per-edge measurements (96 copies against a baseline, not
+rerun by me):
+
+| Edge | Before | After |
+| --- | --- | --- |
+| no row cleared | 3.6 ms | 2.9 ms |
+| one row | 9.7 ms | 2.9 ms |
+| two rows | 15.4 ms | 3.7 ms |
+| four rows | 28.4 ms | 3.5 ms |
+| height 12, three rows | 24.6 ms | 4.9 ms |
+
+So an edge now costs 3 to 5 ms of play whatever it clears, plus lookups.
+
 ### Layers up to mirror
 
 [Tetris/MirrorLayers.bend](Tetris/MirrorLayers.bend) and

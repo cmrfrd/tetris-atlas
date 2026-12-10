@@ -10,17 +10,20 @@ import ./Arithmetic.bend as A
 # column: out-of-range columns, top-outs and line clears included. The
 # proof compares the two step by step:
 #
-#   column height      height_same    bit scan  = 1 + U32.log2
-#   shifted cells      shifted_*      table     = U32.shrn(cells, shift)
-#   empty column       put_same       untouched = or(bits, shrn(0, shift))
-#   loss test          lost_same      bits 20..31 = shrn(columns, 20) != 0
+#   column height      height_same      bit scan  = 1 + U32.log2
+#   shifted cells      shifted_*        table     = U32.shrn(cells, shift)
+#   empty column       put_same         untouched = or(bits, shrn(0, shift))
+#   loss test          lost_same        bits 20..31 = shrn(columns, 20) != 0
+#   row clear          fast_clear_same  bit walk  = G.clear (keep = 2^ctz - 1)
 #
 # and then the window (`window_same`), the placement and clear
 # (`fit_same`), and the shape table (`kinds_same`). Word facts that depend
 # on every bit of an abstract column split the word into its 32 bits and
 # decide one bit at a time, from the top down. The bit chains and shift
 # tables are written out by the ignored generator artifacts/w3/s2/gen.py
-# in the worker-3 worktree.
+# in the worker-3 worktree. The row clear is proven by induction on words
+# of any length, except `popcount_low`, which splits a mask from its lowest
+# bit up into 33 concrete cases.
 
 # A word from its 32 bits, lowest first.
 def word(b0: Bool, b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bool, b15: Bool, b16: Bool, b17: Bool, b18: Bool, b19: Bool, b20: Bool, b21: Bool, b22: Bool, b23: Bool, b24: Bool, b25: Bool, b26: Bool, b27: Bool, b28: Bool, b29: Bool, b30: Bool, b31: Bool) -> U32:
@@ -552,6 +555,38 @@ def or_zero(+bits: U32) -> {U32.or(bits, 0) == bits : U32}:
       %or_zero_word(32n, w) : {U32{Word.or(32n, w, Word.zero(32n))} == U32{_} : U32}
       {==}
 
+def and_zero(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.zero(n)) == Word.zero(n) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+def and_ones(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.not(n, Word.zero(n))) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %and_ones(p, t) : {WCon{True{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %and_ones(p, t) : {WCon{False{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
 def shifted_1000(shift: Nat) -> {Fast.p1000(shift) == U32.shrn(G.packed_cells(G.col_1000()), shift) : U32}:
   match shift:
     case 0n: {==}
@@ -904,6 +939,359 @@ def window_same(window: G.Window4, +p: Fast.Col, +q: Fast.Col, +r: Fast.Col, +s:
   match window:
     case G.Window4{+a, +b, +c, +d}: window_at(a, b, c, d, p, q, r, s, width)
 
+# Row clearing
+#
+# `G.clear` keeps the rows below the mask's lowest set bit through
+# keep = 2^ctz(mask) - 1 and collapses each column through keep. On every
+# mask word w, with lowest set bit k (or none):
+#
+#   U32.sub(w, 1)              borrow_bits(w)   k ones, a zero, then w's bits above k
+#   not(w) and (w - 1)         low_bits(w)      k ones, then zeros (32 ones for w = 0)
+#   2^popcount(low_bits) - 1   low_bits(w)      one concrete case per k (popcount_low)
+#   collapse through low_bits  Fast.drop_bits   induction on the word (collapse_bits)
+#
+# so the ctz keep is `low` (keep_same) and each step of `G.clear` is one
+# `Fast.drop_col` per column and for the mask (fast_clear_same).
+
+# Subtracting nothing with no borrow leaves a word unchanged.
+def sub_tail(n: Nat, +w: Word(n)) -> {Word.adc(n, w, Word.zero(n), True{}, True{}) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %sub_tail(p, t) : {WCon{True{}, Word.adc(p, t, Word.zero(p), True{}, True{})} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %sub_tail(p, t) : {WCon{False{}, Word.adc(p, t, Word.zero(p), True{}, True{})} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+# w - 1 as a borrow walk: ones up to the lowest set bit, a zero there, the rest of w above.
+def borrow_bits(n: Nat, m: Word(n)) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match m:
+        case WCon{True{}, t}: WCon{False{}, t}
+        case WCon{False{}, t}: WCon{True{}, borrow_bits(p, t)}
+
+# A pending borrow walks up to the lowest set bit.
+def borrow(n: Nat, +w: Word(n)) -> {Word.adc(n, w, Word.zero(n), True{}, False{}) == borrow_bits(n, w) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %sub_tail(p, t) : {WCon{False{}, Word.adc(p, t, Word.zero(p), True{}, True{})} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %borrow(p, t) : {WCon{True{}, Word.adc(p, t, Word.zero(p), True{}, False{})} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+
+# U32.sub(w, 1) is the borrow walk.
+def sub_one(+w: Word(32n)) -> {U32.sub(U32{w}, 1) == U32{borrow_bits(32n, w)} : U32}:
+  match w:
+    case WCon{b, +t}:
+      match b:
+        case True{}:
+          %sub_tail(31n, t) : {U32{WCon{False{}, Word.adc(31n, t, Word.zero(31n), True{}, True{})}} == U32{WCon{False{}, _}} : U32}
+          {==}
+        case False{}:
+          %borrow(31n, t) : {U32{WCon{True{}, Word.adc(31n, t, Word.zero(31n), True{}, False{})}} == U32{WCon{True{}, _}} : U32}
+          {==}
+
+# A word and its complement share no bit.
+def not_and(n: Nat, +w: Word(n)) -> {Word.and(n, Word.not(n, w), w) == Word.zero(n) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %not_and(p, t) : {WCon{False{}, Word.and(p, Word.not(p, t), t)} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %not_and(p, t) : {WCon{False{}, Word.and(p, Word.not(p, t), t)} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+# The ones below the lowest set bit; every bit when none is set.
+def low_bits(n: Nat, m: Word(n)) -> Word(n):
+  match n:
+    case 0n: WNil{}
+    case 1n+p:
+      match m:
+        case WCon{True{}, t}: WCon{False{}, Word.zero(p)}
+        case WCon{False{}, t}: WCon{True{}, low_bits(p, t)}
+
+def low_and(n: Nat, +w: Word(n)) -> {Word.and(n, Word.not(n, w), borrow_bits(n, w)) == low_bits(n, w) : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %not_and(p, t) : {WCon{False{}, Word.and(p, Word.not(p, t), t)} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %low_and(p, t) : {WCon{True{}, Word.and(p, Word.not(p, t), borrow_bits(p, t))} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+
+def or_zero_left(n: Nat, +w: Word(n)) -> {Word.or(n, Word.zero(n), w) == w : Word(n)}:
+  match n:
+    case 0n:
+      match w:
+        case WNil{}: {==}
+    case 1n+p:
+      match w:
+        case WCon{b, +t}:
+          match b:
+            case True{}:
+              %or_zero_left(p, t) : {WCon{True{}, Word.or(p, Word.zero(p), t)} == WCon{True{}, _} : Word(1n+p)}
+              {==}
+            case False{}:
+              %or_zero_left(p, t) : {WCon{False{}, Word.or(p, Word.zero(p), t)} == WCon{False{}, _} : Word(1n+p)}
+              {==}
+
+# One bit of a collapse below the cleared row: the column bit stays.
+def bit_keep(a: Bool, b: Bool) -> {Bool.or(Bool.and(a, True{}), Bool.and(b, False{})) == a : Bool}:
+  match a b:
+    case True{} True{}: {==}
+    case True{} False{}: {==}
+    case False{} True{}: {==}
+    case False{} False{}: {==}
+
+# Collapsing through `low_bits` removes the row of the lowest set bit.
+def collapse_bits(n: Nat, +m: Word(n), +x: Word(n)) ->
+  {Word.or(n, Word.and(n, x, low_bits(n, m)), Word.and(n, Word.shr(n, x), Word.not(n, low_bits(n, m)))) == Fast.drop_bits(n, m, x) : Word(n)}:
+  match n:
+    case 0n:
+      match m x:
+        case WNil{} WNil{}: {==}
+    case 1n+p:
+      match p:
+        case 0n:
+          match m x:
+            case WCon{True{}, mt} WCon{xb, xt}:
+              match xb xt:
+                case True{} WNil{}: {==}
+                case False{} WNil{}: {==}
+            case WCon{False{}, mt} WCon{xb, xt}:
+              match xb xt:
+                case True{} WNil{}: {==}
+                case False{} WNil{}: {==}
+        case 1n+ +q:
+          match m x:
+            case WCon{True{}, mt} WCon{+xb, +xt}:
+              %Equal.sym(Word(2n+q), Word.and(2n+q, WCon{xb, xt}, Word.zero(2n+q)), Word.zero(2n+q), and_zero(2n+q, WCon{xb, xt})) :
+                {Word.or(2n+q, _, Word.and(2n+q, Word.shr.pad(1n+q, xt), Word.not(2n+q, Word.zero(2n+q)))) == Word.shr.pad(1n+q, xt) : Word(2n+q)}
+              %Equal.sym(Word(2n+q), Word.and(2n+q, Word.shr.pad(1n+q, xt), Word.not(2n+q, Word.zero(2n+q))), Word.shr.pad(1n+q, xt), and_ones(2n+q, Word.shr.pad(1n+q, xt))) :
+                {Word.or(2n+q, Word.zero(2n+q), _) == Word.shr.pad(1n+q, xt) : Word(2n+q)}
+              or_zero_left(2n+q, Word.shr.pad(1n+q, xt))
+            case WCon{False{}, +mt} WCon{+xb, xt}:
+              match xt:
+                case WCon{+y, +yt}:
+                  %collapse_bits(1n+q, mt, WCon{y, yt}) :
+                    {WCon{Bool.or(Bool.and(xb, True{}), Bool.and(y, False{})), Word.or(1n+q, Word.and(1n+q, WCon{y, yt}, low_bits(1n+q, mt)), Word.and(1n+q, Word.shr(1n+q, WCon{y, yt}), Word.not(1n+q, low_bits(1n+q, mt))))} ==
+                      WCon{xb, _} : Word(2n+q)}
+                  %bit_keep(xb, y) :
+                    {WCon{Bool.or(Bool.and(xb, True{}), Bool.and(y, False{})), Word.or(1n+q, Word.and(1n+q, WCon{y, yt}, low_bits(1n+q, mt)), Word.and(1n+q, Word.shr(1n+q, WCon{y, yt}), Word.not(1n+q, low_bits(1n+q, mt))))} ==
+                      WCon{_, Word.or(1n+q, Word.and(1n+q, WCon{y, yt}, low_bits(1n+q, mt)), Word.and(1n+q, Word.shr(1n+q, WCon{y, yt}), Word.not(1n+q, low_bits(1n+q, mt))))} : Word(2n+q)}
+                  {==}
+# 2^popcount(low_bits(w)) - 1 = low_bits(w): one concrete case per lowest set bit.
+def popcount_low(w0: Word(32n)) ->
+  {U32.sub(U32.shln(1, U32.popcount(U32{low_bits(32n, w0)})), 1) == U32{low_bits(32n, w0)} : U32}:
+  match w0:
+    case WCon{True{}, w1}: {==}
+    case WCon{False{}, w1}:
+      match w1:
+        case WCon{True{}, w2}: {==}
+        case WCon{False{}, w2}:
+          match w2:
+            case WCon{True{}, w3}: {==}
+            case WCon{False{}, w3}:
+              match w3:
+                case WCon{True{}, w4}: {==}
+                case WCon{False{}, w4}:
+                  match w4:
+                    case WCon{True{}, w5}: {==}
+                    case WCon{False{}, w5}:
+                      match w5:
+                        case WCon{True{}, w6}: {==}
+                        case WCon{False{}, w6}:
+                          match w6:
+                            case WCon{True{}, w7}: {==}
+                            case WCon{False{}, w7}:
+                              match w7:
+                                case WCon{True{}, w8}: {==}
+                                case WCon{False{}, w8}:
+                                  match w8:
+                                    case WCon{True{}, w9}: {==}
+                                    case WCon{False{}, w9}:
+                                      match w9:
+                                        case WCon{True{}, w10}: {==}
+                                        case WCon{False{}, w10}:
+                                          match w10:
+                                            case WCon{True{}, w11}: {==}
+                                            case WCon{False{}, w11}:
+                                              match w11:
+                                                case WCon{True{}, w12}: {==}
+                                                case WCon{False{}, w12}:
+                                                  match w12:
+                                                    case WCon{True{}, w13}: {==}
+                                                    case WCon{False{}, w13}:
+                                                      match w13:
+                                                        case WCon{True{}, w14}: {==}
+                                                        case WCon{False{}, w14}:
+                                                          match w14:
+                                                            case WCon{True{}, w15}: {==}
+                                                            case WCon{False{}, w15}:
+                                                              match w15:
+                                                                case WCon{True{}, w16}: {==}
+                                                                case WCon{False{}, w16}:
+                                                                  match w16:
+                                                                    case WCon{True{}, w17}: {==}
+                                                                    case WCon{False{}, w17}:
+                                                                      match w17:
+                                                                        case WCon{True{}, w18}: {==}
+                                                                        case WCon{False{}, w18}:
+                                                                          match w18:
+                                                                            case WCon{True{}, w19}: {==}
+                                                                            case WCon{False{}, w19}:
+                                                                              match w19:
+                                                                                case WCon{True{}, w20}: {==}
+                                                                                case WCon{False{}, w20}:
+                                                                                  match w20:
+                                                                                    case WCon{True{}, w21}: {==}
+                                                                                    case WCon{False{}, w21}:
+                                                                                      match w21:
+                                                                                        case WCon{True{}, w22}: {==}
+                                                                                        case WCon{False{}, w22}:
+                                                                                          match w22:
+                                                                                            case WCon{True{}, w23}: {==}
+                                                                                            case WCon{False{}, w23}:
+                                                                                              match w23:
+                                                                                                case WCon{True{}, w24}: {==}
+                                                                                                case WCon{False{}, w24}:
+                                                                                                  match w24:
+                                                                                                    case WCon{True{}, w25}: {==}
+                                                                                                    case WCon{False{}, w25}:
+                                                                                                      match w25:
+                                                                                                        case WCon{True{}, w26}: {==}
+                                                                                                        case WCon{False{}, w26}:
+                                                                                                          match w26:
+                                                                                                            case WCon{True{}, w27}: {==}
+                                                                                                            case WCon{False{}, w27}:
+                                                                                                              match w27:
+                                                                                                                case WCon{True{}, w28}: {==}
+                                                                                                                case WCon{False{}, w28}:
+                                                                                                                  match w28:
+                                                                                                                    case WCon{True{}, w29}: {==}
+                                                                                                                    case WCon{False{}, w29}:
+                                                                                                                      match w29:
+                                                                                                                        case WCon{True{}, w30}: {==}
+                                                                                                                        case WCon{False{}, w30}:
+                                                                                                                          match w30:
+                                                                                                                            case WCon{True{}, w31}: {==}
+                                                                                                                            case WCon{False{}, w31}:
+                                                                                                                              match w31:
+                                                                                                                                case WCon{True{}, w32}: {==}
+                                                                                                                                case WCon{False{}, w32}:
+                                                                                                                                  {==}
+
+def low(m: U32) -> U32:
+  match m:
+    case U32{w}: U32{low_bits(32n, w)}
+
+# Guarantees: `G.clear`'s keep word 2^ctz(mask) - 1 is the run of ones below the mask's lowest set bit, on every 32-bit mask, including 0.
+# Why it matters: the clear step can be stated without `ctz`, whose popcount multiplies and gets stuck on unknown bits.
+law keep_same:
+  for mask: U32
+  {U32.sub(U32.shln(1, U32.ctz(mask)), 1) == low(mask) : U32}
+
+def keep_same(mask):
+  match mask:
+    case U32{+w}:
+      %Equal.sym(U32, U32.sub(U32{w}, 1), U32{borrow_bits(32n, w)}, sub_one(w)) :
+        {U32.sub(U32.shln(1, U32.popcount(U32.and(U32.not(U32{w}), _))), 1) == U32{low_bits(32n, w)} : U32}
+      %Equal.sym(Word(32n), Word.and(32n, Word.not(32n, w), borrow_bits(32n, w)), low_bits(32n, w), low_and(32n, w)) :
+        {U32.sub(U32.shln(1, U32.popcount(U32{_})), 1) == U32{low_bits(32n, w)} : U32}
+      popcount_low(w)
+
+def col_low(+m: U32, x: U32) -> {G.collapse_col(x, low(m)) == Fast.drop_col(m, x) : U32}:
+  match m x:
+    case U32{+mw} U32{+xw}:
+      Equal.cong(Word(32n), U32, w => U32{w},
+        Word.or(32n, Word.and(32n, xw, low_bits(32n, mw)), Word.and(32n, Word.shr(32n, xw), Word.not(32n, low_bits(32n, mw)))),
+        Fast.drop_bits(32n, mw, xw), collapse_bits(32n, mw, xw))
+
+# One column of a `G.clear` step is one bit walk.
+def col_same(+m: U32, +x: U32) -> {G.collapse_col(x, U32.sub(U32.shln(1, U32.ctz(m)), 1)) == Fast.drop_col(m, x) : U32}:
+  %Equal.sym(U32, U32.sub(U32.shln(1, U32.ctz(m)), 1), low(m), keep_same(m)) :
+    {G.collapse_col(x, _) == Fast.drop_col(m, x) : U32}
+  col_low(m, x)
+
+def rows_same(+m: U32, board: G.Board) -> {G.collapse(board, U32.sub(U32.shln(1, U32.ctz(m)), 1)) == Fast.drop_rows(m, board) : G.Board}:
+  match board:
+    case G.Board{+a, +b, +c, +d, +e, +f, +g, +h, +i, +j}:
+      %col_same(m, a) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{_, Fast.drop_col(m, b), Fast.drop_col(m, c), Fast.drop_col(m, d), Fast.drop_col(m, e), Fast.drop_col(m, f), Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, b) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, c), Fast.drop_col(m, d), Fast.drop_col(m, e), Fast.drop_col(m, f), Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, c) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, d), Fast.drop_col(m, e), Fast.drop_col(m, f), Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, d) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, e), Fast.drop_col(m, f), Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, e) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, f), Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, f) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, g), Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, g) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, h), Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, h) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, i), Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, i) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _, Fast.drop_col(m, j)} : G.Board}
+      %col_same(m, j) :
+        {G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(j, U32.sub(U32.shln(1, U32.ctz(m)), 1))} == G.Board{G.collapse_col(a, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(b, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(c, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(d, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(e, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(f, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(g, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(h, U32.sub(U32.shln(1, U32.ctz(m)), 1)), G.collapse_col(i, U32.sub(U32.shln(1, U32.ctz(m)), 1)), _} : G.Board}
+      {==}
+
+# Guarantees: the bit-walk `Fast.clear` returns exactly `G.clear`'s board and line count for every fuel, mask, board, count and stop flag.
+# Why it matters: `Fast.play` clears rows without `ctz`, a shift by up to 31 and a subtraction per cleared row, at no cost to `fast_play_same`.
+law fast_clear_same:
+  for fuel: Nat
+  for +mask: U32
+  for +board: G.Board
+  for +count: Nat
+  for +done: Bool
+  {Fast.clear(fuel, mask, board, count, done) == G.clear(fuel, mask, board, count, done) : G.Board & Nat}
+
+def fast_clear_same(fuel, mask, board, count, done):
+  match fuel done:
+    case 0n _: {==}
+    case 1n+p True{}: {==}
+    case 1n+p False{}:
+      %col_same(mask, mask) :
+        {Fast.clear(p, _, Fast.drop_rows(mask, board), 1n+count, U32.is_zero(_)) ==
+          G.clear(p, G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), G.collapse(board, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), 1n+count, U32.is_zero(G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)))) : G.Board & Nat}
+      %rows_same(mask, board) :
+        {Fast.clear(p, G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), _, 1n+count, U32.is_zero(G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)))) ==
+          G.clear(p, G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), G.collapse(board, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), 1n+count, U32.is_zero(G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)))) : G.Board & Nat}
+      fast_clear_same(p, G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), G.collapse(board, U32.sub(U32.shln(1, U32.ctz(mask)), 1)), 1n+count, U32.is_zero(G.collapse_col(mask, U32.sub(U32.shln(1, U32.ctz(mask)), 1))))
+
 # Placement, clear and outcome
 
 def finish_same(+remaining: U32, cleared: G.Board & Nat) ->
@@ -916,6 +1304,10 @@ def finish_same(+remaining: U32, cleared: G.Board & Nat) ->
 def settle_same(+remaining: U32, +placed: G.Board) ->
   {Fast.settle(remaining, placed) ==
     G.finish(remaining, G.clear(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed)))) : G.Outcome}:
+  %Equal.sym(G.Board & Nat, Fast.clear(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed))),
+      G.clear(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed))),
+      fast_clear_same(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed)))) :
+    {Fast.finish(remaining, _) == G.finish(remaining, G.clear(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed)))) : G.Outcome}
   finish_same(remaining, G.clear(4n, G.full_rows(placed), placed, 0n, U32.is_zero(G.full_rows(placed))))
 
 def fit_same(+board: G.Board, +remaining: U32, +column: Nat, +p: Fast.Col, +q: Fast.Col, +r: Fast.Col, +s: Fast.Col,
@@ -995,38 +1387,6 @@ def single(n: Nat, k: Nat) -> Word(n):
       match k:
         case 0n: WCon{True{}, Word.zero(p)}
         case 1n+j: WCon{False{}, single(p, j)}
-
-def and_zero(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.zero(n)) == Word.zero(n) : Word(n)}:
-  match n:
-    case 0n:
-      match w:
-        case WNil{}: {==}
-    case 1n+p:
-      match w:
-        case WCon{b, +t}:
-          match b:
-            case True{}:
-              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
-              {==}
-            case False{}:
-              %and_zero(p, t) : {WCon{False{}, Word.and(p, t, Word.zero(p))} == WCon{False{}, _} : Word(1n+p)}
-              {==}
-
-def and_ones(n: Nat, +w: Word(n)) -> {Word.and(n, w, Word.not(n, Word.zero(n))) == w : Word(n)}:
-  match n:
-    case 0n:
-      match w:
-        case WNil{}: {==}
-    case 1n+p:
-      match w:
-        case WCon{b, +t}:
-          match b:
-            case True{}:
-              %and_ones(p, t) : {WCon{True{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{True{}, _} : Word(1n+p)}
-              {==}
-            case False{}:
-              %and_ones(p, t) : {WCon{False{}, Word.and(p, t, Word.not(p, Word.zero(p)))} == WCon{False{}, _} : Word(1n+p)}
-              {==}
 
 # A clear bit masks to the zero word.
 def clear_word(n: Nat, k: Nat, +w: Word(n), unset: {Fast.bit(n, k, w) == False{} : Bool}) ->
