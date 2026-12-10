@@ -14,8 +14,11 @@ bag; `draw(state,piece)` refills an exhausted bag at the next draw, removes the
 selected available piece and rejects an absent one; `play(turn,rotation,column)`
 returns Invalid, TopOut or Played with the complete successor and line count.
 Placement clears rows before testing loss. The canonical Rust engine is
-[crates/tetris-game](../crates/tetris-game); a formal correspondence proof is
-still required.
+[crates/tetris-game](../crates/tetris-game). The finite-policy
+replay described in [STATUS.md](STATUS.md) uses the Rust engine directly.
+The replay adapter translates the rotation numbers for the two vertical
+J sprites. A formal correspondence proof for arbitrary moves is still
+required.
 
 The [placement ceiling law](LAWS.bend) bounds the full-row mask after
 a merge from any live board. At column zero the right edge is unchanged.
@@ -225,6 +228,27 @@ separately, even though their intersection is empty. The current piece
 is chosen before the player responds, so whole-target operations cannot
 generally be substituted for local move choices.
 
+### Reusing an inverse after target additions
+
+For any fixed envelope, let the backward layer for a remaining bag
+contain states that can force a placement into the previous layer
+after every legal reveal. If the terminal bank only gains boards, all
+old winning states remain winning.
+
+A newly winning state must reach at least one newly winning child.
+If every reveal could already reach an old winning child, the state
+would already have belonged to the old layer. Generate candidate
+parents by reversing only the new children. For each candidate, check
+each legal reveal against either its new child support or the complete
+old layer. Drop previously admitted parents before passing the
+additions to the next layer. This computes the union with the archived
+inverse without repeating the old reverse expansions.
+
+Reuse requires complete archived layers from the same rules and
+starting bank. Changing the envelope, bag transition, or canonical move
+semantics also changes the inverse. The case evidence and measured costs
+are recorded in [Status](STATUS.md).
+
 ### Finite horizons and their limit
 
 Let `S₀ = A` and `Sₙ₊₁ = F(Sₙ)`. `Process.survives` evaluates these
@@ -268,6 +292,54 @@ misses from exclusion from an infinite intersection. Finiteness of the
 reply list matters. An infinite row could offer one move that lasts `k`
 turns for every `k`, with no move that lasts forever.
 
+### Certified move selection
+
+The reduced action catalog preserves the complete successful outcome,
+including the bag and cleared-line count. Every reduced action also
+belongs to the full catalog. The resulting existential reply test is
+equal for any predicate on the successor. The short-circuit
+[Tetris/Safety.bend](Tetris/Safety.bend) evaluator agrees at every
+depth with the original full-catalog evaluator under canonical admission.
+An optional admission predicate defines a separate restricted arena.
+For example, the four-row, two-hole benchmark checks settled boards after
+clears. Exiting that arena is a failure of the restricted guarantee.
+
+At a visible turn, count future successful placements after the selected
+drop. If a move passes depth H and each rival fails at depth H + 1, no
+rival can guarantee more. A rival may tie at H. The independent root
+check verifies the result against the complete reduced catalog. The search
+accepts a depth hint, tests it, and refines the surviving and refuted ends
+of the interval as needed. A move reaching the caller's ceiling has a
+lower bound there. A move verified to enter a checked closed family
+under canonical admission passes every finite horizon and is already
+optimal for survival. This route requires a concrete closed family.
+
+A simulation can transfer survival between different states when its
+local proof transports the actual AND/OR choice trees, keeps successor
+states related, and preserves admission. Exhausted and full masks have
+equal values on the same board when the arena admits both representations.
+Reflection preserves every finite survival bound when admission is
+symmetric. The proof pairs the draw labels and successful placements,
+with their exact successors and line counts. The checked ceiling
+examples in [Safety.bend](Examples/Safety.bend) refute both directions
+of a rule based only on occupied-cell inclusion. Additional cells may
+block the only available placement or enable a line clear that saves it.
+
+To reproduce the four-row, two-hole opening comparison, run the
+following commands from this directory. The columns are the first
+piece, guaranteed future placements, whether the ceiling was reached,
+and how many root placement-horizon queries ran. The final command
+replays the S-first placement certificate and prints its horizon
+and whether the full checker accepts it.
+
+```sh
+make safety-probe
+../artifacts/safety-proof/probe exhaustive 10
+../artifacts/safety-proof/probe bounded 10 9
+../artifacts/safety-proof/probe orbit 10
+../artifacts/safety-proof/probe verify-s
+```
+
 ### The 35-turn safety operator
 
 On the graph reachable from init, write `Rᵢ` for its phase-`i` states. A
@@ -282,6 +354,285 @@ so these local replies give a positional policy. Conversely, intersect
 the winning region with `R₀` to get such a `K`. This mathematical reduction
 puts the earlier 35-turn arithmetic to work without requiring a return to
 empty or to a specified height.
+
+[PhasePolicy](Tetris/PhasePolicy.bend) checks an executable cycle
+of 35 policy layers. Each layer uses the existing reflected-shard
+checker with the next layer as its destination. The final layer uses
+the first layer as its destination. Its selector uses the current
+layer and visible turn. The proof covers arbitrary finite legal
+prefixes starting at the anchor and also composes with a checked
+entry plan from the actual empty board. The phase counter is determined
+by elapsed successful draws. The conservation result above also
+identifies it from reachable states when the initial offset is fixed.
+A concrete inhabited cycle with guaranteed entry remains open.
+
+### Exact elimination inside a boundary catalog
+
+[PhaseSearch](Tetris/PhaseSearch.bend) computes whether each listed state
+can force a return to the current family in exactly the selected number
+of placements. All intermediate states must satisfy canonical admission
+and the supplied envelope. It filters out failures and repeats. The
+laws show that every closed subfamily is preserved, that the output
+remains within the starting catalog, and that a catalog of N records
+stabilizes by pass N plus one. A stable result is the largest closed
+subfamily of the supplied catalog. The 35-step search specializes this
+construction to one complete phase cycle.
+
+An empty result rules out every inhabited closed subfamily contained in
+the catalog. A claim about the entire envelope additionally needs a
+coverage proof for its boundary catalog. A failed entry query for the
+largest family also rules out entry to any of its subfamilies at that
+same exact deadline. An entry claim over multiple deadlines requires
+the corresponding coverage of those deadlines.
+
+### Fixed-suffix refutations and handoff deficit
+
+[SafetySuffix](Tetris/SafetySuffix.bend) gives the player all the future
+labels in a fixed suffix and tries every necessary placement. If the
+suffix has no successful path, online survival fails at that horizon.
+An absent reveal produces an inconclusive result, so an illegal
+sequence cannot create a false refutation.
+
+[BagSurvival](Proofs/BagSurvivalLaws.bend) transfers a finite exact
+survival result on the same board from a larger remaining bag to a
+subset. The horizon is at most the number of pieces in the smaller
+bag, and the arena must preserve admission when switching between
+the two masks on the same board. Board-only envelopes satisfy this
+condition. Live replies use the same placements in both runs. Once
+the smaller bag refills, it can expose pieces outside the larger
+run's remaining mask.
+
+The overhang deficit counts the empty cells in every row that has a cell
+above a hole in its column. A successful drop can reduce it by at most
+four. Over seven successful drops the endpoint therefore retains at
+least the starting deficit minus 28, floored at zero. A clean endpoint
+has zero deficit, so a starting deficit above 28 excludes every clean
+destination. The theorem applies to any legal ordering and does not
+require those seven drops to start at a bag boundary.
+
+The [buried-gap laws](Proofs/HandoffBarrierLaws.bend) track one
+vacant cell under an occupied cell in its column. A hard drop leaves
+the vacancy empty, so a line through it cannot clear on that drop.
+Other cleared rows can move the hole down by their count below its
+original row. A floor gap immediately under a cell also persists
+through any history of successful placements with zero clears.
+
+The archived six-anchor obstruction has a separate
+[reveal-overlap audit](scripts/audit-anchor-reveals.py). Its inputs
+are the complete Bend and Rust reverse-layer directories. It
+compares their retained sets and groups the Bend five-draw inverse
+records by physical source board to count which of the possible
+next reveals still admit a continuation into the target.
+
+Run the controls from this directory.
+
+```sh
+make renewal-bounds
+../artifacts/safety-proof/suffix-probe fixed
+../artifacts/safety-proof/suffix-probe adaptive
+../artifacts/safety-proof/handoff-budget BOARD_FILE TARGET_DEFICIT_CAP START_RESIDUE
+```
+
+The suffix probe reports tested moves and refutations. The handoff audit
+reports accepted records, invalid records, pruned records and maximum
+deficit. Its input is two little-endian U32 values per board, each
+packing five six-bit columns in its low 30 bits. It checks the six-row,
+two-hole starting envelope and the requested starting occupancy residue.
+
+### Ranked loss and ranked recovery
+
+A loss rank is an upper bound on the number of additional draws an
+adversary needs. A positive rank records one available piece. Every
+admitted player reply must reach a state with strictly lower rank.
+Top-out and placements that leave the query's envelope terminate
+the branch. The [loss laws](Proofs/LossRankLaws.bend) connect this
+local condition to the exact finite-horizon operator.
+
+The Rust search is a canonical-engine cross-check and certificate
+producer. It uses the complete board plus bag membership, with an
+exhausted bag normalized to a full bag before the next reveal.
+A bounded search can report unknown. The Bend replay regenerates
+the draw and all representative placements independently, requires
+a lower verified rank for each admitted successor, and requires the
+actual initial state to be covered within the advertised horizon.
+The text certificate puts smaller ranks first. Each row stores a
+bag mask, rank, piece index and ten column words.
+
+```sh
+make boundary-proofs
+out=../artifacts/boundary-proofs
+"$out/horizon-rust" search 4 11 1000000 "$out/loss-4-11.txt"
+"$out/loss-bend" "$out/loss-4-11.txt"
+"$out/horizon-rust" verify "$out/loss-4-11.txt"
+"$out/horizon" 4 11
+make boundary-bridge
+```
+
+The separate [recovery law](Proofs/RecoveryRankLaws.bend) reverses the
+local choice. For every available reveal the player picks one legal
+move to a safe state with lower rank, until reaching an admitted
+target. The target can be a bag boundary, and the arrival time may
+vary by branch. This gives a bounded entry proof. The positive-return law
+checks a first move before applying recovery, so a target member
+needs a real route back. The existing [return bank](Tetris/ReturnBank.bend)
+has separate closure and empty-board entry obligations.
+
+[ReturnBranches](Proofs/ReturnBranches.bend) assembles a return-bank
+row from one checked response per reveal. A response is accepted if
+the piece is unavailable or if its move reaches the recorded state
+and its continuation reaches the target. The
+[infinite-play theorem](Proofs/InfinitePlay.bend) uses a seven-draw entry program
+from the new game. The [two-state composition law](Proofs/ReturnGraft.bend)
+requires one continuation from each possible exhausted-bag state into a
+common bank. The states that comprise the bank require positive-length
+return programs. The
+[checked status](STATUS.md#return-branches-for-the-infinite-play-proof)
+records the candidate handoffs and their coverage. The [two-endpoint
+opening](Proofs/BagOpening.bend) specifies all placements directly.
+Run `make verify-bag-opening` in `proofs-bend` to check the complete
+entry by reduction with the extended CPU budget.
+
+### Return periods and mirrored replies
+
+At two exhausted-bag boundaries with the same number of occupied cells,
+any successful history has 35 times some whole number of placements and
+14 times that same number of line clears. A positive return between the two 18-cell opening boards must
+therefore last at least five bags. This holds for a return to the same
+board and for a switch between the boards. A core containing boards with
+different populations can accept intermediate handoffs. See the
+[period theorem](Proofs/BoundaryReturnPeriod.bend) and its
+[opening specialization](Examples/BoundaryReturnPeriod.bend).
+
+If a target accepts the mirror of every state it accepts, a checked
+positive return can be reflected to obtain a return from the mirrored
+source. Reflection also exchanges S with Z and L with J. At a state
+equal to its own reflection, five replies cover all seven reveals.
+The two opening boards each reflect outside their pair. Their two
+continuations therefore require separate evidence unless a stronger
+relation is established. See the [reflection laws](Proofs/ReturnSymmetry.bend)
+and [example](Examples/ReturnSymmetry.bend).
+
+For a finite handoff, test removing one candidate destination and allow
+all sources to choose their moves again. A failed source rules out every
+subset of the reduced target under the same rules and horizon. Once each
+single deletion fails, the remaining set is inclusion-minimal. Choosing
+from different destinations can still give a smaller target. See the
+[subset law](Proofs/PhaseSearchLaws.bend) and the [53-board second-bag
+handoff](STATUS.md#two-endpoints-after-the-first-bag).
+
+### Independent hole variations at a bag boundary
+
+A shared online reply can cover several physical boards. The producer
+starts from a full seven-piece bag, chooses one placement for each
+possible reveal, and advances all boards with that placement. Its
+synchronized mode requires the same landing shift and exact physical
+row-clear mask on every board. Its independent mode permits both to differ.
+The separate replay checks every draw and placement on every board
+through the game, verifies complete reveal coverage and enforces
+the settled height and hole caps. A replay accepts only after the
+specified number of bags.
+
+The [landing law](Proofs/BagFamilyLaws.bend) proves that equal column
+heights in the placement window give the same landed sprite. The
+row laws handle independent column alternatives. A row is full on
+every variant if both options in every column have the cell. It is
+full on some variant if every column has at least one option with
+the cell. Comparing these two results locates variant-dependent
+clears. The per-row test uses work linear in the number of columns
+even when the number of boards grows exponentially. The column
+product law applies the common sprite and common row filter to
+each option once. Selecting variants after that update yields the
+same columns as selecting a concrete board and updating it. The
+current search still replays explicit boards for envelope checks
+and future moves.
+
+Run the probe from this directory.
+
+```sh
+make bag-family
+../artifacts/bag-family/probe one 1 6 1 8 9
+../artifacts/bag-family/probe independent 1 6 1 8 9
+```
+
+The five input values are zero-based gap start, gap width, fill
+column mask, and the two varying columns. Each varies independently
+between masks 5 and 6. These are the two ways to place one hole
+below a column top at height three. Mode `one` checks one synchronized
+bag, `merge` requires one common settled board at the end of that bag,
+`two` checks two synchronized bags, and `independent` checks two
+bags allowing different clears. Mode `separate` gives each variant its
+own two-bag search. A shared policy here observes the reveal prefix and chooses the same rotation and column for every
+variant at that prefix.
+
+### Empty returns and the last draw
+
+A hard-dropped S or Z cannot leave an empty board. In every
+orientation, one occupied piece column ends below the piece's
+highest row. The hard-drop translation puts the old cells in
+that column below its lowest incoming cell. The highest piece
+row therefore has a gap in that column and an occupied cell in
+another column. Clearing full rows preserves that partial row.
+
+Consider a height-one return query starting at a fresh bag, with
+a deadline at the end of bag `B`. If the final occupancy residue
+is zero modulo ten, a height-one return at that deadline must be
+empty because a settled board cannot contain a full row. For any
+branch that has yet to return when the final bag starts, the
+adversary can save S for its last draw and prevent that return.
+A guaranteed return by bag `B` is then equivalent to a guaranteed
+return by bag `B − 1`. The reduction assumes the target accepts
+earlier exhausted-bag boundaries and the adversary controls the
+order of the final bag.
+
+#### Height-one renewal obstruction
+
+Every completed bag adds 28 occupied cells before clearing. Each
+cleared row removes ten cells. From an empty game, the occupied count
+at a bag boundary therefore cycles modulo ten through 0, 8, 6, 4,
+and 2. A settled height-one board has fewer than ten occupied cells,
+so its phase determines the number of occupied floor cells.
+
+| Floor cells at the next bag boundary | Adversarial restriction |
+| --- | --- |
+| 0 | Save S for the final reveal. |
+| 2 or 8 | Reveal I and then J. The remaining five-piece suffix has no predecessor into the corresponding floor family. |
+| 4 or 6 | Reveal I first. The remaining six-piece suffix has no predecessor into the corresponding floor family. |
+
+The inverse checks cover every settled board within six rows and two
+holes at the suffix cut. An empty inverse means the adversary can
+prevent entry into the floor family regardless of the player's
+earlier placements. The next bag's occupancy residue is fixed by
+the previous residue, so the adversary can repeat the argument at
+each boundary. The [checked status](STATUS.md) records both engines'
+coverage.
+
+### Covered holes and the row-clear budget
+
+A row containing a cell above a covered hole must clear before a
+height-one return. While the cell survives, a hard drop cannot put a
+piece cell into the hole below it. The hole row cannot clear while the
+hole stays open. Clears of other rows preserve the relative order of
+the blocker and the hole. A row-clear lower bound must therefore count
+the missing cells of every blocker row, even when it excludes one
+eligible row that could survive the return.
+
+### Backward layers for opening targets
+
+A fixed terminal catalog gives an exact finite-horizon goal after the
+first bag. Build the preceding layers by enumerating legal placements
+that land in a target layer. Group predecessor moves by the complete
+board and the remaining bag. Admit that state when its group has a move
+for every piece in the bag. Replaying a policy from the actual empty
+board checks entry into the resulting family.
+
+A costed variant assigns zero to independently verified terminal
+boards and one to provisional boards. At each state, for each legal
+draw, take the minimum successor cost over its legal placements. Sum
+the minima across draws. A draw with no eligible placement excludes
+the state. The resulting cost counts the legal histories under the
+selected policy that still require endpoint verification. Zero cost
+gives the same admitted states as the backward check using only
+verified targets.
 
 ## Board codec snapshots
 
@@ -3223,6 +3574,209 @@ threshold. After a legal draw, local closure supplies a successful placement
 and puts its complete successor back in the pre-draw region. The same
 argument applies to each remaining draw. Every loss would appear in a finite
 prefix, so all-prefix safety gives survival for every legal infinite stream.
+
+An exact turn support can be checked in batches. Every batch uses the same
+complete admission support while checking that each of its assigned turns has
+a preserving placement. `value_keys_append_closure` combines those checks over
+the appended work lists, so a placement may lead to a turn checked in another
+batch. When the admission support is that appended list, the combined check
+supplies the closure premise of `value_keys_verified_new_game`. Entry from the
+actual initial state still has its own check.
+
+### Learned value model
+
+[`Training/Features.bend`](Training/Features.bend) encodes the visible
+`Game.Turn` as 200 column-major occupancy bits (bottom cell first), seven
+one-hot current-piece bits, and seven remaining-bag bits. The board dimensions
+are 20×10. Piece positions follow `Game.piece_mask`. The encoder has no preview
+or knowledge of the hidden order within the bag.
+
+[`Training/Model.bend`](Training/Model.bend) holds 26,305 F32 parameters. The
+first 64-unit ReLU layer projects the binary input by visiting occupied
+indices directly, in feature order. The encoder keeps those indices for the
+input-layer gradient. The residual block applies parallel 64-unit value and
+gate projections to the first activation. The SwiGLU output is
+`value × gate × sigmoid(gate)`, element by element. The two projections
+share each input read and retain the summation order of each dot product.
+A 64-unit linear layer consumes the product, then the skip adds the first
+activation. A scalar linear readout produces the logit, and search uses its
+sigmoid as a value estimate.
+
+[`Training/Search.bend`](Training/Search.bend) offers uniform and
+height-and-holes priors over distinct successful hard drops. Both modes sample
+the chance edge from the complete legal draw catalogue. The guided prior
+decays with the increase in board cost relative to the cheapest successor,
+with a positive floor. Guided PUCT uses this prior to allocate simulations from
+the first visit. The value of a terminal turn is zero. A surviving move backs up `(1 − γ) + γ × child` with `γ = 0.99`, and a live leaf can use the
+model estimate. The actor plays the root move with the most visits. Uniform
+training uses that edge's mean backed-up value. Guided training and heuristic
+warm-up use the discounted return observed in the episode. At the cap,
+the return ends with the last played piece. The episode records a horizon
+cutoff or a top-out. An exhausted work budget yields `unknown`, which
+rejects the learner round.
+
+The `quality` policy keeps the guided prior and supplies a blended immediate
+reward to both search and observed episode targets. With quality weight
+`α = 0.05`, a successful placement earns `(1 − α) + α × q`. Both paths back
+up `(1 − γ) × reward + γ × continuation` using `γ = 0.99`. Top-out earns zero
+and ends the return. A capped episode retains its observed discounted prefix.
+
+[`Training/Reward.bend`](Training/Reward.bend) computes `q` on the settled
+board before the next draw. It weights normalized headroom and inverse buried
+hole depth at 40% each. The remaining 20% is the worst fraction of surviving
+placement representatives among legal next draws. At height 16 or below,
+every representative has room for a four-cell drop. Taller boards use
+canonical placement and clearing to count the options. A search edge caches
+its reward for its frozen objective. Quality-mode episode receipts append
+mean raw board quality per successful placement.
+
+`quality-dellacherie` uses the same scalar reward and derives its move prior
+from the six Dellacherie placement features. [`Training/Prior.bend`](Training/Prior.bend)
+counts horizontal and vertical transitions, holes and cumulative wells in the
+cleared board. It takes landing height from the hard drop and measures eroded
+cells on the board before clearing. Each candidate is scored once. Priors
+decay with cost above the cheapest candidate and retain a positive floor.
+The quality training, resume and frozen loss modes accept the
+`-dellacherie` suffix to select this prior. The feature definitions follow
+Thiéry and Scherrer’s account of the Dellacherie controller. [Building Controllers for Tetris](https://journals.sagepub.com/doi/10.3233/ICG-2009-32102)
+
+[Training/BoardEnvelope.bend](Training/BoardEnvelope.bend) optionally
+restricts the settled height and total number of buried empty cells after the
+canonical hard drop and line clear. In quality, worst-case, and counterexample modes,
+search expansion, early terminal detection, actual placements and repair
+alternatives all use this filter. A turn with no admissible move is terminal
+for the constrained policy. Board limits are run settings. Use the same
+settings when resuming or replaying a constrained run.
+
+[Training/SurvivalTeacher.bend](Training/SurvivalTeacher.bend) computes
+the worst-case finite survival target. After each candidate placement, it
+requires a preserving placement for every legal next draw, for up to three
+future draws. The root retains the placements with the strongest guarantee.
+The model fits the guaranteed number of placements divided by four, counting
+the current placement. A turn with no admissible placement has target zero.
+PUCT retains the Dellacherie prior to choose within the best class. Fitting
+these targets improves the learner's estimate of short-horizon survival.
+Checking all future bag sequences requires separate entry and closure
+verification.
+
+[`Training/Actor.bend`](Training/Actor.bend) gives each actor an independent
+model allocation, game draw stream and search stream. Each round starts from
+one learner snapshot. The runner can generate several waves of actors from
+that snapshot before the update. [`Training/Replay.bend`](Training/Replay.bend)
+consumes episodes in seed order, using bounded microbatches. The accumulator in
+[`Training/Train.bend`](Training/Train.bend) retains the unchanged model, one
+gradient sum and a sample count across chunks. It computes the mean gradient
+and loss and advances Adam once for the whole round. An empty effective batch
+does not advance Adam. Model storage and backpropagation scratch are independent
+of batch size. The runner holds the current wave's episode records. Increasing
+the wave count grows the effective batch at fixed concurrent actor count.
+For a fixed seed sequence and work budget, regrouping episodes across waves
+preserves the accumulation order and the optimizer update.
+
+[`Training/Checkpoint.bend`](Training/Checkpoint.bend) stores a little-endian
+header with the format tag, parameter count, optimizer step, next actor seed
+and two Adam decay powers. It then stores the weights and both moment vectors
+as F32 words. Resume restores the learner and next seed. Pass the same
+episode count per update, episode cap and search settings for a reproducible
+continuation. Regrouping actors and changing microbatch width preserves sample
+order and the resulting update. The runner accepts the SwiGLU architecture
+tag `TKSG`. Checkpoints from ReLU runs need their original runner.
+
+The [training launcher](scripts/run-value-training.py) writes one JSON Lines
+snapshot at startup, each reporting interval and exit. It reports the active
+phase, completed optimizer step and loss, episode outcomes, pieces, samples,
+search simulations and throughput since the previous snapshot. Rollout counts,
+average pieces and board quality are cumulative for the invocation. Board
+quality is weighted by successful placements and is available in quality modes.
+Line clears come from canonical successful placements, including the last
+placement of a capped episode. The log reports the cumulative row count,
+`line_clear_rate` (lines cleared divided by pieces played over reported
+episodes), and lines per second since
+the previous snapshot.
+
+The learner reports aggregates after each replay wave. `batch_step` and
+`batch_samples` identify the current accumulation. Batch statistics include
+mean cross-entropy, predicted value, target, and the mean Bernoulli entropy
+`−p log(p) − (1−p) log(1−p)` in nats. The board statistics use the replay
+positions before the actor's move. Stack height is the highest occupied row,
+holes are empty cells below a column's top, and bumpiness sums the absolute
+height differences of adjacent columns. The snapshots carry the latest
+available batch while actors or the learner are busy. Throughput counts
+completed work received in that interval, so it can be zero during a long
+wave. Averages awaiting their first observations are `null`.
+
+Counterexample training uses the same Dellacherie actor, optimizer and
+checkpoint. [The miner](Training/Counterexample.bend) tries each available
+next draw through the canonical game and the frozen production search.
+It takes an immediate top-out or keeps the successor with the greatest
+stack and hole pressure. Search visits are bounded to 256 draws, and the
+saved piece order must replay to the same final top-out. Unknown outcomes
+and capped attempts provide no examples.
+
+The repair search considers up to eight alternative placements at each of
+the previous fourteen decisions. A candidate must survive the recorded
+suffix plus seven new draws and an independent continuation of matching
+length under the frozen actor. The learner uses the existing discounted
+reward on the original losing successor positions and the two surviving
+continuations. The shared decision turn is omitted from both branches.
+[Replay](Training/CounterexampleReplay.bend) limits these examples to one
+tenth of the effective batch and at most 32 copies of each case. Copies
+of the combined set of distinct repairs are added as whole sets. If one
+set would exceed the cap, the optimizer receives only ordinary examples
+and the progress log still reports the verified repairs and retests.
+The default is one probe per update. `TETRIS_COUNTEREXAMPLE_PROBES` accepts
+1–16 probes on the same pre-update model, with separate search seeds.
+The probes split across native workers and combine results in seed
+order before deduplication and Adam.
+The exhaustive miner evaluates all available draws. The mixed miner
+cycles through exhaustive, two-candidate, three-candidate, and
+three-candidate probes. Screening first checks canonical placements for
+every available draw. An immediate top-out is kept. Otherwise the
+available draws are ranked by the cost of their cheapest legal
+afterstate, and full PUCT evaluates the highest-cost draws on the
+shortlist. Both modes replay-confirm a top-out with the production actor.
+
+Duplicate draw strings within that update count as attempts but supply
+no additional training samples. It retests
+the exact witness after the Adam update. These are finite replay checks.
+
+Progress reports attempts, confirmed top-outs, verified repairs, shortest
+trace, injected samples, post-update replay outcomes, and the time spent
+mining and checking repairs. Ordinary batch
+loss is logged separately from mixed loss. The witness CSV records the
+optimizer step, search seed, full draw string, repair distance from the
+failure, and the replacement rotation index and column. A zero distance
+denotes a witness without a verified repair.
+
+The training executable's `loss` mode scores deterministic heuristic episodes
+on the seed argument. With an optional second checkpoint it uses a frozen
+guided PUCT actor to generate the targets. It prints the sample count and
+mean cross-entropy after the episode receipts. Use the same held-out seeds,
+episode cap, and target policy across checkpoints to measure fixed-label loss.
+`loss-quality` takes both the evaluated checkpoint and a frozen checkpoint for
+generating quality-policy episodes and their targets.
+
+[`Training/Candidates.bend`](Training/Candidates.bend) uses a threshold to
+propose an exact turn support from supplied observations. `verified` requires
+both closure over all legal draws and entry from `Game.init()`. The
+[`training_verified_support` law](Proofs/TrainingSearchLaws.bend) derives safe
+finite prefixes from those checks. A model estimate or sampled success alone
+carries no survival guarantee.
+
+Horizontal reflection preserves settled-board height and hole counts for
+any configured training envelope. The checked guard also preserves the
+reflection of successful, invalid, and losing outcomes. Together with the
+game's reflected draw and placement laws, this permits checked capped
+policies to be reflected when replaying the opposite board orientation.
+See the [training envelope laws](Proofs/TrainingEnvelopeLaws.bend) and
+the [game reflection proof](Proofs/ReflectionGame.bend).
+
+The [native inference benchmark](Examples/RunValueBench.bend) accepts a
+log₂ partition count and the number of repetitions of its three fixed turns
+per partition. Use the same partition count and repetitions across backends.
+Build with `./scripts/bend Examples/RunValueBench.bend -o "$run/value-bench"`
+and compare `+RTS --threads N --gpu off` with `+RTS --gpu on` on a Metal host.
+The Metal path keeps the compiler-generated `.gpu` file beside the executable.
 
 ### Ten refinements
 

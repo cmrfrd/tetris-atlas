@@ -60,14 +60,6 @@ def column_or(+a: U32, +b: U32) -> {G.height(U32.or(a,b)) == Nat.max(G.height(a)
         {C.column_height(U32.or(U32{aw},U32{bw})) == Nat.max(C.column_height(U32{aw}),_) : Nat}
       word_or(32n,aw,bw)
 
-def max_assoc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.max(Nat.max(a,b),c) == Nat.max(a,Nat.max(b,c)) : Nat}:
-  match a b c:
-    case 0n bv cv: {==}
-    case 1n+p 0n cv: {==}
-    case 1n+p 1n+q 0n: {==}
-    case 1n+p 1n+q 1n+r:
-      Equal.cong(Nat,Nat,value => 1n+value,Nat.max(Nat.max(p,q),r),Nat.max(p,Nat.max(q,r)),max_assoc(p,q,r))
-
 def max_fold(values: +List<Nat>, acc: Nat) -> Nat:
   match values:
     case Nil{}: acc
@@ -99,11 +91,11 @@ def balance10(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat, +g: Nat, +h:
   +ef = Nat.max(e,f)
   +gh = Nat.max(g,h)
   +left8 = Nat.max(left,Nat.max(ef,gh))
-  %max_assoc(left8,i,j) : {max_fold([b,c,d,e,f,g,h,i,j],a) == _ : Nat}
-  %max_assoc(left,ef,gh) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(_,i),j) : Nat}
-  %max_assoc(left,e,f) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(Nat.max(_,gh),i),j) : Nat}
-  %max_assoc(Nat.max(Nat.max(left,e),f),g,h) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(_,i),j) : Nat}
-  %max_assoc(Nat.max(a,b),c,d) :
+  %A.max_assoc(left8,i,j) : {max_fold([b,c,d,e,f,g,h,i,j],a) == _ : Nat}
+  %A.max_assoc(left,ef,gh) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(_,i),j) : Nat}
+  %A.max_assoc(left,e,f) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(Nat.max(_,gh),i),j) : Nat}
+  %A.max_assoc(Nat.max(Nat.max(left,e),f),g,h) : {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(_,i),j) : Nat}
+  %A.max_assoc(Nat.max(a,b),c,d) :
     {max_fold([b,c,d,e,f,g,h,i,j],a) == Nat.max(Nat.max(Nat.max(Nat.max(Nat.max(Nat.max(_,e),f),g),h),i),j) : Nat}
   {==}
 

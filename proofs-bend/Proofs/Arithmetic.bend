@@ -57,6 +57,17 @@ def add_assoc(a: Nat, +b: Nat, +c: Nat) ->
         {1n+Nat.add(Nat.add(p, b), c) == 1n+_ : Nat}
       {==}
 
+def max_assoc(+a: Nat, +b: Nat, +c: Nat) ->
+  {Nat.max(Nat.max(a, b), c) == Nat.max(a, Nat.max(b, c)) : Nat}:
+  match a b c:
+    case 0n y z: {==}
+    case 1n+x 0n z: {==}
+    case 1n+x 1n+y 0n: {==}
+    case 1n+x 1n+y 1n+z:
+      Equal.cong(Nat, Nat, value => 1n+value,
+        Nat.max(Nat.max(x, y), z), Nat.max(x, Nat.max(y, z)),
+        max_assoc(x, y, z))
+
 def add_swap(+a: Nat, +b: Nat, +c: Nat) ->
   {Nat.add(a, Nat.add(b, c)) == Nat.add(b, Nat.add(a, c)) : Nat}:
   match a:

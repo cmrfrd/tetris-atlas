@@ -2,9 +2,143 @@
 
 This project studies infinite safe play from an empty 20×10 board with hard
 drop only, no hold, no lookahead and every ordering of every seven-piece bag.
-The current Bend library proves game properties and conditional policy
-soundness. **It does not yet contain a closed survival policy or guaranteed
-entry from empty.** The bounded low-band renewal experiment is now prepared.
+The Bend library proves game properties and conditional policy soundness.
+Under a six-row, two-hole cap, the checked hard-drop policy survives the
+first 30 draws from empty for every legal bag order. Infinite play and a
+closed survival policy remain open.
+
+The [ranked proof experiments](REFERENCE.md#ranked-loss-and-ranked-recovery)
+cover finite adversarial refutations, bounded recovery and cross-engine
+replay. The [current results](STATUS.md#ranked-boundary-certificates)
+record their bounds and open obligations.
+
+## Value-model training
+
+Run the native learner and its verification from `proofs-bend/`.
+
+```sh
+make value-check
+
+mkdir -p ../artifacts/value-training
+run=$(mktemp -d ../artifacts/value-training/run.XXXXXX)
+./scripts/bend Examples/RunValueTraining.bend -o "$run/value-training"
+"$run/value-training" train-guided 1 256 32 4 1234 32 2 "$run/learner.part" 4 &&
+  mv "$run/learner.part" "$run/learner.bin"
+"$run/value-training" guided 1 256 32 4 470310 32 "$run/learner.bin"
+```
+
+The training arguments after the mode are log₂ actor count, per-episode piece
+limit, simulations per turn, search depth, starting seed, and microbatch size.
+The example runs two Adam updates, each accumulating four waves of two
+actors. Each episode stops after 256 placements or at top-out. The final
+optional argument is the number of actor waves per update and defaults to
+one. The example publishes the checkpoint after the native writer closes it.
+Evaluation uses its own seed and prints a row for each episode. Append
+`+RTS --threads N --gpu off` to set the CPU worker count. Invoke the executable
+without arguments to see all modes, including
+`warmup`, `resume-guided`, and the heuristic baseline. Use `loss` with a fixed
+held-out seed range to compare checkpoint loss on the same episode targets.
+An optional second checkpoint fixes the guided policy that generates those
+targets. Use `train-quality` or `resume-quality` to train the single head
+on the combined reward, and `quality` to evaluate that policy.
+`loss-quality` compares checkpoints against a frozen quality policy.
+Add `-dellacherie` to a quality-mode command to use the placement-feature
+prior. The checkpoint stores the next training seed so resumed rounds use
+new games. Use a SwiGLU checkpoint (tag `TKSG`) when resuming.
+Use the same feature encoder for training, evaluation, and replay. The `TKSG`
+tag identifies the model layout. Archived afterstate checkpoints also require
+their archived feature encoder, even when the checkpoint loads successfully.
+
+For a monitored run, wrap the native command and set the reporting interval
+in seconds. The launcher displays progress on stderr and saves the same
+JSON Lines records for plotting. Redirect stdout to keep the episode and
+optimizer CSV receipts. Each progress record includes the requested board
+limits. An unset limit is recorded as `null`.
+
+```sh
+python3 scripts/run-value-training.py --interval 10 --log "$run/progress.jsonl" -- \
+  "$run/value-training" train-quality-dellacherie 2 256 48 4 1234 32 4 "$run/quality.bin" 2 \
+  > "$run/episodes.csv"
+uv run --script scripts/plot-value-training.py "$run/progress.jsonl"
+```
+
+The plot defaults to `progress.png` beside the log. Use `--output` for a
+different path. The plots include lines cleared per piece and per second. You can plot while training is running.
+
+### Board limits
+
+Use `--max-height` and `--max-holes` on the monitored launcher with
+quality training and evaluation modes, worst-case modes, or counterexample
+commands. For direct native runs, set `TETRIS_MAX_HEIGHT` and
+`TETRIS_MAX_HOLES`. Each launcher flag overrides its corresponding
+environment variable. Search checks the settled board after the standard
+line clear. A hole is an empty cell with an occupied cell above it in the
+same column. Each cap is inclusive. An unset limit allows the full range
+for that quantity.
+
+```sh
+python3 scripts/run-value-training.py --max-height 6 --max-holes 2 \
+  --log "$run/bounded.jsonl" -- \
+  "$run/value-training" resume-worst-case \
+  2 256 48 4 0 32 32 "$run/learner.bin" "$run/bounded.bin" 2
+```
+
+A bounded episode reports `top-out` when the current piece has no
+in-bounds placement. Supply the same caps to compare checkpoints or
+replay a counterexample. The checkpoint stores the model and optimizer.
+An exact policy guarantees ten draws at four rows and two holes.
+An adversary can force failure by draw eleven after an S opening. The
+longer capped experiments use six rows and two holes. See the
+[checked feasibility results](STATUS.md).
+
+### Worst-case targets
+
+Use `train-worst-case` or `resume-worst-case` to train the scalar head
+on how many upcoming placements can be guaranteed against every legal
+draw within a short horizon. PUCT chooses among placements with the
+strongest guarantee. Use `loss-worst-case INPUT TEACHER` to score a
+checkpoint on fixed targets, and `quality-dellacherie INPUT` to measure
+the trained model with the standard search on new games under the same
+limits.
+
+### Counterexample self-play
+
+Use `resume-counterexamples` in place of `resume-quality-dellacherie` to
+mine legal draw orders and add checked repair positions to the ordinary
+replay batch. The default is one probe per update. Set
+`TETRIS_COUNTEREXAMPLE_PROBES=4` on the training launcher to try four.
+Independent probes run in parallel and share one replay cap. A small
+ordinary batch can leave too little room for one complete set of repair
+examples. Check the injected sample count before attributing a replay
+improvement to those examples. The default miner searches every legal draw. Set
+`TETRIS_COUNTEREXAMPLE_MINER=mixed` to combine exhaustive and screened
+probes. The plot reports mining and repair time and confirmed failures
+per probe minute. Wrap it with the same training launcher. The
+plot adds mining, repair, retest, and replay-sample panels when this mode
+reports metrics. The CSV includes each confirmed witness and its search
+seed.
+
+To replay a saved CSV witness, use the checkpoint from before that
+update, the same simulation count and depth, and the recorded search
+seed and piece string.
+
+```sh
+"$run/value-training" replay-counterexample 0 256 48 4 "$search_seed" 32 \
+  "$checkpoint" "$pieces"
+```
+
+Replay prints the outcome, successful placements, and draw count.
+It rejects malformed or illegal 7-bag traces before invoking the model.
+
+Use `probe-counterexamples` to test a frozen checkpoint with new search
+seeds. This example probes 16 draw orders with up to 256 draws each.
+
+```sh
+"$run/value-training" probe-counterexamples 0 256 48 4 1894301077 32 "$checkpoint" 16
+```
+
+See the [training reference](REFERENCE.md#learned-value-model) for contracts and
+[STATUS.md](STATUS.md) for the current measurements.
 
 ## Worktree
 
@@ -28,7 +162,9 @@ Tetris implementation and proofs are Bend source. Shell scripts launch and
 bound the checks and experiments. The Python script below plots diagnostic
 receipts offline.
 
-`make check` checks the Bend entries under 20 CPU / 60 wall seconds each.
+`make check` checks the Bend entries in waves of four by default. Set
+`CHECK_JOBS=N` to change the number of concurrent entries. Each check has a
+budget of 20 CPU / 60 wall seconds. The runner reports elapsed time per entry.
 
 `make -C proofs-bend codec-factored` runs the algebraic board-codec probes.
 `make -C proofs-bend codec-row-sweep` checks the rolling row-count backend

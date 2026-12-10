@@ -3,6 +3,7 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRoof.bend as Roof
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/Game.bend as Game
+import ./CodecRoofTopFitSupport.bend as FitSupport
 
 # 97. The upper-eight region for tall boards
 
@@ -29,12 +30,9 @@ law codec_roof_top_eight_board:
   for same: TopBoard<left, right>
   {Roof.excluded(left) == Roof.excluded(right) : Bool}
 
-def keep_upper(column: U32) -> U32:
-  U32.shln(U32.shrn(column,12n),12n)
-
 def upper_board(board: Game.Board) -> Game.Board:
   Game.Board{a,b,c,d,e,f,g,h,i,j} = board
-  Game.Board{keep_upper(a),keep_upper(b),keep_upper(c),keep_upper(d),keep_upper(e),keep_upper(f),keep_upper(g),keep_upper(h),keep_upper(i),keep_upper(j)}
+  Game.Board{FitSupport.keep_upper(a),FitSupport.keep_upper(b),FitSupport.keep_upper(c),FitSupport.keep_upper(d),FitSupport.keep_upper(e),FitSupport.keep_upper(f),FitSupport.keep_upper(g),FitSupport.keep_upper(h),FitSupport.keep_upper(i),FitSupport.keep_upper(j)}
 
 # Guarantees: erasing the lower twelve rows of a playable tall board preserves its canonical roof exclusion.
 # Why it matters: the counter can decide roof geometry on the upper layout without introducing a separate assumption about its lower completion.

@@ -120,6 +120,16 @@ law value_score_selects_safe_successor:
   Value.SafeOutcome(Value.score_atlas(atlas), 1n+lower,
     Policy.play_move(Game.Turn{board, remaining, piece}, Value.choose_scored(~Value.Atlas, ~Value.score_atlas, atlas, 1n+lower, Game.Turn{board, remaining, piece})))
 
+# Guarantees: two work lists whose turns preserve the same support may be checked independently and appended.
+# Why it matters: separate certificates may rely on each other's turns when both use the same admission support.
+law value_keys_append_closure:
+  for +support: Value.Keys()
+  for +left: Value.Keys()
+  for +right: Value.Keys()
+  for left_checked: {Value.keys_closed(support, left) == True{} : Bool}
+  for right_checked: {Value.keys_closed(support, right) == True{} : Bool}
+  {Value.keys_closed(support, Value.keys_union(left, right)) == True{} : Bool}
+
 # Guarantees: a finite value support with checked closure and entry proves all finite legal new-game prefixes using only the score-selected moves.
 # Why it matters: no placement table is required when local closure can be checked over the score support.
 law value_keys_verified_new_game:

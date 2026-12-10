@@ -7,20 +7,8 @@ import ./CodecRoofBandLaws.bend as Band
 import ./CodecRoofBoard.bend as BoardProof
 import ./CodecRoofBoardLaws.bend as Board
 import ./CodecRoofTopLaws.bend as Laws
+import ./CodecRoofTopFitSupport.bend as FitSupport
 import ./CodecRoofWindowLaws.bend as Window
-import ./Height.bend as Height
-
-def remaining_height(+left: U32, +right: U32,
-  same: {U32.shrn(left,12n) == U32.shrn(right,12n) : U32}) ->
-  {Nat.sub(Game.height(left),12n) == Nat.sub(Game.height(right),12n) : Nat}:
-  +l = Nat.sub(Game.height(left),12n)
-  +r = Nat.sub(Game.height(right),12n)
-  +left_top = U32.shrn(left,12n)
-  +right_top = U32.shrn(right,12n)
-  +lt = Game.height(left_top)
-  +rt = Game.height(right_top)
-  Equal.trans(Nat,l,lt,r,Equal.sym(Nat,lt,l,Height.shrn(12n,left)),
-    Equal.trans(Nat,lt,rt,r,Equal.cong(U32,Nat,bits => Game.height(bits),left_top,right_top,same),Height.shrn(12n,right)))
 
 def same_height(+left: U32, +right: U32, left_tall: {Nat.is_le(17n, Game.height(left)) == True{} : Bool},
   right_tall: {Nat.is_le(17n, Game.height(right)) == True{} : Bool}, same: {U32.shrn(left, 12n) == U32.shrn(right, 12n) : U32}) ->
@@ -33,14 +21,7 @@ def same_height(+left: U32, +right: U32, left_tall: {Nat.is_le(17n, Game.height(
   +right_part = A.sub_partition(rh, 12n, A.le_trans(12n, 17n, rh, {==}, right_tall))
   Equal.trans(Nat, lh, 12n+l, rh, Equal.sym(Nat, 12n+l, lh, left_part),
     Equal.trans(Nat, 12n+l, 12n+r, rh,
-      Equal.cong(Nat, Nat, n => 12n+n, l, r, remaining_height(left,right,same)), right_part))
-
-def trim(+column: U32, +extra: Nat) ->
-  {U32.shrn(U32.shrn(column, 12n), extra) == U32.shrn(column, Nat.add(extra, 12n)) : U32}:
-  match extra:
-    case 0n: {==}
-    case 1n+k:
-      Equal.cong(U32, U32, bits => U32.shr(bits), U32.shrn(U32.shrn(column, 12n), k), U32.shrn(column, Nat.add(k, 12n)), trim(column, k))
+      Equal.cong(Nat, Nat, n => 12n+n, l, r, FitSupport.remaining_height(left,right,same)), right_part))
 
 def small_cut(+height: Nat, tall: {Nat.is_le(17n, height) == True{} : Bool}) ->
   {Nat.add(Nat.sub(height, 17n), 12n) == Nat.sub(height, 5n) : Nat}:
@@ -53,7 +34,7 @@ def deeper(+column: U32, tall: {Nat.is_le(17n, Game.height(column)) == True{} : 
   +height = Game.height(column)
   +extra = Nat.sub(height, 17n)
   Equal.trans(U32, U32.shrn(U32.shrn(column, 12n), extra), U32.shrn(column, Nat.add(extra, 12n)), U32.shrn(column, Band.cut(column)),
-    trim(column, extra), Equal.cong(Nat, U32, n => U32.shrn(column, n), Nat.add(extra, 12n), Band.cut(column), small_cut(height, tall)))
+    FitSupport.trim(column, extra), Equal.cong(Nat, U32, n => U32.shrn(column, n), Nat.add(extra, 12n), Band.cut(column), small_cut(height, tall)))
 
 def summary(+left: U32, +right: U32, same: Laws.TopSame<left, right>) -> Window.ColumnSame<left, right>:
   Laws.SameTop{+lt, +rt, +bits} = same
@@ -84,11 +65,6 @@ def as_five(+left: Game.Board, +right: Game.Board, same: Laws.TopBoard<left, rig
 def Laws.codec_roof_top_eight_board(left, right, live, same):
   Board.codec_roof_five_cell_board(left, right, live, as_five(left, right, same))
 
-def same_upper(+column: U32) ->
-  {U32.shrn(column,12n) == U32.shrn(Laws.keep_upper(column),12n) : U32}:
-  match column:
-    case U32{WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{_, WCon{b12, WCon{b13, WCon{b14, WCon{b15, WCon{b16, WCon{b17, WCon{b18, WCon{b19, WCon{b20, WCon{b21, WCon{b22, WCon{b23, WCon{b24, WCon{b25, WCon{b26, WCon{b27, WCon{b28, WCon{b29, WCon{b30, WCon{b31, WNil{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}: {==}
-
 def restore_minimum(+cut: Nat,+height: Nat,
   fits: {Nat.is_le(5n,Nat.sub(height,cut)) == True{} : Bool}) ->
   {Nat.is_le(5n+cut,height) == True{} : Bool}:
@@ -99,12 +75,12 @@ def restore_minimum(+cut: Nat,+height: Nat,
     case 1n+k 1n+j: restore_minimum(k,j,fits)
 
 def project_column(+column: U32,+tall: {Nat.is_le(17n,Game.height(column)) == True{} : Bool}) ->
-  Laws.TopSame<column,Laws.keep_upper(column)>:
-  +kept = Laws.keep_upper(column)
+  Laws.TopSame<column,FitSupport.keep_upper(column)>:
+  +kept = FitSupport.keep_upper(column)
   +left = Game.height(column)
   +right = Game.height(kept)
-  +match_bits = same_upper(column)
-  +height = remaining_height(column,kept,match_bits)
+  +match_bits = FitSupport.same_upper(column)
+  +height = FitSupport.remaining_height(column,kept,match_bits)
   +minimum = A.le_sub(12n,left,5n,tall)
   Laws.SameTop{tall,restore_minimum(12n,right,A.le_right(5n,Nat.sub(left,12n),Nat.sub(right,12n),height,minimum)),match_bits}
 

@@ -408,6 +408,20 @@ def keys_invariant(+keys: V.Keys(), +level: Nat, +turn: G.Turn,
   score_choice(~V.Keys(), ~V.score_keys, keys, 0n, turn,
     checked_key(~V.Keys(), ~V.key_can_continue, keys, keys, turn, closed, key_member(keys, turn, A.le_left(level, 1n, score, same, scored))))
 
+def append_checked_keys(+left: V.Keys(), +right: V.Keys(), +support: V.Keys(),
+  +left_checked: {V.keys_closed(support, left) == True{} : Bool},
+  right_checked: {V.keys_closed(support, right) == True{} : Bool}) ->
+  {V.keys_closed(support, V.keys_union(left, right)) == True{} : Bool}:
+  match left:
+    case Nil{}: right_checked
+    case Con{+head, +rest}:
+      +head_passes = V.key_can_continue(support, head)
+      +rest_passes = V.keys_closed(support, rest)
+      Policy.and_intro(head_passes, V.keys_closed(support, V.keys_union(rest, right)),
+        E.and_left(head_passes, rest_passes, left_checked),
+        append_checked_keys(rest, right, support,
+          E.and_right(head_passes, rest_passes, left_checked), right_checked))
+
 # Public law bodies
 
 def Laws.value_indicator_exact(bit):
@@ -453,6 +467,9 @@ def Laws.value_piece_changes_one_step_survival():
 
 def Laws.value_score_selects_safe_successor(atlas, lower, board, remaining, piece, passing):
   score_choice(~V.Atlas, ~V.score_atlas, atlas, lower, G.Turn{board, remaining, piece}, passing)
+
+def Laws.value_keys_append_closure(support, left, right, left_checked, right_checked):
+  append_checked_keys(left, right, support, left_checked, right_checked)
 
 def Laws.value_keys_verified_new_game(keys, pieces, closed, entry):
   +initial = G.init()

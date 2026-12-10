@@ -4,7 +4,7 @@ import ../Tetris/CodecRoofFit.bend as Fit
 import ../Tetris/Game.bend as Game
 import ./CodecRoofBandLaws.bend as Band
 import ./CodecRoofClassLaws.bend as Class
-import ./CodecRoofTopLaws.bend as Top
+import ./CodecRoofTopFitSupport.bend as Top
 import ./CodecRoofWindowLaws.bend as Window
 
 # 458. Four-cell summaries for the fit-only roof filter

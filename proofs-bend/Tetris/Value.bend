@@ -163,6 +163,9 @@ def rank_steps(ranks: +List<Nat>) -> Nat:
 def Keys() -> Data:
   +List<G.Turn>
 
+def keys_union(+left: Keys(), +right: Keys()) -> Keys():
+  List.append(&2, G.Turn, left, right)
+
 def score_keys(keys: Keys(), turn: G.Turn) -> Nat:
   indicators(keys, turn)
 

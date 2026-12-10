@@ -17,8 +17,13 @@ statements. The game kernel retains the 20×10, hard-drop-only variant.
 
 **Infinite play remains open.** There is no certified nonempty policy-closed
 family covering every legal next piece, and no guaranteed online entry from the
-empty initial state. Independent kernel checking and a formal bridge to the
-canonical Rust game are also open.
+empty initial state. Under the six-row, two-hole training caps, the checked
+hard-drop policy guarantees 30 placements from empty under every legal
+draw order. The checked horizon is 31 placements when T is
+revealed first and 30 when O is revealed first. With four rows and two holes, the exact guarantee
+is 10 placements. An adversary starting with S can force failure by draw
+11. Independent kernel checking and a formal bridge to the canonical
+Rust game are also open.
 
 The per-entry Bend check budget is 20 CPU seconds and 60 wall seconds.
 The existing rolling-to-canonical roof proof reached the former 10-second
@@ -36,6 +41,6213 @@ for a certified Atlas or exact turn support without stored placements, an
 arithmetic form for binary indicators, and the
 natural-rank bound on target-free transitions. Finding a compact score with
 closure and entry from the actual empty board remains open.
+
+### Certified move selection and phase policies
+
+The full and reduced catalogs return the same successful outcomes,
+including the complete successor and cleared-line count. The
+short-circuit horizon oracle agrees with the original full-catalog
+operator at every horizon under canonical admission. The placement
+certificate checks one successful depth and failure one step deeper
+across the whole reduced catalog. Its theorem covers every legal move.
+A separate law establishes that a move into a checked closed family
+satisfies every finite horizon under canonical admission.
+The horizon simulation theorem, reflection equivalence and full-versus-
+exhausted bag equivalence preserve finite survival under their
+respective admission premises. The 35-layer policy checker verifies
+each handoff, the wrap to the first layer, and a separate entry plan
+when supplied. A concrete inhabited cycle remains open.
+
+The native four-row, two-hole opening comparison used a ceiling of ten
+future placements after the visible drop. It agreed across all seven
+first pieces. S and Z have an exact value of nine future placements.
+The full turn checker accepted the S-first placement at nine.
+The other five pieces reach the ceiling. Each root query can expand
+multiple future states. In the tested run, the descending reference
+made 60 root queries, the hinted interval search made 82 with a hint
+of nine, and the orbit-filtered reference made 56. The alternate hint
+increased work on this panel. Orbit filtering removed four queries
+for T. The reference and orbit runs took roughly 83 to 87 CPU seconds,
+with no observed runtime gain. See the reference for reproducing
+the runs and interpreting the ceiling.
+
+The ordinary proof checker and its negative controls cover the new
+entries. Optional BendTT runs for action coverage and the phase policy
+reached the 90-second CPU cap, leaving those independent verdicts open.
+
+### Renewal bounds and exact phase elimination
+
+The fixed-suffix checker transports an impossibility result to the exact
+online horizon. A legal I-then-O shaft example exercises a positive
+refutation. A deliberately absent first reveal exercises the inconclusive
+path. For all 17 S-opening representatives in the four-row, two-hole
+arena, one ten-draw suffix exposed to the player found zero refutations.
+The adaptive oracle refuted all 17 at the same depth. The fixed check
+used under 0.01 reported user CPU seconds and the adaptive run used
+20.71 user CPU seconds. The two checks answer different questions.
+The bag-subset theorem checks through the last draw of the smaller
+remaining bag for arenas whose admission is preserved by that change
+of mask on the same board.
+
+The checked seven-drop deficit law rejects every clean destination
+from a start whose overhang rows have more than 28 missing cells. A
+synthetic admissible residue-eight board with six rows and two holes
+exercises the cutoff. Across the 629 archived residue-eight draw-seven
+starts, the maximum deficit was 11 and the filter rejected zero. A
+deterministic prefix of one million archived height-six, one-hole
+residue-eight records had maximum deficit 45 and rejected 179,818
+against any clean destination. The prefix is preserved under
+artifacts/safety-proof and has SHA-256
+a6fc3ab330bebaa176457e05ca37c47f688e2a9ce677fb3d78308b2fdb9dc289.
+Its native scan took 2.48 seconds wall, 2.43 seconds CPU and about
+2.34 MB peak RSS. The existing exact inverse into the six historical
+residue-six anchors already eliminates that fixed handoff. A geometric
+explanation covering its low-deficit starts stays open.
+
+The exact phase solver passes the one-row phase-zero fixture, which
+includes both raw fresh-bag representations of empty and eliminates
+both at period 35. A separate two-entry fixture requires a second
+elimination pass after the first removes a destination. The laws
+prove stabilization, closure, maximality, and the consequence of an
+empty result within any supplied catalog. Catalog coverage and
+tractable exact passes for the wider six-row, two-hole envelope remain
+open.
+
+The ordinary Bend checks pass. The optional BendTT kernel reports
+unsupported proof dependencies for the fixed-suffix and bag survival
+entries. The handoff budget and exact phase entries reached the
+90-second CPU cap without a verdict.
+
+### Ranked boundary certificates
+
+The [loss-rank law](Proofs/LossRankLaws.bend) checks a finite
+adversarial bound from one legal reveal per state and strictly
+descending ranks on every admitted reply. Under four rows and two
+holes, Bend and Rust replayed the same rank-11 empty-board loss
+certificate covering 115,041 states. Both replays rejected a missing
+reply and an invalid piece. The final certificate is
+`artifacts/boundary-proofs/loss-4-11-final.txt` with SHA-256
+`caebb61935b0df536dcc5e116b1dd4e8b92bac95ee64a40863e39c38cf0dacfd`.
+
+At six rows and two holes, the 35-placement query from empty reached
+a 90-second wall cap in Bend. The canonical memoized check reached
+20 million expansions in 38.20 seconds wall and 33.58 seconds user
+CPU, with 3,433,512,960 bytes peak RSS. Both outcomes are unknown.
+The existing checked policy guaranteeing 30 placements still stands.
+
+The [buried-gap laws](Proofs/HandoffBarrierLaws.bend) prove that a
+covered hole blocks its own row from clearing on the next drop.
+A floor gap with an occupied cell immediately above it persists
+through a successful clear-free history. When rows do clear, the
+covered hole survives and shifts down by the number of clears beneath
+it. This also checks against the actual successful successor. In the
+historical inverse layers into the six residue-six anchor classes,
+the state after L and J has O, I, S, Z and T remaining. Across the
+974 distinct boards with a successful first reply into the
+four-draw layer, the five reveal supports are pairwise disjoint.
+They contain 20, 86, 198, 198 and 472 boards respectively. Therefore
+each such board can sustain exactly one possible next reveal toward
+this target. The [two-reveal law](Proofs/LossRankLaws.bend) transfers
+pairwise incompatibility to the finite horizon. The archived reverse
+layers agree between Bend and Rust. Among the 960 distinct skylines,
+only two appear in more than one reveal support. They are mirror
+images. On one, moving the single hole from the sixth column to the
+first changes the supported reveal from S to T. The mirrored case
+changes Z to T. A standalone shape classification explaining the
+disjoint supports remains open. The audit receipt is
+`artifacts/boundary-proofs/anchor-reveal-overlap.log`.
+
+The [recovery-rank law](Proofs/RecoveryRankLaws.bend) certifies bounded
+arrival at a target set under one selected response per available
+draw. A [literal certificate](Examples/RankedRecovery.bend) checks
+the final I recovery into the empty bag boundary. A separate law
+requires spending at least one placement before returning to a core.
+The literal empty target passes the entry test at depth zero and fails
+a one-drop renewal check. An actual recurring core and universal entry
+from empty remain open.
+
+The [cross-engine panel](Examples/RunBoundaryBridge.bend) matched
+all 896 bag-mask/reveal cases and all 162 legal placement
+representatives on each of 260 boards. It compared 42,120 resulting
+placements, including 3,016 top-outs and 25 successful placements
+that cleared lines. The placement cases check complete successor
+boards and masks, including final draws and refills. The bridge uses
+the existing mapping for the vertical J rotations. General transition
+correspondence remains open.
+
+The ordinary Bend entries pass. The independent BendTT backend does
+not handle the ranked entries' proof dependencies. The geometric entry
+reached the optional 90 CPU-second limit.
+
+### Return branches for the infinite-play proof
+
+The earlier opening formulation put the actual new game into the core
+and checked entry by membership. Its opening row needed a positive-length
+return. The
+[branch composition](Proofs/ReturnBranches.bend) handles a core state
+one reveal at a time, assembles the checked branches into the existing
+return bank, and proves that one assembled bank covers every finite
+prefix given checked renewals and entry. A
+[literal branch](Examples/ReturnBranches.bend) from the
+search places the last I vertically, clears four lines, and lands in the
+exact exhausted-bag target. The horizontal mutation fails.
+
+A six-row, two-hole inverse experiment used the archived residue-zero
+target with 37 reflection classes (74 oriented boards, SHA-256
+`4daa74d81685a34a082bf3e995edfac3ced730433cfb907b185def73f0538afe`).
+The complete six-reveal layer had no state at masks 63, 95, or 125.
+An adversarial first J, L, or I respectively leaves one of those masks,
+so no bag-boundary start can guarantee this one-bag handoff to the
+fixed target within the envelope. Expanding to the 40-class archive
+(80 oriented boards, SHA-256
+`a1178eb4a7e54472e82fe010b9157ff870a5e23b607baf24474bc3c2f2f00dd3`)
+increased the six-reveal layer from 222 to 236 states and left all
+three masks empty. Given the saved five-reveal layers for the
+37-class target, an independent Bend run re-enumerated the physical
+predecessors for the three missing masks and found zero that covered
+every available reveal. The earlier inverse layers came from the
+native search.
+
+Conditioning on O instead gave 20 boundary sources and eight distinct
+afterboards. Independent Bend and Rust replay on the six-draw
+continuations matched all 1,288 decisions and both exact target
+endpoints. A two-bag query from packed source `(12739,17567808)` into
+the wider 1,945-class residue-eight target reached 25 million
+expansions without a verdict. From the actual empty board, conditioning
+on I or T gives a safe first bag into that 1,945-class residue-eight
+target. The canonical search resolved all seven first reveals. I and
+T supplied policies with 850 and 798 decisions and 60 and 42 exact
+endpoints respectively. Bend and Rust independently replayed their
+six-draw suffixes and matched every endpoint. Bend checks both first
+placements from the actual initial state. The first O, S, Z, L and J
+cannot force this handoff within one bag under the six-row, two-hole
+cap. All five also fail for the archived 2,064-class residue-eight
+target. The two-bag O, S and L queries from empty into an archived
+48,264-board residue-six target stopped at 12 million expansions
+each. The two-bag handoffs and recurrence remain open.
+
+Each five-row, two-hole query at
+horizons 14, 17, 21, 28 and 31 reached its six-million-expansion cap.
+The searches remain inconclusive. Receipts are in
+`artifacts/infinite-core-search.bbxi8M`.
+
+### Two endpoints after the first bag
+
+The [opening](Proofs/BagOpening.bend) assigns separate columns to Z/T,
+I, S, O and L/J. The two shared groups choose a placement from the
+revealed piece and the remaining bag. Every legal order stays within
+five rows and two holes. Of the 5,040 orders, 2,520 reach each of the
+following column vectors with an exhausted bag. The two endpoints
+depend on which of Z and T arrives first.
+
+| First of the pair | Settled columns, left to right | First adversarial reveal in the rank-12 certificate |
+| --- | --- | --- |
+| Z | 15, 6, 7, 2, 1, 1, 1, 1, 7, 1 | T |
+| T | 6, 15, 7, 2, 1, 1, 1, 1, 7, 1 | J |
+
+Native Bend and canonical Rust agreed on all 528 distinct opening
+decisions. An independent Bend return-tree replay accepted the exact
+target and rejected a one-cell mutation. Ordinary Bend checked the
+first-bag entry to the two endpoints. The
+independent BendTT kernel checked the 528 successful transitions and
+the unavailable draws at all 160 internal states in batches. Its direct
+check of the full recursive lemma exhausted its reduction fuel.
+The same two game engines checked
+9,459 decisions for a full next bag from both endpoints and agreed on
+all 1,954 ending boards. The layout was selected after testing 120
+orders of the five column groups for a second-bag continuation.
+
+Of those 120 layouts, 37 gave positive canonical searches from both
+endpoints for the second bag. For each of those 37, a separate exact
+horizon search found at least one endpoint losing within 12 more
+pieces at six rows and two holes. Each of the other 83 already had a
+losing endpoint within seven more pieces. Thus reordering these five
+groups alone caps the universal guarantee at 18 pieces. The selected
+layout attains that bound.
+
+At six rows and two holes, canonical adversarial search accepts 11 more
+pieces from each endpoint. A separate replay enumerated all legal draws
+and reconstructed the physical moves for 222,330 and 198,619 decisions
+in the two surviving policies. Each endpoint also has a rank-12
+refutation. Bend and Rust
+verified all legal in-envelope replies in the respective 1,505- and
+7,281-state certificates and Bend rejected each certificate with its
+root deleted. Thus the best guarantee with this opening and these caps
+is exactly 18 pieces from empty. The fixed opening restricts only the
+first seven moves. The refutations cover every later placement.
+
+The two endpoints also admit a smaller second-bag handoff. The
+48,264-board archived residue-six target failed for both endpoints.
+Searching among boards reached by the opening instead gave the following
+results under the same six-row, two-hole cap.
+
+| Second-bag target | Exact boards reached | Checked second-bag decisions | Four more draws from every board |
+| --- | ---: | ---: | --- |
+| Initial policy | 1,954 | 9,459 | Unchecked for the full set |
+| Trim for handoff alone | 34 | 2,431 | 14 pass, 20 fail |
+| Trim for handoff and four more draws | 53 | 3,260 | All 53 pass |
+
+Rust and native Bend independently replayed both smaller policies. Both
+engines checked all four-draw suffixes on the 53-board target. Removing
+any individual board from that target breaks the second-bag guarantee
+from at least one of the opening endpoints. Canonical search and a separate
+exhaustive hard-drop replay agreed on all 53 deletions. The [subset
+law](Proofs/PhaseSearchLaws.bend) extends each refutation to every smaller
+subset. Thus this set is inclusion-minimal for this handoff. The least
+number of boards among all alternative targets is unknown. The receipts
+are in `artifacts/bag-opening.Cdc6Vg/compact-strong`.
+
+Changing either cap improves the bound. Canonical search found 14 more
+placements from both endpoints with seven rows and two holes and also
+with six rows and three holes. These are finite search results. The
+[open theorem](Proofs/InfinitePlay.bend) uses the standard game and
+still needs a recurrent family safely reachable from both endpoints. Evidence,
+search tools, policies, and loss certificates are under
+`artifacts/bag-opening.Cdc6Vg`.
+
+The [composition law](Proofs/ReturnGraft.bend) allows each opening
+endpoint to reach the recurring core at a different time. The [period
+law](Proofs/BoundaryReturnPeriod.bend) shows that a return between either
+pair of these 18-cell endpoints consumes a multiple of five bags. Its
+specialization to the two endpoints also passed the independent kernel.
+The [reflection law](Proofs/ReturnSymmetry.bend) reduces seven reveal
+responses to five where the source equals its mirror and the target is
+closed under reflection. Neither endpoint mirrors to either member of
+this pair. The ordinary Bend checker accepted all three proof modules
+and their examples. Independent checking of composition exhausted kernel
+fuel in a choice lemma, and the reflection proof uses a higher-order
+premise outside the exporter’s supported fragment. The top-level
+infinite-play statement reports exactly the four outstanding
+[witnesses](OBLIGATIONS.md).
+
+### Bag-boundary families with independent holes
+
+A deterministic sweep tested 1,672 distinct four-board families at
+six rows and two holes. Six had a common one-bag policy and passed
+separate replay of all 5,040 bag orders on every variant. For example,
+the asymmetric residue-six family has fixed column masks
+`1,0,0,0,0,0,0,1` and independent choices of 5 or 6 in each of the
+last two columns. None of its four boards are horizontal mirrors of
+another member. The shared solve and replay for this family is
+recorded in `artifacts/bag-family/asymmetric-one.log` at 0.11 wall
+seconds, 0.11 user CPU seconds and 3.08 MB peak RSS on Apple Silicon.
+
+None of the six families had a shared two-bag plan, including when
+the variants could clear different rows. The synchronized one-bag
+search also found no policy merging all four variants into an
+identical board at the end of every order. These are results about
+common placements across the four variants. Strategies observing
+the concrete board can use different placements. The separate two-bag
+search hit its 45-second family cap in all six cases. Reachability
+from empty and recurring family closure remain open.
+
+The landing, independent-row, and common-mask column product laws
+pass ordinary Bend and the optional BendTT kernel. A literal horizontal-I counterexample
+shows that moving a single buried hole with an unchanged skyline
+can change which rows clear. The native search still enumerates
+the four boards. Full-bag symbolic transport and measured runtime
+savings remain open. The final sweep and follow-up receipts are
+`artifacts/bag-family/final-sweep.tsv` and
+`artifacts/bag-family/final-followup.tsv`.
+
+### Native value learner
+
+The initial [value learner](REFERENCE.md#learned-value-model) implemented a
+residual F32 MLP, explicit backpropagation and Adam, ordered gradient accumulation,
+chance-aware PUCT, parallel CPU actors, and checkpoint resume. The independent
+scalar reference matched all 22,145 gradients to 1.09e-8 maximum
+absolute error and the weights after two updates to 2.59e-8.
+Fixed-batch loss fell from 0.694090 to 0.605942, with a theoretical minimum of
+0.605939. A split batch matched the unsplit update exactly. Changing microbatch
+width across a checkpoint and resume produced byte-identical learner state.
+A 432-sample actor round also produced identical checkpoints at microbatch
+widths 7 and 1,024.
+Four serial and parallel actors produced identical complete replay records.
+The new laws passed the independent BendTT kernel for both training proof entries.
+
+On the M1 Pro, the sparse first layer preserved the numerical reference,
+paired training checkpoints, and search receipts. Across three runs of
+576 fixed-turn evaluations on one CPU thread, median user time fell from
+2.99 s to 1.18 s against the initial dense first layer. Two paired one-thread
+search runs with four actor seeds, a 24-piece cap, 32 simulations per turn
+and depth four used 7.62–8.06 s dense versus 3.98–4.08 s sparse in user time.
+Peak RSS for those search runs was 2.54 MB dense and 2.59 MB sparse.
+The 48-evaluation Metal smoke matched the eight-thread CPU checksum.
+It took 12.27 s wall time versus 0.07 s on CPU. The 288-evaluation Metal run
+hit its 45 s trial cap. Search and training use CPU workers.
+
+On four held-out seeds starting at 470310 with a 64-piece cap, 48 simulations
+and depth four, untrained PUCT averaged 25.5 placements. PUCT after four
+heuristic warm-up rounds averaged 25.0, and direct heuristic play averaged
+63.25. The learned policy has yet to improve on the heuristic. The exact
+verifier rejected an incomplete score-selected support. No checkpoint has
+supplied a closed support with new-game entry.
+
+#### Actor waves and 256-piece episodes
+
+Actor waves make the games per Adam update independent of the number of
+concurrent actors. A matched M1 Pro trial used four waves of eight actors,
+a 256-piece episode cap, 48 simulations per turn, depth four and microbatches
+of 32 samples. Its 32 games produced 843 samples and 38,928 simulations.
+Replacing per-coefficient continuations in the dense and sparse dot products
+with direct tail calls reduced one-thread wall time from 49.98 s to 4.46 s
+and user CPU time from 49.12 s to 4.35 s. Peak RSS was 10.5 MB before and
+10.6 MB afterward. The episode receipts and checkpoints matched byte for byte.
+
+On the same 32 games, 32 waves of one actor took 4.54 s on one thread.
+Configurations with two, four and eight runtime threads took 12.14 s,
+11.20 s and 10.41 s with two, four and eight actors per wave, respectively.
+All configurations produced identical receipts and checkpoints. These are
+single timed trials on a shared M1 Pro. The comparison used the same
+checkpoint, seeds, cap, simulations, depth and optimizer settings.
+
+The continuation used a 256-piece cap and 64 games per update across
+eight waves of eight actors. It advanced from step 16 to step 32 in
+217.71 s of training wall time while other checks were running. The 1,024
+games yielded 26,125 samples and 1,204,848 simulations. On the same 16
+held-out seeds at that cap, mean survival was 26.50 at step 16, 23.69 at
+step 24 and 23.31 at step 32. This run used the existing chance-aware PUCT
+targets and model architecture.
+
+#### Extra residual layer and guided PUCT
+
+A 64-unit ReLU layer inside the residual block increased the parameter count
+from 22,145 to 26,305. The ReLU runner's legacy checkpoint upgrade
+initialized the extra layer as an identity and preserved the original play
+receipts. The independent
+reference matched all 26,305 gradients with maximum absolute error 8.77e-9,
+and the fixed fixture loss fell from 0.694086 to 0.606031. The theoretical
+minimum for those fixture targets is 0.605939.
+
+The backward pass now carries coefficient and activation reads through a
+direct loop and skips rows with zero adjoints. On the M1 Pro, one matched
+32-game heuristic update accumulated 2,480 samples in 0.74 s wall time,
+down from 11.24 s with the original backward loop on the same deeper model.
+The resulting checkpoint and episode receipts matched byte for byte. Peak
+RSS was 11.7 MB before and 12.0 MB afterward.
+
+Heuristic training used 64 games per update, a 256-piece cap and microbatches
+of 32. On 2,240 fixed held-out positions from separate heuristic episodes,
+cross-entropy went from 0.60161 at the starting checkpoint to 0.56364 after
+eight updates and 0.56451 after sixteen. The four-layer control reached
+0.56523 after sixteen updates with identical training episodes. The sixteen
+updates took 11.04 s of training wall time for the deeper model.
+
+With the final teacher checkpoint and the same 48 simulations per turn
+and depth four, guided PUCT averaged 116.625 pieces on 16 fresh seeds at a
+256-piece cap. Uniform PUCT averaged 27.063 pieces with the same weights and
+budget, and the direct heuristic averaged 77.438. Guided PUCT's height-and-holes
+prior directs exploration toward cheaper boards. Its training targets use
+observed discounted episode returns.
+
+Eight guided self-play updates collected 54,780 samples from 512 games.
+Against 1,633 fixed targets generated by the frozen teacher checkpoint,
+cross-entropy was 0.63419 at step 32, 0.63109 at step 36 and 0.62962 at
+step 40. Mean survival on the 16-seed evaluation was 116.63, 118.56 and
+115.31, respectively. A separate 32-seed evaluation at the same cap
+gave 73.19 pieces for direct heuristic play and 99.75, 100.72 and 95.22
+for steps 32, 36 and 40. Step 36 had the strongest mean play in both sets.
+Step 40 had the lowest fixed-target loss.
+
+Enumerating occupied feature indices directly also reduced the CPU cost of
+an eight-game, 41,664-simulation guided evaluation. Paired runs used 2.90–3.05 s
+of user CPU time before and 1.87–1.92 s afterward, with identical receipts.
+The first-layer checkpoint comparison also matched across 2,480 teacher
+samples. A matched 32-game guided update with 3,202 samples and 152,208
+simulations fell from 13.14 s to 8.88 s wall time. The checkpoint, receipts,
+and 12.0 MB peak RSS matched.
+
+#### Single-head quality reward
+
+Starting from the round-36 checkpoint, two quality-guided updates used
+32 games each, a 256-piece cap, 48 simulations per turn, depth four,
+and microbatches of 32. They accumulated 6,583 samples in 15.78 s of
+training wall time. Fixed-target cross-entropy on 2,341 held-out samples
+went from 0.69196 to 0.68869 and then 0.68531.
+
+Round 38 reached 256 placements on held-out seed `950034`, and a
+single-actor replay reproduced the identical episode receipt. It was one
+cap hit in a fresh 32-seed set averaging 98.72 placements. This satisfied
+the run's stopping rule after two updates. Training also hit the cap on
+seed `2618` during the second update.
+
+On the original 32 held-out seeds, the starting checkpoint under the
+quality policy averaged 107.09 placements and hit the cap once. Round 37
+averaged 84.56 and round 38 averaged 95.31, both with zero cap hits on that
+set. Among the 21 paired games where both the starting and round-38 models
+reached 64, the mean raw quality of their first 64 boards fell from
+0.69214 to 0.65416. This run lowered prediction loss on fixed targets.
+The measured placement quality and paired survival screen both favored
+the starting checkpoint.
+
+#### Mean at the 256-piece cap
+
+Four more updates of the original quality mode used 32 games each. Mean
+survival on the fixed 32-seed development set ranged from 108.06 to 130.31,
+with one to three cap hits per checkpoint. Round 42 averaged 117.00.
+
+Using the Dellacherie placement prior with the round-42 weights raised the
+development mean to 256 at the same 48 simulations per turn and depth four.
+The confirmatory update then used seeds `340000–340031`, disjoint from the
+archived training receipts. It accumulated 8,192 samples from 32 capped
+games in 14.33 s. The resulting round-43 checkpoint reached the cap in all
+32 development games and all 32 fresh games on seeds `978000–978031`.
+Fixed-target cross-entropy on 2,048 samples from a frozen policy decreased
+from 0.70631 to 0.70472.
+
+The stronger prior reached the development target before the confirmatory
+update. The one-update comparison measures a lower fixed-target loss.
+The evaluations at the cap leave survival differences beyond 256 unresolved.
+
+#### Matched SwiGLU trial
+
+The experimental residual block used its two existing 64-wide projections
+as parallel value and gate branches. Their product used a SiLU gate with
+unit slope parameter, followed by the existing linear projection and skip.
+The input projection kept ReLU. Both models had 26,305 parameters.
+
+Three paired runs started from fresh weights using two initialization
+seeds. Each arm trained for 16 updates with 32 Dellacherie teacher games
+per update, a 256-piece cap, and width-32 microbatches. The paired episode
+receipts matched, including the shaped replay target digests. The fixed
+validation set contained 4,096 positions. Mean cross-entropy at step 8 was
+0.66653 for ReLU and 0.66795 for SwiGLU, and at step 16 it was 0.66088 and
+0.66011, respectively. SwiGLU's independent reference matched all gradients
+with maximum absolute error 6.05e-8. The scoped BendTT checks passed.
+
+Both models reached 256 in all 32 evaluation games in each run under the
+Dellacherie prior. Both also reached 1,024 in all eight games of the longer
+probe. With the height-and-holes prior, mean survival across the paired
+runs was 86.31 for ReLU and 71.21 for SwiGLU. On one M1 Pro thread, matched
+training took 19.92 s for ReLU and 20.75 s for SwiGLU across all three runs.
+The longer probe took 11.77 s and 11.75 s, respectively. The SwiGLU
+prototype and its architecture-specific checkpoints were preserved as
+separate experiment artifacts. The runner now uses SwiGLU.
+
+#### Active SwiGLU and three optimization passes
+
+The runner uses the `TKSG` checkpoint format. It rejects the older ReLU
+formats, whose weights have different meanings even at the same parameter
+count.
+
+1. Evaluate the value and gate projections together, sharing the input read
+   while keeping each dot product in coefficient order.
+2. Add the first-layer skip before storing each residual row and return the
+   final dot product directly as the logit.
+3. Skip input-layer weight and bias gradient updates for rows whose adjoint
+   is zero after the ReLU derivative.
+
+Matched one-thread M1 Pro runs measured the three changes together against
+the initial SwiGLU build. Eight Dellacherie PUCT games each reached the
+256-piece cap at 48 simulations per piece and a depth of four. Median CPU
+time fell from 2.985 s to 2.215 s. Two warm-up updates used 128 teacher
+games and accumulated 9,265 samples at microbatch width 32. Median CPU
+time fell from 0.770 s to 0.620 s. A full quality-Dellacherie self-play
+update generated 2,048 samples from eight games, and its median CPU time
+fell from 3.145 s to 2.305 s. Game receipts and updated checkpoint bytes
+matched in every comparison. Sparse projection inputs, cached gate
+sigmoids, wordwise successor comparisons and the continuation-based residual
+loop stayed in the experiment artifacts.
+
+The optimized runner matched all 26,305 gradients in the independent
+reference within 6.05e-8. Fixed-fixture loss went from 0.694092 to 0.606008.
+The step-16 SwiGLU checkpoint reached the cap in all 32 games on seeds
+985744–985775 at 256 pieces and all eight games on seeds 985812–985819
+at 1,024 pieces, using the Dellacherie prior at the same search settings.
+
+#### Deferred self-play expansion
+
+The first search visit checks for a successful canonical hard drop and
+evaluates a live leaf before building its candidate list. The list and its
+prior weights are built only on a later descent through that leaf. The
+[independently checked liveness law](Proofs/TrainingSearchLaws.bend) shows
+that the early check succeeds exactly when full expansion would have an
+edge, including successor deduplication.
+
+A matched eight-game Dellacherie run used 98,304 simulations and completed
+2,048 placements. Median inference CPU time fell from 2.255 s to 1.915 s.
+A full self-play update on eight games dropped from 2.325 s to 1.995 s.
+Game receipts and the updated checkpoint matched byte for byte. Teacher
+warm-up, which uses no PUCT simulations, stayed near 0.63 s.
+
+The SwiGLU checkpoint then ran eight Dellacherie self-play updates at 512
+pieces, 48 simulations per turn and depth four. Each update accumulated
+16 actors in two waves with microbatches of 32. All 128 training games on
+seeds 460512–460639 reached the cap, contributing 65,536 samples.
+Cross-entropy on 4,096 frozen-policy targets from separate held-out seeds
+fell from 0.562710 at step 16 to 0.517296 at step 24. Both checkpoints
+capped all eight fresh Dellacherie games at 1,024 pieces. Raw mean quality
+went from 0.88508 to 0.88705. In eight height-and-holes games, mean survival
+went from 79.50 to 63.12, so the Dellacherie gains did not carry over to
+that evaluation.
+
+A six-update follow-up alternated height-and-holes and Dellacherie
+self-play. Relative to step 24, step 30 reduced cross-entropy on 668 frozen
+height-and-holes targets from 1.414360 to 0.972733. Mean survival across 16
+fresh height-and-holes games was 95.56 at step 24 and 94.69 at step 30. On
+4,096 fresh frozen Dellacherie targets, cross-entropy rose from 0.521533 to
+0.528992. All eight Dellacherie games at each step reached the 1,024-piece
+cap. Step 24 remains the Dellacherie checkpoint, and step 30 is preserved
+with the mixed-prior evidence.
+
+#### Counterexample replay pilot
+
+Three updates from the step-200 checkpoint found and replay-confirmed
+top-outs at 136, 121, and 200 draws under the same 48-simulation,
+depth-four Dellacherie search. All three yielded an alternative move
+that survived both repair continuations. The updates accumulated 624
+counterexample samples alongside 6,144 ordinary samples. Immediate
+post-update replay survived two of the three original traces. At step
+203 the policy also survived all 136 draws of the first trace, which
+had still failed immediately after step 201.
+
+The pilot and its parent each reached the 512-piece cap in eight fresh
+games. Mean board quality was 0.89838 for the parent and 0.89601 for the
+pilot. Cross-entropy on the same 2,048 frozen targets fell from 0.89262
+to 0.77823. These are finite measurements from one pilot.
+
+#### Probe budget pilot
+
+A matched four-update comparison from step 456 used 8 games per update,
+a 256-piece cap, 48 simulations per turn, and depth four. One probe per
+update found no failures and reproduced the ordinary-only checkpoint
+byte for byte. Four probes per update found three distinct replay-
+confirmed failures and injected 635 samples. All three passed immediate
+post-update replay. The ordinary-only and four-probe checkpoints both
+survived those three traces when retested at the end.
+
+All model variants passed 19 saved held-out traces. On 16 fresh probes
+with the same search seeds, the starting, ordinary-only, one-probe,
+and four-probe checkpoints had 9, 5, 5, and 4 top-outs respectively.
+The one-probe and four-probe arms took 12.45 and 40.50 seconds wall time
+on the shared machine. This pilot measured wider mining and its cost.
+The fresh-probe results leave the relative training benefit uncertain.
+
+#### Parallel and mixed counterexample mining
+
+Four probes now run on independent model snapshots and combine in seed
+order. In a matched 256-piece training update with eight actors, the
+median of two trials per build fell from 9.186 seconds with sequential
+probes to 5.258 seconds with parallel probes. Episode receipts, repair
+results, and updated checkpoint bytes matched. Peak RSS was about
+20.6 MiB and 22.1 MiB, respectively.
+
+Screening each bag by the best one-move board cost had different effects
+on the two initial seed blocks. Three-candidate screening found six
+top-outs on the first block and zero on the second. Two-candidate
+screening found zero and four. Exhaustive search found one and five.
+
+On two fresh eight-seed blocks from checkpoints 536 and 520, the mixed
+schedule produced eight replay-confirmed top-outs in 22.36 seconds.
+Exhaustive probing produced five in 29.99 seconds. The timings include
+full-production replay confirmation and use one CPU thread for the
+miner. The two-update mixed training pilot found and repaired five
+failures in eight probes. The resumed four-probe run records mining
+and repair time separately from ordinary rollout and learning time.
+
+#### Constrained value training
+
+The trainer can cap settled height and total holes after canonical clears.
+A four-move worst-case teacher labels the current turn by how many placements
+it can guarantee against every legal draw in its horizon. From step 664,
+136 updates under height at most four and at most two holes increased mean
+survival from 49.74 to 57.18 pieces across 256 separate evaluation seeds
+(1,456,203,001 through 1,456,203,256). Evaluation used plain Dellacherie PUCT
+with 48 simulations, depth four and a 1,024-piece cap. Every game ended
+before the cap.
+
+A separate native finite-horizon feasibility search found an online
+response to all legal prefixes through ten draws under those caps.
+Starting with S, an adaptive adversary could force failure by draw eleven.
+A second Bend search used its own height and hole checks. An independent
+search using the canonical Rust engine confirmed both results. Each of the
+seven opening pieces has a response preserving ten draws, and none of the
+17 distinct legal S placements preserves eleven. Relaxing either the height
+cap to five or the hole cap to three admitted all eleven draws.
+The twelve-draw checks reached their resource limits for both relaxations.
+
+Two matched trials kept the four-row, two-hole caps. Continuing the
+four-move teacher for 24 updates lowered held-out target loss from
+0.16147 to 0.15932 and reduced mean survival from 53.41 to 52.09
+placements across 128 fresh seeds. A second trial used exact
+placement preferences at early turns. The resulting checkpoint
+ranked 57 of 84 held-out pairs correctly, up from 55, and failed
+the same fully replayed sequence on draw eight. A matched
+six-update control using ordinary teacher samples averaged 62.71
+placements across a separate 256-seed confirmation set, compared
+with 57.37 for its parent. All 16 adversarial probes still found
+failures per checkpoint. The exact check found two alternate
+placements of L on draw two that preserve the ten-placement
+guarantee after the observed S placement.
+
+Six further four-move teacher updates from step 806 produced step 812.
+Across 128 fresh matched Dellacherie PUCT games, the parent averaged
+50.43 placements and step 812 averaged 50.25. The paired 95% bootstrap
+interval for the change was −7.83 to +7.73 placements. A state-only
+check covered all 5,040 first bags for step 812 and replayed its loss
+on draw eight on `S L T Z I J O S`, the same order that stopped the parent.
+
+A fresh strict-cap canonical check reproduced the ten-draw guarantee
+and the eleven-draw loss after S. Bend and Rust replayed all 8,267
+first-bag decisions, and the native Bend checker verified three
+further draws from each of the 1,131 reached boards.
+
+Distilling exact labels for play through draw ten improved the
+first-ranked placement on a 141-turn holdout from 107 to 110 safe
+choices, and reduced the total ranked checks from 206 to 194. On 64
+matched PUCT games the fit averaged 46.61 pieces versus 49.03 for its
+reference, with a paired interval of −15.28 to 9.78 pieces.
+
+The next fit targeted the learned policy's early choices. It
+preserves the ten-draw guarantee on all seven first reveals and on
+37 of the 42 second reveals reached by those choices. Both engines
+replayed a draw-ten policy that starts with all seven learned moves.
+It contains 8,223 first-bag decisions and 1,141 checked three-draw
+suffixes. Used on its own with greedy selection, the fit guarantees
+four draws and first fails on draw five. On 64 other matched PUCT
+games the fit averaged 55.86 pieces versus 59.58 for the reference,
+with a paired interval of −16.78 to 9.08 pieces. The reference
+remains the whole-game checkpoint.
+
+A focused fit then preserved the ten-draw guarantee on all 42
+ordered pairs of first and second pieces. Both engines replayed
+a continuation that starts with those 49 learned choices. It
+contains 8,166 first-bag decisions and 1,045 independently checked
+three-draw suffixes. On the learned third turn, 166 of 210 moves
+retain the ten-draw guarantee. Its first possible greedy loss
+is still draw five. On a third matched 64-game PUCT panel the fit
+averaged 42.34 pieces versus 51.17 for the reference, with a paired
+interval of −20.17 to 2.53 pieces. The fit remains an opening
+experiment. Three follow-up fits on the 210 third-reveal turns
+each regressed at least one already-covered second reveal. The
+next fit protected all 49 earlier successors with explicit ranking
+constraints. It kept all 49 and raised draw-ten-preserving choices
+on the same 210 third-reveal turns from 166 to 175. Both engines
+rechecked the first two learned moves and their continuation.
+The greedy policy still first loses on draw five. Across another
+64 matched PUCT games the guarded fit averaged 47.52 pieces versus
+51.19 for the reference, with a paired interval of −15.92 to 7.64.
+
+Under height five and two holes, step 800 averaged 233.13 placements across
+128 new seeds at the same evaluation settings. The original step 664
+averaged 161.02 and step 832, after 32 further updates in the relaxed
+envelope, averaged 186.53. All 16 adversarial probes of step 800 found a
+legal sequence that stopped it within 11 to 39 draws. Closure remains open
+for both relaxed envelopes.
+
+#### Memoized renewal experiments
+
+Under the height-five, two-hole cap, exhaustive native search ruled out a
+guaranteed first-bag endpoint at height one or two. A separate candidate
+passed replay of every legal first-bag draw and reached height at most
+three, with 9,546 distinct and consistent visible-turn choices. Its 1,708
+reachable boundary boards include eight at height one. Among 120 boards
+tested in low-cost order, four were already low and none of the remaining
+116 could force a return to height one in one more bag. That particular
+opener cannot furnish a two-bag low return. Other openings and closure
+remain open.
+
+Using verified within-bag returns as the sole scalar target reduced
+held-out loss and reduced mean survival. Blending 8% of the return signal
+with the exact four-move survival target produced 91 low boundaries in
+96 held-out games versus 63 for step 800. Mean survival was nearly level
+at 199.0 versus 200.1 pieces. An experimental exact late-bag move selector
+raised the count to 125 and mean survival to 211.7. All three policies
+still lost all 16 adversarial probes. Step 800 remains the reference.
+
+#### Boundary catalog and deterministic policy
+
+All 1,708 exhausted-bag endpoints of the verified 5×2 opener were
+checked for a forced low return in the next bag. Each search completed
+without a return. A separate exhaustive catalog covered all 511
+height-one boards with even occupancy, the parity preserved by
+placements and clears from empty. No board in that catalog can force a
+return by the end of one further bag under either 5×2 or 6×2. The
+two-bag checks on the 45 eight-cell floor boards under 5×2 exhausted
+their work limits.
+
+Under 6×2, step 812 averaged 605.9 placements in 96 matched random
+games. The same seeds gave 538.8 after eight five-move teacher updates
+and 555.7 when one eighth of the training games also used the legal
+draw with the fewest in-bounds placements. All checkpoints lost all
+16 adversarial probes. The random-game reference remains step 812.
+
+A test policy derived its search seed solely from the visible turn.
+Exhaustive checking at 6×2 covered the first bag for frozen step 812.
+The eight-, nine-, and ten-draw jobs reached their wall limits. A
+separate adversarial run replay-confirmed the 17-draw failure
+SIZOLJTLJSTIZOTOZ. The policy is still missing a repeatable closed region.
+
+The row-budget filter reduced expanded states from 80.9 million to
+8.0 million across the same 511 exact 5×2 queries, with agreement on
+every outcome. The unpruned 6×2 cross-check completed 144 queries
+and agreed on those outcomes. The remaining unpruned queries hit
+their per-shard wall cap.
+
+In a deterministic replay trial, a small training batch mined verified
+repairs and injected zero samples because of the replay cap. With larger
+batches and matched ordinary-training controls, the replay arm received
+531 samples. Both arms fixed the 17-draw trace and passed the
+exhaustive deterministic first-bag check at 6×2. The ordinary-training
+arm also fixed a 29-draw trace that still stopped the replay arm. On
+16 fresh mixed adversarial probes per checkpoint, the mean failure
+draw was 15.5 for step 812, 64.8 for the ordinary arm, and 30.3 for the
+replay arm. All probes found failures, with three, four and three
+distinct strings respectively. In the matched random games the ordinary
+arm averaged 533.5 pieces and the replay arm averaged 590.0, versus
+605.9 for step 812. The ordinary step 815 is a separate candidate for
+deterministic evaluation.
+
+Exhaustive checking of frozen step 815 at 6×2 reached 1,317 distinct
+exhausted-bag boards. Of those, 1,240 could guarantee another seven
+placements and 77 could be forced to lose within that horizon.
+The guided opener reached 1,196 distinct boards, and an independent
+native replay checked every legal draw of a second-bag continuation
+from each one. This establishes fourteen placements from empty under
+the cap. A shared visible-turn policy across second-bag continuations
+and renewal remain open.
+
+A matched six-update trial added 60 exact repair labels to the ordinary
+training samples. Both updated checkpoints repaired one of eight held-out
+trapped prefixes and reached a newly trapped board on one of 24 sampled
+previously viable prefixes. Both increased held-out cross-entropy.
+Frozen step 815 remains the comparison checkpoint.
+
+Two matched exact-target trials trained under 6×2 with seven-draw
+labels at bag boundaries. The opening-only step 831 left 64 of 1,350
+first-bag endpoints without a guaranteed second bag, compared with
+77 of 1,317 for step 815. Expanding the curriculum to post-second-bag
+positions reduced held-out loss on those failure labels. Mixed step 831
+averaged 704.9 placements across 32 matched random games, compared with
+626.6 for step 815. All sixteen matched adversarial probes still found
+failures. Their mean failure draw fell from 66.8 to 38.5, so step 815
+remains the adversarial reference.
+
+The shortest mixed-step failure reached a first-bag board that could
+guarantee draw fourteen and could be forced to lose by draw sixteen.
+Five different placements at draw six could guarantee draw sixteen.
+No choice at draw seven could recover that guarantee. A separate
+exact search found no one-bag return to height one from any of the
+1,196 endpoints of the verified two-bag opener. Longer renewal
+remains open.
+
+A wider first-bag catalog at 6×2 contained 1,831 boards whose
+nine-move continuations passed independent replay. A redesigned opener
+was checked on every legal draw and reached only 1,185 of those catalog
+boards. Their composition gives an online strategy that survives the
+first sixteen draws from empty. A globally shared visible-turn policy
+and closure remain open.
+
+A matched eight-update trial from mixed step 831 used exact targets
+through either draw fourteen or draw sixteen at the same opening
+positions. The longer-target checkpoint reduced distinct opening boards
+without a nine-move guarantee from 123 of 1,338 to 105 of 1,322. The
+shorter-target checkpoint reached 112 of 1,318. The longer arm
+survived all six recorded parent failures and the shorter arm survived
+five. Fresh adversarial probes found failures for all checkpoints.
+The shorter arm had the strongest mean failure draw in that probe
+batch, and the longer arm had the latest earliest failure.
+
+Exact continuation checks found first-bag boards of the sixteen-draw
+opener that cannot guarantee eleven more moves. An initial repair
+yielded eighteen placements for all continuations after an opening J
+or T. The final repaired opener passed every first-bag order and
+reached 1,057 distinct boards. The checker replayed a full second bag
+from every endpoint and independently validated four further moves
+from every resulting boundary board. This establishes eighteen
+placements from empty under 6×2. Infinite closure remains open.
+
+A matched step 847 trial added eleven-move targets on opening
+positions. Neither arm improved held-out loss on proven failure
+positions or improved mean survival against fresh adversarial
+probes. The previous checkpoints remain the references.
+
+Third-bag search identified two proven obstructions among the
+reachable first-bag boards of the eighteen-draw opener. A revised
+opener avoids both and reaches 1,055 distinct boards. Every legal
+opening order passed replay. The independent third-bag checks have
+covered only part of those endpoints. The exact low-return search
+ruled out a height-one return within one bag for 4,795 tested
+boundary boards of valid third-bag continuations.
+
+A matched six-update trial used certified placement preferences at
+the end of bag two. Pairwise step 845 ranked 80 of 100 held-out
+comparisons correctly versus 76 for step 839. Across 32 matched
+random games, mean placements rose from 448.2 to 639.6. In the
+matched adversarial probes the mean loss draw rose from 46.5 to 53.4
+while the earliest loss fell from draw 23 to draw 18. The checkpoint
+remains a training candidate.
+
+The third-bag search can reuse independently verified terminal
+boards. On twelve matched entry-board queries it reduced CPU time
+from 183.82 to 141.04 seconds. Scanning only representative,
+horizontally fitting placements in the short-horizon checker
+preserved all 512 comparison verdicts and reduced median CPU time
+from 3.78 to 2.51 seconds.
+
+An expanded third-bag scan exposed five more complete-search
+obstructions, each confirmed by the original solver. The revised
+entry strategy avoided all seven and passed
+first-bag replay to 1,047 distinct boards. As of this scan, 174 of
+those boards had checked continuations directly and eight by
+reflection. A separate opener targets only independently checked
+continuations. The inverse lookup for the final move of the bag
+matched all 520 forward comparison queries. It helped select a J
+opening response with 46 boundary boards, of which 11 needed new
+continuation checks. All eleven passed. The combined opener uses one
+response per visible turn. Its independent verifier replayed 720
+legal opening orders for each of T, S, Z, J and L. This establishes
+21 placements conditional on those five first pieces. The
+previous full-opening certificate covered eighteen placements.
+
+The backward layer search reconstructs legal predecessors with the
+exact hard-drop kernel and joins the responses for every piece still
+in the bag. It reproduced the fixed-catalog opening verdicts. A
+costed variant minimizes the count of draw histories ending at
+unverified targets. Its zero-cost layers matched the corresponding
+certified layers on every state. It reduced the I candidate's
+pending endpoints from 98 to 13, all of which passed. The combined
+opener passed independent replay for T, S, Z, J, L and I, with 720
+opening orders per piece. The O candidate encountered four further
+obstructions in complete placement scans.
+
+The O-specific backward search excludes O from all draws after the
+initial placement. Its final repaired opener reached 89 distinct
+targets. Only one needed a new third-bag certificate, and that
+continuation passed both checks. The independent combined verifier
+replayed all 5,040 first-bag orders using one choice per visible
+turn. All reached targets have checked continuations for two more
+bags. This establishes 21 placements from empty across all seven
+opening pieces under the six-row, two-hole caps.
+
+Seven of eight sampled first-bag endpoints from the combined opener
+have continuations checked through draw 22. The remaining endpoint
+failed the complete placement scan. A later backward search from
+30 checked physical targets found a first-bag policy for S and Z.
+Independent replay covered 720 orders per piece, reached only
+verified draw-22 continuations, and rejected an omitted response.
+The combined opening policy passed all 5,040 orders, through draw 22
+for S and Z openings and draw 21 for the other initial pieces.
+
+Of 44 sampled boards at the end of bag two, 23 have checked
+continuations through draw 28. The original solver agreed with
+all 21 negative verdicts. The all-order empty-board guarantee
+remains at 21.
+
+Every one of the 5,219 distinct third-bag endpoints from the initial
+fourth-bag pilot failed the one-bag return query to height one. A
+separate height-two target succeeded on one of 60 tested third-bag
+endpoints. A revised policy from that board passed independent replay
+for all 5,040 orders of the next bag and reached 281 distinct boards
+at height two or lower. All 281 independently passed the next
+seven-draw check. This gives a low return at draw 28 and survival
+through draw 35 from that one third-bag board. A separate scan of
+24 of the 281 endpoints checked survival through draw 42 with a
+height-three return at draw 35 for 18 boards. Six failed that
+target, so the original witness does not compose with this rule.
+
+A revised two-row witness excludes the known draw-42 failures.
+Independent replay checked all 5,040 bag orders and rejected one
+omitted response. All 273 distinct endpoints independently passed
+the draw-35 survival check. Prioritizing endpoints by replay count
+raised coverage of the fixed witness from 1,294 to 2,997 of 5,040
+orders through draw 42, with 70 of its 273 endpoints verified. Among
+the continuation witnesses, all 31,729 distinct end-of-fifth-bag
+boards in the checked catalog failed the one-bag height-one return
+query.
+
+A later scan settled all 273 endpoints of that witness as 217
+positive and 56 negative for the draw-42 target. A new policy
+restricted its targets to independently checked continuations.
+Independent replay covered all 5,040 bag orders, rejected an omitted
+response, and reached 192 distinct boards. Every endpoint has a
+checked continuation through draw 42, with height at most three at
+draw 35. The next-bag policy has one action per visible turn across
+all 192 roots. A separate replay covered all 967,680 legal
+root-and-order pairs and checked their draw-35 targets. This
+extends the conditional guarantee from that one third-bag board. All 74,462 distinct draw-35 endpoints in this
+composition failed the one-bag return to height one. Two native
+searches also excluded a one-bag height-one return from all 511
+possible even-occupancy floor boards. The all-order empty-board
+guarantee remains 21 draws and infinite closure remains open.
+
+The eighth-draw ranking trial compared last-piece placements that
+each guarantee a full following bag. The preferred board also
+survives the eighth draw for the same revealed next piece. Both
+checkers agreed on the paired labels. The six-update candidate's
+held-out loss fell from 0.6382 to 0.6352, with 32 of 50 correct in
+both cases. In 96 matched games its mean survival was 497.9 pieces,
+compared with 612.6 for step 839. Its earliest adversarial loss moved
+from draw 23 to draw 27. The two-update candidate averaged 536.9
+pieces and still lost as early as draw 23, although its 16
+adversarial failures took 94.4 draws on average, up from 47.8. Step
+839 remains the reference.
+
+The follow-up trained only on placements the reference actor actually
+chose when a witnessed alternative preserved the low target. Its
+six-update candidate improved held-out rankings from 38 to 41 of
+70. Both models chose a checked low return on 49 of 59 held-out
+turns. The candidate averaged 618.3 placements in 96 matched random
+games, versus 612.6 for step 839. It survived all 16 of step 839's
+recorded adversarial traces under matched replay, and lost as early as
+draw 15 in fresh mining, versus draw 23 for step 839. Step 839 remains
+the reference.
+
+A phase-specific value trial added the two independently verified
+draw-42 training comparisons to the actor supervision. It used
+the resulting weights only when the current piece opened a new
+bag and occupancy was two modulo ten. From empty, the first matching
+value evaluation is after 28 placements. With the four-ply search,
+the first 24 decisions used the reference values. All 48 fixed
+traces matched on those actions and search RNG states. On one of
+the two targeted turns, the trained player chose a different move
+with a checked draw-42 continuation. Its choice on the other turn
+was unchanged. In two blocks
+of 96 matched games, mean survival moved from 612.6 to 640.5 and
+from 557.8 to 579.5, respectively. The fresh paired interval still
+included zero. Using the same rebuilt miner, both variants first
+lost at draw 15 in both probe blocks. Step 839 remains the reference.
+
+For earlier training, the trace audit found 15 exact comparisons
+at draws 8 through 11. A specialist trained on five earlier
+comparisons and dropped mean survival when applied across the
+early bag. Applying it only at heights five and six raised matched
+mean survival from 612.6 to 620.9 and from 561.4 to 594.6 in a fresh
+128-game block. The fresh interval included zero. The earliest
+loss increased in three probe blocks and stayed at draw 10 in
+the fourth. Direct replay of the exact training and holdout turns
+found no corrected decision among the 17 examined. Step 839 remains
+the reference.
+
+An exhaustive backward search at height six and two holes checked
+every even-occupancy one-row target from every admitted bag-boundary
+board. For targets with two or eight cells, opening the bag with O
+prevents a guaranteed return. For four or six cells, opening with I
+does the same. A separate inverse scan using another required draw
+confirmed each decisive empty layer. The occupied-cell residue at the
+next boundary is fixed by the starting board, so the adversary can
+select the obstruction for that bag. Together with the empty-target
+obstruction below, this rules out guaranteed one-row renewal at any
+positive number of bags. Closure using boards above one row remains open.
+
+The dense seven-draw training trial used 580 balanced exact labels from
+two native checks and evaluated on 660 disjoint high-board positions.
+After twelve updates, held-out cross-entropy fell from 0.7118 to 0.6769
+and threshold accuracy fell from 400 to 392 correct. In 96 matched
+games, mean survival fell from 612.6 to 541.3. The candidate survived
+23 of 32 saved failure sequences. Two fresh probe blocks still found
+32 failures, with the same earliest losses at draws 8 and 11. None of
+the 17 audited PUCT choices changed. A one-step score based on the
+worst legal next draw chose two of the known alternatives both before
+and after training. Step 839 remains the reference.
+
+A paired training trial ranked each move by the minimum value over
+all its legal next draws. Its first labels came from a checked
+draw-42 continuation. It chose 156 of 336 held-out moves inside that
+continuation after 32 updates, up from 146. Routed PUCT moved from
+153 to 155 and mean survival fell from 612.6 to 584.3 across the same
+96 random games. Every fresh adversarial probe found a failure.
+
+Replanning confirmed that 19 of 32 tested moves outside the original
+witness still admit a new policy into the same verified targets.
+Four of the other 13 satisfy the broader target of a height-three
+boundary at draw 35 followed by seven more placements. Both native
+solvers rejected the remaining nine moves for that target. Across
+91 training and nine held-out rejected moves, the solvers agreed
+on all 600 legal next reveals and found a specific forcing reveal
+for every rejected move.
+
+Ten updates comparing preferred and rejected moves on the same
+checked forcing reveal lowered ranking loss from 1.0220 to 0.8872
+on 24 held-out comparisons, with nine correct versus four. The
+routed model selected 152 of 336 witness moves versus 153 for step
+839 and averaged 603.9 placements versus 612.6. The paired interval
+included zero, and all fresh probes still found failures. Direct
+worst-draw root selection averaged 283.0 and 230.1 with the
+reference and the new weights, respectively. Step 839 remains the
+reference.
+
+A separate fit added exact unplayable turns to the training batch.
+A full game-action scan confirmed all 1,782 training and held-out
+labels and rejected a flipped label. After 20 updates, held-out
+cross-entropy fell from 1.3468 to 0.6133. Unplayable turns at
+logit two or higher fell from 153 to 12 out of 203. The candidate
+averaged 616.4 pieces versus 612.6 across 96 reused seeds. The two
+fresh 96-seed blocks gave 654.8 versus 518.5 and 539.2 versus 559.2.
+Under adversarial play started directly at 48 verified bag-boundary
+boards, the reference lost in 45 trials and the candidate in 46,
+with the earliest loss on draw nine in both arms.
+
+The local closure loss rewarded a checked successor when its
+worst-reveal value met the parent board's worst-reveal value.
+After four updates the mean positive gap fell from 0.797 to 0.674
+on 48 held-out roots. Every root still had a positive gap, and
+sampled survival fell to 513.4 pieces in the matched evaluation.
+Neither candidate supplies a closed policy.
+
+A boundary-training trial replayed failures from 144 training roots
+and 48 held-out roots. The native searches agreed on 270 distinct
+training comparisons and 95 held-out decisions where another move
+could preserve the guarantee through the observed failure draw.
+Two rounds of dense training used the exact verdict for every
+possible next reveal after each legal placement on those turns.
+The second round mined new failures from the first trained model.
+On a fixed 1,200-label holdout, cross-entropy fell from 0.7666 for
+step 839 to 0.7593 and then 0.7472. In two fresh 96-game blocks the
+second model averaged 597.3 versus 518.5 and 603.4 versus 559.2.
+Both paired intervals included zero.
+
+On 25 additional checked bag-boundary roots, the fresh adversarial
+probe averaged 32.2 draws with the second dense fit versus 25.6
+with step 839. The earliest observed loss moved from draw eight
+to draw fifteen. Exact checking of a state-only version still
+found losing orders within eight draws. Independent replay covered
+all eight-draw orders at nine roots with step 839 and seven with
+the second dense fit. One of the seven is a root where step 839
+loses on draw eight. The trained policy covers all 35,280 eight-draw
+orders from that root, and a separate search confirmed a loss on draw nine.
+The all-order guarantee from empty remains 21 draws.
+
+A nine-draw training experiment used a state-only policy from checked
+draw-28 boundary boards. Two native solvers agreed on 9,406 conditional
+outcomes. The specialist's nine turn phases are determined by occupancy
+residue and remaining-bag size. At the same routing, the incoming weights
+had confirmed losses on 24 of 25 held-out roots and one unresolved case.
+After six updates, independent forward replay covered every nine-draw
+order at two roots with confirmed losses under that control. The
+sixteen-update fit and the later teacher-distilled fit each covered
+one of those same roots. The six-update policy has a replay-confirmed
+loss on draw ten from each of its two positive roots. A trained policy
+still has a replay-confirmed loss on draw nine from empty.
+
+Solver-guided training on 128 late trajectories reduced held-out
+cross-entropy from 0.7792 for the incoming model to 0.7114.
+At a separate positive control root, exact safe-root selection
+over the late moves covered all nine draws following the early
+model's choices. Depth-first and forward-layer checks agreed.
+Infinite closure and entry remain open.
+
+At the two verified nine-draw roots, two exact recurrences agreed on
+which reachable boards could still guarantee the tenth draw. At the
+first root all 3,537 boards after draw eight remained viable. One
+board after draw nine became nonviable. At the second root all 731
+boards after draw five remained viable, and one of 1,023 boards
+became nonviable after draw six. Keeping the learned opening and
+selecting exact safe moves on draw nine for the first root and draws
+six through nine for the second covered all 1,058,400 ten-draw orders
+per root. The depth-first and forward-layer checks both passed.
+
+At the same ten-turn routing, six learned updates lowered held-out
+cross-entropy from 0.7482 to 0.7264. A separate fit with a derived
+distance-to-target feature reached 0.7218. The ordinary fit and the
+feature fit chose exact safe alternatives on two and six of 25
+held-out failure turns, respectively. Exhaustive checks found
+losses with both fits. The nine-draw checkpoint remains the learned
+reference for those two roots.
+
+A separate scorer used the settled board and remaining bag after
+each legal placement. Two native recurrences labeled 1,200 new
+training turns. The fit used 6,132 balanced afterstate labels and
+2,400 same-turn safe-versus-unsafe comparisons. The fitted scorer
+selected a safe placement on 48 of 56 held-out turns with both
+safe and unsafe options, up from 38 for the incoming weights in
+the same encoding. A short hard-example fit also selected 48.
+The learned options all had replay-confirmed losses within ten
+draws on each of the 25 held-out boards.
+
+Two recurrences checked the transition from ten to eleven draws
+under the previous exact selectors. From the first root, all 3,537
+boards after draw eight still admit an online strategy through
+draw eleven. Six of the 16,814 boards after draw nine lose that
+property. From the second root, all 332 boards after draw four
+remain viable through eleven. Two of the 731 boards after draw
+five become nonviable. This locates the first required change
+to each frozen continuation.
+
+Both roots then passed the eleven-draw continuation checks. The
+first keeps the frozen actor through draw eight and the second
+through draw four. The learned scorer ranks placements that
+pass the exact remaining-horizon check. Independent depth-first
+and forward-layer traversals covered the prescribed policy through
+draw ten. They then used separate implementations to verify a
+legal placement for every final reveal from every reached state.
+The deterministic final rule can place the first legal move.
+Each result covers 4,233,600 legal eleven-draw orders from its
+starting board. A trained policy without the exact check still
+has losing orders. Entry and infinite closure remain open.
+
+The two draw-28 roots can both reach height three or lower after
+one bag while maintaining the six-row, two-hole cap throughout.
+The second root can also reach height two or lower. Independent
+direct-placement checks agreed on all four root-and-target
+verdicts. The three positive return trees were replayed on every
+bag order. A second return under the same boundary cap was
+verified for 76 of 390, one of 250, and 107 of 573 distinct
+endpoints, respectively. Seven of the height-two obligations
+reached their work budgets.
+
+Training on exact next-bag return labels improved held-out
+ranking AUC from 0.859 to 0.961. In a later search of disjoint
+boards, 374 of 384 model-prioritized roots passed the exact
+three-row return check, compared with 236 of 384 uniformly sampled
+within the same height and occupancy strata. An independent scan
+agreed on all 32 checked samples from those cohorts.
+
+A combined registry contained 970 directly verified return
+targets. Adding the reflected candidates expanded it to 1,937
+boards. Both exact searches ruled out guaranteed entry into
+that particular registry from either starting board. After the
+first reveal, only O admits an in-registry continuation from the
+first root. No first reveal does from the second. Direct two-bag
+searches for repeated three-row returns reached their work
+budgets. The ranked ordering and its matched control both
+reached that limit.
+
+The prior eleven-draw policy was also replayed to the end of its
+first bag. Of 64 sampled distinct endpoints per root, 22 and 52
+respectively cannot guarantee the next three-row return. A
+direct-placement recurrence agreed on one failing prefix per root.
+On 16 replayed failing prefixes, changing the last placement
+could preserve the return on five turns. The longer fit and the
+incoming scorer each ranked a preserving move first on four
+of those five turns. The other eleven prefixes require a change
+before the last placement.
+
+A packed cache with full board, bag and deadline keys resolved
+both two-bag queries. The separate constructive solver also
+found and replayed both policies with a height-three boundary
+after each bag and the six-row, two-hole envelope throughout.
+It checked 725,298 and 1,056,281 distinct state-and-depth keys,
+respectively. Each result covers all 25,401,600 legal ordered
+bag pairs from one draw-28 root. This extends the verified
+continuation from eleven to fourteen draws for both roots.
+
+The fifth- and sixth-draw audit found 49 preserving placements
+on held-out turns. Independent constructive checks agreed with
+20 sampled positive and 20 sampled negative labels. Calibration
+improved in the short fit, and the original return scorer still
+ranked at least as many preserving choices first. On 80 fresh
+matched six-draw prefixes, the frozen actor preserved the
+two-bag objective on 64. Replacing its two early choices with
+the incoming, short-fit, or hard-fit scorers preserved it on
+46, 47, or 50 prefixes, respectively.
+
+The two-bag replays exported 97,769 and 135,102 distinct final
+boards. A third-bag check of 72 endpoints from each root proved
+23 and 24 further three-row returns, respectively. It also
+proved losses from 49 and 48 endpoints. A separate direct
+recurrence agreed on the sampled positive and negative controls
+for each root. A short fit on labels from the first root improved
+held-out third-return ranking AUC on the second root from 0.839
+to 0.891, with exact and reflected overlaps excluded.
+
+A fresh draw-42 search matched 320 ranked and 320 sampled
+endpoints by height, occupancy, and holes. It verified 205 and 173
+third-bag returns respectively. A direct recurrence agreed on all
+32 checked labels. After 24 further updates, held-out ranking AUC
+increased from 0.818 to 0.860 and cross-entropy fell from 0.696 to
+0.519. Threshold accuracy fell from 85 to 80 of 112. On fresh
+matched boards prioritized by only one scorer, the new checkpoint
+found 114 of 185 verified targets compared with 81 of 185 for its
+parent.
+
+Retaining move choices in the packed cache produced complete
+serialized two-bag policies. The canonical replay covered 1,252,143
+and 1,842,041 visible turns. A separate executable independently
+replayed all decisions from the binary exports and rejected
+truncation, duplicate turns, and missing decisions.
+
+A two-bag trace from the second root reaches an independently
+checked losing third-return endpoint. Every alternate placement on
+the last three turns also fails with the preceding moves frozen.
+Moving the O to zero-based column six on turn eleven preserves the
+return. The constructive checker covered all 30,240 ways to complete
+the partial bag and play the following bag from the repaired state.
+The original O placement fails the same finite objective.
+
+Both full 21-draw queries reached a native runtime fault in a
+single process. The resumable search ran 600 million search
+transitions per root without fault, using six fresh processes
+and serializing pending branches between them. Both queries are
+still open and remain at the first S placement.
+
+A late-bag scan found 25 turns where the frozen placement lost
+the following low return and another placement preserved it.
+In a matched follow-up on 48 fresh boards with a preserving move
+for every legal reveal, training against the worst reveal covered
+24 complete boards, and uniform reveal sampling covered 25.
+The respective scorers recovered 19 and 17 of 33 individual
+frozen-policy misses. The worst-reveal fit had lower held-out
+cross-entropy, while uniform sampling covered more complete boards.
+
+Independent replay checked four 15-draw continuations, two
+16-draw continuations, and three 17-draw continuations through
+draw 56 under the six-row, two-hole envelope and three-row bag
+boundaries. The 17-draw roots follow different 11-draw prefixes
+from the second draw-28 anchor. Each covers all 152,409,600
+remaining piece orders. A single shared policy covers four
+related roots with 1,518,468 distinct visible decisions, compared
+with 6,073,821 in their separate certificates. The guarantee
+remains conditional on reaching one of these roots.
+
+The four-board target consisting of the two draw-28 anchors and
+their reflections has no guaranteed one-bag predecessor under
+the six-row, two-hole envelope. The backward layer with six
+remaining pieces excluding J is empty. An independent inverse
+enumeration and all-draw check agreed, so a bag starting with J
+prevents a forced return to this proposed renewal target.
+
+The shared later continuations reach 163,595 distinct draw-56
+boards. Exact next-bag checks labeled 4,698 sampled endpoints,
+with 2,024 returns and 2,674 losses. A separate solver agreed on
+61 stratified checks. The mixed-phase fit improved held-out
+within-geometry AUC from 0.636 to 0.779. With two placements
+left in the bag, the scorer covered both legal reveals on 36
+of 80 fresh boards, compared with 28 for the frozen policy.
+Independent replay checked eight learned repairs through the
+following bag. Three selected draw-56 roots have separate
+independently replayed two-bag continuations through draw 70.
+Two return registries compressed to 74 and 165 checked targets
+from 403 and 416. Both solvers replayed all legal first-bag orders
+into the smaller sets. The 74-board registry serves only one of
+the 210 possible four-cell floor boards. The combined 239-board
+registry has the same sole positive.
+
+The clean two-row boundary carrier has 29,013 normalized
+even-occupancy boards. The one-bag check leaves 712 survivors
+over the five occupancy phases. Both implementations agree on
+the 38 phase-zero survivors among all 8,953 phase-zero boards.
+Every one of the 156 phase-two survivors fails the return into
+that terminal set. The unpruned solver agrees on all 156.
+Full inverse enumeration also found no predecessor layer with
+the six remaining pieces after a J opening. This excludes an
+indefinitely maintained clean two-row boundary under the
+six-row, two-hole move-by-move envelope.
+
+At draw 70, a phase-specific value fit improved held-out
+accuracy from 1,101 to 1,240 of 1,471 out-of-family endpoints.
+The two-move lookahead using those weights covered both legal
+reveals at 55 of 99 boards, versus 49 for the frozen policy.
+Exact placement search also found 55 feasible boards.
+Independent replay checked five of the earlier repairs
+through the following bag.
+
+Three reached draw-70 boards have verified two-bag policies
+through draw 84. Two reached draw-84 boards have verified
+two-bag policies through draw 98. A standalone verifier
+replayed ten serialized policies with 16,328,569 decisions
+using the canonical Rust engine. Its adapter translates the
+vertical J rotation codes, and all 28 shape controls match.
+This establishes the Rust replay of the finite policies.
+An all-moves correspondence theorem and infinite closure
+remain open.
+
+The actual empty board has a verified two-bag opening under
+the six-row, two-hole move limit and a three-row limit at both
+bag boundaries. Independent Bend and Rust replays checked
+2,484,279 decisions and all 25,401,600 orders of the two bags.
+
+The two-row boundary carrier is also excluded with up to two
+holes. The complete canonical Rust census of 155,388 boards in
+the two decisive occupancy classes produced the same 154
+phase-zero survivors as the one-hole carrier, and 719 phase-two
+survivors. Every one of the 719 fails the direct join to the
+154-board set. The unpruned Bend solver agreed on all 60
+additional phase-two candidates. Any perpetual policy under
+the six-row, two-hole move limit must allow a taller bag
+boundary.
+
+The draw-84 replay fit covered both legal next reveals on 42 of
+76 tested boards with two placements left in the bag, versus
+29 for the frozen policy. Exact search finds 42 feasible boards.
+An opening-specific fit raised coverage on a separate draw-14
+repair sample from 33 to 34 of 78, compared with 35 for the
+draw-70 scorer. The canonical Rust solver synthesized a two-bag
+continuation from a reached draw-91 state through draw 105.
+Both engines replayed all 1,114,719 decisions. Guaranteed
+entry into a closed policy remains open.
+
+The clean three-row boundary census checked 173,978 boards in the
+phase-zero and phase-two occupancy classes under the six-row, two-hole
+move limit. Of the 80,653 phase-zero boards, 18,227 guarantee another
+clean three-row boundary. Exact joins into that registry found 1,347
+phase-two continuations up to reflection. Both engines replayed six
+reached draw-98 roots through draw 112 with clean three-row boundaries.
+A reached draw-91 root has a three-bag continuation through draw 112.
+The deduplicated Rust replay checked 15,720,466 decisions, including
+the clean three-row boundary test. Independent Bend and Rust replays
+also checked the two-bag prefix and all 81 final-bag groups across its
+7,602 endpoints. These runs count 30,796,134 decisions including
+overlap between groups. The three-bag result applies to that root.
+The corresponding three-bag query from empty is still open. A separate
+three-bag policy from a reached draw-91 root allowed four-row boundaries.
+Both engines replayed its two-bag prefix and all 433 final-bag groups.
+Together the independent replays checked 122,969,112 decisions, counting
+overlap between groups, and reached 88,027 distinct draw-112 endpoints.
+
+The next clean predecessor scan found 86 phase-four candidates up to
+reflection. The complete phase-six scan found no predecessor to this
+registry among 2,244,675 normalized three-row boards up to reflection.
+This includes all zero-, one-, and two-hole boards. Independent physical
+counts checked coverage, and Bend agreed on 776 phase-six samples.
+The height-six, two-hole move limit therefore excludes a perpetual
+three-row boundary policy that permits holes only at phase six.
+The full clean phase-six scan still fails when phase four may
+contain one hole and the subsequent boundaries stay clean. A
+different phase-two relaxation found 38 winning reached boards
+with holes. Both engines checked one concrete return into the clean
+phase-zero registry. Those additions yielded no new phase-four
+winners across 147,009 tested roots. Other boundary hole arrangements
+and greater heights remain open.
+
+Allowing a clean fourth row at phase six yielded no return to the
+height-three phase-four registry in 362,760 mirror classes. The
+matching four-row phase-four scan found 15 positives into the
+phase-two registry. Both engines replayed a concrete one-bag policy.
+Allowing the fourth row at phase zero widened the phase-two registry
+by 320 oriented boards in a bounded scan. Two reached draw-98 roots
+previously excluded under the clean three-row boundary rule now have
+two-bag policies through draw 112. The Rust and Bend replays checked
+308,052 and 1,052,947 decisions. Both policies use some four-row
+boundaries at draw 105 and return to clean three-row boards by draw
+112. The completed height-four phase-zero census found 14,947
+one-bag winners among 415,881 normalized mirror classes. Their
+orientations enlarge the known phase-zero registry from 18,227 to
+48,119 boards. That complete catalogue widens the clean phase-two
+predecessor to 3,823 mirror classes and the clean phase-four
+predecessor to 484. No clean three-row phase-six board among 56,945
+classes reaches the phase-four catalogue in one bag. All 116,215
+reached draw-14 boards with up to three rows and two holes also fail
+this query. At phase six, permitting a clean fourth row gives six
+winners among 362,760 mirror classes. Bend confirmed all six and
+both engines replayed 780 decisions from one root into the phase-four
+catalogue. Each resulting board has the subsequent finite return.
+The empty-board entry query exhausted 35 million expanded states
+without a verdict. Infinite closure remains open.
+
+From phase eight, none of the 39,557,100 normalized mirror classes with
+at most four rows and two holes guarantees a one-bag return to these
+six phase-six anchors. The in-bag limit stays at six rows and two holes.
+A necessary row check skips a branch when the original row masks cannot
+fit inside the endpoint after the required number of line clears.
+Independent Bend checks agreed on 11,500 row comparisons and 64
+sampled complete search verdicts. The same query rejected all
+10,661,860 clean five- and six-row mirror classes and all 38,594,235
+five-row classes with one hole. The 88,813,195 cases cover a fixed
+anchor catalogue. The later six-row, one-hole scan rejected all
+203,210,850 additional classes.
+
+A backward computation from the same six anchors eliminates the
+whole one-bag route under the six-row, two-hole move limit. The two
+engines independently agreed on every predecessor set through five
+remaining draws. No board with O, I, S, Z and T remaining can force
+a return to the anchors. An adversary can draw L and J first, so no
+phase-eight board can force entry into this catalogue in one bag.
+The obstruction applies to the fixed anchors. The first two layers
+into the wider phase-four registry contain 82,918 and 951,721
+states. The next layer exceeded the experiment's input budget.
+
+On the same target, three value checkpoints visited 3,116 phase-six
+bag boundaries in 192 fresh capped games, with zero anchor visits.
+A targeted fit improved coverage of all three legal reveals from 22
+to 33 of 105 held-out late-bag boards. Opening decisions on the actual
+anchors remained the bottleneck. The parent chose safe moves for 31
+of 84 opening reveals. Two fits on exact opening-action labels chose
+30 and 29. None covered all seven opening reveals for any orientation.
+The parent remains the reference.
+
+An exact census resolved all 116,215 reflected classes of terminal
+boards from the earlier two-bag opening. Of those, 94,556 can
+guarantee another complete bag and the following first draw.
+A revised two-bag policy from actual empty reaches only exact-search
+targets, with height at most three at its two bag boundaries.
+Rust and Bend both replayed its 2,025,278 decisions and identified
+108,183 distinct draw-14 endpoints. Both engines independently
+checked all 1,127 suffix groups, including every first reveal of the
+fourth bag. Across the prefix and suffixes they replayed 531,155,359
+stored decisions, counting overlap across groups. This certifies
+survival from empty through draw 22 under the six-row, two-hole move
+limit. A receipt audit matched every group to the exact prefix
+endpoints and checked the serialized policy digests.
+
+A stronger tail query resolved all 78,951 reflection classes of the
+draw-22 candidate's draw-14 endpoints. Of these, 75,405 can force a
+full third bag and both first draws of the fourth bag. A new opening
+from empty reached only those targets. Bend and Rust replayed all
+1,957,389 decisions in that two-bag prefix, with 100,598 distinct
+endpoints. Independent Bend and Rust replay now covers all
+100,598 draw-14 endpoints, for every legal sequence through draw
+23 from empty under the six-row, two-hole limits. The 1,170
+suffix batches contain 486,421,300 checked decision records
+and exact checks of both subsequent draws. The final audit
+matched every endpoint and verified every serialized policy hash. The two engines independently confirmed eight full sampled
+suffix policies through draw 23 and agreed on a board that survives
+one next draw but fails the two-draw requirement.
+
+A closure check replayed sampled finite policies into a graph of
+5,117,938 complete states across all 35 phases, joining occurrences
+of the same board and remaining bag. The graph includes 8,503,433
+distinct checked transitions. Repeatedly removing states missing a
+response to some legal draw removed the entire represented graph.
+This leaves open closure using moves or states outside the archive.
+
+Adding every legal placement between the same 5,117,938 states
+raised the number of distinct edges to 10,371,376. The closure
+remained empty, with the same forced exit on draw 15 from the
+empty start inside this graph. Bend found legal moves for all
+2,193 tested missing reveals at the nominated frontier. After
+adding verified one-bag policies from 297 frontier roots and
+checking all placements between the enlarged 6,301,333-state
+pool, the empty-board exit rank stayed at 15. The newly selected
+missing replies are different states at the same bag boundary.
+
+The phase-four catalogue now includes 104,519 oriented boards
+that can guarantee one bag and the next reveal under the move
+caps. It was derived from an exact census of 130,097 distinct
+reflection classes reached by the new frontier witnesses.
+The earlier narrow catalogue gave zero matches among the 114
+tested phase-six roots. The enlarged target admits 85. Both
+engines replayed these bridges. From one actually reached
+draw-14 root, both engines also checked a second bag and the
+next reveal through draw 29, replaying 1,794,393 decisions
+from that root. This is a conditional continuation. Restricting the
+draw-14 endpoint to the 155 oriented roots supported by these
+bridges does not admit an opening from empty, even when the first
+bag boundary can use all six rows.
+
+The broader censuses resolved 373,169 mirror classes. Both engines
+replayed 268 bag bridges covering all five bag-boundary residues.
+Only 206 of their 150,376 distinct endpoints already have an
+outgoing bridge in those certificates. Adding the new policies to
+the all-moves graph increased it to 7,730,476 complete states and
+15,144,759 distinct edges. The sampled graph still has no closed
+subset. Both engines verified a return from the newly selected
+draw-14 frontier board into the expanded phase-four catalogue.
+
+A controlled-predecessor sweep rules out a closed policy contained
+in these five sampled boundary catalogues, including the empty board.
+One full bag advances occupied-cell residue by eight modulo ten.
+Each search tests every possible next reveal and retains a board
+when some legal response to each reveal forces a return to the next
+catalogue. Every work-limited case is retained. The contracted
+phase-six upper bound has 1,796 oriented boards. Searching the
+remaining 4,377 phase-eight mirror classes against it leaves 20
+oriented boards, including six unresolved mirror classes. All
+19,116 phase-zero mirror classes fail against even that upper
+bound. Both engines replayed 12 positive phase-four return
+policies and all four exact positive phase-eight return policies
+from this contraction. The sampled catalogues leave other
+six-row, two-hole states available for further search. An additional
+Rust run without the sparse target index confirmed all 19,116
+losses. Bend independently confirmed 36 of 64 sampled losses,
+with 28 work limits. Both engines also replayed six newly
+discovered phase-eight returns. None of the 19,116 original
+phase-zero classes or 20,000 additional sampled shapes could
+force a return into the enlarged 32-board phase-eight target.
+
+Training on exact conditional return labels improved adversary
+ordering. The fitted value put a losing reveal first on 234 of
+300 held-out losing boards, compared with 221 for the reference
+checkpoint. It reduced search expansions by 3.9% on the
+450-board comparison without changing any verdict. The wall-time
+comparison showed no incremental speedup from the fitted order.
+The direct one-reveal search reduced median time on that panel
+from 20.87 to 17.19 seconds with identical expansion counts.
+A fit across three boundary phases was then used to prioritize
+previously unsampled phase-six boards. The exact solver found
+177 returns among the top 4,000 scored boards and 41 among
+4,000 disjoint sampled controls. Work limits affected 10 scored
+boards and three controls. Both engines replayed policies for
+64 of the newly discovered phase-six classes. The next pass
+checks phase-eight returns into the enlarged 1,924-board
+phase-six target.
+
+A complete inverse search strengthens the phase-eight obstruction.
+For the 32-board target, the canonical Rust solver found no
+winning six-piece suffix after an initial I, J or L. The native
+Bend inverse agreed on all layers through three pieces and on
+every remaining layer restricted to the six pieces after I.
+This rules out forcing a full bag into that particular target
+from any board under the six-row, two-hole limits. Adding a
+newly replayed mirror pair gave a 34-board target and preserved
+all three missing suffixes in Rust. Bend independently updated
+its complete inverse receipts for the I suffix and agreed at
+every layer, including the empty final layer.
+
+Bypassing membership at the intermediate phase-six boundary
+gave five independently replayed two-bag returns from phase
+eight to phase four. Their first extraction reached 72 distinct
+phase-six boards already in the expanded catalogue. Preferring
+unseen waypoints gave a second replay covering four roots, with
+six new oriented phase-six boards. The other root reached the
+search work limit under that order. Both engines also replayed
+returns for the remaining 154 exact positive phase-six classes
+from the ranked census. The enlarged phase-six target now
+has 2,238 oriented boards. The sweep against it found no new
+phase-eight returns, with 16,288 exact losses and 30 work limits.
+
+Both engines checked 413,742 visible decisions from 72 reached
+draw-14 roots, including all legal continuations through draw
+24 from those roots. They rejected a terminal board that can
+guarantee two more draws but fails the third. The continuation
+census and search for an opening from empty remain in progress.
+
+A three-draw fit reduced conditional loss on the tuning sample
+from 2.8733 to 0.4673. The held-out greedy placement coverage
+fell from 287 to 273 of 343 mixed decisions. Training on grouped
+placement preferences matched 287 of 343 and covered all
+reveals on the same 17 of 40 feasible boards. The multiphase
+checkpoint remains the reference for placement ranking.
+
+An adversarial-reveal repair expanded the phase-eight target
+from 40 to 66 oriented boards. Bend and Rust confirmed the
+40-board I obstruction. In that target the closest boards after
+I preserved at most two of the six legal next reveals. A
+targeted search found one six-draw suffix whose target
+enlargement could be reduced to 13 new mirror classes. Both
+engines replayed the resulting policy. The full predecessor
+then found four phase-zero boards that force every legal bag
+into the 66-board target, and both engines replayed all four
+policies. Both inverse checks exclude any full-bag return to
+those four phase-zero boards because the final S, Z and T
+suffix has no winning board. None of the 26 added orientations
+forces a return to the contracted phase-six target.
+
+The post-I action fit was audited on 432 independent reveal
+checks. It selected 315 of 363 safe placements on mixed
+held-out decisions, compared with 314 for the multiphase
+parent. Its production PUCT actor averaged 596.38 pieces in
+48 matched, capped games, compared with 587.73 for the play
+reference. The paired interval included zero, and all 12
+adversarial probes topped out.
+
+The 88,955-board draw-24 target admitted five of the seven
+initial reveals under the three-row bag-boundary cap. S and Z
+were exact losses. With a wider target and six-row boundaries,
+both engines independently replayed an S-opening prefix
+covering 242,929 decisions into 19,943 checked continuation
+candidates. Two full opening prefixes from empty then passed
+Bend and Rust replay. The smaller endpoint family contains
+85,287 draw-14 boards and covers 2,330,543 visible decisions.
+Its suffix replay is complete through [draw 24](#verified-opening-through-draw-24).
+
+The six-board phase-zero target removed the S, Z and T
+obstruction. Two new boards came from checked ten-draw
+continuations into the broader phase-eight catalogue. The
+inverse of the six-board target left three missing suffixes,
+after O, J or L. Two more mirror classes repaired the O case.
+The full inverse of the resulting ten-board target found all
+six-piece suffix masks represented, but no single board could
+respond to all seven first pieces. The native final predecessor
+pass found only one supported reveal for each of its 742
+candidate boards.
+
+A targeted search did find a previously uncatalogued phase-two
+board that forces a full bag into a broader phase-zero set.
+Both engines replayed the policy and a reduced form that needed
+only four additional mirror classes beyond the 733-board
+phase-zero return catalogue. The checked reduced policy
+reached 11 distinct boards. All four stronger two-bag searches
+from the added classes reached their work limits. A separate
+inverse check ruled out guaranteed entry into the phase-two
+board and its reflection from the preceding phase. Bend and
+Rust agreed that a legal bag ending with O, S, L and J
+has no winning suffix into that target.
+
+The phase-zero value fit chose a safe move on 442 of 747
+decisive held-out mixed turns, versus 433 for the parent.
+Focusing training on the weakest two reveals per board raised
+this to 447. The parent covered all seven reveals on two of
+80 eligible held-out boards. Each new fit covered one.
+
+Independent draw-24 replay now has a proof-preserving
+optimization. Both engines replay every archived placement.
+They share exact three-draw terminal results only for identical
+packed boards checked under the same caps and bag phase.
+On three fixed replay groups, combined elapsed time was
+60.69 seconds with reuse and 102.89 seconds without it.
+A separate shard uses this method while ordinary replay runs.
+
+Adding the checked new return and opening policies gave an
+induced graph of 8,282,154 complete states and 16,653,901
+distinct checked legal transitions. It still has no closed
+subset. The earliest forced exit from the represented graph
+remains draw 15 from empty.
+
+At the phase-two entry cut, all 117 nominated O/S/L/J
+suffix roots failed against the 3,383-board return catalogue.
+Twelve passed against the wider phase-two catalogue. One
+additional mirror class sufficed for a replayed repair, and
+subsequent exact repairs handled the five- and six-piece cuts.
+The inverse of the resulting 29-board target has candidates
+for each six-piece mask, with an empty full-bag predecessor.
+Of 114 nominated phase-two waypoints, 59 could force the next
+bag into the broader phase-zero target. The four tested I
+suffixes still failed when restricted to those onward returns.
+
+An enlarged search found 85 phase-four roots that force a
+complete bag into the original phase-two catalogue. Both
+engines replayed policies for 15 roots. The same 1,006-root
+panel yielded zero returns into either the smaller phase-two
+return catalogue or the selected set with onward continuations.
+An expanded screen found 285 more phase-two mirror classes with
+an onward return. All 15 replayed phase-four roots still failed
+against the combined target.
+The newly added phase-two board independently survives 15
+draws under the caps. It cannot force a two-bag return into
+the earlier wide phase-eight target.
+
+Bend and Rust independently replayed eleven-draw suffixes
+from 12 reached draw-14 roots through draw 25. A paired
+terminal fixture survives three further draws and fails the
+fourth. The complete draw-24 replay from empty is described
+[below](#verified-opening-through-draw-24). The previous full Bend test
+run passed 330 entries and rejected both negative controls.
+
+The follow-up replayed all 85 phase-four witnesses into the
+broad phase-two target. Screening the newly used endpoints
+added 309 onward phase-two mirror classes. None of the 85
+could force a return into the enlarged onward target.
+
+A separate scan of the existing phase-four catalogue yielded
+18 exact two-bag return candidates after screening all 52,276
+mirror classes by target inclusion and 48 residual exact queries.
+The nested phase-two target has 1,186 oriented boards. Bend and
+Rust replayed the full two-bag returns for 15 phase-four roots
+through all 380 phase-two waypoints into the phase-zero target.
+Both engines also replayed two new phase-four roots harvested
+from already checked draw-24 branches outside the catalogue.
+The enlarged 44-board phase-four upper bound still has no
+five-piece predecessor after an opening I and J. The native
+and canonical inverse layers agreed all the way to the empty
+O/S/Z/T/L set. This obstruction applies to that upper bound.
+
+The direct query past I and J then admitted one of 16 tested
+roots without fixing the intermediate phase-four catalogue.
+Both engines replayed the 12-draw continuation into all 50
+phase-two endpoints and independently checked the next bag
+back into the phase-zero catalogue. The resulting 19-draw
+guarantee is conditional on that post-I/J root. Twelve of the
+other tested roots failed exactly and three reached the budget.
+One new mirror class expands the upper-bound panel to 46 oriented
+boards. The canonical inverse now has states for every six-piece
+remaining mask, with zero full-bag predecessors from 306 such states.
+
+A phase-two reveal fit reduced exact search expansions on 271
+held-out roots from 24,728,124 to 24,100,086 with identical
+verdicts. Its mean in a fresh 32-game six-row, two-hole panel
+fell from 681 to 545 pieces against the play checkpoint.
+A second fit retained the play checkpoint's scores on 18,842
+previously replayed turns. It lowered held-out conditional
+cross-entropy from 0.60062 to 0.49652. Its fresh matched panel
+averaged 628 pieces, versus 539 for its parent and 630 for
+the play reference. All tested checkpoints still failed fresh
+adversarial probes.
+
+A separate phase-four fit ranked the two newly reached
+return boards 268th and 368th out of 2,482 held-out boards,
+up from 426th and 550th. All 1,863 states in its first fresh
+discovery panel failed against the current return target.
+The checked `value_keys_append_closure` law allows batches to
+depend on the same full admission support while verifying
+their own source turns. That law does not supply a concrete
+closed support or entry from empty.
+
+Checking the opening reveals separately at phase six gave
+37 exact losses, two exact positives and 59 work limits.
+The two positives were already supported by the 46-board
+phase-four target. Recertifying the older phase-two targets
+against the onward phase-zero catalogue added 100 mirror
+classes. The wider target still retained the same 18
+phase-four return classes across the original catalogue.
+
+Both engines replayed a new continuation through draw 30
+from the reached draw-14 root with packed board
+`(0, 51118083)`. The replay checked 1,714,361 decisions
+and all two-draw continuations from 295,721 terminal boards.
+This root failed the forced two-bag return even after
+119 more phase-two mirror classes were added from its
+natural endpoints. The direct three-bag query reached
+its work budget and remained unresolved.
+
+The induced graph grew to 9,051,511 states after adding
+the last return policies and independently replayed
+replies for 13 frontier boards. Its first forced exit
+from empty remained draw 15. Connecting the independently
+checked draw-23 opening and its first two suffix placements
+raised the graph's first forced exit from empty to draw 17.
+The resulting 12,738,778-state graph had no closed subset.
+
+Exact phase-six reveal supervision ranked a supported
+reveal first on 54 of 192 held-out boards, versus 33 for
+the parent. The same checkpoint played shorter fresh
+games than either play reference. A separate fit on
+legal placement pairs from the graph chose the longer
+graph-supported continuation on 366 of 600 held-out
+pairs, versus 362 for its parent.
+In fresh games that fit averaged 538 pieces, versus 621
+for its parent. Both specialized fits remain search aids.
+
+The new critical frontier in the connected graph was found
+in a checked draw-23 suffix after I and O, at draw 16. Both
+engines verified its continuation through draw 32. The
+replay checked 236,846 policy decisions and every legal
+four-draw suffix from 42,819 terminal boards. The direct
+twelve-draw query into the onward phase-two target failed
+for that same board. A subsequent continuation from that board
+passed independent Bend and canonical Rust replay through draw 33.
+Both checked 228,938 policy decisions and all five-draw continuations
+from 40,160 distinct terminal boards.
+
+Training on exact two- and three-draw continuation labels improved the
+greedy learned selector under the six-row, two-hole caps. Across all
+5,040 first-bag orders its survival increased from 3,356 to 4,875.
+Across all 35,280 eight-draw orders it increased from 21,988 to 32,789.
+The earliest cap violation moved from draw three to draw five. Bend
+computed the labels and the canonical Rust engine independently matched
+700 stratified checks. Controllers that checked two or three future draws
+before ranking legal placements covered all first-bag orders. They covered
+34,936 and 35,224 eight-draw orders, respectively. Their earliest cap
+violation was draw eight. The four-draw controller covered all 35,280
+eight-draw orders and 211,404 of 211,680 nine-draw orders. Its first
+cap violation occurred at draw nine.
+Across 32 matched fresh games capped at 1,024 pieces, the two- and
+three-draw fits averaged 373.78 and 347.91 pieces. The whole-game
+reference averaged 568.59 pieces and remains the reference for play.
+
+An opening-only four-draw check kept the whole-game PUCT weights and
+reconsidered their placements when a stronger continuation was available.
+Across 96 matched fresh games capped at 2,048 pieces, the guarded actor
+averaged 785.13 pieces versus 781.82. The paired interval was −39.75 to
+49.66 pieces. A separate fit on exact draw-25 placements selected a
+viable option on 61 of 102 held-out turns, compared with 63 for its parent.
+
+The draw-25 opening audit reconstructed all 85,287 draw-14 leaves from
+the archived placements. Both engines replayed a patch to 261 final
+placements and checked eleven-draw continuations from all 259 replacement
+leaves. A targeted search found usable alternatives for 429 of the 5,905
+affected visible turns and exact losses for every alternative at 1,140
+turns. Backing up one placement supplied a conditional guarantee through
+draw 25 from 26 reached draw-12 boards. Both engines checked the two-draw
+prefixes and all 27 eleven-draw continuation roots.
+
+On matched samples of actual draw-28 endpoints from the checked draw-16
+continuation, learned priority found 51 one-bag returns to the phase-zero
+target on 1,100 candidates. Matched sampling found 18. Both engines
+replayed returns from 12 boards. The original draw-16 root could not
+force entry into the 134 orientations of the discovered return boards
+within twelve draws. The new and existing rankers each found 88 positives
+in fresh panels of 700 nominations. After adding the newly found
+returns, all five legal reveals at the original draw-16 root still
+failed exactly against the expanded 312-board target.
+
+##### Verified opening through draw 24
+
+The checked opening from empty now guarantees 24 placements for every
+legal 7-bag draw order under the six-row, two-hole caps. Bend and canonical
+Rust replayed the fourteen-draw prefix with 2,330,543 decisions and
+85,287 distinct boundary boards. The suffix receipts cover every one of
+those boards through another full bag and three further draws. The
+composition audit matched the complete boundary set, checked archive
+digests and both engine reports, and accounted for every shared
+three-draw terminal obligation. A mismatched policy digest was rejected.
+This establishes a finite guarantee from empty. A closed policy remains
+open.
+
+The compiled rollout actor can now use the verified opening. Its sorted
+index preserves all 2,330,543 prefix decisions and assigns all 85,287
+boundary boards a checked archive shard. After the stored first 21
+placements, a three-draw controller chooses only moves that preserve
+the remaining opening guarantee. In two matched 2,048-piece panels,
+PUCT guidance at those last three turns averaged 793.42 and 749.25
+pieces, compared with 805.40 and 757.08 for ordinary PUCT. The paired
+intervals include zero. Canonical Rust replayed 9,984 opening placements
+across the three panels. The archive reader adds runtime overhead.
+
+An exact action-label pass from reached draw-12 boards found routes
+through draw 25 for both legal reveals on 111 of 315 selected boards.
+Bend and canonical Rust independently replayed twenty of these roots.
+An exact-reply value fit chose 42 of 57 viable held-out placements,
+compared with 40 for its parent. A fit on placements at the draw-24
+handoff chose the best known horizon on 18 of 29 held-out turns,
+compared with 20 for its parent. The established checkpoint serves as
+the whole-game reference.
+An empty-board opening search into 63,620 draw-25 continuation candidates
+reached its work and wall budgets. Partitioning a wider opening search by
+the first observed piece gave independently checked thirteen-draw prefixes
+for all seven openings. Their 63,065 distinct draw-14 endpoints lie in the
+exact-search registry for draw 25. The combined receipt audit
+has independently verified 16,088 of those suffix roots so far.
+A separate seven-draw extension from
+draw 21 passed on 93 of 128 sampled reached boards. Both engines
+replayed a continuation through draw 28 from sixteen of those boards.
+
+The split draw-25 verifier replays the archived seven-draw portion
+in Bend and Rust and compares the complete set of physical endpoints.
+Both engines check four further draws on each fresh endpoint. An
+identical board at that same bag phase can reuse a checked result.
+On the same 216,240-decision archive, the split check took 39.40
+seconds compared with 80.35 seconds for the full replay and checked
+26,930 fresh boards out of 38,553 endpoints. The complete draw-25
+suffix replay remains in progress. Loading checked four-draw results
+into the exact solver reduced expansions across three matched batches
+from 7,373,775 to 5,557,902 and produced byte-identical policies.
+Total wall time rose from 40.02 to 43.32 seconds, so suffix search
+continues without this extra cache load.
+
+A sorted index of the same checked four-draw obligations reduced
+the same three search batches from 7,373,775 to 4,706,562 expansions
+and from 41.06 to 16.86 seconds of total user CPU time. All policies
+were byte-identical. Median peak resident memory rose from about
+321 MiB to 338 MiB. Both engines independently replayed the first
+indexed policy, and a low-partition pilot uses the index with the
+same independent verification.
+
+
+The low indexed partition completed 477 suffix roots. Exact
+search ruled out a thirteen-draw entry into the audited physical
+boards from the archived first S and first L placements. The
+same two placements failed when the destination was widened to
+23,137 orientations using reflection.
+
+
+The second-bag policies can still be improved within individual
+observed turns. The first-S prefix used 153 checked substitutions,
+reducing the remaining physical draw-25 obligations from 9,527
+to 3,932 under the same frozen destination audit. Repeating the
+substitutions for all seven initial reveals cut their combined
+unverified physical endpoint set from 37,890 to 19,605 under a
+later frozen audit. Both engines replayed every revised prefix.
+Grouping mirror-equivalent obligations leaves 14,832 classes.
+Bend and Rust independently replayed the reflected replacements
+for the first S and J branches, reducing the chosen opening
+family to 12,351 pending mirror classes. With newer suffix receipts
+and a checked reflection of the first-S policy for Z, 11,691
+classes remained at that audit. A subsequent repair pass tried exact
+substitutions one to six draws before the draw-14 boundary. Against the
+same frozen target, the first-S obligations fell from 1,190 to 101
+physical endpoints. The next audit and eighteen additional independent
+suffix checks covered every endpoint of that branch. Bend and Rust
+now verify survival through draw 25 from empty when the first reveal is
+S. Reflection extends that result to Z, whose opening prefix passed both
+engines. Repairs up to nine draws before the boundary also reduced the
+pending O, I, T and L branches. Both engines replayed the unified policy
+from empty for all seven first reveals again. The prefix has 1,711,431
+decisions and 31,388 physical draw-14 endpoints. The frozen suffix audit
+leaves 1,351 distinct endpoints up to reflection. The next audit
+includes 18,772 physically verified suffix roots and reduces the
+unified policy's worklist to 1,322 additional mirror classes.
+
+##### Verified opening through draw 25
+
+Bend and canonical Rust verified all 1,322 remaining classes.
+The unified opening from empty has 1,711,431 decisions in its
+fourteen-draw prefix. Its 31,388 physical endpoints form 17,343
+mirror classes. An independent composition audit matched every
+class to an eleven-draw suffix, inherited or newly replayed. It
+also detected a deliberately omitted class. This guarantees 25
+placements from empty for every legal 7-bag order under the
+six-row, two-hole caps.
+
+The draw-26 follow-up sampled 56 recently checked draw-14 roots.
+Bend and Rust verified the extra draw from 51, and exact canonical
+search ruled it out on five. Across the unified opening those five
+classes occur as seven physical endpoints. All seventeen final
+turns that reach them have no move into the retained draw-25
+targets. The two-turn search ruled out all 29 affected reveals
+even after widening the draw-25 target to 37,122 orientations.
+Three of the 22 affected reveals have checked repair policies
+three draws before the boundary. Both engines replayed the patched
+opening. Its 1,711,421 decisions reach 31,385 draw-14 boards, four
+of which still match the previously proved draw-26 losses. The
+patch preserves the universal draw-25 guarantee.
+
+The next sample covered 88 additional draw-14 classes reached by
+this opening, including 81 with independently verified draw-26
+continuations. The seven exact losses occur in eight physical
+orientations, bringing the known losing endpoints to twelve.
+A new search repaired affected turns up to four moves before the
+boundary. Both engines replayed the resulting 31,380 endpoints
+and confirmed that all retain draw-25 coverage. The revised prefix
+reaches eight of the twelve known draw-26 losses. Extending the
+repair to six moves before the boundary left just three known
+losses among 31,362 independently replayed endpoints. Checking
+the entire second bag left the same three blocked refill turns
+against the fixed draw-25 endpoint catalogue. The universal
+guarantee from empty remains draw 25.
+
+Replanning the first bag found a route into the 505 of 508 previous
+draw-seven boards that can force a second bag into the repaired
+draw-25 catalogue. Bend and canonical Rust replayed 1,730,991
+decisions and matched all 33,539 physical draw-14 endpoints.
+Every endpoint retains an eleven-draw continuation and the new
+opening avoids all twelve previously proved draw-26 losing classes.
+Its 18,125 endpoint classes still require draw-26 classification
+and composition. The census reuses 101,057 independently checked
+five-draw tails. On 48 matched roots, the indexed and unindexed
+searches agreed on every verdict. Expanded positions fell from
+21,560,769 to 14,100,694.
+
+A separate draw-26 route requires the draw-21 board to enter the
+checked five-draw catalogue. The targeted search classified all
+18,125 current draw-14 classes and accepted 7,678. Both engines
+replayed entry into those candidates from 89 reached draw-seven
+boards. Empty cannot force entry into that reflection-closed set
+of 148 orientations. The census without a required draw-21 target
+continues to find new draw-26 losing classes.
+
+Bend and Rust checked the full composition from four reached
+draw-seven boards through draw 26. Their replay discharged 1,014
+draw-14 mirror-class obligations and reached 170,957 orientations
+with inherited checked five-draw continuations. Two direct searches
+of ten selected draw-seven boards reached every root's work limit.
+
+The next repair excludes all 58 draw-26 losses found in a frozen
+1,356-class census snapshot as well as the original twelve. Both
+engines replayed 1,659,459 decisions covering 33,102 physical
+draw-14 endpoints. Every endpoint retains draw-25 coverage.
+Continued classification found eleven more losing classes reachable
+by this repaired opening. The universal guarantee remains 25 draws.
+
+Independent five-draw replay added 26,850 mirror classes from an
+earlier draw-21 archive, raising the indexed total to 127,907.
+The expanded target accepted 8,448 draw-14 classes and increased
+the number of reached draw-seven boards with replayed entry to 108.
+Empty still cannot force entry into the resulting 180 orientations.
+The exact per-reveal check accepts only a T opening for both
+fixed catalogues.
+The newer repaired opening has only two draw-14 mirror classes outside
+the earlier census. Both independently replayed through draw 26.
+
+A further repair based on 2,364 classified roots excludes 110
+newly identified draw-26 losses plus the original twelve. Bend and
+Rust agreed on 1,629,834 decisions and all 32,917 physical endpoints.
+Their inherited suffixes still guarantee 25 draws from empty.
+The same census subsequently found 18 losing classes reached by
+this opening. A separate exact check found one additional loss among
+its five classes outside the earlier census. Both engines verified
+the other four through draw 26.
+
+An early draw-26 guide fit used 1,519 exact reveal labels from
+217 training boards. The checkpoint selected on tuning
+cross-entropy reduced held-out cross-entropy from 0.993 to 0.158
+over 385 reveal labels on 55 mirror classes. The same five losing
+boards took 20 reveal checks to identify with the fit and 18 with
+the reference. On the same 55 boards, exact search used 21,407,935
+expansions with this fit and 21,359,253 with the reference, with
+identical verdicts. The fit does not replace the reference.
+
+The first actual placement audit classified every legal afterboard
+on 88 reached turns whose archived moves lose before draw 26.
+Forty turns have a safe alternative. The other 48 require an
+earlier decision change. Bend and Rust independently checked
+all 40 replacements and preserved the 25-draw opening. Scanning
+one move earlier found a two-draw solution from 42 of 90 reached
+states, with a response after either reveal. Six states were
+ruled out and 42 remained open under the tested work limits.
+The composed two-engine repair preserved the 25-draw guarantee
+and reduced known losing endpoint orientations from 197 to 194
+under the same snapshot of classifications.
+
+Direct action training used 777 exact reveal labels and 24
+cross-board preferences. On a separate set of 145 losing turns,
+62 had a safe immediate move. After excluding one turn that shared
+a soft training anchor, the value fit chose a safe move first on
+35 of 61 turns, compared with 44 for the reference. The
+broader reveal-order fit also needed 2.37% more native search
+expansions on its 59 held-out boards despite lower held-out
+cross-entropy. The replacement moves above were selected with
+exact continuation checks and received independent replay.
+
+Training only on reference placement mistakes, and keeping the
+reference targets for correctly ranked turns, produced a separate
+checkpoint. It tied the reference on 21 internal held-out turns.
+On 52 independent repairable turns it selected a safe move first
+34 times versus 31, using 80 rather than 84 ranked checks.
+Across 32 fresh matched games capped at 1,024 pieces, the
+fit averaged 559.66 and the reference averaged 581.59. The paired
+95% bootstrap interval was −214.91 to 170.16 pieces. All eight
+fresh adaptive probes defeated each checkpoint. The earliest
+loss was draw 13 for the fit and draw 15 for the reference.
+The reference stays in use for whole-game play.
+
+Bend and canonical Rust now certify draw 26 from empty for either
+an initial O or an initial T. The combined policy checks all
+first-bag reveals, and its two certified branches reach ten
+draw-seven boards and cover 3,021 draw-14 mirror-class
+obligations. All suffixes in this composition replayed in both
+engines. The universal guarantee across all first reveals is
+25 draws. Enlarging the checked five-draw index to 185,710 classes
+and adding the separate target-free wins produced 25,746 physical
+draw-14 targets. Initial I, S, Z, L and J could not force entry
+into this particular target.
+
+Across two disjoint geometry-stratified panels of actual draw-21
+handoffs from the O and T branches, Bend and Rust agree on all
+21,021 classes. Of these, 17,032 permit six further draws and
+3,989 lose within that horizon. The resulting bank contains
+34,036 physical orientations. The predecessor search accepted
+and independently replayed 142 of the 3,021 reached draw-14
+classes into this bank. All ten reached draw-seven boards
+failed the one-bag entry query into those 142 classes.
+
+A broader guide fit used 13,132 exact six-draw reveal labels and
+942 within-board preferences. On 37 held-out reached placement
+turns with a safe move, it picked a safe move first 25 times,
+compared with 23 for the reference. Finding the first safe move
+needed 65 ranked checks with the fit and 60 with the reference.
+Cross-entropy fell from 1.878 to 0.615 on 558 other held-out boards,
+while the number of reveal checks needed to find a losing reply
+rose from 605 to 706. The fit remains experimental.
+
+The draw-26 search isolated the missing second-bag obligations
+for initial I, S and L. Targeted classification closed all 13
+requested draw-seven classes for the S candidate. The expanded
+pool also supports an L candidate. Both candidate first bags
+replayed in Bend and Rust. The first S and L candidates shared
+1,955 distinct target-free draw-14 obligations. Choosing a target
+separately for each second-bag reveal reduced the shared set to
+855, including 64 independently verified under the first route.
+Both engines also replayed the additional fixed-tail obligations
+for the revised route. After I, conditioning on the second reveal
+reduced the requested draw-seven set from 31 to nine. Those
+additional obligations occur after an S or L second reveal. Five
+of the nine can force entry into the current draw-14 candidate
+set. New target-free labels from reachable draw-14 boards accepted
+one of the remaining four draw-seven roots.
+
+Under the six-row, two-hole envelope, both engines checked
+all 279 remaining draw-14 suffixes for the L opening. The composed L
+policy guarantees draw 26. Both engines also replayed the J first bag
+into 20 boards covered by the L policy and its reflection.
+
+An expanded catalogue of 316,435 independently checked five-draw
+mirror classes covered all three previously missing post-I reveals.
+Replaying an I first bag with a smaller terminal set reduced the
+draw-seven handoff from 72 boards to 22. Both engines checked 5,093
+first-bag decisions. The continuation has one draw-seven board with
+reveal-specific policies and 21 with ordinary second-bag policies.
+The resulting draw-14 handoff includes 3,956 already verified
+classes. Both engines replayed all 526 fixed-target suffixes and
+confirmed 370 of the 672 additional exact suffixes. A separate
+policy chooses the second-bag continuation per reveal on the seven
+boards with outstanding obligations. Both engines replayed all 70
+remaining suffixes for that route, completing draw 26 after I.
+The compact S first bag reaches 17 boards, down from 31. Sixteen
+already had independently checked continuations. Both engines
+replayed the remaining board's reveal-specific witnesses and all
+35 additional draw-14 suffixes. Both engines also replayed the
+Z first bag into the S support and its reflection.
+
+The seven initial-reveal certificates compose into a guarantee of
+26 draws from the empty board under the six-row, two-hole envelope.
+The policy selects a branch on the first revealed piece and then
+follows the checked online decisions. The all-reveal draw-27
+composition and infinite closure remain open.
+
+On 126 reached draw-14 classes outside the original fixed six-draw
+target's predecessors, the target-free draw-27 search found 122
+exact wins and four exact losses. Both engines replayed eight sampled
+positive roots through draw 27. The cached and uncached native
+controls agreed on all fourteen verdicts. Using the independently
+checked six-draw index reduced the matched work from 22,724,695
+to 22,064,825 expansions.
+
+Twenty additional draw-14 suffixes reached by the candidate O second
+bag replayed in both engines through draw 27. Their checked handoffs
+contributed 15,536 six-draw mirror classes. The enlarged catalogue
+contains 41,990 checked mirror classes, and both engines replayed
+470 of the 937 O draw-14 classes into it. Choosing a target separately
+for each of the 21 second-bag reveals from the O opening reduced
+the unclassified suffixes from 630 to 229. A further 97 exact
+positives required independent replay at staging.
+The expanded catalogue also gave checked continuations for 1,347
+of the 2,426 T draw-14 classes. None of the seven actual T draw-seven
+boards can force entry into the combined checked O and T targets.
+
+The next O entry used 182 exact positive suffixes awaiting
+independent replay. Growing the checked six-draw catalogue to
+62,213 mirror classes and selecting a target per second-bag reveal
+reduced that number to 84. Both engines verified all 84. A single
+two-bag policy reconciled 54 overlapping choices. Both engines
+replayed its 11,420 decisions and matched all 677 draw-14 boards
+to the checked suffixes. After a first O this guarantees draw 27
+for every legal later reveal. Across all first reveals the
+guarantee from empty remains draw 26.
+
+Reusing the O suffixes expanded the checked T support to 2,116
+of its 2,426 reached draw-14 classes. Two of the seven T draw-seven
+boards now have a full checked continuation. On the other five
+boards, 26 of the 35 next reveals can already reach a checked
+suffix. The nine other reveals have candidate second-bag policies
+with 63 previously unclassified suffixes at staging. Exact search
+found 62 wins and one loss. A revised T policy avoids that loss
+and reaches only exact positive suffixes, with 37 independent
+replays outstanding at staging.
+
+Both engines then replayed all 37 T suffixes. The composed two-bag
+prefix reconciles 35 overlapping choices, replays 32,878 placements,
+and matches all 2,474 physical draw-14 endpoints to checked
+suffixes. An initial T now guarantees draw 27 for every legal later
+reveal, as does an initial O. The guarantee across all openings
+remains draw 26.
+
+The shared O and T continuation bank contains 129,891 checked
+six-draw mirror classes. Both engines joined 4,141 additional
+draw-14 classes from the S, L, and I opening candidates to that
+bank. A second-bag policy can already guarantee entry to a checked
+draw-27 suffix at 4 of the 17 S handoffs, 6 of the 29 L handoffs,
+and 11 of the 22 I handoffs. At staging, preserving the existing
+draw-26 fallback left 1,128 distinct draw-14 suffixes to classify.
+
+An exact full-bag scout tested 288 reached draw-21 classes from
+the O and T branches. It found 269 that could survive the fourth
+bag. Both engines independently verified 24 of those continuations
+in 126,768 placement decisions. These checks extend the guarantee
+through draw 28 from the tested starting boards with checked
+continuations.
+
+The destination-free Rust census tested all 627 mirror classes at
+the end of the published two-bag O policy and found a draw-28
+continuation from each. A matched T panel had 71 exact positives
+and one loss among 72 classes. Both engines replayed four complete
+draw-28 continuations per opening, checking 21,921,879 decisions.
+The census covers the O boundary in Rust. The independent replays
+cover the sampled starting boards. The induced graph with these
+eight archives has 29,274,566 complete states and an empty fixed
+point. Its earliest forced graph exit from empty remains draw 17.
+
+The S, L, and I suffix census found 1,070 exact positives and 58
+losses across all 1,128 prior obligations. Five formerly unresolved
+reveals reached the checked draw-21 target in two bags. The other
+two occur at the same S draw-seven board. A revised S first bag
+avoids that board, and both engines replayed the composed two-bag
+prefixes for S, L, and I. The three prefixes reach only exact-positive
+draw-14 suffixes. At composition, 733 distinct suffixes still needed
+independent replay, including 159 for S.
+The S continuation is now fully checked. Both engines replayed the
+155 additional draw-14 policies still needed at execution and checked
+56,005 distinct new six-draw tails. The checked Z first bag enters
+the S draw-seven family up to reflection. O, T, S, and Z therefore
+guarantee draw 27. The uniform guarantee remains draw 26 while the
+L, J, and I continuations are checked.
+
+The remaining L and I continuations are now checked. Their two
+engines verified 88,549 and 66,771 additional six-draw classes,
+respectively. The J and Z two-bag prefixes were also replayed to
+checked L and S continuation classes. The combined empty-board
+policy reconciles 1,411 overlapping choices and checks 355,656
+placements in the first two bags. All 7,442 draw-14 classes have
+checked suffixes. This gives a uniform guarantee through draw 27
+under the six-row, two-hole cap.
+
+Replaying six additional O continuations as two seven-draw
+obligations required 27,813 checked prefix choices and classified
+4,829 new fourth-bag handoffs in both engines. The independent O
+coverage grew to ten draw-14 classes. Adding the critical frontier
+repairs, new prefixes, and two-bag bridges to the induced graph
+brought it to 30,058,086 states. The fixed point stayed empty, and
+the first forced graph exit stayed at draw 17 but moved to board
+`(17043520, 52195393)` with bag `93`.
+
+Grouping the exact earliest-exit paths found 3,519,867 distinct
+rank-one endpoints in that induced graph. The diagnostic keeps ties
+among both earliest-exit draws and longest-delay placements. Adding
+396 shared second-bag policy archives and the later prefix
+archives grew the graph to 35,658,539 states and reduced the tied
+frontier to 3,322,563 endpoints. The earliest graph exit and the
+empty fixed point stayed the same.
+
+The expanded independent fourth-bag bank joined 429 new O and
+1,540 new T draw-14 classes, taking coverage to 493 of 627 O
+classes and 1,585 of 2,053 T classes. In the 403-board tested
+draw-seven family, two boards can force entry into the combined
+draw-28 bank. None of the seven initial reveals can force the
+first bag to end in those two classes. The larger direct search
+reached its work limit on all seven reveals.
+
+The enlarged six-draw index gave the same verdicts on 24 matched
+O-opening queries and reduced state expansions from 36,657,551
+to 34,182,297.
+
+A six-row value fit trained against the verified draw-26 handoff
+set. The first-ranked placement moved from one to four supported
+first reveals, and focused first-turn fits reached all seven.
+Bend and Rust replayed one combined first bag using the model's
+selected first moves. It has 3,315 decisions and reaches 112
+boards with checked draw-26 continuations. The model currently
+selects a supported second move on 13 of those 42 next reveals.
+It averaged 407.48 placements on 48 matched PUCT games capped at
+512 pieces, versus 383.92 for the entry experiment's reference.
+The paired interval was −34.90 to 81.10 pieces. The fit remains
+an experimental opening checkpoint.
+
+Exact second-move supervision improved this checkpoint from 13 to
+36 supported choices out of 42. A focused follow-up reached all
+42 while preserving the seven first moves. Bend and Rust replayed
+all 49 learned choices as part of a 3,430-decision first-bag policy
+with 112 checked handoffs. The learned first two moves followed by
+that checked continuation guarantee draw 26. In 64 matched PUCT
+games capped at 512, the 42-choice fit averaged 384.25 placements
+against 353.17 for the 36-choice checkpoint. The paired interval
+was −26.38 to 89.45 pieces.
+
+The next fit improved from 112 to 156 supported choices across
+200 distinct third-move turns and preserved all 49 earlier choices.
+Bend and Rust replayed the resulting first-bag policy with exact
+choices on the other 44 third-move turns. Both engines checked
+2,962 placements and 94 handoffs to the draw-26 continuation.
+Focusing the next fit on those 44 turns raised coverage to 196
+out of 200, preserving the first two moves and all 156 learned
+third-move successes. The hybrid replay with four exact third-move
+choices checked 2,775 placements and 86 handoffs in both engines.
+Across 64 fresh matched PUCT games capped at 512, the focused
+fit averaged 416.75 placements versus 399.59 for the earlier
+third-move fit. The paired interval was −37.44 to 72.89 pieces.
+Training on the final four turns with 48 exact labels reached
+all 200 third-move choices while preserving all 49 first and
+second choices. Both engines replayed the 249 learned choices
+within a 2,747-decision first bag and checked all 84 handoffs.
+Using the three learned moves followed by that continuation
+guarantees draw 26.
+On another 64 matched PUCT games, this opening checkpoint
+averaged 355.97 placements versus 394.22 for the 196-choice
+checkpoint. The paired interval was −95.30 to 22.00 pieces.
+The 200-choice checkpoint remains an opening checkpoint.
+
+The next training panel has 528 distinct fourth-draw turns. The
+three-move checkpoint covers 396 of them. Reconciliation after exact
+supervision raised this to 478, and a focused pass reached 495 while
+preserving all 249 earlier choices. Both engines replayed 2,576
+placements and 73 checked handoffs with exact choices on the
+remaining 33 fourth-draw turns. The composed guarantee remains
+draw 26. In 64 fresh matched PUCT games the intermediate 478-choice
+fit averaged 384.34 placements versus 400.48 for its parent, with
+a paired interval from −72.88 to 40.56 pieces.
+The 495-choice fit averaged 333.64 against 365.34 for the
+478-choice checkpoint on 64 fresh matched games. Its paired
+interval was −92.36 to 27.63 placements. A later focused fit
+reached 503 fourth choices and still preserved all 249 earlier
+choices. Bend and Rust checked its 2,582-decision first bag and
+73 handoffs with exact choices on the other 25 fourth turns.
+A further fit reached 514 of 528 fourth moves and retained the
+249 earlier choices. Both engines checked the same first-bag policy,
+now using learned choices on eleven additional turns and exact
+choices on only 14. The focused weights are used for the checked opening.
+
+Two further fits reached all 528 fourth-move choices without
+changing any of the earlier 249. Both engines then verified
+all 777 learned choices against the stronger draw-27 continuation,
+with 2,578 placements in the first-bag witness and 73 handoffs.
+On 64 fresh 512-piece PUCT games, the final four-move checkpoint
+averaged 341.58 versus 310.92 for its parent. The paired interval
+was −19.67 to 82.17 pieces. A fifth-move specialist improved
+coverage from 637 to 748 of 807 positions while using the
+previous checkpoint for the first four moves. The specialist's
+draw-26 witness uses 59 exact fifth-move choices.
+The same fifth-move choices checked against the draw-27 handoff
+set. Training on the remaining exact labels brought the fifth
+specialist to 797 of 807 positions. Its first-bag replay combines
+the 777 earlier model choices and 797 fifth choices with exact
+fallbacks on ten turns. Both engines replayed 2,500 placements
+and 65 handoffs into the draw-27 continuation.
+The fifth-move specialist reached 806 of 807 checked choices. Separate
+sixth- and seventh-move specialists reached 665 of 672 and 229 of 229
+on the corresponding first-bag turn sets. Bend and Rust replayed the
+combined first-bag policy through 2,485 placements and 62 handoffs into
+checked draw-27 continuations. One fifth-move choice and seven sixth-move
+choices use exact fallbacks.
+
+The 341.58 versus 310.92 PUCT comparison above loaded the archived
+opening checkpoints with the raw-board encoder. Corrected evaluation of
+the final four-move fit and its parent used their training encoder and
+64 matched seeds at a 512-piece cap. The means were 272.05 versus
+262.38 pieces, with a paired 95% interval of −46.05 to 67.28. Both lost
+all 16 adaptive probes under the training caps. The fit's earliest
+failure was draw 11, and its parent's earliest failure was draw 13.
+The opening certificate replays used the matching encoder throughout.
+
+Tracing all 16 failures of the final four-move fit found 15 with an
+earlier PUCT move that left the verified first-bag handoff despite
+an available safe alternative, ten of them on draw four. Bend and
+Rust replayed continuations for eleven distinct alternative
+afterstates across the fit and its reference. Training on seven
+distinct turns changed three of thirteen training replay decisions
+and one of four held-out replay decisions to safe handoffs. The fit
+averaged 265.45 pieces on 64 fresh paired games versus 253.98 for its
+parent. The paired 95% interval ran from −50.08 to 72.22. Both lost
+all 16 fresh adaptive probes, so the parent remains in use for
+whole-game play.
+
+A different T first-bag policy reaches five boards whose full
+continuations through draw 28 are known. Bend and Rust replayed 283
+placements after the opening T and another 9,307,578 placements in
+the five second- and third-bag witnesses. Their draw-21 endpoints
+all have checked seven-draw suffixes. Both replayers rejected a
+copy of the T prefix with an out-of-bounds placement.
+Screening 60 additional first-bag board classes independently added
+21 continuations. Entry searches for I, L, and S failed against the
+expanded 62-orientation target. Minimizing unresolved handoffs
+reduced the work to 12 classes for I, two for L, and one for S
+within that target search. Follow-up searches independently checked
+one of the two L continuations and two alternative S continuations.
+
+A root prior weighted by the model's weakest next-reveal prediction
+decreased mean survival from 283.72 to 207.22 placements across 64
+matched 512-piece games. A separate exact filter kept every root move
+that protects against all legal next reveals whenever such a move
+exists. The one-reveal filter averaged 330.77 placements against
+268.64 for ordinary PUCT on a different matched panel. Its paired
+95% interval was 0.86 to 123.47. Both actors still failed all 16
+adaptive probes on that panel. After twelve counterexample updates
+with the one-reveal filter, loss on 1,797 frozen targets fell from
+5.02949 to 1.53656. On 96 fresh games, mean survival rose from 273.99
+to 295.00 with the same filter, with a paired interval of −27.57 to
+65.50. The model still failed all 16 fresh adaptive probes. Its
+earliest failure stayed at draw 12 and the median advanced from
+draw 15 to 18.5.
+
+Both arms continued for 72 further updates with fresh training seeds.
+The final guarded checkpoint reached the 512-piece cap in 54 of 96
+new random games and averaged 387.81 placements. The standard arm
+reached the cap in 51 and averaged 386.20. With the same one-reveal
+filter and 32 fresh adaptive probes, the guarded fit increased the
+median failure draw from 16 to 22 and the earliest from 11 to 12.
+All 32 traces still forced failure and replayed successfully. Ordinary
+PUCT with those final weights also failed every probe, with an earliest
+failure on draw 11 and a median of 24.5.
+
+Greedy selection with the final guarded weights retained 510 of 777
+safe archived opening turns, compared with 777 for the opening fit.
+The certified opening therefore still uses its independently replayed
+policy. Reintroducing the checked opening preferences recovered 753 of
+777 safe choices on the same archived turns. On 16 fresh adaptive probes,
+the anchored fit reduced median survival from draw 20 to draw 12.5.
+Every probe still forced failure for both checkpoints. On 64 matched
+random games, mean survival fell from 393.59 to 189.42 placements.
+
+Factoring 29 independently replayed policies at draw 14 recovered 5,087
+verified cut classes. The shared target then certified 29 more first-bag
+continuations. An unrestricted destination search resolved 14 of 16 local
+draw-14 gaps, and an alternate cut supplied the remaining three positive
+obligations used by new L and S opening policies. Bend and Rust independently
+checked 8,118 fresh final-bag classes across the two passes. The composed
+first bag now reaches checked draw-28 continuations for O, S, Z, T, L, and
+J. The selected I first-bag policy required ten missing handoffs. Eight
+were independently verified after checking 25,540 additional final-bag
+classes. Two I handoffs still lack a verified continuation.
+
+Keeping targets from 128 real self-play games during the opening fit
+recovered 715 of 777 static opening choices with nearly unchanged random
+survival on 96 matched games. Median failure fell from draw 24 to draw 15
+in 32 fresh adaptive probes, so the candidate remains experimental.
+Rechecking archived checkpoints with their raw-board encoder found that
+the shorter step-839 model averaged 668.69 placements at a 1,024-piece cap,
+versus 543.20 for guarded afterstate step 1652 on the same 96 seeds. The
+paired 95% interval was 25.28 to 221.86. Lower-rate counterexample training
+from raw step 815 reached 668.71 on a separate panel, but fresh adaptive
+failures moved earlier, from draw 15 to draw nine.
+
+With step-815 weights fixed, deriving the PUCT seed from the visible state
+produced identical frame traces under two supplied search seeds for all 32
+replayed sequences. Bend and Rust verified all 6,586 first-bag decisions from
+the resulting actor. Eleven of the 1,324 distinct first-bag boards enter the
+current draw-28 continuation bank. On the ordinary adaptive panel, 32 runs
+against the state-derived actor yielded two distinct failures. When each
+probe started with a different first bag, the sampled and state-derived
+actors both failed all 128 probes with median failure at draw 32. Earliest
+failures were draw eleven and draw ten, respectively. The 219 distinct
+first-bag boards reached by starting the state-derived actor with I supplied
+29 more verified draw-28 continuations, while entry from I still failed
+against that enlarged target. Direct search of the two residual I roots
+reached wall limits.
+
+A matched 48-update training run started each batch of four adaptive probes
+with distinct legal first bags. Its two stages each recovered 96 distinct
+failing orders, compared with 29 and 35 for ordinary adaptive starts. Every
+checkpoint failed all 128 fresh stratified probes on the final comparison.
+Exhaustive enumeration under the state-keyed policy and Rust replay of the
+Bend-selected moves established survival through draw eight for the parent
+and both final fits. They reached 12, five, and three stopped visible turns
+on draw nine for the parent, ordinary fit, and stratified fit, respectively.
+The exact one-reveal root filter left nine stopped turns for the parent
+and one for the stratified fit. Both still have a losing order on draw nine.
+
+Learned continuations nominated 2,286 draw-14 boards for the I opening.
+Bend and Rust verified continuations for 1,225 of these boards and for 51
+additional first-bag classes. A new I opening reaches three remaining
+unverified first-bag classes. The certificate from empty still covers 27
+draws under every legal order and 28 for six of the seven first reveals.
+
+With the final stratified checkpoint held fixed, the exact two- and
+three-reveal filters survived every legal opening through draw nine.
+Both first failed on draw ten. The four-reveal filter survived every
+opening through draw ten. Canonical Rust checked the 679,500 next turns
+at its draw-ten frontier and found 60 without a legal capped placement.
+Bend replayed an order that reaches one of them on draw eleven.
+
+Exact fixed-endpoint checks found that the one-reveal actor could avoid
+its first known draw-nine failure with a different draw-seven move.
+The two deeper filters could avoid their shared draw-ten failure with
+a different draw-six move. The two engines agreed on nine avoidable
+departures in the examined frontier. The resulting fine-tunes lowered
+their training loss, but each one-reveal fit still had a draw-nine
+failure on exhaustive replay.
+
+The discounted minimax target took the best placement after minimizing
+each successor over all legal reveals. Unplayable revealed turns had
+value zero. An independent Rust enumeration and scalar evaluation
+agreed with the Bend target on 30 cases within 9.1e-8. Sixteen updates
+reduced mean absolute residual against frozen targets from 0.04790 to
+0.04614 on 800 held-out turns. The one- and two-reveal actors still
+first failed on draws nine and ten, respectively. On 64 matched
+random games with a 1,024-piece cap, mean survival was 629.17 versus
+606.92 for the parent. The paired 95% interval ran from −97.02 to
+139.47 placements. The direct max-min selector failed on draw four
+with both the parent and fine-tuned weights.
+
+For the three remaining first-bag I handoffs, an I reveal at the start
+of the second bag ruled out entry into the current verified draw-14
+bank in all three cases. Other reveals also obstruct some handoffs.
+Targeting those missing reveals with learned rollouts proposed 1,246
+additional draw-14 classes and independently verified 252 continuations.
+None of the three first-bag roots joined the expanded bank. Two direct
+searches reached wall limits and the third reached its work limit.
+
+The certified draw-27 policy supplied 7,933 visible training turns
+and 1,125 alternate placements leading to a checked next-layer state.
+Bend replayed a sample of 768 canonical successor records. A
+ranking-only fit on 3,077 pairs increased held-out greedy selection
+of certified successors from 801 to 978 of 1,988 turns. The same fit
+increased guarded PUCT selection from 626 to 628 of 1,024 held-out
+turns. Direct scalar selection with a two-reveal guard increased its
+exhaustively checked opening from six to seven draws. With four-reveal
+guarded PUCT, both checkpoints survived all legal openings through
+draw ten and failed on draw eleven. On 64 matched ordinary PUCT
+games, mean survival was 556.83 versus 567.41 for the parent, with a
+paired 95% interval of −129.66 to 107.80.
+
+Conditioning the outstanding I continuation on the second-bag opening
+reveal verified two of its three remaining first-bag handoffs through
+draw 28. At the residual class `(17563713, 253497795)`, six of the
+seven second-bag opening reveals can enter the checked draw-14 bank.
+At that stage only I remained unresolved at the handoff. This pass
+certified 42 draw-14 continuations and added 12,542 distinct checked
+final-bag classes. Independently replaying the other nominated opening
+boards certified 16 additional first-bag classes. Two conditioned
+searches with free intermediate destinations exhausted 74 million
+expansions each.
+
+A set-valued backward search found 539 candidate one-board repairs
+across the two remaining conditional branches. Bend and Rust checked
+continuations for six of the first twelve candidates and replayed the
+restored I opening. The composed first bag checked 2,727 placements
+and 65 handoff boards across all seven first reveals. Each handoff
+has a checked continuation through draw 28. The complete factored
+audit covers 65 first-bag, 11,379 second-bag and 371,638 third-bag
+handoff boards with reflections included. Rust also replayed the
+24,891,310 placements in the flattened 21-draw prefix. The flat
+file exceeded Bend's one-file budget. The independent Bend replays
+remain in the checked per-bag batches.
+
+The selective root guard checks the chosen placement at a deeper
+horizon when one or two unrevealed pieces remain in the bag. It
+reruns root selection over the stronger candidates only when the
+chosen move fails that check and a stronger alternative exists.
+With the reference checkpoint held fixed, exhaustive canonical
+replay advanced the guaranteed opening from ten to eleven draws.
+Rust checked all 1,383,696 next turns and found 270 without a legal
+capped placement. Bend independently replayed a draw-twelve failure.
+An eight-update selective-guard training run lowered loss from
+0.70910 to 0.67907 and averaged 241.17 placements at a 256-piece cap.
+The matched ordinary run lowered loss from 0.70184 to 0.67628 and
+averaged 228.02 placements. The trained selective checkpoint retained
+the eleven-draw guarantee. Of 1,346,928 legal next turns, 240 had no
+capped placement. Bend replayed `IJSTOLZTIOLS` as a draw-twelve failure.
+
+In a matched 768-turn timing sample, the fixed four-reveal guard
+took 7.25 seconds, the selective guard took 8.15 seconds, and a
+further one-reveal escalation took 9.28 seconds at the median of
+three runs. Both selective variants changed one placement on that
+sample. The further escalation survived the checked draw-twelve
+counterexample on replay. Exhaustive rechecking found an earlier
+draw-eleven failure on `OSZTJLIISOZ`.
+
+The draw-29 pilot extended 107 of 128 sampled draw-21 boards with
+checked seven-draw continuations. Bend and Rust replayed their
+seven-draw prefixes, then Bend checked all next reveals at the
+123,065 reached terminal boards. These are candidate continuations
+for a longer opening certificate.
+
+The larger draw-29 audit admitted 5,000 of the 5,010 height-one or
+height-two mirror classes in the checked draw-21 bank. Bend and Rust
+replayed the seven-draw prefixes, and Bend checked the next reveals
+at 2,679,691 terminal boards. The audit and pilot together supplied
+5,099 classes. Composition from those targets verified 706 draw-14
+classes. Each of the 173 tested draw-7 classes lost against that
+restricted target. The unconditional opening guarantee was 28 at this stage.
+
+The fixed T opening supplied seven draw-7 handoffs. The draw-14
+bank initially covered one of their 49 next-reveal cases. At the
+handoff `(51122240, 118239431)`, a set-valued backup enumerated
+31 single-class additions that would cover the second-bag O reveal.
+Two of 18 tested additions acquired independently replayed draw-29
+continuations. Their seven-draw prefix checks led to 1,023 new
+draw-21 classes with eight guaranteed reveals. Twelve tests lost
+within the supplied terminal carrier and four reached the work limit.
+
+Minimizing the provisional terminal cuts isolated nine draw-14
+obligations across the four remaining reveals for that handoff.
+All nine passed their draw-29 replays, with 4,936 additional
+checked draw-21 classes. Both engines replayed the unified
+second-bag policy from `(51122240, 118239431)`. A T-first opening
+can enter either that verified draw-7 board or one other mirror
+class, `(16777408, 50331715)`. All 16 additional draw-14
+obligations for the second class passed. Bend and Rust checked
+the second bag and the T-first prefix to both handoffs. The
+new draw-21 continuations covered 8,473 mirror classes and
+verified the final reveal at 4,206,961 reached boards. This
+proves a 29-draw guarantee when the first piece is T.
+
+The O-first route gained a certified draw-seven handoff at
+`(262208, 17043523)`. Allowing any in-bounds final-bag start
+resolved the remaining I reveal there. Both engines replayed
+the new continuation, including the last reveal from 1,346,938
+boards. Two further draw-seven handoffs are required by the
+current checked O-first prefix. The latest tail expansion
+covered three of their fourteen conditional reveals. An
+S-first search split by the first placement produced 116 new
+candidate single-board handoffs. Every candidate lacked an
+approved continuation for all seven second-bag reveals.
+
+A further search replayed 16 new draw-fourteen continuations
+from 28 tested candidates. The independent final-reveal pass
+checked 3,961,067 reached boards. Five conditional reveals
+across the two O-first handoffs remained uncovered.
+Testing eighteen new draw-fourteen candidates found four with
+a continuation. Two supplied the three outstanding reveals from
+`(50332099, 51130567)`. Independent replay covered 698
+additional draw-21 classes and checked the final reveal at
+631,481 reached boards. Both engines accepted the second bag
+from that handoff. A second set of eighteen candidates
+supplied the S reveal at the last handoff, independently
+checking 409 additional draw-21 classes and the final reveal
+at 381,847 reached boards. Canonical replay accepted the
+conditional second-bag policy into 27 ending boards.
+Five additional draw-fourteen classes supplied the remaining
+I reveal. Both engines replayed their continuations from
+2,723 new draw-21 mirror classes and checked the final reveal
+at 1,881,279 reached boards. The completed second-bag policy
+let both engines check the O-first opening through five
+draw-seven handoffs. This certifies 29 draws when the first
+piece is O. A sweep of 167 other archived draw-seven classes
+found no additional predecessor into the new draw-fourteen
+target. The enlarged target certifies O and T starts. The
+all-sequence guarantee from empty was 28 draws at this stage.
+
+The selected S/Z handoff still lacks five second-bag reveals.
+Two previously untested single-target additions both failed
+the unrestricted fifteen-draw check. Multi-target queries
+into the older provisional bank and the expanded draw-29
+bank failed for all five reveals after removing known losing
+targets. A separate search allowed any in-bounds intermediate
+boards, with 22 draws remaining. All five queries reached
+55 million expansions. Those unrestricted verdicts remain
+unknown.
+
+A follow-up added the archived draw-28 continuation bank
+to the draw-14 targets for this same S/Z handoff. Canonical
+search resolved all five queries against each of two target
+sets, with 5,621 and 7,117 mirror classes. None of the five
+reveals could force entry into either set. This leaves the
+unrestricted draw-29 opening result unknown.
+
+The corrected selective guard preserves the prior choice whenever
+the deeper search finds no stronger move. At the fixed step-871
+checkpoint the guard still cleared eleven draws, and the number of
+failing draw-twelve turns fell from 240 to 86. Another 12 updates
+advanced both matched training runs to step 883. At a 512-piece
+cap, the guarded and control variants averaged 412.99 and 359.86
+placements across their respective 96 training games. The guarded
+run reached the cap 61 times and its update loss moved from 0.58523
+to 0.57290. The control reached the cap 43 times and its loss moved
+from 0.60389 to 0.65273.
+
+The step-883 guarded checkpoint kept the eleven-draw guarantee.
+Its canonical frontier contained 80 failing draw-twelve turns out
+of 1,355,373. Bend replayed `OSZTJILTIJLZ`. A seven-reveal guard on
+the fixed step-871 checkpoint left 449,425 reachable states after
+draw eleven. Both engines found an in-bounds placement for every
+legal next reveal. Bend ruled out a two-reveal guarantee at 283
+of those states. The model's draw-twelve placement replay was
+stopped after this last-reveal support audit.
+
+Rust and Bend independently checked all 562 states that the fixed
+step-871 actor reaches after four draws. Every state can survive
+the next nine reveals with the exact selector. After following
+the same actor through draw five, eight of 1,336 states already
+lose that guarantee. Exact action replays found 46 avoidable
+departures across the sampled ancestors. The strongest ranking
+fit increased exact-safe decisions from one to two on the
+11 held-out cases under the same placement search.
+
+A guarded step-871 actor guarantees the first 13 draws. Its first
+967 decisions were replayed through draw four, leaving the same
+562 boards and bag masks. For a state in the exact `k`-draw survival
+set, every legal reveal has an in-bounds placement into the
+`k - 1`-draw set. For each draw from five through thirteen the actor
+keeps the model's selection if it meets that obligation and otherwise
+takes the first exact eligible placement. This fallback also applies
+when PUCT returns no decision. The occupied-cell residue and the
+remaining bag count uniquely identify these turns modulo 35, so
+the selector requires no hidden draw history. Inducting from the
+checked draw-four set establishes the thirteen-draw bound. The
+fallback also passed 238 forced zero-simulation cases across all
+nine activation turns, with canonical Rust move replay and Bend
+checks of the remaining guarantees.
+
+The same guard establishes thirteen draws for step 883. Its
+verified draw-four frontier shares 483 states with step 871.
+Rust and Bend both verified the nine-draw continuation on all
+79 changed states.
+
+A longer guard establishes fourteen draws for step 883. Rust
+and Bend agreed that 560 of its 562 draw-four states admit ten
+further reveals. The two other states came from two visible
+decisions, with seven and three verified alternatives
+respectively. The revised actor starts the fallback at draw four.
+The composed audit checked the full four-draw cut across 708
+fourth-draw turns, reusing proved safe decisions and independently
+checking the two replacements. Six native control games completed
+all fourteen draws.
+
+A phase-gated seven-reveal selector uses the remaining bag count
+and the occupied-cell count modulo ten to identify the target
+turn. On a matched 192-turn sample at draw five, it reproduced
+every placement from the repeated guard. At draw twelve it
+reproduced the lower-horizon guard and differed from the repeated
+guard on five turns. Across three repeats the draw-twelve median
+child CPU time fell from 5.70 to 1.49 seconds. This measurement
+covers the sampled turn selection.
+
+The guarded step-883 model averaged 758.14 pieces on 64 fresh seeds
+with a 1,024-piece cap and the same evaluation actor. The preceding
+checkpoint averaged 675.98 and the matched training control averaged
+640.98. The guarded-versus-parent paired 95% interval ran from
+−44.03 to 207.42 pieces. A subsequent matched run saved both variants
+at steps 887, 891 and 895. Its six-reveal and phase-gated variants
+averaged 436.93 and 425.22 pieces respectively across 96 training
+games each at a 512-piece cap. On a fresh 64-seed test the
+step-883 checkpoint averaged 708.02 pieces. The step-895
+variants averaged 661.77 and 624.50 under the same actor and
+1,024-piece cap. The next rollout-cap experiment starts from
+step 883.
+
+The matched rollout-cap experiment ran 12 updates per arm from
+step 883 at caps of 512 and 1,024 pieces. The resulting checkpoints
+averaged 917.66 and 917.81 placements on 64 matched fresh seeds
+with a 2,048-piece evaluation cap. Their parent averaged 866.78.
+The paired interval for the longer-cap fit against the parent
+ran from −180.23 to 279.81 placements.
+
+An exact late-game curriculum audited 924 sampled turns after
+draw 35. It identified 171 selected successors that fell short
+of a tested survival horizon between five and nine draws. Of
+those turns, 35 had an independently checked alternative. A
+moderate fit to 27 corrections chose two safe moves across eight
+episode-disjoint cases. The parent chose zero. On the same 64
+fresh evaluation seeds, the fit averaged 936.59 placements,
+with a paired interval of −171.41 to 308.33 versus the parent.
+The moderate fit also passed the fourteen-draw retention check.
+Its draw-four frontier included 70 new boards. Both engines
+agreed on two losing choices at the ten-reveal horizon and
+verified a replacement for each.
+
+Twelve matched self-play updates after the late-game fit and
+an anchor-only control reached step 919. The fit averaged
+998.83 pieces on 64 held-out seeds with a 2,048-piece cap,
+versus 846.17 for the control. The paired 95% interval ran
+from −43.89 to 343.94 pieces. Step 919 also retained the
+fourteen-draw guarantee with the exact guard. Rust and Bend
+agreed on all 72 new draw-four states and verified replacements
+for the four choices that lacked ten-reveal continuations.
+
+Rust and Bend subsequently checked eleven more draws from all
+574 states in that corrected draw-four frontier. Both engines
+accepted all 574 and rejected four known losing controls. This
+extends the audited opening followed by its exact continuation
+to 15 draws. The playable guard replayed the first three layers
+in full, all four corrected fourth-draw choices and six complete
+15-draw control games.
+
+The canonical engine also checked a 16-draw continuation. Three
+states in the prior draw-four frontier lacked the extra draw.
+Eight fourth-draw decisions were replaced. Bend and Rust checked
+all eight replacements, and canonical replay covered all 724
+fourth-draw turns. The independent checker now covers all 574
+original frontier states and four negative controls. It agrees
+with the canonical verdict at every state, including eight
+checks recovered by rerunning expired packets individually.
+The executable guard now stops checking alternatives at the
+first verified move in the same order. Its replay covered
+every first-, second-, and third-draw turn, eight corrected
+fourth-draw turns and eight unchanged controls. Both engines
+accepted its eight actual replacement successors. Three
+complete sixteen-draw control games passed. The original
+selector exceeded 220 seconds on one four-turn packet. The
+short-circuit selector completed its four packets in
+74–149 seconds with concurrent research jobs running.
+
+Two training arms resumed the qualified step-919
+checkpoint with two accumulation waves, 16 games and four
+counterexample probes per update. Both reached step 931 after
+12 updates, using training caps of 1,024 and 2,048 pieces.
+On 64 fresh matched seeds with a 2,048-piece evaluation cap,
+step 919 averaged 1,025.55 pieces. The two step-931 checkpoints
+averaged 906.20 and 835.47. Their paired 95% intervals against
+step 919 were [−344.50, 112.14] and [−434.61, 49.38] pieces.
+Step 919 remains the reference. A new matched four-update run
+compares Adam rates of 0.00025 and 0.0000625 from that checkpoint.
+Both runs reached step 923 with identical first-update losses of
+0.45257. The current-rate arm averaged 1,023.27 training pieces
+and ended at a batch loss of 0.44065. The smaller-rate arm
+averaged 803.48 pieces and ended at 0.50911. Both mined 16
+distinct counterexamples. The fresh-seed evaluation is separate
+from these training summaries.
+On 2,159 frozen worst-case targets, the current-rate checkpoint
+lowered loss from 0.28380 to 0.25644. The smaller-rate checkpoint
+reached 0.27733. On a separate frozen quality panel, the three
+losses were 0.59910, 0.60564 and 0.60039, respectively.
+
+The current-rate step-923 checkpoint also qualified for the
+fifteen-draw guard. Its fourth-draw frontier included 31
+previously unseen states, and both engines accepted all 31
+for eleven more draws. Four choices still reached known
+losing states. Rust and Bend agreed on a replacement for
+each. Canonical replay checked all 716 fourth-draw turns.
+On the matched 64-game panel, this checkpoint averaged
+1,091.95 placements versus 938.45 for step 919. The
+smaller-rate checkpoint averaged 1,028.45. Twelve fresh
+adversarial probes against each checkpoint all found replayable
+losses. The earliest failure moved from draw 22 to draw 40,
+and the median moved from draw 30 to draw 64. A new capped
+counterexample-training block continues from step 923.
+The paired mean gain was 153.50 pieces, with a 95% interval
+from −95.03 to 406.14. On a separate panel of 32 fresh seeds
+with a 4,096-piece cap, step 923 averaged 1,221.03 placements
+and step 919 averaged 1,355.34. The paired difference was
+−134.31 pieces with a 95% interval from −672.53 to 406.38.
+Step 919 remains the reference for ordinary survival.
+
+The continuation from step 923 reached step 927 and averaged
+935.58 placements across its 64 training games. Both engines
+verified twelve more draws from all 33 previously unseen
+draw-four states and checked a replacement for each of the
+eight fourth-draw choices that lacked a continuation.
+The exact guard therefore retains the sixteen-draw guarantee
+for step 927. Canonical replay covered all 712 fourth-draw turns.
+Step 927 averaged 945.22 placements on 64 fresh games capped at
+2,048 pieces. Step 919 averaged 911.47 and step 923 averaged
+818.97 on the same seeds. The paired difference from step 919
+was 33.75 pieces, with a 95% interval of −186.98 to 256.58.
+Across twelve matched fresh probes of the ordinary search,
+the earliest failures for steps 919, 923 and 927 were draws
+22, 40 and 13. The corresponding medians were 30, 64 and 52.
+The playable guard completed sixteen draws from two legal
+extensions of the draw-thirteen failure prefix.
+
+Replaying more counterexample samples was tested from step
+923 at the same seed, training cap, and Adam rate as the
+control. Raising the batch limit from one tenth to one fifth
+increased injected samples from 6,688 to 12,471 across four
+updates. Both runs mined sixteen distinct counterexamples.
+Their training averages were 968.03 and 816.22 placements,
+respectively. In 48 fresh 2,048-piece games, the control
+averaged 1,014.27 placements and the denser replay variant
+averaged 1,023.62. The paired difference was 9.35 pieces,
+with a 95% interval from −246.48 to 261.21. In twelve fresh
+probes per arm, median failure moved from draw 52 to draw 64
+and the earliest failure stayed at draw 13.
+
+An opening fit trained on six of step 927's checked
+fourth-draw repairs and held back two. Neither fit changed an
+unsafe choice in either group under ordinary PUCT. Both
+learned fits also ranked fewer safe moves first by their
+minimum next-reveal value, three of eight versus five for
+step 927. The learned fits remain experimental.
+
+A two-update continuation from step 923 reached step 925.
+On twelve fresh probes, its median failure moved from draw
+64 to 84 and its earliest failure moved from draw 40 to 13.
+Steps 925 and 927 share the failing prefix `ZJOTILSILOSJT`
+and lose the eight-draw continuation at the same draw-five
+I placement. Every earlier afterboard retained a continuation
+to draw thirteen. Both engines verify a legal replacement on
+the same visible turn. A local fit used that checked choice
+and nearby boards. The ordinary PUCT actor continued to
+choose the losing placement. Selecting by the minimum
+next-reveal value alone made the fitted model prefer a
+different placement that both engines verified for eight
+more draws. Both the original and the anchor-only value
+models preferred a losing placement under the same ranking.
+
+An experimental selector used the lower of the two next-reveal
+values when exactly two pieces remained in the bag. With the
+draw-five fit it chose a move with a positive eight-draw
+search result on all 26 targeted turns, including the
+replacement checked in both engines above. Canonical replay
+survived the original thirteen-piece sequence. In 32 fresh
+games capped at 2,048 pieces, the fitted selector averaged
+269.81 placements. The standard selector averaged 852.72
+with the same fit and 854.44 with step 927. All eight
+adversarial probes found replayable losses for every tested
+combination. The standard selector remains the training actor.
+
+Two matched updates from step 923 accumulated four rollout
+waves per update and used four counterexample probes each.
+The standard and smaller Adam rates averaged 903.73 and
+875.52 placements across their 64 training games. In twelve
+fresh adversarial probes per checkpoint, the earliest
+failure was draw 40 for step 923, draw 13 for the standard
+rate continuation and draw 29 for the smaller rate
+continuation. The respective medians were 64, 84 and 29.
+In 32 matched games capped at 2,048 pieces, mean placements
+were 896.47, 1,023.09 and 843.50, respectively. The standard
+rate continuation gained 126.63 pieces on average, with a
+95% paired interval from −258.03 to 480.38.
+Step 923 remains the reference for early adversarial failure.
+
+The step-923 actor also lost on the thirteen-piece sequence
+from a later checkpoint when that sequence was supplied
+directly. Its longer failures in the earlier probe panel
+describe the sequences the miner found. Canonical replay
+checked six new traces and both engines verified four distinct
+avoidable placements, including the draw-five choice and a
+draw-33 choice on the forty-piece trace.
+
+A paired fit trained on exact replies from two of those
+traces and held out two complete traces and their board
+families. The milder fit survived both held-out traces and
+chose a verified replacement at one of the two fixed training
+turns. It still failed the thirteen-piece replay. Over 32
+fresh games capped at 2,048 pieces, the mild and strong fits
+averaged 971.56 and 696.13 placements versus 1,108.72 for
+step 923. Their earliest losses across eight fresh probes
+were draws 15 and 33 versus draw 40 for step 923. An exhaustive
+enumeration independently replayed all legal prefixes of
+the mild fit and step 923 through draw nine. Reusing the
+checked frontier, canonical replay verified all 228,990
+step-923 decisions at draw ten. On the resulting 166,131
+states, Bend found an in-bounds placement for every legal
+next reveal. All 664,524 actual step-923 choices at draw
+eleven then passed canonical replay. Draw twelve was the
+first failing layer. The checked trace `SITOZJLIJSTZ` loses
+on its last piece. Across the 452,506 end states from
+draw eleven, Bend identified 352 with a legal next reveal
+that has no in-bounds placement. Canonical replay confirmed
+a second draw-twelve failure, `OZJSLITSIJZL`.
+
+An experimental eight-draw guard replaces the existing
+six-draw check when the bag has exactly two unrevealed pieces.
+Both engines accepted its replacement at the draw-five
+failure. The original move retains six- and seven-draw
+continuations and loses the eight-draw continuation. The
+guard resolved the thirteen-piece replay with both tested
+checkpoints. In three matched passes over 212 fixed turns,
+the median runtime was 3.55 seconds versus 1.06 with the
+six-draw guard. On sixteen fresh games capped at 512 pieces,
+the means were 377.25 and 365.06. Both arms first failed at
+draw 64 in eight seeded probes. The deeper guard remains
+experimental.
+
+Two matched self-play updates used each guard to generate
+16 games per arm. The six- and eight-draw training arms
+averaged 391.25 and 372.19 placements, respectively.
+Both resulting checkpoints failed all four saved sequences
+when evaluated with the six-draw guard and survived three
+with the eight-draw guard. The advantage on those sequences
+came from the evaluation guard.
+
+The tall-board guard uses the eight-draw check only when
+the current board is at least four rows high. It reproduced
+all three saved repairs and still failed both newly found
+twelve-piece sequences. In six shuffled passes over the
+same 468 turns, median child CPU time was 3.06 seconds
+for the six-draw guard, 6.68 for the full eight-draw guard,
+and 6.52 for the tall-board guard.
+
+Both draw-twelve failures expose an avoidable move just
+before the end of the first bag. The refill guard checks
+six draws with one piece left and five draws when the bag
+is exhausted, in addition to the tall-board check. Both
+engines checked the two new replacements. The guard
+survived five of the six saved losing sequences, including
+both twelve-piece sequences. It still failed the
+sixty-four-piece sequence. Its median child CPU time was
+6.60 seconds on 468 matched turns versus 2.75 for the
+original guard in the same comparison. In sixteen matched
+games capped at 512 pieces, mean placements were 397.31
+versus 333.44. The paired difference was 63.88 pieces with
+a 95% interval from 4.38 to 133.75. Both arms failed on
+draw 64 in eight fresh probes. In a separate sixteen-game
+panel capped at 2,048 pieces, the refill guard averaged
+1,032.69 placements versus 880.88. The 95% paired interval
+was −238.69 to 539.50 pieces. The earliest failures in the
+longer panel's eight probes were draws 36 and 40, respectively.
+Canonical replay covered every reachable refill-guard turn
+through draw nine. The next layer has 231,095 turns and
+exceeded the remaining enumeration budget.
+
+The two-update continuation with a 1,024-piece training cap
+completed at step 925 for both actors. Training averages
+were 654.13 for the refill guard and 594.38 for the
+original guard. Under the refill guard, both resulting
+checkpoints survived the same two of four saved sequences
+and failed earlier on the eighty-four-piece replay than
+step 923 did with that guard. The new checkpoints remain
+experimental.
+
+The complete opening check found that the refill guard
+passed all 231,095 reachable draw-ten turns and failed
+on draw eleven. Both engines verified the cause on
+`SITLJZOISTZ`. At draw five the actor discarded an
+available six-draw continuation when the eight-draw
+target was unavailable. The original actor preserved it.
+
+Two guard variants retain the original fallback before
+trying a deeper requirement. The carry guard also decreases
+its horizon by at most one at each move between its
+mid-bag checks. Bend checked the schedule law and
+rejected a shortened countdown. On step 923, the carry
+guard survived all seven saved losing sequences. Both
+engines checked a six-draw continuation from all 1,331
+boards actually selected after draw five. Canonical replay
+covered the actual actor through draw eleven, including
+all 667,760 reachable turns at draw eleven. The first
+failure remains draw twelve. The carry guard reduced the
+reachable boards with a physically impossible next reveal
+from 352 to three. Both engines replayed the three failure
+turns. One shortest losing sequence is `SITLJZOOZILS`.
+Both engines verified a replacement at draw four on that
+sequence that retains an eight-draw continuation.
+
+The three earliest carry failures share the same first avoidable loss.
+On draw four, the chosen board cannot guarantee eight more placements,
+and both engines found five legal alternatives with that guarantee.
+The experimental guard checks for eight remaining draws when three
+pieces remain in the bag. At step 923 it repaired all three losing
+sequences and retained the six other saved replays. Rust and Bend
+agreed that all 567 boards it selected after draw four have an
+eight-draw continuation. On 468 matched turns, median CPU time was
+11.86 seconds versus 8.40 for carry. Across fourteen fresh distinct
+first-bag orders, each guard lost all fourteen games. The earliest
+failure was draw fifteen for both, and the median was 34.5 with the
+earlier guard versus 32.5 with carry. All 28 losing traces passed
+canonical replay. The guards shared the shortest failing order,
+`JLTIZOSILOJZTSZ`. Both kernels found that the placement on
+draw ten loses a five-draw guarantee and verified an alternative
+that preserves it.
+
+Restricting the draw-four check to its opening occupancy phase
+gave the same complete draw-four transition layer. The phase
+guard was canonically replayed through draw eleven, including
+667,680 turns on that draw. Both engines found a legal next
+placement for every reveal from all 453,407 reached states.
+Eleven of those states lack a two-draw continuation. A fixed
+replay of `SITJOLZJLIOSZ` confirmed a draw-thirteen failure.
+The independent next-reveal check establishes that this opening
+admits a legal twelfth placement from every reached state.
+
+For the draw-thirteen witness, both engines verified a draw-four
+placement that maintains a nine-draw continuation. The experimental
+guard now checks that horizon explicitly and retains the eight-draw
+fallback. It passed all eleven reconstructed draw-thirteen sequences
+and the three earlier draw-twelve sequences. The complete replay
+through draw eleven reached 452,510 states. Both engines found
+a two-draw continuation from every one of them and a three-draw
+continuation from 452,369. A sampled set of 32 of the 141
+three-draw losses all failed on draw fourteen under the actual
+nine-draw guard. The shortest checked order in that set is
+`ISZOJLTIJSOZTL`.
+
+The two draw-four selections that lacked a ten-draw continuation
+each had a verified replacement. Installing those two replacements
+in the previously checked fourth-turn table gave 716 canonical
+transitions into 567 independently verified ten-draw continuations.
+This supplies a fourteen-draw policy when followed by exact
+continuation choice. The experimental successor guard starts with
+ten draws and checks the descending requirement using
+the visible bag count and the board's occupied-cell residue. Bend
+checked the countdown and rejected the schedule against a
+one-draw-longer deadline. Replay using the recorded executable
+passed all 46 saved sequences and every reachable fourth-turn
+transition. Rust and Bend agreed that all 567 boards actually
+selected by the new guard have a ten-draw continuation. On 468
+matched turns, median CPU time was 18.35 seconds
+versus 13.86 for the nine-draw guard. A fresh stratified panel gave
+draw 15 as the earliest failure and draw 31 as the median for
+both the carry and ten-draw guards. The shared shortest loss,
+`ZTSJOILSJILTZOZ`, remains avoidable. Both kernels verified a
+draw-eight replacement that preserves seven more safe moves.
+A contrast fit on that placement and a draw-eleven failure
+corrected the first trained turn and survived the corresponding
+15-piece replay. It also survived one held-out 64-piece replay.
+The second trained sequence and the other held-out sequence
+still failed. On sixteen fresh 1,024-piece games the soft contrast
+fit averaged 763.19 placements, against 763.63 for step 923.
+Fourteen stratified attacks moved the first failure from draw 17
+to 27. A second panel of 28 unused first-bag orders moved the
+first failure from 15 to 16 and the median from 42.0 to 31.5.
+The fit survived nine of the parent's twelve shortest losses in
+that panel, and the parent survived seven of the fit's twelve.
+A weight interpolation using 12.5% of the fit survived fourteen
+of those 24 selection traces. Across sixteen fresh random games
+the blend lost 225.06 average placements, with a 95% paired
+interval of −381.31 to −69.56. Its fourteen fresh adversarial
+probes failed as early as draw 23 versus draw 16 for the parent.
+The blend remains experimental.
+
+Four matched self-play updates continued from step 923 and the
+late contrast fit using the same actor and seeds. The results
+reached steps 927 and 943 respectively. Across sixteen fresh
+games, means were 770.81 for step 923, 860.50 for the frozen fit,
+740.25 for the continued step-923 control, and 879.31 for the
+continued fit. The last paired difference was 108.50 pieces
+with a 95% interval of −93.81 to 321.13. The continued fit passed
+all four saved sequences. Step 923 passed two of four. In 28
+fresh stratified probes per arm, the continued fit's earliest
+loss was draw 16 and its median loss was draw 38. The frozen
+parent's corresponding results were 18 and 35.5. The continued
+control lost 26 times, with earliest failure on draw 17 and
+median failure on draw 42. It reached the 128-piece cap twice.
+The recovered first-bag assignments include both capped trials.
+
+Two further exact mid-bag examples trained the step-943 model.
+Both fits survived the two training traces and two held-out
+replays. At the original labeled turns, the fitted actors still
+chose placements that lost the exact horizon. The full replays
+demonstrate changed trajectories through those openings.
+
+A separate guard asks for seven future draws when a high board
+has covered holes. It preserves the weaker fallback when no
+seven-draw placement exists. On a 468-turn workload, median
+placement CPU rose from 8.30 to 9.57 seconds. In 21 matched
+first-bag probes with step 943, the guard moved median failure
+from draw 33 to 50 while the earliest loss stayed at draw 18.
+With the soft repair fit, the median among failures moved from
+36 to 44, with one cap hit under either search. Both training
+arms completed four updates on 32 games each. The guarded arm
+averaged 781.78 pieces and reached the 1,024-piece cap 15 times.
+The comparison arm averaged 580.44 and reached the cap nine
+times. Each arm found losses in all 16 targeted probes.
+With one fixed actor across 16 fresh matched seeds, the parent,
+comparison fit and guarded fit averaged 691.94, 603.63 and
+727.50 pieces. For the guarded fit the paired 95% interval
+against the parent was −203.44 to 262.06 pieces.
+
+Across 21 matched adversarial openings using the same actor,
+the guarded fit moved the median failure draw from 36 to 43
+and the earliest failure from 17 to 15. The parent reached
+the 128-piece cap twice and both fits lost all 21 games.
+The comparison fit had a median of 38 and first lost at draw
+18. Rust replayed the losses. In the guarded fit's earliest
+loss, both engines verified that the selected draw-eight
+placement still preserved seven further draws. On draw ten
+only one of the four distinct legal placements preserved the
+remaining five draws. The guarded actor selected that
+placement at the same turn and completed the 15-piece replay.
+The earlier shared 18-piece replay still stopped both actors.
+
+Both engines found that every legal choice on draws six
+through eight of the earlier shared eighteen-draw loss fails
+to guarantee survival through draw eighteen. On draw five,
+they independently confirmed two replacements that preserve
+thirteen further draws.
+
+A new draw-five curriculum labeled 1,026 placements across 63
+visible turns for a thirteen-draw continuation. The comparison
+held out mirrored board families and removed their successor
+shapes from training. The fixed-pair fit and the fit that
+refreshed the least-valued reply both ranked a safe placement
+first on 16 of 19 held-out turns, matching the parent. The
+actor with a fixed search budget chose a safe placement on all
+19 turns for every fit and the parent. Bend confirmed all
+12 sampled labels, including one after an isolated longer
+replay. Both ranking fits survived the saved draw-15 trace
+without the additional search guard. Both made the verified
+repair at the same draw-ten turn. On the shared draw-18 trace,
+both selected the same draw-five placement as their parent.
+It loses the guarantee for thirteen further draws. A targeted
+fit added exact targets for both available next reveals at this
+one turn. Neither weight changed the selected placement. The
+higher-weight fit lost the saved sequence four draws earlier.
+In 16 fresh matched games at a 2,048-piece cap, the fixed-pair
+and refreshed fits averaged 1,152.75 and 1,241.69 against
+1,312.13 for their parent. The paired 95% intervals for the
+changes were −670.63 to 363.13 and −670.06 to 520.44 pieces.
+Both fits increased the shortest game from 19 to 97 placements
+and survived the 20-piece prefix that stopped the parent.
+In 21 new matched adversarial probes, all runs lost. The median
+failure advanced from draw 37 to 43 for both fits. The earliest
+loss stayed at draw 14 for the fixed-pair fit and advanced to
+draw 15 for the refreshed fit. Rust replayed all 63 losses.
+
+At the shared draw-five turn, the earlier focused fit moved
+another losing successor to the top of the value ranking.
+Canonical search labeled the forcing reveal for each of the
+seven losing placements. Both complete-label fits kept the
+same losing move. A 48-simulation audit found zero visits to
+either verified safe placement under the geometry prior.
+Sampling every eligible root edge once with the same budget
+also kept the losing move. It chose a safe placement on 60 of
+63 exact turns, compared with 61 for the original search.
+In 16 fresh matched games at a 1,024-piece cap, root coverage
+averaged 872.06 pieces versus 799.50. The paired 95% interval
+for the change was −63.88 to 238.38.
+
+Both continued-training arms reached step 951. With the same
+actor across 16 fresh games at a 1,024-piece cap, the parent,
+standard fit and root-coverage fit averaged 630.44, 849.56
+and 658.38 pieces. Their paired 95% intervals against the
+parent were −24.38 to 445.63 for the standard fit and
+−161.56 to 230.31 for root coverage. On 21 fresh adversarial
+openings, the parent first failed at draw 17 with median 38
+among its 20 failures. The standard fit first failed at draw
+16 with median 44. The covered fit first failed at draw 21
+with median 38. Both fits lost all 21 probes. Canonical replay
+checked all 62 losses. On the covered checkpoint's shortest
+trace, both engines located the loss of the draw-21 guarantee
+at draw fourteen. Only one alternative preserves seven further
+draws. Extending the guard for the final reveal of a bag from
+six to seven selected that same move and completed the saved
+21-piece replay. The other four saved replays retained their
+losing outcomes. On a separate panel of 144 last-reveal
+turns, both guards selected the same moves. Exact search
+checked a seven-draw continuation after 96 of those moves.
+Across three matched passes, median placement CPU went from
+3.06 to 4.41 seconds. The seven-draw guard remains experimental.
+
+A matched continuation from the covered step-951
+checkpoint doubles the repaired examples from the earliest
+replayed failure in each batch. It keeps four probes per
+update, the one-tenth mixed-batch limit, and the 32-copy
+limit per example. The native smoke check verifies that
+duplicate and unverified probes cannot set the priority. The
+first update used 556 replay examples with the new weighting
+and 452 with uniform weighting. The comparison therefore
+includes a change in replay volume.
+
+Both arms finished at step 955. Across 32 training games per
+arm, uniform and earliest-repair weighting averaged 776.91
+and 664.19 placements, respectively. With a common evaluation
+actor, the step-951 parent, uniform continuation and
+earliest-repair continuation averaged 757.94, 667.25 and
+610.88 placements across the same 16 fresh seeds at the
+1,024-placement cap. Both paired 95% intervals included zero.
+In 21 fresh adaptive probes per checkpoint, the shortest
+failure was draw 17 for all three. The median failure draws
+were 33, 34 and 36, respectively. Canonical replay confirmed
+all 63 failures. All three checkpoints played the same moves
+on the shortest sequence. Their draw-ten placement gave up
+the seven-draw guarantee. Canonical search found two
+alternatives, and an independent Bend search confirmed that
+one preserves the guarantee.
+
+Two more matched updates from step 951 compared 48 and 96
+training simulations per placement. Across the same 24 fresh
+games at a 1,024-placement cap and with a common 48-simulation
+actor, the parent averaged 813.33 placements. The two
+step-953 continuations averaged 762.00 and 643.63, with
+paired 95% intervals of [−241.29, 131.08] and [−361.46,
+26.96] pieces against the parent. The earliest failure across
+21 fresh adversarial probes per checkpoint moved from draw 17
+to 18 and 24, respectively. The medians were 45, 37 and 38.
+Canonical replay checked all 63 failures. Step 951 remains the
+reference.
+
+An experimental third-reveal guard checks a seven-draw
+horizon on ceiling-height boards with a hole. The local guard
+and a variant that carries the check across the next reveal
+both repaired the shared draw-ten decision. From that visible
+turn, both actors survived every one of the 5,040 legal
+seven-draw continuations. The unmodified actor failed 40.
+Canonical replay checked all transitions in the three
+prefix trees. The two guards reached the same 245 complete
+draw-17 states. Across 220 archived turns, the local and
+carried guards replaced two and four losing finite-horizon
+choices, respectively. Placement CPU medians were 2.97
+seconds for the control, 3.93 for the local guard and 4.19
+for the carried guard.
+
+Checking the selected afterboard for height and holes also
+repaired the diagnosed turn and passed all 5,040 complete
+suffixes. On the same 220 turns, a separate matched timing
+pass gave CPU medians of 2.81 seconds for the control, 3.72
+for the local guard and 3.61 for the afterboard guard. Both
+guards changed two losing choices into finite-horizon
+winners. A new matched continuation tests whether self-play
+with the afterboard guard improves the scalar model when
+evaluated with the original actor.
+
+Of the 245 guarded draw-17 states, 22 can force entry to a
+42,797-class draw-21 bank with eight further verified draws.
+Rust and Bend replayed every positive four-draw handoff.
+Canonical search found no policy to that fixed bank through
+either of the two draw-ten repairs, even with different
+intermediate placements. Entry to other draw-21 banks
+remains open.
+
+An unrestricted check found that the two draw-ten repairs
+guarantee seven and nine further placements, respectively.
+Rust and Bend agreed on each longest guarantee and the loss
+one draw later. Tracing back to draw six found an earlier
+decision with two replacements that each preserve survival
+through draw 23. Both engines replayed their prefixes to
+draw 21, covering 581,704 and 1,818,466 decisions. Bend
+checked the last two draws from all 103,026 and 302,317
+reached boards. The first replacement loses the draw-24
+query in canonical search. The other hit the initial
+20-million work cap. Reordering moves with its draw-23
+witness found a draw-24 policy after 14,846,729 expansions.
+Rust and Bend replayed 1,666,535 choices through draw 21,
+and Bend checked the last three draws from all 249,497
+reached boards. Using that policy to order the next
+search extended the same replacement through draw 25.
+Both engines replayed 1,600,130 prefix choices. Bend
+independently checked four more draws from all 223,447
+reached boards. None of the 12 legal moves on this specific
+draw-six turn could force entry to either archived
+draw-14 bank for draws 28 and 29.
+
+The guided unrestricted draw-26 attempt reached its wall
+limit. Rust and Bend then checked 512 geometrically
+stratified draw-21 states from the draw-25 witness outside
+the previously verified eight-draw bank. They agreed on
+382 five-draw continuations and 130 losses. Classifying
+188,490 additional terminal classes gave 141,675 positive
+verdicts. Their union with the verified eight-draw bank
+contained 184,472 classes. With that destination the
+search found a draw-26 continuation after 19,293,099
+expansions. Rust and Bend replayed 1,380,373 prefix choices.
+Bend checked the additional five draws on all 97,001
+newly used terminal classes. A later query went directly
+to the verified final-bag bank, bypassing the earlier
+draw-14 cut that excluded both repairs. It established
+survival through draw 28 from the same draw-six repair.
+Rust and Bend replayed 1,151,117 choices through draw 21
+and reached 91,966 oriented boards in the checked bank.
+A stratified pilot checked 640 of those boundary classes
+outside the existing eight-draw bank. Canonical search
+found 466 possible extensions and 174 losses. The
+follow-up expands the destination for a draw-29 query and
+replays any newly used tails independently.
+A guided rerun reached exclusively the existing 42,797
+verified eight-draw classes. Both engines replayed
+733,518 choices through draw 21 into 38,308 oriented
+boards, establishing the draw-29 continuation from the
+draw-six repair. Adding its checked draw-seven handoff
+to the existing draw-29 bank did not add a first reveal
+with a guaranteed route from empty. A second route from the same
+repaired state produced 35,487 newly verified eight-draw tail
+classes. Rust and Bend replayed 1,042,552 prefix choices, and
+Bend independently accepted the last reveal on all 10,605,697
+reached boards in the new tail certificates.
+
+The enlarged draw-21 bank also supplied candidate
+continuations when I or J is revealed at the selected
+S/Z second-bag handoff. Guided reruns into the existing
+verified eight-draw bank established both replies
+independently. Rust and Bend replayed 253,922 choices
+for I and 147,755 for J. The same enlarged candidate
+bank gave exact losses for the O, S and Z reveals.
+Those three unrestricted obligations remain open.
+
+The nine-draw destination screen classified 35,487 newly checked
+eight-draw classes and found 33,415 canonical nine-draw positives.
+The enlarged 73,073-class candidate bank left a direct O-first
+draw-30 query at its 90-million-expansion limit. Factoring at
+draws 14 and 7 found a T-first candidate. Both engines replayed
+205 first-bag choices, 5,029 second-bag choices, and 1,055,854
+third-bag choices in the separate packets. Joining the packets
+produced one visible-turn policy with 940,864 reachable choices
+through draw 21 and no conflicting moves. The independent
+memoized verifier accepted all 69,781 reached boards for nine
+further draws. This verifies T-first survival through draw 30.
+The supplemental Bend search agreed on 7,760 complete checks
+before compute moved to the O-first candidate.
+
+Restricting the draw-21 boundary to height four retained the
+T-first candidate. The screened height-two and height-three
+destinations failed to admit any of the six supplied draw-seven
+classes. A ten-draw suffix screen classified all 49,901 mirror
+classes at the original draw-21 boundary and kept 45,467.
+Widening the earlier handoffs admitted 5,168 draw-14 classes
+and 198 draw-seven classes, with no T-first entry into that
+cut. An exact single-board repair search found 243 T-first
+candidates. Three had an exact route into the draw-14 cut,
+and adding them admitted T from empty. Rust and Bend replayed
+the three prefix layers. The canonical replay of the unified
+prefix checked 7,262,730 placements through draw 21 and reached
+87,410 physical boards. Their 45,363 reflection classes all
+have exact ten-draw receipts. The independent Bend and memoized
+Rust checkers agreed on 32 sampled physical orientations drawn
+from winning and losing classes. This verifies T-first survival
+through draw 31.
+
+The restricted O-first query failed against the original
+intermediate sets. The wider draw-28 catalogues supplied
+5,255 additional draw-14 candidates and gave 133 surviving
+draw-seven classes. The revised cut admitted O and T in
+the first-reveal check. Rust and Bend independently replayed
+all three O-first bag layers through draw 21, reaching 134,494
+boards. The merged policy selected 8,050,366 visible placements
+with no conflicts. The canonical Rust replay matched the layered
+boundary. An additional monolithic Bend replay hit its wall limit.
+The memoized verifier accepted 65,215 new nine-draw suffixes and
+reused 69,279 checked T-first suffixes with identical boundary
+states. This verifies O-first survival through draw 30.
+The other five first reveals failed against this particular
+destination. The follow-up evaluated 4,103 additional draw-seven
+mirror classes from learned openings, proof replays and later
+phase-matched rollout boards. It found 162 new candidates into
+the same draw-fourteen cut. The resulting 295-class family still
+admitted only O and T as the first reveal. A two-bag query allowing
+draw-seven boards outside these catalogues hit 44 million expansions
+for each of the five other first reveals. Those outcomes remain open.
+
+A wider draw-29 search checked 120,214 additional draw-21 mirror
+classes from the earlier universal draw-28 archive. It found
+84,163 new eight-draw continuations. This enlarged the terminal
+target to 157,236 mirror classes and supplied 841 more draw-14
+handoffs. Retesting 3,941 additional learned draw-seven boards
+supplied 39 new handoffs. Even with the resulting 362-class cut,
+only O and T passed the first-reveal query. This is an exclusion
+for that cut. A full-bag single-board repair search completed
+for I, S and L and found 11, 276 and 27 unused handoffs,
+respectively. Their reflected cases also cover Z and J.
+The compact set representation agreed on all 539 nominations
+of the archived partial-bag controls. All 314 new handoffs
+failed against the assembled draw-14 target. A direct query
+allowing any in-bounds draw-14 waypoint ruled out ten of the
+eleven I-first handoffs for the current draw-21 target.
+The remaining handoff, `(52171215, 17039553)`, reached
+16 million expansions in the combined search. Splitting by the
+next reveal supplied all seven continuations. Rust and Bend
+replayed the component policies. The canonical replay of the
+unified I-first policy checked 18,893,099 placements through
+draw 21 and reached 280,635 physical boards. The eight-draw
+audit covered their 153,392 reflection classes, including
+718 fresh queries. This certifies draw 29 when I comes first.
+
+A learned ordering prioritized the one-board repair candidates for
+L and S. It found two unrestricted work limits among the 27 L
+nominations and among the first 48 S nominations. Splitting the
+L candidate `(119304655, 251663303)` by the next reveal resolved
+all seven cases. Rust and Bend replayed the layer policies and
+the canonical Rust check accepted the unified L-first policy and
+its reflected J-first policy through draw 21. Each reaches
+283,598 physical boards in corresponding orientations. The
+eight-draw audit covered their 151,272 reflection classes,
+including 779 fresh queries. This certifies draw 29 for both starts.
+The reflection, bag, placement and training envelope checks passed. A
+separate Bend replay agreed on 40 positive and negative orientations
+across 20 sampled eight-draw reflection classes.
+
+The complete S census produced 274 losses and two work limits.
+A split query found a decisive next reveal against each of the
+two remaining handoffs for this draw-21 target. Adding the
+successful I and L handoffs and their reflections still left
+both S and Z unanswered by the resulting draw-seven cut. A
+direct S-first search into the wider draw-21 family allowed
+any intermediate board and reached 110 million expansions. The
+29-placement question for S and Z remains open. The previous
+and current eight-draw banks together contain 158,251 classes.
+Using the larger bank left all five previously decisive replies
+unchanged. Splitting immediately after the same S placement
+produced checked 29-draw continuations when the second reveal
+is O or Z. All four other replies reached the 78-million-state
+work limit. Adding 1,933 verified orientations to the intermediate
+draw-14 target supplied a second O response. The other four
+replies each reached that query's 35-million-state limit.
+Reordering those four searches using the checked S-then-O and
+S-then-Z policies reached 84 million expansions per reply.
+Step 961 ranked a different initial S placement first among
+the placements with exact twelve-draw coverage. All six
+29-draw reply searches for that alternative reached their
+60-million-expansion limit.
+
+The new draw-31 witnesses supply 201 reflection classes at a
+bag boundary with occupied-cell residue eight. Each can force
+the next bag into the residue-six handoff family and then another
+bag into the exact ten-draw target at residue four. A 35-placement
+return to that target would visit residues four, two, zero, eight
+and six in order.
+
+A complete inverse found 296,486 residue-zero orientations that
+can answer L then J and finish the bag in the 201-class target.
+Factoring both orders and checking their reflected equality gave
+140,597 orientations in the intersection, or 70,304 mirror classes.
+The full seven-reveal query ruled out all 70,304 classes under
+the six-row, two-hole cap. An independent memoized solver agreed
+on 64 sampled exclusions and correctly accepted 16 known returns
+into the next target. This excludes a renewal policy that uses
+only this family at residue eight. Exact search of 33,590
+additional residue-eight classes found 342 with a one-bag
+return to residue six, bringing the target to 543 classes.
+None of the 6,273 sampled residue-zero positions could force
+entry into the wider target. The independent solver accepted all
+684 physical orientations of the added classes. At the wider cut,
+exact S-first and O-first queries from empty both failed to force
+entry by the end of the first bag.
+
+The complete inverse of the 543-class target retained 201,429
+residue-zero mirror classes after intersecting the L,J and J,L
+necessary domains. Exact forward search found nine one-bag
+returns and rejected the other 201,420 classes. Bend and Rust
+both replayed 12,753 moves from the 18 physical orientations
+of the nine returns, reaching 98 boards in the target. A second
+complete inverse, into these nine classes, retained two
+necessary residue-two classes. Exact search rejected all seven
+reveals for both, and an independent solver rejected all four
+orientations. This rules out a five-bag renewal through this
+543-class residue-eight target. A geometry-matched
+follow-up queried 1,536 novel one-cell relocations near known
+returns and 1,536 near known losses. It found ten returns in
+the first arm and two in the second. Bend and Rust replayed
+71,668 decisions from all 24 orientations. Into the 555-class
+target, the complete inverse and census tested 203,076
+residue-zero mirror classes and recovered the same nine
+one-bag predecessors. The packed nine-class target is byte
+identical, so the preceding residue-two exclusion still applies.
+
+The next census resolved all 12,120 previously untested
+hole-free one-cell neighbors of that 555-class family. It found
+269 returns, versus zero in a separate sample of 2,048 neighbors
+with holes. Bend and Rust replayed 1,790,269 decisions from
+all 538 physical orientations of the additions. The resulting
+824-class target retained the nine known residue-zero returns
+and added none among their 3,279 one-cell neighbors. Exact
+S-first, Z-first and O-first opening queries also failed to reach
+that target under all remainders of the first bag. The complete
+necessary domain contained 261,179 mirror classes. Exact
+search found 15 residue-zero predecessors. Both engines
+replayed 21,750 decisions from their 30 orientations, reaching
+214 target boards. The full inverse into these 15 classes
+still left only two necessary residue-two classes. Both lost
+on every first reveal, with an independent solver rejecting
+all four orientations. This rules out five-bag renewal through
+this 824-class target.
+
+A separate expansion targeted the next bag downstream. On
+2,073 residue-six nominations per arm, step 961, eight-probe
+step 966 and the geometry control found 441, 444 and 357 exact
+returns into the same residue-four target. The arms shared
+some roots, for 586 distinct positive classes across 3,201
+queries. Bend and Rust replayed 2,268,404 moves from the 477
+orientations of 240 new classes, growing the residue-six
+target to 5,408. Querying 3,774 archived residue-eight classes
+against that target added ten independently replayed classes,
+bringing the earlier 824-class target to 834. An independent
+replay pass admitted the remaining 346 residue-six positives,
+growing that handoff to 5,754 classes. Exact search of the
+remaining 33,238 archived residue-eight classes found 178 new
+returns. Bend and Rust replayed 1,359,023 decisions from their
+356 orientations, bringing the residue-eight target to 1,012.
+
+The incremental suffix inverse reconstructed every archived
+layer of the 555-to-824 enlargement, including both forced
+prefix extensions, with exact row-for-row agreement. The
+1,012-class target's suffix delta took 24.26 seconds, and the
+two forced extensions ran concurrently in 3.81 seconds each.
+The updated necessary domain contained 328,172 residue-zero
+classes. The complete forward census found 25 returns.
+Bend and Rust replayed 42,075 decisions from all 50
+orientations. The preceding residue-two inverse still returned
+only the same two necessary classes. Both exact solvers rejected
+all four orientations, ruling out a five-bag renewal through
+this target. Exact S-first, Z-first and O-first entry queries
+from empty also failed into this particular set. A target-free
+check with both engines showed the adversary can force a loss
+before the next bag boundary from either of the two surviving
+inverse candidates.
+
+A new search screened 658 residue-zero boards drawn from
+replayed earlier policies. Three could force the 1,012-class
+target after two of the possible first reveals, 24 after one,
+and 631 after zero. Six direct two-bag queries into the downstream
+5,754-class target reached 30 million expansions each while
+allowing arbitrary intermediate boards. The guided S-first and
+O-first queries each reached 65 million. A partial exact cache
+for the second bag reused 1,012 positive and 33,060 negative
+boundary results for that same target. Cached and plain searches
+agreed on nine control queries, including unlisted boards.
+The cached positive control exported a 3,618-move policy that
+both engines replayed. The eight larger cached queries also
+reached their work limits.
+
+A complete physical enumeration found 46,740 mirror classes
+of settled hole-free residue-eight boards through height
+three. An independent column-height count agreed. With the
+same wider residue-six destination, the remaining 38,887
+previously untested classes yielded 258 exact positives.
+Bend and Rust replayed 1,405,825 decisions from all 515
+physical orientations, growing the return target to 1,270
+classes. A complete predecessor census checked 375,890
+residue-zero candidates and found 29 winning mirror classes.
+Both engines replayed 50,967 moves from the 58 physical
+orientations. The next inverse left two necessary residue-two
+candidates. Exact forward search ruled out both for this
+particular return target. The next clean-board census counts
+790,875 physical residue-eight boards at height exactly four
+with no holes. All 389,070 previously untested mirror classes
+returned definite verdicts. The eight-, eighteen- and
+twenty-eight-cell strata added 4, 447 and 57 one-bag returns
+into the same downstream set. Both engines replayed 2,555,663
+decisions from all 1,016 physical orientations. The resulting
+1,778-class catalogue has 409,349 necessary residue-zero
+predecessor candidates, including 33,459 new candidates.
+The complete forward census recovered the same 29 winning
+classes. Both engines replayed 53,431 moves from all 58
+orientations. The preceding inverse again retained two
+necessary residue-two boards, and exact search rejected
+both.
+
+A wider residue-six destination kept all 5,754 earlier
+classes and contained 24,156 classes in total. Exact
+search found 81 one-bag returns among 512 previously
+losing clean height-four boards one cell relocation
+from an old return. Bend and Rust replayed the first
+bag for 24 of those classes in both orientations. Adding
+them to the residue-eight target raised it to 1,802
+classes. The two forced-order inverse checks admitted
+1,849 additional residue-zero candidates. Exact forward
+search rejected all 1,849 for this destination. It also
+rejected 6,144 previously losing candidates retested
+against the wider target. Checking every first reveal
+separately on the 96 most expensive previous losses
+found one board with six winning reveals and another
+with five. All four known winning controls passed all
+seven reveals. The six-reveal board fails on I first.
+The direct two-bag handoff to residue six hit the
+32-million-expansion cap on all three blocking
+reveals across the two boards. Target-free searches
+found two-bag survival on every first reveal for both
+boards. Independent first-bag replays on the first-I
+branch identified the reached midpoints from two
+policies. Bend and Rust replayed 17 new one-bag
+returns from those midpoints into residue six. The
+six-reveal board still failed the exact I-first test
+into the enlarged 1,819-class residue-eight target.
+Of all 15 legal I placements, one covered five of the
+six remaining reveals. Only J failed from that placement.
+A set-valued search at the I-then-J turn found 1,119
+single-board additions that would complete the handoff.
+Four also had an exact one-bag return to residue six.
+Bend and Rust replayed those returns, then replayed
+9,119 decisions covering all seven first reveals from
+both orientations of the repaired residue-zero board.
+This adds a 30th checked residue-zero class. The inverse
+into those 30 classes admitted 853 additional residue-two
+candidates, for 855 in total. Exact search rejected all
+855 for that set. Four of the new candidates could force
+a return after O first. No new candidate could force a
+return after any other first reveal. Target-free search
+found two-bag survival for all four of those boards
+regardless of the first reveal. A direct handoff test lets
+the intermediate bag boundary lie outside the 30-class
+residue-zero set. Three of the four two-bag handoff
+tests proved losses. The other reached its work limit.
+
+A second residue-zero board originally covered five
+first reveals. Exact placement checks nominated new
+destinations for its O- and I-first branches. Three
+distinct new midpoint classes also could return to
+residue six. Bend and Rust replayed those returns and
+verified all first reveals from the repaired board in
+both orientations, adding a 31st residue-zero class.
+The inverse into that set added 52 residue-two
+candidates. Exact search rejected all 907 in the
+expanded predecessor domain. Three further boards
+then acquired returns on six of their seven first
+reveals. All three still failed when I was revealed
+first. Their partial checks added 32 independently
+replayed residue-eight return classes. On one of those
+boards, completing the I-then-Z branch required two
+further checked destinations, found by separating the
+remaining reveals after the selected Z placement. Both
+engines replayed 9,408 decisions from its two physical
+orientations, adding a 32nd residue-zero class. Its
+preceding-bag inverse added 225 candidates. Exact
+search rejected all 1,132 candidates for that target. Checking the 225 additional
+candidates by reveal found no winning first reveal.
+Among the 907 prior candidates, only five could return
+after any first reveal. Four covered O and one covered
+S. Examining placements for their 30 other first
+reveals found at most one winning second reveal per
+placement.
+
+The wider inverse combined 1,945 replayed residue-eight
+classes and added 68,756 necessary residue-zero
+candidates. Exact search finished all 68,756 tests and
+found two new returns. Bend and Rust replayed 3,109 decisions
+from their four physical orientations, taking the
+residue-zero family to 34 classes. Retesting 552 old
+candidates one cell relocation from a verified return
+found one further return. The 552 geometry-matched
+controls found none. Both engines replayed that return,
+bringing the family to 35 classes. The preceding-bag
+inverse still yielded 1,132 necessary candidates and
+exact search rejected them all. The complete check
+classified the remaining 408,120 old residue-zero
+candidates for that same target. It added two returns,
+bringing the complete family to 37 classes. Exact
+search again rejected all 1,132 candidates for entry
+into those 37 boards. A policy that could force a
+two-bag return to the 1,945-class residue-eight bank
+from residue two would have to force a first-bag
+handoff into one of the 37 predecessors. Thus this
+specific residue-eight bank cannot serve as the return
+set of a closed five-bag policy within the caps.
+
+Matched trajectories from the ordinary and specialist
+learners supplied 330 additional residue-eight board
+classes. Exact search found 119 one-bag returns into
+residue six. Bend and Rust replayed all 119, growing
+the residue-eight bank from 1,945 to 2,064 classes.
+The new inverse added 24,968 necessary residue-zero
+candidates. Exact search rejected all of them for the
+wider target. All 354 residue-zero boards sampled
+directly from the matched trajectories also failed.
+Two placement-conditioned searches from a residue-two
+board tested 2,105 possible destinations after I then
+S or Z. None could return into the widened
+residue-eight bank.
+The complete follow-up rechecks the inherited inverse
+domain under the 2,064-class target. Earlier losses
+can change when the terminal family grows.
+The follow-up found a new return at packed board
+`(274435, 790593)`. Bend and Rust agreed on all 3,225
+placements from its two physical orientations, reaching
+111 boards in the residue-eight target. The verified
+residue-zero family now has 38 classes. The preceding-bag
+inverse into those 38 classes still has 1,132 necessary
+candidates, and exact search rejected every one. The next
+two returns brought the family to 40 classes. The replay
+covered 9,425 placements from the six orientations of
+the three additions. The expanded inverse admitted one
+new candidate, and exact search rejected all 1,133.
+Full first-reveal checks found just five boards that
+can handle one initial piece, with none handling two.
+Bend and Rust replayed all five successful branches.
+The complete inverse classified all 503,073 necessary
+residue-zero candidates and found exactly these 40
+returns into the 2,064-class bank. With no full-bag
+residue-two predecessor, that bank cannot close the
+five-bag cycle.
+
+Of the repaired opening's 1,469 first-bag endpoints, 106
+were already in the return catalogue. Exact search found
+seven more return classes, and both engines replayed 42,045
+decisions from their ten physical orientations. From empty,
+I and T can force the end of the first bag into the earlier
+1,331-class catalogue. Both engines replayed 1,453 decisions
+on the two conditioned openings, then 297,660 decisions from
+all 74 reached boards into the residue-six target. The
+combined 1,779-class catalogue still excludes entry after
+each of the other five initial reveals. This exclusion
+applies to that catalogue. Direct two-bag searches into
+residue six reached 65 million expansions each for O, S
+and L even with 1,778 positive and 460,816 negative exact
+intermediate verdicts cached.
+
+An exact last-draw inverse into the 5,754-class residue-six
+target contains 930,020 board-and-piece records. Native Bend
+independently regenerated every record from the 11,494
+physical target boards. The forward checker and Bend also
+agreed on 42 winning and 42 losing last-draw controls.
+Using the exact inverse, the direct two-bag search from empty
+proved losses for O-first and S-first after 40.58 and 39.54
+million expansions. These queries allow every in-bounds
+intermediate board. L reached the 65-million-expansion cap.
+Combining the depth-one inverse with the depth-seven
+verdict cache also reached the cap on L. The cache
+composition passed its winning and losing controls.
+Sampling 224 O- and S-first trajectories nominated 150
+new residue-six roots. Exact search found 64 additional
+returns into residue four. Both engines replayed 724,508
+moves from their 128 orientations. The 5,818-class target's
+last-draw table grew by 9,688 records, with exact agreement
+from an independent Bend rebuild of the added boards.
+Both first reveals still lose the exact two-bag entry
+query. Of six previously selected residue-zero roots now
+queried with unrestricted residue-eight intermediates,
+three were exact losses and three reached the work cap.
+
+Every one of the nine O placements has a decisive S or Z
+second reveal. Z defeats sixteen of the seventeen S
+placements, and T defeats the remaining placement.
+Independent Bend enumeration matched all 26 first
+afterboards. In a matched collection of 416 traces
+starting from those exact afterboards, the decisive
+second reveals produced 20 O and 39 S new return classes,
+versus 23 and 20 for a different second reveal. The union
+contains 99 classes. Both engines replayed 1,056,930 moves
+from their 198 orientations. The resulting 5,917-class
+target still fails the unrestricted two-bag entry query
+after O or S. Native Bend reproduced the 24,964 new
+last-draw records relative to the original target.
+From the exceptional S placement, Z allows a return and
+T still prevents it. Both engines replayed 8,149 moves
+for the Z-conditioned policy, reaching 466 residue-six
+boards. At the rightmost O placement, both S and Z
+prevent the return.
+
+The clean three-row residue-six census completed against
+the same residue-four destination. It covered 113,730
+physical boards. The exact checker found 817 new six-cell
+returns, 15,861 new sixteen-cell returns and two new
+twenty-six-cell returns. The six-cell additions alone
+still leave O-first and S-first as exact two-bag entry
+losses. With all strata included, the O-first entry
+policy reached 3,495 oriented endpoints in canonical
+replay. All of those endpoints now have an independently
+checked return into the residue-four target through draw 21.
+The final check covered the 2,174 orientations of the
+remaining 1,087 reflection classes and replayed 9,550,912
+placements. The unrestricted S-first and L-first queries
+each reached a limit of 65 million expansions. Fixing the
+previously obstructed S placement and revealing T second
+gave a two-bag entry policy. The two engines replayed
+22,809 placements and reached 1,929 candidate endpoints.
+For that same S placement, every second reveal except L
+now has a two-bag entry policy into the expanded candidate
+catalogue. The exact check for L ruled out the return after
+16,745,565 expansions. Two checkpoints ran 384 fresh
+traces from that visible prefix. Canonical replay checked
+4,990 placements. Exact screening found 11 returns among
+182 new classes. Bend and Rust replayed 116,203 placements
+from all 22 orientations of the new returns.
+An exact last-draw inverse added 1,500 previously absent
+predecessors. With these returns included, the S-then-L
+query still proves loss for this particular destination.
+Bend and Rust agreed on all 17 legal L placements after
+that S opening. Exact tests resolved 84 of 85 third-reveal
+queries and found a refuting reveal for every afterboard.
+Two placements each had just one refuting reveal, T for
+placement 0 and Z for placement 4. Replaying 512 seeded
+traces through those replies nominated 226 additional
+return classes, of which 12 passed exact search and
+independent replay. Both placements still lost with the
+new classes included. Enumerating every legal final move
+from 274 turns along the same traces supplied another
+512 trial boards and 12 independently replayed returns.
+The two placement queries still lost against the expanded
+catalogue, which gained 1,352 last-draw predecessors.
+Removing the terminal catalogue changed the result. The
+canonical engine found 12-draw survival from 13 of the
+17 afterboards and ruled it out from the other four.
+Both single-refutation boards passed the unrestricted
+16-draw query. The direct search from those two boards to
+the draw-21 catalogue allows every draw-14 board and
+uses verified one-bag verdicts as a partial cache. Both
+queries reached 35 million expansions. A target-free
+19-draw comparison also reached its 30-million work
+cap per board.
+The 16-draw claim was verified by factoring each policy at
+draw 14. Bend and Rust replayed all 273,659 prefix moves
+across the two policies. Bend independently accepted four
+more draws from all 41,914 reached boards. The two direct
+checks for 17 and 18 draws reached their wall limits.
+The verified prefixes then guided searches into the
+158,251-class draw-29 bank from both of these placements.
+The smaller draw-21 target is already contained in that bank,
+so its exact winning draw-14 cases can be reused. Both guided
+searches reached the 78-million-expansion limit.
+Screening the verified draw-14 endpoints found 27,199
+of 38,170 reflection classes with five more guaranteed
+draws. The enlarged terminal bank let both afterboards
+reach a 17-draw guarantee. Bend and Rust replayed
+137,046 prefix moves and independently verified five
+draws from all 15,464 reached endpoints. Screening the
+same bank for a sixth draw and reusing the stronger
+known returns retained 43,376 classes. Both afterboards
+reached this target. Bend and Rust replayed 126,561
+prefix moves and checked all 13,192 endpoint orientations
+for six more draws, establishing 18 from each afterboard.
+The seven-draw screen kept 42,535 classes. Bend and
+Rust replayed 122,793 prefix moves from the two
+afterboards and checked a full bag from all 12,828
+reached draw-14 boards. Both routes now guarantee
+19 more draws. Both engines linked those afterboards to
+the actual empty-board S-then-L opening, certifying draw 21
+under that opening condition. Bend rejected a deliberately
+invalid L placement in the entry packet. A separate eight-draw
+census kept 39,185 terminal classes, with independent
+checking of the resulting twenty-draw candidates underway.
+
+The two draw-21 policies furnished 5,232 previously
+unclassified draw-14 classes for the separate draw-29
+target. Canonical exact search found 1,302 one-bag
+connections into that target and ruled out the other
+3,930 classes. A prefix restricted to the expanded
+draw-14 set still lost from both afterboards. The direct
+search reused those exact results as a partial cache and
+allowed other draw-14 boards. Both direct queries reached
+78 million expansions. On the 5,232 exact return labels,
+geometry ranked 62 returns in the top 64, versus 43 for
+each of steps 1017, 1019 and 1020. Geometry ordered the
+next nominations, which use legal draw-14 alternatives
+from the verified prefixes. Exact screening found 222
+returns in 3,568 new classes. Neither of the two earlier
+placements can force this enlarged draw-14 target.
+Testing the other 15 L placements against that enlarged
+target found one candidate, the afterboard `(71, 34344960)`.
+All 16 other placements lose against this target.
+Bend and Rust replayed the empty-board S-then-L choices
+and all 38,527 subsequent choices through draw 14.
+They checked the third bag from all 3,330 reached boards.
+The final eight-draw audit covered 146,150 reflection
+classes at draw 21, including 1,361 new exact checks.
+This certifies the S-then-L opening through draw 29.
+
+The I, J and T replies to the same opening S also passed.
+The J and T prefixes reused the S-L continuation for
+shared draw-14 boards. The other 3,737 starts required
+18,215,544 replayed choices. For I, splitting the reveal
+by placement found two prefix candidates. The selected
+move reused previously checked continuations for 2,964
+of its 7,141 draw-14 boards. Bend and Rust replayed
+20,637,318 choices from the other 4,177 boards. The
+remaining tail audit added 152 new exact checks after
+reusing verified eight- and nine-draw results.
+
+The joined draw-29 certificate covers all six second
+reveals after the same S placement. Reflecting the S
+policy covers Z first. The current Bend checks passed
+for bag reflection, placement, game outcomes, and the
+training envelope. The joined certificate reuses the
+earlier checked I, J, L, O and T openings. This verifies
+29 draws from an empty board under every legal order.
+
+The draw-30 check reconstructed the draw-14 board sets
+from the certified opening policy. The first-I and
+first-L cases contribute 1,724 draw-21 reflection
+classes outside the S-opening census. Of these, 237
+already had a verified nine-draw continuation. Exact
+search found another 1,190 nine-draw wins and proved
+297 losses under the six-row, two-hole caps. The
+first-I policy reaches 229 of those losing classes and
+the first-L policy reaches 243, with overlap. Both
+opening policies need different earlier placements
+to guarantee draw 30. The complete S-opening census
+classified 82,520 additional draw-21 reflection classes.
+Of those, 68,481 can survive nine more draws and 14,039
+lose. All six S-first prefixes were replayed through
+draw 14 against the repaired handoff set. I-first and
+L-first could also reconnect through the 69 physical
+boards from their checked first bags. Bend and Rust
+replayed 347,265 second-bag choices from those boards.
+Across the repaired branches, Bend and Rust replayed
+121,532,884 third-bag choices from 26,321 physical
+boards. The 273,581 reached endpoints form 142,387
+reflection classes. Of those, 72,040 already had
+independent nine-draw receipts. The canonical engine
+confirmed all 69,441 new memoized positives, and the
+independent memoized search confirmed 906 historical
+canonical positives. A control panel agreed on all 128
+nine-draw results. The joined audit checked the
+third-bag trace coverage and the opening receipts,
+including the existing O and T policies and the checked
+J/L and S/Z reflections. This verifies 30 draws from an
+empty board for every legal order under these rules.
+The draw-31 pilot sampled 128 of the reached draw-21
+reflection classes. The independent memoized search
+and canonical engine agreed on every result. Of those
+classes, 114 survive ten more draws and 14 fail. The
+draw-30 placements therefore need different handoffs
+for draw 31. The census includes the O and T branches'
+separately attested draw-21 boards, for 142,415 classes
+in total. The draw-seven and draw-14 candidate cuts
+have been prepared from the checked opening policies.
+A focused O-first pilot reused 45,467 ten-draw
+positives from the earlier T-first search. The memoized
+census agreed with all 7,910 overlapping verdicts in
+the snapshot and supplied 13,890 additional positives.
+The 59,357-class candidate target admitted 29 more
+draw-14 boards. None of the five remaining O-first
+draw-seven boards in the checked draw-30 opening
+could reach that cut. The opening still failed under
+this subset of ten-draw targets. Testing another 176
+archived draw-seven boards added two more handoffs,
+for 203 in total. The exact first-bag search found no
+single additional handoff board that would complete
+the O-first opening into that cut.
+Conditioning on the second reveal exposed more specific
+obligations. The best two O placements could force the
+first bag into the current draw-seven family only after
+T. For the top three placements, exact single-board
+searches on the failing second reveals nominated 27,317
+distinct draw-seven handoffs. None could force the
+following bag into the current draw-14 cut.
+The centered O followed by I admitted 29 possible
+single-board repairs at draw seven. None of those
+boards could force entry into the current draw-14
+cut even with a fixed first reveal in the second
+bag. On eight sampled boards, a further exact check
+found no single additional draw-14 board that would
+repair the O-first branch of that second bag.
+
+A later snapshot of the draw-31 census expanded the
+O candidate cut to 70,840 ten-draw reflection classes.
+The two searches agreed on all 16,355 shared verdicts.
+The larger cut admitted 71 of 257 additional draw-14
+boards and one of the five remaining draw-seven boards.
+Bend and Rust replayed the next two full bags from
+both orientations of that board, reaching 102,474
+physical draw-21 boards. The independent checks of
+their ten-draw continuations are in progress. The
+combined O, I, and L candidate cut contains 213
+draw-seven classes. Of nine legal O placements on
+empty, five handle one second reveal each and four
+handle none under that candidate cut.
+
+The separate I and L search admitted 676 of 2,149
+additional draw-14 boards and 10 of 33 additional
+draw-seven boards. Neither opening could force
+entry into that family. Single-board repairs for
+the first bag nominated seven additional handoffs
+for I and 26 for L. All 33 failed to force the
+following bag into the tested draw-14 target.
+
+With 64,896 census classes classified, 11,000 new
+ten-draw positives expanded the joint target. The
+retest admitted 274 of 1,485 remaining draw-14
+candidates and two of 87 draw-seven candidates. The
+nine O placements contained two that handle two of
+the six possible second reveals each, up from one
+reveal per placement. The exact O, I, and L opening
+queries still failed into this candidate cut. The new
+handoffs still require independent continuation replay.
+
+A separate masked suffix lookup matched the previous
+forward verdict for all 473 control roots, including 25
+positives. The masked and plain searches used 24,598,372
+and 24,854,726 expansions, respectively. The check also
+verified that a different remaining mask falls through to
+ordinary search and independently replayed a cached witness.
+
+A step-966 specialist used 3,584 exact piece-reveal labels from
+512 residue-six boards to predict one-bag membership in the
+fixed residue-four target. On 775 disjoint archived boards,
+116 had a complete return. The specialist placed 55 of those
+116 among its top 64, versus 28 for step 966 and 28 for a
+rehearsal-only control. Boundary ranking AUC rose from 0.792
+to 0.853. A new exact nomination panel gave the specialist,
+step 966 and the geometry control 116, 116 and 82 returns
+out of 480 nominations per arm. Both engines replayed the
+197 distinct positive classes in their union. On the same 72
+archived adversarial seed and sequence pairs, the specialist
+survived 57, versus 36 for step 966 and 33 for the rehearsal
+control. In 28 fresh probes per checkpoint, the earliest loss
+was draw 15 for the specialist and steps 966 and 969. Median
+losses were draws 29, 34.5 and 37, respectively. The specialist
+and step 969 each reached the 128-placement probe cap once.
+Canonical replay verified the other 82 outcomes.
+
+An exact audit of four short probe losses found three avoidable
+decisions. In the shared step-966 and step-969 draw-15 failure,
+Rust and Bend verified a replacement on draw four that keeps
+every legal continuation playable through draw 15. A relocation
+panel around the diagnosed turns labeled 1,881 choices,
+including 117 turns with both a winning and a losing placement
+at their tested horizons. A fit trained on 80 decisions
+and held out 36 reflected board families. Scalar ranking
+accuracy across 765 held-out pairs rose from 77.39% to
+81.44%. The common PUCT actor selected a safe successor on
+34 of 36 turns, versus 33 for the parent and rehearsal
+control. On 28 fresh adaptive probes per checkpoint, the
+fit moved the earliest loss from draw 16 to draw 23.
+The rehearsal control also first lost on draw 16. Median
+failures for the parent, rehearsal and fit were draws
+44, 50.5 and 37.5. Canonical replay confirmed all 83 losses.
+On 70 common adversarial streams excluding the diagnosed
+first-bag orders, the fit survived 60, versus 33 for its
+parent and 45 for step 972. The fit begins its own self-play
+continuation at optimizer step 993, with eight probes per
+update and fresh training seeds. Steps 994 through 996
+averaged 1,084.13, 875.81 and 1,236.38 placements on their
+16-game training batches, with four, three and four of
+the eight mined failures passing post-update replay. In
+28 fresh adaptive probes, the earliest losses for steps
+969, 993 and 996 were draws 16, 16 and 19, with medians
+of 43.5, 34 and 46.5. A matched two-update comparison from
+step 996 gave the ordinary and worst-reveal learners the
+same training seeds. On another 28 probes, the parent
+and two fits first lost on draws 17, 22 and 20, with
+medians of 35, 32 and 38.5. The three survived 28, 31
+and 27 of 77 shared failure sequences, respectively.
+The ordinary step-998 checkpoint resumed on fresh training
+seeds. Steps 999 through 1001 averaged 1,371.81, 1,223.88 and
+1,254.63 pieces over their 16-game batches with a 2,048-piece
+cap. Step 1001 reached the cap in five games and cleared
+0.39748 lines per piece. Post-update replay survived five,
+two and three of the eight mined failures, respectively.
+Step 1002 averaged 1,082.63 pieces on 16 fresh training
+games and reached the cap four times. It cleared 0.39661
+lines per piece and survived one of eight post-update
+counterexample replays. Steps 1003 and 1004 averaged 1,305.88
+and 977.31 pieces with the same batch size and piece cap,
+and survived six and two post-update replays, respectively.
+Matched training runs from step 1004 compare the original
+actor and the bag-completion guard on the same new seeds.
+At step 1005 the guarded and baseline batches averaged
+1,139.75 and 939.31 pieces, with loss 0.38883 and 0.41126.
+The post-update checkpoints survived three and two mined
+failures out of eight, respectively. On the next matched
+batch, the guarded and baseline averages were 821.63 and
+907.50, with four and three post-update replay successes.
+The guarded checkpoint continued on new seeds. Steps 1007
+through 1009 averaged 1,454.63, 954.56 and 1,268.56 pieces
+with losses of 0.37314, 0.43173 and 0.38110. They survived
+six, three and four post-update replays, respectively.
+Training resumed from step 1009 with a 3,072-piece cap.
+Steps 1010 through 1012 averaged 875.56, 1,395.63 and
+1,186.63 pieces. They survived five, five and two of eight
+mined failures on replay, respectively.
+Separate evaluation used a common guard and 16 fresh matched
+games per checkpoint. Baseline step 1006, guarded step 1006
+and guarded step 1007 averaged 1,142.31, 1,285.94 and
+1,205.88 pieces at a 2,048-piece cap. Both paired intervals
+against baseline step 1006 included zero. In 21 fresh probes
+per checkpoint, the first losses were at draws 18, 18 and
+25. The median was 44 for all three. Canonical replay
+checked all 63 failures. On 66 shared legal failure
+sequences, guarded steps 1006, 1007 and 1011 survived
+21, 14 and 49, respectively. Step 1012 survived 46 on
+the same panel. In a separate set of 21 fresh adaptive
+probes per model, steps 1007 and 1011 both first lost on
+draw 16. Their medians were draws 42 and 34. Step 1007
+reached the 128-placement cap once. Canonical replay
+checked the other 41 outcomes.
+On 16 further matched random seeds at a 3,072-piece cap,
+steps 1007 and 1011 averaged 898.50 and 1,299.50 pieces
+and reached the cap once and twice, respectively. The
+paired 95% interval for the difference was −153.50 to
+950.63 pieces.
+A new three-update stream from step 1011 completed its
+first update with a mean of 1,171.31 pieces, loss 0.39097,
+and 0.3964 lines per piece over the 16 training games.
+One of the eight mined failures passed post-update replay.
+The second update averaged 1,408.38 pieces, with loss
+0.36602 and 0.3970 lines per piece over 16 new games.
+Three of eight mined failures passed post-update replay.
+Fresh adaptive evaluation of step 1013 and its step-1011
+parent used a separate matched seed. In 21 probes each,
+the earliest losses were at draws 20 and 16, and the
+medians were 36 and 37, respectively. Canonical replay
+confirmed all 42 losses. Bend and Rust verified three
+replacement placements that extended the guaranteed horizon
+in the two shortest step-1013 failures. Labels from their
+neighborhoods covered 135
+turns. The exact-horizon fit ranked 62.21% of 172 held-out
+pairs correctly, compared with 62.79% for both controls.
+All three actors chose a safe placement on 12 of 16
+held-out turns. Training continued from the ordinary
+step-1014 checkpoint on fresh seeds. That checkpoint
+averaged 1,174.75 pieces before its update and survived
+four of eight mined failures after it.
+Steps 1015 and 1016 averaged 1,177.25 and 1,392.31 pieces
+on their 16-game training batches, with losses of 0.37822
+and 0.35942. Each survived three of eight mined failures
+on post-update replay. On a new matched panel of 21
+adaptive probes per model, the earliest losses of steps
+1013 and 1015 were draws 24 and 22. Both medians were 45.
+Canonical replay confirmed all 42 losses.
+Both step 1013 and step 1015 completed every first-bag
+order. They reached 1,279 and 1,285 boundary boards. Of
+these, 14 for each actor lost a seven-draw continuation.
+For eight more draws the counts were 53 and 55, and for
+nine they were 94 and 99. Independent checks found four
+safe moves on draw six along their common losing order
+`LJZTOIS`, with none remaining on draw seven after the
+original move. On `ISZJOLT`, changing the seventh move
+also preserves an eight-draw continuation.
+Step 1017 averaged 1,218.88 training pieces, with loss
+0.37143 and three of eight mined failures passing replay.
+On 66 archived failure streams, steps 1013, 1015, 1016
+and 1017 survived 48, 48, 49 and 52, respectively.
+A matched experiment from step 1016 compared eight and
+sixteen probes on the same 16 seeds and 3,072-piece cap.
+Both arms averaged 939.00 placements on their shared
+pre-update games. Losses were 0.42555 and 0.42274, with
+three of eight and four of sixteen mined failures passing
+after the update. Fresh evaluation includes both fits and
+the ordinary step-1017 checkpoint. All three uncovered
+the same earliest losing order at draw 15 and had median
+failure at draw 32 in 21 probes each. Canonical replay
+confirmed all 63 failures. The ordinary learner continues
+from step 1017 on new seeds. Step 1018 averaged 1,099.44
+pieces with loss 0.38455 and three of eight mined failures
+passing the subsequent replay. Step 1019 averaged
+1,216.19 pieces with loss 0.38192 and seven of eight
+passing replay. In the matched fresh comparison both
+steps 1017 and 1019 lost as early as draw 15. Their
+medians were 48 and 33.5. Step 1019 reached the 128-piece
+cap once. Canonical replay confirmed the other 41 outcomes.
+Step 1020 averaged 1,450.19 training pieces with loss
+0.35041 and two of eight mined failures passing replay.
+A matched training update compares the original and
+screened late-bag guards from step 1017 on the same
+new seeds. The original and screened guards averaged
+1,705.88 and 1,451.44 pieces in the 16 matched training
+games, with losses of 0.35169 and 0.36594. Both updated
+checkpoints survived four of eight mined failures on replay.
+The ordinary learner resumed from step 1020 on two new
+batches.
+Step 1021 averaged 1,352.25 pieces with loss 0.37244
+and five of eight failures passing replay. Step 1022
+averaged 1,807.06 pieces with loss 0.33546 and four of
+eight passing replay. Training continued on fresh seeds.
+
+Steps 1023 and 1024 averaged 1,041.25 and 973.19
+pieces on their separate fresh training batches, with
+losses of 0.39750 and 0.42076. The updated checkpoints
+survived two and three of their eight mined failures
+on replay, respectively. On 16 matched fresh seeds
+with a 4,096-piece cap, steps 1020 and 1022 averaged
+1,171.94 and 1,773.94 pieces. They reached the cap
+once and twice, respectively. The paired mean change
+was 602 pieces, with a 95% bootstrap interval from
+−218 to +1,358 pieces. On 21 new adaptive probes per
+checkpoint, step 1020 lost 21 times and step 1022 lost
+20 times. The earliest losses occurred on draws 16 and
+19, respectively. The same actor reproduced all 41
+losses. Cross-replay of the 41 shared seed and sequence
+pairs gave 11 survivals for step 1020 and 13 for step
+1022. Step 1025 averaged 1,181.31 training pieces with
+loss 0.37417 and four of eight counterexamples passing
+replay. A separate continuation from step 1022 uses
+new seeds and the 4,096-piece cap. Its first update
+averaged 1,367.5 pieces over 16 games at loss 0.37008.
+Four of eight counterexamples passed replay.
+The second higher-cap update averaged 1,610.31 pieces
+with loss 0.33730 and two of eight counterexamples
+passing replay. The third update averaged 1,165.56
+pieces with loss 0.38708 and three of eight passing
+replay. The higher-cap learner continued on fresh
+seeds. Step 1026 averaged 1,229 pieces at loss 0.39062,
+with two of eight mined failures surviving replay.
+Step 1027 averaged 1,367.19 pieces at loss 0.35476.
+Three of its eight mined failures survived replay.
+Step 1028 averaged 1,257.81 pieces at loss 0.36607,
+with two of eight surviving replay. The main learner
+continued at the same cap. Step 1029 averaged 1,201.5
+pieces at loss 0.38509, with two of eight mined failures
+surviving replay. Step 1030 averaged 1,499.31 pieces
+at loss 0.32671 and cleared 0.397 lines per piece. Four
+of its eight mined failures survived replay. Step 1031
+averaged 1,365.06 at loss 0.37205 with three of eight
+surviving replay. The next run resumed step 1031
+under the same limits and cap with disjoint seeds.
+Step 1032 averaged 1,437.88 at loss 0.34446,
+with two of eight surviving replay.
+Step 1033 averaged 1,656.06 at loss 0.34191,
+with two of eight surviving replay.
+Step 1034 averaged 1,327.00 at loss 0.36865,
+with three of eight surviving replay. The next run
+kept the same caps and moved on to fresh seeds.
+Step 1035 averaged 1,867.69 pieces at loss 0.33365
+and 0.398 lines per piece. Three of its eight mined
+failures survived replay.
+Step 1036 averaged 1,495.00 pieces at loss 0.34757,
+with four of eight mined failures surviving replay.
+Step 1037 averaged 1,413.56 pieces at loss 0.37959,
+with three of eight surviving replay. The next batch
+resumed the same run on fresh seeds.
+Step 1038 averaged 1,501.63 pieces at loss 0.34729,
+with four of eight surviving replay.
+In 21 fresh adaptive probes per checkpoint, steps
+1028, 1030 and 1031 lost 21, 20 and 21 times by the
+128-draw cap. Canonical replay checked all 62 losses.
+The median failure draws were 32, 33 and 37. All three
+failed on draw 15 against `SITJOLZZLOJITSZ` and chose
+the same avoidable J placement on draw four. The
+chosen placement guarantees eight more draws.
+Both exact checkers ruled it out at nine and
+confirmed an alternative through eleven more
+draws. There is exactly one surviving placement at
+each of the nine-, ten- and eleven-draw cutoffs.
+The canonical replay checked all 640 distinct
+draw-four turns reached by step 1032. The exact
+eleven-draw labels identified 586 turns with both
+a surviving and a losing move. The step-1032 actor
+chose a surviving move on 582 of those turns.
+Step 1033 made the same four mistakes on the fixed
+panel. Bend agreed with 32 sampled action labels.
+The targeted fit kept the four reachable mistakes
+in the holdout. It trained on 26 avoidable mistakes
+from 224 nearby turns, excluding the reflection
+families of all held-out boards and candidate
+afterboards. Bend agreed with 16 sampled fitting
+labels. The fit fixed one of the four errors on
+188 held-out mixed turns and added no new errors.
+The parent and rehearsal control each chose
+184 surviving moves. The fit chose 185, while its
+value ranking accuracy fell from 61.1% to 56.5%.
+It still lost the shared 15-draw replay. On 16 new
+probes per checkpoint, the parent and rehearsal each
+lost all 16 games. The fit lost 15 and reached the
+128-draw cap once. Its earliest and median losses were
+draws 15 and 34, versus 22 and 42 for the parent and
+24 and 43 for rehearsal. Canonical replay checked all
+47 losses. The main training continues from the
+ordinary checkpoint.
+
+Starting after the exact J correction on draw four,
+the ordinary step-1033 model and the targeted fit
+kept the remaining draw-15 guarantee through draw
+eight on every reachable reveal. At draw nine, they
+gave up that guarantee on two of 42 and four of 84
+visible turns, respectively. Both exact engines
+checked the losing placements and a surviving sibling
+on each of the six turns. A six-draw gate for that
+bag phase repaired both ordinary choices. On a
+matched 84-turn panel it changed only those two
+placements. On the continued branch it found
+two more avoidable losses at draw ten, where five
+further draws were needed. Adding that five-draw
+check for the next bag phase preserved the full
+eleven-draw continuation after the J correction for
+every legal reveal. Canonical replay and an independent
+coverage audit checked 11,393 visible turns and
+reached 6,223 distinct states at draw fifteen. This
+test starts from the corrected board on draw four.
+From empty, the ordinary and extended guards generated
+identical piece sequences and losses on all 16 matched
+adaptive probes. Both had an earliest loss on draw 16
+and a median of 52.5. A separate matched training
+update used 16 games at a 512-piece cap and eight probes
+per arm. The ordinary and extended guards averaged
+416.75 and 427.44 pieces during training. Both updated
+models and their parent chose 184 surviving moves on
+188 held-out turns under the ordinary actor. On 16
+fresh matched games at the same cap, the ordinary
+and guarded fits averaged 378.31 and 372.81 pieces,
+and the parent averaged 432.19. The paired 95%
+interval for the guard-trained fit relative to the
+ordinary fit ranged from −43.81 to 31.00 pieces.
+
+A second matched update began at four checked turns
+where the guard changed the selected placement. Each
+turn supplied its already revealed piece, followed
+by four independently seeded rollouts per arm. The
+ordinary and guard-trained models averaged 127.25
+and 120.63 pieces at the 128-piece training cap.
+After the update both models picked one surviving
+move at the four training turns and 185 on the 188
+held-out turns under the ordinary actor. The parent
+chose zero and 184, respectively.
+
+A new set of 20 adaptive probes all defeated step 1035.
+Canonical replay checked every loss. The earliest
+was draw 15 and the median was 38.5. The graded
+curriculum traced 16 of the sequences and measured
+the exact worst-case survival length, capped at eight
+additional draws, on 349 distinct afterboards from
+80 turns. An independent Bend check agreed at the
+survival thresholds on eight sampled turns.
+On 22 turns from five excluded trajectories, the
+ordinary actor chose a maximum-horizon move on 19
+turns for the parent and graded fit, and on 17 for
+the binary fit. Relative to the best available move,
+the average guarantee surrendered was 0.23 draws
+for the parent, 0.27 for the graded fit and 0.50
+for the binary fit. Both fits used the same 39
+training turns, 330 revealed-turn labels and 24
+updates. Each checkpoint lost all 16 fresh
+adaptive probes, with every loss replayed in the
+canonical engine. The graded fit lasted longer than
+its parent on 12 of 16 matched seeds. The earliest
+and median failures were 22 and 56.5 for the graded
+fit, 15 and 48 for the binary fit, and 17 and 39.5
+for the parent. Ordinary games and a second adaptive
+seed panel checked transfer. In 24 additional adaptive
+probes, the graded fit lasted longer on 14 seed pairs,
+tied on one and lost earlier on nine. Its earliest
+failure was draw 29 versus 22 for the parent, and it
+reached the 128-piece cap once. The paired mean gain
+was 5.88 draws with a 95% interval from −3.88 to
+17.50. On 16 matched ordinary games at a 1,024-piece
+cap, the graded fit averaged 790.25 pieces versus
+728.06 for its parent. The paired interval ranged
+from −173.31 to 302.69 pieces.
+
+Extending the exact label cap from eight to twelve
+further draws separated formerly tied best actions
+on 14 of the 80 sampled turns. Of the 99 afterboards
+that passed the shorter bound, 61 passed the longer
+bound. Two of the actor's previously tied choices no
+longer ranked first. Bend verified the sampled
+thresholds for three boards and reached its wall
+limit on a fourth. The canonical Rust verifier
+independently confirmed twelve draws on that board.
+
+A direct Rust query gives the same capped survival
+length per reveal without exporting every candidate
+reply to the Python grading pass. On 78 training
+afterboards at the eight-draw cap, every response
+matched over three paired timing rounds. The median
+baseline-to-direct ratios were 2.03 for wall time and
+2.50 for child CPU time. The existing move and whole-
+board horizon outputs were byte-identical on the
+compatibility workload. On 16 distinct afterboards at
+the twelve-draw cap, all results matched again and the
+ratios were 2.31 for wall time and 1.99 for child CPU
+time. These were end-to-end labeling measurements with
+both implementations built using the pinned Rust
+toolchain at `-O`. The longer curriculum uses the
+direct query and checks the minimum across reveals
+against each previously measured board horizon.
+On the same 22 held-out turns at the twelve-draw
+cutoff, the eight-draw graded fit chose 19
+maximum-horizon moves and the twelve-draw graded fit
+chose 18. Their mean horizon shortfalls were 0.50
+and 0.55 draws. The parent was at 19 and 0.41.
+On 16 fresh adaptive probes per model, all three
+checkpoints had an earliest failure on draw 15.
+Median failure draws were 41 for the parent, 36 for
+the eight-draw fit and 42.5 for the twelve-draw fit.
+The eight-draw fit reached the 128-piece cap once.
+Canonical replay checked all 47 losses. A matched
+continuation transplants just the eight-draw fit's
+weights, preserving the parent's optimizer moments
+and step number. The transplant preserved all 478
+checked raw network predictions from the fit.
+The transplant and ordinary parent each completed
+one update with the same seed, 16 self-play games,
+a 1,024-piece cap, and eight adaptive probes. The
+graded and ordinary arms averaged 870.63 and 851.81
+pieces, respectively, and replayed one and five of
+their eight mined failures successfully. Their losses
+were 0.45935 and 0.45655. In a fresh panel of 16
+adaptive probes per arm, the graded and ordinary
+checkpoints had median failures on draws 47.5 and 32
+before training and draws 32.5 and 37.5 afterward.
+Their earliest failures were draws 22 and 19 before
+training and draw 19 for both afterward. Canonical
+replay checked all 63 losses. The main 4,096-piece-cap
+run reached optimizer step 1,043 with a mean of
+1,229.56 pieces, a loss of 0.36408, and seven successful
+replays of eight mined failures. A new batch resumed
+from the checkpoint with a fresh seed.
+
+The four warm-start checkpoints were then replayed
+against the same 57 distinct seed and piece-sequence
+pairs mined across those arms. Rust checked 9,792
+placements against the Bend traces. After the
+ordinary update, the graded checkpoint went from
+32 completed sequences to 25, repairing eight and
+losing 15 previously completed sequences. The
+ordinary arm went from 33 to 31, repairing six
+and losing eight. All changes in pass or fail status
+had their first different placement after the first
+bag. A midpoint along the graded checkpoint's
+weight update, with its updated optimizer state
+retained, completed 33 sequences on that same panel.
+In 16 fresh matched adaptive probes, the midpoint
+had a median loss on draw 55 and reached the 128-piece
+cap once. The original graded fit, full graded update,
+and ordinary update had median losses on draws 44.5,
+46.5, and 46.5. All four first lost on draw 16.
+Canonical replay checked all 63 losses. A second matched
+training round averaged 704.00 placements from the
+midpoint versus 830.50 for the ordinary arm. In a fresh
+16-probe panel, the full and half steps from the midpoint
+both first lost on draw 22, versus draw 16 for the
+ordinary arm. Median losses were 34.5, 39, and 42.5
+respectively. Canonical replay checked all 46 losses.
+
+At the first differing move in the 15 fixed-sequence
+regressions of the graded arm, a 12-draw exact search
+found three smaller, eight tied, and four larger
+worst-case horizons after the update. The two searchers
+agreed on the distinguishing threshold in all 17
+ranked comparisons across the changed outcomes of both
+arms. Direct per-reveal horizons agreed with the
+minimum in every case. All eight tied graded
+regressions reached the cap on both sides for every
+legal reveal. Extending the 13 tied regressions from
+both arms to fourteen draws separated one ordinary-arm
+decision. Its before and after horizons were at least
+14 and exactly 12, respectively. The independent Bend
+checker confirmed the separation at draw 13.
+
+The half-update checkpoint and step 1,041 both topped
+out on draw 16 of the same fresh sequence. Rust and
+Bend verified a shared avoidable O placement at draw
+10. The selected afterboard fails the six-draw query
+when the next reveal is I or J. Another legal O move
+guarantees all six draws. Training on that example
+left the main checkpoint's choice unchanged, and the
+rehearsal-only arm made the same mistake. In 14 fresh
+adaptive probes per checkpoint, the targeted fit
+first lost on draw 20, versus 23 for the parent and
+25 for rehearsal. Rust checked all 42 losses.
+
+An experimental search guard checks six future draws
+when four pieces remain and there are at most three
+legal choices. With the original weights, it selected
+the verified O move and reached the end of the
+16-piece sequence in canonical replay. It selected the
+same moves as the baseline on 128 sampled turns and
+37 qualifying turns. Median child CPU ratios were
+1.00 and 1.93, respectively, over three paired passes.
+A separate build skips checks on forced moves and
+preserves the known repair. Its measured CPU ratios
+were 1.01 and 2.10 on the same two panels. The baseline
+and original guard produced identical traces on 14
+fresh adaptive seeds, and Rust replayed all losses.
+The main trainer retains the original actor.
+
+A state-keyed exhaustive replay counted all 1,008
+six-draw suffixes after the draw-ten O. With seed zero
+per visible turn, the baseline survived 990 and the
+guard survived 981. Starting both actors after the
+verified O move produced 981 survivors in each arm.
+The one-time guard protects an existential continuation;
+subsequent model decisions can leave that continuation.
+Carrying a single deadline through the choices preserves
+the same obligation with one fewer draw at every step.
+The deadline-aware actor survived all 1,008 suffixes
+from the fixed draw-ten O turn. Canonical replay
+verified every transition for the resulting policy.
+Exactly two visible-turn choices differed from the
+baseline on this reached graph, at the O placement
+and at a following I placement. A native actor using
+those two recorded rules, with the same model for
+every other turn, reproduced every canonical
+transition byte for byte across all 1,008 suffixes.
+The packed rules occupy 24 bytes. This certificate
+starts at the fixed O turn and ends at draw 16.
+
+A matched Adam update kept the incoming optimizer
+moments and used 3,137 identical ordinary self-play
+samples in each arm. The binary and graded arms each
+added 330 exact samples. All three updated models
+selected the same actions on 22 held-out turns,
+including 18 maximum-horizon moves. The pre-update
+parent selected 19. The main run remains on ordinary
+training.
+
+A native Bend pilot trained from eight independently
+verified bag-boundary boards. It matched the starting
+weights, seeds, cap and optimizer to the empty-board
+control, reaching the 192-piece cap on seven of eight
+training episodes versus eight of eight. On eight
+held-out verified boards at the 384-piece cap, the
+parent averaged 384 pieces, the verified-start fit
+332.13, and the empty-board fit 334.00. On the same
+eight seeds from empty, the means were 342.75, 344.75
+and 344.75.
+
+Exact diagnosis of six recent adversarial losses
+independently verified eight decisions with a
+surviving alternative. The neighborhood search found
+122 turns with both a surviving and a losing placement.
+A 24-update fit used 89 preference pairs from 91 turns.
+The 31 held-out turns came from two distinct failure
+trajectories, with their reflected boards and
+afterboards excluded from training. An independent
+Bend audit agreed with all 16 sampled labels. Under
+the same search, the fit, step 1030 and the rehearsal
+control each chose a surviving placement on 29 of the
+31 turns. Held-out pair accuracy fell from 70.6% for the
+parent and control to 62.9% after the fit. The main
+continuation uses the ordinary checkpoint.
+
+Matched evaluation uses common fresh seeds for the
+starting checkpoint and both training caps. Across 16
+matched fresh seeds at the 4,096-piece evaluation cap,
+the parent averaged 1,193.94 pieces. The checkpoints
+trained with the 3,072 and 4,096 caps averaged 1,436.13
+and 1,312.38 pieces. Both paired confidence intervals
+against the parent included zero. The earliest adaptive
+loss was draw 17 for all three models. Their median
+failure draws were 32, 32 and 41, respectively.
+
+A separate fit used 627 action pairs from checked bag
+returns and held out 314 turns from different starts.
+It excluded reflected held-out board families and
+their afterboards from training. Under the same PUCT
+actor, the exact-return fit chose a successful handoff
+on 262 turns. Both the parent and the rehearsal-only
+control chose 257. Pair accuracy rose from 70.9% to
+71.9%. Fresh adversarial games test whether this
+change carries over beyond the checked handoff task.
+The fit lost on all 21 new adaptive probes, with median
+failure at draw 45. The parent lost on 20, with median
+failure at draw 49.5 among those losses. On 55 shared
+seed and sequence pairs, the fit survived 32 versus 22
+for the parent and 19 for rehearsal. On the 21 sequences
+mined by rehearsal, the fit survived 19 and the parent
+survived four. These checks retain the specialist as a
+separate training branch for fresh adversarial updates.
+Its 16-probe update averaged 706.88 pieces with a
+1,024-piece cap. Six of the 16 mined failures passed
+replay after training. A fresh comparison with the
+main learner used 21 fresh scheduled openings per
+checkpoint. Steps 1026, 1028 and 1042 all lost every
+probe. Their earliest losses were draws 22, 15 and 19,
+with median losses at draws 41, 47 and 44.
+
+An exact-return fit used 501 labeled S-L late-second-bag
+turns and held out separate S-J and S-T prefixes,
+excluding reflected training and test families from
+each other. The common actor matched the parent on
+S-J at 220 of 251 safe decisions and selected 212
+of 253 on S-T, versus 213 for the parent. The ordinary
+checkpoint remains the training parent.
+`make value-check` passed on the tracked Bend sources,
+including the configurable board limits, exact replay
+validation, and checkpoint resume with gradient accumulation.
+
+Both checkpoints complete every first-bag order under
+the same guard. The reached boundaries contain 12 of
+1,475 and 10 of 1,254 boards that lose the seven-draw
+continuation, respectively. For eight further draws the
+loss counts are 50 and 49. For nine they are 102 and 93.
+These are exact boundary queries from each frozen
+actor's own reachable first bag.
+
+Both shortest fresh probe losses trace to the same
+draw-eight placement. A replacement preserves eight
+further draws. An experimental guard carries this longer
+horizon across the next refill at a residue-eight bag
+boundary. Both frozen checkpoints selected the verified
+replacement and completed their sixteen-draw failures
+with the extended guard. Canonical Rust replayed all
+32 moves. A separate benchmark checks how often the
+longer guard preserves eight more draws on reached
+refill turns and what it costs.
+
+The frozen state-keyed fit and step 969 both completed every
+reachable opening through draw eleven. Their eleventh
+layers covered 672,796 and 679,808 decisions, respectively.
+A canonical legality pass found zero unplayable reveals on
+the fit's 1,379,343 reachable draw-twelve turns, and three
+on step 969's 1,390,473. Independent replay confirmed
+`SITLOZJOZILS` as a draw-twelve loss for step 969 and a
+twelve-placement survivor for the fit and step 996. The
+exact audit locates the same draw-four decision diagnosed
+in a separate probe. Its checked replacement preserves
+all legal continuations through draw twelve.
+
+Exact two-draw search found a continuation from each of the
+459,781 boards reached by the fit after eleven placements.
+Of the 1,379,343 visible turns at draw twelve, 263,540 had
+a placement that could leave an unplayable next reveal.
+Every turn had a placement that kept the next draw playable.
+The frozen actor's Bend teacher independently accepted the
+two-draw horizon for all 459,781 boards. Canonical search
+found 104 of those boards have no policy for three more
+draws, and the same Bend teacher rejected all 104.
+
+The legal order `ISZJOLTIJSOZTL` led to a loss on draw
+fourteen for the frozen fit, step 996 and steps 999 through
+1001. The audit found a draw-eight move that preserves
+all legal continuations through draw fourteen, and both
+engines checked the six further draws from its successor.
+The corresponding neighborhood contains 92 mixed turns
+among 136 distinct labeled turns. In a 24-update fit from
+step 1001, held-out pair ordering rose from 69.78% to 71.96%.
+The rehearsal-only control reached 70.72%. All three actors
+chose verified moves on 31 of 36 held-out turns and still
+lost the original sequence on draw fourteen. A separate
+search variant extended the guard to five remaining draws
+on the second placement of each bag and six on the first.
+With frozen step-1001 weights it selected the verified
+draw-eight replacement and survived the original fourteen
+draws. Canonical Rust replay checked all fourteen moves.
+On 28 matched fresh probes per actor, the guarded variant
+moved the first loss from draw 14 to 15 and the median from
+37 to 39. Both engines replayed all 56 failures. On 16
+fresh matched streams, the guard averaged 971.44 pieces
+versus 786.88 for the baseline and hit the 2,048-piece cap
+three versus two times. Mining time rose from 98.48 to
+108.33 seconds. Reusing the original filtered placements
+preserved every result on 267 visible turns and left median
+CPU time essentially unchanged. Trying the first verified
+alternative in geometry order preserves the required
+horizon on the tested early-bag turns. On 92 mixed-risk
+refill turns, median CPU time fell from 1.381 to 1.098 s
+and two choices changed. On 208 reached early-bag turns,
+choices were identical and CPU time was effectively
+unchanged. Over 16 matched games with fixed step-1007
+weights, the first-verified variant averaged 1,221.44
+pieces against 1,196.25 with full reranking. The paired
+95% interval was 0 to 75.56 pieces. Both variants lost
+all 21 matched probes, with first loss at draw 18 and
+median at draw 40. Every loss reproduced in canonical
+replay. Matched training uses the same step-1007 starting
+weights and a 3,072-piece cap. Both actors averaged
+1,330.13 placements on their first 16 games and survived
+five of eight mined failure streams after the update.
+On the second batch, full reranking and the first-verified
+variant averaged 1,647.50 and 1,600.06 placements. They
+survived two and four of eight mined streams after the update.
+An eight-draw guard on the refill phase shared by the
+two draw-16 failures selected safer placements on both
+known streams. On 40 reachable refill turns, the extracted
+choices with an exact eight-draw continuation rose from
+37 to 39. The deeper guard changed three choices and
+increased median CPU time from 0.583 s to 4.424 s.
+Seven draws could not distinguish the two choices in the
+shared draw-16 failure. The eight-draw experiment also
+discarded one available six-draw continuation when the
+longer check could not find a replacement. A revised guard
+preserves the original floor first. It kept the six-draw
+continuation on all 40 tested turns and retained an
+eight-draw continuation on 39, including the failure turn.
+Canonical Rust replayed all 40 revised choices. One timing
+pass used 4.534 s of CPU. The training stream keeps the
+existing guard.
+
+A separate guard extends the last two turns of residue-zero
+bags to eight draws, retaining the previous choice if the
+deeper search finds no safe move. On 32 reached late
+first-bag turns it changed two placements, both from the
+independently reproduced losing paths. Canonical replay
+accepted all placements and found eight-draw continuations
+for 31 choices versus 29 before the change. One timing pass
+used 4.032 s of CPU versus 0.993 s. The exhaustive
+comparison on frozen step-1015 weights reduced the number
+of first-bag boundaries losing the next seven, eight and
+nine draws from 14, 55 and 99 to 8, 34 and 81.
+
+A board-shape screen checks the eight-draw horizon only
+when the chosen afterboard is six rows tall or has at least
+one hole. In the held-out subsets, it retained the checks
+that would have caught all ten observed losses. On a
+64-turn native timing panel drawn from the held-out first
+bag, it preserved every selected move and retained both
+known repairs. Median CPU fell from 7.253 to 3.311 s over
+three paired runs. A separate uniform 64-turn sample from
+all 4,179 late first-bag turns again preserved every choice.
+Median CPU fell from 7.190 to 4.364 s. In the fresh adaptive
+panel the screened and original guards both lost as early
+as draw 22 and had median failure at draw 40.
+
+The guarded actor covered every first-bag order and reached
+1,479 boards. Exact search identified nine from which the
+adversary could stop the second bag. Their 15 incoming
+turns included three with a safe draw-seven replacement.
+Working backward exposed three avoidable choices on draw
+four. The repaired opening changes nine choices from the
+frozen actor. Independent native Bend and canonical Rust
+replayed all 7,526 first-bag decisions and agreed on all
+1,477 boundary boards. Both rejected a policy with one
+missing first reveal. Both engines checked a full further
+bag from every reached boundary. Forty of those boards
+failed the eight-draw query, which also checks the first
+reveal of the third bag. Bend agreed on eight positive and
+eight negative controls at that horizon. Tracing the forty
+losses back through the opening found one required change
+as early as draw four. A second repair changes 45 further
+visible turns. Independent Bend and Rust replayed the new
+7,526-decision first bag and agreed on 1,469 reached
+boundaries. Both engines verified eight more draws from
+every boundary, establishing survival through draw fifteen
+from empty for this opening policy with exact continuation.
+
+A fit using the nine checked repairs and their neighbors
+labeled 3,026 choices. The lesson fit improved held-out
+pair ordering from 76.95% to 81.44%. The rehearsal model
+matched the parent at 76.95%. All three actors chose a safe
+successor on 24 of the 26 held-out turns. On the nine
+witness turns, none of the three guarded actors selected a
+placement that retained the full checked horizon. The fit
+remains experimental.
+
+Bend enumerated 29,849 legal moves across all 2,076 last
+turns of the repaired first bag. Canonical Rust replayed
+each move. Screening 23,436 new afterboard classes against
+the fixed residue-six target found 16 more one-bag returns.
+Both engines replayed 106,201 choices from their 32
+orientations. Keeping the first six moves of the opening
+leaves a verified return placement at 251 of the last
+turns. A fit from step 1007 trained on 129 such mixed
+turns and ranked a verified choice first on 44 of 68
+held-out turns, versus 41 for both controls and 51 for
+geometry ordering. On the untouched half of a second
+comparison, a blend took 54 exact checks for 36 turns,
+compared with 55 for geometry alone. Geometry remains
+the reference. Full enumeration of the earlier frozen
+actor's draw-twelve choices is still running.
+
+Training on 560 turns from six of the replayed residue-zero
+returns labeled 6,132 distinct choices across those turns.
+On 2,073 comparisons between guaranteed and failing afterboards,
+the fit raised scalar ordering accuracy from 79.16% to 84.47%.
+The common PUCT actor chose guaranteed afterboards on
+137 of 176 held-out turns, versus 140 for the starting checkpoint
+and the rehearsal control. The fit remains experimental.
+
+The afterboard-guard training and its control both reached
+step 953. The parent, control and guarded fit averaged
+768.25, 663.29 and 747.17 placements across the same 24 fresh
+games with a 1,024-placement cap. Both paired intervals
+against the parent included zero. Across 21 fresh
+adversarial probes per checkpoint, the earliest losses
+were draws 22, 25 and 22, respectively. The control reached
+the 128-placement probe cap once. Canonical replay confirmed
+the other 62 losses. Step 951 remains the reference.
+
+Exact draw-six labels supplied 11 mixed turns among 48
+archived positions, with unresolved actions excluded from
+the training labels. A 20-update ranking fit used seven
+turns and held out four reflected board families, including
+the diagnosed draw-six turn. Under a common actor, the
+parent, anchor-only fit and ranking fit each preserved the
+draw-20 guarantee on three of the four held-out turns.
+They all repeated the original losing move on the diagnosed
+turn. A separate audit compared the parent actor against a
+draw-23 witness at 80 visible turns. The actor retained the
+required finite guarantee at 76 turns and gave it up at four.
+A second witness supplied 128 turns and three departures
+for a separate evaluation. Training on the four departures
+from the first witness repaired one of the three held-out
+decisions from the second. Rust and Bend replayed 79,088
+choices before checking two more draws from all 15,087
+reached boards. The other two choices retained their
+losing verdicts. With one evaluation actor across 24 fresh
+games, the parent, anchor-only control and witness fit
+averaged 825.75, 791.42 and 643.79 placements. The witness
+fit's paired 95% interval against the parent was
+[−383.92, 24.92] placements. On 21 fresh adversarial probes
+per checkpoint, the earliest losses were draws 22, 22 and 20
+and the medians were 37, 38.5 and 45, respectively. One
+anchor-only probe reached the 128-placement cap. Canonical
+replay verified the other 62 losses. Step 951 remains the
+reference. A new fit used 1,800 rehearsal states from
+32 current step-951 rollouts with 13,209 total placements.
+Under the same actor it repeated all three known losing
+choices on the small held-out witness panel.
+
+Risk-stratified witness screening labeled 61 training
+departures and 35 held-out departures from step 951. Five
+training and six held-out departures lost their finite
+guarantee. One training query reached its work limit.
+The resulting ranking fit and its anchor-only control
+both retained all six held-out failures.
+
+Screening the reference's early moves against the archived
+draw-seven handoff bank measured where it loses a route
+to the checked draw-28 policy. One of seven reference
+first moves could force entry into that bank. At draws
+two through four, the counts were eight of 42, 32 of 180
+and 78 of 574, respectively. Across the 49 visible turns
+at draws one and two, the canonical solver classified
+970 distinct legal successors. Rust and Bend replayed a
+replacement for every possible first piece into the
+draw-28 handoff bank. They also checked O and T starts
+against the smaller bank that continues through draw 29.
+These entry verdicts are scoped to the two archived banks.
+
+A 24-update fit used 145 exact reveal labels and 16 ranking
+pairs. On ten held-out second-draw turns, pairwise accuracy
+rose from 0.621 to 0.761. The default actor still selected
+four bank-preserving second moves and one of seven
+bank-preserving first moves. With root sampling at the
+first two reveals of a bag, the fitted checkpoint selected
+two of seven bank-preserving first moves. The reference
+kept one. Both selected eight of 42 bank-preserving second
+moves on the frozen panel.
+
+Full visible-turn enumeration verified both step 951 and
+the original witness-ranking fit through draw ten from
+empty. At draw ten it canonically checked 232,920 selected
+moves for step 951 and 231,770 for the witness fit. A
+separate canonical scan found a legal placement for every
+reached draw-eleven turn, covering 675,260 and 672,020 turns,
+respectively. The scan establishes legal placement
+availability.
+
+The complete actor replay then checked 675,260
+draw-eleven turns for step 951 and 672,020 for the witness
+fit, with every placement accepted. At the next draw a
+canonical scan found nine unplayable turns out of 1,378,458
+for step 951 and two out of 1,371,786 for the witness fit.
+Bend replayed one complete losing prefix per checkpoint.
+Both first failures are therefore at draw 12. The two
+replayed paths share a draw-four L placement that loses
+the eight-draw guarantee. Canonical search found five
+replacements. Bend independently confirmed the failed
+move and two of the safe alternatives. None of the five
+could force entry to either archived draw-seven handoff
+bank. The strongest alternative passed unrestricted
+canonical search through draw 19 and failed the draw-20
+query. A separate factored witness verified the draw-19
+continuation. Both engines replayed 15,873 prefix choices
+through draw 14, and Bend checked the remaining five
+draws from all 3,023 reached boards.
+
+Two guarded fourth-turn actors checked for eight further
+draws and carried the required horizon across the first
+bag boundary. They fixed the saved draw-12 failure and
+independently preserved the eight-draw guarantee on all
+720 reached fourth-turn choices. The baseline preserved
+719. CPU time for the same panel was 1.39 seconds for the
+baseline, 3.85 seconds with the geometry gate and 49.09
+seconds with the full check. An independently replayed
+hybrid policy from the learned first four moves checked
+8,144 further choices and verified all 2,205 reached
+draw-seven boards for five more placements. This
+establishes draw 12 from empty for the hybrid.
+
+The next check found two losses of the nine-draw
+guarantee. Both arose at the same visible board and bag,
+after an L or J reveal. Giving those high, holed turns
+the longer check retained nine-draw coverage for all
+720 fourth-turn choices. The equivalent hybrid repeated
+8,136 prefix choices and covered all 2,186 draw-seven
+boards for six more draws, establishing draw 13. Two
+of its 574 distinct fourth-turn states failed the
+draw-14 suffix test.
+
+At six rows and two holes, exact checks found two fourth-turn
+replacements that preserved ten further draws. Rust and Bend
+replayed 8,134 continuation choices and independently checked
+all 2,162 reached draw-seven boards for eight further draws.
+This verifies the amended hybrid opening through draw 15 from
+empty. At draw 16 the solver found three losing successors
+among the 574 fourth-turn states. Both engines confirmed an
+alternative at each of those visible turns. The corrected hybrid
+now guarantees 16 draws. The check reused 12,251,642 prefix
+placements, replayed 38,400 new placements in both engines, and
+independently verified the final two draws from all 1,235,420
+draw-fourteen boards in Bend. The draw-17 screen found two
+losing successors and 572 candidate continuations. Both engines
+confirmed a replacement at each of the two turns. Rust and Bend
+replayed 8,122 choices from all 574 fourth-turn states to a
+draw-seven cut. A separate memoized verifier accepted the
+ten-draw suffix on all 2,084 reached boards, establishing
+the hybrid's draw-17 guarantee. The original direct Bend
+checker independently accepted the same 2,084 boards. A geometry gate also preserved
+ten further draws on all 720 fourth turns in the same opening
+panel. Narrowing the gate kept that coverage and reduced measured
+panel CPU time from 37.63 to 24.60 seconds in single runs.
+
+A matched training continuation with the eight-draw geometry
+gate reached step 954 in both arms. Across 24 training games,
+the guarded and control arms averaged 855.92 and 821.79
+placements, with last-update losses of 0.45777 and 0.46312.
+On 24 fresh matched games at a 1,024-placement cap, the
+step-951 parent, ordinary continuation and guarded continuation
+averaged 749.08, 815.46 and 690.38 placements under the same
+actor. Both paired 95% intervals included zero. On 21 fresh
+adaptive probes per checkpoint, the earliest failure moved
+from draw 17 to draw 21 in both continuations. Canonical
+replay checked all 62 failures. Step 951 remains the reference.
+
+A 24-update fit on exact survival labels for horizons eight
+through eleven improved held-out value ranking accuracy from
+66.35% to 71.88% across 2,386 pairs. The fit ranked an
+eleven-draw-safe move first on 44 of 52 held-out turns, up
+from 41. The fixed-budget actor kept 50 safe choices in both
+runs. On 24 fresh matched games at the 1,024-placement cap,
+the ordinal fit averaged 797.83 pieces, compared with 784.50
+for rehearsal alone and 808.83 for step 951. The ordinal fit's
+paired 95% interval against step 951 was [−208.79, 181.83].
+Both fits then completed four matched counterexample updates
+to step 979, with 32 training games and 16 scheduled probes
+per fit. The ordinal and rehearsal-only arms averaged 738.72
+and 728.16 training placements. On 32 matched fresh games they
+averaged 799.53 and 691.25, compared with 725.34 for step 951.
+The ordinal arm's paired 95% interval against step 951 was
+[−99.25, 246.56]. All 21 adaptive probes per checkpoint found
+canonically replayed failures. The earliest failures for step 951,
+rehearsal and ordinal were draws 22, 15 and 22, respectively.
+Their medians were 43, 40 and 33. Step 951 remains the reference.
+
+A model-guided first-bag policy keeps 1,729 of 2,922 exact move
+codes proposed by step 951. The two engines replayed all choices
+into 76 reached boards in the checked draw-28 handoff set.
+Canonical search identified a forcing reveal or a missed
+bag-boundary target for each of the 1,189 model proposals that
+produce a different successor. The
+handoff fit used 384 mixed training turns and held out reflected
+board families and their successor shapes. Across 128 held-out
+correction turns, pairwise value accuracy rose from 25.78% to
+35.94%. With the same actor, the fit preserved handoff entry on
+one of the 128 turns, compared with zero for both the reference
+and rehearsal-only control. Rust and Bend independently
+replayed the fitted move's continuation into the verified
+handoff set. On a separate 128-turn retention panel, step 951
+kept every handoff. The fit and rehearsal control each kept
+127. The handoff fit remains experimental.
+
+Labeling all legal actions at 445 turns yielded 6,146 move
+labels. The next fit used a reflected-family holdout of 161
+turns and improved scalar ranking accuracy from 77.33% to
+82.22% on 2,677 pairs. Its top-ranked value choice retained
+entry on 66 of those turns, compared with 60 for step 951.
+The common PUCT actor retained entry on 75 versus 74.
+Step 951 remains the reference. On 16 fresh matched games
+with an 8,192-placement cap, step 951 averaged 1,157.13,
+step 979 averaged 895.81, and the all-actions handoff fit
+averaged 1,486.63. None reached the cap. The fit's gain over
+step 951 was 329.50 placements, with a paired 95% interval
+of [−327.19, 911.56]. Its longest game reached 3,333 placements.
+The retry reused 16 games from waves that finished before the
+original wall limit. Canonical Rust replay confirmed all 35 fresh
+adaptive failures per arm. For both step 951 and step 979, the earliest
+failure was draw 17 and the median was draw 39. For the all-actions fit,
+the corresponding draws were 15 and 37. Rust and Bend checked a
+replacement for the fit's draw-ten L placement that preserves the next
+five draws against every legal continuation from that turn.
+
+A matched curriculum compares height caps 4, 5, 6, 6 against
+four updates at height six. Both arms start at the same
+step-979 ordinal checkpoint, use a two-hole cap, and schedule
+the same eight game seeds and four probes per update.
+The curriculum's first three updates averaged 49.50, 250.25
+and 782.25 training placements at their respective caps.
+Both arms completed step 983. The last six-row update averaged
+691.25 for the curriculum and 899.63 for the fixed-height arm.
+On 24 fresh matched games at six rows and two holes, the
+parent averaged 1,268.79 placements, the curriculum 1,178.58
+and the fixed-height arm 953.67. The curriculum's paired
+advantage over the fixed-height arm was 224.92 placements,
+with a 95% interval of [−197.63, 646.25]. The parent remains
+the reference for this trial.
+
+A separate scratch build changed just the quality reward's
+headroom denominator from 20 rows to six. Executable checks
+accepted the expected reward values for empty, three-row and
+six-row boards. Two matched updates reached step 981 in both arms.
+With the common evaluator on 16 fresh games, the six-row fit
+averaged 955.50 placements and the original fit averaged 941.56,
+versus 900.19 for the parent. Both paired intervals against the
+parent included zero. With the same parent weights and seeds,
+changing the reward in the actor reduced the mean from 752.00
+to 666.06 placements. The original reward remains in use.
+
+A later fit labeled 7,218 afterboards across 713 turns for
+three, five and seven further draws. The data include ordinary
+and adaptively challenged games. The original Rust and Bend
+checkers agreed on 128 sampled all-reveal decisions. Bend also
+agreed on 72 individual reveal obligations. After 24 fitting
+updates, the scalar alone chose a seven-draw continuation on
+130 of 181 reflected-family holdout turns, versus 129 before
+training. With the common PUCT actor that coverage moved from
+151 to 150. The fitted checkpoint remains experimental.
+
+The next paired self-play trial compared ordinary quality targets
+with exact short-horizon worst-case targets. Both arms started
+from step 951 and reached step 953 under the six-row, two-hole caps.
+They played the same 32 seeds, 16 per update, with a 384-placement
+cap. Training means were 350.78 for the ordinary arm and 336.78
+for worst-case targets. On 16 fresh seeds with a 1,024-placement
+cap and the common evaluator, the parent averaged 824.00, the
+ordinary fit 725.31 and the worst-case fit 751.44. Both paired
+intervals against the parent included zero. Step 951 remains
+the reference for this trial. Both step-953 checkpoints completed
+the same three-update adversarial schedule at six rows and two
+holes. Each replayed four of its twelve mined counterexamples
+successfully after the updates. In 21 fresh adaptive probes per
+checkpoint, the earliest failures were draws 15, 15 and 18 for
+step 951, the ordinary warm start and the worst-case warm start.
+The medians were 38, 47 and 52. Canonical replay confirmed all
+63 failures. On 16 fresh random games capped at 1,024 placements,
+the corresponding means were 487.25, 701.69 and 636.81. Both
+paired intervals against step 951 included zero. A fixed replay
+of the seven shortest failures mined for each checkpoint found
+that the worst-case warm start survived two step-951 traces and
+two ordinary warm-start traces.
+
+The I-first handoff labels cover all 536 checked first-bag
+decisions and 8,995 legal afterboard choices across those turns. The new fit raised pairwise ranking accuracy from
+83.72% to 86.44% on 3,157 held-out comparisons. On the 170
+reflected-family holdout turns, the scalar chose 92 moves into
+the checked handoff family versus 81 from step 951. With the
+common PUCT actor the corresponding counts were 126 and 124.
+The new fit remains experimental. The worst-case warm-start
+checkpoint reached step 961 after five updates and 40 self-play
+games capped at 1,024 placements, with four probes per update. All 20 training
+probes found failures, of which five passed replay after their
+updates. On a fresh 28-probe panel, the earliest losses for steps
+951, 956, 958 and 961 were draws 15, 15, 15 and 17. The medians
+were 30.5, 39.5, 30 and 43. Canonical replay confirmed all 112
+failures. On 16 fresh matched random games at a 4,096-placement cap, steps
+951, 956, 958 and 961 averaged 963.88, 1,400.88, 1,517.94
+and 1,327.56 placements. Steps 958 and 961 reached the cap in
+three and two games, respectively. Every paired interval against
+step 951 included zero. Three more updates from step 961 each
+used 16 new self-play games, four adaptive probes and a separate
+checkpoint, with a 1,536-placement cap. Steps 962 through 964
+averaged 760.19, 1,105.75 and 919.06 placements on their own
+training batches. All 12 probes found failures. Three passed
+post-update replay at step 963. On 28 fresh adversarial probes
+per checkpoint, the earliest losses for steps 961, 963 and 964
+were draws 16, 19 and 17, and the medians were 34, 32.5 and 32.5.
+Canonical replay confirmed all 83 losses. Replaying the 72
+distinct offending seed and sequence pairs under all three
+checkpoints gave 23, 17 and 24 survivors, respectively. All
+three selected checked successors on 753 of the same 845
+late-third-bag turns. On 16 matched fresh games capped at
+4,096 placements, those checkpoints averaged 1,285.94,
+1,332.06 and 1,007.25 placements. Both paired intervals against
+step 961 included zero.
+
+A separate eight-probe continuation from step 963 averaged
+1,067.13, 907.63 and 1,177.38 placements across three fresh
+16-game training batches. All 24 probes found failures.
+Five, four and four sequences passed post-update replay.
+On the same 72 archived seed and sequence pairs, the three
+new checkpoints survived 23, 34 and 36, versus 17 for their
+parent. The step-966 checkpoint gained 21 and lost two of
+the paired outcomes relative to the parent. The archive
+combines sequences mined against older actors. On another
+28 adaptive probes per checkpoint, the earliest losses for
+step 961, step 963 and the eight-probe step 966 were draws
+14, 14 and 16, with medians of 40, 42.5 and 38. Every probe
+found a failure, with all 84 confirmed by canonical replay.
+On the 16 matched 4,096-placement games used for steps 961,
+963 and 964, step 966 averaged 1,626.44 placements. The paired
+mean difference from step 963 was 294.38 placements, with a
+95% interval from −235.81 to 805.38. Continuing from step 966,
+steps 967 through 969 averaged 996.88, 1,039.00 and 1,219.19
+placements on their own 16-game training batches, with
+two, one and one successful post-update replays of the eight
+failures mined per update. The checkpoints survived 38, 41
+and 44 of the fixed 72-stream replay panel, versus 36 for
+step 966. That panel selected step 969 for the next training
+run, with fresh training seeds and a 2,048-placement cap.
+Steps 970 through 972 averaged 1,014.94, 971.94 and 942.38
+placements on their respective 16-game training batches.
+One, two and three of the eight failures mined per update
+passed post-update replay.
+The current-source `make value-check` passed, including
+configurable caps, gradient accumulation and checkpoint resume.
+
+A step-961 fit labeled 7,191 legal actions on 560 reachable turns
+from the checked S-then-Z prefix. The labels measure entry to
+that policy's draw-14 handoffs. On 3,579 held-out comparisons,
+scalar ranking accuracy rose from 79.85% to 82.17%. The scalar
+selected a checked successor on 130 of 188 held-out turns,
+compared with 122 for step 961. The common PUCT actor selected a
+checked successor on 163 turns with either model. A separate
+evaluation used 845 late-third-bag turns from the verified T-first,
+I-first and S-then-O policies. It excluded shared board-reflection
+families with the fit data. The common actor selected a checked
+handoff on 753 turns with step 951, 751 with step 956, 753 with
+step 961 and 750 with the supervised S-then-Z fit. The new fit
+remains experimental.
+
+The memoized verifier implements the same universal-draw,
+existential-placement recurrence with complete board, bag and
+horizon cache keys. It matched the original Bend executable
+on 37,592 transitions and 252 survival queries, including 27
+losses. A separate local geometry check matched 194,080 valid
+moves across all capped skyline tuples in each shape window.
+The 252-query panel took 7.82 seconds in the new verifier and
+85.70 seconds in a three-worker run of the original checker
+under shared load. The completed T-first memoized audit also
+provides shared suffix checks for the O-first route. A cache
+variant stores the longest checked win and shortest checked
+loss for each board and bag. It reproduced all benchmark
+verdicts. On the mixed-depth workload it reduced median
+expansions from 46.30 million to 34.20 million and median wall
+time from 48.59 to 47.26 seconds. On the ten-draw workload
+median wall time rose from 75.77 to 82.79 seconds. The
+fixed-depth checker remains the default.
+
+A separate exact countdown filtered the available placements
+at each turn by the remaining finite guarantee, then ranked the
+survivors with the unchanged scalar model. Canonical replay
+checked all 42 placements across three legal suffixes from the
+same draw-five turn, including the original losing sequence.
+The identical visible turns received identical placements.
+The suffixes covered both possible next reveals. Bend
+independently verified the selected successor for thirteen
+further draws and both following successors for twelve.
+This establishes a finite continuation from the specified turn.
+
+A separate label fit used all 716 turns at draw four to build a comparison
+panel. The canonical solver labeled 11,313 moves, with 631 visible
+turns admitting both safe and unsafe moves for nine further draws.
+The fit used 192 contrast pairs and excluded reflected held-out board
+families and their afterboards from training. Bend independently
+confirmed 16 positive and negative pairs. On 215 mixed held-out turns,
+the value ranking put a safe move first in 207 cases, compared with
+199 for the parent. The fixed-budget actor chose safe moves in 213
+cases with either checkpoint. On sixteen fresh matched 1,024-piece
+games the parent averaged 709.50 and the fit averaged 642.69. The
+95% paired interval was −289.00 to 163.56 pieces. In fourteen fresh
+stratified probes, the earliest failure moved from draw 22 to draw
+15 and the median from 32.0 to 43.5. The parent remains the
+reference.
+
+A separate height-gated check retained all nine saved openings.
+On the same 468 turns, the matched CPU medians were 9.20 seconds
+for carry, 13.03 for the full draw-four check, and 11.95 for the
+height-gated check. Adding a five-draw check on ceiling-height
+boards with four pieces remaining made the expected draw-ten
+replacement in `JLTIZOSILOJZTSZ`. It passed that replay and the
+other nine saved sequences. Across another fourteen fresh first-bag
+orders, the earliest failure moved from draw fifteen with carry to
+draw eighteen with the five-draw addition. The medians were 43.0
+and 46.5 respectively. All 28 traces ended in losses and passed
+canonical replay. These remain experimental actors.
+
+The carry and draw-four training arms each took two fresh updates
+from step 923 to step 925. Each update used eight games and four
+counterexample probes at a 1,024-piece cap. Training means were
+586.00 and 584.69 placements respectively. A common draw-four
+actor averaged 729.00 placements for step 923, 688.25 for carry
+training, and 555.13 for draw-four training across sixteen
+fresh matched seeds. Both paired intervals included zero. The
+parent passed nine saved replays and each update passed eight.
+Step 923 remains the reference for this comparison.
+
+Four later matched updates reached step 927 with both carry and the
+ceiling-height guard. Training-game means were 699.00 and 788.13.
+With the ceiling-height guard held fixed on sixteen fresh seeds,
+step 923 averaged 751.13, carry training averaged 746.19, and
+ceiling-height training averaged 769.50. Its paired interval was
+−135.50 to 177.13 pieces, and it passed eight saved replays where
+the parent passed nine. Step 923 remains the reference pending
+stronger generalization evidence.
+
+The carry guard averaged 809.44 placements versus 604.31
+for the original guard in sixteen matched 1,024-piece
+games. The 95% paired interval was −72.06 to 458.69 pieces.
+Across eight fresh probes, the earliest failures were
+draws 36 and 40, respectively. On 468 matched turns the
+carry guard used a median 8.37 CPU seconds versus 2.77
+for the original. Trying the stronger check first preserved
+every tested output and made no material timing difference.
+
+Two matched updates with the carry guard reached step
+925. Its training games averaged 782.13 placements
+versus 543.50 for the original actor. Both resulting checkpoints
+survived the same seven saved sequences under the carry guard.
+With that guard held fixed on sixteen fresh games, the carry-trained
+checkpoint averaged 528.63 placements versus 551.25 for step
+923. The earliest losses in eight adaptive probes were draws
+86 and 64. The training improvement remains experimental.
+
+The frozen probe now has an experimental variant that
+uses the training miner's distinct first-bag ranks.
+Fourteen openings span all seven first pieces per checkpoint.
+All 42 losing traces were distinct within their respective
+arms and passed canonical replay. Under the common carry
+guard, earliest and median failures were 21 and 36.5 for
+step 923, 22 and 40 for standard training at step 925, and
+22 and 43 for carry training at step 925. The broader
+opening panel found much shorter failures than the
+unstratified probes.
+
+A separate fit trained on the two new draw-twelve mistakes.
+The stronger fit survived one of those sequences and two
+held-out sequences. It topped out at draw sixteen of the
+held-out eighty-four-piece sequence. The other twelve-piece
+sequence still stopped both fits.
+
+An exact one-bag return curriculum replayed 30 alternative moves
+independently in both engines. An initial fit recovered none of
+the seven corrections held out by board. A broader fit used
+420 labeled turns across the five bag phases. On 105 separate
+held-out turns, its strongest variant's policy found 77 moves
+with a verified return to the supplied family, versus 75 for
+step 919 and the anchor-only control. Value-only selection
+improved from 49 to 55. These tests measure return into the
+supplied family within one bag.
+
+A separate test used 336 turns on 48 three-row boards outside
+that training corpus. The test used targets from the larger
+height-three families and covered the first two bag phases.
+Step 919 found 273 exact one-bag returns. Each step-931
+checkpoint found 272. The strongest return fit found 274,
+correcting five of step 919's choices and losing four returns
+that step 919 preserved. All chosen successors received a
+definite canonical verdict. Step 919 remains the reference
+for this target.
+
+A third fit trained against the smaller phase-zero target
+using 78 avoidable failures on sampled phase-four starts.
+The fit used 663 exact turn labels and 1,600 anchor examples.
+On 126 turns across 18 held-out boards, both versions found
+98 guaranteed returns, compared with 97 for step 919 and the
+anchor-only control. Each fit lost three net returns on the
+294 training turns.
+Grading the choices against three nested return targets yielded
+102 corrections and 911 scalar labels. The graded fit and the
+binary fit each found 35 moves that returned to the tightest
+target on the same 126 held-out turns. Step 919 and the
+anchor-only control found 34.
+
+The independent final-reveal checker replayed the same 65,536
+terminal boards in three paired timing rounds. Increasing its
+input batch from 512 to 16,384 boards reduced median wall time
+from 2.21 to 0.55 seconds and median child CPU time from 1.18
+to 0.41 seconds. All runs produced identical verdict bytes.
+
+A one-bag closure check tested 240 learned candidate mirror classes
+in each of the five exhausted-bag cell-residue phases. Every exact
+predecessor query failed against the next phase's sampled target
+family. This rules out closure within those five sampled families.
+An expanded audit included 9,311 mirror classes from observed games
+and checked opening cuts. Its first exact predecessor pass retained
+one class in each of two phases and zero in the other three. The
+expanded candidate universe also contains no nonempty closed family.
+A further audit included every hole-free settled board of height
+at most two in the five exhausted-bag residue classes. Joining
+them to the previously expanded families gave 21,749 mirror classes.
+The first exact pass retained 45, 99, 188, 192 and 133 classes. The
+second pass eliminated all five restricted families. Every
+predecessor query returned a definite verdict.
+The 657 first-pass survivors were also tested for a two-bag
+return with unrestricted in-bounds midpoint boards. Every
+query reached its work limit, leaving that test unresolved.
+A complete census through two rows and one hole enlarged the
+mixed family to 70,878 mirror classes. Its second one-bag
+predecessor pass left zero, eight, one, two and zero classes in
+phase order. Every tested predecessor returned a definite
+verdict. Because the phases cycle, a nonempty closed family
+cannot exist within this census and the supplied higher boards.
+A follow-up census includes both allowed holes in the two-row
+family and adds taller boards seen in the latest capped games.
+Its starting family contains 146,242 mirror classes across
+the five phases. The first pass retained 168, 540, 912, 800
+and 487 classes. The second pass retained zero, sixteen, four,
+two and zero, with a definite verdict for every tested root.
+Any one-bag closed family entered from empty must therefore
+include a board of height at least three at a bag boundary.
+
+The next one-bag closure audit starts from 376,892 mirror classes,
+including every settled, hole-free board through height three.
+The initial families contain 82,025, 77,044, 70,037, 70,368 and
+77,418 classes in phase order. This census also includes all
+boards of height at most two under the two-hole cap and observed
+taller boards.
+The first complete pass returned definite verdicts for all
+376,892 classes. It retained 9,923, 12,336, 13,047, 10,680 and
+8,431 classes in phase order.
+
+A separate simultaneous sweep reduced the same five families
+to 2,554, 3,674, 2,988, 2,053 and 1,550 classes after two
+passes, then to 179, 123, 105, 103 and 56 after three. The
+fourth pass ruled out all 566 remaining classes. Every tested
+root had a definite result in each pass.
+
+The first phase's initial predecessor pass retained 9,923 of
+82,025 classes, all with definite verdicts. A reverse-order
+sweep immediately propagated that smaller target into its
+preceding phase. This elimination order preserves every
+possible closed subset of the original families because each
+replacement uses an exact predecessor test against a superset
+of any such subset. Budget-limited roots stay in the pool.
+Using the 12,336 surviving classes from the next phase as a
+target reduced phase zero again to 2,554 classes, including
+the empty board. All 9,923 second-pass verdicts were definite.
+This is a two-bag bound within the supplied families.
+The next reverse pass reused the first scan's exact losses.
+Restricting the phase-four target to the surviving phase-zero
+classes reduced phase four from 1,550 to 56 classes. All
+10,680 possible phase-three predecessors failed into those
+56 classes. These definite reductions rule out a nonempty
+closed family within the original 376,892-class census.
+An infinite policy under this envelope must sometimes end a
+bag with a hole at height three or a board at least four rows
+high.
+
+The new O-opening certificate contributed 1,686,616
+draw-28 mirror classes outside that original census. A
+stratified sample tested 2,112 classes across eleven
+height and hole combinations. One three-row, one-hole
+board returned within a bag to the 2,554 retained phase-zero
+classes and passed independent replay. An additional 1,536
+phase-three classes lacked a one-bag return into that single
+new phase-four board.
+
+The full witnessed panel of 40,808 three-row, one-hole
+boards outside the census contained ten phase-four
+predecessors of the retained phase-zero family. Both
+engines replayed all ten, reaching 98 distinct phase-zero
+mirror classes. Adding all ten to the 56-class phase-four
+target left the same two phase-three orientations in the
+complete canonical first-bag inverse. For the one-board
+expansion, Bend independently agreed on all six layers
+after an initial I and ruled out the other 88 of 90
+possible first-I parents. A fit trained on
+seven of the new predecessors. On the 21 legal first
+reveals of the three held-out boards, the fitted policy
+found nine verified returns, versus ten for step 923 and
+its anchor-only control.
+
+An independent set of paired trajectories supplied
+additional boards at all five bag phases. The coupled
+screen combined these with the earlier second-pass
+survivors and the ten replayed phase-four returns. The
+reverse sweep retained 114 classes at occupancy residue
+two, then two at residue four, then none at residue six.
+The preceding stage had 3,599 candidates at residue six.
+The combined bank therefore has no closed subset. A
+complete inverse also found that no board can force a bag
+into those two residue-four classes. Rust and Bend agreed
+through the required four-piece suffix, whose final
+inverse layer is empty.
+
+An independent count matched the complete native census of 235,415
+height-three residue-two mirror classes with a single floor hole.
+Excluding ten already known winners, the exact return search found
+167 new predecessors of the same 3,162-class residue-zero bank.
+Rust and Bend replayed twelve of the new routes. The 281-class
+expanded residue-two bank retained the same two residue-four
+classes among the 2,702 tested candidates. All 3,599 tested
+residue-six roots still failed. The target bytes for that last
+query match the independently checked empty global inverse into
+the same two residue-four classes.
+
+The complete Rust inverse into the enlarged 281-class residue-two
+target produced exactly the same three global residue-four
+predecessors as the former 114-class target. The new return
+outside the sampled family was independently replayed. The
+existing complete Rust and Bend inverse into these same three
+classes remains empty at the required four-piece suffix.
+
+The complete height-three residue-two slice with one middle-row
+hole has 104,945 mirror classes. The slice with two holes below
+the top cell of a single column has 131,070. Exact search found
+zero returns from either slice to the fixed 3,162-class
+residue-zero bank. A fresh trajectory comparison between step 923
+and step 943 added 133 taller residue-two classes and 221
+residue-four classes. Every new class failed its corresponding
+return query. All 1,136,500 classes with two holes in different
+columns also failed. The complete census through three rows
+covered 1,683,940 residue-two mirror classes. The remaining
+two-row and clean height-three slices each yielded one new
+return, independently replayed in Bend. Adding those two
+to the earlier 281 classes produced a 283-class return bank
+into the same fixed residue-zero target. The complete inverse
+of the 283-class bank produces the same three residue-four
+predecessor classes, with the same packed target digest for
+the independently checked empty four-piece inverse. A complete
+native census and independent count covered 395,570 clean
+height-four classes at residue two. All 395,567 new queries
+resolved, with 143 additional return classes. All 143 have 22
+occupied cells. Bend independently replayed twelve of the new
+returns. The complete inverse into the resulting 426-class
+bank gives the same three predecessor classes. A matched test
+of 1,536 one-hole neighbors of returns from the first six blocks
+and 1,536 neighbors of losing boards found zero returns in
+either arm into the fixed residue-zero bank.
+
+Checking clean height-five neighbors of the height-four
+returns found two further returns in 1,551 classes. None of
+1,551 geometry-matched controls returned. Bend independently
+replayed both positives. Another 2,218 nearby clean height-five
+and height-six classes all failed. The full inverse into the
+428-class bank again produced the same three classes.
+The incremental inverse exactly reproduced membership on all
+eight layers of both the 283-to-426 and 426-to-428 expansions.
+The latter completed in 1.23 seconds using the archived layers.
+The complete recomputation spent about 318 seconds in its
+reverse layers. These measurements describe this fixed bank
+and two additions. See the [incremental calculation](REFERENCE.md#reusing-an-inverse-after-target-additions).
+
+A separate destination contains 10,427 residue-zero mirror
+classes with independently replayed onward routes. Screening
+the 311 remaining narrow-bank roots and 2,304 additional clean
+height-four boards gave 285 new residue-two returns to this
+destination. Both engines replayed all 285 and checked 79
+more from 2,850 matched neighbors. Widening the residue-two
+bank from 1,619 to 1,991 classes raised the valid after-I
+continuations from 880 to 895 and the full residue-four
+returns from 183 to 184. The widened residue-four bank
+retained 88 necessary residue-six parents. Bend independently
+matched all six inverse layers and the complete necessary
+domain. Both engines ruled out a full-bag return from every
+one of the 88 parents for this fixed destination.
+
+A return-specific value fit trained on 4,550 exact reveal
+labels. On 78 geometry-held-out boards, the board-minimum
+AUC fell from 0.586 to 0.565. In a separate nomination test
+with 768 boards per arm, the parent found five returns, the
+fit found four and uniform selection found two. Both engines
+replayed the eight distinct returns in their union.
+
+Training the scalar value on exact per-piece obligations for
+those one-bag returns used 1,442 labeled turns and 719 matched
+ranking pairs. Held-out well positions supplied 128 boards and
+896 turns. Per-piece discrimination rose from 0.432 to 0.508 AUC.
+The top half still contained 28 winning boards, unchanged from
+step 923. This fit has not improved candidate selection at the
+measured cutoff.
+
+The complete inverse of the 114-class residue-two
+target found three residue-four predecessor classes.
+Both engines replayed the additional class into the
+target and verified another full bag from all its reached
+classes. Rechecking the 3,599 residue-six roots against
+the three-class target still found no predecessor in the
+assembled bank. Rust and Bend agreed on the complete
+four-piece suffix inverse into those three residue-four
+classes. Its final layer is empty.
+
+The same trajectory catalogue gave 398 canonical
+one-bag returns to height at most two across its five
+phases. Both engines replayed five independently queried
+roots per phase. The canonical search from the empty
+initial board ruled out a height-two ending after one bag
+and after two bags, allowing any in-bounds intermediate
+boundary in the two-bag query. The three-bag query reached
+90 million expansions and remains unresolved. Factored three-,
+four-, and five-bag searches found no guaranteed height-two return via
+the assembled intermediate banks. Their exact backward passes stopped
+with no predecessor among 4,267 residue-eight classes for the first
+two deadlines and 3,599 residue-six classes for the five-bag deadline.
+The excluded families require the policy to visit the tested banks at
+the intervening bag boundaries. For the fixed third-bag return
+bank of 138 classes, a five-piece suffix led to 374 oriented
+predecessors. Forcing the complementary I and J to be drawn first
+in either order reduced the unrestricted middle-bag question to
+28,610 mirror classes. The canonical solver rejected every class
+for entry into that bank. The independent Bend inverse matched
+the complete five-piece suffix and two-piece forced-prefix layers.
+Requiring a single I placement to handle all four tested second
+reveals reduced the cut to eight after-I boards and 62 oriented
+starting boards. All eight after-I boards also pass S and Z.
+Every one of the 62 candidate roots loses against any non-I first
+reveal in the canonical solver. This exclusion concerns the fixed
+138-class target bank.
+
+Both kernels replayed two-bag escapes to height two from five
+height-three boards. Four residue-six starts reached 2,107 distinct
+height-two-or-lower classes, via eight intermediate classes. One
+residue-four start reached 345 classes via one intermediate class.
+The exact inverse into the four residue-six starts was empty on
+the five-piece suffix left after L and J are drawn first, with
+agreement across all five Rust and Bend layers. This rules out
+a guaranteed one-bag entry into that fixed set from any predecessor.
+Direct two-bag height-two return queries from fifteen low starts
+reached the work limit and remain unresolved.
+
+One-cell vertical perturbations produced one-hole neighbours
+at heights three and four. None of 320 sampled neighbours
+returned within one bag to the reduced phase-zero family.
+An unrestricted control accepted 47 of 48 of those boards
+for one bag with any in-bounds ending. The two engines
+replayed complete unrestricted policies from 16 such starts
+and found 20,772 distinct terminal mirror classes. Of 320
+novel classes tested against the reduced phase-one target,
+two acquired independently verified one-bag continuations.
+Adding them to the phase-zero target left all 16 source boards
+without a guaranteed one-bag return to the enlarged set.
+
+A constructive composition checked 4,568 phase-three classes
+against 873 phase-four classes that could return to the reduced
+phase-zero family. Five retained two consecutive bag returns.
+The next test found no predecessor among 4,800 sampled
+phase-two classes. A separate stratified screen added 68
+confirmed phase-four predecessors from 3,200 classes that
+the ordered sweep had yet to test. A wider composition using
+these additions retained 21 phase-three classes. All seven
+first reveals lacked a continuation to those 21 targets on
+128 sampled phase-two boards. The full wider test found
+no predecessor among 8,000 phase-two samples. Every verdict
+in these two tests was definite.
+An additional search independently replayed sixteen phase-two
+policies, obtaining 5,636 phase-three ending classes. None of
+960 novel endings tested could guarantee entry to the supplied
+phase-four family. The result applies to these tested targets.
+
+A direct two-bag query allows every in-bounds intermediate
+phase-three board and targets 1,550 confirmed phase-four
+classes. It reuses exact one-bag verdicts tied to the same
+target bytes. Three of twelve phase-two roots were exact
+losses. The other nine reached 36 million expansions apiece.
+An exact two-draw inverse for that target produced 3,529,357
+states and a 31,764,213-byte lookup table. The two inverse
+layers took 82.69 seconds before packing. On three previously
+settled roots the table reduced expansions from 22.40–34.75
+million to 1.69–2.84 million, with identical results. All
+nine previously unresolved roots then returned exact losses
+within the same expansion limit.
+
+An exact inverse extends the sampled exclusion of the
+21-class phase-three target to every board in the six-row,
+two-hole envelope. The canonical and Bend inverse layers
+for the six pieces remaining after an initial I matched at
+2,140, 14,570, 24,736, 9,528, 462 and zero states. Since an
+initial I is a legal reveal from any full bag, no board can
+force a one-bag return to that destination.
+
+The full canonical inverse of the 56-class phase-four
+destination found two orientations of a single three-row,
+one-hole board outside the original census. Bend and Rust
+replayed one-bag policies from both orientations. An
+independent inverse of that two-board target is empty when
+S and Z are the last two reveals. Bend independently inverted
+the six draws after I and found 90 possible first-I parents.
+It verified a losing first reveal on the 88 excluded parents.
+Together with the two positive replays, this certifies that the
+56-class target has no two-bag predecessor anywhere in the
+six-row, two-hole envelope, even with unrestricted intermediate
+boards.
+The unrestricted two-bag query into the 2,554-class phase-zero
+target independently replayed 5,721 decisions from the new
+phase-three control. All 21 previously nominated phase-three
+roots were exact losses into that target.
+
+Two wider geometry panels sampled 256 previously unlisted
+mirror classes per phase and per geometry. Into the
+first-pass targets, one of 1,280 three-row one-hole boards
+and three of 1,280 hole-free four-row boards had an exact
+one-bag return. Both engines replayed each of the four
+positive policies.
+
+A draw-17 value fit used 4,004 exact labels and 662 preferences.
+The selected checkpoint ranked 101 of 134 eligible held-out moves
+first, against 99 for the reference. On the sampled tied graph
+frontier, it ranked 70 of 85 safe moves first against 71. As an
+exact-search move guide it used 8,927 expansions on the same 24
+roots where the reference used 8,658 and native ordering used 8,766.
+All three gave identical verdicts. The reference remains in use.
+
+A six-draw nomination fit used 15,211 exact reveal labels and 203
+afterboard preferences. On a fresh matched nomination panel it
+found 104 safe handoffs in 112 nominations versus 103 for the
+reference and 99 for the geometry-matched control. The reference
+remains in use.
+
+A reveal-order fit learned from 353 exact search-cost comparisons.
+On 160 additional boards, all orders gave the same exact verdicts.
+The fit expanded 122,128 states with a warm cache and 122,444 with
+a cold cache. The reference expanded 122,004 and 122,325. The
+reference ordering stays in use.
+
+Six-draw placement labels from draw-21 handoffs trained a guide for
+draw 22 only. The fit chose 266 of 284 viable held-out placements,
+compared with 263 for the reference. In 96 matched fresh games using
+the same whole-game checkpoint, the fit changed seven draw-22 choices
+and averaged 758.76 pieces versus 739.92. The paired interval was
+−85.26 to 118.03 pieces. Both engines also verified a full additional
+bag from 170 actual draw-21 boards, with 985,929 policy decisions and
+203,777 distinct terminal boards. The longer guarantee applies to
+those reached boards.
+
+The enlarged induced graph has 14,382,326 complete states and no
+closed subset. Exact search ruled out play through draw 33 from
+the reached draw-16 board `(17567744, 324035)` with bag `103`.
+The canonical run without row-budget and reflection pruning gave the
+same verdict. The archived predecessor had 22 distinct options after
+the observed T reveal. An alternative placement reaches
+`(8640, 324035)` with the same remaining bag. Both engines replayed
+43,639 decisions through draw 28 and checked five further draws from
+all 7,703 endpoints. This gives the repaired branch a guarantee
+through draw 33.
+
+Both engines also checked the reached draw-15 predecessor
+`(0, 324035)` with bag `119` through draw 33. The policy gives a
+response to all six legal reveals. The engines agreed on all 492,923
+decisions in the thirteen-draw prefix and its 71,577 distinct
+terminal boards. Bend and four canonical Rust batches independently
+checked every five-draw suffix obligation.
+
+A longer exact query from the repaired draw-16 board
+`(8640, 324035)` with bag `103` ruled out survival through
+draws 34 and 35. The direct draw-34 query from the reached draw-15 board
+reached its wall limit. An induced graph with the newer checked
+policies contains 15,267,189 states and has no closed subset.
+Its first forced graph exit from empty is still at draw 17.
+The exposed board `(17043520, 17064391)` with bag `93` cannot
+guarantee survival through draw 31. Canonical search confirmed
+that loss without the row-budget and reflection pruning.
+
+Both engines verified the alternate T placement to `(0, 393155)`
+through draw 34. They agreed on 96,357 prefix decisions and checked
+six further draws at all 12,663 boundaries. Exact search also
+constructed a continuation for each of the other five reveals at
+the draw-15 predecessor. Both engines verified the composed
+policy's 429,205 decisions and all 60,734 boundary boards
+through draw 34. The six-draw check reused the 12,663 verified
+T boards and completed all 48,071 fresh obligations. The
+guarantee applies to this reached board and its remaining bag.
+
+
+Both engines verified all six legal next reveals through draw 35
+from that reached draw-15 board. The composed visible-turn policy has
+423,522 decisions through draw 28 and reaches 59,804 boundary boards.
+The independent seven-draw receipts cover each boundary board. A
+sorted index of verified full-bag endpoints produced byte-identical
+policies on a matched forty-root pilot.
+
+Bend and Rust then agreed on all reveal labels for a 650-board
+eight-draw panel, including 125 boards that can guarantee seven
+draws and fail the eight-draw query. The indexed producer rejected
+a known seven-safe, eight-draw-losing board, exercising refill.
+Both engines verified the I continuation through draw 36 from
+that reached draw-15 state. The audited policy includes 49,146
+prefix decisions and checks all 6,418 draw-28 boundary boards
+for eight further draws. For the T continuation, factoring the
+search at draw 21 found nineteen positive waypoints and two
+exact losses. A revised five-draw prefix avoided both losses.
+Both engines checked the 81,001 conditional prefix decisions and
+the eight-draw suffix from all 10,058 boundary boards. For L, the
+five-draw patch avoided the one losing draw-21 waypoint. Both
+engines checked 62,512 conditional decisions and the suffix from
+all 9,833 boundary boards. For J, they checked 103,011 conditional
+decisions and the suffix from 16,032 boundary boards. For S, they
+checked 140,542 conditional decisions and all 21,889 boundary
+boards. For O, they checked 93,448 decisions and all 13,853
+boundary boards. The composed visible-turn policy reconciles
+two overlapping choices and has 296,290 verified decisions
+through draw 28. Every one of its 41,167 reached boundary boards
+has an independently replayed eight-draw suffix. The composer
+rejected a policy with one missing first reveal. This guarantees
+draw 36 for every legal continuation from the specified reached
+draw-15 state.
+
+The eight-draw fit used 10,549 exact training labels. Held-out
+cross-entropy fell from 2.085 to 0.900 on 443 boards. In the
+first independently generated action panel, the fit chose a safe
+afterboard on 90 of 97 feasible held-out turns. The reference
+chose a safe afterboard on 91. An additional fit used 175 exact
+preferences between afterboards from the same turn. Its three- and
+seven-update candidates covered 90 and 89 of the same 97 feasible
+turns.
+
+A larger action panel supported a new paired fit. A disjoint
+tuning split selected its three-update checkpoint. It chose a
+safe afterboard on 876 of 919 feasible held-out turns, compared
+with 869 for the reference and 872 for the earlier teacher. On an
+exact search benchmark the new move order used 769,491 expansions
+against 722,682 for the reference, with the same legal verdicts
+on 196 cases. On 32 fresh matched games capped at 1,024 pieces the
+fit averaged 575.47 placements and the reference averaged 513.63.
+The paired 95% interval for the gain was −143.69 to 271.38.
+The reference remains the guide.
+
+
+The next induced graph includes sixteen additional independently
+replayed policies and 15,613,133 states. The fixed point is
+empty. The graph's first forced exit from empty remains draw 17
+at the same exposed frontier.
+
+Admitting more independently replayed prefixes grew that archive
+to 16,984,717 states. The fixed point stayed empty and the earliest
+forced graph exit remained draw 17. At the exposed board
+`(17043520, 17064391)` with bag `93`, both engines verified
+continuations through draw 27 after O and J. Exact search proved
+that S prevents the same horizon. All three incoming turns in the
+graph have independent replacement replays, two through draw 31
+and one through draw 27. Admitting those and five further checked
+responses moved the critical board to `(17567744, 50598343)` with
+bag `47`. That archive has 17,238,944 states, no closed subset,
+and the same earliest forced exit. Both engines subsequently
+checked the four missing replies at the new critical board
+through draw 27.
+
+Bend enumerated 33 other legal afterboards for the three incoming
+turns represented in the graph. Canonical search found nine that
+can guarantee draw 31. Both engines replayed one of those alternatives,
+`(17625152, 17047745)`, checking 64,773 decisions and the three-draw
+obligations of 12,733 boundary boards.
+
+At the 203,777 newly checked draw-28 endpoints, a learned ranker found
+52 one-bag returns into the phase-zero target among 1,400 nominations.
+Geometry-matched sampling found 21. Both engines replayed 55,115
+decisions for twelve of the returns. These are conditional
+continuations into the phase-zero catalogue.
+
+A fit on 3,633 exact training labels scores each visible reveal for
+a one-bag return from draw 28. Held-out cross-entropy fell from 0.416
+to 0.263. The fit gave a losing reveal the lowest score on 115 of 122
+held-out losing boards, up from 113. Exact search on 139 held-out
+boards used 6,897,761 expansions with the fitted order, 6,955,665 with
+the reference order, and 7,462,657 with the fixed order. All verdicts
+matched. This checkpoint was tested as a search-order guide.
+
+Exact action surveys on 490 geometry-stratified draw-28 boards
+found 397 that can guarantee one more full bag. Bend and
+canonical Rust independently checked all 397 obligations
+at their reached physical orientations. Bend also agreed on
+70 sampled six-draw placement labels.
+A five-update placement fit chose a surviving placement on
+572 of 652 mixed held-out reveals, compared with 566 for its
+reference. It covered every reveal on 61 of 87 eligible boards,
+compared with 57. The trained placement order used 416,088
+expansions across 112 exact held-out starts, compared with
+411,864 for the reference order and 389,066 for fixed order.
+
+A paired actor test changed only the first placement on 48 held-out
+turns. Both choices were replayed independently before the test.
+With reference PUCT for the subsequent moves, capped at 768
+pieces, the fitted-afterstate runs averaged 457.73 future pieces
+and the reference-afterstate runs averaged 454.40. The paired
+interval for the difference was −111.58 to 118.31 pieces.
+The reference remains the whole-game checkpoint.
+
+Both engines checked ten newly found one-bag returns into the
+phase-zero catalogue, covering 45,139 decisions and 3,377 distinct
+terminal boards. From those terminal boards the learned ranker found
+15 exact next-bag returns into an 8,740-board phase-eight catalogue,
+compared with four for a geometry-matched sample of the same size
+(126 boards per group). Both engines replayed 55,719 decisions from
+twelve of the 19 roots. A census of all 2,889 mirror classes in the
+new phase-zero endpoints found 160 exact returns and 2,729 exact
+losses. Both engines independently replayed twelve more positive
+roots. None of the ten draw-28 roots could force entry into the 160
+return classes in one bag. Direct two-bag queries allowed
+intermediate boards outside this list and reached the expansion
+limit on all ten roots.
+
+A second fit used 2,814 exact phase-zero reveal labels. Held-out
+cross-entropy fell from 0.940 to 0.659, and the first reveal was a
+losing one on 68 of 100 boards, up from 64. Average precision at
+nominating winning boards fell from 0.456 to 0.415. The reference
+checkpoint remains the phase-zero nomination model.
+
+From 48 newly verified draw-28 roots, both engines replayed
+283,059 decisions into 62,800 distinct draw-35 endpoints.
+A new pass found three onward returns among 1,151 learned
+nominations and one among 1,151 geometry-matched candidates.
+Both engines checked all four. The expanded phase-zero return
+target contains 327 orientations. None of the 48 starting
+roots can force a one-bag return into that target.
+
+
+Both engines replayed a further bag into the phase-six catalogue
+from twelve reached draw-42 roots. The learned nomination found
+203 returns and the geometry-matched sample found 100 of 561
+per group. Seven and five candidates, respectively, remained
+unclassified. A follow-up fit lowered held-out cross-entropy
+from 0.551 to 0.495 and improved average precision from 0.645
+to 0.668. On a new archived source the fitted model found 46
+returns among 142 nominations, compared with 50 for the reference
+and 19 for the geometry-matched control. A blend selected on the
+tuning split found 30 returns among 99 further fresh nominations,
+compared with 35 for the reference and 13 for the control.
+The reference remains the phase-eight nomination model.
+
+A one-bag contraction of the archived boundary catalogues left 228
+phase-four orientations. Of the underlying mirror classes, 101 had an
+exact continuation and 13 remained unresolved. Every one of 6,910
+phase-six mirror classes failed to reach that phase-four target. The
+same classes failed when the target was widened to 244 orientations
+with newly found and earlier candidates. The exclusion concerns the
+chosen catalogues and a one-bag return. Forty unpruned checks confirmed
+the sampled losses. A separate two-bag test that allowed an unlisted
+intermediate board reached its expansion budget on all 112 roots.
+
+The same phase-four target was tested from 978 fresh draw-14 mirror
+classes, split evenly between learned nomination and geometry-matched
+sampling. All 978 were exact losses. Separately, none of 170 sampled
+reached draw-21 classes could force return to the 162 orientations of
+the new phase-two target. Searches without row-budget pruning or
+reflection agreed on 48 draw-14 and 24 draw-21 losses. A direct
+nineteen-draw query from the repaired draw-16 board into the
+19,067-board phase-zero target reached its expansion limit.
+
+
+A complete canonical inverse rules out any one-bag return into
+the 244-board phase-four catalogue under the six-row, two-hole
+limits. After an initial I, the six-piece predecessor set is
+empty. A separate upper bound from the first two reveals
+I then J, J then I, I then L, and L then I retains just 347
+oriented boards. Forward exact search rejected all 176 mirror
+classes in that intersection. Searches without pruning agreed
+on 28 sampled losses. Bend matched the suffix inverse through
+three remaining draws and both forced two-piece preimages.
+The intersection of after-I boards that can answer both J and L
+contains 40 boards. The independent Bend forward check rejected
+all 40. Bend subsequently agreed on the last two inverse layers,
+containing 23,002 and 370 boards.
+
+The closest two after-I boards can answer four of the six
+remaining reveals against the 244-board catalogue. Bend enumerated
+22 legal placements for their missing reveals. Exact search ruled
+out a two-bag continuation from all 22 into both the original
+4,149-board phase-two target and the enlarged 4,173-board target.
+The three-bag bypass searches allow both intermediate boards to
+fall outside the existing catalogues. Splitting two unresolved
+queries by legal reveal proved an O loss at one root against the
+retained phase-zero target. The other root's O query and the later
+reveals remained unresolved at their work or wall limits. All 22
+placements also failed the two-bag query into the wider 8,538-board
+phase-two destination.
+
+A separate predecessor query widened the phase-four target from
+244 to 1,171 orientations. Requiring the same first-I placement to
+cover both J and L leaves 261 possible after-I mirror classes.
+Both engines agreed on all of them, including 55 with a response
+to each of the six remaining draws. Combining their I predecessors
+with the necessary forced-order bounds reduced the full-bag
+query to 241 phase-six classes. Exact search retained ten, and both
+engines independently replayed their one-bag policies into the
+widened phase-four target. All 140 reached phase-four orientations
+then passed a second bag into the 8,538-board phase-two target.
+The composed two-bag policies reach 6,962 distinct physical
+phase-two boards from the ten representative starts.
+
+Bend and Rust then independently derived the complete reverse
+layers for the 20 orientations of those ten phase-six roots. No
+board with O, I, S, Z and T remaining can force entry into them.
+An adversary can draw L and J first, so no phase-eight board has
+a guaranteed one-bag return into this phase-six set. This rules out
+the corresponding two-bag route to the 1,171-board phase-four
+target. Five partial positions with a single supported reveal
+can occur after a legal L and J from archived phase-eight roots.
+Four targeted bypass queries into the broader phase-two target
+found one exact loss and three work limits.
+
+The 1,171-board phase-four catalogue contains 586 mirror classes.
+Both engines checked one-bag entry to the 8,538-board phase-two
+target for another 421 classes, bringing the total to 582. Exact
+canonical search excluded four classes for that particular target.
+The three work-limited bypasses also failed the eleven-draw query
+into this checked phase-four subset. Retrying the direct
+eighteen-draw query with the enlarged checked seed still reached
+48 million expansions on each case.
+
+A separate scan of 814 reached phase-four classes outside the
+original catalogue found two new returns in the learned arm and
+one in the geometry-matched arm. Both engines replayed all three.
+Together the checked handoff catalogue contains 1,169 orientations.
+
+The full phase-two census classified all 4,275 mirror classes in
+the 8,538-board target against the 19,067-board phase-zero
+catalogue. Bend and Rust independently matched complete replay
+endpoints for the 1,353 winning classes. Their reflected policies
+cover 2,700 phase-two boards and collectively reach 19,041
+phase-zero boards. Using that checked intermediate set, both
+engines verified a two-bag route from 93 of the 585 checked
+phase-four mirror classes into the phase-zero catalogue. The
+composed routes use 1,941 intermediate orientations.
+
+A backward query from the same 2,700 verified phase-two
+orientations retained 2,897 possible after-I classes that can
+answer both J and L. Both engines verified all six remaining
+reveals from 672 of them. Requiring an answer to I first and
+to both ordered prefixes J then I and L then I left 3,395
+phase-four starting classes. Exact search classified them all.
+Independent replay certified 145 classes, including 52 outside
+the previous phase-four handoff set.
+
+The widened 290-board phase-four handoff still leaves only one
+possible post-I mirror class that answers both J and L. It passes
+the six remaining draws. Taking preimages of its two orientations
+leaves 88 phase-six mirror classes. Canonical search and Bend
+rejected every one for the complete bag. Bend also confirmed
+that O as the first reveal defeats all 88 remaining candidates.
+This excludes a
+three-bag route from phase six through the chosen phase-two and
+phase-zero catalogues. A direct two-bag query from ten previously
+checked phase-six starts allowed any phase-four intermediate
+board. It reached the same target on none of the ten within its
+budget, with six exact losses and four unresolved cases.
+
+Outside the original phase-two catalogue, 1,854 fresh reached
+classes all failed the one-bag search into the phase-zero target.
+A separate batch found 79 new phase-zero anchors with independently
+checked entry to the original phase-eight catalogue. The model
+nominated 58 of these in 916 attempts and the geometry-matched arm
+found 21 in 916. This added 158 phase-zero orientations. All 1,854
+sampled phase-two classes still failed after that widening.
+
+Widening the phase-zero destination to 166,689 candidate boards
+changed 196 of those 1,854 losses into independently verified
+one-bag returns. Their policies reached 79,938 phase-zero boards,
+of which 63,782 needed an onward check. The canonical census of
+all 31,902 new mirror classes against the original 67,432-board
+phase-eight target found 941 onward routes. Rechecking the earlier
+phase-two failures against the resulting 21,103-board phase-zero
+target added 266 phase-two classes to the audited family, including
+three from the 1,854-board sample.
+
+The expanded phase-two family contains 3,231 orientations. Bend
+and Rust independently checked every reached phase-zero waypoint
+for a further bag, reusing 1,018 class receipts and adding 9,409.
+The resulting two-bag policies use 20,837 phase-zero boards, with
+a combined phase-eight endpoint set contained in the 67,432-board
+target. A separate 16-root direct search into that same phase-eight
+target allowed any intermediate phase-zero board. It ended with
+one exact loss and fifteen expansion limits.
+
+For the 3,231-board destination, the complete canonical inverse
+left 3,822 relevant after-I classes at phase four. Both engines
+checked the six remaining draws from 880 of them. The necessary
+first-piece tests retained 4,617 phase-four starting classes.
+Independent replay verified 183, which adds 38 to the earlier
+family. Of the two remaining after-I classes at phase six, only
+one can force the rest of the bag into the 366-board phase-four
+target. Bend and Rust independently matched all five reverse
+layers and rejected all 88 possible parents for a whole bag.
+The 67 draw-21 waypoints used by the checked
+draw-36 policy also failed the expanded return query. Trying all
+six legal next pieces at its draw-15 root found no alternate
+six-draw entry into that phase-four family.
+
+A reveal-order fit on the wider destination used 4,487 exact
+training labels. Across 190 held-out phase-two boards it reduced
+cross-entropy from 0.382 to 0.342 and expansions from 4,175,013
+to 3,998,983. A separate fit used 450 actual final-piece turns
+and their 5,756 distinct successor classes. The fit chose a
+safe handoff on 76 of 80 held-out turns, versus 70 for the
+whole-game reference and 72 for the wider reveal guide.
+Independent replay checked all 71 distinct safe afterboards
+chosen by the fit. On 128 later turns disjoint from the fit panel,
+the selected checkpoint chose 119 safe placements, versus 115
+for the reference. The paired interval includes zero. Across 96
+fresh games at a 2,048-piece cap, the fit averaged 735.54 pieces
+versus 731.41, with a paired interval from −145.61 to 158.16.
+Both models lost all 16 separately replayed adaptive probes.
+Median failure advanced from draw 16.5 to draw 33, and the
+earliest failure stayed at draw 11. The whole-game reference
+remains in use.
+
+A destination-free check of the 88 phase-six candidates agreed
+in Bend and Rust on all legal O afterboards. O forces loss
+inside the first bag from 82 candidates and within the next bag
+from two more. The other four have checked O continuations
+through 14 draws. Both engines replayed 7,400,632 decisions
+from twelve O afterboards to 1,252,417 distinct phase-two
+boards. One of the four parents has a separately checked
+forced loss when the adversary opens with Z. The backward L,J
+calculation for returning to the four candidates retained 4,423
+possible phase-eight classes. The exact forward census rejected
+all of them. Repeating the check with just the three remaining
+candidates also found no full-bag predecessor. These candidates
+therefore cannot serve as the entire phase-six return family. A sample of 708 actual phase-two endpoints from
+the target-free O witnesses found two additional one-bag returns
+by learned nomination and none in the matched control. Both
+engines then checked all 874 phase-zero class obligations for
+the two new routes into the phase-eight target.
+
+The direct 21-draw queries from the three O survivors reached
+their expansion limits. Factoring each after the first bag gave
+3,162 reached phase-four mirror classes. A one-bag query into
+125,558 phase-two orientations with checked seven-draw suffixes
+verified two further bags from 688 of those classes. A separate
+phase-four sample added 285 checked classes, 175 found by the
+learned nominations and 110 by the geometry-matched arm. Including
+the earlier checked handoffs yielded 2,300 phase-four orientations.
+None of the three original starts forces entry into that family.
+Independently replaying another 4,062 phase-two orientations
+recovered one more earlier phase-four loss. All three starts
+still fail the one-bag entry query.
+
+A separate exact search without a required terminal board found
+14-draw continuations from 357 of 938 sampled phase-four classes.
+It ruled out another 402 and reached work limits on 179. A wider
+handoff calculation added 220 newly classified positive classes to
+the existing target. The resulting 2,741 physical orientations
+still yielded no one-bag entry from the three original starts.
+
+The complete necessary phase-six predecessor search against the
+2,300-board phase-four target retained 6,050 mirror classes.
+Independent replay verified 77 three-bag starts. Eleven of the
+154 oriented boards occur among the patched opening's draw-14
+endpoints. A separate complete phase-eight predecessor search
+classified the 4,812 classes allowed by its forced L,J and J,L
+tests. Bend and Rust matched every reverse layer. All candidate
+classes failed the one-bag return into the new phase-six family,
+as did all 403 actual draw-7 mirror classes. This
+excludes the tested four-bag route through those catalogues.
+Allowing more phase-four boards that had only one checked bag
+remaining yielded 155 new candidate classes from the existing
+draw-14 opening. Both engines replayed all obligations for their
+union with the already verified classes. All 485 resulting
+phase-six orientations guarantee at least two further bags.
+None of the 403 actual draw-7 mirror classes can force entry
+into that enlarged family.
+
+A reveal-order fit trained on the phase-six census reduced
+expansions from 3,230,264 to 3,014,262 on 188 held-out boards
+with unchanged verdicts. Average precision for nominating
+a three-bag start rose from 0.187 to 0.313. In a small actual
+draw-13 placement panel with disjoint training and tuning
+afterboards, the fit chose a verified handoff on four of
+sixteen turns, compared with two for the reference.
+
+The separate full-bag fit used 8,253 exact training replies
+without a required destination. Bend agreed on 283 native
+controls. Held-out cross-entropy fell from 1.422 to 0.833
+on 731 boards, while exact-search work stayed near the
+reference. All three tested checkpoints chose a safe
+placement on every one of 164 actual later turns with
+both safe and unsafe legal moves. This sample found no
+placement gain for the full-bag fit.
+
+A phase-two fit used 910 exact reveal labels from 130 training
+boards. It lowered cross-entropy from 0.561 to 0.405 on 34
+held-out boards while increasing exact-search work from 5,257,918
+to 5,380,508 expansions. A second fit added 69 comparisons based
+on the cost of trying different losing reveals first. The
+cost-trained order used 5,325,261 expansions on that panel. On
+256 separate mirror classes, it reduced expansions from
+35,250,415 to 34,412,398 with identical verdicts. The paired
+95% interval over the eight matched batches was a reduction of
+1,005 to 5,675 expansions per root. This measures the phase-two
+root ordering.
+
+A whole-game scalar fit blended the phase-two return labels with
+retained survival targets. The selected fit averaged 588.59 pieces
+across 32 fresh matched seeds at a 1,024-piece cap, versus 588.84
+for the reference. The paired 95% interval was −160.31 to 159.69
+pieces. All 16 fresh adaptive probes per checkpoint found a losing
+trace that independently replayed with the same checkpoint and
+search seed. The earliest loss moved from draw 15 to draw 10.
+The fit survived 9 of 16 traces mined from the reference, and
+the reference survived 11 of 16 traces mined from the fit. The
+reference remains the whole-game checkpoint.
+
+The after-I reveal fit used 7,632 exact training labels. On
+held-out boards produced by a legal I move from reached draw-49
+positions, cross-entropy fell from 0.332 to 0.208. Average
+precision stayed near 0.31. Exact search on the 305 held-out
+positions with at least one safe reveal used 5,234,594 expansions
+with the fitted order, compared with 4,853,329 for the reference.
+The reference remains the search guide.
+
+Both engines verified one more bag from 46 reached draw-49
+starts, reaching 62,895 draw-56 boards. All 3,412 fresh
+phase-four nominations failed against the 4,149-board phase-two
+target. Continued play from 22 of those draw-56 roots reached
+32,555 draw-63 boards. The specialist found five new phase-zero
+returns among 1,211 nominations, versus one in the matched group.
+Both engines replayed all six. Adding their phase-two starts
+widened the target to 4,161 oriented boards. None of the 22
+draw-56 roots could force a one-bag return into that widened set.
+
+A phase-four fit raised held-out board-ranking AUC from 0.66808
+to 0.82696, and raised the number of viable candidates among the
+top 64 from 45 to 57 on the matched held-out set. On a separate
+fresh sample of 2,048 boards both models recovered all
+128 top-ranked candidates. PUCT chose 232 safe moves on 252
+held-out exact decisions, versus 235 for the parent. The parent
+remains the reference for play.
+
+A fit against exact labels for whole placements used the soft
+minimum over remaining reveals. With per-reveal calibration, the
+fitted PUCT actor chose safe moves on 218 of 235 held-out mixed
+decisions, compared with 216 for the parent. The paired interval
+included zero. In a separate 64-game panel, a pointwise calibrated
+candidate averaged 587.20 versus 540.44 placements. Its paired
+interval also included zero. All 23 losing traces from the two
+fresh four-probe blocks per model reproduced in separate replay.
+The grouped fit reached the 128-piece cap once in eight probes.
+The parent remains the reference.
+
+The earlier value fit reduced conditional loss from
+0.28937 to 0.25404 on 1,260 held-out reveals. In actual PUCT
+evaluations of 196 feasible opening decisions, the parent chose
+193 safe moves and the new weights chose 191. The parent remains
+the reference for play.
+
+Worst-reveal placement counts improved coverage on one of 154 opening
+repair reveals over matched binary training, with the same 34 fully
+covered parents. A later two-bag label fit covered both reveals on
+six of 35 reached late-bag parents, compared with nine for the warm model.
+Balancing one-bag and two-bag labels raised the new fit to eight.
+The warm model remains the reference for action selection.
+
+A separate exact-return fit raised held-out action coverage from 35 to
+41 of 170 two-reveal positions and reduced its training loss from
+2.648 to 0.801. The new fit increased the earliest adversarial failure
+from draw 15 to draw 19 across 16 matched probes. Its mean over 64
+fresh games capped at 1,024 pieces fell from 599.89 to 571.86. The
+warm checkpoint remains the whole-game reference.
+
+A revealed-piece value fit checked exact continuation counts for both
+legal next draws after a placement. Independent Bend and Rust counts
+agreed on 1,244 sampled replies. Paired ranking lowered held-out loss
+from 0.312 to 0.167 and raised mean random play from 590.69 to 669.14
+on 64 matched games capped at 1,024. In a fresh 2,048-piece panel the
+means were 772.84 and 803.84. Seed-resampling intervals span zero.
+A six-update counterexample retune survived six of seven fixed
+failure traces and improved its matched random-play mean from
+571.06 to 609.59. Fresh adaptive probes still found a loss by draw
+ten. Both checkpoints remain experimental.
+
+The enlarged phase-two catalogue adds 164 feasible first reveals on
+582 new held-out parents. A paired value fit covers all three initial
+reveals on 33 parents versus 31, while conditional loss falls from
+0.1724 to 0.1525. Capped rollout mean rises from 560.67 to 588.16 in
+one matched panel and falls from 906.19 to 763.00 in the longer fresh
+panel. The earliest adaptive failure moves from draw 18 to draw 12.
+A checkpoint blend improves one fresh rollout mean and still fails
+all 16 adaptive probes. The parent remains the whole-game reference.
+
+The final bag of a low-return query can be omitted when the
+[deadline requires empty](REFERENCE.md#empty-returns-and-the-last-draw).
+Two native checks verified the skew-piece obstruction. The phase-aware
+search reduces the five-bag return deadline from empty to four bags.
+The two-bag query with four occupied floor cells reduces to one bag.
+Every one of the 210 such boards failed that query at height six and
+two holes, agreeing with the previous unrestricted one-bag results.
+
+The complete inverse now rules out guaranteed height-one
+renewal under the six-row, two-hole caps. Rust and Bend
+agreed on every layer for the exhaustive floor targets
+with two, four, six and eight occupied cells. The decisive
+suffix has five pieces for the two- and eight-cell targets
+and six for the four- and six-cell targets. For a return
+phase with zero occupied floor cells, saving S for the last
+draw prevents an empty ending. The adversary can apply the
+corresponding rule anew in every bag. This excludes a
+guaranteed height-one return at any later exhausted-bag
+boundary, regardless of the return deadline.
+
+The [covered-hole row budget](REFERENCE.md#covered-holes-and-the-row-clear-budget)
+preserved all 192 one-bag comparison verdicts and reduced expanded
+states from 1,016,392 to 622,410. At the same work limit it settled
+two previously unresolved two-bag losses. The earlier solver confirmed
+both with a larger budget. A replay through the training labeler
+produced identical label counts and checkpoint bytes.
+
+Two matched training trials blended a checked late-bag return with
+ordinary survival targets at 6×2. A positive label also required an
+independent seven-draw survival check at every return leaf. The denser
+trial collected 71 positive training positions and 49 held-out
+positives. Its held-out loss fell from 0.3911 to 0.3785. In 96 matched
+random games it reached a low board at 2.56% of bag boundaries, compared
+with 2.92% for step 839. Mean placements fell from 617.5 to 569.2, and
+all 16 adversarial probes still found failures. Step 839 remains the
+reference for this trial.
+
+The witness-based ranking trial at step 845 improved held-out
+preference accuracy from 76 to 80 out of 100 compared with its
+step 839 parent. Mean random play rose from 448.2 to 639.6 pieces.
+The mean adversarial failure draw moved from 46.5 to 53.4, while the
+earliest failure moved from draw 23 to draw 18. Two alternative
+placements at draw eight preserve survival through that shortest
+failure horizon.
+
+A separate 926-comparison corpus used the penultimate bag turn and
+the full following bag. An independent solver agreed on all
+placements for 36 sampled turns. The six-update pairwise trial held
+83 of 128 test comparisons, matching its parent and ordinary
+control. In 96 matched games the new checkpoint averaged 590.8
+placements compared with 623.5 for the parent. Mean adversarial
+failure moved from draw 48.3 to 29.5. Step 839 remains the reference.
+
+A follow-up used actual deviations by step 839 from the certified
+opening policy. Higher preference weight improved held-out
+comparisons from 14 to 20 out of 72. Its search preserved catalog
+entry at four of 33 held-out visible turns on which the parent
+left the catalog. The earliest adversarial failure fell from draw
+23 to draw 17, and the parent averaged more placements in random
+play. The new weights remain experimental.
+
+A distillation control kept the parent's 26,305 model parameter
+words byte-for-byte equal after resetting Adam's state. The fresh
+optimizer ranking arm improved held-out rankings from 14 to 16 out
+of 72, and preserved entry on two of 33 held-out turns where the
+parent failed. It performed worse on matched random games and
+adversarial probes. Step 839 remains the reference.
 
 The [linear policy](Tetris/Linear.bend) uses raw board bits, with one affine
 form per action in each observed piece and bag context. Bend checks its
@@ -6800,6 +13012,13 @@ cover the capped-history premise.
      bridge from the cheaper capped-run symbol remain open. The
      248-byte bridge draft exceeded the shorter proof budgets and
      was set aside under `FitRunDraft/` in the artifact directory.
+
+     The board-wide proof and the fit profile share their upper-band
+     helpers in `Proofs/CodecRoofTopFitSupport.bend`. The smaller fit
+     profile import closure reduced the routine check from 18.22–18.30
+     to 15.06–15.37 user CPU seconds on the pinned M1 Pro setup. The
+     extracted lemmas preserve the same height, shift and projection
+     equalities. The board-wide and right-edge dependent checks passed.
 
      An affine lower-table reuse prototype reproduced the exact
      85-hole root count, using 266.08 user CPU seconds and about

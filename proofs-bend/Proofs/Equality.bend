@@ -14,6 +14,12 @@ def and_right(a: Bool, +b: Bool, proof: {Bool.and(a, b) == True{} : Bool}) -> {b
     case False{}: Empty.absurd({b == True{} : Bool}, A.false_true(proof))
     case True{}: proof
 
+def and_assoc(+a: Bool, +b: Bool, +c: Bool) ->
+  {Bool.and(a, Bool.and(b, c)) == Bool.and(Bool.and(a, b), c) : Bool}:
+  match a:
+    case False{}: {==}
+    case True{}: {==}
+
 def cmp_equal_heads(+bit: Bool, +tail: Cmp) ->
   {Cmp.is_eq(Word.cmp.fin(bit, bit, tail)) == Cmp.is_eq(tail) : Bool}:
   match bit tail:

@@ -12,8 +12,7 @@ import ./CodecRoofClass.bend as ClassProof
 import ./CodecRoofClassLaws.bend as Class
 import ./CodecRoofFitProfileLaws.bend as Laws
 import ./CodecRoofProfileLaws.bend as Profile
-import ./CodecRoofTop.bend as TopProof
-import ./CodecRoofTopLaws.bend as Top
+import ./CodecRoofTopFitSupport.bend as TopProof
 import ./CodecRoofWindow.bend as Window
 import ./Scan.bend as Scan
 import ./Support.bend as Support
@@ -151,7 +150,7 @@ def Laws.codec_roof_fit_upper_band(left,right,tall,upper):
     Decision.slice_at(left,right,start,Laws.cut(left),cut_above_lower(height,tall),same)}
 
 def Laws.codec_roof_fit_projected_column(column,tall):
-  Laws.codec_roof_fit_upper_band(column,Top.keep_upper(column),tall,TopProof.same_upper(column))
+  Laws.codec_roof_fit_upper_band(column,TopProof.keep_upper(column),tall,TopProof.same_upper(column))
 
 def class_fit_at(+left: Game.Window4,+right: Game.Window4,+shape: Game.Shape,+shift: Nat,codes: ClassProof.WindowCodes<left,right,shape,shift>) ->
   {Roof.window_ok(left,Place.sprite_window(shape,shift)) == Roof.window_ok(right,Place.sprite_window(shape,shift)) : Bool}:
