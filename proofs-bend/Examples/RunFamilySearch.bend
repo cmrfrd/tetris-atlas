@@ -13,6 +13,7 @@
 #   grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE
 #   table  H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID]
 #   layer  H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER OUTDIR SECONDS
+#   plan-tree TH TK TB MID PBEAM PBUDGET LANE MS DS BUDGET WIDTH IN N RNG ROUNDS RN SECONDS OUTDIR
 #
 # H, K: acceptance height and holes for new boundary boards (walk).
 # MID: highest board entered inside a bag (<= 15); "M/I" also limits the
@@ -110,6 +111,25 @@
 # column order) and OUTDIR/table.txt (table's R/E/L rows per root, then a W
 # row with how it was found), and prints a LAYER summary.
 #
+# plan-tree (Tetris/FamilyPlanTree.bend): lookahead over bag plans. The
+# target class is height <= TH, holes <= TK, bumpiness <= TB. Roots: the
+# empty board and N boards of IN (walk rows; "-" for none) in the target
+# class, picked with seed RNG. Per board, the plan search (MID PBEAM PBUDGET
+# LANE as in plan) keeps the best max(MS) plans with distinct end sets.
+# For every M in MS (comma list) and D in DS (comma list) a root is SAFE
+# when some plan among the first M has every end board in the target class
+# (a leaf) or SAFE one bag shallower (D bags at most); BUDGET bounds the
+# plan searches per root search, WIDTH roots run in parallel. Prints
+# PT_ROOT per root, PT_PASS per (M, D) (SAFE, unsafe within the search,
+# cut by budget, not run before SECONDS, tree sizes of the SAFE roots) and
+# PT_UNION per M (the union of the SAFE roots' trees and whether its
+# leaves are SAFE roots, plus the closed core: the largest set of SAFE
+# roots whose leaves all lie in it). OUTDIR/trees-mM.txt holds the root
+# verdicts (R rows) and the union's plan-tree nodes (N rows: board, plan,
+# end boards). Then up to ROUNDS closure rounds at the last M and D take at
+# most RN untried leaves of the SAFE roots' trees as new roots and print
+# PT_CLOSURE.
+#
 # All of these are search knobs. Every printed verdict is a producer claim
 # that Examples/RunFamilyReplay.bend must confirm from the game alone.
 
@@ -122,6 +142,7 @@ import ../Tetris/FamilyPlan.bend as FP
 import ../Tetris/FamilyGuided.bend as FG
 import ../Tetris/FamilyTable.bend as FT
 import ../Tetris/FamilyLayer.bend as FL
+import ../Tetris/FamilyPlanTree.bend as PT
 
 type Cfg is Data:
   Cfg{knobs: F.Knobs, strict: U32, width: Nat, limit: Nat}
@@ -1287,6 +1308,366 @@ def grow_guided(+cfg: GuidedCfg, +input: String, output: String, family: String)
 
 # MID is "M" or "M/I": I limits the holes of every board entered before the
 # last piece of a bag (F.Knobs inner; absent = no limit).
+# ---------------------------------------------------------------- plan-tree
+
+# plan-tree (Tetris/FamilyPlanTree.bend): for every root, every M of MS and
+# every D of DS, decide SAFE(root, D) over the first M alternative plans per
+# board (alternatives cached per board at the largest M). One process runs
+# the passes in order, M outer, D inner, sharing the cached plans; verdicts
+# are kept across D (iterative deepening) and forgotten when M changes.
+type TreeCfg is Data:
+  TreeCfg{knobs: PT.Knobs, ms: +List<Nat>, ds: +List<Nat>, par: Nat, rounds: Nat, more: U32, outdir: String}
+
+type Pass is Data:
+  Pass{memo: PT.Memo, verdicts: +List<PT.Verdict>, late: Bool}
+
+def verdict_name(+code: U32) -> String:
+  Bool.pick(String, U32.is_eq(code, 1), "safe", Bool.pick(String, U32.is_eq(code, 2), "unsafe", "cut"))
+
+def verdict_lines(+m: Nat, +d: Nat, verdicts: +List<PT.Verdict>) -> IO(Unit):
+  match verdicts:
+    case Nil{}: IO.pure(Unit, Unit{})
+    case Con{PT.Verdict{key, +code, spent}, rest}:
+      do IO<Unit>:
+        IO.print("PT_ROOT m=" ++ Nat.show(m) ++ " d=" ++ Nat.show(d) ++ " verdict=" ++ verdict_name(code) ++ " searches=" ++
+          Nat.show(spent) ++ " board=[" ++ board_text(key) ++ "]")
+        verdict_lines(m, d, rest)
+
+def batch_done(b: PT.Batch, +m: Nat, +depth: Nat, verdicts: +List<PT.Verdict>, +late: Bool, rest: +List<F.Pack>,
+  go: Pass -> +List<F.Pack> -> IO(Pass)) -> IO(Pass):
+  PT.Batch{next, +found} = b
+  do IO<Pass>:
+    verdict_lines(m, depth, found)
+    go(Pass{next, List.append(&2, PT.Verdict, found, verdicts), late}, rest)
+
+def tree_step(late: Bool, +knobs: PT.Knobs, +depth: Nat, +par: Nat, +roots: +List<F.Pack>, pass: Pass,
+  go: Pass -> +List<F.Pack> -> IO(Pass)) -> IO(Pass):
+  match late:
+    case True{}:
+      Pass{memo, verdicts, old} = pass
+      IO.pure(Pass, Pass{memo, verdicts, True{}})
+    case False{}:
+      Pass{memo, verdicts, old} = pass
+      batch_done(PT.batch(knobs, memo, depth, List.take(&2, F.Pack, roots, par)), PT.width_of(knobs), depth, verdicts, old,
+        List.drop(&2, F.Pack, roots, par), go)
+
+def tree_batches(fuel: Nat, +knobs: PT.Knobs, +depth: Nat, +par: Nat, +deadline: Nat, roots: +List<F.Pack>, pass: Pass) -> IO(Pass):
+  match fuel roots:
+    case 0n _: IO.pure(Pass, pass)
+    case _ Nil{}: IO.pure(Pass, pass)
+    case 1n+more Con{head, tail}:
+      do IO<Pass>:
+        +now : Nat <- IO.now()
+        tree_step(Nat.is_lt(deadline, now), knobs, depth, par, Con{head, tail}, pass,
+          p => rest => tree_batches(more, knobs, depth, par, deadline, rest, p))
+
+# Tree sizes of the SAFE roots: count, sum and largest of boards and edges.
+type Sizes is Data:
+  Sizes{count: Nat, boards: Nat, most: Nat, edges: Nat, widest: Nat}
+
+def size_add(walked: PT.Walked, sizes: Sizes) -> Sizes:
+  PT.Walked{all, +boards, inner, leaves, +edges, missing, nodes, stack} = walked
+  Sizes{count, sum, most, esum, widest} = sizes
+  Sizes{1n+count, Nat.add(sum, boards), Nat.max(most, boards), Nat.add(esum, edges), Nat.max(widest, edges)}
+
+def sizes_of(+target: FP.Target, +memo: PT.Memo, keys: +List<F.Pack>, acc: Sizes) -> Sizes:
+  match keys:
+    case Nil{}: acc
+    case Con{key, rest}: sizes_of(target, memo, rest, size_add(PT.tree_of(target, memo, [key]), acc))
+
+type Counts is Data:
+  Counts{safe: Nat, unsafe: Nat, cut: Nat, spent: Nat}
+
+def counts_of(verdicts: +List<PT.Verdict>, acc: Counts) -> Counts:
+  match verdicts:
+    case Nil{}: acc
+    case Con{PT.Verdict{key, +code, +spent}, rest}:
+      Counts{s, u, c, p} = acc
+      counts_of(rest, Counts{Nat.add(s, FP.one_if(U32.is_eq(code, 1))), Nat.add(u, FP.one_if(U32.is_eq(code, 2))),
+        Nat.add(c, FP.one_if(U32.is_eq(code, 3))), Nat.add(p, spent)})
+
+def sizes_text(sizes: Sizes) -> String:
+  Sizes{+count, +boards, most, +edges, widest} = sizes
+  " tree_boards_mean_x10=" ++ Nat.show(per(boards, count, 10n)) ++ " tree_boards_max=" ++ Nat.show(most) ++
+    " tree_edges_mean=" ++ Nat.show(per(edges, count, 1n)) ++ " tree_edges_max=" ++ Nat.show(widest)
+
+def counts_text(counts: Counts) -> String:
+  Counts{safe, unsafe, cut, spent} = counts
+  " safe=" ++ Nat.show(safe) ++ " unsafe_exhausted=" ++ Nat.show(unsafe) ++ " cut_by_budget=" ++ Nat.show(cut) ++
+    " searches=" ++ Nat.show(spent)
+
+def reach_text(reach: PT.Reach) -> String:
+  PT.Reach{+boards, hits, +outside} = reach
+  " searched_boards=" ++ Nat.show(boards) ++ " one_bag_into_target=" ++ Nat.show(hits) ++ " best_plan_ends_outside_mean_x100=" ++
+    Nat.show(per(outside, boards, 100n))
+
+def pass_text(+m: Nat, +d: Nat, +roots: Nat, +ms: Nat, +target: FP.Target, pass: Pass) -> String:
+  Pass{+memo, +verdicts, late} = pass
+  "PT_PASS m=" ++ Nat.show(m) ++ " d=" ++ Nat.show(d) ++ " roots=" ++ Nat.show(roots) ++
+    counts_text(counts_of(verdicts, Counts{0n, 0n, 0n, 0n})) ++ " not_run=" ++
+    Nat.show(Nat.sub(roots, List.length(&2, PT.Verdict, verdicts))) ++
+    " memo_boards=" ++ Nat.show(PT.size(memo)) ++ reach_text(PT.reach(memo, PT.Reach{0n, 0n, 0n})) ++ " ms=" ++ Nat.show(ms) ++
+    sizes_text(sizes_of(target, memo, PT.safe_keys(verdicts), Sizes{0n, 0n, 0n, 0n, 0n}))
+
+def d_loop(fuel: Nat, +knobs: PT.Knobs, ds: +List<Nat>, +par: Nat, +deadline: Nat, +roots: +List<F.Pack>, pass: Pass) -> IO(Pass):
+  match fuel ds:
+    case 0n _: IO.pure(Pass, pass)
+    case _ Nil{}: IO.pure(Pass, pass)
+    case 1n+more Con{+d, rest}:
+      Pass{memo, verdicts, late} = pass
+      do IO<Pass>:
+        +t0 : Nat <- IO.now()
+        +p : Pass <- tree_batches(Nat.mul(1000n, 1000n), knobs, d, par, deadline, roots, Pass{memo, [], late})
+        +t1 : Nat <- IO.now()
+        IO.print(pass_text(PT.width_of(knobs), d, List.length(&2, F.Pack, roots), Nat.sub(t1, t0), PT.target_of(knobs), p))
+        d_loop(more, knobs, rest, par, deadline, roots, p)
+
+def tried_of(verdicts: +List<PT.Verdict>, set: F.BSet) -> F.BSet:
+  match verdicts:
+    case Nil{}: set
+    case Con{PT.Verdict{key, code, spent}, rest}: tried_of(rest, F.insert(set, key, code))
+
+def node_ends(keys: +List<F.Pack>) -> String:
+  match keys:
+    case Nil{}: ""
+    case Con{key, rest}: "[" ++ board_text(key) ++ "]" ++ node_ends(rest)
+
+def rank_text(rank: FP.Rank) -> String:
+  FP.Rank{out, d, worst, cells, sum} = rank
+  " outside=" ++ Nat.show(out) ++ " D=" ++ Nat.show(d)
+
+def alt_line(+key: F.Pack, alt: FP.Alt) -> String:
+  FP.Alt{plan, rank, sig, ends, plays} = alt
+  "N [" ++ board_text(key) ++ "] edges=" ++ U32.show(plays) ++ rank_text(rank) ++ " plan=" ++ FP.plan_text(plan) ++
+    " ends=" ++ node_ends(ends) ++ "\n"
+
+def node_lines(nodes: +List<PT.Node>) -> +List<String>:
+  match nodes:
+    case Nil{}: []
+    case Con{PT.Node{key, alt}, rest}: Con{alt_line(key, alt), node_lines(rest)}
+
+def root_lines(verdicts: +List<PT.Verdict>) -> +List<String>:
+  match verdicts:
+    case Nil{}: []
+    case Con{PT.Verdict{key, +code, spent}, rest}:
+      Con{"R " ++ verdict_name(code) ++ " [" ++ board_text(key) ++ "]\n", root_lines(rest)}
+
+def write_lines(path: String, lines: +List<String>) -> IO(Unit):
+  do IO<Unit>:
+    file : File <- IO.try(File, File.open(path, "w"))
+    done : File <- write_blocks(lines, file)
+    File.close(done)
+
+type Union is Data:
+  Union{walked: PT.Walked, split: PT.Split, core: Nat}
+
+# The union of the trees of the SAFE tried roots, its leaves split by their
+# own verdict as roots, and the closed core of the SAFE roots.
+def union_of(+target: FP.Target, +memo: PT.Memo, +tried: F.BSet) -> Union:
+  +safe = PT.tried_safe(F.entries(tried))
+  +walked = PT.tree_of(target, memo, safe)
+  Union{walked, PT.split(PT.walked_leaves(walked), tried, PT.Split{0n, 0n, 0n, []}),
+    List.length(&2, PT.Rooted, PT.core(1000n, PT.rooted_of(target, memo, safe)))}
+
+def walked_text(walked: PT.Walked) -> String:
+  PT.Walked{all, boards, inner, leaves, edges, missing, nodes, stack} = walked
+  " union_boards=" ++ Nat.show(boards) ++ " union_inner=" ++ Nat.show(inner) ++ " union_leaves=" ++ Nat.show(leaves) ++
+    " union_edges=" ++ Nat.show(edges) ++ " missing_plans=" ++ Nat.show(missing)
+
+def split_text(split: PT.Split) -> String:
+  PT.Split{safe, unsafe, open, +untried} = split
+  " leaves_safe_roots=" ++ Nat.show(safe) ++ " leaves_unsafe_roots=" ++ Nat.show(unsafe) ++ " leaves_cut_roots=" ++
+    Nat.show(open) ++ " leaves_untried=" ++ Nat.show(List.length(&2, F.Pack, untried))
+
+def union_text(+label: String, union: Union) -> String:
+  Union{walked, split, core} = union
+  label ++ walked_text(walked) ++ split_text(split) ++ " closed_core_roots=" ++ Nat.show(core)
+
+def split_untried(split: PT.Split) -> +List<F.Pack>:
+  PT.Split{safe, unsafe, open, untried} = split
+  untried
+
+def union_untried(union: Union) -> +List<F.Pack>:
+  Union{walked, split, core} = union
+  split_untried(split)
+
+def walked_nodes(walked: PT.Walked) -> +List<PT.Node>:
+  PT.Walked{all, boards, inner, leaves, edges, missing, nodes, stack} = walked
+  nodes
+
+def union_nodes(union: Union) -> +List<PT.Node>:
+  Union{walked, split, core} = union
+  walked_nodes(walked)
+
+def m_report(+cfg: TreeCfg, +m: Nat, pass: Pass) -> IO(Unit):
+  TreeCfg{knobs, ms, ds, par, rounds, more, +outdir} = cfg
+  Pass{+memo, +verdicts, late} = pass
+  +union = union_of(PT.target_of(knobs), memo, tried_of(verdicts, F.Tip{}))
+  do IO<Unit>:
+    IO.print(union_text("PT_UNION m=" ++ Nat.show(m), union))
+    write_lines(outdir ++ "/trees-m" ++ Nat.show(m) ++ ".txt",
+      List.append(&2, String, root_lines(verdicts), node_lines(union_nodes(union))))
+
+def cfg_knobs(cfg: TreeCfg) -> PT.Knobs:
+  TreeCfg{knobs, ms, ds, par, rounds, more, outdir} = cfg
+  knobs
+
+def cfg_ds(cfg: TreeCfg) -> +List<Nat>:
+  TreeCfg{knobs, ms, ds, par, rounds, more, outdir} = cfg
+  ds
+
+def cfg_par(cfg: TreeCfg) -> Nat:
+  TreeCfg{knobs, ms, ds, par, rounds, more, outdir} = cfg
+  par
+
+def m_loop(fuel: Nat, +cfg: TreeCfg, ms: +List<Nat>, +deadline: Nat, +roots: +List<F.Pack>, pass: Pass) -> IO(Pass):
+  match fuel ms:
+    case 0n _: IO.pure(Pass, pass)
+    case _ Nil{}: IO.pure(Pass, pass)
+    case 1n+more Con{+m, rest}:
+      Pass{memo, verdicts, late} = pass
+      do IO<Pass>:
+        +p : Pass <- d_loop(1000n, PT.with_width(cfg_knobs(cfg), m), cfg_ds(cfg), cfg_par(cfg), deadline, roots,
+          Pass{PT.forget(memo), [], late})
+        m_report(cfg, m, p)
+        m_loop(more, cfg, rest, deadline, roots, p)
+
+def pass_tried(pass: Pass, tried: F.BSet) -> F.BSet:
+  Pass{memo, verdicts, late} = pass
+  tried_of(verdicts, tried)
+
+def round_step(stop: Bool, +knobs: PT.Knobs, +depth: Nat, +par: Nat, +deadline: Nat, next: +List<F.Pack>, pass: Pass,
+  go: Pass -> IO(Unit)) -> IO(Unit):
+  match stop:
+    case True{}: IO.pure(Unit, Unit{})
+    case False{}:
+      do IO<Unit>:
+        p : Pass <- tree_batches(Nat.mul(1000n, 1000n), knobs, depth, par, deadline, next, pass)
+        go(p)
+
+def pass_late(pass: Pass) -> Bool:
+  Pass{memo, verdicts, late} = pass
+  late
+
+def pass_reset(pass: Pass) -> Pass:
+  Pass{memo, verdicts, late} = pass
+  Pass{memo, [], late}
+
+def bool_text(value: Bool) -> String:
+  match value:
+    case True{}: "yes"
+    case False{}: "no"
+
+# Closure rounds at the last M and D: the untried leaves of the SAFE roots'
+# trees become roots, at most N per round, while time and ROUNDS last.
+def round_loop(fuel: Nat, +cfg: TreeCfg, +knobs: PT.Knobs, +depth: Nat, +deadline: Nat, +round: Nat, tried: F.BSet,
+  pass: Pass) -> IO(Unit):
+  match fuel:
+    case 0n: IO.pure(Unit, Unit{})
+    case 1n+more:
+      TreeCfg{k, ms, ds, +par, +rounds, +n, outdir} = cfg
+      Pass{+memo, +verdicts, +late} = pass
+      +now_tried = tried_of(verdicts, tried)
+      +union = union_of(PT.target_of(knobs), memo, now_tried)
+      +next = List.take(&2, F.Pack, union_untried(union), U32.to_nat(n))
+      do IO<Unit>:
+        IO.print(union_text("PT_CLOSURE round=" ++ Nat.show(round) ++ " tried=" ++
+          Nat.show(List.length(&2, F.Entry, F.entries(now_tried))) ++ " time_out=" ++ bool_text(late), union))
+        round_step(Bool.or(Bool.or(late, List.is_empty(&2, F.Pack, next)), Nat.is_le(rounds, round)), knobs, depth, par, deadline,
+          next, Pass{memo, [], late}, p => round_loop(more, cfg, knobs, depth, deadline, 1n+round, now_tried, p))
+
+def last_or(list: +List<Nat>, +fallback: Nat) -> Nat:
+  match list:
+    case Nil{}: fallback
+    case Con{x, rest}: last_or(rest, x)
+
+def most_of(list: +List<Nat>, +acc: Nat) -> Nat:
+  match list:
+    case Nil{}: acc
+    case Con{+x, rest}: most_of(rest, Nat.max(x, acc))
+
+def keep_entry(keep: Bool, entry: F.Entry, rest: +List<F.Entry>) -> +List<F.Entry>:
+  match keep:
+    case True{}: Con{entry, rest}
+    case False{}: rest
+
+def keep_target(entries: +List<F.Entry>, +target: FP.Target) -> +List<F.Entry>:
+  match entries:
+    case Nil{}: []
+    case Con{F.Entry{+key, tag}, rest}: keep_entry(FP.target_has(target, key), F.Entry{key, tag}, keep_target(rest, target))
+
+def not_empty(keys: +List<F.Pack>) -> +List<F.Pack>:
+  match keys:
+    case Nil{}: []
+    case Con{+key, rest}: PT.keep_pack(Bool.not(F.key_same(key, F.pack(G.empty()))), key, not_empty(rest))
+
+# The empty board, then N boards of IN (walk rows) in the target class,
+# picked by selection sampling with seed RNG.
+def tree_roots(skip: Bool, input: String, +target: FP.Target, +need: U32, +rng: U32) -> IO(+List<F.Pack>):
+  match skip:
+    case True{}: IO.pure(+List<F.Pack>, [F.pack(G.empty())])
+    case False{}:
+      do IO<+List<F.Pack>>:
+        entries : +List<F.Entry> <- load(input)
+        return Con{F.pack(G.empty()), not_empty(W.entry_keys(W.sample_of(keep_target(entries, target), rng, need)))}
+
+def target_text(target: FP.Target) -> String:
+  FP.Target{height, holes, bump} = target
+  "target_height<=" ++ Nat.show(height) ++ " target_holes<=" ++ Nat.show(holes) ++ " target_bump<=" ++ Nat.show(bump)
+
+def tree_knob_text(knobs: PT.Knobs) -> String:
+  PT.Knobs{target, plan, cap, width, budget} = knobs
+  target_text(target) ++ " " ++ plan_knob_text(plan) ++ " cap=" ++ Nat.show(cap) ++ " searches_per_root=" ++ Nat.show(budget)
+
+def nat_list_text(list: +List<Nat>) -> String:
+  match list:
+    case Nil{}: ""
+    case Con{x, Nil{}}: Nat.show(x)
+    case Con{x, rest}: Nat.show(x) ++ "," ++ nat_list_text(rest)
+
+def plan_tree(+cfg: TreeCfg, +input: String, +need: U32, +rng: U32, +seconds: Nat) -> IO(Unit):
+  TreeCfg{+knobs, +ms, +ds, +par, +rounds, +n, outdir} = cfg
+  do IO<Unit>:
+    +roots : +List<F.Pack> <- tree_roots(String.eq(input, "-"), input, PT.target_of(knobs), need, rng)
+    IO.print("PT_START " ++ tree_knob_text(knobs) ++ " ms=" ++ nat_list_text(ms) ++ " ds=" ++ nat_list_text(ds) ++
+      " width=" ++ Nat.show(par) ++ " roots=" ++ Nat.show(List.length(&2, F.Pack, roots)) ++ " rng=" ++ U32.show(rng) ++
+      " rounds=" ++ Nat.show(rounds) ++ " per_round=" ++ U32.show(n) ++ " seconds=" ++ Nat.show(seconds))
+    +start : Nat <- IO.now()
+    +deadline : Nat = Nat.add(start, Nat.mul(seconds, 1000n))
+    p : Pass <- m_loop(1000n, cfg, ms, deadline, roots, Pass{PT.Tip{}, [], False{}})
+    round_loop(Nat.add(rounds, 2n), cfg, PT.with_width(knobs, last_or(ms, 0n)), last_or(ds, 0n), deadline, 0n, F.Tip{}, p)
+    +end : Nat <- IO.now()
+    IO.print("PT_END ms=" ++ Nat.show(Nat.sub(end, start)))
+
+def nats_from(value: Maybe<&2, Nat>, rest: Maybe<&2, +List<Nat>>) -> Maybe<&2, +List<Nat>>:
+  match value rest:
+    case Some{x} Some{xs}: Some{Con{x, xs}}
+    case _ _: None{}
+
+def nats(fields: +List<String>) -> Maybe<&2, +List<Nat>>:
+  match fields:
+    case Nil{}: Some{[]}
+    case Con{field, rest}: nats_from(Nat.read(field), nats(rest))
+
+def tree_target(h: Maybe<&2, Nat>, k: Maybe<&2, Nat>, b: Maybe<&2, Nat>) -> Maybe<&2, FP.Target>:
+  match h k b:
+    case Some{x} Some{y} Some{z}: Some{FP.Target{x, y, z}}
+    case _ _ _: None{}
+
+def tree_cfg(target: Maybe<&2, FP.Target>, plan: Maybe<&2, FP.PlanKnobs>, ms: Maybe<&2, +List<Nat>>,
+  ds: Maybe<&2, +List<Nat>>, budget: Maybe<&2, Nat>, par: Maybe<&2, Nat>, rounds: Maybe<&2, Nat>, more: Maybe<&2, U32>,
+  outdir: String) -> Maybe<&2, TreeCfg>:
+  match target plan ms ds budget par rounds more:
+    case Some{t} Some{p} Some{+m} Some{d} Some{b} Some{w} Some{r} Some{n}:
+      Some{TreeCfg{PT.Knobs{t, p, most_of(m, 0n), 0n, b}, m, d, w, r, n, outdir}}
+    case _ _ _ _ _ _ _ _: None{}
+
+def tree_args(cfg: Maybe<&2, TreeCfg>, input: String, need: Maybe<&2, U32>, rng: Maybe<&2, U32>, seconds: Maybe<&2, Nat>) ->
+  IO(Unit):
+  match cfg need rng seconds:
+    case Some{+c} Some{+n} Some{+r} Some{+s}: plan_tree(c, input, n, r, s)
+    case _ _ _ _: IO.die(Unit, 2, "invalid plan-tree arguments (MID at most 15; MS and DS comma lists)")
+
 type MidArg is Data:
   MidArg{mid: Nat, inner: F.Limit}
 
@@ -1509,8 +1890,13 @@ def dispatch(args: +List<String>) -> IO(Unit):
       layer_args(knobs_of(Nat.read(h), Nat.read(k), mid_read(mid), beam_read(beam), U32.read(budget)), Nat.read(cap),
         plan_knobs(Nat.read(pmid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), Nat.read(tries), Nat.read(width),
         Nat.read(seconds), roots, earlier, out)
+    case [exe, "plan-tree", th, tk, tb, mid, pbeam, pbudget, lane, ms, ds, budget, width, input, need, rng, rounds, more, seconds, outdir]:
+      tree_args(tree_cfg(tree_target(Nat.read(th), Nat.read(tk), Nat.read(tb)),
+        plan_knobs(Nat.read(mid), Nat.read(pbeam), Nat.read(pbudget), Nat.read(lane)), nats(String.split(ms, ',')),
+        nats(String.split(ds, ',')), Nat.read(budget), Nat.read(width), Nat.read(rounds), U32.read(more), outdir), input,
+        U32.read(need), U32.read(rng), Nat.read(seconds))
     case _:
-      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE | table H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID] | layer H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER OUTDIR SECONDS")
+      IO.die(Unit, 2, "usage: family-search walk H K MID BEAM BUDGET STRICT WIDTH IN OUT SECONDS | prune SEED H K MID BEAM BUDGET WIDTH IN OUT FAMILY SECONDS | sample SEED H K MID BEAM BUDGET WIDTH IN N RNG | shard H K MID BEAM BUDGET WIDTH IN OUT R M | family H K MID BEAM BUDGET IN FAMILY | bench H K MID BEAM BUDGET STRICT WIDTH IN COUNT | grow H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS | plan MID BEAM BUDGET LANE WIDTH IN N RNG [H K] | grow-plan H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PBEAM PBUDGET LANE | probe H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE WIDTH IN N RNG guided|plain | grow-guided H K MID BEAM BUDGET CAP ORDER WIDTH IN OUT FAMILY SECONDS PMID PBEAM PBUDGET LANE | table H K MID BEAM BUDGET WIDTH ROOTS LANDING OUT [PLANS PMID] | layer H K MID BEAM BUDGET CAP PMID PBEAM PBUDGET LANE TRIES WIDTH ROOTS EARLIER OUTDIR SECONDS | plan-tree TH TK TB MID PBEAM PBUDGET LANE MS DS BUDGET WIDTH IN N RNG ROUNDS RN SECONDS OUTDIR")
 
 def copy(args: List<String>) -> +List<String>:
   match args:

@@ -398,6 +398,40 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### Plan trees die at the first level
+
+Worker-3 built a `plan-tree` mode
+([Tetris/FamilyPlanTree.bend](Tetris/FamilyPlanTree.bend)): from a board
+of a target class it looks, with lookahead and a memo, for a tree of
+fixed-placement plans (one move per piece, one partner dependency) whose
+every branch is back in the class within a depth limit, choosing among up
+to M alternative plans per board. 200 sampled boards of the class plus
+the empty board, plan budget 1,500, four threads (worker's runs; I read
+the summary lines of the first run and did not rerun):
+
+| Target class | M | Depth 1 | Depth 2 | Depth 3 | Depth 5 |
+| --- | --- | --- | --- | --- | --- |
+| no hole, height ≤ 3, bumpiness ≤ 6 | 4 | 0 safe of 201 | 0 | 0 | 0 (28 cut by budget) |
+| same | 16 | 0 | 0 | 0 (15 cut) | 0 (152 cut) |
+| height ≤ 4, one hole, bumpiness ≤ 8 | 4 | 0 | 0 | 0 | 0 |
+| same | 16 | 0 | 0 | 0 (16 cut) | 0 (187 cut) |
+| same | 64 | 0 | 0 | 0 (all cut) | not run |
+
+Among the 74,279 and 79,608 boards the two searches visited, not one has
+a plan whose end boards all lie in the class, so no tree can exist at any
+depth or width. With a much looser class (height ≤ 6, two holes,
+bumpiness ≤ 12) 3 of 201 roots are safe at depth one and none of their
+10 leaves is, so nothing closes. A probe from a board with nine columns
+full to height four still ended at height five: seven pieces do not fit
+in separate columns, so fixed placements stack differently by order.
+
+Fixed-placement plans with one partner were the only strategies cheap
+enough for the table budget. They cannot keep a board inside a low
+class even for one bag. And fully adaptive play does not close low
+classes either: the exact prune of the smallest flat universe is at 4.7%
+first-round survival. Low classes are not closed for any strategy found;
+taller classes give families far beyond the checker.
+
 ### The 14-column method is written down
 
 At the owner's request (2026-12-10) worker-1 wrote an explanation of why

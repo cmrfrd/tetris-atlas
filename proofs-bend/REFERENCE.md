@@ -652,6 +652,11 @@ builds the next layer from the boards in `ROOTS`, reusing `EARLIER`, and
 writes `layer.txt` and `table.txt`. It checks the time only between
 batches, so `SECONDS` must leave room for one batch.
 
+`./scripts/run-family-search.sh plan-tree NAME TH TK TB MID PBEAM PBUDGET LANE MS DS BUDGET WIDTH IN N RNG ROUNDS RN SECONDS`
+searches for trees of fixed-placement plans that return to the class
+(height ≤ TH, holes ≤ TK, bumpiness ≤ TB) within the depths `DS`, with the
+plan widths `MS`; it prints one `PT_PASS` line per width and depth.
+
 To prove a further link: run
 `./scripts/run-family-search.sh table NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]`
 to write `table.txt` (a verdict row per root and the winning strategy as
