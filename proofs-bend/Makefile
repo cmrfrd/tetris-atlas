@@ -1,4 +1,4 @@
-.PHONY: verify-roof-charged-correction verify-roof-charged-digits verify-roof-charged-join verify-roof-subtree verify-roof-structural-capacity verify-roof-correction-population verify-roof-correction-root verify-roof-prepared-masks verify-roof-relaxed-leaf verify-roof-relaxed-join verify-roof-bins verify-roof-canonical verify-roof-receipt verify-roof-direct bootstrap check test proof-index guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored codec-row-sweep codec-row-sweep-wide codec-reachability codec-cap-gap codec-height-count codec-cap-prefix codec-cap-family-bench codec-cap-mixed-bench codec-cap-one-hole codec-roof-survey codec-roof-count
+.PHONY: verify-roof-charged-correction verify-roof-charged-digits verify-roof-charged-join verify-roof-subtree verify-roof-structural-capacity verify-roof-correction-population verify-roof-correction-root verify-roof-prepared-masks verify-roof-relaxed-leaf verify-roof-relaxed-join verify-roof-bins verify-roof-canonical verify-roof-receipt verify-roof-direct bootstrap check test proof-index proof-index-test guide version verdict overnight-return diagnostic-return fair-return profile-return-lanes codec-snapshot codec-hole-free codec-memo codec-arithmetic codec-modular codec-mass codec-packed codec-image codec-wide codec-factored codec-row-sweep codec-row-sweep-wide codec-reachability codec-cap-gap codec-height-count codec-cap-prefix codec-cap-family-bench codec-cap-mixed-bench codec-cap-one-hole codec-roof-survey codec-roof-count
 
 # Check the larger core proof entries in the first waves.
 ENTRIES = Proofs/Choice.bend Examples/ALL.bend PROOF.bend Proofs/StrategyVerification.bend Proofs/Linear.bend Proofs/ReturnSearchVerification.bend Proofs/Process.bend Proofs/Value.bend Proofs/Markov.bend \
@@ -67,6 +67,7 @@ check:
 
 test: check
 	@./scripts/proof-index.sh "" >/dev/null
+	@./scripts/test-proof-index.sh
 	./scripts/check-negative.sh
 
 # Gate for the open infinite-play theorem. See OBLIGATIONS.md and
@@ -309,6 +310,9 @@ verify-roof-direct:
 
 proof-index:
 	@./scripts/proof-index.sh
+
+proof-index-test:
+	@./scripts/test-proof-index.sh
 
 guide:
 	./scripts/bend guide
