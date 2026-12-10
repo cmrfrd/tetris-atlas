@@ -17,9 +17,18 @@ if [ ! -s "$snapshot" ]; then
     echo "workers=unknown (no usage snapshot)"
     exit 0
 fi
-# A snapshot without the five-hour window comes from a status update that
-# carried partial data; its weekly figure has been wrong, so it is not logged.
-jq -c --argjson now "$(date +%s)" 'select(.five_hour != null) | . + {read_at: $now}' "$snapshot" >> "$log"
+# Sessions on different models report different usage windows, and the status
+# line keeps one snapshot file per model. Take the highest figure among the
+# files written in the last half hour, so pacing follows the tightest window.
+# A snapshot without the five-hour window carried partial data and is skipped.
+now=$(date +%s)
+cat "$HOME"/.claude/usage-snapshot*.json 2>/dev/null | jq -cs --argjson now "$now" '
+  [ .[] | select(.five_hour != null and .captured_at != null and ($now - .captured_at) < 1800) ]
+  | select(length > 0)
+  | (max_by(.seven_day.used_percentage // 0)) as $week
+  | (max_by(.five_hour.used_percentage // 0)) as $five
+  | {captured_at: $week.captured_at, five_hour: $five.five_hour, seven_day: $week.seven_day,
+     models: (map(.model // "unknown") | unique), read_at: $now}' >> "$log"
 
 # Weekly burn since the first log line of this weekly window, in percent per hour.
 jq -rs '
