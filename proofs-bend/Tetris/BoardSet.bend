@@ -21,21 +21,18 @@ type BoardSet is Data:
   Bucket{boards: +List<G.Board>}
   Fork{zero: BoardSet, one: BoardSet}
 
-# Murmur-style mixing of one column into the running hash.
-def mix(+h: U32, column: U32) -> U32:
-  +x = ((h .^. column) * 2654435761 : U32)
-  (x .^. (x >> 15n) : U32)
-
-def finish(+h: U32) -> U32:
-  +a = (h .^. (h >> 16n) : U32)
-  +b = (a * 2246822507 : U32)
-  +c = (b .^. (b >> 13n) : U32)
-  +d = (c * 3266489909 : U32)
-  (d .^. (d >> 16n) : U32)
+# A cheap hash: no multiplication, since the checker evaluates U32 words bit
+# by bit. Each step is h * 8 + (h xor column), built from shifts, one add and
+# one xor; the odd factor keeps every column in the low bits the trie reads
+# first, and the final fold brings the high bits down. The same mixing step
+# hashes strategy-table keys in StrategyTable.bend.
+def fold(+h: U32, column: U32) -> U32:
+  U32.add(U32.shl(U32.shl(U32.shl(h))), U32.xor(h, column))
 
 def hash(board: G.Board) -> U32:
   G.Board{a, b, c, d, e, f, g, h, i, j} = board
-  finish(mix(mix(mix(mix(mix(mix(mix(mix(mix(mix(0, a), b), c), d), e), f), g), h), i), j))
+  +x = fold(fold(fold(fold(fold(fold(fold(fold(fold(fold(0, a), b), c), d), e), f), g), h), i), j)
+  U32.xor(x, U32.shrn(x, 16n))
 
 # The hash bit selected by a one-hot mask. After 32 levels the mask is zero.
 def bit(h: U32, mask: U32) -> Bool:

@@ -404,6 +404,23 @@ def check_append(mem, table, xs, ys, left, right):
           Equality.and_right(T.check_state(~mem, table, T.entry_key(entry)), T.check_entries(~mem, table, rest), left),
           right))
 
+# Guarantees: if a table's entry list is the concatenation of two runs and both runs pass the check, the whole table passes `T.check`.
+# Why it matters: the conclusion is stated as `T.check` itself, so a caller with a concrete table matches it syntactically instead of evaluating the whole check to compare it with a concatenation.
+law check_split:
+  for ~mem: G.Board -> Bool
+  for +table: T.Table
+  for xs: +List<T.Entry>
+  for +ys: +List<T.Entry>
+  for listed: {T.entries(table) == List.append(&2, T.Entry, xs, ys) : +List<T.Entry>}
+  for +left: {T.check_entries(~mem, table, xs) == True{} : Bool}
+  for right: {T.check_entries(~mem, table, ys) == True{} : Bool}
+  {T.check(~mem, table) == True{} : Bool}
+
+def check_split(mem, table, xs, ys, listed, left, right):
+  %Equal.sym(+List<T.Entry>, T.entries(table), List.append(&2, T.Entry, xs, ys), listed) :
+    {T.check_entries(~mem, table, _) == True{} : Bool}
+  check_append(~mem, table, xs, ys, left, right)
+
 # Guarantees: a checked strategy table that stores the new game and every listed boundary board, with a family test covered by the list, plays forever under every legal draw sequence.
 # Why it matters: infinite play reduces to one flat table check, one Boolean root test and one entry lookup.
 law table_family_plays_forever:

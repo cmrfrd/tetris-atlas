@@ -364,6 +364,33 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Table form of the two-hole reduction, cheap hash, and what a split check costs
+
+Worker-1, integrated 2026-12-10; I reran every touched file on the
+integration tree.
+
+- `Tetris/BoardSet.bend` now hashes with the shift, add and xor fold of
+  the strategy table. The five board-set laws are unchanged. The worker
+  measured one `Boards.has` in the checker at about 94 ms before and
+  16 ms after; I did not rerun that measurement.
+- [Proofs/TableFamily.bend](Proofs/TableFamily.bend):
+  `table_closed_family_plays_forever` takes a table and a board set
+  `rest`, the flat check `T.check` with the family test of
+  `Boards.insert(rest, G.empty())`, and `T.roots` over that family's
+  boards, and concludes `Branches.InfinitePlay()`. It composes R3 with
+  `table_closed`.
+- `check_split` in `Proofs/StrategyTable.bend` joins two half checks into
+  `T.check` given `T.entries(table) == List.append(xs, ys)`.
+
+A split check does not make the final file cheaper. Checking a file
+re-checks every file it imports: the two halves of the example table
+cost 6.9 and 7.4 CPU seconds alone and the file that joins them 12.5.
+So the whole closure check is paid in the one process that checks the
+frontier file. At the 4-hour run limit and about 20 ms per edge that is
+about 700,000 table edges in total, for every state of every member's
+bag. Unless an edge gets cheaper, a family must stay in the hundreds of
+boards.
+
 ### Round 9 gate and the long grow run
 
 `make frontier` on commit 55e075db: 385 entries pass and the gate reports
