@@ -364,6 +364,37 @@ to hole-free placements, so the full-width run enumerates far too much.
 An exact answer for this universe needs a search over hole-free
 placements only, which does not exist yet.
 
+### Layers up to mirror
+
+[Tetris/MirrorLayers.bend](Tetris/MirrorLayers.bend) and
+[Proofs/MirrorLayers.bend](Proofs/MirrorLayers.bend) (worker-3,
+integrated 2026-12-10):
+
+- `wins_every_move_mirror`: with a mirror-blind landing test, a state
+  that wins under every rotation at every column has a mirror image that
+  wins too. Proven by direct induction with `play_mirror` and
+  `played_is_candidate`; `F.every_move` does not need to commute with the
+  mirror.
+- `mirrored_layers_play_forever`: layers, the first holding the empty
+  board, each handing off onto a board that is in some layer or whose
+  mirror image is, imply `Branches.InfinitePlay()`. `handoffs_cons` and
+  `handoff_widen` assemble links.
+
+[Proofs/Chain.bend](Proofs/Chain.bend) now also has `link0_mirrored` and
+`mirrored_chain_from_link0`, and the frontier applies the latter. Its
+second hole is weaker than before: a handoff may land on the mirror
+image of a listed board. The frontier checks in 7.4 CPU seconds with two
+holes.
+
+The worker's proof of the main law was correct but made the frontier
+exceed its limit when the layers contain a hole: its board list was
+written as `ML.all_boards(layers)` where `closed_append` produces the
+join that this unfolds to, and converting one `F.closed` term into the
+other with concrete first layers runs a bag search. The body now writes
+the join explicitly (`sides_cover_joined`). Rule of thumb for this
+codebase: two `F.closed` or `F.wins` terms in one proof must be
+syntactically the same term.
+
 ### Link 0 is proven and the frontier is a chain
 
 Worker-1 and the director, 2026-12-10.

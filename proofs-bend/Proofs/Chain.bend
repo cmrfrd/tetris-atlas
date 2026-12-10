@@ -5,7 +5,9 @@ import ../Tetris/BoardSet.bend as Boards
 import ../Tetris/BoundaryFamily.bend as F
 import ../Tetris/LayeredFamily.bend as L
 import ../Tetris/Chain.bend as Chain
+import ../Tetris/MirrorLayers.bend as ML
 import ./LayeredFamily.bend as Layered
+import ./MirrorLayers.bend as Mirrored
 import ./ChainLink0.bend as Link0
 import ./ReturnBranches.bend as Branches
 
@@ -66,3 +68,29 @@ def chain_from_link0(later, tail):
   Layered.layered_family_plays_forever(~F.every_move, ~Boards.empty(), ~Con{Chain.layer1(), later},
     Layered.handoffs_cons(~F.every_move, ~Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}},
       Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}, link0_widened(~later), tail))
+
+# Guarantees: the empty board wins its first bag against every order and lands on a board that is in some layer, or whose mirror image is, for any layer list whose first two layers are the empty board's layer and layer 1.
+# Why it matters: link 0 in the form the mirrored layered law consumes.
+law link0_mirrored:
+  for ~later: +List<Boards.BoardSet>
+  {L.handoff(~F.every_move,
+    ~(board => ML.either_side(Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}}, board)),
+    Boards.insert(Boards.empty(), G.empty())) == True{} : Bool}
+def link0_mirrored(later):
+  relabel(~F.every_move,
+    ~(board => ML.either_side(Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}}, board)),
+    Chain.layer0(), Boards.insert(Boards.empty(), G.empty()), {==},
+    Mirrored.handoff_widen(~F.every_move, ~Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}},
+      ~Chain.layer1(), ~Inr{Inl{{==}}}, Chain.layer0(), Link0.link0()))
+
+# Guarantees: if layer 1 and every later layer hand off, in one bag against every order, onto boards that are in some layer or whose mirror image is, then one strategy survives every finite legal draw sequence from the new game.
+# Why it matters: with link 0 proven, the open theorem needs only the layers after layer 1, one board per mirror pair, and their handoffs.
+law mirrored_chain_from_link0:
+  for ~later: +List<Boards.BoardSet>
+  for tail: {ML.handoffs(~F.every_move, ~Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}},
+    Con{Chain.layer1(), later}) == True{} : Bool}
+  Branches.InfinitePlay()
+def mirrored_chain_from_link0(later, tail):
+  Mirrored.mirrored_layers_play_forever(~Boards.empty(), ~Con{Chain.layer1(), later},
+    Mirrored.handoffs_cons(~F.every_move, ~Con{Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}},
+      Boards.insert(Boards.empty(), G.empty()), Con{Chain.layer1(), later}, link0_mirrored(~later), tail))

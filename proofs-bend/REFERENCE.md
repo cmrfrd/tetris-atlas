@@ -631,8 +631,14 @@ implies the linear membership in the frozen return target.
 `Tetris/Chain.bend` holds `layer0()` and `layer1()` as literal board
 sets; add later layers there. `Proofs/ChainLink0.bend` proves `link0`
 from the table in `Proofs/ChainLink0Table.bend`, with `handoff_intro`.
-`Proofs/Chain.bend` has `handoff_elim`, `relabel`, `link0_widened` and
-`chain_from_link0(~later, tail)`, the law the frontier applies.
+`Proofs/Chain.bend` has `handoff_elim`, `relabel`, `link0_widened`,
+`chain_from_link0(~later, tail)`, `link0_mirrored` and
+`mirrored_chain_from_link0(~later, tail)`, the law the frontier applies.
+`Tetris/MirrorLayers.bend` (alias `ML`) has `either_side`, `mirror_boards`,
+`all_boards` and `handoffs`; `Proofs/MirrorLayers.bend` has
+`wins_every_move_mirror`, `closed_mirror`, `handoffs_cons`,
+`handoff_widen` and `mirrored_layers_play_forever`. A link proven into one
+named layer enters the frontier form through `handoff_widen`.
 
 To prove a further link: run
 `./scripts/run-family-search.sh table NAME H K MID BEAM BUDGET WIDTH ROOTS LANDING [PLANS PMID]`
@@ -694,7 +700,9 @@ Laws with `~` parameters are re-checked for every instance with the
 concrete arguments substituted. In such a law, never prove an equation
 between `F.wins` or `F.closed` terms by `{==}`, and never `%`-rewrite
 inside one: with a concrete candidate list the checker normalises the
-whole search. State the step on abstract states or Booleans and combine
+whole search. The same happens when two `F.closed` terms differ only by
+an unfolded definition, such as a board list and the join it stands for:
+write both the same way. State the step on abstract states or Booleans and combine
 with `Equal.trans`.
 
 ### Mirror maps for symmetry reductions
