@@ -111,6 +111,15 @@ A brief contains, in this order:
 
 Standing rules for every worker:
 
+- Compute-heavy work (searches, enumerations, prunes, anything that runs
+  for minutes on many cores) is written in C for speed, under
+  `proofs-bend/search-c/`, built with `cc -O3` into ignored `artifacts/`.
+  The C code must reproduce the Bend engine exactly and be cross-checked
+  against it on a large random sample of placements before a result is
+  trusted. Anything it finds is still confirmed in Bend: natively by the
+  exact prune or replay, and finally by the checker. Proofs, reductions
+  and the checker's inputs stay in Bend.
+
 - Work only in your worktree and commit only on your branch. Never push.
 - Never edit `Proofs/InfinitePlay.bend`, `frontier.lock`, any file listed in
   it, or the five documentation files. Propose doc text in the report.
