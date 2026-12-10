@@ -47,6 +47,36 @@ gives the rules for changing this table.
 | 2026-12-10 | Four holes (`core`, `from_z_first`, `from_t_first`, `renewals`: a state list and literal return trees) became three (F1, F2, F3). | R2 and C1 pass the routine check; the frontier reports exactly three holes. | The witness is a set of boards. The strategy inside a bag is computed by `F.wins`, so no tree is stored and the 35-placement return period no longer forces deep literals. F2 and F3 are closed decidable equations. The frontier check fell from 294 to about one CPU second because it no longer imports the first-bag opening. | The new leaves hold exactly when the root does: from any winning strategy, the boards at exhausted-bag boundaries from which the player can still play forever form such a family, and `every_move` offers every placement. This is an argument, not a checked law. |
 | 2026-12-10 | Three holes (F1 family, F2 closed, F3 entry) became two (F1 `rest`, F2 closed). | R3 `closed_family_plays_forever` passes the routine check; the frontier reports exactly two holes. | One obligation fewer and nothing added: the family gains the empty board, and entry is then a consequence of closure. | Equivalent, so nothing to refute: if a closed family is entered by the new game, adding the empty board keeps it closed, since the empty board wins its bag by the entry itself. That converse is an argument, not a checked law. |
 
+### Planned breakdown of F1 and F2
+
+F1 and F2 are one statement: a closed family exists. The user asked on
+2026-12-10 for it to be broken into easier problems that workers can
+prove one at a time. The split, to be made in the frontier file once the
+layered law is integrated:
+
+```
+F  a closed family exists
+├─ chain   link 0: the empty board hands off to layer 1        provable now
+│          link 1: layer 1 hands off to layer 2                provable now
+│          link n: layer n hands off to layer n+1              one lemma per link
+├─ fold    the last layer hands off back into the layers       the open problem
+└─ shrink  mirror halves, cheaper placements, shelf rows       structural lemmas
+```
+
+- A link is a closed statement about listed boards. A worker finds the
+  strategy natively and proves the link in the checker with a strategy
+  table. Each proven link is a certified survival guarantee from the new
+  game for one more bag, against every order.
+- The fold is where the hole stays. It is easier than F2 in one respect:
+  it is about a fixed, known last layer, so it can be attacked board by
+  board (merge two boards of a layer onto common end boards) and each
+  such merge is again a lemma.
+- A link must not commit the chain to dead boards. Before a layer enters
+  the frontier, every board of it must survive several further bags in
+  native search; that is the bounded refutation attempt for the move.
+- The measure of progress is the number of boards in the last layer
+  that do not yet fold back.
+
 ### Closed routes
 
 | Route | Outcome | Reason |
@@ -117,6 +147,7 @@ Round 10 started on 2026-12-10 from the commit that records this table.
 | worker-1 | `experiment/w1-table-family` | tool | Integrated: cheap board-set hash, `table_closed_family_plays_forever`, `check_split`. Finding: a file re-checks its imports, so the whole closure check runs in one process; about 700,000 table edges fit in a 4-hour run. | No change to the leaf count. Sets the size a family may have. See [STATUS](STATUS.md#table-form-of-the-two-hole-reduction-cheap-hash-and-what-a-split-check-costs). |
 | worker-2 | `experiment/w2-solver-widen` | tool | Make the family search widen its beam step by step so a wider limit never loses a win, add a limit on holes inside a bag, and re-measure first-round survival on fixed samples of the flat and well universes. | No change to the tree. Decides whether "empty at beam four" was the search or the boards. |
 | worker-3 | `experiment/w3-fast-play` | tool | Profile the 20 ms a table edge costs the checker, then prove `Fast.play(turn, rotation, column) == G.play(turn, rotation, column)` for all inputs for a cheaper formulation and a table check that uses it, aiming at three times cheaper. | No change to the leaf count. Triples the number of table edges, and so the family size, that fits in one checker run. |
+| worker-1 | `experiment/w1-layered` | reduce | Prove `layered_family_plays_forever`: layers of boards, each handing off to the next in one bag and the last folding back into any layer, imply `InfinitePlay`; with `wins_mono`, `closed_append` and a form whose links are separate premises. | Lets F1 and F2 be split into one lemma per link. See the planned breakdown below. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
