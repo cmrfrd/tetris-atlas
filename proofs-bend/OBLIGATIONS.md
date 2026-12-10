@@ -102,11 +102,13 @@ the long adaptive walk did not saturate, and the beam ladder showed the
 search is not monotone in its beam. All three are closed above; see
 [STATUS](STATUS.md#flat-universes-are-empty-at-beam-four-the-adaptive-walk-does-not-saturate).
 
-Round 9 started on 2026-12-10, compute only, run by the director.
+Round 9 started on 2026-12-10 from commit 9b6f6f24: one compute run and two theory workers.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
 | director | worker-2 worktree, `artifacts/w2/g1-long` | compute | Resume the minimal-additions `grow` run (height ≤ 6, holes ≤ 2, beam four, fifo) for hours on eight threads. In its first 943 roots the new members per root fell from 481 to 53 and half of the latest roots won using existing members only. Measure whether that decline continues. | If additions per root fall below one, the queue drains and the run ends on a natively closed family: a candidate for F1 of perhaps a few hundred thousand boards, too large for the checker but the first closed family. If the decline stalls, the route stays closed with a longer measurement. |
+| worker-1 | `experiment/w1-table-closure` | reduce | Prove that one check over a keyed strategy table, one `P.play_move` per state and piece, implies `F.closed` and `F.wins` for the table's own candidate function, and so the premises of R2. Includes a law for checking a table in parts. | No change to the leaf count. F2 and F3 become cheaper to evaluate: a bag tree has 13,699 plays per board, a table shares states between orders and between boards. |
+| worker-3 | `experiment/w3-mirror` | tool | Prove left-right mirror symmetry of `G.play`, `G.draw` and `P.node_valid` for all boards, and as a stretch of `F.wins`. | No change to the tree. A family could then list one board of each mirror pair. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
