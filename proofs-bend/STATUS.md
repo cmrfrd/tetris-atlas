@@ -297,6 +297,73 @@ boards a strategy may end on. That closes this setting, not the hybrid:
 the targets need a smoothness test, or the plan should be kept only when
 its end boards are already members.
 
+#### Flat universes are empty at beam four; the adaptive walk does not saturate
+
+Three compute-only results on commit 8a95309b, run by the director.
+
+The full prune of the 2,196,407-board flat universe (height ≤ 4, holes
+≤ 1, bumpiness ≤ 8, cells ≤ 28) at beam four, budget 20,000, reached its
+fixed point in three rounds: 78,838 boards after round one, 39 after
+round two, none after round three (`PRUNE_EMPTY`, 2,275,269 checks,
+12,805 seconds on eight threads). No family lies inside this universe
+for this search.
+
+The height ≤ 6, holes ≤ 2 adaptive walk ran a further two hours on three
+threads from worker-2's checkpoint. It processed 70,102 roots and knew
+9,203,841 boards; 13,249 roots (19%) were unsolved. New boards per root
+fell from 242 to 87 across the slice. At that rate of decline the walk
+would need more than a hundred million roots before a root stops adding
+boards, far past the thirty million boards that fit in 8 GiB.
+
+| Roots | Known boards | New per root over the step |
+| --- | --- | --- |
+| 10,550 | 1,618,450 | |
+| 22,166 | 4,026,443 | 207 |
+| 33,686 | 5,600,311 | 137 |
+| 45,206 | 6,882,059 | 111 |
+| 56,726 | 8,029,860 | 100 |
+| 68,246 | 9,055,802 | 89 |
+
+#### The search is not monotone in its beam
+
+The same 200 boards of the 3,532,785-board universe (height ≤ 5, holes
+≤ 1, bumpiness ≤ 8, cells ≤ 30), first round, three threads:
+
+| Beam | Budget | Won into the universe | Mean memo misses per root |
+| --- | --- | --- | --- |
+| 4 | 20,000 | 28 | 9,900 |
+| 4 | 2,000,000 | 34 | 10,100 |
+| 8 | 2,000,000 | 14 | 272,000 |
+| 16 | 2,000,000 | 7 | 1,745,000 |
+
+A wider beam wins fewer roots. The search is depth-first, so a wider beam
+spends its budget exhausting bad subtrees before it backs up. Every
+"empty at beam four" result above is therefore a statement about this
+search. True first-round survival in this universe is at least 17% and
+unknown above that. A search that widens step by step and returns the
+first win would be monotone; none exists yet.
+
+#### Well boards
+
+A universe the earlier runs never covered: hole-free boards with column
+nine empty and the other nine columns between 0 and 7 high with adjacent
+steps of at most two, even cell count (599,511 boards,
+`artifacts/director/gen_well.py`). These are the boards a player keeps
+when the I piece is saved for a well.
+
+| Test | Result |
+| --- | --- |
+| First-round survival, 3,000 boards, beam 4, budget 20,000 | 122 (4.1%) |
+| Same on 200 boards with hole-free end boards | 10 |
+| Same 200 at full width, budget 2,000,000 | 0; every root exhausted the budget |
+| Plan search, 300 boards, hole-free end boards up to height 10 | 1 board has a plan |
+| Plan search, same 300, end boards up to height 10 and two holes | 129 have a plan: 18 end on two boards, 110 on three or four, 1 on more |
+
+The hole limit applies to end boards only; nothing restricts the search
+to hole-free placements, so the full-width run enumerates far too much.
+An exact answer for this universe needs a search over hole-free
+placements only, which does not exist yet.
+
 ### Board set with proven lookup
 
 [Tetris/BoardSet.bend](Tetris/BoardSet.bend) is a persistent set of boards:

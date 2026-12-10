@@ -588,6 +588,11 @@ or plain step, and `grow-guided` grows a family with the guided step.
 runs a prune as rounds of shard processes and resumes from the last
 completed round.
 
+The search is depth-first and is not monotone in `BEAM`: under one
+budget a wider beam can win fewer roots. Compare beams only with budgets
+that no root exhausts. `K` limits end boards only; placements inside a
+bag are limited by `MID` alone.
+
 `H` and `K` are the acceptance height and hole limits for a new boundary
 board, `MID` the highest board entered inside a bag, `BEAM` the ranked
 placements tried per reveal before the last piece (zero means all),

@@ -59,6 +59,10 @@ gives the rules for changing this table.
 | Shrink the end-board set of beam-found strategies while growing a family | closed | Mean 491 to 583 end boards per root, none below 65, queue growing in three runs. The beam picks early moves without regard to where the bag ends. |
 | Grow a family from fixed-placement bag plans alone | closed | About 75% of plan end boards have no valid plan of their own, at end-board limits up to height 14 and nine holes; the empty board dies at height 8, three holes. |
 | Grow a family with the plan-guided search, targets tested by height ≤ 6 and holes ≤ 2 only | closed for this target test | 30% of roots die and the queue grows; the plan's end boards pass the limit but are rough. On smooth boards the same search ends on a median of 20 boards against 494. |
+| Take the 2,196,407-board flat universe (height ≤ 4, holes ≤ 1, bumpiness ≤ 8, cells ≤ 28) as the family | closed at beam four, exactly | The full prune ends empty in three rounds: 78,838, then 39, then none. |
+| Let the height ≤ 6, holes ≤ 2 adaptive walk run until it closes | closed for cost | 9.2 million known boards after 70,102 roots, still 87 new boards per root and 19% of roots unsolved; the decline puts closure beyond a hundred million roots. |
+| Widen the beam to rescue a universe | closed for this search | Depth-first search wins fewer roots at beam 8 and 16 than at beam 4 under the same budget (34, 14, 7 of 200). Needs a search that widens step by step. |
+| Well boards (hole-free, column nine empty, 599,511 boards) as the family, with the current search | closed for this search | 4.1% first-round survival at beam four; full width exhausts the budget on every root; 1 of 300 has a plan with hole-free end boards. Not an exact result: no search restricted to hole-free placements exists. |
 
 The caps in the first four rows are search limits. They rule out those
 witnesses, and say nothing about the standard game.
@@ -93,12 +97,16 @@ Round 7 (2026-12-10): the plan-guided search is integrated. It
 concentrates strategies on smooth boards but does not sustain a family
 with a height-and-holes target test.
 
-Round 8 started on 2026-12-10, compute only, run by the director.
+Round 8 (2026-12-10, compute only): the flat universe pruned to empty,
+the long adaptive walk did not saturate, and the beam ladder showed the
+search is not monotone in its beam. All three are closed above; see
+[STATUS](STATUS.md#flat-universes-are-empty-at-beam-four-the-adaptive-walk-does-not-saturate).
+
+Round 9 started on 2026-12-10, compute only, run by the director.
 
 | Who | Where | Kind | Task | Effect on the tree if it lands |
 | --- | --- | --- | --- | --- |
-| director | `artifacts/family/f-h4k1b8c28` | compute | Finish the full prune of the 2,196,407-board flat universe to its greatest fixed point at beam four. | A nonempty fixed point entered from the empty board is a candidate for F1. An empty one closes this universe at beam four. |
-| director | worker-2 worktree, `artifacts/w2/s3-long` | compute | Resume the height ≤ 6, holes ≤ 2 adaptive walk for hours and record known boards against roots processed, to see whether the adaptive closure saturates below about thirty million boards, the 8 GiB limit. | Saturation would give a universe that pruning can turn into a native candidate for F1. No saturation puts natural families above thirty million boards. |
+| director | worker-2 worktree, `artifacts/w2/g1-long` | compute | Resume the minimal-additions `grow` run (height ≤ 6, holes ≤ 2, beam four, fifo) for hours on eight threads. In its first 943 roots the new members per root fell from 481 to 53 and half of the latest roots won using existing members only. Measure whether that decline continues. | If additions per root fall below one, the queue drains and the run ends on a natively closed family: a candidate for F1 of perhaps a few hundred thousand boards, too large for the checker but the first closed family. If the decline stalls, the route stays closed with a longer measurement. |
 
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without

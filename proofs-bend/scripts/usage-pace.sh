@@ -17,11 +17,14 @@ if [ ! -s "$snapshot" ]; then
     echo "workers=unknown (no usage snapshot)"
     exit 0
 fi
-jq -c --argjson now "$(date +%s)" '. + {read_at: $now}' "$snapshot" >> "$log"
+# A snapshot without the five-hour window comes from a status update that
+# carried partial data; its weekly figure has been wrong, so it is not logged.
+jq -c --argjson now "$(date +%s)" 'select(.five_hour != null) | . + {read_at: $now}' "$snapshot" >> "$log"
 
 # Weekly burn since the first log line of this weekly window, in percent per hour.
 jq -rs '
-  (.[-1]) as $cur
+  map(select(.five_hour != null))
+  | (.[-1]) as $cur
   | ($cur.seven_day // {}) as $week | ($cur.five_hour // {}) as $five
   | [ .[] | select((.seven_day.resets_at // 0) == ($week.resets_at // -1)) ] as $same
   | ($same[0]) as $first
