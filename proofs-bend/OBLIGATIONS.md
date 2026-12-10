@@ -68,6 +68,14 @@ until it is integrated and the tree above changes.
 | worker-2 | `experiment/w2-family-search` | tool | Integrated: native walk, prune and independent replay. Three acceptance settings each ended UNKNOWN with the walk unclosed. | No change to the tree. See [STATUS](STATUS.md#first-search-for-a-closed-boundary-family). |
 | worker-3 | `experiment/w3-board-set` | tool | Integrated. `Proofs/BoardSet.bend` proves `has_sound` for the hashed trie in `Tetris/BoardSet.bend`. | No change to the tree. A family test that runs in time proportional to the key is now available. |
 
+Round 2 started on 2026-12-10 from commit 0d77bece. Pacing allows one
+worker, so slots 1 and 3 are idle by choice.
+
+| Who | Where | Kind | Task | Effect on the tree if it lands |
+| --- | --- | --- | --- | --- |
+| director | `artifacts/family/s1-h4k1` | compute | Resume the height ≤ 4, holes ≤ 1 walk in four-hour slices on eight threads until it closes or its size rules that out. | A closed walk is the first universe on which pruning can give a real answer for F1 to F3. |
+| worker-2 | `experiment/w2-family-prune` | tool | Prune seeded from every known board, a sampling estimate of first-round survival, incremental rounds, and higher throughput. | Tells within minutes whether pruning a universe can end nonempty, and makes full rounds affordable. |
+
 The intended direction: reduce the root to a single decidable statement
 about a finite board family, find the family by native search without
 caps on the game, then shrink the family or the check until the ordinary
