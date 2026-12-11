@@ -197,9 +197,14 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | director | `artifacts/director/complete/k126-d1-h8-p` | compute | The same on the six-kind game without O, one board per subset, four threads. | Locates where small plan families stop existing between five and seven kinds. |
 | worker-1 | `experiment/w1-lattice` | tool | Running: `search-c/lattice.c`, a complete search for bag strategies of bounded width (at most D boards per subset of the bag, the move free to depend on the board), calibrated on the solved sub-games, then run from the empty board at D = 1, 2, 3. | Either a small closed family in a class wider than plans, or an exact statement that the empty board has no strategy of width D below a height. |
 
-Workers 2 and 3 are held empty: the pacing script allows one worker
-(weekly use on course to pass its limit). Ready queue: closures for the
-six-kind games 123, 119 and 111; the order anatomy of bad bags.
+| worker-2 | `experiment/w2-capacity` | reduce | Running: a certificate for width-bounded strategies checked by direct board comparison instead of a hashed table, with a soundness law in the form the chain consumes, and a measurement against today's tables. | No change to the leaf count. Raises the number of family boards one checker run can verify (target three times), so a larger witness becomes acceptable. |
+| worker-3 | `experiment/w3-family-wiring` | prove | Running: a generator from a family file and its table to Bend files ending in a hole-free law of type `Branches.InfinitePlay()`, tested on links 0 and 1. | No change to the leaf count. Once a search returns a closed family, filling F1 and F2 is one generated proof. |
+
+The owner asked on 2026-12-10 for proof work to run beside the searches.
+The pacing script allowed one worker at that time; workers 2 and 3 were
+started on the owner's request. Ready queue: `--verdict` for
+`Proofs/Chain.bend`; closures for the six-kind games 123, 119 and 111;
+the order anatomy of bad bags.
 
 Not ours: `Proofs/FirstLossSeries.bend` in the integration checkout belongs
 to a separate agent working independently on another research direction
