@@ -22,7 +22,8 @@
  * kinds of S in every order: boards({}) = {root}, boards(S) is the union over
  * p in S of p's move played on boards(S - p). A plan is D-robust when for every
  * S, boards(S) has at most D boards, every play succeeds, and every board has
- * height <= H (a search limit; H <= 15). -K bounds the holes of end boards
+ * height <= H (a search limit, H <= 20; 20 is no limit beyond the game, and the
+ * Bend prune that confirms a family needs H <= 15). -K bounds the holes of end boards
  * (default: no bound). The enumeration is complete for this class: a
  * depth-first choice of the kinds' rules in a fixed order, pruned as soon as
  * some subset of the kinds chosen so far breaks a bound, with no ranking.
@@ -290,6 +291,8 @@ struct Enum {
     void *ctx;
     int stop;
     uint64_t leaves, evals;
+    int part, nparts; /* split the options of the second kind among parts (1 part: all) */
+    uint64_t ticket;
 };
 
 static void class_init(Class *cl, uint32_t kinds, int D, int H, int K, int partner) {
@@ -401,7 +404,9 @@ static void rec(Enum *e, int i) {
         return;
     }
     int nm = cl->nmoves[i];
+    int split = e->nparts > 1 && i == (cl->n >= 2 ? 1 : 0);
     for (int b = 0; b < nm && !e->stop; b++) {
+        if (split && e->ticket++ % (uint64_t)e->nparts != (uint64_t)e->part) continue;
         e->rule[i] = (Rule){-1, b, b};
         with_rule(e, i);
     }
@@ -409,11 +414,18 @@ static void rec(Enum *e, int i) {
     for (int q = 0; q < cl->n && !e->stop; q++) {
         if (q == i) continue;
         for (int b = 0; b < nm && !e->stop; b++) {
+            if (split && e->ticket++ % (uint64_t)e->nparts != (uint64_t)e->part) continue;
             e->rule[i] = (Rule){q, -1, b};
             with_rule(e, i);
         }
     }
     e->rule[i] = (Rule){-1, 0, 0};
+}
+
+static Enum *enum_new(void) {
+    Enum *e = calloc(1, sizeof(Enum));
+    e->nparts = 1;
+    return e;
 }
 
 static void enumerate(Enum *e, const Class *cl, const Board *root, LeafFn leaf, void *ctx) {
@@ -424,6 +436,7 @@ static void enumerate(Enum *e, const Class *cl, const Board *root, LeafFn leaf, 
     e->ctx = ctx;
     e->stop = 0;
     e->leaves = e->evals = 0;
+    e->ticket = 0;
     for (int i = 0; i < 7; i++) e->rule[i] = (Rule){-1, 0, 0};
     rec(e, 0);
 }
@@ -531,6 +544,55 @@ static double now_s(void) {
     return t.tv_sec + t.tv_nsec * 1e-9;
 }
 
+/* ---- one board's distinct end sets, the enumeration split among threads */
+
+typedef struct {
+    const Board *root;
+    EndSets *parts;
+    uint64_t *leaves, *evals;
+    int n;
+    atomic_int next;
+} Split;
+
+static void *split_worker(void *arg) {
+    Split *sp = arg;
+    int id = atomic_fetch_add(&sp->next, 1);
+    if (id >= sp->n) return NULL;
+    Enum *e = enum_new();
+    e->part = id;
+    e->nparts = sp->n;
+    es_init(&sp->parts[id], CL.D);
+    enumerate(e, &CL, sp->root, leaf_collect, &sp->parts[id]);
+    sp->leaves[id] = e->leaves;
+    sp->evals[id] = e->evals;
+    free(e);
+    return NULL;
+}
+
+static void run_parallel(void *(*fn)(void *), void *arg);
+
+static void collect_all(const Board *root, EndSets *dst, uint64_t *leaves, uint64_t *evals) {
+    Split sp;
+    sp.root = root;
+    sp.n = THREADS;
+    sp.parts = calloc(sp.n, sizeof(EndSets));
+    sp.leaves = calloc(sp.n, sizeof(uint64_t));
+    sp.evals = calloc(sp.n, sizeof(uint64_t));
+    atomic_init(&sp.next, 0);
+    run_parallel(split_worker, &sp);
+    es_init(dst, CL.D);
+    *leaves = *evals = 0;
+    for (int t = 0; t < sp.n; t++) {
+        for (uint64_t k = 0; k < sp.parts[t].count; k++) es_add(dst, &sp.parts[t].b[k * CL.D], sp.parts[t].n[k]);
+        *leaves += sp.leaves[t];
+        *evals += sp.evals[t];
+        es_free(&sp.parts[t]);
+    }
+    free(sp.parts);
+    free(sp.leaves);
+    free(sp.evals);
+}
+
 /* ---- exploration: parallel expansion of a batch, serial merge */
 
 typedef struct {
@@ -542,7 +604,7 @@ typedef struct {
 
 static void *expand_worker(void *arg) {
     Batch *bt = arg;
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     for (;;) {
         uint32_t k = atomic_fetch_add(&bt->next, 1);
         if (bt->lo + k >= bt->hi) break;
@@ -584,7 +646,7 @@ static int leaf_alive(Enum *e, void *ctx) {
 
 static void *round_worker(void *arg) {
     Round *rd = arg;
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     for (;;) {
         uint32_t k = atomic_fetch_add(&rd->next, 1);
         if (k >= rd->n) break;
@@ -653,7 +715,7 @@ static Member *extract_greedy(int *count) {
     int qh = 0, qt = 0;
     queue[qt++] = 0;
     infam[0] = 1;
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     while (qh < qt) {
         uint32_t idx = queue[qh++];
         Pick pk;
@@ -730,7 +792,7 @@ static Member *extract_lasso(int *count, uint32_t budget) {
     ls.queue[0] = 0;
     ls.qt = 1;
     ls.hit = -1;
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     int qh = 0;
     uint32_t cur = 0;
     while (qh < ls.qt && (uint32_t)qh < budget) {
@@ -792,7 +854,7 @@ static void write_plan(FILE *f, const Rule *rule) {
 /* Replays the plan from the member's board over every subset and writes the
  * table rows; returns the number of E rows, or -1 if the replay breaks. */
 static long write_member(FILE *f, const Member *mb) {
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     e->cl = &CL;
     e->cnt[0] = 1;
     e->tab[0][0] = MEMO.boards[mb->idx];
@@ -1018,23 +1080,39 @@ static int32_t *pool;
 static uint64_t pool_len, pool_alloc;
 static int dfs_capped = 0;
 
-typedef struct { int32_t e[MAXD]; int key; } SetKey;
+typedef struct { int32_t e[MAXD]; uint64_t key; } SetKey;
 
 static int setkey_cmp(const void *a, const void *b) {
     const SetKey *x = a, *y = b;
-    return x->key - y->key;
+    return x->key < y->key ? -1 : x->key > y->key;
+}
+
+/* Child order (-O): 0 fewest cells, 1 lowest height, 2 fewest holes, each
+ * then fewest cells; -r SEED breaks the remaining ties at random. */
+static int ORDER = 0;
+static uint32_t ORDER_SEED = 0;
+
+static uint64_t order_metric(const Board *b) {
+    uint64_t cells = (uint64_t)board_cells(b);
+    switch (ORDER) {
+    case 1: return (uint64_t)board_height(b) * 256 + cells;
+    case 2: return (uint64_t)board_holes(b) * 256 + cells;
+    default: return cells;
+    }
 }
 
 /* Expand board idx: append its distinct end sets (as memo indices) to the pool. */
 static uint32_t expand_sets(uint32_t idx, Enum *e, EndSets *es) {
-    es_init(es, CL.D);
+    (void)e;
     Board root = MEMO.boards[idx];
-    enumerate(e, &CL, &root, leaf_collect, es);
+    uint64_t lv, ev;
+    collect_all(&root, es, &lv, &ev);
     SetKey *keys = malloc(sizeof(SetKey) * (es->count ? es->count : 1));
     uint32_t n = 0;
     for (uint64_t t = 0; t < es->count; t++) {
         SetKey k;
-        int good = 0, worst = 0, ok = 1, known = 0;
+        int good = 0, ok = 1, known = 0;
+        uint64_t worst = 0;
         for (int u = 0; u < CL.D; u++) k.e[u] = -1;
         for (int u = 0; u < es->n[t]; u++) {
             const Board *b = &es->b[t * CL.D + u];
@@ -1045,12 +1123,17 @@ static uint32_t expand_sets(uint32_t idx, Enum *e, EndSets *es) {
             if (color[f] == BLACK) { ok = 0; break; }
             if (color[f] == GRAY || color[f] == GREEN) known++;
             k.e[u] = (int32_t)f;
-            int c = board_cells(b);
+            uint64_t c = order_metric(b);
             if (c > worst) worst = c;
         }
         if (!ok) continue;
         good = known == es->n[t];
-        k.key = (good ? 0 : known ? 1000 : 2000) + worst;
+        uint32_t jitter = 0;
+        if (ORDER_SEED) {
+            uint32_t x = (uint32_t)(board_hash(&es->b[t * CL.D]) ^ ORDER_SEED) | 1u;
+            jitter = xs_next(&x) & 0xFFFFu;
+        }
+        k.key = ((uint64_t)(good ? 0 : known ? 1 : 2) << 56) | (worst << 16) | jitter;
         keys[n++] = k;
     }
     qsort(keys, n, sizeof(SetKey), setkey_cmp);
@@ -1068,7 +1151,7 @@ static uint32_t expand_sets(uint32_t idx, Enum *e, EndSets *es) {
 /* One depth-first pass from the empty board. Returns 1 (empty green), 0
  * (empty black), -1 (time cut). */
 static int dfs_pass(double t0, uint64_t *expanded, uint32_t *maxdepth) {
-    Enum *e = malloc(sizeof(Enum));
+    Enum *e = enum_new();
     EndSets es;
     uint32_t fcap = 1024, depth = 0;
     Frame *st = malloc(sizeof(Frame) * fcap);
@@ -1091,7 +1174,7 @@ static int dfs_pass(double t0, uint64_t *expanded, uint32_t *maxdepth) {
                 if (color[u] == BLACK) { f->si++; f->ei = 0; }
                 else if (color[u] == GRAY || color[u] == GREEN) f->ei++;
                 else {
-                    if ((*expanded & 1023) == 0 && now_s() - t0 > SECONDS) { result = -1; break; }
+                    if (now_s() - t0 > SECONDS) { result = -1; break; }
                     if (depth == fcap) { fcap *= 2; st = realloc(st, sizeof(Frame) * fcap); f = &st[depth - 1]; }
                     color[u] = GRAY;
                     uint64_t start = pool_len;
@@ -1200,8 +1283,8 @@ static int run_dfs(const char *outdir) {
 
 static void usage(void) {
     fprintf(stderr,
-            "usage: complete search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-p] [-m bfs|dfs] -o OUTDIR\n"
-            "       complete count -k MASK -d D -H H [-K HOLES] [-p]\n"
+            "usage: complete search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-p] [-m bfs|dfs [-O 0|1|2] [-r SEED]] -o OUTDIR\n"
+            "       complete count -k MASK -d D -H H [-K HOLES] [-t THREADS] [-p]\n"
             "       complete place N SEED\n");
     exit(2);
 }
@@ -1232,23 +1315,24 @@ int main(int argc, char **argv) {
         else if (!strcmp(o, "-s")) SECONDS = atof(v);
         else if (!strcmp(o, "-o")) outdir = v;
         else if (!strcmp(o, "-m")) dfs_mode = !strcmp(v, "dfs");
+        else if (!strcmp(o, "-O")) ORDER = atoi(v);
+        else if (!strcmp(o, "-r")) ORDER_SEED = (uint32_t)strtoul(v, NULL, 10);
         else usage();
     }
     if (count_mode) outdir = "-";
-    if (!outdir || kinds == 0 || kinds > 127 || D < 1 || D > MAXD || H < 1 || H > 15 || THREADS < 1) usage();
+    if (!outdir || kinds == 0 || kinds > 127 || D < 1 || D > MAXD || H < 1 || H > 20 || THREADS < 1) usage();
     class_init(&CL, kinds, D, H, K, partner);
     if (count_mode) {
         /* Plans and distinct end sets from the empty board only. */
-        Enum *e = malloc(sizeof(Enum));
         EndSets es;
-        es_init(&es, CL.D);
         Board empty;
         memset(&empty, 0, sizeof empty);
         double t0 = now_s();
-        enumerate(e, &CL, &empty, leaf_collect, &es);
-        printf("COUNT kinds=%u D=%d H=%d K=%d partner=%d plans=%llu end_sets=%llu subset_evals=%llu secs=%.2f\n", CL.kinds,
-               CL.D, CL.H, CL.K, CL.partner, (unsigned long long)e->leaves, (unsigned long long)es.count,
-               (unsigned long long)e->evals, now_s() - t0);
+        uint64_t lv, ev;
+        collect_all(&empty, &es, &lv, &ev);
+        printf("COUNT kinds=%u D=%d H=%d K=%d partner=%d plans=%llu end_sets=%llu subset_evals=%llu threads=%d secs=%.2f\n",
+               CL.kinds, CL.D, CL.H, CL.K, CL.partner, (unsigned long long)lv, (unsigned long long)es.count,
+               (unsigned long long)ev, THREADS, now_s() - t0);
         return 0;
     }
     return dfs_mode ? run_dfs(outdir) : run_search(outdir);
