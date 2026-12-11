@@ -1235,7 +1235,7 @@ Results so far.
 | --- | --- | --- |
 | 2 | 1,046,529 | `EMPTY`, also by explicit enumeration in `check` |
 | 3 | 1,070,599,167 | `EMPTY` after one bag (director's run, one and four processes) |
-| 4 | 1,095,222,947,841 | open: 2,923,245 boards win one bag, the empty board among them (director's run, 1,214 s on one process); the second iteration is running |
+| 4 | 1,095,222,947,841 | `EMPTY` after three iterations: 2,923,245 boards win one bag, 1,343 win two, none wins three (director's run, about 40 CPU-minutes) |
 | 5 to 8 | 1.1e15 to 1.2e24 | open: no iteration finished yet |
 
 The tool runs each subset size on several processes (`-j`). The director
@@ -1260,7 +1260,11 @@ What a result would mean. `EMPTY` at H is exact for every cap up to H.
 known for the full game. It would not be a Bend proof: the family would
 have to be exported and shrunk until the checker can replay it.
 
-Director's runs of caps 4, 6 and 8 are in progress under
+So no strategy keeps every board within four rows forever, from any
+board; the empty board itself survives two bags and not three. This is
+exact, with no hole, shape or beam limit.
+
+Director's runs of caps 6, 7 and 8 are in progress under
 `artifacts/director/symbolic/`, each within 8 GiB and four hours per
 slice, resumable.
 
