@@ -4084,6 +4084,28 @@ A small C for a surviving standard policy remains open.
 Rebuild with `make verify-first-loss-phase-cutoff`.
 [Phase partition, survival cutoff, and sparse fraction](Algebra/FirstLossPhaseCutoff.lean)
 
+### Why the home phase needs more than the empty board
+
+An S or Z tetromino has an overhang in every rotation. At least one placed
+cell lies in a row that the hard drop cannot fill, so a cell survives line
+clearing. The canonical Lean lemmas are `applyStep_S_ne_empty` and
+`applyStep_Z_ne_empty` in `Proofs.Experiments.FiveBagReset` in the pinned
+Lean checkout. The legal sequence that repeats O,I,J,Z,T,L,S can never
+visit an empty board at a positive refill, regardless of the solver.
+
+The last piece is uniform in a full bag. Averaging over each possible
+draw gives a bound of 5/7 on the probability of surviving and ending
+empty at any prescribed positive refill. A policy that allows only empty
+surviving endpoints at bag five therefore survives n five-bag blocks
+with probability at most (5/7)^n. Its exact probability is
+(m / 5040^5)^n, where m counts surviving five-bag words. Its first-loss
+probability in any later bag is the corresponding initial bag mass times
+the same power. A successful phase-zero set must contain at least two
+boards, including empty. Reachable boards at other phases may differ.
+Rebuild with `make verify-first-loss-empty-target`.
+[Five-bag renewal](Algebra/FirstLossSingleRefill.lean) ·
+[Skew-piece obstruction](Algebra/FirstLossEmptyTarget.lean)
+
 ### Prefix probability and Taylor coefficients
 
 `first_loss_distinct_words` independently sums all length-specific words

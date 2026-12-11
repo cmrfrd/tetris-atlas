@@ -984,6 +984,12 @@ def first_loss_population_collision():
 # the best phase never increases D. The full bag series has a denominator
 # in X^5 of degree at most 5C in X and a numerator of degree below r+5C.
 # Algebra/FirstLossPhaseCutoff.lean proves both the cutoff and the fraction.
+# The home phase cannot consist of empty alone in a winning policy. Either
+# S or Z as the last piece leaves at least one cell. At a fixed positive
+# refill the live empty-board mass is at most 5/7. If every surviving path
+# resets to empty at bag five, survival over n blocks is at most (5/7)^n.
+# In particular an infinite legal stream can avoid returning to empty at
+# every positive refill. See Algebra/FirstLossEmptyTarget.lean.
 # The piece series consequently has a sparse recurrence of order at most
 # 7*D, with lags divisible by seven. Both the piece and bag series have
 # polynomial certificates whose numerator is zero exactly for survival.

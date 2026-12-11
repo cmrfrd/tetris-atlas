@@ -35,7 +35,11 @@ of five bags. [First-return reduction](Algebra/FirstLossExcursion.lean)
 A narrower cardinality target is one phase of the refill clock. Bound
 the boards reachable alive at refills r+5k by C and prove zero first-loss
 mass through bag r+5C. The other four phases need no cardinality estimate.
-Constructing that policy and a tractable phase bound remain open.
+At phase zero, C must be at least two for a winner. A legal stream with
+an S last in every bag avoids all positive-time empty refills regardless
+of the solver. Any phase-zero construction must protect at least one
+nonempty board as well. Constructing that policy and a tractable phase
+bound remain open. [Empty-target obstruction](Algebra/FirstLossEmptyTarget.lean)
 [Five-phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
 
 The kernel also accepts a weaker local certificate. Fix a width `d`.

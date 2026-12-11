@@ -338,6 +338,14 @@ survival test. The best phase never increases the all-board cutoff. The
 bag series has a denominator supported only at multiples of five and a
 numerator of degree below r+5C. [Phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
 
+At a prescribed refill, surviving and arriving empty has probability at
+most 5/7 for every valid standard policy. Either skew piece can be saved
+for last, and neither can perfect-clear the board. If the sole allowed
+live target at bag five is empty, survival after n five-bag blocks is at
+most (5/7)^n. Thus a winning home phase must include a nonempty board.
+[Exact repeat law](Algebra/FirstLossSingleRefill.lean) ·
+[Skew-last lower bound on loss](Algebra/FirstLossEmptyTarget.lean)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial

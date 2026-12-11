@@ -179,6 +179,63 @@ theorem coefficient_eq_expect (σ : Solver cfg) (n : ℕ) :
   push_cast
   rfl
 
+private theorem expect_iterate (σ : Solver cfg) (n : ℕ) (f : GameState → ℚ) :
+    expect σ n f = ((transfer σ)^[n] f) GameState.init := by
+  induction n generalizing f with
+  | zero =>
+    have ok (q : Word 0) : Alive σ q := by
+      intro j hj
+      have : j = 0 := by omega
+      subst j
+      change ¬ GameState.init.lost cfg
+      decide
+    simp [expect,ok,seen,count]
+  | succ n ih => rw [expect_succ,ih,Function.iterate_succ_apply]
+
+/-- The same killed transfer that computes first loss sends the constant
+reward one to the exact probability of surviving the whole prefix. -/
+theorem survival_quotient (σ : Solver cfg) (n : ℕ) :
+    ∃ m ≤ count width n, ((transfer σ)^[n] (fun _ => (1 : ℚ))) GameState.init =
+      (m : ℚ) / count width n := by
+  classical
+  let good := univ.filter (Alive σ (n := n))
+  refine ⟨good.card,(card_le_univ good).trans_eq (FirstLossMeasure.count_eq_card width n).symm,?_⟩
+  rw [← expect_iterate]
+  unfold expect
+  congr 1
+  simp [good,Finset.sum_boole]
+
+/-- A survival probability of one for a finite prefix is equivalent to
+survival of every legal word through that horizon. -/
+theorem survival_one_iff (σ : Solver cfg) (n : ℕ) :
+    ((transfer σ)^[n] (fun _ => (1 : ℚ))) GameState.init = 1 ↔
+      ∀ s, LegalSequence s → ∀ j ≤ n, ¬ (adversarialTrace cfg σ s GameState.init j).lost cfg := by
+  classical
+  rw [← expect_iterate]
+  let good := univ.filter (Alive σ (n := n))
+  have calcMass : expect σ n (fun _ => 1) = (good.card : ℚ)/count width n := by
+    simp [expect,good,Finset.sum_boole]
+  rw [calcMass,div_eq_one_iff_eq (Nat.cast_ne_zero.mpr (FirstLossMeasure.count_pos width n).ne')]
+  have finite : (good.card : ℚ) = count width n ↔ ∀ q : Word n, Alive σ q := by
+    rw [FirstLossMeasure.count_eq_card, Nat.cast_inj,← Finset.card_univ]
+    simp only [good,card_filter_eq_iff,mem_univ,true_implies]
+  rw [finite]
+  constructor
+  · intro yes s hs j hj
+    let d := encode s hs
+    let q := (range n).restrict d
+    have agrees : ∀ i < j, reveal (complete q) i = s i := by
+      intro i hi
+      calc
+        _ = reveal d i := reveal_congr j (fun k hk => by
+          simp [complete,q,show k ∈ range n from mem_range.mpr (by omega)]) i hi
+        _ = s i := congrFun (reveal_encode s hs) i
+    have same := adversarialTrace_congr cfg σ (reveal (complete q)) s GameState.init j agrees
+    rw [← same]
+    exact yes q j hj
+  · intro allSafe q
+    exact allSafe _ (reveal_legal (complete q))
+
 /-- The actual first-loss sequence is the orbit of a single rational
 linear transfer operator evaluated at the new-game state. -/
 theorem coefficient_eq_iterate (σ : Solver cfg) (n : ℕ) :
@@ -186,18 +243,6 @@ theorem coefficient_eq_iterate (σ : Solver cfg) (n : ℕ) :
       (((transfer σ)^[n] (hazard σ)) GameState.init : ℚ) := by
   rw [coefficient_eq_expect]
   congr 1
-  have orbit (n : ℕ) (f : GameState → ℚ) :
-      expect σ n f = ((transfer σ)^[n] f) GameState.init := by
-    induction n generalizing f with
-    | zero =>
-      have ok (q : Word 0) : Alive σ q := by
-        intro j hj
-        have : j = 0 := by omega
-        subst j
-        change ¬ GameState.init.lost cfg
-        decide
-      simp [expect,ok,seen,count]
-    | succ n ih => rw [expect_succ,ih,Function.iterate_succ_apply]
-  exact orbit n _
+  exact expect_iterate σ n _
 
 end Tetris.FirstLossTransfer

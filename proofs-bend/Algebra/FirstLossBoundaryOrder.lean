@@ -164,6 +164,46 @@ private theorem origin {σ : Solver standard} (v : ValidSolver standard σ) :
   change ¬ GameState.init.lost standard
   decide
 
+/-- The killed transfer sends every reward bounded above by a nonnegative
+constant to a reward with the same bound.
+These statements include terminal losses partway through any bag. -/
+theorem bag_bound {σ : Solver standard} (v : ValidSolver standard σ) (k : ℕ) (f : Boundary σ → ℚ)
+    {c : ℚ} (pos : 0 ≤ c) (bound : ∀ b, f b ≤ c) (b : Boundary σ) : ((bagTransfer σ)^k) f b ≤ c := by
+  have capped (n : ℕ) (h : GameState → ℚ) (le : ∀ g, h g ≤ c) : ∀ g, ((move σ)^n) h g ≤ c := by
+    induction n with
+    | zero => exact le
+    | succ n ih =>
+      intro g
+      rw [pow_succ',Module.End.mul_apply]
+      rw [coe_move]
+      unfold transfer
+      by_cases empty : g.bag.card = 0
+      · simpa only [empty,Nat.cast_zero,div_zero] using pos
+      · apply (div_le_iff₀ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero empty))).mpr
+        calc
+          _ ≤ ∑ _ : ↥g.bag, c := sum_le_sum fun p _ => by split_ifs; exact pos; exact ih _
+          _ = _ := by simp [mul_comm]
+  let h := extend σ f
+  have same : restrict σ h = f := funext (extend_state f)
+  rw [← same,block_pow v]
+  apply capped
+  intro g
+  change (if e : ∃ y : Boundary σ, state y = g then f e.choose else 0) ≤ c
+  split_ifs
+  · exact bound _
+  · exact pos
+
+/-- Read any full-state terminal reward after a whole number of bags
+directly with the one-draw killed transfer. -/
+theorem bag_reward {σ : Solver standard} (v : ValidSolver standard σ) (b : Boundary σ)
+    (k : ℕ) (f : GameState → ℚ) :
+    ((bagTransfer σ)^k) (fun y => f (state y)) b =
+      ((transfer σ)^[7*k] f) (state b) := by
+  have eq := congrFun (block_pow v k f) b
+  change _ = ((move σ)^(7*k)) f (state b) at eq
+  refine eq.trans ?_
+  rw [Module.End.pow_apply,coe_move]
+
 /-- A live arrival at this particular refill time, starting from empty. -/
 def Arrives {σ : Solver standard} (k : ℕ) (b : Boundary σ) : Prop :=
   ∃ s, LegalSequence s ∧ (∀ j ≤ 7*k, ¬ (playTrace σ s j).lost standard) ∧
@@ -182,6 +222,31 @@ theorem bagTransfer_congr {σ : Solver standard} (v : ValidSolver standard σ)
   obtain ⟨c,rfl⟩ := of_boundary v atNext
   rw [extend_state,extend_state]
   exact same c atNext
+
+private theorem survival_transfer {σ : Solver standard} (v : ValidSolver standard σ)
+    {b : Boundary σ} (empty : state b = GameState.init) (k : ℕ) :
+    ((bagTransfer σ)^k) (fun _ => (1 : ℚ)) b =
+    ((transfer σ)^[7*k] (fun _ => (1 : ℚ))) GameState.init := by
+  simpa only [empty] using bag_reward v b k (fun _ => (1 : ℚ))
+
+/-- Reward one counts surviving complete prefixes. On refills, each of
+the 5040^k complete ordered inputs has the same weight. -/
+theorem survival_at_empty {σ : Solver standard} (v : ValidSolver standard σ)
+    {b : Boundary σ} (empty : state b = GameState.init) (k : ℕ) :
+    ∃ m : ℕ, m ≤ 5040^k ∧ ((bagTransfer σ)^k) (fun _ => (1 : ℚ)) b = (m : ℚ)/(5040 : ℚ)^k := by
+  obtain ⟨m,bound,eq⟩ := survival_quotient σ (7*k)
+  rw [FirstLossPolicySeries.count_at_refill] at bound eq
+  refine ⟨m,bound,(survival_transfer v empty k).trans ?_⟩
+  simpa only [Nat.cast_pow,Nat.cast_ofNat] using eq
+
+/-- A normalized survival mass of one at a refill includes every move
+on every legal input through that horizon. -/
+theorem survival_full_iff {σ : Solver standard} (v : ValidSolver standard σ)
+    {b : Boundary σ} (empty : state b = GameState.init) (k : ℕ) :
+    ((bagTransfer σ)^k) (fun _ => (1 : ℚ)) b = 1 ↔
+      ∀ s, LegalSequence s → ∀ j ≤ 7*k, ¬ (playTrace σ s j).lost standard := by
+  rw [survival_transfer v empty]
+  exact survival_one_iff σ (7*k)
 
 /-- Cayley–Hamilton applies at every refill to every terminal reward. Its
 weights depend on the solver alone, including when the horizon ends partway

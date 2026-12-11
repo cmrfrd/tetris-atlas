@@ -147,7 +147,9 @@ section Recurrence
 variable {σ : Solver standard} (v : ValidSolver standard σ)
 
 include v in
-private theorem transfer_pow_congr {k : ℕ} {b : Boundary σ} (atStart : Arrives k b)
+/-- After a fixed number of complete bags, only boards actually reachable
+alive at the destination time can affect the expected payoff. -/
+theorem transfer_pow_congr {k : ℕ} {b : Boundary σ} (atStart : Arrives k b)
     (m : ℕ) (f g : Boundary σ → ℚ) (agree : ∀ y, Arrives (k+m) y → f y = g y) :
     ((bagTransfer σ)^m) f b = ((bagTransfer σ)^m) g b := by
   induction m generalizing k b with
