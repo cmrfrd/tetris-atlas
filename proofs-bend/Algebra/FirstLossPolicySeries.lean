@@ -98,8 +98,26 @@ private theorem phase_congr {d e : Stream width} (n : ℕ) (agree : ∀ k < n, d
       advance (phase e n) (atDigit (phase e n) (e n))
     rw [ih (fun k hk => agree k (by omega)),agree n (by omega)]
 
-private def complete {n : ℕ} (p : Prefix width n) : Stream width := fun k =>
+/-- Extend a prefix by zero digits for evaluating its finite observations. -/
+def complete {n : ℕ} (p : Prefix width n) : Stream width := fun k =>
   if h : k ∈ Finset.range n then p ⟨k,h⟩ else 0
+
+/-- The next digit labels precisely the pieces available at this time. -/
+noncomputable def drawEquiv (d : Stream width) (n : ℕ) :
+    Fin (width n) ≃ ↥(bagAt Bag.full (reveal d) n) :=
+  (label (phase d n)).symm.trans (Equiv.setCongr (by rw [phase_bag]))
+
+/-- Histories agreeing before this draw use the same labeling of the current bag. -/
+theorem drawEquiv_reveal {d e : Stream width} (n : ℕ) (agree : ∀ i < n, d i = e i) :
+    (drawEquiv d n (e n)).val = reveal e n := by
+  change ((label (phase d n)).symm (e n)).val = ((label (phase e n)).symm (e n)).val
+  rw [phase_congr n agree]
+
+theorem reveal_congr {d e : Stream width} (n : ℕ) (agree : ∀ i < n, d i = e i) :
+    ∀ i < n, reveal d i = reveal e i := by
+  intro i hi
+  unfold reveal
+  rw [phase_congr i (fun j hj => agree j (by omega)),agree i hi]
 
 /-- Observable used by the series. The empty prefix is the initial board. -/
 noncomputable def live (σ : Solver GameConfig.standard) (n : ℕ) (p : Prefix width n) : Prop :=
