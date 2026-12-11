@@ -54,6 +54,14 @@ below a column's top, its height always drops by one.
 [Prefix proof](Proofs/FirstLossPrefixes.bend) · [Skyline proof](Proofs/FirstLossSkyline.bend) ·
 [Clear witnesses](Examples/FirstLossSkyline.bend) · [Column clear proof](Proofs/FirstLossClearHeight.bend)
 
+A finite return bank can now execute any fixed online move policy. The
+independent Bend kernel checks equality of the two runners for every finite
+piece word and every raw game state. Zero first-loss counts from the empty
+board therefore give the bank and entry required by the root theorem.
+The construction uses a symbolic enumeration of raw boards and masks.
+It establishes existence without claiming a practical table size.
+[Policy compiler](Proofs/FirstLossBank.bend) · [Board universe](Proofs/BoardUniverse.bend)
+
 Lean checks a bijection between mixed-radix prefixes and legal bag words,
 their exact cylinder probabilities, and the derivative formula for the
 first-loss series on the open unit ball. A positive discount gives zero

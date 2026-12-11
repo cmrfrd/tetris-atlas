@@ -4009,6 +4009,19 @@ stronger geometric invariant must account for the newly exposed surface.
 [Skyline laws](Proofs/FirstLossSkyline.bend) · [Clear witnesses](Examples/FirstLossSkyline.bend) ·
 [Buried clear](Proofs/FirstLossClearHeight.bend)
 
+For a fixed online policy, the return bank has one row per complete raw state.
+Each of its seven edges selects the policy move for the revealed piece. A
+successful placement returns control to lookup at the actual successor.
+Induction on the input word proves equality of both runners even on a word
+with an unavailable reveal, where both use the same vacuity convention.
+The raw universe has ten 32-bit columns and one 32-bit mask. The symbolic
+list gives a finite existence witness. The proof never evaluates that list.
+`first_loss_bank_from_zero` assembles the root witness from all-zero counts.
+`first_loss_taylor_infinite_play` supplies those counts from the certified
+recurrence and initial zero window. Both are conditional on the same policy.
+[Bank compiler](Proofs/FirstLossBank.bend) · [Universe](Proofs/BoardUniverse.bend) ·
+[Taylor certificate](Proofs/FirstLossSeries.bend)
+
 Run `make verify-first-loss-foundations` for the independent Bend verdicts
 and Lean measure proof. `make verify-first-loss-classes` also checks the
 signed feature bounds in the pinned Lean project.

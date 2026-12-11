@@ -80,6 +80,8 @@ import ../Tetris/Game.bend as G
 import ../Tetris/BagPrefixes.bend as Radix
 import ./FirstLossWords.bend as Words
 import ./FirstLossSafety.bend as Safety
+import ./FirstLossBank.bend as Bank
+import ./ReturnBranches.bend as Branches
 import ../Tetris/Policy.bend as P
 import ../Tetris/State.bend as State
 import ../Tetris/Value.bend as V
@@ -713,6 +715,27 @@ def window_from_identity(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~ctx: D,
       relation,only_newest(~D,~choose,~ctx,~(k => with_lead(~right,0n,k)),width,i,window))))
 
 # Guarantees: a single fixed order-d identity on a live-closed domain containing the new game and d initial zero counts certify every legal prefix under the same online policy.
+law first_loss_taylor_zero:
+  for ~D: Data
+  for ~choose: D -> G.Turn -> P.AtlasMove
+  for ~ctx: D
+  for ~inside: G.State -> Data
+  for ~closed: Closed(~D,~choose,~ctx,~inside)
+  for ~entry: inside(G.init())
+  for ~left: Nat -> Nat
+  for ~right: Nat -> Nat
+  for ~lead: Nat
+  for ~w: Nat
+  for ~base: @+y: G.State -> inside(y) -> Identity(~D,~choose,~(k => with_lead(~left,1n+lead,k)),~(k => with_lead(~right,0n,k)),1n+w,0n,ctx,y)
+  for +initial: ZeroWindow(~(j => NewGameZero(~D,~choose,ctx,j)),1n+w,0n)
+  for +i: Nat
+  NewGameZero(~D,~choose,ctx,i)
+def first_loss_taylor_zero(D,choose,ctx,inside,closed,entry,left,right,lead,w,base,initial,i):
+  first_loss_recurrence_zero(~(j => NewGameZero(~D,~choose,ctx,j)),~w,
+    ~(i => win => window_from_identity(~D,~choose,~ctx,~left,~right,~lead,1n+w,i,win,
+      first_loss_taylor_recurrence(~D,~choose,~ctx,~inside,~closed,~(k => with_lead(~left,1n+lead,k)),~(k => with_lead(~right,0n,k)),~(1n+w),~base,i,G.init(),entry))),initial,i)
+
+# Guarantees: the same online policy survives every finite input from the empty board.
 law first_loss_taylor_survives:
   for ~D: Data
   for ~choose: D -> G.Turn -> P.AtlasMove
@@ -729,8 +752,26 @@ law first_loss_taylor_survives:
   for pieces: +List<G.Piece>
   {V.run(~D,~choose,ctx,pieces)(G.init()) == True{} : Bool}
 def first_loss_taylor_survives(D,choose,ctx,inside,closed,entry,left,right,lead,w,base,initial,pieces):
-  first_loss_finite_certificate(~D,~choose,~ctx,~w,~(i => win => window_from_identity(~D,~choose,~ctx,~left,~right,~lead,1n+w,i,win,
-    first_loss_taylor_recurrence(~D,~choose,~ctx,~inside,~closed,~(k => with_lead(~left,1n+lead,k)),~(k => with_lead(~right,0n,k)),~(1n+w),~base,i,G.init(),entry))),initial,pieces)
+  Safety.first_loss_kernel_survives(~D,~choose,ctx,pieces,G.init(),
+    i => first_loss_taylor_zero(~D,~choose,~ctx,~inside,~closed,~entry,~left,~right,~lead,~w,~base,initial,i))
+
+# Guarantees: the statewise recurrence and initial zero window produce the project's finite return-bank witness.
+law first_loss_taylor_infinite_play:
+  for ~D: Data
+  for ~choose: D -> G.Turn -> P.AtlasMove
+  for ~ctx: D
+  for ~inside: G.State -> Data
+  for ~closed: Closed(~D,~choose,~ctx,~inside)
+  for ~entry: inside(G.init())
+  for ~left: Nat -> Nat
+  for ~right: Nat -> Nat
+  for ~lead: Nat
+  for ~w: Nat
+  for ~base: @+y: G.State -> inside(y) -> Identity(~D,~choose,~(k => with_lead(~left,1n+lead,k)),~(k => with_lead(~right,0n,k)),1n+w,0n,ctx,y)
+  for +initial: ZeroWindow(~(j => NewGameZero(~D,~choose,ctx,j)),1n+w,0n)
+  Branches.InfinitePlay()
+def first_loss_taylor_infinite_play(D,choose,ctx,inside,closed,entry,left,right,lead,w,base,initial):
+  Bank.first_loss_bank_from_zero(~D,~choose,ctx,i => first_loss_taylor_zero(~D,~choose,~ctx,~inside,~closed,~entry,~left,~right,~lead,~w,~base,initial,i))
 
 # The O/I fixture first loses with probability 1/2 on either of its first
 # two turns. Clearing to a three-draw horizon yields 7/14 each; the extra
@@ -881,9 +922,9 @@ def first_loss_population_collision():
 # zero window for one concrete online policy to first_loss_taylor_survives.
 # For an identity
 # indexed by the whole-bag operator use BagLossSeries.bag_loss_boundary_certificate.
-# TODO (root witness): compile the certified online moves to ReturnBank rows
-# and an entry tree. Show that Bank.run and V.run agree on all legal prefixes
-# from G.init(). Those concrete witnesses inhabit ReturnBranches.InfinitePlay().
+# first_loss_taylor_infinite_play compiles these hypotheses to the project's
+# root type. FirstLossBank proves the compiled bank agrees with the online
+# policy on every finite word and every raw state.
 #
 # A simulator can estimate each p_n or G_x(z). Independent stopping after a
 # successful move with probability 1-z estimates G_x(z)/z for 0 < z < 1.

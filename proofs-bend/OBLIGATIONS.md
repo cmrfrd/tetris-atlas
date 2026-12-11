@@ -6,6 +6,14 @@ no height or hole cap. The root claim is
 `infinite_play_from_empty : Branches.InfinitePlay()` in
 [Proofs/InfinitePlay.bend](Proofs/InfinitePlay.bend).
 
+A second route to the same root type is
+[`first_loss_taylor_infinite_play`](Proofs/FirstLossSeries.bend).
+Its open obligation is one concrete online policy with a closed successful
+domain containing the empty state, a statewise recurrence with nonzero leading
+coefficient and the corresponding initial zero window. The translation from
+zero counts to a finite return-bank witness is proved.
+[Compiler](Proofs/FirstLossBank.bend)
+
 ## Obligation tree
 
 ```
