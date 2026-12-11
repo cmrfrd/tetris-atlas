@@ -4,6 +4,7 @@ import ../Proofs/BagLossSeries.bend as B
 import ../Proofs/FirstLossSeries.bend as S
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as R
+import ../Tetris/Policy.bend as P
 
 # Guarantees: both O/I orders fail on the stacked board. From empty, both orders survive to mask zero and each contributes its endpoint weight.
 law bag_loss_examples:
@@ -14,3 +15,26 @@ law bag_loss_examples:
   {B.boundary_loss(~Unit,~S.outside_board,7n,1n,Unit{},G.init()) == 0n : Nat}
 def bag_loss_examples():
   ({==},{==},{==},{==},{==})
+
+# Exactly O,I,S,Z,T,L,J can survive the first bag. The O opening requires an
+# empty left column. That column is occupied after the first bag, so even the
+# matching O opening fails on the first draw after refill. Rejected turns
+# deliberately use an invalid column to give a simple exact counting control.
+def permitted(+remaining: U32, board: G.Board) -> Bool:
+  G.Board{first,b,c,d,e,f,g,h,i,j} = board
+  Bool.or(Bool.and(U32.is_eq(remaining,126),U32.is_zero(first)),
+    Bool.or(U32.is_eq(remaining,124),Bool.or(U32.is_eq(remaining,120),
+    Bool.or(U32.is_eq(remaining,112),Bool.or(U32.is_eq(remaining,96),
+    Bool.or(U32.is_eq(remaining,64),U32.is_zero(remaining)))))))
+
+def single_order(ctx: Unit, turn: G.Turn) -> P.AtlasMove:
+  G.Turn{board,remaining,piece} = turn
+  P.AtlasMove{G.R0{},Bool.pick(Nat,permitted(remaining,board),0n,G.cols())}
+
+# Guarantees: 5,039 orders first fail in bag one. Each of the seven next reveals first fails after the surviving order, accounting for 5,040 complete second bags.
+law bag_loss_after_refill:
+  {B.boundary_loss(~Unit,~single_order,7n,0n,Unit{},G.init()) == 5039n : Nat} &
+  {S.loss_count(~Unit,~single_order,7n,Unit{},G.init()) == 7n : Nat} &
+  {B.boundary_loss(~Unit,~single_order,7n,1n,Unit{},G.init()) == 5040n : Nat}
+def bag_loss_after_refill():
+  ({==},{==},{==})

@@ -3858,7 +3858,9 @@ piece and one physical mask bit, and that placement preserves the mask.
 The common-denominator law also proves that each prefix denominator times
 the number of suffix completions equals the full-bag denominator.
 With an indicator for endpoints outside a candidate family, zero weight
-certifies a loss-free handoff into that family.
+certifies a loss-free handoff into that family. The [refill control](Examples/BagLossSeries.bend)
+admits just one first-bag order. Its seven possible next reveals all fail
+on turn eight and account for 5,040 complete second bags.
 
 ## Value functions for online safety
 
