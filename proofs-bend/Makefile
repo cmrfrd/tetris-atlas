@@ -56,9 +56,12 @@ ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
 ENTRIES += Proofs/Invariant.bend Examples/Invariant.bend
+# Generator regression (scripts/gen-family-proof.py): literals here, proof in CHAIN_ENTRIES.
+ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePart0.bend Proofs/WiringTablePart1.bend Proofs/WiringTablePart2.bend Proofs/WiringTablePart3.bend
 # Link proofs evaluate a whole strategy table, and the chain file imports
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/Chain.bend
+CHAIN_ENTRIES += Proofs/WiringFamily.bend
 
 bootstrap:
 	./scripts/bootstrap.sh
