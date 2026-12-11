@@ -72,7 +72,7 @@
 import Base
 import ./Arithmetic.bend as A
 import ./BagCount.bend as Count
-import ./Cycles.bend as Cycles
+import ./FirstLossRational.bend as Rational
 import ./FullClear.bend as Clear
 import ./MaskHistory.bend as Mask
 import ../Tetris/Cells.bend as Cells
@@ -449,14 +449,10 @@ def live_equal(~inside: G.State -> Data, ~f: G.State -> Nat, ~g: G.State -> Nat,
 # phase_after counts unused pieces after the indicated number of legal draws.
 # Zero unused pieces triggers the next seven-bag on the following draw.
 def next_phase(remaining: Nat) -> Nat:
-  match remaining:
-    case 0n: 6n
-    case 1n+n: n
+  Radix.next_phase(remaining)
 
 def phase_after(turns: Nat, remaining: Nat) -> Nat:
-  match turns:
-    case 0n: remaining
-    case 1n+n: phase_after(n,next_phase(remaining))
+  Radix.phase_after(turns,remaining)
 
 # Guarantees: extending a prefix multiplies its denominator by exactly the legal suffix count, including across any number of bag refills.
 law first_loss_prefix_extension:
@@ -465,16 +461,7 @@ law first_loss_prefix_extension:
   for +remaining: Nat
   {Nat.mul(prefix_count(turns,remaining),prefix_count(pad,phase_after(turns,remaining))) == prefix_count(Nat.add(turns,pad),remaining) : Nat}
 def first_loss_prefix_extension(turns,pad,remaining):
-  match turns remaining:
-    case 0n +k: A.add_zero(prefix_count(pad,k))
-    case 1n++n 0n:
-      %first_loss_prefix_extension(n,pad,6n) :
-        {Nat.mul(prefix_count(1n+n,0n),prefix_count(pad,phase_after(n,6n))) == Nat.mul(7n,_) : Nat}
-      Cycles.mul_assoc(7n,prefix_count(n,6n),prefix_count(pad,phase_after(n,6n)))
-    case 1n++n 1n++k:
-      %first_loss_prefix_extension(n,pad,k) :
-        {Nat.mul(prefix_count(1n+n,1n+k),prefix_count(pad,phase_after(n,k))) == Nat.mul(1n+k,_) : Nat}
-      Cycles.mul_assoc(1n+k,prefix_count(n,k),prefix_count(pad,phase_after(n,k)))
+  Rational.extension(turns,pad,remaining)
 
 def nonempty_phase(+m: U32, +n: Nat, size: {Cells.column_count(m) == n : Nat}, nonempty: {U32.is_zero(m) == False{} : Bool}) ->
   {A.predecessor(n) == next_phase(n) : Nat}:
@@ -933,6 +920,9 @@ def first_loss_population_collision():
 # excludes strict deterministic move equivariance on the opening T observation.
 # features_iff_recurrence constructs the companion realization from a common
 # local identity. dimension_of_delayed_loss bounds the width by the first failure.
+# FirstLossRational independently checks the signed recurrence-to-root proof
+# for all successful descendants, including its one-sided inequality variant.
+# FirstLossCutoff extracts a reachable finite-window gap from any failed play.
 # TODO (certificate): supply the statewise identity, entry/closure and initial
 # zero window for one concrete online policy to first_loss_taylor_survives.
 # For an identity

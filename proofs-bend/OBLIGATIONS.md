@@ -14,6 +14,14 @@ coefficient and the corresponding initial zero window. The translation from
 zero counts to a finite return-bank witness is proved.
 [Compiler](Proofs/FirstLossBank.bend)
 
+The kernel also accepts a weaker local certificate. Fix a width `d`.
+From every reachable state with zeros on draws 1 through `d`, prove zero
+on draw `d+1`. Together with `d` zeros at the empty board this suffices.
+A signed rational upper bound for that newest coefficient can discharge the
+local implication. A losing game would provide an explicit successful prefix
+to a violating state. The concrete policy and its bound remain open.
+[Local cutoff](Proofs/FirstLossCutoff.bend) · [Signed rational certificate](Proofs/FirstLossRational.bend)
+
 Board-blind placement from only the bag mask and current piece is ruled out.
 On a repeated bag order that policy repeats an uneven profile, since a bag
 deposits 28 cells in ten columns. A live history from empty permits at most

@@ -294,3 +294,11 @@ def mul_sum(+a: Nat, +b: Nat, +w: Nat) ->
         {Nat.add(w,_) == Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)) : Nat}
       Equal.sym(Nat,Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)),
         Nat.add(w,Nat.add(Nat.mul(k,w),Nat.mul(b,w))),add_assoc(w,Nat.mul(k,w),Nat.mul(b,w)))
+
+def mul_assoc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mul(a, Nat.mul(b, c)) : Nat}:
+  match a:
+    case 0n: {==}
+    case 1n+p:
+      Equal.trans(Nat, Nat.mul(Nat.add(b, Nat.mul(p, b)), c), Nat.add(Nat.mul(b, c), Nat.mul(Nat.mul(p, b), c)),
+        Nat.add(Nat.mul(b, c), Nat.mul(p, Nat.mul(b, c))), mul_sum(b, Nat.mul(p, b), c),
+        Equal.cong(Nat, Nat, value => Nat.add(Nat.mul(b, c), value), Nat.mul(Nat.mul(p, b), c), Nat.mul(p, Nat.mul(b, c)), mul_assoc(p, b, c)))

@@ -7,12 +7,7 @@ import ./GameHistory.bend as GameHistory
 import ./Arithmetic.bend as A
 
 def mul_assoc(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mul(a, Nat.mul(b, c)) : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n+p:
-      Equal.trans(Nat, Nat.mul(Nat.add(b, Nat.mul(p, b)), c), Nat.add(Nat.mul(b, c), Nat.mul(Nat.mul(p, b), c)),
-        Nat.add(Nat.mul(b, c), Nat.mul(p, Nat.mul(b, c))), GameHistory.mul_add(b, Nat.mul(p, b), c),
-        Equal.cong(Nat, Nat, value => Nat.add(Nat.mul(b, c), value), Nat.mul(Nat.mul(p, b), c), Nat.mul(p, Nat.mul(b, c)), mul_assoc(p, b, c)))
+  A.mul_assoc(a,b,c)
 
 def cancel_cells(+before: Nat, +after: Nat, +lines: Nat, +pieces: Nat,
   same: {after == before : Nat}, balance: {Nat.add(after, Nat.mul(lines, 10n)) == Nat.add(before, Nat.mul(pieces, 4n)) : Nat}) ->

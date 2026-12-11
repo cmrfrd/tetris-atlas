@@ -112,6 +112,17 @@ Mirrored outcome classes can still share a value while the policy chooses
 one member of a tied pair.
 [Opening reflection obstruction](Proofs/FirstLossMirror.bend)
 
+The independent Bend kernel checks the signed rational recurrence all the
+way to the root. It suffices to establish a one-sided bound at offset
+`d` on each successful descendant of the empty board. Each older coefficient
+is multiplied by its exact legal suffix count, giving every term the same
+denominator even across multiple refills. The coefficient of the newest
+term must be positive. An exact signed identity satisfies the bound.
+If the first `d` counts are zero, the bound forces the next count to
+zero. Every failed game with an initial zero window supplies a replayable
+successful prefix to a state that violates this local implication.
+[Finite-window obstruction](Proofs/FirstLossCutoff.bend) · [Rational upper-bound theorem](Proofs/FirstLossRational.bend)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also
@@ -126,7 +137,9 @@ two equal-population boards even at the next bag boundary. The independent
 kernel accepted the window induction, the arbitrary-refill denominator
 product, and an independent algebraic proof that a linear operator
 propagates a polynomial identity. Runtime-dependent template arguments
-still block its verdict on the game-specific recurrence.
+still block the kernel verdict on that original propagation proof.
+The reachable-state inequality proof above supplies a separately checked
+route to the same root.
 
 The [one-piece class proof](Proofs/FirstLossClasses.bend) computes every
 first-loss fraction from a class's one-piece loss fraction and its fractions
