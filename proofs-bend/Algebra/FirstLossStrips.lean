@@ -8,7 +8,8 @@ import Proofs.Safety.AdversarialRate
 This rule chooses a fixed placement from the visible piece. It uses the existing
 Lean hard drop, clear and loss definitions. A prefix of any five legal bags
 charges at most twenty rows to any strip, even when no rows clear. Unequal
-column deposits force every game under the same rule to lose by draw 47.
+column deposits give a loss deadline of draw 47. FirstLossStripParity.lean
+sharpens this deadline to an exact first loss on draw 36.
 -/
 
 namespace Tetris.FirstLossStrips

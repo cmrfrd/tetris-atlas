@@ -164,28 +164,22 @@ initial value is zero, every Taylor coefficient at the start vanishes.
 A legal fixed placement rule survives the first 35 draws of every standard
 seven-bag stream from empty. It assigns O/T, S/Z and L/J to disjoint
 three-column strips and drops I vertically in the remaining column. Every
-complete bag uses at most four rows of headroom per strip. Two columns
-receive four cells and one cell per bag. At draw 47, two pieces remain in the
-seventh bag. They can affect at most two of three disjoint fast-filling
-columns. A third already has 28 deposits, while the slow column has at most
-seven. Their difference exceeds the 20-row live-board bound. Hence every
-stream first loses between draws 36 and 47 inclusive. Endpoint attainability remains open.
-The Lean proof uses the adversarial runner and the standard clear
-rule. The independent Bend kernel verifies the local hard-drop height bound
-and that clearing rows reduces every column height by at least the clear count.
-[Standard-game proof](Algebra/FirstLossStrips.lean) · [Strip merge](Proofs/FirstLossStrip.bend) · [Clear bound](Proofs/FirstLossClearProfile.bend)
+complete bag raises the maximum in every strip by exactly four rows.
+Column 2 can receive a cell only on odd rows, while column 7 receives
+cells only on even rows. The parities exclude every line clear. After
+five bags each possible next piece has a support at height 20 in its
+own strip, so **every legal stream first loses on draw 36**. The Lean
+proof uses symbolic hard drops from the standard adversarial runner.
+The Bend kernel checks the local strip height and clear bounds.
+[Exact first-loss proof](Algebra/FirstLossStripParity.lean) · [Strip merge](Proofs/FirstLossStrip.bend) · [Clear bound](Proofs/FirstLossClearProfile.bend)
 
-For this rule the first-loss Taylor coefficients vanish outside that window
-and sum to one inside. The proof counts uniformly weighted seven-bag
-prefixes and shows their continuations cannot change the first loss.
-For any nonzero finite-support sequence, the smallest homogeneous linear
-recurrence order valid from the first offset is one past its last nonzero
-offset. For the strip rule the minimum order therefore equals the latest
-draw having positive first-loss probability, somewhere from 36 to 47.
-Grouping the same coefficients by seven-piece bags gives minimum order
-six or seven, exactly the piece order divided by seven and rounded up.
-This formula applies to any nonnegative finite-support first-loss sequence.
-Run `make -C proofs-bend verify-first-loss-strips` with the sibling Lean
+Both the uniformly weighted finite-bag count and the infinite-stream
+Taylor series put unit mass on draw 36. The minimum homogeneous
+recurrence order from the first offset is exactly 36 by piece and
+six by bag. For general nonnegative finite-support sequences, the
+piece order is the last positive draw, and grouping by bags rounds
+that order up after division by seven. Run
+`make -C proofs-bend verify-first-loss-strips` with the sibling Lean
 proof project available. [Distribution and recurrence](Algebra/FirstLossStrips.lean)
 
 A five-bag schedule eliminates the cumulative column imbalance. At each
@@ -274,16 +268,14 @@ The seven-draw totals are integer multiples of the probability of one
 complete prefix. For a recurrence of order d on those totals, a single
 rigorous bound `G(z) < z^(7*d) / 5040^d` at `0 < z ≤ 1` suffices. The
 strip policy illustrates the role of the recurrence. Its discounted risk
-lies in `(0, z^36]` and its undiscounted risk is exactly one. Its actual
-stream coefficients need at least 36 terms in any homogeneous piece
-recurrence or six terms in a bag recurrence.
+is exactly `z^36`. At discount one it loses with probability one.
+
 Once an order bound D is independently proved, an order-d recurrence
 can be certified or rejected by D exact linear equations using only
 the first D+d coefficients. The weights of the original bound may be
 unknown. The smallest width whose equations have a solution is the true
-minimum. For the strip solver on infinite streams, seven equations suffice
-at any proposed width. Its minimum bag order is six if the seventh bag
-carries zero first-loss mass, and seven otherwise.
+minimum. For the strip solver, six equations suffice at any proposed bag
+recurrence width.
 [Finite recurrence identification](Algebra/FirstLossRecurrenceWindow.lean) ·
 [Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)
 [Policy and Taylor coefficient correspondence](Algebra/FirstLossPolicySeries.lean)

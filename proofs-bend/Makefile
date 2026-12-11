@@ -105,7 +105,7 @@ verify-first-loss-bag-roof:
 .PHONY: verify-first-loss-policy-series
 verify-first-loss-policy-series:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.BagGrowth Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
-	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossRecurrenceWindow FirstLossStrips FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossPolicyExamples
+	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossRecurrenceWindow FirstLossStrips FirstLossStripParity FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossPolicyExamples
 
 .PHONY: verify-first-loss-score
 verify-first-loss-score:
@@ -132,8 +132,8 @@ verify-first-loss-foundations:
 # The strip proof uses the standard-game Lean modules in the sibling proof project.
 .PHONY: verify-first-loss-strips
 verify-first-loss-strips:
-	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate
-	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossStrips.lean"
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.SurfaceCalculus
+	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossStrips FirstLossStripParity
 	./scripts/check.sh Proofs/FirstLossClearProfile.bend --verdict --roof-physical
 	./scripts/check.sh Proofs/FirstLossStrip.bend --verdict --roof-physical
 

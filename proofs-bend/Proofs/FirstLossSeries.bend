@@ -11,9 +11,8 @@
 # universal survival. A certified order-d recurrence and strict bounds
 # below one legal prefix on its first d coefficients also suffice. With
 # a recurrence on bag totals, the single bound G(z) < z^(7*d)/5040^d
-# at 0 < z <= 1 certifies all those initial zeros. A policy that survives
-# 35 draws and loses by draw 47 has 0 < G(z) <= z^36 throughout this
-# range and G(1) = 1, as FirstLossPolicyExamples.lean proves.
+# at 0 < z <= 1 certifies all those initial zeros. The four-strip rule
+# has the exact series G(z) = z^36, as FirstLossPolicyExamples.lean proves.
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
 # a stationary policy from the finite game relation. Algebra/FirstLossScore.lean
 # connects a separated scalar certificate to the standard-game solver.
@@ -22,11 +21,11 @@
 # descendants. FirstLossHandoff composes winning horizons and
 # FirstLossHorizonPolicy realizes them with a single visible-turn rule.
 #
-# A worked policy has 35 initial zero coefficients and eventual loss on
-# every legal stream. Algebra/FirstLossStrips.lean proves the coefficients
-# sum to one over draws 36 through 47 and locates the minimum homogeneous
-# recurrence order at the last positive draw. Grouping by bags gives
-# minimum order six or seven for the same rule.
+# The strip solver first loses on draw 36 of every legal deal. Opposite
+# row parities in columns 2 and 7 rule out clears and the first five
+# bags leave every lane with height 20. The next piece necessarily loses.
+# Its minimum homogeneous recurrence order is 36 by piece and six by bag.
+# See Algebra/FirstLossStripParity.lean and Algebra/FirstLossPolicyExamples.lean.
 #
 # A contrasting five-bag schedule cancels cumulative column drift exactly.
 # Examples/FirstLossProfile.bend proves it first loses on draw 32 of a legal
@@ -957,7 +956,7 @@ def first_loss_population_collision():
 # FirstLossDrift rules out fixed uneven repeated deposits from the empty board.
 # Algebra/FirstLossDrift.lean forces a gap for a standard bag: a policy using
 # only current piece and remaining bag must fail by draw 147 on a repeated order.
-# The strip policy has piece order 36 to 47 and bag order six or seven.
+# The strip policy has exact piece order 36 and exact bag order six.
 # Its zero window ends before its last positive coefficient. A short bag
 # recurrence on its own therefore does not imply eternal survival.
 # TODO (small order): find a compact partition or feature basis for a candidate
