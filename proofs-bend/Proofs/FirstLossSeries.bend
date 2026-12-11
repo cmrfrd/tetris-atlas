@@ -990,6 +990,15 @@ def first_loss_population_collision():
 # resets to empty at bag five, survival over n blocks is at most (5/7)^n.
 # In particular an infinite legal stream can avoid returning to empty at
 # every positive refill. See Algebra/FirstLossEmptyTarget.lean.
+# A finite target family can also be checked backwards. For each rotation
+# and column, the landing height and cleared rows reconstruct the predecessor.
+# Union over legal placements after each reveal, intersect over the pieces
+# before the reveal, and repeat through a bag. Pruning a finite refill pool
+# stabilizes within its initial number of live settled boards. Over the full
+# playable grid, empty belongs to this core iff some valid solver has zero
+# first-loss series at a positive discount. See Algebra/FirstLossRefillCompleteness.lean.
+# A ten-cell target passes all seven last moves. One eight-cell source
+# handles all six final I/S/Z orders. See Algebra/FirstLossRefillShelf.lean.
 # The piece series consequently has a sparse recurrence of order at most
 # 7*D, with lags divisible by seven. Both the piece and bag series have
 # polynomial certificates whose numerator is zero exactly for survival.

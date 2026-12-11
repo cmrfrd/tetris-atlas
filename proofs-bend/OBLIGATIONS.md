@@ -42,6 +42,20 @@ nonempty board as well. Constructing that policy and a tractable phase
 bound remain open. [Empty-target obstruction](Algebra/FirstLossEmptyTarget.lean)
 [Five-phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
 
+For a finite pool of refill boards, the exact reverse bag operator yields
+its largest self-sustaining subfamily within one pass per initially live,
+settled board. Over the full playable board universe, membership of empty
+is equivalent to existence of a valid solver with zero first-loss series.
+The open obligation is to establish that membership or exhibit a smaller
+closed pool containing empty. The left-wall and right-wall families each
+fail a last-piece test. [Refill equivalence](Algebra/FirstLossRefillCompleteness.lean) ·
+[Wall exclusions](Algebra/FirstLossSkewWalls.lean)
+
+The ten-cell shelf admits all seven last pieces. A single eight-cell board
+handles all six orders of a final I/S/Z trio. To turn this into a full-bag
+obligation, cover the other remaining triples and show that earlier online
+moves can force suitable predecessors under every reveal. [Shelf witness](Algebra/FirstLossRefillShelf.lean)
+
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero
 on draw `d+1`. Together with `d` zeros at the empty board this suffices.

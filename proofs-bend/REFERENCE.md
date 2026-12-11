@@ -4152,6 +4152,53 @@ Rebuild with `make verify-first-loss-empty-target`.
 [Five-bag renewal](Algebra/FirstLossSingleRefill.lean) ·
 [Skew-piece obstruction](Algebra/FirstLossEmptyTarget.lean)
 
+### Reversing a refill target
+
+For a fixed target board, piece, rotation and column, reinsert the proposed
+cleared rows and remove the piece at its proposed landing height. Each
+cleared row must touch the new piece, since the previous board was settled.
+There are 21 possible landing heights and at most 16 subsets of touched rows
+on a 20-row field. Replaying the move retains exactly the physical predecessors.
+The bound of 336 is per placement and target. It does not bound a whole bag.
+[Inverse and size bound](Algebra/FirstLossRefillPreimage.lean)
+
+At each draw the inverse takes a union over placements for the revealed
+piece, then intersects across all possible reveals. After seven draws the
+result is precisely the set of boards from which the player can force a live
+return to the target with a refilled bag. Repeatedly remove boards unable
+to return to the current pool. Each strict pass removes at least one board.
+The result is the largest self-sustaining refill family inside the starting
+pool. Intermediate boards may leave the pool during a bag.
+[Online bag equivalence](Algebra/FirstLossReverseBag.lean) ·
+[Finite stabilization and maximality](Algebra/FirstLossRefillCore.lean)
+
+For the pool of all boards on the playable grid, the empty board belongs to
+this family exactly when some valid policy has zero first-loss series at a
+specified positive discount. The converse constructs a finite witness from
+safe full-bag states. A practical positive proof can use any smaller pool
+that contains empty and satisfies the same inclusion. Membership for the full
+grid remains unevaluated. [First-loss equivalence](Algebra/FirstLossRefillCompleteness.lean)
+
+A target entirely in the leftmost column fails when Z is saved for last.
+A rightmost-column target fails with S last. These exclusions apply to
+arbitrary families on the respective wall, including boards with holes.
+[Reserved-piece obstruction](Algebra/FirstLossSkewWalls.lean)
+
+There is also a positive example at the smallest possible nonzero phase-zero
+cell count. The bottom row has six consecutive cells and the row above
+covers its middle four. For each of the seven last pieces there is an explicit
+six-cell physical predecessor. For the two remaining pieces S and Z, the
+same two-cell board supports both orders and reaches this same ten-cell shelf.
+Add a supporting row with a four-cell gap at the right, and a single
+eight-cell board handles all six orders of I, S and Z. The horizontal I
+clears the supporting row whenever it arrives. The other two placements
+work both before and after that clear. The verifier checks the hard drops,
+line clearing, liveness, and bag refill.
+Forcing entry into these predecessors from the start of a legal bag remains
+open. [Shelf and three-piece proof](Algebra/FirstLossRefillShelf.lean)
+
+Rebuild the Lean results with `make verify-first-loss-reverse-bag`.
+
 ### Prefix probability and Taylor coefficients
 
 `first_loss_distinct_words` independently sums all length-specific words

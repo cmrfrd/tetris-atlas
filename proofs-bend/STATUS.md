@@ -346,6 +346,17 @@ most (5/7)^n. Thus a winning home phase must include a nonempty board.
 [Exact repeat law](Algebra/FirstLossSingleRefill.lean) ·
 [Skew-last lower bound on loss](Algebra/FirstLossEmptyTarget.lean)
 
+Exact reversal of a hard drop uses at most 336 height-and-row-mask
+candidates for one standard placement and target board. Alternating the
+placement unions and draw intersections recovers the online bag game.
+Pruning a finite pool yields its largest refill-closed family. Applied to the
+full grid, its membership test for empty is equivalent to existence of a
+zero-first-loss policy. A ten-cell shelf now passes every individual last-piece
+test and both orders of a final S/Z pair from a common two-cell board.
+With one partial row beneath that board, all six orders of a final I/S/Z
+trio reach the shelf. Forcing entry and the universal verdict remain open.
+[Refill proofs and rebuild command](REFERENCE.md#reversing-a-refill-target)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial
