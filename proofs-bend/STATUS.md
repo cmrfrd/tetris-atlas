@@ -654,6 +654,20 @@ boundary boards. What was never searched is the same kind of schedule
 with straddling placements and holes allowed, which the native plan
 search here can express.
 
+### Two long plan-search slices ended without an answer
+
+Director's runs of `search-c/complete.c`, depth first, height limit 8,
+logs under `artifacts/director/complete/`. Neither proves anything.
+
+| Game | Class | Slice | Outcome |
+| --- | --- | --- | --- |
+| Full game (mask 127) | partner plans, two boards per subset | 4 hours, five threads | Stopped by the watchdog at the four-hour limit, past its own 3.5-hour stop, with no output. Resident memory stayed near 1 MB, so it had most likely not finished listing the plans of its first boards. |
+| Six kinds without O (mask 126) | partner plans, one board per subset | 3.5 hours, four threads | `TIME_CUT`: 21,059 boards expanded, 21,056 of them ruled out, none confirmed, 22,063 discovered. |
+
+The plan enumeration at two boards per subset is too slow for the full
+game in this tool; the time check runs only between boards. The wider
+class in `search-c/lattice.c` (worker-1) replaces this run.
+
 ### How the table check scales: memory is the limit
 
 Worker-1 generated real strategy tables of rising size and checked them
