@@ -4128,7 +4128,8 @@ guard on maximal attainable skylines, and the eight-vector opening proof.
 
 Run `make verify-first-loss-policy-series` for the causal bijection between
 legal piece streams and digits, the finite and infinite zero tests on a
-standard Lean solver, and the recurrence criteria on its actual Taylor
+standard Lean solver, exact Hankel tests given a proved order cap,
+and the recurrence criteria on its actual Taylor
 coefficients and bag totals. The entry also checks the strict one-discount
 bound and the strip-policy example in the infinite-stream measure.
 

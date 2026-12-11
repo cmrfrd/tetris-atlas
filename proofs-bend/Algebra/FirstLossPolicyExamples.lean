@@ -1,4 +1,4 @@
-import FirstLossPolicySeries
+import FirstLossRecurrenceWindow
 import FirstLossEnvelopeDrift
 import FirstLossStrips
 
@@ -74,6 +74,71 @@ theorem strip_bag_order {d : ℕ} (w : Fin d → ℝ)
     strip_window _ (by have := Finset.mem_range.mp hj; omega))
   rw [zero]
   positivity
+
+/-- All subsequent first-loss coefficients vanish after the universal
+loss deadline, even if the trace later leaves its losing configuration. -/
+theorem strip_tail (n : ℕ) (late : 47 ≤ n) :
+    FirstLossMeasure.taylorCoeff width (live policy) (n+1) = 0 := by
+  apply (coefficient_zero_iff n).mpr
+  intro s hs prior
+  exact False.elim (prior 47 (by omega) (FirstLossStrips.legal_stream_loses_by_forty_seven s hs))
+
+private theorem strip_bag_tail (k : ℕ) (late : 7 ≤ k) : bagMass policy k = 0 := by
+  apply Finset.sum_eq_zero
+  intro j _
+  exact strip_tail _ (by omega)
+
+/-- For the strip solver, its actual infinite-stream coefficients have
+minimal bag order six exactly when bag seven carries no first losses.
+A positive seventh mass forces order seven. -/
+theorem strip_six_iff :
+    (∃ w : Fin 6 → ℝ, (LinearRecurrence.mk 6 w).IsSolution (bagMass policy)) ↔ bagMass policy 6 = 0 := by
+  constructor
+  · rintro ⟨w,step⟩
+    -- A finite-support sequence can have a nonzero latest coefficient
+    -- only if its order reaches past that coefficient.
+    by_contra nonzero
+    have vanish : ∀ j : Fin 6, w j = 0 := by
+      intro j
+      induction ind : j.val using Nat.strong_induction_on generalizing j with
+      | h k ih =>
+        have identity := step (6-k)
+        have last : bagMass policy (6-k+6) = 0 := strip_bag_tail _ (by have := j.isLt; omega)
+        change bagMass policy (6-k+6) = ∑ i : Fin 6, w i * bagMass policy (6-k+i.val) at identity
+        rw [last, Finset.sum_eq_single j] at identity
+        · have same : 6-k+j.val = 6 := by have := j.isLt; omega
+          rw [same] at identity
+          exact (mul_eq_zero.mp identity.symm).resolve_right nonzero
+        · intro i _ ne
+          by_cases before : i.val < k
+          · rw [ih i.val before i rfl,zero_mul]
+          · have after : k < i.val := by
+              have diff : i.val ≠ j.val := fun eq => ne (Fin.ext eq)
+              omega
+            rw [strip_bag_tail _ (by have := j.isLt; omega),mul_zero]
+        · simp
+    have first := step 0
+    change bagMass policy (0+6) = ∑ j : Fin 6, w j * bagMass policy (0+j.val) at first
+    exact nonzero (by simpa [vanish] using first)
+  · intro sixth
+    refine ⟨fun _ => 0,?_⟩
+    intro k
+    change bagMass policy (k+6) = ∑ j : Fin 6, 0 * bagMass policy (k+j.val)
+    cases k with
+    | zero => simpa using sixth
+    | succ k => simpa using strip_bag_tail (k+1+6) (by omega)
+
+/-- The exact bag series therefore has a proved order cap of seven.
+Across *all* horizons, any proposed shorter order d is correct exactly
+when its seven finite Hankel equations pass. -/
+theorem strip_finite_test (d : ℕ) (w : Fin d → ℝ) :
+    (LinearRecurrence.mk d w).IsSolution (bagMass policy) ↔
+      (FirstLossRecurrenceWindow.hankel (bagMass policy) 7 d).mulVec w =
+        fun i => bagMass policy (i.val+d) := by
+  apply FirstLossRecurrenceWindow.finite_test (LinearRecurrence.mk 7 (fun _ => 0))
+  intro k
+  change bagMass policy (k+7) = ∑ j : Fin 7, 0 * bagMass policy (k+j.val)
+  simpa using strip_bag_tail (k+7) (by omega)
 
 /-- The endpoint conditions give a sufficient geometric proof of a
 vanishing analytic series. Constructing a policy with both conditions

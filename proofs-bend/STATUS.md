@@ -277,6 +277,14 @@ strip policy illustrates the role of the recurrence. Its discounted risk
 lies in `(0, z^36]` and its undiscounted risk is exactly one. Its actual
 stream coefficients need at least 36 terms in any homogeneous piece
 recurrence or six terms in a bag recurrence.
+Once an order bound D is independently proved, an order-d recurrence
+can be certified or rejected by D exact linear equations using only
+the first D+d coefficients. The weights of the original bound may be
+unknown. The smallest width whose equations have a solution is the true
+minimum. For the strip solver on infinite streams, seven equations suffice
+at any proposed width. Its minimum bag order is six if the seventh bag
+carries zero first-loss mass, and seven otherwise.
+[Finite recurrence identification](Algebra/FirstLossRecurrenceWindow.lean) ·
 [Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)
 [Policy and Taylor coefficient correspondence](Algebra/FirstLossPolicySeries.lean)
 

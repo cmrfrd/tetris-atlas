@@ -105,7 +105,7 @@ verify-first-loss-bag-roof:
 .PHONY: verify-first-loss-policy-series
 verify-first-loss-policy-series:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.BagGrowth Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
-	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossStrips FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossPolicyExamples
+	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossRecurrenceWindow FirstLossStrips FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossPolicyExamples
 
 .PHONY: verify-first-loss-score
 verify-first-loss-score:

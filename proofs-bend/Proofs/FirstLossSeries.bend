@@ -862,7 +862,12 @@ def first_loss_taylor_spurious_fit():
 # merges a pair only with a proof that the policy and its tie-break respect it,
 # or another proof that the outcome counts agree. A nonzero r-by-r minor of
 # the Hankel matrix H[i,j] = p_(i+j+1)(x0), with i,j >= 0, proves d >= r.
-# An upper bound needs a proof beyond the sampled terms.
+# A proved order-D bound makes smaller orders identifiable using D equations.
+# For width d, row i and column j of the Hankel system contain a[i+j],
+# and the right side is a[i+d]. A solution gives a genuine recurrence
+# at every offset. Testing width d and excluding d-1 proves minimality.
+# D+d exact coefficients suffice. Without a proved bound, a late spike
+# defeats any finite initial test. See Algebra/FirstLossRecurrenceWindow.lean.
 # See Proofs/BoundaryReturnPeriod.bend and
 # Proofs/MirrorLayers.bend for related structural laws.
 #
