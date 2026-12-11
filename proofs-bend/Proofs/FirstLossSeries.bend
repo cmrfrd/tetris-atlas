@@ -714,7 +714,7 @@ def window_from_identity(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~ctx: D,
     Equal.trans(Nat,combination(~D,~choose,~(k => with_lead(~left,1n+lead,k)),width,i,ctx,G.init()),combination(~D,~choose,~(k => with_lead(~right,0n,k)),width,i,ctx,G.init()),Nat.mul(v,0n),
       relation,only_newest(~D,~choose,~ctx,~(k => with_lead(~right,0n,k)),width,i,window))))
 
-# Guarantees: a single fixed order-d identity on a live-closed domain containing the new game and d initial zero counts certify every legal prefix under the same online policy.
+# Guarantees: a fixed order-d identity on a live-closed domain containing the new game and d initial zeros force every coefficient at that game to vanish.
 law first_loss_taylor_zero:
   for ~D: Data
   for ~choose: D -> G.Turn -> P.AtlasMove
@@ -918,6 +918,8 @@ def first_loss_population_collision():
 # expose different successor profiles. FirstLossClearHeight handles buried tops.
 # In Algebra/FirstLossClasses.lean, feature_order and dimension_from_minor
 # give upper and lower dimension bounds for signed feature certificates.
+# features_iff_recurrence constructs the companion realization from a common
+# local identity. dimension_of_delayed_loss bounds the width by the first failure.
 # TODO (certificate): supply the statewise identity, entry/closure and initial
 # zero window for one concrete online policy to first_loss_taylor_survives.
 # For an identity

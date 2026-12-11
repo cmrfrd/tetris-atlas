@@ -67,8 +67,10 @@ their exact cylinder probabilities, and the derivative formula for the
 first-loss series on the open unit ball. A positive discount gives zero
 exactly when every stream stays live at every finite time, for an initially
 live prefix predicate. Signed rational features closed under averaging give
-an upper bound on recurrence order. Exact coefficient minors give lower
-bounds on feature dimension. A concrete certificate for an online policy
+an upper bound on recurrence order. Conversely, a common local recurrence
+of order `d` gives `d` features by taking the first `d` coefficients at each
+state. A first loss on draw `L` forces dimension at least `L` on any such
+domain containing that state. Exact coefficient minors also give lower bounds. A concrete certificate for an online policy
 from the empty board remains open.
 [Measure and Taylor proofs](Algebra/FirstLossMeasure.lean) · [Feature proofs](Algebra/FirstLossClasses.lean)
 

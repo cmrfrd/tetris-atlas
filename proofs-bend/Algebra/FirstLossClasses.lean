@@ -303,4 +303,84 @@ theorem dimension_from_minor {k : ℕ} (x : Fin k → X) (hx : ∀ i, domain (x 
 
 end Features
 
+section Companion
+
+variable {X : Type*} (domain : X → Prop)
+  (slots : X → Finset ℕ) (next : X → ℕ → X) (draws failures : X → ℕ)
+
+/-- A signed local feature certificate of the specified width. -/
+def HasFeatures (d : ℕ) : Prop :=
+  ∃ (feature : X → Fin d → ℚ) (M : Matrix (Fin d) (Fin d) ℚ) (b : Fin d → ℚ),
+    (∀ x, domain x → (failures x : ℚ) / draws x = evalFeatures (feature x) b) ∧
+    (∀ x, domain x → ∀ j, (∑ p ∈ slots x, feature (next x p) j) / draws x =
+      ∑ i, feature x i * M i j)
+
+/-- One recurrence identity on offsets 0 through d, throughout the domain.
+The weights are shared by all states. -/
+def HasLocalRecurrence (d : ℕ) : Prop :=
+  ∃ w : Fin d → ℚ, ∀ x, domain x → firstLoss slots next draws failures d x =
+    ∑ i, firstLoss slots next draws failures i.val x * w i
+
+/-- The next coefficient shifts each coordinate one position. At the
+last coordinate the recurrence weights supply the next coefficient. -/
+private def companion {d : ℕ} (w : Fin d → ℚ) : Matrix (Fin d) (Fin d) ℚ :=
+  fun i j => if h : j.val + 1 < d then (if i = ⟨j.val + 1, h⟩ then 1 else 0) else w i
+
+/-- The first d coefficients themselves are features. A single local
+identity supplies every transition of their companion realization. Width
+zero describes the identically zero observable on the domain. -/
+theorem features_of_recurrence (d : ℕ)
+    (cert : HasLocalRecurrence domain slots next draws failures d) :
+    HasFeatures domain slots next draws failures d := by
+  classical
+  obtain ⟨w, hw⟩ := cert
+  let f := firstLoss slots next draws failures
+  refine ⟨fun x i => f i.val x, companion w, fun i => if i.val = 0 then 1 else 0, ?_, ?_⟩
+  · intro x hx
+    cases d with
+    | zero =>
+      simpa [firstLoss, evalFeatures] using hw x hx
+    | succ k =>
+      change f 0 x = ∑ i : Fin (k+1), f i.val x * (if i.val = 0 then 1 else 0)
+      rw [Fin.sum_univ_succ]
+      simp
+  · intro x hx j
+    change f (j.val + 1) x = ∑ i, f i.val x * companion w i j
+    by_cases h : j.val + 1 < d
+    · simp [companion, h, mul_ite]
+    · have last : j.val + 1 = d := by have := j.isLt; omega
+      simp only [companion, dif_neg h]
+      rw [last]
+      exact hw x hx
+
+/-- On a domain closed under successful draws, an order-d statewise
+recurrence exists exactly when a d-dimensional local feature certificate
+exists. No board class partition or enumeration occurs in either direction. -/
+theorem features_iff_recurrence
+    (closed : ∀ x, domain x → ∀ p ∈ slots x, domain (next x p)) (d : ℕ) :
+    HasFeatures domain slots next draws failures d ↔
+      HasLocalRecurrence domain slots next draws failures d := by
+  constructor
+  · rintro ⟨f, M, b, rep, mix⟩
+    obtain ⟨w, hw⟩ := feature_order domain slots next draws failures f M b closed rep mix
+    refine ⟨fun i => w i.val, fun x hx => ?_⟩
+    simpa only [Nat.zero_add, ← Fin.sum_univ_eq_sum_range, mul_comm] using hw 0 x hx
+  · exact features_of_recurrence domain slots next draws failures d
+
+/-- A first nonzero coefficient at offset t rules out *any* feature
+certificate of width at most t on a closed domain containing the state.
+This lower bound uses the first failure alone, without computing a minor. -/
+theorem dimension_of_delayed_loss
+    (closed : ∀ x, domain x → ∀ p ∈ slots x, domain (next x p))
+    {d t : ℕ} (cert : HasFeatures domain slots next draws failures d)
+    (x : X) (hx : domain x)
+    (early : ∀ i < t, firstLoss slots next draws failures i x = 0)
+    (loss : firstLoss slots next draws failures t x ≠ 0) : t < d := by
+  by_contra! small
+  obtain ⟨f, M, b, rep, mix⟩ := cert
+  exact loss (zero_from_feature_count domain slots next draws failures f M b closed rep mix
+    x hx (fun j hj => early j (lt_of_lt_of_le hj small)) t)
+
+end Companion
+
 end FirstLossClasses

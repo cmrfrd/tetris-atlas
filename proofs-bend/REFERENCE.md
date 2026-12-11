@@ -4023,6 +4023,13 @@ first `d` zero coefficients suffice at the starting state. Conversely,
 `dimension_from_minor` turns a nonzero determinant of order `k` in exact
 time-shifted coefficients into a lower bound of `k` on every such feature
 representation. Both directions concern one fixed policy.
+`features_iff_recurrence` proves the converse for each dimension, including
+zero. The features are the first `d` coefficient functions. Advancing one turn
+shifts their coordinates, with the local recurrence supplying the last
+coordinate. A common relation is required across the successful domain.
+`dimension_of_delayed_loss` shows that a first nonzero coefficient on draw
+`L` rules out every such certificate of width less than `L`.
+
 [Feature certificate](Algebra/FirstLossClasses.lean)
 
 For a common fitting placement the two parent skylines determine the landing
