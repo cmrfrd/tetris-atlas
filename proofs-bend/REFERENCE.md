@@ -3902,7 +3902,9 @@ the game fractions directly by cross multiplication. The
 [Lean companion](Algebra/FirstLossClasses.lean) derives the same aggregation
 from finite successful draw slots. The characteristic polynomial of the
 rational matrix `row / L` gives fixed recurrence weights of order at most
-`r` simultaneously for every class. This is a matrix on classes. The proof
+`r` simultaneously for every class. The corollary `zero_from_class_count`
+makes the resulting finite safety test explicit: check the first `r` terms
+at the initial state once the partition is certified. This is a matrix on classes. The proof
 requires no enumeration of the concrete boards. Lean and Bend are checked
 separately; the shared mathematical interface is the integer class recurrence.
 Bend's current template checker accepts the generic body but rejects a
@@ -3922,7 +3924,10 @@ Set `LEAN_PROOF_DIR` to a different checkout of that environment if needed.
 The [wall-drop example](Examples/FirstLossClasses.bend) starts at the empty
 board. Both `O,J` and `J,O` reach (mask 62, height 4). The next reveal
 reaches (mask 54, height 5) on one of five draws in the first case and on
-zero of five in the second. One differing destination refutes that partition.
+zero of five in the second. Two longer replay certificates reach mask 30
+and height 19 after ten draws. One loses on one of its four next pieces
+and the other loses on three. Even the first Taylor coefficient cannot be
+read from that key alone under this policy.
 
 For a fixed online policy, let `L_j` count prefixes whose first loss is on
 turn `j`. In the first bag the number of complete orders that fail is

@@ -63,11 +63,14 @@ first-loss fraction from a class's one-piece loss fraction and its fractions
 of legal draws reaching each live class. A positive common denominator
 permits merging different bag phases when those fractions agree. The
 [Lean companion](Algebra/FirstLossClasses.lean) independently derives this
-aggregation and the order bound `d <= r` for `r` classes. Bend's frontend
+aggregation, the order bound `d <= r` for `r` classes and the resulting
+first-`r` zero test. Bend's frontend
 checks the game-specific proof body. The backend and a concrete template
 specialization hit runtime-dependent template arguments. The
 [reachable wall-drop witness](Examples/FirstLossClasses.bend) rules out
-bag mask and maximum height as the entire class key for this policy.
+bag mask and maximum height as the entire class key for this policy. Two
+ten-piece paths end at mask 30 and height 19 with next-piece loss
+probabilities of 1/4 and 3/4.
 A compact quotient for a candidate surviving policy remains open.
 
 The [bag-loss decomposition](Proofs/BagLossSeries.bend) now bridges the

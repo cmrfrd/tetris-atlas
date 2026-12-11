@@ -106,3 +106,30 @@ def first_loss_class_two_turns(n):
     case 0n: {==}
     case 1n: {==}
     case 2n+k: {==}
+
+# Replay both bag histories using the fixed online move at every reveal.
+def continue_play(step: Maybe<&2,G.Outcome>,advance: G.State -> Maybe<&2,G.State>) -> Maybe<&2,G.State>:
+  match step:
+    case Some{G.Played{y,lines}}: advance(y)
+    case _: None{}
+
+def replay(pieces: +List<G.Piece>,x: G.State) -> Maybe<&2,G.State>:
+  match pieces:
+    case Nil{}: Some{x}
+    case Con{p,rest}: continue_play(V.step(~Unit,~S.wall_drop,Unit{},G.draw(x,p)),y => replay(rest,y))
+
+def LossWitness(+losses: Nat,end: Maybe<&2,G.State>) -> Data:
+  match end:
+    case None{}: Empty
+    case Some{+x}:
+      Sigma<&2,&2,{R.state_bag(x) == 30 : U32},_ =>
+      Sigma<&2,&2,{Return.board_height(R.state_board(x)) == 19n : Nat},_ =>
+      Sigma<&2,&2,{Q.draws(Q.phase(x)) == 4n : Nat},_ =>
+        {S.loss_count(~Unit,~S.wall_drop,0n,Unit{},x) == losses : Nat}>>>
+
+# Guarantees: two ten-piece histories from the empty board reach the same mask and height, but their immediate first-loss coefficients are 1/4 and 3/4 under the same policy.
+law first_loss_class_distinct_risk:
+  LossWitness(1n,replay([G.T{},G.J{},G.S{},G.L{},G.Z{},G.I{},G.O{},G.O{},G.L{},G.J{}],G.init())) &
+  LossWitness(3n,replay([G.S{},G.O{},G.T{},G.I{},G.Z{},G.L{},G.J{},G.L{},G.J{},G.O{}],G.init()))
+def first_loss_class_distinct_risk():
+  (({==},{==},{==},{==}),({==},{==},{==},{==}))

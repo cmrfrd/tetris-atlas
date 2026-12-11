@@ -160,6 +160,26 @@ theorem local_rows_order :
   simp_rw [from_local_rows row loss k closed immediate destinations _ x hx]
   exact hw n (label x)
 
+/-- Checking the first r pieces at one state now suffices to establish zero
+first loss there at every later horizon, even when the weights are signed. -/
+theorem zero_from_class_count (x : X) (hx : domain x)
+    (initial : ∀ j < r, firstLoss slots next draws failures j x = 0) :
+    ∀ n, firstLoss slots next draws failures n x = 0 := by
+  obtain ⟨w, hw⟩ := local_rows_order row loss k closed immediate destinations
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases small : n < r
+    · exact initial n small
+    · have split : n - r + r = n := Nat.sub_add_cancel (by omega)
+      have recurrence := hw (n-r) x hx
+      rw [split] at recurrence
+      rw [recurrence]
+      apply Finset.sum_eq_zero
+      intro j hj
+      have hj' := Finset.mem_range.mp hj
+      rw [ih (n-r+j) (by omega), mul_zero]
+
 end Draws
 
 end FirstLossClasses
