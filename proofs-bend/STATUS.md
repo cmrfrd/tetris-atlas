@@ -289,6 +289,31 @@ d. A polynomial first-loss series may need a large order even with Q = 1.
 [Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)
 [Policy and Taylor coefficient correspondence](Algebra/FirstLossPolicySeries.lean)
 
+For every valid stationary solver in the standard Lean game, the bag-loss
+series has a rational recurrence. Its order is at most the number D of
+live refill boards reachable from empty under that solver. All seven
+within-bag positions obey the same recurrence. Interleaving them gives
+a recurrence of order at most 7D for the original piece series, with
+nonzero weights possible only at multiples of seven. The coefficients retain
+their original uniform legal-prefix probabilities. Two reachable refill
+boards have identical future bag-loss probabilities if and only if their
+first D such probabilities agree. The number of distinct profiles is itself
+an order bound. For any family of valid stationary policies and any fixed
+discount in (0, 1], the infimum of the discounted first-loss objective is
+zero exactly when some policy in the family survives every legal sequence.
+This follows from a positive, policy-independent lower bound on a loss.
+
+A separate shortest-loss argument gives the same survival horizon directly.
+Deleting the bags between two equal refill boards on a losing trace gives
+another legal stream that loses earlier. Thus the first 7D piece coefficients
+vanish exactly when the policy survives every legal input. A universal upper
+bound is D ≤ 1023²⁰, since each settled row omits at least one cell.
+A small bound and an initial zero window for a winning policy remain open.
+[Shortest loss](Algebra/FirstLossBoundaryCutoff.lean) ·
+[Exact prefix transfer](Algebra/FirstLossTransfer.lean) ·
+[Actual bag recurrence](Algebra/FirstLossBoundaryOrder.lean) ·
+[Polynomial and infimum certificates](Algebra/FirstLossBoundaryCertificate.lean)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial

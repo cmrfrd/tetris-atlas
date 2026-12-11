@@ -964,6 +964,24 @@ def first_loss_population_collision():
 # The strip policy has exact piece order 36 and exact bag order six.
 # Its zero window ends before its last positive coefficient. A short bag
 # recurrence on its own therefore does not imply eternal survival.
+# In the standard Lean game, a finite bag recurrence exists for every valid
+# stationary solver. Let D count its reachable live refill boards. The killed
+# transfer averages over remaining pieces, paying zero after a first loss.
+# Seven transfers act on D refill-board values. Cayley-Hamilton supplies the
+# same rational weights for every within-bag offset and hence for bag totals.
+# Equal first D conditional bag masses at two reachable refills imply equal
+# bag masses forever. Equality on these averages describes loss probabilities.
+# See Algebra/FirstLossTransfer.lean and Algebra/FirstLossBoundaryOrder.lean.
+# The piece series consequently has a sparse recurrence of order at most
+# 7*D, with lags divisible by seven. Both the piece and bag series have
+# polynomial certificates whose numerator is zero exactly for survival.
+# Counting distinct reachable bag-loss profiles also bounds the bag order.
+# With fixed discount in (0,1], a zero infimum over valid policies implies
+# a surviving member by the common positive gap for all losing policies.
+# See Algebra/FirstLossBoundaryCertificate.lean.
+# Independently, a shortest loss visits distinct pre-loss refill boards.
+# Thus 7*D initial zero piece coefficients decide safety. At most 1023^20
+# refill boards are possible since each settled row omits at least one cell.
 # TODO (small order): find a compact partition or feature basis for a candidate
 # survival policy. For a partition, try to
 # refute it by finding two in-domain boards of one class with different exact

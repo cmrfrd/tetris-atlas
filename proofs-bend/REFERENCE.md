@@ -3992,6 +3992,36 @@ and height 19 after ten draws. One loses on one of its four next pieces
 and the other loses on three. Even the first Taylor coefficient cannot be
 read from that key alone under this policy.
 
+### Recurrence of the actual bag-loss series
+
+Use `make verify-first-loss-boundary-order` in this directory.
+`coefficient_eq_iterate` identifies the piece Taylor coefficient with
+the expected next-draw hazard after the preceding successful draws.
+`bag_order` supplies recurrence weights for the actual whole-bag masses
+of any valid stationary solver. If exactly D live boards can occur at a
+refill, D weights suffice. The proof uses the linear map that advances a
+reward by seven draws and restricts it to those boards. It never needs to
+list the boards. `local_iff_shared` reduces an alternative set of weights
+to one rational identity of functions on refill boards, and
+`same_future_iff` gives a finite test for equality of bag-loss predictions.
+A finite label may identify boards when those first D profiles agree.
+`order_of_labels` bounds the recurrence order by the number of labels.
+This equivalence preserves the probability of first loss in each bag.
+Individual piece orders can produce different outcomes on the two boards.
+
+`polynomial_certificate` produces P and Q for every valid solver, with
+Q(0) = 1, degree(Q) ≤ D, degree(P) < D, and P = 0 exactly for universal
+survival. `piece_polynomial_certificate` gives the corresponding result
+for the full draw-by-draw sequence, with degree bounds of 7D. The first
+draw occupies power zero. Multiply the series by the variable to put the
+first draw at power one. For any family of such policies, `infimum_zero_iff` proves that
+zero infimum of the exact discounted objective is attained by a surviving
+member. The argument uses the universal positive gap
+`z^(7N) / 5040^N` for any losing policy, where N = 1023²⁰ and 0 < z ≤ 1.
+[Polynomial and optimization criteria](Algebra/FirstLossBoundaryCertificate.lean) ·
+[Exact transfer](Algebra/FirstLossTransfer.lean) ·
+[Refill recurrence](Algebra/FirstLossBoundaryOrder.lean)
+
 ### Prefix probability and Taylor coefficients
 
 `first_loss_distinct_words` independently sums all length-specific words

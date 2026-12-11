@@ -14,6 +14,18 @@ coefficient and the corresponding initial zero window. The translation from
 zero counts to a finite return-bank witness is proved.
 [Compiler](Proofs/FirstLossBank.bend)
 
+For the standard Lean model the existence of a finite bag recurrence for a
+fixed valid stationary solver is proved. Its full reachable-board bound is
+too large to justify a short numerical fit. To certify a proposed smaller
+order d, one option is to prove a single d-step linear identity on every
+reachable live refill board and prove the first d bag masses vanish at
+empty. Another option is to bound the number of distinct conditional bag-loss
+profiles. An exact zero infimum over a policy family would also imply a
+surviving member, since every losing policy pays a common positive minimum
+discounted cost. Establishing that infimum is a policy-specific obligation.
+[Actual bag order and local certificate](Algebra/FirstLossBoundaryOrder.lean) ·
+[Infimum criterion](Algebra/FirstLossBoundaryCertificate.lean)
+
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero
 on draw `d+1`. Together with `d` zeros at the empty board this suffices.

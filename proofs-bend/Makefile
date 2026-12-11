@@ -107,6 +107,11 @@ verify-first-loss-policy-series:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.BagGrowth Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
 	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossRecurrenceWindow FirstLossRationalSeries FirstLossStrips FirstLossStripParity FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossPolicyExamples
 
+.PHONY: verify-first-loss-boundary-order
+verify-first-loss-boundary-order:
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.StateSpace
+	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossBoundaryCutoff FirstLossTransfer FirstLossBoundaryOrder FirstLossRecurrenceWindow FirstLossRationalSeries FirstLossBoundaryCertificate
+
 .PHONY: verify-first-loss-score
 verify-first-loss-score:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.SeamBridge Proofs.Invariants.Holes
