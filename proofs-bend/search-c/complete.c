@@ -323,7 +323,19 @@ static inline int move_for(const Enum *e, int j, uint32_t played) {
 static int eval_subsets(Enum *e, int i, uint32_t need, uint32_t skip) {
     const Class *cl = e->cl;
     uint32_t top = 1u << i;
-    for (uint32_t S = 0; S < top; S++) {
+    /* Smaller subsets first: a failing pair is found before any triple. */
+    static uint8_t by_size[64];
+    static int ready = 0;
+    if (!ready) {
+        int n = 0;
+        for (int c = 0; c <= 6; c++)
+            for (uint32_t S = 0; S < 64; S++)
+                if (__builtin_popcount(S) == c) by_size[n++] = (uint8_t)S;
+        ready = 1; /* benign race: every thread writes the same table */
+    }
+    for (uint32_t r = 0; r < 64; r++) {
+        uint32_t S = by_size[r];
+        if (S >= top) continue;
         uint32_t T = S | top;
         if ((T & need) != need || (T & skip)) continue;
         e->evals++;
