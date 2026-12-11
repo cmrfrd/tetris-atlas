@@ -4,7 +4,8 @@
 # forever from the empty 20 x 10 board against every legal seven-bag stream?
 # This file computes exact finite coefficients and develops the zero test.
 # A statewise rational recurrence propagates to all piece horizons. The infinite
-# sum is specified below, and a small order for a concrete policy remains open. A TODO names a missing mathematical result, never a proof premise.
+# sum and its derivatives are formalized in Algebra/FirstLossMeasure.lean.
+# A small order for a concrete survival policy remains open.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().
@@ -70,14 +71,15 @@
 
 import Base
 import ./Arithmetic.bend as A
-import ./Bag.bend as Bag
 import ./BagCount.bend as Count
 import ./Cycles.bend as Cycles
 import ./FullClear.bend as Clear
 import ./MaskHistory.bend as Mask
 import ../Tetris/Cells.bend as Cells
-import ../Tetris/Equality.bend as Keys
 import ../Tetris/Game.bend as G
+import ../Tetris/BagPrefixes.bend as Radix
+import ./FirstLossWords.bend as Words
+import ./FirstLossSafety.bend as Safety
 import ../Tetris/Policy.bend as P
 import ../Tetris/State.bend as State
 import ../Tetris/Value.bend as V
@@ -88,19 +90,12 @@ import ../Tetris/Value.bend as V
 # The denominator is the number of possible input prefixes, including suffix
 # completions after an earlier failure. Zero saved pieces means a fresh bag.
 def prefix_count(turns: Nat, remaining: Nat) -> Nat:
-  match turns remaining:
-    case 0n _: 1n
-    case 1n+n 0n: Nat.mul(G.piece_count(),prefix_count(n,Nat.sub(G.piece_count(),1n)))
-    case 1n+n 1n++k: Nat.mul(1n+k,prefix_count(n,k))
+  Radix.prefix_count(turns,remaining)
 
 # 'offset' counts successful placements before the turn on which failure is
 # measured. A failure before that last turn contributes zero to its numerator.
 def loss_branch(failed: Nat, next: G.State -> Nat, step: Maybe<&2,G.Outcome>) -> Nat:
-  match step:
-    case None{}: 0n
-    case Some{G.Invalid{}}: failed
-    case Some{G.TopOut{}}: failed
-    case Some{G.Played{state,lines}}: next(state)
+  Words.branch(failed,next,step)
 
 def sum_terms(~term: G.Piece -> Nat, pieces: +List<G.Piece>) -> Nat:
   match pieces:
@@ -112,9 +107,7 @@ def sum_draws(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~next: D -> G.State
   sum_terms(~(p => loss_branch(failed,y => next(ctx,y),V.step(~D,~choose,ctx,G.draw(state,p)))),G.pieces())
 
 def loss_count(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, offset: Nat, +ctx: D, state: G.State) -> Nat:
-  match offset:
-    case 0n: sum_draws(~D,~choose,~(c => y => 0n),ctx,1n,state)
-    case 1n+n: sum_draws(~D,~choose,~(c => y => loss_count(~D,~choose,n,c,y)),ctx,0n,state)
+  Words.mass(~D,~choose,ctx,offset,G.pieces(),state)
 
 # Count mask bits structurally, the same operation used by the exact draw
 # and mask-preservation proofs below.
@@ -238,49 +231,8 @@ def split_zero(+a: Nat, +b: Nat, zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n :
     case 0n: ({==},zero)
     case 1n+k: Empty.absurd({1n+k == 0n : Nat} & {b == 0n : Nat},impossible_zero(Nat.add(k,b),zero))
 
-def member_term(~term: G.Piece -> Nat, +p: G.Piece, +head: G.Piece, +rest: +List<G.Piece>,
-  parts: {term(head) == 0n : Nat} & {sum_terms(~term,rest) == 0n : Nat}, member: Keys.Member(G.Piece,p,Con{head,rest}),
-  descend: Keys.Member(G.Piece,p,rest) -> {sum_terms(~term,rest) == 0n : Nat} -> {term(p) == 0n : Nat}) -> {term(p) == 0n : Nat}:
-  match parts member:
-    case (first,tail) Inl{same}: Equal.trans(Nat,term(p),term(head),0n,Equal.cong(G.Piece,Nat,term,p,head,same),first)
-    case (first,tail) Inr{later}: descend(later,tail)
-
-def zero_term(~term: G.Piece -> Nat, +p: G.Piece, pieces: +List<G.Piece>,
-  member: Keys.Member(G.Piece,p,pieces), zero: {sum_terms(~term,pieces) == 0n : Nat}) -> {term(p) == 0n : Nat}:
-  match pieces:
-    case Nil{}: Empty.absurd({term(p) == 0n : Nat},member)
-    case Con{+head,+rest}:
-      member_term(~term,p,head,rest,split_zero(term(head),sum_terms(~term,rest),zero),member,
-        later => tail => zero_term(~term,p,rest,later,tail))
-
 def AllCountsZero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +x: G.State) -> Type:
   @+n: Nat -> {loss_count(~D,~choose,n,ctx,x) == 0n : Nat}
-
-def branch_count(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, offset: Nat, ctx: D, step: Maybe<&2,G.Outcome>) -> Nat:
-  match offset:
-    case 0n: loss_branch(1n,y => 0n,step)
-    case 1n+n: loss_branch(0n,y => loss_count(~D,~choose,n,ctx,y),step)
-
-def branch_zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +x: G.State, +p: G.Piece, +offset: Nat,
-  zero: {loss_count(~D,~choose,offset,ctx,x) == 0n : Nat}) ->
-  {branch_count(~D,~choose,offset,ctx,V.step(~D,~choose,ctx,G.draw(x,p))) == 0n : Nat}:
-  match offset:
-    case 0n:
-      zero_term(~(piece => loss_branch(1n,y => 0n,V.step(~D,~choose,ctx,G.draw(x,piece)))),
-        p,G.pieces(),Bag.piece_member(p),zero)
-    case 1n++n:
-      zero_term(~(piece => loss_branch(0n,y => loss_count(~D,~choose,n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,piece)))),
-        p,G.pieces(),Bag.piece_member(p),zero)
-
-def safe_step(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +step: Maybe<&2,G.Outcome>,
-  +tail: +List<G.Piece>, zeros: @+n: Nat -> {branch_count(~D,~choose,n,ctx,step) == 0n : Nat},
-  descend: @+y: G.State -> AllCountsZero(~D,~choose,ctx,y) -> {V.run(~D,~choose,ctx,tail)(y) == True{} : Bool}) ->
-  {P.resume(V.run(~D,~choose,ctx,tail),step) == True{} : Bool}:
-  match step:
-    case None{}: {==}
-    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool},impossible_zero(0n,zeros(0n)))
-    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool},impossible_zero(0n,zeros(0n)))
-    case Some{G.Played{+y,lines}}: descend(y,n => zeros(1n+n))
 
 # Guarantees: zero first-loss counts at every offset imply safety of this same online policy on every finite legal input.
 law first_loss_zero_survives:
@@ -292,12 +244,7 @@ law first_loss_zero_survives:
   for zero: AllCountsZero(~D,~choose,ctx,x)
   {V.run(~D,~choose,ctx,pieces)(x) == True{} : Bool}
 def first_loss_zero_survives(D,choose,ctx,pieces,x,zero):
-  match pieces:
-    case Nil{}: {==}
-    case Con{+p,+rest}:
-      safe_step(~D,~choose,ctx,V.step(~D,~choose,ctx,G.draw(x,p)),rest,
-        n => branch_zero(~D,~choose,ctx,x,p,n,zero(n)),
-        y => live => first_loss_zero_survives(~D,~choose,ctx,rest,y,live))
+  Safety.first_loss_kernel_survives(~D,~choose,ctx,pieces,x,zero)
 
 def AllPrefixesSafe(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +x: G.State) -> Type:
   @+pieces: +List<G.Piece> -> {V.run(~D,~choose,ctx,pieces)(x) == True{} : Bool}
@@ -310,17 +257,6 @@ def terms_vanish(~term: G.Piece -> Nat, ~zero: @+p: G.Piece -> {term(p) == 0n : 
       %Equal.sym(Nat,term(head),0n,zero(head)) : {Nat.add(_,sum_terms(~term,rest)) == 0n : Nat}
       terms_vanish(~term,~zero,rest)
 
-def safe_branch_count(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +step: Maybe<&2,G.Outcome>,
-  failed: Nat, next: G.State -> Nat,
-  safe: @+tail: +List<G.Piece> -> {P.resume(V.run(~D,~choose,ctx,tail),step) == True{} : Bool},
-  descend: @+y: G.State -> AllPrefixesSafe(~D,~choose,ctx,y) -> {next(y) == 0n : Nat}) ->
-  {loss_branch(failed,next,step) == 0n : Nat}:
-  match step:
-    case None{}: {==}
-    case Some{G.Invalid{}}: Empty.absurd({failed == 0n : Nat},A.false_true(safe([])))
-    case Some{G.TopOut{}}: Empty.absurd({failed == 0n : Nat},A.false_true(safe([])))
-    case Some{G.Played{+y,lines}}: descend(y,safe)
-
 # Apply prefix safety separately to each possible first reveal and suffix.
 # Guarantees: any fixed policy safe on all finite prefixes has zero first-loss count at every offset.
 law first_loss_survival_zero:
@@ -332,15 +268,7 @@ law first_loss_survival_zero:
   for offset: Nat
   {loss_count(~D,~choose,offset,ctx,x) == 0n : Nat}
 def first_loss_survival_zero(D,choose,ctx,x,safe,offset):
-  match offset:
-    case 0n:
-      terms_vanish(~(p => loss_branch(1n,y => 0n,V.step(~D,~choose,ctx,G.draw(x,p)))),
-        ~(p => safe_branch_count(~D,~choose,ctx,V.step(~D,~choose,ctx,G.draw(x,p)),1n,y => 0n,
-          tail => safe(Con{p,tail}),y => onward => {==})),G.pieces())
-    case 1n++n:
-      terms_vanish(~(p => loss_branch(0n,y => loss_count(~D,~choose,n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),
-        ~(p => safe_branch_count(~D,~choose,ctx,V.step(~D,~choose,ctx,G.draw(x,p)),0n,y => loss_count(~D,~choose,n,ctx,y),
-          tail => safe(Con{p,tail}),y => onward => first_loss_survival_zero(~D,~choose,~ctx,~y,~onward,n))),G.pieces())
+  Safety.first_loss_kernel_zero(~D,~choose,ctx,offset,x,safe)
 
 # 6. Algebraic certificate for the actual initial state
 # Z(i) means that the exact numerator of p_(i+1)(x0) is zero. The closure
@@ -366,18 +294,11 @@ def first_loss_finite_certificate(D,choose,ctx,w,extend,initial,pieces):
 # 7. One-piece transfer of a statewise Taylor identity
 def add_equal(+a: Nat, +b: Nat, +c: Nat, +d: Nat, ab: {a == b : Nat}, cd: {c == d : Nat}) ->
   {Nat.add(a,c) == Nat.add(b,d) : Nat}:
-  %ab : {Nat.add(a,c) == Nat.add(_,d) : Nat}
-  Equal.cong(Nat,Nat,v => Nat.add(a,v),c,d,cd)
+  A.add_equal(a,b,c,d,ab,cd)
 
 def mul_sum(+a: Nat, +b: Nat, +w: Nat) ->
   {Nat.mul(Nat.add(a,b),w) == Nat.add(Nat.mul(a,w),Nat.mul(b,w)) : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n++k:
-      %Equal.sym(Nat,Nat.mul(Nat.add(k,b),w),Nat.add(Nat.mul(k,w),Nat.mul(b,w)),mul_sum(k,b,w)) :
-        {Nat.add(w,_) == Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)) : Nat}
-      Equal.sym(Nat,Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)),
-        Nat.add(w,Nat.add(Nat.mul(k,w),Nat.mul(b,w))),A.add_assoc(w,Nat.mul(k,w),Nat.mul(b,w)))
+  A.mul_sum(a,b,w)
 
 # If each term is w times a count plus a continuation, so is the total.
 def sum_linear(~f: G.Piece -> Nat, ~l: G.Piece -> Nat, ~h: G.Piece -> Nat, ~w: Nat,
@@ -933,8 +854,14 @@ def first_loss_population_collision():
 
 # 11. Research TODOs, in dependency order
 # first_loss_taylor_normalization checks common-horizon scaling across refills.
-# TODO (sample space): count all legal mixed-radix prefixes from every valid
-# mask and bridge the uniform independent-bag measure to the formal series.
+# FirstLossPrefixes.first_loss_valid_mask_prefix_count identifies this exact
+# denominator with the number of legal Game.draw words from any valid mask.
+# Algebra/FirstLossMeasure.lean gives the inverse rank/piece-word maps, the
+# uniform cylinder measure, positive-discount zero test and derivatives at zero.
+# FirstLossWords proves the numerator counts distinct legal words whose final
+# reveal is the first failure of the actual online runner. FirstLossSafety gives
+# both directions between all-zero numerators and universal finite-prefix
+# survival. The Bend and Lean developments have separate trusted kernels.
 # BagLossSeries proves the integer bag decomposition at every bag index and
 # both implications between zero bag losses and survival of every legal prefix.
 # BagLossMass proves mass conservation for every policy and starting board.
@@ -945,6 +872,11 @@ def first_loss_population_collision():
 # refute it by finding two in-domain boards of one class with different exact
 # outcome counts. If none are found, prove the identities on the whole domain,
 # including entry, refill, intermediate losses and any mirror convention.
+# FirstLossSkyline proves the whole pre-clear profile and no-clear play factor
+# through the skyline. Examples/FirstLossSkyline shows a common clear mask can
+# expose different successor profiles. FirstLossClearHeight handles buried tops.
+# In Algebra/FirstLossClasses.lean, feature_order and dimension_from_minor
+# give upper and lower dimension bounds for signed feature certificates.
 # TODO (certificate): supply the statewise identity, entry/closure and initial
 # zero window for one concrete online policy to first_loss_taylor_survives.
 # For an identity

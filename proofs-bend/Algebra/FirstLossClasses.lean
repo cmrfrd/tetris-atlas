@@ -1,4 +1,5 @@
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -181,5 +182,125 @@ theorem zero_from_class_count (x : X) (hx : domain x)
       rw [ih (n-r+j) (by omega), mul_zero]
 
 end Draws
+
+/-! A certificate can use signed features that overlap. The features need
+only be closed under averaging successful draws, and their span must contain
+the immediate loss fraction. Neither a partition nor a board matrix is needed. -/
+
+section Features
+
+variable {X : Type*} {d : ℕ}
+variable (domain : X → Prop) (slots : X → Finset ℕ) (next : X → ℕ → X)
+  (draws failures : X → ℕ) (feature : X → Fin d → ℚ)
+  (M : Matrix (Fin d) (Fin d) ℚ) (b : Fin d → ℚ)
+
+def evalFeatures (f a : Fin d → ℚ) : ℚ := ∑ i, f i * a i
+
+private theorem mix_features (x : X) (v : Fin d → ℚ)
+    (mix : ∀ j, (∑ p ∈ slots x, feature (next x p) j) / draws x =
+      ∑ i, feature x i * M i j) :
+    (∑ p ∈ slots x, evalFeatures (feature (next x p)) v) / draws x =
+      evalFeatures (feature x) (M.mulVec v) := by
+  unfold evalFeatures
+  rw [Finset.sum_comm, Finset.sum_div]
+  simp_rw [← Finset.sum_mul, mul_div_right_comm, mix, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  simp [Matrix.mulVec, dotProduct, Finset.mul_sum, mul_assoc]
+
+variable (closed : ∀ x, domain x → ∀ p ∈ slots x, domain (next x p))
+  (loss_rep : ∀ x, domain x → (failures x : ℚ) / draws x = evalFeatures (feature x) b)
+  (mix : ∀ x, domain x → ∀ j, (∑ p ∈ slots x, feature (next x p) j) / draws x =
+    ∑ i, feature x i * M i j)
+
+include closed loss_rep mix
+
+/-- The whole coefficient sequence is represented by a d-vector propagated by
+a fixed rational matrix. The state space may be infinite. -/
+theorem feature_formula (n : ℕ) (x : X) (hx : domain x) :
+    firstLoss slots next draws failures n x = evalFeatures (feature x) ((M^n).mulVec b) := by
+  induction n generalizing x with
+  | zero => simpa [firstLoss] using loss_rep x hx
+  | succ n ih =>
+    rw [firstLoss, pow_succ', ← Matrix.mulVec_mulVec]
+    rw [← mix_features slots next draws feature M x _ (mix x hx)]
+    congr 1
+    exact Finset.sum_congr rfl (fun p hp => ih _ (closed x hx p hp))
+
+/-- Local transfer of d signed features supplies one recurrence of order d
+at every state of the certified domain. Linear independence is unnecessary. -/
+theorem feature_order :
+    ∃ w : ℕ → ℚ, ∀ (n : ℕ) (x : X), domain x →
+      firstLoss slots next draws failures (n+d) x =
+        ∑ j ∈ Finset.range d, w j * firstLoss slots next draws failures (n+j) x := by
+  refine ⟨fun j => -M.charpoly.coeff j, ?_⟩
+  intro n x hx
+  have ch := Matrix.aeval_self_charpoly M
+  rw [Polynomial.aeval_eq_sum_range, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin,
+    Finset.sum_range_succ] at ch
+  have top : M.charpoly.coeff d = 1 := by simpa using M.charpoly_monic.coeff_natDegree
+  rw [top, one_smul] at ch
+  have h := congrArg (fun N : Matrix (Fin d) (Fin d) ℚ =>
+    evalFeatures (feature x) (N.mulVec ((M^n).mulVec b))) ch
+  simp only [Matrix.add_mulVec, Matrix.sum_mulVec, Matrix.smul_mulVec, Pi.add_apply,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.zero_mulVec, Pi.zero_apply,
+    evalFeatures, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_zero, Finset.sum_const_zero] at h
+  have repr (j : ℕ) : firstLoss slots next draws failures (n+j) x =
+      ∑ i, feature x i * ((M^j).mulVec ((M^n).mulVec b)) i := by
+    rw [feature_formula domain slots next draws failures feature M b closed loss_rep mix _ _ hx,
+      Nat.add_comm n j, pow_add, ← Matrix.mulVec_mulVec]
+    rfl
+  simp_rw [repr, neg_mul, Finset.sum_neg_distrib]
+  apply eq_neg_of_add_eq_zero_right
+  rw [Finset.sum_comm] at h
+  simpa only [Finset.mul_sum, mul_left_comm (M.charpoly.coeff _)] using h
+
+/-- A single state's first d offsets suffice, even with signed features. -/
+theorem zero_from_feature_count (x : X) (hx : domain x)
+    (initial : ∀ j < d, firstLoss slots next draws failures j x = 0) :
+    ∀ n, firstLoss slots next draws failures n x = 0 := by
+  obtain ⟨w, hw⟩ := feature_order domain slots next draws failures feature M b closed loss_rep mix
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases small : n < d
+    · exact initial n small
+    · have split : n - d + d = n := Nat.sub_add_cancel (by omega)
+      have recurrence := hw (n-d) x hx
+      rw [split] at recurrence
+      rw [recurrence]
+      exact Finset.sum_eq_zero fun j hj => by
+        have := Finset.mem_range.mp hj
+        rw [ih (n-d+j) (by omega), mul_zero]
+
+/-- A finite coefficient matrix witnesses a *necessary* number of features.
+Rows can come from different starting boards and different time offsets.
+Columns can sample any later offsets. All entries refer to the same policy. -/
+theorem coefficient_rank_bound {a c : ℕ} (x : Fin a → X) (hx : ∀ i, domain (x i))
+    (start : Fin a → ℕ) (offset : Fin c → ℕ) :
+    (Matrix.of fun i j =>
+      firstLoss slots next draws failures (start i + offset j) (x i)).rank ≤ d := by
+  let U : Matrix (Fin a) (Fin d) ℚ := fun i => (M ^ start i).vecMul (feature (x i))
+  let W : Matrix (Fin d) (Fin c) ℚ := fun k j => ((M ^ offset j).mulVec b) k
+  have factor : (Matrix.of fun i j =>
+      firstLoss slots next draws failures (start i + offset j) (x i)) = U * W := by
+    ext i j
+    rw [Matrix.of_apply, feature_formula domain slots next draws failures feature M b closed loss_rep mix _ _ (hx i),
+      pow_add, ← Matrix.mulVec_mulVec]
+    exact Matrix.dotProduct_mulVec _ _ _
+  rw [factor]
+  exact (Matrix.rank_mul_le_left _ _).trans U.rank_le_width
+
+/-- In particular a nonzero square minor of size k rules out every local
+feature certificate of dimension less than k, using only exact coefficients. -/
+theorem dimension_from_minor {k : ℕ} (x : Fin k → X) (hx : ∀ i, domain (x i))
+    (start offset : Fin k → ℕ)
+    (witness : (Matrix.of fun i j =>
+      firstLoss slots next draws failures (start i + offset j) (x i)).det ≠ 0) : k ≤ d := by
+  let H := Matrix.of fun i j => firstLoss slots next draws failures (start i + offset j) (x i)
+  have full : H.rank = k := by
+    simpa using H.rank_of_isUnit ((Matrix.isUnit_iff_isUnit_det H).mpr (isUnit_iff_ne_zero.mpr witness))
+  exact full ▸ coefficient_rank_bound domain slots next draws failures feature M b closed loss_rep mix x hx start offset
+
+end Features
 
 end FirstLossClasses

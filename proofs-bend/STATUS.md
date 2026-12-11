@@ -42,6 +42,28 @@ arithmetic form for binary indicators, and the
 natural-rank bound on target-free transitions. Finding a compact score with
 closure and entry from the actual empty board remains open.
 
+The independent Bend kernel accepted the equivalence between all-zero first-loss
+counts and universal finite-prefix safety of the actual online runner. A positive
+count constructively yields a word on which that runner fails. From every
+standard seven-bit mask the denominator counts exactly the input words accepted
+by `Game.draw` at every horizon. Equal column heights give the same observed
+successor on a fitting move that clears neither board. On a clear, even a
+shared full-row mask can expose different heights. For one deleted row strictly
+below a column's top, its height always drops by one.
+[Safety proof](Proofs/FirstLossSafety.bend) · [Numerator](Proofs/FirstLossWords.bend) ·
+[Prefix proof](Proofs/FirstLossPrefixes.bend) · [Skyline proof](Proofs/FirstLossSkyline.bend) ·
+[Clear witnesses](Examples/FirstLossSkyline.bend) · [Column clear proof](Proofs/FirstLossClearHeight.bend)
+
+Lean checks a bijection between mixed-radix prefixes and legal bag words,
+their exact cylinder probabilities, and the derivative formula for the
+first-loss series on the open unit ball. A positive discount gives zero
+exactly when every stream stays live at every finite time, for an initially
+live prefix predicate. Signed rational features closed under averaging give
+an upper bound on recurrence order. Exact coefficient minors give lower
+bounds on feature dimension. A concrete certificate for an online policy
+from the empty board remains open.
+[Measure and Taylor proofs](Algebra/FirstLossMeasure.lean) · [Feature proofs](Algebra/FirstLossClasses.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also

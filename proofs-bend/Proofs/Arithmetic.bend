@@ -279,3 +279,18 @@ def regroup(+a: Nat, +b: Nat, +c: Nat, +d: Nat) ->
     add_assoc(a, c, Nat.add(b, d))) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == _ : Nat}
   %add_swap(b, c, d) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == Nat.add(a, _) : Nat}
   {==}
+
+def add_equal(+a: Nat, +b: Nat, +c: Nat, +d: Nat, ab: {a == b : Nat}, cd: {c == d : Nat}) ->
+  {Nat.add(a,c) == Nat.add(b,d) : Nat}:
+  %ab : {Nat.add(a,c) == Nat.add(_,d) : Nat}
+  Equal.cong(Nat,Nat,v => Nat.add(a,v),c,d,cd)
+
+def mul_sum(+a: Nat, +b: Nat, +w: Nat) ->
+  {Nat.mul(Nat.add(a,b),w) == Nat.add(Nat.mul(a,w),Nat.mul(b,w)) : Nat}:
+  match a:
+    case 0n: {==}
+    case 1n++k:
+      %Equal.sym(Nat,Nat.mul(Nat.add(k,b),w),Nat.add(Nat.mul(k,w),Nat.mul(b,w)),mul_sum(k,b,w)) :
+        {Nat.add(w,_) == Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)) : Nat}
+      Equal.sym(Nat,Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)),
+        Nat.add(w,Nat.add(Nat.mul(k,w),Nat.mul(b,w))),add_assoc(w,Nat.mul(k,w),Nat.mul(b,w)))

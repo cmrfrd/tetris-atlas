@@ -3952,6 +3952,67 @@ and height 19 after ten draws. One loses on one of its four next pieces
 and the other loses on three. Even the first Taylor coefficient cannot be
 read from that key alone under this policy.
 
+### Prefix probability and Taylor coefficients
+
+`first_loss_distinct_words` independently sums all length-specific words
+recognized by the seven-way prefix tree. Its sum equals the natural numerator
+used by `FirstLossSeries.loss_count`. Membership checks a replay under the
+same fixed policy, with valid placement at every earlier step and a legal draw
+followed by invalid placement or top-out on the final step. The tree is a
+specification. The numerator recurrence computes without building it.
+`first_loss_kernel_survives` and `first_loss_kernel_zero` prove the two
+directions between vanishing counts and universal safety in the actual
+runner. The reverse proof constructs a failing word from any positive count.
+[Words and counts](Proofs/FirstLossWords.bend) · [Safety equivalence](Proofs/FirstLossSafety.bend)
+
+`first_loss_valid_mask_prefix_count` counts legal words using the engine's
+own draw operation. Every accepted branch consumes one distinct named piece.
+An exhausted mask restores seven choices. The proof counts inputs independently
+of play, so words with an early top-out still contribute to the denominator.
+[Prefix count](Proofs/FirstLossPrefixes.bend) · [Bag validity](Proofs/FirstLossBagWidth.bend)
+
+The Lean companion orders the pieces still in the bag and takes the next
+digit as an index. `decode` is a bijection at every finite depth, including
+from a partial bag. `bag_word_mass` gives any selected set of such words
+probability `cardinality / bagCount` under the infinite product law.
+`zero_discount_iff_survival` applies to any initially live predicate of a
+prefix, with a failure recorded only at its first dead prefix. Every finite
+witness has a cylinder of positive probability. Individual infinite streams
+can have probability zero. The coefficient at zero is zero and the derivative
+of order `n` at zero is `n! * taylorCoeff n`. The convergence radius is at
+least one. Countable additivity also gives the total loss probability at one.
+[First-loss measure](Algebra/FirstLossMeasure.lean)
+
+### Which board features can determine a recurrence?
+
+A list of `d` rational-valued features can overlap or take negative values.
+Express the immediate loss fraction as a linear combination of the features.
+For each feature, prove that its sum on successful successor draws divided by
+*all* legal draws is another fixed linear combination, on a domain closed
+under every successful successor. Then `feature_formula` computes each
+coefficient, `feature_order` bounds its recurrence order by `d`, and the
+first `d` zero coefficients suffice at the starting state. Conversely,
+`dimension_from_minor` turns a nonzero determinant of order `k` in exact
+time-shifted coefficients into a lower bound of `k` on every such feature
+representation. Both directions concern one fixed policy.
+[Feature certificate](Algebra/FirstLossClasses.lean)
+
+For a common fitting placement the two parent skylines determine the landing
+and the merged skylines. If neither placement clears, they agree on top-out
+or on the successor's skyline, bag mask and line count. One physical pair with
+equal skylines clears a different number of lines. A second pair clears the
+same row and exposes different tops. The pairs satisfy the settled-board
+validity checks. Reachability from a new game under a named policy is a
+separate hypothesis. A deletion strictly below a column's top costs exactly
+one unit of height irrespective of holes. These results isolate where a
+stronger geometric invariant must account for the newly exposed surface.
+[Skyline laws](Proofs/FirstLossSkyline.bend) · [Clear witnesses](Examples/FirstLossSkyline.bend) ·
+[Buried clear](Proofs/FirstLossClearHeight.bend)
+
+Run `make verify-first-loss-foundations` for the independent Bend verdicts
+and Lean measure proof. `make verify-first-loss-classes` also checks the
+signed feature bounds in the pinned Lean project.
+
 For a fixed online policy, let `L_j` count prefixes whose first loss is on
 turn `j`. In the first bag the number of complete orders that fail is
 `720 L_1 + 120 L_2 + 24 L_3 + 6 L_4 + 2 L_5 + L_6 + L_7`. For later

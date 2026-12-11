@@ -43,6 +43,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
+ENTRIES += Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
@@ -70,6 +71,15 @@ verify-first-loss-classes:
 	./scripts/check.sh Proofs/FirstLossClasses.bend
 	./scripts/check.sh Examples/FirstLossClasses.bend
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossClasses.lean"
+
+# The prefix and skyline developments have no runtime-dependent templates.
+.PHONY: verify-first-loss-foundations
+verify-first-loss-foundations:
+	./scripts/check.sh Proofs/FirstLossSafety.bend --verdict --extended
+	./scripts/check.sh Proofs/FirstLossPrefixes.bend --verdict --heavy
+	./scripts/check.sh Proofs/FirstLossClearHeight.bend --verdict --heavy
+	./scripts/check.sh Examples/FirstLossSkyline.bend --verdict --heavy
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossMeasure.lean"
 
 bootstrap:
 	./scripts/bootstrap.sh
