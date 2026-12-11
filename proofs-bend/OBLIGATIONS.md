@@ -54,7 +54,9 @@ fail a last-piece test. [Refill equivalence](Algebra/FirstLossRefillCompleteness
 The ten-cell shelf admits all seven last pieces. A single 24-cell board
 handles all 24 orders of a final O/I/S/Z quartet. To turn this into a
 full-bag obligation, cover the other remaining quartets and prove that the
-preceding online moves can force the right source for every reveal. [Shelf witness](Algebra/FirstLossRefillShelf.lean)
+preceding online moves can force the right source for every reveal. The
+earliest compatible entry to the 24-cell source is draw 31, four draws
+before the fifth refill. [Shelf witness](Algebra/FirstLossRefillShelf.lean)
 
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero

@@ -4196,8 +4196,9 @@ square opening across columns 8 and 9, extend the construction to all
 24 orders of O, I, S and Z from one 24-cell board. Each piece has a single
 rotation and column across all orders. The verifier checks the hard drops,
 line clearing, liveness, and bag refill.
-Forcing entry into these predecessors from the start of a legal bag remains
-open. [Shelf and four-piece proof](Algebra/FirstLossRefillShelf.lean)
+The 24 occupied cells and four remaining pieces pin this source to depth
+31 modulo 35 in a new game. This follows from cell conservation and bag
+cadence. Arrival at draw 31, or at any later compatible depth, remains open. [Shelf and four-piece proof](Algebra/FirstLossRefillShelf.lean)
 
 Rebuild the Lean results with `make verify-first-loss-reverse-bag`.
 The independent BendTT verdict for the existing `FirstLossSeries.bend`

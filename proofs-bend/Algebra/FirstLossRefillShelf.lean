@@ -173,4 +173,16 @@ pieces. I clears one row and O clears two at whichever turns they arrive. -/
 theorem four_piece_suffix : fourSource.card = 24 ∧ fourSource ∈ layer {shelf} 4 quartet :=
   ⟨by decide, works 3 quartet Subset.rfl (by decide)⟩
 
+/-- Entry from a new game, if possible, can occur only four draws before
+a five-bag boundary. The first compatible depth is 31. -/
+theorem entry_phase {n : ℕ} (h : Experiments.FiveBagReset.ReachableAt cfg n ⟨fourSource,quartet⟩) :
+    n % 35 = 31 := by
+  obtain ⟨k,balance⟩ := h.exists_count_eq
+  change fourSource.card + 10 * k = 4 * n at balance
+  rw [four_piece_suffix.1] at balance
+  have cadence := h.bag_card_eq
+  change quartet.card = 7 - n % 7 at cadence
+  rw [show quartet.card = 4 by decide] at cadence
+  omega
+
 end Tetris.FirstLossRefillShelf
