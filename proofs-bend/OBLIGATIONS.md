@@ -197,14 +197,16 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | director | `artifacts/director/complete/k126-d1-h8-p` | compute | Ended `TIME_CUT`: 21,059 boards expanded, 21,056 ruled out, none confirmed. | None. Proves nothing; it suggests the six-kind game without O has no family in this class. |
 | worker-1 | `experiment/w1-lattice` | tool | Integrated: `search-c/lattice.c`, calibrated on the solved sub-games. From the empty board no strategy of width one exists (exhausted with no height limit beyond the game), and one of width two exists; the director proved that one in the checker. The closure at width two was cut by time. | No change to the leaf count. A closed family of the standard game has width at least two; the next step is a targeted closure at width two. |
 
-| worker-2 | `experiment/w2-capacity` | reduce | Running: a certificate for width-bounded strategies checked by direct board comparison instead of a hashed table, with a soundness law in the form the chain consumes, and a measurement against today's tables. | No change to the leaf count. Raises the number of family boards one checker run can verify (target three times), so a larger witness becomes acceptable. |
+| worker-2 | `experiment/w2-capacity` | reduce | Integrated: width certificates with `width_wins`, `width_closed`, `width_handoff`, and `link1_width` as the worked instance. Measured by the worker at 3.4 to 4.1 ms and about 17 KB per edge; one run verified 326,280 edges. | No change to the leaf count. One checker run can now verify a family of several hundred boards with width-two strategies. |
 | worker-3 | `experiment/w3-family-wiring` | prove | Integrated: `scripts/gen-family-proof.py` and its regression `wiring_roots_hand_off`. In complete mode on the 13 known boards the only error is the roots equation, as it should be for a family that is not closed. The final file stays in the heavy budget up to about 45,000 to 50,000 edges. | No change to the leaf count. Once a search returns a closed family of that size, filling F1 and F2 is one generated proof. |
 | worker-1 | `experiment/w1-close` | tool | Running: a targeted closure mode for `search-c/lattice.c`. For each board it looks first for a width-two strategy ending inside the family so far, then for one with one or two new end boards, depth first from the empty board. | A closed family of width two or three, if one of checkable size exists, is F1 and F2 through the proof generator. |
 | director | `artifacts/director/lattice/e1-d2-h8`, `e2-d2-h8` | compute | Running: does each of the two end boards of the width-two opening have a width-two strategy of its own (height limit 8, four threads each, 3.5-hour slices)? | A second link at width two, or the first sign that this opening's end boards are dead ends at that width. |
 
 The owner asked on 2026-12-10 for proof work to run beside the searches.
 The pacing script allowed one worker at that time; workers 2 and 3 were
-started on the owner's request. Ready queue: `--verdict` for
+started on the owner's request. Ready queue: the proof generator on
+width certificates; a law that a played successor is valid, to drop the
+per-node validity test; `--verdict` for
 `Proofs/Chain.bend`; closures for the six-kind games 123, 119 and 111;
 the order anatomy of bad bags.
 

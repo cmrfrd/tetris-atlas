@@ -691,6 +691,18 @@ landings on mirror images. The final file re-checks every chunk, about
 are the generator's regression on links 0 and 1; regenerate them, do not
 edit them.
 
+### Width certificates
+
+`scripts/gen-width-cert.py` turns `table.txt` rows into a `W.Cert`
+literal. In the proof file state two computed facts,
+`W.check(~into, cert) == True` and `W.roots(cert, Boards.boards(layer)) == True`,
+each by `{==}`, and apply `width_handoff(~into, layer, cert, checked, rooted)`
+from `Proofs/WidthCert.bend` to get `L.handoff(~F.every_move, ~into, layer)`.
+`width_closed` gives `F.closed(~F.every_move, ~mem, boards)` and
+`width_wins` the single-state form. `Proofs/ChainLink1Width.bend` is the
+worked example. Cost: about 3.5 to 4 ms of CPU and 17 KB of memory per
+edge, against 8 to 11 ms and 64 KB for a strategy table.
+
 ### Layered families
 
 `Tetris/LayeredFamily.bend` (alias `L`): `L.any_has(layers, board)`,
