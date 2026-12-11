@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.Interval.Set.Nat
@@ -241,6 +242,133 @@ theorem positive_from_defeat {n : ℕ} {x : State}
   have nz := (risk_zero_iff play slots decisions denom menu n x).not.mpr lost
   exact (lt_of_le_of_ne (risk_nonneg play slots decisions menu n x) (Ne.symm nz)).trans_le
     (risk_monotone play slots decisions menu x hm)
+
+/-- For a complete set of legal reveals at each state, the smallest nonzero
+risk has a finite lower bound. With at most B equiprobable legal reveals,
+one failing branch by depth n has mass at least B^(-n), even after
+minimization over all placement choices. -/
+theorem risk_gap (B : ℕ) (atLeastOne : 0 < B) (degree : ∀ x, (slots x).card ≤ B)
+    (n : ℕ) (x : State) :
+    risk play slots decisions menu n x = 0 ∨
+      (1 : ℚ) / (B : ℚ)^n ≤ risk play slots decisions menu n x := by
+  induction n generalizing x with
+  | zero => exact Or.inl rfl
+  | succ n ih =>
+    let cost (t : Turn) (a : Move) := (play t a).elim (1 : ℚ) (risk play slots decisions menu n)
+    let best (t : Turn) := (decisions t).inf' (menu t) (cost t)
+    have costNonneg (t a) : 0 ≤ cost t a := by
+      cases h : play t a with
+      | none => simp [cost,h]
+      | some y => simpa [cost,h] using risk_nonneg play slots decisions menu n y
+    have bestNonneg (t : Turn) : 0 ≤ best t := Finset.le_inf' _ _ fun a _ => costNonneg t a
+    change (∑ t ∈ slots x, best t) / (slots x).card = 0 ∨ _
+    by_cases allZero : ∀ t ∈ slots x, best t = 0
+    · exact Or.inl (by rw [Finset.sum_eq_zero allZero,zero_div])
+    · right
+      push Not at allZero
+      obtain ⟨t, ht, nz⟩ := allZero
+      obtain ⟨a, ha, attained⟩ := Finset.exists_mem_eq_inf' (menu t) (cost t)
+      have chosen : best t = cost t a := attained
+      have lower : (1 : ℚ) / (B : ℚ)^n ≤ best t := by
+        rw [chosen]
+        cases act : play t a with
+        | none =>
+          have oneB : (1 : ℚ) ≤ B := by exact_mod_cast atLeastOne
+          simpa [cost,act] using ((div_le_one₀ (pow_pos (by exact_mod_cast atLeastOne : (0:ℚ) < B) n)).mpr
+            (one_le_pow₀ oneB : (1:ℚ) ≤ (B:ℚ)^n))
+        | some y =>
+          rcases ih y with zero | lower
+          · exact False.elim (nz (by simp [chosen,cost,act,zero]))
+          · simpa [cost,act] using lower
+      have den : (0 : ℚ) < (slots x).card := by exact_mod_cast Finset.card_pos.mpr (denom x)
+      have bpos : (0:ℚ) < B := by exact_mod_cast atLeastOne
+      change _ ≤ (∑ t ∈ slots x, best t) / (slots x).card
+      calc
+        (1:ℚ) / (B:ℚ)^(n+1) = ((1:ℚ)/(B:ℚ)^n) / B := by rw [pow_succ, div_div]
+        _ ≤ ((1:ℚ)/(B:ℚ)^n) / (slots x).card :=
+          div_le_div_of_nonneg_left (div_nonneg zero_le_one (pow_nonneg bpos.le n)) den (by exact_mod_cast degree x)
+        _ ≤ _ := div_le_div_of_nonneg_right
+          (lower.trans (Finset.single_le_sum (fun u _ => bestNonneg u) ht)) den.le
+
+/-- Number of length-n input prefixes at a phase of an input generator.
+For a seven-bag this multiplies 7,6,...,1 and repeats on refill. -/
+def prefixes {Phase : Type*} (width : Phase → ℕ) (advance : Phase → Phase) : ℕ → Phase → ℕ
+  | 0, _ => 1
+  | n+1, p => width p * prefixes width advance n (advance p)
+
+/-- The exact minimum count of losing input words. If a placement fails
+now, every legal continuation of the input is a losing word. -/
+def lossCount {Phase : Type*} (phase : State → Phase) (width : Phase → ℕ) (advance : Phase → Phase) :
+    ℕ → State → ℕ
+  | 0, _ => 0
+  | n+1, x => ∑ t ∈ slots x, (decisions t).inf' (menu t) (fun a =>
+      (play t a).elim (prefixes width advance n (advance (phase x))) (lossCount phase width advance n))
+
+omit denom in
+theorem prefixes_pos {Phase : Type*} (width : Phase → ℕ) (advance : Phase → Phase)
+    (pos : ∀ p, 0 < width p) (n : ℕ) (p : Phase) : 0 < prefixes width advance n p := by
+  induction n generalizing p with
+  | zero => exact Nat.zero_lt_one
+  | succ n ih => exact Nat.mul_pos (pos p) (ih _)
+
+omit denom in
+/-- All children of a revealed piece have the same next bag phase,
+irrespective of the chosen placement. This common denominator makes the
+minimum over placements a minimum over natural numbers. -/
+theorem risk_eq_count {Phase : Type*} (phase : State → Phase) (width : Phase → ℕ)
+    (advance : Phase → Phase) (pos : ∀ p, 0 < width p)
+    (fan : ∀ x, (slots x).card = width (phase x))
+    (kept : ∀ x t, t ∈ slots x → ∀ a ∈ decisions t, ∀ y,
+      play t a = some y → phase y = advance (phase x))
+    (n : ℕ) (x : State) :
+    risk play slots decisions menu n x =
+      lossCount play slots decisions menu phase width advance n x / (prefixes width advance n (phase x) : ℚ) := by
+  induction n generalizing x with
+  | zero => simp [risk, lossCount, prefixes]
+  | succ n ih =>
+    let tail := prefixes width advance n (advance (phase x))
+    have positive : (0 : ℚ) < tail := by exact_mod_cast prefixes_pos width advance pos n _
+    let N (t : Turn) (a : Move) := (play t a).elim tail (lossCount play slots decisions menu phase width advance n)
+    let R (t : Turn) (a : Move) := (play t a).elim (1 : ℚ) (risk play slots decisions menu n)
+    have costs (t : Turn) (ht : t ∈ slots x) (a : Move) (ha : a ∈ decisions t) :
+        R t a = (N t a : ℚ) / tail := by
+      cases act : play t a with
+      | none => simp [R,N,act,positive.ne']
+      | some y => simpa [R,N,act,tail,kept x t ht a ha y act] using ih y
+    have chooses (t : Turn) (ht : t ∈ slots x) :
+        (decisions t).inf' (menu t) (R t) = (((decisions t).inf' (menu t) (N t) : ℕ) : ℚ) / tail := by
+      obtain ⟨a, ha, hmin⟩ := Finset.exists_mem_eq_inf' (menu t) (N t)
+      apply le_antisymm
+      · rw [hmin, ← costs t ht a ha]
+        exact Finset.inf'_le _ ha
+      · apply Finset.le_inf'
+        intro b hb
+        rw [costs t ht b hb]
+        apply div_le_div_of_nonneg_right _ positive.le
+        exact_mod_cast Finset.inf'_le (N t) hb
+    change (∑ t ∈ slots x, (decisions t).inf' (menu t) (R t)) / (slots x).card =
+      ((∑ t ∈ slots x, (decisions t).inf' (menu t) (N t) : ℕ) : ℚ) /
+        ((width (phase x) * tail : ℕ) : ℚ)
+    rw [Finset.sum_congr rfl chooses, ← Finset.sum_div, div_div, Nat.cast_sum, Nat.cast_mul, fan x, mul_comm]
+
+/-- A rigorous upper bound below the mass of one legal word certifies
+survival for every legal draw through the horizon, including optimal
+choices made online after each reveal. -/
+theorem viable_of_subprefix_risk {Phase : Type*} (phase : State → Phase) (width : Phase → ℕ)
+    (advance : Phase → Phase) (pos : ∀ p, 0 < width p)
+    (fan : ∀ x, (slots x).card = width (phase x))
+    (kept : ∀ x t, t ∈ slots x → ∀ a ∈ decisions t, ∀ y,
+      play t a = some y → phase y = advance (phase x))
+    (n : ℕ) (x : State) (small : risk play slots decisions menu n x <
+      1 / (prefixes width advance n (phase x) : ℚ)) :
+    x ∈ viable (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play n := by
+  apply (risk_zero_iff play slots decisions denom menu n x).mp
+  have exactRisk := risk_eq_count play slots decisions menu phase width advance pos fan kept n x
+  rw [exactRisk] at small ⊢
+  have den : (0 : ℚ) < prefixes width advance n (phase x) := by exact_mod_cast prefixes_pos width advance pos n _
+  have bound : lossCount play slots decisions menu phase width advance n x < 1 := by
+    exact_mod_cast (div_lt_div_iff_of_pos_right den).mp small
+  simp [Nat.lt_one_iff.mp bound]
 
 end Probability
 

@@ -611,4 +611,58 @@ theorem recurrence_of_reachable (d : ℕ) (w : Fin d → ℚ) (x : X)
 
 end LocalWitness
 
+section Potentials
+
+variable {X : Type*} (slots : X → Finset ℕ) (next : X → ℕ → X) (draws failures : X → ℕ)
+
+/-- Cumulative first-loss risk over the next n draws of the fixed policy. -/
+def cumulative (n : ℕ) (x : X) : ℚ :=
+  ∑ i ∈ Finset.range n, firstLoss slots next draws failures i x
+
+/-- One reveal either loses immediately or starts a shorter live history.
+The positive denominator includes the failed draws too. -/
+theorem cumulative_succ (n : ℕ) (x : X) :
+    cumulative slots next draws failures (n+1) x =
+      ((failures x : ℚ) + ∑ p ∈ slots x, cumulative slots next draws failures n (next x p)) /
+        draws x := by
+  unfold cumulative
+  rw [Finset.sum_range_succ', firstLoss]
+  simp_rw [firstLoss, ← Finset.sum_div]
+  rw [Finset.sum_comm, ← add_div, add_comm]
+
+/-- A nonnegative super-solution of the one-draw loss equation on a
+successful-closed domain bounds *all* finite-horizon risks. -/
+theorem cumulative_le_potential (domain : X → Prop) (U : X → ℚ)
+    (closed : ∀ x, domain x → ∀ p ∈ slots x, domain (next x p))
+    (pos : ∀ x, domain x → 0 ≤ U x)
+    (upper : ∀ x, domain x →
+      ((failures x : ℚ) + ∑ p ∈ slots x, U (next x p)) / draws x ≤ U x)
+    (n : ℕ) (x : X) (hx : domain x) :
+    cumulative slots next draws failures n x ≤ U x := by
+  induction n generalizing x with
+  | zero => simpa [cumulative] using pos x hx
+  | succ n ih =>
+    rw [cumulative_succ]
+    apply le_trans _ (upper x hx)
+    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+    exact add_le_add_right (Finset.sum_le_sum fun p hp => ih _ (closed x hx p hp)) _
+
+/-- A zero potential at the actual initial state forces zero at every
+Taylor offset. Its values away from the initial state need only satisfy
+inequalities and can be positive on failure-prone states. -/
+theorem zero_of_potential (domain : X → Prop) (U : X → ℚ)
+    (closed : ∀ x, domain x → ∀ p ∈ slots x, domain (next x p))
+    (pos : ∀ x, domain x → 0 ≤ U x)
+    (upper : ∀ x, domain x →
+      ((failures x : ℚ) + ∑ p ∈ slots x, U (next x p)) / draws x ≤ U x)
+    (x : X) (hx : domain x) (initial : U x = 0) (n : ℕ) :
+    firstLoss slots next draws failures n x = 0 := by
+  have cap := cumulative_le_potential slots next draws failures domain U closed pos upper (n+1) x hx
+  rw [initial] at cap
+  obtain hsum := le_antisymm cap (Finset.sum_nonneg fun i _ => coeff_nonneg slots next draws failures i x)
+  exact (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => coeff_nonneg slots next draws failures i x)).mp hsum
+    n (Finset.mem_range.mpr (Nat.lt_succ_self n))
+
+end Potentials
+
 end FirstLossClasses
