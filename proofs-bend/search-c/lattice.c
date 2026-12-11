@@ -56,12 +56,17 @@
  * search: closure from the empty board by a depth-first AND-OR search over
  * the minimal end sets, as `complete search -m dfs`: black (exact: every end
  * set holds a black board), gray (on the stack), green (provisional). On
- * success more boards are expanded breadth first from the empty board for -e
- * seconds (default 60; this only gives the extraction more choice), the
- * greatest closed subset of the expanded non-black boards is computed from the
- * stored end sets, and a small closed family containing the empty board is
- * extracted: greedy, and for D = 1 the shortest lasso inside that set (exact
- * within it: d(v) + shortest cycle through v, minimised over v); family.txt
+ * success (optionally, -e seconds, more boards are first expanded breadth
+ * first outward from the green boards) the greatest closed subset of every
+ * discovered non-black board is computed as complete.c does: an unexpanded
+ * board stays while some strategy ends inside the live set (a targeted run
+ * whose end boards are filtered by membership, stopped at the first such
+ * strategy, which is kept as the board's witness). If that takes more than
+ * -w seconds (default 120) the closed subset of the expanded boards is used.
+ * This only changes the family size. A small closed family containing the
+ * empty board is then extracted: greedy, and for D = 1 the shortest lasso
+ * inside the closed set (exact within it: d(v) + shortest cycle through v,
+ * minimised over v); -O and -r change the child order as in complete.c. family.txt
  * (walk rows "1 c0..c9"), table.txt (FamilyTable R/E/L rows, the strategy of
  * every member re-found by the same enumeration) and plans.txt are written.
  * The outcome line says FOUND, EXHAUSTED (complete: no family of the class
