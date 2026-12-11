@@ -136,42 +136,20 @@ private theorem cube : ∀ r ∈ quartet.powerset, Ready cfg (position r) ∧
       (reply p).applyStep cfg (position r) = position (r.erase p) := by
   decide
 
-private theorem works (n : ℕ) (r : Bag) (sub : r ⊆ quartet) (size : r.card = n+1) :
-    position r ∈ layer {shelf} (n+1) r := by
-  induction n generalizing r with
-  | zero =>
-    obtain ⟨p,rfl⟩ := card_eq_one.mp size
-    rw [layer,dif_pos (singleton_nonempty p),mem_inf']
-    intro q hq
-    have same : q = p := mem_singleton.mp hq
-    subst q
-    rw [Bag.draw_singleton_eq_full,layer,if_pos rfl]
-    obtain ⟨ready, choices⟩ := cube _ (mem_powerset.mpr sub)
-    obtain ⟨piece,valid,eq⟩ := choices p (mem_singleton_self _)
-    rw [erase_singleton] at eq
-    have hit : (reply p).applyStep cfg (position {p}) = shelf := eq
-    exact (mem_onPiece _ p _).mpr ⟨ready,reply p,(Placement.mem_allValidFor ..).mpr
-      ⟨piece,valid⟩,mem_filter.mpr ⟨mem_singleton.mpr hit, hit ▸ all_seven.1⟩⟩
-  | succ n ih =>
-    have more : 1 < r.card := by omega
-    rw [layer,dif_pos (card_pos.mp (by omega : 0 < r.card)),mem_inf']
-    intro p hp
-    rw [Bag.draw_eq_erase_of_card_ge_two hp more]
-    obtain ⟨ready,choices⟩ := cube _ (mem_powerset.mpr sub)
-    obtain ⟨piece,valid,eq⟩ := choices p hp
-    have next := ih (r.erase p) ((erase_subset ..).trans sub) (by simp [card_erase_of_mem hp,size])
-    exact (mem_onPiece _ p _).mpr ⟨ready,reply p,(Placement.mem_allValidFor ..).mpr
-      ⟨piece,valid⟩,eq ▸ next⟩
+private theorem suffix {r : Bag} (sub : r ⊆ quartet) (nonempty : r.Nonempty) :
+    position r ∈ layer {shelf} r.card r :=
+  of_subset_policy {shelf} quartet position (fun _ => reply) (mem_singleton.mpr rfl)
+    cube sub nonempty
 
 /-- Every ordering of I, S and Z from one eight-cell board reaches the same
 ten-cell refill. Row clearing may occur on the first, second, or third draw. -/
 theorem three_piece_suffix : source.card = 8 ∧ source ∈ layer {shelf} 3 trio :=
-  ⟨by decide, works 2 trio (by decide) (by decide)⟩
+  ⟨by decide, suffix (r := trio) (by decide) (by decide)⟩
 
 /-- A single 24-cell board handles all 24 possible orderings of four remaining
 pieces. I clears one row and O clears two at whichever turns they arrive. -/
 theorem four_piece_suffix : fourSource.card = 24 ∧ fourSource ∈ layer {shelf} 4 quartet :=
-  ⟨by decide, works 3 quartet Subset.rfl (by decide)⟩
+  ⟨by decide, suffix (r := quartet) Subset.rfl (by decide)⟩
 
 /-- Entry from a new game, if possible, can occur only four draws before
 a five-bag boundary. The first compatible depth is 31. -/

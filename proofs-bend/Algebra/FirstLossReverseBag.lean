@@ -77,6 +77,47 @@ theorem mem_layer (targets : Finset Board) (n : ℕ) (g : GameState)
       obtain ⟨pl, hv, ht⟩ := win p hp
       exact (mem_onPiece ..).mpr ⟨⟨wf, live, settled⟩, pl, hv, (after p pl hv).mpr ht⟩
 
+/-- A finite online certificate indexed only by the remaining bag. The terminal
+board is in the refill family and each revealed piece leads to its indicated
+child. No reachability or uniqueness of the intermediate boards is required. -/
+theorem of_subset_policy (targets : Finset Board) (pieces : Bag)
+    (position : Bag → Board) (reply : Bag → Piece → Placement)
+    (target : position ∅ ∈ targets)
+    (diagram : ∀ r ∈ pieces.powerset, Ready cfg (position r) ∧ ∀ p ∈ r,
+      (reply r p).piece = p ∧ (reply r p).Valid cfg ∧
+        (reply r p).applyStep cfg (position r) = position (r.erase p))
+    {bag : Bag} (sub : bag ⊆ pieces) (nonempty : bag.Nonempty) :
+    position bag ∈ layer targets bag.card bag := by
+  have endReady := (diagram ∅ (mem_powerset.mpr (empty_subset _))).1
+  have works (n : ℕ) (r : Bag) (inside : r ⊆ pieces) (size : r.card = n+1) :
+      position r ∈ layer targets (n+1) r := by
+    induction n generalizing r with
+    | zero =>
+      obtain ⟨p,rfl⟩ := card_eq_one.mp size
+      rw [layer,dif_pos (singleton_nonempty p),mem_inf']
+      intro q hq
+      have same : q = p := mem_singleton.mp hq
+      subst q
+      rw [Bag.draw_singleton_eq_full,layer,if_pos rfl]
+      obtain ⟨ready, choices⟩ := diagram _ (mem_powerset.mpr inside)
+      obtain ⟨piece,valid,eq⟩ := choices p (mem_singleton_self _)
+      rw [erase_singleton] at eq
+      exact (mem_onPiece _ p _).mpr ⟨ready,reply {p} p,(Placement.mem_allValidFor ..).mpr
+        ⟨piece,valid⟩,eq ▸ mem_filter.mpr ⟨target,endReady⟩⟩
+    | succ n ih =>
+      have more : 1 < r.card := by omega
+      rw [layer,dif_pos (card_pos.mp (by omega : 0 < r.card)),mem_inf']
+      intro p hp
+      rw [Bag.draw_eq_erase_of_card_ge_two hp more]
+      obtain ⟨ready,choices⟩ := diagram _ (mem_powerset.mpr inside)
+      obtain ⟨piece,valid,eq⟩ := choices p hp
+      have next := ih (r.erase p) ((erase_subset ..).trans inside) (by simp [card_erase_of_mem hp,size])
+      exact (mem_onPiece _ p _).mpr ⟨ready,reply r p,(Placement.mem_allValidFor ..).mpr
+        ⟨piece,valid⟩,eq ▸ next⟩
+  obtain ⟨n,size⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (card_pos.mpr nonempty))
+  rw [size]
+  exact works n bag sub size
+
 attribute [local irreducible] layer
 
 /-- A single reverse inclusion certifies a full adversarial bag for every

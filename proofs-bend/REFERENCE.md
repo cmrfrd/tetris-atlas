@@ -4165,7 +4165,10 @@ The bound of 336 is per placement and target. It does not bound a whole bag.
 At each draw the inverse takes a union over placements for the revealed
 piece, then intersects across all possible reveals. After seven draws the
 result is precisely the set of boards from which the player can force a live
-return to the target with a refilled bag. Repeatedly remove boards unable
+return to the target with a refilled bag. A constructive certificate can assign
+one board to each subset of a chosen bag, with a legal response for each
+piece in that subset. Checking the response lands on the indicated child
+covers every reveal order by induction. Repeatedly remove boards unable
 to return to the current pool. Each strict pass removes at least one board.
 The result is the largest self-sustaining refill family inside the starting
 pool. Intermediate boards may leave the pool during a bag.
