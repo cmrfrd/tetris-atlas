@@ -6,8 +6,9 @@
 # A statewise rational recurrence propagates to all piece horizons. The infinite
 # sum and its derivatives are formalized in Algebra/FirstLossMeasure.lean.
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
-# a stationary policy from the finite game relation. A small order for a
-# concrete survival policy remains open.
+# a stationary policy from the finite game relation. Algebra/FirstLossScore.lean
+# connects a separated scalar certificate to the standard-game solver.
+# A small order for a concrete survival policy remains open.
 # FirstLossReachable proves the exact zero-window criterion on successful
 # descendants. FirstLossHandoff composes winning horizons and
 # FirstLossHorizonPolicy realizes them with a single visible-turn rule.

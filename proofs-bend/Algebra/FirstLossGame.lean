@@ -370,6 +370,157 @@ theorem viable_of_subprefix_risk {Phase : Type*} (phase : State → Phase) (widt
     exact_mod_cast (div_lt_div_iff_of_pos_right den).mp small
   simp [Nat.lt_one_iff.mp bound]
 
+/-- An upper bound on failure costs one on an immediately losing move.
+Each reveal gets its own best legal placement. The mean is over legal draws. -/
+def bellmanUpper (U : State → ℚ) : Prop := ∀ x,
+  (∑ t ∈ slots x, (decisions t).inf' (menu t) (fun a => (play t a).elim 1 U)) /
+    (slots x).card ≤ U x
+
+omit denom in
+/-- A nonnegative scalar supersolution bounds the optimized cumulative
+loss at every horizon. There is no state-cardinality premise. -/
+theorem risk_le_upper (U : State → ℚ) (nonneg : ∀ x, 0 ≤ U x)
+    (upper : bellmanUpper play slots decisions menu U) (n : ℕ) (x : State) :
+    risk play slots decisions menu n x ≤ U x := by
+  induction n generalizing x with
+  | zero => exact nonneg x
+  | succ n ih =>
+    apply le_trans _ (upper x)
+    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+    apply Finset.sum_le_sum
+    intro t _
+    obtain ⟨a, ha, hmin⟩ := Finset.exists_mem_eq_inf' (menu t)
+      (fun a => (play t a).elim (1 : ℚ) U)
+    rw [hmin]
+    exact (Finset.inf'_le _ ha).trans (by cases h : play t a with
+      | none => simp
+      | some y => simpa [h] using ih y)
+
+/-- At zero, nonnegativity forces a zero-cost reply to each individual
+reveal. These replies can be selected by the visible turn alone. -/
+theorem zero_upper_policy (U : State → ℚ) (nonneg : ∀ x, 0 ≤ U x)
+    (upper : bellmanUpper play slots decisions menu U) [Nonempty Move] :
+    ∃ policy : Turn → Move, ∀ n x, U x = 0 →
+      x ∈ survives (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play policy n := by
+  let K := {x | U x = 0}
+  apply policy_of_postfixed (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play K
+  intro x hx
+  have bound := upper x
+  change U x = 0 at hx
+  rw [hx] at bound
+  let cost (t : Turn) (a : Move) := (play t a).elim (1 : ℚ) U
+  have pos (t a) : 0 ≤ cost t a := by
+    cases h : play t a with
+    | none => simp [cost,h]
+    | some y => simpa [cost,h] using nonneg y
+  have minpos (t : Turn) : 0 ≤ (decisions t).inf' (menu t) (cost t) :=
+    Finset.le_inf' _ _ fun a _ => pos t a
+  have den : (0 : ℚ) < (slots x).card := by exact_mod_cast Finset.card_pos.mpr (denom x)
+  have sum_zero : (∑ t ∈ slots x, (decisions t).inf' (menu t) (cost t)) = 0 :=
+    le_antisymm (by simpa using (div_le_iff₀ den).mp bound)
+      (Finset.sum_nonneg (fun t _ => minpos t))
+  intro t ht
+  have each := (Finset.sum_eq_zero_iff_of_nonneg (fun t _ => minpos t)).mp sum_zero t ht
+  obtain ⟨a, ha, best⟩ := Finset.exists_mem_eq_inf' (menu t) (cost t)
+  have ca := best.symm.trans each
+  cases h : play t a with
+  | none => simp [cost,h] at ca
+  | some y => exact ⟨a,ha,y,by simpa [K,cost,h] using ca,h⟩
+
+/-- Conversely, a winning policy supplies a two-valued scalar certificate.
+The argument uses the same selected move at all horizons and the uniqueness
+of its successor. Thus scalar inequalities and stationary survival agree
+even on an infinite state space with finite nonempty menus. -/
+theorem universal_iff_zero_upper [Nonempty Move] (x : State) :
+    (∃ policy : Turn → Move, ∀ n,
+      x ∈ survives (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play policy n) ↔
+    ∃ U : State → ℚ, (∀ y, U y = 0 ∨ U y = 1) ∧ U x = 0 ∧
+      bellmanUpper play slots decisions menu U := by
+  classical
+  constructor
+  · rintro ⟨policy,wins⟩
+    let K (y : State) := ∀ n, y ∈ survives (fun z => ↑(slots z))
+      (fun t => ↑(decisions t)) play policy n
+    let U (y : State) : ℚ := if K y then 0 else 1
+    refine ⟨U, fun y => by unfold U; split <;> simp, by simp [U, show K x from wins], ?_⟩
+    intro y
+    have den : (0 : ℚ) < (slots y).card := by exact_mod_cast Finset.card_pos.mpr (denom y)
+    apply (div_le_iff₀ den).mpr
+    calc
+      _ ≤ ∑ _t ∈ slots y, U y := by
+        apply Finset.sum_le_sum
+        intro t ht
+        by_cases hy : K y
+        · obtain ⟨ha,z,_,edge⟩ := hy 1 t ht
+          have hz : K z := by
+            intro n
+            obtain ⟨_,z',hz',edge'⟩ := hy (n+1) t ht
+            exact (Option.some.inj (edge'.symm.trans edge)) ▸ hz'
+          apply (Finset.inf'_le _ ha).trans
+          simp [edge,U,hy,hz]
+        · obtain ⟨a,ha⟩ := menu t
+          apply (Finset.inf'_le _ ha).trans
+          cases h : play t a with
+          | none => simp [U,hy]
+          | some z => simp [U,hy]; split <;> norm_num
+      _ = _ := by simp [mul_comm]
+  · rintro ⟨U,binary,hx,upper⟩
+    have nonneg (y : State) : 0 ≤ U y := by rcases binary y with h | h <;> simp [h]
+    obtain ⟨policy,h⟩ := zero_upper_policy play slots decisions denom menu U nonneg upper
+    exact ⟨policy, fun n => h n x hx⟩
+
+omit denom in
+/-- A separated score can certify a policy even with positive error. States
+in K have scores at most low. Outside K every state has score at least high,
+and an illegal move costs one. At every state in K, proving the *sum* of the
+best per-reveal costs is strictly below high forces a legal reply into K on
+each reveal. Only states in K need a local inequality. -/
+theorem policy_of_separated_scores [Nonempty Move] (U : State → ℚ) (low high : ℚ)
+    (nonneg : ∀ y, 0 ≤ U y) (fail_cost : high ≤ 1)
+    (gap : ∀ y, low < U y → high ≤ U y)
+    (local_bound : ∀ y, U y ≤ low →
+      ∑ t ∈ slots y, (decisions t).inf' (menu t) (fun a => (play t a).elim 1 U) < high) :
+    ∃ policy : Turn → Move, ∀ n y, U y ≤ low →
+      y ∈ survives (fun z => ↑(slots z)) (fun t => ↑(decisions t)) play policy n := by
+  let K := {y | U y ≤ low}
+  apply policy_of_postfixed (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play K
+  intro y hy t ht
+  let cost (v : Turn) (a : Move) := (play v a).elim (1 : ℚ) U
+  have minpos (v : Turn) : 0 ≤ (decisions v).inf' (menu v) (cost v) := by
+    apply Finset.le_inf'
+    intro a _
+    cases h : play v a with
+    | none => simp [cost,h]
+    | some z => simpa [cost,h] using nonneg z
+  have below : (decisions t).inf' (menu t) (cost t) < high :=
+    lt_of_le_of_lt (Finset.single_le_sum (fun v _ => minpos v) ht) (local_bound y hy)
+  obtain ⟨a, ha, best⟩ := Finset.exists_mem_eq_inf' (menu t) (cost t)
+  rw [best] at below
+  cases h : play t a with
+  | none => exact False.elim ((not_lt_of_ge fail_cost) (by simpa [cost,h] using below))
+  | some z =>
+    have hz : U z < high := by simpa [cost,h] using below
+    exact ⟨a,ha,z,le_of_not_gt (fun outside => (not_le_of_gt hz) (gap z outside)),h⟩
+
+/-- Express the margin in the units of a learned/approximate mean. Each
+state uses its actual number of reveals, which changes as the bag empties.
+The error bound must hold at every
+low-score state, and the gap must hold throughout the score range. -/
+theorem policy_of_mean_margin [Nonempty Move] (U : State → ℚ) (low high error : ℚ)
+    (nonneg : ∀ y, 0 ≤ U y) (fail_cost : high ≤ 1)
+    (gap : ∀ y, low < U y → high ≤ U y)
+    (mean_bound : ∀ y, U y ≤ low →
+      (∑ t ∈ slots y, (decisions t).inf' (menu t) (fun a => (play t a).elim 1 U)) /
+        (slots y).card ≤ U y + error)
+    (margin : ∀ y, U y ≤ low → (low+error) * (slots y).card < high) :
+    ∃ policy : Turn → Move, ∀ n y, U y ≤ low →
+      y ∈ survives (fun z => ↑(slots z)) (fun t => ↑(decisions t)) play policy n := by
+  apply policy_of_separated_scores play slots decisions menu U low high nonneg fail_cost gap
+  intro y hy
+  have positive : (0 : ℚ) < (slots y).card := by exact_mod_cast Finset.card_pos.mpr (denom y)
+  exact lt_of_le_of_lt ((div_le_iff₀ positive).mp (mean_bound y hy))
+    (lt_of_le_of_lt (mul_le_mul_of_nonneg_right (add_le_add_left hy error) positive.le) (margin y hy))
+
 end Probability
 
 end FirstLossGame

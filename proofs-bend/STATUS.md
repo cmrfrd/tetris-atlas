@@ -161,6 +161,20 @@ expected successor potential bounds total loss at every horizon. If its
 initial value is zero, every Taylor coefficient at the start vanishes.
 [Optimal loss counts](Algebra/FirstLossGame.lean) · [Potential certificate](Algebra/FirstLossClasses.lean)
 
+A scalar score also gives a local policy certificate. At each reveal take
+the cheapest move, charging one for failure. A nonnegative score that bounds
+the mean of those costs makes its zero set closed under one online policy.
+Conversely any stationary winning policy defines such a zero/one score.
+A positive error allowance works if every score above the chosen safe
+threshold is separated by a gap and the verified sum of the best costs over
+all legal reveals lies strictly below that gap threshold at every low-score
+state. The size of the bag scales the corresponding mean bound. The direct
+standard-game specialization uses the actual finite legal placements,
+post-clear loss test and bag transition. It proves equivalence to
+`TetrisSolvableValid` when all scalar functions are allowed. Constructing a
+compact score and discharging its local inequality remain open.
+[Scalar game theorem](Algebra/FirstLossGame.lean) · [Standard-game certificate](Algebra/FirstLossScore.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also
