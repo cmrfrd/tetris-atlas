@@ -42,7 +42,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
-ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/FirstLossSeries.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
+ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
@@ -62,6 +62,14 @@ ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePa
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/Chain.bend
 CHAIN_ENTRIES += Proofs/WiringFamily.bend
+
+# Use the project's pinned Lean/mathlib environment for the class-order bound.
+LEAN_PROOF_DIR ?= ../../tetris-atlas-proofs/proofs
+.PHONY: verify-first-loss-classes
+verify-first-loss-classes:
+	./scripts/check.sh Proofs/FirstLossClasses.bend
+	./scripts/check.sh Examples/FirstLossClasses.bend
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossClasses.lean"
 
 bootstrap:
 	./scripts/bootstrap.sh
