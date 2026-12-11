@@ -98,6 +98,14 @@ verify-first-loss-foundations:
 	./scripts/check.sh Examples/FirstLossSkyline.bend --verdict --heavy
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossMeasure.lean"
 
+# The strip proof uses the standard-game Lean modules in the sibling proof project.
+.PHONY: verify-first-loss-strips
+verify-first-loss-strips:
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.HeadroomIterate Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossStrips.lean"
+	./scripts/check.sh Proofs/FirstLossClearProfile.bend --verdict --roof-physical
+	./scripts/check.sh Proofs/FirstLossStrip.bend --verdict --roof-physical
+
 # The drift verdict replays the column, placement and complete history laws.
 .PHONY: verify-first-loss-drift
 verify-first-loss-drift:

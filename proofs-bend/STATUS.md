@@ -161,6 +161,30 @@ expected successor potential bounds total loss at every horizon. If its
 initial value is zero, every Taylor coefficient at the start vanishes.
 [Optimal loss counts](Algebra/FirstLossGame.lean) · [Potential certificate](Algebra/FirstLossClasses.lean)
 
+A legal fixed placement rule survives the first 35 draws of every standard
+seven-bag stream from empty. It assigns O/T, S/Z and L/J to disjoint
+three-column strips and drops I vertically in the remaining column. Every
+complete bag uses at most four rows of headroom per strip. Two columns
+receive four cells and one cell per bag. At draw 47, two pieces remain in the
+seventh bag. They can affect at most two of three disjoint fast-filling
+columns. A third already has 28 deposits, while the slow column has at most
+seven. Their difference exceeds the 20-row live-board bound. Hence every
+stream first loses between draws 36 and 47 inclusive. Endpoint attainability remains open.
+The Lean proof uses the adversarial runner and the standard clear
+rule. The independent Bend kernel verifies the local hard-drop height bound
+and that clearing rows reduces every column height by at least the clear count.
+[Standard-game proof](Algebra/FirstLossStrips.lean) · [Strip merge](Proofs/FirstLossStrip.bend) · [Clear bound](Proofs/FirstLossClearProfile.bend)
+
+For this rule the first-loss Taylor coefficients vanish outside that window
+and sum to one inside. The proof counts uniformly weighted seven-bag
+prefixes and shows their continuations cannot change the first loss.
+For any nonzero finite-support sequence, the smallest homogeneous linear
+recurrence order valid from the first offset is one past its last nonzero
+offset. For the strip rule the minimum order therefore equals the latest
+draw having positive first-loss probability, somewhere from 36 to 47.
+Run `make -C proofs-bend verify-first-loss-strips` with the sibling Lean
+proof project available. [Distribution and recurrence](Algebra/FirstLossStrips.lean)
+
 A scalar score also gives a local policy certificate. At each reveal take
 the cheapest move, charging one for failure. A nonnegative score that bounds
 the mean of those costs makes its zero set closed under one online policy.

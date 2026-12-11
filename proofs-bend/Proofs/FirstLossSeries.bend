@@ -13,6 +13,11 @@
 # descendants. FirstLossHandoff composes winning horizons and
 # FirstLossHorizonPolicy realizes them with a single visible-turn rule.
 #
+# A worked policy has 35 initial zero coefficients and eventual loss on
+# every legal stream. Algebra/FirstLossStrips.lean proves the coefficients
+# sum to one over draws 36 through 47 and locates the minimum homogeneous
+# recurrence order at the last positive draw.
+#
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().
 # The goal is to find one F that works for every stream, chosen before the seed s.
