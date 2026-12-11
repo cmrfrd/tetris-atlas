@@ -46,6 +46,7 @@ ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend P
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
+ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
@@ -75,6 +76,14 @@ verify-first-loss-classes:
 	./scripts/check.sh Examples/FirstLossClasses.bend
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossClasses.lean"
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossGame.lean"
+
+.PHONY: verify-first-loss-profile
+verify-first-loss-profile:
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Experiments.HoleyTopical
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossProfile.lean"
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossQuota.lean"
+	./scripts/check.sh Proofs/FirstLossSafety.bend --verdict --extended
+	./scripts/check.sh Examples/FirstLossProfile.bend --verdict --heavy
 
 .PHONY: verify-first-loss-score
 verify-first-loss-score:

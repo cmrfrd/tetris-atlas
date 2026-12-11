@@ -180,3 +180,25 @@ law first_loss_kernel_zero:
 def first_loss_kernel_zero(D,choose,ctx,n,x,all):
   forced_zero(W.mass(~D,~choose,ctx,n,G.pieces(),x),
     pos => contradiction(~D,~choose,ctx,x,all,witness(~D,~choose,ctx,n,G.pieces(),x,pos)))
+
+# A successful replay of a first failure supplies a nonzero numerator at
+# exactly that horizon, without enumerating any other legal piece word.
+def zero_rejects(word: +List<G.Piece>,+tree: W.LossLanguage,zero: {W.cardinal(tree) == 0n : Nat}) ->
+  {W.accepts(word,tree) == False{} : Bool}:
+  match word:
+    case Nil{}:
+      match tree:
+        case W.NoLossWord{}: {==}
+        case W.EndLossWord{}: Empty.absurd({True{} == False{} : Bool},Clear.succ_zero(0n,zero))
+        case W.RevealLossWord{p,k,ks}: {==}
+    case Con{+p,ps}: zero_rejects(ps,W.at(tree,W.index(p)),empty_slot(tree,W.index(p),zero))
+
+def first_loss_word_nonzero(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,+ctx: D,+p: G.Piece,+ps: +List<G.Piece>,+x: G.State,
+  failed: {W.first_fails(~D,~choose,ctx,Con{p,ps},x) == True{} : Bool},
+  zero: {W.mass(~D,~choose,ctx,List.length(&2,G.Piece,ps),G.pieces(),x) == 0n : Nat}) -> Empty:
+  +n = List.length(&2,G.Piece,ps)
+  +tree = W.language(~D,~choose,ctx,n,G.pieces(),x)
+  A.false_true(Equal.trans(Bool,False{},W.accepts(Con{p,ps},tree),True{},
+    Equal.sym(Bool,W.accepts(Con{p,ps},tree),False{},zero_rejects(Con{p,ps},tree,node_zero(~D,~choose,ctx,n,x,zero))),
+    Equal.trans(Bool,W.accepts(Con{p,ps},tree),W.first_fails(~D,~choose,ctx,Con{p,ps},x),True{},
+      W.first_loss_word_membership(~D,~choose,ctx,ps,p,x),failed)))

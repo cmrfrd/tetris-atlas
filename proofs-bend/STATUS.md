@@ -188,6 +188,46 @@ This formula applies to any nonnegative finite-support first-loss sequence.
 Run `make -C proofs-bend verify-first-loss-strips` with the sibling Lean
 proof project available. [Distribution and recurrence](Algebra/FirstLossStrips.lean)
 
+A five-bag schedule eliminates the cumulative column imbalance. At each
+five-bag boundary every column has received exactly 14 cells per cycle,
+in every draw order. Its phase is recoverable from the visible board and bag.
+On the repeated deal O I S Z T L J, the fixed schedule first tops out on
+draw 32. The first-loss numerator for that draw is therefore positive. One
+finite witness suffices by `first_loss_word_nonzero`. Even choosing between
+both horizontal T orientations at every T reveal fails by draw 34 on this
+same deal. These are independently kernel-checked Bend results about that
+menu. [Schedule and witnesses](Examples/FirstLossProfile.bend) ·
+[Menu exclusion](Proofs/FirstLossMenu.bend) · [First-loss numerator](Proofs/FirstLossSafety.bend)
+
+The boundary theorem permits other placements. If the ten occupied-column
+counts differ by at most one at every bag boundary, their within-bag spread
+is at most 3, 4, 4, 4, 3 in the five successive phases. After bag `b`, a ten-bit mask
+identifies the columns receiving one cell above the mean rounded down. Its population repeats
+0, 8, 6, 4, 2. The exact per-bag quota equation characterizes the next
+balanced boundary. An independent additive proof shows that closing one bag
+with balanced counts in every legal order is equivalent to assigning one
+valid footprint to each remaining piece. A player can revise the assignment
+after each reveal. Every one of the 45 possible column pairs can receive
+two cells while each of the other eight columns receives three. Giving
+the two smaller deposits to two currently most-filled columns reestablishes
+balance from *every* balanced full-bag board. A stationary solver can therefore
+keep every bag boundary balanced on the total standard-game trace. Its
+placement choices may still top out in the actual game. With an additional
+board guard such as non-loss, testing quota feasibility at every intermediate
+node preserves exactly the winning
+positions for that guarded bag objective. The guard still needs a geometric proof. [Boundary ledger](Algebra/FirstLossProfile.lean) ·
+[Online quota equivalence](Algebra/FirstLossQuota.lean)
+
+For standard-game survival, the same boundary balance plus total holes
+and the worst single column's holes at most 16 at every draw is sufficient.
+The local height bound uses the absence of full rows after clearing. The
+scheduled opening S I Z forces nine total holes with a worst-column count
+of three under every footprint-preserving policy. Its combined burden of
+12 still fits the 16-hole budget. Constructing a single online policy that
+maintains both boundary balance and the combined budget remains open. Run
+`make -C proofs-bend verify-first-loss-profile` to check the Lean and Bend
+results. [Height and opening proofs](Algebra/FirstLossProfile.lean)
+
 A scalar score also gives a local policy certificate. At each reveal take
 the cheapest move, charging one for failure. A nonnegative score that bounds
 the mean of those costs makes its zero set closed under one online policy.

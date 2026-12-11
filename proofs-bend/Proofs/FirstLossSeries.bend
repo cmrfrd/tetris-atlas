@@ -19,6 +19,18 @@
 # recurrence order at the last positive draw. Grouping by bags gives
 # minimum order six or seven for the same rule.
 #
+# A contrasting five-bag schedule cancels cumulative column drift exactly.
+# Examples/FirstLossProfile.bend proves it first loses on draw 32 of a legal
+# deal. FirstLossSafety.first_loss_word_nonzero turns that word into a
+# nonzero numerator. Allowing either T orientation still loses by draw 34.
+# Algebra/FirstLossQuota.lean replaces the bag permutation tree with an exact
+# footprint decomposition when the boundary target is column-count balance.
+# Quotas for all 45 column pairs prove the balance component can be renewed
+# from every balanced board under one stationary solver. Using the quota filter
+# with a board-safety guard preserves the guarded winning set.
+# Algebra/FirstLossProfile.lean gives the additional hole-budget condition
+# sufficient for standard-game survival. A policy maintaining both is open.
+#
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().
 # The goal is to find one F that works for every stream, chosen before the seed s.
