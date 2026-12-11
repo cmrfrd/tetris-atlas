@@ -43,7 +43,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/OpeningReturn.bend Proofs/FirstLossOpening.bend Proofs/FirstLossCheckpoint.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
-ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
+ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossExcursion.bend Proofs/FirstLossExcursionMass.bend Proofs/FirstLossEmptyExcursion.bend Proofs/FirstLossExcursionZeros.bend Proofs/FirstLossExcursionCutoff.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
@@ -117,8 +117,15 @@ verify-first-loss-boundary-order:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.StateSpace
 	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossBoundaryCutoff FirstLossTransfer FirstLossBoundaryOrder FirstLossRecurrenceWindow FirstLossRationalSeries FirstLossBoundaryCertificate
 
-.PHONY: verify-first-loss-excursion
+.PHONY: verify-first-loss-excursion verify-first-loss-excursion-lean
 verify-first-loss-excursion:
+	./scripts/check.sh Proofs/FirstLossExcursionCutoff.bend --verdict --extended
+	./scripts/check.sh Proofs/FirstLossExcursionZeros.bend --verdict
+	./scripts/check.sh Proofs/FirstLossExcursion.bend --verdict
+	./scripts/check.sh Proofs/FirstLossEmptyExcursion.bend --verdict
+	./scripts/check.sh Proofs/FirstLossExcursionMass.bend --verdict
+
+verify-first-loss-excursion-lean:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.BagCadence Proofs.Safety.BagBlock Proofs.Safety.AdversarialRate Proofs.Invariants.StateSpace
 	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossBoundaryCutoff FirstLossTransfer FirstLossBoundaryOrder FirstLossExcursion
 

@@ -30,6 +30,25 @@ What remains is to exhibit one policy for each endpoint and prove that
 its counts vanish at every offset. [Opening certificate](Examples/OpeningPopulation.bend) ·
 [First-loss transfer](Proofs/FirstLossOpening.bend)
 
+A second route allows trajectories that never return. Choose a state
+predicate, prove the fixed policy survives until its first positive-time
+visit from empty, and prove the same from each target. The Bend
+[excursion certificate](Proofs/FirstLossExcursion.bend) then yields
+infinite play. The [count partition](Proofs/FirstLossExcursionMass.bend)
+applies to every draw. For an empty-board refill, both obligations
+reduce to one. Prove the actual new-game policy survives until that
+refill on every word, including words with no such refill. Equivalently,
+prove every before-return numerator zero for this policy. The finite-window reduction is also checked.
+Choose a width d, establish the first d zeros from empty, and prove
+that the same window implies the next zero at every state reachable
+before the first return. Any losing word after the initial window
+produces a concrete state violating that implication. Every safe policy
+satisfies this implication for every width. A small width
+and a policy satisfying the implication still need to be supplied.
+[Stopped-process cutoff](Proofs/FirstLossExcursionCutoff.bend) ·
+[Coefficient equivalence](Proofs/FirstLossExcursionZeros.bend) ·
+[Single-excursion reduction](Proofs/FirstLossEmptyExcursion.bend)
+
 For the standard Lean model the existence of a finite bag recurrence for a
 fixed valid stationary solver is proved. Its full reachable-board bound is
 too large to justify a short numerical fit. To certify a proposed smaller

@@ -4126,7 +4126,7 @@ occupancy is 28k modulo 10. Two visits to the same board therefore differ
 by a multiple of five bags. The first-loss coefficients can be nonzero in
 any bag. To prove universal survival, it suffices to prove A identically
 zero for the chosen solver. In fact its first D zero coefficients suffice,
-where D bounds the number of reachable live refill boards. Rebuild with `make verify-first-loss-excursion`.
+where D bounds the number of reachable live refill boards. Rebuild the Lean algebra with `make verify-first-loss-excursion-lean`.
 [Excursion and return theorems](Algebra/FirstLossExcursion.lean)
 
 ### Bounding the recurrence on one refill phase
@@ -4429,6 +4429,32 @@ Run `make verify-first-loss-opening` in `proofs-bend` for the independent
 kernel checks.
 [Population transfer](Proofs/FirstLossPopulation.bend) ·
 [First-loss and zero equivalence](Proofs/FirstLossOpening.bend)
+
+Bend also splits the actual first-loss count at each individual draw
+according to whether a successful placement has already reached a target.
+The target can inspect the board and remaining bag. The after-return term
+resumes from the full state reached on that history. A failing word then
+identifies either an opening loss before a return or a target and suffix
+that lose before the next return. Proving both kinds impossible supplies
+the root infinite-play theorem under the same policy. This argument
+includes plays with no return. For a return to empty just after a bag,
+one opening obligation is necessary and sufficient. The game starts
+with mask 127 and records an exhausted bag as zero. Both yield the
+same next visible turn. Equivalently, for the chosen policy every
+first-loss numerator before that return must vanish. The converse follows
+from nonnegativity of the exact count partition. A finite initial
+window suffices if the next coefficient must vanish at every pre-return
+state with this zero window. The witness for a failed extension gives
+the actual prefix, board and remaining bag. Every safe policy meets this
+extension condition for every width, including zero.
+[Pre-return cutoff](Proofs/FirstLossExcursionCutoff.bend) ·
+[Coefficient equivalence](Proofs/FirstLossExcursionZeros.bend)
+
+Run `make verify-first-loss-excursion` from
+`proofs-bend/` to replay these BendTT checks.
+[Empty-refill theorem](Proofs/FirstLossEmptyExcursion.bend) ·
+[Count partition](Proofs/FirstLossExcursionMass.bend) ·
+[Excursion safety certificate](Proofs/FirstLossExcursion.bend)
 
 The [mass conservation proof](Proofs/BagLossMass.bend) assigns weight one
 to failure and to each live endpoint. Every policy on every fresh board

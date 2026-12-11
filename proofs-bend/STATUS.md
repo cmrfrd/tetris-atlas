@@ -464,6 +464,20 @@ still block the kernel verdict on that original propagation proof.
 The reachable-state inequality proof above supplies a separately checked
 route to the same root.
 
+BendTT accepted an exact split of each draw's first-loss count before
+and after a positive-time visit to any chosen set of states. The same
+online policy gives infinite play if the opening and every target state
+are safe until the next visit. For an empty-board refill,
+safety on just the initial excursion is equivalent to full prefix safety, with both fresh-bag
+mask representations handled. Equivalently, every before-return
+first-loss count for the new game must vanish. A finite zero window and a
+one-step extension proof on the states reachable before that return suffice.
+Every safe policy satisfies this extension test for every width. Finding a
+policy with any of these certificates remains open.
+[Count split](Proofs/FirstLossExcursionMass.bend) ·
+[Empty-refill coefficients](Proofs/FirstLossExcursionZeros.bend) ·
+[Finite window](Proofs/FirstLossExcursionCutoff.bend)
+
 The [one-piece class proof](Proofs/FirstLossClasses.bend) computes every
 first-loss fraction from a class's one-piece loss fraction and its fractions
 of legal draws reaching each live class. A positive common denominator

@@ -980,6 +980,16 @@ def first_loss_population_collision():
 # Equal first D conditional bag masses at two reachable refills imply equal
 # bag masses forever. Equality on these averages describes loss probabilities.
 # See Algebra/FirstLossTransfer.lean and Algebra/FirstLossBoundaryOrder.lean.
+# FirstLossExcursionMass splits each individual piece numerator at its
+# first successful target visit. FirstLossExcursion proves that a failing
+# trace has a failing initial excursion or a failing excursion from a
+# target. Discharging both with one policy gives infinite play in Bend.
+# FirstLossEmptyExcursion reduces the empty-refill case to one obligation,
+# including the transition between the initial and exhausted bag masks.
+# FirstLossExcursionZeros proves the numeric form: the before-return
+# coefficients all vanish exactly when this same policy survives all words.
+# FirstLossExcursionCutoff reduces these to an initial finite zero window
+# and its one-step extension only at states reachable before returning.
 # Algebra/FirstLossExcursion.lean splits the full bag-loss series F at the
 # first live return to the empty board with a fresh bag. With excursion
 # loss A and positive-time first-return series R, (1-R)F = A. Only lengths

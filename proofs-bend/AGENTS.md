@@ -76,6 +76,9 @@ gives the rules for moving a hole and for worker agents.
 
 ## Validation and documentation
 
+Run `make verify-first-loss-excursion` for the native first-return count and
+safety proofs.
+
 Run `make test` after code changes. Each routine Bend check must exit successfully with
 `ALL PROOFS CHECK` under 20 CPU / 60 wall seconds. Keep all pure source files
 reachable from the check entries; inspect imports when files change. The
