@@ -58,6 +58,18 @@ product, and an independent algebraic proof that a linear operator
 propagates a polynomial identity. Runtime-dependent template arguments
 still block its verdict on the game-specific recurrence.
 
+The [one-piece class proof](Proofs/FirstLossClasses.bend) computes every
+first-loss fraction from a class's one-piece loss fraction and its fractions
+of legal draws reaching each live class. A positive common denominator
+permits merging different bag phases when those fractions agree. The
+[Lean companion](Algebra/FirstLossClasses.lean) independently derives this
+aggregation and the order bound `d <= r` for `r` classes. Bend's frontend
+checks the game-specific proof body. The backend and a concrete template
+specialization hit runtime-dependent template arguments. The
+[reachable wall-drop witness](Examples/FirstLossClasses.bend) rules out
+bag mask and maximum height as the entire class key for this policy.
+A compact quotient for a candidate surviving policy remains open.
+
 The [bag-loss decomposition](Proofs/BagLossSeries.bend) now bridges the
 piece and bag counts, including arbitrary endpoint weights and all later
 bags. Iterating the whole-bag operator preserves those exact counts.

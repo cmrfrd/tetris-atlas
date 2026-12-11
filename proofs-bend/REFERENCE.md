@@ -3885,6 +3885,45 @@ leading coefficient, domain membership for the empty board and the first
 every legal sequence. The two-piece O/I example shows the limit of fitting
 at a single board. Its first-loss probabilities are 1/2, 1/2, then 0.
 
+A finite partition supplies these identities from one-piece data. Give each
+in-domain live state a label below `r`. Fix one positive denominator `L`
+across all classes. For every reachable state, the one-piece loss probability
+must equal `loss[label] / L`. For each destination class `j`, the probability
+of playing successfully into it must equal `row[label,j] / L`. Both tests
+divide by **all** legal reveals, including ones where the policy fails. Unused
+destination indices can be filled with zero. The domain must contain every
+successful successor of its members.
+
+In [FirstLossClasses.bend](Proofs/FirstLossClasses.bend),
+`first_loss_class_coefficient` proves that the integer vector starting at
+`loss` and updated by `row` gives the original game's first-loss fraction
+at offset `n` after division by `L^(n+1)`. `first_loss_same_class` compares
+the game fractions directly by cross multiplication. The
+[Lean companion](Algebra/FirstLossClasses.lean) derives the same aggregation
+from finite successful draw slots. The characteristic polynomial of the
+rational matrix `row / L` gives fixed recurrence weights of order at most
+`r` simultaneously for every class. This is a matrix on classes. The proof
+requires no enumeration of the concrete boards. Lean and Bend are checked
+separately; the shared mathematical interface is the integer class recurrence.
+Bend's current template checker accepts the generic body but rejects a
+fully specialized invocation that captures a runtime state. The concrete
+collision and a two-class policy with exact probabilities 0, 1, 0, 0, ...
+are checked directly, including each of its seven legal first draws.
+
+With the two-class control, every first draw is placed at the left wall.
+On each subsequent legal reveal the policy selects the first column outside
+the board. The two class vectors therefore give first-loss probabilities
+0, 1, then zero forever; the shortest recurrence from the first term has
+order two. This losing example exercises an actual survival transition.
+
+Run `make verify-first-loss-classes` here. The Lean check uses the sibling
+`tetris-atlas-proofs/proofs` Lake environment with Lean and mathlib v4.29.1.
+Set `LEAN_PROOF_DIR` to a different checkout of that environment if needed.
+The [wall-drop example](Examples/FirstLossClasses.bend) starts at the empty
+board. Both `O,J` and `J,O` reach (mask 62, height 4). The next reveal
+reaches (mask 54, height 5) on one of five draws in the first case and on
+zero of five in the second. One differing destination refutes that partition.
+
 For a fixed online policy, let `L_j` count prefixes whose first loss is on
 turn `j`. In the first bag the number of complete orders that fail is
 `720 L_1 + 120 L_2 + 24 L_3 + 6 L_4 + 2 L_5 + L_6 + L_7`. For later

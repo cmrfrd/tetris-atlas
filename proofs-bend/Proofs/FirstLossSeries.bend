@@ -938,7 +938,10 @@ def first_loss_population_collision():
 # BagLossSeries proves the integer bag decomposition at every bag index and
 # both implications between zero bag losses and survival of every legal prefix.
 # BagLossMass proves mass conservation for every policy and starting board.
-# TODO (small order): fix a policy and a partition or feature basis. Try to
+# FirstLossClasses proves exact aggregation for one-piece loss and destination
+# fractions. Its reachable wall-drop example refutes the bag-mask/height key.
+# TODO (small order): find a compact partition or feature basis for a candidate
+# survival policy. For a partition, try to
 # refute it by finding two in-domain boards of one class with different exact
 # outcome counts. If none are found, prove the identities on the whole domain,
 # including entry, refill, intermediate losses and any mirror convention.
