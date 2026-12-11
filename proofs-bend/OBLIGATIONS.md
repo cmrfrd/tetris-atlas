@@ -256,8 +256,10 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-1 | `experiment/w1-learn` | tool | Integrated: exact options, a lazy SAT mode and the `-N` hole restriction for `lattice root`. With `-N 1` both end boards of the width-two opening have a width-two strategy, proven by the director in the checker. The exact options did not decide the second bag. | No change to the tree. A certified two-bag chain at width two (1, 2, 4 boards); its four end boards are tall and have no strategy yet. |
 | director | `artifacts/director/lattice/e1-tiers` | compute | Done: from the opening's first end board with `-N 1`, width two with every board at most 6 rows high is "none" under the restriction (24 minutes); width three at height 6 and width two with at most one hole on end boards were cut at 40 minutes. None of this proves anything. | None. |
 | worker-1 | `experiment/w1-chain` | tool | Integrated: `-N` in `target` and `close`, the cleared-row requirement `-C`, tiers by cleared rows, a per-bag table. The closure accepted no new strategy; every probe for a second bag that clears two or more rows was cut or restricted. | No change to the tree. The known width-two chain clears one row per bag or fewer, against the 2.8 a family needs. |
-| director | `artifacts/director/lattice/close-h8n1` | compute | Running: seeded closure of the full game from the empty board, width two with a width-three fallback, height limit 8, `-N 1`, end boards tried by most cleared rows first, 3.5-hour resumable slice on eight threads. | A third link or a fold if narrow strategies can clear rows; otherwise the per-bag table says how far they fall short. |
-| director | `artifacts/director/make-frontier-full-1211.log` | gate | Running: the full `make frontier` on the current head, the first full run since commit 0aa48f5b. | None; it validates the committed tree. |
+| director | `artifacts/director/lattice/close-h8n1` | compute | Stopped by the director after about two hours of a 3.5-hour slice; resumable. Seeded closure of the full game from the empty board, width two with a width-three fallback, height limit 8, `-N 1`, eight threads: 33 queries, no strategy accepted, and three boards cut at the 400-million-node budget (the opening's first end board for a new strategy, and two third-bag boards). | None. A cut proves nothing. No width-two or width-three strategy was found for any third-bag board. |
+| director | `artifacts/director/make-frontier-full-1211.log` | gate | Failed under load: 436 entries passed and two older routine entries, `Proofs/CodecRoofTraceGuarded.bend` and `Proofs/CodecRoofFullBin.bend`, exceeded the routine budget while an eight-thread search shared the machine. Each passes alone at about 16 CPU seconds of the 20 allowed. | None. Run the full gate on a quiet machine; the machine has eight fast cores and two slow ones. |
+| director | `artifacts/director/make-frontier-full-1211b.log` | gate | Passed on commit 87547806 with the machine quiet: 445 entries and chain entries `ok`, then `FRONTIER OK: 2 open leaves, 2 holes, no other error`. | None; it validates the committed tree. |
+| worker-1 | `experiment/w1-symbolic` | tool | Running: `search-c/symbolic.c`, an exact BDD computation of the safe set of the game capped at H rows over all boards, checked against explicit enumeration on small caps, then measured at H = 4 to 8. | None by itself. It would give the smallest row cap with a nonempty safe set and whether the empty board is in it, which no enumeration here can decide. |
 
 Assessment, 2026-12-11 (director's judgement, not a result). The narrow
 route is drying up: width one is impossible, and the width-two chain
@@ -266,9 +268,16 @@ clear rows but spread over many end boards (the owner's Rust chain grew
 2, 14, 83, 1000+; ours 2, 10, 41 to 75). The checker can verify about
 470,000 edges in one run, a few hundred boards. No search so far has
 produced a closed family of that size, and none has shown that one
-cannot exist. Workers are held on the pacing reading (weekly use above
-the sustainable rate) until the closure run reports or a task appears
-that clearly moves the tree.
+cannot exist. One worker runs at a time on the pacing reading (weekly use above
+the sustainable rate).
+
+Direction change, 2026-12-11. The seeded closure added nothing, so the
+width-bounded search is parked. Every enumerative route has failed on
+size, never on a death, and each one sampled a universe it could not
+complete. The next tool is symbolic: an exact fixed point over all
+boards under a row cap, held as decision diagrams. It can fail by
+blowing up in memory; if it does not, it answers a question none of the
+closed routes could.
 
 The owner asked on 2026-12-10 for proof work to run beside the searches.
 The pacing script allowed one worker at that time; workers 2 and 3 were

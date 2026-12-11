@@ -1131,6 +1131,26 @@ of which proves anything:
 - the closure slice from the empty board accepted no new strategy.
 
 
+### The seeded closure at width two added no link
+
+The seeded targeted closure of the full game (width two, width-three
+fallback, height limit 8, at most one new hole per placement, eight
+threads) was stopped after about two hours. It made 33 queries and
+accepted no strategy. Three boards were cut at the 400-million-node
+budget: the opening's first end board when asked for a different
+strategy, and two third-bag boards. A cut proves nothing. The run is
+resumable from `artifacts/director/lattice/close-h8n1/state.txt`. The
+width-bounded search is parked: its known chain clears one row per bag
+or fewer, and no third-bag board has a strategy of width two or three
+within these budgets.
+
+The full gate is sensitive to machine load. A full `make frontier` run
+beside an eight-thread search failed on `Proofs/CodecRoofTraceGuarded.bend`
+and `Proofs/CodecRoofFullBin.bend`, which use about 16 of the 20 CPU
+seconds the routine budget allows; both pass alone. Run on a quiet
+machine at commit 87547806, the full gate passed: every entry `ok` and
+`FRONTIER OK: 2 open leaves, 2 holes, no other error`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
