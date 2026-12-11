@@ -6,6 +6,9 @@
  * Run:
  *   lattice root   -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-x] [-n] [-M]
  *   lattice search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-w SECONDS] [-e SECONDS] [-O 0|1|2] [-r SEED] [-M] -o OUTDIR
+ *   lattice close  -k MASK -d D -H H [-K HOLES] [-X DMAX] [-m MAXNEW] [-W h:k,..] [-B NODES] [-P NODES]
+ *                  [-L DEPTH] [-Q SETS] [-A NODES] [-R PIECES] [-V 0|1|2] [-G 0|1] [-J 0|1] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR
+ *   lattice target -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] -T FILE [-m MAXNEW] [-W h:k] [-B NODES] [-t THREADS] [-s SECONDS] [-M]
  *   lattice place N SEED        print N random placements and their outcomes (engine cross-check)
  *
  * The engine section is copied unchanged from complete.c (a transcription of
@@ -77,6 +80,60 @@
  * mirror landings and cannot be confirmed by the existing prune, so no
  * table.txt is written. Everything here is a producer claim; the exact Bend
  * prune seeded with family.txt confirms a family.
+ *
+ * Targeted queries (close, target). A query asks for a width-D strategy from
+ * a root whose end boards lie in a target set T, or are "new" (not in T, not
+ * dead or unknown, height <= h and holes <= k of a tier W), with at most m new
+ * end boards (the cap is enforced inside the hitting sets of the full bag, and
+ * on partial obligations, which is sound since obligations only grow). It
+ * uses the same enumeration, so "none" is exact; it adds a prune: a board at
+ * subset S may enter boards(S) only if it is alive for T + W (for every kind
+ * left some placement gives an alive board; at the full bag an allowed end
+ * board), which is winning the rest of the bag into T + W with no width or
+ * count limit, so it never removes a strategy. Alive is memoised per query and
+ * built on a cheap necessary test: rows of a board are never removed except by
+ * clears, so its surviving rows, in order, must be subsets of the bottom rows
+ * of an end board with the matching cell count (a DP over the deleted rows,
+ * for every board of T); for W (-G 1, default) some set of cleared rows must
+ * leave at most h rows and at most k holes that can never close (a covered
+ * empty cell under a surviving row), each cleared row being fillable within
+ * the 4r cells left (w_ok; -G 0: the height bound only). An alive test that
+ * is stopped, passes -A nodes, or (with new boards allowed) has more than -R
+ * pieces left answers "alive", which never prunes. One query collects up to
+ * -Q distinct end sets; with -V 1 (default) the hitting sets of each subset
+ * are tried by total badness (6 * height + 10 * holes + bumpiness of their
+ * boards), a function of content only, so the order never changes what is
+ * exhausted. -V 2 is a portfolio: every thread runs the whole query (no
+ * split) with that order perturbed by its own seed; the first strategy wins,
+ * one thread that exhausts decides "none", and the query is cut only when
+ * every thread is cut. `target` runs one query into the boards of -T FILE. With -M the
+ * family holds one board per mirror pair and the table lands on mirror images
+ * (gen-family-proof.py --mirror; the existing prune cannot confirm it).
+ *
+ * close: a depth-first AND-OR search from the empty board (or -b) with a
+ * coinductive family: boards on the stack (gray) and accepted boards are T.
+ * For a board it tries, for each width D' = D .. DMAX (-X), the steps m = 0
+ * (end boards in T), then m = 1 .. D' over the tiers -W (default 2:0,4:1,6:2,
+ * always ending with H:K; when no gray or accepted board has a cell count the
+ * board can reach, only m = 0 and m = D' run, -J 0 runs all); the end sets a
+ * step collects are tried lowest and fewest holes first, their white boards
+ * visited recursively. A set fails
+ * when one of its boards fails; a failed board is excluded and the step is
+ * queried again until it is exhausted. A board is dead only when the last step
+ * (m = DMAX, tier H:K, every end board allowed) is exhausted with no cut, and,
+ * if unknown boards exist, a query that also allows them finds none; dead is
+ * then exact for (MASK, DMAX, H, K). A board whose budget -B (nodes per width)
+ * or step budget -P ran out, or past the depth limit -L, is unknown: a failure
+ * for this run, never dead, and the outcome is at best TIME_CUT. When a board
+ * fails, accepted boards whose end set leaves the gray and accepted boards go
+ * back to white. Outcomes: FOUND (the empty board accepted; family.txt and
+ * table.txt, every member's strategy re-found into exactly its end set),
+ * EXHAUSTED (the root is dead) or TIME_CUT (proves nothing). OUTDIR/state.txt
+ * (dead boards, unknown boards with their budget, every known strategy as an
+ * end set) is written every two minutes and at the end; a run with the same
+ * MASK, DMAX, H, K and -M resumes from it (known strategies are tried first;
+ * unknown boards are retried when -B is larger or the tiers differ). With
+ * threads, a query first runs on one thread with a small budget.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
@@ -542,6 +599,17 @@ struct Ctx {
     int (*endok)(const Board *b);
     uint32_t *okst, okstamp, okalloc;
     uint8_t *okv;
+    /* close mode (all inert at their zero/-1 defaults): end boards with okv 2
+     * are "new" and at most maxnew of them may end a strategy (-1: no cap);
+     * alive_on filters every board below the full bag by the memoised
+     * alive-for-target test (see alive_t()); node_limit cuts the run. */
+    uint64_t agive; /* alive_t effort left for the current top-level test */
+    int maxnew, alive_on, vorder; /* vorder: try hitting sets by board_badness (any order is complete) */
+    uint32_t vseed;               /* nonzero: perturb that order (portfolio threads) */
+    uint64_t node_limit, anodes;
+    uint8_t lnewf[MAXLOC];
+    uint32_t *ast, astamp, aalloc;
+    uint64_t *akn, *avl;
 };
 
 static Ctx *ctx_new(void) {
@@ -549,6 +617,7 @@ static Ctx *ctx_new(void) {
     if (!c) { perror("ctx"); exit(1); }
     tab_init(&c->t);
     c->nparts = 1;
+    c->maxnew = -1;
     return c;
 }
 
@@ -559,8 +628,16 @@ static void ctx_free(Ctx *c) {
     free(c->lpos);
     free(c->okst);
     free(c->okv);
+    free(c->ast);
+    free(c->akn);
+    free(c->avl);
     free(c);
 }
+
+static int ALIVE_DEPTH_W = 1; /* -R: with new end boards, recurse only with at most this many pieces left */
+static uint64_t ALIVE_CAP = 5000; /* -A: alive_t nodes per top-level test; beyond it the test answers alive */
+static void alive_prepass(Ctx *c, int U);
+static int alive_get(Ctx *c, uint32_t x, int U);
 
 /* Obligations of subset U from its filled predecessors; -1 if one is empty. */
 static int build_obl(Ctx *c, int U) {
@@ -569,6 +646,7 @@ static int build_obl(Ctx *c, int U) {
         int P = U & ~(1 << j);
         for (int k = 0; k < c->cnt[P]; k++) tab_succ(&c->t, c->ids[P][k], j);
     }
+    if (c->alive_on && U != FULLS) alive_prepass(c, U);
     if (c->lalloc < c->t.n) {
         uint32_t n = c->lalloc ? c->lalloc : 1024;
         while (n < c->t.n) n *= 2;
@@ -602,6 +680,7 @@ static int build_obl(Ctx *c, int U) {
             for (int i = 0; i < m; i++) {
                 uint32_t x = e[i];
                 if (U == FULLS && c->t.holes[x] > KHOLES) continue;
+                if (c->alive_on && U != FULLS && !alive_get(c, x, U)) continue;
                 if (U == FULLS && c->endok) {
                     if (c->okst[x] != c->okstamp) {
                         c->okst[x] = c->okstamp;
@@ -615,6 +694,7 @@ static int build_obl(Ctx *c, int U) {
                     c->lid[nl] = x;
                     c->lmask[nl] = 0;
                     c->lex[nl] = 0;
+                    c->lnewf[nl] = (uint8_t)(U == FULLS && c->endok && c->okv[x] == 2);
                     nl++;
                 }
                 uint16_t l = c->lpos[x];
@@ -665,8 +745,9 @@ static void hs_emit(Ctx *c, int k) {
 
 /* Every hitting set is reached once: branching on an unhit obligation o, the
  * branch of its i-th element excludes elements 0..i-1 of o from the rest. */
-static void hs_rec(Ctx *c, int k, uint32_t covered) {
+static void hs_rec(Ctx *c, int k, uint32_t covered, int nnew) {
     if (c->hcount >= c->hlimit) return;
+    int capped_new = c->maxnew >= 0 && nnew >= c->maxnew; /* no further new end board may be chosen */
     if (covered == c->all) { hs_emit(c, k); return; }
     if (k == c->D) return;
     uint32_t unhit = c->all & ~covered;
@@ -675,7 +756,7 @@ static void hs_rec(Ctx *c, int k, uint32_t covered) {
     else
         for (uint32_t u = unhit; u; u &= u - 1) {
             int o = __builtin_ctz(u), avail = 0;
-            for (int i = 0; i < c->on[o]; i++) avail += !c->lex[c->ol[o][i]];
+            for (int i = 0; i < c->on[o]; i++) avail += !c->lex[c->ol[o][i]] && !(capped_new && c->lnewf[c->ol[o][i]]);
             if (avail == 0) return;
             if (avail < bestc) { bestc = avail; best = o; }
         }
@@ -684,9 +765,10 @@ static void hs_rec(Ctx *c, int k, uint32_t covered) {
     for (int i = 0; i < c->on[best] && c->hcount < c->hlimit; i++) {
         uint16_t x = c->ol[best][i];
         if (c->lex[x]) continue;
+        if (capped_new && c->lnewf[x]) continue;
         if (k == c->D - 1 && (covered | c->lmask[x]) != c->all) continue;
         c->chosen[k] = x;
-        hs_rec(c, k + 1, covered | c->lmask[x]);
+        hs_rec(c, k + 1, covered | c->lmask[x], nnew + c->lnewf[x]);
         c->lex[x] = 1;
         done[nd++] = x;
     }
@@ -701,7 +783,7 @@ static uint64_t hs_run(Ctx *c, uint64_t limit, int store, int depth) {
     c->hstore = store;
     c->hdepth = depth;
     if (store) c->hlen[depth] = 0;
-    hs_rec(c, 0, 0);
+    hs_rec(c, 0, 0, 0);
     return c->hcount;
 }
 
@@ -760,8 +842,50 @@ static void unfill(Ctx *c, int U) {
         if (!(U >> q & 1)) c->rc[U | (1 << q)] = -1;
 }
 
+/* Badness of a board for the value order: low, few holes, smooth first. */
+static uint32_t board_badness(const Board *b) {
+    int h[10], bump = 0, hmax = 0;
+    for (int k = 0; k < 10; k++) {
+        h[k] = height_of(b->c[k]);
+        if (h[k] > hmax) hmax = h[k];
+    }
+    for (int k = 0; k < 9; k++) bump += h[k] > h[k + 1] ? h[k] - h[k + 1] : h[k + 1] - h[k];
+    return (uint32_t)(6 * hmax + 10 * board_holes(b) + bump);
+}
+
+typedef struct { uint64_t key; uint32_t i; } SKey;
+static int skey_cmp(const void *a, const void *b) {
+    const SKey *x = a, *y = b;
+    return x->key < y->key ? -1 : x->key > y->key ? 1 : (x->i > y->i) - (x->i < y->i);
+}
+
+/* Stable sort of the stored hitting sets of one depth by total badness
+ * (a function of board content only, so every thread sees the same order). */
+static void order_sets(Ctx *c, int depth, uint64_t n) {
+    SKey *k = malloc(sizeof(SKey) * n);
+    uint32_t *copy = malloc(sizeof(uint32_t) * n * (MAXD + 1));
+    if (!k || !copy) { perror("order"); exit(1); }
+    memcpy(copy, c->hbuf[depth], sizeof(uint32_t) * n * (MAXD + 1));
+    for (uint64_t i = 0; i < n; i++) {
+        const uint32_t *h = copy + i * (MAXD + 1);
+        uint64_t sum = 0, mix = c->vseed;
+        for (uint32_t a = 0; a < h[0]; a++) {
+            sum += board_badness(&c->t.b[h[1 + a]]);
+            if (c->vseed) mix = (mix ^ board_hash(&c->t.b[h[1 + a]])) * 0x9E3779B97F4A7C15ull;
+        }
+        /* a seeded thread adds noise up to about a third of the badness */
+        k[i].key = c->vseed ? sum * 64 + (mix >> 40) % (sum * 21 + 64) : sum;
+        k[i].i = (uint32_t)i;
+    }
+    qsort(k, n, sizeof(SKey), skey_cmp);
+    for (uint64_t i = 0; i < n; i++) memcpy(c->hbuf[depth] + i * (MAXD + 1), copy + (uint64_t)k[i].i * (MAXD + 1), sizeof(uint32_t) * (MAXD + 1));
+    free(k);
+    free(copy);
+}
+
 static volatile int progress_on = 1;
 static double last_progress = 0;
+static void (*PROGRESS_HOOK)(void) = NULL; /* close mode: its own progress line (any thread, under a lock) */
 
 /* Fills the remaining subsets. Returns a conflict set (see CSet). Backjumping
  * is complete: when the conflict of a branch does not contain the subset
@@ -773,6 +897,8 @@ static CSet rec(Ctx *c, int depth) {
         double t = now_s();
         if (t > DEADLINE) { c->stop = c->cut = 1; return CS_ALL; }
         if (c->halt && atomic_load(c->halt)) { c->stop = 1; return CS_ALL; }
+        if (c->node_limit && c->nodes + c->anodes > c->node_limit) { c->stop = c->cut = 1; return CS_ALL; }
+        if (PROGRESS_HOOK) PROGRESS_HOOK();
         if (c->tid == 0 && progress_on && t - last_progress > 30) {
             last_progress = t;
             fprintf(stderr, "progress enum nodes=%llu leaves=%llu boards=%u max_filled=%d/%d secs=%.0f\n",
@@ -795,6 +921,7 @@ static CSet rec(Ctx *c, int depth) {
     if (build_obl(c, best) < 0) return conf;
     hs_run(c, UINT64_MAX, 1, depth);
     uint64_t n = c->hlen[depth] / (MAXD + 1);
+    if (c->vorder && n > 1) order_sets(c, depth, n);
     /* With threads, nodes at or above the split depth never jump, so every
      * thread walks the same branches there and draws the same tickets. */
     int all = c->nparts > 1 && depth <= SPLIT_DEPTH;
@@ -1862,12 +1989,1154 @@ static int run_search(const char *outdir) {
     return emit_family(outdir);
 }
 
+static void usage(void);
+
+/* ------------------------------------------------------------------ close: targeted closure
+ *
+ * Target set T. In the closure T is every board on the stack (gray) or
+ * accepted; in `target` mode and for re-finding a member's strategy it is an
+ * explicit board set (TSET). A query asks for a width-Dv strategy from a root
+ * whose end boards are in T, or are "new": not in T, not dead or unknown,
+ * height <= hw and holes <= kw (a tier W), with at most maxnew new end boards.
+ *
+ * alive_t(x, U) (U below the full bag) is the memoised necessary condition:
+ * for every kind p outside U some placement of p on x gives a board alive at
+ * U + p, and at the full bag a board is alive when it is an allowed end board
+ * (in T, or new in W). This is winning the rest of the bag into T + W with no
+ * width or count limit, so it never removes a width-Dv strategy. Its own
+ * cheap necessary condition quick_ok() uses that rows of a board are never
+ * removed except by clears and new cells only fill empty cells or go above:
+ * after r more pieces and L cleared rows (cells + 4r - 10L = cells of the
+ * end board), the surviving rows of x, in order, are the bottom rows of the
+ * end board, each a subset of the end board's row. A DP over the deleted rows
+ * decides that for every board of T with a matching cell count; for W only
+ * the height bound (rows of x minus the most rows that can clear <= hw) is
+ * used. A run that is stopped returns "alive" (never prunes on a cut).
+ */
+
+enum { CW = 0, CG = 1, CA = 2, CD = 3, CU = 4 }; /* white, gray, accepted, dead, unknown */
+
+typedef struct { int Dv, maxnew, hw, kw, allow_unk; } QSpec;
+static QSpec QS;
+static int TMODE = 0; /* 0: closure statuses over MEMO; 1: explicit set TSET */
+static Memo TSET;
+static uint8_t *ST;       /* per MEMO board: status */
+static int32_t *ENDS;     /* per board: MAXD memo indices of its accepted end set (kept as a hint after invalidation) */
+static uint8_t *HASHINT;  /* per board: 1 when ENDS holds a hint (from this run or the checkpoint) */
+static uint8_t *WIDTH;    /* per board: width of the accepted strategy */
+static uint8_t *USED;     /* per board: appears in some accepted end set */
+static uint8_t *INB;      /* per board: added to the closure buckets */
+static uint8_t *PERSIST;  /* per board: unknown by budget (checkpointed), not by depth or deadline */
+static uint32_t st_alloc = 0;
+
+static void st_fit(void) {
+    if (MEMO.count <= st_alloc) return;
+    uint32_t n = st_alloc ? st_alloc : 1024;
+    while (n < MEMO.count) n *= 2;
+    ST = realloc(ST, n);
+    ENDS = realloc(ENDS, sizeof(int32_t) * (size_t)n * MAXD);
+    HASHINT = realloc(HASHINT, n);
+    WIDTH = realloc(WIDTH, n);
+    USED = realloc(USED, n);
+    INB = realloc(INB, n);
+    PERSIST = realloc(PERSIST, n);
+    if (!ST || !ENDS || !HASHINT || !WIDTH || !USED || !INB || !PERSIST) { perror("status"); exit(1); }
+    memset(ST + st_alloc, 0, n - st_alloc);
+    memset(HASHINT + st_alloc, 0, n - st_alloc);
+    memset(WIDTH + st_alloc, 0, n - st_alloc);
+    memset(USED + st_alloc, 0, n - st_alloc);
+    memset(INB + st_alloc, 0, n - st_alloc);
+    memset(PERSIST + st_alloc, 0, n - st_alloc);
+    for (uint64_t k = (uint64_t)st_alloc * MAXD; k < (uint64_t)n * MAXD; k++) ENDS[k] = -1;
+    st_alloc = n;
+}
+
+static uint32_t close_insert(const Board *b) {
+    Board cb = canon(b);
+    int64_t f = memo_insert(&MEMO, &cb, 0xFFFFFFFFu);
+    st_fit();
+    return (uint32_t)f;
+}
+
+/* ---- target buckets by cell count: rows of every target board (both orientations with -M) */
+
+typedef struct { uint32_t idx; uint16_t rows[20]; } TEnt;
+typedef struct { TEnt *e; uint32_t n, alloc; } TBucket;
+static TBucket TB[2][201];
+static uint32_t TB_STALE = 0;
+static int WHOLES = 1; /* -G 0: tier test by height only */
+
+static void board_rows(const Board *b, uint16_t *rows) {
+    for (int j = 0; j < 20; j++) {
+        uint16_t r = 0;
+        for (int k = 0; k < 10; k++) r |= (uint16_t)((b->c[k] >> j & 1u) << k);
+        rows[j] = r;
+    }
+}
+
+static void tb_add1(int which, uint32_t idx, const Board *b) {
+    TBucket *t = &TB[which][board_cells(b)];
+    if (t->n == t->alloc) {
+        t->alloc = t->alloc ? t->alloc * 2 : 16;
+        t->e = realloc(t->e, sizeof(TEnt) * t->alloc);
+        if (!t->e) { perror("buckets"); exit(1); }
+    }
+    t->e[t->n].idx = idx;
+    board_rows(b, t->e[t->n].rows);
+    t->n++;
+}
+
+static void tb_add(int which, uint32_t idx, const Board *b) {
+    tb_add1(which, idx, b);
+    if (MIRROR) {
+        Board m = mirror_board(b);
+        if (board_cmp(&m, b)) tb_add1(which, idx, &m);
+    }
+}
+
+static void tb_clear(int which) {
+    for (int k = 0; k <= 200; k++) TB[which][k].n = 0;
+}
+
+static inline int tent_valid(const TEnt *e) {
+    if (TMODE == 1) return 1;
+    return ST[e->idx] == CG || ST[e->idx] == CA;
+}
+
+/* Rebuild the closure buckets without dead or unknown boards (they never come back in a run). */
+static void tb_compact(void) {
+    for (int k = 0; k <= 200; k++) {
+        TBucket *t = &TB[0][k];
+        uint32_t m = 0;
+        for (uint32_t i = 0; i < t->n; i++)
+            if (ST[t->e[i].idx] != CD && ST[t->e[i].idx] != CU) t->e[m++] = t->e[i];
+        t->n = m;
+    }
+    for (uint32_t k = 0; k < MEMO.count; k++)
+        if (ST[k] == CD || ST[k] == CU) INB[k] = 0;
+    TB_STALE = 0;
+}
+
+/* Surviving rows of a board (rb, hb rows) can be the bottom rows of an end
+ * board (rt) with at most L of them deleted by clears. */
+static int embed(const uint16_t *rb, int hb, const uint16_t *rt, int L) {
+    uint32_t lim = L >= 31 ? 0xFFFFFFFFu : (2u << L) - 1u;
+    uint32_t f = 1;
+    for (int j = 0; j < hb; j++) {
+        uint32_t nf = (f << 1) & lim;
+        uint16_t row = rb[j];
+        for (uint32_t g = f; g; g &= g - 1) {
+            int d = __builtin_ctz(g), k = j - d;
+            uint16_t tr = k < 20 ? rt[k] : 0;
+            if (!(row & ~tr)) nf |= 1u << d;
+        }
+        f = nf;
+        if (!f) return 0;
+    }
+    return 1;
+}
+
+/* Necessary condition for x (rows rb, hb of them, r pieces left) to reach a
+ * board of the tier W (height <= hw, holes <= kw). Some set Del of x's rows
+ * is cleared (|Del| <= the rows that can clear, the cells to fill them <= 4r);
+ * the other rows survive, in order, as the bottom rows of the end board. A
+ * covered empty cell of a surviving row, covered by a surviving row, stays a
+ * hole (its cover is never removed), and an empty cell of a deleted row
+ * cannot be covered by a surviving row (it could never be filled). So some
+ * Del must leave <= hw rows and <= kw such holes. Boards over 12 rows pass. */
+static int w_ok(const uint16_t *rb, int hb, int r, int lmax) {
+    if (hb - lmax > QS.hw) return 0;
+    if (hb > 12) return 1;
+    for (uint32_t del = 0; del < (1u << hb); del++) {
+        int nd = __builtin_popcount(del);
+        if (nd > lmax || hb - nd > QS.hw) continue;
+        int fill = 0, holes = 0, ok = 1;
+        uint16_t cover = 0; /* columns with a surviving cell above the current row */
+        for (int j = hb - 1; j >= 0 && ok; j--) {
+            uint16_t row = rb[j], empty = (uint16_t)(~row & 0x3FFu);
+            if (del >> j & 1) {
+                if (empty & cover) ok = 0;
+                fill += __builtin_popcount(empty);
+            } else {
+                holes += __builtin_popcount(empty & cover);
+                cover |= row;
+            }
+            if (holes > QS.kw || fill > 4 * r) ok = 0;
+        }
+        if (ok) return 1;
+    }
+    return 0;
+}
+
+/* Necessary condition for x (with r pieces of the bag left) to reach an allowed end board. */
+static int quick_ok(const Board *x, int r) {
+    int cb = board_cells(x), hb = board_height(x), total = cb + 4 * r;
+    uint16_t rb[20];
+    board_rows(x, rb);
+    TBucket *bk = TB[TMODE == 1 ? 1 : 0];
+    for (int L = 0; 10 * L <= total && L <= 4 * r; L++) {
+        int ct = total - 10 * L;
+        if (ct > 200) continue;
+        TBucket *t = &bk[ct];
+        for (uint32_t i = 0; i < t->n; i++)
+            if (tent_valid(&t->e[i]) && embed(rb, hb, t->e[i].rows, L)) return 1;
+    }
+    if (QS.maxnew > 0) {
+        int lmax = total / 10;
+        if (lmax > 4 * r) lmax = 4 * r;
+        if (WHOLES ? w_ok(rb, hb, r, lmax) : hb - lmax <= QS.hw) return 1;
+    }
+    return 0;
+}
+
+/* 0 not allowed, 1 in T, 2 new (counts against maxnew). */
+static int close_endok(const Board *b) {
+    Board cb = canon(b);
+    if (TMODE == 1) {
+        if (memo_find(&TSET, &cb) >= 0) return 1;
+    } else {
+        int64_t f = memo_find(&MEMO, &cb);
+        if (f >= 0) {
+            uint8_t s = ST[f];
+            if (s == CG || s == CA) return 1;
+            if (s == CD) return 0;
+            if (s == CU && !QS.allow_unk) return 0;
+        }
+    }
+    if (QS.maxnew > 0 && board_height(b) <= QS.hw && board_holes(b) <= QS.kw) return 2;
+    return 0;
+}
+
+/* ---- alive memo (per context, reset per query by astamp) */
+
+static void alive_fit(Ctx *c) {
+    if (c->aalloc >= c->t.n) return;
+    uint32_t n = c->aalloc ? c->aalloc : 1024;
+    while (n < c->t.n) n *= 2;
+    c->ast = realloc(c->ast, sizeof(uint32_t) * n);
+    c->akn = realloc(c->akn, sizeof(uint64_t) * 2 * (size_t)n);
+    c->avl = realloc(c->avl, sizeof(uint64_t) * 2 * (size_t)n);
+    if (!c->ast || !c->akn || !c->avl) { perror("alive"); exit(1); }
+    memset(c->ast + c->aalloc, 0, sizeof(uint32_t) * (n - c->aalloc));
+    c->aalloc = n;
+}
+
+static inline int alive_known(const Ctx *c, uint32_t x, int U, int *v) {
+    if (x >= c->aalloc || c->ast[x] != c->astamp) return 0;
+    uint64_t w = (uint64_t)x * 2 + (U >> 6), bit = 1ull << (U & 63);
+    if (!(c->akn[w] & bit)) return 0;
+    *v = (c->avl[w] & bit) != 0;
+    return 1;
+}
+
+static inline void alive_store(Ctx *c, uint32_t x, int U, int v) {
+    alive_fit(c);
+    if (c->ast[x] != c->astamp) {
+        c->ast[x] = c->astamp;
+        c->akn[2 * (uint64_t)x] = c->akn[2 * (uint64_t)x + 1] = 0;
+        c->avl[2 * (uint64_t)x] = c->avl[2 * (uint64_t)x + 1] = 0;
+    }
+    uint64_t w = (uint64_t)x * 2 + (U >> 6), bit = 1ull << (U & 63);
+    c->akn[w] |= bit;
+    if (v) c->avl[w] |= bit;
+}
+
+static int end_ok_id(Ctx *c, uint32_t y) {
+    if (c->t.holes[y] > KHOLES) return 0;
+    if (c->okalloc < c->t.n) {
+        uint32_t n2 = c->okalloc ? c->okalloc : 1024;
+        while (n2 < c->t.n) n2 *= 2;
+        c->okst = realloc(c->okst, sizeof(uint32_t) * n2);
+        c->okv = realloc(c->okv, n2);
+        if (!c->okst || !c->okv) { perror("endok"); exit(1); }
+        memset(c->okst + c->okalloc, 0, sizeof(uint32_t) * (n2 - c->okalloc));
+        c->okalloc = n2;
+    }
+    if (c->okst[y] != c->okstamp) {
+        c->okst[y] = c->okstamp;
+        c->okv[y] = (uint8_t)c->endok(&c->t.b[y]);
+    }
+    return c->okv[y];
+}
+
+static int alive_stop(Ctx *c) {
+    if (c->stop) return 1;
+    if ((++c->anodes & 1023) == 0) {
+        if (now_s() > DEADLINE) c->stop = c->cut = 1;
+        else if (c->halt && atomic_load(c->halt)) c->stop = 1;
+        else if (c->node_limit && c->nodes + c->anodes > c->node_limit) c->stop = c->cut = 1;
+        if (PROGRESS_HOOK) PROGRESS_HOOK();
+    }
+    return c->stop;
+}
+
+static int alive_t(Ctx *c, uint32_t x, int U) {
+    int v;
+    if (alive_known(c, x, U, &v)) return v;
+    if (alive_stop(c)) return 1; /* stopped: never prune */
+    if (c->agive == 0) return 1;  /* effort cap reached: "alive" never prunes */
+    c->agive--;
+    int r = NK - __builtin_popcount((unsigned)U);
+    Board xb = c->t.b[x];
+    if (!quick_ok(&xb, r)) { alive_store(c, x, U, 0); return 0; }
+    /* With new end boards allowed the recursive test pays only near the end of the bag. */
+    if (QS.maxnew > 0 && r > ALIVE_DEPTH_W) { alive_store(c, x, U, 1); return 1; }
+    int kinds[7], cheap[7], nk = 0;
+    for (int j = 0; j < NK; j++) {
+        if (U >> j & 1) continue;
+        tab_succ(&c->t, x, j);
+        int V = U | (1 << j), m = c->t.slen[(uint64_t)x * 7 + j], q = 0;
+        for (int i = 0; i < m; i++) {
+            uint32_t y = c->t.pool[c->t.soff[(uint64_t)x * 7 + j] + i];
+            int ok;
+            if (V == FULLS) ok = end_ok_id(c, y) != 0;
+            else if (alive_known(c, y, V, &ok)) {
+            } else {
+                Board yb = c->t.b[y];
+                ok = quick_ok(&yb, r - 1);
+                if (!ok) alive_store(c, y, V, 0);
+            }
+            q += ok;
+        }
+        if (q == 0) { alive_store(c, x, U, 0); return 0; }
+        int a = nk++;
+        while (a > 0 && cheap[a - 1] > q) { kinds[a] = kinds[a - 1]; cheap[a] = cheap[a - 1]; a--; }
+        kinds[a] = j;
+        cheap[a] = q;
+    }
+    for (int a = 0; a < nk; a++) {
+        int j = kinds[a], V = U | (1 << j), m = c->t.slen[(uint64_t)x * 7 + j], ok = 0;
+        for (int i = 0; i < m && !ok; i++) {
+            uint32_t y = c->t.pool[c->t.soff[(uint64_t)x * 7 + j] + i];
+            ok = V == FULLS ? end_ok_id(c, y) != 0 : alive_t(c, y, V);
+        }
+        if (c->stop) return 1;
+        if (!ok) { alive_store(c, x, U, 0); return 0; }
+    }
+    alive_store(c, x, U, 1);
+    return 1;
+}
+
+static void alive_prepass(Ctx *c, int U) {
+    for (int j = 0; j < NK; j++) {
+        if (!(U >> j & 1)) continue;
+        int P = U & ~(1 << j);
+        for (int k = 0; k < c->cnt[P]; k++) {
+            uint64_t key = (uint64_t)c->ids[P][k] * 7 + j;
+            int m = c->t.slen[key];
+            for (int i = 0; i < m; i++) {
+                c->agive = ALIVE_CAP;
+                alive_t(c, c->t.pool[c->t.soff[key] + i], U);
+            }
+        }
+    }
+    alive_fit(c);
+}
+
+static int alive_get(Ctx *c, uint32_t x, int U) {
+    int v;
+    return alive_known(c, x, U, &v) ? v : 1;
+}
+
+/* ---- one query, split over THREADS persistent contexts */
+
+#define TAB_RESET (1u << 22)
+static Ctx *QCTX[64];
+static int PORTFOLIO = 0; /* -V 2: every thread runs the whole query in its own order */
+static int VORDER = 1;
+static uint64_t LAST_ANODES = 0;
+static int LAST_MAXFILL = 0;
+static int QTHREADS = 1;
+static pthread_mutex_t q_mu = PTHREAD_MUTEX_INITIALIZER;
+
+typedef struct {
+    Board root;
+    uint64_t limit;
+    atomic_int next, found;
+    uint64_t used[64];
+    int cut[64];
+} QRun;
+
+static Board q_end[MAXD];
+static int q_n, q_w;
+/* Distinct end sets (canonical, sorted) collected by one query, up to QCAP_RUN. */
+#define QCAP_MAX 256
+static int QCAP_RUN = 1, QSET_N = 0, QSET_CAPPED = 0;
+static Board QSET[QCAP_MAX][MAXD];
+static uint8_t QSET_SZ[QCAP_MAX], QSET_W[QCAP_MAX];
+
+static int leaf_close(Ctx *c, void *arg) {
+    (void)arg;
+    Board e[MAXD];
+    int n = end_set(c, e), stop = 0;
+    pthread_mutex_lock(&q_mu);
+    int dup = 0;
+    for (int i = 0; i < QSET_N && !dup; i++)
+        dup = QSET_SZ[i] == n && !memcmp(QSET[i], e, sizeof(Board) * (size_t)n);
+    if (!dup && QSET_N < QCAP_RUN) {
+        memcpy(QSET[QSET_N], e, sizeof(Board) * (size_t)n);
+        QSET_SZ[QSET_N] = (uint8_t)n;
+        QSET_W[QSET_N] = (uint8_t)strategy_width(c);
+        QSET_N++;
+    }
+    if (QSET_N >= QCAP_RUN) stop = 1, QSET_CAPPED = 1;
+    if (!strat_have) {
+        strat_have = 1;
+        for (int U = 0; U < NSUB; U++) {
+            strat_cnt[U] = c->cnt[U];
+            for (int k = 0; k < c->cnt[U]; k++) strat_b[U][k] = c->t.b[c->ids[U][k]];
+        }
+        q_n = c->cnt[FULLS];
+        for (int k = 0; k < q_n; k++) q_end[k] = c->t.b[c->ids[FULLS][k]];
+        q_w = strategy_width(c);
+    }
+    pthread_mutex_unlock(&q_mu);
+    if (stop && c->halt) atomic_store(c->halt, 1);
+    return stop;
+}
+
+static void *q_worker(void *arg) {
+    QRun *q = arg;
+    int id = atomic_fetch_add(&q->next, 1);
+    if (id >= QTHREADS) return NULL;
+    Ctx *c = QCTX[id];
+    if (c && c->t.n > (THREADS > 4 ? TAB_RESET / 2 : TAB_RESET)) { ctx_free(c); c = NULL; }
+    if (!c) c = QCTX[id] = ctx_new();
+    c->tid = id;
+    c->part = PORTFOLIO ? 0 : id;
+    c->nparts = PORTFOLIO ? 1 : QTHREADS;
+    c->vseed = PORTFOLIO ? (uint32_t)id * 2654435761u : 0;
+    c->halt = &q->found;
+    c->endok = close_endok;
+    if (++c->okstamp == 0) { memset(c->okst, 0, sizeof(uint32_t) * c->okalloc); c->okstamp = 1; }
+    if (++c->astamp == 0) { memset(c->ast, 0, sizeof(uint32_t) * c->aalloc); c->astamp = 1; }
+    c->alive_on = 1;
+    c->vorder = VORDER;
+    c->agive = ALIVE_CAP;
+    c->anodes = 0;
+    c->maxnew = QS.maxnew;
+    c->node_limit = q->limit;
+    enumerate(c, &q->root, QS.Dv, leaf_close, NULL);
+    if (PORTFOLIO && !c->cut && !c->stop) atomic_store(&q->found, 1); /* exhausted: halts the others; QSET decides */
+    q->used[id] = c->nodes + c->anodes;
+    LAST_ANODES += c->anodes;
+    LAST_MAXFILL = c->maxdepth > LAST_MAXFILL ? c->maxdepth : LAST_MAXFILL;
+    q->cut[id] = c->cut;
+    return NULL;
+}
+
+static uint64_t QUERIES = 0, QUERY_NODES = 0;
+
+/* The number of end sets collected (QSET; the first strategy in q_end/q_n and
+ * strat_*), 0 none, -1 cut with none. *complete: every end set of the query
+ * was collected (no cap, no cut). limit: total nodes, split evenly over the
+ * QTHREADS threads (0: none). */
+static int query_once(const Board *root, QSpec spec, uint64_t limit, uint64_t *used, int cap, int *complete) {
+    QSET_N = 0;
+    QSET_CAPPED = 0;
+    QCAP_RUN = cap < 1 ? 1 : cap > QCAP_MAX ? QCAP_MAX : cap;
+    QS = spec;
+    QRun q;
+    q.root = *root;
+    q.limit = limit ? (limit + (uint64_t)QTHREADS - 1) / (uint64_t)QTHREADS : 0;
+    atomic_init(&q.next, 0);
+    atomic_init(&q.found, 0);
+    memset(q.used, 0, sizeof q.used);
+    memset(q.cut, 0, sizeof q.cut);
+    strat_have = 0;
+    if (QTHREADS == 1) q_worker(&q);
+    else {
+        pthread_t th[64];
+        for (int t = 0; t < QTHREADS; t++) pthread_create(&th[t], NULL, q_worker, &q);
+        for (int t = 0; t < QTHREADS; t++) pthread_join(th[t], NULL);
+    }
+    *used = 0;
+    int cut = 0, allcut = 1;
+    for (int t = 0; t < QTHREADS; t++) *used += q.used[t], cut |= q.cut[t], allcut &= q.cut[t];
+    if (PORTFOLIO && QTHREADS > 1) cut = allcut; /* each thread is a complete search: one uncut run decides */
+    *complete = !cut && !QSET_CAPPED;
+    if (QSET_N) return QSET_N;
+    return cut ? -1 : 0;
+}
+
+/* limit: total nodes over all threads (0: none). With several threads a
+ * query first runs on one thread with SMALL_Q nodes (most queries end
+ * there), and only if that is cut runs again on all threads. */
+#define SMALL_Q 50000
+static int query_sets(const Board *root, QSpec spec, uint64_t limit, uint64_t *used, int cap, int *complete) {
+    QUERIES++;
+    uint64_t u1 = 0;
+    if (THREADS > 1 && (!limit || limit > SMALL_Q)) {
+        QTHREADS = 1;
+        int r = query_once(root, spec, SMALL_Q, &u1, cap, complete);
+        QUERY_NODES += u1;
+        if (r != -1 && (r > 0 || *complete)) { *used = u1; return r; }
+        if (now_s() > DEADLINE) { *used = u1; return r; }
+    }
+    QTHREADS = THREADS;
+    int r = query_once(root, spec, limit ? limit - u1 : 0, used, cap, complete);
+    QUERY_NODES += *used;
+    *used += u1;
+    return r;
+}
+
+static int query(const Board *root, QSpec spec, uint64_t limit, uint64_t *used) {
+    int complete;
+    int r = query_sets(root, spec, limit, used, 1, &complete);
+    return r > 0 ? 1 : r;
+}
+
+/* ---- closure */
+
+static int DMAX = 0, MAXNEW_CAP = -1, DEPTH_LIMIT = 200, QCAP = 64;
+static uint64_t STEP_BUDGET = 0;
+static uint64_t BUDGET = 0;
+static int NTIER = 0, TIER_H[16], TIER_K[16];
+static uint32_t nstack = 0, ndead = 0, nunk = 0, nacc = 0, depth_now = 0, depth_max = 0, accepted_depth_max = 0;
+static uint64_t visits = 0, depth_cuts = 0;
+static int ABORT = 0;
+static uint32_t *ACCL;
+static uint32_t accl_n = 0, accl_alloc = 0;
+static const char *CLOSE_DIR = NULL;
+static double last_ckpt = 0;
+static int ckpt_busy = 0;
+/* statistics: outcome kinds x time buckets; width-D' strategy found/none/unknown per visited board */
+static const double TB_EDGE[6] = {0.01, 0.1, 1, 10, 60, 1e30};
+static uint64_t HIST[6][6]; /* rows: acc m=0, acc m=1, acc m>=2, dead, unknown, hint */
+static double HIST_T[6];
+static uint64_t WSTAT[MAXD + 1][3]; /* found, none (exhausted), cut */
+static uint32_t ROOT_IDX = 0;
+
+static void write_state(void);
+
+static void close_progress_now(void) {
+    fprintf(stderr,
+            "progress close accepted=%u stack=%u dead=%u unknown=%u depth=%u max_depth=%u visits=%llu queries=%llu "
+            "nodes=%llu boards=%u secs=%.0f\n",
+            nacc, nstack, ndead, nunk, depth_now, depth_max, (unsigned long long)visits, (unsigned long long)QUERIES,
+            (unsigned long long)QUERY_NODES, MEMO.count, now_s() - T0);
+    fflush(stderr);
+}
+
+static pthread_mutex_t hook_mu = PTHREAD_MUTEX_INITIALIZER;
+
+/* Called by any query thread (and between queries); one at a time. */
+static void close_hook(void) {
+    double t = now_s();
+    if (t - last_progress <= 30 && (!CLOSE_DIR || t - last_ckpt <= 120)) return;
+    if (pthread_mutex_trylock(&hook_mu)) return;
+    if (t - last_progress > 30) {
+        last_progress = t;
+        close_progress_now();
+    }
+    if (CLOSE_DIR && t - last_ckpt > 120 && !ckpt_busy) {
+        last_ckpt = t;
+        write_state();
+    }
+    pthread_mutex_unlock(&hook_mu);
+}
+
+static void acc_push(uint32_t idx) {
+    if (accl_n == accl_alloc) {
+        accl_alloc = accl_alloc ? accl_alloc * 2 : 1024;
+        ACCL = realloc(ACCL, sizeof(uint32_t) * accl_alloc);
+        if (!ACCL) { perror("accl"); exit(1); }
+    }
+    ACCL[accl_n++] = idx;
+}
+
+static inline int ok_status(uint8_t s) { return s == CG || s == CA; }
+
+/* After a board failed: accepted boards whose end set is no longer inside the
+ * gray and accepted boards go back to white (their end set stays as a hint). */
+static void invalidate(void) {
+    for (;;) {
+        uint32_t cut = 0, m = 0;
+        for (uint32_t i = 0; i < accl_n; i++) {
+            uint32_t k = ACCL[i];
+            if (ST[k] != CA) continue;
+            int good = 1;
+            for (int u = 0; u < MAXD; u++) {
+                int32_t e = ENDS[(uint64_t)k * MAXD + u];
+                if (e >= 0 && !ok_status(ST[e])) good = 0;
+            }
+            if (!good) { ST[k] = CW; nacc--; cut++; continue; }
+            ACCL[m++] = k;
+        }
+        accl_n = m;
+        if (!cut) break;
+    }
+}
+
+static int visit(uint32_t idx, int depth);
+
+static int SKIP_UNREACHABLE = 1; /* -J 0: always run every step */
+
+/* Some gray or accepted board has a cell count cells(b) + 4 * NK - 10 L, L >= 0. */
+static int target_reachable(const Board *b) {
+    int total = board_cells(b) + 4 * NK;
+    for (int L = 0; 10 * L <= total; L++) {
+        int ct = total - 10 * L;
+        if (ct > 200) continue;
+        TBucket *t = &TB[0][ct];
+        for (uint32_t i = 0; i < t->n; i++)
+            if (tent_valid(&t->e[i])) return 1;
+    }
+    return 0;
+}
+
+/* Visit the white boards of an end set (lowest, fewest holes first); 1 when
+ * every board of it is gray or accepted, 0 when one failed, -2 on abort. */
+static int try_set(int32_t *e, int n, int depth) {
+    for (int a = 1; a < n; a++) /* order new boards: low height, few holes */
+        for (int b = a; b > 0; b--) {
+            const Board *x = &MEMO.boards[e[b - 1]], *y = &MEMO.boards[e[b]];
+            int kx = board_height(x) * 64 + board_holes(x), ky = board_height(y) * 64 + board_holes(y);
+            if (kx <= ky) break;
+            int32_t t = e[b];
+            e[b] = e[b - 1];
+            e[b - 1] = t;
+        }
+    for (int rounds = 0; rounds < 1000; rounds++) {
+        int changed = 0;
+        for (int u = 0; u < n; u++) {
+            uint8_t s = ST[e[u]];
+            if (s == CD || s == CU) return 0;
+            if (s != CW) continue;
+            changed = 1;
+            if (depth + 1 > DEPTH_LIMIT) {
+                ST[e[u]] = CU;
+                PERSIST[e[u]] = 0;
+                nunk++;
+                depth_cuts++;
+                return 0;
+            }
+            int r = visit((uint32_t)e[u], depth + 1);
+            if (r == -2) return -2;
+            if (!ok_status(ST[e[u]])) return 0;
+        }
+        if (!changed) return 1;
+    }
+    return 0;
+}
+
+static void hist_add(int row, double secs) {
+    int b = 0;
+    while (secs >= TB_EDGE[b]) b++;
+    HIST[row][b]++;
+    HIST_T[row] += secs;
+}
+
+static void accept(uint32_t idx, const int32_t *e, int n, int w) {
+    ST[idx] = CA;
+    nacc++;
+    for (int u = 0; u < MAXD; u++) ENDS[(uint64_t)idx * MAXD + u] = u < n ? e[u] : -1;
+    for (int u = 0; u < n; u++) USED[e[u]] = 1;
+    HASHINT[idx] = 1;
+    WIDTH[idx] = (uint8_t)w;
+    acc_push(idx);
+    if ((uint32_t)nstack > accepted_depth_max) accepted_depth_max = nstack;
+}
+
+/* Returns 1 accepted, 0 failed (dead or unknown), -2 abort (deadline). */
+static int visit(uint32_t idx, int depth) {
+    visits++;
+    ST[idx] = CG;
+    nstack++;
+    depth_now = (uint32_t)depth;
+    if ((uint32_t)depth > depth_max) depth_max = (uint32_t)depth;
+    if (!INB[idx]) { INB[idx] = 1; tb_add(0, idx, &MEMO.boards[idx]); }
+    double own = 0; /* seconds in this board's own queries */
+    int res = -1;
+    Board root = MEMO.boards[idx];
+    /* A strategy known from a checkpoint or an invalidated acceptance. */
+    if (HASHINT[idx]) {
+        int32_t e[MAXD];
+        int n = 0;
+        for (int u = 0; u < MAXD; u++)
+            if (ENDS[(uint64_t)idx * MAXD + u] >= 0) e[n++] = ENDS[(uint64_t)idx * MAXD + u];
+        int r = try_set(e, n, depth);
+        if (r == -2) goto abort;
+        if (r == 1) {
+            hist_add(5, 0);
+            accept(idx, e, n, WIDTH[idx] ? WIDTH[idx] : D);
+            res = 1;
+            goto done;
+        }
+    }
+    int unk = 0, exhausted_top = 0;
+    for (int dw = D; dw <= DMAX; dw++) {
+        uint64_t left = BUDGET;
+        int width_cut = 0, step_cut = 0, found_here = 0, mtop = MAXNEW_CAP >= 0 && MAXNEW_CAP < dw ? MAXNEW_CAP : dw;
+        /* With no gray or accepted board at a cell count this board can reach,
+         * steps 0 < m < mtop can only find strategies with fewer end boards
+         * than mtop allows; the last step covers them, so they are skipped. */
+        int reach = target_reachable(&root);
+        for (int m = 0; m <= mtop && !width_cut; m++) {
+            if (SKIP_UNREACHABLE && !reach && m > 0 && m < mtop) continue;
+            int nt = m == 0 ? 1 : NTIER;
+            for (int ti = 0; ti < nt && !width_cut; ti++) {
+                QSpec q = {dw, m, m ? TIER_H[ti] : -1, m ? TIER_K[ti] : -1, 0};
+                uint64_t sleft = STEP_BUDGET; /* -P: nodes for this step (m, tier) */
+                for (;;) {
+                    if (BUDGET && left == 0) { width_cut = 1; break; }
+                    if (STEP_BUDGET && sleft == 0) { step_cut = 1; break; }
+                    uint64_t used, lim = BUDGET ? left : 0;
+                    if (STEP_BUDGET && (!lim || sleft < lim)) lim = sleft;
+                    int complete;
+                    double t0 = now_s();
+                    int r = query_sets(&root, q, lim, &used, m ? QCAP : 1, &complete);
+                    own += now_s() - t0;
+                    if (BUDGET) left = used >= left ? 0 : left - used;
+                    if (STEP_BUDGET) sleft = used >= sleft ? 0 : sleft - used;
+                    if (r < 0) {
+                        if (now_s() > DEADLINE) goto abort;
+                        if (BUDGET && left == 0) width_cut = 1;
+                        else step_cut = 1;
+                        break;
+                    }
+                    if (r == 0) break;
+                    found_here = 1;
+                    /* Try the collected end sets, lowest and fewest holes first. */
+                    int nsets = r, order[QCAP_MAX];
+                    uint32_t key[QCAP_MAX];
+                    for (int i = 0; i < nsets; i++) {
+                        uint32_t hmax = 0, hol = 0;
+                        for (int u = 0; u < QSET_SZ[i]; u++) {
+                            uint32_t h = (uint32_t)board_height(&QSET[i][u]);
+                            if (h > hmax) hmax = h;
+                            hol += (uint32_t)board_holes(&QSET[i][u]);
+                        }
+                        key[i] = hmax << 16 | (hol > 255 ? 255 : hol) << 8 | QSET_SZ[i];
+                        int a = i;
+                        while (a > 0 && key[order[a - 1]] > key[i]) { order[a] = order[a - 1]; a--; }
+                        order[a] = i;
+                    }
+                    /* heap copy: nested visits run their own queries */
+                    Board (*sets)[MAXD] = malloc(sizeof(Board) * MAXD * (size_t)nsets);
+                    uint8_t sz[QCAP_MAX], sw[QCAP_MAX];
+                    if (!sets) { perror("sets"); exit(1); }
+                    for (int i = 0; i < nsets; i++) {
+                        memcpy(sets[i], QSET[order[i]], sizeof(Board) * MAXD);
+                        sz[i] = QSET_SZ[order[i]];
+                        sw[i] = QSET_W[order[i]];
+                    }
+                    for (int i = 0; i < nsets; i++) {
+                        int32_t e[MAXD];
+                        int n = sz[i], bad = 0;
+                        for (int u = 0; u < n; u++) {
+                            e[u] = (int32_t)close_insert(&sets[i][u]);
+                            bad |= ST[e[u]] == CD || ST[e[u]] == CU;
+                        }
+                        if (bad) continue;
+                        int t = try_set(e, n, depth);
+                        if (t == -2) { free(sets); goto abort; }
+                        if (t == 1) {
+                            free(sets);
+                            hist_add(m == 0 ? 0 : m == 1 ? 1 : 2, own);
+                            WSTAT[dw][0]++;
+                            accept(idx, e, n, sw[i]);
+                            res = 1;
+                            goto done;
+                        }
+                    }
+                    free(sets);
+                    if (complete) break;
+                }
+            }
+        }
+        WSTAT[dw][found_here ? 0 : width_cut || step_cut || mtop < dw ? 2 : 1]++;
+        if (dw == DMAX) {
+            unk = width_cut || step_cut || mtop < dw;
+            exhausted_top = !unk;
+        }
+    }
+    if (exhausted_top && nunk > 0) {
+        /* Exactness: the last queries excluded unknown boards; dead only if none exists even with them. */
+        QSpec q = {DMAX, DMAX, HLIM, KHOLES, 1};
+        uint64_t used;
+        double t0 = now_s();
+        int r = query(&root, q, BUDGET, &used);
+        own += now_s() - t0;
+        if (r < 0 && now_s() > DEADLINE) goto abort;
+        if (r != 0) unk = 1;
+    }
+    ST[idx] = unk ? CU : CD;
+    PERSIST[idx] = (uint8_t)unk;
+    if (unk) nunk++;
+    else ndead++;
+    hist_add(unk ? 4 : 3, own);
+    TB_STALE++;
+    if (USED[idx]) invalidate();
+    if (TB_STALE > 4096) tb_compact();
+    res = 0;
+done:
+    nstack--;
+    depth_now = depth ? (uint32_t)depth - 1 : 0;
+    if (CLOSE_DIR && now_s() - last_ckpt > 120) {
+        last_ckpt = now_s();
+        write_state();
+    }
+    if (now_s() - last_progress > 30) {
+        last_progress = now_s();
+        close_progress_now();
+    }
+    return res;
+abort:
+    ST[idx] = CW;
+    nstack--;
+    ABORT = 1;
+    return -2;
+}
+
+/* ---- checkpoint: dead boards, unknown boards (with the budget that cut them) and known strategies */
+
+static char TIER_STR[256];
+
+static void header_line(char *buf, size_t n) {
+    snprintf(buf, n, "# lattice-close kinds=%u dmax=%d H=%d K=%d M=%d | D=%d B=%llu tiers=%s", KINDS, DMAX, HLIM, KHOLES,
+             MIRROR, D, (unsigned long long)BUDGET, TIER_STR);
+}
+
+static void write_state(void) {
+    if (!CLOSE_DIR) return;
+    ckpt_busy = 1;
+    char path[4096], tmp[4096], hdr[512];
+    mkdir(CLOSE_DIR, 0755);
+    snprintf(path, sizeof path, "%s/state.txt", CLOSE_DIR);
+    snprintf(tmp, sizeof tmp, "%s/state.txt.tmp", CLOSE_DIR);
+    FILE *f = fopen(tmp, "w");
+    if (!f) { perror("state"); ckpt_busy = 0; return; }
+    header_line(hdr, sizeof hdr);
+    fprintf(f, "%s\n", hdr);
+    for (uint32_t k = 0; k < MEMO.count; k++) {
+        if (ST[k] == CD) { fprintf(f, "X "); print_board(f, &MEMO.boards[k]); fprintf(f, "\n"); }
+        else if (ST[k] == CU && PERSIST[k]) {
+            fprintf(f, "U %llu ", (unsigned long long)BUDGET);
+            print_board(f, &MEMO.boards[k]);
+            fprintf(f, "\n");
+        }
+        if (HASHINT[k]) {
+            int n = 0;
+            for (int u = 0; u < MAXD; u++) n += ENDS[(uint64_t)k * MAXD + u] >= 0;
+            fprintf(f, "A %d %d ", WIDTH[k], n);
+            print_board(f, &MEMO.boards[k]);
+            for (int u = 0; u < MAXD; u++) {
+                int32_t e = ENDS[(uint64_t)k * MAXD + u];
+                if (e < 0) continue;
+                fprintf(f, " ");
+                print_board(f, &MEMO.boards[e]);
+            }
+            fprintf(f, "\n");
+        }
+    }
+    fclose(f);
+    rename(tmp, path);
+    ckpt_busy = 0;
+}
+
+static int read_board(char **p, Board *b) {
+    for (int k = 0; k < 10; k++) {
+        char *q;
+        unsigned long v = strtoul(*p, &q, 10);
+        if (q == *p) return 0;
+        b->c[k] = (uint32_t)v;
+        *p = q;
+    }
+    return 1;
+}
+
+static void load_state(void) {
+    char path[4096], hdr[512], line[8192];
+    snprintf(path, sizeof path, "%s/state.txt", CLOSE_DIR);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    header_line(hdr, sizeof hdr);
+    if (!fgets(line, sizeof line, f)) { fclose(f); return; }
+    char *bar = strchr(hdr, '|'), *lbar = strchr(line, '|');
+    size_t keylen = (size_t)(bar - hdr);
+    if (!lbar || (size_t)(lbar - line) != keylen || strncmp(line, hdr, keylen)) {
+        fprintf(stderr, "state.txt was written with other flags (%.*s); refusing to resume\n", (int)strcspn(line, "\n"), line);
+        exit(2);
+    }
+    int same_tiers = strstr(line, TIER_STR) != NULL;
+    uint64_t nx = 0, nu = 0, na = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line + 2;
+        Board b;
+        if (line[0] == 'X') {
+            if (!read_board(&p, &b)) continue;
+            uint32_t i = close_insert(&b);
+            if (ST[i] != CD) { ST[i] = CD; ndead++; nx++; }
+        } else if (line[0] == 'U') {
+            char *q;
+            unsigned long long bud = strtoull(p, &q, 10);
+            p = q;
+            if (!read_board(&p, &b)) continue;
+            if (!BUDGET || bud < BUDGET || !same_tiers) continue; /* retried with this run's budget */
+            uint32_t i = close_insert(&b);
+            if (ST[i] == CW) { ST[i] = CU; PERSIST[i] = 1; nunk++; nu++; }
+        } else if (line[0] == 'A') {
+            char *q;
+            int w = (int)strtol(p, &q, 10);
+            p = q;
+            int n = (int)strtol(p, &q, 10);
+            p = q;
+            if (n < 1 || n > MAXD || !read_board(&p, &b)) continue;
+            Board e[MAXD];
+            int ok = 1;
+            for (int u = 0; u < n && ok; u++) ok = read_board(&p, &e[u]);
+            if (!ok) continue;
+            uint32_t i = close_insert(&b);
+            for (int u = 0; u < MAXD; u++) ENDS[(uint64_t)i * MAXD + u] = -1;
+            for (int u = 0; u < n; u++) {
+                int32_t x = (int32_t)close_insert(&e[u]);
+                ENDS[(uint64_t)i * MAXD + u] = x;
+            }
+            HASHINT[i] = 1;
+            WIDTH[i] = (uint8_t)w;
+            na++;
+        }
+    }
+    fclose(f);
+    fprintf(stderr, "resumed %s: dead=%llu unknown=%llu strategies=%llu\n", path, (unsigned long long)nx,
+            (unsigned long long)nu, (unsigned long long)na);
+}
+
+/* ---- output: re-find every member's strategy into exactly its end set */
+
+static void tset_reset(void) {
+    if (TSET.boards) {
+        free(TSET.boards);
+        free(TSET.slots);
+    }
+    memo_init(&TSET);
+    tb_clear(1);
+}
+
+static void tset_add(const Board *b) {
+    Board cb = canon(b);
+    if (memo_find(&TSET, &cb) >= 0) return;
+    int64_t i = memo_insert(&TSET, &cb, 0xFFFFFFFFu);
+    tb_add(1, (uint32_t)i, &cb);
+}
+
+static long write_strategy_rows(FILE *f, const Board *root) { return write_strategy(f, root); }
+
+static int emit_close(const char *outdir) {
+    double t2 = now_s();
+    uint32_t *fam = malloc(sizeof(uint32_t) * MEMO.count);
+    uint8_t *in = calloc(MEMO.count, 1);
+    uint32_t n = 0;
+    fam[n++] = ROOT_IDX;
+    in[ROOT_IDX] = 1;
+    for (uint32_t h = 0; h < n; h++) {
+        uint32_t k = fam[h];
+        if (ST[k] != CA) { fprintf(stderr, "emit: member %u is not accepted\n", k); return 4; }
+        for (int u = 0; u < MAXD; u++) {
+            int32_t e = ENDS[(uint64_t)k * MAXD + u];
+            if (e >= 0 && !in[e]) { in[e] = 1; fam[n++] = (uint32_t)e; }
+        }
+    }
+    char path[4096];
+    mkdir(outdir, 0755);
+    snprintf(path, sizeof path, "%s/family.txt", outdir);
+    FILE *ff = fopen(path, "w");
+    snprintf(path, sizeof path, "%s/table.txt", outdir);
+    FILE *ft = fopen(path, "w");
+    snprintf(path, sizeof path, "%s/plans.txt", outdir);
+    FILE *fp = fopen(path, "w");
+    if (!ff || !ft || !fp) { perror("output"); return 1; }
+    fprintf(ft, "# family-lattice-close kinds=%u D=%d DMAX=%d H=%d K=%d mirror=%d members=%u\n", KINDS, D, DMAX, HLIM, KHOLES,
+            MIRROR, n);
+    long edges = 0;
+    int wmax = 0;
+    DEADLINE = now_s() + 1e9;
+    TMODE = 1;
+    for (uint32_t m = 0; m < n; m++) {
+        uint32_t k = fam[m];
+        tset_reset();
+        for (int u = 0; u < MAXD; u++)
+            if (ENDS[(uint64_t)k * MAXD + u] >= 0) tset_add(&MEMO.boards[ENDS[(uint64_t)k * MAXD + u]]);
+        QSpec q = {WIDTH[k] ? WIDTH[k] : D, 0, -1, -1, 0};
+        uint64_t used;
+        int r = query(&MEMO.boards[k], q, 0, &used);
+        if (r != 1) { fprintf(stderr, "emit: member %u: its strategy was not re-found (r=%d)\n", m, r); return 4; }
+        long rows = write_strategy_rows(ft, &MEMO.boards[k]);
+        if (rows < 0) { fprintf(stderr, "emit: replay of member %u failed\n", m); return 4; }
+        edges += rows;
+        if (q_w > wmax) wmax = q_w;
+        fprintf(ff, "1 ");
+        print_board(ff, &MEMO.boards[k]);
+        fprintf(ff, "\n");
+        print_board(fp, &MEMO.boards[k]);
+        fprintf(fp, " | width %d | ends", q_w);
+        for (int u = 0; u < q_n; u++) {
+            fprintf(fp, " ");
+            print_board(fp, &q_end[u]);
+            fprintf(fp, u + 1 < q_n ? " ;" : "");
+        }
+        fprintf(fp, " | h=%d holes=%d\n", board_height(&MEMO.boards[k]), board_holes(&MEMO.boards[k]));
+    }
+    TMODE = 0;
+    fclose(ff);
+    fclose(ft);
+    fclose(fp);
+    printf("FAMILY size=%u table_edges=%ld max_width=%d mirror=%d dir=%s secs=%.1f\n", n, edges, wmax, MIRROR, outdir,
+           now_s() - t2);
+    fflush(stdout);
+    free(fam);
+    free(in);
+    return 0;
+}
+
+static void parse_tiers(const char *v) {
+    NTIER = 0;
+    const char *p = v;
+    while (p && *p && NTIER < 15) {
+        char *q;
+        int h = (int)strtol(p, &q, 10);
+        if (*q != ':') usage();
+        int k = (int)strtol(q + 1, &q, 10);
+        TIER_H[NTIER] = h;
+        TIER_K[NTIER] = k;
+        NTIER++;
+        p = *q == ',' ? q + 1 : NULL;
+    }
+}
+
+/* Tiers ascend and end with (H, K), so the last query of each m allows every end board. */
+static void finish_tiers(void) {
+    int m = 0;
+    for (int t = 0; t < NTIER; t++) {
+        int h = TIER_H[t] < HLIM ? TIER_H[t] : HLIM, k = TIER_K[t] < KHOLES ? TIER_K[t] : KHOLES;
+        if (m && h <= TIER_H[m - 1] && k <= TIER_K[m - 1]) continue;
+        if (h == HLIM && k == KHOLES) continue;
+        TIER_H[m] = h;
+        TIER_K[m] = k;
+        m++;
+    }
+    TIER_H[m] = HLIM;
+    TIER_K[m] = KHOLES;
+    NTIER = m + 1;
+    int o = 0;
+    TIER_STR[0] = 0;
+    for (int t = 0; t < NTIER; t++)
+        o += snprintf(TIER_STR + o, sizeof TIER_STR - (size_t)o, t ? ",%d:%d" : "%d:%d", TIER_H[t], TIER_K[t]);
+}
+
+static void print_stats(void) {
+    static const char *names[6] = {"accepted_into_family", "accepted_one_new", "accepted_two_plus_new", "dead",
+                                   "unknown", "accepted_from_hint"};
+    printf("TIMES own query seconds per board, buckets <0.01 <0.1 <1 <10 <60 >=60:\n");
+    for (int r = 0; r < 6; r++) {
+        uint64_t tot = 0;
+        for (int b = 0; b < 6; b++) tot += HIST[r][b];
+        printf("  %-22s n=%llu", names[r], (unsigned long long)tot);
+        for (int b = 0; b < 6; b++) printf(" %llu", (unsigned long long)HIST[r][b]);
+        printf(" mean=%.3fs\n", tot ? HIST_T[r] / (double)tot : 0.0);
+    }
+    for (int w = D; w <= DMAX; w++)
+        printf("WIDTH_STAT D'=%d boards_with_a_strategy_found=%llu exhausted_none=%llu cut=%llu\n", w,
+               (unsigned long long)WSTAT[w][0], (unsigned long long)WSTAT[w][1], (unsigned long long)WSTAT[w][2]);
+    fflush(stdout);
+}
+
+static int run_close(const char *outdir, const Board *root) {
+    T0 = now_s();
+    DEADLINE = T0 + SECONDS;
+    last_progress = T0;
+    last_ckpt = T0;
+    if (!DMAX) DMAX = D;
+    if (!NTIER) parse_tiers("2:0,4:1,6:2");
+    finish_tiers();
+    memo_init(&MEMO);
+    CLOSE_DIR = outdir;
+    ROOT_IDX = close_insert(root);
+    load_state();
+    progress_on = 0;
+    PROGRESS_HOOK = close_hook;
+    printf("CLOSE kinds=%u D=%d DMAX=%d H=%d K=%d mirror=%d B=%llu L=%d m_cap=%d tiers=%s threads=%d root=", KINDS, D, DMAX,
+           HLIM, KHOLES, MIRROR, (unsigned long long)BUDGET, DEPTH_LIMIT, MAXNEW_CAP, TIER_STR, THREADS);
+    print_board(stdout, root);
+    printf("\n");
+    fflush(stdout);
+    if (ST[ROOT_IDX] == CU) { ST[ROOT_IDX] = CW; nunk--; } /* the root itself is always retried */
+    int r = ST[ROOT_IDX] == CD ? 0 : visit(ROOT_IDX, 0);
+    PROGRESS_HOOK = NULL;
+    if (ABORT) /* deadline: the boards left gray go back to white */
+        for (uint32_t k = 0; k < MEMO.count; k++)
+            if (ST[k] == CG) ST[k] = CW;
+    write_state();
+    const char *status = r == 1 ? "FOUND" : (r == 0 && ST[ROOT_IDX] == CD) ? "EXHAUSTED" : "TIME_CUT";
+    printf("CLOSE_RESULT status=%s accepted=%u dead=%u unknown=%u (budget or depth cuts: %llu by depth) visits=%llu "
+           "queries=%llu nodes=%llu boards=%u max_stack_depth=%u deepest_accept_at_stack=%u secs=%.1f\n",
+           status, nacc, ndead, nunk, (unsigned long long)depth_cuts, (unsigned long long)visits,
+           (unsigned long long)QUERIES, (unsigned long long)QUERY_NODES, MEMO.count, depth_max, accepted_depth_max,
+           now_s() - T0);
+    if (r != 1 && strcmp(status, "EXHAUSTED"))
+        printf("NOTE TIME_CUT proves nothing (deadline, node budget -B or depth limit -L cut some board)\n");
+    print_stats();
+    if (r != 1) return 0;
+    return emit_close(outdir);
+}
+
+/* target: one targeted query from -b ROOT into the boards of -T FILE (ten columns per line),
+ * with at most -m new end boards (height <= H, holes <= K). */
+static int run_target(const Board *root, const char *tfile, int maxnew) {
+    T0 = now_s();
+    DEADLINE = T0 + SECONDS;
+    memo_init(&MEMO);
+    st_fit();
+    tset_reset();
+    FILE *f = fopen(tfile, "r");
+    if (!f) { perror(tfile); return 2; }
+    char line[4096];
+    int nt = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line;
+        Board b;
+        if (read_board(&p, &b)) { tset_add(&b); nt++; }
+    }
+    fclose(f);
+    TMODE = 1;
+    progress_on = 0;
+    /* -W h:k: the new end boards are limited to that tier (default: H, K) */
+    QSpec q = {D, maxnew > 0 ? maxnew : 0, maxnew > 0 ? (NTIER ? TIER_H[0] : HLIM) : -1, maxnew > 0 ? (NTIER ? TIER_K[0] : KHOLES) : -1, 0};
+    uint64_t used;
+    int r = query(root, q, BUDGET, &used);
+    printf("TARGET kinds=%u D=%d H=%d K=%d targets=%d maxnew=%d status=%s nodes=%llu alive_nodes=%llu max_filled=%d/%d secs=%.3f",
+           KINDS, D, HLIM, KHOLES, nt, maxnew, r == 1 ? "EXISTS" : r == 0 ? "NONE" : "CUT", (unsigned long long)used,
+           (unsigned long long)LAST_ANODES, LAST_MAXFILL, NSUB - 1, now_s() - T0);
+    if (r == 1) {
+        Board e[MAXD];
+        for (int u = 0; u < q_n; u++) e[u] = q_end[u];
+        sort_boards(e, q_n);
+        printf(" width=%d ends=", q_w);
+        for (int u = 0; u < q_n; u++) {
+            print_board(stdout, &e[u]);
+            if (u + 1 < q_n) printf(" ; ");
+        }
+    }
+    printf("\n");
+    if (r == 1 && getenv("LATTICE_STRATEGY")) {
+        FILE *g = fopen(getenv("LATTICE_STRATEGY"), "w");
+        long rows = g ? write_strategy(g, root) : -1;
+        if (g) fclose(g);
+        printf("STRATEGY written to %s (%ld E rows)\n", getenv("LATTICE_STRATEGY"), rows);
+    }
+    return 0;
+}
+
 /* ------------------------------------------------------------------ main */
 
 static void usage(void) {
     fprintf(stderr,
             "usage: lattice root   -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-x] [-n] [-M]\n"
             "       lattice search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-w SECONDS] [-e SECONDS] [-O 0|1|2] [-r SEED] [-M] -o OUTDIR\n"
+            "       lattice close  -k MASK -d D -H H [-K HOLES] [-X DMAX] [-m MAXNEW] [-W h:k,..] [-B NODES] [-P NODES] [-L DEPTH] [-Q SETS]\n"
+            "                      [-A NODES] [-R PIECES] [-V 0|1|2] [-G 0|1] [-J 0|1] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR\n"
+            "       lattice target -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] -T FILE [-m MAXNEW] [-W h:k] [-B NODES] [-t THREADS] [-s SECONDS] [-M]\n"
             "       lattice place N SEED\n");
     exit(2);
 }
@@ -1878,9 +3147,10 @@ int main(int argc, char **argv) {
         if (argc != 4) usage();
         return run_place(atol(argv[2]), (uint32_t)strtoul(argv[3], NULL, 10));
     }
-    int root_mode = !strcmp(argv[1], "root");
-    if (strcmp(argv[1], "search") && !root_mode) usage();
-    const char *outdir = NULL;
+    int root_mode = !strcmp(argv[1], "root"), close_mode = !strcmp(argv[1], "close"), target_mode = !strcmp(argv[1], "target");
+    if (strcmp(argv[1], "search") && !root_mode && !close_mode && !target_mode) usage();
+    const char *outdir = NULL, *tfile = NULL;
+    int maxnew_arg = 0;
     int count = 1;
     Board root;
     memset(&root, 0, sizeof root);
@@ -1904,6 +3174,19 @@ int main(int argc, char **argv) {
         else if (!strcmp(o, "-w")) WIDE = atof(v);
         else if (!strcmp(o, "-O")) ORDER = atoi(v);
         else if (!strcmp(o, "-r")) ORDER_SEED = (uint32_t)strtoul(v, NULL, 10);
+        else if (!strcmp(o, "-X")) DMAX = atoi(v);
+        else if (!strcmp(o, "-m")) MAXNEW_CAP = maxnew_arg = atoi(v);
+        else if (!strcmp(o, "-W")) parse_tiers(v);
+        else if (!strcmp(o, "-B")) BUDGET = strtoull(v, NULL, 10);
+        else if (!strcmp(o, "-L")) DEPTH_LIMIT = atoi(v);
+        else if (!strcmp(o, "-Q")) QCAP = atoi(v);
+        else if (!strcmp(o, "-P")) STEP_BUDGET = strtoull(v, NULL, 10);
+        else if (!strcmp(o, "-V")) { VORDER = atoi(v) > 0; PORTFOLIO = atoi(v) == 2; }
+        else if (!strcmp(o, "-A")) ALIVE_CAP = strtoull(v, NULL, 10);
+        else if (!strcmp(o, "-R")) ALIVE_DEPTH_W = atoi(v);
+        else if (!strcmp(o, "-G")) WHOLES = atoi(v);
+        else if (!strcmp(o, "-J")) SKIP_UNREACHABLE = atoi(v);
+        else if (!strcmp(o, "-T")) tfile = v;
         else if (!strcmp(o, "-b")) {
             char *p = (char *)v;
             for (int k = 0; k < 10; k++) {
@@ -1915,7 +3198,9 @@ int main(int argc, char **argv) {
             }
         } else usage();
     }
-    if (root_mode) outdir = "-";
+    if (root_mode || target_mode) outdir = "-";
+    if (target_mode && !tfile) usage();
+    if (DMAX && (DMAX < D || DMAX > MAXD)) usage();
     if (!outdir || KINDS == 0 || KINDS > 127 || D < 1 || D > MAXD || HLIM < 1 || HLIM > 20 || THREADS < 1 || THREADS > 64)
         usage();
     if (MIRROR && (((KINDS >> 2) & 1) != ((KINDS >> 3) & 1) || ((KINDS >> 5) & 1) != ((KINDS >> 6) & 1))) {
@@ -1924,5 +3209,7 @@ int main(int argc, char **argv) {
     }
     config();
     if (root_mode) return run_root(&root, count);
+    if (target_mode) return run_target(&root, tfile, maxnew_arg);
+    if (close_mode) return run_close(outdir, &root);
     return run_search(outdir);
 }

@@ -796,6 +796,22 @@ family with the exact Bend prune seeded with `family.txt` and
 `FAMILY_KINDS` set, or with the generator and the checker. `-M` merges
 mirror images; the existing prune cannot confirm such a family.
 
+```sh
+lattice close  -k MASK -d D -H H [-K HOLES] [-X DMAX] [-W h:k,..] [-B NODES] [-P NODES] [-L DEPTH] [-V 0|1|2] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR
+lattice target -k MASK -d D -H H -T FILE [-m MAXNEW] [-b c0,..,c9] [-t THREADS] [-s SECONDS]
+```
+
+`target` decides exactly whether a width-D strategy from the root ends
+inside the boards of FILE (ten columns per line), or with `-m M` has at
+most M end boards outside them. `close` is the targeted closure: depth
+first from the empty board, each board trying strategies that end in the
+stack and accepted boards first, then with new end boards over the
+height:holes tiers `-W`; `-X` allows a wider fallback. A board is dead
+only when its last step is exhausted uncut; `-B`, `-P` and `-L` cuts make
+it unknown and the outcome at best TIME_CUT. `OUTDIR/state.txt` makes a
+run resumable, and a line `A W N root end1 .. endN` seeds a known
+strategy. The source header lists the remaining flags.
+
 ### Invariants
 
 `Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`

@@ -710,10 +710,29 @@ Every end set of the plan search on 11 cases appears among the end sets
 of this search, and a brute force in Python gives the same minimal end
 sets on 6 small cases.
 
-What is missing: listing every width-two strategy of one board does not
-finish even for the empty board (finding one took 454 seconds on five
-threads), so the closure needs a targeted mode that looks for a strategy
-ending inside a given set.
+The targeted closure `lattice close` (worker-1) asks, for each board,
+for a strategy ending inside the family so far, then for one with new end
+boards, depth first from the empty board. A memoised test that never
+removes a strategy keeps only boards that can still win the rest of the
+bag into the allowed end boards.
+
+Rerun by me: {O,S,Z} at width 1, height 5 gives a family of 8 boards;
+mask 103 at width 1, height 8 gives 4; {S,Z} at width 1, height 4 is
+exhausted (288,017 boards with no strategy, none cut). From the empty
+board into its two known end boards the query answers in 0.04 seconds
+(3,545 nodes; the unrestricted run took 454 seconds), and into the first
+of them alone it answers "none" at once. The worker also reports {S,L} at
+height 7 (112 boards), the Bend prune confirming all three families, and
+312 targeted queries agreeing with the full enumeration.
+
+Full game at width two, height 8: nothing was decided. Every run ended
+`TIME_CUT`, which proves nothing. A step that needs new end boards costs
+as much as the unrestricted search: the end board `1 7 1 0 3 1 2 7 13 7`
+of the known opening stayed undecided at widths two and three, and the
+director's two 80-minute runs on the opening's end boards (31 million
+nodes each) never filled more than 34 of the 127 subsets. They were
+stopped to free the cores. Whether those two boards have a strategy of
+width two is unknown.
 
 ### Two long plan-search slices ended without an answer
 
