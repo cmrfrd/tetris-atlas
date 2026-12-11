@@ -1,4 +1,5 @@
-import Proofs.Safety.SafeSet
+import Proofs.Safety.SeamBridge
+import Proofs.Invariants.Holes
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Rat.Cast.Order
 
@@ -45,13 +46,15 @@ theorem best_nonnegative {score : GameState → ℚ} (pos : ∀ g, 0 ≤ score g
   · norm_num
   · exact pos _
 
-/-- A certified scalar gives a solver with the project's legal-action,
-real bag-transition, no-lookahead and universal survival specifications. -/
-theorem solves {score : GameState → ℚ} {low high : ℚ} (cert : Certificate score low high) :
-    TetrisSolvableValid := by
+/-- Every live state admitted by a sound score has universal safety.
+Thus a legally possible immediate failure can rule out a score class. -/
+theorem safe_of_low {score : GameState → ℚ} {low high : ℚ} (cert : Certificate score low high)
+    {x : GameState} (live : ¬ x.lost standard) (inside : score x ≤ low) : x ∈ safe standard := by
   let K := {g : GameState | ¬ g.lost standard ∧ score g ≤ low}
-  apply tetrisSolvableValid_of_invariant K ⟨GameState.init_not_lost _, cert.initial⟩ (fun _ h => h.1)
-  intro g hg p hp
+  apply safe_greatest K _ (show x ∈ K from ⟨live,inside⟩)
+  intro g hg
+  refine ⟨hg.1, ?_⟩
+  intro p hp
   have cheap : best score g p < high := lt_of_le_of_lt
     (Finset.single_le_sum (fun q _ => best_nonnegative cert.nonnegative g q) hp)
     (cert.bound g hg.1 hg.2)
@@ -66,6 +69,25 @@ theorem solves {score : GameState → ℚ} {low high : ℚ} (cert : Certificate 
   · exact False.elim ((not_lt_of_ge cert.bounded) cheap)
   · rename_i live
     exact ⟨live, le_of_not_gt (fun h => (not_le_of_gt cheap) (cert.gap _ h))⟩
+
+/-- A certified scalar gives a solver with the project's legal-action,
+bag-transition, no-lookahead and universal survival specifications. -/
+theorem solves {score : GameState → ℚ} {low high : ℚ} (cert : Certificate score low high) :
+    TetrisSolvableValid :=
+  tetrisSolvableValid_iff_init_safe.mpr (safe_of_low cert (GameState.init_not_lost _) cert.initial)
+
+/-- If a live but losing state has the same features as the initial state,
+no score computed solely from these features can satisfy the certificate.
+This concerns all live states in the certificate's domain. -/
+theorem excludes_features {Feature : Type*} (features : GameState → Feature) (x : GameState)
+    (same : features x = features GameState.init) (live : ¬ x.lost standard)
+    (losing : x ∉ safe standard) (readout : Feature → ℚ) (low high : ℚ) :
+    ¬ Certificate (fun g => readout (features g)) low high := by
+  intro certificate
+  apply losing (safe_of_low certificate live ?_)
+  change readout (features x) ≤ low
+  rw [same]
+  exact certificate.initial
 
 /-- Completeness for the unrestricted score language. If a universal legal
 solver exists, its winning region supplies a binary certificate. This
@@ -125,5 +147,136 @@ theorem bound_of_representatives {score : GameState → ℚ} {low high : ℚ}
     (g : GameState) (live : ¬ g.lost standard) (inside : score g ≤ low) :
     total score g < high :=
   lt_of_le_of_lt (dominates g live inside) (checked _ (image g live inside))
+
+section RestrictedDomain
+
+/-- Treat leaving the candidate domain as an immediate bad outcome. This
+allows an inexpensive score to share features with unreachable losing boards
+outside D. Proving the local bound still covers every possible reveal. -/
+noncomputable def guarded (D : Set GameState) (score : GameState → ℚ) (g : GameState) : ℚ := by
+  classical
+  exact if g ∈ D then score g else 1
+
+theorem solves_on_domain (D : Set GameState) (score : GameState → ℚ) (low high : ℚ)
+    (initial : GameState.init ∈ D) (start : score GameState.init ≤ low)
+    (nonneg : ∀ g ∈ D, 0 ≤ score g) (separated : low < high) (positive : 0 < high)
+    (bounded : high ≤ 1) (gap : ∀ g ∈ D, low < score g → high ≤ score g)
+    (local_bound : ∀ g ∈ D, ¬ g.lost standard → score g ≤ low →
+      total (guarded D score) g < high) : TetrisSolvableValid := by
+  classical
+  apply solves (score := guarded D score) (low := low) (high := high)
+  refine ⟨?_,separated,positive,bounded,?_,?_,?_⟩
+  · intro g
+    by_cases hin : g ∈ D
+    · simpa [guarded,hin] using nonneg g hin
+    · simp [guarded,hin]
+  · simpa [guarded,initial] using start
+  · intro g h
+    by_cases hin : g ∈ D
+    · simpa [guarded,hin] using gap g hin (by simpa [guarded,hin] using h)
+    · simpa [guarded,hin] using bounded
+  · intro g live hlow
+    by_cases hin : g ∈ D
+    · exact local_bound g hin live (by simpa [guarded,hin] using hlow)
+    · have h : (1 : ℚ) ≤ low := by simpa [guarded,hin] using hlow
+      exact False.elim ((not_le_of_gt (lt_of_lt_of_le separated bounded)) h)
+
+end RestrictedDomain
+
+namespace Comb
+
+/-- The even columns are solid up to the ceiling. The odd columns are empty. -/
+def columns : Finset ℕ := (Finset.range 5).image (fun i => 2*i)
+
+def comb : GameState := ⟨columns ×ˢ Finset.range 20, Bag.full⟩
+
+theorem mem_comb (j r : ℕ) : (j,r) ∈ comb.board ↔ j ∈ columns ∧ r < 20 := by
+  simp [comb]
+
+theorem comb_live : ¬ comb.lost GameConfig.standard := by
+  apply (GameState.not_lost_iff_forall_row_lt _ _).2
+  rintro ⟨j,r⟩ hr
+  exact ((mem_comb j r).mp hr).2
+
+theorem comb_rows (j : ℕ) : comb.board.colRows j = if j ∈ columns then Finset.range 20 else ∅ := by
+  ext r
+  simp only [Board.colRows,Finset.mem_image,Finset.mem_filter]
+  by_cases hj : j ∈ columns
+  · rw [if_pos hj,Finset.mem_range]
+    constructor
+    · rintro ⟨⟨c,t⟩,⟨inside,rfl⟩,rfl⟩
+      exact ((mem_comb c t).mp inside).2
+    · intro hr
+      exact ⟨(j,r),⟨(mem_comb j r).mpr ⟨hj,hr⟩,rfl⟩,rfl⟩
+  · rw [if_neg hj]
+    constructor
+    · rintro ⟨⟨c,t⟩,⟨inside,rfl⟩,_⟩
+      exact False.elim (hj ((mem_comb c t).mp inside).1)
+    · simp
+
+theorem comb_holes : comb.board.holes GameConfig.standard = 0 := by
+  apply (Board.holes_eq_zero_iff _ _).2
+  intro j _
+  unfold Board.colHoles Board.colHeight
+  rw [comb_rows]
+  split
+  · decide
+  · simp
+
+/-- An O at any valid rotation and column touches a solid column with a
+bottom cell. It also misses at least one empty column. Only shape offsets
+and column parity enter this finite identity. -/
+theorem square_columns : ∀ (r : Rotation) (c : Fin 9), ∃ a : Fin 2, ∃ w : Fin 10,
+    (a.val,0) ∈ Piece.O.shapeUp r ∧ c.val+a.val ∈ columns ∧ w.val ∉ columns ∧
+    ∀ cell ∈ Piece.O.shapeUp r, c.val+cell.1 ≠ w.val := by decide
+
+theorem comb_loses_square (pl : Placement) (hp : pl.piece = .O) (valid : pl.Valid GameConfig.standard) :
+    (adversarialStep GameConfig.standard comb .O pl).lost GameConfig.standard := by
+  obtain ⟨p,r,c⟩ := pl
+  change p = .O at hp
+  subst p
+  have right : (1,0) ∈ Piece.O.shapeUp r := by fin_cases r <;> decide
+  have inside := valid _ right
+  change c + 1 < 10 at inside
+  obtain ⟨a,w,bottom,pillar,free,avoids⟩ := square_columns r ⟨c,by omega⟩
+  let move : Placement := ⟨.O,r,c⟩
+  have cell : (a.val,0) ∈ move.shapeUp := bottom
+  have top := Board.lt_colHeight ((mem_comb (c+a) 19).mpr ⟨pillar,by decide⟩)
+  have drop : 20 ≤ move.dropOffset comb.board := by
+    have contact := Finset.le_sup (f := fun x : Coord => comb.board.colHeight (move.col+x.1) - x.2) cell
+    change comb.board.colHeight (c+a.val) - 0 ≤ move.dropOffset comb.board at contact
+    omega
+  have clean : Seam.WellFree w.val comb.board := fun row h => free ((mem_comb _ row).mp h).1
+  have no_clear := Seam.applyStep_eq_place_of_wellFree (cfg := GameConfig.standard) w.isLt clean
+    (pl := move) avoids
+  change Board.isLost GameConfig.standard (move.applyStep GameConfig.standard comb.board)
+  rw [no_clear]
+  refine ⟨(c+a,move.dropOffset comb.board),Finset.mem_union_right _ ?_,drop⟩
+  exact Finset.mem_image.mpr ⟨(a,0),cell,by simp [move]⟩
+
+theorem comb_unsafe : comb ∉ safe GameConfig.standard := by
+  intro safeComb
+  obtain ⟨pl,hp,hv,hs⟩ := safe_forall_step safeComb .O (by decide)
+  exact (safe_not_lost hs) (comb_loses_square pl hp hv)
+
+theorem comb_count : comb.board.count = 100 := by
+  change (columns ×ˢ Finset.range 20).card = 100
+  rw [Finset.card_product]
+  have five : columns.card = 5 := by decide
+  simp [five]
+
+/-- This entire class of score functions gives the same answer on two
+states that the certificate must separate. No reachability premise is
+asserted for the comb under a particular policy. -/
+theorem holes_bag_residue_insufficient
+    (readout : Bag × ℕ × ℕ → ℚ) (low high : ℚ) :
+    ¬ Certificate (fun g => readout (g.bag, g.board.holes standard, g.board.count % 10)) low high := by
+  apply excludes_features (fun g => (g.bag,g.board.holes standard,g.board.count % 10)) comb
+    _ comb_live comb_unsafe
+  simp only [comb_holes,comb_count,GameState.init_bag,GameState.init_board_count]
+  change (Bag.full,0,100 % 10) = (Bag.full,(∅ : Board).holes standard,0 % 10)
+  simp
+
+end Comb
 
 end Tetris.FirstLossScore

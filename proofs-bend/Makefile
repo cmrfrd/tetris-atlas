@@ -78,7 +78,7 @@ verify-first-loss-classes:
 
 .PHONY: verify-first-loss-score
 verify-first-loss-score:
-	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.SafeSet
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.SeamBridge Proofs.Invariants.Holes
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossScore.lean"
 
 # The prefix and skyline developments have no runtime-dependent templates.

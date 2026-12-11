@@ -199,6 +199,15 @@ post-clear loss test and bag transition. It proves equivalence to
 compact score and discharging its local inequality remain open.
 [Scalar game theorem](Algebra/FirstLossGame.lean) · [Standard-game certificate](Algebra/FirstLossScore.lean)
 
+The bag, total holes and occupied-cell count modulo ten cannot by themselves
+supply this certificate over all live boards. A full-bag board with five
+alternating solid 20-cell columns has the same three features as the empty
+board. An O touches a ceiling-height column in every legal placement, while
+a different empty column prevents a clear. Every O reply tops out. The
+restricted-domain theorem allows this board to be excluded when the local
+score proof counts every transition leaving the candidate domain as failure.
+[Geometric obstruction and domain restriction](Algebra/FirstLossScore.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also
