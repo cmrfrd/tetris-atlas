@@ -420,6 +420,54 @@ with the start in it gives survival without listing boards. That is the
 kind of certificate that would escape the table budget here. It was not
 closed in Lean either.
 
+### A complete plan search in C, calibrated on the solved sub-games
+
+Worker-3, integrated 2026-12-10. [search-c/complete.c](search-c/complete.c)
+is a plain C11 program (build line in its header) that enumerates every
+D-robust plan from a board with no ranking: one fixed move per kind, or
+with `-p` one partner dependency per kind, such that for every subset of
+the bag the pieces played in every order give at most D boards. It then
+closes from the empty board, breadth first or as an exact depth-first
+AND-OR search, and writes the family and one plan per board.
+`Examples/RunPlaceCheck.bend` prints the Bend engine's outcome for the
+same random placements. I built both on the integration tree and compared
+300,000 placements: identical (the worker compared 4.2 million).
+
+The worker's results (not rerun by me; the two long runs below are
+mine and in progress):
+
+| Game | Known | Plans | D | Height limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| {O,S,Z} | won, 7 boards | fixed | 1 | 5 | family of 7 boards found, 84 table edges; exact Bend prune keeps all 7, entry won |
+| {S,L} | won, 13 boards | fixed | 1 | 7 | family found, 66 boards after reordering (264 edges); prune keeps all, entry won |
+| {S,Z} | lost | fixed | 1 | 3 and 4 | exhausted, no family |
+| {O,I,L,J,S} | won, 4 boards | fixed | 1 | 8 | family of 3 boards (240 edges); prune keeps all, entry won |
+| each six-kind game | open | fixed | 1 | 20 | exhausted: the empty board has no plan |
+| each six-kind game | open | fixed | 2 | 8 | cut by time at 8 minutes |
+| four six-kind games (without O, S, Z or T) | open | partner | 1 | 8 | 240 to 480 plans from the empty board; closure not run |
+| full game | open | fixed | 1, 2, 3 | 20 | exhausted: the empty board has no plan |
+| full game | open | partner | 1 | 8 | exhausted: the empty board has no plan |
+| full game | open | partner | 2 | 8 | not run by the worker |
+
+Calibration passes: the tool finds the known kind of family where one
+exists, and the exact prune confirms each. The fix over the earlier
+searches was completeness and depth-first order, since the cycles are 5
+to 10 bags deep with about 500 plans per board.
+
+For the full game the empty board has no plan at all in the classes
+exhausted so far. The five-lane opening already in this project uses
+partner dependencies for three kinds and ends on two boards, so the
+class that can contain it, partner plans with two boards per subset, is
+the one that matters, and it is the run started by the director on
+this commit (`artifacts/director/complete/k127-d2-h8-p`), together with
+the six-kind game without O (`k126-d1-h8-p`).
+
+The exact Bend prune of the 341,271-board flat universe was stopped to
+free cores after about 200,000 boards of round one, with about 7%
+surviving; its checkpoint is in `artifacts/family/x-f-h4k1b6c24`. That
+universe allows one hole, and the known sub-game families need two to
+six, so its result would say little.
+
 ### Any invariant preserved by one bag gives infinite play
 
 [Tetris/Invariant.bend](Tetris/Invariant.bend) and

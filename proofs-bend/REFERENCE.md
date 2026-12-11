@@ -724,6 +724,25 @@ checkpoint and report which end boards are used most, their features,
 the best simple predicate for them and the coverage per root.
 `hubs_common.py` holds the shared reading and features.
 
+### Complete plan search (C)
+
+```sh
+cc -O3 -march=native -std=c11 -pthread proofs-bend/search-c/complete.c -o artifacts/director/bin/complete
+complete search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-p] [-m bfs|dfs] -o OUTDIR
+complete count  -k MASK -d D -H H [-p]
+complete place N SEED          # outcomes of N random placements
+```
+
+`MASK` is the piece set (O=1, I=2, S=4, Z=8, T=16, L=32, J=64), `D` the
+boards allowed per subset of the bag, `H` a height limit of the search,
+`-p` allows one partner dependency per kind, and `-m dfs` is the exact
+depth-first closure. It writes `family.txt` (a seed for the Bend
+`prune`), `table.txt` and `plans.txt`. To compare engines, build
+`Examples/RunPlaceCheck.bend` with `./scripts/bend ... -o` and `cmp` its
+output for `N SEED` with `complete place N SEED`. A family the C search
+reports is a claim until the Bend exact prune returns it as a fixed
+point; `scripts/gen-strategy-table.py` accepts seven-kind tables only.
+
 ### Invariants
 
 `Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`
