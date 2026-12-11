@@ -42,7 +42,7 @@ ENTRIES += Examples/RunProofHorizon.bend Examples/CheckBoundaryLoss.bend Example
 
 ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
-ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/OpeningReturn.bend Proofs/FirstLossCheckpoint.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
+ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/OpeningReturn.bend Proofs/FirstLossOpening.bend Proofs/FirstLossCheckpoint.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
@@ -66,7 +66,12 @@ ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePa
 # Link proofs evaluate a whole strategy table, and the chain file imports
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/ChainLink1Width.bend Proofs/Chain.bend
-CHAIN_ENTRIES += Proofs/WiringFamily.bend
+CHAIN_ENTRIES += Proofs/WiringFamily.bend Examples/OpeningPopulation.bend
+
+.PHONY: verify-first-loss-opening
+verify-first-loss-opening:
+	./scripts/check.sh Proofs/FirstLossOpening.bend --verdict
+	./scripts/check.sh Examples/OpeningPopulation.bend --verdict --heavy
 
 # Use the project's pinned Lean/mathlib environment for the class-order bound.
 LEAN_PROOF_DIR ?= ../../tetris-atlas-proofs/proofs

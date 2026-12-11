@@ -21,6 +21,15 @@ state back to either one. The two trees can use different moves and
 lengths. Neither return tree has been constructed.
 [Bend entry](Proofs/BagOpening.bend) · [Return obligations](Proofs/OpeningReturn.bend)
 
+For the same Bend opening, each endpoint has exactly 2,520 surviving
+first-bag orders. For a fixed continuation policy and draw offset, its
+first-loss numerator after the opening is 2,520 times the sum of the
+two endpoint numerators. Zero therefore requires both to vanish at that
+offset. The policies at the two endpoints can be chosen independently.
+What remains is to exhibit one policy for each endpoint and prove that
+its counts vanish at every offset. [Opening certificate](Examples/OpeningPopulation.bend) ·
+[First-loss transfer](Proofs/FirstLossOpening.bend)
+
 For the standard Lean model the existence of a finite bag recurrence for a
 fixed valid stationary solver is proved. Its full reachable-board bound is
 too large to justify a short numerical fit. To certify a proposed smaller

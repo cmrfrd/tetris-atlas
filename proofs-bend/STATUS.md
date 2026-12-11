@@ -2118,6 +2118,17 @@ depend on which of Z and T arrives first.
 | Z | 15, 6, 7, 2, 1, 1, 1, 1, 7, 1 | T |
 | T | 6, 15, 7, 2, 1, 1, 1, 1, 7, 1 | J |
 
+BendTT also verifies the multiplicities from `Game.init()` using a
+[weighted population at each draw](Examples/OpeningPopulation.bend).
+It checks all seven steps and rules out a 2,519/2,521 split even though
+that split would preserve the total. For an arbitrary continuation draw,
+the first-loss numerator from empty is exactly 2,520 times the sum of
+the two endpoint numerators. Each endpoint can use its own online
+continuation. BendTT checks that the combined tail series vanishes at
+every offset exactly when each endpoint policy survives every legal
+suffix. The general [transfer proof](Proofs/FirstLossOpening.bend)
+and the concrete certificate run with `make verify-first-loss-opening`.
+
 Native Bend and canonical Rust agreed on all 528 distinct opening
 decisions. An independent Bend return-tree replay accepted the exact
 target and rejected a one-cell mutation. Ordinary Bend checked the

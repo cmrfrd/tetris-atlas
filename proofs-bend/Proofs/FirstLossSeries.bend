@@ -958,6 +958,11 @@ def first_loss_population_collision():
 # FirstLossCheckpoint.first_loss_at_checkpoint expresses an individual later
 # coefficient as a sum of continuation counts on the surviving prefixes,
 # carrying the actual board and bag through the checkpoint.
+# Examples/OpeningPopulation verifies the complete five-lane opening in
+# Bend: 2,520 first-bag orders at each exact endpoint. FirstLossOpening
+# factors the later counts under any fixed continuation policy. Both
+# endpoint counts must vanish at every offset to close this opening.
+# The two continuations may use different policies selected at refill.
 # BagLossMass proves mass conservation for every policy and starting board.
 # FirstLossClasses proves exact aggregation for one-piece loss and destination
 # fractions. Its reachable wall-drop example refutes the bag-mask/height key.

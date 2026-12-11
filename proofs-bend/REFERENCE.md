@@ -4402,6 +4402,34 @@ as `FirstLossSeries.loss_count`. Run
 `./scripts/check.sh Proofs/FirstLossCheckpoint.bend --verdict` to verify it.
 [Bend checkpoint law](Proofs/FirstLossCheckpoint.bend)
 
+The five-lane opening from `Game.init()` survives every first-bag order.
+Its exact endpoint population contains 2,520 orders at `t_first()` and
+2,520 at `z_first()`, both with exhausted masks. The certificate replays
+the actual draw and placement. At successive depths it groups prefixes
+into 1, 7, 22, 40, 45, 31, 12, and 2 distinct live states, retaining the
+number of histories that reach each. The kernel checks the intermediate
+equalities before composing the seven draws. [Opening population](Examples/OpeningPopulation.bend)
+
+Fix any continuation policy of the existing `Value.step` type, and let
+`j = 0` mean its first draw after refill. The first-loss numerator on draw
+`8 + j` from empty is `2520 * (T[j] + Z[j])`, where `T[j]` and `Z[j]`
+are that policy's exact numerators from the two endpoints. For example,
+a single losing continuation at either endpoint occurs after 2,520
+distinct first-bag orders. Both counts must vanish at each offset to
+obtain infinite play with this opening. The continuation may also use a
+different policy at each endpoint. It chooses once by comparing the
+observed board and bag at refill and remembers that single choice for
+the rest of the game. This version permits one bit of policy memory
+after the opening, even if the two continuations later reach the same
+visible turn. BendTT checks both directions for the combined series.
+If all its coefficients vanish, each selected policy survives every
+legal suffix from its endpoint. Conversely, survival of both policies
+forces every coefficient to vanish.
+Run `make verify-first-loss-opening` in `proofs-bend` for the independent
+kernel checks.
+[Population transfer](Proofs/FirstLossPopulation.bend) ·
+[First-loss and zero equivalence](Proofs/FirstLossOpening.bend)
+
 The [mass conservation proof](Proofs/BagLossMass.bend) assigns weight one
 to failure and to each live endpoint. Every policy on every fresh board
 then contributes exactly 5,040. It proves that each draw removes one named
