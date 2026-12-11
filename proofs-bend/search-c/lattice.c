@@ -10,6 +10,22 @@
  *                  [-L DEPTH] [-Q SETS] [-A NODES] [-R PIECES] [-V 0|1|2] [-G 0|1] [-J 0|1] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR
  *   lattice target -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] -T FILE [-m MAXNEW] [-W h:k] [-B NODES] [-t THREADS] [-s SECONDS] [-M]
  *   lattice place N SEED        print N random placements and their outcomes (engine cross-check)
+ *   lattice sat    -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-N NEW] [-s SECONDS]   (build with -DLATTICE_Z3, see "sat mode")
+ *
+ * Root-mode options added by the learning work (defaults keep the old search
+ * exactly; every one keeps "none" exact except -N):
+ *   -E 1   conflict minimisation: a failing superset blames a minimal set of its
+ *          filled predecessors (their obligations alone cannot be hit).
+ *   -F R   suffix checks: a filled board set with at most R kinds left must have
+ *          a width-D strategy for the rest of the bag (-Z R1: also every single
+ *          board of an obligation; -Y nodes per check, past it "solvable").
+ *   -k2 K  sub-bag checks: after a fill, every sub-bag of at most K kinds above
+ *          it must still extend (a strategy restricts to every sub-bag).
+ *   -U 1|2|3  fill order: layer first, dom/wdeg, wdeg first; -q counts hitting
+ *          sets up to this many when ordering (default 32); -v 1 badness value order.
+ *   -N NEW a restriction, not a check: only placements that add at most NEW
+ *          holes. A strategy found is a strategy of the class (its moves are
+ *          moves of the game); "none" under -N proves nothing and says so.
  *
  * The engine section is copied unchanged from complete.c (a transcription of
  * Tetris/Game.bend); `place` prints the same lines as `complete place`.
@@ -299,6 +315,8 @@ static int run_place(long n, uint32_t seed) {
 
 typedef struct { int rot, col; } Move;
 
+static int ROOT_VORDER = 0; /* -v 1: root mode tries hitting sets by total badness (any order is complete) */
+static int NEWHOLES = -1; /* -N n: only placements adding at most n holes (a restriction: NONE then proves nothing) */
 static int NK, NSUB, FULLS, D = 1, HLIM = 8, KHOLES = 1000, MIRROR = 0, THREADS = 1;
 static uint32_t KINDS = 127;
 static int PIECE[7], NMOV[7];
@@ -425,6 +443,7 @@ static void tab_succ(Tab *t, uint32_t id, int j) {
         int lines;
         if (play(&src, PIECE[j], MOV[j][k].rot, MOV[j][k].col, &nb, &lines) != OUT_PLAYED) continue;
         if (board_height(&nb) > HLIM) continue;
+        if (NEWHOLES >= 0 && board_holes(&nb) > board_holes(&src) + NEWHOLES) continue;
         int dup = 0;
         for (int q = 0; q < m; q++)
             if (!board_cmp(&out[q], &nb)) { dup = 1; break; }
@@ -610,6 +629,20 @@ struct Ctx {
     uint8_t lnewf[MAXLOC];
     uint32_t *ast, astamp, aalloc;
     uint64_t *akn, *avl;
+    /* Suffix checks (-F): a sub-search over the interval [base, FULLS] of
+     * the same lattice; base 0 is the ordinary search. */
+    int base, cur_depth, sub_level, sub_found, sub_cut;
+    uint64_t sub_limit, sub_checks, sub_bad, sub_unknown;
+    struct SufEnt *sm;
+    uint64_t wdeg[128];
+    int top;              /* sub-bag checks (-k2): the search fills only subsets of top; FULLS otherwise */
+    struct BagEnt *bm;
+    uint32_t *bpool;
+    uint64_t bmn, bmcap, bplen, bpcap, bag_checks, bag_bad, bag_unknown;
+    int skipj;            /* build_obl ignores the predecessors U - j for j in this mask (conflict minimisation) */
+    int fillpos[128];     /* order in which the filled subsets were filled */
+    int fillclock;
+    uint64_t smn, smcap;
 };
 
 static Ctx *ctx_new(void) {
@@ -631,6 +664,9 @@ static void ctx_free(Ctx *c) {
     free(c->ast);
     free(c->akn);
     free(c->avl);
+    free(c->sm);
+    free(c->bm);
+    free(c->bpool);
     free(c);
 }
 
@@ -638,15 +674,21 @@ static int ALIVE_DEPTH_W = 1; /* -R: with new end boards, recurse only with at m
 static uint64_t ALIVE_CAP = 5000; /* -A: alive_t nodes per top-level test; beyond it the test answers alive */
 static void alive_prepass(Ctx *c, int U);
 static int alive_get(Ctx *c, uint32_t x, int U);
+static int SUFFIX_R1 = 0;          /* -Z: single obligation boards checked when at most this many kinds remain */
+static int SUFFIX_R = 0;           /* -F: suffix checks when at most this many kinds remain (0: off) */
+static uint64_t SUFFIX_B = 200000; /* -Y: nodes per suffix check; a check past it answers "solvable" */
+static void suffix_prepass(Ctx *c, int U);
+static int suffix_get(Ctx *c, int U, uint32_t x);
 
 /* Obligations of subset U from its filled predecessors; -1 if one is empty. */
 static int build_obl(Ctx *c, int U) {
     for (int j = 0; j < NK; j++) {
-        if (!(U >> j & 1)) continue;
+        if (!(U >> j & 1) || ((c->base | c->skipj) >> j & 1)) continue;
         int P = U & ~(1 << j);
         for (int k = 0; k < c->cnt[P]; k++) tab_succ(&c->t, c->ids[P][k], j);
     }
     if (c->alive_on && U != FULLS) alive_prepass(c, U);
+    if (SUFFIX_R1 && U != FULLS) suffix_prepass(c, U);
     if (c->lalloc < c->t.n) {
         uint32_t n = c->lalloc ? c->lalloc : 1024;
         while (n < c->t.n) n *= 2;
@@ -671,7 +713,7 @@ static int build_obl(Ctx *c, int U) {
     }
     int n = 0, nl = 0;
     for (int j = 0; j < NK; j++) {
-        if (!(U >> j & 1)) continue;
+        if (!(U >> j & 1) || ((c->base | c->skipj) >> j & 1)) continue;
         int P = U & ~(1 << j);
         for (int k = 0; k < c->cnt[P]; k++) {
             uint64_t key = (uint64_t)c->ids[P][k] * 7 + j;
@@ -681,6 +723,7 @@ static int build_obl(Ctx *c, int U) {
                 uint32_t x = e[i];
                 if (U == FULLS && c->t.holes[x] > KHOLES) continue;
                 if (c->alive_on && U != FULLS && !alive_get(c, x, U)) continue;
+                if (SUFFIX_R1 && U != FULLS && !suffix_get(c, U, x)) continue;
                 if (U == FULLS && c->endok) {
                     if (c->okst[x] != c->okstamp) {
                         c->okst[x] = c->okstamp;
@@ -789,11 +832,13 @@ static uint64_t hs_run(Ctx *c, uint64_t limit, int store, int depth) {
 
 static int all_preds(const Ctx *c, int V) {
     for (int j = 0; j < NK; j++)
-        if ((V >> j & 1) && !c->cnt[V & ~(1 << j)]) return 0;
+        if ((V >> j & 1) && !(c->base >> j & 1) && !c->cnt[V & ~(1 << j)]) return 0;
     return 1;
 }
 
-#define RC_LIMIT 32 /* counts only order the ready subsets (capped: cheaper); any order is complete */
+static int FILL_ORDER = 0; /* -U 1: fill the ready subsets layer by layer (fewest kinds first) */
+static uint64_t RC_LIMIT = 32;
+#define RC_LIMIT_UNUSED 32 /* counts only order the ready subsets (capped: cheaper); any order is complete */
 
 /* Conflict sets for conflict-directed backjumping: a set of subsets (bit U
  * for subset U) whose current board sets alone already rule out every
@@ -812,18 +857,49 @@ static inline void cs_or(CSet *a, const CSet *b) { a->w[0] |= b->w[0], a->w[1] |
 static CSet filled_preds(const Ctx *c, int V) {
     CSet s = {{0, 0}};
     for (int j = 0; j < NK; j++) {
-        if (!(V >> j & 1)) continue;
+        if (!(V >> j & 1) || (c->base >> j & 1)) continue;
         int P = V & ~(1 << j);
-        if (P && c->cnt[P]) cs_add(&s, P);
+        if (P != c->base && c->cnt[P]) cs_add(&s, P);
     }
     return s;
+}
+
+static int MINCONF = 0; /* -E 1: shrink each failing superset's conflict to a minimal set of predecessors */
+
+/* The obligations of V from the filled predecessors in *why cannot be hit
+ * by D boards. Drop predecessors, most recently filled first, while the
+ * obligations of the rest still cannot be hit: the rest's boards alone then
+ * rule out every completion (obligations only grow), which is all a
+ * conflict set must say; a smaller and older set backjumps further. */
+static void minimise_conflict(Ctx *c, int V, CSet *why) {
+    int js[7], n = 0;
+    for (int j = 0; j < NK; j++) {
+        if (!(V >> j & 1) || (c->base >> j & 1)) continue;
+        int P = V & ~(1 << j);
+        if (P == c->base || !c->cnt[P]) continue;
+        int a = n++;
+        while (a > 0 && c->fillpos[V & ~(1 << js[a - 1])] < c->fillpos[P]) { js[a] = js[a - 1]; a--; }
+        js[a] = j;
+    }
+    if (n <= 1) return;
+    int skip = 0, kept = n;
+    for (int i = 0; i < n && kept > 1; i++) {
+        c->skipj = skip | 1 << js[i];
+        int fails = build_obl(c, V) < 0 || hs_run(c, 1, 0, 0) == 0;
+        if (fails) {
+            skip |= 1 << js[i];
+            kept--;
+            cs_del(why, V & ~(1 << js[i]));
+        }
+    }
+    c->skipj = 0;
 }
 
 /* After filling U: every superset must stay hittable. On failure *why gets
  * the filled predecessors of the superset that cannot be hit. */
 static int propagate(Ctx *c, int U, CSet *why) {
     for (int q = 0; q < NK; q++) {
-        if (U >> q & 1) continue;
+        if ((U >> q & 1) || !(c->top >> q & 1)) continue;
         int V = U | (1 << q);
         int ok;
         if (build_obl(c, V) < 0) ok = 0;
@@ -831,7 +907,14 @@ static int propagate(Ctx *c, int U, CSet *why) {
             c->rc[V] = (int64_t)hs_run(c, RC_LIMIT, 0, 0);
             ok = c->rc[V] > 0;
         } else ok = hs_run(c, 1, 0, 0) > 0;
-        if (!ok) { *why = filled_preds(c, V); return 0; }
+        if (!ok) {
+            *why = filled_preds(c, V);
+            if (MINCONF) minimise_conflict(c, V, why);
+            if (FILL_ORDER >= 2) /* dom/wdeg: weight the subsets below the failing superset */
+                for (int P = V; P; P = (P - 1) & V)
+                    c->wdeg[P]++;
+            return 0;
+        }
     }
     return 1;
 }
@@ -891,6 +974,10 @@ static void (*PROGRESS_HOOK)(void) = NULL; /* close mode: its own progress line 
  * is complete: when the conflict of a branch does not contain the subset
  * just filled, no other choice for that subset can help, since the conflict's
  * subsets keep their boards; the node then returns that conflict at once. */
+static int suffix_ok(Ctx *c, int S, const uint32_t *ids_in, int n, int depth);
+static int BAG_K;
+static int bags_ok(Ctx *c, int U, int depth, CSet *why);
+
 static CSet rec(Ctx *c, int depth) {
     if (c->stop) return CS_ALL;
     if ((++c->nodes & 1023) == 0) {
@@ -898,24 +985,41 @@ static CSet rec(Ctx *c, int depth) {
         if (t > DEADLINE) { c->stop = c->cut = 1; return CS_ALL; }
         if (c->halt && atomic_load(c->halt)) { c->stop = 1; return CS_ALL; }
         if (c->node_limit && c->nodes + c->anodes > c->node_limit) { c->stop = c->cut = 1; return CS_ALL; }
+        if (c->sub_level && c->nodes > c->sub_limit) { c->stop = c->sub_cut = 1; return CS_ALL; }
         if (PROGRESS_HOOK) PROGRESS_HOOK();
         if (c->tid == 0 && progress_on && t - last_progress > 30) {
             last_progress = t;
-            fprintf(stderr, "progress enum nodes=%llu leaves=%llu boards=%u max_filled=%d/%d secs=%.0f\n",
-                    (unsigned long long)c->nodes, (unsigned long long)c->leaves, c->t.n, c->maxdepth, NSUB - 1, t - T0);
+            if (BAG_K)
+                fprintf(stderr, "progress enum nodes=%llu boards=%u max_filled=%d/%d bags=%llu bad=%llu unknown=%llu secs=%.0f\n",
+                        (unsigned long long)c->nodes, c->t.n, c->maxdepth, NSUB - 1, (unsigned long long)c->bag_checks,
+                        (unsigned long long)c->bag_bad, (unsigned long long)c->bag_unknown, t - T0);
+            else if (SUFFIX_R)
+                fprintf(stderr, "progress enum nodes=%llu leaves=%llu boards=%u max_filled=%d/%d suffix=%llu bad=%llu unknown=%llu memo=%llu secs=%.0f\n",
+                        (unsigned long long)c->nodes, (unsigned long long)c->leaves, c->t.n, c->maxdepth, NSUB - 1,
+                        (unsigned long long)c->sub_checks, (unsigned long long)c->sub_bad, (unsigned long long)c->sub_unknown,
+                        (unsigned long long)c->smn, t - T0);
+            else
+                fprintf(stderr, "progress enum nodes=%llu leaves=%llu boards=%u max_filled=%d/%d secs=%.0f\n",
+                        (unsigned long long)c->nodes, (unsigned long long)c->leaves, c->t.n, c->maxdepth, NSUB - 1, t - T0);
             fflush(stderr);
         }
     }
-    if (depth > c->maxdepth) c->maxdepth = depth;
-    if (c->cnt[FULLS]) {
-        c->leaves++;
+    if (depth > c->maxdepth && !c->sub_level) c->maxdepth = depth;
+    if (c->cnt[c->top]) {
+        c->leaves += !c->sub_level;
         if (c->leaf(c, c->arg)) c->stop = 1;
         return CS_ALL;
     }
     int best = -1;
     int64_t bc = INT64_MAX;
-    for (int U = 1; U < NSUB; U++)
-        if (!c->cnt[U] && c->rc[U] >= 0 && c->rc[U] < bc) { bc = c->rc[U]; best = U; }
+    for (int U = 1; U < NSUB; U++) {
+        if (c->cnt[U] || (U & c->base) != c->base || (U & ~c->top) || c->rc[U] < 0) continue;
+        int64_t key = FILL_ORDER == 1 ? (int64_t)__builtin_popcount((unsigned)U) * 1000000 + c->rc[U]
+                    : FILL_ORDER == 2 ? (int64_t)(((c->rc[U] + 1) << 20) / (1 + c->wdeg[U]))
+                    : FILL_ORDER == 3 ? -(int64_t)c->wdeg[U] * 4096 + c->rc[U]
+                    : c->rc[U];
+        if (key < bc) { bc = key; best = U; }
+    }
     if (best < 0) { fprintf(stderr, "internal: no ready subset\n"); exit(4); }
     CSet conf = filled_preds(c, best); /* they fix the choices for best */
     if (build_obl(c, best) < 0) return conf;
@@ -939,8 +1043,20 @@ static CSet rec(Ctx *c, int depth) {
             int k = (int)h[0];
             for (int a = 0; a < k; a++) c->ids[best][a] = h[1 + a];
             c->cnt[best] = (uint8_t)k;
+            c->fillpos[best] = ++c->fillclock;
             CSet why;
+            c->cur_depth = depth;
             if (!propagate(c, best, &why)) {
+                unfill(c, best);
+                cs_or(&conf, &why);
+                continue;
+            }
+            /* boards(best) alone has no width-D strategy for the rest of the bag */
+            if (SUFFIX_R && !suffix_ok(c, best, c->ids[best], k, depth)) {
+                unfill(c, best);
+                continue; /* explained by best alone, whose obligations come from filled_preds(best) */
+            }
+            if (BAG_K && !c->sub_level && !bags_ok(c, best, depth, &why)) {
                 unfill(c, best);
                 cs_or(&conf, &why);
                 continue;
@@ -956,6 +1072,281 @@ static CSet rec(Ctx *c, int depth) {
     return conf;
 }
 
+/* ---- suffix checks (-F R)
+ *
+ * If boards(S) belongs to a width-D strategy, the sets boards(S + T) for T
+ * outside S form a width-D strategy for the rest of the bag from the board
+ * set boards(S) (same height limit, same hole bound at the end), and so from
+ * every subset of it, every single board included. So a board set at S, or a
+ * board in an obligation of S, without such a strategy can be discarded
+ * without losing any strategy; shrinking a strategy to minimal hitting sets
+ * keeps this property, so the minimal-form enumeration stays complete. The
+ * check is the same enumeration run on the interval [S, FULLS] of the same
+ * lattice (supersets of S are never filled when S is), memoised per
+ * (S, board set). A check that passes -Y nodes answers "solvable", which never
+ * prunes. Only applied when at most R kinds remain after S. */
+
+struct SufEnt { uint32_t ids[MAXD]; uint8_t S, n, v; };
+
+static uint64_t suf_hash(int S, const uint32_t *ids, int n) {
+    uint64_t h = (uint64_t)S * 0x9E3779B97F4A7C15ull + (uint64_t)n;
+    for (int a = 0; a < n; a++) h = (h ^ ids[a]) * 0xff51afd7ed558ccdull, h ^= h >> 32;
+    return h;
+}
+
+static struct SufEnt *suf_find(Ctx *c, int S, const uint32_t *ids, int n, int create) {
+    if (create && (c->smn + 1) * 2 > c->smcap) {
+        uint64_t nc = c->smcap ? c->smcap * 2 : 1u << 12;
+        struct SufEnt *ns = calloc(nc, sizeof(struct SufEnt));
+        if (!ns) { perror("suffix memo"); exit(1); }
+        for (uint64_t i = 0; i < c->smcap; i++) {
+            if (!c->sm[i].v) continue;
+            uint64_t j = suf_hash(c->sm[i].S, c->sm[i].ids, c->sm[i].n) & (nc - 1);
+            while (ns[j].v) j = (j + 1) & (nc - 1);
+            ns[j] = c->sm[i];
+        }
+        free(c->sm);
+        c->sm = ns;
+        c->smcap = nc;
+    }
+    if (!c->smcap) return NULL;
+    uint64_t j = suf_hash(S, ids, n) & (c->smcap - 1);
+    for (;;) {
+        struct SufEnt *e = &c->sm[j];
+        if (!e->v) {
+            if (!create) return NULL;
+            memset(e, 0, sizeof *e);
+            e->S = (uint8_t)S;
+            e->n = (uint8_t)n;
+            memcpy(e->ids, ids, sizeof(uint32_t) * n);
+            c->smn++;
+            return e;
+        }
+        if (e->S == S && e->n == n && !memcmp(e->ids, ids, sizeof(uint32_t) * n)) return e;
+        j = (j + 1) & (c->smcap - 1);
+    }
+}
+
+static int leaf_sub(Ctx *c, void *arg) {
+    (void)arg;
+    c->sub_found = 1;
+    return 1;
+}
+
+/* Whether the board set ids[0..n-1] (content order) at the unfilled-above
+ * subset S has a width-D strategy for the kinds outside S. 1 when unknown. */
+static int suffix_ok(Ctx *c, int S, const uint32_t *ids_in, int n, int depth) {
+    int r = NK - __builtin_popcount((unsigned)S);
+    if (S == FULLS || r > SUFFIX_R || c->stop) return 1;
+    uint32_t ids[MAXD];
+    memcpy(ids, ids_in, sizeof(uint32_t) * n);
+    struct SufEnt *e = suf_find(c, S, ids, n, 0);
+    if (e) return e->v == 1;
+    c->sub_checks++;
+    int64_t rc_save[128];
+    memcpy(rc_save, c->rc, sizeof rc_save);
+    uint8_t cnt_save = c->cnt[S];
+    uint32_t ids_save[MAXD];
+    memcpy(ids_save, c->ids[S], sizeof ids_save);
+    int base = c->base, part = c->part, nparts = c->nparts, found = c->sub_found, scut = c->sub_cut, cd = c->cur_depth;
+    LeafFn leaf = c->leaf;
+    void *arg = c->arg;
+    uint64_t ticket = c->ticket, limit = c->sub_limit;
+    int top = c->top;
+    c->top = FULLS;
+    c->base = S;
+    c->part = 0;
+    c->nparts = 1;
+    c->leaf = leaf_sub;
+    c->sub_found = c->sub_cut = 0;
+    c->sub_limit = c->nodes + SUFFIX_B;
+    if (c->sub_level && limit < c->sub_limit) c->sub_limit = limit;
+    c->sub_level++;
+    c->cnt[S] = (uint8_t)n;
+    memcpy(c->ids[S], ids, sizeof(uint32_t) * n);
+    int fp = c->fillpos[S];
+    c->fillpos[S] = ++c->fillclock;
+    CSet why;
+    c->cur_depth = depth;
+    if (propagate(c, S, &why) && !c->stop) rec(c, depth + 1);
+    int got = c->sub_found, cutn = c->sub_cut;
+    c->sub_level--;
+    c->top = top;
+    c->base = base;
+    c->part = part;
+    c->nparts = nparts;
+    c->leaf = leaf;
+    c->arg = arg;
+    c->ticket = ticket;
+    c->sub_limit = limit;
+    c->sub_found = found;
+    c->sub_cut = scut;
+    c->cur_depth = cd;
+    c->cnt[S] = cnt_save;
+    c->fillpos[S] = fp;
+    memcpy(c->ids[S], ids_save, sizeof ids_save);
+    memcpy(c->rc, rc_save, sizeof rc_save);
+    if (c->cut || (c->halt && atomic_load(c->halt))) return 1; /* the whole run stops: never prune */
+    c->stop = 0;
+    int v = got || cutn;
+    if (cutn && !got) c->sub_unknown++;
+    if (!v) c->sub_bad++;
+    e = suf_find(c, S, ids, n, 1);
+    e->v = (uint8_t)(v ? 1 : 2);
+    return v;
+}
+
+/* Single boards of the obligations of U, checked before the obligations
+ * are built (a check reuses the obligation buffers). */
+static void suffix_prepass(Ctx *c, int U) {
+    int r = NK - __builtin_popcount((unsigned)U);
+    if (r > SUFFIX_R1 || r > SUFFIX_R) return;
+    for (int j = 0; j < NK; j++) {
+        if (!(U >> j & 1) || (c->base >> j & 1)) continue;
+        int P = U & ~(1 << j);
+        for (int k = 0; k < c->cnt[P]; k++) {
+            uint64_t key = (uint64_t)c->ids[P][k] * 7 + j;
+            int m = c->t.slen[key];
+            for (int i = 0; i < m && !c->stop; i++) {
+                uint32_t x = c->t.pool[c->t.soff[key] + i];
+                suffix_ok(c, U, &x, 1, c->cur_depth);
+            }
+        }
+    }
+}
+
+static int suffix_get(Ctx *c, int U, uint32_t x) {
+    struct SufEnt *e = suf_find(c, U, &x, 1, 0);
+    return e ? e->v == 1 : 1;
+}
+
+/* ---- sub-bag checks (-k2 K)
+ *
+ * A width-D strategy restricts to one for every sub-bag M (keep boards(U)
+ * for U inside M). So after a fill of U, for every sub-bag M above U with at
+ * most K kinds (M != FULLS), the boards of the filled subsets inside M must
+ * extend to a width-D strategy of M; otherwise those filled subsets alone
+ * rule out every completion and form a conflict set. The check is the same
+ * enumeration with the subsets outside M left out (its fills, value order
+ * and obligations are those of M alone, so it is memoised on M and the
+ * boards filled inside M). A check past -Y nodes answers "extends". */
+
+struct BagEnt { uint64_t h; uint32_t off, len; uint8_t v; };
+
+static int BAG_K = 0;
+
+static uint64_t bag_hash(const uint32_t *k, uint32_t n) {
+    uint64_t h = 0x9E3779B97F4A7C15ull ^ n;
+    for (uint32_t i = 0; i < n; i++) h = (h ^ k[i]) * 0xff51afd7ed558ccdull, h ^= h >> 31;
+    return h | 1;
+}
+
+static struct BagEnt *bag_find(Ctx *c, const uint32_t *k, uint32_t n, int create) {
+    uint64_t h = bag_hash(k, n);
+    if (create && (c->bmn + 1) * 2 > c->bmcap) {
+        uint64_t nc = c->bmcap ? c->bmcap * 2 : 1u << 12;
+        struct BagEnt *nb = calloc(nc, sizeof(struct BagEnt));
+        if (!nb) { perror("bag memo"); exit(1); }
+        for (uint64_t i = 0; i < c->bmcap; i++) {
+            if (!c->bm[i].h) continue;
+            uint64_t j = c->bm[i].h & (nc - 1);
+            while (nb[j].h) j = (j + 1) & (nc - 1);
+            nb[j] = c->bm[i];
+        }
+        free(c->bm);
+        c->bm = nb;
+        c->bmcap = nc;
+    }
+    if (!c->bmcap) return NULL;
+    for (uint64_t j = h & (c->bmcap - 1);; j = (j + 1) & (c->bmcap - 1)) {
+        struct BagEnt *e = &c->bm[j];
+        if (!e->h) {
+            if (!create) return NULL;
+            if (c->bplen + n > c->bpcap) {
+                while (c->bplen + n > c->bpcap) c->bpcap = c->bpcap ? c->bpcap * 2 : 1u << 16;
+                c->bpool = realloc(c->bpool, sizeof(uint32_t) * c->bpcap);
+                if (!c->bpool) { perror("bag pool"); exit(1); }
+            }
+            memcpy(c->bpool + c->bplen, k, sizeof(uint32_t) * n);
+            e->h = h;
+            e->off = (uint32_t)c->bplen;
+            e->len = n;
+            c->bplen += n;
+            c->bmn++;
+            return e;
+        }
+        if (e->h == h && e->len == n && !memcmp(c->bpool + e->off, k, sizeof(uint32_t) * n)) return e;
+    }
+}
+
+/* Whether the filled subsets inside M extend to a width-D strategy of M. */
+static int bag_ok(Ctx *c, int M, int depth) {
+    uint32_t key[1 + 128 * (2 + MAXD)], n = 0;
+    key[n++] = (uint32_t)M;
+    for (int U = 1; U < M; U++) {
+        if ((U & ~M) || !c->cnt[U]) continue;
+        key[n++] = (uint32_t)U << 8 | c->cnt[U];
+        for (int a = 0; a < c->cnt[U]; a++) key[n++] = c->ids[U][a];
+    }
+    struct BagEnt *e = bag_find(c, key, n, 0);
+    if (e) return e->v == 1;
+    c->bag_checks++;
+    int64_t rc_save[128];
+    memcpy(rc_save, c->rc, sizeof rc_save);
+    int top = c->top, part = c->part, nparts = c->nparts, found = c->sub_found, scut = c->sub_cut, cd = c->cur_depth;
+    LeafFn leaf = c->leaf;
+    void *arg = c->arg;
+    uint64_t ticket = c->ticket, limit = c->sub_limit;
+    c->top = M;
+    c->part = 0;
+    c->nparts = 1;
+    c->leaf = leaf_sub;
+    c->sub_found = c->sub_cut = 0;
+    c->sub_limit = c->nodes + SUFFIX_B;
+    c->sub_level++;
+    c->cur_depth = depth;
+    rec(c, depth + 1);
+    int got = c->sub_found, cutn = c->sub_cut;
+    c->sub_level--;
+    c->top = top;
+    c->part = part;
+    c->nparts = nparts;
+    c->leaf = leaf;
+    c->arg = arg;
+    c->ticket = ticket;
+    c->sub_limit = limit;
+    c->sub_found = found;
+    c->sub_cut = scut;
+    c->cur_depth = cd;
+    memcpy(c->rc, rc_save, sizeof rc_save);
+    if (c->cut || (c->halt && atomic_load(c->halt))) return 1;
+    c->stop = 0;
+    int v = got || cutn;
+    if (cutn && !got) c->bag_unknown++;
+    if (!v) c->bag_bad++;
+    e = bag_find(c, key, n, 1);
+    e->v = (uint8_t)(v ? 1 : 2);
+    return v;
+}
+
+/* Sub-bag checks after filling U (smallest sub-bags first). */
+static int bags_ok(Ctx *c, int U, int depth, CSet *why) {
+    int rest = FULLS & ~U;
+    for (int size = __builtin_popcount((unsigned)U) + 1; size <= BAG_K && size < NK; size++)
+        for (int X = rest; X; X = (X - 1) & rest) {
+            int M = U | X;
+            if (__builtin_popcount((unsigned)M) != size) continue;
+            if (!bag_ok(c, M, depth)) {
+                why->w[0] = why->w[1] = 0;
+                for (int V = 1; V < M; V++)
+                    if (!(V & ~M) && c->cnt[V]) cs_add(why, V);
+                return 0;
+            }
+            if (c->stop) return 1;
+        }
+    return 1;
+}
+
 /* Every minimal width-D strategy from root; leaf() sees each one. */
 static void enumerate(Ctx *c, const Board *root, int Dv, LeafFn leaf, void *arg) {
     c->D = Dv;
@@ -969,6 +1360,8 @@ static void enumerate(Ctx *c, const Board *root, int Dv, LeafFn leaf, void *arg)
     for (int U = 0; U < 128; U++) c->rc[U] = -1;
     c->cnt[0] = 1;
     c->ids[0][0] = tab_id(&c->t, root);
+    c->cur_depth = -1;
+    c->top = FULLS;
     CSet why;
     if (!propagate(c, 0, &why)) return;
     rec(c, 0);
@@ -1083,6 +1476,7 @@ static void *split_worker(void *arg) {
     c->nparts = THREADS;
     es_init(&sp->parts[id]);
     if (sp->exist) c->halt = &sp->found;
+    c->vorder = ROOT_VORDER;
     enumerate(c, &sp->root, sp->D, sp->exist ? leaf_first : leaf_collect, &sp->parts[id]);
     if (sp->exist && c->leaves) atomic_store(&sp->found, 1);
     sp->nodes[id] = c->nodes;
@@ -1158,7 +1552,8 @@ static int run_root(const Board *root, int count) {
         last_maxdepth = 0;
         int r = collect_root(root, d, 1, &es, &nodes, &leaves);
         es_free(&es);
-        const char *st = r == 1 ? "EXISTS" : r == 0 ? "NONE (exhausted)" : "CUT (time; proves nothing)";
+        const char *st = r == 1 ? "EXISTS" : r == 0 ? (NEWHOLES >= 0 ? "NONE (restricted by -N: proves nothing)" : "NONE (exhausted)")
+                                                    : "CUT (time; proves nothing)";
         printf("WIDTH D'=%d status=%s nodes=%llu max_filled=%d/%d secs=%.1f\n", d, st, (unsigned long long)nodes,
                last_maxdepth, NSUB - 1, now_s() - t0);
         fflush(stdout);
@@ -3130,6 +3525,415 @@ static int run_target(const Board *root, const char *tfile, int maxnew) {
 
 /* ------------------------------------------------------------------ main */
 
+/* ------------------------------------------------------------------ sat mode (build with -DLATTICE_Z3 ... -lz3)
+ *
+ * lattice sat -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-s SECONDS]
+ *   environment: LATTICE_SAT_CHUNK=C (successors added per refinement, default 4),
+ *                LATTICE_STRATEGY=FILE (write the strategy found as table rows)
+ *
+ * The class as a propositional formula F: x(S, b) says b is in boards(S);
+ * x(∅, root); for every board b of S and kind p outside S,
+ *     x(S, b) -> OR { x(S + p, y) : y a successor of b under p (height <= H) };
+ * at most D of the x(S, .) (sequential counter); no end board with more than
+ * HOLES holes. Its models are exactly the width-D strategies (boards(S) = the
+ * true x(S, .)), so F is satisfiable iff one exists.
+ *
+ * F is far too large to write (hundreds of millions of variables at H = 8),
+ * so it is built lazily and solved incrementally with z3. The implication of
+ * (S, b, p) is held as  x(S, b) -> y1 | .. | yk | g,  where y1..yk are the
+ * successors added so far and g is a fresh selector standing for the rest.
+ * Each round solves under the assumptions "every open selector is false":
+ *  - SAT: every true x has a true added successor for every kind, so the true
+ *    x reachable from the root form a strategy; it is replayed with play()
+ *    and reported EXISTS.
+ *  - UNSAT with an empty core: the clauses alone are unsatisfiable. Each
+ *    clause is implied by F (an implication with its selector is weaker than
+ *    F's; a clause with more successors added and no selector is F's own;
+ *    cardinality over a subset of the variables of S is implied by F's), so F
+ *    is unsatisfiable: NONE, exact for the class and the limits.
+ *  - UNSAT with a core: for every selector in the core the next C successors
+ *    (lowest badness first, and every successor that already has a variable)
+ *    are added in a new clause with a new selector (none once all are in);
+ *    the old selector is no longer assumed, so its clause is void.
+ * Every refinement adds a successor, so the rounds are finite. */
+#ifdef LATTICE_Z3
+#include <z3.h>
+
+typedef struct { uint32_t board; uint8_t S; uint64_t o0; Z3_ast a; } SVar;
+typedef struct { uint64_t var; int j; uint32_t next, n; Board *succ; Z3_ast g, ng; } SObl; /* succ: computed at the first refinement */
+static SVar *SV;
+static uint64_t SVN, SVCAP, *SVH, SVHCAP;
+static SObl *SO;
+static uint64_t SON, SOCAP;
+static Z3_context ZC;
+static Z3_solver ZS;
+static Z3_ast CNT[128][MAXD];
+static uint32_t CNTN[128];
+static uint64_t ZCLAUSES = 0, ZREFINE = 0;
+static int64_t *NGMAP; /* ast id of a negated selector -> obligation */
+static uint64_t NGMAPN;
+static int SCHUNK = 4;
+
+static Z3_ast zkeep(Z3_ast a) { Z3_inc_ref(ZC, a); return a; }
+static void zdrop(Z3_ast a) { Z3_dec_ref(ZC, a); }
+static Z3_ast zbool(void) { return zkeep(Z3_mk_fresh_const(ZC, "g", Z3_mk_bool_sort(ZC))); }
+static Z3_ast znot(Z3_ast a) { return zkeep(Z3_mk_not(ZC, a)); }
+
+/* Asserts the clause; the literals stay owned by the caller. */
+static void zclause(Z3_ast *lits, int n) {
+    Z3_ast c = n == 1 ? lits[0] : zkeep(Z3_mk_or(ZC, (unsigned)n, lits));
+    Z3_solver_assert(ZC, ZS, c);
+    if (n > 1) zdrop(c);
+    ZCLAUSES++;
+}
+
+static uint64_t sv_key(int S, uint32_t b) { return ((uint64_t)b << 7 | (uint64_t)S) + 1; }
+static uint64_t sv_hash(uint64_t k) { k *= 0x9E3779B97F4A7C15ull; return k ^ (k >> 29); }
+
+static int64_t sv_find(int S, uint32_t b) {
+    if (!SVHCAP) return -1;
+    uint64_t k = sv_key(S, b);
+    for (uint64_t j = sv_hash(k) & (SVHCAP - 1);; j = (j + 1) & (SVHCAP - 1)) {
+        uint64_t v = SVH[j];
+        if (!v) return -1;
+        if (sv_key(SV[v - 1].S, SV[v - 1].board) == k) return (int64_t)(v - 1);
+    }
+}
+
+static void sv_rehash(uint64_t cap) {
+    free(SVH);
+    SVH = calloc(cap, sizeof(uint64_t));
+    if (!SVH) { perror("sat vars"); exit(1); }
+    SVHCAP = cap;
+    for (uint64_t i = 0; i < SVN; i++) {
+        uint64_t j = sv_hash(sv_key(SV[i].S, SV[i].board)) & (cap - 1);
+        while (SVH[j]) j = (j + 1) & (cap - 1);
+        SVH[j] = i + 1;
+    }
+}
+
+static void so_open(Tab *t, uint64_t var, int j);
+
+/* The id of a board already in the table, or -1 (never inserts). */
+static int64_t tab_find(const Tab *t, const Board *b) {
+    for (uint64_t i = board_hash(b) & (t->nslot - 1);; i = (i + 1) & (t->nslot - 1)) {
+        uint32_t s = t->slot[i];
+        if (!s) return -1;
+        if (!board_cmp(&t->b[s - 1], b)) return s - 1;
+    }
+}
+
+static int64_t sv_findb(const Tab *t, int S, const Board *b) {
+    int64_t id = tab_find(t, b);
+    return id < 0 ? -1 : sv_find(S, (uint32_t)id);
+}
+
+/* The variable of (S, b); a new one gets its counter clauses and, for every
+ * kind left, an implication holding only its selector. */
+static uint64_t sv_get(Tab *t, int S, uint32_t b) {
+    int64_t f = sv_find(S, b);
+    if (f >= 0) return (uint64_t)f;
+    if (SVN == SVCAP) {
+        SVCAP = SVCAP ? SVCAP * 2 : 1u << 16;
+        SV = realloc(SV, sizeof(SVar) * SVCAP);
+        if (!SV) { perror("sat vars"); exit(1); }
+    }
+    if ((SVN + 1) * 2 > SVHCAP) sv_rehash(SVHCAP ? SVHCAP * 2 : 1u << 17);
+    uint64_t i = SVN++;
+    SV[i].S = (uint8_t)S;
+    SV[i].board = b;
+    SV[i].o0 = SON;
+    SV[i].a = zkeep(Z3_mk_const(ZC, Z3_mk_int_symbol(ZC, (int)i), Z3_mk_bool_sort(ZC)));
+    uint64_t h = sv_hash(sv_key(S, b)) & (SVHCAP - 1);
+    while (SVH[h]) h = (h + 1) & (SVHCAP - 1);
+    SVH[h] = i + 1;
+    Z3_ast nx = znot(SV[i].a), cur[MAXD], l[3];
+    if (S == FULLS && t->holes[b] > KHOLES) {
+        zclause(&nx, 1);
+        zdrop(nx);
+        return i;
+    }
+    for (int k = 0; k < D; k++) cur[k] = zbool();
+    l[0] = nx, l[1] = cur[0];
+    zclause(l, 2);
+    if (CNTN[S]) {
+        for (int k = 0; k < D; k++) {
+            l[0] = znot(CNT[S][k]), l[1] = cur[k];
+            zclause(l, 2);
+            zdrop(l[0]);
+        }
+        for (int k = 1; k < D; k++) {
+            l[0] = nx, l[1] = znot(CNT[S][k - 1]), l[2] = cur[k];
+            zclause(l, 3);
+            zdrop(l[1]);
+        }
+        l[0] = nx, l[1] = znot(CNT[S][D - 1]);
+        zclause(l, 2);
+        zdrop(l[1]);
+        for (int k = 0; k < D; k++) zdrop(CNT[S][k]);
+    }
+    for (int k = 0; k < D; k++) CNT[S][k] = cur[k];
+    CNTN[S]++;
+    zdrop(nx);
+    for (int j = 0; j < NK; j++)
+        if (!(S >> j & 1)) so_open(t, i, j);
+    return i;
+}
+
+static void ngmap_set(Z3_ast ng, int64_t o) {
+    unsigned id = Z3_get_ast_id(ZC, ng);
+    if (id >= NGMAPN) {
+        uint64_t n = NGMAPN ? NGMAPN : 1u << 16;
+        while (n <= id) n *= 2;
+        NGMAP = realloc(NGMAP, sizeof(int64_t) * n);
+        if (!NGMAP) { perror("ngmap"); exit(1); }
+        for (uint64_t z = NGMAPN; z < n; z++) NGMAP[z] = -1;
+        NGMAPN = n;
+    }
+    NGMAP[id] = o;
+}
+
+typedef struct { uint32_t bad, id; } SOrd; /* id: index into a local board array */
+static int sord_cmp(const void *a, const void *b) {
+    const SOrd *x = a, *y = b;
+    return x->bad != y->bad ? (x->bad < y->bad ? -1 : 1) : (x->id > y->id) - (x->id < y->id);
+}
+
+/* A new obligation (var, kind j): x -> g, its successors ordered by badness. */
+static void so_open(Tab *t, uint64_t var, int j) {
+    if (SON == SOCAP) {
+        SOCAP = SOCAP ? SOCAP * 2 : 1u << 16;
+        SO = realloc(SO, sizeof(SObl) * SOCAP);
+        if (!SO) { perror("sat obligations"); exit(1); }
+    }
+    uint64_t o = SON++;
+    Board src = t->b[SV[var].board];
+    int m = 0;
+    for (int k = 0; k < NMOV[j] && !m; k++) { /* is there any successor at all */
+        Board nb;
+        int lines;
+        m = play(&src, PIECE[j], MOV[j][k].rot, MOV[j][k].col, &nb, &lines) == OUT_PLAYED && board_height(&nb) <= HLIM &&
+            (NEWHOLES < 0 || board_holes(&nb) <= board_holes(&src) + NEWHOLES);
+    }
+    SO[o].var = var;
+    SO[o].j = j;
+    SO[o].next = 0;
+    SO[o].n = 0;
+    SO[o].succ = NULL;
+    Z3_ast nx = znot(SV[var].a);
+    if (m == 0) { /* no placement: the board cannot be in the strategy */
+        SO[o].g = SO[o].ng = NULL;
+        zclause(&nx, 1);
+        zdrop(nx);
+        return;
+    }
+    SO[o].g = zbool();
+    SO[o].ng = znot(SO[o].g);
+    ngmap_set(SO[o].ng, (int64_t)o);
+    Z3_ast l[2] = {nx, SO[o].g};
+    zclause(l, 2);
+    zdrop(nx);
+}
+
+/* Adds the next chunk of successors of obligation o (see the header). */
+static void so_refine(Tab *t, uint64_t o) {
+    if (!SO[o].g) return;
+    ZREFINE++;
+    int S = SV[SO[o].var].S, V = S | 1 << SO[o].j;
+    if (!SO[o].succ) { /* the successors as in tab_succ (distinct, height <= H), lowest badness first */
+        Board src = t->b[SV[SO[o].var].board], out[MAXMOVES];
+        int j = SO[o].j, m = 0;
+        for (int k = 0; k < NMOV[j]; k++) {
+            Board nb;
+            int lines, dup = 0;
+            if (play(&src, PIECE[j], MOV[j][k].rot, MOV[j][k].col, &nb, &lines) != OUT_PLAYED) continue;
+            if (board_height(&nb) > HLIM) continue;
+            if (NEWHOLES >= 0 && board_holes(&nb) > board_holes(&src) + NEWHOLES) continue;
+            for (int q = 0; q < m && !dup; q++) dup = !board_cmp(&out[q], &nb);
+            if (!dup) out[m++] = nb;
+        }
+        SOrd ord[MAXMOVES];
+        for (int q = 0; q < m; q++) ord[q].id = (uint32_t)q, ord[q].bad = board_badness(&out[q]);
+        qsort(ord, (size_t)m, sizeof(SOrd), sord_cmp); /* ties by generation order: deterministic */
+        SO[o].succ = malloc(sizeof(Board) * (m ? m : 1));
+        if (!SO[o].succ) { perror("sat succ"); exit(1); }
+        for (int q = 0; q < m; q++) SO[o].succ[q] = out[ord[q].id];
+        SO[o].n = (uint32_t)m;
+    }
+    uint32_t stop = SO[o].next + (uint32_t)SCHUNK;
+    if (stop > SO[o].n) stop = SO[o].n;
+    for (uint32_t q = SO[o].next; q < stop; q++) {
+        Board nb = SO[o].succ[q];
+        sv_get(t, V, tab_id(t, &nb)); /* may move SV and SO */
+    }
+    SO[o].next = stop;
+    Z3_ast lits[MAXMOVES + 2];
+    int n = 0, rest = 0;
+    lits[n++] = znot(SV[SO[o].var].a);
+    for (uint32_t q = 0; q < SO[o].n; q++) {
+        int64_t y = sv_findb(t, V, &SO[o].succ[q]);
+        if (y >= 0) lits[n++] = SV[y].a;
+        else rest = 1;
+    }
+    ngmap_set(SO[o].ng, -1);
+    zdrop(SO[o].g);
+    zdrop(SO[o].ng);
+    SO[o].g = SO[o].ng = NULL;
+    if (rest) {
+        SO[o].g = zbool();
+        SO[o].ng = znot(SO[o].g);
+        ngmap_set(SO[o].ng, (int64_t)o);
+        lits[n++] = SO[o].g;
+    }
+    zclause(lits, n);
+    zdrop(lits[0]);
+}
+
+static int sv_true(Z3_model m, uint64_t i) {
+    Z3_ast v;
+    if (!Z3_model_eval(ZC, m, SV[i].a, false, &v)) return 0;
+    return Z3_get_bool_value(ZC, v) == Z3_L_TRUE;
+}
+
+static int run_sat(const Board *root) {
+    printf("SAT kinds=%u D=%d H=%d K=%d root=", KINDS, D, HLIM, KHOLES);
+    print_board(stdout, root);
+    printf("\n");
+    fflush(stdout);
+    double t0 = now_s();
+    T0 = t0;
+    if (getenv("LATTICE_SAT_CHUNK")) SCHUNK = atoi(getenv("LATTICE_SAT_CHUNK"));
+    if (SCHUNK < 1) SCHUNK = 1;
+    Z3_global_param_set("sat.phase", getenv("LATTICE_SAT_PHASE") ? getenv("LATTICE_SAT_PHASE") : "caching");
+    Z3_config cfg = Z3_mk_config();
+    ZC = Z3_mk_context_rc(cfg);
+    Z3_del_config(cfg);
+    ZS = Z3_mk_solver_for_logic(ZC, Z3_mk_string_symbol(ZC, "QF_FD"));
+    Z3_solver_inc_ref(ZC, ZS);
+    Tab t;
+    tab_init(&t);
+    uint64_t rv = sv_get(&t, 0, tab_id(&t, root));
+    zclause(&SV[rv].a, 1);
+    uint64_t rounds = 0, lastcore = 0;
+    double last = t0;
+    const char *status = "CUT (time; proves nothing)";
+    uint8_t *seen = NULL;
+    for (;;) {
+        double left = SECONDS - (now_s() - t0);
+        if (left <= 0) break;
+        Z3_params pr = Z3_mk_params(ZC);
+        Z3_params_inc_ref(ZC, pr);
+        Z3_params_set_uint(ZC, pr, Z3_mk_string_symbol(ZC, "timeout"), (unsigned)(left * 1000) + 1);
+        Z3_solver_set_params(ZC, ZS, pr);
+        Z3_params_dec_ref(ZC, pr);
+        uint64_t na = 0;
+        Z3_ast *as = malloc(sizeof(Z3_ast) * (SON + 1));
+        for (uint64_t o = 0; o < SON; o++)
+            if (SO[o].g) as[na++] = SO[o].ng;
+        Z3_lbool res = Z3_solver_check_assumptions(ZC, ZS, (unsigned)na, as);
+        free(as);
+        rounds++;
+        if (res == Z3_L_FALSE) {
+            Z3_ast_vector cv = Z3_solver_get_unsat_core(ZC, ZS);
+            Z3_ast_vector_inc_ref(ZC, cv);
+            unsigned cn = Z3_ast_vector_size(ZC, cv);
+            uint64_t *list = malloc(sizeof(uint64_t) * (cn + 1)), ln = 0;
+            for (unsigned k = 0; k < cn; k++) {
+                unsigned id = Z3_get_ast_id(ZC, Z3_ast_vector_get(ZC, cv, k));
+                if (id < NGMAPN && NGMAP[id] >= 0) list[ln++] = (uint64_t)NGMAP[id];
+            }
+            Z3_ast_vector_dec_ref(ZC, cv);
+            if (cn == 0) { status = NEWHOLES >= 0 ? "NONE (restricted by -N: proves nothing)" : "NONE (exhausted)"; free(list); break; }
+            if (ln != cn) { status = "INTERNAL (unknown core literal)"; free(list); break; }
+            for (uint64_t k = 0; k < ln; k++) so_refine(&t, list[k]);
+            free(list);
+            lastcore = cn;
+            double now = now_s();
+            if (now - last > 30) {
+                last = now;
+                fprintf(stderr, "progress sat rounds=%llu vars=%llu open=%llu refinements=%llu clauses=%llu core=%llu boards=%u secs=%.0f\n",
+                        (unsigned long long)rounds, (unsigned long long)SVN, (unsigned long long)na,
+                        (unsigned long long)ZREFINE, (unsigned long long)ZCLAUSES, (unsigned long long)lastcore, t.n, now - t0);
+                fflush(stderr);
+            }
+            continue;
+        }
+        if (res != Z3_L_TRUE) break;
+        /* SAT: the true variables reachable from the root through true successors */
+        Z3_model m = Z3_solver_get_model(ZC, ZS);
+        Z3_model_inc_ref(ZC, m);
+        seen = calloc(SVN, 1);
+        uint64_t *stack = malloc(sizeof(uint64_t) * (SVN + 1)), sn = 0;
+        stack[sn++] = rv;
+        seen[rv] = 1;
+        while (sn) {
+            uint64_t i = stack[--sn];
+            int S = SV[i].S, nob = 0;
+            for (int j = 0; j < NK; j++) {
+                if (S >> j & 1) continue;
+                const SObl *ob = &SO[SV[i].o0 + nob++];
+                for (uint32_t q = 0; q < ob->n; q++) {
+                    int64_t y = sv_findb(&t, S | 1 << j, &ob->succ[q]);
+                    if (y < 0 || seen[y] || !sv_true(m, (uint64_t)y)) continue;
+                    seen[y] = 1;
+                    stack[sn++] = (uint64_t)y;
+                }
+            }
+        }
+        free(stack);
+        Z3_model_dec_ref(ZC, m);
+        memset(strat_cnt, 0, sizeof strat_cnt);
+        int bad = 0;
+        for (uint64_t i = 0; i < SVN && !bad; i++) {
+            if (!seen[i]) continue;
+            int S = SV[i].S;
+            if (strat_cnt[S] == D) bad = 1;
+            else strat_b[S][strat_cnt[S]++] = t.b[SV[i].board];
+        }
+        for (int S = 0; S < NSUB && !bad; S++) sort_boards(strat_b[S], strat_cnt[S]);
+        strat_have = !bad;
+        status = bad ? "INTERNAL (model is not a strategy)" : "EXISTS";
+        break;
+    }
+    /* independent replay: every board, every kind left, a move into the next set */
+    if (strat_have) {
+        int ok = strat_cnt[0] == 1 && !board_cmp(&strat_b[0][0], root);
+        for (int S = 0; S < NSUB && ok; S++) {
+            if (strat_cnt[S] < 1 || strat_cnt[S] > D) ok = 0;
+            for (int k = 0; k < strat_cnt[S] && ok; k++) {
+                if (board_height(&strat_b[S][k]) > HLIM) ok = 0;
+                if (S == FULLS && board_holes(&strat_b[S][k]) > KHOLES) ok = 0;
+                for (int j = 0; j < NK && ok; j++) {
+                    if (S >> j & 1) continue;
+                    int T = S | 1 << j, hit = 0;
+                    for (int mv = 0; mv < NMOV[j] && !hit; mv++) {
+                        Board nb;
+                        int lines;
+                        if (play(&strat_b[S][k], PIECE[j], MOV[j][mv].rot, MOV[j][mv].col, &nb, &lines) != OUT_PLAYED) continue;
+                        for (int q = 0; q < strat_cnt[T] && !hit; q++) hit = !board_cmp(&strat_b[T][q], &nb);
+                    }
+                    if (!hit) ok = 0;
+                }
+            }
+        }
+        printf("REPLAY %s\n", ok ? "ok" : "FAILED");
+        if (!ok) status = "INTERNAL (replay failed)";
+        if (ok && getenv("LATTICE_STRATEGY")) {
+            FILE *f = fopen(getenv("LATTICE_STRATEGY"), "w");
+            long rows = f ? write_strategy(f, root) : -1;
+            if (f) fclose(f);
+            printf("STRATEGY written to %s (%ld E rows%s)\n", getenv("LATTICE_STRATEGY"), rows, rows < 0 ? ": replay FAILED" : "");
+        }
+    }
+    free(seen);
+    printf("WIDTH D'=%d status=%s rounds=%llu vars=%llu refinements=%llu clauses=%llu boards=%u secs=%.1f\n", D, status,
+           (unsigned long long)rounds, (unsigned long long)SVN, (unsigned long long)ZREFINE, (unsigned long long)ZCLAUSES, t.n,
+           now_s() - t0);
+    fflush(stdout);
+    return 0;
+}
+#endif
+
 static void usage(void) {
     fprintf(stderr,
             "usage: lattice root   -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-x] [-n] [-M]\n"
@@ -3137,6 +3941,7 @@ static void usage(void) {
             "       lattice close  -k MASK -d D -H H [-K HOLES] [-X DMAX] [-m MAXNEW] [-W h:k,..] [-B NODES] [-P NODES] [-L DEPTH] [-Q SETS]\n"
             "                      [-A NODES] [-R PIECES] [-V 0|1|2] [-G 0|1] [-J 0|1] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR\n"
             "       lattice target -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] -T FILE [-m MAXNEW] [-W h:k] [-B NODES] [-t THREADS] [-s SECONDS] [-M]\n"
+            "       lattice sat    -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-N NEW] [-s SECONDS]   (-DLATTICE_Z3 build)\n"
             "       lattice place N SEED\n");
     exit(2);
 }
@@ -3147,7 +3952,8 @@ int main(int argc, char **argv) {
         if (argc != 4) usage();
         return run_place(atol(argv[2]), (uint32_t)strtoul(argv[3], NULL, 10));
     }
-    int root_mode = !strcmp(argv[1], "root"), close_mode = !strcmp(argv[1], "close"), target_mode = !strcmp(argv[1], "target");
+    int sat_mode = !strcmp(argv[1], "sat");
+    int root_mode = !strcmp(argv[1], "root") || sat_mode, close_mode = !strcmp(argv[1], "close"), target_mode = !strcmp(argv[1], "target");
     if (strcmp(argv[1], "search") && !root_mode && !close_mode && !target_mode) usage();
     const char *outdir = NULL, *tfile = NULL;
     int maxnew_arg = 0;
@@ -3170,6 +3976,15 @@ int main(int argc, char **argv) {
         else if (!strcmp(o, "-s")) SECONDS = atof(v);
         else if (!strcmp(o, "-o")) outdir = v;
         else if (!strcmp(o, "-S")) SPLIT_DEPTH = atoi(v);
+        else if (!strcmp(o, "-F")) SUFFIX_R = atoi(v);
+        else if (!strcmp(o, "-Y")) SUFFIX_B = strtoull(v, NULL, 10);
+        else if (!strcmp(o, "-Z")) SUFFIX_R1 = atoi(v);
+        else if (!strcmp(o, "-U")) FILL_ORDER = atoi(v);
+        else if (!strcmp(o, "-E")) MINCONF = atoi(v);
+        else if (!strcmp(o, "-N")) NEWHOLES = atoi(v);
+        else if (!strcmp(o, "-v")) ROOT_VORDER = atoi(v);
+        else if (!strcmp(o, "-k2")) BAG_K = atoi(v);
+        else if (!strcmp(o, "-q")) RC_LIMIT = strtoull(v, NULL, 10);
         else if (!strcmp(o, "-e")) ENRICH = atof(v);
         else if (!strcmp(o, "-w")) WIDE = atof(v);
         else if (!strcmp(o, "-O")) ORDER = atoi(v);
@@ -3207,7 +4022,16 @@ int main(int argc, char **argv) {
         fprintf(stderr, "-M needs a mirror-symmetric MASK (S with Z, L with J)\n");
         return 2;
     }
+    if (NEWHOLES >= 0 && !root_mode) {
+        fprintf(stderr, "-N is a restriction; it is allowed only in root and sat modes (dead/exhausted claims elsewhere would not be exact)\n");
+        return 2;
+    }
     config();
+#ifdef LATTICE_Z3
+    if (sat_mode) return run_sat(&root);
+#else
+    if (sat_mode) { fprintf(stderr, "sat mode needs a build with -DLATTICE_Z3 and -lz3\n"); return 2; }
+#endif
     if (root_mode) return run_root(&root, count);
     if (target_mode) return run_target(&root, tfile, maxnew_arg);
     if (close_mode) return run_close(outdir, &root);

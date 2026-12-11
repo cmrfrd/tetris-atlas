@@ -893,6 +893,37 @@ nodes each) never filled more than 34 of the 127 subsets. They were
 stopped to free the cores. Whether those two boards have a strategy of
 width two is unknown.
 
+### The second bag at width two: both opening end boards have a strategy
+
+Worker-1 added exact options to `lattice root` (minimal conflict sets,
+suffix checks, sub-bag checks, a lazy SAT mode through z3) and one
+restriction, `-N NEW`: only placements that add at most NEW holes. A
+strategy found under `-N` is a real strategy; "none" under `-N` proves
+nothing and is printed as such.
+
+- None of the exact options decided the second bag at height 8. The lazy
+  SAT mode decides height 5 quickly and runs out of memory at height 8.
+- With `-N 1`, both end boards of the width-two opening have a width-two
+  strategy for the next bag. I reran the first (61.6 seconds on four
+  threads) and proved both in the Bend checker through
+  `scripts/gen-family-proof.py` (316 states, 1,056 edges, files not kept):
+  `1 7 1 0 3 1 2 7 13 7` hands off onto `13 7 15 11 7 29 6 15 29 63` and
+  `13 7 27 14 7 29 6 15 29 63`; `1 7 1 0 3 1 2 7 14 13` hands off onto
+  `13 7 27 14 31 3 6 27 126 29` and `29 15 31 27 63 7 14 55 254 61`.
+- Those four end boards are tall (heights 6 to 8, 36 to 46 cells: only
+  one or two rows cleared in the second bag). Asking for lower or cleaner
+  end boards from the first board (height limit 6, or at most one hole
+  on end boards) was cut after 150 seconds on six threads each. Proves
+  nothing.
+- A strategy for a bag restricts to every sub-bag, so "none" on a sub-bag
+  settles the whole bag. From the first board every sub-bag of three to
+  five kinds has a width-two strategy; the slow six-kind ones are
+  {O,S,Z,T} plus two of {I,L,J}.
+
+So there is a certified two-bag chain at width two, 1 to 2 to 4 boards,
+and no closed family: the four boards have no strategy yet, and the chain
+is climbing.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

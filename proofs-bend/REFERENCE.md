@@ -812,6 +812,14 @@ it unknown and the outcome at best TIME_CUT. `OUTDIR/state.txt` makes a
 run resumable, and a line `A W N root end1 .. endN` seeds a known
 strategy. The source header lists the remaining flags.
 
+`root` also takes exact options that never remove a strategy (`-E 1`
+minimal conflict sets, `-F`/`-Z` suffix checks, `-k2 K` sub-bag checks)
+and one restriction, `-N NEW` (placements adding at most NEW holes): what
+it finds is real, its "none" proves nothing, and it is refused outside
+`root` and `sat`. `lattice sat` (build with `-DLATTICE_Z3 -lz3`) is a lazy
+z3 formulation; it decides small height limits and runs out of memory at
+height 8.
+
 ### Invariants
 
 `Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`
