@@ -45,7 +45,11 @@ unrevised envelope for any path with balanced five-bag checkpoints. A
 sufficient replacement is to restart on every actual refill and prove the
 joint gap guard at the next bag endpoint on every continuation. The proof
 then covers the seven intermediate turns. A policy renewing this condition
-is still missing. [Drift and endpoint renewal](Algebra/FirstLossEnvelopeDrift.lean)
+is still missing. For a fixed plan the guard is equivalent to testing its
+maximal attainable skylines. Exactly eight suffice at the initial refill.
+An actual refill board must still determine the next plan through the
+solver’s visible state. [Drift and endpoint renewal](Algebra/FirstLossEnvelopeDrift.lean) ·
+[Exact skyline test](Algebra/FirstLossBagFrontier.lean)
 
 Keeping a piece group exclusive to any fixed proper set of columns forever
 is ruled out, even with board-adaptive placements inside the two regions.

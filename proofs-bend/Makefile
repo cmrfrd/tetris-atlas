@@ -100,7 +100,7 @@ verify-first-loss-envelope:
 .PHONY: verify-first-loss-bag-roof
 verify-first-loss-bag-roof:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Invariants.BagGrowth Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
-	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossBagRoof
+	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift FirstLossBagRoof FirstLossBagFrontier FirstLossOpeningFrontier
 
 .PHONY: verify-first-loss-policy-series
 verify-first-loss-policy-series:

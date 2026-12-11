@@ -230,7 +230,7 @@ theorem table_size : Bag.full.powerset.card = 128 ∧
   · rw [sum_powerset_apply_card (fun n => n),Bag.full_card]
     decide
 
-private theorem opening_run (w : List Piece) :
+theorem opening_run (w : List Piece) :
     run FirstLossBurial.placement (fun _ => 0) w = (FirstLossBurial.envelope w).height := by
   induction w with
   | nil => rfl
@@ -402,6 +402,29 @@ theorem quota_iff_balanced {σ : Solver standard} (legal : ValidSolver standard 
 allows different fixed-piece plans at different refills. A causal solver
 and the agreement hypothesis prevent the unseen bag order from changing
 its decision at a shared prefix. -/
+theorem solves_of_order_guards {σ : Solver standard} (legal : ValidSolver standard σ)
+    (choose : GameState → Piece → Placement)
+    (agree : ∀ s, LegalSequence s → ∀ k t, t < 7 → let n := 7*k+t
+      ({σ (state σ s n) (s n) with piece := s n} : Placement) = choose (state σ s (7*k)) (s n))
+    (quota : ∀ s, LegalSequence s → ∀ k, let g := state σ s (7*k); balancedQuota g.board (choose g))
+    (guard : ∀ s, LegalSequence s → ∀ k w, Order Bag.full w → ∀ j : Fin 10,
+      let g := state σ s (7*k)
+      let start : Envelope := ⟨g.board.colHeight,g.board.colCount⟩
+      FirstLossBurial.burden ((w.reverse.map (choose g)).foldl Envelope.step start) j ≤ 16) :
+    SolvesTetrisValid standard σ := by
+  apply FirstLossEnvelopeDrift.solves_of_bag_endpoints legal
+  · intro s hs k
+    cases k with
+    | zero => exact fun _ _ => by simp [FirstLossProfile.state,GameState.init,Board.empty]
+    | succ k => exact (quota_iff_balanced legal hs k _ (agree s hs k)).mp (quota s hs k)
+  intro s hs k j
+  have order := block_order hs k
+  have bound := guard s hs k _ order j
+  rw [List.reverse_reverse] at bound
+  rw [segment_is_fold k _ (agree s hs k)]
+  exact bound
+
+/-- The coordinate-wise upper bound gives a sufficient version of the joint guard. -/
 theorem solves_of_subset_guards {σ : Solver standard} (legal : ValidSolver standard σ)
     (choose : GameState → Piece → Placement)
     (agree : ∀ s, LegalSequence s → ∀ k t, t < 7 → let n := 7*k+t
@@ -411,17 +434,8 @@ theorem solves_of_subset_guards {σ : Solver standard} (legal : ValidSolver stan
       let g := state σ s (7*k)
       let gaps := gapCeiling (choose g) ⟨g.board.colHeight,g.board.colCount⟩ Bag.full
       (∑ i ∈ range 10, gaps i) + gaps j ≤ 16) : SolvesTetrisValid standard σ := by
-  apply FirstLossEnvelopeDrift.solves_of_bag_endpoints legal
-  · intro s hs k
-    cases k with
-    | zero => exact fun _ _ => by simp [FirstLossProfile.state,GameState.init,Board.empty]
-    | succ k => exact (quota_iff_balanced legal hs k _ (agree s hs k)).mp (quota s hs k)
-  intro s hs k j
-  have order := block_order hs k
-  have bound := joint_guard (start := FirstLossEnvelopeDrift.segment σ s (7*k) 0)
-    (action := choose (state σ s (7*k))) (fun i => guard s hs k i) _ order j
-  rw [List.reverse_reverse] at bound
-  rw [segment_is_fold k _ (agree s hs k)]
-  exact bound
+  apply solves_of_order_guards legal choose agree quota
+  intro s hs k w ord j
+  exact joint_guard (action := choose (state σ s (7*k))) (fun i => guard s hs k i) w ord j
 
 end Tetris.FirstLossBagRoof

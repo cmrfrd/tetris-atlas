@@ -4123,7 +4123,8 @@ and the sufficient seven-draw endpoint guard. These targets use the sibling
 pinned Lean project.
 
 Run `make verify-first-loss-bag-roof` for the exact subset recurrence
-on fixed piece placements, its column quota test, and the joint guard.
+on fixed piece placements, its column quota test, the exact joint-gap
+guard on maximal attainable skylines, and the eight-vector opening proof.
 
 Run `make verify-first-loss-policy-series` for the causal bijection between
 legal piece streams and digits, the finite and infinite zero tests on a

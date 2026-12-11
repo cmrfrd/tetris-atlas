@@ -340,29 +340,35 @@ def refillEnvelope (side : Fin 3 → Bool) : Envelope := ⟨ceiling side,intake�
 private theorem one_side : ∀ k : Fin 3, ∀ ps ∈ prefixes k, ps.length = (pieces k).length →
     ∃ b : Bool, ∀ j ∈ columns k, (envelope ps).height j ≤ ceiling (fun _ => b) j := by decide
 
+/-- Every order of the opening bag is bounded by one of eight lane skylines. -/
+theorem order_cover (ps : List Piece) (perm : ps.Perm BagBurst.bag) :
+    ∃ side, ∀ j : Fin 10, (envelope ps).height j ≤ (refillEnvelope side).height j := by
+  have length (k : Fin 3) : (localWord k ps).length = (pieces k).length := by
+    have eqn := (perm.filter (fun p => lane p == k)).length_eq
+    exact eqn.trans ((by decide : ∀ k, (localWord k BagBurst.bag).length = (pieces k).length) k)
+  choose side bound using fun k => one_side k _ (local_mem k ps (perm.nodup_iff.mpr (by decide))) (length k)
+  refine ⟨side,?_⟩
+  intro j
+  let k := owner j
+  have mem := (by decide : ∀ i : Fin 10, i.val ∈ columns (owner i)) j
+  have localHeight := (project ps k j rfl).1.le.trans (bound k j mem)
+  have assemble : ceiling (fun _ => side k) j = ceiling side j := by
+    dsimp only [k]
+    fin_cases j <;> rfl
+  exact localHeight.trans assemble.le
+
 /-- The three local choices can be assembled independently. Counting these
 eight envelopes neither identifies boards nor equates their futures. -/
 theorem refill_cover (s : ℕ → Piece) (hs : LegalSequence s) :
     ∃ side : Fin 3 → Bool, ∃ clears, Covers (refillEnvelope side) (state s 7).board clears := by
   let ps := history s 7
   have perm := full_history s hs
-  have distinct := history_unique s hs 7 (by decide)
-  have length (k : Fin 3) : (localWord k ps).length = (pieces k).length := by
-    have eqn := (perm.filter (fun p => lane p == k)).length_eq
-    exact eqn.trans ((by decide : ∀ k, (localWord k BagBurst.bag).length = (pieces k).length) k)
-  choose side bound using fun k => one_side k _ (local_mem k ps distinct) (length k)
+  obtain ⟨side,height⟩ := order_cover ps perm
   let clears := ClearRate.clearedAdv standard policy s GameState.init 7
   have h := trace_cover s 7
   refine ⟨side,clears,?_⟩
   intro j inside
-  let k := owner j
-  have mem := (by decide : ∀ i : Fin 10, i.val ∈ columns (owner i)) ⟨j,inside⟩
-  have localHeight := ((project ps k j rfl).1.le.trans (bound k j mem))
-  have assemble : ceiling (fun _ => side k) j = ceiling side j := by
-    dsimp only [k]
-    interval_cases j <;> rfl
-  rw [assemble] at localHeight
-  exact ⟨(h j inside).1.trans localHeight,(h j inside).2.trans (full_intake _ perm ⟨j,inside⟩)⟩
+  exact ⟨(h j inside).1.trans (height ⟨j,inside⟩),(h j inside).2.trans (full_intake _ perm ⟨j,inside⟩)⟩
 
 /-- Carry an envelope forward through any chronological continuation. The
 clear counter remains a single shared offset at each step. -/

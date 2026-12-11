@@ -311,12 +311,17 @@ the proof of a column bound without storing 5,040 permutation leaves.
 The opening shows the cost of combining these maxima. Every draw order
 has joint gap burden at most 15, while summing the separate column maxima
 and adding the worst column gives at least 20. Preserving attainable
-joint skylines and discarding only vectors dominated by a
-retained one preserves every monotone guard under fixed continuations.
+joint skylines resolves this discrepancy. Each subset extends its
+predecessors by one drop and discards dominated candidates. Every retained
+vector is attainable, every legal ordering is dominated by a retained
+vector, and this recurrence preserves the exact joint-gap test. The first
+refill has exactly eight maximal skylines. Any collection of attainable
+skylines covering all opening orders by dominance needs all eight.
 A refill's column-balance check uses only its starting counts and the
 seven placement footprints. The remaining obligation is to choose plans
 that satisfy the joint hole guard at every reachable refill.
-[Subset recurrence and exact pruning](Algebra/FirstLossBagRoof.lean)
+[Column recurrence](Algebra/FirstLossBagRoof.lean) ·
+[Joint guard](Algebra/FirstLossBagFrontier.lean) · [Minimal opening cover](Algebra/FirstLossOpeningFrontier.lean)
 
 A cut through any set of columns also limits how long the lane assignments
 can last. With a fixed group assigned exclusively to any proper subset of
