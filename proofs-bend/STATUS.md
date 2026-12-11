@@ -1229,29 +1229,40 @@ H rows over all boards, as decision diagrams
 ([REFERENCE](REFERENCE.md#exact-safe-set-of-the-row-capped-game-c-symbolic)).
 The director reran its `check` on the integrated file: `CHECK_OK`, all 21 configurations agree with explicit enumeration, including sub-bag games whose safe set is nonempty and takes up to 12 iterations to reach.
 
-Results so far. Caps 2 and 3 are the worker's runs; the director has not
-rerun cap 3.
+Results so far.
 
 | H | Boards without a full row | Result |
 | --- | --- | --- |
 | 2 | 1,046,529 | `EMPTY`, also by explicit enumeration in `check` |
-| 3 | 1,070,599,167 | `EMPTY` after one bag (worker's run, 35 s) |
-| 4 | 1,095,222,947,841 | open: the worker's run found 2,923,245 boards that win one bag, the empty board among them, and was cut in the second iteration |
-| 5 to 8 | 1.1e15 to 1.2e24 | open: cut inside the first iteration |
+| 3 | 1,070,599,167 | `EMPTY` after one bag (director's run, one and four processes) |
+| 4 | 1,095,222,947,841 | open: 2,923,245 boards win one bag, the empty board among them (director's run, 1,214 s on one process); the second iteration is running |
+| 5 to 8 | 1.1e15 to 1.2e24 | open: no iteration finished yet |
 
-In the worker's short runs the diagrams stayed small in the first three
-subset sizes at every cap (under 1.6 million nodes at H = 8) and grew
-about 1.5 times per row at size four. The cost is time, not memory: one
-iteration is 448 one-piece steps, each taking seconds to tens of seconds
-from size four on, on one thread.
+The tool runs each subset size on several processes (`-j`). The director
+checked that this changes nothing: at cap 3 all 129 result files are
+byte-identical between one and four processes; at cap 4 the first
+iteration from four processes is byte-identical to the single-process
+file of the earlier version; and `check` prints `CHECK_OK` on the
+parallel version.
+
+Cost, from the worker's measurements (not rerun by the director). The
+diagrams stay small in the first three subset sizes at every cap (under
+1.6 million nodes at H = 8). Subset sizes five and six dominate. The
+first iteration is projected at about 5 CPU-hours at cap 6, 9 at cap 7
+and 10 to 11 at cap 8, by extrapolation from single steps. Later
+iterations can cost more than the first: at cap 4 the second iteration's
+size-two sets reach 5.2 million nodes against 0.12 million in the first.
+Starting each subset from the previous iteration's set was tried and
+dropped: identical files, no speed-up.
 
 What a result would mean. `EMPTY` at H is exact for every cap up to H.
 `NONEMPTY` with the empty board inside would be the first closed family
 known for the full game. It would not be a Bend proof: the family would
 have to be exported and shrunk until the checker can replay it.
 
-Director's runs of caps 4 and 6 from scratch are in progress under
-`artifacts/director/symbolic/`.
+Director's runs of caps 4, 6 and 8 are in progress under
+`artifacts/director/symbolic/`, each within 8 GiB and four hours per
+slice, resumable.
 
 ### Two long plan-search slices ended without an answer
 

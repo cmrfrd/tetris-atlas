@@ -834,7 +834,7 @@ library, single thread).
 ```sh
 cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/director/bin/symbolic
 artifacts/director/bin/symbolic check                      # must print CHECK_OK
-artifacts/director/bin/symbolic run -H 6 -v -M 8 -s 14000 -o artifacts/director/symbolic/H6
+artifacts/director/bin/symbolic run -H 6 -j 2 -v -M 8 -s 14000 -o artifacts/director/symbolic/H6
 ```
 
 - **Game.** The engine is `play` from `lattice.c`, copied; the capped game
@@ -858,10 +858,22 @@ artifacts/director/bin/symbolic run -H 6 -v -M 8 -s 14000 -o artifacts/director/
   replayed in Bend before it proves anything here.
 - **Resume.** `B_i` and every finished subset are written under `-o`; a
   rerun with the same options continues from them.
+- **Processes.** `-j N` runs each subset size on N forked processes.
+  Each builds its own diagrams under a cap of `-M / N`, so `-M` caps the
+  whole run. Files are identical to a single-process run. `-U 0|1|2`
+  chooses the work unit (a subset, a one-piece step, or one-piece steps
+  only where a subset size has fewer than 2N subsets left; default 2).
+  `OUTDIR/subsets.log` has one line per unit with seconds, nodes and
+  peak memory. A process stopped by time or memory ends the run with a
+  `CUT` line and loses no finished file.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default
   8, hard stop), `-s` wall limit, `-i` iteration limit, `-v` statistics.
+  Experimental and off by default: `-S` (start each subset from the
+  previous iteration's set), `-R` (restrict each move's union by the
+  running intersection), `-K` (keep work files). `-S` and `-R` gave
+  identical files and no speed-up at cap 4.
 - **`check`.** Compares the symbolic iteration with explicit enumeration
   on 21 small configurations (10x2, 4x4, 5x4, 6x3, 4x5 boards; the 7-bag
   and six sub-bags; four variable orders; permuted columns): exact

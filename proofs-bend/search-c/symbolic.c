@@ -5,7 +5,8 @@
  *   cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/w1/bin/symbolic
  *
  * Run:
- *   symbolic run   -H ROWS [-W COLS] [-k MASK] [-O ORDER] [-P PERM] [-X 0|1|2] [-M GIB] [-s SECONDS] [-i ITERS] [-v] -o OUTDIR
+ *   symbolic run   -H ROWS [-W COLS] [-k MASK] [-O ORDER] [-P PERM] [-X 0|1|2] [-M GIB] [-s SECONDS] [-i ITERS] [-v]
+ *                  [-j JOBS] [-U 0|1|2] [-S 0|1] [-R 0|1] [-K 0|1] -o OUTDIR
  *   symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O ORDER] [-P PERM] [-M GIB] [-r TRIALS] [-v]
  *
  *   -H rows of the cap; -W columns (default 10; narrower only for checks and experiments);
@@ -19,6 +20,19 @@
  *   the order of the columns inside a row (or of the column blocks), e.g. 0918273645.
  *   -X Pre construction: 1 (default) per case, 0 n-ary over all cases of the piece, 2 n-ary per
  *   move then a balanced OR (all three exact; check compares each with enumeration).
+ *   -j N: N worker processes per layer (fork). The parent frees its BDD for the layer; every
+ *   worker builds a fresh one with cap -M / N, loads the files it needs (B_i, the previous
+ *   layer's W_<S>), takes units from a shared counter and writes each result atomically. -M is
+ *   therefore the cap of the whole run (N workers of -M / N each; the parent holds nothing).
+ *   A worker cut by -s or its memory share exits 3 or 4; when all have exited the parent prints
+ *   the CUT line; finished files stay. -U unit: 0 a subset W(S); 1 pairs: every Pre_p(W(S - p))
+ *   is a unit (file P_<S>_<p>.bdd), then the AND of each subset; 2 (default) pairs only in a
+ *   layer with fewer than 2 N subsets left (the late layers 6 and 7), subsets otherwise.
+ *   -S 1 starts each W_{i+1}(S) from W_i(S) (exact: the sets decrease; keeps work_<i>);
+ *   -R 1 conjoins each move's union with the running AND before the union across moves; both
+ *   exact, both measured without gain (see the doc). -K 1 keeps every work directory.
+ *   Every unit appends a line to OUTDIR/subsets.log (iteration, layer, subset, piece for a
+ *   pair, seconds, nodes, worker, peak RSS).
  *
  * The game. The engine is the one of lattice.c (copied below from its engine
  * section: boards are column words, bit 0 is the floor; a placement is a
@@ -107,12 +121,17 @@
  * random accumulator) it compares Pre_p(T) of every piece from all three constructions with
  * the explicit one. Prints CHECK_OK or CHECK_FAIL with the first differing board.
  *
- * Single-threaded. The BDD package (unique table, computed cache, mark and
+ * The BDD package (unique table, computed cache, mark and
  * sweep collection at safe points between cases, substitution pass, exact
  * 128-bit model count) is in this file; no library.
  */
 #define _POSIX_C_SOURCE 200809L
+#define _DARWIN_C_SOURCE
 #include <dirent.h>
+#include <stdatomic.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
@@ -272,7 +291,12 @@ static void set_order(void) {
         }
 }
 
+static int IS_CHILD_CUT = 0;
 static void cut(const char *reason) {
+    if (IS_CHILD_CUT) {
+        fprintf(stderr, "  worker %d: CUT reason=%s\n", IS_CHILD_CUT, reason);
+        _exit(strcmp(reason, "time") == 0 ? 3 : 4);
+    }
     printf("SAFE_RESULT H=%d CUT reason=%s iterations=%d W=%d K=%u (a cut proves nothing)\n", H, reason, CUR_ITER, W,
            KINDS);
     fflush(stdout);
@@ -810,7 +834,7 @@ static uint32_t rec(uint32_t t, int ci) {
     return r;
 }
 
-static double TM_REC, TM_SUP, TM_OR, TM_OR1, TM_AND;
+static double TM_REC, TM_SUP, TM_OR, TM_OR1;
 static uint64_t N_CASES_RUN, N_CASES_NZ;
 
 static uint32_t apply_case(const Case *c, uint32_t T) {
@@ -854,33 +878,73 @@ static void or_tree(uint32_t m) {
     nroots = n ? m + 1 : m;
 }
 
-static uint32_t pre(int p, uint32_t T) {
-    if (T == 0) return 0;
-    uint32_t m = root_mark();
-    double tor = 0;
+/* Binary-counter OR: equal-rank partial unions are merged as soon as they exist, so at most
+ * about log2(n) partial results are live (the balanced tree kept all n until the end). */
+typedef struct {
+    uint32_t base;
+    int n;
+    uint8_t rank[64];
+} OrAcc;
+static void oa_begin(OrAcc *a) { a->base = nroots, a->n = 0; }
+static void oa_add(OrAcc *a, uint32_t r) {
+    root_push(r);
+    a->rank[a->n++] = 0;
+    while (a->n >= 2 && a->rank[a->n - 1] == a->rank[a->n - 2]) {
+        safe_point();
+        ROOTS[a->base + a->n - 2] = bdd_or(ROOTS[a->base + a->n - 2], ROOTS[a->base + a->n - 1]);
+        a->rank[a->n - 2]++;
+        a->n--;
+        nroots--;
+    }
+}
+static uint32_t oa_end(OrAcc *a) {
+    while (a->n >= 2) {
+        safe_point();
+        ROOTS[a->base + a->n - 2] = bdd_or(ROOTS[a->base + a->n - 2], ROOTS[a->base + a->n - 1]);
+        a->n--;
+        nroots--;
+    }
+    uint32_t r = a->n ? ROOTS[a->base] : 0;
+    nroots = a->base;
+    return r;
+}
+
+static int RESTRICT = 0; /* -R 1: AND each move's union with acc before the union across moves */
+
+/* Pre_p(T), or with RESTRICT and acc != 1 the subset Pre_p(T) AND acc (T, acc rooted by the caller). */
+static uint32_t pre_r(int p, uint32_t T, uint32_t acc) {
+    if (T == 0 || acc == 0) return 0;
+    OrAcc outer;
+    oa_begin(&outer);
     for (int i = 0; i < NCASES[p];) {
         /* the cases of one move (rotation, column): ORed first (their landing rows exclude each other) */
         int j = i;
-        uint32_t mm = root_mark();
+        OrAcc inner;
+        oa_begin(&inner);
+        double t0 = now_s(), tc = 0;
         while (j < NCASES[p] && CASES[p][j].rot == CASES[p][i].rot && CASES[p][j].col == CASES[p][i].col) {
             safe_point();
+            double tq = now_s();
             uint32_t r = apply_case(&CASES[p][j], T);
-            if (r) root_push(r);
+            tc += now_s() - tq;
+            if (r) oa_add(&inner, r);
             j++;
         }
-        double t0 = now_s();
-        or_tree(mm);
-        tor += now_s() - t0;
+        uint32_t g = oa_end(&inner);
+        if (g && RESTRICT && acc != 1) g = bdd_and(g, acc);
+        TM_OR1 += now_s() - t0 - tc;
+        t0 = now_s();
+        if (g) oa_add(&outer, g);
+        TM_OR += now_s() - t0;
         i = j;
     }
     double t0 = now_s();
-    or_tree(m);
+    uint32_t r = oa_end(&outer);
     TM_OR += now_s() - t0;
-    TM_OR1 += tor;
-    uint32_t r = nroots > m ? ROOTS[m] : 0;
-    root_reset(m);
     return r;
 }
+
+static uint32_t pre(int p, uint32_t T) { return pre_r(p, T, 1); }
 
 /* Pre_p(T) AND acc in one recursion over the pre-board (the default construction).
  * A branch is (case, T node, cube position, pending support literals); at each pre level v every
@@ -1168,13 +1232,9 @@ static int USE_CASES = 1; /* -X 1: per-case construction (pre); -X 2: per-move n
 static uint32_t pre_any(int p, uint32_t T, uint32_t acc) {
     if (USE_CASES == 0) return pre_and(p, T, acc);
     if (USE_CASES == 2) return pre_moves(p, T, acc);
-    uint32_t m = root_mark();
-    root_push(acc);
-    uint32_t P = pre(p, T);
-    root_push(P);
-    uint32_t r = bdd_and(P, acc);
-    root_reset(m);
-    return r;
+    uint32_t P = pre_r(p, T, acc);
+    if (acc == 1 || RESTRICT) return P;
+    return bdd_and(P, acc);
 }
 
 static uint32_t build_valid(void) {
@@ -1203,10 +1263,280 @@ static LayerStat LSTAT[8];
 static int save_bdd_path(const char *path, int iter, int final, uint32_t f);
 static int load_bdd(const char *path, uint32_t *out, int *iter, int *final);
 static const char *OUTDIR = NULL; /* run mode: per-subset checkpoints under OUTDIR/work_<i> */
+static int NJOBS = 1;             /* -j N: N worker processes per layer */
+static int SEED = 0;              /* -S 1: start W_{i+1}(S) from W_i(S) (kept on disk) */
+static int KEEP = 0;              /* -K 1: keep every work_<i> directory (identity tests) */
+static int IS_CHILD = 0;
 
 static int file_exists(const char *p) {
     struct stat st;
     return stat(p, &st) == 0;
+}
+static int keep_files(void) { return SEED || KEEP; }
+static double maxrss_gib(int who) {
+    struct rusage ru;
+    getrusage(who, &ru);
+    return (double)ru.ru_maxrss / (double)(1u << 30); /* bytes on macOS */
+}
+static void rm_work(const char *dir, int i) {
+    char ck[4200], path[4300];
+    snprintf(ck, sizeof ck, "%s/work_%d", dir, i);
+    for (int S = 1; S < 128; S++) {
+        snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+        unlink(path);
+    }
+    rmdir(ck);
+}
+static int in_layer(int S, int k) { return !(S & ~(int)KINDS) && __builtin_popcount((unsigned)S) == k; }
+
+/* W(S) = (seed) AND over p in S of Pre_p(W(S - p)), from GR[GR_PREV + S - p]; left in GR[GR_ACC]. */
+static void compute_W(int S, LayerStat *ls) {
+    GR[GR_ACC] = 1;
+    if (SEED && OUTDIR && CUR_ITER >= 1) {
+        char path[4200];
+        snprintf(path, sizeof path, "%s/work_%d/W_%d.bdd", OUTDIR, CUR_ITER, S);
+        uint32_t f;
+        int it, fi;
+        if (file_exists(path) && load_bdd(path, &f, &it, &fi) == 0) GR[GR_ACC] = f;
+    }
+    for (int p = 0; p < 7 && GR[GR_ACC]; p++) {
+        if (!(S >> p & 1)) continue;
+        uint32_t T = GR[GR_PREV + (S & ~(1 << p))];
+        double tp = now_s();
+        GR[GR_ACC] = pre_any(p, T, GR[GR_ACC]);
+        tp = now_s() - tp;
+        if (ls && tp > ls->slowPre) ls->slowPre = tp, ls->slowPreS = S, ls->slowPreP = p;
+        if (VERBOSE) {
+            uint32_t sz = bdd_size(GR[GR_ACC]);
+            if (ls && sz > ls->maxPre) ls->maxPre = sz, ls->maxPreS = S, ls->maxPreP = p;
+            if (VERBOSE > 1)
+                fprintf(stderr, "    pre %c into W(%d): |T|=%u, AND so far %u nodes, %.2fs, allocated %u, %.0fs\n",
+                        PIECE_NAME[p], S & ~(1 << p), bdd_size(T), sz, tp, nused(), now_s() - T0);
+        }
+        safe_point();
+    }
+}
+
+static void log_unit(int k, int S, int p, double secs, uint32_t nodes);
+static void log_subset(int k, int S, double secs, uint32_t nodes) { log_unit(k, S, -1, secs, nodes); }
+static void log_unit(int k, int S, int p, double secs, uint32_t nodes) {
+    char path[4200];
+    snprintf(path, sizeof path, "%s/subsets.log", OUTDIR);
+    FILE *f = fopen(path, "a");
+    if (!f) return;
+    fprintf(f, "iter=%d layer=%d S=%d piece=%c secs=%.2f nodes=%u worker=%d jobs=%d rss=%.2fGiB\n", CUR_ITER + 1, k, S,
+            p < 0 ? '-' : PIECE_NAME[p], secs, nodes, IS_CHILD, NJOBS, maxrss_gib(RUSAGE_SELF));
+    fclose(f);
+}
+
+static int layer_kdone(const char *ck) {
+    int kdone = 0;
+    for (int k = 1; k <= nkinds(); k++) {
+        int all = 1;
+        for (int S = 1; S < 128 && all; S++) {
+            if (!in_layer(S, k)) continue;
+            char path[4200];
+            snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+            all = file_exists(path);
+        }
+        if (all) kdone = k;
+    }
+    return kdone;
+}
+
+static void del_layer(const char *ck, int k) {
+    if (k < 1 || keep_files()) return;
+    for (int S = 1; S < 128; S++) {
+        if (!in_layer(S, k)) continue;
+        char path[4200];
+        snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+        unlink(path);
+    }
+}
+
+/* -j N: one worker process per job takes subsets of the layer from a shared counter, loads the
+ * predecessor files it needs into a fresh BDD of its own (memory cap -M / N), computes W(S) and
+ * writes it. The parent holds no BDD during the layer, so the N caps are the whole run's cap.
+ * A worker stopped by the wall or memory limit exits with code 3 or 4; the parent then prints
+ * the CUT line. Files are written atomically, so finished subsets are never lost. */
+static int UNITS = 2; /* with -j: -U 0 subsets, 1 pairs (S, p) then the AND per S, 2 (default) pairs in layers
+                          with fewer than 2 N subsets left, subsets otherwise */
+static int PAIRS = 0;  /* the unit of the running layer */
+
+static void ensure_pred(uint8_t *loaded, int Sp, const char *ck, int k, int id) {
+    if (loaded[Sp]) return;
+    char path[4200];
+    if (k == 1) snprintf(path, sizeof path, "%s/B_%d.bdd", OUTDIR, CUR_ITER);
+    else snprintf(path, sizeof path, "%s/W_%d.bdd", ck, Sp);
+    uint32_t f;
+    int it, fi;
+    if (load_bdd(path, &f, &it, &fi) != 0) {
+        fprintf(stderr, "  worker %d: cannot load %s\n", id, path);
+        _exit(5);
+    }
+    GR[GR_PREV + Sp] = f;
+    loaded[Sp] = 1;
+}
+
+/* A unit is S * 8 + p: p < 7 computes Pre_p(W(S - p)) into P_<S>_<p>.bdd (pair mode), p == 7
+ * computes W(S) (from the predecessors in subset mode, from the P files in pair mode). */
+static _Noreturn void worker(int id, const int *todo, int n, _Atomic int *ctr, const char *ck, int k) {
+    IS_CHILD = id;
+    IS_CHILD_CUT = id;
+    MEMCAP /= (size_t)NJOBS;
+    bdd_init();
+    uint8_t loaded[128] = {0};
+    int done = 0;
+    for (;;) {
+        int i = atomic_fetch_add(ctr, 1);
+        if (i >= n) break;
+        int S = todo[i] >> 3, up = todo[i] & 7;
+        int needed = up < 7 ? (1 << 7) : S; /* predecessor sets this unit reads */
+        if (mem_bytes(ncap, nbk, ncc) + extra_bytes() > MEMCAP / 2) {
+            for (int Sp = 0; Sp < 128; Sp++) {
+                int keep = up < 7 ? Sp == (S & ~(1 << up))
+                                  : (!PAIRS && (Sp & S) == Sp && __builtin_popcount((unsigned)(S & ~Sp)) == 1);
+                if (loaded[Sp] && !keep) loaded[Sp] = 0, GR[GR_PREV + Sp] = 0;
+            }
+            gc();
+        }
+        (void)needed;
+        double t0 = now_s();
+        char path[4200];
+        if (up < 7) {
+            ensure_pred(loaded, S & ~(1 << up), ck, k, id);
+            safe_point();
+            t0 = now_s();
+            GR[GR_ACC] = pre_any(up, GR[GR_PREV + (S & ~(1 << up))], 1);
+            snprintf(path, sizeof path, "%s/P_%d_%d.bdd", ck, S, up);
+            if (save_bdd_path(path, CUR_ITER + 1, 0, GR[GR_ACC]) != 0) _exit(5);
+            log_unit(k, S, up, now_s() - t0, bdd_size(GR[GR_ACC]));
+        } else if (!PAIRS) {
+            for (int p = 0; p < 7; p++)
+                if (S >> p & 1) ensure_pred(loaded, S & ~(1 << p), ck, k, id);
+            safe_point();
+            t0 = now_s();
+            compute_W(S, NULL);
+        } else {
+            /* pair mode: W(S) = (seed) AND of the P files */
+            GR[GR_ACC] = 1;
+            if (SEED && CUR_ITER >= 1) {
+                snprintf(path, sizeof path, "%s/work_%d/W_%d.bdd", OUTDIR, CUR_ITER, S);
+                uint32_t f;
+                int it, fi;
+                if (file_exists(path) && load_bdd(path, &f, &it, &fi) == 0) GR[GR_ACC] = f;
+            }
+            for (int p = 0; p < 7; p++) {
+                if (!(S >> p & 1)) continue;
+                snprintf(path, sizeof path, "%s/P_%d_%d.bdd", ck, S, p);
+                uint32_t f;
+                int it, fi;
+                if (load_bdd(path, &f, &it, &fi) != 0) {
+                    fprintf(stderr, "  worker %d: cannot load %s\n", id, path);
+                    _exit(5);
+                }
+                GR[GR_P] = f;
+                GR[GR_ACC] = bdd_and(GR[GR_ACC], GR[GR_P]);
+                GR[GR_P] = 0;
+                safe_point();
+            }
+        }
+        if (up == 7) {
+            double secs = now_s() - t0;
+            snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+            if (save_bdd_path(path, CUR_ITER + 1, 0, GR[GR_ACC]) != 0) _exit(5);
+            log_subset(k, S, secs, bdd_size(GR[GR_ACC]));
+            if (PAIRS)
+                for (int p = 0; p < 7; p++) {
+                    snprintf(path, sizeof path, "%s/P_%d_%d.bdd", ck, S, p);
+                    unlink(path);
+                }
+        }
+        GR[GR_ACC] = 0;
+        done++;
+    }
+    if (VERBOSE) fprintf(stderr, "    worker %d: %d units, peak RSS %.2f GiB\n", id, done, maxrss_gib(RUSAGE_SELF));
+    _exit(0);
+}
+
+/* Runs the units on min(NJOBS, n) workers; returns after all have exited, or ends the run with a CUT line. */
+static void run_units(const int *todo, int n, const char *ck, int k, const char *what) {
+    if (!n) return;
+    double t0 = now_s();
+    _Atomic int *ctr = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+    if (ctr == MAP_FAILED) cut("memory");
+    atomic_store(ctr, 0);
+    int nw = NJOBS < n ? NJOBS : n;
+    for (int w = 1; w <= nw; w++) {
+        fflush(stdout);
+        fflush(stderr);
+        pid_t pid = fork();
+        if (pid < 0) cut("fork");
+        if (pid == 0) worker(w, todo, n, ctr, ck, k);
+    }
+    int worst = 0;
+    double rss_sum = 0, rss_max = 0;
+    for (int w = 0; w < nw; w++) {
+        int st;
+        struct rusage ru;
+        if (wait4(-1, &st, 0, &ru) < 0) break;
+        double g = (double)ru.ru_maxrss / (double)(1u << 30);
+        rss_sum += g;
+        if (g > rss_max) rss_max = g;
+        int code = WIFEXITED(st) ? WEXITSTATUS(st) : 6;
+        if (code > worst) worst = code;
+    }
+    munmap((void *)ctr, 4096);
+    fprintf(stderr, "  layer %d%s: %.2fs wall, %d units, %d workers, worker peak RSS sum %.2f GiB (max %.2f)\n", k, what,
+            now_s() - t0, n, nw, rss_sum, rss_max);
+    if (worst) {
+        bdd_init();
+        cut(worst == 3 ? "time" : worst == 4 ? "memory" : "worker-failed");
+    }
+}
+
+static uint32_t step_parallel(const char *ck, int kdone) {
+    fflush(stdout);
+    fflush(stderr);
+    bdd_free(); /* the parent holds nothing during the layers */
+    for (int k = kdone + 1; k <= nkinds(); k++) {
+        int todo[128], n = 0;
+        for (int S = 1; S < 128; S++) {
+            if (!in_layer(S, k)) continue;
+            char path[4200];
+            snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+            if (!file_exists(path)) todo[n++] = S;
+        }
+        PAIRS = UNITS == 1 || (UNITS == 2 && n < 2 * NJOBS);
+        if (n && PAIRS) {
+            int pairs[7 * 128], np = 0;
+            for (int i = 0; i < n; i++)
+                for (int p = 0; p < 7; p++) {
+                    if (!(todo[i] >> p & 1)) continue;
+                    char path[4200];
+                    snprintf(path, sizeof path, "%s/P_%d_%d.bdd", ck, todo[i], p);
+                    if (!file_exists(path)) pairs[np++] = todo[i] * 8 + p;
+                }
+            run_units(pairs, np, ck, k, " pairs");
+        }
+        for (int i = 0; i < n; i++) todo[i] = todo[i] * 8 + 7;
+        run_units(todo, n, ck, k, PAIRS ? " ANDs" : "");
+        del_layer(ck, k - 1);
+    }
+    bdd_init();
+    GR[GR_VALID] = build_valid();
+    char path[4200];
+    uint32_t f;
+    int it, fi;
+    snprintf(path, sizeof path, "%s/B_%d.bdd", OUTDIR, CUR_ITER);
+    if (load_bdd(path, &f, &it, &fi) != 0) cut("reload-failed");
+    GR[GR_B] = f;
+    snprintf(path, sizeof path, "%s/W_%u.bdd", ck, KINDS);
+    if (load_bdd(path, &f, &it, &fi) != 0) cut("reload-failed");
+    GR[GR_T1] = f;
+    uint32_t r = bdd_and(GR[GR_T1], GR[GR_VALID]);
+    GR[GR_T1] = 0;
+    return r;
 }
 
 /* One bag: returns W(KINDS) AND VALID from W({}) = GR[GR_B] (rooted). In run mode every W(S)
@@ -1221,91 +1551,41 @@ static uint32_t step(void) {
     if (OUTDIR) {
         snprintf(ck, sizeof ck, "%s/work_%d", OUTDIR, CUR_ITER + 1);
         mkdir(ck, 0777);
-        for (int k = 1; k <= nkinds(); k++) {
-            int all = 1;
-            for (int S = 1; S < 128 && all; S++) {
-                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
-                char path[4200];
-                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
-                all = file_exists(path);
-            }
-            if (all) kdone = k;
-        }
+        kdone = layer_kdone(ck);
+        if (NJOBS > 1) return step_parallel(ck, kdone);
     }
     for (int k = 1; k <= nkinds(); k++) {
         double t0 = now_s();
         if (OUTDIR && k < kdone) continue; /* not needed: layer kdone is complete on disk */
+        LayerStat *ls = &LSTAT[k];
+        memset(ls, 0, sizeof *ls);
         if (OUTDIR) {
             /* reload this layer's finished subsets */
             int loaded = 0;
             for (int S = 1; S < 128; S++) {
-                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+                if (!in_layer(S, k)) continue;
                 char path[4200];
                 snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
                 uint32_t f;
                 int it, fi;
-                if (file_exists(path) && load_bdd(path, &f, &it, &fi) == 0) GR[GR_CUR + S] = f, have_ck[S] = 1, loaded |= 1;
+                if (file_exists(path) && load_bdd(path, &f, &it, &fi) == 0) GR[GR_CUR + S] = f, have_ck[S] = 1, loaded = 1;
                 else GR[GR_CUR + S] = 0, have_ck[S] = 0;
             }
             if (loaded) fprintf(stderr, "  layer %d: reloaded finished subsets from %s\n", k, ck);
             safe_point();
         }
-        LayerStat *ls = &LSTAT[k];
-        memset(ls, 0, sizeof *ls);
-        /* (p, T) pairs used more than once in this layer are computed once */
-        uint32_t pk[512], pp[512], pc[512], np = 0;
         for (int S = 1; S < 128; S++) {
-            if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
-            for (int p = 0; p < 7; p++) {
-                if (!(S >> p & 1)) continue;
-                uint32_t T = GR[GR_PREV + (S & ~(1 << p))], i;
-                for (i = 0; i < np; i++)
-                    if (pk[i] == T && pp[i] == (uint32_t)p) break;
-                if (i == np) pk[np] = T, pp[np] = (uint32_t)p, pc[np] = 0, np++;
-                pc[i]++;
-            }
-        }
-        uint32_t have[512] = {0};
-        for (int S = 1; S < 128; S++) {
-            if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+            if (!in_layer(S, k)) continue;
             if (OUTDIR && have_ck[S]) continue;
-            GR[GR_ACC] = 1;
-            for (int p = 0; p < 7 && GR[GR_ACC]; p++) {
-                if (!(S >> p & 1)) continue;
-                uint32_t T = GR[GR_PREV + (S & ~(1 << p))], i;
-                for (i = 0; i < np; i++)
-                    if (pk[i] == T && pp[i] == (uint32_t)p) break;
-                if (have[i]) {
-                    safe_point();
-                    double ta = now_s();
-                    GR[GR_ACC] = bdd_and(GR[GR_ACC], GR[GR_DED + i]);
-                    TM_AND += now_s() - ta;
-                    continue;
-                }
-                double tp = now_s();
-                if (pc[i] > 1) {
-                    GR[GR_DED + i] = pre_any(p, T, 1), have[i] = 1;
-                    safe_point();
-                    GR[GR_ACC] = bdd_and(GR[GR_ACC], GR[GR_DED + i]);
-                } else {
-                    GR[GR_ACC] = pre_any(p, T, GR[GR_ACC]);
-                }
-                tp = now_s() - tp;
-                if (tp > ls->slowPre) ls->slowPre = tp, ls->slowPreS = S, ls->slowPreP = p;
-                if (VERBOSE) {
-                    uint32_t sz = bdd_size(GR[GR_ACC]);
-                    if (sz > ls->maxPre) ls->maxPre = sz, ls->maxPreS = S, ls->maxPreP = p;
-                    if (VERBOSE > 1)
-                        fprintf(stderr, "    pre %c into W(%d): |T|=%u, AND so far %u nodes, %.2fs, allocated %u, %.0fs\n",
-                                PIECE_NAME[p], S & ~(1 << p), bdd_size(T), sz, tp, nused(), now_s() - T0);
-                }
-            }
+            double ts = now_s();
+            compute_W(S, ls);
             GR[GR_CUR + S] = GR[GR_ACC];
             GR[GR_ACC] = 0;
             if (OUTDIR) {
                 char path[4200];
                 snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
                 save_bdd_path(path, CUR_ITER + 1, 0, GR[GR_CUR + S]);
+                log_subset(k, S, now_s() - ts, bdd_size(GR[GR_CUR + S]));
             }
             if (VERBOSE) {
                 uint32_t sz = bdd_size(GR[GR_CUR + S]);
@@ -1313,25 +1593,15 @@ static uint32_t step(void) {
             }
         }
         for (int S = 0; S < 128; S++) GR[GR_PREV + S] = GR[GR_CUR + S], GR[GR_CUR + S] = 0;
-        if (OUTDIR && k > 1)
-            for (int S = 1; S < 128; S++) {
-                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k - 1) continue;
-                char path[4200];
-                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
-                unlink(path);
-            }
-        for (uint32_t i = 0; i < 512; i++) GR[GR_DED + i] = 0;
+        if (OUTDIR) del_layer(ck, k - 1);
         ls->secs = now_s() - t0;
         if (VERBOSE)
             fprintf(stderr,
                     "  layer %d: %.2fs, largest W(S)=%u nodes (S=%d), largest partial AND=%u nodes (after %c into W(%d)), slowest Pre "
-                    "%.2fs (%c, S=%d), allocated=%u; cumulative rec %.1fs support %.1fs or-in-move %.1fs or-across %.1fs and %.1fs, cases %llu "
-                    "nonzero %llu, gcs %llu, nrec entries %llu branches %llu hits %llu\n",
+                    "%.2fs (%c, S=%d), allocated=%u, RSS %.2f GiB; cumulative rec %.1fs support %.1fs or-in-move %.1fs or-across %.1fs, gcs %llu\n",
                     k, ls->secs, ls->maxW, ls->maxWS, ls->maxPre, PIECE_NAME[ls->maxPreP],
-                    ls->maxPreS & ~(1 << ls->maxPreP), ls->slowPre, PIECE_NAME[ls->slowPreP], ls->slowPreS, nused(), TM_REC,
-                    TM_SUP, TM_OR1, TM_OR, TM_AND, (unsigned long long)N_CASES_RUN, (unsigned long long)N_CASES_NZ,
-                    (unsigned long long)ngc, (unsigned long long)NREC_CALLS, (unsigned long long)NREC_TRIPS,
-                    (unsigned long long)NREC_HITS);
+                    ls->maxPreS & ~(1 << ls->maxPreP), ls->slowPre, PIECE_NAME[ls->slowPreP], ls->slowPreS, nused(),
+                    maxrss_gib(RUSAGE_SELF), TM_REC, TM_SUP, TM_OR1, TM_OR, (unsigned long long)ngc);
     }
     GR[GR_T1] = GR[GR_PREV + KINDS];
     for (int S = 0; S < 128; S++) GR[GR_PREV + S] = 0;
@@ -1439,8 +1709,8 @@ static void print_iter(int i, uint32_t B) {
     char cs[64];
     u128_str(bdd_count(B), cs);
     uint32_t zero[10] = {0};
-    printf("ITER %d nodes=%u boards=%s peak_live=%u peak_alloc=%u secs=%.2f root=%s\n", i, bdd_size(B), cs, nlive_peak,
-           nalloc_peak, now_s() - T0, bdd_eval(B, zero) ? "in" : "out");
+    printf("ITER %d nodes=%u boards=%s peak_live=%u peak_alloc=%u secs=%.2f root=%s rss=%.2fGiB\n", i, bdd_size(B), cs,
+           nlive_peak, nalloc_peak, now_s() - T0, bdd_eval(B, zero) ? "in" : "out", maxrss_gib(RUSAGE_SELF));
     fflush(stdout);
 }
 
@@ -1462,9 +1732,9 @@ static int run_mode(const char *dir, int maxiter) {
     int total = 0;
     for (int p = 0; p < 7; p++) total += NCASES[p];
     printf("CONFIG W=%d H=%d K=%u order=%s cols=%s vars=%d cases=%d (O %d I %d S %d Z %d T %d L %d J %d) memcap=%.1fGiB "
-           "wall=%.0fs (0: none) construction=%d\n",
+           "wall=%.0fs (0: none) construction=%d jobs=%d units=%s seed=%d restrict=%d\n",
            W, H, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", NV, total, NCASES[0], NCASES[1],
-           NCASES[2], NCASES[3], NCASES[4], NCASES[5], NCASES[6], (double)MEMCAP / (1 << 30), WALL > 1e17 ? 0 : WALL, USE_CASES);
+           NCASES[2], NCASES[3], NCASES[4], NCASES[5], NCASES[6], (double)MEMCAP / (1 << 30), WALL > 1e17 ? 0 : WALL, USE_CASES, NJOBS, UNITS == 1 ? "pairs" : UNITS == 2 ? "auto" : "subsets", SEED, RESTRICT);
     /* resume */
     int best = -1;
     DIR *d = opendir(dir);
@@ -1510,14 +1780,11 @@ static int run_mode(const char *dir, int maxiter) {
         GR[GR_B] = Bn;
         gc();
         save_bdd(dir, iter, done, Bn);
-        {
-            char ck[4200], path[4300];
-            snprintf(ck, sizeof ck, "%s/work_%d", dir, iter);
-            for (int S = 1; S < 128; S++) {
-                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
-                unlink(path);
-            }
-            rmdir(ck);
+        if (KEEP) {
+        } else if (SEED) {
+            rm_work(dir, iter - 1); /* keep work_<iter>: the seeds of the next iteration */
+        } else {
+            rm_work(dir, iter);
         }
         print_iter(iter, Bn);
         if (done) {
@@ -1797,7 +2064,7 @@ int main(int argc, char **argv) {
     int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
         case 'W': W = atoi(optarg), wset = 1; break;
@@ -1816,6 +2083,11 @@ int main(int argc, char **argv) {
         case 'r': trials = atoi(optarg); break;
         case 'v': VERBOSE++; break;
         case 'X': USE_CASES = atoi(optarg); break;
+        case 'j': NJOBS = atoi(optarg) < 1 ? 1 : atoi(optarg); break;
+        case 'S': SEED = atoi(optarg) != 0; break;
+        case 'R': RESTRICT = atoi(optarg) != 0; break;
+        case 'K': KEEP = atoi(optarg) != 0; break;
+        case 'U': UNITS = atoi(optarg); break;
         case 'n':
             if (sscanf(optarg, "%d-%d", &SUITE_LO, &SUITE_HI) != 2) usage();
             break;
