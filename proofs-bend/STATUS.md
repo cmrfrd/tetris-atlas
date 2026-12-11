@@ -123,6 +123,17 @@ zero. Every failed game with an initial zero window supplies a replayable
 successful prefix to a state that violates this local implication.
 [Finite-window obstruction](Proofs/FirstLossCutoff.bend) · [Rational upper-bound theorem](Proofs/FirstLossRational.bend)
 
+Policy selection also admits a finite scalar test. In a finite game of
+`N` live states, minimize the loss probability over placements after each
+visible draw. Lean proves that zero optimal risk through `N` draws is
+equivalent to existence of one stationary visible-turn policy that survives
+forever from that state. One selector works for every zero-risk state at
+once. The exact risk increases monotonically with horizon and stays in
+`[0,1]`. This generic game theorem assumes a full-support law on legal draws
+and at least one listed action per turn. No smaller concrete Tetris cutoff
+or evaluation of the optimal risk at the empty board follows from it.
+[Finite adversarial game](Algebra/FirstLossGame.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also

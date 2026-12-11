@@ -5,7 +5,9 @@
 # This file computes exact finite coefficients and develops the zero test.
 # A statewise rational recurrence propagates to all piece horizons. The infinite
 # sum and its derivatives are formalized in Algebra/FirstLossMeasure.lean.
-# A small order for a concrete survival policy remains open.
+# Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
+# a stationary policy from the finite game relation. A small order for a
+# concrete survival policy remains open.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().

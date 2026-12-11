@@ -1,0 +1,247 @@
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Order.Interval.Set.Nat
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Data.Finset.Max
+
+/-!
+# Choosing a single policy in the first-loss game
+
+A state is a live board and its bag before the draw. Each member of
+`turns x` is a visible turn the adversary can reveal. The outcome of a move
+depends only on that turn. Thus two hidden histories presenting the same
+turn necessarily receive the same move, even when a deeper horizon would
+suggest a different tie-break. A failed placement has outcome `none`.
+-/
+
+namespace FirstLossGame
+
+variable {State Turn Move : Type*} (turns : State → Set Turn)
+  (moves : Turn → Set Move) (play : Turn → Move → Option State)
+
+/-- Every visible draw permits a move into the target. -/
+def predecessor (target : Set State) : Set State :=
+  {x | ∀ t ∈ turns x, ∃ a ∈ moves t, ∃ y ∈ target, play t a = some y}
+
+/-- The player may use the remaining horizon in each finite problem. -/
+def viable : ℕ → Set State
+  | 0 => Set.univ
+  | n+1 => predecessor turns moves play (viable n)
+
+/-- The given fixed policy survives every adversarial reveal through n draws. -/
+def survives (policy : Turn → Move) : ℕ → Set State
+  | 0 => Set.univ
+  | n+1 => {x | ∀ t ∈ turns x, policy t ∈ moves t ∧
+      ∃ y ∈ survives policy n, play t (policy t) = some y}
+
+theorem viable_antitone : Antitone (viable turns moves play) := by
+  apply antitone_nat_of_succ_le
+  intro n
+  induction n with
+  | zero => exact Set.subset_univ _
+  | succ n ih =>
+    intro x hx t ht
+    obtain ⟨a, ha, y, hy, h⟩ := hx t ht
+    exact ⟨a, ha, y, ih hy, h⟩
+
+/-- Any policy surviving a horizon witnesses finite viability there. -/
+theorem survives_subset (policy : Turn → Move) (n : ℕ) :
+    survives turns moves play policy n ⊆ viable turns moves play n := by
+  induction n with
+  | zero => exact fun _ h => h
+  | succ n ih =>
+    intro x hx t ht
+    obtain ⟨ha, y, hy, h⟩ := hx t ht
+    exact ⟨policy t, ha, y, ih hy, h⟩
+
+/-- An inductive region supplies one turn-only selector shared by every
+starting state, every legal reveal and every horizon. -/
+theorem policy_of_postfixed [Nonempty Move] (K : Set State)
+    (closed : K ⊆ predecessor turns moves play K) :
+    ∃ policy : Turn → Move, ∀ n, K ⊆ survives turns moves play policy n := by
+  classical
+  let good (t : Turn) (a : Move) := a ∈ moves t ∧ ∃ y ∈ K, play t a = some y
+  let pick (t : Turn) := if h : ∃ a, good t a then h.choose else Classical.arbitrary Move
+  have keeps (x : State) (hx : x ∈ K) (t : Turn) (ht : t ∈ turns x) : good t (pick t) := by
+    have existsGood : ∃ a, good t a := closed hx t ht
+    simpa [pick, existsGood] using existsGood.choose_spec
+  refine ⟨pick, ?_⟩
+  intro n
+  induction n with
+  | zero => exact Set.subset_univ _
+  | succ n ih =>
+    intro x hx t ht
+    obtain ⟨ha, y, hy, h⟩ := keeps x hx t ht
+    exact ⟨ha, y, ih hy, h⟩
+
+/-- At most one strict deletion per state is necessary. The proof counts
+abstract sets. It never constructs the state space or a transition matrix. -/
+theorem finite_stabilization [Fintype State] :
+    viable turns moves play (Fintype.card State) =
+      viable turns moves play (Fintype.card State + 1) := by
+  classical
+  let V := viable turns moves play
+  let N := Fintype.card State
+  have mono := viable_antitone turns moves play
+  have fix (n k : ℕ) (same : V n = V (n+1)) : V (n+k) = V (n+k+1) := by
+    induction k with
+    | zero => simpa using same
+    | succ k ih =>
+      exact congrArg (predecessor turns moves play) ih
+  change V N = V (N+1)
+  by_contra different
+  have strict (n : ℕ) (hn : n ≤ N) : V (n+1) ⊂ V n := by
+    apply ssubset_of_subset_of_ne (mono (Nat.le_succ n))
+    intro eq
+    have e := fix n (N-n) eq.symm
+    rw [Nat.add_sub_of_le hn] at e
+    exact different e
+  have lower (n : ℕ) (hn : n ≤ N+1) : (V n).toFinset.card + n ≤ N := by
+    induction n with
+    | zero => simpa [N] using Finset.card_le_univ (V 0).toFinset
+    | succ n ih =>
+      have small := ih (by omega)
+      have dec := Finset.card_lt_card (Set.toFinset_ssubset_toFinset.mpr (strict n (by omega)))
+      omega
+  have impossible := lower (N+1) (le_refl _)
+  omega
+
+/-- Even if the finite-horizon solver may change its decisions with each
+horizon, at the cardinality cutoff a single stationary visible-turn policy
+works on the entire surviving region. -/
+theorem one_policy_at_cutoff [Fintype State] [Nonempty Move] :
+    ∃ policy : Turn → Move, ∀ x,
+      x ∈ viable turns moves play (Fintype.card State) ↔
+        ∀ n, x ∈ survives turns moves play policy n := by
+  let K := viable turns moves play (Fintype.card State)
+  have closed : K ⊆ predecessor turns moves play K :=
+    (finite_stabilization turns moves play).subset
+  obtain ⟨policy, keeps⟩ := policy_of_postfixed turns moves play K closed
+  refine ⟨policy, fun x => ⟨fun hx n => keeps n hx, fun h => ?_⟩⟩
+  exact survives_subset turns moves play policy _ (h _)
+
+section Probability
+
+variable (slots : State → Finset Turn) (decisions : Turn → Finset Move)
+  (denom : ∀ x, (slots x).Nonempty) (menu : ∀ t, (decisions t).Nonempty)
+
+/-- Each rejected placement loses immediately. A successful move incurs the
+child's remaining-horizon risk. The player minimizes after the reveal. -/
+def risk : ℕ → State → ℚ
+  | 0, _ => 0
+  | n+1, x =>
+      (∑ t ∈ slots x, (decisions t).inf' (menu t)
+        (fun a => (play t a).elim 1 (risk n))) / (slots x).card
+
+omit denom in
+theorem risk_nonneg (n : ℕ) (x : State) : 0 ≤ risk play slots decisions menu n x := by
+  induction n generalizing x with
+  | zero => exact le_rfl
+  | succ n ih =>
+    apply div_nonneg _ (Nat.cast_nonneg _)
+    apply Finset.sum_nonneg
+    intro t _
+    apply Finset.le_inf'
+    intro a ha
+    cases h : play t a with
+    | none => simp
+    | some y => exact ih y
+
+include denom
+
+/-- Exact zero expected optimal loss under full-support draws has the same
+finite winning region as the universal adversary. Draws can be dependent
+through the bag encoded in the state. -/
+theorem risk_zero_iff (n : ℕ) (x : State) :
+    risk play slots decisions menu n x = 0 ↔
+      x ∈ viable (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play n := by
+  induction n generalizing x with
+  | zero => exact ⟨fun _ => Set.mem_univ _, fun _ => rfl⟩
+  | succ n ih =>
+    let cost (t : Turn) (a : Move) := (play t a).elim (1 : ℚ) (risk play slots decisions menu n)
+    have pos (t a) : 0 ≤ cost t a := by
+      cases h : play t a with
+      | none => simp [cost, h]
+      | some y => simpa [cost,h] using risk_nonneg play slots decisions menu n y
+    have opt (t : Turn) : 0 ≤ (decisions t).inf' (menu t) (cost t) :=
+      Finset.le_inf' _ _ fun a _ => pos t a
+    have den : ((slots x).card : ℚ) ≠ 0 := by exact_mod_cast (Finset.card_pos.mpr (denom x)).ne'
+    change (∑ t ∈ slots x, (decisions t).inf' (menu t) (cost t)) / (slots x).card = 0 ↔ _
+    rw [div_eq_zero_iff, or_iff_left den, Finset.sum_eq_zero_iff_of_nonneg (fun t _ => opt t)]
+    constructor
+    · intro zero t ht
+      obtain ⟨a, ha, best⟩ := Finset.exists_mem_eq_inf' (menu t) (cost t)
+      have ca : cost t a = 0 := best.symm.trans (zero t ht)
+      cases h : play t a with
+      | none => simp [cost,h] at ca
+      | some y => exact ⟨a, ha, y, (ih y).mp (by simpa [cost,h] using ca), h⟩
+    · intro hx t ht
+      obtain ⟨a, ha, y, hy, h⟩ := hx t ht
+      have ca : cost t a = 0 := by simp [cost,h,(ih y).mpr hy]
+      exact le_antisymm (ca ▸ Finset.inf'_le (cost t) ha) (opt t)
+
+/-- A single scalar zero test at the cardinality horizon characterizes
+whether a stationary visible-turn policy exists. This condition also
+chooses the same policy simultaneously for all zero-risk states. -/
+theorem universal_zero_test [Fintype State] [Nonempty Move] :
+    ∃ policy : Turn → Move, ∀ x,
+      risk play slots decisions menu (Fintype.card State) x = 0 ↔
+        ∀ n, x ∈ survives (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play policy n := by
+  obtain ⟨policy,h⟩ := one_policy_at_cutoff (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play
+  exact ⟨policy, fun x => (risk_zero_iff play slots decisions denom menu _ x).trans (h x)⟩
+
+omit denom in
+/-- The best full-support loss risk can only rise with the horizon. -/
+theorem risk_monotone (x : State) : Monotone (fun n => risk play slots decisions menu n x) := by
+  apply monotone_nat_of_le_succ
+  intro n
+  induction n generalizing x with
+  | zero => exact risk_nonneg play slots decisions menu 1 x
+  | succ n ih =>
+    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+    apply Finset.sum_le_sum
+    intro t ht
+    apply Finset.le_inf'
+    intro a ha
+    apply (Finset.inf'_le (fun a => (play t a).elim (1 : ℚ) (risk play slots decisions menu n)) ha).trans
+    cases h : play t a with
+    | none => simp
+    | some y => exact ih y
+
+omit denom in
+/-- All achievable risks lie in the closed unit interval. The input may
+visit the same state indefinitely. This bound applies at every horizon. -/
+theorem risk_le_one (n : ℕ) (x : State) : risk play slots decisions menu n x ≤ 1 := by
+  induction n generalizing x with
+  | zero => change (0 : ℚ) ≤ 1; exact zero_le_one
+  | succ n ih =>
+    cases h : (slots x).card with
+    | zero => simp [risk,h]
+    | succ k =>
+      have den : 0 < ((slots x).card : ℚ) := by exact_mod_cast (show 0 < (slots x).card by omega)
+      apply (div_le_iff₀ den).mpr
+      rw [one_mul]
+      calc
+        _ ≤ ∑ _t ∈ slots x, (1 : ℚ) := by
+          apply Finset.sum_le_sum
+          intro t _
+          obtain ⟨a,ha⟩ := menu t
+          apply (Finset.inf'_le _ ha).trans
+          cases hv : play t a with
+          | none => simp
+          | some y => exact ih y
+        _ = _ := by simp
+
+/-- One adversarially losing finite horizon forces strictly positive
+optimal risk there and at every larger horizon. -/
+theorem positive_from_defeat {n : ℕ} {x : State}
+    (lost : x ∉ viable (fun y => ↑(slots y)) (fun t => ↑(decisions t)) play n)
+    (m : ℕ) (hm : n ≤ m) : 0 < risk play slots decisions menu m x := by
+  have nz := (risk_zero_iff play slots decisions denom menu n x).not.mpr lost
+  exact (lt_of_le_of_ne (risk_nonneg play slots decisions menu n x) (Ne.symm nz)).trans_le
+    (risk_monotone play slots decisions menu x hm)
+
+end Probability
+
+end FirstLossGame

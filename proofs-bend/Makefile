@@ -73,6 +73,7 @@ verify-first-loss-classes:
 	./scripts/check.sh Proofs/FirstLossClasses.bend
 	./scripts/check.sh Examples/FirstLossClasses.bend
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossClasses.lean"
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossGame.lean"
 
 # The prefix and skyline developments have no runtime-dependent templates.
 .PHONY: verify-first-loss-foundations
