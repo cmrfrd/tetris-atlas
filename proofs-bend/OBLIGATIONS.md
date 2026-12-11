@@ -227,8 +227,21 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | director | `artifacts/director/lattice/c{126,123,119,111}-d1-h8` | compute | Stopped on 2026-12-11 to free cores; resumable. Width-one targeted closure on four six-kind games: each ruled out more than 350,000 boards exactly and accepted none. Not exhausted, so it proves nothing. | None. No sign of a width-one family for six kinds. |
 | director | `artifacts/director/lattice/sub-e1` | compute | Done. From the opening's end board `1 7 1 0 3 1 2 7 13 7` at width two, every sub-bag of three, four or five kinds has a strategy. Of the six-kind sub-bags, 126, 123, 119 and 111 have one within 40 seconds, 125 has one after 2,078 seconds, and 63 and 95 were cut at 3,000 seconds. | None. The board is not shown dead at width two; the search is slow on {O,S,Z,T} plus two of {I,L,J}. |
 | worker-1 | `experiment/w1-learn` | tool | Integrated: exact options, a lazy SAT mode and the `-N` hole restriction for `lattice root`. With `-N 1` both end boards of the width-two opening have a width-two strategy, proven by the director in the checker. The exact options did not decide the second bag. | No change to the tree. A certified two-bag chain at width two (1, 2, 4 boards); its four end boards are tall and have no strategy yet. |
-| director | `artifacts/director/lattice/e1-tiers` | compute | Done: from the opening's first end board with `-N 1`, width two with every board at most 6 rows high is "none" under the restriction (24 minutes, proves nothing). The width-three and one-hole runs ended without a result line. | None. |
+| director | `artifacts/director/lattice/e1-tiers` | compute | Done: from the opening's first end board with `-N 1`, width two with every board at most 6 rows high is "none" under the restriction (24 minutes); width three at height 6 and width two with at most one hole on end boards were cut at 40 minutes. None of this proves anything. | None. |
 | worker-1 | `experiment/w1-chain` | tool | Integrated: `-N` in `target` and `close`, the cleared-row requirement `-C`, tiers by cleared rows, a per-bag table. The closure accepted no new strategy; every probe for a second bag that clears two or more rows was cut or restricted. | No change to the tree. The known width-two chain clears one row per bag or fewer, against the 2.8 a family needs. |
+| director | `artifacts/director/lattice/close-h8n1` | compute | Running: seeded closure of the full game from the empty board, width two with a width-three fallback, height limit 8, `-N 1`, end boards tried by most cleared rows first, 3.5-hour resumable slice on eight threads. | A third link or a fold if narrow strategies can clear rows; otherwise the per-bag table says how far they fall short. |
+| director | `artifacts/director/make-frontier-full-1211.log` | gate | Running: the full `make frontier` on the current head, the first full run since commit 0aa48f5b. | None; it validates the committed tree. |
+
+Assessment, 2026-12-11 (director's judgement, not a result). The narrow
+route is drying up: width one is impossible, and the width-two chain
+clears one row per bag or fewer where 2.8 are needed. Adaptive strategies
+clear rows but spread over many end boards (the owner's Rust chain grew
+2, 14, 83, 1000+; ours 2, 10, 41 to 75). The checker can verify about
+470,000 edges in one run, a few hundred boards. No search so far has
+produced a closed family of that size, and none has shown that one
+cannot exist. Workers are held on the pacing reading (weekly use above
+the sustainable rate) until the closure run reports or a task appears
+that clearly moves the tree.
 
 The owner asked on 2026-12-10 for proof work to run beside the searches.
 The pacing script allowed one worker at that time; workers 2 and 3 were

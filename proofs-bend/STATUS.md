@@ -962,6 +962,8 @@ of which proves anything:
 
 - every board at most 6 rows high, width two: "none" under the
   restriction after 24 minutes on two threads (510 million nodes);
+- every board at most 6 rows high at width three, and at most one hole
+  on end boards at width two: cut at 40 minutes on two threads each;
 - at least two rows cleared, widths two and three: cut at 160 seconds;
 - at least four rows cleared: "none" under the restriction;
 - the closure slice from the empty board accepted no new strategy.
