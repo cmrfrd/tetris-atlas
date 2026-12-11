@@ -70,7 +70,10 @@ live prefix predicate. Signed rational features closed under averaging give
 an upper bound on recurrence order. Conversely, a common local recurrence
 of order `d` gives `d` features by taking the first `d` coefficients at each
 state. A first loss on draw `L` forces dimension at least `L` on any such
-domain containing that state. Exact coefficient minors also give lower bounds. A concrete certificate for an online policy
+domain containing that state. Exact coefficient minors also give lower bounds. Backward loss layers give a second certified cutoff. If two
+consecutive layers coincide throughout a finite domain, all later layers
+coincide. On `N` complete states the first `N` coefficients suffice. A
+concrete certificate for an online policy
 from the empty board remains open.
 [Measure and Taylor proofs](Algebra/FirstLossMeasure.lean) · [Feature proofs](Algebra/FirstLossClasses.lean)
 

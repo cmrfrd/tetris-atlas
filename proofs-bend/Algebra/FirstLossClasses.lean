@@ -1,6 +1,8 @@
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Recurrence order of the finite first-loss class calculation
@@ -382,5 +384,125 @@ theorem dimension_of_delayed_loss
     x hx (fun j hj => early j (lt_of_lt_of_le hj small)) t)
 
 end Companion
+
+section PositiveReachability
+
+variable {X : Type*} (slots : X → Finset ℕ) (next : X → ℕ → X) (draws failures : X → ℕ)
+
+/-- States admitting a failing continuation of at most d draws. The set
+is represented by its defining property and includes all successful
+predecessors. Multiplicity matters for probabilities but not for positivity. -/
+def doomed : ℕ → Set X
+  | 0 => ∅
+  | d + 1 => {x | 0 < failures x ∨ ∃ p ∈ slots x, next x p ∈ doomed d}
+
+private theorem coeff_nonneg (n : ℕ) (x : X) : 0 ≤ firstLoss slots next draws failures n x := by
+  induction n generalizing x with
+  | zero => exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  | succ n ih => exact div_nonneg (Finset.sum_nonneg fun p _ => ih _) (Nat.cast_nonneg _)
+
+variable (positive : ∀ x, 0 < draws x)
+
+include positive
+
+/-- An unsafe continuation of at most d draws exists precisely when some
+Taylor coefficient in the first d offsets is strictly positive. -/
+theorem mem_doomed_iff (d : ℕ) (x : X) :
+    x ∈ doomed slots next failures d ↔
+      ∃ i < d, 0 < firstLoss slots next draws failures i x := by
+  induction d generalizing x with
+  | zero => simp [doomed]
+  | succ d ih =>
+    have den : 0 < (draws x : ℚ) := by exact_mod_cast positive x
+    have at_zero : 0 < firstLoss slots next draws failures 0 x ↔ 0 < failures x := by
+      rw [firstLoss, div_pos_iff_of_pos_right den]
+      exact_mod_cast Iff.rfl
+    have at_succ (j : ℕ) : 0 < firstLoss slots next draws failures (j + 1) x ↔
+        ∃ p ∈ slots x, 0 < firstLoss slots next draws failures j (next x p) := by
+      rw [firstLoss, div_pos_iff_of_pos_right den]
+      exact Finset.sum_pos_iff_of_nonneg (fun p _ => coeff_nonneg slots next draws failures j _)
+    change (0 < failures x ∨ ∃ p ∈ slots x, next x p ∈ doomed slots next failures d) ↔ _
+    constructor
+    · rintro (bad | ⟨p, hp, h⟩)
+      · exact ⟨0, Nat.zero_lt_succ _, at_zero.mpr bad⟩
+      · obtain ⟨j, hj, loss⟩ := (ih _).mp h
+        exact ⟨j+1, by omega, (at_succ j).mpr ⟨p, hp, loss⟩⟩
+    · rintro ⟨_ | j, lt, loss⟩
+      · exact Or.inl (at_zero.mp loss)
+      · obtain ⟨p, hp, h⟩ := (at_succ j).mp loss
+        exact Or.inr ⟨p, hp, (ih _).mpr ⟨j, by omega, h⟩⟩
+
+omit positive
+
+/-- A single equality between consecutive backward layers makes all later
+layers identical. It suffices to prove the equality once across states. -/
+theorem doomed_stable {d : ℕ}
+    (boundary : doomed slots next failures d = doomed slots next failures (d+1)) (k : ℕ) :
+    doomed slots next failures (d+k) = doomed slots next failures d := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have h : doomed slots next failures (d+k+1) = doomed slots next failures (d+1) := by
+      change {x | 0 < failures x ∨ ∃ p ∈ slots x, next x p ∈ doomed slots next failures (d+k)} = _
+      rw [ih]
+      rfl
+    exact h.trans boundary.symm
+
+/-- For a finite state space, backward layers stabilize by its cardinality.
+This proof requires only strict growth of finite subsets and positivity of
+every legal draw. It does not construct the transition matrix. -/
+theorem finite_doomed_bound [Fintype X] :
+    ∃ d ≤ Fintype.card X, doomed slots next failures d = doomed slots next failures (d+1) := by
+  classical
+  have mono (n : ℕ) : doomed slots next failures n ⊆ doomed slots next failures (n+1) := by
+    induction n with
+    | zero => exact Set.empty_subset _
+    | succ n ih =>
+      rintro x (loss | ⟨p, hp, h⟩)
+      · exact Or.inl loss
+      · exact Or.inr ⟨p, hp, ih h⟩
+  by_contra! unequal
+  let size (n : ℕ) := (doomed slots next failures n).toFinset.card
+  have grow (n : ℕ) (hn : n ≤ Fintype.card X) : size n < size (n+1) := by
+    apply Finset.card_lt_card
+    exact Set.toFinset_ssubset_toFinset.mpr (ssubset_of_subset_of_ne (mono n) (unequal n hn))
+  have lower (n : ℕ) (hn : n ≤ Fintype.card X + 1) : n ≤ size n := by
+    induction n with
+    | zero => omega
+    | succ n ih =>
+      have h := grow n (by omega)
+      have h' := ih (by omega)
+      omega
+  have impossible := lower (Fintype.card X + 1) (le_refl _)
+  have cap : size (Fintype.card X + 1) ≤ Fintype.card X := Finset.card_le_univ _
+  omega
+
+include positive
+
+/-- N initial zeros at a single state certify every coefficient there when
+there are N complete states. An earlier certified stabilization gives a
+smaller cutoff by the same argument. -/
+theorem zero_from_stabilization {d : ℕ} (x : X)
+    (stable : doomed slots next failures d = doomed slots next failures (d+1))
+    (initial : ∀ i < d, firstLoss slots next draws failures i x = 0) :
+    ∀ n, firstLoss slots next draws failures n x = 0 := by
+  intro n
+  by_contra nonzero
+  have pos := lt_of_le_of_ne (coeff_nonneg slots next draws failures n x) (Ne.symm nonzero)
+  have yes := (mem_doomed_iff slots next draws failures positive (d+(n+1)) x).mpr
+    ⟨n, by omega, pos⟩
+  rw [doomed_stable slots next failures stable (n+1)] at yes
+  obtain ⟨i, hi, loss⟩ := (mem_doomed_iff slots next draws failures positive d x).mp yes
+  rw [initial i hi] at loss
+  exact (lt_irrefl _ loss)
+
+theorem zero_from_state_count [Fintype X] (x : X)
+    (initial : ∀ i < Fintype.card X, firstLoss slots next draws failures i x = 0) :
+    ∀ n, firstLoss slots next draws failures n x = 0 := by
+  obtain ⟨d, hd, stable⟩ := finite_doomed_bound slots next failures
+  exact zero_from_stabilization slots next draws failures positive x stable
+    (fun i hi => initial i (lt_of_lt_of_le hi hd))
+
+end PositiveReachability
 
 end FirstLossClasses

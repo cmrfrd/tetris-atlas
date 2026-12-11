@@ -812,6 +812,10 @@ def first_loss_taylor_spurious_fit():
 # two boards in a class, prove equal counts of first-bag loss orders and equal
 # counts of surviving orders into EACH target class. This lets one average
 # per class replace an enumeration of exact boards after the quotient is proved.
+# Algebra/FirstLossClasses.lean proves the equivalent finite horizon cutoff.
+# Backward loss layers grow strictly until stable, so N initial zeros suffice
+# for any fixed policy on N complete states. A proved earlier plateau shortens
+# the cutoff; a plateau seen only at the initial state does not suffice.
 # A shortest loss path cannot repeat a live pre-draw state. Removing the loop
 # would preserve all later legal draws, moves and the final loss under F.
 #

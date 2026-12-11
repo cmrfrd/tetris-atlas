@@ -4030,6 +4030,15 @@ coordinate. A common relation is required across the successful domain.
 `dimension_of_delayed_loss` shows that a first nonzero coefficient on draw
 `L` rules out every such certificate of width less than `L`.
 
+A second finite cutoff uses positivity. The backward set at depth `d`
+contains exactly the states with a positive first-loss coefficient among
+the first `d` draws. Equal consecutive sets certify stabilization at all
+later depths. On `N` complete states stabilization occurs by `N`, so a
+zero window of length `N` at entry suffices without deriving polynomial
+weights. For a smaller cutoff, equality of the two sets must hold across
+the domain. Several zeros at the initial state alone do not establish it.
+See `mem_doomed_iff`, `zero_from_stabilization` and `zero_from_state_count`.
+
 [Feature certificate](Algebra/FirstLossClasses.lean)
 
 For a common fitting placement the two parent skylines determine the landing
