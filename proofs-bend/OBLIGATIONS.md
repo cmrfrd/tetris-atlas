@@ -195,6 +195,11 @@ Round 11 started on 2026-12-10 from commit 0aa48f5b.
 | worker-3 | `experiment/w3-complete-plans` | tool | Integrated: `search-c/complete.c`, calibrated: it finds the 7-board family of {O,S,Z}, a family for {S,L} and a 3-board family for five kinds, each confirmed by the exact Bend prune. In the full game the empty board has no plan with fixed moves (D ≤ 3) or with partners at D = 1. | No change to the tree. The class that can hold the known opening, partner plans with two boards per subset, is the director's run below. |
 | director | `artifacts/director/complete/k127-d2-h8-p` | compute | Complete depth-first plan search on the full game: partner plans, at most two boards per subset, height limit 8, 3.5-hour slice on five threads. | A closed family containing the empty board would be F1 and F2 in a size the checker can afford. |
 | director | `artifacts/director/complete/k126-d1-h8-p` | compute | The same on the six-kind game without O, one board per subset, four threads. | Locates where small plan families stop existing between five and seven kinds. |
+| worker-1 | `experiment/w1-lattice` | tool | Running: `search-c/lattice.c`, a complete search for bag strategies of bounded width (at most D boards per subset of the bag, the move free to depend on the board), calibrated on the solved sub-games, then run from the empty board at D = 1, 2, 3. | Either a small closed family in a class wider than plans, or an exact statement that the empty board has no strategy of width D below a height. |
+
+Workers 2 and 3 are held empty: the pacing script allows one worker
+(weekly use on course to pass its limit). Ready queue: closures for the
+six-kind games 123, 119 and 111; the order anatomy of bad bags.
 
 Not ours: `Proofs/FirstLossSeries.bend` in the integration checkout belongs
 to a separate agent working independently on another research direction
