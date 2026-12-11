@@ -77,7 +77,8 @@ gives the rules for moving a hole and for worker agents.
 ## Validation and documentation
 
 Run `make verify-first-loss-excursion` for the native first-return count and
-safety proofs.
+safety proofs. Run `make verify-first-loss-second-bag` for the concrete table
+window and its continuation.
 
 Run `make test` after code changes. Each routine Bend check must exit successfully with
 `ALL PROOFS CHECK` under 20 CPU / 60 wall seconds. Keep all pure source files

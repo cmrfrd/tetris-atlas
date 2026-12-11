@@ -30,6 +30,18 @@ What remains is to exhibit one policy for each endpoint and prove that
 its counts vanish at every offset. [Opening certificate](Examples/OpeningPopulation.bend) ·
 [First-loss transfer](Proofs/FirstLossOpening.bend)
 
+One concrete obstruction now rules out extending the second-bag table
+indefinitely with its default move. From either opening endpoint, two bags
+in the order O, I, S, Z, T, L, J followed by O, I, S first lose on
+continuation draw 17 (draw 24 from empty), before any return to empty.
+Both endpoints therefore need
+a continuation that covers play after the second bag. A sufficient target
+is a fixed table with a positive entry into a finite refill family and a
+checked positive return from every member. The [renewal proof](Proofs/FirstLossRenewal.bend)
+makes all first-loss coefficients vanish for that same table. The
+[losing prefix](Examples/SecondBagLoss.bend) is an explicit test for a
+proposed continuation. No such closed table has been produced.
+
 A second route allows trajectories that never return. Choose a state
 predicate, prove the fixed policy survives until its first positive-time
 visit from empty, and prove the same from each target. The Bend

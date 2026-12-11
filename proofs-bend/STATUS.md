@@ -467,16 +467,23 @@ route to the same root.
 BendTT accepted an exact split of each draw's first-loss count before
 and after a positive-time visit to any chosen set of states. The same
 online policy gives infinite play if the opening and every target state
-are safe until the next visit. For an empty-board refill,
+are safe until the next visit. A positive entry and a single closed-table
+check on a finite refill family also suffice. For an empty-board refill,
 safety on just the initial excursion is equivalent to full prefix safety, with both fresh-bag
 mask representations handled. Equivalently, every before-return
 first-loss count for the new game must vanish. A finite zero window and a
 one-step extension proof on the states reachable before that return suffice.
 Every safe policy satisfies this extension test for every width. Finding a
-policy with any of these certificates remains open.
+policy with any of these certificates remains open. The existing second-bag table loses on the
+same 17-draw continuation from both opening boards when played past its
+certified seven-draw interval. The loss precedes any empty-board refill.
+With the five-lane opening, that word first loses on
+draw 24 for each of the 5,040 opening orders. This also rules out a
+seven-draw extension certificate for the repeated table from either board.
 [Count split](Proofs/FirstLossExcursionMass.bend) ·
 [Empty-refill coefficients](Proofs/FirstLossExcursionZeros.bend) ·
-[Finite window](Proofs/FirstLossExcursionCutoff.bend)
+[Finite window](Proofs/FirstLossExcursionCutoff.bend) · [Closure](Proofs/FirstLossRenewal.bend) ·
+[Losing continuation](Examples/SecondBagLoss.bend)
 
 The [one-piece class proof](Proofs/FirstLossClasses.bend) computes every
 first-loss fraction from a class's one-piece loss fraction and its fractions

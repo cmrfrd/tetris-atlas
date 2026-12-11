@@ -4430,6 +4430,37 @@ kernel checks.
 [Population transfer](Proofs/FirstLossPopulation.bend) ·
 [First-loss and zero equivalence](Proofs/FirstLossOpening.bend)
 
+A winning strategy table has three first-loss consequences. Each offset
+inside the checked interval has zero first losses. At the end of the
+interval, the count for any future observation depends only on valid
+exhausted states in the table's target. In particular a zero continuation
+on that target gives a zero count for the entire handoff. Each step uses
+the table's selected move on the revealed piece.
+[Finite window](Proofs/FirstLossTable.bend) · [Handoff](Proofs/FirstLossTableHandoff.bend)
+
+The concrete second-bag table covers seven more draws from either
+five-lane opening endpoint. Its 473 rows are checked in groups of four
+against the original table; the last group checks the entire remaining
+list. On later refills the table's default move admits a common losing
+suffix. Its final draw is S, after two OISZTLJ bags and OI. The suffix
+also loses before returning to an empty-board refill. From each opening
+endpoint, the initial seven zeros and that loss force a reachable
+pre-return state with seven zeros followed by a positive eighth count.
+The table certificate and losing word have separate kernel checks.
+The final concrete composition is checked by the Bend frontend.
+[Threshold obstruction](Examples/SecondBagGap.bend) ·
+[Second-bag window](Examples/SecondBagWindow.bend) ·
+[Table certificate](Proofs/ChainLink1Check.bend) ·
+[Losing suffix](Examples/SecondBagLoss.bend)
+
+For an unbounded run the same table must be able to renew its certificate
+on every landing. Each return takes at least one draw and its length may
+depend on the landing. Induction on the input word therefore covers any
+finite prefix. For a finite refill family, a single closure equality
+supplies the repeated seven-draw returns. Positive entry and closure give
+zero first-loss coefficients at every offset for the executed policy.
+[Renewal and entry](Proofs/FirstLossRenewal.bend)
+
 Bend also splits the actual first-loss count at each individual draw
 according to whether a successful placement has already reached a target.
 The target can inspect the board and remaining bag. The after-return term

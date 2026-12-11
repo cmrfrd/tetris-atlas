@@ -168,3 +168,20 @@ def first_loss_checked_table(table,mem,i,remain,x,pieces,win):
           at_piece(~T.moves(table),~mem,n,x,p,split(~T.moves(table),~mem,n,x,win))),
           y => h => first_loss_checked_table(~table,~mem,j,remain,y,G.pieces(),h)),
         first_loss_checked_table(~table,~mem,1n+j,remain,x,rest,win))
+
+# Guarantees: a checked table winning a positive horizon has a zero
+# numerator at each smaller offset under that same visible-turn policy.
+law first_loss_table_window:
+  for ~table: T.Table
+  for ~mem: G.Board -> Bool
+  for +last: Nat
+  for +x: G.State
+  for win: Wins(~T.moves(table),~mem,1n+last,x)
+  for +i: Nat
+  for within: {Nat.is_lt(i,1n+last) == True{} : Bool}
+  {W.mass(~T.Table,~choose,table,i,G.pieces(),x) == 0n : Nat}
+def first_loss_table_window(table,mem,last,x,win,i,within):
+  +fit = A.sub_partition(last,i,A.lt_succ_le(i,1n+last,within))
+  first_loss_checked_table(~table,~mem,i,Nat.sub(last,i),x,G.pieces(),
+    %Equal.sym(Nat,Nat.add(i,Nat.sub(last,i)),last,fit) : Wins(~T.moves(table),~mem,1n+_,x)
+    win)

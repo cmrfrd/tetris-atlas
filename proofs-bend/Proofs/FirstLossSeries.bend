@@ -963,6 +963,12 @@ def first_loss_population_collision():
 # factors the later counts under any fixed continuation policy. Both
 # endpoint counts must vanish at every offset to close this opening.
 # The two continuations may use different policies selected at refill.
+# FirstLossTableHandoff proves that later counts depend only on landing
+# states admitted by a winning singleton-reply table. FirstLossRenewal
+# turns a positive entry and repeated table returns into all-zero counts
+# for that same policy, with no assumed recurrence order.
+# Examples/SecondBagGap refutes the width-seven pre-return extension
+# test for the actual second-bag table when continued past its window.
 # BagLossMass proves mass conservation for every policy and starting board.
 # FirstLossClasses proves exact aggregation for one-piece loss and destination
 # fractions. Its reachable wall-drop example refutes the bag-mask/height key.
