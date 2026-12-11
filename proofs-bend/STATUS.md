@@ -327,6 +327,11 @@ A small bound and an initial zero window for a winning policy remain open.
 [Actual bag recurrence](Algebra/FirstLossBoundaryOrder.lean) ·
 [Polynomial and infimum certificates](Algebra/FirstLossBoundaryCertificate.lean)
 
+Splitting the actual first-loss series at the first live return to empty
+gives an exact renewal equation. A concrete solver wins precisely when
+its first-excursion loss coefficients vanish. Only multiples of five bags
+contribute to the first-return series. [First-return proof](Algebra/FirstLossExcursion.lean)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial

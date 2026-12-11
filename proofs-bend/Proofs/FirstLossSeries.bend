@@ -972,6 +972,12 @@ def first_loss_population_collision():
 # Equal first D conditional bag masses at two reachable refills imply equal
 # bag masses forever. Equality on these averages describes loss probabilities.
 # See Algebra/FirstLossTransfer.lean and Algebra/FirstLossBoundaryOrder.lean.
+# Algebra/FirstLossExcursion.lean splits the full bag-loss series F at the
+# first live return to the empty board with a fresh bag. With excursion
+# loss A and positive-time first-return series R, (1-R)F = A. Only lengths
+# divisible by five bags can contribute to R. Thus A = 0 suffices even
+# when a live trajectory can go forever without revisiting the empty board.
+# Given a refill bound D, only the first D coefficients of A must vanish.
 # The piece series consequently has a sparse recurrence of order at most
 # 7*D, with lags divisible by seven. Both the piece and bag series have
 # polynomial certificates whose numerator is zero exactly for survival.

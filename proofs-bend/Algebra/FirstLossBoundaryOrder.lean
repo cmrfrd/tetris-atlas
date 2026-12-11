@@ -164,6 +164,25 @@ private theorem origin {σ : Solver standard} (v : ValidSolver standard σ) :
   change ¬ GameState.init.lost standard
   decide
 
+/-- A live arrival at this particular refill time, starting from empty. -/
+def Arrives {σ : Solver standard} (k : ℕ) (b : Boundary σ) : Prop :=
+  ∃ s, LegalSequence s ∧ (∀ j ≤ 7*k, ¬ (playTrace σ s j).lost standard) ∧
+    playTrace σ s (7*k) = state b
+
+/-- The bag transfer reads only successors reachable alive one refill
+later. Agreement on this one time slice suffices. -/
+theorem bagTransfer_congr {σ : Solver standard} (v : ValidSolver standard σ)
+    {k : ℕ} {b : Boundary σ} (arrives : Arrives k b) (f g : Boundary σ → ℚ)
+    (same : ∀ y, Arrives (k+1) y → f y = g y) :
+    bagTransfer σ f b = bagTransfer σ g b := by
+  rw [bagTransfer,compress_apply,compress_apply]
+  apply transfer_congr (show At σ (7*k) (state b) from arrives)
+  intro y hy
+  have atNext : At σ (7*(k+1)) y := by simpa only [Nat.mul_succ] using hy
+  obtain ⟨c,rfl⟩ := of_boundary v atNext
+  rw [extend_state,extend_state]
+  exact same c atNext
+
 /-- Cayley–Hamilton applies at every refill to every terminal reward. Its
 weights depend on the solver alone, including when the horizon ends partway
 through a later bag. -/

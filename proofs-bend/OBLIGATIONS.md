@@ -26,6 +26,12 @@ discounted cost. Establishing that infimum is a policy-specific obligation.
 [Actual bag order and local certificate](Algebra/FirstLossBoundaryOrder.lean) ·
 [Infimum criterion](Algebra/FirstLossBoundaryCertificate.lean)
 
+A policy-specific alternative is to rule out all losses before the first
+live return to empty at refill. The exact renewal identity then rules out
+every later loss as well. Histories with no return must stay safe through
+every finite prefix. The first return, when it occurs, takes a multiple
+of five bags. [First-return reduction](Algebra/FirstLossExcursion.lean)
+
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero
 on draw `d+1`. Together with `d` zeros at the empty board this suffices.

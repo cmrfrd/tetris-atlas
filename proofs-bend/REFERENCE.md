@@ -4046,6 +4046,24 @@ denominator 5040^D. A value below 1 / 5040^D certifies universal survival.
 [Exact transfer](Algebra/FirstLossTransfer.lean) ·
 [Refill recurrence](Algebra/FirstLossBoundaryOrder.lean)
 
+### First loss before the first return to empty
+
+For a fixed valid stationary solver, let F record first loss by bag from
+empty. Let A record first loss before the first live return to empty with a
+fresh bag. Let R record those first live returns by their length in bags.
+The exact formal-series identity is `(1 − R) F = A`. The first bag has
+index zero in F and A. A return after k bags has index k in R. A loss
+partway through a bag contributes even if later updates could clear the
+board. No assumption about eventual return enters the proof.
+
+All nonzero coefficients of R have index divisible by five. At refill k
+occupancy is 28k modulo 10. Two visits to the same board therefore differ
+by a multiple of five bags. The first-loss coefficients can be nonzero in
+any bag. To prove universal survival, it suffices to prove A identically
+zero for the chosen solver. In fact its first D zero coefficients suffice,
+where D bounds the number of reachable live refill boards. Rebuild with `make verify-first-loss-excursion`.
+[Excursion and return theorems](Algebra/FirstLossExcursion.lean)
+
 ### Prefix probability and Taylor coefficients
 
 `first_loss_distinct_words` independently sums all length-specific words
