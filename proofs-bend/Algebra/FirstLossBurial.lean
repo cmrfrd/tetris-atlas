@@ -523,7 +523,7 @@ theorem eventually_no_burial (e : ℕ → Envelope) (a : ℕ → Placement)
 
 /-- Four rearrangements of the opening lanes and a fifth plan for an upright
 I in a light column. Each plan keeps the two-bag cell totals within one. -/
-private def secondPlan (q : Fin 5) (p : Piece) : Placement :=
+def secondPlan (q : Fin 5) (p : Piece) : Placement :=
   if q = 4 then
     let (r,c) : Rotation × ℕ := match p with
       | .I => (1,3) | .O => (0,0) | .T => (0,4) | .S => (0,6)
@@ -550,7 +550,7 @@ private theorem completion_band : ∀ q : Fin 5, ∀ j : Fin 10,
     let cells := intake j + (BagBurst.bag.map fun p => (secondPlan q p).colProfile j).sum
     5 ≤ cells ∧ cells ≤ 6 := by decide
 
-private theorem after_count (moves : List Placement) (b : Board) : ∃ clears, ∀ j : Fin 10,
+theorem after_count (moves : List Placement) (b : Board) : ∃ clears, ∀ j : Fin 10,
     (moves.foldl (fun v a => a.applyStep standard v) b).colCount j + clears =
       b.colCount j + (moves.map fun a => a.colProfile j).sum := by
   induction moves generalizing b with
@@ -911,7 +911,7 @@ theorem second_bag_policy (s : ℕ → Piece) (hs : LegalSequence s) (p : Piece)
 
 /-- Two rearrangements of the opening lanes suffice. The layout in bag
 three depends only on the remembered plan of bag two. -/
-private def thirdPhase (q : Fin 5) : Fin 5 := if q = 1 then 3 else 1
+def thirdPhase (q : Fin 5) : Fin 5 := if q = 1 then 3 else 1
 
 private theorem third_quota : ∀ q : Fin 5, ∀ j : Fin 10,
     let a := (BagBurst.bag.map fun p => (secondPlan q p).colProfile j).sum
