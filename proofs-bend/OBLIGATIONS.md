@@ -14,6 +14,13 @@ coefficient and the corresponding initial zero window. The translation from
 zero counts to a finite return-bank witness is proved.
 [Compiler](Proofs/FirstLossBank.bend)
 
+The Bend opening already proves entry into the two exact states
+`z_first()` and `t_first()` after the first seven draws. A sufficient
+continuation obligation is one nonempty checked return tree from each
+state back to either one. The two trees can use different moves and
+lengths. Neither return tree has been constructed.
+[Bend entry](Proofs/BagOpening.bend) · [Return obligations](Proofs/OpeningReturn.bend)
+
 For the standard Lean model the existence of a finite bag recurrence for a
 fixed valid stationary solver is proved. Its full reachable-board bound is
 too large to justify a short numerical fit. To certify a proposed smaller

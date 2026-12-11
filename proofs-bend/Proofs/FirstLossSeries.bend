@@ -955,6 +955,9 @@ def first_loss_population_collision():
 # survival. The Bend and Lean developments have separate trusted kernels.
 # BagLossSeries proves the integer bag decomposition at every bag index and
 # both implications between zero bag losses and survival of every legal prefix.
+# FirstLossCheckpoint.first_loss_at_checkpoint expresses an individual later
+# coefficient as a sum of continuation counts on the surviving prefixes,
+# carrying the actual board and bag through the checkpoint.
 # BagLossMass proves mass conservation for every policy and starting board.
 # FirstLossClasses proves exact aggregation for one-piece loss and destination
 # fractions. Its reachable wall-drop example refutes the bag-mask/height key.

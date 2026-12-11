@@ -7,3 +7,7 @@ def z_first() -> G.State:
 
 def t_first() -> G.State:
   G.State{G.Board{6,15,7,2,1,1,1,1,7,1},0}
+
+# Both targets include their exhausted bag masks.
+def states() -> +List<G.State>:
+  [z_first(),t_first()]

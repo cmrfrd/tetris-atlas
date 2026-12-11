@@ -489,6 +489,13 @@ return programs. The
 [checked status](STATUS.md#return-branches-for-the-infinite-play-proof)
 records the candidate handoffs and their coverage. The [two-endpoint
 opening](Proofs/BagOpening.bend) specifies all placements directly.
+The concrete `first_bag_entry` supplies the entry premise of
+`opening_two_returns_suffice`. Each remaining premise provides legal replies
+for the first reveal and a checked continuation to either of the two states.
+The standalone module passes the independent BendTT check with
+`./scripts/check.sh Proofs/OpeningReturn.bend --verdict`.
+[Two-return law](Proofs/OpeningReturn.bend)
+
 Run `make verify-bag-opening` in `proofs-bend` to check the complete
 entry by reduction with the extended CPU budget.
 
@@ -4385,6 +4392,15 @@ requested bag. The law `bag_loss_boundary_exact` proves this recursive
 calculation equals the direct turn count at every index. A recurrence on
 this operator plugs into `bag_loss_boundary_certificate`. A concrete policy,
 its recurrence and the initial zero window remain open.
+
+For individual draws, `first_loss_at_checkpoint` splits the numerator at any
+earlier depth. Each surviving prefix contributes the continuation count from
+its exact board and remaining bag. At depth seven from a new game, the next
+draw refills the bag. This counts distinct input orders even when their
+endpoint boards coincide. The result uses the same `FirstLossWords.mass`
+as `FirstLossSeries.loss_count`. Run
+`./scripts/check.sh Proofs/FirstLossCheckpoint.bend --verdict` to verify it.
+[Bend checkpoint law](Proofs/FirstLossCheckpoint.bend)
 
 The [mass conservation proof](Proofs/BagLossMass.bend) assigns weight one
 to failure and to each live endpoint. Every policy on every fresh board

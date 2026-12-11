@@ -1,6 +1,7 @@
 # Small exact controls for first passage, order multiplicity and bag indexing.
 import Base
 import ../Proofs/BagLossSeries.bend as B
+import ../Proofs/FirstLossCheckpoint.bend as Checkpoint
 import ../Proofs/FirstLossSeries.bend as S
 import ../Tetris/Game.bend as G
 import ../Tetris/State.bend as R
@@ -38,3 +39,11 @@ law bag_loss_after_refill:
   {B.boundary_loss(~Unit,~single_order,7n,1n,Unit{},G.init()) == 5040n : Nat}
 def bag_loss_after_refill():
   ({==},{==},{==})
+
+# Guarantees: cutting after the first seven placements counts all seven losing next reveals from the one order that survives to refill.
+law bag_loss_checkpoint_refill:
+  {Checkpoint.checkpoint_count(~Unit,~single_order,Unit{},7n,0n,G.pieces(),G.init()) == 7n : Nat}
+def bag_loss_checkpoint_refill():
+  Equal.trans(Nat,Checkpoint.checkpoint_count(~Unit,~single_order,Unit{},7n,0n,G.pieces(),G.init()),
+    S.loss_count(~Unit,~single_order,7n,Unit{},G.init()),7n,
+    Checkpoint.first_loss_at_checkpoint(~Unit,~single_order,Unit{},7n,0n,G.pieces(),G.init()),{==})
