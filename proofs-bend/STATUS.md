@@ -243,13 +243,26 @@ guard when necessary. Its afterboard has height at most 10 and joint
 burden at most 16 on all first deals. A single stationary policy realizes
 the opening and this handoff using the bag size and board population
 modulo ten. Retaining the chosen plan for the rest of bag two guarantees
-height at most 14 on every prefix and restores balance at the second refill.
-This covers every pair of legal orders. After the deal O I S Z T L J and
-the next O, simply taking the first passing plan admits burden 18 on I.
+height at most 13 on every prefix and restores balance at the second refill.
+Before bag three starts, its layout can be selected from the remembered
+bag-two plan. Every third-bag prefix then has height at most 19, and after
+the third bag all columns have received eight or nine cells since the
+opening. This covers every ordered triple of legal deals. Reusing any of
+the same five plans for bag four leaves a spread of at least two on every
+order. The fourth bag needs a different footprint or revised earlier quotas.
+
+After the deal O I S Z T L J and the next O, simply taking the first
+passing plan admits burden 18 on I.
 Another plan keeps every possible ninth draw within budget at that state.
 Extending the joint hole budget through draws 9–14 for every deal and
 renewing the rule at later refills remain open.
-[Opening, refill and two-bag proofs](Algebra/FirstLossBurial.lean)
+[Opening and three-bag proofs](Algebra/FirstLossBurial.lean)
+
+The no-clear envelope also has a limit as a long-run certificate. Every
+column gap is nondecreasing. Along an infinite path with bounded total
+envelope gaps, eventually every move must raise every column by precisely
+its delivered cells. Re-anchoring an envelope to a cleared physical board
+can account for hole removal; a single unrevised envelope cannot.
 
 A cut through any set of columns also limits how long the lane assignments
 can last. With a fixed group assigned exclusively to any proper subset of

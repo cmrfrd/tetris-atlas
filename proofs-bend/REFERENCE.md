@@ -4113,7 +4113,8 @@ here in terms of matching mathematical quantities.
 [Repeated load theorem](Proofs/FirstLossDrift.bend) · [Ten-column arithmetic](Algebra/FirstLossDrift.lean)
 
 Run `make verify-first-loss-burial` for the three-lane opening, compressed
-refill cover, safe two-bag policy and fixed-allocation obstruction.
+refill cover, safe three-bag policy, fourth-bag quota obstruction and
+eventual zero burial for a bounded no-clear envelope.
 `make verify-first-loss-profile` includes the odd-column cut theorem for
 balanced five-bag blocks. Both targets use the sibling pinned Lean project.
 

@@ -32,8 +32,10 @@
 # sufficient for standard-game survival. Algebra/FirstLossBurial.lean gives
 # one online opening satisfying both through the first refill and covers its
 # endpoints by eight upper skylines. Each eighth reveal meets the joint budget
-# and selects a plan guaranteeing height at most 14 and a balanced second
-# refill in all remaining orders. FirstLossLaneDrift.lean rules out
+# and selects a plan guaranteeing height at most 13 and a balanced second
+# refill in all remaining orders. A third layout restores balance with
+# height at most 19. Those same five layouts cannot restore balance in bag
+# four along this construction. FirstLossLaneDrift.lean rules out
 # dedicating a fixed set of pieces to any proper set of columns forever.
 # Indefinite joint renewal is open.
 #

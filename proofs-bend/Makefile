@@ -87,7 +87,7 @@ verify-first-loss-profile:
 
 .PHONY: verify-first-loss-burial
 verify-first-loss-burial:
-	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus Proofs.Safety.HeadroomIterate
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossBurial.lean"
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossLaneDrift.lean"
 

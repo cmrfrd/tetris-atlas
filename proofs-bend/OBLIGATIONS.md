@@ -33,10 +33,12 @@ A concrete online opening establishes column balance at the first refill and
 a joint hole burden of at most 15 on every prefix. Its eight upper skylines
 give a finite sufficient check for hole bounds on any continuation. On draw
 eight every actual refill board admits a safe move within the joint budget
-that guarantees safe completion of bag two with balanced counts and height
-at most 14. The tighter joint hole budget on draws 9–14 remains open.
-The next renewal obligation is to repeat a guarded handoff from the resulting
-boundary boards.
+that guarantees safe completion of bag two at height at most 13. A third
+layout guarantees height at most 19 and balanced counts at the third refill.
+Completing bag four with any of the same five layouts breaks balance for
+this construction. The next renewal obligation is a fresh guarded layout
+or a different allocation in an earlier bag. The joint hole guard beyond
+draw eight remains open across all deals.
 
 Keeping a piece group exclusive to any fixed proper set of columns forever
 is ruled out, even with board-adaptive placements inside the two regions.
