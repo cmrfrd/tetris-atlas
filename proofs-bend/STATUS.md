@@ -654,6 +654,52 @@ boundary boards. What was never searched is the same kind of schedule
 with straddling placements and holes allowed, which the native plan
 search here can express.
 
+### Width-bounded bag strategies: the empty board needs width two, and has it
+
+`search-c/lattice.c` (worker-1) searches a class wider than plans. A
+width-D strategy gives every subset S of the bag at most D boards, and
+every one of them has a placement of each remaining kind into the boards
+of S plus that kind. The move may depend on the board. The enumeration
+has no ranking or beam, so "none" is exact for the class and the height
+limit used.
+
+Checked by me on the integration tree:
+
+- The C engine agrees with `complete place` on 300,000 random placements
+  for two seeds.
+- Width one from the empty board: none, exhausted in under a second with
+  the height limit at 20, which is no limit beyond the game. So no closed
+  family of the standard game has width one. This is a claim of the C
+  search, not a checked law.
+- Width two from the empty board exists. I turned the worker's strategy
+  (158 states, 528 edges) into a Bend proof with
+  `scripts/gen-family-proof.py`; the checker accepts that the empty board
+  hands off, against every order, onto the two boards
+  `1 7 1 0 3 1 2 7 13 7` and `1 7 1 0 3 1 2 7 14 13` (column words, both
+  of height at most four). The generated files were not kept; link 0
+  already proves a first bag.
+
+The worker's runs, not rerun by me:
+
+| Game | Width, height limit | Outcome |
+| --- | --- | --- |
+| {O,S,Z} | 1, 5 | family of 7 boards, confirmed by the exact Bend prune |
+| {S,L} | 1, 7 | family of 64 boards, confirmed (the plan search found 66) |
+| five kinds, mask 103 | 1, 8 | family of 3 boards, confirmed |
+| {S,Z} | 1 at heights 3 and 4; 2 at height 4 | exhausted, none |
+| six kinds without I, without L, without J | 1 | no strategy from the empty board |
+| every other game of at most six kinds | 1 | a strategy from the empty board exists |
+| full game, closure at width 2, height 8 | | `TIME_CUT`, proves nothing |
+
+Every end set of the plan search on 11 cases appears among the end sets
+of this search, and a brute force in Python gives the same minimal end
+sets on 6 small cases.
+
+What is missing: listing every width-two strategy of one board does not
+finish even for the empty board (finding one took 454 seconds on five
+threads), so the closure needs a targeted mode that looks for a strategy
+ending inside a given set.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

@@ -761,6 +761,29 @@ output for `N SEED` with `complete place N SEED`. A family the C search
 reports is a claim until the Bend exact prune returns it as a fixed
 point; `scripts/gen-strategy-table.py` accepts seven-kind tables only.
 
+### Width-D strategy search (C)
+
+```sh
+cc -O3 -march=native -std=c11 -pthread proofs-bend/search-c/lattice.c -o artifacts/director/bin/lattice
+lattice root   -k MASK -d D -H H [-K HOLES] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-x] [-n] [-M]
+lattice search -k MASK -d D -H H [-K HOLES] [-c CAP] [-t THREADS] [-s SECONDS] [-w SECONDS] [-e SECONDS] [-O 0|1|2] [-r SEED] [-M] -o OUTDIR
+lattice place N SEED           # same lines as complete place
+```
+
+A width-D strategy gives every subset S of the bag a set boards(S) of at
+most D boards, boards({}) = {root}, such that every board of boards(S)
+has a placement of every kind p outside S into boards(S + p). It contains
+every D-robust plan of `complete`. `root` decides for one root whether a
+width-D' strategy exists for D' = 1..D (`-n`: only D) and, unless `-x`,
+counts the distinct and the minimal end sets; with `LATTICE_STRATEGY=FILE`
+in the environment it writes the strategy found as table rows, which
+`scripts/gen-family-proof.py` accepts. `search` is the exact depth-first
+closure over minimal end sets. Outcomes: FOUND, EXHAUSTED (complete for
+the class and limits), TIME_CUT or CAPPED (prove nothing). Confirm a
+family with the exact Bend prune seeded with `family.txt` and
+`FAMILY_KINDS` set, or with the generator and the checker. `-M` merges
+mirror images; the existing prune cannot confirm such a family.
+
 ### Invariants
 
 `Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`
