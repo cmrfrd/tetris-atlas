@@ -16,7 +16,8 @@
 # A worked policy has 35 initial zero coefficients and eventual loss on
 # every legal stream. Algebra/FirstLossStrips.lean proves the coefficients
 # sum to one over draws 36 through 47 and locates the minimum homogeneous
-# recurrence order at the last positive draw.
+# recurrence order at the last positive draw. Grouping by bags gives
+# minimum order six or seven for the same rule.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().

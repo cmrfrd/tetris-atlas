@@ -182,6 +182,9 @@ For any nonzero finite-support sequence, the smallest homogeneous linear
 recurrence order valid from the first offset is one past its last nonzero
 offset. For the strip rule the minimum order therefore equals the latest
 draw having positive first-loss probability, somewhere from 36 to 47.
+Grouping the same coefficients by seven-piece bags gives minimum order
+six or seven, exactly the piece order divided by seven and rounded up.
+This formula applies to any nonnegative finite-support first-loss sequence.
 Run `make -C proofs-bend verify-first-loss-strips` with the sibling Lean
 proof project available. [Distribution and recurrence](Algebra/FirstLossStrips.lean)
 

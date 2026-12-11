@@ -354,7 +354,7 @@ theorem finite_support_order (a : ℕ → ℚ) (last : ℕ) (active : a last ≠
 recurrence order between 36 and 47. Its value is the latest first loss with
 positive mass. -/
 theorem strip_recurrence_order : ∃ m ∈ Finset.Icc 36 47, probability m ≠ 0 ∧
-    ∀ d, HasOrder (fun i => probability (i+1)) d ↔ m ≤ d := by
+    (∀ n, m < n → probability n = 0) ∧ ∀ d, HasOrder (fun i => probability (i+1)) d ↔ m ≤ d := by
   classical
   let support := (Finset.Icc 36 47).filter (fun n => probability n ≠ 0)
   have nonempty : support.Nonempty := by
@@ -378,9 +378,48 @@ theorem strip_recurrence_order : ∃ m ∈ Finset.Icc 36 47, probability m ≠ 0
     · apply probability_outside
       simp only [Finset.mem_Icc] at inside
       omega
-  refine ⟨m, mem.1, mem.2, fun d => ?_⟩
+  refine ⟨m, mem.1, mem.2, tail_zero, fun d => ?_⟩
   rw [finite_support_order (fun i => probability (i+1)) (m-1)
     (by simpa only [end_at] using mem.2) (fun i hi => tail_zero _ (by omega))]
   omega
+
+/-- Combine the probabilities of failing on any draw of a block. Index zero
+is the first block, as it is for the recurrence on piece offsets. -/
+def block (a : ℕ → ℚ) (width n : ℕ) : ℚ :=
+  ∑ j ∈ Finset.range width, a (n*width+j)
+
+/-- Under nonnegative coefficients there is no cancellation inside the last
+occupied block. Passing to blocks divides the final offset by the block
+width, with integer rounding down. This is an exact minimum-order formula. -/
+theorem block_order_iff (a : ℕ → ℚ) (nonneg : ∀ i, 0 ≤ a i) (last width : ℕ)
+    (positive : 0 < width) (active : a last ≠ 0) (tail_zero : ∀ i, last < i → a i = 0)
+    (d : ℕ) : HasOrder (block a width) d ↔ last / width < d := by
+  apply finite_support_order
+  · have term := Finset.single_le_sum (f := fun j => a (last / width * width+j))
+      (fun j _ => nonneg _) (Finset.mem_range.mpr (Nat.mod_lt last positive))
+    change a (last / width * width + last % width) ≤ block a width (last / width) at term
+    rw [Nat.div_add_mod' last width] at term
+    exact (lt_of_lt_of_le (lt_of_le_of_ne (nonneg last) (Ne.symm active)) term).ne'
+  · intro i hi
+    have smaller : last < i*width := (Nat.div_lt_iff_lt_mul positive).mp hi
+    exact Finset.sum_eq_zero fun j _ => tail_zero _ (lt_of_lt_of_le smaller (Nat.le_add_right _ _))
+
+theorem probability_nonnegative (n : ℕ) : 0 ≤ probability n := by
+  unfold probability
+  exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+
+/-- The same losing rule needs 36–47 preceding piece coefficients and
+only 6–7 preceding bag coefficients. The numerical relation between
+the two minimum orders is exact even without enumerating a single bag. -/
+theorem strip_bag_order : ∃ m ∈ Finset.Icc 36 47,
+    (∀ d, HasOrder (fun i => probability (i+1)) d ↔ m ≤ d) ∧
+    (∀ d, HasOrder (block (fun i => probability (i+1)) 7) d ↔ (m-1)/7 < d) ∧
+    (m-1)/7+1 ∈ Finset.Icc 6 7 := by
+  obtain ⟨m,hm,active,tail_zero,order⟩ := strip_recurrence_order
+  have bounds := Finset.mem_Icc.mp hm
+  have at_m : m-1+1 = m := by omega
+  refine ⟨m,hm,order,fun d => ?_,Finset.mem_Icc.mpr (by omega)⟩
+  exact block_order_iff (fun i => probability (i+1)) (fun i => probability_nonnegative _) (m-1) 7
+    (by decide) (by simpa only [at_m] using active) (fun i hi => tail_zero _ (by omega)) d
 
 end Tetris.FirstLossStrips
