@@ -97,6 +97,21 @@ The proof uses the signed residual of the same proposed weights. This also
 justifies checking local identities only on successful descendants.
 [Residual and path proof](Algebra/FirstLossClasses.lean)
 
+A width-`d` signed piece-level realization also computes loss in every
+seven-draw block with width `d`. Its block transition is the seventh power of
+the piece transition, and its output sums the seven possible first-loss
+offsets. The new recurrence can have different coefficients.
+[Block formula and recurrence](Algebra/FirstLossClasses.lean)
+
+The opening T turn is its own reflected observation. Its horizontal
+orientations have width three on the ten-column board, so reflection
+fixes no fitting column. Its two vertical orientations exchange under
+reflection. The independent Bend kernel therefore rules out strict move
+equivariance for any deterministic policy surviving this first draw.
+Mirrored outcome classes can still share a value while the policy chooses
+one member of a tied pair.
+[Opening reflection obstruction](Proofs/FirstLossMirror.bend)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also

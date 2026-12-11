@@ -928,6 +928,9 @@ def first_loss_population_collision():
 # residual_witness traces an incorrect shifted identity to an incorrect local
 # identity on a reachable state. recurrence_of_reachable proves the converse
 # sufficiency when every successful descendant satisfies the identity.
+# block_feature_formula and block_order give a whole-bag realization with
+# the same dimension via the seventh power of the piece transfer. FirstLossMirror
+# excludes strict deterministic move equivariance on the opening T observation.
 # features_iff_recurrence constructs the companion realization from a common
 # local identity. dimension_of_delayed_loss bounds the width by the first failure.
 # TODO (certificate): supply the statewise identity, entry/closure and initial

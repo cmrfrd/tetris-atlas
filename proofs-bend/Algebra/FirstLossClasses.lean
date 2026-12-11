@@ -198,6 +198,31 @@ variable (domain : X → Prop) (slots : X → Finset ℕ) (next : X → ℕ → 
 
 def evalFeatures (f a : Fin d → ℚ) : ℚ := ∑ i, f i * a i
 
+/-- Every scalar observation of the same d-dimensional linear evolution
+shares one order-d recurrence, even when the output and initial vectors vary. -/
+private theorem realization_order {d : ℕ} (M : Matrix (Fin d) (Fin d) ℚ)
+    (v b : Fin d → ℚ) (n : ℕ) :
+    evalFeatures v ((M^(n+d)).mulVec b) =
+      ∑ j ∈ Finset.range d, -M.charpoly.coeff j * evalFeatures v ((M^(n+j)).mulVec b) := by
+  have ch := Matrix.aeval_self_charpoly M
+  rw [Polynomial.aeval_eq_sum_range, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin,
+    Finset.sum_range_succ] at ch
+  have top : M.charpoly.coeff d = 1 := by simpa using M.charpoly_monic.coeff_natDegree
+  rw [top, one_smul] at ch
+  have h := congrArg (fun N : Matrix (Fin d) (Fin d) ℚ =>
+    evalFeatures v (N.mulVec ((M^n).mulVec b))) ch
+  simp only [Matrix.add_mulVec, Matrix.sum_mulVec, Matrix.smul_mulVec, Pi.add_apply,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.zero_mulVec, Pi.zero_apply,
+    evalFeatures, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_zero, Finset.sum_const_zero] at h
+  have repr (j : ℕ) : evalFeatures v ((M^(n+j)).mulVec b) =
+      ∑ i, v i * ((M^j).mulVec ((M^n).mulVec b)) i := by
+    rw [Nat.add_comm n j, pow_add, ← Matrix.mulVec_mulVec]
+    rfl
+  simp_rw [repr, neg_mul, Finset.sum_neg_distrib]
+  apply eq_neg_of_add_eq_zero_right
+  rw [Finset.sum_comm] at h
+  simpa only [Finset.mul_sum, mul_left_comm (M.charpoly.coeff _)] using h
+
 private theorem mix_features (x : X) (v : Fin d → ℚ)
     (mix : ∀ j, (∑ p ∈ slots x, feature (next x p) j) / draws x =
       ∑ i, feature x i * M i j) :
@@ -236,25 +261,8 @@ theorem feature_order :
         ∑ j ∈ Finset.range d, w j * firstLoss slots next draws failures (n+j) x := by
   refine ⟨fun j => -M.charpoly.coeff j, ?_⟩
   intro n x hx
-  have ch := Matrix.aeval_self_charpoly M
-  rw [Polynomial.aeval_eq_sum_range, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin,
-    Finset.sum_range_succ] at ch
-  have top : M.charpoly.coeff d = 1 := by simpa using M.charpoly_monic.coeff_natDegree
-  rw [top, one_smul] at ch
-  have h := congrArg (fun N : Matrix (Fin d) (Fin d) ℚ =>
-    evalFeatures (feature x) (N.mulVec ((M^n).mulVec b))) ch
-  simp only [Matrix.add_mulVec, Matrix.sum_mulVec, Matrix.smul_mulVec, Pi.add_apply,
-    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.zero_mulVec, Pi.zero_apply,
-    evalFeatures, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_zero, Finset.sum_const_zero] at h
-  have repr (j : ℕ) : firstLoss slots next draws failures (n+j) x =
-      ∑ i, feature x i * ((M^j).mulVec ((M^n).mulVec b)) i := by
-    rw [feature_formula domain slots next draws failures feature M b closed loss_rep mix _ _ hx,
-      Nat.add_comm n j, pow_add, ← Matrix.mulVec_mulVec]
-    rfl
-  simp_rw [repr, neg_mul, Finset.sum_neg_distrib]
-  apply eq_neg_of_add_eq_zero_right
-  rw [Finset.sum_comm] at h
-  simpa only [Finset.mul_sum, mul_left_comm (M.charpoly.coeff _)] using h
+  simp_rw [feature_formula domain slots next draws failures feature M b closed loss_rep mix _ _ hx]
+  exact realization_order M (feature x) b n
 
 /-- A single state's first d offsets suffice, even with signed features. -/
 theorem zero_from_feature_count (x : X) (hx : domain x)
@@ -302,6 +310,43 @@ theorem dimension_from_minor {k : ℕ} (x : Fin k → X) (hx : ∀ i, domain (x 
   have full : H.rank = k := by
     simpa using H.rank_of_isUnit ((Matrix.isUnit_iff_isUnit_det H).mpr (isUnit_iff_ne_zero.mpr witness))
   exact full ▸ coefficient_rank_bound domain slots next draws failures feature M b closed loss_rep mix x hx start offset
+
+/-- Probability that the first failure lies anywhere in the indicated
+width-draw block. Each event is already normalized at its own piece horizon. -/
+def blockLoss (width n : ℕ) (x : X) : ℚ :=
+  ∑ j ∈ Finset.range width, firstLoss slots next draws failures (n*width+j) x
+
+omit closed loss_rep mix in
+private theorem eval_sum (v : Fin d → ℚ) (k : ℕ) (a : ℕ → Fin d → ℚ) :
+    evalFeatures v (∑ j ∈ Finset.range k, a j) =
+      ∑ j ∈ Finset.range k, evalFeatures v (a j) := by
+  simp only [evalFeatures, Finset.sum_apply, Finset.mul_sum]
+  rw [Finset.sum_comm]
+
+/-- The same d coordinates represent whole-bag losses. Advancing one
+width-draw block uses M^width; the new immediate observable is the sum
+of the width piece-horizon observations. -/
+theorem block_feature_formula (width n : ℕ) (x : X) (hx : domain x) :
+    blockLoss slots next draws failures width n x =
+      evalFeatures (feature x) (((M^width)^n).mulVec
+        (∑ j ∈ Finset.range width, (M^j).mulVec b)) := by
+  unfold blockLoss
+  rw [Matrix.mulVec_sum, eval_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [feature_formula domain slots next draws failures feature M b closed loss_rep mix _ _ hx,
+    Matrix.mulVec_mulVec, ← pow_mul, ← pow_add, Nat.mul_comm n width]
+
+/-- Blocking seven pieces into whole bags cannot increase this certified
+upper bound on recurrence order. The recurrence weights can change. -/
+theorem block_order (width : ℕ) :
+    ∃ w : ℕ → ℚ, ∀ (n : ℕ) (x : X), domain x →
+      blockLoss slots next draws failures width (n+d) x =
+        ∑ j ∈ Finset.range d, w j * blockLoss slots next draws failures width (n+j) x := by
+  refine ⟨fun j => -(M^width).charpoly.coeff j, ?_⟩
+  intro n x hx
+  simp_rw [block_feature_formula domain slots next draws failures feature M b closed loss_rep mix width _ _ hx]
+  exact realization_order (M^width) (feature x) _ n
 
 end Features
 
