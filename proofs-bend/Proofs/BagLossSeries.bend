@@ -16,61 +16,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
 
-def add_equal(+a: Nat, +b: Nat, +c: Nat, +d: Nat, ab: {a == b : Nat}, cd: {c == d : Nat}) ->
-  {Nat.add(a,c) == Nat.add(b,d) : Nat}:
-  %ab : {Nat.add(a,c) == Nat.add(_,d) : Nat}
-  Equal.cong(Nat,Nat,v => Nat.add(a,v),c,d,cd)
-
-def mul_sum(+a: Nat, +b: Nat, +w: Nat) ->
-  {Nat.mul(Nat.add(a,b),w) == Nat.add(Nat.mul(a,w),Nat.mul(b,w)) : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n++k:
-      %Equal.sym(Nat,Nat.mul(Nat.add(k,b),w),Nat.add(Nat.mul(k,w),Nat.mul(b,w)),mul_sum(k,b,w)) :
-        {Nat.add(w,_) == Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)) : Nat}
-      Equal.sym(Nat,Nat.add(Nat.add(w,Nat.mul(k,w)),Nat.mul(b,w)),
-        Nat.add(w,Nat.add(Nat.mul(k,w),Nat.mul(b,w))),A.add_assoc(w,Nat.mul(k,w),Nat.mul(b,w)))
-
-# If each term is w times a count plus a continuation, so is the total.
-def sum_linear(~f: G.Piece -> Nat, ~l: G.Piece -> Nat, ~h: G.Piece -> Nat, ~w: Nat,
-  ~each: @+p: G.Piece -> {f(p) == Nat.add(Nat.mul(l(p),w),h(p)) : Nat}, pieces: +List<G.Piece>) ->
-  {S.sum_terms(~f,pieces) == Nat.add(Nat.mul(S.sum_terms(~l,pieces),w),S.sum_terms(~h,pieces)) : Nat}:
-  match pieces:
-    case Nil{}: {==}
-    case Con{+p,+rest}:
-      +ls = S.sum_terms(~l,rest)
-      +hs = S.sum_terms(~h,rest)
-      %Equal.sym(Nat,Nat.mul(Nat.add(l(p),ls),w),Nat.add(Nat.mul(l(p),w),Nat.mul(ls,w)),mul_sum(l(p),ls,w)) :
-        {S.sum_terms(~f,Con{p,rest}) == Nat.add(_,Nat.add(h(p),hs)) : Nat}
-      Equal.trans(Nat,S.sum_terms(~f,Con{p,rest}),
-        Nat.add(Nat.add(Nat.mul(l(p),w),h(p)),Nat.add(Nat.mul(ls,w),hs)),
-        Nat.add(Nat.add(Nat.mul(l(p),w),Nat.mul(ls,w)),Nat.add(h(p),hs)),
-        add_equal(f(p),Nat.add(Nat.mul(l(p),w),h(p)),S.sum_terms(~f,rest),Nat.add(Nat.mul(ls,w),hs),
-          each(p),sum_linear(~f,~l,~h,~w,~each,rest)),
-        A.regroup(Nat.mul(l(p),w),h(p),Nat.mul(ls,w),hs))
-
-def branch_linear(~f: G.State -> Nat, ~l: G.State -> Nat, ~h: G.State -> Nat, ~w: Nat,
-  ~each: @+y: G.State -> {f(y) == Nat.add(Nat.mul(l(y),w),h(y)) : Nat},
-  +a: Nat, +b: Nat, +c: Nat, failure: {a == Nat.add(Nat.mul(b,w),c) : Nat}, step: Maybe<&2,G.Outcome>) ->
-  {S.loss_branch(a,f,step) == Nat.add(Nat.mul(S.loss_branch(b,l,step),w),S.loss_branch(c,h,step)) : Nat}:
-  match step:
-    case None{}: {==}
-    case Some{G.Invalid{}}: failure
-    case Some{G.TopOut{}}: failure
-    case Some{G.Played{state,lines}}: each(state)
-
-def turn(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~h: G.State -> Nat, +ctx: D, failed: Nat, x: G.State) -> Nat:
-  S.sum_draws(~D,~choose,~(c => y => h(y)),ctx,failed,x)
-
-def turn_linear(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~f: G.State -> Nat, ~l: G.State -> Nat,
-  ~h: G.State -> Nat, ~w: Nat, ~each: @+y: G.State -> {f(y) == Nat.add(Nat.mul(l(y),w),h(y)) : Nat},
-  +ctx: D, +a: Nat, +b: Nat, +c: Nat, failure: {a == Nat.add(Nat.mul(b,w),c) : Nat}, +x: G.State) ->
-  {turn(~D,~choose,~f,ctx,a,x) == Nat.add(Nat.mul(turn(~D,~choose,~l,ctx,b,x),w),turn(~D,~choose,~h,ctx,c,x)) : Nat}:
-  sum_linear(~(p => S.loss_branch(a,f,V.step(~D,~choose,ctx,G.draw(x,p)))),
-    ~(p => S.loss_branch(b,l,V.step(~D,~choose,ctx,G.draw(x,p)))),
-    ~(p => S.loss_branch(c,h,V.step(~D,~choose,ctx,G.draw(x,p)))),~w,
-    ~(p => branch_linear(~f,~l,~h,~w,~each,a,b,c,failure,V.step(~D,~choose,ctx,G.draw(x,p)))),G.pieces())
-
 # Apply an observation after exactly delay successful placements. An earlier
 # failure has zero weight. The exact state, including its bag, reaches h.
 def live_after(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~h: D -> G.State -> Nat,
@@ -95,12 +40,12 @@ def peel(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~h: D -> G.State -> Nat,
       observed(~D,~choose,~h,1n+delay,n,ctx,x)) : Nat}:
   match delay:
     case 0n:
-      turn_linear(~D,~choose,~(y => S.bag_order_sum(~D,~choose,~h,n,1n,ctx,y)),~(y => 0n),
+      S.turn_linear(~D,~choose,~(y => S.bag_order_sum(~D,~choose,~h,n,1n,ctx,y)),~(y => 0n),
         ~(y => S.bag_order_sum(~D,~choose,~h,n,1n,ctx,y)),~completions(n),~(y => {==}),
         ctx,Nat.mul(1n,completions(n)),1n,0n,
         Equal.sym(Nat,Nat.add(Nat.mul(1n,completions(n)),0n),Nat.mul(1n,completions(n)),A.add_zero(Nat.mul(1n,completions(n)))),x)
     case 1n++i:
-      turn_linear(~D,~choose,~(y => observed(~D,~choose,~h,i,1n+n,ctx,y)),
+      S.turn_linear(~D,~choose,~(y => observed(~D,~choose,~h,i,1n+n,ctx,y)),
         ~(y => S.loss_count(~D,~choose,i,ctx,y)),~(y => observed(~D,~choose,~h,1n+i,n,ctx,y)),
         ~completions(n),~(y => peel(~D,~choose,~h,i,n,ctx,y)),ctx,0n,0n,0n,{==},x)
 
@@ -364,13 +309,6 @@ def boundary_loss(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +width: Nat, pr
     case 1n++b:
       S.bag_order_sum(~D,~choose,~(c => y => boundary_loss(~D,~choose,width,b,c,y)),width,0n,ctx,x)
 
-def same_sum(~f: G.Piece -> Nat, ~g: G.Piece -> Nat, ~each: @+p: G.Piece -> {f(p) == g(p) : Nat},
-  pieces: +List<G.Piece>) -> {S.sum_terms(~f,pieces) == S.sum_terms(~g,pieces) : Nat}:
-  match pieces:
-    case Nil{}: {==}
-    case Con{+p,+rest}:
-      add_equal(f(p),g(p),S.sum_terms(~f,rest),S.sum_terms(~g,rest),each(p),same_sum(~f,~g,~each,rest))
-
 def same_branch(~f: G.State -> Nat, ~g: G.State -> Nat, ~each: @+y: G.State -> {f(y) == g(y) : Nat},
   step: Maybe<&2,G.Outcome>) -> {S.loss_branch(0n,f,step) == S.loss_branch(0n,g,step) : Nat}:
   match step:
@@ -386,7 +324,7 @@ def prepend_live(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~f: D -> G.State
   match remaining:
     case 0n: agree(ctx,x)
     case 1n++n:
-      same_sum(~(p => S.loss_branch(0n,y => S.bag_order_sum(~D,~choose,~f,n,0n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),
+      S.same_sum(~(p => S.loss_branch(0n,y => S.bag_order_sum(~D,~choose,~f,n,0n,ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),
         ~(p => S.loss_branch(0n,y => live_after(~D,~choose,~g,Nat.add(n,delay),ctx,y),V.step(~D,~choose,ctx,G.draw(x,p)))),
         ~(p => same_branch(~(y => S.bag_order_sum(~D,~choose,~f,n,0n,ctx,y)),~(y => live_after(~D,~choose,~g,Nat.add(n,delay),ctx,y)),
           ~(y => prepend_live(~D,~choose,~f,~g,~delay,~agree,n,ctx,y)),V.step(~D,~choose,ctx,G.draw(x,p)))),G.pieces())

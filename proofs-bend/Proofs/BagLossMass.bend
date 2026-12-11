@@ -46,9 +46,9 @@ def collect(~f: G.Piece -> Nat, ~mask: U32, ~w: Nat, ~each: @+p: G.Piece -> {f(p
       +g = Cells.weight(H.presence(mask,p))
       +tail = named(rest,mask)
       Equal.trans(Nat,S.sum_terms(~f,Con{p,rest}),Nat.add(Nat.mul(g,w),Nat.mul(tail,w)),Nat.mul(Nat.add(g,tail),w),
-        B.add_equal(f(p),Nat.mul(g,w),S.sum_terms(~f,rest),Nat.mul(tail,w),
+        S.add_equal(f(p),Nat.mul(g,w),S.sum_terms(~f,rest),Nat.mul(tail,w),
           Equal.trans(Nat,f(p),ways(mask,p,w),Nat.mul(g,w),each(p),selected_scale(H.presence(mask,p),w)),
-          collect(~f,~mask,~w,~each,rest)),Equal.sym(Nat,Nat.mul(Nat.add(g,tail),w),Nat.add(Nat.mul(g,w),Nat.mul(tail,w)),B.mul_sum(g,tail,w)))
+          collect(~f,~mask,~w,~each,rest)),Equal.sym(Nat,Nat.mul(Nat.add(g,tail),w),Nat.add(Nat.mul(g,w),Nat.mul(tail,w)),S.mul_sum(g,tail,w)))
 
 def hits(pieces: +List<G.Piece>, +chosen: G.Piece) -> Nat:
   match pieces:
@@ -77,7 +77,7 @@ def remove_named(+pieces: +List<G.Piece>, +mask: U32, +chosen: G.Piece, +end: U3
       +ns = named(rest,end)
       Equal.trans(Nat,Nat.add(Nat.add(bit,hs),Nat.add(surv,ns)),Nat.add(Nat.add(bit,surv),Nat.add(hs,ns)),named(Con{p,rest},mask),
         A.regroup(bit,hs,surv,ns),
-        B.add_equal(Nat.add(bit,surv),Cells.weight(H.presence(mask,p)),Nat.add(hs,ns),named(rest,mask),
+        S.add_equal(Nat.add(bit,surv),Cells.weight(H.presence(mask,p)),Nat.add(hs,ns),named(rest,mask),
           H.aggregate(H.same_piece(chosen,p),H.presence(mask,p),H.presence(end,p),0n,H.presence(end,p),
             H.transition(mask,end,chosen,p,yes,step),{==}),remove_named(rest,mask,chosen,end,yes,step)))
 
