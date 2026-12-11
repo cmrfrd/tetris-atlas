@@ -49,7 +49,9 @@
  * and choices are ordered by board content.
  *
  * root: for D' = 1 .. D (with -n only D' = D), whether a width-D' strategy
- * exists (stops at the first D' that has one), then (unless -x) every strategy at D: the number of
+ * exists (stops at the first D' that has one; with LATTICE_STRATEGY=FILE in
+ * the environment the strategy found is written there as FamilyTable R/E/L
+ * rows), then (unless -x) every strategy at D: the number of
  * distinct end sets and of inclusion-minimal end sets, and the smallest
  * width. A closed family only ever needs the minimal end sets.
  *
@@ -869,10 +871,67 @@ static int leaf_collect(Ctx *c, void *arg) {
     return 0;
 }
 
+/* The first strategy found by an existence run (root mode keeps it to write it). */
+static pthread_mutex_t strat_mu = PTHREAD_MUTEX_INITIALIZER;
+static int strat_have = 0;
+static uint8_t strat_cnt[128];
+static Board strat_b[128][MAXD];
+
 static int leaf_first(Ctx *c, void *arg) {
     (void)arg;
+    pthread_mutex_lock(&strat_mu);
+    if (!strat_have) {
+        strat_have = 1;
+        for (int U = 0; U < NSUB; U++) {
+            strat_cnt[U] = c->cnt[U];
+            for (int k = 0; k < c->cnt[U]; k++) strat_b[U][k] = c->t.b[c->ids[U][k]];
+        }
+    }
+    pthread_mutex_unlock(&strat_mu);
     if (c->halt) atomic_store(c->halt, 1);
     return 1;
+}
+
+/* Writes the kept strategy as FamilyTable rows (R, E per board, kind and
+ * subset, L per end board); returns the number of E rows or -1. */
+static long write_strategy(FILE *f, const Board *root) {
+    long rows = 0;
+    for (int S = 0; S < FULLS; S++) rows += (long)strat_cnt[S] * (NK - __builtin_popcount((unsigned)S));
+    fprintf(f, "R ");
+    print_board(f, root);
+    fprintf(f, " won lines=%ld leaves=%d nodes=0 plays=0\n", rows, strat_cnt[FULLS]);
+    for (int S = 0; S < FULLS; S++) {
+        uint32_t played = 0;
+        for (int j = 0; j < NK; j++)
+            if (S >> j & 1) played |= 1u << PIECE[j];
+        uint32_t mask = KINDS & ~played;
+        for (int k = 0; k < strat_cnt[S]; k++)
+            for (int j = 0; j < NK; j++) {
+                if (S >> j & 1) continue;
+                int T = S | (1 << j), done = 0;
+                for (int m = 0; m < NMOV[j] && !done; m++) {
+                    Board nb;
+                    int lines;
+                    if (play(&strat_b[S][k], PIECE[j], MOV[j][m].rot, MOV[j][m].col, &nb, &lines) != OUT_PLAYED) continue;
+                    for (int q = 0; q < strat_cnt[T] && !done; q++)
+                        if (!board_cmp(&strat_b[T][q], &nb)) {
+                            fprintf(f, "E ");
+                            print_board(f, &strat_b[S][k]);
+                            fprintf(f, " %u %c %d %d ", mask, PIECE_NAME[PIECE[j]], MOV[j][m].rot, MOV[j][m].col);
+                            print_board(f, &nb);
+                            fprintf(f, " %u\n", mask & ~(1u << PIECE[j]));
+                            done = 1;
+                        }
+                }
+                if (!done) return -1;
+            }
+    }
+    for (int k = 0; k < strat_cnt[FULLS]; k++) {
+        fprintf(f, "L ");
+        print_board(f, &strat_b[FULLS][k]);
+        fprintf(f, "\n");
+    }
+    return rows;
 }
 
 /* ---- parallel enumeration of one root */
@@ -976,7 +1035,16 @@ static int run_root(const Board *root, int count) {
         printf("WIDTH D'=%d status=%s nodes=%llu max_filled=%d/%d secs=%.1f\n", d, st, (unsigned long long)nodes,
                last_maxdepth, NSUB - 1, now_s() - t0);
         fflush(stdout);
-        if (r == 1) { smallest = d; break; }
+        if (r == 1) {
+            smallest = d;
+            if (getenv("LATTICE_STRATEGY") && strat_have) {
+                FILE *f = fopen(getenv("LATTICE_STRATEGY"), "w");
+                long rows = f ? write_strategy(f, root) : -1;
+                if (f) fclose(f);
+                printf("STRATEGY written to %s (%ld E rows%s)\n", getenv("LATTICE_STRATEGY"), rows, rows < 0 ? ": replay FAILED" : "");
+            }
+            break;
+        }
         if (r < 0) unknown = 1;
     }
     if (!LADDER)
