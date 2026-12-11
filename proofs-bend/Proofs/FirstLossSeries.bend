@@ -29,7 +29,13 @@
 # from every balanced board under one stationary solver. Using the quota filter
 # with a board-safety guard preserves the guarded winning set.
 # Algebra/FirstLossProfile.lean gives the additional hole-budget condition
-# sufficient for standard-game survival. A policy maintaining both is open.
+# sufficient for standard-game survival. Algebra/FirstLossBurial.lean gives
+# one online opening satisfying both through the first refill and covers its
+# endpoints by eight upper skylines. Each eighth reveal meets the joint budget
+# and selects a plan guaranteeing height at most 14 and a balanced second
+# refill in all remaining orders. FirstLossLaneDrift.lean rules out
+# dedicating a fixed set of pieces to any proper set of columns forever.
+# Indefinite joint renewal is open.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().

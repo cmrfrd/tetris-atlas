@@ -85,6 +85,12 @@ verify-first-loss-profile:
 	./scripts/check.sh Proofs/FirstLossSafety.bend --verdict --extended
 	./scripts/check.sh Examples/FirstLossProfile.bend --verdict --heavy
 
+.PHONY: verify-first-loss-burial
+verify-first-loss-burial:
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus Proofs.Safety.HeadroomIterate
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossBurial.lean"
+	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossLaneDrift.lean"
+
 .PHONY: verify-first-loss-score
 verify-first-loss-score:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.SeamBridge Proofs.Invariants.Holes

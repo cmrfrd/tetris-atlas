@@ -228,6 +228,46 @@ maintains both boundary balance and the combined budget remains open. Run
 `make -C proofs-bend verify-first-loss-profile` to check the Lean and Bend
 results. [Height and opening proofs](Algebra/FirstLossProfile.lean)
 
+One piece-only opening meets both requirements through the entire first bag.
+It separates L/J, Z/T and I/O/S into lanes of widths 3, 3 and 4. A skyline
+that omits clears bounds the true column heights after adding back the common
+clear count. Lane-local proofs give at most 12 holes total, 3 in one column
+and height 6 after every prefix of every deal. At refill columns 1 and 3
+(zero-based) have received two cells each and all others three. Eight upper
+skylines cover the refill and can bound subsequent hard drops. They carry
+heights and cell counts. Exact row occupancy still determines future clears.
+At draw eight, a selector inspects at most five plans using only the actual
+board and current piece. It prefers a plan meeting the guard for every
+one of the six possible next reveals, falling back to the current-draw
+guard when necessary. Its afterboard has height at most 10 and joint
+burden at most 16 on all first deals. A single stationary policy realizes
+the opening and this handoff using the bag size and board population
+modulo ten. Retaining the chosen plan for the rest of bag two guarantees
+height at most 14 on every prefix and restores balance at the second refill.
+This covers every pair of legal orders. After the deal O I S Z T L J and
+the next O, simply taking the first passing plan admits burden 18 on I.
+Another plan keeps every possible ninth draw within budget at that state.
+Extending the joint hole budget through draws 9–14 for every deal and
+renewing the rule at later refills remain open.
+[Opening, refill and two-bag proofs](Algebra/FirstLossBurial.lean)
+
+A cut through any set of columns also limits how long the lane assignments
+can last. With a fixed group assigned exclusively to any proper subset of
+columns, a legal solver must already violate the one-cell balance bound at
+the sixth refill and must lose by bag 106, on every legal order. For the
+four-column I/O/S lane the corresponding limits are three balanced bags
+and 60 live bags. The bounds follow from aggregate deliveries and allow
+adaptive placements within either side. Renewal therefore requires changing
+the allocation across each permanent cut or allowing pieces to cross it.
+Even if pieces switch lanes freely between bags, when the endpoints of an
+aligned five-bag block are balanced, every cut with an odd number of
+columns on one side must be straddled by at least one placement. Each column receives 14
+cells in that block, and whole tetrominoes contribute multiples of four.
+[Column-cut proof](Algebra/FirstLossLaneDrift.lean) · [Odd-cut theorem](Algebra/FirstLossProfile.lean)
+
+Run `make -C proofs-bend verify-first-loss-burial` for the opening and cut
+bounds, and `make -C proofs-bend verify-first-loss-profile` for odd cuts.
+
 A scalar score also gives a local policy certificate. At each reveal take
 the cheapest move, charging one for failure. A nonnegative score that bounds
 the mean of those costs makes its zero set closed under one online policy.

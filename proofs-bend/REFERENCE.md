@@ -4112,6 +4112,11 @@ Lean arithmetic proof. The transfer between these statements is described
 here in terms of matching mathematical quantities.
 [Repeated load theorem](Proofs/FirstLossDrift.bend) · [Ten-column arithmetic](Algebra/FirstLossDrift.lean)
 
+Run `make verify-first-loss-burial` for the three-lane opening, compressed
+refill cover, safe two-bag policy and fixed-allocation obstruction.
+`make verify-first-loss-profile` includes the odd-column cut theorem for
+balanced five-bag blocks. Both targets use the sibling pinned Lean project.
+
 Run `make verify-first-loss-foundations` for the independent Bend verdicts
 and Lean measure proof. `make verify-first-loss-classes` also checks the
 signed feature bounds in the pinned Lean project.

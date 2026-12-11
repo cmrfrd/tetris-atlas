@@ -29,6 +29,20 @@ deposits 28 cells in ten columns. A live history from empty permits at most
 must vary those deposits over time on this input.
 [Column ledger and drift](Proofs/FirstLossDrift.bend) · [Bag arithmetic](Algebra/FirstLossDrift.lean)
 
+A concrete online opening establishes column balance at the first refill and
+a joint hole burden of at most 15 on every prefix. Its eight upper skylines
+give a finite sufficient check for hole bounds on any continuation. On draw
+eight every actual refill board admits a safe move within the joint budget
+that guarantees safe completion of bag two with balanced counts and height
+at most 14. The tighter joint hole budget on draws 9–14 remains open.
+The next renewal obligation is to repeat a guarded handoff from the resulting
+boundary boards.
+
+Keeping a piece group exclusive to any fixed proper set of columns forever
+is ruled out, even with board-adaptive placements inside the two regions.
+[Column-cut obstruction](Algebra/FirstLossLaneDrift.lean) ·
+[Lean opening certificate](Algebra/FirstLossBurial.lean)
+
 ## Obligation tree
 
 ```

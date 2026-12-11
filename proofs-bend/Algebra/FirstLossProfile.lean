@@ -332,6 +332,45 @@ theorem uniform_of_balanced_cycle (legal : ValidSolver standard σ) (s : ℕ →
   have := boundary_bracket legal s hs _ balance i
   omega
 
+/-- Between balanced boundaries five bags apart at the same zero phase,
+each column receives fourteen cells. Every partition of the columns with
+an odd-sized side must therefore be crossed by some placed piece: whole
+tetrominoes on either side could deposit only a multiple of four. The set
+of columns need not be contiguous or fixed by the policy. -/
+theorem crosses_odd_cut (legal : ValidSolver standard σ) (s : ℕ → Piece) (hs : LegalSequence s)
+    (k : ℕ) (before : Balanced (state σ s (35*k)).board)
+    (after : Balanced (state σ s (35*(k+1))).board) (cols : Finset (Fin 10)) (odd : Odd cols.card) :
+    ∃ t < 35, let n := 35*k+t
+      let a := ({σ (state σ s n) (s n) with piece := s n} : Placement)
+      0 < (∑ j ∈ cols, a.colProfile j) ∧ (∑ j ∈ cols, a.colProfile j) < 4 := by
+  let move (t : ℕ) := ({σ (state σ s (35*k+t)) (s (35*k+t)) with piece := s (35*k+t)} : Placement)
+  let amount (t : ℕ) := ∑ j ∈ cols, (move t).colProfile j
+  have column (j : Fin 10) : (∑ t ∈ Finset.range 35, (move t).colProfile j) = 14 := by
+    have window := ClearRate.colDeliveredAdv_window σ s j (35*k) 35
+    rw [← Nat.mul_succ,uniform_of_balanced_cycle legal s hs (k+1) after,
+      uniform_of_balanced_cycle legal s hs k before] at window
+    change 14*(k+1) - 14*k = _ at window
+    simpa [move,Nat.mul_succ] using window.symm
+  have mass : (∑ t ∈ Finset.range 35, amount t) = cols.card * 14 := by
+    simp only [amount,Finset.sum_comm (s := Finset.range 35) (t := cols),column,
+      Finset.sum_const,smul_eq_mul]
+  have cap (t : ℕ) : amount t ≤ 4 := by
+    have four := Placement.sum_colProfile (valid_on_trace legal s hs (35*k+t))
+    have limit := Finset.sum_le_univ_sum_of_nonneg (s := cols) (f := fun j : Fin 10 => (move t).colProfile j)
+      (fun _ => Nat.zero_le _)
+    rw [Fin.sum_univ_eq_sum_range] at limit
+    exact limit.trans four.le
+  by_contra none
+  have multiples : 4 ∣ ∑ t ∈ Finset.range 35, amount t := by
+    apply Finset.dvd_sum
+    intro t ht
+    have either : ¬ (0 < amount t ∧ amount t < 4) := fun h => none ⟨t,Finset.mem_range.mp ht,h⟩
+    have bound := cap t
+    rcases (show amount t = 0 ∨ amount t = 4 by omega) with h | h <;> simp [h]
+  rw [mass] at multiples
+  obtain ⟨m,hm⟩ := odd
+  omega
+
 /-- Every row below a shortest column contains a buried gap somewhere, since
 settled boards have no full row. Count spread then bounds the height of
 each column by the total holes, its own holes, and the filled-cell spread. -/
