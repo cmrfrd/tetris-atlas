@@ -303,6 +303,21 @@ earlier draws of the bag. Finding a single online policy that renews both
 conditions from empty is open.
 [Checkerboard, hole removal, and renewal proofs](Algebra/FirstLossEnvelopeDrift.lean)
 
+For a fixed placement per piece during one bag, each column's worst
+clear-free height is an exact recurrence on the subset of pieces used.
+A seven-piece bag has 128 subsets and 448 choices of a last piece over
+all subsets. Every maximum is attained by a legal order. This compresses
+the proof of a column bound without storing 5,040 permutation leaves.
+The opening shows the cost of combining these maxima. Every draw order
+has joint gap burden at most 15, while summing the separate column maxima
+and adding the worst column gives at least 20. Preserving attainable
+joint skylines and discarding only vectors dominated by a
+retained one preserves every monotone guard under fixed continuations.
+A refill's column-balance check uses only its starting counts and the
+seven placement footprints. The remaining obligation is to choose plans
+that satisfy the joint hole guard at every reachable refill.
+[Subset recurrence and exact pruning](Algebra/FirstLossBagRoof.lean)
+
 A cut through any set of columns also limits how long the lane assignments
 can last. With a fixed group assigned exclusively to any proper subset of
 columns, a legal solver must already violate the one-cell balance bound at

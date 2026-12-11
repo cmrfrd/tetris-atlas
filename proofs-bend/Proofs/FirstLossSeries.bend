@@ -51,7 +51,10 @@
 # A balanced surviving policy must periodically shed physical holes when
 # it clears lines. Restarting the envelope on each actual refill reduces
 # the joint guard to one check at the end of each bag. A policy meeting
-# both refill obligations indefinitely remains open.
+# both refill obligations indefinitely remains open. FirstLossBagRoof.lean
+# reduces each coordinate maximum for a fixed bag plan to a recurrence
+# on 128 subsets. Joint guards may require retaining several attainable
+# skylines at the same subset.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().
