@@ -258,11 +258,28 @@ Extending the joint hole budget through draws 9–14 for every deal and
 renewing the rule at later refills remain open.
 [Opening and three-bag proofs](Algebra/FirstLossBurial.lean)
 
-The no-clear envelope also has a limit as a long-run certificate. Every
-column gap is nondecreasing. Along an infinite path with bounded total
-envelope gaps, eventually every move must raise every column by precisely
-its delivered cells. Re-anchoring an envelope to a cleared physical board
-can account for hole removal; a single unrevised envelope cannot.
+Every aligned five-bag block with balanced endpoints adds at least one
+gap to the skyline that omits clears. All ten columns receive 14 cells.
+If every deposit filled its column exactly, the strip between the initial
+and final skylines would have 70 black cells on a checkerboard. Its five
+T pieces force odd parity. This proves linear growth of the envelope gaps
+even for one legal stream.
+
+A line clear can remove buried holes by exposing empty space at the top
+of a column. If no clear removes a hole, each five-bag obstruction adds
+at least one *physical* hole. Starting at a five-bag boundary, an endpoint
+cap of H holes therefore forces a hole-removing clear within H+1 balanced
+blocks. A live settled board has at most 189 holes, yielding a bound of
+190 blocks (6,650 draws) when the five-bag endpoints are balanced. Only the
+final board needs the height or hole bound.
+
+Restarting the envelope on the actual board at every refill gives a
+sufficient certificate. At the end of each seven-piece bag, check column
+balance on the actual board and check that the sum of the envelope gaps
+plus the largest column gap is at most 16. Monotonicity protects all
+earlier draws of the bag. Finding a single online policy that renews both
+conditions from empty is open.
+[Checkerboard, hole removal, and renewal proofs](Algebra/FirstLossEnvelopeDrift.lean)
 
 A cut through any set of columns also limits how long the lane assignments
 can last. With a fixed group assigned exclusively to any proper subset of
@@ -279,7 +296,8 @@ cells in that block, and whole tetrominoes contribute multiples of four.
 [Column-cut proof](Algebra/FirstLossLaneDrift.lean) · [Odd-cut theorem](Algebra/FirstLossProfile.lean)
 
 Run `make -C proofs-bend verify-first-loss-burial` for the opening and cut
-bounds, and `make -C proofs-bend verify-first-loss-profile` for odd cuts.
+bounds, `make -C proofs-bend verify-first-loss-profile` for odd cuts, and
+`make -C proofs-bend verify-first-loss-envelope` for drift and renewal.
 
 A scalar score also gives a local policy certificate. At each reveal take
 the cheapest move, charging one for failure. A nonnegative score that bounds

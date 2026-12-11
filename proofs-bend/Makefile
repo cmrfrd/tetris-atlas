@@ -91,6 +91,18 @@ verify-first-loss-burial:
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossBurial.lean"
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossLaneDrift.lean"
 
+# The drift proof composes two local Lean modules with the sibling Lake project.
+.PHONY: verify-first-loss-envelope
+verify-first-loss-envelope:
+	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Invariants.BagGrowth Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
+	@set -eu; build=$$(mktemp -d); trap 'rm -rf "$$build"' EXIT; \
+	cd "$(LEAN_PROOF_DIR)"; \
+	for module in FirstLossBurial FirstLossProfile; do \
+	  lake env lean -R "$(CURDIR)/Algebra" -o "$$build/$$module.olean" "$(CURDIR)/Algebra/$$module.lean"; \
+	done; \
+	lake env sh -c \
+	  'LEAN_PATH="$$1:$$LEAN_PATH" exec lean "$$2"' sh "$$build" "$(CURDIR)/Algebra/FirstLossEnvelopeDrift.lean"
+
 .PHONY: verify-first-loss-score
 verify-first-loss-score:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Safety.SeamBridge Proofs.Invariants.Holes

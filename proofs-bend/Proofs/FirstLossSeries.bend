@@ -37,7 +37,12 @@
 # height at most 19. Those same five layouts cannot restore balance in bag
 # four along this construction. FirstLossLaneDrift.lean rules out
 # dedicating a fixed set of pieces to any proper set of columns forever.
-# Indefinite joint renewal is open.
+# FirstLossEnvelopeDrift.lean proves that each aligned five-bag block
+# with balanced endpoints forces at least one extra clear-free skyline gap.
+# A balanced surviving policy must periodically shed physical holes when
+# it clears lines. Restarting the envelope on each actual refill reduces
+# the joint guard to one check at the end of each bag. A policy meeting
+# both refill obligations indefinitely remains open.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().

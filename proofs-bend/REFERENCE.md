@@ -4116,7 +4116,11 @@ Run `make verify-first-loss-burial` for the three-lane opening, compressed
 refill cover, safe three-bag policy, fourth-bag quota obstruction and
 eventual zero burial for a bounded no-clear envelope.
 `make verify-first-loss-profile` includes the odd-column cut theorem for
-balanced five-bag blocks. Both targets use the sibling pinned Lean project.
+balanced five-bag blocks. `make verify-first-loss-envelope` composes the two
+local modules with the checkerboard laws. It checks forced growth of the
+unrevised skyline gaps, the recurrence bound on physical hole removal,
+and the sufficient seven-draw endpoint guard. These targets use the sibling
+pinned Lean project.
 
 Run `make verify-first-loss-foundations` for the independent Bend verdicts
 and Lean measure proof. `make verify-first-loss-classes` also checks the

@@ -40,6 +40,13 @@ this construction. The next renewal obligation is a fresh guarded layout
 or a different allocation in an earlier bag. The joint hole guard beyond
 draw eight remains open across all deals.
 
+The checkerboard obstruction rules out a fixed gap budget on a single
+unrevised envelope for any path with balanced five-bag checkpoints. A
+sufficient replacement is to restart on every actual refill and prove the
+joint gap guard at the next bag endpoint on every continuation. The proof
+then covers the seven intermediate turns. A policy renewing this condition
+is still missing. [Drift and endpoint renewal](Algebra/FirstLossEnvelopeDrift.lean)
+
 Keeping a piece group exclusive to any fixed proper set of columns forever
 is ruled out, even with board-adaptive placements inside the two regions.
 [Column-cut obstruction](Algebra/FirstLossLaneDrift.lean) ·
