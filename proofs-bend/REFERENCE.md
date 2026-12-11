@@ -824,6 +824,52 @@ per bag, and `LATTICE_STRATEGIES=FILE` dumps every accepted strategy. `lattice s
 z3 formulation; it decides small height limits and runs out of memory at
 height 8.
 
+### Exact safe set of the row-capped game (C, symbolic)
+
+`search-c/symbolic.c` computes the exact safe set of the bag game played
+on a board of H rows, over every board, with no hole or shape limit. It
+holds board sets as binary decision diagrams (its own package, no
+library, single thread).
+
+```sh
+cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/director/bin/symbolic
+artifacts/director/bin/symbolic check                      # must print CHECK_OK
+artifacts/director/bin/symbolic run -H 6 -v -M 8 -s 14000 -o artifacts/director/symbolic/H6
+```
+
+- **Game.** The engine is `play` from `lattice.c`, copied; the capped game
+  replaces the loss row 20 by H. A capped move is a move of the real game,
+  so a set closed under the cap is closed in the real game.
+- **State.** A board and the nonempty set S of kinds left in the bag. The
+  safe set is the largest set in which every kind in S has a move to a
+  member with that kind removed (an emptied bag refills).
+- **Iteration.** `B_0` is every board without a full row. `B_{i+1}` is the
+  boards that win one whole bag into `B_i`, built over the 127 subsets by
+  increasing size. It stops when `B_{i+1} = B_i`.
+- **Output.** One `ITER` line per iteration (nodes, exact board count,
+  peak nodes, seconds, whether the empty board is in), then
+  `SAFE_RESULT H=<H> EMPTY|NONEMPTY root=<in|out> iterations=<n>`, or
+  `SAFE_RESULT ... CUT reason=<memory|time|iterations>`. A cut proves
+  nothing.
+- **Reading a result.** `EMPTY` at H is exact: no strategy keeps every
+  board within H rows forever, from any board; it then holds for every
+  smaller cap. `NONEMPTY root=in` would mean a closed family containing
+  the empty board exists; it would still have to be exported, shrunk and
+  replayed in Bend before it proves anything here.
+- **Resume.** `B_i` and every finished subset are written under `-o`; a
+  rerun with the same options continues from them.
+- **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
+  kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
+  column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default
+  8, hard stop), `-s` wall limit, `-i` iteration limit, `-v` statistics.
+- **`check`.** Compares the symbolic iteration with explicit enumeration
+  on 21 small configurations (10x2, 4x4, 5x4, 6x3, 4x5 boards; the 7-bag
+  and six sub-bags; four variable orders; permuted columns): exact
+  counts and the membership of every board at every iteration, and the
+  one-piece step on random targets for all three constructions. It first
+  compares the parameterised engine with `play` on a million random
+  placements.
+
 ### Invariants
 
 `Proofs/Invariant.bend`: `invariant_plays_forever(~cands, ~inv, ~step, start)`

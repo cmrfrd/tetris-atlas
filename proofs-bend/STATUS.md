@@ -1208,6 +1208,37 @@ seconds the routine budget allows; both pass alone. Run on a quiet
 machine at commit 87547806, the full gate passed: every entry `ok` and
 `FRONTIER OK: 2 open leaves, 2 holes, no other error`.
 
+### An exact symbolic solver for the row-capped game
+
+`search-c/symbolic.c` computes the exact safe set of the game capped at
+H rows over all boards, as decision diagrams
+([REFERENCE](REFERENCE.md#exact-safe-set-of-the-row-capped-game-c-symbolic)).
+The director reran its `check` on the integrated file: `CHECK_OK`, all 21 configurations agree with explicit enumeration, including sub-bag games whose safe set is nonempty and takes up to 12 iterations to reach.
+
+Results so far. Caps 2 and 3 are the worker's runs; the director has not
+rerun cap 3.
+
+| H | Boards without a full row | Result |
+| --- | --- | --- |
+| 2 | 1,046,529 | `EMPTY`, also by explicit enumeration in `check` |
+| 3 | 1,070,599,167 | `EMPTY` after one bag (worker's run, 35 s) |
+| 4 | 1,095,222,947,841 | open: the worker's run found 2,923,245 boards that win one bag, the empty board among them, and was cut in the second iteration |
+| 5 to 8 | 1.1e15 to 1.2e24 | open: cut inside the first iteration |
+
+In the worker's short runs the diagrams stayed small in the first three
+subset sizes at every cap (under 1.6 million nodes at H = 8) and grew
+about 1.5 times per row at size four. The cost is time, not memory: one
+iteration is 448 one-piece steps, each taking seconds to tens of seconds
+from size four on, on one thread.
+
+What a result would mean. `EMPTY` at H is exact for every cap up to H.
+`NONEMPTY` with the empty board inside would be the first closed family
+known for the full game. It would not be a Bend proof: the family would
+have to be exported and shrunk until the checker can replay it.
+
+Director's runs of caps 4 and 6 from scratch are in progress under
+`artifacts/director/symbolic/`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

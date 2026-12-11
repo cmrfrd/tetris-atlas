@@ -1,0 +1,1867 @@
+/* symbolic.c: the exact safe set of the row-capped bag game, computed with BDDs.
+ *
+ * Build (from the repository root):
+ *   mkdir -p artifacts/w1/bin
+ *   cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/w1/bin/symbolic
+ *
+ * Run:
+ *   symbolic run   -H ROWS [-W COLS] [-k MASK] [-O ORDER] [-P PERM] [-X 0|1|2] [-M GIB] [-s SECONDS] [-i ITERS] [-v] -o OUTDIR
+ *   symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O ORDER] [-P PERM] [-M GIB] [-r TRIALS] [-v]
+ *
+ *   -H rows of the cap; -W columns (default 10; narrower only for checks and experiments);
+ *   -k bag kinds (default 127, the 7-bag); -M memory cap in GiB (default 8: node table, unique
+ *   table, computed cache and memo tables; the run stops with a CUT line before passing it);
+ *   -s wall limit in seconds (CUT line); -i iteration limit (CUT line); -v per-layer statistics
+ *   on stderr (sizes, timings, the slowest Pre; -v -v also one line per Pre); -o output
+ *   directory (resume state).
+ *   -O variable order: top (default: row-major, row H-1 at the root), bottom (row-major, floor
+ *   at the root), ctop / cbottom (column-major, top or floor first within a column); -P PERM
+ *   the order of the columns inside a row (or of the column blocks), e.g. 0918273645.
+ *   -X Pre construction: 1 (default) per case, 0 n-ary over all cases of the piece, 2 n-ary per
+ *   move then a balanced OR (all three exact; check compares each with enumeration).
+ *
+ * The game. The engine is the one of lattice.c (copied below from its engine
+ * section: boards are column words, bit 0 is the floor; a placement is a
+ * rotation and a column, the piece hard-drops onto the column tops, full rows
+ * are removed, and the move loses when any cell is left at row 20 or above).
+ * The capped game replaces 20 by H (and, for the checks only, 10 columns by
+ * W): `play_gen` is lattice.c's `play` with exactly those two constants made
+ * parameters, and `check` first confirms play_gen(W=10, H=20) == play on a
+ * million random placements. A move that keeps every cell below row H is a
+ * move of the real game whose result is also below row H, so a set closed in
+ * the capped game is closed in the real game.
+ *
+ *   Board: W columns by H rows (cells (r, c), r = 0 the floor), no full row.
+ *   State: (board, S), S a nonempty subset of the kinds of MASK still in the
+ *     bag (O=1 I=2 S=4 Z=8 T=16 L=32 J=64, MASK default 127); after the last
+ *     kind of the bag is placed the bag refills to MASK.
+ *   Safe set: the largest X with X(b, S) implying that for every p in S some
+ *     legal non-losing placement of p on b gives b' with X(b', S - p), where
+ *     S - p = {} is read as MASK.
+ *   Iteration on bag boundaries: B_0 = all boards; B_{i+1} = W(MASK) where
+ *     W({}) = B_i and W(S) = AND over p in S of Pre_p(W(S - p)), computed
+ *     layer by layer (subsets of size k from those of size k - 1). B_i is
+ *     decreasing and stops at the greatest fixed point B, the boards b with
+ *     (b, MASK) safe; W(S) computed from B gives the whole safe set. The run
+ *     stops when B_{i+1} = B_i (equal BDD nodes; canonical, so equal sets).
+ *
+ * Pre_p(T), exact construction. For a rotation, a column, a landing row y of
+ * the 4x4 window bottom and a set R of piece rows completed by the piece, the
+ * pre-board must satisfy a cube (every cell of a piece column at or above the
+ * piece's lowest cell in that column empty; every non-piece cell of a row of
+ * R full) and a support disjunction (y + gap_k = 0 for some piece column k,
+ * that is the floor, or the cell under the piece's lowest cell in some column
+ * filled). Together these say exactly that the engine's drop lands at y and
+ * completes at least the rows of R. The post-board is the pre-board with the
+ * four piece cells set, rows R removed and the rows above moved down; a case
+ * whose post-board has a cell at row >= H loses and is skipped. T composed
+ * with this is a substitution of T's variables: post cell (i, c) becomes the
+ * constant 1 (piece cell), the constant 0 (source row >= H) or the cube value
+ * (source cell fixed by the cube), or else the pre variable (src(i), c), where
+ * src is the increasing list of rows not in R. That renaming is strictly
+ * increasing in any row-major order (rows ascending or descending, the same
+ * column order in every row), so one recursive pass (`rec`) builds
+ * cube AND T(post) directly; the support disjunction is then conjoined and
+ * the cases are ORed in a balanced tree. Rows of the piece that become full
+ * but are not in R are not excluded in the case condition: such a case maps
+ * to a post-board with a full row, which is outside T because every target
+ * set is a subset of the valid boards (B_0 is, and Pre_p(T) is when T is: a
+ * full row of the pre-board is never a piece row, so it survives to the
+ * post-board). B_{i+1} is still intersected with the valid boards.
+ * Why this construction: every variable order above makes the renaming increasing, so a
+ * case is one memoised pass; with the default top-first order every variable below the piece
+ * maps to itself, `rec` returns T's own subgraph there at once, and a case costs only the part
+ * of T at and above the piece. The cases of a move are ORed first (their landing rows exclude
+ * each other), then the moves in a balanced tree. Two alternatives are in the file (-X 0, -X 2):
+ * an n-ary recursion that carries the set of live (case, T node, cube position, pending support)
+ * branches and conjoins the running AND of W(S) on the fly, building no per-case BDDs. It is
+ * faster at H = 3 (26 s against 41 s for the first bag) and slower at H = 4 (layer 3: 62 s
+ * against 36 s), where its branch sets average 14 and it makes 2.5 memo entries per result node.
+ *
+ * Output. One line per iteration:
+ *   ITER i nodes=<BDD nodes of B_i> boards=<exact |B_i|> peak_live=<most
+ *   nodes reachable from roots at any collection> peak_alloc=<most nodes
+ *   allocated (live plus uncollected)> secs=<since start> root=in|out
+ * (root = the empty board; B_0 is all valid boards) and at the end
+ *   SAFE_RESULT H=<H> EMPTY|NONEMPTY root=<in|out> iterations=<n> W=.. K=..
+ * or, when the memory cap (-M, default 8 GiB, hard stop) or the wall limit
+ * (-s) stops it,
+ *   SAFE_RESULT H=<H> CUT reason=<memory|time|iterations> iterations=<n>: a
+ *   cut proves nothing.
+ * EMPTY means no board of at most H rows survives forever in the capped game
+ * (exact); NONEMPTY root=in means the empty board's whole safe set at the cap
+ * H exists and is a closed family of the real game. B_i is written to
+ * OUTDIR/B_<i>.bdd after each iteration (node list with (row, column)
+ * labels, any variable order can reload it), and inside an iteration every W(S) is written
+ * to OUTDIR/work_<i+1>/W_<S>.bdd as it is finished (the files of a layer are removed once the
+ * next layer is complete, the directory once B_<i+1> is written). A rerun with the same -H,
+ * -W, -k and OUTDIR resumes from the latest B_i and the finished subsets of the running
+ * iteration, so the work lost to a cut is at most one W(S). (Checked: a sub-bag run cut 142
+ * times wrote byte-identical B_i files to an uninterrupted run.)
+ *
+ * check: for each configuration (default: a suite of 21, 10x2, 4x4, 5x4, 6x3 and 4x5 boards,
+ * the 7-bag and sub-bags, all four orders, permuted columns; or the one given by -W and -H) it
+ * enumerates every board explicitly with play_gen, runs the explicit iteration and the symbolic
+ * one side by side (default construction; -n LO-HI runs suite entries LO..HI only), and requires equal counts and equal membership of
+ * every board at every iteration up to the fixed point; on -r random target sets T (and a
+ * random accumulator) it compares Pre_p(T) of every piece from all three constructions with
+ * the explicit one. Prints CHECK_OK or CHECK_FAIL with the first differing board.
+ *
+ * Single-threaded. The BDD package (unique table, computed cache, mark and
+ * sweep collection at safe points between cases, substitution pass, exact
+ * 128-bit model count) is in this file; no library.
+ */
+#define _POSIX_C_SOURCE 200809L
+#include <dirent.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+typedef unsigned __int128 u128;
+
+/* ------------------------------------------------------------------ engine (copied from lattice.c) */
+
+typedef struct { uint32_t c[10]; } Board;
+
+enum { OUT_INVALID = 0, OUT_TOPOUT = 1, OUT_PLAYED = 2 };
+
+#define C1000 2147483651u
+#define C1100 3221225474u
+#define C0100 1073741826u
+#define C1111 4026531840u
+#define C0110 1610612737u
+#define C1110 3758096385u
+#define C0010 536870913u
+
+typedef struct { uint32_t w[4]; int width; } Shape;
+
+static const char PIECE_NAME[7] = {'O', 'I', 'S', 'Z', 'T', 'L', 'J'};
+
+/* SHAPES[piece][rotation], transcribed from G.shape. */
+static const Shape SHAPES[7][4] = {
+    {{{C1100, C1100, 0, 0}, 2}, {{C1100, C1100, 0, 0}, 2}, {{C1100, C1100, 0, 0}, 2}, {{C1100, C1100, 0, 0}, 2}},
+    {{{C1000, C1000, C1000, C1000}, 4}, {{C1111, 0, 0, 0}, 1}, {{C1000, C1000, C1000, C1000}, 4}, {{C1111, 0, 0, 0}, 1}},
+    {{{C0100, C1100, C1000, 0}, 3}, {{C1100, C0110, 0, 0}, 2}, {{C0100, C1100, C1000, 0}, 3}, {{C1100, C0110, 0, 0}, 2}},
+    {{{C1000, C1100, C0100, 0}, 3}, {{C0110, C1100, 0, 0}, 2}, {{C1000, C1100, C0100, 0}, 3}, {{C0110, C1100, 0, 0}, 2}},
+    {{{C1000, C1100, C1000, 0}, 3}, {{C0100, C1110, 0, 0}, 2}, {{C0100, C1100, C0100, 0}, 3}, {{C1110, C0100, 0, 0}, 2}},
+    {{{C0100, C0100, C1100, 0}, 3}, {{C1110, C0010, 0, 0}, 2}, {{C1100, C1000, C1000, 0}, 3}, {{C1000, C1110, 0, 0}, 2}},
+    {{{C1100, C0100, C0100, 0}, 3}, {{C0010, C1110, 0, 0}, 2}, {{C1000, C1000, C1100, 0}, 3}, {{C1110, C1000, 0, 0}, 2}},
+};
+
+/* Distinct rotations per piece, as Pre.rotations. */
+static const int NROT[7] = {1, 2, 2, 2, 4, 4, 4};
+
+static inline int height_of(uint32_t bits) { return bits ? 32 - __builtin_clz(bits) : 0; }
+
+static inline int distance(uint32_t shape, uint32_t bits) {
+    if (shape == 0) return 32;
+    int d = 28 + (int)(shape & 3u) - height_of(bits);
+    return d < 0 ? 0 : d; /* Nat.sub saturates */
+}
+
+static inline uint32_t collapse_col(uint32_t bits, uint32_t keep) { return (bits & keep) | ((bits >> 1) & ~keep); }
+
+/* G.play_shape on a live board (lattice.c `play`, verbatim). */
+static int play(const Board *in, int piece, int rot, int column, Board *out, int *lines) {
+    const Shape *s = &SHAPES[piece][rot];
+    if (column > 10 - s->width) return OUT_INVALID;
+    uint32_t win[4];
+    for (int k = 0; k < 4; k++) win[k] = column + k < 10 ? in->c[column + k] : 0;
+    int shift = 32;
+    for (int k = 0; k < 4; k++) {
+        int d = distance(s->w[k], win[k]);
+        if (d < shift) shift = d;
+    }
+    Board b = *in;
+    for (int k = 0; k < 4; k++)
+        if (column + k < 10) b.c[column + k] = win[k] | ((s->w[k] & 0xF0000000u) >> shift);
+    uint32_t mask = b.c[0];
+    for (int k = 1; k < 10; k++) mask &= b.c[k];
+    int count = 0;
+    for (int fuel = 4; fuel > 0 && mask != 0; fuel--) {
+        uint32_t keep = (1u << __builtin_ctz(mask)) - 1u;
+        mask = collapse_col(mask, keep);
+        for (int k = 0; k < 10; k++) b.c[k] = collapse_col(b.c[k], keep);
+        count++;
+    }
+    uint32_t any = 0;
+    for (int k = 0; k < 10; k++) any |= b.c[k];
+    if (any >> 20) return OUT_TOPOUT;
+    *out = b;
+    *lines = count;
+    return OUT_PLAYED;
+}
+
+/* `play` with the width 10 and the loss row 20 made parameters (nothing else changed). */
+static int play_gen(const Board *in, int piece, int rot, int column, Board *out, int *lines, int W, int H) {
+    const Shape *s = &SHAPES[piece][rot];
+    if (column > W - s->width) return OUT_INVALID;
+    uint32_t win[4];
+    for (int k = 0; k < 4; k++) win[k] = column + k < W ? in->c[column + k] : 0;
+    int shift = 32;
+    for (int k = 0; k < 4; k++) {
+        int d = distance(s->w[k], win[k]);
+        if (d < shift) shift = d;
+    }
+    Board b = *in;
+    for (int k = 0; k < 4; k++)
+        if (column + k < W) b.c[column + k] = win[k] | ((s->w[k] & 0xF0000000u) >> shift);
+    uint32_t mask = b.c[0];
+    for (int k = 1; k < W; k++) mask &= b.c[k];
+    int count = 0;
+    for (int fuel = 4; fuel > 0 && mask != 0; fuel--) {
+        uint32_t keep = (1u << __builtin_ctz(mask)) - 1u;
+        mask = collapse_col(mask, keep);
+        for (int k = 0; k < W; k++) b.c[k] = collapse_col(b.c[k], keep);
+        count++;
+    }
+    uint32_t any = 0;
+    for (int k = 0; k < W; k++) any |= b.c[k];
+    if (any >> H) return OUT_TOPOUT;
+    *out = b;
+    *lines = count;
+    return OUT_PLAYED;
+}
+
+static uint32_t xs_next(uint32_t *x) {
+    uint32_t v = *x;
+    v ^= v << 13;
+    v ^= v >> 17;
+    v ^= v << 5;
+    *x = v;
+    return v;
+}
+
+/* ------------------------------------------------------------------ configuration */
+
+static int W = 10, H = 0, NV = 0, ORDER_TOP = 1, ORDER_COL = 0, VERBOSE = 0;
+static uint32_t KINDS = 127;
+static int COLPOS[10];          /* position of column c inside a row block */
+static int LEVEL[32][10];       /* (row, column) -> BDD level */
+static int LROW[320], LCOL[320]; /* level -> (row, column) */
+static double T0, WALL = 1e18;
+static size_t MEMCAP = (size_t)8 << 30;
+static int CUR_ITER = 0;
+static char COLSPEC[16] = "";
+
+static double now_s(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+static const char *order_name(void) {
+    return ORDER_COL ? (ORDER_TOP ? "ctop" : "cbottom") : (ORDER_TOP ? "top" : "bottom");
+}
+
+static void set_order(void) {
+    NV = W * H;
+    for (int r = 0; r < H; r++)
+        for (int c = 0; c < W; c++) {
+            int rr = ORDER_TOP ? (H - 1 - r) : r;
+            int lv = ORDER_COL ? COLPOS[c] * H + rr : rr * W + COLPOS[c];
+            LEVEL[r][c] = lv;
+            LROW[lv] = r;
+            LCOL[lv] = c;
+        }
+}
+
+static void cut(const char *reason) {
+    printf("SAFE_RESULT H=%d CUT reason=%s iterations=%d W=%d K=%u (a cut proves nothing)\n", H, reason, CUR_ITER, W,
+           KINDS);
+    fflush(stdout);
+    exit(3);
+}
+
+/* ------------------------------------------------------------------ BDD package */
+
+typedef struct { uint32_t var, lo, hi, next; } Node;
+typedef struct { uint32_t a, b, c, r; } CEnt;
+
+#define FREEV 0x7FFFFFFFu
+#define MARKB 0x80000000u
+static Node *ND;
+static uint32_t ncap, ntop, nfree, freelist, nlive_peak, nalloc_peak;
+static uint32_t *BK;
+static uint32_t nbk;
+static CEnt *CC;
+static uint32_t ncc;
+static uint32_t *ROOTS;
+static uint32_t nroots, rootcap;
+/* Fixed global roots (marked by every collection; 0 is the harmless default). */
+#define NGR 1024
+static uint32_t GR[NGR];
+enum { GR_B = 0, GR_VALID = 1, GR_PREV = 2, GR_CUR = 130, GR_DED = 258, GR_ACC = 1000, GR_P = 1001, GR_T0 = 1002, GR_T1 = 1003, GR_A = 1004 };
+static uint64_t ngc;
+
+static inline uint32_t nused(void) { return ntop - nfree; }
+
+static size_t mem_bytes(uint32_t nc, uint32_t nb, uint32_t cc) {
+    return (size_t)nc * sizeof(Node) + (size_t)nb * 4 + (size_t)cc * sizeof(CEnt);
+}
+
+static inline uint32_t hash3(uint32_t a, uint32_t b, uint32_t c) {
+    uint64_t h = (uint64_t)a * 0x9E3779B97F4A7C15ull ^ (uint64_t)b * 0xC2B2AE3D27D4EB4Full ^
+                 (uint64_t)c * 0x165667B19E3779F9ull;
+    h ^= h >> 29;
+    h *= 0xBF58476D1CE4E5B9ull;
+    h ^= h >> 32;
+    return (uint32_t)h;
+}
+
+static void rehash(void) {
+    memset(BK, 0, (size_t)nbk * 4);
+    for (uint32_t i = 2; i < ntop; i++) {
+        if (ND[i].var == FREEV) continue;
+        uint32_t h = hash3(ND[i].var, ND[i].lo, ND[i].hi) & (nbk - 1);
+        ND[i].next = BK[h];
+        BK[h] = i;
+    }
+}
+
+static void bdd_free(void) {
+    free(ND);
+    free(BK);
+    free(CC);
+    free(ROOTS);
+    ND = NULL, BK = NULL, CC = NULL, ROOTS = NULL;
+}
+
+static void bdd_init(void) {
+    bdd_free();
+    ncap = 1u << 22;
+    nbk = 1u << 22;
+    ncc = 1u << 21;
+    ND = malloc((size_t)ncap * sizeof(Node));
+    BK = calloc(nbk, 4);
+    CC = calloc(ncc, sizeof(CEnt));
+    rootcap = 1024;
+    ROOTS = malloc(rootcap * 4);
+    if (!ND || !BK || !CC || !ROOTS) cut("memory");
+    for (uint32_t i = 0; i < ncc; i++) CC[i].c = 0xFFFFFFFFu;
+    ND[0] = (Node){(uint32_t)NV, 0, 0, 0};
+    ND[1] = (Node){(uint32_t)NV, 1, 1, 0};
+    memset(GR, 0, sizeof GR);
+    ntop = 2, nfree = 0, freelist = 0, nroots = 0, nlive_peak = 2, nalloc_peak = 2, ngc = 0;
+}
+
+static void cache_clear(void) {
+    for (uint32_t i = 0; i < ncc; i++) CC[i].c = 0xFFFFFFFFu;
+}
+
+static void grow(void) {
+    uint32_t nc = ncap * 2;
+    if (nc < ncap || nc > 0x7FFFFFF0u) cut("memory");
+    uint32_t nb = nbk, cc = ncc;
+    while (nb < nc) nb <<= 1;
+    while (cc < nc / 2 && cc < (1u << 26)) cc <<= 1;
+    if (mem_bytes(nc, nb, cc) > MEMCAP) cut("memory");
+    Node *n2 = realloc(ND, (size_t)nc * sizeof(Node));
+    if (!n2) cut("memory");
+    ND = n2;
+    ncap = nc;
+    if (nb != nbk) {
+        free(BK);
+        BK = malloc((size_t)nb * 4);
+        if (!BK) cut("memory");
+        nbk = nb;
+        rehash();
+    }
+    if (cc != ncc) {
+        free(CC);
+        CC = malloc((size_t)cc * sizeof(CEnt));
+        if (!CC) cut("memory");
+        ncc = cc;
+        cache_clear();
+    }
+}
+
+static uint32_t mk(uint32_t v, uint32_t lo, uint32_t hi) {
+    if (lo == hi) return lo;
+    uint32_t h = hash3(v, lo, hi) & (nbk - 1);
+    for (uint32_t i = BK[h]; i; i = ND[i].next)
+        if (ND[i].var == v && ND[i].lo == lo && ND[i].hi == hi) return i;
+    uint32_t i;
+    if (freelist) {
+        i = freelist;
+        freelist = ND[i].next;
+        nfree--;
+    } else {
+        if (ntop == ncap) {
+            grow();
+            h = hash3(v, lo, hi) & (nbk - 1);
+        }
+        i = ntop++;
+    }
+    ND[i] = (Node){v, lo, hi, BK[h]};
+    BK[h] = i;
+    uint32_t u = nused();
+    if (u > nalloc_peak) nalloc_peak = u;
+    return i;
+}
+
+static inline uint32_t var_of(uint32_t f) { return ND[f].var; }
+
+static uint32_t root_mark(void) { return nroots; }
+static uint32_t root_push(uint32_t x) {
+    if (nroots == rootcap) {
+        rootcap *= 2;
+        ROOTS = realloc(ROOTS, (size_t)rootcap * 4);
+        if (!ROOTS) cut("memory");
+    }
+    ROOTS[nroots] = x;
+    return nroots++;
+}
+static void root_reset(uint32_t m) { nroots = m; }
+
+static void mark_rec(uint32_t f) {
+    while (f >= 2 && !(ND[f].var & MARKB)) {
+        ND[f].var |= MARKB;
+        mark_rec(ND[f].lo);
+        f = ND[f].hi;
+    }
+}
+
+static void gc(void) {
+    for (uint32_t i = 0; i < nroots; i++) mark_rec(ROOTS[i]);
+    for (uint32_t i = 0; i < NGR; i++) mark_rec(GR[i]);
+    freelist = 0;
+    nfree = 0;
+    for (uint32_t i = ntop; i-- > 2;) {
+        if (ND[i].var == FREEV) {
+            ND[i].next = freelist;
+            freelist = i;
+            nfree++;
+        } else if (ND[i].var & MARKB) {
+            ND[i].var &= ~MARKB;
+        } else {
+            ND[i].var = FREEV;
+            ND[i].next = freelist;
+            freelist = i;
+            nfree++;
+        }
+    }
+    rehash();
+    cache_clear();
+    ngc++;
+    if (nused() > nlive_peak) nlive_peak = nused();
+}
+
+/* A safe point: no node index is held outside ROOTS. */
+static void safe_point(void) {
+    if (now_s() - T0 > WALL) cut("time");
+    if (nused() > ncap / 10 * 8) {
+        gc();
+        if (nused() > ncap / 10 * 4 && mem_bytes(ncap * 2, nbk * 2, ncc * 2) <= MEMCAP / 10 * 7) grow();
+    }
+}
+
+enum { OP_AND = 1, OP_OR = 2, OP_NOT = 3, OP_REC = 16 };
+
+static inline CEnt *cslot(uint32_t a, uint32_t b, uint32_t c) { return &CC[hash3(a, b, c) & (ncc - 1)]; }
+
+static uint32_t bdd_and(uint32_t f, uint32_t g) {
+    if (f == 0 || g == 0) return 0;
+    if (f == 1) return g;
+    if (g == 1 || f == g) return f;
+    if (f > g) {
+        uint32_t t = f;
+        f = g;
+        g = t;
+    }
+    CEnt *e = cslot(f, g, OP_AND);
+    if (e->a == f && e->b == g && e->c == OP_AND) return e->r;
+    uint32_t vf = var_of(f), vg = var_of(g), v = vf < vg ? vf : vg;
+    uint32_t f0 = vf == v ? ND[f].lo : f, f1 = vf == v ? ND[f].hi : f;
+    uint32_t g0 = vg == v ? ND[g].lo : g, g1 = vg == v ? ND[g].hi : g;
+    uint32_t lo = bdd_and(f0, g0);
+    uint32_t hi = bdd_and(f1, g1);
+    uint32_t r = mk(v, lo, hi);
+    e = cslot(f, g, OP_AND);
+    *e = (CEnt){f, g, OP_AND, r};
+    return r;
+}
+
+static uint32_t bdd_or(uint32_t f, uint32_t g) {
+    if (f == 1 || g == 1) return 1;
+    if (f == 0) return g;
+    if (g == 0 || f == g) return f;
+    if (f > g) {
+        uint32_t t = f;
+        f = g;
+        g = t;
+    }
+    CEnt *e = cslot(f, g, OP_OR);
+    if (e->a == f && e->b == g && e->c == OP_OR) return e->r;
+    uint32_t vf = var_of(f), vg = var_of(g), v = vf < vg ? vf : vg;
+    uint32_t f0 = vf == v ? ND[f].lo : f, f1 = vf == v ? ND[f].hi : f;
+    uint32_t g0 = vg == v ? ND[g].lo : g, g1 = vg == v ? ND[g].hi : g;
+    uint32_t lo = bdd_or(f0, g0);
+    uint32_t hi = bdd_or(f1, g1);
+    uint32_t r = mk(v, lo, hi);
+    e = cslot(f, g, OP_OR);
+    *e = (CEnt){f, g, OP_OR, r};
+    return r;
+}
+
+static uint32_t bdd_not(uint32_t f) {
+    if (f < 2) return 1 - f;
+    CEnt *e = cslot(f, 0, OP_NOT);
+    if (e->a == f && e->b == 0 && e->c == OP_NOT) return e->r;
+    uint32_t lo = bdd_not(ND[f].lo);
+    uint32_t hi = bdd_not(ND[f].hi);
+    uint32_t r = mk(var_of(f), lo, hi);
+    e = cslot(f, 0, OP_NOT);
+    *e = (CEnt){f, 0, OP_NOT, r};
+    return r;
+}
+
+static uint32_t bdd_var(int lv) { return mk((uint32_t)lv, 0, 1); }
+
+/* Nodes reachable from f (marks then unmarks). */
+static uint32_t cnt_mark(uint32_t f) {
+    uint32_t n = 0;
+    while (f >= 2 && !(ND[f].var & MARKB)) {
+        ND[f].var |= MARKB;
+        n++;
+        n += cnt_mark(ND[f].lo);
+        f = ND[f].hi;
+    }
+    return n;
+}
+static void unmark(uint32_t f) {
+    while (f >= 2 && (ND[f].var & MARKB)) {
+        ND[f].var &= ~MARKB;
+        unmark(ND[f].lo);
+        f = ND[f].hi;
+    }
+}
+static uint32_t bdd_size(uint32_t f) {
+    uint32_t n = cnt_mark(f);
+    unmark(f);
+    return n;
+}
+
+/* Open-addressed map node -> value, used by counting and saving. */
+typedef struct {
+    uint32_t *key;
+    u128 *val;
+    uint32_t mask;
+} NMap;
+static void nmap_init(NMap *m, uint32_t n) {
+    uint32_t s = 16;
+    while (s < 2 * n + 16) s <<= 1;
+    m->key = calloc(s, 4);
+    m->val = malloc((size_t)s * sizeof(u128));
+    if (!m->key || !m->val) cut("memory");
+    m->mask = s - 1;
+}
+static void nmap_free(NMap *m) { free(m->key), free(m->val); }
+static u128 *nmap_get(NMap *m, uint32_t k, int *found) {
+    uint32_t h = hash3(k, 7, 7) & m->mask;
+    while (m->key[h] && m->key[h] != k) h = (h + 1) & m->mask;
+    *found = m->key[h] == k;
+    m->key[h] = k;
+    return &m->val[h];
+}
+
+static inline uint32_t lvl(uint32_t f) { return f < 2 ? (uint32_t)NV : var_of(f); }
+
+static u128 count_rec(NMap *m, uint32_t f) {
+    if (f < 2) return f;
+    int found;
+    u128 *v = nmap_get(m, f, &found);
+    if (found) return *v;
+    uint32_t lo = ND[f].lo, hi = ND[f].hi, l = var_of(f);
+    u128 a = count_rec(m, lo) << (lvl(lo) - l - 1);
+    u128 b = count_rec(m, hi) << (lvl(hi) - l - 1);
+    v = nmap_get(m, f, &found);
+    *v = a + b;
+    return a + b;
+}
+static u128 bdd_count(uint32_t f) {
+    NMap m;
+    nmap_init(&m, bdd_size(f));
+    u128 r = count_rec(&m, f) << lvl(f);
+    nmap_free(&m);
+    return r;
+}
+
+static void u128_str(u128 x, char *out) {
+    char t[48];
+    int n = 0;
+    do {
+        t[n++] = (char)('0' + (int)(x % 10));
+        x /= 10;
+    } while (x);
+    for (int i = 0; i < n; i++) out[i] = t[n - 1 - i];
+    out[n] = 0;
+}
+
+/* Membership of the board with cells cell(r, c) = bit r of col[c]. */
+static int bdd_eval(uint32_t f, const uint32_t *col) {
+    while (f >= 2) {
+        int lv = (int)var_of(f);
+        f = (col[LCOL[lv]] >> LROW[lv] & 1) ? ND[f].hi : ND[f].lo;
+    }
+    return (int)f;
+}
+
+/* ------------------------------------------------------------------ cases of Pre_p */
+
+#define MAXCUBE 200
+typedef struct {
+    int16_t *map; /* post level -> pre level, -1 constant 0, -2 constant 1 */
+    int ncube;
+    int16_t cube_lv[MAXCUBE];
+    uint8_t cube_val[MAXCUBE];
+    int nsup;          /* support literals (cells that must hold one of them filled); 0 with floor */
+    int16_t sup_lv[4];
+    int idthr;         /* every level >= idthr maps to itself and holds no cube variable */
+    int rot, col, y, rmask;
+} Case;
+
+static Case *CASES[7];
+static int NCASES[7];
+
+static int cube_cmp(const void *a, const void *b) {
+    const int *x = a, *y = b;
+    return x[0] - y[0];
+}
+
+static void build_cases(void) {
+    for (int p = 0; p < 7; p++) {
+        free(CASES[p]);
+        CASES[p] = NULL;
+        NCASES[p] = 0;
+    }
+    for (int p = 0; p < 7; p++) {
+        if (!(KINDS >> p & 1)) continue;
+        int cap = 64, n = 0;
+        Case *cs = malloc((size_t)cap * sizeof(Case));
+        for (int rot = 0; rot < NROT[p]; rot++) {
+            const Shape *s = &SHAPES[p][rot];
+            int gap[4], top[4], cells[4][4] = {{0}};
+            int mingap = 4;
+            for (int k = 0; k < s->width; k++) {
+                uint32_t bits = s->w[k] >> 28;
+                gap[k] = -1, top[k] = -1;
+                for (int j = 0; j < 4; j++)
+                    if (bits >> j & 1) {
+                        cells[k][j] = 1;
+                        if (gap[k] < 0) gap[k] = j;
+                        top[k] = j;
+                    }
+                if (gap[k] != (int)(s->w[k] & 3u)) {
+                    fprintf(stderr, "shape gap mismatch p=%d rot=%d k=%d\n", p, rot, k);
+                    exit(2);
+                }
+                for (int j = gap[k]; j <= top[k]; j++)
+                    if (!cells[k][j]) {
+                        fprintf(stderr, "non-contiguous column\n");
+                        exit(2);
+                    }
+                if (gap[k] < mingap) mingap = gap[k];
+            }
+            int jlo = 4, jhi = -1; /* window rows used by the piece */
+            for (int k = 0; k < s->width; k++) {
+                if (gap[k] < jlo) jlo = gap[k];
+                if (top[k] > jhi) jhi = top[k];
+            }
+            for (int col = 0; col <= W - s->width; col++) {
+                for (int y = -mingap; y + mingap <= H; y++) {
+                    int floor = 0;
+                    for (int k = 0; k < s->width; k++)
+                        if (y + gap[k] == 0) floor = 1;
+                    int npr = jhi - jlo + 1;
+                    for (int rm = 0; rm < (1 << npr); rm++) {
+                        /* rows of R: window rows jlo + bit index */
+                        int R[32] = {0}, bad = 0;
+                        int piece[36][10] = {{0}};
+                        for (int k = 0; k < s->width; k++)
+                            for (int j = gap[k]; j <= top[k]; j++) piece[y + j][col + k] = 1;
+                        for (int b = 0; b < npr; b++)
+                            if (rm >> b & 1) {
+                                int r = y + jlo + b;
+                                if (r < 0) bad = 1;
+                                else if (r >= H) {
+                                    /* no board cells there: full only if the piece alone fills the row (W <= 4) */
+                                    for (int c = 0; c < W; c++)
+                                        if (!piece[r][c]) bad = 1;
+                                    R[r] = 1;
+                                } else R[r] = 1;
+                            }
+                        if (bad) continue;
+                        /* cell values: -1 free, 0/1 forced */
+                        int8_t val[32][10];
+                        memset(val, -1, sizeof val);
+                        for (int k = 0; k < s->width; k++)
+                            for (int r = y + gap[k]; r < H; r++)
+                                if (r >= 0) val[r][col + k] = 0;
+                        for (int r = 0; r < H; r++) {
+                            if (!R[r]) continue;
+                            for (int c = 0; c < W; c++) {
+                                if (piece[r][c]) continue;
+                                if (val[r][c] == 0) bad = 1;
+                                val[r][c] = 1;
+                            }
+                        }
+                        if (bad) continue;
+                        /* support */
+                        int sup = floor, nsup = 0;
+                        int16_t slv[4];
+                        if (!sup)
+                            for (int k = 0; k < s->width; k++) {
+                                int r = y + gap[k] - 1;
+                                if (r < 0 || r >= H) continue;
+                                if (val[r][col + k] == 1) sup = 1;
+                                else if (val[r][col + k] == -1) slv[nsup++] = (int16_t)LEVEL[r][col + k];
+                            }
+                        if (!sup && nsup == 0) continue;
+                        if (sup) nsup = 0;
+                        /* kept rows and loss */
+                        int src[64], nk = 0;
+                        for (int r = 0; r < H + 4; r++)
+                            if (!(r < 32 && R[r])) src[nk++] = r;
+                        for (int i = 0; i < nk; i++)
+                            for (int c = 0; c < W; c++)
+                                if (src[i] < 36 && piece[src[i]][c] && i >= H) bad = 1;
+                        if (bad) continue;
+                        if (n == cap) cs = realloc(cs, (size_t)(cap *= 2) * sizeof(Case));
+                        Case *cc = &cs[n++];
+                        memset(cc, 0, sizeof *cc);
+                        cc->rot = rot, cc->col = col, cc->y = y, cc->rmask = rm;
+                        cc->map = malloc((size_t)NV * sizeof(int16_t));
+                        int idthr = 0;
+                        for (int i = 0; i < H; i++)
+                            for (int c = 0; c < W; c++) {
+                                int pl = LEVEL[i][c], sr = src[i], m;
+                                if (sr < 36 && piece[sr][c]) m = -2;
+                                else if (sr >= H) m = -1;
+                                else if (val[sr][c] >= 0) m = val[sr][c] ? -2 : -1;
+                                else m = LEVEL[sr][c];
+                                cc->map[pl] = (int16_t)m;
+                                if (m != pl && pl + 1 > idthr) idthr = pl + 1;
+                            }
+                        int tmp[MAXCUBE][2], nc = 0;
+                        for (int r = 0; r < H; r++)
+                            for (int c = 0; c < W; c++)
+                                if (val[r][c] >= 0) {
+                                    tmp[nc][0] = LEVEL[r][c], tmp[nc][1] = val[r][c];
+                                    nc++;
+                                }
+                        qsort(tmp, (size_t)nc, sizeof tmp[0], cube_cmp);
+                        cc->ncube = nc;
+                        for (int i = 0; i < nc; i++) {
+                            cc->cube_lv[i] = (int16_t)tmp[i][0];
+                            cc->cube_val[i] = (uint8_t)tmp[i][1];
+                            if (tmp[i][0] + 1 > idthr) idthr = tmp[i][0] + 1;
+                        }
+                        cc->nsup = nsup;
+                        for (int i = 0; i < nsup; i++) cc->sup_lv[i] = slv[i];
+                        cc->idthr = idthr;
+                    }
+                }
+            }
+        }
+        CASES[p] = cs;
+        NCASES[p] = n;
+    }
+}
+
+/* cube AND T(post) for the current case. */
+static const Case *RC;
+static uint32_t RGEN = 0;
+
+static uint32_t rec(uint32_t t, int ci) {
+    while (t >= 2) {
+        int m = RC->map[var_of(t)];
+        if (m >= 0) break;
+        t = m == -2 ? ND[t].hi : ND[t].lo;
+    }
+    if (t == 0) return 0;
+    if (ci == RC->ncube) {
+        if (t == 1) return 1;
+        if ((int)var_of(t) >= RC->idthr) return t;
+    }
+    uint32_t key = OP_REC + RGEN;
+    CEnt *e = cslot(t, (uint32_t)ci, key);
+    if (e->a == t && e->b == (uint32_t)ci && e->c == key) return e->r;
+    int w = t == 1 ? INT_MAX : RC->map[var_of(t)];
+    uint32_t r;
+    if (ci < RC->ncube && RC->cube_lv[ci] < w) {
+        uint32_t sub = rec(t, ci + 1);
+        uint32_t lv = (uint32_t)RC->cube_lv[ci];
+        r = RC->cube_val[ci] ? mk(lv, 0, sub) : mk(lv, sub, 0);
+    } else {
+        uint32_t lo = ND[t].lo, hi = ND[t].hi;
+        uint32_t a = rec(lo, ci);
+        uint32_t b = rec(hi, ci);
+        r = mk((uint32_t)w, a, b);
+    }
+    e = cslot(t, (uint32_t)ci, key);
+    *e = (CEnt){t, (uint32_t)ci, key, r};
+    return r;
+}
+
+static double TM_REC, TM_SUP, TM_OR, TM_OR1, TM_AND;
+static uint64_t N_CASES_RUN, N_CASES_NZ;
+
+static uint32_t apply_case(const Case *c, uint32_t T) {
+    double t0 = now_s();
+    RC = c;
+    if (++RGEN > 0x7FFFFFF0u) {
+        cache_clear();
+        RGEN = 1;
+    }
+    uint32_t r = rec(T, 0);
+    double t1 = now_s();
+    TM_REC += t1 - t0;
+    N_CASES_RUN++;
+    N_CASES_NZ += r != 0;
+    if (r && c->nsup) {
+        uint32_t m = root_mark();
+        root_push(r);
+        uint32_t s = 0;
+        for (int i = 0; i < c->nsup; i++) {
+            root_push(s);
+            uint32_t v = bdd_var(c->sup_lv[i]);
+            s = bdd_or(s, v);
+        }
+        root_push(s);
+        r = bdd_and(r, s);
+        root_reset(m);
+    }
+    TM_SUP += now_s() - t1;
+    return r;
+}
+
+/* Pre_p(T): boards with a legal non-losing placement of p landing in T (T rooted by the caller,
+ * and a subset of the valid boards). */
+static void or_tree(uint32_t m) {
+    uint32_t n = nroots - m;
+    for (uint32_t step = 1; step < n; step *= 2)
+        for (uint32_t i = 0; i + step < n; i += 2 * step) {
+            safe_point();
+            ROOTS[m + i] = bdd_or(ROOTS[m + i], ROOTS[m + i + step]);
+        }
+    nroots = n ? m + 1 : m;
+}
+
+static uint32_t pre(int p, uint32_t T) {
+    if (T == 0) return 0;
+    uint32_t m = root_mark();
+    double tor = 0;
+    for (int i = 0; i < NCASES[p];) {
+        /* the cases of one move (rotation, column): ORed first (their landing rows exclude each other) */
+        int j = i;
+        uint32_t mm = root_mark();
+        while (j < NCASES[p] && CASES[p][j].rot == CASES[p][i].rot && CASES[p][j].col == CASES[p][i].col) {
+            safe_point();
+            uint32_t r = apply_case(&CASES[p][j], T);
+            if (r) root_push(r);
+            j++;
+        }
+        double t0 = now_s();
+        or_tree(mm);
+        tor += now_s() - t0;
+        i = j;
+    }
+    double t0 = now_s();
+    or_tree(m);
+    TM_OR += now_s() - t0;
+    TM_OR1 += tor;
+    uint32_t r = nroots > m ? ROOTS[m] : 0;
+    root_reset(m);
+    return r;
+}
+
+/* Pre_p(T) AND acc in one recursion over the pre-board (the default construction).
+ * A branch is (case, T node, cube position, pending support literals); at each pre level v every
+ * branch is cofactored (its cube literal, its mapped T variable, its support literals), dead
+ * branches drop, a branch whose T node reaches 1 with nothing pending makes the whole cofactor
+ * equal to acc, and a branch with nothing pending whose T node lies below the case's identity
+ * threshold becomes the plain T node (IDENT), so branches of different cases merge there. The
+ * result at a set of branches is mk(v, set|v=0, set|v=1), memoised on the sorted set and acc.
+ * This is the n-ary OR of the cases' cube AND support AND T(post), conjoined with acc, built
+ * without the per-case intermediate BDDs. */
+#define IDENTC 0xFFFFu
+typedef uint64_t Trip;
+#define TR(c, ci, sup, t) (((uint64_t)(c) << 48) | ((uint64_t)(ci) << 40) | ((uint64_t)(sup) << 32) | (uint64_t)(t))
+#define TR_C(x) ((uint32_t)((x) >> 48))
+#define TR_CI(x) ((int)(((x) >> 40) & 0xFF))
+#define TR_SUP(x) ((uint32_t)(((x) >> 32) & 0xFF))
+#define TR_T(x) ((uint32_t)(x))
+static const Case *PC;
+
+/* 0 dead, 1 true with nothing pending, 2 live (*out set) */
+static int tr_norm(Trip *out, uint32_t c, int ci, uint32_t sup, uint32_t t) {
+    if (c == IDENTC) {
+        if (t < 2) return (int)t;
+        *out = TR(c, 0, 0, t);
+        return 2;
+    }
+    const Case *cs = &PC[c];
+    while (t >= 2 && cs->map[var_of(t)] < 0) t = cs->map[var_of(t)] == -2 ? ND[t].hi : ND[t].lo;
+    if (t == 0) return 0;
+    if (ci == cs->ncube && sup == 0) {
+        if (t == 1) return 1;
+        if ((int)var_of(t) >= cs->idthr) {
+            *out = TR(IDENTC, 0, 0, t);
+            return 2;
+        }
+    }
+    *out = TR(c, ci, sup, t);
+    return 2;
+}
+
+static int tr_next(Trip x) {
+    uint32_t c = TR_C(x), t = TR_T(x);
+    if (c == IDENTC) return (int)var_of(t);
+    const Case *cs = &PC[c];
+    int v = INT_MAX, ci = TR_CI(x);
+    uint32_t sup = TR_SUP(x);
+    if (ci < cs->ncube) v = cs->cube_lv[ci];
+    if (t >= 2 && cs->map[var_of(t)] < v) v = cs->map[var_of(t)];
+    for (int i = 0; i < cs->nsup; i++)
+        if ((sup >> i & 1) && cs->sup_lv[i] < v) v = cs->sup_lv[i];
+    return v;
+}
+
+static int tr_cof(Trip x, int v, int b, Trip *out) {
+    uint32_t c = TR_C(x), t = TR_T(x);
+    if (c == IDENTC) {
+        if ((int)var_of(t) == v) t = b ? ND[t].hi : ND[t].lo;
+        return tr_norm(out, c, 0, 0, t);
+    }
+    const Case *cs = &PC[c];
+    int ci = TR_CI(x);
+    uint32_t sup = TR_SUP(x);
+    if (ci < cs->ncube && cs->cube_lv[ci] == v) {
+        if (b != cs->cube_val[ci]) return 0;
+        ci++;
+    }
+    if (t >= 2 && cs->map[var_of(t)] == v) t = b ? ND[t].hi : ND[t].lo;
+    for (int i = 0; sup && i < cs->nsup; i++)
+        if ((sup >> i & 1) && cs->sup_lv[i] == v) {
+            if (b) sup = 0;
+            else if (!(sup &= ~(1u << i))) return 0;
+        }
+    return tr_norm(out, c, ci, sup, t);
+}
+
+typedef struct {
+    uint64_t h, off;
+    uint32_t len, acc, res, gen;
+} MEnt;
+static MEnt *MT;
+static uint64_t mtcap, mtn;
+static uint32_t mgen = 1;
+static Trip *MA;
+static uint64_t macap, man;
+static Trip *STK;
+static uint64_t stkcap, stktop;
+static uint64_t NREC_CALLS, NREC_TRIPS, NREC_HITS;
+
+static size_t extra_bytes(void) { return (size_t)mtcap * sizeof(MEnt) + (size_t)macap * 8 + (size_t)stkcap * 8; }
+
+static void memo_reset(void) {
+    mtn = 0;
+    man = 0;
+    if (++mgen == 0) {
+        memset(MT, 0, (size_t)mtcap * sizeof(MEnt));
+        mgen = 1;
+    }
+}
+
+static void mt_grow(void) {
+    uint64_t nc = mtcap ? mtcap * 2 : (1u << 16);
+    if (mem_bytes(ncap, nbk, ncc) + extra_bytes() + (size_t)nc * sizeof(MEnt) > MEMCAP) cut("memory");
+    MEnt *n2 = calloc(nc, sizeof(MEnt));
+    if (!n2) cut("memory");
+    for (uint64_t i = 0; i < mtcap; i++) {
+        if (MT[i].gen != mgen) continue;
+        uint64_t j = MT[i].h & (nc - 1);
+        while (n2[j].gen == mgen) j = (j + 1) & (nc - 1);
+        n2[j] = MT[i];
+    }
+    free(MT);
+    MT = n2;
+    mtcap = nc;
+}
+
+static uint64_t set_hash(const Trip *s, int n, uint32_t acc) {
+    uint64_t h = 0x9E3779B97F4A7C15ull ^ acc;
+    for (int i = 0; i < n; i++) {
+        h ^= s[i];
+        h *= 0xBF58476D1CE4E5B9ull;
+        h ^= h >> 31;
+    }
+    return h | 1;
+}
+
+static void sort_trips(Trip *a, int n) {
+    for (int i = 1; i < n; i++) {
+        Trip x = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j] > x) a[j + 1] = a[j], j--;
+        a[j + 1] = x;
+    }
+}
+static int trip_cmp(const void *a, const void *b) {
+    Trip x = *(const Trip *)a, y = *(const Trip *)b;
+    return x < y ? -1 : x > y;
+}
+static int canon_trips(Trip *a, int n) {
+    if (n > 24) qsort(a, (size_t)n, sizeof(Trip), trip_cmp);
+    else sort_trips(a, n);
+    int m = 0;
+    for (int i = 0; i < n; i++)
+        if (m == 0 || a[m - 1] != a[i]) a[m++] = a[i];
+    return m;
+}
+
+static uint32_t nrec(const Trip *set, int n, uint32_t acc) {
+    if (acc == 0 || n == 0) return 0;
+    if (n == 1 && TR_C(set[0]) == IDENTC) return bdd_and(TR_T(set[0]), acc);
+    uint64_t h = set_hash(set, n, acc);
+    if (mtcap == 0 || (mtn + 1) * 2 > mtcap) mt_grow();
+    uint64_t j = h & (mtcap - 1);
+    while (MT[j].gen == mgen) {
+        if (MT[j].h == h && MT[j].len == (uint32_t)n && MT[j].acc == acc &&
+            memcmp(MA + MT[j].off, set, (size_t)n * 8) == 0) {
+            NREC_HITS++;
+            return MT[j].res;
+        }
+        j = (j + 1) & (mtcap - 1);
+    }
+    NREC_TRIPS += (uint64_t)n;
+    if ((++NREC_CALLS & 0xFFFF) == 0 && now_s() - T0 > WALL) cut("time");
+    int v = acc >= 2 ? (int)var_of(acc) : NV;
+    for (int i = 0; i < n; i++) {
+        int w = tr_next(set[i]);
+        if (w < v) v = w;
+    }
+    uint32_t res[2];
+    if (stktop + (uint64_t)n > stkcap) {
+        fprintf(stderr, "branch stack overflow\n");
+        cut("memory");
+    }
+    Trip *ch = STK + stktop;
+    stktop += (uint64_t)n;
+    for (int b = 0; b < 2; b++) {
+        int m = 0, tru = 0;
+        for (int i = 0; i < n && !tru; i++) {
+            Trip y;
+            int k = tr_cof(set[i], v, b, &y);
+            if (k == 1) tru = 1;
+            else if (k == 2) ch[m++] = y;
+        }
+        uint32_t accb = (acc >= 2 && (int)var_of(acc) == v) ? (b ? ND[acc].hi : ND[acc].lo) : acc;
+        if (tru) res[b] = accb;
+        else res[b] = nrec(ch, canon_trips(ch, m), accb);
+    }
+    stktop -= (uint64_t)n;
+    uint32_t r = mk((uint32_t)v, res[0], res[1]);
+    /* store */
+    if (man + (uint64_t)n > macap) {
+        uint64_t nc = macap ? macap * 2 : (1u << 20);
+        while (nc < man + (uint64_t)n) nc *= 2;
+        if (mem_bytes(ncap, nbk, ncc) + extra_bytes() + (size_t)(nc - macap) * 8 > MEMCAP) cut("memory");
+        Trip *m2 = realloc(MA, (size_t)nc * 8);
+        if (!m2) cut("memory");
+        MA = m2;
+        macap = nc;
+    }
+    memcpy(MA + man, set, (size_t)n * 8);
+    if ((mtn + 1) * 2 > mtcap) mt_grow();
+    j = h & (mtcap - 1);
+    while (MT[j].gen == mgen) j = (j + 1) & (mtcap - 1);
+    MT[j] = (MEnt){h, man, (uint32_t)n, acc, r, mgen};
+    man += (uint64_t)n;
+    mtn++;
+    return r;
+}
+
+/* Pre_p(T) AND acc (T, acc rooted by the caller, T a subset of the valid boards). */
+static uint32_t pre_and(int p, uint32_t T, uint32_t acc) {
+    if (T == 0 || acc == 0) return 0;
+    safe_point();
+    if (!STK) {
+        stkcap = 1u << 22;
+        STK = malloc((size_t)stkcap * 8);
+    }
+    PC = CASES[p];
+    int n = 0;
+    Trip *root = STK;
+    stktop = (uint64_t)NCASES[p];
+    for (int i = 0; i < NCASES[p]; i++) {
+        Trip y;
+        uint32_t sup = PC[i].nsup ? (1u << PC[i].nsup) - 1 : 0;
+        int k = tr_norm(&y, (uint32_t)i, 0, sup, T);
+        if (k == 1) {
+            stktop = 0;
+            return acc;
+        }
+        if (k == 2) root[n++] = y;
+    }
+    n = canon_trips(root, n);
+    double t0 = now_s();
+    uint32_t r = nrec(root, n, acc);
+    TM_REC += now_s() - t0;
+    stktop = 0;
+    memo_reset();
+    return r;
+}
+
+/* Hybrid: the n-ary recursion over the cases of one move (rotation, column) at a time, each
+ * conjoined with acc, then a balanced OR across the moves. */
+static uint32_t pre_moves(int p, uint32_t T, uint32_t acc) {
+    if (T == 0 || acc == 0) return 0;
+    if (!STK) {
+        stkcap = 1u << 22;
+        STK = malloc((size_t)stkcap * 8);
+    }
+    uint32_t m = root_mark();
+    for (int i = 0; i < NCASES[p];) {
+        int j = i;
+        while (j < NCASES[p] && CASES[p][j].rot == CASES[p][i].rot && CASES[p][j].col == CASES[p][i].col) j++;
+        safe_point();
+        PC = CASES[p];
+        int n = 0, tru = 0;
+        Trip *root = STK;
+        stktop = (uint64_t)(j - i);
+        for (int c = i; c < j && !tru; c++) {
+            Trip y;
+            uint32_t sup = PC[c].nsup ? (1u << PC[c].nsup) - 1 : 0;
+            int k = tr_norm(&y, (uint32_t)c, 0, sup, T);
+            if (k == 1) tru = 1;
+            if (k == 2) root[n++] = y;
+        }
+        uint32_t r;
+        double t0 = now_s();
+        if (tru) r = acc;
+        else r = nrec(root, canon_trips(root, n), acc);
+        TM_REC += now_s() - t0;
+        stktop = 0;
+        memo_reset();
+        if (r) root_push(r);
+        i = j;
+    }
+    double t0 = now_s();
+    or_tree(m);
+    TM_OR += now_s() - t0;
+    uint32_t r = nroots > m ? ROOTS[m] : 0;
+    root_reset(m);
+    return r;
+}
+
+static int SUITE_LO = 0, SUITE_HI = 1000; /* check -n LO-HI: run only these suite entries */
+static int USE_CASES = 1; /* -X 1: per-case construction (pre); -X 2: per-move n-ary (pre_moves); 0: n-ary (pre_and) */
+
+static uint32_t pre_any(int p, uint32_t T, uint32_t acc) {
+    if (USE_CASES == 0) return pre_and(p, T, acc);
+    if (USE_CASES == 2) return pre_moves(p, T, acc);
+    uint32_t m = root_mark();
+    root_push(acc);
+    uint32_t P = pre(p, T);
+    root_push(P);
+    uint32_t r = bdd_and(P, acc);
+    root_reset(m);
+    return r;
+}
+
+static uint32_t build_valid(void) {
+    uint32_t v = 1;
+    for (int r = 0; r < H; r++) {
+        uint32_t full = 1;
+        for (int c = 0; c < W; c++) full = bdd_and(full, bdd_var(LEVEL[r][c]));
+        v = bdd_and(v, bdd_not(full));
+    }
+    return v;
+}
+
+/* ------------------------------------------------------------------ one bag */
+
+static int nkinds(void) { return __builtin_popcount(KINDS); }
+
+typedef struct {
+    double secs;
+    uint32_t maxW, maxPre;
+    int maxWS, maxPreS, maxPreP;
+    double slowPre;
+    int slowPreS, slowPreP;
+} LayerStat;
+static LayerStat LSTAT[8];
+
+static int save_bdd_path(const char *path, int iter, int final, uint32_t f);
+static int load_bdd(const char *path, uint32_t *out, int *iter, int *final);
+static const char *OUTDIR = NULL; /* run mode: per-subset checkpoints under OUTDIR/work_<i> */
+
+static int file_exists(const char *p) {
+    struct stat st;
+    return stat(p, &st) == 0;
+}
+
+/* One bag: returns W(KINDS) AND VALID from W({}) = GR[GR_B] (rooted). In run mode every W(S)
+ * is written to OUTDIR/work_<i+1>/W_<S>.bdd when computed and reloaded on a rerun, so an
+ * iteration cut by the wall limit resumes at the subset where it stopped. */
+static uint32_t step(void) {
+    for (int S = 0; S < 128; S++) GR[GR_PREV + S] = 0, GR[GR_CUR + S] = 0;
+    GR[GR_PREV] = GR[GR_B];
+    char ck[4096] = "";
+    uint8_t have_ck[128] = {0};
+    int kdone = 0; /* highest layer whose every W(S) is on disk */
+    if (OUTDIR) {
+        snprintf(ck, sizeof ck, "%s/work_%d", OUTDIR, CUR_ITER + 1);
+        mkdir(ck, 0777);
+        for (int k = 1; k <= nkinds(); k++) {
+            int all = 1;
+            for (int S = 1; S < 128 && all; S++) {
+                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+                char path[4200];
+                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+                all = file_exists(path);
+            }
+            if (all) kdone = k;
+        }
+    }
+    for (int k = 1; k <= nkinds(); k++) {
+        double t0 = now_s();
+        if (OUTDIR && k < kdone) continue; /* not needed: layer kdone is complete on disk */
+        if (OUTDIR) {
+            /* reload this layer's finished subsets */
+            int loaded = 0;
+            for (int S = 1; S < 128; S++) {
+                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+                char path[4200];
+                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+                uint32_t f;
+                int it, fi;
+                if (file_exists(path) && load_bdd(path, &f, &it, &fi) == 0) GR[GR_CUR + S] = f, have_ck[S] = 1, loaded |= 1;
+                else GR[GR_CUR + S] = 0, have_ck[S] = 0;
+            }
+            if (loaded) fprintf(stderr, "  layer %d: reloaded finished subsets from %s\n", k, ck);
+            safe_point();
+        }
+        LayerStat *ls = &LSTAT[k];
+        memset(ls, 0, sizeof *ls);
+        /* (p, T) pairs used more than once in this layer are computed once */
+        uint32_t pk[512], pp[512], pc[512], np = 0;
+        for (int S = 1; S < 128; S++) {
+            if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+            for (int p = 0; p < 7; p++) {
+                if (!(S >> p & 1)) continue;
+                uint32_t T = GR[GR_PREV + (S & ~(1 << p))], i;
+                for (i = 0; i < np; i++)
+                    if (pk[i] == T && pp[i] == (uint32_t)p) break;
+                if (i == np) pk[np] = T, pp[np] = (uint32_t)p, pc[np] = 0, np++;
+                pc[i]++;
+            }
+        }
+        uint32_t have[512] = {0};
+        for (int S = 1; S < 128; S++) {
+            if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+            if (OUTDIR && have_ck[S]) continue;
+            GR[GR_ACC] = 1;
+            for (int p = 0; p < 7 && GR[GR_ACC]; p++) {
+                if (!(S >> p & 1)) continue;
+                uint32_t T = GR[GR_PREV + (S & ~(1 << p))], i;
+                for (i = 0; i < np; i++)
+                    if (pk[i] == T && pp[i] == (uint32_t)p) break;
+                if (have[i]) {
+                    safe_point();
+                    double ta = now_s();
+                    GR[GR_ACC] = bdd_and(GR[GR_ACC], GR[GR_DED + i]);
+                    TM_AND += now_s() - ta;
+                    continue;
+                }
+                double tp = now_s();
+                if (pc[i] > 1) {
+                    GR[GR_DED + i] = pre_any(p, T, 1), have[i] = 1;
+                    safe_point();
+                    GR[GR_ACC] = bdd_and(GR[GR_ACC], GR[GR_DED + i]);
+                } else {
+                    GR[GR_ACC] = pre_any(p, T, GR[GR_ACC]);
+                }
+                tp = now_s() - tp;
+                if (tp > ls->slowPre) ls->slowPre = tp, ls->slowPreS = S, ls->slowPreP = p;
+                if (VERBOSE) {
+                    uint32_t sz = bdd_size(GR[GR_ACC]);
+                    if (sz > ls->maxPre) ls->maxPre = sz, ls->maxPreS = S, ls->maxPreP = p;
+                    if (VERBOSE > 1)
+                        fprintf(stderr, "    pre %c into W(%d): |T|=%u, AND so far %u nodes, %.2fs, allocated %u, %.0fs\n",
+                                PIECE_NAME[p], S & ~(1 << p), bdd_size(T), sz, tp, nused(), now_s() - T0);
+                }
+            }
+            GR[GR_CUR + S] = GR[GR_ACC];
+            GR[GR_ACC] = 0;
+            if (OUTDIR) {
+                char path[4200];
+                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+                save_bdd_path(path, CUR_ITER + 1, 0, GR[GR_CUR + S]);
+            }
+            if (VERBOSE) {
+                uint32_t sz = bdd_size(GR[GR_CUR + S]);
+                if (sz > ls->maxW) ls->maxW = sz, ls->maxWS = S;
+            }
+        }
+        for (int S = 0; S < 128; S++) GR[GR_PREV + S] = GR[GR_CUR + S], GR[GR_CUR + S] = 0;
+        if (OUTDIR && k > 1)
+            for (int S = 1; S < 128; S++) {
+                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k - 1) continue;
+                char path[4200];
+                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+                unlink(path);
+            }
+        for (uint32_t i = 0; i < 512; i++) GR[GR_DED + i] = 0;
+        ls->secs = now_s() - t0;
+        if (VERBOSE)
+            fprintf(stderr,
+                    "  layer %d: %.2fs, largest W(S)=%u nodes (S=%d), largest partial AND=%u nodes (after %c into W(%d)), slowest Pre "
+                    "%.2fs (%c, S=%d), allocated=%u; cumulative rec %.1fs support %.1fs or-in-move %.1fs or-across %.1fs and %.1fs, cases %llu "
+                    "nonzero %llu, gcs %llu, nrec entries %llu branches %llu hits %llu\n",
+                    k, ls->secs, ls->maxW, ls->maxWS, ls->maxPre, PIECE_NAME[ls->maxPreP],
+                    ls->maxPreS & ~(1 << ls->maxPreP), ls->slowPre, PIECE_NAME[ls->slowPreP], ls->slowPreS, nused(), TM_REC,
+                    TM_SUP, TM_OR1, TM_OR, TM_AND, (unsigned long long)N_CASES_RUN, (unsigned long long)N_CASES_NZ,
+                    (unsigned long long)ngc, (unsigned long long)NREC_CALLS, (unsigned long long)NREC_TRIPS,
+                    (unsigned long long)NREC_HITS);
+    }
+    GR[GR_T1] = GR[GR_PREV + KINDS];
+    for (int S = 0; S < 128; S++) GR[GR_PREV + S] = 0;
+    uint32_t r = bdd_and(GR[GR_T1], GR[GR_VALID]);
+    GR[GR_T1] = 0;
+    return r;
+}
+
+/* ------------------------------------------------------------------ save and load */
+
+static void save_rec(NMap *m, uint32_t f, FILE *o, uint32_t *next) {
+    if (f < 2) return;
+    int found;
+    nmap_get(m, f, &found);
+    if (found) return;
+    uint32_t lo = ND[f].lo, hi = ND[f].hi;
+    save_rec(m, lo, o, next);
+    save_rec(m, hi, o, next);
+    uint32_t li = lo, hii = hi;
+    if (lo >= 2) li = (uint32_t)*nmap_get(m, lo, &found);
+    if (hi >= 2) hii = (uint32_t)*nmap_get(m, hi, &found);
+    int lv = (int)var_of(f);
+    uint8_t rc[2] = {(uint8_t)LROW[lv], (uint8_t)LCOL[lv]};
+    fwrite(rc, 1, 2, o);
+    fwrite(&li, 4, 1, o);
+    fwrite(&hii, 4, 1, o);
+    *nmap_get(m, f, &found) = (*next)++;
+}
+
+static int save_bdd_path(const char *path, int iter, int final, uint32_t f) {
+    char tmp[4200];
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *o = fopen(tmp, "wb");
+    if (!o) {
+        fprintf(stderr, "cannot write %s: %s\n", tmp, strerror(errno));
+        return -1;
+    }
+    uint32_t n = bdd_size(f);
+    fprintf(o, "SYMBDD1 W=%d H=%d K=%u iter=%d final=%d nodes=%u\n", W, H, KINDS, iter, final, n);
+    NMap m;
+    nmap_init(&m, n);
+    uint32_t next = 2;
+    save_rec(&m, f, o, &next);
+    int found;
+    uint32_t root = f < 2 ? f : (uint32_t)*nmap_get(&m, f, &found);
+    fwrite(&root, 4, 1, o);
+    nmap_free(&m);
+    if (fclose(o) != 0 || rename(tmp, path) != 0) return -1;
+    return 0;
+}
+
+static int save_bdd(const char *dir, int iter, int final, uint32_t f) {
+    char path[4096];
+    snprintf(path, sizeof path, "%s/B_%d.bdd", dir, iter);
+    return save_bdd_path(path, iter, final, f);
+}
+
+static int load_bdd(const char *path, uint32_t *out, int *iter, int *final) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    int w, h, it, fi;
+    unsigned k, n;
+    if (fscanf(f, "SYMBDD1 W=%d H=%d K=%u iter=%d final=%d nodes=%u", &w, &h, &k, &it, &fi, &n) != 6 ||
+        fgetc(f) != '\n' || w != W || h != H || k != KINDS) {
+        fclose(f);
+        fprintf(stderr, "%s: header does not match W=%d H=%d K=%u\n", path, W, H, KINDS);
+        return -2;
+    }
+    uint32_t *id = malloc(((size_t)n + 2) * 4);
+    id[0] = 0, id[1] = 1;
+    for (uint32_t i = 0; i < n; i++) {
+        uint8_t rc[2];
+        uint32_t li, hi;
+        if (fread(rc, 1, 2, f) != 2 || fread(&li, 4, 1, f) != 1 || fread(&hi, 4, 1, f) != 1 || li >= i + 2 ||
+            hi >= i + 2) {
+            fclose(f);
+            free(id);
+            return -3;
+        }
+        uint32_t lv = (uint32_t)LEVEL[rc[0]][rc[1]], a = id[li], b = id[hi];
+        if (lv < lvl(a) && lv < lvl(b)) id[i + 2] = mk(lv, a, b);
+        else {
+            uint32_t x = bdd_var((int)lv);
+            uint32_t t1 = bdd_and(x, b);
+            uint32_t t0 = bdd_and(bdd_not(x), a);
+            id[i + 2] = bdd_or(t0, t1);
+        }
+    }
+    uint32_t root;
+    if (fread(&root, 4, 1, f) != 1 || root >= n + 2) {
+        fclose(f);
+        free(id);
+        return -3;
+    }
+    *out = id[root];
+    *iter = it, *final = fi;
+    free(id);
+    fclose(f);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ run */
+
+static void print_iter(int i, uint32_t B) {
+    char cs[64];
+    u128_str(bdd_count(B), cs);
+    uint32_t zero[10] = {0};
+    printf("ITER %d nodes=%u boards=%s peak_live=%u peak_alloc=%u secs=%.2f root=%s\n", i, bdd_size(B), cs, nlive_peak,
+           nalloc_peak, now_s() - T0, bdd_eval(B, zero) ? "in" : "out");
+    fflush(stdout);
+}
+
+static void print_result(int iters, uint32_t B) {
+    uint32_t zero[10] = {0};
+    printf("SAFE_RESULT H=%d %s root=%s iterations=%d W=%d K=%u\n", H, B ? "NONEMPTY" : "EMPTY",
+           bdd_eval(B, zero) ? "in" : "out", iters, W, KINDS);
+    fflush(stdout);
+}
+
+static int run_mode(const char *dir, int maxiter) {
+    char cmd[4200];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    OUTDIR = dir;
+    bdd_init();
+    build_cases();
+    GR[GR_VALID] = build_valid();
+    int total = 0;
+    for (int p = 0; p < 7; p++) total += NCASES[p];
+    printf("CONFIG W=%d H=%d K=%u order=%s cols=%s vars=%d cases=%d (O %d I %d S %d Z %d T %d L %d J %d) memcap=%.1fGiB "
+           "wall=%.0fs (0: none) construction=%d\n",
+           W, H, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", NV, total, NCASES[0], NCASES[1],
+           NCASES[2], NCASES[3], NCASES[4], NCASES[5], NCASES[6], (double)MEMCAP / (1 << 30), WALL > 1e17 ? 0 : WALL, USE_CASES);
+    /* resume */
+    int best = -1;
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    while (d && (e = readdir(d))) {
+        int i;
+        char tail[8];
+        if (sscanf(e->d_name, "B_%d.bd%1s", &i, tail) == 2 && strcmp(tail, "d") == 0 && strlen(e->d_name) > 6 &&
+            strcmp(e->d_name + strlen(e->d_name) - 4, ".bdd") == 0 && i > best)
+            best = i;
+    }
+    if (d) closedir(d);
+    int iter = 0, final = 0;
+    if (best >= 0) {
+        char path[4200];
+        snprintf(path, sizeof path, "%s/B_%d.bdd", dir, best);
+        uint32_t B;
+        int rc = load_bdd(path, &B, &iter, &final);
+        if (rc != 0) {
+            fprintf(stderr, "cannot resume from %s (code %d)\n", path, rc);
+            return 2;
+        }
+        GR[GR_B] = B;
+        printf("RESUME from %s\n", path);
+    } else {
+        GR[GR_B] = GR[GR_VALID];
+        save_bdd(dir, 0, 0, GR[GR_B]);
+    }
+    CUR_ITER = iter;
+    print_iter(iter, GR[GR_B]);
+    if (final) {
+        print_result(iter, GR[GR_B]);
+        return 0;
+    }
+    for (;;) {
+        if (iter >= maxiter) cut("iterations");
+        nalloc_peak = nused();
+        nlive_peak = 0;
+        uint32_t Bn = step();
+        iter++;
+        CUR_ITER = iter;
+        int done = Bn == GR[GR_B] || Bn == 0;
+        GR[GR_B] = Bn;
+        gc();
+        save_bdd(dir, iter, done, Bn);
+        {
+            char ck[4200], path[4300];
+            snprintf(ck, sizeof ck, "%s/work_%d", dir, iter);
+            for (int S = 1; S < 128; S++) {
+                snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+                unlink(path);
+            }
+            rmdir(ck);
+        }
+        print_iter(iter, Bn);
+        if (done) {
+            print_result(iter, Bn);
+            return 0;
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ check */
+
+static int selftest_engine(void) {
+    uint32_t x = 12345;
+    long bad = 0;
+    for (long t = 0; t < 1000000; t++) {
+        Board b;
+        uint32_t base = xs_next(&x) % 21u;
+        uint32_t rows = xs_next(&x);
+        for (int k = 0; k < 10; k++) {
+            uint32_t r = xs_next(&x) % 5u;
+            uint32_t h = base + r < 2 ? 0 : base + r - 2;
+            if (h > 20) h = 20;
+            uint32_t m = h ? (1u << h) - 1u : 0;
+            uint32_t top = h ? 1u << (h - 1) : 0;
+            b.c[k] = ((xs_next(&x) | rows) & m) | top;
+        }
+        int piece = (int)(xs_next(&x) % 7u), rot = (int)(xs_next(&x) % 4u), col = (int)(xs_next(&x) % 11u);
+        Board o1, o2;
+        memset(&o1, 0, sizeof o1), memset(&o2, 0, sizeof o2);
+        int l1 = -1, l2 = -1;
+        int r1 = play(&b, piece, rot, col, &o1, &l1), r2 = play_gen(&b, piece, rot, col, &o2, &l2, 10, 20);
+        if (r1 != r2 || (r1 == OUT_PLAYED && (l1 != l2 || memcmp(&o1, &o2, sizeof o1)))) bad++;
+    }
+    printf("ENGINE play_gen(W=10,H=20) vs lattice play: 1000000 random placements, %ld differ\n", bad);
+    return bad == 0;
+}
+
+static inline void idx_cols(uint64_t idx, uint32_t *cols) {
+    for (int c = 0; c < 10; c++) cols[c] = 0;
+    for (int r = 0; r < H; r++)
+        for (int c = 0; c < W; c++)
+            if (idx >> (r * W + c) & 1) cols[c] |= 1u << r;
+}
+static inline uint64_t cols_idx(const uint32_t *cols) {
+    uint64_t idx = 0;
+    for (int r = 0; r < H; r++)
+        for (int c = 0; c < W; c++)
+            if (cols[c] >> r & 1) idx |= 1ull << (r * W + c);
+    return idx;
+}
+
+#define GETB(a, i) ((a)[(i) >> 6] >> ((i) & 63) & 1)
+#define SETB(a, i) ((a)[(i) >> 6] |= 1ull << ((i) & 63))
+
+static uint64_t NB;
+static uint64_t *EVALID;
+static uint64_t *SOFF;  /* (b * 7 + p) -> start in SUCC */
+static uint32_t *SUCC;
+
+static uint32_t build_tt_rec(const uint64_t *bits, int lv, uint64_t idx) {
+    if (lv == NV) return (uint32_t)GETB(bits, idx);
+    int pos = LROW[lv] * W + LCOL[lv];
+    uint32_t lo = build_tt_rec(bits, lv + 1, idx);
+    uint32_t hi = build_tt_rec(bits, lv + 1, idx | 1ull << pos);
+    return mk((uint32_t)lv, lo, hi);
+}
+
+static int compare_set(const char *what, uint32_t f, const uint64_t *bits) {
+    uint32_t cols[10];
+    uint64_t ne = 0, ns = 0, diff = 0, first = UINT64_MAX;
+    for (uint64_t b = 0; b < NB; b++) {
+        idx_cols(b, cols);
+        int s = bdd_eval(f, cols), x = (int)GETB(bits, b);
+        ns += (uint64_t)s, ne += (uint64_t)x;
+        if (s != x) {
+            diff++;
+            if (first == UINT64_MAX) first = b;
+        }
+    }
+    char cs[64];
+    u128_str(bdd_count(f), cs);
+    int ok = diff == 0 && strtoull(cs, NULL, 10) == ne;
+    if (!ok || VERBOSE)
+        printf("  %s: explicit %llu, symbolic count %s (eval %llu), %llu boards differ%s\n", what,
+               (unsigned long long)ne, cs, (unsigned long long)ns, (unsigned long long)diff, ok ? "" : "  MISMATCH");
+    if (!ok && first != UINT64_MAX) {
+        idx_cols(first, cols);
+        printf("  first differing board (columns, bit 0 floor):");
+        for (int c = 0; c < W; c++) printf(" %u", cols[c]);
+        printf("  explicit=%d symbolic=%d\n", (int)GETB(bits, first), bdd_eval(f, cols));
+    }
+    return ok;
+}
+
+static int check_config(int trials) {
+    double t0 = now_s();
+    NB = 1ull << (W * H);
+    size_t words = (size_t)((NB + 63) / 64);
+    EVALID = calloc(words, 8);
+    SOFF = malloc(((size_t)NB * 7 + 1) * 8);
+    size_t scap = (size_t)NB * 8 + 16, sn = 0;
+    SUCC = malloc(scap * 4);
+    uint32_t cols[10];
+    for (uint64_t b = 0; b < NB; b++) {
+        idx_cols(b, cols);
+        int ok = 1;
+        for (int r = 0; r < H; r++) {
+            int full = 1;
+            for (int c = 0; c < W; c++) full &= (int)(cols[c] >> r & 1);
+            if (full) ok = 0;
+        }
+        if (ok) SETB(EVALID, b);
+        for (int p = 0; p < 7; p++) {
+            SOFF[b * 7 + p] = sn;
+            if (!ok || !(KINDS >> p & 1)) continue;
+            size_t s0 = sn;
+            for (int rot = 0; rot < NROT[p]; rot++)
+                for (int c = 0; c <= W - SHAPES[p][rot].width; c++) {
+                    Board in, out;
+                    memset(&in, 0, sizeof in);
+                    memcpy(in.c, cols, sizeof cols);
+                    int lines;
+                    if (play_gen(&in, p, rot, c, &out, &lines, W, H) != OUT_PLAYED) continue;
+                    uint32_t ni = (uint32_t)cols_idx(out.c);
+                    int dup = 0;
+                    for (size_t q = s0; q < sn; q++) dup |= SUCC[q] == ni;
+                    if (dup) continue;
+                    if (sn == scap) SUCC = realloc(SUCC, (scap *= 2) * 4);
+                    SUCC[sn++] = ni;
+                }
+        }
+    }
+    SOFF[NB * 7] = sn;
+    bdd_init();
+    build_cases();
+    GR[GR_VALID] = build_valid();
+    int ok = compare_set("valid", GR[GR_VALID], EVALID);
+    /* Pre on random targets */
+    uint64_t *T = calloc(words, 8), *P = calloc(words, 8), *A = calloc(words, 8);
+    uint32_t x = 777u + (uint32_t)(W * 31 + H);
+    for (int t = 0; t < trials && ok; t++) {
+        uint32_t dens = t % 3 == 0 ? 50 : t % 3 == 1 ? 90 : 99; /* percent of valid boards kept */
+        memset(T, 0, words * 8);
+        for (uint64_t b = 0; b < NB; b++)
+            if (GETB(EVALID, b) && xs_next(&x) % 100u < dens) SETB(T, b);
+        GR[GR_T0] = build_tt_rec(T, 0, 0);
+        memset(A, 0, words * 8);
+        for (uint64_t b = 0; b < NB; b++)
+            if (xs_next(&x) % 100u < 60) SETB(A, b);
+        GR[GR_A] = build_tt_rec(A, 0, 0);
+        for (int p = 0; p < 7 && ok; p++) {
+            if (!(KINDS >> p & 1)) continue;
+            memset(P, 0, words * 8);
+            for (uint64_t b = 0; b < NB; b++)
+                for (uint64_t q = SOFF[b * 7 + p]; q < SOFF[b * 7 + p + 1]; q++)
+                    if (GETB(T, SUCC[q])) {
+                        SETB(P, b);
+                        break;
+                    }
+            char what[96];
+            GR[GR_T1] = pre(p, GR[GR_T0]);
+            snprintf(what, sizeof what, "per-case Pre_%c(random T, %u%%)", PIECE_NAME[p], dens);
+            ok &= compare_set(what, GR[GR_T1], P);
+            GR[GR_T1] = pre_and(p, GR[GR_T0], 1);
+            snprintf(what, sizeof what, "n-ary Pre_%c(random T, %u%%)", PIECE_NAME[p], dens);
+            ok &= compare_set(what, GR[GR_T1], P);
+            GR[GR_T1] = pre_moves(p, GR[GR_T0], 1);
+            snprintf(what, sizeof what, "per-move Pre_%c(random T, %u%%)", PIECE_NAME[p], dens);
+            ok &= compare_set(what, GR[GR_T1], P);
+            for (size_t w = 0; w < words; w++) P[w] &= A[w];
+            GR[GR_T1] = pre_moves(p, GR[GR_T0], GR[GR_A]);
+            snprintf(what, sizeof what, "per-move Pre_%c(random T, %u%%) AND random acc", PIECE_NAME[p], dens);
+            ok &= compare_set(what, GR[GR_T1], P);
+            GR[GR_T1] = pre_and(p, GR[GR_T0], GR[GR_A]);
+            snprintf(what, sizeof what, "n-ary Pre_%c(random T, %u%%) AND random acc", PIECE_NAME[p], dens);
+            ok &= compare_set(what, GR[GR_T1], P);
+            GR[GR_T1] = 0;
+        }
+        GR[GR_T0] = 0;
+        GR[GR_A] = 0;
+    }
+    /* the iteration side by side */
+    uint64_t *Wb[128];
+    for (int S = 0; S < 128; S++) Wb[S] = NULL;
+    uint64_t *B = calloc(words, 8);
+    memcpy(B, EVALID, words * 8);
+    GR[GR_B] = GR[GR_VALID];
+    int it = 0;
+    for (; ok; it++) {
+        char what[64];
+        snprintf(what, sizeof what, "B_%d", it);
+        ok &= compare_set(what, GR[GR_B], B);
+        if (!ok) break;
+        /* explicit step */
+        for (int S = 0; S < 128; S++) {
+            if (S & ~(int)KINDS) continue;
+            if (!Wb[S]) Wb[S] = calloc(words, 8);
+        }
+        memcpy(Wb[0], B, words * 8);
+        for (int k = 1; k <= nkinds(); k++)
+            for (int S = 1; S < 128; S++) {
+                if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+                memset(Wb[S], 0, words * 8);
+                for (uint64_t b = 0; b < NB; b++) {
+                    if (!GETB(EVALID, b)) continue;
+                    int all = 1;
+                    for (int p = 0; p < 7 && all; p++) {
+                        if (!(S >> p & 1)) continue;
+                        const uint64_t *Tp = Wb[S & ~(1 << p)];
+                        int any = 0;
+                        for (uint64_t q = SOFF[b * 7 + p]; q < SOFF[b * 7 + p + 1] && !any; q++) any = (int)GETB(Tp, SUCC[q]);
+                        all = any;
+                    }
+                    if (all) SETB(Wb[S], b);
+                }
+            }
+        int same = memcmp(Wb[KINDS], B, words * 8) == 0;
+        memcpy(B, Wb[KINDS], words * 8);
+        uint32_t Bn = step();
+        int ssame = Bn == GR[GR_B];
+        GR[GR_B] = Bn;
+        if (same != ssame) {
+            printf("  fixed point reached at different iterations\n");
+            ok = 0;
+        }
+        if (same) {
+            snprintf(what, sizeof what, "B_%d (fixed)", it + 1);
+            ok &= compare_set(what, GR[GR_B], B);
+            break;
+        }
+    }
+    uint64_t cnt = 0;
+    for (size_t i = 0; i < words; i++) cnt += (uint64_t)__builtin_popcountll(B[i]);
+    uint32_t zero[10] = {0};
+    printf("CHECK W=%d H=%d K=%u order=%s cols=%s: %s, %d iterations to the fixed point, safe boards %llu, root=%s, "
+           "%zu successor entries, %.1fs\n",
+           W, H, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", ok ? "agree" : "DISAGREE", it + 1, (unsigned long long)cnt,
+           GETB(B, 0) ? "in" : "out", sn, now_s() - t0);
+    (void)zero;
+    fflush(stdout);
+    for (int S = 0; S < 128; S++) free(Wb[S]);
+    free(B), free(T), free(P), free(A), free(EVALID), free(SOFF), free(SUCC);
+    return ok;
+}
+
+/* ------------------------------------------------------------------ main */
+
+static void usage(void) {
+    fprintf(stderr,
+            "usage: symbolic run -H ROWS [-W COLS] [-k MASK] [-O top|bottom|ctop|cbottom] [-P PERM] [-X 0|1|2] [-M GIB] "
+            "[-s SECONDS] [-i ITERS] [-v] -o OUTDIR\n"
+            "       symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O top|bottom|ctop|cbottom] [-P PERM] [-M GIB] [-r TRIALS] "
+            "[-v]\n");
+    exit(2);
+}
+
+static int set_cols(const char *spec) {
+    if (!spec || !spec[0]) {
+        for (int c = 0; c < 10; c++) COLPOS[c] = c;
+        return 1;
+    }
+    if ((int)strlen(spec) != W) return 0;
+    int seen[10] = {0};
+    for (int i = 0; i < W; i++) {
+        int c = spec[i] - '0';
+        if (c < 0 || c >= W || seen[c]) return 0;
+        seen[c] = 1;
+        COLPOS[c] = i;
+    }
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2) usage();
+    const char *mode = argv[1];
+    const char *out = NULL, *perm = NULL;
+    int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0;
+    int opt;
+    optind = 2;
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:")) != -1) {
+        switch (opt) {
+        case 'H': H = atoi(optarg), hset = 1; break;
+        case 'W': W = atoi(optarg), wset = 1; break;
+        case 'k': KINDS = (uint32_t)strtoul(optarg, NULL, 0) & 127u; break;
+        case 'O':
+            ORDER_TOP = strcmp(optarg, "bottom") != 0 && strcmp(optarg, "cbottom") != 0;
+            ORDER_COL = optarg[0] == 'c';
+            if (strcmp(optarg, "top") && strcmp(optarg, "bottom") && strcmp(optarg, "ctop") && strcmp(optarg, "cbottom"))
+                usage();
+            break;
+        case 'P': perm = optarg; break;
+        case 'M': MEMCAP = (size_t)(atof(optarg) * (double)(1ull << 30)); break;
+        case 's': WALL = atof(optarg); break;
+        case 'i': maxiter = atoi(optarg); break;
+        case 'o': out = optarg; break;
+        case 'r': trials = atoi(optarg); break;
+        case 'v': VERBOSE++; break;
+        case 'X': USE_CASES = atoi(optarg); break;
+        case 'n':
+            if (sscanf(optarg, "%d-%d", &SUITE_LO, &SUITE_HI) != 2) usage();
+            break;
+        default: usage();
+        }
+    }
+    if (KINDS == 0 || W < 1 || W > 10) usage();
+    if (perm) snprintf(COLSPEC, sizeof COLSPEC, "%s", perm);
+    T0 = now_s();
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    if (strcmp(mode, "run") == 0) {
+        if (!out || H < 1 || H > 24 || !set_cols(perm)) usage();
+        set_order();
+        return run_mode(out, maxiter);
+    }
+    if (strcmp(mode, "check") == 0) {
+        int ok = selftest_engine();
+        if (wset || hset) {
+            if (!wset || !hset || W * H > 26 || !set_cols(perm)) usage();
+            set_order();
+            ok &= check_config(trials);
+        } else {
+            struct { int w, h, top; uint32_t k; const char *perm; } suite[] = {
+                {10, 2, 1, 127, NULL}, {4, 4, 1, 127, NULL}, {5, 4, 1, 127, NULL},  {6, 3, 1, 127, NULL},
+                {4, 5, 1, 127, NULL},  {10, 2, 0, 127, NULL}, {5, 4, 0, 127, NULL}, {4, 4, 1, 3, NULL},
+                {6, 3, 1, 1, NULL},    {5, 4, 1, 17, NULL},  {4, 5, 0, 7, NULL},    {6, 3, 1, 112, NULL},
+                {10, 2, 1, 3, NULL},   {10, 2, 0, 1, "0918273645"}, {10, 2, 1, 19, "0918273645"},
+                {5, 4, 1, 3, "42031"},   {10, 2, 2, 127, NULL}, {5, 4, 3, 127, NULL}, {10, 2, 2, 3, NULL},
+                {4, 5, 3, 7, "3120"},    {6, 3, 2, 112, NULL},
+            };
+            uint32_t k0 = KINDS;
+            for (size_t i = 0; i < sizeof suite / sizeof suite[0]; i++) {
+                if ((int)i < SUITE_LO || (int)i > SUITE_HI) continue;
+                /* top: 0 row-major floor first, 1 row-major top first, 2 column-major top first, 3 column-major floor first */
+                W = suite[i].w, H = suite[i].h, ORDER_TOP = suite[i].top == 1 || suite[i].top == 2,
+                ORDER_COL = suite[i].top >= 2;
+                KINDS = k0 == 127 ? suite[i].k : k0;
+                set_cols(suite[i].perm);
+                snprintf(COLSPEC, sizeof COLSPEC, "%s", suite[i].perm ? suite[i].perm : "");
+                set_order();
+                ok &= check_config(trials);
+            }
+        }
+        printf(ok ? "CHECK_OK\n" : "CHECK_FAIL\n");
+        return ok ? 0 : 1;
+    }
+    usage();
+    return 2;
+}
