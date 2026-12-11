@@ -979,6 +979,36 @@ So there is a certified two-bag chain at width two, 1 to 2 to 4 boards,
 and no closed family: the four boards have no strategy yet, and the chain
 is climbing.
 
+The closure driver now accepts the restriction (worker-1, second task):
+`close` and `target` take `-N`, a board that fails under it is unknown and
+never dead, and such a run ends FOUND or TIME_CUT. `-C R` requires every
+new end board to lie at least R cleared rows below its root, `-p` tries
+the cleared-row tiers from high to low, and `close` prints a per-bag
+table. Rerun by me: without the new flags {O,S,Z} is still FOUND with 8
+boards and {S,Z} still EXHAUSTED; with `-N 1`, {S,Z} ends TIME_CUT with
+every board unknown, as it must.
+
+Rows cleared by the known width-two chain:
+
+| Bag | From | End boards | Rows cleared | End cells |
+| --- | --- | --- | --- | --- |
+| 1 | empty | 2 | 1, 1 | 18, 18 |
+| 2 | first end board | 2 | 1, 1 | 36, 36 |
+| 2 | second end board | 2 | 1, 0 | 36, 46 |
+
+A family needs 2.8 rows per bag on average; this chain clears one or
+fewer. Looking for more, from the first end board, all with `-N 1`, none
+of which proves anything:
+
+- every board at most 6 rows high, width two: "none" under the
+  restriction after 24 minutes on two threads (510 million nodes);
+- every board at most 6 rows high at width three, and at most one hole
+  on end boards at width two: cut at 40 minutes on two threads each;
+- at least two rows cleared, widths two and three: cut at 160 seconds;
+- at least four rows cleared: "none" under the restriction;
+- the closure slice from the empty board accepted no new strategy.
+
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

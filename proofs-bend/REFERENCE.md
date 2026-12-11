@@ -815,8 +815,12 @@ strategy. The source header lists the remaining flags.
 `root` also takes exact options that never remove a strategy (`-E 1`
 minimal conflict sets, `-F`/`-Z` suffix checks, `-k2 K` sub-bag checks)
 and one restriction, `-N NEW` (placements adding at most NEW holes): what
-it finds is real, its "none" proves nothing, and it is refused outside
-`root` and `sat`. `lattice sat` (build with `-DLATTICE_Z3 -lz3`) is a lazy
+it finds is real and its "none" proves nothing. `target` and `close`
+accept it too: a board that fails under it is unknown, never dead, and
+the run ends FOUND or TIME_CUT. `-C R` requires each new end board to lie
+at least R cleared rows below its root (also a restriction), `-p LMAX`
+tries the cleared-row tiers from LMAX down, `close` prints `DEPTH` lines
+per bag, and `LATTICE_STRATEGIES=FILE` dumps every accepted strategy. `lattice sat` (build with `-DLATTICE_Z3 -lz3`) is a lazy
 z3 formulation; it decides small height limits and runs out of memory at
 height 8.
 
