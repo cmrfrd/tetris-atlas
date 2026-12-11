@@ -912,6 +912,9 @@ def first_loss_population_collision():
 # BagLossMass proves mass conservation for every policy and starting board.
 # FirstLossClasses proves exact aggregation for one-piece loss and destination
 # fractions. Its reachable wall-drop example refutes the bag-mask/height key.
+# FirstLossDrift rules out fixed uneven repeated deposits from the empty board.
+# Algebra/FirstLossDrift.lean forces a gap for a standard bag: a policy using
+# only current piece and remaining bag must fail by draw 147 on a repeated order.
 # TODO (small order): find a compact partition or feature basis for a candidate
 # survival policy. For a partition, try to
 # refute it by finding two in-domain boards of one class with different exact

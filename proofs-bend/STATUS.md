@@ -54,6 +54,20 @@ below a column's top, its height always drops by one.
 [Prefix proof](Proofs/FirstLossPrefixes.bend) · [Skyline proof](Proofs/FirstLossSkyline.bend) ·
 [Clear witnesses](Examples/FirstLossSkyline.bend) · [Column clear proof](Proofs/FirstLossClearHeight.bend)
 
+For every successful game history from empty, the deposits into any two
+columns differ by at most 20. Bend's kernel checks this against `Game.play`,
+including the clear counter and bag draws. Each move's ten deposits depend
+only on its piece, rotation and column. Repeating a block with a one-cell
+or larger gap between two columns is impossible beyond 20 repetitions.
+A standard bag deposits 28 cells across ten columns, so any fixed bag
+placement profile has such a gap. The companion arithmetic proof supplies
+the divisibility argument. A policy that ignores the board and chooses
+solely from bag mask and piece repeats its placements on a repeated bag
+order. It must fail by draw 147 from empty. The two formal proofs share the
+column ledger mathematically and use independent kernels.
+[Column history](Proofs/FirstLossLoadHistory.bend) · [Drift bound](Proofs/FirstLossDrift.bend) ·
+[Bag arithmetic](Algebra/FirstLossDrift.lean)
+
 A finite return bank can now execute any fixed online move policy. The
 independent Bend kernel checks equality of the two runners for every finite
 piece word and every raw game state. Zero first-loss counts from the empty

@@ -4074,6 +4074,32 @@ recurrence and initial zero window. Both are conditional on the same policy.
 [Bank compiler](Proofs/FirstLossBank.bend) · [Universe](Proofs/BoardUniverse.bend) ·
 [Taylor certificate](Proofs/FirstLossSeries.bend)
 
+### Which policies does column conservation exclude?
+
+On a played move, the engine puts the shape's fixed column profile at the
+chosen horizontal position. A vertical drop preserves its four cells and
+every full row removes one cell from every physical column. The sum of a
+column's deposits on an accepted history, plus its initial population, equals
+its final population plus all lines cleared. From empty this gives each
+column the common cleared-line count plus a remainder between zero and 20.
+Consequently the difference between any two cumulative column loads is bounded
+by 20. This proof allows holes, variable line counts and arbitrary bag order.
+[Move ledger](Proofs/FirstLossColumnLoad.bend) · [Board-independent deposits](Proofs/FirstLossDeposit.bend) ·
+[History ledger](Proofs/FirstLossLoadHistory.bend)
+
+If each repetition of a block supplies `a` cells to one column and at least
+`a+1` to another, 21 repetitions would violate that bound. Seven tetrominoes
+supply 28 cells and ten does not divide 28. Thus for a fixed visible-piece
+and bag-mask policy that ignores the board, repeating any one bag ordering
+forces a failure by the end of bag 21, or earlier if the policy selects an
+invalid move. A controller with memory or a policy that changes placements
+in response to the board can vary its per-bag profile. More generally a
+balanced period made from whole bags must contain a multiple of five bags.
+`make verify-first-loss-drift` runs the Bend history proof and the separate
+Lean arithmetic proof. The transfer between these statements is described
+here in terms of matching mathematical quantities.
+[Repeated load theorem](Proofs/FirstLossDrift.bend) · [Ten-column arithmetic](Algebra/FirstLossDrift.lean)
+
 Run `make verify-first-loss-foundations` for the independent Bend verdicts
 and Lean measure proof. `make verify-first-loss-classes` also checks the
 signed feature bounds in the pinned Lean project.

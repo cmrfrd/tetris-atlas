@@ -14,6 +14,13 @@ coefficient and the corresponding initial zero window. The translation from
 zero counts to a finite return-bank witness is proved.
 [Compiler](Proofs/FirstLossBank.bend)
 
+Board-blind placement from only the bag mask and current piece is ruled out.
+On a repeated bag order that policy repeats an uneven profile, since a bag
+deposits 28 cells in ten columns. A live history from empty permits at most
+20 cells of cumulative difference. A candidate for the recurrence route
+must vary those deposits over time on this input.
+[Column ledger and drift](Proofs/FirstLossDrift.bend) · [Bag arithmetic](Algebra/FirstLossDrift.lean)
+
 ## Obligation tree
 
 ```
