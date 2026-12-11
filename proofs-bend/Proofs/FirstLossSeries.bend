@@ -922,6 +922,9 @@ def first_loss_population_collision():
 # expose different successor profiles. FirstLossClearHeight handles buried tops.
 # In Algebra/FirstLossClasses.lean, feature_order and dimension_from_minor
 # give upper and lower dimension bounds for signed feature certificates.
+# residual_witness traces an incorrect shifted identity to an incorrect local
+# identity on a reachable state. recurrence_of_reachable proves the converse
+# sufficiency when every successful descendant satisfies the identity.
 # features_iff_recurrence constructs the companion realization from a common
 # local identity. dimension_of_delayed_loss bounds the width by the first failure.
 # TODO (certificate): supply the statewise identity, entry/closure and initial

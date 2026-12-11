@@ -4039,6 +4039,14 @@ weights. For a smaller cutoff, equality of the two sets must hold across
 the domain. Several zeros at the initial state alone do not establish it.
 See `mem_doomed_iff`, `zero_from_stabilization` and `zero_from_state_count`.
 
+`residual_succ` propagates the signed error of a candidate local identity
+through one legal draw. If an identity first appears wrong at offset `i`
+from a chosen state, `residual_witness` gives a successful path of exactly
+`i` draws to a state where the unshifted equation is already wrong.
+`recurrence_of_reachable` therefore needs the local identity only on
+successful descendants of the initial state. Cancellation prevents inferring
+that every descendant satisfies the identity from a zero error at entry.
+
 [Feature certificate](Algebra/FirstLossClasses.lean)
 
 For a common fitting placement the two parent skylines determine the landing

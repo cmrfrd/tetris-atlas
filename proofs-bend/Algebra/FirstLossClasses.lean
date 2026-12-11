@@ -505,4 +505,65 @@ theorem zero_from_state_count [Fintype X] (x : X)
 
 end PositiveReachability
 
+section LocalWitness
+
+variable {X : Type*} (slots : X → Finset ℕ) (next : X → ℕ → X) (draws failures : X → ℕ)
+
+/-- A word of *successful* reveal slots under the fixed policy. Its length
+is the number of actual moves used to reach the local witness. -/
+inductive LivePath : X → ℕ → X → Prop
+  | stop (x : X) : LivePath x 0 x
+  | step {x y : X} {p n : ℕ} (available : p ∈ slots x)
+      (tail : LivePath (next x p) n y) : LivePath x (n+1) y
+
+/-- Signed failure of a candidate local recurrence at one offset and
+state. Zero means the proposed coefficients satisfy that equation. -/
+def residual (d : ℕ) (w : Fin d → ℚ) (i : ℕ) (x : X) : ℚ :=
+  firstLoss slots next draws failures (i+d) x -
+    ∑ j, w j * firstLoss slots next draws failures (i+j.val) x
+
+/-- The residual itself obeys successful one-piece transfer, with each
+draw counted at its actual multiplicity and divided by the legal draw count. -/
+theorem residual_succ (d : ℕ) (w : Fin d → ℚ) (i : ℕ) (x : X) :
+    residual slots next draws failures d w (i+1) x =
+      (∑ p ∈ slots x, residual slots next draws failures d w i (next x p)) / draws x := by
+  unfold residual
+  simp only [Nat.succ_add, firstLoss]
+  rw [Finset.sum_sub_distrib, sub_div]
+  congr 1
+  rw [Finset.sum_comm, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [← Finset.mul_sum, mul_div_assoc]
+
+/-- If a proposed recurrence fails at offset i, there is a successful
+path of exactly i moves from this state to a state where the *unshifted*
+local equation fails. No linear independence or state-space size bound is
+needed. A single nonzero signed average always has a nonzero summand. -/
+theorem residual_witness (d : ℕ) (w : Fin d → ℚ) (i : ℕ) (x : X)
+    (bad : residual slots next draws failures d w i x ≠ 0) :
+    ∃ y, LivePath slots next x i y ∧ residual slots next draws failures d w 0 y ≠ 0 := by
+  induction i generalizing x with
+  | zero => exact ⟨x, .stop x, bad⟩
+  | succ i ih =>
+    have hit : ∃ p ∈ slots x, residual slots next draws failures d w i (next x p) ≠ 0 := by
+      by_contra! absent
+      apply bad
+      rw [residual_succ, Finset.sum_eq_zero absent, zero_div]
+    obtain ⟨p, hp, miss⟩ := hit
+    obtain ⟨y, path, mismatch⟩ := ih (next x p) miss
+    exact ⟨y, .step hp path, mismatch⟩
+
+/-- It suffices to prove the unshifted identity on the successful
+descendants of the actual initial state. No explicit invariant set or
+transition table is needed in the statement. -/
+theorem recurrence_of_reachable (d : ℕ) (w : Fin d → ℚ) (x : X)
+    (cert : ∀ i y, LivePath slots next x i y → residual slots next draws failures d w 0 y = 0)
+    (i : ℕ) : residual slots next draws failures d w i x = 0 := by
+  by_contra bad
+  obtain ⟨y, path, mismatch⟩ := residual_witness slots next draws failures d w i x bad
+  exact mismatch (cert i y path)
+
+end LocalWitness
+
 end FirstLossClasses

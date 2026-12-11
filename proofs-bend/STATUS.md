@@ -77,6 +77,12 @@ concrete certificate for an online policy
 from the empty board remains open.
 [Measure and Taylor proofs](Algebra/FirstLossMeasure.lean) · [Feature proofs](Algebra/FirstLossClasses.lean)
 
+A failed recurrence identity at offset `i` now implies a successful
+`i`-draw path to a state where the local identity fails at offset zero.
+The proof uses the signed residual of the same proposed weights. This also
+justifies checking local identities only on successful descendants.
+[Residual and path proof](Algebra/FirstLossClasses.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also
