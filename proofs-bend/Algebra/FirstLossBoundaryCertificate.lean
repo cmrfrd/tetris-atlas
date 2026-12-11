@@ -126,4 +126,75 @@ theorem piece_polynomial_certificate {σ : Solver standard} (valid : ValidSolver
     rw [zero,mul_zero] at identity
     exact Polynomial.coe_eq_zero_iff.mp identity.symm
 
+/-- All bag-first-loss probabilities up to D bags have a common finite
+denominator, including probabilities computed under different policies. -/
+theorem cumulative_count (σ : Solver standard) (D : ℕ) :
+    ∃ c : ℕ, (∑ k ∈ Finset.range D, bagMass σ k) = (c : ℝ) / (5040 : ℝ)^D := by
+  induction D with
+  | zero => exact ⟨0,by simp⟩
+  | succ D ih =>
+    obtain ⟨c,h⟩ := ih
+    obtain ⟨a,ha⟩ := bag_mass_eq_count σ D
+    refine ⟨5040*c+a,?_⟩
+    rw [Finset.sum_range_succ,h,ha,pow_succ,Nat.cast_add,Nat.cast_mul]
+    push_cast
+    field_simp
+
+/-- The exact finite-horizon objective attains a minimum in every
+nonempty policy family, even one indexed by infinitely many parameters.
+The horizon and its common denominator are independent of the policy. -/
+theorem cumulative_minimum {I : Type*} [Nonempty I] (policy : I → Solver standard) (D : ℕ) :
+    ∃ i, ∀ j, (∑ k ∈ Finset.range D, bagMass (policy i) k) ≤
+      ∑ k ∈ Finset.range D, bagMass (policy j) k := by
+  classical
+  choose c hc using fun i => cumulative_count (policy i) D
+  let realized (n : ℕ) := ∃ i, c i = n
+  have existsCount : ∃ n, realized n := ⟨_,Classical.arbitrary I,rfl⟩
+  obtain ⟨i,hi⟩ := Nat.find_spec existsCount
+  refine ⟨i,fun j => ?_⟩
+  rw [hc i,hc j]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  exact_mod_cast hi.trans_le (Nat.find_min' existsCount ⟨j,rfl⟩)
+
+/-- At the reachable-board budget, even one failing finite prefix
+contributes at least one unit to the common numerator. Thus the exact
+finite objective detects universal survival from empty. -/
+theorem cumulative_test {σ : Solver standard} (v : ValidSolver standard σ)
+    {D : ℕ} (cap : Fintype.card (Boundary σ) ≤ D) :
+    (∑ k ∈ Finset.range D, bagMass σ k) < 1 / (5040 : ℝ)^D ↔ SolvesTetrisValid standard σ := by
+  have pos : (0 : ℝ) < (5040 : ℝ)^D := by positivity
+  have nonneg (k : ℕ) : 0 ≤ bagMass σ k := Finset.sum_nonneg fun _ _ => ENNReal.toReal_nonneg
+  constructor
+  · intro below
+    obtain ⟨c,h⟩ := cumulative_count σ D
+    rw [h] at below
+    have lt : c < 1 := by exact_mod_cast (div_lt_div_iff_of_pos_right pos).mp below
+    rw [Nat.lt_one_iff.mp lt,Nat.cast_zero,zero_div] at h
+    have allZero := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => nonneg k)).mp h
+    apply (solves_iff_window v D cap).mpr
+    intro n hn
+    have hbag := allZero (n/7) (Finset.mem_range.mpr (by omega))
+    have coeff := (Finset.sum_eq_zero_iff_of_nonneg (f := fun j =>
+      FirstLossMeasure.taylorCoeff width (live σ) (7*(n/7)+j+1)) (fun _ _ => ENNReal.toReal_nonneg)).mp hbag
+    simpa only [Nat.div_add_mod] using coeff (n%7) (Finset.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  · intro sol
+    have zero (n : ℕ) : FirstLossMeasure.taylorCoeff width (live σ) (n+1) = 0 :=
+      (coefficient_zero_iff n).mpr (fun s hs _ => sol.2 s hs _)
+    simp [bagMass,zero,pos]
+
+/-- One finite objective suffices for the existence question in any
+nonempty family with a common refill budget. Its minimizing policy wins
+exactly when the family contains a winning policy. -/
+theorem optimal_finite_policy {I : Type*} [Nonempty I] (policy : I → Solver standard)
+    (valid : ∀ i, ValidSolver standard (policy i)) (D : ℕ)
+    (cap : ∀ i, Fintype.card (Boundary (policy i)) ≤ D) :
+    ∃ i, (∀ j, (∑ k ∈ Finset.range D, bagMass (policy i) k) ≤
+      ∑ k ∈ Finset.range D, bagMass (policy j) k) ∧
+      (SolvesTetrisValid standard (policy i) ↔ ∃ j, SolvesTetrisValid standard (policy j)) := by
+  obtain ⟨i,best⟩ := cumulative_minimum policy D
+  refine ⟨i,best,fun sol => ⟨i,sol⟩,?_⟩
+  rintro ⟨j,wins⟩
+  exact (cumulative_test (valid i) (cap i)).mp
+    (lt_of_le_of_lt (best j) ((cumulative_test (valid j) (cap j)).mpr wins))
+
 end Tetris.FirstLossBoundaryCertificate

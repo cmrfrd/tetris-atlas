@@ -978,7 +978,9 @@ def first_loss_population_collision():
 # Counting distinct reachable bag-loss profiles also bounds the bag order.
 # With fixed discount in (0,1], a zero infimum over valid policies implies
 # a surviving member by the common positive gap for all losing policies.
-# See Algebra/FirstLossBoundaryCertificate.lean.
+# With a common budget D, minimizing the exact D-bag cumulative loss always
+# attains a minimum in a nonempty policy family. A minimizing policy wins
+# iff a family member wins. See Algebra/FirstLossBoundaryCertificate.lean.
 # Independently, a shortest loss visits distinct pre-loss refill boards.
 # Thus 7*D initial zero piece coefficients decide safety. At most 1023^20
 # refill boards are possible since each settled row omits at least one cell.

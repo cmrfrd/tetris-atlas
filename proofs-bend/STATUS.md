@@ -302,6 +302,10 @@ an order bound. For any family of valid stationary policies and any fixed
 discount in (0, 1], the infimum of the discounted first-loss objective is
 zero exactly when some policy in the family survives every legal sequence.
 This follows from a positive, policy-independent lower bound on a loss.
+For a common reachable-board budget D, the probability of losing in the
+first D bags has denominator 5040^D. This finite objective attains a
+minimum in every nonempty family. Any exact minimizer wins if the family
+contains a winning policy.
 
 A separate shortest-loss argument gives the same survival horizon directly.
 Deleting the bags between two equal refill boards on a losing trace gives

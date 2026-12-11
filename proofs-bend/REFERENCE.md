@@ -4018,6 +4018,10 @@ first draw at power one. For any family of such policies, `infimum_zero_iff` pro
 zero infimum of the exact discounted objective is attained by a surviving
 member. The argument uses the universal positive gap
 `z^(7N) / 5040^N` for any losing policy, where N = 1023²⁰ and 0 < z ≤ 1.
+For a common bound D, `optimal_finite_policy` proves that even an infinite
+nonempty policy family has a minimizer of the probability of losing in the
+first D bags. The possible numerators are natural numbers over the common
+denominator 5040^D. A value below 1 / 5040^D certifies universal survival.
 [Polynomial and optimization criteria](Algebra/FirstLossBoundaryCertificate.lean) ·
 [Exact transfer](Algebra/FirstLossTransfer.lean) ·
 [Refill recurrence](Algebra/FirstLossBoundaryOrder.lean)
