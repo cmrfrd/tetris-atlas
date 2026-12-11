@@ -11,7 +11,11 @@
 # universal survival. A certified order-d recurrence and strict bounds
 # below one legal prefix on its first d coefficients also suffice. With
 # a recurrence on bag totals, the single bound G(z) < z^(7*d)/5040^d
-# at 0 < z <= 1 certifies all those initial zeros. The four-strip rule
+# at 0 < z <= 1 certifies all those initial zeros. FirstLossRationalSeries.lean
+# also derives Q(X) A(X) = P(X) for the formal bag sequence A, indexed
+# from bag one at degree zero. Once the recurrence is proved, P = 0 is
+# equivalent to universal survival.
+# The four-strip rule
 # has the exact series G(z) = z^36, as FirstLossPolicyExamples.lean proves.
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
 # a stationary policy from the finite game relation. Algebra/FirstLossScore.lean

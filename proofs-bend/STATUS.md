@@ -276,6 +276,12 @@ the first D+d coefficients. The weights of the original bound may be
 unknown. The smallest width whose equations have a solution is the true
 minimum. For the strip solver, six equations suffice at any proposed bag
 recurrence width.
+A width-d recurrence gives a literal polynomial fraction for the whole
+bag sequence. Put the first bag at power zero, reverse the recurrence
+weights in the denominator Q, and set Q(0) = 1. Then Q times the series
+is a polynomial P of degree below d. For a valid online solver with that
+certified recurrence, P is zero exactly when every legal stream survives.
+[Polynomial certificate](Algebra/FirstLossRationalSeries.lean) ·
 [Finite recurrence identification](Algebra/FirstLossRecurrenceWindow.lean) ·
 [Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)
 [Policy and Taylor coefficient correspondence](Algebra/FirstLossPolicySeries.lean)
