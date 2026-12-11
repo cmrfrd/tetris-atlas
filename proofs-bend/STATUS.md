@@ -332,6 +332,12 @@ gives an exact renewal equation. A concrete solver wins precisely when
 its first-excursion loss coefficients vanish. Only multiples of five bags
 contribute to the first-return series. [First-return proof](Algebra/FirstLossExcursion.lean)
 
+Bounding only one refill phase now suffices. For a policy with C reachable
+boards at bag indices congruent to r modulo five, r+5C bags give a complete
+survival test. The best phase never increases the all-board cutoff. The
+bag series has a denominator supported only at multiples of five and a
+numerator of degree below r+5C. [Phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial

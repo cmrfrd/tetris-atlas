@@ -32,6 +32,12 @@ every later loss as well. Histories with no return must stay safe through
 every finite prefix. The first return, when it occurs, takes a multiple
 of five bags. [First-return reduction](Algebra/FirstLossExcursion.lean)
 
+A narrower cardinality target is one phase of the refill clock. Bound
+the boards reachable alive at refills r+5k by C and prove zero first-loss
+mass through bag r+5C. The other four phases need no cardinality estimate.
+Constructing that policy and a tractable phase bound remain open.
+[Five-phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
+
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero
 on draw `d+1`. Together with `d` zeros at the empty board this suffices.

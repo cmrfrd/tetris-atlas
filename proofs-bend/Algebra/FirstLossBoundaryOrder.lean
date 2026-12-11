@@ -186,7 +186,7 @@ theorem bagTransfer_congr {σ : Solver standard} (v : ValidSolver standard σ)
 /-- Cayley–Hamilton applies at every refill to every terminal reward. Its
 weights depend on the solver alone, including when the horizon ends partway
 through a later bag. -/
-private theorem orbit_order {X : Type*} [Fintype X] (T : Module.End ℚ (X → ℚ)) :
+theorem orbit_order {X : Type*} [Fintype X] (T : Module.End ℚ (X → ℚ)) :
     ∃ w : Fin (Fintype.card X) → ℚ, ∀ k (f : X → ℚ) x,
       (T^(k+Fintype.card X)) f x = ∑ j, w j * (T^(k+j.val)) f x := by
   let D := Fintype.card X

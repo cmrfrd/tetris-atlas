@@ -978,6 +978,12 @@ def first_loss_population_collision():
 # divisible by five bags can contribute to R. Thus A = 0 suffices even
 # when a live trajectory can go forever without revisiting the empty board.
 # Given a refill bound D, only the first D coefficients of A must vanish.
+# The five-bag clock also supplies a smaller possible state budget. Choose
+# phase r from 0 to 4. Let C count boards reachable alive at refills r+5k.
+# Checking r+5C bags suffices, even if the other phases are large. Picking
+# the best phase never increases D. The full bag series has a denominator
+# in X^5 of degree at most 5C in X and a numerator of degree below r+5C.
+# Algebra/FirstLossPhaseCutoff.lean proves both the cutoff and the fraction.
 # The piece series consequently has a sparse recurrence of order at most
 # 7*D, with lags divisible by seven. Both the piece and bag series have
 # polynomial certificates whose numerator is zero exactly for survival.

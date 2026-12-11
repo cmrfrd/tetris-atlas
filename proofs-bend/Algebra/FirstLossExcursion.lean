@@ -130,7 +130,8 @@ theorem zero_iff_beforeReturn {X : Type*} (T : Module.End ℚ (X → ℚ)) (base
   · intro h n
     exact (zero_window_iff T base f (n+1)).mpr (fun i _ => h i) n (by omega)
 
-private theorem occupancy {σ : Solver standard} (v : ValidSolver standard σ)
+/-- At refill k, all live boards have the same occupied-cell residue. -/
+theorem occupancy {σ : Solver standard} (v : ValidSolver standard σ)
     {k : ℕ} {b : Boundary σ} (a : Arrives k b) :
     (state b).board.count % 10 = (28*k)%10 := by
   obtain ⟨s,hs,_,last⟩ := a

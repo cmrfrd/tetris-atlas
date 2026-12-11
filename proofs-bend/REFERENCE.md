@@ -4064,6 +4064,26 @@ zero for the chosen solver. In fact its first D zero coefficients suffice,
 where D bounds the number of reachable live refill boards. Rebuild with `make verify-first-loss-excursion`.
 [Excursion and return theorems](Algebra/FirstLossExcursion.lean)
 
+### Bounding the recurrence on one refill phase
+
+Choose r from 0 through 4 and count only live boards reachable after
+r, r+5, r+10, … bags. Call this number C. Distinct phases have different
+occupancy residues. All reachable refill boards therefore belong to exactly
+one phase. If a shortest losing play passes more than C monitored refills,
+it repeats a board and the intervening bags can be deleted. Its loss must
+occur within r+5C bags. The least such bound over the five phases is at
+most the total number of reachable refill boards.
+
+For the full bag series, five applications of the bag transfer preserve
+the chosen phase. Cayley–Hamilton on that space gives shared rational
+weights at lags of five bags after the first r bags. In the formal
+fraction, the denominator contains only powers divisible by five and has
+degree at most 5C. The numerator has degree below r+5C. This gives a way
+to exploit a small phase even if intermediate phases have many boards.
+A small C for a surviving standard policy remains open.
+Rebuild with `make verify-first-loss-phase-cutoff`.
+[Phase partition, survival cutoff, and sparse fraction](Algebra/FirstLossPhaseCutoff.lean)
+
 ### Prefix probability and Taylor coefficients
 
 `first_loss_distinct_words` independently sums all length-specific words
