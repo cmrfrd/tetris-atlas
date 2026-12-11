@@ -687,6 +687,36 @@ What that budget buys: about 60 boards with adaptive strategies of 4,000
 edges each, or several hundred with fixed-placement plans of 130 to 450
 edges each.
 
+### A found family becomes a root proof in one command
+
+`scripts/gen-family-proof.py` turns a family file and its strategy table
+into Bend files that end in a hole-free law of type
+`Branches.InfinitePlay()`. With `--mirror` the generated proof goes through
+`mirrored_layers_play_forever`; without it, through
+`layered_family_plays_forever`. No generated statement has a height or
+hole cap.
+
+Checked by me on the integration tree:
+
+- Regression on the proven links. The 13 boards of layers 0 to 2 with
+  the tables of links 0 and 1 (631 states, 1,966 edges) and the three
+  roots of layers 0 and 1: `Proofs/WiringFamily.bend` proves
+  `wiring_roots_hand_off` and passes under the heavy budget.
+- Complete mode on the same data, all 13 boards as roots. This is false,
+  since layer 2 does not fold back. The generated final file fails with
+  exactly one error, the roots equation `zzprobe_layer0_hands_off_rooted`
+  (expected `False`, observed `True`); the files were not kept.
+
+Not rerun by me: the worker's corrupted-table test, and its variant with
+the failing equation turned into a premise, in which the final law
+itself checks.
+
+The limit: the final file re-checks every table chunk in one process at
+about 6.5 ms per edge, so it stays inside the heavy budget of 330 CPU
+seconds up to about 45,000 to 50,000 edges. A larger family needs a
+larger budget for that one file or a cheaper certificate (worker-2's
+task).
+
 ### What the most used end boards are, and why they do not close
 
 Two measurements on the long grow run's checkpoint (949 solved roots one

@@ -673,6 +673,24 @@ literal), prove `T.check` and `T.roots` by `{==}`, then apply
 `table_closed`, `closed_every_move` and `handoff_intro` as `link0` does.
 Keep layers abstract in every step that mentions `F.closed`.
 
+### From a found family to a root proof
+
+```sh
+scripts/gen-family-proof.py NAME family.txt table.txt [--mirror] [--roots FILE] [--group]
+scripts/table-from-literal.py   # committed table literals back to table.txt rows
+```
+
+Writes `Tetris/<Name>Family.bend`, `Proofs/<Name>Table*.bend`,
+`Proofs/<Name>TableCheck*.bend` and `Proofs/<Name>Family.bend`, and prints
+the Makefile lines and the frontier replacement. When the roots are the
+whole family and it contains the empty board, the last file ends in
+`<name>_plays_forever : Branches.InfinitePlay()`; with `--roots` it proves
+only that the listed roots hand off into the family. `--mirror` accepts
+landings on mirror images. The final file re-checks every chunk, about
+6.5 ms of CPU per edge. `Proofs/Wiring*.bend` and `Tetris/WiringFamily.bend`
+are the generator's regression on links 0 and 1; regenerate them, do not
+edit them.
+
 ### Layered families
 
 `Tetris/LayeredFamily.bend` (alias `L`): `L.any_has(layers, board)`,
