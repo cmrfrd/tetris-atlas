@@ -5,6 +5,15 @@
 # This file computes exact finite coefficients and develops the zero test.
 # A statewise rational recurrence propagates to all piece horizons. The infinite
 # sum and its derivatives are formalized in Algebra/FirstLossMeasure.lean.
+# Algebra/FirstLossPolicySeries.lean identifies this series with a fixed
+# valid solver in the standard Lean game by a bijection on infinite legal
+# draw streams. Zero at any positive finite discount is equivalent to
+# universal survival. A certified order-d recurrence and strict bounds
+# below one legal prefix on its first d coefficients also suffice. With
+# a recurrence on bag totals, the single bound G(z) < z^(7*d)/5040^d
+# at 0 < z <= 1 certifies all those initial zeros. A policy that survives
+# 35 draws and loses by draw 47 has 0 < G(z) <= z^36 throughout this
+# range and G(1) = 1, as FirstLossPolicyExamples.lean proves.
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
 # a stationary policy from the finite game relation. Algebra/FirstLossScore.lean
 # connects a separated scalar certificate to the standard-game solver.

@@ -4122,6 +4122,12 @@ unrevised skyline gaps, the recurrence bound on physical hole removal,
 and the sufficient seven-draw endpoint guard. These targets use the sibling
 pinned Lean project.
 
+Run `make verify-first-loss-policy-series` for the causal bijection between
+legal piece streams and digits, the finite and infinite zero tests on a
+standard Lean solver, and the recurrence criteria on its actual Taylor
+coefficients and bag totals. The entry also checks the strict one-discount
+bound and the strip-policy example in the infinite-stream measure.
+
 Run `make verify-first-loss-foundations` for the independent Bend verdicts
 and Lean measure proof. `make verify-first-loss-classes` also checks the
 signed feature bounds in the pinned Lean project.

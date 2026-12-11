@@ -258,6 +258,28 @@ Extending the joint hole budget through draws 9–14 for every deal and
 renewing the rule at later refills remain open.
 [Opening and three-bag proofs](Algebra/FirstLossBurial.lean)
 
+The Taylor coefficients now refer directly to a fixed valid solver in the
+standard Lean game. At each reveal a digit selects exactly one of the
+pieces still in the bag. The inverse encoder recovers the same digits, and
+the first n digits determine the settled board after n draws. A zero
+coefficient at draw n therefore excludes precisely all first failures at
+that draw. Zero at one positive discount is equivalent to universal
+survival from empty. At k refills the legal-prefix denominator is
+5,040 to the power k. An independently proved order-d recurrence needs
+only a strict upper bound below one prefix's probability on each of the
+first d coefficients. A concrete indefinitely surviving solver or a
+verified recurrence with these bounds remains open.
+
+The seven-draw totals are integer multiples of the probability of one
+complete prefix. For a recurrence of order d on those totals, a single
+rigorous bound `G(z) < z^(7*d) / 5040^d` at `0 < z ≤ 1` suffices. The
+strip policy illustrates the role of the recurrence. Its discounted risk
+lies in `(0, z^36]` and its undiscounted risk is exactly one. Its actual
+stream coefficients need at least 36 terms in any homogeneous piece
+recurrence or six terms in a bag recurrence.
+[Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)
+[Policy and Taylor coefficient correspondence](Algebra/FirstLossPolicySeries.lean)
+
 Every aligned five-bag block with balanced endpoints adds at least one
 gap to the skyline that omits clears. All ten columns receive 14 cells.
 If every deposit filled its column exactly, the strip between the initial
