@@ -691,6 +691,18 @@ landings on mirror images. The final file re-checks every chunk, about
 are the generator's regression on links 0 and 1; regenerate them, do not
 edit them.
 
+### Width certificates
+
+`scripts/gen-width-cert.py` turns `table.txt` rows into a `W.Cert`
+literal. In the proof file state two computed facts,
+`W.check(~into, cert) == True` and `W.roots(cert, Boards.boards(layer)) == True`,
+each by `{==}`, and apply `width_handoff(~into, layer, cert, checked, rooted)`
+from `Proofs/WidthCert.bend` to get `L.handoff(~F.every_move, ~into, layer)`.
+`width_closed` gives `F.closed(~F.every_move, ~mem, boards)` and
+`width_wins` the single-state form. `Proofs/ChainLink1Width.bend` is the
+worked example. Cost: about 3.5 to 4 ms of CPU and 17 KB of memory per
+edge, against 8 to 11 ms and 64 KB for a strategy table.
+
 ### Layered families
 
 `Tetris/LayeredFamily.bend` (alias `L`): `L.any_has(layers, board)`,
@@ -783,6 +795,22 @@ the class and limits), TIME_CUT or CAPPED (prove nothing). Confirm a
 family with the exact Bend prune seeded with `family.txt` and
 `FAMILY_KINDS` set, or with the generator and the checker. `-M` merges
 mirror images; the existing prune cannot confirm such a family.
+
+```sh
+lattice close  -k MASK -d D -H H [-K HOLES] [-X DMAX] [-W h:k,..] [-B NODES] [-P NODES] [-L DEPTH] [-V 0|1|2] [-b c0,..,c9] [-t THREADS] [-s SECONDS] [-M] -o OUTDIR
+lattice target -k MASK -d D -H H -T FILE [-m MAXNEW] [-b c0,..,c9] [-t THREADS] [-s SECONDS]
+```
+
+`target` decides exactly whether a width-D strategy from the root ends
+inside the boards of FILE (ten columns per line), or with `-m M` has at
+most M end boards outside them. `close` is the targeted closure: depth
+first from the empty board, each board trying strategies that end in the
+stack and accepted boards first, then with new end boards over the
+height:holes tiers `-W`; `-X` allows a wider fallback. A board is dead
+only when its last step is exhausted uncut; `-B`, `-P` and `-L` cuts make
+it unknown and the outcome at best TIME_CUT. `OUTDIR/state.txt` makes a
+run resumable, and a line `A W N root end1 .. endN` seeds a known
+strategy. The source header lists the remaining flags.
 
 ### Invariants
 

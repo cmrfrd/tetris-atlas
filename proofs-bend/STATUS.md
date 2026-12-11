@@ -740,10 +740,29 @@ Every end set of the plan search on 11 cases appears among the end sets
 of this search, and a brute force in Python gives the same minimal end
 sets on 6 small cases.
 
-What is missing: listing every width-two strategy of one board does not
-finish even for the empty board (finding one took 454 seconds on five
-threads), so the closure needs a targeted mode that looks for a strategy
-ending inside a given set.
+The targeted closure `lattice close` (worker-1) asks, for each board,
+for a strategy ending inside the family so far, then for one with new end
+boards, depth first from the empty board. A memoised test that never
+removes a strategy keeps only boards that can still win the rest of the
+bag into the allowed end boards.
+
+Rerun by me: {O,S,Z} at width 1, height 5 gives a family of 8 boards;
+mask 103 at width 1, height 8 gives 4; {S,Z} at width 1, height 4 is
+exhausted (288,017 boards with no strategy, none cut). From the empty
+board into its two known end boards the query answers in 0.04 seconds
+(3,545 nodes; the unrestricted run took 454 seconds), and into the first
+of them alone it answers "none" at once. The worker also reports {S,L} at
+height 7 (112 boards), the Bend prune confirming all three families, and
+312 targeted queries agreeing with the full enumeration.
+
+Full game at width two, height 8: nothing was decided. Every run ended
+`TIME_CUT`, which proves nothing. A step that needs new end boards costs
+as much as the unrestricted search: the end board `1 7 1 0 3 1 2 7 13 7`
+of the known opening stayed undecided at widths two and three, and the
+director's two 80-minute runs on the opening's end boards (31 million
+nodes each) never filled more than 34 of the 127 subsets. They were
+stopped to free the cores. Whether those two boards have a strategy of
+width two is unknown.
 
 ### Two long plan-search slices ended without an answer
 
@@ -821,6 +840,46 @@ about 6.5 ms per edge, so it stays inside the heavy budget of 330 CPU
 seconds up to about 45,000 to 50,000 edges. A larger family needs a
 larger budget for that one file or a cheaper certificate (worker-2's
 task).
+
+### Width certificates: a cheaper proven bag check
+
+`Tetris/WidthCert.bend` (alias `W`) and `Proofs/WidthCert.bend` (worker-2).
+A certificate groups a strategy's boards by the bag mask they occur at.
+Each node stores one board and, per remaining kind, a move and the
+position of the resulting board in the next group. `W.check` plays each
+move once and compares the result with that one stored board; only end
+boards get the family test. No hash, no trie, and no height or hole cap.
+The laws `width_wins`, `width_closed` and `width_handoff` conclude under
+`F.every_move`, in the forms the chain consumes.
+
+Checked by me on the integration tree: the three general files pass the
+routine check; `link1_width` in `Proofs/ChainLink1Width.bend` re-proves
+the statement of `link1` from a certificate and passes under the heavy
+budget; the new negative control (a certificate naming the wrong landing
+board) is rejected.
+
+The worker's measurements, not rerun by me:
+
+| Instance | Check | Edges | CPU s | Peak memory | ms per edge |
+| --- | --- | --- | --- | --- | --- |
+| link 1, whole file | table | 1,438 | 12.7 | 0.61 GB | 8.8 |
+| link 1, whole file | width | 1,438 | 7.6 | 0.49 GB | 5.3 |
+| p6 | table | 25,096 | 201 | 5.06 GB | 8.0 |
+| p6 | width | 25,096 | 92 | 1.22 GB | 3.65 |
+| p29, 6 GiB cap | table | 108,760 | 1,207 | 7.0 GB | 11.0 |
+| p29 | width | 108,760 | 374 | 2.92 GB | 3.44 |
+| p29 three times, 6 GiB cap | width | 326,280 | 1,351 | 5.53 GB | 4.14 |
+
+So one run has verified 326,280 edges, three times the largest table run,
+with memory to spare; the width check's own limit was not reached. At
+about 530 edges per board for a width-two strategy that is more than 600
+boards in one run. Most of the remaining cost is the checker evaluating
+`Fast.play` (about 2.3 ms per edge) and `Fast.valid` (about 1 ms per
+node). The proven kernel (`--verdict`) ran out of CPU on these files at
+the extended budget.
+
+`scripts/gen-family-proof.py` still emits strategy tables; it does not
+use width certificates yet.
 
 ### What the most used end boards are, and why they do not close
 
