@@ -45,12 +45,18 @@ closure and entry from the actual empty board remains open.
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also
-checks the conditional new-game certificate from an initial window of zeros
-and a rule extending every such window. A policy-specific recurrence bound
-and its initial window remain open. A fixed wall-drop policy distinguishes
+checks that a single rational linear relation among the first `d + 1` piece
+coefficients on a domain closed under successful play propagates to every
+later turn. Equalizing horizons multiplies both parts of each coefficient by
+the same legal suffix count, even across refills. If the domain contains the
+empty board, a nonzero newest coefficient in the relation and `d` initial
+zeros imply survival on every legal prefix. A concrete policy, its relation,
+and the initial zeros remain open. A fixed wall-drop policy distinguishes
 two equal-population boards even at the next bag boundary. The independent
-kernel accepted the window induction in isolation. Runtime-dependent template
-arguments still block its verdict on the complete module.
+kernel accepted the window induction, the arbitrary-refill denominator
+product, and an independent algebraic proof that a linear operator
+propagates a polynomial identity. Runtime-dependent template arguments
+still block its verdict on the game-specific recurrence.
 
 The [bag-loss decomposition](Proofs/BagLossSeries.bend) now bridges the
 piece and bag counts, including arbitrary endpoint weights and all later

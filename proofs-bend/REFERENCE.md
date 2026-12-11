@@ -3849,6 +3849,24 @@ would contribute a positive coefficient at its first failure.
 The [first-loss series](Proofs/FirstLossSeries.bend) connects zero counts at
 every turn with safety on every legal prefix in both directions.
 
+For an order-`d` piece recurrence, compare the first `d + 1` coefficients
+at a common horizon. A word first failing on turn `j` gets one copy for
+every legal suffix of length `d + 1 - j`. The numerator and denominator
+both gain that suffix factor, including at a refill. The formal law is
+`first_loss_taylor_normalization`.
+
+To use `first_loss_taylor_recurrence`, supply the same two lists of natural
+weights (functions on lags `0..d`) everywhere, a domain preserved by
+successful moves, and one equality at offset zero on every state in that
+domain. Lag zero is the newest coefficient. Moving negative weights to the
+other side and clearing a positive denominator represents any signed
+rational recurrence. The theorem reuses that equality on the live
+successors of each reveal and derives every later equality. With a nonzero
+leading coefficient, domain membership for the empty board and the first
+`d` zero numerators there, `first_loss_taylor_survives` gives safety against
+every legal sequence. The two-piece O/I example shows the limit of fitting
+at a single board. Its first-loss probabilities are 1/2, 1/2, then 0.
+
 For a fixed online policy, let `L_j` count prefixes whose first loss is on
 turn `j`. In the first bag the number of complete orders that fail is
 `720 L_1 + 120 L_2 + 24 L_3 + 6 L_4 + 2 L_5 + L_6 + L_7`. For later
