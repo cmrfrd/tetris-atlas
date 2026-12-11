@@ -3992,6 +3992,26 @@ and height 19 after ten draws. One loses on one of its four next pieces
 and the other loses on three. Even the first Taylor coefficient cannot be
 read from that key alone under this policy.
 
+### A five-bag cycle for column counts
+
+After the established three-bag opening, `fourth` and `fifth` select a
+placement for each visible piece from the previously chosen second-bag
+layout. Every order gives a total of 11 or 12 deliveries per column after
+bag four and 14 per column after bag five. `cycle_ledger` transfers this
+identity to the physical afterboards by accounting for every clear.
+`cycles_ledger` gives the same equality after any number of repetitions.
+These hard-drop afterboards are defined even on a path that has already
+lost. For example, repeating O,I,S,Z,T,L,J gives first loss at draw 33
+under these placements. Lean checks every landing, clear and earlier live
+board. At draw 32 the remaining T,L,J must deliver
+`[2,1,1,1,1,2,0,0,1,3]` to finish with equal populations. The two
+rightmost columns can accept exactly one piece. Only the T can go there
+while leaving a realizable quota for the other two pieces. That T tops
+out. A different T keeps both possible orders of L and J live through
+refill. Run `make verify-first-loss-opening-cycle` to check the proofs.
+[Forced T and safe alternative](Algebra/FirstLossOpeningConflict.lean) ·
+[Layouts and physical count proof](Algebra/FirstLossOpeningCycle.lean)
+
 ### Recurrence of the actual bag-loss series
 
 Use `make verify-first-loss-boundary-order` in this directory.

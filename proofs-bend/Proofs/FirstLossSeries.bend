@@ -984,6 +984,13 @@ def first_loss_population_collision():
 # Independently, a shortest loss visits distinct pre-loss refill boards.
 # Thus 7*D initial zero piece coefficients decide safety. At most 1023^20
 # refill boards are possible since each settled row omits at least one cell.
+# Algebra/FirstLossOpeningCycle.lean extends the balanced opening through
+# bags four and five. The fifth refill has exactly 14 total deliveries per
+# column. Repetition protects column differences for every legal ordering.
+# Repeating O,I,S,Z,T,L,J first loses on draw 33 under these layouts.
+# At draw 32 every T,L,J continuation ending with equal counts forces the
+# losing T. Giving up exact equality permits safe replies through refill.
+# See Algebra/FirstLossOpeningConflict.lean.
 # TODO (small order): find a compact partition or feature basis for a candidate
 # survival policy. For a partition, try to
 # refute it by finding two in-domain boards of one class with different exact

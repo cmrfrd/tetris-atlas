@@ -48,9 +48,15 @@ eight every actual refill board admits a safe move within the joint budget
 that guarantees safe completion of bag two at height at most 13. A third
 layout guarantees height at most 19 and balanced counts at the third refill.
 Completing bag four with any of the same five layouts breaks balance for
-this construction. The next renewal obligation is a fresh guarded layout
-or a different allocation in an earlier bag. The joint hole guard beyond
-draw eight remains open across all deals.
+this construction. Additional layouts now give balanced counts after bag
+four and exactly equal counts after bag five. The remaining renewal
+obligation is to protect the physical height and holes throughout these
+bags and at reentry. The current continuation loses on draw 33 when
+O,I,S,Z,T,L,J repeats. From that draw-32 board, equal counts at refill
+force an immediately losing T. A different T placement survives both
+possible two-piece suffixes with different final column counts. A candidate
+that retains exact balance must change an earlier placement on this deal. The joint hole guard beyond draw eight remains open
+across all deals. [Five-bag ledger](Algebra/FirstLossOpeningCycle.lean)
 
 The checkerboard obstruction rules out a fixed gap budget on a single
 unrevised envelope for any path with balanced five-bag checkpoints. A

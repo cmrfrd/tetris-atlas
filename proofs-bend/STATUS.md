@@ -243,7 +243,16 @@ bag-two plan. Every third-bag prefix then has height at most 19, and after
 the third bag all columns have received eight or nine cells since the
 opening. This covers every ordered triple of legal deals. Reusing any of
 the same five plans for bag four leaves a spread of at least two on every
-order. The fourth bag needs a different footprint or revised earlier quotas.
+order. New piece placements for bags four and five preserve the earlier quotas.
+Bag four finishes with 11 or 12 deliveries per column, and bag five
+finishes with exactly 14 in each. This five-bag ledger can repeat from
+any board. Repeating O,I,S,Z,T,L,J gives a checked first loss on the T at
+draw 33. Every earlier post-clear board on that stream is live. From the
+draw-32 board, every legal T,L,J completion with exactly equal final
+column counts forces the losing T placement. Alternative placements for
+T, L and J survive both remaining orders once equality is relaxed.
+[Exact obstruction and safe continuation](Algebra/FirstLossOpeningConflict.lean) ·
+[Five-bag opening ledger](Algebra/FirstLossOpeningCycle.lean)
 
 After the deal O I S Z T L J and the next O, simply taking the first
 passing plan admits burden 18 on I.
