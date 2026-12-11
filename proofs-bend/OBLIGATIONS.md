@@ -51,10 +51,10 @@ closed pool containing empty. The left-wall and right-wall families each
 fail a last-piece test. [Refill equivalence](Algebra/FirstLossRefillCompleteness.lean) ·
 [Wall exclusions](Algebra/FirstLossSkewWalls.lean)
 
-The ten-cell shelf admits all seven last pieces. A single eight-cell board
-handles all six orders of a final I/S/Z trio. To turn this into a full-bag
-obligation, cover the other remaining triples and show that earlier online
-moves can force suitable predecessors under every reveal. [Shelf witness](Algebra/FirstLossRefillShelf.lean)
+The ten-cell shelf admits all seven last pieces. A single 24-cell board
+handles all 24 orders of a final O/I/S/Z quartet. To turn this into a
+full-bag obligation, cover the other remaining quartets and prove that the
+preceding online moves can force the right source for every reveal. [Shelf witness](Algebra/FirstLossRefillShelf.lean)
 
 The kernel also accepts a weaker local certificate. Fix a width `d`.
 From every reachable state with zeros on draws 1 through `d`, prove zero

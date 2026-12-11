@@ -997,8 +997,8 @@ def first_loss_population_collision():
 # stabilizes within its initial number of live settled boards. Over the full
 # playable grid, empty belongs to this core iff some valid solver has zero
 # first-loss series at a positive discount. See Algebra/FirstLossRefillCompleteness.lean.
-# A ten-cell target passes all seven last moves. One eight-cell source
-# handles all six final I/S/Z orders. See Algebra/FirstLossRefillShelf.lean.
+# A ten-cell target passes all seven last moves. One 24-cell source
+# handles all 24 final O/I/S/Z orders. See Algebra/FirstLossRefillShelf.lean.
 # The piece series consequently has a sparse recurrence of order at most
 # 7*D, with lags divisible by seven. Both the piece and bag series have
 # polynomial certificates whose numerator is zero exactly for survival.

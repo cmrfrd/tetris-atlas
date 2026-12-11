@@ -7,8 +7,8 @@ The six columns have heights 1,2,2,2,2,1. For each visible piece remove
 an exposed copy from the target, then hard-drop it back. Each witness
 starts with six cells and restores the same ten-cell board without a clear.
 The two central bottom cells support both orders of the final S and Z.
-Adding a bottom row with a four-cell opening handles I, S and Z in all six
-orders. Earlier draws and repeatable online entry remain separate obligations.
+Stacking two rows with an O slot below a row with an I slot handles
+all 24 orders of O, I, S and Z. Earlier draws and repeatable online entry remain separate obligations.
 -/
 
 namespace Tetris.FirstLossRefillShelf
@@ -105,50 +105,72 @@ private def play (p : Piece) : Placement := if p = .I then ⟨.I,0,6⟩ else fin
 
 /-- Indexed by the pieces still hidden or about to be drawn. After I has
 cleared the supporting row the S/Z subgame runs directly on its lower board. -/
-private def position (remaining : Bag) : Board :=
+private def trioPosition (remaining : Bag) : Board :=
   let b := if Piece.S ∈ remaining then
       (if Piece.Z ∈ remaining then base else before .S)
     else if Piece.Z ∈ remaining then before .Z else shelf
   if Piece.I ∈ remaining then lift b else b
 
-set_option maxRecDepth 8192 in
-/-- Local diagram covering all eight subsets, including the terminal shelf.
+/-- Eight filled columns in each of two rows leave a square O slot on the
+right. Above them, the I gap occupies columns 6 through 9. -/
+private def liftSquare (b : Board) : Board :=
+  ((range 8) ×ˢ (range 2)) ∪ b.image (fun c => (c.1,c.2+2))
+
+/-- Four remaining draws handled from the shared source. -/
+def quartet : Bag := insert .O trio
+
+/-- Starting board for the four-piece policy. -/
+def fourSource : Board := liftSquare source
+
+private def position (remaining : Bag) : Board :=
+  let b := trioPosition remaining
+  if Piece.O ∈ remaining then liftSquare b else b
+
+private def reply (p : Piece) : Placement := if p = .O then ⟨.O,0,8⟩ else play p
+
+set_option maxRecDepth 16384 in
+/-- Local diagram covering all sixteen subsets, including the terminal shelf.
 The same move works each time a given piece is revealed. -/
-private theorem cube : ∀ r ∈ trio.powerset, Ready cfg (position r) ∧
-    ∀ p ∈ r, (play p).piece = p ∧ (play p).Valid cfg ∧
-      (play p).applyStep cfg (position r) = position (r.erase p) := by
+private theorem cube : ∀ r ∈ quartet.powerset, Ready cfg (position r) ∧
+    ∀ p ∈ r, (reply p).piece = p ∧ (reply p).Valid cfg ∧
+      (reply p).applyStep cfg (position r) = position (r.erase p) := by
   decide
+
+private theorem works (n : ℕ) (r : Bag) (sub : r ⊆ quartet) (size : r.card = n+1) :
+    position r ∈ layer {shelf} (n+1) r := by
+  induction n generalizing r with
+  | zero =>
+    obtain ⟨p,rfl⟩ := card_eq_one.mp size
+    rw [layer,dif_pos (singleton_nonempty p),mem_inf']
+    intro q hq
+    have same : q = p := mem_singleton.mp hq
+    subst q
+    rw [Bag.draw_singleton_eq_full,layer,if_pos rfl]
+    obtain ⟨ready, choices⟩ := cube _ (mem_powerset.mpr sub)
+    obtain ⟨piece,valid,eq⟩ := choices p (mem_singleton_self _)
+    rw [erase_singleton] at eq
+    have hit : (reply p).applyStep cfg (position {p}) = shelf := eq
+    exact (mem_onPiece _ p _).mpr ⟨ready,reply p,(Placement.mem_allValidFor ..).mpr
+      ⟨piece,valid⟩,mem_filter.mpr ⟨mem_singleton.mpr hit, hit ▸ all_seven.1⟩⟩
+  | succ n ih =>
+    have more : 1 < r.card := by omega
+    rw [layer,dif_pos (card_pos.mp (by omega : 0 < r.card)),mem_inf']
+    intro p hp
+    rw [Bag.draw_eq_erase_of_card_ge_two hp more]
+    obtain ⟨ready,choices⟩ := cube _ (mem_powerset.mpr sub)
+    obtain ⟨piece,valid,eq⟩ := choices p hp
+    have next := ih (r.erase p) ((erase_subset ..).trans sub) (by simp [card_erase_of_mem hp,size])
+    exact (mem_onPiece _ p _).mpr ⟨ready,reply p,(Placement.mem_allValidFor ..).mpr
+      ⟨piece,valid⟩,eq ▸ next⟩
 
 /-- Every ordering of I, S and Z from one eight-cell board reaches the same
 ten-cell refill. Row clearing may occur on the first, second, or third draw. -/
-theorem three_piece_suffix : source.card = 8 ∧ source ∈ layer {shelf} 3 trio := by
-  refine ⟨by decide, ?_⟩
-  have works (n : ℕ) (r : Bag) (sub : r ⊆ trio) (size : r.card = n+1) :
-      position r ∈ layer {shelf} (n+1) r := by
-    induction n generalizing r with
-    | zero =>
-      obtain ⟨p,rfl⟩ := card_eq_one.mp size
-      rw [layer,dif_pos (singleton_nonempty p),mem_inf']
-      intro q hq
-      have same : q = p := mem_singleton.mp hq
-      subst q
-      rw [Bag.draw_singleton_eq_full,layer,if_pos rfl]
-      obtain ⟨ready, choices⟩ := cube _ (mem_powerset.mpr sub)
-      obtain ⟨piece,valid,eq⟩ := choices p (mem_singleton_self _)
-      rw [erase_singleton] at eq
-      have hit : (play p).applyStep cfg (position {p}) = shelf := eq
-      exact (mem_onPiece _ p _).mpr ⟨ready,play p,(Placement.mem_allValidFor ..).mpr
-        ⟨piece,valid⟩,mem_filter.mpr ⟨mem_singleton.mpr hit, hit ▸ all_seven.1⟩⟩
-    | succ n ih =>
-      have more : 1 < r.card := by omega
-      rw [layer,dif_pos (card_pos.mp (by omega : 0 < r.card)),mem_inf']
-      intro p hp
-      rw [Bag.draw_eq_erase_of_card_ge_two hp more]
-      obtain ⟨ready,choices⟩ := cube _ (mem_powerset.mpr sub)
-      obtain ⟨piece,valid,eq⟩ := choices p hp
-      have next := ih (r.erase p) ((erase_subset ..).trans sub) (by simp [card_erase_of_mem hp,size])
-      exact (mem_onPiece _ p _).mpr ⟨ready,play p,(Placement.mem_allValidFor ..).mpr
-        ⟨piece,valid⟩,eq ▸ next⟩
-  exact works 2 trio Subset.rfl (by decide)
+theorem three_piece_suffix : source.card = 8 ∧ source ∈ layer {shelf} 3 trio :=
+  ⟨by decide, works 2 trio (by decide) (by decide)⟩
+
+/-- A single 24-cell board handles all 24 possible orderings of four remaining
+pieces. I clears one row and O clears two at whichever turns they arrive. -/
+theorem four_piece_suffix : fourSource.card = 24 ∧ fourSource ∈ layer {shelf} 4 quartet :=
+  ⟨by decide, works 3 quartet Subset.rfl (by decide)⟩
 
 end Tetris.FirstLossRefillShelf

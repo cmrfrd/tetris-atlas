@@ -354,7 +354,9 @@ full grid, its membership test for empty is equivalent to existence of a
 zero-first-loss policy. A ten-cell shelf now passes every individual last-piece
 test and both orders of a final S/Z pair from a common two-cell board.
 With one partial row beneath that board, all six orders of a final I/S/Z
-trio reach the shelf. Forcing entry and the universal verdict remain open.
+trio reach the shelf. Two more partial rows handle O as well, giving 24
+verified orders from one 24-cell board. Entry and the universal verdict
+remain open.
 [Refill proofs and rebuild command](REFERENCE.md#reversing-a-refill-target)
 
 Every aligned five-bag block with balanced endpoints adds at least one

@@ -4191,13 +4191,18 @@ six-cell physical predecessor. For the two remaining pieces S and Z, the
 same two-cell board supports both orders and reaches this same ten-cell shelf.
 Add a supporting row with a four-cell gap at the right, and a single
 eight-cell board handles all six orders of I, S and Z. The horizontal I
-clears the supporting row whenever it arrives. The other two placements
-work both before and after that clear. The verifier checks the hard drops,
+clears the supporting row whenever it arrives. Two further rows, with a shared
+square opening across columns 8 and 9, extend the construction to all
+24 orders of O, I, S and Z from one 24-cell board. Each piece has a single
+rotation and column across all orders. The verifier checks the hard drops,
 line clearing, liveness, and bag refill.
 Forcing entry into these predecessors from the start of a legal bag remains
-open. [Shelf and three-piece proof](Algebra/FirstLossRefillShelf.lean)
+open. [Shelf and four-piece proof](Algebra/FirstLossRefillShelf.lean)
 
 Rebuild the Lean results with `make verify-first-loss-reverse-bag`.
+The independent BendTT verdict for the existing `FirstLossSeries.bend`
+entry still reports unsupported templates and rewrites. These reverse
+results are independently kernel-checked in Lean.
 
 ### Prefix probability and Taylor coefficients
 
