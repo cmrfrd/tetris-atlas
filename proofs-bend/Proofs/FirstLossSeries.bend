@@ -914,6 +914,9 @@ def first_loss_population_collision():
 # FirstLossDrift rules out fixed uneven repeated deposits from the empty board.
 # Algebra/FirstLossDrift.lean forces a gap for a standard bag: a policy using
 # only current piece and remaining bag must fail by draw 147 on a repeated order.
+# The strip policy has piece order 36 to 47 and bag order six or seven.
+# Its zero window ends before its last positive coefficient. A short bag
+# recurrence on its own therefore does not imply eternal survival.
 # TODO (small order): find a compact partition or feature basis for a candidate
 # survival policy. For a partition, try to
 # refute it by finding two in-domain boards of one class with different exact

@@ -209,6 +209,8 @@ board. An O touches a ceiling-height column in every legal placement, while
 a different empty column prevents a clear. Every O reply tops out. The
 restricted-domain theorem allows this board to be excluded when the local
 score proof counts every transition leaving the candidate domain as failure.
+If the score assigns the comb and the initial state the same value, every
+certified domain containing the initial state must exclude the comb.
 [Geometric obstruction and domain restriction](Algebra/FirstLossScore.lean)
 
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
@@ -253,8 +255,9 @@ law](Proofs/BagLossMass.bend) accounts for all 5,040 orders independently
 of the board or policy. These are Bend frontend results. The independent
 kernel accepted the isolated block-window induction and common-denominator
 proof. It still rejects runtime-dependent template arguments in the complete
-series. Constructing a policy-specific recurrence and an initial zero
-window remains open.
+series. The strip policy has a finite bag recurrence and eventually loses.
+A bag recurrence with a sufficient initial zero window for a surviving
+policy remains open.
 
 ### Frontier gate and director setup
 

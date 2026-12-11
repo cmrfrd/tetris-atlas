@@ -157,14 +157,13 @@ noncomputable def guarded (D : Set GameState) (score : GameState → ℚ) (g : G
   classical
   exact if g ∈ D then score g else 1
 
-theorem solves_on_domain (D : Set GameState) (score : GameState → ℚ) (low high : ℚ)
+theorem certificate_on_domain (D : Set GameState) (score : GameState → ℚ) (low high : ℚ)
     (initial : GameState.init ∈ D) (start : score GameState.init ≤ low)
     (nonneg : ∀ g ∈ D, 0 ≤ score g) (separated : low < high) (positive : 0 < high)
     (bounded : high ≤ 1) (gap : ∀ g ∈ D, low < score g → high ≤ score g)
     (local_bound : ∀ g ∈ D, ¬ g.lost standard → score g ≤ low →
-      total (guarded D score) g < high) : TetrisSolvableValid := by
+      total (guarded D score) g < high) : Certificate (guarded D score) low high := by
   classical
-  apply solves (score := guarded D score) (low := low) (high := high)
   refine ⟨?_,separated,positive,bounded,?_,?_,?_⟩
   · intro g
     by_cases hin : g ∈ D
@@ -276,6 +275,17 @@ theorem holes_bag_residue_insufficient
   simp only [comb_holes,comb_count,GameState.init_bag,GameState.init_board_count]
   change (Bag.full,0,100 % 10) = (Bag.full,(∅ : Board).holes standard,0 % 10)
   simp
+
+/-- A restricted-domain proof may keep an inexpensive score on its admitted
+boards. If that score identifies the empty board with the comb, the domain
+itself must separate them. -/
+theorem domain_must_exclude (D : Set GameState) (score : GameState → ℚ) (low high : ℚ)
+    (start : GameState.init ∈ D) (equal : score comb = score GameState.init)
+    (cert : Certificate (guarded D score) low high) : comb ∉ D := by
+  classical
+  intro included
+  apply comb_unsafe (safe_of_low cert comb_live ?_)
+  simpa [guarded,included,start,equal] using cert.initial
 
 end Comb
 
