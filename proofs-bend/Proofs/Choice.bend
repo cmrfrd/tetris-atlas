@@ -1,5 +1,6 @@
 import Base
 import ../Examples/Choice.bend as Examples
+import ./ChoicePrefix.bend as Prefix
 import ./ChoiceLaws.bend as Laws
 import ./Process.bend as Logic
 import ./ProcessLaws.bend as Local
@@ -16,42 +17,17 @@ import ../Tetris/Process.bend as T
 # Both forms compute the same one-turn operator: an expression with successor
 # states at the leaves, and a table of the replies that meet a target.
 
-def known_evaluation(depth: Nat, bit: Bool) -> {T.evaluate(depth, T.Known{bit}) == bit : Bool}:
-  match depth:
-    case 0n: {==}
-    case 1n+rest: {==}
-
-def all_evaluation(+depth: Nat, +left: T.Choice, +right: T.Choice) ->
-  {T.evaluate(depth, T.All{left, right}) == Bool.and(T.evaluate(depth, left), T.evaluate(depth, right)) : Bool}:
-  match depth:
-    case 0n: {==}
-    case 1n+rest: {==}
-
-def any_evaluation(+depth: Nat, +left: T.Choice, +right: T.Choice) ->
-  {T.evaluate(depth, T.Any{left, right}) == Bool.or(T.evaluate(depth, left), T.evaluate(depth, right)) : Bool}:
-  match depth:
-    case 0n: {==}
-    case 1n+rest: {==}
-
-def truth_from_equal(+a: Bool, +b: Bool, equality: {a == b : Bool}, yes: {b == True{} : Bool}) ->
-  {a == True{} : Bool}:
-  Equal.trans(Bool, a, b, True{}, equality, yes)
-
-def truth_to_equal(+a: Bool, +b: Bool, equality: {a == b : Bool}, yes: {a == True{} : Bool}) ->
-  {b == True{} : Bool}:
-  truth_from_equal(b, a, Equal.sym(Bool, a, b, equality), yes)
-
 def outcome_exact(+depth: Nat, +outcome: G.Outcome) ->
   {T.evaluate(depth, T.outcome_choice(outcome)) == T.reaches(~Nat, ~T.survives, depth, outcome) : Bool}:
   match outcome:
     case G.Played{next, lines}: {==}
-    case G.Invalid{}: known_evaluation(depth, False{})
-    case G.TopOut{}: known_evaluation(depth, False{})
+    case G.Invalid{}: Prefix.known_evaluation(depth, False{})
+    case G.TopOut{}: Prefix.known_evaluation(depth, False{})
 
 def replies_exact(+depth: Nat, +moves: +List<P.AtlasMove>, +turn: G.Turn) ->
   {T.evaluate(depth, T.reply_choices(moves, turn)) == T.some_reply(T.replies(~Nat, ~T.survives, moves, depth, turn)) : Bool}:
   match moves:
-    case Nil{}: known_evaluation(depth, False{})
+    case Nil{}: Prefix.known_evaluation(depth, False{})
     case Con{+move, +rest}:
       +outcome = P.play_move(turn, move)
       +head = T.outcome_choice(outcome)
@@ -61,7 +37,7 @@ def replies_exact(+depth: Nat, +moves: +List<P.AtlasMove>, +turn: G.Turn) ->
       +c = T.reaches(~Nat, ~T.survives, depth, outcome)
       +d = T.some_reply(T.replies(~Nat, ~T.survives, rest, depth, turn))
       Equal.trans(Bool, T.evaluate(depth, T.Any{head, tail}), Bool.or(a, b), Bool.or(c, d),
-        any_evaluation(depth, head, tail), Logic.combine(Bool.or, a, b, c, d,
+        Prefix.any_evaluation(depth, head, tail), Logic.combine(Bool.or, a, b, c, d,
           outcome_exact(depth, outcome), replies_exact(depth, rest, turn)))
 
 def draw_exact(+depth: Nat, +drawn: Maybe<&2, G.Turn>, +tail: T.Choice, +rows: +List<+List<Bool>>,
@@ -76,14 +52,14 @@ def draw_exact(+depth: Nat, +drawn: Maybe<&2, G.Turn>, +tail: T.Choice, +rows: +
       +c = T.some_reply(T.replies(~Nat, ~T.survives, C.candidates(), depth, turn))
       +d = T.can_stay(rows)
       Equal.trans(Bool, T.evaluate(depth, T.All{head, tail}), Bool.and(a, b), Bool.and(c, d),
-        all_evaluation(depth, head, tail), Logic.combine(Bool.and, a, b, c, d,
+        Prefix.all_evaluation(depth, head, tail), Logic.combine(Bool.and, a, b, c, d,
           replies_exact(depth, C.candidates(), turn), same))
 
 def choices_exact(+depth: Nat, +pieces: +List<G.Piece>, +state: G.State) ->
   {T.evaluate(depth, T.draw_choices(pieces, state)) ==
     T.can_stay(T.table(~Nat, ~T.survives, pieces, depth, state)) : Bool}:
   match pieces:
-    case Nil{}: known_evaluation(depth, True{})
+    case Nil{}: Prefix.known_evaluation(depth, True{})
     case Con{piece, +rest}:
       draw_exact(depth, G.draw(state, piece), T.draw_choices(rest, state),
         T.table(~Nat, ~T.survives, rest, depth, state), choices_exact(depth, rest, state))
@@ -115,64 +91,8 @@ def Laws.choice_horizon_duality(depth, state):
           Equal.sym(Bool, T.survives(1n+rest, state), Bool.and(P.node_valid(state), T.can_stay(rows)),
             Laws.choice_horizon_step(rest, state))))
 
-# Shortening a horizon preserves every true leaf or positive subexpression.
-
-def or_right(+left: Bool, +right: Bool, yes: {right == True{} : Bool}) -> {Bool.or(left, right) == True{} : Bool}:
-  match left:
-    case False{}: yes
-    case True{}: {==}
-
-def or_left(+left: Bool, right: Bool, yes: {left == True{} : Bool}) -> {Bool.or(left, right) == True{} : Bool}:
-  match left:
-    case False{}: Empty.absurd({right == True{} : Bool}, A.false_true(yes))
-    case True{}: {==}
-
-def or_preserves(+a: Bool, +b: Bool, +c: Bool, +d: Bool,
-  left: {a == True{} : Bool} -> {c == True{} : Bool}, right: {b == True{} : Bool} -> {d == True{} : Bool},
-  live: {Bool.or(a, b) == True{} : Bool}) -> {Bool.or(c, d) == True{} : Bool}:
-  match a:
-    case False{}: or_right(c, d, right(live))
-    case True{}: or_left(c, d, left({==}))
-
-def evaluation_prefix(+shorter: Nat, +longer: Nat, +expression: T.Choice,
-  +ordered: {Nat.is_le(shorter, longer) == True{} : Bool}, +live: {T.evaluate(longer, expression) == True{} : Bool}) ->
-  {T.evaluate(shorter, expression) == True{} : Bool}:
-  match shorter longer expression:
-    case +s +l T.Known{+bit}:
-      truth_from_equal(T.evaluate(s, T.Known{bit}), bit, known_evaluation(s, bit),
-        truth_to_equal(T.evaluate(l, T.Known{bit}), bit, known_evaluation(l, bit), live))
-    case 0n 0n T.Follow{state}: live
-    case 0n 1n+l T.Follow{+state}:
-      E.and_left(P.node_valid(state), T.evaluate(l, T.draw_choices(G.pieces(), state)), live)
-    case 1n+s 0n T.Follow{+state}:
-      Empty.absurd({T.evaluate(1n+s, T.Follow{state}) == True{} : Bool}, A.false_true(ordered))
-    case 1n+s 1n+l T.Follow{+state}:
-      +valid = P.node_valid(state)
-      +choices = T.draw_choices(G.pieces(), state)
-      +later = T.evaluate(l, choices)
-      Policy.and_intro(valid, T.evaluate(s, choices), E.and_left(valid, later, live),
-        evaluation_prefix(s, l, choices, ordered, E.and_right(valid, later, live)))
-    case +s +l T.All{+head, +tail}:
-      +a = T.evaluate(l, head)
-      +b = T.evaluate(l, tail)
-      +c = T.evaluate(s, head)
-      +d = T.evaluate(s, tail)
-      +both = truth_to_equal(T.evaluate(l, T.All{head, tail}), Bool.and(a, b), all_evaluation(l, head, tail), live)
-      truth_from_equal(T.evaluate(s, T.All{head, tail}), Bool.and(c, d), all_evaluation(s, head, tail),
-        Policy.and_intro(c, d, evaluation_prefix(s, l, head, ordered, E.and_left(a, b, both)),
-          evaluation_prefix(s, l, tail, ordered, E.and_right(a, b, both))))
-    case +s +l T.Any{+head, +tail}:
-      +a = T.evaluate(l, head)
-      +b = T.evaluate(l, tail)
-      +c = T.evaluate(s, head)
-      +d = T.evaluate(s, tail)
-      truth_from_equal(T.evaluate(s, T.Any{head, tail}), Bool.or(c, d), any_evaluation(s, head, tail),
-        or_preserves(a, b, c, d, yes => evaluation_prefix(s, l, head, ordered, yes),
-          yes => evaluation_prefix(s, l, tail, ordered, yes),
-          truth_to_equal(T.evaluate(l, T.Any{head, tail}), Bool.or(a, b), any_evaluation(l, head, tail), live)))
-
 def Laws.choice_horizon_prefix(shorter, longer, state, ordered, live):
-  evaluation_prefix(shorter, longer, T.Follow{state}, ordered, live)
+  Prefix.evaluation_prefix(shorter, longer, T.Follow{state}, ordered, live)
 
 # Collect the finitely many failure depths by taking their maximum.
 
@@ -257,14 +177,14 @@ def first_miss(+depth: Nat, +drawn: Maybe<&2, G.Turn>, +turn: G.Turn, +rows: +Li
   {T.can_force_miss(T.add_draw(~Nat, ~T.survives, depth, drawn, rows)) == True{} : Bool}:
   %Equal.sym(Maybe<&2, G.Turn>, drawn, Some{turn}, accepted) :
     {T.can_force_miss(T.add_draw(~Nat, ~T.survives, depth, _, rows)) == True{} : Bool}
-  or_left(T.all_replies_miss(T.replies(~Nat, ~T.survives, C.candidates(), depth, turn)), T.can_force_miss(rows), miss)
+  Prefix.or_left(T.all_replies_miss(T.replies(~Nat, ~T.survives, C.candidates(), depth, turn)), T.can_force_miss(rows), miss)
 
 def later_miss(+depth: Nat, +drawn: Maybe<&2, G.Turn>, +rows: +List<+List<Bool>>,
   miss: {T.can_force_miss(rows) == True{} : Bool}) ->
   {T.can_force_miss(T.add_draw(~Nat, ~T.survives, depth, drawn, rows)) == True{} : Bool}:
   match drawn:
     case None{}: miss
-    case Some{turn}: or_right(T.all_replies_miss(T.replies(~Nat, ~T.survives, C.candidates(), depth, turn)), T.can_force_miss(rows), miss)
+    case Some{turn}: Prefix.or_right(T.all_replies_miss(T.replies(~Nat, ~T.survives, C.candidates(), depth, turn)), T.can_force_miss(rows), miss)
 
 def draw_miss(+depth: Nat, +pieces: +List<G.Piece>, +state: G.State, +piece: G.Piece, +turn: G.Turn,
   listed: Keys.Member(G.Piece, piece, pieces), accepted: {G.draw(state, piece) == Some{turn} : Maybe<&2, G.Turn>},
@@ -296,8 +216,8 @@ def defeat_from_row(+depth: Nat, +state: G.State,
   +defeat = T.defeats(1n+depth, state)
   +survives = T.survives(1n+depth, state)
   not_true_means_false(survives,
-    truth_to_equal(defeat, Bool.not(survives), Laws.choice_horizon_duality(1n+depth, state),
-      or_right(Bool.not(P.node_valid(state)), T.can_force_miss(T.table(~Nat, ~T.survives, G.pieces(), depth, state)), miss)))
+    Prefix.truth_to_equal(defeat, Bool.not(survives), Laws.choice_horizon_duality(1n+depth, state),
+      Prefix.or_right(Bool.not(P.node_valid(state)), T.can_force_miss(T.table(~Nat, ~T.survives, G.pieces(), depth, state)), miss)))
 
 def at_draw_cutoff(+state: G.State, +piece: G.Piece, +turn: G.Turn,
   drawn: {G.draw(state, piece) == Some{turn} : Maybe<&2, G.Turn>},

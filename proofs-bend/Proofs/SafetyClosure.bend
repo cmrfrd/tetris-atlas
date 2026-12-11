@@ -12,7 +12,7 @@ import ./Markov.bend as Markov
 import ./Predecessor.bend as Control
 import ./Policy.bend as Policy
 import ./Equality.bend as E
-import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as Choice
 
 def valid_at(todo: +List<G.State>, +nodes: +List<G.State>, +state: G.State, member: P.Member(state, todo),
   checked: {C.check_nodes(todo, nodes) == True{} : Bool}) -> {P.node_valid(state) == True{} : Bool}:

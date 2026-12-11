@@ -16,7 +16,7 @@ import ./ActionCoverage.bend as CoverageProof
 import ./ReflectionPolicy.bend as RProof
 import ./Safety.bend as H
 import ./SafetySimulation.bend as Sim
-import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as Choice
 import ./Equality.bend as Eq
 import ./Arithmetic.bend as A
 import ./Bag.bend as Bag

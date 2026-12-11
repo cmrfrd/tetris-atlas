@@ -8,6 +8,7 @@ import ./Safety.bend as H
 import ./SafetySimulation.bend as SLogic
 import ./SafetySymmetry.bend as Rows
 import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as PrefixFacts
 import ./Bag.bend as Bag
 import ./Policy.bend as Policy
 import ./Equality.bend as E
@@ -53,8 +54,8 @@ def transport(~D: Data, ~admit: D -> G.State -> Bool, +pieces: +List<G.Piece>, +
   {F.evaluate(~D, ~admit, pieces, tree, ctx) == True{} : Bool}:
   match pieces tree:
     case +todo T.Known{+bit}:
-      Choice.truth_from_equal(F.evaluate(~D, ~admit, todo, T.Known{bit}, ctx), bit, known(~D, ~admit, todo, bit, ctx),
-        Choice.truth_to_equal(S.evaluate(~D, ~admit, F.length(todo), T.Known{bit}, ctx), bit,
+      PrefixFacts.truth_from_equal(F.evaluate(~D, ~admit, todo, T.Known{bit}, ctx), bit, known(~D, ~admit, todo, bit, ctx),
+        PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, F.length(todo), T.Known{bit}, ctx), bit,
           H.known(~D, ~admit, F.length(todo), bit, ctx), live))
     case Nil{} T.Follow{state}: live
     case Con{+piece, +rest} T.Follow{+state}:
@@ -81,7 +82,7 @@ def transport(~D: Data, ~admit: D -> G.State -> Bool, +pieces: +List<G.Piece>, +
       +c = F.evaluate(~D, ~admit, todo, left, ctx)
       +d = F.evaluate(~D, ~admit, todo, right, ctx)
       either_live(~D, ~admit, todo, ctx, left, right,
-        Choice.or_preserves(a, b, c, d,
+        PrefixFacts.or_preserves(a, b, c, d,
           yes => transport(~D, ~admit, todo, left, ctx, yes),
           yes => transport(~D, ~admit, todo, right, ctx, yes),
           H.either_to_or(a, b, H.eval_any_live(~D, ~admit, n, left, right, ctx, live))))

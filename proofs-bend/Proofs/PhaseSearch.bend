@@ -7,6 +7,7 @@ import ../Tetris/PhaseSearch.bend as Q
 import ./PhaseSearchLaws.bend as Laws
 import ./Safety.bend as H
 import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as PrefixFacts
 import ./Policy.bend as Policy
 import ./Arithmetic.bend as A
 import ./Equality.bend as E
@@ -19,7 +20,7 @@ def use_subset(+smaller: +List<G.State>, +larger: +List<G.State>, +state: G.Stat
     case Con{+head, +rest}:
       match subset inside:
         case (first, tail) Inl{same}:
-          Choice.truth_from_equal(P.member(state, larger), P.member(head, larger),
+          PrefixFacts.truth_from_equal(P.member(state, larger), P.member(head, larger),
             Equal.cong(G.State, Bool, node => P.member(node, larger), state, head, same), first)
         case (first, tail) Inr{later}:
           use_subset(rest, larger, state, tail, later)
@@ -54,9 +55,9 @@ def monotone(~D: Data, ~admit: D -> G.State -> Bool, +steps: Nat, tree: T.Choice
   {Q.evaluate(~D, ~admit, steps, tree, ctx, larger) == True{} : Bool}:
   match steps tree:
     case +n T.Known{+bit}:
-      Choice.truth_from_equal(Q.evaluate(~D, ~admit, n, T.Known{bit}, ctx, larger), bit,
+      PrefixFacts.truth_from_equal(Q.evaluate(~D, ~admit, n, T.Known{bit}, ctx, larger), bit,
         known(~D, ~admit, n, bit, ctx, larger),
-        Choice.truth_to_equal(Q.evaluate(~D, ~admit, n, T.Known{bit}, ctx, smaller), bit, known(~D, ~admit, n, bit, ctx, smaller), live))
+        PrefixFacts.truth_to_equal(Q.evaluate(~D, ~admit, n, T.Known{bit}, ctx, smaller), bit, known(~D, ~admit, n, bit, ctx, smaller), live))
     case 0n T.Follow{+state}:
       +ok = Q.allowed(~D, ~admit, ctx, state)
       +a = P.member(state, smaller)
@@ -77,9 +78,9 @@ def monotone(~D: Data, ~admit: D -> G.State -> Bool, +steps: Nat, tree: T.Choice
       +b = Q.evaluate(~D, ~admit, n, right, ctx, smaller)
       +c = Q.evaluate(~D, ~admit, n, left, ctx, larger)
       +d = Q.evaluate(~D, ~admit, n, right, ctx, larger)
-      +proof = H.both_to_and(a, b, Choice.truth_to_equal(Q.evaluate(~D, ~admit, n, T.All{left, right}, ctx, smaller),
+      +proof = H.both_to_and(a, b, PrefixFacts.truth_to_equal(Q.evaluate(~D, ~admit, n, T.All{left, right}, ctx, smaller),
         S.both(a, unit => b), all_value(~D, ~admit, n, left, right, ctx, smaller), live))
-      Choice.truth_from_equal(Q.evaluate(~D, ~admit, n, T.All{left, right}, ctx, larger), S.both(c, unit => d),
+      PrefixFacts.truth_from_equal(Q.evaluate(~D, ~admit, n, T.All{left, right}, ctx, larger), S.both(c, unit => d),
         all_value(~D, ~admit, n, left, right, ctx, larger),
         H.both_from_and(c, d, Policy.and_intro(c, d,
           monotone(~D, ~admit, n, left, ctx, smaller, larger, subset, E.and_left(a, b, proof)),
@@ -89,12 +90,12 @@ def monotone(~D: Data, ~admit: D -> G.State -> Bool, +steps: Nat, tree: T.Choice
       +b = Q.evaluate(~D, ~admit, n, right, ctx, smaller)
       +c = Q.evaluate(~D, ~admit, n, left, ctx, larger)
       +d = Q.evaluate(~D, ~admit, n, right, ctx, larger)
-      Choice.truth_from_equal(Q.evaluate(~D, ~admit, n, T.Any{left, right}, ctx, larger), S.either(c, unit => d),
+      PrefixFacts.truth_from_equal(Q.evaluate(~D, ~admit, n, T.Any{left, right}, ctx, larger), S.either(c, unit => d),
         any_value(~D, ~admit, n, left, right, ctx, larger),
-        H.either_from_or(c, d, Choice.or_preserves(a, b, c, d,
+        H.either_from_or(c, d, PrefixFacts.or_preserves(a, b, c, d,
           yes => monotone(~D, ~admit, n, left, ctx, smaller, larger, subset, yes),
           yes => monotone(~D, ~admit, n, right, ctx, smaller, larger, subset, yes),
-          H.either_to_or(a, b, Choice.truth_to_equal(Q.evaluate(~D, ~admit, n, T.Any{left, right}, ctx, smaller),
+          H.either_to_or(a, b, PrefixFacts.truth_to_equal(Q.evaluate(~D, ~admit, n, T.Any{left, right}, ctx, smaller),
             S.either(a, unit => b), any_value(~D, ~admit, n, left, right, ctx, smaller), live)))))
 
 def keep_member(+state: G.State, +head: G.State, +tail: +List<G.State>, keep: Bool,
@@ -121,7 +122,7 @@ def in_filter(~D: Data, ~admit: D -> G.State -> Bool, +period: Nat, +ctx: D, +ta
           %Equal.sym(G.State, state, head, same) : P.Member(_, Q.filter(~D, ~admit, period, ctx, target, Con{head, rest}))
           keep_first(head, Q.filter(~D, ~admit, period, ctx, target, rest),
             Q.returns(~D, ~admit, period, ctx, target, head),
-            Choice.truth_from_equal(Q.returns(~D, ~admit, period, ctx, target, head),
+            PrefixFacts.truth_from_equal(Q.returns(~D, ~admit, period, ctx, target, head),
               Q.returns(~D, ~admit, period, ctx, target, state),
               Equal.cong(G.State, Bool, node => Q.returns(~D, ~admit, period, ctx, target, node),
                 head, state, Equal.sym(G.State, state, head, same)), returns))
@@ -320,7 +321,7 @@ def Laws.phase_search_stays_in_catalog(D, admit, period, ctx, fuel, catalog):
 
 def contradiction_at_empty(+head: G.State, +catalog: +List<G.State>, inside: {P.member(head, catalog) == True{} : Bool},
   empty: {catalog == [] : +List<G.State>}) -> Empty:
-  A.false_true(Choice.truth_to_equal(P.member(head, catalog), False{},
+  A.false_true(PrefixFacts.truth_to_equal(P.member(head, catalog), False{},
     Equal.cong(+List<G.State>, Bool, nodes => P.member(head, nodes), catalog, [], empty), inside))
 
 def head_in_result(+head: G.State, +rest: +List<G.State>, +result: Q.Search,

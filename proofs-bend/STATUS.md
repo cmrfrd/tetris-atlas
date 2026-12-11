@@ -134,6 +134,33 @@ and at least one listed action per turn. No smaller concrete Tetris cutoff
 or evaluation of the optimal risk at the empty board follows from it.
 [Finite adversarial game](Algebra/FirstLossGame.lean)
 
+For a fixed policy and any width, the reachable zero-extension test is
+both necessary and sufficient. A successful prefix transports universal
+safety to its endpoint. Conversely, an initial zero window and local
+extension certify that same policy on every finite word. The test still
+requires a proof on all successful descendants. Reflection preserves
+every coefficient when both the policy and board are reflected, even
+when the policy itself has asymmetric tie-breaking.
+[Reachable cutoff](Proofs/FirstLossReachable.bend) · [Reflection](Proofs/FirstLossConjugate.bend)
+
+The independent Bend kernel checks how to join two finite online
+guarantees. A handoff through `d` draws and a further `k`-draw guarantee
+at every admitted endpoint gives `d+k` draws. From any such horizon one
+stationary rule realizes the whole corresponding first-loss zero window.
+It chooses the first placement that guarantees the longest achievable
+continuation, up to a fixed cap. Each decision uses only the visible
+turn. This is an existence and correctness construction.
+[Handoff](Proofs/FirstLossHandoff.bend) · [Policy extraction](Proofs/FirstLossHorizonPolicy.bend) · [Reachable viability gap](Proofs/FirstLossViability.bend)
+
+Lean also proves that when all successful placements advance the bag to
+the same next phase, the minimum loss probability is an integer divided
+by the exact number of legal prefixes. An upper bound strictly below the
+mass of one word therefore certifies zero loss through that horizon.
+Separately, a nonnegative potential that bounds immediate loss plus
+expected successor potential bounds total loss at every horizon. If its
+initial value is zero, every Taylor coefficient at the start vanishes.
+[Optimal loss counts](Algebra/FirstLossGame.lean) · [Potential certificate](Algebra/FirstLossClasses.lean)
+
 The [first-loss series](Proofs/FirstLossSeries.bend) connects two exact
 statements for the same fixed policy. Every first-loss numerator vanishes
 if and only if every legal finite input survives. The Bend frontend also

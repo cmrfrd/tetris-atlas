@@ -3,7 +3,7 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Process.bend as T
 import ../Tetris/Safety.bend as S
 import ./Arithmetic.bend as A
-import ./Choice.bend as ChoiceProof
+import ./ChoicePrefix.bend as ChoiceProof
 import ./SafetySimulationLaws.bend as Laws
 import ./Safety.bend as Horizon
 import ./Policy.bend as Valid

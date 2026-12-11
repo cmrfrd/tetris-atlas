@@ -8,7 +8,7 @@ import ../Tetris/Safety.bend as S
 import ../Tetris/RecoveryRank.bend as R
 import ./RecoveryRankLaws.bend as Laws
 import ./Arithmetic.bend as A
-import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as Choice
 import ./Policy.bend as Logic
 import ./Safety.bend as H
 import ./LossRank.bend as Loss

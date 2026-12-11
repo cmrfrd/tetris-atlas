@@ -10,6 +10,7 @@ import ./ActionCoverage.bend as CoverageProof
 import ./Process.bend as Logic
 import ./ChoiceLaws.bend as Choice
 import ./Choice.bend as ChoiceProof
+import ./ChoicePrefix.bend as PrefixFacts
 import ./SafetyLaws.bend as Laws
 import ./Policy.bend as Valid
 import ./Equality.bend as E
@@ -26,19 +27,19 @@ def either_exact(first: Bool, +rest: Bool) -> {S.either(first, unit => rest) == 
 
 def both_to_and(+a: Bool, +b: Bool, yes: {S.both(a, unit => b) == True{} : Bool}) ->
   {Bool.and(a, b) == True{} : Bool}:
-  ChoiceProof.truth_to_equal(S.both(a, unit => b), Bool.and(a, b), both_exact(a, b), yes)
+  PrefixFacts.truth_to_equal(S.both(a, unit => b), Bool.and(a, b), both_exact(a, b), yes)
 
 def both_from_and(+a: Bool, +b: Bool, yes: {Bool.and(a, b) == True{} : Bool}) ->
   {S.both(a, unit => b) == True{} : Bool}:
-  ChoiceProof.truth_from_equal(S.both(a, unit => b), Bool.and(a, b), both_exact(a, b), yes)
+  PrefixFacts.truth_from_equal(S.both(a, unit => b), Bool.and(a, b), both_exact(a, b), yes)
 
 def either_to_or(+a: Bool, +b: Bool, yes: {S.either(a, unit => b) == True{} : Bool}) ->
   {Bool.or(a, b) == True{} : Bool}:
-  ChoiceProof.truth_to_equal(S.either(a, unit => b), Bool.or(a, b), either_exact(a, b), yes)
+  PrefixFacts.truth_to_equal(S.either(a, unit => b), Bool.or(a, b), either_exact(a, b), yes)
 
 def either_from_or(+a: Bool, +b: Bool, yes: {Bool.or(a, b) == True{} : Bool}) ->
   {S.either(a, unit => b) == True{} : Bool}:
-  ChoiceProof.truth_from_equal(S.either(a, unit => b), Bool.or(a, b), either_exact(a, b), yes)
+  PrefixFacts.truth_from_equal(S.either(a, unit => b), Bool.or(a, b), either_exact(a, b), yes)
 
 def known(~D: Data, ~admit: D -> G.State -> Bool, depth: Nat, bit: Bool, ctx: D) ->
   {S.evaluate(~D, ~admit, depth, T.Known{bit}, ctx) == bit : Bool}:
@@ -49,8 +50,8 @@ def known(~D: Data, ~admit: D -> G.State -> Bool, depth: Nat, bit: Bool, ctx: D)
 def transport_known(~D: Data, ~admit: D -> G.State -> Bool, +s: Nat, +l: Nat, +bit: Bool, +ctx: D,
   live: {S.evaluate(~D, ~admit, l, T.Known{bit}, ctx) == True{} : Bool}) ->
   {S.evaluate(~D, ~admit, s, T.Known{bit}, ctx) == True{} : Bool}:
-  ChoiceProof.truth_from_equal(S.evaluate(~D, ~admit, s, T.Known{bit}, ctx), bit, known(~D, ~admit, s, bit, ctx),
-    ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, l, T.Known{bit}, ctx), bit, known(~D, ~admit, l, bit, ctx), live))
+  PrefixFacts.truth_from_equal(S.evaluate(~D, ~admit, s, T.Known{bit}, ctx), bit, known(~D, ~admit, s, bit, ctx),
+    PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, l, T.Known{bit}, ctx), bit, known(~D, ~admit, l, bit, ctx), live))
 
 def eval_all(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choice, +tail: T.Choice, +ctx: D) ->
   {S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx) == S.both(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)) : Bool}:
@@ -61,14 +62,14 @@ def eval_all(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choic
 def eval_all_live(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choice, +tail: T.Choice, +ctx: D,
   live: {S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx) == True{} : Bool}) ->
   {S.both(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)) == True{} : Bool}:
-  ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx),
+  PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx),
     S.both(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)),
     eval_all(~D, ~admit, depth, head, tail, ctx), live)
 
 def eval_all_live_back(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choice, +tail: T.Choice, +ctx: D,
   live: {S.both(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)) == True{} : Bool}) ->
   {S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx) == True{} : Bool}:
-  ChoiceProof.truth_from_equal(S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx),
+  PrefixFacts.truth_from_equal(S.evaluate(~D, ~admit, depth, T.All{head, tail}, ctx),
     S.both(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)),
     eval_all(~D, ~admit, depth, head, tail, ctx), live)
 
@@ -81,14 +82,14 @@ def eval_any(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choic
 def eval_any_live(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choice, +tail: T.Choice, +ctx: D,
   live: {S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx) == True{} : Bool}) ->
   {S.either(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)) == True{} : Bool}:
-  ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx),
+  PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx),
     S.either(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)),
     eval_any(~D, ~admit, depth, head, tail, ctx), live)
 
 def eval_any_live_back(~D: Data, ~admit: D -> G.State -> Bool, +depth: Nat, +head: T.Choice, +tail: T.Choice, +ctx: D,
   live: {S.either(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)) == True{} : Bool}) ->
   {S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx) == True{} : Bool}:
-  ChoiceProof.truth_from_equal(S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx),
+  PrefixFacts.truth_from_equal(S.evaluate(~D, ~admit, depth, T.Any{head, tail}, ctx),
     S.either(S.evaluate(~D, ~admit, depth, head, ctx), unit => S.evaluate(~D, ~admit, depth, tail, ctx)),
     eval_any(~D, ~admit, depth, head, tail, ctx), live)
 
@@ -129,7 +130,7 @@ def prefix(~D: Data, ~admit: D -> G.State -> Bool, +shorter: Nat, +longer: Nat, 
       +c = S.evaluate(~D, ~admit, s, head, ctx)
       +d = S.evaluate(~D, ~admit, s, tail, ctx)
       eval_any_live_back(~D, ~admit, s, head, tail, ctx, either_from_or(c, d,
-        ChoiceProof.or_preserves(a, b, c, d,
+        PrefixFacts.or_preserves(a, b, c, d,
           yes => prefix(~D, ~admit, s, l, head, ctx, ordered, yes),
           yes => prefix(~D, ~admit, s, l, tail, ctx, ordered, yes),
           either_to_or(a, b, eval_any_live(~D, ~admit, l, head, tail, ctx, live)))))
@@ -171,20 +172,20 @@ def outcome_dominates(~D: Data, ~admit: D -> G.State -> Bool, +context: D, +lowe
       Laws.safety_dominates(~D, ~admit, context, next, other, lower, lower, depth, A.le_refl(lower), reaches, cutoff, available)
     case G.Played{next, lines} G.Invalid{}:
       Empty.absurd({S.survives(~D, ~admit, depth, context, next) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, context),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, context),
           False{}, known(~D, ~admit, depth, False{}, context), available)))
     case G.Played{next, lines} G.TopOut{}:
       Empty.absurd({S.survives(~D, ~admit, depth, context, next) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, context),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, context),
           False{}, known(~D, ~admit, depth, False{}, context), available)))
     case G.Invalid{} _:
       Empty.absurd({S.evaluate(~D, ~admit, depth, T.Known{False{}}, context) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, lower, T.Known{False{}}, context),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, lower, T.Known{False{}}, context),
           False{}, known(~D, ~admit, lower, False{}, context), reaches)))
 
     case G.TopOut{} _:
       Empty.absurd({S.evaluate(~D, ~admit, depth, T.Known{False{}}, context) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, lower, T.Known{False{}}, context),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, lower, T.Known{False{}}, context),
           False{}, known(~D, ~admit, lower, False{}, context), reaches)))
 
 def Laws.safety_move_optimal_against(D, admit, context, turn, chosen, rival, lower, depth, reaches, cutoff, available):
@@ -252,10 +253,10 @@ def reference_draw(+depth: Nat, drawn: Maybe<&2, G.Turn>, +reduced: T.Choice, +f
       +c = T.evaluate(depth, f)
       +d = T.evaluate(depth, full)
       Equal.trans(Bool, T.evaluate(depth, T.All{r, reduced}), Bool.and(a, b), T.evaluate(depth, T.All{f, full}),
-        ChoiceProof.all_evaluation(depth, r, reduced),
+        PrefixFacts.all_evaluation(depth, r, reduced),
         Equal.trans(Bool, Bool.and(a, b), Bool.and(c, d), T.evaluate(depth, T.All{f, full}),
           Logic.combine(Bool.and, a, b, c, d, reference_reply(depth, board, bag, piece), tail),
-          Equal.sym(Bool, T.evaluate(depth, T.All{f, full}), Bool.and(c, d), ChoiceProof.all_evaluation(depth, f, full))))
+          Equal.sym(Bool, T.evaluate(depth, T.All{f, full}), Bool.and(c, d), PrefixFacts.all_evaluation(depth, f, full))))
 
 def reference_choices(+depth: Nat, pieces: +List<G.Piece>, +state: G.State) ->
   {T.evaluate(depth, S.choices(pieces, state)) == T.evaluate(depth, T.draw_choices(pieces, state)) : Bool}:
@@ -274,7 +275,7 @@ def reference_eval(+depth: Nat, tree: T.Choice) ->
     case +n T.Known{+bit}:
       Equal.trans(Bool, canonical(n, T.Known{bit}), bit, T.evaluate(n, T.Known{bit}),
         known(~Unit, ~(unit => P.node_valid), n, bit, Unit{}),
-        Equal.sym(Bool, T.evaluate(n, T.Known{bit}), bit, ChoiceProof.known_evaluation(n, bit)))
+        Equal.sym(Bool, T.evaluate(n, T.Known{bit}), bit, PrefixFacts.known_evaluation(n, bit)))
     case 0n T.Follow{state}: {==}
     case 1n+n T.Follow{+state}:
       +valid = P.node_valid(state)
@@ -296,7 +297,7 @@ def reference_eval(+depth: Nat, tree: T.Choice) ->
         Equal.trans(Bool, S.both(a, unit => b), Bool.and(a, b), T.evaluate(n, T.All{head, rest}), both_exact(a, b),
           Equal.trans(Bool, Bool.and(a, b), Bool.and(c, d), T.evaluate(n, T.All{head, rest}),
             Logic.combine(Bool.and, a, b, c, d, reference_eval(n, head), reference_eval(n, rest)),
-            Equal.sym(Bool, T.evaluate(n, T.All{head, rest}), Bool.and(c, d), ChoiceProof.all_evaluation(n, head, rest)))))
+            Equal.sym(Bool, T.evaluate(n, T.All{head, rest}), Bool.and(c, d), PrefixFacts.all_evaluation(n, head, rest)))))
     case +n T.Any{+head, +rest}:
       +a = canonical(n, head)
       +b = canonical(n, rest)
@@ -307,7 +308,7 @@ def reference_eval(+depth: Nat, tree: T.Choice) ->
         Equal.trans(Bool, S.either(a, unit => b), Bool.or(a, b), T.evaluate(n, T.Any{head, rest}), either_exact(a, b),
           Equal.trans(Bool, Bool.or(a, b), Bool.or(c, d), T.evaluate(n, T.Any{head, rest}),
             Logic.combine(Bool.or, a, b, c, d, reference_eval(n, head), reference_eval(n, rest)),
-            Equal.sym(Bool, T.evaluate(n, T.Any{head, rest}), Bool.or(c, d), ChoiceProof.any_evaluation(n, head, rest)))))
+            Equal.sym(Bool, T.evaluate(n, T.Any{head, rest}), Bool.or(c, d), PrefixFacts.any_evaluation(n, head, rest)))))
 
 def Laws.safety_exact(depth, state):
   reference_eval(depth, T.Follow{state})
@@ -322,7 +323,7 @@ def use_representative(~D: Data, ~admit: D -> G.State -> Bool, +ctx: D, +future:
   (member, played) = evidence
   +turn = {G.Turn{board, bag, piece} : G.Turn}
   Laws.safety_verified_best(~D, ~admit, ctx, turn, chosen, representative, C.actions(piece), future, depth, checked, member,
-    ChoiceProof.truth_from_equal(S.move_survives(~D, ~admit, depth, ctx, turn, representative),
+    PrefixFacts.truth_from_equal(S.move_survives(~D, ~admit, depth, ctx, turn, representative),
       S.survives(~D, ~admit, depth, ctx, next),
       Equal.cong(G.Outcome, Bool, outcome => S.evaluate(~D, ~admit, depth, T.outcome_choice(outcome), ctx),
         P.play_move(turn, representative), G.Played{next, lines}, played), available))
@@ -336,11 +337,11 @@ def verify_against_outcome(~D: Data, ~admit: D -> G.State -> Bool, +ctx: D, +fut
   match outcome:
     case G.Invalid{}:
       Empty.absurd({S.move_survives(~D, ~admit, depth, ctx, G.Turn{board, bag, piece}, chosen) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, ctx),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, ctx),
           False{}, known(~D, ~admit, depth, False{}, ctx), available)))
     case G.TopOut{}:
       Empty.absurd({S.move_survives(~D, ~admit, depth, ctx, G.Turn{board, bag, piece}, chosen) == True{} : Bool},
-        A.false_true(ChoiceProof.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, ctx),
+        A.false_true(PrefixFacts.truth_to_equal(S.evaluate(~D, ~admit, depth, T.Known{False{}}, ctx),
           False{}, known(~D, ~admit, depth, False{}, ctx), available)))
     case G.Played{+next, +lines}:
       use_representative(~D, ~admit, ctx, future, depth, board, bag, piece, chosen, next, lines,

@@ -14,7 +14,7 @@ import ./Bag.bend as Bag
 import ./SafetySymmetry.bend as Rows
 import ./ActionCoverage.bend as Coverage
 import ./Safety.bend as H
-import ./Choice.bend as Choice
+import ./ChoicePrefix.bend as Choice
 import ./Policy.bend as Policy
 import ./Equality.bend as E
 import ./Arithmetic.bend as A

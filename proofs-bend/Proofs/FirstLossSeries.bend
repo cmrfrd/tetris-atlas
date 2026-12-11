@@ -8,6 +8,9 @@
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
 # a stationary policy from the finite game relation. A small order for a
 # concrete survival policy remains open.
+# FirstLossReachable proves the exact zero-window criterion on successful
+# descendants. FirstLossHandoff composes winning horizons and
+# FirstLossHorizonPolicy realizes them with a single visible-turn rule.
 #
 # 1. State, policy and seed
 # x is a settled board and its bag mask before the next reveal. x0 = G.init().

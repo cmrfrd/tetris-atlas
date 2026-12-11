@@ -45,6 +45,7 @@ ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmet
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
+ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
@@ -78,6 +79,10 @@ verify-first-loss-classes:
 # The prefix and skyline developments have no runtime-dependent templates.
 .PHONY: verify-first-loss-foundations
 verify-first-loss-foundations:
+	./scripts/check.sh Proofs/FirstLossHandoff.bend --verdict --extended
+	./scripts/check.sh Proofs/FirstLossHorizonPolicy.bend --verdict --extended
+	./scripts/check.sh Proofs/FirstLossReachable.bend --verdict --extended
+	./scripts/check.sh Proofs/FirstLossConjugate.bend --verdict --roof-composed
 	./scripts/check.sh Proofs/FirstLossRational.bend --verdict --extended
 	./scripts/check.sh Proofs/FirstLossMirror.bend --verdict --extended
 	./scripts/check.sh Proofs/FirstLossTable.bend --verdict --extended
