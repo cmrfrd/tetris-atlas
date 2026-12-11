@@ -281,6 +281,9 @@ bag sequence. Put the first bag at power zero, reverse the recurrence
 weights in the denominator Q, and set Q(0) = 1. Then Q times the series
 is a polynomial P of degree below d. For a valid online solver with that
 certified recurrence, P is zero exactly when every legal stream survives.
+In a reduced fraction (P and Q coprime), order d is possible exactly
+when the degree of Q is at most d and the degree of P is strictly below
+d. A polynomial first-loss series may need a large order even with Q = 1.
 [Polynomial certificate](Algebra/FirstLossRationalSeries.lean) ·
 [Finite recurrence identification](Algebra/FirstLossRecurrenceWindow.lean) ·
 [Strip-policy bounds and geometric renewal](Algebra/FirstLossPolicyExamples.lean)

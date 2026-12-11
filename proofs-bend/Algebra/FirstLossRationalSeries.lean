@@ -106,6 +106,104 @@ theorem denominator_unit {d : ℕ} (w : Fin d → K) :
     IsUnit ((denominator w : K[X]) : PowerSeries K) :=
   PowerSeries.isUnit_iff_constantCoeff.mpr (by rw [normalized]; exact isUnit_one)
 
+theorem denominator_degree {d : ℕ} (w : Fin d → K) : (denominator w).natDegree ≤ d := by
+  apply (Polynomial.natDegree_sub_le _ _).trans
+  apply max_le (by simp)
+  apply Polynomial.natDegree_sum_le_of_forall_le
+  intro j _
+  exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+
+private theorem ne_zero_den {d : ℕ} (w : Fin d → K) : denominator w ≠ 0 := by
+  intro h
+  have := normalized w
+  rw [h,Polynomial.coe_zero,map_zero] at this
+  exact zero_ne_one this
+
+/-- Any polynomial fraction for the sequence agrees by cross multiplication
+with the numerator and denominator of every certified recurrence. -/
+theorem cross_multiply {a : ℕ → K} {P Q : K[X]} {d : ℕ} (w : Fin d → K)
+    (known : (Q : PowerSeries K) * PowerSeries.mk a = (P : PowerSeries K))
+    (rec : (LinearRecurrence.mk d w).IsSolution a) :
+    P * denominator w = Q * numerator a w := by
+  apply Polynomial.coe_injective
+  rw [Polynomial.coe_mul,Polynomial.coe_mul,← known,← (polynomial_identity a w).mp rec]
+  ring
+
+/-- For a reduced presentation P/Q of the true series, *every* recurrence
+has width at least the degree of Q and strictly greater than the degree
+of P. The second condition detects a delayed polynomial loss even when
+Q is one. The degree of the zero polynomial is minus infinity. -/
+theorem reduced_degree_bounds {a : ℕ → K} {P Q : K[X]} (reduced : IsCoprime Q P)
+    (nonzero : Q ≠ 0) (known : (Q : PowerSeries K) * PowerSeries.mk a = (P : PowerSeries K))
+    {d : ℕ} (w : Fin d → K) (rec : (LinearRecurrence.mk d w).IsSolution a) :
+    Q.natDegree ≤ d ∧ P.degree < d := by
+  have cross := cross_multiply w known rec
+  have divQ : Q ∣ denominator w := reduced.dvd_of_dvd_mul_left ⟨_,cross⟩
+  obtain ⟨factor,hfactor⟩ := divQ
+  have denNe := ne_zero_den w
+  constructor
+  · exact (Polynomial.natDegree_le_of_dvd ⟨factor,hfactor⟩ denNe).trans (denominator_degree w)
+  · have mulEq : Q * (P * factor) = Q * numerator a w := by
+      rw [← cross,hfactor]; ring
+    have numEq := mul_left_cancel₀ nonzero mulEq
+    by_cases zero : P = 0
+    · simp [zero]
+    · have factorNe : factor ≠ 0 := by intro eq; apply denNe; simp [hfactor,eq]
+      have numNe : numerator a w ≠ 0 := numEq ▸ mul_ne_zero zero factorNe
+      exact (Polynomial.degree_le_of_dvd ⟨factor,numEq.symm⟩ numNe).trans_lt (numerator_degree a w)
+
+/-- Read the recurrence weights from a normalized polynomial of degree
+at most d, padding any missing high coefficients with zeros. -/
+private theorem recover {d : ℕ} (Q : K[X]) (unitCoeff : Q.coeff 0 = 1) (degree : Q.natDegree ≤ d) :
+    denominator (fun j : Fin d => -Q.coeff (d-j.val)) = Q := by
+  classical
+  ext n
+  simp only [denominator,Polynomial.coeff_sub,Polynomial.finset_sum_coeff,Polynomial.coeff_C_mul_X_pow]
+  by_cases first : n = 0
+  · subst n
+    have vanish (j : Fin d) : ¬ (0 = d-j.val) := by have := j.isLt; omega
+    simp [vanish,unitCoeff]
+  · by_cases inside : n ≤ d
+    · let pick : Fin d := ⟨d-n,by omega⟩
+      have hit : n = d-pick.val := by dsimp [pick]; omega
+      rw [Finset.sum_eq_single pick]
+      · simp [Polynomial.coeff_one,first,← hit]
+      · intro i _ different
+        have miss : n ≠ d-i.val := by
+          intro eq
+          apply different
+          apply Fin.ext
+          change i.val = d-n
+          have := i.isLt
+          omega
+        simp [miss]
+      · simp
+    · have miss (j : Fin d) : n ≠ d-j.val := by omega
+      have zero := Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt degree (lt_of_not_ge inside))
+      simp [Polynomial.coeff_one,first,miss,zero]
+
+/-- A normalized reduced rational presentation gives the exact recurrence
+order test. The least width d satisfies degree(Q) ≤ d and degree(P) < d.
+The strict inequality retains any finite initial delay in the numerator. -/
+theorem order_iff_degrees {a : ℕ → K} {P Q : K[X]} (reduced : IsCoprime Q P)
+    (unitCoeff : Q.coeff 0 = 1) (known : (Q : PowerSeries K) * PowerSeries.mk a = (P : PowerSeries K))
+    (d : ℕ) :
+    (∃ w : Fin d → K, (LinearRecurrence.mk d w).IsSolution a) ↔ Q.natDegree ≤ d ∧ P.degree < d := by
+  constructor
+  · rintro ⟨w,rec⟩
+    have ne : Q ≠ 0 := by intro zero; simp [zero] at unitCoeff
+    exact reduced_degree_bounds reduced ne known w rec
+  · rintro ⟨den,num⟩
+    let w (j : Fin d) := -Q.coeff (d-j.val)
+    have eq : denominator w = Q := recover Q unitCoeff den
+    refine ⟨w,?_⟩
+    intro n
+    have h := residual a w n
+    rw [eq,known,Polynomial.coeff_coe] at h
+    have upper : (d : WithBot ℕ) ≤ ↑(n+d) := by exact_mod_cast Nat.le_add_left d n
+    rw [Polynomial.coeff_eq_zero_of_degree_lt (num.trans_le upper)] at h
+    exact sub_eq_zero.mp h.symm
+
 /-- Closed form for the bag coefficients of the actual online solver. The
 finite fit and a previously established order bound supply the recurrence. -/
 theorem solver_fraction {σ : Solver GameConfig.standard} {D d : ℕ}

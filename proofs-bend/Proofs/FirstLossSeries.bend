@@ -14,7 +14,8 @@
 # at 0 < z <= 1 certifies all those initial zeros. FirstLossRationalSeries.lean
 # also derives Q(X) A(X) = P(X) for the formal bag sequence A, indexed
 # from bag one at degree zero. Once the recurrence is proved, P = 0 is
-# equivalent to universal survival.
+# equivalent to universal survival. For a reduced fraction, the exact
+# test for order d is degree(Q) <= d and degree(P) < d.
 # The four-strip rule
 # has the exact series G(z) = z^36, as FirstLossPolicyExamples.lean proves.
 # Algebra/FirstLossGame.lean derives the finite optimal-risk test for choosing
