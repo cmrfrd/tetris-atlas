@@ -46,7 +46,7 @@ ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend P
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossTableHandoff.bend Proofs/FirstLossRenewal.bend Proofs/FirstLossExcursion.bend Proofs/FirstLossExcursionMass.bend Proofs/FirstLossEmptyExcursion.bend Proofs/FirstLossExcursionZeros.bend Proofs/FirstLossExcursionCutoff.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstReturnPair.bend Proofs/FirstReturnCadence.bend Proofs/FirstReturnReconstruction.bend Proofs/FirstReturnLastPiece.bend Proofs/FirstLossExcursionBound.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
-ENTRIES += Proofs/ViabilityLanding.bend Proofs/ViabilitySprite.bend
+ENTRIES += Proofs/ViabilityLanding.bend Proofs/ViabilitySprite.bend Examples/ViabilityFixtures.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
@@ -69,6 +69,13 @@ ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePa
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/ChainLink1Width.bend Proofs/Chain.bend
 CHAIN_ENTRIES += Proofs/WiringFamily.bend Examples/OpeningPopulation.bend Examples/SecondBagWindow.bend Examples/SecondBagLoss.bend Examples/SecondBagGap.bend Examples/FirstReturnFiveBags.bend Examples/FirstReturnPair.bend
+
+.PHONY: verify-viability-fixtures
+verify-viability-fixtures:
+	./scripts/check.sh Examples/ViabilityFixtures.bend --verdict --extended
+	mkdir -p ../artifacts/viability-fixtures
+	./scripts/bend Examples/ViabilityFixtures.bend -o ../artifacts/viability-fixtures/check
+	(ulimit -t 10 && ../artifacts/viability-fixtures/check)
 
 # The table rows and symbolic implication receive independent kernel runs.
 # The final source check composes their statements without replaying the
