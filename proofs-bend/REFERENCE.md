@@ -873,6 +873,16 @@ artifacts/director/bin/symbolic run -H 6 -j 2 -v -M 8 -s 14000 -o artifacts/dire
   `OUTDIR/subsets.log` has one line per unit with seconds, nodes and
   peak memory. A process stopped by time or memory ends the run with a
   `CUT` line and loses no finished file.
+- **Boundary rows.** `-b ROWS` keeps bag-boundary boards below row
+  `ROWS` while boards inside a bag may use all H rows. The result is the
+  largest closed set of that shape, a subset of the safe set at cap H.
+  `NONEMPTY` is still a closed family of the real game; `EMPTY` then
+  says nothing about cap H. `check -W w -H h -b ROWS` compares it with
+  explicit enumeration. Use a separate output directory per `-b` value.
+- **Memory.** `-M` bounds the solver's own tables. Resident memory has
+  run about 45% above a process's share, so use `-j 1 -U 1 -M 5.5` (one
+  forked process that loads only the files a step needs) to keep a run
+  inside 8 GiB.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default

@@ -9,6 +9,8 @@
  *                  [-j JOBS] [-U 0|1|2] [-S 0|1] [-R 0|1] [-K 0|1] -o OUTDIR
  *   symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O ORDER] [-P PERM] [-M GIB] [-r TRIALS] [-v]
  *
+ *   -b ROWS (run, and check with -W and -H): bag-boundary boards must lie below row ROWS, boards inside a bag may
+ *   use all H rows (see build_valid). Use a separate OUTDIR for each -b value.
  *   -H rows of the cap; -W columns (default 10; narrower only for checks and experiments);
  *   -k bag kinds (default 127, the 7-bag); -M memory cap in GiB (default 8: node table, unique
  *   table, computed cache and memo tables; the run stops with a CUT line before passing it);
@@ -1237,6 +1239,13 @@ static uint32_t pre_any(int p, uint32_t T, uint32_t acc) {
     return bdd_and(P, acc);
 }
 
+/* The boundary universe: boards without a full row and, with -b ROWS, without a cell at
+ * row ROWS or above. B_0 is this set and every B_{i+1} is intersected with it, so the
+ * iteration stays decreasing and ends at the largest closed set whose bag-boundary boards
+ * lie below row ROWS while boards inside a bag may use all H rows. That set is a subset of
+ * the safe set of the cap H, so NONEMPTY is still a closed family of the real game; EMPTY
+ * then says nothing about the cap H itself. */
+static int BCAP = 0;
 static uint32_t build_valid(void) {
     uint32_t v = 1;
     for (int r = 0; r < H; r++) {
@@ -1244,6 +1253,9 @@ static uint32_t build_valid(void) {
         for (int c = 0; c < W; c++) full = bdd_and(full, bdd_var(LEVEL[r][c]));
         v = bdd_and(v, bdd_not(full));
     }
+    if (BCAP > 0)
+        for (int r = BCAP; r < H; r++)
+            for (int c = 0; c < W; c++) v = bdd_and(v, bdd_not(bdd_var(LEVEL[r][c])));
     return v;
 }
 
@@ -1552,7 +1564,7 @@ static uint32_t step(void) {
         snprintf(ck, sizeof ck, "%s/work_%d", OUTDIR, CUR_ITER + 1);
         mkdir(ck, 0777);
         kdone = layer_kdone(ck);
-        if (NJOBS > 1) return step_parallel(ck, kdone);
+        if (NJOBS > 1 || UNITS == 1) return step_parallel(ck, kdone); /* -j 1 -U 1: one forked worker with the whole cap, loading only the files a unit needs */
     }
     for (int k = 1; k <= nkinds(); k++) {
         double t0 = now_s();
@@ -1731,6 +1743,7 @@ static int run_mode(const char *dir, int maxiter) {
     GR[GR_VALID] = build_valid();
     int total = 0;
     for (int p = 0; p < 7; p++) total += NCASES[p];
+    if (BCAP > 0) printf("BOUNDARY rows=%d (bag-boundary boards below this row; EMPTY says nothing about the cap H)\n", BCAP);
     printf("CONFIG W=%d H=%d K=%u order=%s cols=%s vars=%d cases=%d (O %d I %d S %d Z %d T %d L %d J %d) memcap=%.1fGiB "
            "wall=%.0fs (0: none) construction=%d jobs=%d units=%s seed=%d restrict=%d\n",
            W, H, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", NV, total, NCASES[0], NCASES[1],
@@ -1921,7 +1934,19 @@ static int check_config(int trials) {
     bdd_init();
     build_cases();
     GR[GR_VALID] = build_valid();
-    int ok = compare_set("valid", GR[GR_VALID], EVALID);
+    /* explicit boundary universe: EVALID, or with -b its boards below row BCAP */
+    uint64_t *EB = EVALID;
+    if (BCAP > 0) {
+        EB = calloc(words, 8);
+        for (uint64_t b = 0; b < NB; b++) {
+            if (!GETB(EVALID, b)) continue;
+            idx_cols(b, cols);
+            int low = 1;
+            for (int c = 0; c < W; c++) low &= (cols[c] >> BCAP) == 0;
+            if (low) SETB(EB, b);
+        }
+    }
+    int ok = compare_set("valid", GR[GR_VALID], EB);
     /* Pre on random targets */
     uint64_t *T = calloc(words, 8), *P = calloc(words, 8), *A = calloc(words, 8);
     uint32_t x = 777u + (uint32_t)(W * 31 + H);
@@ -1970,7 +1995,7 @@ static int check_config(int trials) {
     uint64_t *Wb[128];
     for (int S = 0; S < 128; S++) Wb[S] = NULL;
     uint64_t *B = calloc(words, 8);
-    memcpy(B, EVALID, words * 8);
+    memcpy(B, EB, words * 8);
     GR[GR_B] = GR[GR_VALID];
     int it = 0;
     for (; ok; it++) {
@@ -2001,6 +2026,7 @@ static int check_config(int trials) {
                     if (all) SETB(Wb[S], b);
                 }
             }
+        for (size_t i = 0; i < words; i++) Wb[KINDS][i] &= EB[i];
         int same = memcmp(Wb[KINDS], B, words * 8) == 0;
         memcpy(B, Wb[KINDS], words * 8);
         uint32_t Bn = step();
@@ -2019,13 +2045,14 @@ static int check_config(int trials) {
     uint64_t cnt = 0;
     for (size_t i = 0; i < words; i++) cnt += (uint64_t)__builtin_popcountll(B[i]);
     uint32_t zero[10] = {0};
-    printf("CHECK W=%d H=%d K=%u order=%s cols=%s: %s, %d iterations to the fixed point, safe boards %llu, root=%s, "
+    printf("CHECK W=%d H=%d B=%d K=%u order=%s cols=%s: %s, %d iterations to the fixed point, safe boards %llu, root=%s, "
            "%zu successor entries, %.1fs\n",
-           W, H, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", ok ? "agree" : "DISAGREE", it + 1, (unsigned long long)cnt,
+           W, H, BCAP, KINDS, order_name(), COLSPEC[0] ? COLSPEC : "natural", ok ? "agree" : "DISAGREE", it + 1, (unsigned long long)cnt,
            GETB(B, 0) ? "in" : "out", sn, now_s() - t0);
     (void)zero;
     fflush(stdout);
     for (int S = 0; S < 128; S++) free(Wb[S]);
+    if (EB != EVALID) free(EB);
     free(B), free(T), free(P), free(A), free(EVALID), free(SOFF), free(SUCC);
     return ok;
 }
@@ -2064,9 +2091,10 @@ int main(int argc, char **argv) {
     int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
+        case 'b': BCAP = atoi(optarg); break;
         case 'W': W = atoi(optarg), wset = 1; break;
         case 'k': KINDS = (uint32_t)strtoul(optarg, NULL, 0) & 127u; break;
         case 'O':
