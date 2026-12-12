@@ -1616,9 +1616,13 @@ Director's runs, 2026-12-12.
   without a full row); every later one starts from a set that is costly
   to describe.
 - Cap 6, full game (`H6p`): the last subset of the first iteration has
-  finished 576 of its 1,024 parts in three slices (11.4 hours, 128
-  million part nodes, largest part 16.4 million); the later parts are
-  lighter. Left running to get the first exact count at cap 6.
+  took four slices (about 12.7 hours on one process). The first
+  iteration is done: 11,912,188,023,871 boards of 1.146e18 win one bag
+  within six rows, the empty board among them (138 million part nodes,
+  largest part 16.4 million, a 622 MB file). The second iteration was
+  cut for memory at 7.9 GiB in subset size one, on its second subset,
+  after 19 minutes. Stopped: a cut proves nothing, and cap 6 does not
+  fit this method inside 8 GiB.
 - Cap 8, full game (`H8p`): stopped by the director and its state (15
   GB) deleted. Subset size six was costing 1.7 to 1.9 GB and about 2.5
   hours per subset and process (400 to 450 million part nodes each); the
