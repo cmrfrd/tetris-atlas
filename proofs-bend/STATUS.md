@@ -1911,10 +1911,75 @@ Running: the hole-free boards with heights up to 4 (8,717,049 boards,
 `p/sky4-H20`, seven threads; a sample of one round kept 24%). The first
 four-hour slice, on the build before, decided 2,344,168 of the
 4,359,575 boards of round 1 (one of each mirror pair); the run
-continues from that state on the faster build. The six-kind games on
-the height-3 universe (`p/sky3-k*`) are paused: the game without O
-keeps 559,828 of 989,527 boards after one bag, and its second round was
-cut.
+continues from that state on the faster build.
+
+### What the boards that survive share (worker-1 scout)
+
+Worker-1 (`experiment/w1-scout`, integrated 2026-12-12) added
+`prune -l K` (write every round's live set, stop after round K) and a
+per-board sample file, and used them to compare survivors with boards
+that die. No seven-kind prune ended with a live board.
+
+Checked by the director:
+
+- The round option changes no result: hole-free heights up to 2 gives
+  1,427 then none for seven kinds, and for five kinds (103) a stop after
+  round 1 at 24,778 boards followed by a rerun reaches the same 17,640
+  boards as before, the same `family.txt` byte for byte.
+- **Cell parity splits every universe.** A bag adds 28 cells and a
+  cleared row removes 10, so the parity of the cell count never changes
+  at a bag boundary. Only boards with an even cell count can follow the
+  empty board, and the prune of a universe is the prune of its even
+  boards together with the prune of its odd boards. Rerun for the five
+  kinds S, Z, T, L, J (124) on hole-free heights up to 2: the full
+  universe keeps 6,737 boards, 6,594 odd and 143 even; the even boards
+  alone (29,013) keep exactly those 143. Every universe from here on
+  lists even boards only, at half the cost.
+- **With S, Z and T in the bag, hole-free families sit on odd boards.**
+  Call a column pair (0,1), (2,3), ..., (8,9) an odd lane when its two
+  heights differ by an odd amount. Of the 6,737 boards above, 5,662
+  have exactly three odd lanes. A hole-free board with an odd number of
+  odd lanes has an odd cell count, so the empty board can never reach
+  it. An even board with an odd number of odd lanes needs an odd number
+  of holes. This is the likely reason every hole-free universe has died
+  for seven kinds, and why the proven opening lands on boards with one
+  hole. It is an observation on families, not a proof.
+- The six-kind game without O on hole-free heights up to 2: 14,182,
+  2,675, 522, 42, none (rerun, same counts as the worker).
+- **One hole at the boundary helps.** Samples of 400 boards, seed 41,
+  seven kinds, on universes written by the director's own generator
+  (`artifacts/director/genu.py`): heights up to 3, even, at most one
+  hole (4,323,393 boards, the worker's count): 13% win one bag, 20 of
+  43 hole-free boards and 32 of 357 one-hole boards; against hole-free
+  targets alone the hole-free boards win 20%. Heights up to 4, even, at
+  most one hole, adjacent heights differing by at most 8 in total
+  (2,278,629 boards): 31% win one bag, 32 of 33 hole-free boards and 93
+  of 367 one-hole boards. That is the highest one-bag survival of any
+  seven-kind universe so far. A sample proves nothing about the fixed
+  point; the exact prune of this universe is running
+  (`p/h4e1h-b8`, about 57 thread-hours for round 1).
+- In the worker's 600-board sample of the height-3 universe, one-hole
+  boards win 26 of 98 when the adjacent height differences sum to less
+  than 9, 18 of 175 from 9 to 11, and 5 of 268 above (director's
+  tabulation of the worker's file).
+
+The worker's measurements, not rerun:
+
+- Cell count mod 10 moves by 8 per bag (4 for six kinds), so a family
+  must hold boards in all five residues of its parity; in dying runs
+  the residue classes empty one after another.
+- All five six-kind games (without O, I, S, T, L) die on hole-free
+  heights up to 2, in 3 to 8 rounds. Five-kind games with both S and Z
+  (masks 31, 124, 29) close there with the empty board out; without S
+  and Z (99, 97, 35) with the empty board in.
+- Six kinds without O on the even hole-free boards up to height 3
+  (494,763): 275,136, 239,386, 229,031 after three rounds, the decay
+  slowing; cut in round 4, so it decides nothing.
+- 1,267 of the 1,427 boards that die in round 2 of the seven-kind
+  height-2 run are refuted by every first kind: no single kind explains
+  the deaths.
+- Smooth surfaces die: heights up to 8 with adjacent heights differing
+  by at most 1 (19,681 boards) keeps 8 boards, then none.
 
 ### Two long plan-search slices ended without an answer
 

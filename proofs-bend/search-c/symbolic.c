@@ -16,7 +16,7 @@
  *   symbolic export -o FILE [-n LIMIT] PARTS     (every board of a parts file, ten columns per line)
  *   symbolic extract -H ROWS -k MASK -o DIR [-b "c0 .. c9"] [-m count|worst] [-x 0|1|2] PARTS
  *                                                (a closed family and its table, see "export and extract")
- *   symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] -o DIR (UNIVERSE.txt | -u rows:B)
+ *   symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] -o DIR (UNIVERSE.txt | -u rows:B)
  *                  [-n N -r SEED]               (explicit greatest fixed point over a board list, see "prune")
  *   symbolic close -H ROWS -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
  *                  [-M GIB] [-v] -o DIR          (exact root-directed closure inside a predicate universe, see "close")
@@ -3768,8 +3768,8 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
 
 /* ------------------------------------------------------------------ prune: explicit greatest fixed point
  *
- *   symbolic prune -H H -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] -o DIR (UNIVERSE.txt | -u rows:B)
- *   symbolic prune -H H -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] (UNIVERSE.txt | -u rows:B)   (sample)
+ *   symbolic prune -H H -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] -o DIR (UNIVERSE.txt | -u rows:B)
+ *   symbolic prune -H H -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u rows:B)   (sample)
  *
  * Decides the largest F inside a finite list U of boards such that from every board of F the
  * player wins one whole bag of the kinds MASK against every order (the player sees the current
@@ -3831,7 +3831,14 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  *   boards, sorted by column words). root = the empty board.
  * Sample (-n N): decides N boards of U drawn at random (seed -r) against all of U (round 1
  * only) and prints PRUNE_SAMPLE with the survivors and roots per second per thread. A sample
- * proves nothing about F. */
+ * proves nothing about F. With -o DIR a sample also writes DIR/sample.txt: per drawn board the
+ * ten column words, 1 (wins) or 0 (loses), and a mask, 0 unless -v -v is given; then, for a
+ * losing board, the mask of the first kinds that refute it (every placement of that kind
+ * first loses; exact, by the same search, several times the cost of the sample), and
+ * PRUNE_REFUTE prints per-kind counts. Kind bits as -k.
+ * Rounds (-l K): writes DIR/round_<i>.txt (L_i, family.txt format) after every finished round
+ * i and, with K > 0, stops before round K + 1 with PRUNE_STOP (no family.txt; L_K is not a
+ * fixed point unless the round removed nothing); a rerun with a larger K continues. */
 
 static Board *PB;          /* the universe, sorted by column words, distinct */
 static uint32_t PN;
@@ -3847,6 +3854,8 @@ static uint8_t *PDTH;      /* 255: in PDARR, else the arena of that worker */
 static uint32_t *PDARR;
 static uint64_t PDN;
 static _Atomic int PSTOPF;
+static uint8_t *PREF;      /* sample with -o: refuting first kinds of each lost root */
+static int PLAST = -1;     /* -l K: write round files; K > 0 also stops after round K */
 #define PD_UNKNOWN UINT32_MAX
 
 static int pboard_cmp(const void *x, const void *y) {
@@ -4546,11 +4555,32 @@ static int pwalk(PT *t, const Board *b, uint32_t S) {
     return 1;
 }
 
+/* the first kinds p such that every placement of p first loses (b lost against all kinds) */
+static uint8_t prefute(PT *t, const Board *b) {
+    uint8_t m = 0;
+    PSt st;
+    pst_init(b, &st, 1);
+    for (int p = 0; p < 7; p++) {
+        if (!(KINDS >> p & 1)) continue;
+        uint32_t S2 = KINDS & ~(1u << p);
+        int any = 0;
+        for (int rot = 0; rot < NROT[p] && !any; rot++)
+            for (int col = 0; col < 10 && !any; col++) {
+                Board nb;
+                if (!pchild(b, &st, p, rot, col, S2, &nb)) continue;
+                any = pdecide(t, &nb, S2);
+            }
+        if (!any) m |= (uint8_t)(1u << p);
+    }
+    return m;
+}
+
 static void proot(PT *t, uint32_t i, int keep_ends) {
     t->roots++;
     int r = pdecide(t, &PB[i], KINDS);
     if (atomic_load(&PSTOPF)) return;
     if (!r) {
+        if (PREF) PREF[i] = prefute(t, &PB[i]);
         PSTAT[i] = 3;
         return;
     }
@@ -4879,6 +4909,7 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             idx[i] = idx[i + r], idx[i + r] = tmp;
         }
         memset(PSTAT, 1, PN);
+        if (dir && VERBOSE >= 2) PREF = calloc(PN, 1);
         pbounds();
         plive_build();
         PKEEP = 0;
@@ -4895,6 +4926,26 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
                PSTOPF ? "PRUNE_CUT sample" : "PRUNE_SAMPLE", sample, won + lost, won, lost,
                won + lost ? (double)won / (won + lost) : 0.0, secs, secs > 0 ? (won + lost) / secs / PTHREADS : 0.0,
                (unsigned long long)st, H, KINDS, seed);
+        if (dir && !PSTOPF) {
+            char cmd[4300], fp[4200];
+            snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+            snprintf(fp, sizeof fp, "%s/sample.txt", dir);
+            FILE *f = system(cmd) == 0 ? fopen(fp, "w") : NULL;
+            if (!f) return 2;
+            uint32_t kc[7] = {0}, none = 0;
+            for (long i = 0; i < sample; i++) {
+                uint32_t j = idx[i];
+                xprint_board(f, &PB[j]);
+                fprintf(f, " %d %u\n", PSTAT[j] == 2, PSTAT[j] == 3 && PREF ? PREF[j] : 0u);
+                if (PSTAT[j] == 3 && PREF) {
+                    none += PREF[j] == 0;
+                    for (int p = 0; p < 7; p++) kc[p] += PREF[j] >> p & 1;
+                }
+            }
+            if (fclose(f) != 0) return 2;
+            if (PREF) printf("PRUNE_REFUTE lost=%u O=%u I=%u S=%u Z=%u T=%u L=%u J=%u no_single_first_kind=%u file=%s\n", lost,
+                   kc[0], kc[1], kc[2], kc[3], kc[4], kc[5], kc[6], none, fp);
+        }
         return PSTOPF ? 3 : 0;
     }
     if (!dir) return 2;
@@ -4933,6 +4984,11 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
             if (PSTAT[i] == 1 && (!PMIRROR || PMIR[i] >= i)) todo[nt++] = i;
         }
         if (live0 == 0) break;
+        if (PLAST > 0 && round > PLAST) {
+            printf("PRUNE_STOP after_round=%d live=%u H=%d K=%u (L_%d is not a fixed point; rerun with a larger -l to "
+                   "continue)\n", round - 1, live0, H, KINDS, round - 1);
+            return 0;
+        }
         pbounds();
         plive_build();
         pthreads_newround();
@@ -4979,6 +5035,16 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
                (unsigned long long)PDN, now_s() - tr);
         for (uint32_t i = 0; i < PN; i++) PSTAT[i] = PALIVE[i] ? 1 : 0;
         if (!psave(dir, round + 1)) fprintf(stderr, "prune: cannot write %s/prune.state\n", dir);
+        if (PLAST >= 0) {
+            char rp[4200];
+            snprintf(rp, sizeof rp, "%s/round_%d.txt", dir, round);
+            FILE *rf = fopen(rp, "w");
+            if (!rf) return 2;
+            setvbuf(rf, NULL, _IOFBF, 1 << 20);
+            for (uint32_t i = 0; i < PN; i++)
+                if (PALIVE[i]) xprint_board(rf, &PB[i]), fputc('\n', rf);
+            if (fclose(rf) != 0) return 2;
+        }
         if (removed == 0) break;
     }
     uint32_t live = 0;
@@ -6315,9 +6381,9 @@ static void usage(void) {
             "       symbolic export -o FILE [-n LIMIT] [-M GIB] PARTS\n"
             "       symbolic extract -H ROWS -k MASK -o DIR [-b \"c0 .. c9\"] [-m count|worst] [-x 0|1|2] [-M GIB] [-s SECONDS] "
             "PARTS\n"
-            "       symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-v] -o DIR "
+            "       symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-l ROUNDS] [-v] -o DIR "
             "(UNIVERSE.txt | -u rows:B)\n"
-            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] (UNIVERSE.txt | -u rows:B)\n"
+            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] [-o DIR] (UNIVERSE.txt | -u rows:B)\n"
             "       symbolic close -H ROWS -k MASK -u PRED [-b \"c0 .. c9\"] [-m count|worst|first] [-y 0|1] [-s SECONDS] "
             "[-M GIB] [-v] -o DIR\n"
             "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n");
@@ -6348,7 +6414,7 @@ int main(int argc, char **argv) {
     int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0, kset = 0, shrink = 1, ymirror = 1, mset = 0, xset = 0, mgiven = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:t:u:y:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:t:u:y:l:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
         case 'b': BCAP = atoi(optarg), bopt = optarg; break;
@@ -6388,6 +6454,7 @@ int main(int argc, char **argv) {
         case 't': PTHREADS = atoi(optarg) < 1 ? 1 : atoi(optarg) > 64 ? 64 : atoi(optarg); break;
         case 'u': uopt = optarg; break;
         case 'y': ymirror = atoi(optarg) != 0; break;
+        case 'l': PLAST = atoi(optarg) < 0 ? 0 : atoi(optarg); break;
         default: usage();
         }
     }

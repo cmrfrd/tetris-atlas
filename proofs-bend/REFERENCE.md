@@ -948,7 +948,14 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   its plain row-by-row form, and exits with `PBCHECK mismatch` on a
   difference; use it on a sample after any change to the search. With
   `-v`, a sample or a round also prints states per number of kinds
-  left.
+  left. `-l K` writes `DIR/round_<i>.txt`, the live set after
+  every finished round, and with K above 0 stops after round K with
+  `PRUNE_STOP`; a rerun with a larger K (or `-l 0`) continues. A sample
+  with `-o DIR` writes `DIR/sample.txt`: each drawn board, 1 or 0 for
+  wins or loses, and with `-v -v` the mask of first kinds that refute
+  a losing board (`PRUNE_REFUTE` prints the counts). A bag never
+  changes the parity of the cell count, so list boards of one parity
+  only (even, to follow the empty board).
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the
