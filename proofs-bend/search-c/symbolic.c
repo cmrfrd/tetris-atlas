@@ -18,6 +18,8 @@
  *                                                (a closed family and its table, see "export and extract")
  *   symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] -o DIR (UNIVERSE.txt | -u rows:B)
  *                  [-n N -r SEED]               (explicit greatest fixed point over a board list, see "prune")
+ *   symbolic close -H ROWS -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
+ *                  [-M GIB] [-v] -o DIR          (exact root-directed closure inside a predicate universe, see "close")
  *
  *   Partitioned mode (-T 1, row order top only). Every set is kept as its parts by the top-row
  *   pattern (see "partitioned sets" below) in a SYMPARTS2 file; a worker computes one subset
@@ -3520,6 +3522,7 @@ static size_t VNF;
 static VRow *VTAB;
 static size_t VNT;
 static uint64_t VORDERS;
+static int VCAP = 0; /* close: every E row successor must also lie within VCAP rows (0: row 20 only) */
 static int vfail(const char *what, const Board *b) {
     printf("EXTRACT_VERIFY_FAIL %s", what);
     if (b) {
@@ -3592,6 +3595,8 @@ static int xverify(const char *dir, const Board *start) {
         int lines;
         if (play(&r.b, p, rot, col, &out, &lines) != OUT_PLAYED) return vfail("E row move does not play", &r.b);
         if (memcmp(&out, &nb, sizeof nb)) return vfail("E row successor differs from play", &r.b);
+        for (int k = 0; k < 10 && VCAP; k++)
+            if (nb.c[k] >> VCAP) return vfail("E row successor above the row cap", &r.b);
         r.mask = (uint8_t)mask, r.piece = (uint8_t)p, r.rot = (uint8_t)rot, r.col = (uint8_t)col, r.nxt = nb;
         if (VNT == cap) VTAB = realloc(VTAB, (cap *= 2) * sizeof(VRow));
         VTAB[VNT++] = r;
@@ -4629,6 +4634,1310 @@ static int prune_mode(const char *dir, const char *uspec, int ymirror, long samp
     return 0;
 }
 
+/* ------------------------------------------------------------------ close: exact root-directed closure
+ *
+ *   symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
+ *                  [-M GIB] [-v] -o DIR
+ *
+ * Grows, from one start board (default the empty board), a family of bag-boundary boards inside
+ * a universe U given by a predicate (never enumerated), and ends with a closed family containing
+ * the start board (and its table) or an exact proof that the start board lies in no closed
+ * family inside U (that is, outside gfp(U)).
+ * U (-u, a comma-separated conjunction): rows:B (height <= B), sky:B (no holes, every column
+ * 2^h - 1 with h <= B), holes:K (at most K empty cells under a filled cell of their column),
+ * cells:C (at most C cells), file:PATH (an explicit list, hashed). The cuts of `pbound` use
+ * hmax = the least of B, sky B, H and the tallest file board, and the cell counts 0..min(C, 9 hmax)
+ * (only counts of file boards with file:), a superset of the true heights and counts of U.
+ * The start board must be in U.
+ * Statuses of the FAM boards (index stable, canonical under the mirror): open (no strategy),
+ * won (a one-bag strategy whose end list is kept, not the strategy), GOOD (won with every end
+ * board GOOD or itself: GOOD is a closed subset of U, so GOOD lies in gfp(U) and never dies) and
+ * dead (DEAD). A board enters DEAD only when the exact search (`cdecide`: every placement of
+ * every kind of every reached state, early exit, memo over (board, kinds left), the sound
+ * `pbound` cuts, as `pdecide`) shows that it has no one-bag strategy within H rows with every
+ * end board in U and not in DEAD; by induction DEAD never meets gfp(U) (a board of gfp(U) has a
+ * strategy into gfp(U), which is inside U minus DEAD). That memo lives for the whole run: a
+ * losing state stays losing when DEAD grows; a winning state is used only while DEAD has not
+ * changed since it was stored (a full table keeps the valid entries when they fit in half).
+ * Deciding an open board i (`cdo`):
+ *   tier A: an early-exit search into GOOD only; a win makes i GOOD at once;
+ *   tier B: the exact search into U minus DEAD; a loss puts i in DEAD and reopens every won
+ *     board whose end list contains it (a GOOD one would be an internal error);
+ *   a win then takes a strategy by -m: first (default) the ladder: the least k such that an
+ *     early-exit search into GOOD and the boards of U minus DEAD of class <= k wins, class =
+ *     2 (cells / 10) + (any hole) (from the empty board the end boards of a bag hold 0, 10, 20 ..
+ *     cells and the heavy ones nearly always die; at H = 4, kinds 103, 24% of the 10-cell FAM
+ *     boards are in gfp(U) against 11 of 31k 20-cell ones); these searches reuse the losses of
+ *     the tier B memo; count / worst: the `xsolve` DP into U minus DEAD with leaf cost 0 for GOOD
+ *     and 4 cscore + rank (won 1, open 2, new 3) otherwise, summed (count) or maximised (worst),
+ *     dropped above 3M states (then tier B's strategy is kept); at the last piece every search
+ *     prefers GOOD, then won, then open boards, then the least cscore = 8 cells + 32 holes +
+ *     height.
+ *   End boards not in FAM join it as open; a win whose end boards are all GOOD makes i GOOD.
+ * Order: every open board goes into a heap (least cscore first) and a stack (newest first);
+ * each decision comes from the one that has used less time (best first closes, newest first
+ * finds deaths early); the ladder runs only for best-first decisions (newest-first decisions
+ * keep tier B's strategy). Only boards reachable from the start board through the end lists
+ * are queued (recomputed when both are empty and every max(256, reach / 4) decisions).
+ * gfp(FAM) (`cgfp`): whenever the won and GOOD boards double, their greatest fixed point is
+ * computed by Jacobi rounds (incremental as prune); the survivors are a closed subset of U and
+ * become GOOD. It is limited to a third of all the time and runs only when its estimate (linear
+ * in the won boards, from the last complete run; a cut run counts double) fits in the wall time
+ * left.
+ * Ends: CLOSE_ROOT_OUT when the start board enters DEAD (exact); CLOSE_OK when no open board is
+ * reachable (the start board GOOD, or every reachable board won): the reachable boards are a
+ * closed family (CLOSE_GROWN); -x 2 (default) / 1 shrink it as extract -x does (from the start
+ * board, grow again inside the family, each board taking the DP strategy into the family whose
+ * end boards have the least rank; popularity / discovery order; repeat until a round keeps every
+ * board); then every family board is decided again against the family and written to
+ * DIR/table.txt (extract formats: R, E and L rows, each decision (board, kinds left) written
+ * once), the boards to DIR/family.txt, and the independent verifier of `extract` replays the
+ * table from every family board against every order of the bag with every placement within H
+ * rows (VCAP); CLOSE_OK is printed only if it passes and every family board is in U. A -s cut
+ * writes DIR/close.state (the FAM boards with statuses and end lists, so DEAD and GOOD too, and
+ * the gfp(FAM) schedule; atomic rename), prints CLOSE_CUT and proves nothing; the same command
+ * resumes it (the rule -m may differ). Shrinking and writing the table are not cut.
+ * Mirror (-y 1, default; only when MASK is closed under left-right reflection with S <-> Z,
+ * L <-> J, U is mirror closed and the engine check MIRROR_CHECK passes): a board and its
+ * mirror image are one FAM/DEAD member (the smaller column-word vector is stored); family.txt
+ * holds both images of every stored board and table.txt has rows for both, so the verifier
+ * needs no mirror. Single-threaded (-t is ignored here); the default memory cap is 6 GiB.
+ * Measured (H = 4): kinds 103 rows:4 closes (300-460 boards, 30-180 s of growth); kinds 127 and
+ * 111 rows:4 did not reach the root in 42 minutes (142k / 1.03M dead); kinds 127 H = 8 rows:1
+ * and H = 20 rows:2 are refuted at once. */
+
+typedef struct {
+    Board b;
+    uint32_t gen, epoch, wgen;
+    uint8_t S, win, mv[7], pad[3];
+} KEnt; /* 64 bytes */
+typedef struct {
+    KEnt *m;
+    uint64_t cap, capmax, n, resets;
+    uint32_t gen, wgen;
+} KMemo;
+
+static int CMIR = 0, CRULE = 0; /* CRULE: 0 count, 1 worst, 2 first */
+static int CUROWS, CUSKY, CUHOLES, CUCELLS, CUFILE, CUFHMAX;
+static uint64_t CUFCELLS[4];
+static BSet CUF;
+static const char *CUSPEC;
+static int CBH[6];            /* hmax of the target of tier 0 (FAM), 1 (U), 2 (final family), 5 (GOOD) */
+static uint64_t CBC[6][4];    /* cell counts of the same */
+static KMemo CMA, CMB;        /* tier A and the table (per decision), tier B (whole run) */
+static uint32_t CEPOCH = 0;   /* bumped by every death */
+static int CSTOP = 0;
+static uint64_t CNST, CSTATES;
+
+static int cu_load(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        fprintf(stderr, "cannot read %s\n", path);
+        return 0;
+    }
+    bset_init(&CUF);
+    CUFHMAX = 0;
+    memset(CUFCELLS, 0, sizeof CUFCELLS);
+    char line[512];
+    while (fgets(line, sizeof line, f)) {
+        Board b;
+        if (line[0] == '#' || line[0] == '\n') continue;
+        if (!xparse_board(line, &b)) {
+            fprintf(stderr, "%s: a line is not ten column words: %s", path, line);
+            fclose(f);
+            return 0;
+        }
+        bset_add(&CUF, &b);
+        int h = xheight(&b), c = xcells(&b);
+        if (h > CUFHMAX) CUFHMAX = h;
+        if (c < 256) CUFCELLS[c >> 6] |= 1ull << (c & 63);
+    }
+    fclose(f);
+    return 1;
+}
+
+static int cu_parse(const char *spec) {
+    CUROWS = H, CUSKY = -1, CUHOLES = -1, CUCELLS = -1, CUFILE = 0;
+    char buf[4096];
+    if (strlen(spec) >= sizeof buf) return 0;
+    snprintf(buf, sizeof buf, "%s", spec);
+    char *save = NULL;
+    for (char *t = strtok_r(buf, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
+        if (!strncmp(t, "file:", 5)) {
+            if (CUFILE || !cu_load(t + 5)) return 0;
+            CUFILE = 1;
+            continue;
+        }
+        const char *c = strchr(t, ':');
+        if (!c) return 0;
+        char *e;
+        long v = strtol(c + 1, &e, 10);
+        if (*e || e == c + 1 || v < 0) return 0;
+        if (!strncmp(t, "rows:", 5) && v <= 20) {
+            if (v < CUROWS) CUROWS = (int)v;
+        } else if (!strncmp(t, "sky:", 4) && v <= 20) {
+            if (CUSKY < 0 || v < CUSKY) CUSKY = (int)v;
+        } else if (!strncmp(t, "holes:", 6)) {
+            if (CUHOLES < 0 || v < CUHOLES) CUHOLES = (int)v;
+        } else if (!strncmp(t, "cells:", 6)) {
+            if (CUCELLS < 0 || v < CUCELLS) CUCELLS = (int)v;
+        } else return 0;
+    }
+    int hm = CUROWS;
+    if (CUSKY >= 0 && CUSKY < hm) hm = CUSKY;
+    if (CUFILE && CUFHMAX < hm) hm = CUFHMAX;
+    int cm = 9 * hm;
+    if (CUCELLS >= 0 && CUCELLS < cm) cm = CUCELLS;
+    CBH[1] = hm;
+    memset(CBC[1], 0, sizeof CBC[1]);
+    for (int c = 0; c <= cm; c++)
+        if (!CUFILE || (CUFCELLS[c >> 6] >> (c & 63) & 1)) CBC[1][c >> 6] |= 1ull << (c & 63);
+    return 1;
+}
+
+/* membership in U (the predicate; within H rows is required separately by the search) */
+static int cu_in(const Board *b) {
+    uint32_t a = 0;
+    int c = 0;
+    for (int k = 0; k < 10; k++) a |= b->c[k], c += __builtin_popcount(b->c[k]);
+    int h = height_of(a);
+    if (h > CUROWS) return 0;
+    if (CUCELLS >= 0 && c > CUCELLS) return 0;
+    if (CUSKY >= 0) {
+        if (h > CUSKY) return 0;
+        for (int k = 0; k < 10; k++)
+            if (b->c[k] & (b->c[k] + 1)) return 0;
+    }
+    if (CUHOLES >= 0) {
+        int n = 0;
+        for (int k = 0; k < 10; k++) n += height_of(b->c[k]) - __builtin_popcount(b->c[k]);
+        if (n > CUHOLES) return 0;
+    }
+    if (CUFILE && bset_find(&CUF, b) < 0) return 0;
+    return 1;
+}
+
+static inline Board ccanon(const Board *b) {
+    if (!CMIR) return *b;
+    Board m = pmirror(b);
+    return pboard_cmp(&m, b) < 0 ? m : *b;
+}
+
+/* ---- the family: every board ever added (index stable), each open, won or dead */
+#define CS_OPEN 0
+#define CS_WON 1
+#define CS_DEAD 2
+#define CS_GOOD 3 /* won into GOOD boards only: inside a closed subset of U, so inside gfp(U) */
+static BSet CF;
+static uint8_t *CST;
+static uint32_t **CEND, *CENDN, **CREV, *CREVN, *CREVC;
+static uint32_t CFCAP;
+/* the open boards to decide: a heap (best first: least cscore, then newest) and a stack
+ * (newest first); with CORDER 2 (default) every board goes into both and each decision is
+ * taken from the order that has used less time so far (best first closes, newest first finds
+ * deaths early); CORDER 1 heap only, 0 stack only */
+static uint64_t *CSTK, CSP, CSTKC;
+static uint32_t *CDF;
+static uint64_t CDN, CDFC;
+static double CTBEST, CTDFS;
+static int CLAST;
+#ifndef CORDER
+#define CORDER 2
+#endif
+static inline int cscore(const Board *b);
+static BSet CFINAL; /* the final family (both mirror images), target of the table phase */
+
+static void cstk_push(uint32_t i) {
+    if (CORDER != 1) {
+        if (CDN == CDFC) {
+            CDFC = CDFC ? CDFC * 2 : 1u << 12;
+            CDF = realloc(CDF, CDFC * 4);
+            if (!CDF) cut("memory");
+        }
+        CDF[CDN++] = i;
+    }
+    if (CORDER == 0) return;
+    if (CSP == CSTKC) {
+        CSTKC = CSTKC ? CSTKC * 2 : 1u << 12;
+        CSTK = realloc(CSTK, CSTKC * 8);
+        if (!CSTK) cut("memory");
+    }
+    uint64_t j = CSP++;
+    CSTK[j] = ((uint64_t)cscore(&CF.b[i]) << 32) | (0xFFFFFFFFu - i);
+    while (j > 0 && CSTK[(j - 1) / 2] > CSTK[j]) {
+        uint64_t x = CSTK[j];
+        CSTK[j] = CSTK[(j - 1) / 2], CSTK[(j - 1) / 2] = x, j = (j - 1) / 2;
+    }
+}
+static void cstk_clear(void) { CSP = CDN = 0; }
+static int cstk_empty(void) { return CSP == 0 && CDN == 0; }
+static uint32_t cstk_pop(void) {
+    int heap = CORDER == 1 || (CORDER == 2 && CTBEST <= CTDFS);
+    if (heap && !CSP) heap = 0;
+    if (!heap && !CDN) heap = 1;
+    CLAST = heap;
+    if (!heap) return CDF[--CDN];
+    uint64_t top = CSTK[0];
+    CSTK[0] = CSTK[--CSP];
+    for (uint64_t j = 0;;) {
+        uint64_t l = 2 * j + 1, r = l + 1, m = j;
+        if (l < CSP && CSTK[l] < CSTK[m]) m = l;
+        if (r < CSP && CSTK[r] < CSTK[m]) m = r;
+        if (m == j) break;
+        uint64_t x = CSTK[j];
+        CSTK[j] = CSTK[m], CSTK[m] = x, j = m;
+    }
+    return 0xFFFFFFFFu - (uint32_t)top;
+}
+static void cbits_add(int tier, const Board *b) {
+    int h = xheight(b), c = xcells(b);
+    if (h > CBH[tier]) CBH[tier] = h;
+    if (c < 256) CBC[tier][c >> 6] |= 1ull << (c & 63);
+}
+static uint32_t cf_add(const Board *c, int *isnew) { /* c canonical; a new board is open */
+    int64_t i = bset_find(&CF, c);
+    *isnew = i < 0;
+    if (i >= 0) return (uint32_t)i;
+    bset_add(&CF, c);
+    uint32_t n = CF.n - 1;
+    if (CF.n > CFCAP) {
+        uint32_t nc = CFCAP ? CFCAP * 2 : 1u << 12;
+        CST = realloc(CST, nc), CEND = realloc(CEND, (size_t)nc * sizeof *CEND), CENDN = realloc(CENDN, (size_t)nc * 4);
+        CREV = realloc(CREV, (size_t)nc * sizeof *CREV), CREVN = realloc(CREVN, (size_t)nc * 4);
+        CREVC = realloc(CREVC, (size_t)nc * 4);
+        if (!CST || !CEND || !CENDN || !CREV || !CREVN || !CREVC) cut("memory");
+        CFCAP = nc;
+    }
+    CST[n] = CS_OPEN, CEND[n] = NULL, CENDN[n] = 0, CREV[n] = NULL, CREVN[n] = CREVC[n] = 0;
+    cbits_add(0, c);
+    return n;
+}
+static void crev_add(uint32_t e, uint32_t p) {
+    if (CREVN[e] && CREV[e][CREVN[e] - 1] == p) return;
+    if (CREVN[e] == CREVC[e]) {
+        CREVC[e] = CREVC[e] ? CREVC[e] * 2 : 4;
+        CREV[e] = realloc(CREV[e], (size_t)CREVC[e] * 4);
+        if (!CREV[e]) cut("memory");
+    }
+    CREV[e][CREVN[e]++] = p;
+}
+
+/* ---- the memo: (board, kinds left) -> win/lose and the move per kind */
+static void km_init(KMemo *t, double frac) {
+    uint64_t share = (uint64_t)(frac * (double)MEMCAP), cm = 1u << 16;
+    while (cm * 2 * sizeof(KEnt) <= share) cm *= 2;
+    t->cap = 1u << 16, t->capmax = cm, t->n = 0, t->gen = 1, t->wgen = 0, t->resets = 0;
+    t->m = aligned_alloc(64, t->cap * sizeof(KEnt));
+    if (!t->m) cut("memory");
+    memset(t->m, 0, t->cap * sizeof(KEnt));
+}
+static void km_clear(KMemo *t) { t->gen++, t->n = 0; }
+static inline uint64_t km_find(KMemo *t, const Board *b, uint32_t S, int *found) {
+    uint64_t h = xhash(b, S) & (t->cap - 1);
+    while (t->m[h].gen == t->gen) {
+        if (t->m[h].S == S && !memcmp(&t->m[h].b, b, sizeof *b)) {
+            *found = 1;
+            return h;
+        }
+        h = (h + 1) & (t->cap - 1);
+    }
+    *found = 0;
+    return h;
+}
+/* a loss stays a loss when DEAD grows; a win holds only in the epoch it was found in */
+static inline int kvalid(const KEnt *e) { return !e->win || e->epoch == CEPOCH; }
+static void km_store(KMemo *t, const Board *b, uint32_t S, int win, const uint8_t *mv) {
+    if ((t->n + 1) * 10 > t->cap * 7) {
+        if (t->cap < t->capmax) {
+            uint64_t nc = t->cap * 2;
+            KEnt *n = aligned_alloc(64, nc * sizeof(KEnt));
+            if (!n) cut("memory");
+            memset(n, 0, nc * sizeof(KEnt));
+            for (uint64_t i = 0; i < t->cap; i++)
+                if (t->m[i].gen == t->gen) {
+                    uint64_t h = xhash(&t->m[i].b, t->m[i].S) & (nc - 1);
+                    while (n[h].gen == t->gen) h = (h + 1) & (nc - 1);
+                    n[h] = t->m[i];
+                }
+            free(t->m);
+            t->m = n, t->cap = nc;
+        } else {
+            /* full: keep the valid entries (losses, wins of this epoch) when they fill at most half,
+             * else forget everything (only work is lost) */
+            uint64_t v = 0;
+            for (uint64_t i = 0; i < t->cap; i++) v += t->m[i].gen == t->gen && kvalid(&t->m[i]);
+            KEnt *keep = v * 2 <= t->cap ? malloc((v ? v : 1) * sizeof(KEnt)) : NULL;
+            uint64_t o = 0;
+            if (keep)
+                for (uint64_t i = 0; i < t->cap; i++)
+                    if (t->m[i].gen == t->gen && kvalid(&t->m[i])) keep[o++] = t->m[i];
+            t->gen++, t->n = 0, t->resets++;
+            for (uint64_t i = 0; i < o; i++) {
+                uint64_t h = xhash(&keep[i].b, keep[i].S) & (t->cap - 1);
+                while (t->m[h].gen == t->gen) h = (h + 1) & (t->cap - 1);
+                t->m[h] = keep[i], t->m[h].gen = t->gen, t->n++;
+            }
+            free(keep);
+        }
+    }
+    int found;
+    uint64_t h = km_find(t, b, S, &found);
+    KEnt *e = &t->m[h];
+    e->b = *b, e->S = (uint8_t)S, e->win = (uint8_t)win, e->wgen = 0, e->epoch = CEPOCH;
+    memcpy(e->mv, mv, 7);
+    if (!found) e->gen = t->gen, t->n++;
+}
+
+/* the targets: tier 0 FAM (rank 0 good, 1 won, 2 open), tier 1 U minus DEAD (3 new), tier 2
+ * CFINAL, tier 3 the family being shrunk (CSRANK[i] < UINT32_MAX), tier 4 the live boards of
+ * the gfp(FAM) rounds (GLIVE) */
+static uint32_t *CSRANK;
+static uint8_t *GLIVE;
+static int CLADDER;
+/* the ladder class: 2 (cells / 10) + (any hole) */
+static inline int cclass(const Board *b) {
+    int c = 0, h = 0;
+    for (int k = 0; k < 10; k++) {
+        int p = __builtin_popcount(b->c[k]);
+        c += p, h += height_of(b->c[k]) - p;
+    }
+    return 2 * (c / 10) + (h > 0);
+}
+static int CSHRINKING = 0;
+static inline int crank(const Board *b, int tier) {
+    if (tier == 2) return bset_find(&CFINAL, b) >= 0 ? 0 : -1;
+    Board c = ccanon(b);
+    int64_t i = bset_find(&CF, &c);
+    if (tier == 3) return i >= 0 && CSRANK[i] != UINT32_MAX ? 0 : -1;
+    if (tier == 4) return i >= 0 && GLIVE[i] ? (CST[i] == CS_GOOD ? 0 : 1) : -1;
+    if (tier == 5) return i >= 0 && CST[i] == CS_GOOD ? 0 : -1;
+    if (tier == 6) { /* the ladder: GOOD, or U minus DEAD with class at most CLADDER */
+        int r = i >= 0 ? (CST[i] == CS_GOOD ? 0 : CST[i] == CS_WON ? 1 : CST[i] == CS_OPEN ? 2 : -1) : cu_in(b) ? 3 : -1;
+        return r <= 0 || cclass(b) <= CLADDER ? r : -1;
+    }
+    if (i >= 0) return CST[i] == CS_GOOD ? 0 : CST[i] == CS_WON ? 1 : CST[i] == CS_OPEN ? 2 : -1;
+    if (tier == 0) return -1;
+    return cu_in(b) ? 2 : -1;
+}
+static void cset_bounds(int tier) {
+    if (tier == 6) { /* GOOD boards, and boards of U with at most 10 (CLADDER / 2 + 1) - 1 cells */
+        PHMAX = CBH[5] > CBH[1] ? CBH[5] : CBH[1];
+        int cmax = 10 * (CLADDER / 2 + 1) - 1;
+        for (int w = 0; w < 4; w++) {
+            uint64_t m = 0;
+            for (int j = 0; j < 64; j++)
+                if (w * 64 + j <= cmax) m |= 1ull << j;
+            PCELLS[w] = CBC[5][w] | (CBC[1][w] & m);
+        }
+        return;
+    }
+    PHMAX = CBH[tier];
+    memcpy(PCELLS, CBC[tier], sizeof PCELLS);
+}
+
+/* empty cells under a filled cell of their column */
+static inline int choles(const Board *b) {
+    int n = 0;
+    for (int k = 0; k < 10; k++) n += height_of(b->c[k]) - __builtin_popcount(b->c[k]);
+    return n;
+}
+/* the quality of a board for close (smaller is better): cells first (from the empty board the
+ * end boards of a bag hold 0, 10, 20, .. cells and the heavier ones die far more often), then
+ * holes, then height; the move order and the preference among end boards */
+static inline int cscore(const Board *b) {
+    uint32_t a = 0;
+    int c = 0;
+    for (int k = 0; k < 10; k++) a |= b->c[k], c += __builtin_popcount(b->c[k]);
+    return c * 8 + choles(b) * 32 + height_of(a);
+}
+
+/* exact: 1 iff the player wins (b, S) into the target of the tier, every board within H rows */
+static int cdecide(KMemo *t, int tier, const Board *b, uint32_t S) {
+    if (!S) return crank(b, tier) >= 0;
+    int found;
+    if (!(S & (S - 1))) {
+        uint64_t h = km_find(t, b, S, &found);
+        if (found && kvalid(&t->m[h])) return t->m[h].win;
+        int p = __builtin_ctz(S), best = -1, br = 99, bs = 0;
+        uint8_t mv[7];
+        memset(mv, 255, sizeof mv);
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++) {
+                Board nb;
+                int lines;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || !pfits(&nb)) continue;
+                int r = crank(&nb, tier);
+                if (r < 0) continue;
+                int sc = cscore(&nb);
+                if (r < br || (r == br && sc < bs)) best = rot * 16 + col, br = r, bs = sc;
+            }
+        if (best >= 0) mv[p] = (uint8_t)best;
+        km_store(t, b, S, best >= 0, mv);
+        return best >= 0;
+    }
+    if (CSTOP) return 0;
+    if (!pbound(b, S)) return 0;
+    uint64_t h = km_find(t, b, S, &found);
+    if (found && kvalid(&t->m[h])) return t->m[h].win;
+    if (tier >= 5 && t != &CMB) { /* the target is inside U minus DEAD: a proved loss there is a loss here */
+        int fb;
+        uint64_t hb = km_find(&CMB, b, S, &fb);
+        if (fb && !CMB.m[hb].win) return 0;
+    }
+    if ((++CNST & 0x3FFF) == 0 && now_s() - T0 > WALL) {
+        CSTOP = 1;
+        return 0;
+    }
+    CSTATES++;
+    Board cand[7][40];
+    uint8_t cmv[7][40];
+    int nc[7], need[7], nneed = 0;
+    uint8_t mv[7];
+    memset(mv, 255, sizeof mv);
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        uint32_t S2 = S & ~(1u << p);
+        int done = 0, n = 0;
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++) {
+                int lines;
+                Board *nb = &cand[p][n];
+                if (play(b, p, rot, col, nb, &lines) != OUT_PLAYED || !xwithin(nb) || !pbound(nb, S2)) continue;
+                cmv[p][n++] = (uint8_t)(rot * 16 + col);
+            }
+        nc[p] = 0;
+        for (int j = 0; j < n; j++) {
+            int f2;
+            uint64_t h2 = km_find(t, &cand[p][j], S2, &f2);
+            if (f2 && kvalid(&t->m[h2])) {
+                if (t->m[h2].win) {
+                    mv[p] = cmv[p][j], done = 1;
+                    break;
+                }
+                continue; /* a known loss */
+            }
+            cand[p][nc[p]] = cand[p][j], cmv[p][nc[p]++] = cmv[p][j];
+        }
+        if (done) continue;
+        if (!nc[p]) {
+            km_store(t, b, S, 0, mv);
+            return 0;
+        }
+        need[nneed++] = p;
+    }
+    for (int i = 1; i < nneed; i++) /* fewest candidates first */
+        for (int j = i; j > 0 && nc[need[j]] < nc[need[j - 1]]; j--) {
+            int x = need[j];
+            need[j] = need[j - 1], need[j - 1] = x;
+        }
+    for (int i = 0; i < nneed; i++) {
+        int p = need[i], n = nc[p], ord[40], sc[40], ok = 0;
+        uint32_t S2 = S & ~(1u << p);
+        for (int j = 0; j < n; j++) {
+            sc[j] = cscore(&cand[p][j]), ord[j] = j;
+            for (int k = j; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
+                int x = ord[k];
+                ord[k] = ord[k - 1], ord[k - 1] = x;
+            }
+        }
+        for (int j = 0; j < n && !ok; j++) {
+            int r = cdecide(t, tier, &cand[p][ord[j]], S2);
+            if (CSTOP) return 0;
+            if (r) mv[p] = cmv[p][ord[j]], ok = 1;
+        }
+        if (!ok) {
+            km_store(t, b, S, 0, mv);
+            return 0;
+        }
+    }
+    km_store(t, b, S, 1, mv);
+    return 1;
+}
+
+/* follows a won (b, S) of the memo, adding the canonical end boards to CENDS; 0 on a stop */
+static BSet CENDS;
+static int CWBAD;
+static int cwalk(KMemo *t, int tier, const Board *b, uint32_t S) {
+    if (!S) {
+        Board c = ccanon(b);
+        bset_add(&CENDS, &c);
+        return 1;
+    }
+    int found;
+    uint64_t h = km_find(t, b, S, &found);
+    if (!found || !kvalid(&t->m[h])) { /* forgotten by a memo reset: decide again (exact) */
+        int r = cdecide(t, tier, b, S);
+        if (CSTOP) return 0;
+        h = km_find(t, b, S, &found);
+        if (!r || !found) {
+            CWBAD = 1;
+            return 1;
+        }
+    }
+    if (!t->m[h].win) {
+        CWBAD = 1;
+        return 1;
+    }
+    if (t->m[h].wgen == t->wgen) return 1;
+    t->m[h].wgen = t->wgen;
+    uint8_t mv[7];
+    memcpy(mv, t->m[h].mv, 7);
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        Board nb;
+        int lines;
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) {
+            CWBAD = 1;
+            return 1;
+        }
+        if (!cwalk(t, tier, &nb, S & ~(1u << p))) return 0;
+    }
+    return 1;
+}
+
+/* tier C: the xsolve DP into U minus DEAD with the FAM-aware leaf cost */
+#define CDP_MAX 3000000ull
+static uint64_t CDPN;
+static int CDPABORT;
+static XVal cleaf(const Board *b) {
+    if (CSHRINKING) { /* shrink: only the family being shrunk, cost = rank (earlier preferred) */
+        Board c = ccanon(b);
+        int64_t i = bset_find(&CF, &c);
+        if (i < 0 || CSRANK[i] == UINT32_MAX) return (XVal){XINF, XINF};
+        return (XVal){CSRANK[i], CSRANK[i]};
+    }
+    int r = crank(b, 1);
+    if (r < 0) return (XVal){XINF, XINF};
+    if (r == 0) return (XVal){0, 0}; /* GOOD */
+    /* quality first, then won, open, new */
+    return (XVal){(uint64_t)cscore(b) * 4 + (uint64_t)r, (uint64_t)r};
+}
+static XVal cdp(const Board *b, uint32_t S) {
+    const XVal inf = {XINF, XINF};
+    if (!S) return cleaf(b);
+    if (CDPABORT || !pbound(b, S)) return inf;
+    int found;
+    uint64_t hk = km_find(&CMB, b, S, &found);
+    if (found && !CMB.m[hk].win) return inf; /* proved losing by the search */
+    uint64_t h = xmemo_slot(b, S, &found);
+    if (found) return XM[h].v;
+    if (++CDPN > CDP_MAX || ((CDPN & 0x3FFF) == 0 && now_s() - T0 > WALL)) {
+        CDPABORT = 1;
+        return inf;
+    }
+    XVal v = {0, 0};
+    uint8_t mv[7];
+    memset(mv, 255, sizeof mv);
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        XVal best = inf;
+        Board bb = {{0}};
+        int bm = 255;
+        for (int rot = 0; rot < NROT[p]; rot++)
+            for (int col = 0; col < 10; col++) {
+                Board nb;
+                int lines;
+                if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
+                XVal c = cdp(&nb, S & ~(1u << p));
+                if (c.a == XINF) continue;
+                if (bm == 255 || xless(c, best) || (!xless(best, c) && xboard_cmp(&nb, &bb) < 0))
+                    best = c, bb = nb, bm = rot * 16 + col;
+            }
+        if (bm == 255) {
+            v = inf;
+            break;
+        }
+        if (CRULE == 0) v.a += best.a;
+        else if (best.a > v.a) v.a = best.a;
+        v.x += best.x;
+        mv[p] = (uint8_t)bm;
+    }
+    if (CDPABORT) return inf;
+    if ((xmn + 1) * 10 > xmcap * 7) xmemo_grow();
+    h = xmemo_slot(b, S, &found);
+    XM[h].b = *b, XM[h].S = (uint8_t)S, XM[h].gen = XGEN, XM[h].wgen = 0, XM[h].v = v;
+    memcpy(XM[h].mv, mv, sizeof mv);
+    xmn++, XSTATES++;
+    return v;
+}
+
+static uint64_t CNGOODB; /* GOOD boards so far */
+static uint64_t CDEC, CWINA, CWINB, CWINC, CDPFALL, CREOPEN;
+static BSet CXENDS;
+static void cends_clear(BSet *s) {
+    s->n = 0;
+    memset(s->slot, 0, (size_t)s->cap * 4);
+}
+/* decides board i: 1 won (CENDS = its canonical end boards), 0 dead, -1 stopped */
+static double CTT[4]; /* seconds in tier A, B, the ladder, the DP */
+static double CTMARK;
+static int CTCUR;
+static inline void cstage(int k) { /* the time since the last stage boundary goes to the running stage */
+    double t = now_s();
+    CTT[CTCUR] += t - CTMARK, CTMARK = t, CTCUR = k;
+}
+static int cdo_(uint32_t i);
+static int cdo(uint32_t i) {
+    CTMARK = now_s(), CTCUR = 0;
+    int r = cdo_(i);
+    cstage(0);
+    return r;
+}
+static int cdo_(uint32_t i) {
+    Board b = CF.b[i];
+    cends_clear(&CENDS);
+    CWBAD = 0;
+    /* tier A: into the GOOD boards (then b is GOOD too) */
+    int r = 0;
+    if (CNGOODB) {
+        cset_bounds(5);
+        km_clear(&CMA);
+        r = cdecide(&CMA, 5, &b, KINDS);
+        if (CSTOP) return -1;
+    }
+    if (r) {
+        CMA.wgen++;
+        if (!cwalk(&CMA, 5, &b, KINDS)) return -1;
+        if (CWBAD) cut("internal: a tier A strategy did not replay");
+        CWINA++;
+        return 1;
+    }
+    /* tier B: exact, into U minus DEAD */
+    cset_bounds(1);
+    cstage(1);
+    r = cdecide(&CMB, 1, &b, KINDS);
+    if (CSTOP) return -1;
+    if (!r) return 0;
+    if (CRULE == 2 && (CORDER == 0 || CLAST)) { /* the ladder (best-first decisions): the least class k with a
+                                                  * win into GOOD and the boards of class <= k */
+        int top = 2 * ((9 * CBH[1]) / 10) + 1;
+        for (CLADDER = 0; CLADDER < top; CLADDER++) {
+            cset_bounds(6);
+            km_clear(&CMA);
+            cstage(2);
+            int w = cdecide(&CMA, 6, &b, KINDS);
+            if (CSTOP) return -1;
+            if (!w) continue;
+            cends_clear(&CENDS);
+            CMA.wgen++;
+            if (!cwalk(&CMA, 6, &b, KINDS)) return -1;
+            if (CWBAD) cut("internal: a ladder strategy did not replay");
+            CWINC++;
+            return 1;
+        }
+        cset_bounds(1);
+    }
+    if (CRULE != 2) {
+        xmemo_new();
+        CDPN = 0, CDPABORT = 0;
+        cstage(3);
+        XVal v = cdp(&b, KINDS);
+        if (!CDPABORT) {
+            if (v.a == XINF) cut("internal: the DP lost a board the search won");
+            XWGEN++;
+            cends_clear(&CXENDS);
+            xwalk(&b, KINDS, &CXENDS, NULL);
+            for (uint32_t k = 0; k < CXENDS.n; k++) {
+                if (crank(&CXENDS.b[k], 1) < 0) cut("internal: a DP end board is outside the target");
+                Board c = ccanon(&CXENDS.b[k]);
+                bset_add(&CENDS, &c);
+            }
+            CWINC++;
+            return 1;
+        }
+        CDPFALL++;
+    }
+    CMB.wgen++;
+    if (!cwalk(&CMB, 1, &b, KINDS)) return -1;
+    if (CWBAD) cut("internal: a tier B strategy did not replay");
+    CWINB++;
+    return 1;
+}
+
+/* reachable from the start board (index 0) through won boards' end lists */
+static uint32_t *CMARK, CMARKG, CMARKCAP, CREACH, CREACHOPEN;
+static uint32_t *CQ;
+static void creach(int push) {
+    if (CMARKCAP < CF.n) {
+        CMARK = realloc(CMARK, (size_t)CFCAP * 4), CQ = realloc(CQ, (size_t)CFCAP * 4);
+        if (!CMARK || !CQ) cut("memory");
+        memset(CMARK + CMARKCAP, 0, (size_t)(CFCAP - CMARKCAP) * 4);
+        CMARKCAP = CFCAP;
+    }
+    CMARKG++;
+    CREACH = 0, CREACHOPEN = 0;
+    if (push) cstk_clear();
+    if (CST[0] == CS_DEAD) return;
+    uint32_t qh = 0, qt = 0;
+    CQ[qt++] = 0, CMARK[0] = CMARKG;
+    while (qh < qt) {
+        uint32_t i = CQ[qh++];
+        if (CST[i] != CS_WON && CST[i] != CS_GOOD) continue;
+        for (uint32_t k = 0; k < CENDN[i]; k++) {
+            uint32_t j = CEND[i][k];
+            if (CMARK[j] != CMARKG) CMARK[j] = CMARKG, CQ[qt++] = j;
+        }
+    }
+    CREACH = qt;
+    for (uint32_t k = 0; k < qt; k++) CREACHOPEN += CST[CQ[k]] == CS_OPEN;
+    if (push)
+        for (uint32_t i = 0; i < CF.n; i++) /* the newest on top */
+            if (CMARK[i] == CMARKG && CST[i] == CS_OPEN) cstk_push(i);
+}
+
+static void ccounts(uint32_t *open, uint32_t *won, uint32_t *dead) {
+    *open = *won = *dead = 0;
+    for (uint32_t i = 0; i < CF.n; i++)
+        *open += CST[i] == CS_OPEN, *won += CST[i] == CS_WON || CST[i] == CS_GOOD, *dead += CST[i] == CS_DEAD;
+}
+
+static uint64_t CGNEXT = 256; /* run gfp(FAM) when FAM holds this many won or GOOD boards */
+static uint64_t CNW;          /* won or GOOD boards */
+static double CTGFP = 0, CGLASTS = 0; /* seconds spent in gfp(FAM) (all runs), and the last complete one */
+static uint64_t CGLASTN = 0;          /* FAM boards of the last complete gfp(FAM) */
+static int csave(const char *dir, double secs) {
+    char p[4200], q[4200];
+    snprintf(p, sizeof p, "%s/close.state.tmp", dir);
+    snprintf(q, sizeof q, "%s/close.state", dir);
+    FILE *f = fopen(p, "wb");
+    if (!f) return 0;
+    fprintf(f, "CLOSE_STATE3 H=%d K=%u mirror=%d n=%u decided=%llu gnext=%llu glastn=%llu glasts=%.2f tgfp=%.2f secs=%.1f "
+            "U=%s\n",
+            H, KINDS, CMIR, CF.n, (unsigned long long)CDEC, (unsigned long long)CGNEXT, (unsigned long long)CGLASTN,
+            CGLASTS, CTGFP, secs, CUSPEC);
+    int ok = 1;
+    for (uint32_t i = 0; i < CF.n && ok; i++) {
+        uint32_t n = CST[i] == CS_WON || CST[i] == CS_GOOD ? CENDN[i] : 0;
+        ok = fwrite(&CF.b[i], sizeof(Board), 1, f) == 1 && fwrite(&CST[i], 1, 1, f) == 1 && fwrite(&n, 4, 1, f) == 1 &&
+             (!n || fwrite(CEND[i], 4, n, f) == n);
+    }
+    ok &= fclose(f) == 0;
+    return ok && rename(p, q) == 0;
+}
+static double CSECS0 = 0; /* seconds of earlier runs (resume) */
+static int cload(const char *dir, const Board *start) {
+    char p[4200];
+    snprintf(p, sizeof p, "%s/close.state", dir);
+    FILE *f = fopen(p, "rb");
+    if (!f) return 0;
+    char line[8192], u[8192];
+    int h, m;
+    unsigned k, n;
+    unsigned long long dec, gn, gln;
+    double secs, gls, tg;
+    if (!fgets(line, sizeof line, f) ||
+        sscanf(line,
+               "CLOSE_STATE3 H=%d K=%u mirror=%d n=%u decided=%llu gnext=%llu glastn=%llu glasts=%lf tgfp=%lf secs=%lf "
+               "U=%8191s",
+               &h, &k, &m, &n, &dec, &gn, &gln, &gls, &tg, &secs, u) != 11) {
+        fclose(f);
+        fprintf(stderr, "%s: not a close state\n", p);
+        return -1;
+    }
+    if (h != H || k != KINDS || m != CMIR || strcmp(u, CUSPEC)) {
+        fclose(f);
+        fprintf(stderr, "%s holds H=%d K=%u mirror=%d U=%s, another close\n", p, h, k, m, u);
+        return -1;
+    }
+    for (uint32_t i = 0; i < n; i++) {
+        Board b;
+        uint8_t st;
+        uint32_t ne, *e = NULL;
+        int isnew;
+        if (fread(&b, sizeof b, 1, f) != 1 || fread(&st, 1, 1, f) != 1 || fread(&ne, 4, 1, f) != 1 ||
+            st > 3 || (ne && st != CS_WON && st != CS_GOOD)) {
+            fclose(f);
+            return -1;
+        }
+        if (ne) {
+            e = malloc((size_t)ne * 4);
+            if (!e || fread(e, 4, ne, f) != ne) {
+                fclose(f);
+                return -1;
+            }
+        }
+        if (cf_add(&b, &isnew) != i || !isnew) {
+            fclose(f);
+            return -1;
+        }
+        CST[i] = st, CEND[i] = e, CENDN[i] = ne;
+    }
+    fclose(f);
+    if (!n || memcmp(&CF.b[0], start, sizeof *start)) {
+        fprintf(stderr, "%s: another start board\n", p);
+        return -1;
+    }
+    for (uint32_t i = 0; i < n; i++)
+        for (uint32_t j = 0; j < CENDN[i]; j++) {
+            if (CEND[i][j] >= n || CST[CEND[i][j]] == CS_DEAD) return -1;
+            crev_add(CEND[i][j], i);
+        }
+    CDEC = dec, CSECS0 = secs, CGNEXT = gn, CGLASTN = gln, CGLASTS = gls, CTGFP = tg;
+    uint32_t o, w, d;
+    ccounts(&o, &w, &d);
+    CEPOCH = d;
+    for (uint32_t i = 0; i < n; i++) {
+        if (CST[i] == CS_GOOD) CNGOODB++, cbits_add(5, &CF.b[i]);
+        CNW += CST[i] == CS_GOOD || CST[i] == CS_WON;
+    }
+    return 1;
+}
+
+/* the table phase: decide every final family board again against CFINAL and write the rows */
+static BSet CWRIT, TENDS;
+static uint8_t (*CWMV)[7];
+static uint32_t *CWVIS, CWCAP, TGEN;
+static FILE *TOUT;
+static uint64_t TEDGES;
+static long twalk(const Board *b, uint32_t S) {
+    if (!S) {
+        bset_add(&TENDS, b);
+        return 0;
+    }
+    Board key = *b;
+    key.c[0] |= S << 24;
+    int64_t k = bset_find(&CWRIT, &key);
+    uint8_t mv[7];
+    int fresh = 0;
+    if (k >= 0) {
+        if (CWVIS[k] == TGEN) return 0;
+        CWVIS[k] = TGEN;
+        memcpy(mv, CWMV[k], 7);
+    } else {
+        int found;
+        uint64_t h = km_find(&CMA, b, S, &found);
+        if (!found || !CMA.m[h].win) {
+            int r = cdecide(&CMA, 2, b, S);
+            h = km_find(&CMA, b, S, &found);
+            if (!r || !found || !CMA.m[h].win) cut("internal: a family strategy did not replay");
+        }
+        memcpy(mv, CMA.m[h].mv, 7);
+        bset_add(&CWRIT, &key);
+        k = CWRIT.n - 1;
+        if (CWRIT.n > CWCAP) {
+            CWCAP = CWCAP ? CWCAP * 2 : 1u << 16;
+            CWMV = realloc(CWMV, (size_t)CWCAP * 7), CWVIS = realloc(CWVIS, (size_t)CWCAP * 4);
+            if (!CWMV || !CWVIS) cut("memory");
+        }
+        memcpy(CWMV[k], mv, 7);
+        CWVIS[k] = TGEN, fresh = 1;
+    }
+    long rows = 0;
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        Board nb;
+        int lines;
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb))
+            cut("internal: a stored move does not play");
+        if (fresh) {
+            fprintf(TOUT, "E ");
+            xprint_board(TOUT, b);
+            fprintf(TOUT, " %u %c %d %d ", S, PIECE_NAME[p], mv[p] / 16, mv[p] % 16);
+            xprint_board(TOUT, &nb);
+            fprintf(TOUT, " %u\n", S & ~(1u << p));
+            TEDGES++;
+        }
+        rows++;
+        rows += twalk(&nb, S & ~(1u << p));
+    }
+    return rows;
+}
+
+/* shrink (-x 1 discovery order, 2 popularity order, 0 off): inside the closed family F (the
+ * list fl), grow again from the start board, each board taking the DP strategy into F whose end
+ * boards have the least rank (as extract -x); the boards reached form a closed subfamily;
+ * repeat until a round keeps every board. Returns the new size; fl is rewritten. */
+static int CXSHRINK = 2;
+static uint32_t cshrink(uint32_t *fl, uint32_t n) {
+    uint32_t *nl = malloc((size_t)CF.n * 4), *pop = calloc(CF.n, 4);
+    uint64_t *ord = malloc((size_t)CF.n * 8);
+    CSRANK = malloc((size_t)CF.n * 4);
+    if (!nl || !pop || !ord || !CSRANK) cut("memory");
+    cset_bounds(0);
+    for (int round = 1, still = 0; CXSHRINK && round <= 64; round++) {
+        for (uint32_t i = 0; i < CF.n; i++) CSRANK[i] = UINT32_MAX;
+        for (uint32_t k = 0; k < n; k++) CSRANK[fl[k]] = k;
+        uint32_t *in = calloc(CF.n, 4);
+        if (!in) cut("memory");
+        uint32_t m = 0;
+        uint64_t falls = 0;
+        nl[m++] = fl[0], in[fl[0]] = 1, memset(pop, 0, (size_t)CF.n * 4);
+        km_clear(&CMA);
+        for (uint32_t head = 0; head < m; head++) {
+            Board b = CF.b[nl[head]];
+            cends_clear(&CENDS);
+            CSHRINKING = 1, xmemo_new(), CDPN = 0, CDPABORT = 0;
+            XVal v = cdp(&b, KINDS);
+            CSHRINKING = 0;
+            if (!CDPABORT && v.a != XINF) {
+                XWGEN++;
+                cends_clear(&CXENDS);
+                xwalk(&b, KINDS, &CXENDS, NULL);
+                for (uint32_t k = 0; k < CXENDS.n; k++) {
+                    Board c = ccanon(&CXENDS.b[k]);
+                    bset_add(&CENDS, &c);
+                }
+            } else { /* too big for the DP: any strategy into F */
+                falls++;
+                CWBAD = 0;
+                if (!cdecide(&CMA, 3, &b, KINDS)) cut("internal: a family board does not win into the family");
+                CMA.wgen++;
+                cwalk(&CMA, 3, &b, KINDS);
+                if (CWBAD) cut("internal: a shrink strategy did not replay");
+            }
+            for (uint32_t k = 0; k < CENDS.n; k++) {
+                int64_t j = bset_find(&CF, &CENDS.b[k]);
+                if (j < 0 || CSRANK[j] == UINT32_MAX) cut("internal: a shrink end board outside the family");
+                if (!in[j]) in[j] = 1, nl[m++] = (uint32_t)j;
+                pop[j]++;
+            }
+        }
+        free(in);
+        printf("  shrink round=%d family=%u -> %u dp_fallback=%llu secs=%.1f\n", round, n, m,
+               (unsigned long long)falls, CSECS0 + now_s() - T0);
+        still = m == n ? still + 1 : 0;
+        if (CXSHRINK == 2) { /* the start board first, then by the number of strategies ending there */
+            for (uint32_t k = 1; k < m; k++) ord[k] = ((uint64_t)(0xFFFFFFFFu - pop[nl[k]]) << 32) | k;
+            qsort(ord + 1, m - 1, 8, u64_cmp);
+            fl[0] = nl[0];
+            for (uint32_t k = 1; k < m; k++) fl[k] = nl[(uint32_t)ord[k]];
+        } else
+            memcpy(fl, nl, (size_t)m * 4);
+        n = m;
+        if (still >= (CXSHRINK == 2 ? 2 : 1)) break;
+    }
+    free(nl), free(pop), free(ord);
+    return n;
+}
+
+static int cfinish(const char *dir, const Board *start) {
+    WALL = 1e18; /* shrinking and writing the table are not cut */
+    creach(0);
+    uint32_t grown = CREACH, *fl = malloc((size_t)(CREACH ? CREACH : 1) * 4), nfl = 0;
+    if (!fl) cut("memory");
+    for (uint32_t k = 0; k < CREACH; k++) {
+        if (CST[CQ[k]] != CS_WON && CST[CQ[k]] != CS_GOOD) cut("internal: an open board in the final family");
+        fl[nfl++] = CQ[k]; /* breadth-first order from the start board */
+    }
+    printf("CLOSE_GROWN family=%u secs=%.1f\n", grown, CSECS0 + now_s() - T0);
+    nfl = cshrink(fl, nfl);
+    bset_init(&CFINAL);
+    CBH[2] = 0;
+    memset(CBC[2], 0, sizeof CBC[2]);
+    int outside = 0;
+    for (uint32_t k = 0; k < nfl; k++) {
+        uint32_t i = fl[k];
+        Board m = pmirror(&CF.b[i]);
+        bset_add(&CFINAL, &CF.b[i]);
+        if (CMIR) bset_add(&CFINAL, &m);
+        cbits_add(2, &CF.b[i]);
+        outside += !cu_in(&CF.b[i]);
+    }
+    uint32_t stored = nfl;
+    free(fl);
+    char fp[4200], tp[4200];
+    snprintf(fp, sizeof fp, "%s/family.txt", dir);
+    snprintf(tp, sizeof tp, "%s/table.txt", dir);
+    FILE *ff = fopen(fp, "w"), *tf = fopen(tp, "w");
+    if (!ff || !tf) {
+        fprintf(stderr, "cannot write %s\n", dir);
+        return 2;
+    }
+    setvbuf(tf, NULL, _IOFBF, 1 << 20);
+    cset_bounds(2);
+    km_clear(&CMA);
+    bset_init(&CWRIT), bset_init(&TENDS);
+    TEDGES = 0;
+    for (uint32_t i = 0; i < CFINAL.n; i++) {
+        Board r = CFINAL.b[i];
+        xprint_board(ff, &r);
+        fputc('\n', ff);
+        if (!cdecide(&CMA, 2, &r, KINDS)) cut("internal: a family board does not win into the family");
+        char *buf = NULL;
+        size_t bl = 0;
+        TOUT = open_memstream(&buf, &bl);
+        if (!TOUT) cut("memory");
+        TGEN++;
+        cends_clear(&TENDS);
+        long rows = twalk(&r, KINDS);
+        fclose(TOUT);
+        fprintf(tf, "R ");
+        xprint_board(tf, &r);
+        fprintf(tf, " won lines=%ld leaves=%u nodes=0 plays=0\n", rows, TENDS.n);
+        fwrite(buf, 1, bl, tf);
+        free(buf);
+        for (uint32_t j = 0; j < TENDS.n; j++) {
+            fprintf(tf, "L ");
+            xprint_board(tf, &TENDS.b[j]);
+            fprintf(tf, "\n");
+        }
+    }
+    if (fclose(ff) != 0 || fclose(tf) != 0) return 2;
+    int maxh = 0, maxc = 0;
+    for (uint32_t i = 0; i < CFINAL.n; i++) {
+        if (xheight(&CFINAL.b[i]) > maxh) maxh = xheight(&CFINAL.b[i]);
+        if (xcells(&CFINAL.b[i]) > maxc) maxc = xcells(&CFINAL.b[i]);
+    }
+    printf("CLOSE_FAMILY grown=%u stored=%u boards=%u edges=%llu max_height=%d max_cells=%d outside_U=%d dir=%s%s\n", grown, stored,
+           CFINAL.n, (unsigned long long)TEDGES, maxh, maxc, outside, dir,
+           CMIR ? " (family.txt and table.txt hold both mirror images of every stored board)" : "");
+    VCAP = H;
+    int ok = xverify(dir, start) && !outside;
+    uint32_t o, w, d;
+    ccounts(&o, &w, &d);
+    if (ok)
+        printf("CLOSE_OK boards=%u edges=%llu stored=%u dead=%u decided=%llu secs=%.1f H=%d K=%u U=%s (verified: every "
+               "order of the bag from every family board ends in the family, every placement within %d rows)\n",
+               CFINAL.n, (unsigned long long)TEDGES, stored, d, (unsigned long long)CDEC, CSECS0 + now_s() - T0, H,
+               KINDS, CUSPEC, H);
+    else printf("CLOSE_VERIFY_FAIL outside_U=%d\n", outside);
+    return ok ? 0 : 1;
+}
+
+/* gfp of the won and GOOD boards of FAM by Jacobi rounds (as prune, incremental: a board is
+ * decided again only when an end board of its last strategy left the live set); the survivors
+ * form a closed subset of U, so they lie in gfp(U), and become GOOD. Open boards (no strategy
+ * found yet) are left out: any subset is sound, and this one is ~15x smaller. Returns 0 on a
+ * stop (nothing changed). */
+static uint64_t CNGOOD1, CNGFP;
+static int cgfp(void) {
+    uint32_t n = CF.n, live = 0, newgood = 0;
+    double t0 = now_s();
+    GLIVE = realloc(GLIVE, n ? n : 1);
+    uint32_t **ge = calloc(n ? n : 1, sizeof *ge), *gn = calloc(n ? n : 1, 4);
+    uint8_t *has = calloc(n ? n : 1, 1), *rm = calloc(n ? n : 1, 1);
+    if (!GLIVE || !ge || !gn || !has || !rm) cut("memory");
+    for (uint32_t i = 0; i < n; i++) {
+        GLIVE[i] = CST[i] == CS_WON || CST[i] == CS_GOOD, live += GLIVE[i];
+        if (CST[i] == CS_WON && CENDN[i]) {
+            ge[i] = malloc((size_t)CENDN[i] * 4);
+            if (!ge[i]) cut("memory");
+            memcpy(ge[i], CEND[i], (size_t)CENDN[i] * 4), gn[i] = CENDN[i], has[i] = 1;
+        }
+    }
+    uint64_t decided = 0;
+    int round = 0, ok = 1;
+    cset_bounds(0);
+    for (;;) {
+        round++;
+        km_clear(&CMA);
+        uint32_t removed = 0;
+        for (uint32_t i = 0; i < n && ok; i++) {
+            if (!GLIVE[i] || CST[i] == CS_GOOD) continue;
+            if (has[i]) {
+                int all = 1;
+                for (uint32_t k = 0; k < gn[i] && all; k++) all = GLIVE[ge[i][k]];
+                if (all) continue;
+            }
+            decided++;
+            cends_clear(&CENDS);
+            CWBAD = 0;
+            int r = cdecide(&CMA, 4, &CF.b[i], KINDS);
+            if (CSTOP) {
+                ok = 0;
+                break;
+            }
+            if (!r) {
+                rm[i] = 1, removed++, has[i] = 0;
+                continue;
+            }
+            CMA.wgen++;
+            if (!cwalk(&CMA, 4, &CF.b[i], KINDS)) {
+                ok = 0;
+                break;
+            }
+            if (CWBAD) cut("internal: a gfp(FAM) strategy did not replay");
+            free(ge[i]);
+            ge[i] = malloc((size_t)(CENDS.n ? CENDS.n : 1) * 4);
+            if (!ge[i]) cut("memory");
+            for (uint32_t k = 0; k < CENDS.n; k++) {
+                int64_t j = bset_find(&CF, &CENDS.b[k]);
+                if (j < 0) cut("internal: a gfp(FAM) end board outside FAM");
+                ge[i][k] = (uint32_t)j;
+            }
+            gn[i] = CENDS.n, has[i] = 1;
+        }
+        if (!ok) break;
+        for (uint32_t i = 0; i < n; i++)
+            if (rm[i]) GLIVE[i] = 0, rm[i] = 0, live--;
+        if (!removed) break;
+    }
+    if (ok)
+        for (uint32_t i = 0; i < n; i++) {
+            if (!GLIVE[i] || CST[i] == CS_GOOD) continue;
+            CST[i] = CS_GOOD, newgood++, cbits_add(5, &CF.b[i]);
+            free(CEND[i]);
+            CEND[i] = ge[i], CENDN[i] = gn[i], ge[i] = NULL;
+            if (!CEND[i]) cut("internal: a gfp(FAM) survivor without a strategy");
+            for (uint32_t k = 0; k < CENDN[i]; k++) crev_add(CEND[i][k], i);
+        }
+    for (uint32_t i = 0; i < n; i++) free(ge[i]);
+    free(ge), free(gn), free(has), free(rm);
+    if (!ok) return 0;
+    CNGFP++;
+    uint32_t good = 0;
+    for (uint32_t i = 0; i < n; i++) good += CST[i] == CS_GOOD;
+    CNGOODB = good;
+    printf("  gfp(FAM) fam_boards=%u won_or_good=%llu live=%u new_good=%u good=%u rounds=%d decided=%llu start=%s secs=%.1f (%.1f)\n", n,
+           (unsigned long long)CNW, live, newgood, good, round, (unsigned long long)decided, CST[0] == CS_GOOD ? "good" : "not good",
+           CSECS0 + now_s() - T0, now_s() - t0);
+    return 1;
+}
+
+static int close_mode(const char *dir, const char *uspec, const char *startspec, int ymirror) {
+    CUSPEC = uspec;
+    if (!cu_parse(uspec)) {
+        fprintf(stderr, "-u: a comma-separated list of rows:B sky:B holes:K cells:C file:PATH\n");
+        return 2;
+    }
+    Board start = {{0}};
+    if (startspec && !xparse_board(startspec, &start)) {
+        fprintf(stderr, "-b needs ten column words\n");
+        return 2;
+    }
+    if (!xwithin(&start) || !cu_in(&start)) {
+        fprintf(stderr, "the start board is not within H=%d rows and in U\n", H);
+        return 2;
+    }
+    CMIR = 0;
+    int ksym = pmirror_mask(KINDS) == KINDS, usym = 1;
+    if (ymirror && ksym) {
+        for (uint32_t i = 0; CUFILE && i < CUF.n && usym; i++) {
+            Board m = pmirror(&CUF.b[i]);
+            usym = bset_find(&CUF, &m) >= 0;
+        }
+        int eq = usym && pmirror_check(20000);
+        printf("MIRROR_CHECK kinds_closed=1 universe_closed=%d engine_commutes=%s\n", usym,
+               usym ? (eq ? "yes" : "NO") : "-");
+        CMIR = usym && eq;
+    }
+    char cmd[4300];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    bset_init(&CF), bset_init(&CENDS), bset_init(&CXENDS);
+    CBH[0] = 0;
+    memset(CBC[0], 0, sizeof CBC[0]);
+    km_init(&CMA, 0.10), km_init(&CMB, 0.40);
+    Board cs = ccanon(&start);
+    int rs = cload(dir, &cs);
+    if (rs < 0) {
+        fprintf(stderr, "%s/close.state: cannot resume (damaged, or another close)\n", dir);
+        return 2;
+    }
+    if (rs == 0) {
+        int isnew;
+        cf_add(&cs, &isnew);
+    }
+    uint32_t o, w, d;
+    ccounts(&o, &w, &d);
+    printf("CLOSE H=%d K=%u U=%s u_hmax=%d rule=%s mirror=%s start_in_U=1 resumed=%d fam=%u dead=%u\n", H, KINDS, uspec,
+           CBH[1], CRULE == 0 ? "count" : CRULE == 1 ? "worst" : "first", CMIR ? "on" : "off", rs == 1, o + w, d);
+    uint64_t dec0 = CDEC, since = 0, every = 256;
+    double tprog = now_s();
+    cstk_clear();
+    for (;;) {
+        if (CST[0] == CS_DEAD) {
+            ccounts(&o, &w, &d);
+            printf("CLOSE_ROOT_OUT dead=%u fam=%u decided=%llu secs=%.1f H=%d K=%u U=%s (exact: the start board is in "
+                   "no closed family inside U)\n",
+                   d, o + w, (unsigned long long)CDEC, CSECS0 + now_s() - T0, H, KINDS, uspec);
+            return 0;
+        }
+        int stop = 0;
+        /* the FAM boards doubled: find the closed part, within a third of all the time spent, and
+         * only when the estimate (linear in the FAM boards, from the last complete run) fits in the
+         * wall time left (a cut gfp(FAM) is lost work) */
+        double el = now_s() - T0, tdec = CTT[0] + CTT[1] + CTT[2] + CTT[3];
+        double est = CGLASTN ? CGLASTS * (double)CNW / (double)CGLASTN
+                             : (CDEC > dec0 ? tdec / (double)(CDEC - dec0) * (double)CNW : 0);
+        if (CNW >= CGNEXT && el <= WALL && 2 * CTGFP <= CSECS0 + el - CTGFP && 1.2 * est <= WALL - el) {
+            double tg = now_s();
+            stop = !cgfp();
+            CTGFP += now_s() - tg;
+            if (!stop) CGNEXT = 2 * CNW, CGLASTN = CNW, CGLASTS = now_s() - tg;
+            else CGLASTN = CNW, CGLASTS = 2 * (now_s() - tg); /* cut: it needs more than that (saved) */
+            cstk_clear();
+        }
+        if (!stop && (cstk_empty() || since >= every)) {
+            creach(1);
+            since = 0, every = CREACH / 4 > 256 ? CREACH / 4 : 256;
+            if (CREACHOPEN == 0) return cfinish(dir, &cs);
+        }
+        stop |= now_s() - T0 > WALL;
+        uint32_t i = 0;
+        int r = 0;
+        if (!stop) {
+            i = cstk_pop();
+            if (CST[i] != CS_OPEN) continue;
+            double td = now_s();
+            r = cdo(i);
+            *(CLAST ? &CTBEST : &CTDFS) += now_s() - td;
+            stop = r < 0;
+        }
+        if (stop) {
+            creach(0);
+            ccounts(&o, &w, &d);
+            double secs = CSECS0 + now_s() - T0;
+            int ok = csave(dir, secs);
+            printf("CLOSE_CUT reason=time fam=%u open=%u won=%u dead=%u reach=%u reach_open=%u decided=%llu "
+                   "decided_per_sec=%.2f good=%llu tier_secs=A%.0f,B%.0f,ladder%.0f,dp%.0f,gfp%.0f saved=%d secs=%.1f H=%d K=%u "
+                   "U=%s (a cut proves nothing; rerun to continue)\n",
+                   o + w, o, w, d, CREACH, CREACHOPEN, (unsigned long long)CDEC,
+                   (CDEC - dec0) / (now_s() - T0 > 0 ? now_s() - T0 : 1), (unsigned long long)CNGOODB, CTT[0],
+                   CTT[1], CTT[2], CTT[3], CTGFP, ok, secs, H, KINDS, uspec);
+            return 3;
+        }
+        since++, CDEC++;
+        if (r == 0) {
+            CST[i] = CS_DEAD, CEPOCH++;
+            for (uint32_t k = 0; k < CREVN[i]; k++) {
+                uint32_t p = CREV[i][k];
+                if (CST[p] == CS_GOOD)
+                    for (uint32_t j = 0; j < CENDN[p]; j++)
+                        if (CEND[p][j] == i) cut("internal: a good board's strategy ends on a dead board");
+                if (CST[p] != CS_WON) continue;
+                for (uint32_t j = 0; j < CENDN[p]; j++)
+                    if (CEND[p][j] == i) {
+                        CST[p] = CS_OPEN, CREOPEN++, CNW--;
+                        cstk_push(p);
+                        break;
+                    }
+            }
+            free(CREV[i]), free(CEND[i]);
+            CREV[i] = NULL, CEND[i] = NULL, CREVN[i] = CREVC[i] = CENDN[i] = 0;
+        } else {
+            CST[i] = CS_WON, CNW++;
+            uint32_t *e = malloc((size_t)(CENDS.n ? CENDS.n : 1) * 4);
+            if (!e) cut("memory");
+            int allgood = 1;
+            for (uint32_t k = 0; k < CENDS.n; k++) {
+                int isnew;
+                uint32_t j = cf_add(&CENDS.b[k], &isnew);
+                if (CST[j] == CS_DEAD) cut("internal: a strategy ends on a dead board");
+                if (isnew) cstk_push(j);
+                allgood &= CST[j] == CS_GOOD || j == i;
+                e[k] = j;
+            }
+            if (allgood) CST[i] = CS_GOOD, CNGOOD1++, CNGOODB++, cbits_add(5, &CF.b[i]);
+            free(CEND[i]);
+            CEND[i] = e, CENDN[i] = CENDS.n;
+            for (uint32_t k = 0; k < CENDS.n; k++) crev_add(e[k], i);
+        }
+        if (now_s() - tprog > (VERBOSE ? 5 : 30)) {
+            tprog = now_s();
+            ccounts(&o, &w, &d);
+            printf("  close fam=%u open=%u won=%u dead=%u reach=%u decided=%llu tierA=%llu tierB=%llu tierC=%llu "
+                   "dp_fallback=%llu reopened=%llu good_now=%llu gfp_runs=%llu states=%llu memoB=%llu resetsB=%llu "
+                   "tier_secs=A%.0f,B%.0f,ladder%.0f,dp%.0f,gfp%.0f secs=%.1f\n",
+                   o + w, o, w, d, CREACH, (unsigned long long)CDEC, (unsigned long long)CWINA,
+                   (unsigned long long)CWINB, (unsigned long long)CWINC, (unsigned long long)CDPFALL,
+                   (unsigned long long)CREOPEN, (unsigned long long)CNGOOD1, (unsigned long long)CNGFP,
+                   (unsigned long long)CSTATES, (unsigned long long)CMB.n, (unsigned long long)CMB.resets, CTT[0],
+                   CTT[1], CTT[2], CTT[3], CTGFP, CSECS0 + now_s() - T0);
+        }
+    }
+}
+
 /* ------------------------------------------------------------------ main */
 
 static void usage(void) {
@@ -4642,7 +5951,10 @@ static void usage(void) {
             "PARTS\n"
             "       symbolic prune -H ROWS -k MASK [-t THREADS] [-s SECONDS] [-M GIB] [-y 0|1] [-v] -o DIR "
             "(UNIVERSE.txt | -u rows:B)\n"
-            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] (UNIVERSE.txt | -u rows:B)\n");
+            "       symbolic prune -H ROWS -k MASK -n N [-r SEED] [-t THREADS] [-s SECONDS] (UNIVERSE.txt | -u rows:B)\n"
+            "       symbolic close -H ROWS -k MASK -u PRED [-b \"c0 .. c9\"] [-m count|worst|first] [-y 0|1] [-s SECONDS] "
+            "[-M GIB] [-v] -o DIR\n"
+            "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n");
     exit(2);
 }
 
@@ -4667,7 +5979,7 @@ int main(int argc, char **argv) {
     const char *mode = argv[1];
     const char *out = NULL, *perm = NULL;
     const char *nopt = NULL, *bopt = NULL, *uopt = NULL;
-    int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0, kset = 0, shrink = 1, ymirror = 1;
+    int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0, kset = 0, shrink = 1, ymirror = 1, mset = 0, xset = 0, mgiven = 0;
     int opt;
     optind = 2;
     while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:t:u:y:")) != -1) {
@@ -4675,11 +5987,13 @@ int main(int argc, char **argv) {
         case 'H': H = atoi(optarg), hset = 1; break;
         case 'b': BCAP = atoi(optarg), bopt = optarg; break;
         case 'm':
+            mgiven = 1;
             if (strcmp(optarg, "count") == 0) XRULE = 0;
             else if (strcmp(optarg, "worst") == 0) XRULE = 1;
+            else if (strcmp(optarg, "first") == 0) XRULE = 2;
             else usage();
             break;
-        case 'x': shrink = atoi(optarg); break;
+        case 'x': shrink = atoi(optarg), xset = 1; break;
         case 'q': SPLIT_Q = optarg; break;
         case 'T': PART_MODE = atoi(optarg) != 0; break;
         case 'c': SPLIT_ROW = atoi(optarg); break;
@@ -4692,7 +6006,7 @@ int main(int argc, char **argv) {
                 usage();
             break;
         case 'P': perm = optarg; break;
-        case 'M': MEMCAP = (size_t)(atof(optarg) * (double)(1ull << 30)); break;
+        case 'M': MEMCAP = (size_t)(atof(optarg) * (double)(1ull << 30)), mset = 1; break;
         case 's': WALL = atof(optarg); break;
         case 'i': maxiter = atoi(optarg); break;
         case 'o': out = optarg; break;
@@ -4720,6 +6034,13 @@ int main(int argc, char **argv) {
         if (!out || optind != argc - 1) usage();
         return export_mode(out, argv[optind], limit);
     }
+    if (strcmp(mode, "close") == 0) {
+        if (!out || !uopt || optind != argc || !hset || !kset || H < 1 || H > 20) usage();
+        if (!mset) MEMCAP = (size_t)6 << 30;
+        CRULE = mgiven ? XRULE : 2, XRULE = XRULE == 1, CXSHRINK = xset ? shrink : 2;
+        return close_mode(out, uopt, bopt, ymirror);
+    }
+    if (XRULE == 2) usage();
     if (strcmp(mode, "extract") == 0) {
         if (!out || optind != argc - 1 || !hset || !kset || H < 1 || H > 20) usage();
         return extract_mode(out, argv[optind], bopt, shrink);

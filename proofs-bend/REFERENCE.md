@@ -942,6 +942,23 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   one round and prints `PRUNE_SAMPLE`. A cut or a sample proves nothing.
   `root=out` is exact for the listed universe only: it says nothing
   about families that use other boards.
+- **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
+  [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
+  -o DIR` grows a closed family from one start board (default: the
+  empty board) inside a universe given by a predicate, never listed.
+  `PRED` is a comma-separated conjunction of `rows:B` (height at most
+  B), `sky:B` (no holes, column heights at most B), `holes:K`,
+  `cells:C` and `file:PATH`. Boards are open, won, dead or good. Dead
+  means an exact one-bag search found no strategy into the universe
+  minus the dead boards; good means inside a closed subset already
+  found. It prints `CLOSE_OK boards=N edges=E` after the `extract`
+  verifier has replayed `DIR/table.txt` from every board of
+  `DIR/family.txt` against every bag order within H rows;
+  `CLOSE_ROOT_OUT` when the start board is dead (exact: it is in no
+  closed family inside the universe); or `CLOSE_CUT`, which proves
+  nothing and resumes from `DIR/close.state` with the same command. One
+  thread. The family found depends on timing. Confirm a `CLOSE_OK`
+  family with `symbolic prune` and the Bend prune as for `extract`.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default

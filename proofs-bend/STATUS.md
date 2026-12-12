@@ -1750,6 +1750,59 @@ nothing about families that use taller boundary boards.
 Running: the hole-free universe on six threads (`p/sky3-H20`, about 70
 thread-hours for its first round).
 
+### Exact closure directed from the empty board (C)
+
+Worker-1 (`experiment/w1-lazy`, integrated) added `symbolic close`; see
+[REFERENCE](REFERENCE.md#exact-safe-set-of-the-row-capped-game-c-symbolic).
+It asks the question of `prune` without listing the universe: the
+universe is a predicate on boards, and only boards reached from the
+start board are decided. A board is marked dead only when an exact
+one-bag search finds no strategy into the universe minus the dead
+boards, so a dead board is in no closed family inside the universe. It
+ends with a closed family and its table (`CLOSE_OK`, after an
+independent replay), or with the start board dead (`CLOSE_ROOT_OUT`,
+exact), or with a cut that proves nothing. The director read the death
+rule and the memo rules in the diff and found them exact.
+
+Director's reruns (`artifacts/director/symbolic/c`):
+
+- Five kinds (103), cap 4, universe "within four rows", no safe set
+  given: `CLOSE_OK boards=390 edges=42669` in 308 seconds with 112,339
+  boards marked dead. `symbolic prune` keeps all 390 live, and the
+  exact Bend prune prints `PRUNE_FIXED_POINT live=390 rounds=2
+  checks=390 entry=WON`. This is half the size of the family extracted
+  from the full safe set (796 boards), found without computing that set.
+  The family differs from run to run (the worker's had 341 boards)
+  because the order of decisions depends on timing.
+- The same with the 582,129-board safe set as the universe:
+  `CLOSE_OK boards=836 edges=87066`.
+- Seven kinds, boards within one row, cap 8, and boards within two
+  rows, cap 20: `CLOSE_ROOT_OUT` in under a second, agreeing with the
+  prune. The empty board cannot win even one bag back into two rows.
+- `check`, `check -T 1`, the 796-board prune and the `extract` table
+  (byte-identical) are unchanged.
+
+Not reproduced by the director: seven kinds and six kinds (111) at cap
+4 within four rows, where the exact answer is that the root is out. The
+worker's runs were cut at 42 minutes with 142,000 and 1,030,000 dead
+boards and the root still open. Refuting a root this way is slow.
+
+Worker's measurements on the standard game (seven kinds, 20 rows inside
+the bag, 170 seconds on one thread; cuts, so they prove nothing):
+
+| Universe | Family so far | Won | Dead | Decided per second |
+| --- | --- | --- | --- | --- |
+| within 3 rows | 85,880 | 189 | 288 | 4.5 |
+| within 4 rows | 60,907 | 96 | 124 | 2.0 |
+| no holes, heights up to 3 | 34,718 | 105 | 192 | 2.8 |
+| no holes, heights up to 4 | 30,104 | 70 | 53 | 1.0 |
+| within 4 rows, at most 2 holes | 64,051 | 106 | 67 | 1.4 |
+
+Each board that wins adds a few hundred new end boards, so the open
+boards grow about a hundred times faster than they are decided. The
+calibration game closes because its strategies land on few boards; the
+standard game has not shown that yet.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
