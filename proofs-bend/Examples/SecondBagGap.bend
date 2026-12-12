@@ -10,6 +10,7 @@ import ../Proofs/FirstLossEmptyExcursion.bend as Start
 import ../Proofs/FirstLossExcursionZeros.bend as Z
 import ../Proofs/FirstLossExcursionCutoff.bend as Cut
 import ../Proofs/ChainLink1Table.bend as Rows
+import ../Proofs/FirstLossExcursionBound.bend as Bound
 import ./SecondBagWindow.bend as Window
 import ./SecondBagLoss.bend as Lose
 
@@ -42,3 +43,14 @@ law first_loss_second_bag_seven_gap:
 def first_loss_second_bag_seven_gap(side):
   Lose.first_loss_second_bag_cutoff_gap(Rows.table1(),endpoint(side),7n,+i => +within =>
     Z.first_loss_zero_before_return(~T.Table,~L.choose,~Start.hit,Rows.table1(),endpoint(side),i,full_window(side,i,within)),losing(side))
+
+# Guarantees: no choice of nonnegative, state-dependent weights gives the
+# repeated second-bag table a width-seven bound from either opening board.
+law first_loss_second_bag_rejects_weights:
+  for ~weights: G.State -> Nat -> Nat
+  for +side: Bool
+  for proposed: Bound.Bound(~T.Table,~L.choose,~Start.hit,~weights,Rows.table1(),endpoint(side),7n)
+  Empty
+def first_loss_second_bag_rejects_weights(weights,side,proposed):
+  Cut.exclude(~T.Table,~L.choose,~Start.hit,Rows.table1(),endpoint(side),7n,first_loss_second_bag_seven_gap(side),
+    Bound.first_loss_excursion_bound_extends(~T.Table,~L.choose,~Start.hit,~weights,Rows.table1(),endpoint(side),7n,proposed))

@@ -464,6 +464,38 @@ still block the kernel verdict on that original propagation proof.
 The reachable-state inequality proof above supplies a separately checked
 route to the same root.
 
+BendTT accepted the renewal equation from the actual new game at each
+individual draw. The count of words first losing on that draw equals the
+count losing before any live empty refill, plus the number first returning
+at each earlier draw times the corresponding count from a fresh game.
+Consequently the earliest loss and its exact multiplicity can be read from
+the before-return counts. A positive return count supplies a physical play
+history. BendTT also accepted the finite reconstruction of the full
+loss list using only the excursion and return coefficients as inputs.
+[Reconstruction](Proofs/FirstReturnReconstruction.bend) ·
+[Draw-level renewal](Proofs/FirstReturnEmpty.bend) ·
+[Prefix witnesses](Proofs/FirstReturnHistory.bend)
+
+For the stored two-trace table, BendTT accepted every five-bag frontier
+and the exact formula `F[35*k+1] = 5 * 2^k` for every nonnegative k, with draw numbers
+starting at one. It is a concrete losing policy with a short recurrence.
+[Five-bag scalar recurrence](Examples/FirstReturnFiveBags.bend)
+
+The pre-return zero extension condition has a fixed-coefficient version
+in Bend. For width d the single multiplier `7^(d+1)` works at every
+state, because it bounds the number of legal words of length d+1. A
+policy-specific proof of the inequality and its initial zero window is
+still required. The repeated second-bag strategy fails this test at width
+seven from either opening endpoint, for every choice of nonnegative weights.
+[Uniform excursion bound](Proofs/FirstLossExcursionBound.bend) ·
+[Repeated-table obstruction](Examples/SecondBagGap.bend)
+
+BendTT also checked that a successful hard drop of S or Z cannot empty
+a live normalized board, for any rotation or column. On a legal stream
+ending every bag in S, a surviving policy must therefore visit nonempty
+boards at all positive refill boundaries.
+[Last-piece obstruction](Proofs/FirstReturnLastPiece.bend)
+
 BendTT accepted an exact split of each draw's first-loss count before
 and after a positive-time visit to any chosen set of states. The same
 online policy gives infinite play if the opening and every target state

@@ -50,13 +50,28 @@ infinite play. The [count partition](Proofs/FirstLossExcursionMass.bend)
 applies to every draw. For an empty-board refill, both obligations
 reduce to one. Prove the actual new-game policy survives until that
 refill on every word, including words with no such refill. Equivalently,
-prove every before-return numerator zero for this policy. The finite-window reduction is also checked.
+prove every before-return numerator zero for this policy. The native
+[renewal equation](Proofs/FirstReturnEmpty.bend) identifies these as the
+only possible source of an earliest loss. The five-bag spacing constrains
+the return terms. It supplies no upper bound on how long a live trajectory
+can continue before returning or losing.
+
+The finite-window reduction is also checked.
 Choose a width d, establish the first d zeros from empty, and prove
 that the same window implies the next zero at every state reachable
 before the first return. Any losing word after the initial window
 produces a concrete state violating that implication. Every safe policy
 satisfies this implication for every width. A small width
 and a policy satisfying the implication still need to be supplied.
+
+A concrete proof target uses one known weight `7^(d+1)` for every board.
+Show that at all reachable pre-return states the next excursion-loss count
+is at most this weight times the sum of the preceding d counts. This is
+equivalent to local zero extension. The multiplier bounds the total
+number of possible input words at that draw. Together with the initial
+zero window, the inequality suffices for survival. It remains to supply
+a policy and a uniform proof of the inequality at its reachable states.
+[One-sided excursion bound](Proofs/FirstLossExcursionBound.bend)
 [Stopped-process cutoff](Proofs/FirstLossExcursionCutoff.bend) ·
 [Coefficient equivalence](Proofs/FirstLossExcursionZeros.bend) ·
 [Single-excursion reduction](Proofs/FirstLossEmptyExcursion.bend)

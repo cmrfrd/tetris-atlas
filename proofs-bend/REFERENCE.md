@@ -4481,7 +4481,77 @@ extension condition for every width, including zero.
 [Pre-return cutoff](Proofs/FirstLossExcursionCutoff.bend) ·
 [Coefficient equivalence](Proofs/FirstLossExcursionZeros.bend)
 
-Run `make verify-first-loss-excursion` from
+The extension condition also has an exact algebraic formulation in Bend.
+At each state reachable before returning to empty, bound the next count by a
+weighted sum of the preceding d excursion-loss counts. Natural weights may
+depend on the state. A zero window then forces the next count to vanish.
+Conversely, if the zero window always extends, one explicit constant
+of `7^(d+1)` works at every state and every earlier index. There are at
+most seven possible reveals per draw, so the next first-loss count cannot
+exceed this constant. If any prior count is positive, its term alone
+covers the next count. If all prior counts vanish, extension gives the
+inequality. Thus there are no weights to fit. What remains is to prove
+the inequality for a chosen policy at every reachable pre-return state. [One-sided excursion bound](Proofs/FirstLossExcursionBound.bend)
+
+For a fixed online policy, let `F[n]` count legal piece prefixes that first
+lose on draw `n` from a new game. Let `A[n]` count the ones that lose
+before their first live return to the empty board with an exhausted bag.
+Let `R[j]` count prefixes that make this first return on draw `j`. For
+one-based draw numbers, Bend proves
+
+```text
+F[n] = A[n] + sum of R[j] * F[n-j] over 1 <= j < n.
+```
+
+Every losing word after a return has a unique first-return prefix. The
+same policy sees the same next turn from an exhausted empty board as it
+does from a new game, so the continuation contributes exactly `F[n-j]`.
+All three quantities count words with multiplicity. If there is an earliest
+losing draw, its multiplicity is already present in `A`. The reconstruction
+proof also runs the equation forward. Given the next excursion-loss count
+and return weights, multiply the weights by previously recovered loss
+counts in reverse order and add the excursion-loss count. BendTT proves
+this reproduces every entry of the full first-loss series at any finite
+horizon. Obtaining the two input series for a policy remains a separate task.
+[Coefficient reconstruction](Proofs/FirstReturnReconstruction.bend) ·
+[New-game identity and earliest loss](Proofs/FirstReturnEmpty.bend) ·
+[First-return counts](Proofs/FirstReturnConvolution.bend) ·
+[Finite zero windows](Proofs/FirstReturnWindow.bend)
+
+A positive return count supplies a physical play history of that length.
+Equal-area refill histories take a multiple of 35 draws, since bags supply
+seven pieces, each piece adds four cells, and each row clears ten. Thus
+only positive multiples of 35 contribute to the sum. In particular,
+`F[n] = A[n]` on draws 1 through 35 even for a policy that loses immediately
+on some draws. On draw 36 the first possible extra term is `R[35] * F[1]`.
+This restriction says when a return *can* contribute. Proving that a policy
+survives the initial excursion at every length remains open.
+[Physical witness](Proofs/FirstReturnHistory.bend) ·
+[Return-length support](Proofs/FirstReturnSupport.bend) ·
+[Five-bag restriction](Proofs/FirstReturnCadence.bend)
+
+The two-trace five-bag policy gives an exact example. Checking all seven
+reveals on each successive frontier leaves exactly two first returns and
+no other live prefixes after 35 draws. Consequently for this specific
+policy `F[35*k+n] = 2^k * F[n]` for every draw `n >= 1`. Five starting
+pieces fail immediately, giving exactly `5 * 2^k` first losses on draw
+`35*k+1`. This is an exact order-at-most-35 recurrence with a nonzero
+loss series. Reproduce it with `make verify-first-return-five-bags`.
+[Block transfer](Proofs/FirstReturnPeriodic.bend) ·
+[Five-bag certificate](Examples/FirstReturnFiveBags.bend)
+
+A hard-dropped S or Z cannot finish a perfect clear on a live board with
+all completed rows removed. At the shared drop height one sprite column
+remains lower than its neighbor. An empty result after clearing would
+require the merged columns to consist of exactly the same full rows. It
+follows that an empty-board return history cannot end with a skew piece.
+This rules out an empty refill at every bag boundary on inputs whose bags
+end in S or Z. Such legal orderings belong to the universal adversary.
+[Hard-drop obstruction](Proofs/FirstReturnGeometry.bend) ·
+[Last piece of a history](Proofs/FirstReturnLastPiece.bend)
+
+Run `make verify-first-return` in `proofs-bend/` for the native renewal
+proofs and the five-bag spacing theorem. Run `make verify-first-loss-excursion` from
 `proofs-bend/` to replay these BendTT checks.
 [Empty-refill theorem](Proofs/FirstLossEmptyExcursion.bend) ·
 [Count partition](Proofs/FirstLossExcursionMass.bend) ·

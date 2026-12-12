@@ -976,7 +976,23 @@ def first_loss_population_collision():
 # coefficients all vanish exactly when this same policy survives all words.
 # FirstLossExcursionCutoff reduces these to an initial finite zero window
 # and its one-step extension only at states reachable before returning.
-# Algebra/FirstLossExcursion.lean splits the full bag-loss series F at the
+# FirstLossExcursionBound expresses this extension as a one-sided bound on
+# the newest excursion count by a nonnegative sum of the preceding d.
+# The explicit common weight 7^(d+1) works whenever zero extension holds.
+# FirstReturnEmpty proves the renewal equation on individual draws in Bend.
+# With one-based draw indices, F[n] = A[n] + sum(R[j] * F[n-j], 1 <= j < n).
+# F counts words first losing on draw n, A counts those losing before the
+# first live empty refill, and R[j] counts words first returning on draw j.
+# Their first nonzero F and A have the same index and multiplicity.
+# FirstReturnReconstruction recovers every finite prefix of F from A and R.
+# FirstReturnHistory extracts a physical play history from any positive R[j].
+# FirstReturnCadence combines that with the equal-area refill period:
+# j must be divisible by 35 and F[n] = A[n] on draws 1 through 35.
+# The stored five-bag example has R[35] = 2, no remaining live prefix,
+# and F[35*k+1] = 5 * 2^k. A short recurrence can have positive losses.
+# FirstReturnGeometry and FirstReturnLastPiece rule out an empty reset
+# on a final S or Z by the actual hard-drop and row-clear operations.
+# The separate bag-level proof in Algebra/FirstLossExcursion.lean splits F at the
 # first live return to the empty board with a fresh bag. With excursion
 # loss A and positive-time first-return series R, (1-R)F = A. Only lengths
 # divisible by five bags can contribute to R. Thus A = 0 suffices even
