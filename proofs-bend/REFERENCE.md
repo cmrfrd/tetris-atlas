@@ -942,7 +942,8 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   one round and prints `PRUNE_SAMPLE`. A cut or a sample proves nothing.
   `root=out` is exact for the listed universe only: it says nothing
   about families that use other boards. Universes whose boards are all
-  hole-free are much faster (an extra sound cut applies).
+  hole-free, or have holes in few columns, are much faster (an extra
+  sound cut applies).
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

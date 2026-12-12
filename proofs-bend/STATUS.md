@@ -1822,7 +1822,19 @@ Checks (`artifacts/director/symbolic/c`), old build against new:
   ...; 17,640) and the same final family, byte for byte.
 - The 796-board family stays whole (boards with holes: the cut is off).
 
-Two exact by-products of these runs:
+The cut also has a form for targets that may hold a few holes: when no
+target board has a hole in more than K columns, a row with such covering
+cells in more than K columns must be cleared. Check: five kinds (103),
+the 254,845 boards within two rows whose holes lie in at most one
+column, 20 rows. Old and new builds give the same live count in each of
+25 rounds (57,411; 36,589; ...; 27,758), the same final family byte for
+byte, and `root=in`.
+
+Exact by-products of these runs:
+
+- Five kinds, boards within two rows with holes in at most one column,
+  real 20 rows inside the bag: the largest closed family has 27,758
+  boards and contains the empty board.
 
 - Five kinds, hole-free boards with heights up to 2, real 20 rows inside
   the bag: the largest closed family has 17,640 boards and does not

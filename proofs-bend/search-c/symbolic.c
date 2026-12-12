@@ -3797,6 +3797,8 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * holding a filled cell above the lowest hole of its column counts as a row that must be
  * cleared: a hard drop cannot reach the hole, the hole's row is not full, and the cell stays
  * above the hole until its own row is cleared.
+ * More generally (PHOLECOLS), when no target board has a hole in more than K columns, a row
+ * with such covering cells in more than K columns must be cleared.
  * Incremental: a winning root keeps the end boards its strategy reached; in round i + 1 a board
  * is re-decided only when one of them left L_i (otherwise the same strategy still wins into
  * L_i), so every round equals the whole-set round and the live counts per round are exact.
@@ -3858,6 +3860,7 @@ static LSlot *LT;
 static uint64_t LTCAP;
 static int PHMAX;
 static int PNOHOLE = 0; /* every target board is hole-free (no empty cell under a filled one) */
+static int PHOLECOLS = 10; /* no target board has a hole in more than this many columns */
 static uint64_t PCELLS[4];
 static void plive_build(void) {
     uint64_t n = 0;
@@ -3929,6 +3932,24 @@ static inline int pbound(const Board *b, uint32_t S) {
             uint32_t w = b->c[k], z = ~w & (w + 1);
             if (z < w) cov |= w & ~(z - 1);
         }
+    else if (PHOLECOLS < 10 && PROWS) {
+        /* targets with at most PHOLECOLS columns that hold a hole: of any PHOLECOLS + 1 columns
+         * with a hole one must become hole-free, which clears every row holding one of its
+         * covering cells; so a row with covering cells in more than PHOLECOLS columns is cleared */
+        uint32_t cv[10];
+        int m = 0;
+        for (int k = 0; k < 10; k++) {
+            uint32_t w = b->c[k], z = ~w & (w + 1);
+            cv[k] = z < w ? w & ~(z - 1) : 0;
+            m += cv[k] != 0;
+        }
+        if (m > PHOLECOLS)
+            for (int r = 0; r < h; r++) {
+                int n = 0;
+                for (int k = 0; k < 10; k++) n += cv[k] >> r & 1;
+                if (n > PHOLECOLS) cov |= 1u << r;
+            }
+    }
     if (!PROWS || (h <= PHMAX && !cov)) {
         for (; 10 * L <= tot; L++) {
             int f = tot - 10 * L;
@@ -4307,16 +4328,17 @@ static void prun_todo(const uint32_t *todo, uint32_t n) {
 }
 
 static void pbounds(void) {
-    PHMAX = 0, PNOHOLE = 1;
+    PHMAX = 0, PHOLECOLS = 0;
     memset(PCELLS, 0, sizeof PCELLS);
     for (uint32_t i = 0; i < PN; i++) {
         if (!PALIVE[i]) continue;
-        int c = xcells(&PB[i]), h = xheight(&PB[i]);
-        for (int k = 0; k < 10 && PNOHOLE; k++)
-            if (PB[i].c[k] & (PB[i].c[k] + 1)) PNOHOLE = 0;
+        int c = xcells(&PB[i]), h = xheight(&PB[i]), hc = 0;
+        for (int k = 0; k < 10; k++) hc += (PB[i].c[k] & (PB[i].c[k] + 1)) != 0;
+        if (hc > PHOLECOLS) PHOLECOLS = hc;
         if (h > PHMAX) PHMAX = h;
         if (c < 256) PCELLS[c >> 6] |= 1ull << (c & 63);
     }
+    PNOHOLE = PHOLECOLS == 0;
 }
 
 static uint64_t puniverse_hash(void) {
@@ -5807,6 +5829,7 @@ static int close_mode(const char *dir, const char *uspec, const char *startspec,
         return 2;
     }
     PNOHOLE = CUSKY >= 0 || CUHOLES == 0; /* every board of U, so every target, is hole-free */
+    PHOLECOLS = PNOHOLE ? 0 : CUHOLES >= 0 && CUHOLES < 10 ? CUHOLES : 10; /* K holes lie in at most K columns */
     Board start = {{0}};
     if (startspec && !xparse_board(startspec, &start)) {
         fprintf(stderr, "-b needs ten column words\n");
