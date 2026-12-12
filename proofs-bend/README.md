@@ -7,6 +7,13 @@ Under a six-row, two-hole cap, the checked hard-drop policy survives the
 first 30 draws from empty for every legal bag order. Infinite play and a
 closed survival policy remain open.
 
+The [first viability review](STATUS.md#first-symbolic-viability-review)
+covers a height-seven placement theorem, its two-draw limit, and a
+two-board policy for a reduced O/I game. See the
+[research plan](REFERENCE.md#research-plan-for-symbolic-viability) for the
+standard-game objective. Run `make test-viability` from `proofs-bend/` to
+[reproduce the reduced controls](REFERENCE.md#running-the-viability-controls).
+
 The [ranked proof experiments](REFERENCE.md#ranked-loss-and-ranked-recovery)
 cover finite adversarial refutations, bounded recovery and cross-engine
 replay. The [current results](STATUS.md#ranked-boundary-certificates)

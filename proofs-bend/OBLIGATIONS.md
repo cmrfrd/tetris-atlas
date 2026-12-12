@@ -171,6 +171,15 @@ is ruled out, even with board-adaptive placements inside the two regions.
 [Column-cut obstruction](Algebra/FirstLossLaneDrift.lean) ·
 [Lean opening certificate](Algebra/FirstLossBurial.lean)
 
+[Symbolic viability](Proofs/ViabilityGame.bend) gives a sufficient
+alternative to enumerating the whole winning region. Exhibit a finite
+board domain, feature function and starting class IDs for which the exact
+seven-draw lower fixed point contains empty. The checked reduction
+`viability_game_survival` would then give `Branches.InfinitePlay()`.
+[The two-board certificate](Examples/ViabilityPolicy.bend) solves only
+the four-column O/I control. No standard-game witness is available yet.
+[First review](STATUS.md#first-symbolic-viability-review)
+
 ## Obligation tree
 
 ```
@@ -260,6 +269,8 @@ F  a closed family exists
 
 | Route | Outcome | Reason |
 | --- | --- | --- |
+| One extra bit beyond skyline and population for every height-seven action | refuted on normalized boards | [The I and J probes](Examples/ViabilitySharp.bend) realize all four pairs of answers. |
+| Predict two draws at height seven from skyline, both gap flags, row deficits, occupancy and bag | refuted even on reachable boards | [Two legal histories](Examples/ViabilityHorizon.bend) agree on all these data and disagree on survival. This leaves sufficient membership rules open. |
 | Close L2 to L4 inside six rows and two holes | refuted | Each endpoint has a rank-12 loss certificate, replayed in Bend and Rust. The guarantee from empty with this opening and these caps is exactly 18 pieces. See [STATUS](STATUS.md#two-endpoints-after-the-first-bag). |
 | Reorder the five opening lane groups | refuted under the same caps | All 120 layouts lose within 18 pieces; 240 further low-hole endpoint pairs also lose. |
 | Height-one renewal at every bag boundary, six rows and two holes | refuted | Complete inverse and independent replay. |
