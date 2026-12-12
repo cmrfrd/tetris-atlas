@@ -1708,8 +1708,9 @@ Director's reruns with the integrated code (`artifacts/director/symbolic/p`):
   with the row test on and with it compiled out (`-DPROWS=0`); the row
   test makes it ten times faster.
 - `check` and `check -T 1` print `CHECK_OK`.
-- The seven-kind check (2,923,245 boards, expected 1,343 then none) was
-  still running when this was written.
+- The seven-kind check at cap 4 (2,923,245 boards from symbolic
+  iteration 1) gives 1,343 live boards after round 1 and none after
+  round 2, the symbolic counts, in 59 minutes on three threads.
 
 New exact fact from the small run: no family of boards within one row is
 closed for the seven-kind game, whatever happens inside the bag up to
@@ -1724,8 +1725,8 @@ proves nothing):
 | no holes, column heights up to 3 | 989,527 | 22.7% (director, 300 boards) | 2.0 |
 
 Running: the whole two-row universe at 20 rows on four threads
-(`p/rows2-H20`). The hole-free universe costs about 70 thread-hours for
-its first round and is next.
+(`p/rows2-H20`), and the hole-free universe on two threads
+(`p/sky3-H20`, about 70 thread-hours for its first round).
 
 ### Two long plan-search slices ended without an answer
 
