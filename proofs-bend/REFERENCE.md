@@ -895,6 +895,34 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
 - **Other modes.** `split` prints how a saved set divides under a key
   and order; `cmp` compares two saved sets part by part; `upgrade`
   rewrites an older parts file.
+- **Export.** `symbolic export -o FILE [-n LIMIT] PARTS` writes every
+  board of a saved `-T 1` set as one line of ten column words (bit r of a
+  word is the cell at row r from the floor, the format of `family.txt`).
+  It prints `EXPORT_OK` only when the boards written equal the exact
+  count, and `EXPORT_REFUSED` above LIMIT (default 5,000,000).
+- **Extract.** `symbolic extract -H H -k MASK -o DIR [-b "c0 .. c9"]
+  [-m count|worst] [-x 0|1|2] PARTS` builds a closed family from a start
+  board (default: the empty board) using the saved set only as a
+  membership test on single boards. Each family board is solved by an
+  exact search over (board, kinds left) inside one bag, with every end
+  board required to lie in the set; end boards join the family until
+  none is unprocessed. `-m` selects the strategy: fewest orders ending
+  outside the family so far (`count`) or the best worst case (`worst`),
+  ties broken by one fixed preference among boards. `-x` shrinks the
+  result by re-solving every board against the final family (1: in
+  discovery order, 2: most used boards first; 2 is usually smallest).
+  Output: `DIR/family.txt` and `DIR/table.txt` in the `lattice` table
+  format. `EXTRACT_FAIL` names a board with no strategy into the set,
+  which is expected when the set is not a fixed point. A separate pass
+  that uses none of the search code replays the table from every family
+  board against every bag order and prints `EXTRACT_OK boards=N edges=E`.
+  Confirm a family with the exact Bend prune: copy `family.txt` to
+  `walk.txt` in a fresh `FAMILY_DIR`, set `FAMILY_KINDS`, and run
+  `./scripts/run-family-search.sh prune NAME H 0 H 0 2000000 1 SECONDS all`;
+  `PRUNE_FIXED_POINT live=N entry=WON` with N the family size confirms
+  it. A family of a sub-bag game is calibration, not a result about the
+  standard game. `scripts/gen-strategy-table.py` reads seven-kind tables
+  only, so a sub-bag family has no generated Bend proof.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default

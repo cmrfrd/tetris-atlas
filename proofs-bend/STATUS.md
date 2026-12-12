@@ -1573,18 +1573,63 @@ Running, read at midnight on 2026-12-12 (director's runs, nothing decided):
   | without T (111) | 21,705,390; 305,192; 9,497; 520; 44; 0 | `EMPTY`, 6 iterations, exact |
   | without L (95) | 20,809,366; 228,421; 4,933; 148; 28; 0 | `EMPTY`, 6 iterations, exact; without J (63) is its mirror image |
   | without I (125) | 61,999,175; 718,632; ...; 38; 0 | `EMPTY`, 5 iterations, exact |
-  | without O (126) | 68,383,284; ... | undecided, running |
+  | without O (126) | 68,383,284; ...; 0 | `EMPTY`, 7 iterations, exact |
   | without S (123) | 60,305,147; ... | undecided, running; without Z (119) is its mirror image |
   | O, I, S, L, J (103) | 540,328,500; 20,313,808; 5,341,782; 1,685,362; 933,962; 751,907; ... 582,132; 582,129; 582,129 | `NONEMPTY root=in`, 29 iterations: 582,129 boards, the empty board among them |
 
-  So within four rows the player loses even when T, L, J or I is removed
-  from the bag. The five-kind game O, I, S, L, J is won within four
-  rows: its safe set is 582,129 boards (447,186 part nodes, a 1.7 MB
-  file, about two hours on two processes) and contains the empty board.
-  This is the first nonempty safe set from this tool at width 10. It is
-  a native result: no family has been extracted from it and nothing has
-  been replayed in Bend yet. Extraction is worker-1's task
-  (`experiment/w1-extract`), with this set as the test case.
+  So within four rows the player loses even when T, L, J, I or O is
+  removed from the bag. The five-kind game O, I, S, L, J is won within
+  four rows: its safe set is 582,129 boards (447,186 part nodes, a
+  1.7 MB file, about two hours on two processes) and contains the empty
+  board. This is the first nonempty safe set from this tool at width 10.
+
+### From a safe set to a closed family (five kinds, calibration)
+
+Worker-1 (`experiment/w1-extract`, integrated) added `export` and
+`extract` to `search-c/symbolic.c`; see
+[REFERENCE](REFERENCE.md#exact-safe-set-of-the-row-capped-game-c-symbolic).
+`extract` uses a saved set as a membership test and builds a family
+from the empty board by exact one-bag searches into the set.
+
+The director's reruns on the five-kind set above:
+
+- `export` writes 582,129 boards, the run's own count, with the empty
+  board among them.
+- `extract -m worst -x 2` grows a family of 1,617 boards in 25 seconds
+  and shrinks it to 796 boards with 81,235 table edges in 182 seconds;
+  702 of the boards are two rows high, 92 three, one four, and none has
+  more than 20 cells. The tool's separate replay pass accepts it
+  (`EXTRACT_OK`, 95,520 bag orders).
+- The exact Bend prune, which shares no code with the solver, seeded
+  with those 796 boards and `FAMILY_KINDS=103`, prints
+  `PRUNE_FIXED_POINT live=796 rounds=2 checks=796 entry=WON` in 12
+  seconds, and its `family.txt` is the same set.
+- `check` prints `CHECK_OK` with and without `-T 1`.
+
+This is the whole route once, on a width-10 game: exact safe set,
+extraction of a closed family, independent confirmation in Bend. It is
+a five-kind game, so it says nothing about the standard game, and there
+is no generated proof file for it (`gen-strategy-table.py` reads
+seven-kind tables only).
+
+The worker's measurements, not rerun by the director (family size after
+growing, then after shrink 1 and shrink 2):
+
+| Set | Boards in the set | `count` | `worst` |
+| --- | --- | --- | --- |
+| O, cap 2 | 1,031 | 5, 5, 5 | same |
+| O, I, cap 3 | 589,722 | 22, 10, 10 | same |
+| O, I, L, J, cap 3 | 340 | 66, 39, 35 | 68, 39, 37 |
+| S, L, cap 3 | 406,632 | 2,787, 1,605, 1,563 | same |
+| O, I, S, L, J, cap 4 | 582,129 | 1,873, 1,407, 1,092 | 1,617, 1,024, 796 |
+
+The families are far from minimal: the width-one search found a
+three-board family for the same five kinds (under a height limit of 8,
+so not necessarily inside four rows). A family from this greedy
+extraction is a few hundred times larger than the best known, but 796
+boards and 81,235 edges is inside what one checker run can replay
+(about 470,000 edges). Extraction fails, as it should, on sets that are
+not fixed points (S, L at iterations 1, 3 and 6).
 
 ### Two long plan-search slices ended without an answer
 

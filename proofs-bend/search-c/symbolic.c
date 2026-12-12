@@ -13,6 +13,9 @@
  *   symbolic split -H ROWS [-O ORDER] [-P PERM] -q K1,K2 [-c ROW] [-r SAMPLES] -o FILE   (measure parts)
  *   symbolic cmp -H ROWS -o FILE_A FILE_B        (two sets, whole or parts files, compared part by part)
  *   symbolic upgrade -H ROWS FILE...             (rewrite SYMPARTS1 files as SYMPARTS2)
+ *   symbolic export -o FILE [-n LIMIT] PARTS     (every board of a parts file, ten columns per line)
+ *   symbolic extract -H ROWS -k MASK -o DIR [-b "c0 .. c9"] [-m count|worst] [-x 0|1|2] PARTS
+ *                                                (a closed family and its table, see "export and extract")
  *
  *   Partitioned mode (-T 1, row order top only). Every set is kept as its parts by the top-row
  *   pattern (see "partitioned sets" below) in a SYMPARTS2 file; a worker computes one subset
@@ -3103,6 +3106,658 @@ static int upgrade_mode(const char *path) {
     return 0;
 }
 
+/* ------------------------------------------------------------------ export and extract
+ *
+ * export -o FILE [-n LIMIT] PARTS
+ *   Writes every board of a parts file as one line of ten column words (bit r of word c = cell
+ *   (r, c), r = 0 the floor: the board format of lattice.c and family.txt) and prints
+ *   EXPORT_OK boards=<n> when the boards written equal the set's exact count (the count the run
+ *   printed). W, H and the kinds are read from the file header. Refuses above LIMIT boards
+ *   (default 5,000,000).
+ *
+ * extract -H H -k MASK -o DIR [-b "c0 .. c9"] [-m count|worst] [-x 0|1|2] PARTS
+ *   B = the set of PARTS, used only as a membership oracle (the diagram evaluated on one
+ *   explicit board). From the start board (default empty) a family F is grown first in first
+ *   out: each board of F gets, by explicit exact search over one bag (every kind of MASK in
+ *   every order, every placement by `play`, every board inside the bag within H rows), a
+ *   strategy, memoryless in (board, kinds left), whose end boards all lie in F or B; its new
+ *   end boards join F. No such strategy prints EXTRACT_FAIL with the board (expected when B
+ *   is not a fixed point). The strategy is chosen by exact dynamic programming over
+ *   (board, kinds left), minimising lexicographically
+ *     -m count (default): (orders ending outside F, sum over those orders of key(end board)),
+ *     -m worst:           (max over orders of 0 in F / 1 + key(end board), orders outside F),
+ *   where key = 32 * cells + height, the global preference among boards (fewer cells, then
+ *   lower height); remaining ties go to the move whose successor board is smaller in
+ *   (cells, height, columns lexicographically), then to the first move in (rotation, column)
+ *   order, so a state's choice depends only on the state and F. Shrink (-x 1, default):
+ *   rank F by discovery order, re-solve every board with end boards restricted to F at cost
+ *   rank (summed under count, max then sum under worst), keep the boards reachable from the
+ *   start board, and repeat until nothing is dropped. -x 2 re-ranks F after every round by
+ *   popularity (the start board first, then by the number of family boards whose strategy
+ *   lands there) and stops after two rounds without a drop; -x 0 keeps the grown F. Each
+ *   round only keeps boards reachable under strategies into the previous F, so every round's
+ *   F is closed. Writes DIR/family.txt (the start board
+ *   first) and DIR/table.txt (per board an R row, its E rows and L rows, lattice.c's
+ *   LATTICE_STRATEGY format, the bag mask counting down from MASK).
+ *   Then an independent pass (`xverify`: separate code from the search, rereading both files)
+ *   replays every E row with `play`, rejects conflicting rows, and from every family board
+ *   follows the table along every order of the bag, requiring every end board in the family:
+ *   EXTRACT_OK boards=<n> edges=<distinct (board, mask, piece) rows> or EXTRACT_VERIFY_FAIL.
+ *   The verifier checks the real game (row 20); the cap H only limits the search. A closed
+ *   family of a sub-bag game (MASK < 127) is a calibration result, not one of the 7-bag game. */
+
+static int set_cols(const char *spec);
+
+static int xparts_header(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    int w, h, it;
+    unsigned k, keys;
+    int ok = fscanf(f, "SYMPARTS2 W=%d H=%d K=%u iter=%d keys=%u", &w, &h, &k, &it, &keys) == 5;
+    fclose(f);
+    if (!ok || w < 1 || w > 10 || h < 1 || h > 24 || keys != 1u << w) return -2;
+    W = w, H = h, KINDS = k;
+    return it;
+}
+
+/* every part of PARTS in XR[0 .. KEYS) */
+static void xload_parts(const char *path) {
+    set_cols(NULL);
+    ORDER_TOP = 1, ORDER_COL = 0;
+    set_order();
+    KEYS = 1u << W, FULLKEY = KEYS - 1;
+    bdd_init();
+    PartReader r;
+    if (pr_open(&r, path) != 0) {
+        fprintf(stderr, "cannot read %s as a SYMPARTS2 file with W=%d H=%d K=%u\n", path, W, H, KINDS);
+        exit(2);
+    }
+    xr_alloc(KEYS);
+    for (uint32_t v = 0; v < KEYS; v++) {
+        XR[v] = pr_load(&r, v);
+        safe_point();
+    }
+    pr_close(&r);
+}
+
+static u128 xparts_count(void) {
+    u128 t = 0;
+    for (uint32_t v = 0; v < KEYS; v++) t += bdd_count(XR[v]) >> W;
+    return t;
+}
+
+static void xprint_board(FILE *f, const Board *b) {
+    for (int k = 0; k < 10; k++) fprintf(f, k ? " %u" : "%u", b->c[k]);
+}
+
+static uint64_t xenum(uint32_t f, int lv, uint32_t *col, FILE *o) {
+    if (f == 0) return 0;
+    if (lv == NV) {
+        for (int k = 0; k < W; k++) fprintf(o, k ? " %u" : "%u", col[k]);
+        fputc('\n', o);
+        return 1;
+    }
+    uint32_t lo = f, hi = f;
+    if ((int)lvl(f) == lv) lo = ND[f].lo, hi = ND[f].hi;
+    int r = LROW[lv], c = LCOL[lv];
+    uint64_t n = xenum(lo, lv + 1, col, o);
+    col[c] |= 1u << r;
+    n += xenum(hi, lv + 1, col, o);
+    col[c] &= ~(1u << r);
+    return n;
+}
+
+static int export_mode(const char *out, const char *path, uint64_t limit) {
+    if (xparts_header(path) < 0) {
+        fprintf(stderr, "%s: not a SYMPARTS2 file\n", path);
+        return 2;
+    }
+    xload_parts(path);
+    u128 total = xparts_count();
+    char cs[64];
+    u128_str(total, cs);
+    if (total > (u128)limit) {
+        printf("EXPORT_REFUSED boards=%s above the limit %llu (-n)\n", cs, (unsigned long long)limit);
+        return 1;
+    }
+    FILE *o = fopen(out, "w");
+    if (!o) {
+        fprintf(stderr, "cannot write %s\n", out);
+        return 2;
+    }
+    setvbuf(o, NULL, _IOFBF, 1 << 20);
+    uint64_t n = 0;
+    for (uint32_t v = 0; v < KEYS; v++) {
+        uint32_t col[10] = {0};
+        for (int c = 0; c < W; c++)
+            if (v >> c & 1) col[c] |= 1u << (H - 1);
+        n += xenum(XR[v], W, col, o);
+    }
+    if (fclose(o) != 0) return 2;
+    int ok = (u128)n == total;
+    printf("%s boards=%llu count=%s W=%d H=%d K=%u file=%s\n", ok ? "EXPORT_OK" : "EXPORT_FAIL", (unsigned long long)n, cs,
+           W, H, KINDS, out);
+    return ok ? 0 : 1;
+}
+
+/* ---- boards: preference, hashing, sets */
+static int xcells(const Board *b) {
+    int n = 0;
+    for (int k = 0; k < 10; k++) n += __builtin_popcount(b->c[k]);
+    return n;
+}
+static int xheight(const Board *b) {
+    uint32_t a = 0;
+    for (int k = 0; k < 10; k++) a |= b->c[k];
+    return height_of(a);
+}
+static uint64_t xkey(const Board *b) { return (uint64_t)xcells(b) * 32 + (uint64_t)xheight(b); }
+static int xboard_cmp(const Board *a, const Board *b) { /* the global preference: smaller first */
+    uint64_t ka = xkey(a), kb = xkey(b);
+    if (ka != kb) return ka < kb ? -1 : 1;
+    for (int k = 0; k < 10; k++)
+        if (a->c[k] != b->c[k]) return a->c[k] < b->c[k] ? -1 : 1;
+    return 0;
+}
+static int xboard_qcmp(const void *a, const void *b) { return xboard_cmp(a, b); }
+static int u64_cmp(const void *a, const void *b) {
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return x < y ? -1 : x > y;
+}
+static inline uint64_t xhash(const Board *b, uint32_t S) {
+    uint64_t h = 0x9E3779B97F4A7C15ull * (S + 1);
+    for (int k = 0; k < 10; k++) {
+        h ^= b->c[k];
+        h *= 0xBF58476D1CE4E5B9ull;
+        h ^= h >> 31;
+    }
+    return h;
+}
+static inline int xwithin(const Board *b) {
+    for (int k = 0; k < 10; k++)
+        if (b->c[k] >> H) return 0;
+    return 1;
+}
+static int xin_B(const Board *b) {
+    if (!xwithin(b)) return 0;
+    uint32_t v = 0;
+    for (int c = 0; c < 10; c++) v |= (b->c[c] >> (H - 1) & 1u) << c;
+    return bdd_eval(XR[v], b->c);
+}
+
+typedef struct {
+    Board *b;
+    uint32_t *slot; /* index + 1, 0 empty */
+    uint32_t n, cap, bcap;
+} BSet;
+static void bset_init(BSet *s) {
+    s->n = 0, s->cap = 1024, s->bcap = 512;
+    s->slot = calloc(s->cap, 4);
+    s->b = malloc((size_t)s->bcap * sizeof(Board));
+    if (!s->slot || !s->b) cut("memory");
+}
+static void bset_free(BSet *s) { free(s->slot), free(s->b), memset(s, 0, sizeof *s); }
+static int64_t bset_find(const BSet *s, const Board *b) {
+    uint32_t h = (uint32_t)xhash(b, 0) & (s->cap - 1);
+    while (s->slot[h]) {
+        if (!memcmp(&s->b[s->slot[h] - 1], b, sizeof *b)) return s->slot[h] - 1;
+        h = (h + 1) & (s->cap - 1);
+    }
+    return -1;
+}
+static int bset_add(BSet *s, const Board *b) { /* 1 when new */
+    if (bset_find(s, b) >= 0) return 0;
+    if (s->n == s->bcap) {
+        s->bcap *= 2;
+        s->b = realloc(s->b, (size_t)s->bcap * sizeof(Board));
+        if (!s->b) cut("memory");
+    }
+    if (2 * (s->n + 1) > s->cap) {
+        s->cap *= 2;
+        free(s->slot);
+        s->slot = calloc(s->cap, 4);
+        if (!s->slot) cut("memory");
+        for (uint32_t i = 0; i < s->n; i++) {
+            uint32_t h = (uint32_t)xhash(&s->b[i], 0) & (s->cap - 1);
+            while (s->slot[h]) h = (h + 1) & (s->cap - 1);
+            s->slot[h] = i + 1;
+        }
+    }
+    s->b[s->n] = *b;
+    uint32_t h = (uint32_t)xhash(b, 0) & (s->cap - 1);
+    while (s->slot[h]) h = (h + 1) & (s->cap - 1);
+    s->slot[h] = ++s->n;
+    return 1;
+}
+
+/* ---- the one-bag search: memo over (board, kinds left), cleared per root by generation */
+#define XINF UINT64_MAX
+typedef struct { uint64_t a, x; } XVal;
+typedef struct {
+    Board b;
+    uint32_t gen, wgen;
+    uint8_t S, mv[7];
+    XVal v;
+} XEnt;
+static XEnt *XM;
+static uint64_t xmcap, xmn, XSTATES;
+static uint32_t XGEN = 0, XWGEN = 0;
+static int XRULE = 0;  /* 0 count, 1 worst */
+static int XPHASE = 0; /* 0 grow (ends in F or B), 1 restrict (ends in F, cost = rank) */
+static BSet XF;        /* the family, in discovery order */
+
+static void xmemo_new(void) {
+    XGEN++;
+    xmn = 0;
+    if (!XM) {
+        xmcap = 1u << 16;
+        XM = calloc(xmcap, sizeof(XEnt));
+        if (!XM) cut("memory");
+    }
+}
+static uint64_t xmemo_slot(const Board *b, uint32_t S, int *found) {
+    uint64_t h = xhash(b, S) & (xmcap - 1);
+    while (XM[h].gen == XGEN) {
+        if (XM[h].S == S && !memcmp(&XM[h].b, b, sizeof *b)) {
+            *found = 1;
+            return h;
+        }
+        h = (h + 1) & (xmcap - 1);
+    }
+    *found = 0;
+    return h;
+}
+static void xmemo_grow(void) {
+    uint64_t nc = xmcap * 2;
+    if ((double)nc * sizeof(XEnt) > 0.6 * (double)MEMCAP) cut("memory");
+    XEnt *n = calloc(nc, sizeof(XEnt));
+    if (!n) cut("memory");
+    for (uint64_t i = 0; i < xmcap; i++)
+        if (XM[i].gen == XGEN) {
+            uint64_t h = xhash(&XM[i].b, XM[i].S) & (nc - 1);
+            while (n[h].gen == XGEN) h = (h + 1) & (nc - 1);
+            n[h] = XM[i];
+        }
+    free(XM);
+    XM = n, xmcap = nc;
+}
+
+static XVal xleaf(const Board *b) {
+    int64_t i = bset_find(&XF, b);
+    if (XPHASE == 1) return i < 0 ? (XVal){XINF, XINF} : (XVal){(uint64_t)i, (uint64_t)i};
+    if (i >= 0) return (XVal){0, 0};
+    if (!xin_B(b)) return (XVal){XINF, XINF};
+    uint64_t k = xkey(b);
+    return XRULE == 0 ? (XVal){1, k} : (XVal){k + 1, 1};
+}
+static inline int xless(XVal p, XVal q) { return p.a < q.a || (p.a == q.a && p.x < q.x); }
+
+static XVal xsolve(const Board *b, uint32_t S) {
+    int found;
+    uint64_t h = xmemo_slot(b, S, &found);
+    if (found) return XM[h].v;
+    XVal v = {0, 0};
+    uint8_t mv[7];
+    memset(mv, 255, sizeof mv);
+    if (!S) v = xleaf(b);
+    else
+        for (int p = 0; p < 7; p++) {
+            if (!(S >> p & 1)) continue;
+            XVal best = {XINF, XINF};
+            Board bb = {{0}};
+            int bm = 255;
+            for (int rot = 0; rot < NROT[p]; rot++)
+                for (int col = 0; col < 10; col++) {
+                    Board nb;
+                    int lines;
+                    if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
+                    XVal c = xsolve(&nb, S & ~(1u << p));
+                    if (c.a == XINF) continue;
+                    if (bm == 255 || xless(c, best) || (!xless(best, c) && xboard_cmp(&nb, &bb) < 0))
+                        best = c, bb = nb, bm = rot * 16 + col;
+                }
+            if (bm == 255) {
+                v = (XVal){XINF, XINF};
+                break;
+            }
+            if (XRULE == 0) v.a += best.a; /* count: sum over the kinds drawn next */
+            else if (best.a > v.a) v.a = best.a; /* worst: max */
+            v.x += best.x;
+            mv[p] = (uint8_t)bm;
+        }
+    if ((xmn + 1) * 10 > xmcap * 7) xmemo_grow();
+    h = xmemo_slot(b, S, &found);
+    XM[h].b = *b, XM[h].S = (uint8_t)S, XM[h].gen = XGEN, XM[h].wgen = 0, XM[h].v = v;
+    memcpy(XM[h].mv, mv, sizeof mv);
+    xmn++, XSTATES++;
+    return v;
+}
+
+/* Follows the solved strategy from (b, S): adds end boards to *ends, writes E rows to o
+ * (when o), counts rows. Every state reached was solved by xsolve. */
+static long xwalk(const Board *b, uint32_t S, BSet *ends, FILE *o) {
+    if (!S) {
+        bset_add(ends, b);
+        return 0;
+    }
+    int found;
+    uint64_t h = xmemo_slot(b, S, &found);
+    if (!found || XM[h].v.a == XINF) {
+        fprintf(stderr, "extract: internal error, unsolved state on a strategy\n");
+        exit(4);
+    }
+    if (XM[h].wgen == XWGEN) return 0;
+    XM[h].wgen = XWGEN;
+    uint8_t mv[7];
+    memcpy(mv, XM[h].mv, sizeof mv);
+    long rows = 0;
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        Board nb;
+        int lines, rot = mv[p] / 16, col = mv[p] % 16;
+        if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED) {
+            fprintf(stderr, "extract: internal error, stored move does not play\n");
+            exit(4);
+        }
+        if (o) {
+            fprintf(o, "E ");
+            xprint_board(o, b);
+            fprintf(o, " %u %c %d %d ", S, PIECE_NAME[p], rot, col);
+            xprint_board(o, &nb);
+            fprintf(o, " %u\n", S & ~(1u << p));
+        }
+        rows++;
+        rows += xwalk(&nb, S & ~(1u << p), ends, o);
+    }
+    return rows;
+}
+
+/* solve one root against the current F; ends (cleared first) gets its end boards */
+static int xroot(const Board *root, BSet *ends, FILE *o) {
+    xmemo_new();
+    XVal v = xsolve(root, KINDS);
+    if (v.a == XINF) return 0;
+    XWGEN++;
+    ends->n = 0;
+    memset(ends->slot, 0, (size_t)ends->cap * 4);
+    long rows = 0;
+    if (o) {
+        /* the R row needs the row count first: walk once without writing */
+        rows = xwalk(root, KINDS, ends, NULL);
+        fprintf(o, "R ");
+        xprint_board(o, root);
+        fprintf(o, " won lines=%ld leaves=%u nodes=0 plays=0\n", rows, ends->n);
+        XWGEN++;
+        ends->n = 0;
+        memset(ends->slot, 0, (size_t)ends->cap * 4);
+        xwalk(root, KINDS, ends, o);
+        for (uint32_t i = 0; i < ends->n; i++) {
+            fprintf(o, "L ");
+            xprint_board(o, &ends->b[i]);
+            fprintf(o, "\n");
+        }
+    } else
+        xwalk(root, KINDS, ends, NULL);
+    return 1;
+}
+
+/* ---- independent verification of family.txt and table.txt (no search code used) */
+typedef struct { Board b; uint8_t mask, piece, rot, col; Board nxt; } VRow;
+static int vrow_cmp(const void *x, const void *y) {
+    const VRow *a = x, *b = y;
+    int c = memcmp(&a->b, &b->b, sizeof(Board));
+    if (c) return c;
+    if (a->mask != b->mask) return a->mask < b->mask ? -1 : 1;
+    if (a->piece != b->piece) return a->piece < b->piece ? -1 : 1;
+    return 0;
+}
+static int vboard_cmp(const void *x, const void *y) { return memcmp(x, y, sizeof(Board)); }
+static Board *VFAM;
+static size_t VNF;
+static VRow *VTAB;
+static size_t VNT;
+static uint64_t VORDERS;
+static int vfail(const char *what, const Board *b) {
+    printf("EXTRACT_VERIFY_FAIL %s", what);
+    if (b) {
+        printf(" board ");
+        xprint_board(stdout, b);
+    }
+    printf("\n");
+    return 0;
+}
+static int vfollow(const Board *b, uint32_t mask) {
+    if (!mask) {
+        VORDERS++;
+        return bsearch(b, VFAM, VNF, sizeof(Board), vboard_cmp) ? 1 : vfail("end board outside the family", b);
+    }
+    for (int p = 0; p < 7; p++) {
+        if (!(mask >> p & 1)) continue;
+        VRow key;
+        memset(&key, 0, sizeof key);
+        key.b = *b, key.mask = (uint8_t)mask, key.piece = (uint8_t)p;
+        VRow *r = bsearch(&key, VTAB, VNT, sizeof(VRow), vrow_cmp);
+        if (!r) return vfail("no table row for a reached state and piece", b);
+        if (!vfollow(&r->nxt, mask & ~(1u << p))) return 0;
+    }
+    return 1;
+}
+static int xverify(const char *dir, const Board *start) {
+    char path[4200];
+    snprintf(path, sizeof path, "%s/family.txt", dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return vfail("cannot read family.txt", NULL);
+    size_t cap = 1024;
+    VFAM = malloc(cap * sizeof(Board)), VNF = 0;
+    Board b;
+    while (fscanf(f, "%u %u %u %u %u %u %u %u %u %u", &b.c[0], &b.c[1], &b.c[2], &b.c[3], &b.c[4], &b.c[5], &b.c[6],
+                  &b.c[7], &b.c[8], &b.c[9]) == 10) {
+        if (VNF == cap) VFAM = realloc(VFAM, (cap *= 2) * sizeof(Board));
+        VFAM[VNF++] = b;
+    }
+    fclose(f);
+    qsort(VFAM, VNF, sizeof(Board), vboard_cmp);
+    for (size_t i = 1; i < VNF; i++)
+        if (!memcmp(&VFAM[i - 1], &VFAM[i], sizeof(Board))) return vfail("duplicate family board", &VFAM[i]);
+    if (!bsearch(start, VFAM, VNF, sizeof(Board), vboard_cmp)) return vfail("start board not in the family", start);
+    snprintf(path, sizeof path, "%s/table.txt", dir);
+    f = fopen(path, "r");
+    if (!f) return vfail("cannot read table.txt", NULL);
+    cap = 4096;
+    VTAB = malloc(cap * sizeof(VRow)), VNT = 0;
+    char line[512];
+    while (fgets(line, sizeof line, f)) {
+
+        if (line[0] != 'E') continue;
+        VRow r;
+        memset(&r, 0, sizeof r);
+        unsigned mask, after;
+        int rot, col;
+        char pc;
+        Board nb;
+        if (sscanf(line, "E %u %u %u %u %u %u %u %u %u %u %u %c %d %d %u %u %u %u %u %u %u %u %u %u %u", &r.b.c[0],
+                   &r.b.c[1], &r.b.c[2], &r.b.c[3], &r.b.c[4], &r.b.c[5], &r.b.c[6], &r.b.c[7], &r.b.c[8], &r.b.c[9],
+                   &mask, &pc, &rot, &col, &nb.c[0], &nb.c[1], &nb.c[2], &nb.c[3], &nb.c[4], &nb.c[5], &nb.c[6],
+                   &nb.c[7], &nb.c[8], &nb.c[9], &after) != 25)
+            return vfail("unreadable E row", NULL);
+        const char *pp = strchr("OISZTLJ", pc);
+        int p = pp && pc ? (int)(pp - "OISZTLJ") : -1;
+        if (p < 0 || rot < 0 || rot > 3 || col < 0 || col > 9 || mask > 127 || (mask & ~KINDS) || !(mask >> p & 1) ||
+            after != (mask & ~(1u << p)))
+            return vfail("malformed E row", &r.b);
+        Board out;
+        int lines;
+        if (play(&r.b, p, rot, col, &out, &lines) != OUT_PLAYED) return vfail("E row move does not play", &r.b);
+        if (memcmp(&out, &nb, sizeof nb)) return vfail("E row successor differs from play", &r.b);
+        r.mask = (uint8_t)mask, r.piece = (uint8_t)p, r.rot = (uint8_t)rot, r.col = (uint8_t)col, r.nxt = nb;
+        if (VNT == cap) VTAB = realloc(VTAB, (cap *= 2) * sizeof(VRow));
+        VTAB[VNT++] = r;
+    }
+    fclose(f);
+    qsort(VTAB, VNT, sizeof(VRow), vrow_cmp);
+    size_t m = 0;
+    for (size_t i = 0; i < VNT; i++) {
+        if (m && !vrow_cmp(&VTAB[m - 1], &VTAB[i])) {
+            if (VTAB[m - 1].rot != VTAB[i].rot || VTAB[m - 1].col != VTAB[i].col)
+                return vfail("two moves for one decision", &VTAB[i].b);
+            continue;
+        }
+        VTAB[m++] = VTAB[i];
+    }
+    VNT = m;
+    VORDERS = 0;
+    for (size_t i = 0; i < VNF; i++)
+        if (!vfollow(&VFAM[i], KINDS)) return 0;
+    printf("EXTRACT_OK boards=%zu edges=%zu orders=%llu K=%u (every order of the bag from every family board ends in "
+           "the family; real game, row 20)\n",
+           VNF, VNT, (unsigned long long)VORDERS, KINDS);
+    free(VFAM), free(VTAB);
+    return 1;
+}
+
+static int xparse_board(const char *s, Board *b) {
+    memset(b, 0, sizeof *b);
+    int k = 0;
+    while (*s && k < 10) {
+        while (*s == ' ' || *s == ',') s++;
+        if (!*s) break;
+        char *e;
+        unsigned long v = strtoul(s, &e, 0);
+        if (e == s) return 0;
+        b->c[k++] = (uint32_t)v;
+        s = e;
+    }
+    return k == 10;
+}
+
+static int extract_mode(const char *dir, const char *path, const char *startspec, int shrink) {
+    int hh = H;
+    uint32_t kk = KINDS;
+    if (xparts_header(path) < 0) {
+        fprintf(stderr, "%s: not a SYMPARTS2 file\n", path);
+        return 2;
+    }
+    if (W != 10 || H != hh || KINDS != kk) {
+        fprintf(stderr, "%s holds W=%d H=%d K=%u, not W=10 H=%d K=%u\n", path, W, H, KINDS, hh, kk);
+        return 2;
+    }
+    xload_parts(path);
+    char cs[64];
+    u128_str(xparts_count(), cs);
+    Board start = {{0}};
+    if (startspec && !xparse_board(startspec, &start)) {
+        fprintf(stderr, "-b needs ten column words\n");
+        return 2;
+    }
+    if (!xwithin(&start)) {
+        fprintf(stderr, "the start board is above row H=%d\n", H);
+        return 2;
+    }
+    printf("EXTRACT H=%d K=%u rule=%s shrink=%d |B|=%s start_in_B=%d set=%s\n", H, KINDS, XRULE ? "worst" : "count",
+           shrink, cs, xin_B(&start), path);
+    char cmd[4300];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    BSet ends;
+    bset_init(&ends);
+    bset_init(&XF);
+    bset_add(&XF, &start);
+    XPHASE = 0;
+    double tlast = now_s();
+    for (uint32_t head = 0; head < XF.n; head++) {
+        Board r = XF.b[head];
+        if (now_s() - T0 > WALL) {
+            printf("EXTRACT_CUT reason=time family=%u processed=%u (a cut proves nothing)\n", XF.n, head);
+            return 3;
+        }
+        if (!xroot(&r, &ends, NULL)) {
+            printf("EXTRACT_FAIL board ");
+            xprint_board(stdout, &r);
+            printf(" (no one-bag strategy within H=%d into B or the family; family=%u processed=%u)\n", H, XF.n, head);
+            return 1;
+        }
+        qsort(ends.b, ends.n, sizeof(Board), xboard_qcmp);
+        for (uint32_t i = 0; i < ends.n; i++) bset_add(&XF, &ends.b[i]);
+        if (now_s() - tlast > 10) {
+            tlast = now_s();
+            printf("  grow processed=%u family=%u states=%llu secs=%.1f\n", head + 1, XF.n, (unsigned long long)XSTATES,
+                   now_s() - T0);
+        }
+    }
+    uint32_t grown = XF.n;
+    printf("EXTRACT_GROWN family=%u secs=%.1f\n", grown, now_s() - T0);
+    XPHASE = 1;
+    uint32_t *pop = NULL;
+    for (int round = 1, still = 0; shrink && round <= 64; round++) {
+        BSet nf;
+        bset_init(&nf);
+        bset_add(&nf, &start);
+        free(pop);
+        pop = calloc(XF.n + 1, 4); /* nf is a subset of XF */
+        for (uint32_t head = 0; head < nf.n; head++) {
+            Board r = nf.b[head];
+            if (now_s() - T0 > WALL) {
+                printf("EXTRACT_CUT reason=time in shrink (a cut proves nothing)\n");
+                return 3;
+            }
+            if (!xroot(&r, &ends, NULL)) {
+                fprintf(stderr, "extract: internal error, a family board lost its strategy\n");
+                return 4;
+            }
+            qsort(ends.b, ends.n, sizeof(Board), xboard_qcmp);
+            for (uint32_t i = 0; i < ends.n; i++) {
+                bset_add(&nf, &ends.b[i]);
+                pop[bset_find(&nf, &ends.b[i])]++;
+            }
+        }
+        printf("  shrink round=%d family=%u -> %u secs=%.1f\n", round, XF.n, nf.n, now_s() - T0);
+        still = nf.n == XF.n ? still + 1 : 0;
+        bset_free(&XF);
+        if (shrink == 2) {
+            /* rank by popularity: the start board first, then by the number of roots landing there */
+            uint64_t *ord = malloc((size_t)nf.n * 8);
+            for (uint32_t i = 1; i < nf.n; i++) ord[i] = ((uint64_t)(0xFFFFFFFFu - pop[i]) << 32) | i;
+            qsort(ord + 1, nf.n - 1, 8, u64_cmp);
+            bset_init(&XF);
+            bset_add(&XF, &start);
+            for (uint32_t i = 1; i < nf.n; i++) bset_add(&XF, &nf.b[(uint32_t)ord[i]]);
+            free(ord);
+            bset_free(&nf);
+        } else
+            XF = nf;
+        if (still >= (shrink == 2 ? 2 : 1)) break;
+    }
+    free(pop);
+    char fp[4200], tp[4200];
+    snprintf(fp, sizeof fp, "%s/family.txt", dir);
+    snprintf(tp, sizeof tp, "%s/table.txt", dir);
+    FILE *ff = fopen(fp, "w"), *tf = fopen(tp, "w");
+    if (!ff || !tf) {
+        fprintf(stderr, "cannot write %s\n", dir);
+        return 2;
+    }
+    setvbuf(tf, NULL, _IOFBF, 1 << 20);
+    for (uint32_t i = 0; i < XF.n; i++) {
+        xprint_board(ff, &XF.b[i]);
+        fputc('\n', ff);
+        if (!xroot(&XF.b[i], &ends, tf)) {
+            fprintf(stderr, "extract: internal error, a family board lost its strategy\n");
+            return 4;
+        }
+    }
+    if (fclose(ff) != 0 || fclose(tf) != 0) return 2;
+    int maxh = 0, maxc = 0;
+    for (uint32_t i = 0; i < XF.n; i++) {
+        if (xheight(&XF.b[i]) > maxh) maxh = xheight(&XF.b[i]);
+        if (xcells(&XF.b[i]) > maxc) maxc = xcells(&XF.b[i]);
+    }
+    printf("EXTRACT_FAMILY grown=%u final=%u max_height=%d max_cells=%d states=%llu secs=%.1f dir=%s\n", grown, XF.n,
+           maxh, maxc, (unsigned long long)XSTATES, now_s() - T0, dir);
+    int ok = xverify(dir, &start);
+    printf("EXTRACT_SECS %.1f\n", now_s() - T0);
+    return ok ? 0 : 1;
+}
+
 /* ------------------------------------------------------------------ main */
 
 static void usage(void) {
@@ -3110,7 +3765,10 @@ static void usage(void) {
             "usage: symbolic run -H ROWS [-W COLS] [-k MASK] [-O top|bottom|ctop|cbottom] [-P PERM] [-X 0|1|2] [-M GIB] "
             "[-s SECONDS] [-i ITERS] [-v] -o OUTDIR\n"
             "       symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O top|bottom|ctop|cbottom] [-P PERM] [-M GIB] [-r TRIALS] "
-            "[-v]\n");
+            "[-v]\n"
+            "       symbolic export -o FILE [-n LIMIT] [-M GIB] PARTS\n"
+            "       symbolic extract -H ROWS -k MASK -o DIR [-b \"c0 .. c9\"] [-m count|worst] [-x 0|1|2] [-M GIB] [-s SECONDS] "
+            "PARTS\n");
     exit(2);
 }
 
@@ -3134,18 +3792,25 @@ int main(int argc, char **argv) {
     if (argc < 2) usage();
     const char *mode = argv[1];
     const char *out = NULL, *perm = NULL;
-    int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0;
+    const char *nopt = NULL, *bopt = NULL;
+    int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0, kset = 0, shrink = 1;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:m:x:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
-        case 'b': BCAP = atoi(optarg); break;
+        case 'b': BCAP = atoi(optarg), bopt = optarg; break;
+        case 'm':
+            if (strcmp(optarg, "count") == 0) XRULE = 0;
+            else if (strcmp(optarg, "worst") == 0) XRULE = 1;
+            else usage();
+            break;
+        case 'x': shrink = atoi(optarg); break;
         case 'q': SPLIT_Q = optarg; break;
         case 'T': PART_MODE = atoi(optarg) != 0; break;
         case 'c': SPLIT_ROW = atoi(optarg); break;
         case 'W': W = atoi(optarg), wset = 1; break;
-        case 'k': KINDS = (uint32_t)strtoul(optarg, NULL, 0) & 127u; break;
+        case 'k': KINDS = (uint32_t)strtoul(optarg, NULL, 0) & 127u, kset = 1; break;
         case 'O':
             ORDER_TOP = strcmp(optarg, "bottom") != 0 && strcmp(optarg, "cbottom") != 0;
             ORDER_COL = optarg[0] == 'c';
@@ -3165,9 +3830,7 @@ int main(int argc, char **argv) {
         case 'R': RESTRICT = atoi(optarg) != 0; break;
         case 'K': KEEP = atoi(optarg) != 0; break;
         case 'U': UNITS = atoi(optarg); break;
-        case 'n':
-            if (sscanf(optarg, "%d-%d", &SUITE_LO, &SUITE_HI) != 2) usage();
-            break;
+        case 'n': nopt = optarg; break;
         default: usage();
         }
     }
@@ -3175,6 +3838,16 @@ int main(int argc, char **argv) {
     if (perm) snprintf(COLSPEC, sizeof COLSPEC, "%s", perm);
     T0 = now_s();
     setvbuf(stdout, NULL, _IOLBF, 0);
+    if (strcmp(mode, "export") == 0) {
+        uint64_t limit = nopt ? strtoull(nopt, NULL, 0) : 5000000ull;
+        if (!out || optind != argc - 1) usage();
+        return export_mode(out, argv[optind], limit);
+    }
+    if (strcmp(mode, "extract") == 0) {
+        if (!out || optind != argc - 1 || !hset || !kset || H < 1 || H > 20) usage();
+        return extract_mode(out, argv[optind], bopt, shrink);
+    }
+    if (nopt && sscanf(nopt, "%d-%d", &SUITE_LO, &SUITE_HI) != 2) usage();
     if (strcmp(mode, "run") == 0) {
         if (!out || H < 1 || H > 24 || !set_cols(perm)) usage();
         set_order();
