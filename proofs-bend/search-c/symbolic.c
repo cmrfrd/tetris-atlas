@@ -3807,7 +3807,12 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * cleared: a hard drop cannot reach the hole, the hole's row is not full, and the cell stays
  * above the hole until its own row is cleared.
  * More generally (PHOLECOLS), when no target board has a hole in more than K columns, a row
- * with such covering cells in more than K columns must be cleared.
+ * with such covering cells in more than K columns must be cleared. When K = 1 (holes in one
+ * column, at most J = PHOLEJ of them), a win needs some column E such that every covering row
+ * of the other columns, every row with a cell of E above its (J + 1)-th lowest hole, and the
+ * rows of E's cells above any hole of E in such a forced row are cleared (`phole1`, proof
+ * there; checked by a -DHCCHECK build). Measured with 2 threads (user seconds, same
+ * sample.txt): h4e1h-b8 -n 300 -r 1 59.2 to 17.0, h3e1h -n 600 -r 1 37.7 to 15.1.
  * Every one of the L cleared lines is paid for, not only the forced ones and the `need` ones:
  * the other lines cost at least the smallest defs of the remaining nonempty rows, then 10 each
  * (proof at the loop in `pbound_core`).
@@ -3882,6 +3887,7 @@ static uint64_t LTCAP;
 static int PHMAX;
 static int PNOHOLE = 0; /* every target board is hole-free (no empty cell under a filled one) */
 static int PHOLECOLS = 10; /* no target board has a hole in more than this many columns */
+static int PHOLEJ = 20;    /* no target board has more than this many holes in one column */
 static uint64_t PCELLS[4];
 static void plive_build(void) {
     uint64_t n = 0;
@@ -4098,6 +4104,12 @@ static inline uint32_t pcover(uint32_t w) { /* the cells of a column above its l
     uint32_t z = ~w & (w + 1);
     return z < w ? w & ~(z - 1) : 0;
 }
+/* the cells of a column above its (j + 1)-th lowest hole (w | (w + 1) fills the lowest empty
+ * cell; a column with at most j holes gives 0) */
+static inline uint32_t pcoverj(uint32_t w, int j) {
+    for (int i = 0; i < j; i++) w |= w + 1;
+    return pcover(w);
+}
 /* the rows forced by the hole rule given the covering cells of each column */
 static inline uint32_t pcov_rows(const uint32_t *cv) {
     uint32_t cov = 0;
@@ -4114,6 +4126,87 @@ static inline uint32_t pcov_rows(const uint32_t *cv) {
     }
     return cov;
 }
+/* One holed column (PHOLECOLS == 1: no target board has holes in more than one column, and none
+ * has more than J = PHOLEJ holes in that column; both are computed from the live boards in
+ * `pbounds`, or from holes:K in `close`, where K = 1 gives one column with one hole).
+ * Claim: let b be a board met in the search and e the end board of a won bag from b (a target).
+ * For a column k of b and a filled cell x of b in column k at row r whose row is never cleared,
+ * every empty cell y of b in column k below r stays empty, its row is never cleared, and at the
+ * end it lies under x: x stays in its row and its column (rows of b are never split; a clear only
+ * moves whole rows down, keeping their order), a hard drop stops above the top filled cell of a
+ * column, so nothing enters column k below x while x is there, y's row has the empty cell y so
+ * it is never full, and x's row is never cleared. Distinct y lie in distinct rows. So e has at
+ * least (empty cells of b in column k below r) holes in column k, whatever new pieces do (holes
+ * they make and clear later are not counted: only cells of b are used). Hence, with t_k the
+ * number of holes e keeps in column k: (i) if a cell of b above the lowest hole of column k
+ * (pcover) survives, t_k >= 1; (ii) if a cell above the (J + 1)-th lowest hole (pcoverj(w, J))
+ * survives, t_k >= J + 1 > J. Since e has t_k >= 1 for at most one column, either no column or
+ * exactly one column x0 keeps a covering cell, so for E = x0 (or for any E when none does, the
+ * forced set below only shrinks with E) every row holding a pcover cell of a column other than
+ * E is cleared, and by (ii) so is every row holding a pcoverj(., J) cell of E. Each such forced
+ * set feeds the cut of `pbound_core` (whose argument holds for any set of rows that the play
+ * clears), and that cut is monotone in its forced set (a larger forced set raises the paid cost
+ * and the forced count). So a win needs some column E with pbound_core(cov_E) passing, where
+ *   cov_E = (rows of pcover cells of the columns other than E) | (rows of pcoverj cells of E);
+ * the case "no column keeps a hole" (all pcover rows) is the largest set, implied by any E.
+ * Closure (in `phole1_tail`): if a row r in cov_E holds a hole of E (an empty cell of E under a
+ * filled one), clearing r needs that cell filled first, so every cell of b in E above r was
+ * cleared before (a drop stops above the top filled cell); their rows join cov_E. For the
+ * other columns this adds nothing (all their cells above a hole are in cov_E already), and the
+ * added rows hold cells of E, not holes of E, so one step reaches the closure.
+ * Monotone: for cov in cov', every L that passes with cov' passes with cov (forced + need =
+ * max(nr - hmax, forced) grows with the forced set; the L cheapest lines with the forced ones
+ * paid first cost no more when fewer rows are forced, since def <= 10).
+ * Rows covered by two or more columns and rows of pcoverj cells (base) are in every cov_E, so
+ * the cut fails at once when base fails; a column E without pcover cells has cov_E = all rows,
+ * so only columns with pcover cells are tried. With PHOLECOLS == 1 the old rule (rows covered in
+ * two or more columns) is contained in base, so this cut is never weaker. A -DHCCHECK build
+ * decides every position that this cut rejects and the old rule accepts with the old rule only
+ * (its own memo) and aborts with `HCCHECK:` if one wins; it prints the count at exit. */
+#ifdef HCCHECK
+static _Thread_local int PHOLD = 0; /* use the old hole rule (the HCCHECK reference search) */
+#else
+#define PHOLD 0
+#endif
+/* the exempt columns, once base passed (U = all pcover rows, M2 = rows covered in two or more
+ * columns, w = the columns of the board) */
+static inline int phole1_tail(uint32_t a, int c, const uint32_t *w, const uint32_t *cv, const uint32_t *cv2, uint32_t U, uint32_t M2,
+                              uint32_t base, const uint32_t P[4], uint32_t S) {
+    for (int k = 0; k < 10; k++) {
+        if (!cv[k]) continue;
+        uint32_t cov = (U & ~(cv[k] & ~M2)) | cv2[k];
+        /* closure: a forced row holding a hole of E (an empty cell of E under a filled one) is
+         * full when cleared, so that cell was filled first, which needs every cell of E above it
+         * cleared before (a drop stops above the top filled cell of E): their rows are forced.
+         * (The other columns add nothing: all their cells above a hole are forced already.) */
+        uint32_t m = cov & ~w[k] & ((1u << height_of(w[k])) - 1); /* forced rows with a hole of E */
+        if (m) cov |= w[k] & ~((m & -m) - 1);                       /* the cells of E above the lowest */
+        if (cov == base || pbound_core(a, c, cov, P, NULL, 0, S)) return 1;
+    }
+    return 0;
+}
+static inline int phole1(uint32_t a, int c, const uint32_t *w, const uint32_t *cv, const uint32_t *cv2, const uint32_t P[4], uint32_t S) {
+    uint32_t U = 0, M2 = 0, base = 0;
+    for (int k = 0; k < 10; k++) M2 |= U & cv[k], U |= cv[k], base |= cv2[k];
+    base |= M2;
+    if (!pbound_core(a, c, base, P, NULL, 0, S)) return 0;
+    if (base == U) return 1;
+    return phole1_tail(a, c, w, cv, cv2, U, M2, base, P, S);
+}
+/* the cut with the hole rule of the live set: cv = pcover of each column, cv2 = pcoverj(., PHOLEJ)
+ * of each column (read only when PHOLECOLS == 1) */
+static inline int pcut(uint32_t a, int c, const uint32_t *w, const uint32_t *cv, const uint32_t *cv2, const uint32_t P[4], uint32_t S) {
+    if (!PROWS) return pbound_core(a, c, 0, P, NULL, 0, S);
+    if (PHOLECOLS == 1 && !PHOLD) return phole1(a, c, w, cv, cv2, P, S);
+    return pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S);
+}
+#ifdef HCCHECK
+/* new cut rejects (b, S), old cut accepts: decide (b, S) with the old rule only, in a separate
+ * memo per thread, and abort if it wins */
+typedef struct PT PT;
+static int pdecide(PT *t, const Board *b, uint32_t S);
+static void phcheck(const Board *b, uint32_t S);
+#endif
 /* Placements from one board, computed incrementally (the same results as `play`, `xwithin`,
  * `pbound` and `pfits` on the child, checked placement by placement in a -DPBCHECK build).
  * A placement changes only the (up to four) columns of its window; `play` drops the piece by
@@ -4124,7 +4217,8 @@ static inline uint32_t pcov_rows(const uint32_t *cv) {
  * change only in the window. A placement that fills a row goes through `play` itself. */
 static inline int pbound(const Board *b, uint32_t S);
 typedef struct {
-    uint32_t ht[10], pre[11], suf[11], a, cv[10], cvpre[11], cvsuf[11], P[4];
+    uint32_t ht[10], pre[11], suf[11], a, cv[10], cv2[10], cvpre[11], cvsuf[11], P[4];
+    uint32_t pu[11], pm[11], pb[11], su[11], sm[11], sb[11]; /* PHOLECOLS == 1: prefix / suffix U, M2, cv2 rows */
     int c;
 } PSt;
 static inline void pst_init(const Board *b, PSt *s, int full) {
@@ -4139,6 +4233,15 @@ static inline void pst_init(const Board *b, PSt *s, int full) {
     s->cvpre[0] = 0, s->cvsuf[10] = 0;
     for (int k = 0; k < 10; k++) s->cv[k] = pcover(b->c[k]), s->cvpre[k + 1] = s->cvpre[k] | s->cv[k];
     for (int k = 9; k >= 0; k--) s->cvsuf[k] = s->cvsuf[k + 1] | s->cv[k];
+    if (PHOLECOLS == 1) {
+        s->pu[0] = s->pm[0] = s->pb[0] = s->su[10] = s->sm[10] = s->sb[10] = 0;
+        for (int k = 0; k < 10; k++) {
+            s->cv2[k] = pcoverj(b->c[k], PHOLEJ);
+            s->pm[k + 1] = s->pm[k] | (s->pu[k] & s->cv[k]), s->pu[k + 1] = s->pu[k] | s->cv[k], s->pb[k + 1] = s->pb[k] | s->cv2[k];
+        }
+        for (int k = 9; k >= 0; k--)
+            s->sm[k] = s->sm[k + 1] | (s->su[k + 1] & s->cv[k]), s->su[k] = s->su[k + 1] | s->cv[k], s->sb[k] = s->sb[k + 1] | s->cv2[k];
+    }
     pslice(b->c, s->P);
 }
 /* 0: not played or above H; 1: played without a clear, new window columns in nw[0..*nk);
@@ -4176,16 +4279,52 @@ static inline int pchild(const Board *b, const PSt *s, int p, int rot, int col, 
     }
     uint32_t o = 0, cov = 0;
     for (int k = 0; k < nk; k++) o |= nw[k], D[k] = nw[k] & ~b->c[col + k];
-    if (PROWS && PNOHOLE) {
-        cov = s->cvpre[col] | s->cvsuf[col + nk];
-        for (int k = 0; k < nk; k++) cov |= pcover(nw[k]);
-    } else if (PROWS && PHOLECOLS < 10) {
-        uint32_t cv[10];
-        memcpy(cv, s->cv, sizeof cv);
-        for (int k = 0; k < nk; k++) cv[col + k] = pcover(nw[k]);
-        cov = pcov_rows(cv);
+    if (PROWS && PHOLECOLS == 1) {
+        /* `phole1` on the child, with U, M2 and base from the parent's prefix / suffix rows outside
+         * the window and the new window columns; the exempt columns only when base passes */
+        uint32_t P[4] = {s->P[0], s->P[1], s->P[2], s->P[3]}, ncv[4], ncv2[4], pu = s->pu[col], su = s->su[col + nk];
+        uint32_t U = pu | su, M2 = s->pm[col] | s->sm[col + nk] | (pu & su), B = s->pb[col] | s->sb[col + nk];
+        for (int k = 0; k < nk; k++) {
+            ncv[k] = pcover(nw[k]), ncv2[k] = pcoverj(nw[k], PHOLEJ), padd(P, D[k]);
+            M2 |= U & ncv[k], U |= ncv[k], B |= ncv2[k];
+        }
+        uint32_t base = M2 | B, a2 = s->a | o;
+        int r;
+        if (PHOLD) r = 0;
+        else r = pbound_core(a2, s->c + 4, base, P, NULL, 0, S2);
+        if (r && base != U) {
+            uint32_t cv[10], cv2[10], w[10];
+            memcpy(cv, s->cv, sizeof cv), memcpy(cv2, s->cv2, sizeof cv2), memcpy(w, b->c, sizeof w);
+            for (int k = 0; k < nk; k++) cv[col + k] = ncv[k], cv2[col + k] = ncv2[k], w[col + k] = nw[k];
+            r = phole1_tail(a2, s->c + 4, w, cv, cv2, U, M2, base, P, S2);
+        }
+#ifdef HCCHECK
+        if (!r) {
+            uint32_t cv[10];
+            memcpy(cv, s->cv, sizeof cv);
+            for (int k = 0; k < nk; k++) cv[col + k] = ncv[k];
+            int old = pbound_core(a2, s->c + 4, pcov_rows(cv), P, NULL, 0, S2);
+            if (PHOLD) r = old;
+            else if (old) {
+                Board cb = *b;
+                for (int k = 0; k < nk; k++) cb.c[col + k] = nw[k];
+                phcheck(&cb, S2);
+            }
+        }
+#endif
+        if (!r) return 0;
+    } else {
+        if (PROWS && PNOHOLE) {
+            cov = s->cvpre[col] | s->cvsuf[col + nk];
+            for (int k = 0; k < nk; k++) cov |= pcover(nw[k]);
+        } else if (PROWS && PHOLECOLS < 10) {
+            uint32_t cv[10];
+            memcpy(cv, s->cv, sizeof cv);
+            for (int k = 0; k < nk; k++) cv[col + k] = pcover(nw[k]);
+            cov = pcov_rows(cv);
+        }
+        if (!pbound_core(s->a | o, s->c + 4, cov, s->P, D, nk, S2)) return 0;
     }
-    if (!pbound_core(s->a | o, s->c + 4, cov, s->P, D, nk, S2)) return 0;
     *nb = *b;
     for (int k = 0; k < nk; k++) nb->c[col + k] = nw[k];
     return 1;
@@ -4213,10 +4352,14 @@ static inline int pbound(const Board *b, uint32_t S) {
     uint32_t a = 0;
     int c = 0;
     for (int k = 0; k < 10; k++) a |= b->c[k], c += __builtin_popcount(b->c[k]);
-    uint32_t cv[10], P[4];
-    for (int k = 0; k < 10; k++) cv[k] = pcover(b->c[k]);
+    uint32_t cv[10], cv2[10], P[4];
+    for (int k = 0; k < 10; k++) cv[k] = pcover(b->c[k]), cv2[k] = PHOLECOLS == 1 ? pcoverj(b->c[k], PHOLEJ) : 0;
     pslice(b->c, P);
-    return pbound_core(a, c, PROWS ? pcov_rows(cv) : 0, P, NULL, 0, S);
+    int r = pcut(a, c, b->c, cv, cv2, P, S);
+#ifdef HCCHECK
+    if (!r && PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(a, c, pcov_rows(cv), P, NULL, 0, S)) phcheck(b, S);
+#endif
+    return r;
 }
 
 typedef struct {
@@ -4224,7 +4367,7 @@ typedef struct {
     uint32_t gen, wgen;
     uint8_t S, win, mv[7], pad[7];
 } PEnt; /* 64 bytes: one cache line */
-typedef struct {
+typedef struct PT {
     int id;
     PEnt *m;
     uint64_t cap, capmax, n;
@@ -4356,7 +4499,12 @@ static int pdecide(PT *t, const Board *b, uint32_t S) {
     if (atomic_load_explicit(&PSTOPF, memory_order_relaxed)) return 0;
     PSt st;
     pst_init(b, &st, 1);
-    if (!pbound_core(st.a, st.c, PROWS ? pcov_rows(st.cv) : 0, st.P, NULL, 0, S)) return 0; /* pbound(b, S) */
+    if (!pcut(st.a, st.c, b->c, st.cv, st.cv2, st.P, S)) { /* pbound(b, S) */
+#ifdef HCCHECK
+        if (PROWS && PHOLECOLS == 1 && !PHOLD && pbound_core(st.a, st.c, pcov_rows(st.cv), st.P, NULL, 0, S)) phcheck(b, S);
+#endif
+        return 0;
+    }
     uint64_t h = pm_find(t, b, S, &found);
     if (found) return t->mhits++, t->m[h].win;
     if ((++t->nst & 0x3FFF) == 0 && now_s() - T0 > WALL) {
@@ -4638,9 +4786,50 @@ static void pthreads_init(void) {
         }
     }
 }
+#ifdef HCCHECK
+static _Atomic uint32_t PHROUND = 1;
+#endif
 static void pthreads_newround(void) {
     for (int i = 0; i < PTHREADS; i++) PTS[i].gen++, PTS[i].n = 0, PTS[i].an = 0;
+#ifdef HCCHECK
+    PHROUND++; /* the live set changes: the reference memos are dropped */
+#endif
 }
+#ifdef HCCHECK
+static _Thread_local PT *PHCT;
+static _Thread_local uint32_t PHCTROUND;
+static _Atomic uint64_t PHCHECKS, PHCHECKWINS;
+static void phcheck_report(void) {
+    fprintf(stderr, "HCCHECK checks=%llu wins=%llu (positions the new hole cut rejected and the old accepted, each decided with the old cut)\n",
+            (unsigned long long)PHCHECKS, (unsigned long long)PHCHECKWINS);
+}
+static void phcheck(const Board *b, uint32_t S) {
+    static _Atomic int reg = 0;
+    if (!atomic_exchange(&reg, 1)) atexit(phcheck_report);
+    if (!PHCT) {
+        PT *t = calloc(1, sizeof(PT));
+        t->id = 255, t->cap = 1u << 16, t->capmax = 1u << 20, t->gen = 1;
+        for (int S2 = 0; S2 < 128; S2++)
+            for (int q = 0; q < 7; q++) t->kord[S2][q] = (uint8_t)q;
+        t->m = aligned_alloc(64, t->cap * sizeof(PEnt));
+        if (!t->m) exit(4);
+        memset(t->m, 0, t->cap * sizeof(PEnt));
+        PHCT = t, PHCTROUND = PHROUND;
+    }
+    if (PHCTROUND != PHROUND) PHCT->gen++, PHCT->n = 0, PHCTROUND = PHROUND;
+    PHOLD = 1;
+    int r = pdecide(PHCT, b, S);
+    PHOLD = 0;
+    PHCHECKS++;
+    if (r && !atomic_load(&PSTOPF)) {
+        PHCHECKWINS++;
+        fprintf(stderr, "HCCHECK: the new hole cut rejected a position that wins (S=%u):", S);
+        for (int k = 0; k < 10; k++) fprintf(stderr, " %u", b->c[k]);
+        fprintf(stderr, "\n");
+        exit(9);
+    }
+}
+#endif
 static void prun_todo(const uint32_t *todo, uint32_t n) {
     _Atomic uint32_t ctr = 0;
     pthread_t th[64];
@@ -4663,12 +4852,17 @@ static void prun_todo(const uint32_t *todo, uint32_t n) {
 }
 
 static void pbounds(void) {
-    PHMAX = 0, PHOLECOLS = 0;
+    PHMAX = 0, PHOLECOLS = 0, PHOLEJ = 0;
     memset(PCELLS, 0, sizeof PCELLS);
     for (uint32_t i = 0; i < PN; i++) {
         if (!PALIVE[i]) continue;
         int c = xcells(&PB[i]), h = xheight(&PB[i]), hc = 0;
-        for (int k = 0; k < 10; k++) hc += (PB[i].c[k] & (PB[i].c[k] + 1)) != 0;
+        for (int k = 0; k < 10; k++) {
+            uint32_t w = PB[i].c[k];
+            int j = height_of(w) - __builtin_popcount(w); /* holes in this column */
+            hc += j != 0;
+            if (j > PHOLEJ) PHOLEJ = j;
+        }
         if (hc > PHOLECOLS) PHOLECOLS = hc;
         if (h > PHMAX) PHMAX = h;
         if (c < 256) PCELLS[c >> 6] |= 1ull << (c & 63);
@@ -6222,6 +6416,7 @@ static int close_mode(const char *dir, const char *uspec, const char *startspec,
     }
     PNOHOLE = CUSKY >= 0 || CUHOLES == 0; /* every board of U, so every target, is hole-free */
     PHOLECOLS = PNOHOLE ? 0 : CUHOLES >= 0 && CUHOLES < 10 ? CUHOLES : 10; /* K holes lie in at most K columns */
+    PHOLEJ = CUHOLES >= 0 ? CUHOLES : 20; /* and at most K in one column */
     Board start = {{0}};
     if (startspec && !xparse_board(startspec, &start)) {
         fprintf(stderr, "-b needs ten column words\n");

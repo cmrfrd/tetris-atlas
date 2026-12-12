@@ -942,8 +942,10 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   one round and prints `PRUNE_SAMPLE`. A cut or a sample proves nothing.
   `root=out` is exact for the listed universe only: it says nothing
   about families that use other boards. Universes whose boards are all
-  hole-free, or have holes in few columns, are much faster (an extra
-  sound cut applies). A build with `-DPBCHECK` compares every
+  hole-free, or have holes in one column only, are much faster (extra
+  sound cuts apply; a `-DHCCHECK` build re-decides with the plain rule
+  every position the one-column cut rejects and exits with `HCCHECK:`
+  if one wins). A build with `-DPBCHECK` compares every
   incrementally generated placement with the engine and the cut with
   its plain row-by-row form, and exits with `PBCHECK mismatch` on a
   difference; use it on a sample after any change to the search. With

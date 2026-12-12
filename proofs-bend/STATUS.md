@@ -1957,7 +1957,8 @@ Checked by the director:
   of 367 one-hole boards. That is the highest one-bag survival of any
   seven-kind universe so far. A sample proves nothing about the fixed
   point; the exact prune of this universe is running
-  (`p/h4e1h-b8`, about 57 thread-hours for round 1).
+  (`p/h4e1h-b8`, about 57 thread-hours for round 1 on this build and
+  about 17 with the cut of the next section).
 - In the worker's 600-board sample of the height-3 universe, one-hole
   boards win 26 of 98 when the adjacent height differences sum to less
   than 9, 18 of 175 from 9 to 11, and 5 of 268 above (director's
@@ -1980,6 +1981,42 @@ The worker's measurements, not rerun:
   the deaths.
 - Smooth surfaces die: heights up to 8 with adjacent heights differing
   by at most 1 (19,681 boards) keeps 8 boards, then none.
+
+### A cut for one-hole universes: 2.5 to 3.4 times faster (worker-1)
+
+Worker-1 (`experiment/w1-holecut`, integrated 2026-12-12) strengthened
+the hole rule of `symbolic prune` for live sets whose boards have holes
+in at most one column, with at most J holes in it (both read from the
+live boards before every round). A filled cell of a board in the search
+whose row is never cleared keeps every empty cell below it in its
+column empty to the end of the bag. So a win needs one column E such
+that these rows are all cleared: every row with a cell above a hole in
+another column; every row with a cell of E above its (J + 1)-th lowest
+hole; and, when one of those rows itself holds a hole of E, every row
+with a cell of E above that hole. The cut tries the rows common to
+every E first, then each E. The director read the proof in the diff:
+each forced set is a set of rows that a winning play must clear, which
+is all the cost bound needs.
+
+The director's reruns on the build of the integrated file:
+
+- Samples with fresh seeds against the build before, `sample.txt`
+  byte-identical: heights up to 4 with one hole (250 boards, 68 win)
+  47.9 to 14.1 CPU seconds; heights up to 3 with one hole (500 boards,
+  66 win) 32.5 to 13.2.
+- The worker's `-DHCCHECK` build, which decides with the old rule every
+  position that the new cut rejects and the old one accepts: 9,299,677
+  and 4,468,586 such positions on two fresh samples, none wins.
+- Exact runs unchanged: hole-free heights up to 2 for seven kinds
+  (1,427, none) and five kinds (17,640, same file); two rows with holes
+  in one column for five kinds (27,758, same file).
+- Both builds on the even boards with heights up to 2 and at most one
+  hole (127,423 boards, `genu.py 2 1 -1 0`) for five kinds (103): the
+  same live set after each of 25 rounds, ending on 10,851 boards with
+  the empty board inside; 159 against 96 CPU seconds.
+
+The exact prune of the height-4 one-hole universe (`p/h4e1h-b8`) was
+resumed from its first slice on this build.
 
 ### Two long plan-search slices ended without an answer
 
