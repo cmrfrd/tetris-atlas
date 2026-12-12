@@ -1747,8 +1747,6 @@ any strategy, some order of the next three bags ends a bag on a board
 taller than two rows or loses. It is exact for this universe and says
 nothing about families that use taller boundary boards.
 
-Running: the hole-free universe on six threads (`p/sky3-H20`, about 70
-thread-hours for its first round).
 
 ### Exact closure directed from the empty board (C)
 
@@ -1802,6 +1800,38 @@ Each board that wins adds a few hundred new end boards, so the open
 boards grow about a hundred times faster than they are decided. The
 calibration game closes because its strategies land on few boards; the
 standard game has not shown that yet.
+
+### A cut for hole-free universes makes the exact search 14 times faster
+
+Director's change to `pbound` in `search-c/symbolic.c`, 2026-12-12. When
+every target board is hole-free, a filled cell above the lowest hole of
+its column must have its row cleared before the bag ends: a hard drop
+cannot reach the hole, the hole's row is not full, and the cell stays
+above the hole until its own row goes. Those rows join the rows that
+must be cleared, each costing its missing cells out of the cells still
+to come. `prune` applies it when no live board has a hole, `close` when
+the universe has `sky:` or `holes:0`.
+
+Checks (`artifacts/director/symbolic/c`), old build against new:
+
+- Sample of 300 hole-free boards with heights up to 3, seven kinds, 20
+  rows: 68 winners both times; 151 seconds and 36.7 million states
+  before, 10.5 seconds and 2.8 million after.
+- Five kinds (103), the 58,025 hole-free boards with heights up to 2,
+  20 rows: the same live count in each of 20 rounds (24,778; 21,266;
+  ...; 17,640) and the same final family, byte for byte.
+- The 796-board family stays whole (boards with holes: the cut is off).
+
+Two exact by-products of these runs:
+
+- Five kinds, hole-free boards with heights up to 2, real 20 rows inside
+  the bag: the largest closed family has 17,640 boards and does not
+  contain the empty board.
+- Seven kinds, the same universe: 1,427 boards win one bag, none wins
+  two (already implied by the two-row result).
+
+Running: the hole-free boards with heights up to 3 on eight threads
+(`p/sky3-H20`), restarted with this cut.
 
 ### Two long plan-search slices ended without an answer
 

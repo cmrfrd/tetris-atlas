@@ -3792,7 +3792,11 @@ static int extract_mode(const char *dir, const char *path, const char *startspec
  * tried from (nonempty rows of b) - hmax upward (each clear removes one nonempty row). So
  * with -u rows:2 and seven kinds (hmax = 2, at most 18 + 28 cells, L <= 4) no state with
  * more than six nonempty rows passes the cuts, and from a board without an empty row under
- * a filled one caps H = 6, 8 and 20 search exactly the same states.
+ * a filled one caps H = 6, 8 and 20 search exactly the same states. When every board of
+ * L_{i-1} is hole-free (PNOHOLE; in `close`, a universe with sky: or holes:0), every row of b
+ * holding a filled cell above the lowest hole of its column counts as a row that must be
+ * cleared: a hard drop cannot reach the hole, the hole's row is not full, and the cell stays
+ * above the hole until its own row is cleared.
  * Incremental: a winning root keeps the end boards its strategy reached; in round i + 1 a board
  * is re-decided only when one of them left L_i (otherwise the same strategy still wins into
  * L_i), so every round equals the whole-set round and the live counts per round are exact.
@@ -3853,6 +3857,7 @@ typedef struct { Board b; uint32_t idx1, pad[5]; } LSlot; /* 64 bytes, idx1 = in
 static LSlot *LT;
 static uint64_t LTCAP;
 static int PHMAX;
+static int PNOHOLE = 0; /* every target board is hole-free (no empty cell under a filled one) */
 static uint64_t PCELLS[4];
 static void plive_build(void) {
     uint64_t n = 0;
@@ -3915,7 +3920,16 @@ static inline int pbound(const Board *b, uint32_t S) {
      * can lose more height than it clears rows. */
     int h = height_of(a), add = 4 * __builtin_popcount(S), tot = c + add, L = __builtin_popcount(a) - PHMAX;
     if (L < 0) L = 0;
-    if (!PROWS || h <= PHMAX) {
+    /* hole-free targets (PNOHOLE): a filled cell above the lowest hole of its column stays above
+     * it until its own row is cleared (hard drops cannot reach the hole, and the hole's row is
+     * not full), so every row of b holding such a cell must be cleared */
+    uint32_t cov = 0;
+    if (PNOHOLE && PROWS)
+        for (int k = 0; k < 10; k++) {
+            uint32_t w = b->c[k], z = ~w & (w + 1);
+            if (z < w) cov |= w & ~(z - 1);
+        }
+    if (!PROWS || (h <= PHMAX && !cov)) {
         for (; 10 * L <= tot; L++) {
             int f = tot - 10 * L;
             if (f < 256 && (PCELLS[f >> 6] >> (f & 63) & 1)) return 1;
@@ -3938,7 +3952,7 @@ static inline int pbound(const Board *b, uint32_t S) {
         int forced = 0, cost = 0, low[20], nl = 0;
         for (int r = 0; r < h; r++) {
             if (def[r] < 0) continue;
-            if (r >= PHMAX + L) forced++, cost += def[r];
+            if (r >= PHMAX + L || (cov >> r & 1)) forced++, cost += def[r];
             else {
                 int j = nl++;
                 while (j > 0 && low[j - 1] > def[r]) low[j] = low[j - 1], j--;
@@ -4293,11 +4307,13 @@ static void prun_todo(const uint32_t *todo, uint32_t n) {
 }
 
 static void pbounds(void) {
-    PHMAX = 0;
+    PHMAX = 0, PNOHOLE = 1;
     memset(PCELLS, 0, sizeof PCELLS);
     for (uint32_t i = 0; i < PN; i++) {
         if (!PALIVE[i]) continue;
         int c = xcells(&PB[i]), h = xheight(&PB[i]);
+        for (int k = 0; k < 10 && PNOHOLE; k++)
+            if (PB[i].c[k] & (PB[i].c[k] + 1)) PNOHOLE = 0;
         if (h > PHMAX) PHMAX = h;
         if (c < 256) PCELLS[c >> 6] |= 1ull << (c & 63);
     }
@@ -5790,6 +5806,7 @@ static int close_mode(const char *dir, const char *uspec, const char *startspec,
         fprintf(stderr, "-u: a comma-separated list of rows:B sky:B holes:K cells:C file:PATH\n");
         return 2;
     }
+    PNOHOLE = CUSKY >= 0 || CUHOLES == 0; /* every board of U, so every target, is hole-free */
     Board start = {{0}};
     if (startspec && !xparse_board(startspec, &start)) {
         fprintf(stderr, "-b needs ten column words\n");
