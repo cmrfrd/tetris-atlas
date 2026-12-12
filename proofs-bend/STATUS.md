@@ -1907,11 +1907,13 @@ cannot help (about 2% of child lookups hit); most of the remaining time
 is in positions with two kinds left; a much smaller memo is about 7%
 faster on a sample. Keeping losses across rounds was not built.
 
-Running: the hole-free boards with heights up to 4 (8,717,049 boards,
-`p/sky4-H20`, seven threads; a sample of one round kept 24%). The first
-four-hour slice, on the build before, decided 2,344,168 of the
-4,359,575 boards of round 1 (one of each mirror pair); the run
-continues from that state on the faster build.
+Paused: the hole-free boards with heights up to 4 (8,717,049 boards,
+`p/sky4-H20`). Round 1 is complete and saved: 2,044,762 boards (23.5%)
+win one bag back into the universe. The run was stopped in round 2 on
+2026-12-12 to give its threads to the one-hole universe below; half of
+its boards have an odd cell count and cannot follow the empty board,
+and the findings below say a hole-free family is unlikely on the even
+half. The same command resumes it.
 
 ### What the boards that survive share (worker-1 scout)
 
