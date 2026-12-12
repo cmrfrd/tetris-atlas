@@ -47,14 +47,9 @@ def branch(+n: Nat, +k: Nat, +m: U32, +p: G.Piece, +allowed: Bool,
         Nat.mul(C.weight(True{}),R.prefix_count(n,k)),child(Width.removed_width(k,m,p,yes,names,size)),
         Equal.sym(Nat,Nat.add(R.prefix_count(n,k),0n),R.prefix_count(n,k),A.add_zero(R.prefix_count(n,k))))
 
-def remaining(width: Nat) -> Nat:
-  match width:
-    case 0n: 6n
-    case 1n+k: k
-
 def effective_width(+k: Nat, +m: U32, width: Width.BagWidth(k,m)) ->
-  {Width.named(G.pieces(),effective(m)) == 1n+remaining(k) : Nat} &
-  {C.column_count(effective(m)) == 1n+remaining(k) : Nat}:
+  {Width.named(G.pieces(),effective(m)) == 1n+R.next_phase(k) : Nat} &
+  {C.column_count(effective(m)) == 1n+R.next_phase(k) : Nat}:
   match k:
     case 0n:
       %Equal.sym(U32,m,0,width) : {Width.named(G.pieces(),effective(_)) == 7n : Nat} & {C.column_count(effective(_)) == 7n : Nat}
@@ -65,13 +60,13 @@ def effective_width(+k: Nat, +m: U32, width: Width.BagWidth(k,m)) ->
         {Width.named(G.pieces(),G.refill(m,_)) == 1n+n : Nat} & {C.column_count(G.refill(m,_)) == 1n+n : Nat}
       (names,size)
 
-def names_of(+k: Nat, +m: U32, facts: {Width.named(G.pieces(),effective(m)) == 1n+remaining(k) : Nat} &
-  {C.column_count(effective(m)) == 1n+remaining(k) : Nat}) -> {Width.named(G.pieces(),effective(m)) == 1n+remaining(k) : Nat}:
+def names_of(+k: Nat, +m: U32, facts: {Width.named(G.pieces(),effective(m)) == 1n+R.next_phase(k) : Nat} &
+  {C.column_count(effective(m)) == 1n+R.next_phase(k) : Nat}) -> {Width.named(G.pieces(),effective(m)) == 1n+R.next_phase(k) : Nat}:
   (names,size) = facts
   names
 
-def size_of(+k: Nat, +m: U32, facts: {Width.named(G.pieces(),effective(m)) == 1n+remaining(k) : Nat} &
-  {C.column_count(effective(m)) == 1n+remaining(k) : Nat}) -> {C.column_count(effective(m)) == 1n+remaining(k) : Nat}:
+def size_of(+k: Nat, +m: U32, facts: {Width.named(G.pieces(),effective(m)) == 1n+R.next_phase(k) : Nat} &
+  {C.column_count(effective(m)) == 1n+R.next_phase(k) : Nat}) -> {C.column_count(effective(m)) == 1n+R.next_phase(k) : Nat}:
   (names,size) = facts
   size
 
@@ -80,7 +75,7 @@ def size_of(+k: Nat, +m: U32, facts: {Width.named(G.pieces(),effective(m)) == 1n
 def target(n: Nat, pieces: +List<G.Piece>, mask: U32, width: Nat) -> Nat:
   match n:
     case 0n: 1n
-    case 1n+k: Nat.mul(Width.named(pieces,effective(mask)),R.prefix_count(k,remaining(width)))
+    case 1n+k: Nat.mul(Width.named(pieces,effective(mask)),R.prefix_count(k,R.next_phase(width)))
 
 def full_target(n: Nat, +width: Nat, +mask: U32, valid: Width.BagWidth(width,mask)) ->
   {target(n,G.pieces(),mask,width) == R.prefix_count(n,width) : Nat}:
@@ -99,7 +94,7 @@ def row(n: Nat, pieces: +List<G.Piece>, +width: Nat, +mask: U32, +valid: Width.B
     case 0n _: {==}
     case 1n+n Nil{}: {==}
     case 1n++n Con{+p,+rest}:
-      +k = remaining(width)
+      +k = R.next_phase(width)
       +names = names_of(width,mask,effective_width(width,mask,valid))
       +size = size_of(width,mask,effective_width(width,mask,valid))
       +m = effective(mask)
