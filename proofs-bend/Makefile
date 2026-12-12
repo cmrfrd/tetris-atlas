@@ -48,6 +48,7 @@ ENTRIES += Proofs/FirstReturnPair.bend Proofs/FirstReturnCadence.bend Proofs/Fir
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
+ENTRIES += Proofs/ViabilityClearing.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
 ENTRIES += Proofs/BoundaryFamily.bend Examples/BoundaryFamily.bend
 ENTRIES += Proofs/Mirror.bend Proofs/MirrorFamily.bend
@@ -102,6 +103,10 @@ verify-first-loss-profile:
 	cd "$(LEAN_PROOF_DIR)" && lake env lean "$(CURDIR)/Algebra/FirstLossQuota.lean"
 	./scripts/check.sh Proofs/FirstLossSafety.bend --verdict --extended
 	./scripts/check.sh Examples/FirstLossProfile.bend --verdict --heavy
+
+.PHONY: verify-viability-clearing
+verify-viability-clearing:
+	./scripts/check.sh Proofs/ViabilityClearing.bend --verdict --heavy
 
 .PHONY: verify-first-loss-burial
 verify-first-loss-burial:
