@@ -836,10 +836,10 @@ height 8.
 `search-c/symbolic.c` computes the exact safe set of the bag game played
 on a board of H rows, over every board, with no hole or shape limit. It
 holds board sets as binary decision diagrams (its own package, no
-library, single thread).
+library; the diagram modes run on one thread, `prune` on several).
 
 ```sh
-cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/director/bin/symbolic
+cc -O3 -march=native -std=c11 -pthread proofs-bend/search-c/symbolic.c -o artifacts/director/bin/symbolic
 artifacts/director/bin/symbolic check                      # must print CHECK_OK
 artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifacts/director/symbolic/H6p
 ```
@@ -923,6 +923,25 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   it. A family of a sub-bag game is calibration, not a result about the
   standard game. `scripts/gen-strategy-table.py` reads seven-kind tables
   only, so a sub-bag family has no generated Bend proof.
+- **Prune.** `symbolic prune -H H -k MASK [-t THREADS] [-s SECONDS]
+  [-M GiB] [-y 0|1] [-v] -o DIR (UNIVERSE.txt | -u rows:B)` computes the
+  largest subset F of an explicit list of boards from which every bag
+  order is won back into F with every board inside the bag within H rows
+  (H up to 20). The universe is a file of lines of ten column words (the
+  `export` and `family.txt` format) or, with `-u rows:B`, every board
+  within B rows without a full row (B at most 2). Each round decides
+  every live board against the previous live set by an exact search; a
+  board whose saved end boards are all still live is not searched again.
+  With `-y 1` (default) and a universe and kinds closed under mirror
+  image, only one board of each mirror pair is searched, after a startup
+  check that the engine commutes with the reflection. It prints
+  `ROUND i live=N removed=M decided=D kept=K` per round, then
+  `PRUNE_FIXED_POINT live=N root=in|out`, and writes `DIR/family.txt`.
+  `-s` ends a slice with `PRUNE_CUT`; the same command resumes from
+  `DIR/prune.state`. `-n N -r SEED` instead decides N random boards for
+  one round and prints `PRUNE_SAMPLE`. A cut or a sample proves nothing.
+  `root=out` is exact for the listed universe only: it says nothing
+  about families that use other boards.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default

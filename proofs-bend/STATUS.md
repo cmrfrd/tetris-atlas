@@ -1603,17 +1603,22 @@ Director's runs, 2026-12-12.
   of 1.1e15 win one bag (26.8 million part nodes, 29 minutes on two
   processes). In the second iteration subset size one took 6.5 minutes
   and size two was cut for memory after an hour at 2.5 GiB per process;
-  in the first iteration those two sizes took 7 seconds together. It is
-  running again on one process with 7.5 GiB.
+  in the first iteration those two sizes took 7 seconds together. On
+  one process with 7.5 GiB it fitted in memory but not in time: in two
+  hours it finished five of the fifteen size-two subsets (7 to 51
+  minutes each, up to 419 million part nodes), with sizes three to six
+  still to come. Stopped by the director on 2026-12-12 and the work
+  files deleted; the first-iteration set is kept. A cut proves nothing:
+  whether six kinds without O survive within five rows is still open.
 - The same pattern at cap 4: five kinds, 89 seconds for the first
   iteration and 1,195 for the second; seven kinds, 564 and 1,166. The
   first iteration starts from a set with no structure (every board
   without a full row); every later one starts from a set that is costly
   to describe.
 - Cap 6, full game (`H6p`): the last subset of the first iteration has
-  finished 192 of its 1,024 parts in two slices (7.5 hours, 96 million
-  part nodes, largest part 16.4 million); the later parts are lighter.
-  Left running to get the first exact count at cap 6.
+  finished 576 of its 1,024 parts in three slices (11.4 hours, 128
+  million part nodes, largest part 16.4 million); the later parts are
+  lighter. Left running to get the first exact count at cap 6.
 - Cap 8, full game (`H8p`): stopped by the director and its state (15
   GB) deleted. Subset size six was costing 1.7 to 1.9 GB and about 2.5
   hours per subset and process (400 to 450 million part nodes each); the
@@ -1669,6 +1674,58 @@ extraction is a few hundred times larger than the best known, but 796
 boards and 81,235 edges is inside what one checker run can replay
 (about 470,000 edges). Extraction fails, as it should, on sets that are
 not fixed points (S, L at iterations 1, 3 and 6).
+
+### Explicit exact prune over a listed universe (C)
+
+Worker-1 (`experiment/w1-prune`, integrated) added `symbolic prune` to
+`search-c/symbolic.c`; see
+[REFERENCE](REFERENCE.md#exact-safe-set-of-the-row-capped-game-c-symbolic).
+Given a list U of bag-boundary boards, it computes the largest F inside U
+from which every bag order is won back into F, with every board inside
+the bag within H rows; H can be the real 20. It decides one board at a
+time by an exact search over (board, kinds left), in whole-set rounds,
+on several threads, and resumes from a state file.
+
+Director's change before integration: the search skips a state when no
+number L of later row clears can bring it back into the live set. The
+worker started L at the board's height minus the largest live height.
+That is only justified when no empty row lies under a filled one: such
+a board can lose more height than it clears rows (a floating block that
+is cleared whole). The integrated code starts L at the number of
+nonempty rows minus the largest live height, which holds for every
+board. No result changed.
+
+Director's reruns with the integrated code (`artifacts/director/symbolic/p`):
+
+| Universe | Kinds, cap | Live boards per round | Agrees with |
+| --- | --- | --- | --- |
+| 933,962 boards (symbolic iteration 5) | 103, 4 | 751,907; ...; 582,132; 582,129; 582,129 (24 rounds) | the symbolic safe set: `family.txt` is the same 582,129 boards |
+| 305,192 boards (symbolic iteration 2) | 111, 4 | 9,497; 520; 44; 0 | the symbolic counts |
+| the 796-board family | 103, 4 | 796 | the extraction and the Bend prune |
+| boards within one row (1,023) | 127, 8 | 0 | mirror on and off, one and two threads: the same |
+
+- A sample of 400 two-row boards (seven kinds, cap 8) gives 4 winners
+  with the row test on and with it compiled out (`-DPROWS=0`); the row
+  test makes it ten times faster.
+- `check` and `check -T 1` print `CHECK_OK`.
+- The seven-kind check (2,923,245 boards, expected 1,343 then none) was
+  still running when this was written.
+
+New exact fact from the small run: no family of boards within one row is
+closed for the seven-kind game, whatever happens inside the bag up to
+eight rows.
+
+Samples of one round, seven kinds, real 20 rows inside the bag (a sample
+proves nothing):
+
+| Universe | Boards | Win one bag back into the universe | Roots per second and thread |
+| --- | --- | --- | --- |
+| within two rows, any holes (`-u rows:2`) | 1,046,529 | 1.4% (worker, 2,000 boards); 1.0% (director, 400) | 23 to 31 |
+| no holes, column heights up to 3 | 989,527 | 22.7% (director, 300 boards) | 2.0 |
+
+Running: the whole two-row universe at 20 rows on four threads
+(`p/rows2-H20`). The hole-free universe costs about 70 thread-hours for
+its first round and is next.
 
 ### Two long plan-search slices ended without an answer
 
