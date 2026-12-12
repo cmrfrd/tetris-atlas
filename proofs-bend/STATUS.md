@@ -1595,9 +1595,32 @@ size three. A universe of a million boundary boards is small enough to
 decide one board at a time, so this shape moves to an explicit prune in
 C (worker-1, `experiment/w1-prune`).
 
-Six kinds without O at cap 5 (`sub/k126-H5`): 139,026,198,896 boards of
-1.1e15 win one bag (26.8 million part nodes, 29 minutes on two
-processes); the second iteration is running.
+### Second iterations cost far more than first ones; cap 8 stopped
+
+Director's runs, 2026-12-12.
+
+- Six kinds without O at cap 5 (`sub/k126-H5`): 139,026,198,896 boards
+  of 1.1e15 win one bag (26.8 million part nodes, 29 minutes on two
+  processes). In the second iteration subset size one took 6.5 minutes
+  and size two was cut for memory after an hour at 2.5 GiB per process;
+  in the first iteration those two sizes took 7 seconds together. It is
+  running again on one process with 7.5 GiB.
+- The same pattern at cap 4: five kinds, 89 seconds for the first
+  iteration and 1,195 for the second; seven kinds, 564 and 1,166. The
+  first iteration starts from a set with no structure (every board
+  without a full row); every later one starts from a set that is costly
+  to describe.
+- Cap 6, full game (`H6p`): the last subset of the first iteration has
+  finished 192 of its 1,024 parts in two slices (7.5 hours, 96 million
+  part nodes, largest part 16.4 million); the later parts are lighter.
+  Left running to get the first exact count at cap 6.
+- Cap 8, full game (`H8p`): stopped by the director and its state (15
+  GB) deleted. Subset size six was costing 1.7 to 1.9 GB and about 2.5
+  hours per subset and process (400 to 450 million part nodes each); the
+  first iteration alone needed about 10 more hours and 20 GB of a disk
+  with 19 GiB free, and on the evidence above a second iteration would
+  not fit in memory. A cut proves nothing. Reaching cap 8 needs a
+  different method, not more slices of this one.
 
 ### From a safe set to a closed family (five kinds, calibration)
 
