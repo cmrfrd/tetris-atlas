@@ -19,20 +19,13 @@ def repeated_gap(+k: Nat, +a: Nat, +b: Nat, +more: {Nat.is_le(1n+a,b) == True{} 
       %A.add_swap(a,n,lo) : {Nat.is_le(1n+_,Nat.add(b,hi)) == True{} : Bool}
       A.add_bounds(1n+a,b,Nat.add(n,lo),hi,more,repeated_gap(n,a,b,more))
 
-def cancel_order(+base: Nat, +left: Nat, +right: Nat,
-  le: {Nat.is_le(Nat.add(base,left),Nat.add(base,right)) == True{} : Bool}) ->
-  {Nat.is_le(left,right) == True{} : Bool}:
-  match base:
-    case 0n: le
-    case 1n++b: cancel_order(b,left,right,le)
-
 def bounded_repeats(+k: Nat, +a: Nat, +b: Nat, +height: Nat,
   gap: {Nat.is_le(1n+a,b) == True{} : Bool},
   spread: {Nat.is_le(Nat.mul(k,b),Nat.add(Nat.mul(k,a),height)) == True{} : Bool}) ->
   {Nat.is_le(k,height) == True{} : Bool}:
   +lo = Nat.mul(k,a)
   +hi = Nat.mul(k,b)
-  cancel_order(lo,k,height,A.le_trans(Nat.add(lo,k),hi,Nat.add(lo,height),
+  A.cancel_le_left(lo,k,height,A.le_trans(Nat.add(lo,k),hi,Nat.add(lo,height),
     A.le_left(Nat.add(k,lo),Nat.add(lo,k),hi,A.add_comm(k,lo),repeated_gap(k,a,b,gap)),spread))
 
 # Guarantees: in any actual successful history starting at the empty board,
