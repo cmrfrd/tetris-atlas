@@ -943,7 +943,12 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   `root=out` is exact for the listed universe only: it says nothing
   about families that use other boards. Universes whose boards are all
   hole-free, or have holes in few columns, are much faster (an extra
-  sound cut applies).
+  sound cut applies). A build with `-DPBCHECK` compares every
+  incrementally generated placement with the engine and the cut with
+  its plain row-by-row form, and exits with `PBCHECK mismatch` on a
+  difference; use it on a sample after any change to the search. With
+  `-v`, a sample or a round also prints states per number of kinds
+  left.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

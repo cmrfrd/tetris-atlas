@@ -1861,11 +1861,60 @@ rows last at most two bags, hole-free boards up to height 3 at most
 three. Whether the number of bags keeps growing with the height of the
 universe, or a closed family appears, is what the next universes test.
 
+### The exact search is 2.3 times faster again (worker-1)
+
+Worker-1 (`experiment/w1-fast`, integrated 2026-12-12) changed how
+`symbolic prune` decides one board, with every decision unchanged:
+
+- The cut works on bit-sliced row fills and stops as soon as the rows
+  that must clear for every possible number of cleared lines already
+  cost more cells than the bag adds.
+- A placement that fills no row is computed from the parent's column
+  heights and row fills instead of by the engine; one that fills a row
+  still goes through the engine.
+- Kinds are tried one at a time, the kind that refuted most often
+  first, and a kind with at most four candidate placements is decided
+  at once, so a refuted position never generates its other kinds.
+- Positions with one kind left are no longer stored.
+- The cut now charges every cleared line: a line that was a nonempty
+  row of the board costs its missing cells, any other line ten. The
+  director checked the argument in the diff. It does not fire on the
+  universes below.
+
+The director read the diff and reran, on the build of the integrated
+file:
+
+- The worker's self-check build (`-DPBCHECK`: every generated placement
+  compared with the engine, and the new cut with the old one) on four
+  samples with fresh seeds (height 4; two rows; two rows with holes in
+  one column for five and for seven kinds): no mismatch.
+- Samples against the build before, same seed: identical survivors
+  (235 of 1,000 at height 4, 221 of 1,000 at height 3, 3 of 300 within
+  two rows) and 38.3 to 16.4, 33.4 to 14.6 and 13.5 to 8.5 CPU seconds,
+  each including about 4.5 seconds of loading.
+- Exact runs: hole-free heights up to 2 gives 1,427 then none; the same
+  universe for five kinds (103) 17,640 boards with the empty board out;
+  two rows with holes in one column for five kinds 27,758 with the
+  empty board in; `check` prints `CHECK_OK`; `close` for five kinds
+  within four rows ends `CLOSE_OK` (408 boards; the family depends on
+  timing).
+- The full height-3 run again: 201,929, 52,274, 2,687, none, the same
+  counts per round as before, in 27 minutes on seven threads against 60
+  minutes on six.
+
+The worker's measurements, not rerun: a memo shared by the threads
+cannot help (about 2% of child lookups hit); most of the remaining time
+is in positions with two kinds left; a much smaller memo is about 7%
+faster on a sample. Keeping losses across rounds was not built.
+
 Running: the hole-free boards with heights up to 4 (8,717,049 boards,
-`p/sky4-H20`, seven threads; a sample of one round kept 24%; about 60
-thread-hours for the first round), and the six-kind games on the
-height-3 universe (`p/sky3-k*`, three threads) to see whether one kind
-fewer closes there.
+`p/sky4-H20`, seven threads; a sample of one round kept 24%). The first
+four-hour slice, on the build before, decided 2,344,168 of the
+4,359,575 boards of round 1 (one of each mirror pair); the run
+continues from that state on the faster build. The six-kind games on
+the height-3 universe (`p/sky3-k*`) are paused: the game without O
+keeps 559,828 of 989,527 boards after one bag, and its second round was
+cut.
 
 ### Two long plan-search slices ended without an answer
 
