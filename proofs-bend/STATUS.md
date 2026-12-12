@@ -1842,8 +1842,30 @@ Exact by-products of these runs:
 - Seven kinds, the same universe: 1,427 boards win one bag, none wins
   two (already implied by the two-row result).
 
-Running: the hole-free boards with heights up to 3 on eight threads
-(`p/sky3-H20`), restarted with this cut.
+**No family of hole-free boards with column heights up to 3 is
+closed.** Director's run, 2026-12-12, `symbolic prune -H 20 -k 127 -t 8`
+on `u/sky3.txt` (989,527 boards), 60 minutes with the cut:
+
+```
+ROUND 1 live=201929 removed=787598 decided=495154
+ROUND 2 live=52274 removed=149655 decided=101027
+ROUND 3 live=2687 removed=49587 decided=26158
+ROUND 4 live=0 removed=2687 decided=1344
+PRUNE_FIXED_POINT live=0 root=out H=20 K=127 rounds=4
+```
+
+So 20.4% of these boards win one bag back into the universe, 5.3% two
+bags, 0.27% three and none four, with the real 20 rows inside the bag.
+The two exact results so far have the same shape: boards within two
+rows last at most two bags, hole-free boards up to height 3 at most
+three. Whether the number of bags keeps growing with the height of the
+universe, or a closed family appears, is what the next universes test.
+
+Running: the hole-free boards with heights up to 4 (8,717,049 boards,
+`p/sky4-H20`, seven threads; a sample of one round kept 24%; about 60
+thread-hours for the first round), and the six-kind games on the
+height-3 universe (`p/sky3-k*`, three threads) to see whether one kind
+fewer closes there.
 
 ### Two long plan-search slices ended without an answer
 
