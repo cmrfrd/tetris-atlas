@@ -1374,9 +1374,27 @@ Director's checks of this mode:
   whole-set path, 2,923,245 then 1,343 then none, and the same result
   line, at 0.9 GiB peak resident memory against about 4 GiB before.
 
-Running: cap 6 with `-T 1` from the director's saved subset-size-five
-results, three processes, 7.5 GiB resident cap, under four hours per
-slice, state under `artifacts/director/symbolic/H6p`.
+Running, read at midnight on 2026-12-12 (director's runs, nothing decided):
+
+- Cap 6, `artifacts/director/symbolic/H6p`: `-T 1` from the saved
+  subset-size-five results, three processes, 7.5 GiB resident cap, under
+  four hours per slice. Six of the seven size-six results are written
+  (86 to 110 million part nodes each, 0.24 to 0.44 GB, about 40 to 95
+  minutes per subset and process); the seventh is three quarters done.
+- Cap 8, `artifacts/director/symbolic/H8p`: the same flags from the saved
+  size-four results. Subset size five took 88 minutes on three processes
+  (21 results, 0.2 to 0.56 GB each). In size six one process was cut by
+  its 2.5 GiB share of the memory cap; the other two are at 142 and 145
+  million part nodes after 53 minutes with the first 64 of 1,024 parts
+  done, against 38 million at the same point at cap 6. The largest part
+  is 14 million nodes. Size six at cap 8 needs two processes with 3.75
+  GiB each, and about 10 GB of disk.
+- Sub-games at cap 4, `artifacts/director/symbolic/sub`: the five-kind
+  game 103 and the six-kind games 126, 125, 123, 111 and 95 (the other
+  two are mirror images), 2,300 seconds each on two processes. The
+  purpose is to see at which cap a safe set first appears when one or
+  two kinds are removed, and to have a nonempty set to test an export
+  on.
 
 ### Two long plan-search slices ended without an answer
 
