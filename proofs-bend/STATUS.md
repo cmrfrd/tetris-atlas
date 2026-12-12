@@ -1724,9 +1724,27 @@ proves nothing):
 | within two rows, any holes (`-u rows:2`) | 1,046,529 | 1.4% (worker, 2,000 boards); 1.0% (director, 400) | 23 to 31 |
 | no holes, column heights up to 3 | 989,527 | 22.7% (director, 300 boards) | 2.0 |
 
-Running: the whole two-row universe at 20 rows on four threads
-(`p/rows2-H20`), and the hole-free universe on two threads
-(`p/sky3-H20`, about 70 thread-hours for its first round).
+**No family of boards within two rows is closed.** Director's run,
+2026-12-12, `symbolic prune -H 20 -k 127 -t 4 -u rows:2`
+(`artifacts/director/symbolic/p/rows2-H20`), 84 minutes:
+
+```
+ROUND 1 live=16359 removed=1030170 decided=523745
+ROUND 2 live=68 removed=16291 decided=8199
+ROUND 3 live=0 removed=68 decided=34
+PRUNE_FIXED_POINT live=0 root=out H=20 K=127 rounds=3
+```
+
+Of the 1,046,529 boards within two rows, 16,359 win one bag back into
+two rows against every order, 68 win two bags, none wins three. The
+boards inside a bag may use all 20 rows, so this is a statement about
+the standard game: from any boundary board within two rows, and for
+any strategy, some order of the next three bags ends a bag on a board
+taller than two rows or loses. It is exact for this universe and says
+nothing about families that use taller boundary boards.
+
+Running: the hole-free universe on six threads (`p/sky3-H20`, about 70
+thread-hours for its first round).
 
 ### Two long plan-search slices ended without an answer
 
