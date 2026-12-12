@@ -1331,9 +1331,26 @@ sub-bags); all agree, including nonempty safe sets of up to 84,945
 boards and fixed points after up to 20 iterations. The standard `check`
 still prints `CHECK_OK`.
 
-Director's runs in progress under `artifacts/director/symbolic/`, each
-within 8 GiB and four hours per slice, resumable: caps 6 and 8, and
-boundary rows 4 under cap 8. Cap 7 waits for memory.
+Where the runs stopped, 2026-12-11. No cap above 4 is decided, and none
+of this proves anything.
+
+| Run | Reached | Stopped by |
+| --- | --- | --- |
+| cap 6 | first iteration, subset size six: one one-piece step done (40 million nodes) | memory, with one process and a 5.5 GiB table cap |
+| cap 7 | first iteration, subset size five: 2 of 21 subsets | memory with two processes; then stopped for disk |
+| cap 8 | first iteration, subset size five: 25 of 105 one-piece steps (6 to 23 million nodes each) | memory with two processes; then stopped for disk |
+| boundary rows 4 under cap 8 | first iteration, subset size three: 13 of 35 subsets, up to 22 million nodes | stopped at 8.2 GiB resident |
+
+Two limits bind. Memory: single results at cap 6 reach 34 to 40 million
+nodes, and the tool's cap counts its tables while resident memory runs
+about 45% higher, so two processes passed 8 GiB (8.9 GiB at cap 6) and
+were stopped. Disk: the state files take about 10 bytes per node, the
+runs had written 18 GB with 16 GiB left on the volume, so the scratch
+files were pruned and the heaviest runs stopped. The boundary option
+made the early subset sizes heavier, not lighter (22 million nodes at
+size three against 1.5 million without it). Saved state: subset size
+five of cap 6 and size four of caps 7 and 8, under
+`artifacts/director/symbolic/`.
 
 ### Two long plan-search slices ended without an answer
 
