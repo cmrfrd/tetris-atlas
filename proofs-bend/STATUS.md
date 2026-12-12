@@ -1572,16 +1572,19 @@ Running, read at midnight on 2026-12-12 (director's runs, nothing decided):
   | all seven (127) | 2,923,245; 1,343; 0 | `EMPTY`, 3 iterations |
   | without T (111) | 21,705,390; 305,192; 9,497; 520; 44; 0 | `EMPTY`, 6 iterations, exact |
   | without L (95) | 20,809,366; 228,421; 4,933; 148; 28; 0 | `EMPTY`, 6 iterations, exact; without J (63) is its mirror image |
-  | without I (125) | 61,999,175; 718,632; ... | undecided, running |
+  | without I (125) | 61,999,175; 718,632; ...; 38; 0 | `EMPTY`, 5 iterations, exact |
   | without O (126) | 68,383,284; ... | undecided, running |
   | without S (123) | 60,305,147; ... | undecided, running; without Z (119) is its mirror image |
-  | O, I, S, L, J (103) | 540,328,500; 20,313,808; 5,341,782; 1,685,362; 933,962; 751,907; ... 582,474 at iteration 23 | undecided, running: the empty board is inside and the decline is down to about 200 boards per iteration, about four minutes each |
+  | O, I, S, L, J (103) | 540,328,500; 20,313,808; 5,341,782; 1,685,362; 933,962; 751,907; ... 582,132; 582,129; 582,129 | `NONEMPTY root=in`, 29 iterations: 582,129 boards, the empty board among them |
 
-  So within four rows the player loses even when T, L or J is removed
-  from the bag. The five-kind game is heading for a nonempty set of
-  about 580,000 boards; if it converges it is the first nonempty safe
-  set from this tool at width 10, and the test case for extracting a
-  small closed family from a safe set (worker-1, `experiment/w1-extract`).
+  So within four rows the player loses even when T, L, J or I is removed
+  from the bag. The five-kind game O, I, S, L, J is won within four
+  rows: its safe set is 582,129 boards (447,186 part nodes, a 1.7 MB
+  file, about two hours on two processes) and contains the empty board.
+  This is the first nonempty safe set from this tool at width 10. It is
+  a native result: no family has been extracted from it and nothing has
+  been replayed in Bend yet. Extraction is worker-1's task
+  (`experiment/w1-extract`), with this set as the test case.
 
 ### Two long plan-search slices ended without an answer
 
