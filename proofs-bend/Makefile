@@ -46,6 +46,7 @@ ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend P
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossTableHandoff.bend Proofs/FirstLossRenewal.bend Proofs/FirstLossExcursion.bend Proofs/FirstLossExcursionMass.bend Proofs/FirstLossEmptyExcursion.bend Proofs/FirstLossExcursionZeros.bend Proofs/FirstLossExcursionCutoff.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstReturnPair.bend Proofs/FirstReturnCadence.bend Proofs/FirstReturnReconstruction.bend Proofs/FirstReturnLastPiece.bend Proofs/FirstLossExcursionBound.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
+ENTRIES += Proofs/ViabilityLanding.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
