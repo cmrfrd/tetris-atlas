@@ -85,6 +85,13 @@ def add_left(+offset: Nat, +left: Nat, +right: Nat,
     case 0n: bound
     case 1n+p: add_left(p, left, right, bound)
 
+def cancel_le_left(+common: Nat, +left: Nat, +right: Nat,
+  bound: {Nat.is_le(Nat.add(common,left),Nat.add(common,right)) == True{} : Bool}) ->
+  {Nat.is_le(left,right) == True{} : Bool}:
+  match common:
+    case 0n: bound
+    case 1n+k: cancel_le_left(k,left,right,bound)
+
 def add_right(+left: Nat, +right: Nat, +offset: Nat,
   bound: {Nat.is_le(left, right) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(left, offset), Nat.add(right, offset)) == True{} : Bool}:

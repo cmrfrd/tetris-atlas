@@ -21,13 +21,6 @@ def RaisedBudget(+height: Nat, +offset: Nat, +cells: Nat, +other: Nat,
   {Nat.is_le(played,Nat.add(other_played,4n)) == True{} : Bool} &
   {Nat.add(Nat.mul(offset,5n),Nat.add(cells,Nat.mul(other_played,4n))) == Nat.add(Nat.mul(played,4n),other) : Nat}
 
-def cancel_le_left(+common: Nat, +left: Nat, +right: Nat,
-  bound: {Nat.is_le(Nat.add(common,left),Nat.add(common,right)) == True{} : Bool}) ->
-  {Nat.is_le(left,right) == True{} : Bool}:
-  match common:
-    case 0n: bound
-    case 1n+p: cancel_le_left(p,left,right,bound)
-
 def change_right(+left: Nat, +before: Nat, +after: Nat,
   eq: {before == after : Nat}, bound: {Nat.is_le(left,before) == True{} : Bool}) ->
   {Nat.is_le(left,after) == True{} : Bool}:
@@ -119,7 +112,7 @@ def offset_bound(+offset: Nat, +cells: Nat, +other: Nat, +played: Nat, +other_pl
   +common = Nat.mul(other_played,4n)
   +flat = Equal.trans(Nat,Nat.add(sum,common),Nat.add(Nat.mul(offset,5n),Nat.add(cells,common)),Nat.add(Nat.mul(played,4n),other),
     A.add_assoc(Nat.mul(offset,5n),cells,common),equation)
-  cancel_le_left(common,sum,56n,
+  A.cancel_le_left(common,sum,56n,
     A.le_left(Nat.add(sum,common),Nat.add(common,sum),Nat.add(common,56n),A.add_comm(sum,common),
       A.le_left(Nat.add(Nat.mul(played,4n),other),Nat.add(sum,common),Nat.add(common,56n),
         Equal.sym(Nat,Nat.add(sum,common),Nat.add(Nat.mul(played,4n),other),flat),

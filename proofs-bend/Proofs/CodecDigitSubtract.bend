@@ -60,7 +60,7 @@ def equal_high_low(+quota: Nat, +high: Nat, +other: Nat, +low: Nat, +used: Nat,
   equal: {high == other : Nat}, fits: Fits(quota, high, other, low, used)) -> {Nat.is_le(used, low) == True{} : Bool}:
   +base = {1n+quota : Nat}
   +weight = Nat.mul(high, base)
-  DigitProofs.cancel_limit(weight, used, low,
+  A.cancel_le_left(weight, used, low,
     A.le_left(Wide.join(base, other, used), Wide.join(base, high, used), Wide.join(base, high, low),
       Equal.cong(Nat, Nat, n => Wide.join(base, n, used), other, high, Equal.sym(Nat, high, other, equal)), fits))
 

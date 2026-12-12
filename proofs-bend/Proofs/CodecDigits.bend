@@ -301,12 +301,6 @@ def Laws.codec_digits_partial_product_bounded(quota, factor_tail, digit, carry, 
   %N.add_succ(product, carry) : {Nat.is_le(_, Nat.add(limit, factor)) == True{} : Bool}
   N.add_bounds(product, limit, 1n+carry, factor, Wide.mul_fixed(factor, digit, quota, digit_ok), carry_ok)
 
-def cancel_limit(+base: Nat, +x: Nat, +y: Nat, bound: {Nat.is_le(Nat.add(base, x), Nat.add(base, y)) == True{} : Bool}) ->
-  {Nat.is_le(x, y) == True{} : Bool}:
-  match base:
-    case 0n: bound
-    case 1n+k: cancel_limit(k, x, y, bound)
-
 def strip_quotient(+base: Nat, +q: Nat, +r: Nat, +limit: Nat,
   fits: {Nat.is_le(1n+Wide.join(base, 1n+q, r), Nat.add(base, limit)) == True{} : Bool}) ->
   {Nat.is_le(1n+Wide.join(base, q, r), limit) == True{} : Bool}:
@@ -317,7 +311,7 @@ def strip_quotient(+base: Nat, +q: Nat, +r: Nat, +limit: Nat,
   related = Equal.trans(Nat, before, 1n+Nat.add(base, joined), after,
     Equal.cong(Nat, Nat, n => 1n+n, Nat.add(Nat.add(base, product), r), Nat.add(base, joined), N.add_assoc(base, product, r)),
     Equal.sym(Nat, after, 1n+Nat.add(base, joined), N.add_succ(base, joined)))
-  cancel_limit(base, 1n+joined, limit, N.le_left(before, after, Nat.add(base, limit), related, fits))
+  N.cancel_le_left(base, 1n+joined, limit, N.le_left(before, after, Nat.add(base, limit), related, fits))
 
 def quotient_limit(+base: Nat, +factor_tail: Nat, +q: Nat, +r: Nat,
   fits: {Nat.is_le(1n+Wide.join(base, q, r), Nat.mul(1n+factor_tail, base)) == True{} : Bool}) ->
