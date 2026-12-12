@@ -1574,14 +1574,30 @@ Running, read at midnight on 2026-12-12 (director's runs, nothing decided):
   | without L (95) | 20,809,366; 228,421; 4,933; 148; 28; 0 | `EMPTY`, 6 iterations, exact; without J (63) is its mirror image |
   | without I (125) | 61,999,175; 718,632; ...; 38; 0 | `EMPTY`, 5 iterations, exact |
   | without O (126) | 68,383,284; ...; 0 | `EMPTY`, 7 iterations, exact |
-  | without S (123) | 60,305,147; ... | undecided, running; without Z (119) is its mirror image |
+  | without S (123) | 60,305,147; 1,304,585; 80,462; 11,065; 1,414; 220; 6; 0 | `EMPTY`, 8 iterations, exact; without Z (119) is its mirror image |
   | O, I, S, L, J (103) | 540,328,500; 20,313,808; 5,341,782; 1,685,362; 933,962; 751,907; ... 582,132; 582,129; 582,129 | `NONEMPTY root=in`, 29 iterations: 582,129 boards, the empty board among them |
 
-  So within four rows the player loses even when T, L, J, I or O is
-  removed from the bag. The five-kind game O, I, S, L, J is won within
+  So within four rows the player loses whichever single kind is removed
+  from the bag: all seven six-kind games are `EMPTY` at cap 4. The five-kind game O, I, S, L, J is won within
   four rows: its safe set is 582,129 boards (447,186 part nodes, a
   1.7 MB file, about two hours on two processes) and contains the empty
   board. This is the first nonempty safe set from this tool at width 10.
+
+### Limiting only the bag-boundary boards is too heavy for the diagrams
+
+Director's run, 2026-12-12, `artifacts/director/symbolic/bnd`: the full
+game with bag-boundary boards within 2 rows (1,046,529 boards) and 6
+rows allowed inside the bag (`-H 6 -b 2 -T 1`, two processes, 5 GiB).
+Subset sizes one to three took 0.1, 34 and 442 seconds; size four was
+cut after 26 minutes when one process reached its 2.5 GiB share. It
+decides nothing. The same shape with 3 boundary rows was stopped in
+size three. A universe of a million boundary boards is small enough to
+decide one board at a time, so this shape moves to an explicit prune in
+C (worker-1, `experiment/w1-prune`).
+
+Six kinds without O at cap 5 (`sub/k126-H5`): 139,026,198,896 boards of
+1.1e15 win one bag (26.8 million part nodes, 29 minutes on two
+processes); the second iteration is running.
 
 ### From a safe set to a closed family (five kinds, calibration)
 
