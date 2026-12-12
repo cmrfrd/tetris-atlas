@@ -4560,6 +4560,26 @@ end in S or Z. Such legal orderings belong to the universal adversary.
 [Hard-drop obstruction](Proofs/FirstReturnGeometry.bend) ·
 [Last piece of a history](Proofs/FirstReturnLastPiece.bend)
 
+Two restart states can share a renewal calculation. Starting at any board,
+advance the fixed policy up to a chosen draw, stopping each live prefix on
+its first visit to either target. Record the two counts separately at each
+draw and retain the complete list of prefixes still outside at the cutoff.
+To recover a later loss count, multiply each hit count by the loss count
+from its target at the remaining horizon. Add the loss counts from the
+surviving prefixes at the cutoff, retaining repeated states. The identity
+holds for overlapping targets by assigning a shared hit to the first one.
+In particular it covers inputs on which neither target is ever reached.
+[Two-target renewal](Proofs/FirstReturnPair.bend)
+
+The stored two-trace policy exercises two distinct return times. Use the
+nonempty board from the canonical trace's first refill as one target and
+the empty refill as the other. One prefix hits the first board on draw 7.
+The reverse trace continues outside both until it hits the second on draw
+35. No live prefix is left at that cutoff. Each later first-loss count
+therefore has one contribution from each restart, with a 28-draw difference
+between their remaining horizons. Run `make verify-first-return-pair` for
+the identity and the five-bag receipts. [Checked schedule](Examples/FirstReturnPair.bend)
+
 Run `make verify-first-return` in `proofs-bend/` for the native renewal
 proofs and the five-bag spacing theorem. Run `make verify-first-loss-excursion` from
 `proofs-bend/` to replay these BendTT checks.

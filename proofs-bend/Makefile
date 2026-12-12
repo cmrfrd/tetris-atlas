@@ -44,7 +44,7 @@ ENTRIES += Proofs/ReturnBranches.bend Examples/ReturnBranches.bend
 ENTRIES += Proofs/ReturnGraft.bend Examples/ReturnGraft.bend Proofs/ReturnSymmetry.bend Examples/ReturnSymmetry.bend
 ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend Proofs/OpeningReturn.bend Proofs/FirstLossOpening.bend Proofs/FirstLossCheckpoint.bend Proofs/FirstLossSeries.bend Proofs/FirstLossClasses.bend Examples/FirstLossClasses.bend Proofs/BagLossSeries.bend Proofs/BagLossMass.bend Examples/BagLossSeries.bend
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossTableHandoff.bend Proofs/FirstLossRenewal.bend Proofs/FirstLossExcursion.bend Proofs/FirstLossExcursionMass.bend Proofs/FirstLossEmptyExcursion.bend Proofs/FirstLossExcursionZeros.bend Proofs/FirstLossExcursionCutoff.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
-ENTRIES += Proofs/FirstReturnCadence.bend Proofs/FirstReturnReconstruction.bend Proofs/FirstReturnLastPiece.bend Proofs/FirstLossExcursionBound.bend
+ENTRIES += Proofs/FirstReturnPair.bend Proofs/FirstReturnCadence.bend Proofs/FirstReturnReconstruction.bend Proofs/FirstReturnLastPiece.bend Proofs/FirstLossExcursionBound.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
@@ -67,7 +67,7 @@ ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePa
 # Link proofs evaluate a whole strategy table, and the chain file imports
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/ChainLink1Width.bend Proofs/Chain.bend
-CHAIN_ENTRIES += Proofs/WiringFamily.bend Examples/OpeningPopulation.bend Examples/SecondBagWindow.bend Examples/SecondBagLoss.bend Examples/SecondBagGap.bend Examples/FirstReturnFiveBags.bend
+CHAIN_ENTRIES += Proofs/WiringFamily.bend Examples/OpeningPopulation.bend Examples/SecondBagWindow.bend Examples/SecondBagLoss.bend Examples/SecondBagGap.bend Examples/FirstReturnFiveBags.bend Examples/FirstReturnPair.bend
 
 # The table rows and symbolic implication receive independent kernel runs.
 # The final source check composes their statements without replaying the
@@ -131,7 +131,11 @@ verify-first-loss-boundary-order:
 	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossMeasure FirstLossPolicySeries FirstLossBoundaryCutoff FirstLossTransfer FirstLossBoundaryOrder FirstLossRecurrenceWindow FirstLossRationalSeries FirstLossBoundaryCertificate
 
 .PHONY: verify-first-loss-excursion verify-first-loss-excursion-lean
-.PHONY: verify-first-return verify-first-return-five-bags verify-first-return-geometry
+.PHONY: verify-first-return verify-first-return-five-bags verify-first-return-geometry verify-first-return-pair
+verify-first-return-pair:
+	./scripts/check.sh Proofs/FirstReturnPair.bend --verdict
+	./scripts/check.sh Examples/FirstReturnPair.bend --verdict --roof-composed
+
 verify-first-return-five-bags:
 	./scripts/check.sh Examples/FirstReturnFiveBags.bend --verdict --roof-composed
 

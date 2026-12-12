@@ -80,7 +80,8 @@ Run `make verify-first-loss-excursion` for the native first-return count and
 safety proofs. Run `make verify-first-loss-second-bag` for the concrete table
 window and its continuation. Run `make verify-first-return-five-bags` for the
 stored two-trace policy and its exact loss recurrence. Run
-`make verify-first-return-geometry` for the obstruction to empty refills
+`make verify-first-return-pair` for the two-state identity and its five-bag
+example. Run `make verify-first-return-geometry` for the obstruction to empty refills
 ending in S or Z.
 
 Run `make test` after code changes. Each routine Bend check must exit successfully with

@@ -992,6 +992,9 @@ def first_loss_population_collision():
 # and F[35*k+1] = 5 * 2^k. A short recurrence can have positive losses.
 # FirstReturnGeometry and FirstReturnLastPiece rule out an empty reset
 # on a final S or Z by the actual hard-drop and row-clear operations.
+# FirstReturnPair splits the count at a selectable horizon between first
+# hits on two complete restart states and surviving prefixes outside both.
+# The last term accounts for trajectories that may never hit either state.
 # The separate bag-level proof in Algebra/FirstLossExcursion.lean splits F at the
 # first live return to the empty board with a fresh bag. With excursion
 # loss A and positive-time first-return series R, (1-R)F = A. Only lengths

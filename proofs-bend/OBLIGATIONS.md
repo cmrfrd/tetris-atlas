@@ -100,8 +100,11 @@ mass through bag r+5C. The other four phases need no cardinality estimate.
 At phase zero, C must be at least two for a winner. A legal stream with
 an S last in every bag avoids all positive-time empty refills regardless
 of the solver. Any phase-zero construction must protect at least one
-nonempty board as well. Constructing that policy and a tractable phase
-bound remain open. [Empty-target obstruction](Algebra/FirstLossEmptyTarget.lean)
+nonempty board as well. The native [two-target identity](Proofs/FirstReturnPair.bend)
+keeps the loss contribution from prefixes still outside both candidate
+boards at any chosen cutoff. A proposed pair must cover those prefixes
+as well as the losses before or after an actual visit. Constructing that
+policy and a tractable phase bound remain open. [Empty-target obstruction](Algebra/FirstLossEmptyTarget.lean)
 [Five-phase cutoff](Algebra/FirstLossPhaseCutoff.lean)
 
 For a finite pool of refill boards, the exact reverse bag operator yields

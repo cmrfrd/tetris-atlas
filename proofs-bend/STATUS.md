@@ -496,6 +496,16 @@ ending every bag in S, a surviving policy must therefore visit nonempty
 boards at all positive refill boundaries.
 [Last-piece obstruction](Proofs/FirstReturnLastPiece.bend)
 
+A fixed online policy now has an exact two-target loss decomposition
+for every cutoff. Counts for first visits to each target and the live
+prefixes still outside both suffice to recover each later loss count.
+The stored five-bag policy supplies a concrete schedule with first hits
+on a nonempty refill on draw 7 and on empty on draw 35. This policy loses
+on five of the seven opening pieces. A pair covering all adversarial
+continuations of a surviving policy remains open.
+[Two-target identity](Proofs/FirstReturnPair.bend) ·
+[Five-bag schedule](Examples/FirstReturnPair.bend)
+
 BendTT accepted an exact split of each draw's first-loss count before
 and after a positive-time visit to any chosen set of states. The same
 online policy gives infinite play if the opening and every target state
