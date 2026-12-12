@@ -59,6 +59,7 @@ ENTRIES += Proofs/EveryMove.bend Examples/EveryMove.bend
 ENTRIES += Proofs/MirrorLayers.bend Examples/MirrorLayers.bend
 ENTRIES += Proofs/FastPlay.bend
 ENTRIES += Tetris/FamilyTable.bend Tetris/FamilyLayer.bend Tetris/Chain.bend Proofs/ChainLink0Table.bend Proofs/ChainLink1Table.bend
+ENTRIES += Examples/ViabilityReplay.bend
 ENTRIES += Tetris/Frame.bend Proofs/Frame.bend
 ENTRIES += Tetris/WidthCert.bend Proofs/WidthCert.bend Proofs/ChainLink1Cert.bend
 ENTRIES += Proofs/Invariant.bend Examples/Invariant.bend
@@ -114,6 +115,13 @@ verify-first-loss-burial:
 verify-first-loss-envelope:
 	cd "$(LEAN_PROOF_DIR)" && lake build Proofs.Invariants.BagGrowth Proofs.Safety.AdversarialRate Proofs.Safety.BagBlock Proofs.Invariants.SurfaceCalculus Proofs.Experiments.HoleyTopical
 	cd "$(LEAN_PROOF_DIR)" && lake env "$(CURDIR)/scripts/check-local-lean.sh" "$(CURDIR)/Algebra" FirstLossBurial FirstLossProfile FirstLossEnvelopeDrift
+
+.PHONY: verify-viability-replay
+verify-viability-replay:
+	./scripts/check.sh Examples/ViabilityReplay.bend --verdict
+	mkdir -p ../artifacts
+	./scripts/bend Examples/ViabilityReplay.bend -o ../artifacts/viability-replay
+	result=$$(../artifacts/viability-replay) && test "$$result" = 'True{}'
 
 .PHONY: verify-first-loss-bag-roof
 verify-first-loss-bag-roof:
