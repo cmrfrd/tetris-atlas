@@ -613,14 +613,6 @@ def range_monotone(+a: Nat,+b: Nat, within: {Nat.is_le(a,b) == True{} : Bool}) -
     case 1n+k 1n+j:
       double_monotone(Bits.word_range(k),Bits.word_range(j),range_monotone(k,j,within))
 
-def successor_le_lt(+a: Nat,+b: Nat, within: {Nat.is_le(1n+a,b) == True{} : Bool}) ->
-  {Nat.is_lt(a,b) == True{} : Bool}:
-  match a b:
-    case 0n 0n: within
-    case 0n 1n+k: {==}
-    case 1n+k 0n: within
-    case 1n+k 1n+j: successor_le_lt(k,j,within)
-
 def Laws.codec_histogram_small_address(depth,slot,depth_ok,slot_ok):
   +range = Bits.word_range(depth)
   +width = Bits.word_range(32n)
@@ -629,7 +621,7 @@ def Laws.codec_histogram_small_address(depth,slot,depth_ok,slot_ok):
   +fits = A.le_trans(1n+slot,range,width,slot_ok,range_monotone(depth,32n,A.le_trans(depth,8n,32n,depth_ok,{==})))
   +numeric = Bits.u32_from_nat_exact(slot,fits)
   +index_ok = Equal.trans(Bool,Nat.is_lt(native,range),Nat.is_lt(slot,range),True{},
-    Equal.cong(Nat,Bool,x => Nat.is_lt(x,range),native,slot,numeric),successor_le_lt(slot,range,slot_ok))
+    Equal.cong(Nat,Bool,x => Nat.is_lt(x,range),native,slot,numeric),A.succ_le_lt(slot,range,slot_ok))
   Equal.trans(Nat,Laws.route(depth,slot),native,slot,
     Laws.codec_array_position_exact(depth,at,A.le_trans(depth,8n,31n,depth_ok,{==}),index_ok),numeric)
 

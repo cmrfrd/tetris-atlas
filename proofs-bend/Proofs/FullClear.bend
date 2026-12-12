@@ -17,9 +17,6 @@ def Complete(+original: G.Board, +mask: U32, +offset: Nat, cleared: G.Board & Na
   {count == Nat.add(offset, C.column_count(mask)) : Nat} &
   {Nat.add(C.total(board), Nat.mul(C.column_count(mask), 10n)) == C.total(original) : Nat}
 
-def succ_zero(+n: Nat, eq: {1n+n == 0n : Nat}) -> Empty:
-  A.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 1n+n, 0n, eq))
-
 def le_zero(+n: Nat, proof: {Nat.is_le(n, 0n) == True{} : Bool}) -> {n == 0n : Nat}:
   match n:
     case 0n: {==}
@@ -36,7 +33,7 @@ def count_zero_word(+n: Nat, +word: Word(n), proof: {C.count(n, word) == 0n : Na
         case WCon{False{}, tail}:
           WordEq.cons(p,False{}, tail, Word.zero(p), count_zero_word(p, tail, proof))
         case WCon{True{}, tail}:
-          Empty.absurd({WCon{True{}, tail} == Word.zero(1n+p) : Word(1n+p)}, succ_zero(C.count(p, tail), proof))
+          Empty.absurd({WCon{True{}, tail} == Word.zero(1n+p) : Word(1n+p)}, A.succ_ne_zero(C.count(p, tail), proof))
 
 def count_zero(+mask: U32, proof: {C.column_count(mask) == 0n : Nat}) -> {mask == 0 : U32}:
   match mask:

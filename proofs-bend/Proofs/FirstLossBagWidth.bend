@@ -60,7 +60,7 @@ def nonempty(+n: Nat, +m: U32, flag: Bool, observed: {U32.is_zero(m) == flag : B
     case False{}: {==}
     case True{}:
       +z = Clear.zero_true(m,observed)
-      Empty.absurd({True{} == False{} : Bool},Clear.succ_zero(n,
+      Empty.absurd({True{} == False{} : Bool},A.succ_ne_zero(n,
         Equal.trans(Nat,1n+n,C.column_count(m),0n,Equal.sym(Nat,C.column_count(m),1n+n,size),
           Equal.cong(U32,Nat,C.column_count,m,0,z))))
 

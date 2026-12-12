@@ -3,27 +3,16 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
 import ./Arithmetic.bend as A
-import ./FullClear.bend as Clear
 import ./FirstLossWords.bend as W
 
 # The natural sum of two disjoint branch counts vanishes only when both do.
-def left_zero(+a: Nat, +b: Nat, zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n++k: Empty.absurd({1n+k == 0n : Nat},Clear.succ_zero(Nat.add(k,b),zero))
-
-def right_zero(+a: Nat, +b: Nat, zero: {Nat.add(a,b) == 0n : Nat}) -> {b == 0n : Nat}:
-  match a:
-    case 0n: zero
-    case 1n++k: Empty.absurd({b == 0n : Nat},Clear.succ_zero(Nat.add(k,b),zero))
-
 def empty_slot(+tree: W.LossLanguage, +i: Nat, zero: {W.cardinal(tree) == 0n : Nat}) ->
   {W.cardinal(W.at(tree,i)) == 0n : Nat}:
   match tree i:
     case W.NoLossWord{} _: {==}
     case W.EndLossWord{} _: {==}
-    case W.RevealLossWord{p,+c,+r} 0n: left_zero(W.cardinal(c),W.cardinal(r),zero)
-    case W.RevealLossWord{p,+c,+r} 1n++k: empty_slot(r,k,right_zero(W.cardinal(c),W.cardinal(r),zero))
+    case W.RevealLossWord{p,+c,+r} 0n: A.left_of_add_eq_zero(W.cardinal(c),W.cardinal(r),zero)
+    case W.RevealLossWord{p,+c,+r} 1n++k: empty_slot(r,k,A.right_of_add_eq_zero(W.cardinal(c),W.cardinal(r),zero))
 
 def node_zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +k: Nat, +x: G.State,
   zero: {W.mass(~D,~choose,ctx,k,G.pieces(),x) == 0n : Nat}) ->
@@ -67,8 +56,8 @@ def advance(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +rest: +List
   {P.resume(V.run(~D,~choose,ctx,rest),out) == True{} : Bool}:
   match out:
     case None{}: {==}
-    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool},Clear.succ_zero(0n,empty(0n)))
-    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool},Clear.succ_zero(0n,empty(0n)))
+    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool},A.succ_ne_zero(0n,empty(0n)))
+    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool},A.succ_ne_zero(0n,empty(0n)))
     case Some{G.Played{+y,lines}}:
       descend(y,+k => Equal.trans(Nat,W.mass(~D,~choose,ctx,k,G.pieces(),y),W.cardinal(W.language(~D,~choose,ctx,k,G.pieces(),y)),0n,
         Equal.sym(Nat,W.cardinal(W.language(~D,~choose,ctx,k,G.pieces(),y)),W.mass(~D,~choose,ctx,k,G.pieces(),y),
@@ -189,7 +178,7 @@ def zero_rejects(word: +List<G.Piece>,+tree: W.LossLanguage,zero: {W.cardinal(tr
     case Nil{}:
       match tree:
         case W.NoLossWord{}: {==}
-        case W.EndLossWord{}: Empty.absurd({True{} == False{} : Bool},Clear.succ_zero(0n,zero))
+        case W.EndLossWord{}: Empty.absurd({True{} == False{} : Bool},A.succ_ne_zero(0n,zero))
         case W.RevealLossWord{p,k,ks}: {==}
     case Con{+p,ps}: zero_rejects(ps,W.at(tree,W.index(p)),empty_slot(tree,W.index(p),zero))
 

@@ -278,7 +278,7 @@ def sprite_height(+board: G.Board, +piece: G.Piece, +rotation: G.Rotation, +colu
   %Equal.sym(U32,O.rows(P.sprite_board(shape,column,shift)),U32{Drop.span(32n,start,size)},Drop.sprite_span(piece,rotation,column,shift,fits,Shift.upper(window,shape))) :
     {Nat.is_le(G.height(_),Nat.add(height,4n)) == True{} : Bool}
   A.le_trans(G.height(U32{Drop.span(32n,start,size)}),Nat.add(start,size),Nat.add(height,4n),native_span_height(start,size),
-    NatBounds.add_both(start,height,size,4n,
+    A.add_bounds(start,height,size,4n,
       Drop.sub_flip(base,height,shift,Drop.lower_window(window,shape,height,Drop.window_bounds(column,board,height,Drop.board_bounds(board)))),
       canonical_size(piece,rotation)))
 

@@ -3,7 +3,6 @@ import ../Tetris/CodecRowSweep.bend as Sweep
 import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
 import ./CodecWide.bend as Math
-import ./CodecConvolution.bend as Conv
 import ./CodecQuery.bend as Sum
 import ./CodecArrayUpdate.bend as View
 import ./CodecBinomialLaws.bend as Binomial
@@ -119,7 +118,7 @@ def Laws.codec_row_sweep_source_linear(empty,amount,index,suffix,cap,modulus_tai
     case True{}:
       +weight = Laws.weight(index,suffix,cap,modulus_tail,row,at)
       %Equal.sym(Nat,amount,0n,sound({==})) : {0n == Nat.mul(weight,_) : Nat}
-      Equal.sym(Nat,Nat.mul(weight,0n),0n,Conv.mul_zero(weight))
+      Equal.sym(Nat,Nat.mul(weight,0n),0n,A.mul_zero(weight))
     case False{}:
       +source = Groups.source_state(cap,modulus_tail,index)
       +left = Sweep.room(cap,source)

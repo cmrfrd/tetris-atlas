@@ -7,11 +7,6 @@ import ./Bits.bend as Bits
 import ./Equality.bend as Eq
 import ./CodecRoofUnionLaws.bend as Laws
 
-def add_bounds(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
-  left: {Nat.is_le(a,c) == True{} : Bool}, right: {Nat.is_le(b,d) == True{} : Bool}) ->
-  {Nat.is_le(Nat.add(a,b),Nat.add(c,d)) == True{} : Bool}:
-  A.le_trans(Nat.add(a,b),Nat.add(c,b),Nat.add(c,d),A.add_right(a,c,b,left),A.add_left(c,b,d,right))
-
 def at_least(+weight: Nat, +more: Nat) -> {Nat.is_le(weight,Nat.add(weight,more)) == True{} : Bool}:
   A.le_left(Nat.add(weight,0n),weight,Nat.add(weight,more),A.add_zero(weight),A.add_left(weight,0n,more,A.zero_le(more)))
 
@@ -73,7 +68,7 @@ def sum_bound(~D: Data, ~C: Data, ~bad: @+item: D -> @+test: C -> Bool, ~weight:
           A.regroup(a,b,c,d),
           Equal.cong(Nat,Nat,v => Nat.add(Nat.add(a,c),v),Nat.add(b,d),p,
             Equal.sym(Nat,p,Nat.add(b,d),transpose_cons(~D,~C,~bad,~weight,tests,head,tail)))),
-        add_bounds(weight(head),Laws.total(~D,~weight,tail),Nat.add(a,b),Nat.add(c,d),
+        A.add_bounds(weight(head),Nat.add(a,b),Laws.total(~D,~weight,tail),Nat.add(c,d),
           item_bound(~D,~C,~bad,~weight,tests,head),sum_bound(~D,~C,~bad,~weight,tests,tail)))
 
 def drop_bound(+penalty: Nat, +total: Nat, +kept: Nat, proof: {Nat.is_le(total,Nat.add(penalty,kept)) == True{} : Bool}) ->

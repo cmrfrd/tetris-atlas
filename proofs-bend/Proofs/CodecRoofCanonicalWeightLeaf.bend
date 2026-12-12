@@ -51,7 +51,7 @@ def label_read(+cap: Nat,+border: Frontier.Border,+h: Nat,+p: Bool,+cursor: Uppe
   +address = Bits.u32_from_nat_exact(slot,A.le_trans(1n+slot,bound,Bits.word_range(32n),fits,
     Address.range_monotone(depth,32n,A.le_step(depth,31n,scope))))
   +read_fit = Equal.trans(Bool,Nat.is_lt(U32.to_nat(read),bound),Nat.is_lt(slot,bound),True{},
-    Equal.cong(Nat,Bool,n => Nat.is_lt(n,bound),U32.to_nat(read),slot,address),Address.successor_le_lt(slot,bound,fits))
+    Equal.cong(Nat,Bool,n => Nat.is_lt(n,bound),U32.to_nat(read),slot,address),A.succ_le_lt(slot,bound,fits))
   Label.codec_roof_cursor_label_read_exact(Bin.Bin{cap,border,h,p},depth,read,cursor,scope,room,read_fit,address,within)
 
 def keep(ok: Bool,value: Nat) -> Nat:

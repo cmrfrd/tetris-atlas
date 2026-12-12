@@ -3,7 +3,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
 import ./Arithmetic.bend as A
-import ./FullClear.bend as Clear
 import ./FirstLossWords.bend as W
 import ./FirstLossSafety.bend as Safety
 import ./FirstLossBank.bend as Bank
@@ -73,8 +72,8 @@ def child_gap(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +start: G.
   Gap(~D,~choose,ctx,start,d):
   match out:
     case None{}: Empty.absurd(Gap(~D,~choose,ctx,start,d),A.false_true(Equal.sym(Bool,True{},False{},failed)))
-    case Some{G.Invalid{}}: Empty.absurd(Gap(~D,~choose,ctx,start,d),Clear.succ_zero(0n,branches(0n,A.zero_le(d))))
-    case Some{G.TopOut{}}: Empty.absurd(Gap(~D,~choose,ctx,start,d),Clear.succ_zero(0n,branches(0n,A.zero_le(d))))
+    case Some{G.Invalid{}}: Empty.absurd(Gap(~D,~choose,ctx,start,d),A.succ_ne_zero(0n,branches(0n,A.zero_le(d))))
+    case Some{G.TopOut{}}: Empty.absurd(Gap(~D,~choose,ctx,start,d),A.succ_ne_zero(0n,branches(0n,A.zero_le(d))))
     case Some{G.Played{+y,+lines}}:
       ih(y,lines,{==},+i => before =>
         Equal.trans(Nat,W.mass(~D,~choose,ctx,i,G.pieces(),y),W.cardinal(W.language(~D,~choose,ctx,i,G.pieces(),y)),0n,

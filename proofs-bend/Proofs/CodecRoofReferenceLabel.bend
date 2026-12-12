@@ -62,7 +62,7 @@ def prefix_checked(+prefix: +List<Bool>,+cap: Nat,+holes: Nat,+odd: Bool,
   +plans = Rep.checks(Frontier.compile())
   +native = Bits.u32_from_nat_exact(slot,A.le_trans(1n+slot,width,Bits.word_range(32n),fit,Address.range_monotone(depth,32n,A.le_step(depth,31n,scope))))
   +read_fit = Equal.trans(Bool,Nat.is_lt(U32.to_nat(read),width),Nat.is_lt(slot,width),True{},
-    Equal.cong(Nat,Bool,n => Nat.is_lt(n,width),U32.to_nat(read),slot,native),Address.successor_le_lt(slot,width,fit))
+    Equal.cong(Nat,Bool,n => Nat.is_lt(n,width),U32.to_nat(read),slot,native),A.succ_le_lt(slot,width,fit))
   +bounded = Bounds.codec_roof_forward_hole_bound(mode,stages,[Upper.initial()],cap,0n,({==},Unit{}),
     Bytes.codec_roof_prefix_schedule_bytes_bounded(prefix,plans),Budget.prefix_budget(prefix,plans))
   +masked = ForwardCount.amount([],states,query)

@@ -57,21 +57,13 @@ def Laws.codec_roof_filter_height(mask, before):
           Equal.sym(Nat, Game.height(before), Cells.column_height(before), Height.exact(before)),
           filter_height(32n, word, rows)))
 
-def max_right(+a: Nat, +b: Nat, ordered: {Nat.is_le(a, b) == True{} : Bool}) ->
-  {Nat.max(a, b) == b : Nat}:
-  match a b:
-    case 0n _: {==}
-    case 1n+k 0n: Empty.absurd({Nat.max(1n+k, 0n) == 0n : Nat}, NatProofs.false_true(ordered))
-    case 1n+a 1n+b:
-      Equal.cong(Nat, Nat, x => 1n+x, Nat.max(a, b), b, max_right(a, b, ordered))
-
 def lane_height(+old: U32, +sprite: U32, +touched: {U32.is_zero(sprite) == False{} : Bool},
   support: Support.ColumnSupport(old, sprite), side: NatProofs.RowCut(Game.height(sprite), Game.height(old))) ->
   {Game.height(U32.or(old, sprite)) == Game.height(sprite) : Nat}:
   match side:
     case Inr{ordered}:
       Equal.trans(Nat, Game.height(U32.or(old, sprite)), Nat.max(Game.height(old), Game.height(sprite)),
-        Game.height(sprite), BoardHeight.column_or(old, sprite), max_right(Game.height(old), Game.height(sprite), ordered))
+        Game.height(sprite), BoardHeight.column_or(old, sprite), NatProofs.max_of_le(Game.height(old), Game.height(sprite), ordered))
     case Inl{below}:
       +row = U32.ctz(sprite)
       +seen = Scan.selected(sprite, touched)

@@ -81,13 +81,6 @@ def after(+layout: Assembly.Layout,left: Nat,+index: Nat,+bins: Assembly.Bins,+t
     case 1n++k: after_step(layout,k,index,bins,total,below,series,
       rest => after(layout,k,1n+index,bins,total,ChoiceProof.lt_step(total,index,below),rest))
 
-def successor_is_strict(a: Nat,b: Nat,within: {Nat.is_le(1n+a,b) == True{} : Bool}) -> {Nat.is_lt(a,b) == True{} : Bool}:
-  match a b:
-    case 0n 0n: within
-    case 0n 1n+k: {==}
-    case 1n+k 0n: within
-    case 1n+k 1n+j: successor_is_strict(k,j,within)
-
 def before_step(+layout: Assembly.Layout,+left: Nat,+index: Nat,+bins: Assembly.Bins,+total: Nat,
   bound: {Nat.is_le(1n+Nat.add(left,index),total) == True{} : Bool},series: Exact(layout,1n+left,index,bins,Some{total}),
   resume: Exact(layout,left,1n+index,bins,Some{total}) -> Members.NoSource(layout,left,1n+index,bins)) ->
@@ -97,7 +90,7 @@ def before_step(+layout: Assembly.Layout,+left: Nat,+index: Nat,+bins: Assembly.
   +ok = Nat.is_eq(total,index)
   +small = LowerProof.index_fits(index,left,total,bound)
   (Equal.trans(Nat,v,Board.size(ok),0n,exact,Equal.cong(Bool,Nat,Board.size,ok,False{},
-    ChoiceProof.reverse_miss(index,total,successor_is_strict(index,total,small)))),resume(rest))
+    ChoiceProof.reverse_miss(index,total,A.succ_le_lt(index,total,small)))),resume(rest))
 
 def before_all(+layout: Assembly.Layout,left: Nat,+index: Nat,+bins: Assembly.Bins,+total: Nat,
   +bound: {Nat.is_le(Nat.add(left,index),total) == True{} : Bool},series: Exact(layout,left,index,bins,Some{total})) ->

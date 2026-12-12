@@ -306,7 +306,7 @@ def read_range(+offset: Nat,+depth: Nat,+depth_ok: {Nat.is_le(depth,31n) == True
     Bits.u32_from_nat_exact(offset,A.le_trans(1n+offset,cap,Bits.word_range(32n),bounds,enough)))
   Equal.trans(Bool,Nat.is_lt(nat,cap),Nat.is_lt(offset,cap),True{},
     Equal.cong(Nat,Bool,idx => Nat.is_lt(idx,cap),nat,offset,numeric),
-    AP.successor_le_lt(offset,cap,bounds))
+    A.succ_le_lt(offset,cap,bounds))
 
 def next_reads(-table: Array<Merge.Slot>,+span: Merge.Span,+offset: Nat,+count: Nat,
   reads: Laws.Invariant(table,span,Span.advance(1n+offset,0),count)) ->

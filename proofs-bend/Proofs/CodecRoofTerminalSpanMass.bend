@@ -1,4 +1,5 @@
 import Base
+import ./Arithmetic.bend as NatProof
 import ../Tetris/CodecDigits.bend as Digits
 import ../Tetris/CodecRoofMerge.bend as Merge
 import ../Tetris/CodecRoofUpper.bend as Upper
@@ -20,7 +21,6 @@ import ./CodecRoofTerms.bend as TermsProof
 import ./CodecRoofTermsLaws.bend as Terms
 import ./CodecRoofEmitBounds.bend as Bounds
 import ./CodecRoofEmitLaws.bend as Emit
-import ./CodecArrayAddress.bend as Address
 import ./CodecArrayAddressLaws.bend as Addr
 import ./Bits.bend as Bits
 import ./CodecRoofTerminalSpanMassLaws.bend as Laws
@@ -150,7 +150,7 @@ def label_domain(+plan: Merge.Layout,+shapes: +List<Game.Shape>,+cap: Nat,+borde
   +raw = U32.to_nat(U32.from_nat(slot))
   +fit = TermsProof.slot_fits(cap,holes,odd,Bounds.shifted_bin_fits(holes,cap,geometric,capped))
   (Equal.trans(Bool,Nat.is_lt(raw,width),Nat.is_lt(slot,width),True{},
-      Equal.cong(Nat,Bool,n => Nat.is_lt(n,width),raw,slot,exact),Address.successor_le_lt(slot,width,fit)),
+      Equal.cong(Nat,Bool,n => Nat.is_lt(n,width),raw,slot,exact),NatProof.succ_le_lt(slot,width,fit)),
     exact)
 
 def Laws.codec_roof_terminal_label_in_range(plan,shapes,cap,border,holes,odd,geometric,capped):

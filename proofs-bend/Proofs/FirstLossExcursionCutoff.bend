@@ -4,7 +4,6 @@ import ../Tetris/Game.bend as G
 import ../Tetris/Policy.bend as P
 import ../Tetris/Value.bend as V
 import ./Arithmetic.bend as A
-import ./FullClear.bend as Clear
 import ./Bag.bend as Bag
 import ./FirstLossWords.bend as W
 import ./FirstLossSafety.bend as Safety
@@ -82,8 +81,8 @@ def child_gap(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~hit: G.State -> Bo
   Gap(~D,~choose,~hit,ctx,start,d):
   match out:
     case None{}: Empty.absurd(Gap(~D,~choose,~hit,ctx,start,d),A.false_true(Equal.sym(Bool,True{},False{},failed)))
-    case Some{G.Invalid{}}: Empty.absurd(Gap(~D,~choose,~hit,ctx,start,d),Clear.succ_zero(0n,branches(0n,A.zero_le(d))))
-    case Some{G.TopOut{}}: Empty.absurd(Gap(~D,~choose,~hit,ctx,start,d),Clear.succ_zero(0n,branches(0n,A.zero_le(d))))
+    case Some{G.Invalid{}}: Empty.absurd(Gap(~D,~choose,~hit,ctx,start,d),A.succ_ne_zero(0n,branches(0n,A.zero_le(d))))
+    case Some{G.TopOut{}}: Empty.absurd(Gap(~D,~choose,~hit,ctx,start,d),A.succ_ne_zero(0n,branches(0n,A.zero_le(d))))
     case Some{G.Played{+y,+lines}}:
       +outside = X.missed(hit(y),X.excursion(~D,~choose,~hit,ctx,rest,y),failed)
       ih(y,lines,{==},outside,+i => before =>

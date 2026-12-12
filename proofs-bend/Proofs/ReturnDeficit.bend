@@ -107,7 +107,7 @@ def paid_lines(+h: Nat, +end: Nat, +cells: Nat, +lines: Nat,
         A.le_trans(Nat.add(10n, lo), paid, Nat.add(cells, paid),
           times_ten(1n+h, lines, after), Bounds.add_right(0n, cells, paid, A.zero_le(cells))))
     case 1n:
-      Bounds.add_both(1n, cells, Nat.mul(h, 10n), Nat.mul(lines, 10n), filled,
+      A.add_bounds(1n, cells, Nat.mul(h, 10n), Nat.mul(lines, 10n), filled,
         times_ten(h, lines, after))
     case 2n+unused:
       Empty.absurd({Nat.is_le(1n+Nat.mul(h, 10n), Nat.add(cells, Nat.mul(lines, 10n))) == True{} : Bool},

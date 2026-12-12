@@ -279,14 +279,6 @@ def first_loss_recurrence_zero(Z,width_minus_one,extend,initial,offset):
 # set closed under F has safe prefixes by induction, hence lies in K_F.
 # This identifies the largest such set. Many smaller closed sets can provide
 # certificates for the same initial state.
-def impossible_zero(+n: Nat, eq: {1n+n == 0n : Nat}) -> Empty:
-  A.false_true(Equal.cong(Nat,Bool,k => Nat.is_eq(k,0n),1n+n,0n,eq))
-
-def split_zero(+a: Nat, +b: Nat, zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n : Nat} & {b == 0n : Nat}:
-  match a:
-    case 0n: ({==},zero)
-    case 1n+k: Empty.absurd({1n+k == 0n : Nat} & {b == 0n : Nat},impossible_zero(Nat.add(k,b),zero))
-
 def AllCountsZero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +x: G.State) -> Type:
   @+n: Nat -> {loss_count(~D,~choose,n,ctx,x) == 0n : Nat}
 
@@ -441,17 +433,10 @@ def combination(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~weights: Nat -> 
     case 1n++w:
       Nat.add(Nat.mul(padded_loss(~D,~choose,1n+w,i,ctx,x),weights(1n+w)),combination(~D,~choose,~weights,w,1n+i,ctx,x))
 
-def empty_branch(step: Maybe<&2,G.Outcome>) -> {loss_branch(0n,y => 0n,step) == 0n : Nat}:
-  match step:
-    case None{}: {==}
-    case Some{G.Invalid{}}: {==}
-    case Some{G.TopOut{}}: {==}
-    case Some{G.Played{y,lines}}: {==}
-
 def turn_empty(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +x: G.State) ->
   {turn(~D,~choose,~(y => 0n),ctx,0n,x) == 0n : Nat}:
   terms_vanish(~(p => loss_branch(0n,y => 0n,V.step(~D,~choose,ctx,G.draw(x,p)))),
-    ~(p => empty_branch(V.step(~D,~choose,ctx,G.draw(x,p)))),G.pieces())
+    ~(p => Words.branch_zero(~(y => 0n),~(+y => {==}),V.step(~D,~choose,ctx,G.draw(x,p)))),G.pieces())
 
 def shift_combination(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~weights: Nat -> Nat,
   +width: Nat, +i: Nat, +ctx: D, +x: G.State) ->
@@ -731,17 +716,12 @@ def with_lead(~older: Nat -> Nat, +leading: Nat, lag: Nat) -> Nat:
     case 0n: leading
     case 1n+k: older(k)
 
-def times_zero(n: Nat) -> {Nat.mul(n,0n) == 0n : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n+k: times_zero(k)
-
 def clear_lead(+v: Nat, +lead: Nat, same: {Nat.mul(v,1n+lead) == Nat.mul(v,0n) : Nat}) -> {v == 0n : Nat}:
   match v:
     case 0n: {==}
     case 1n++k:
-      Empty.absurd({1n+k == 0n : Nat},impossible_zero(Nat.add(lead,Nat.mul(k,1n+lead)),
-        Equal.trans(Nat,1n+Nat.add(lead,Nat.mul(k,1n+lead)),Nat.mul(k,0n),0n,same,times_zero(k))))
+      Empty.absurd({1n+k == 0n : Nat},A.succ_ne_zero(Nat.add(lead,Nat.mul(k,1n+lead)),
+        Equal.trans(Nat,1n+Nat.add(lead,Nat.mul(k,1n+lead)),Nat.mul(k,0n),0n,same,A.mul_zero(k))))
 
 def window_from_identity(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~ctx: D, ~left: Nat -> Nat, ~right: Nat -> Nat, ~lead: Nat,
   +width: Nat, +i: Nat, +window: ZeroWindow(~(j => NewGameZero(~D,~choose,ctx,j)),width,i),

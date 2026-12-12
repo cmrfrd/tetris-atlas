@@ -95,6 +95,16 @@ def branch(failed: Nat, next: G.State -> Nat, step: Maybe<&2,G.Outcome>) -> Nat:
     case Some{G.TopOut{}}: failed
     case Some{G.Played{state,lines}}: next(state)
 
+# A live continuation that always contributes zero yields zero on every
+# outcome when a failed move also has zero weight.
+def branch_zero(~h: G.State -> Nat,~zero: @+y: G.State -> {h(y) == 0n : Nat},step: Maybe<&2,G.Outcome>) ->
+  {branch(0n,h,step) == 0n : Nat}:
+  match step:
+    case Some{G.Played{+y,lines}}: zero(y)
+    case None{}: {==}
+    case Some{G.Invalid{}}: {==}
+    case Some{G.TopOut{}}: {==}
+
 # Prefix counting need never materialize the language. The summand for a
 # rejected reveal is zero, and the denominator still counts the input words.
 def mass(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +ctx: D, +n: Nat, pieces: +List<G.Piece>, +x: G.State) -> Nat:

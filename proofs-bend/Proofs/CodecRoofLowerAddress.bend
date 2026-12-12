@@ -6,7 +6,6 @@ import ./Arithmetic.bend as A
 import ./Equality.bend as Logic
 import ./Bits.bend as Bits
 import ./CodecArrayUpdate.bend as View
-import ./CodecConvolution.bend as Conv
 import ./CodecRoofLowerLayer.bend as LayerProof
 import ./CodecRoofLowerLayerLaws.bend as Layer
 import ./CodecArrayAddress.bend as Address
@@ -38,7 +37,7 @@ def read_match(+depth: Nat,+write: Nat,+read: Nat,+scope: {Nat.is_le(depth,31n) 
   +right = A.le_left(1n+read,1n+y,limit,
     Equal.cong(Nat,Nat,n => 1n+n,read,y,Equal.sym(Nat,y,read,exact_b)),read_fit)
   Equal.trans(Bool,Mask.same_address(depth,a,b),Nat.is_eq(x,y),Nat.is_eq(write,read),
-    Mask.codec_histogram_in_range_mask_exact(depth,a,b,scope,Address.successor_le_lt(x,limit,left),Address.successor_le_lt(y,limit,right)),
+    Mask.codec_histogram_in_range_mask_exact(depth,a,b,scope,A.succ_le_lt(x,limit,left),A.succ_le_lt(y,limit,right)),
     Equal.trans(Bool,Nat.is_eq(x,y),Nat.is_eq(write,y),Nat.is_eq(write,read),
       Equal.cong(Nat,Bool,n => Nat.is_eq(n,y),x,write,exact_a),Equal.cong(Nat,Bool,n => Nat.is_eq(write,n),y,read,exact_b)))
 
@@ -91,7 +90,7 @@ def logical_empty(+wanted: Nat,+index: Nat,terms: +List<Count.Term>) -> {Laws.co
       +tail = Laws.count(wanted,index,0n,rest)
       replace_pair(head,tail,0n,0n,
         Equal.trans(Nat,head,Bool.pick(Nat,hit,0n,0n),0n,
-          Equal.cong(Nat,Nat,n => Bool.pick(Nat,hit,n,0n),Nat.mul(weight,0n),0n,Conv.mul_zero(weight)),
+          Equal.cong(Nat,Nat,n => Bool.pick(Nat,hit,n,0n),Nat.mul(weight,0n),0n,A.mul_zero(weight)),
           ScatterProof.zero_choice(hit)),logical_empty(wanted,index,rest))
 
 def live_unmasked(+depth: Nat,+wanted: Nat,+index: Nat,amount: Nat,+terms: +List<Count.Term>,

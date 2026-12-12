@@ -18,15 +18,10 @@ def prefix_weight(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,~observe:
       +two = Nat.mul(mass(context,even),observe(context,holes,True{}))
       Equal.cong(Nat,Nat,n => Nat.add(n,Laws.weight(~C,~mass,~observe,context,tail)),Nat.add(one,two),Nat.add(two,one),A.add_comm(one,two))
 
-def scale_zero(n: Nat) -> {Nat.mul(n,0n) == 0n : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n+k: scale_zero(k)
-
 def zero_pair(+head: Nat,+tail: Nat) -> {Nat.add(Nat.mul(head,0n),Nat.mul(tail,0n)) == 0n : Nat}:
   Equal.trans(Nat,Nat.add(Nat.mul(head,0n),Nat.mul(tail,0n)),Nat.mul(tail,0n),0n,
-    Equal.cong(Nat,Nat,n => Nat.add(n,Nat.mul(tail,0n)),Nat.mul(head,0n),0n,scale_zero(head)),
-    scale_zero(tail))
+    Equal.cong(Nat,Nat,n => Nat.add(n,Nat.mul(tail,0n)),Nat.mul(head,0n),0n,A.mul_zero(head)),
+    A.mul_zero(tail))
 
 def score_pair(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,
   ~observe: @+context: C -> @+holes: Nat -> @+odd: Bool -> Nat,

@@ -328,11 +328,6 @@ def commute_slice(+size: Nat, +start: Nat, +quota: Nat, +cap: Nat, +table: +List
           W.low_bound(start, quota, 0n, 0n, quota, N.add_zero(quota))),
         commute_slice(k, 1n+start, quota, cap, table, terms, tail_in))
 
-def mul_zero(count: Nat) -> {Nat.mul(count, 0n) == 0n : Nat}:
-  match count:
-    case 0n: {==}
-    case 1n+k: mul_zero(k)
-
 def no_columns_claim(+length: Nat, +table: +List<Nat>, +terms: +List<P.Term>) -> Type:
   {P.advance(length, 0n, terms, P.prefix(length, 0n, 0n, table)) ==
     P.prefix(length, 0n, 0n, P.advance(length, 0n, terms, table)) : +List<Nat>}
@@ -344,7 +339,7 @@ def zero_buckets(+length: Nat, +table: +List<Nat>, +terms: +List<P.Term>, empty:
 
 def Laws.codec_factored_cumulative_table(table_cap, modulus, table, terms):
   match modulus:
-    case 0n: zero_buckets(P.buckets(table_cap, 0n), table, terms, mul_zero(1n+table_cap))
+    case 0n: zero_buckets(P.buckets(table_cap, 0n), table, terms, N.mul_zero(1n+table_cap))
     case 1n+quota:
       +length = P.buckets(table_cap, 1n+quota)
       commute_slice(length, 0n, quota, table_cap, table, terms,

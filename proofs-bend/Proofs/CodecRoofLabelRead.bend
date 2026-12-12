@@ -2,7 +2,6 @@ import Base
 import ../Tetris/CodecRoofUpper.bend as Upper
 import ./Arithmetic.bend as A
 import ./Bits.bend as Bits
-import ./CodecArrayAddress.bend as Address
 import ./CodecHistogramMasked.bend as MaskProof
 import ./CodecHistogramMaskedLaws.bend as Mask
 import ./CodecRoofBucket.bend as Bucket
@@ -61,7 +60,7 @@ def routed_label(+bin: Bin.Bin,+depth: Nat,+read: U32,+cursor: Upper.Cursor,
       +maximum = Bits.word_range(depth)
       +code = Upper.bucket(holes,cells)
       +target = Bucket.slot(wanted,odd)
-      +fit = Address.successor_le_lt(U32.to_nat(write),maximum,
+      +fit = A.succ_le_lt(U32.to_nat(write),maximum,
         A.le_trans(1n+U32.to_nat(write),Upper.spectrum_slots(cap),maximum,in_slots,room))
       Equal.trans(Bool,Mask.same_address(depth,write,read),Nat.is_eq(U32.to_nat(write),U32.to_nat(read)),Bin.same_label(bin,cursor),
         Mask.codec_histogram_in_range_mask_exact(depth,write,read,scope,fit,read_fit),

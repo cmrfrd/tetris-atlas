@@ -7,7 +7,6 @@ import ./CodecRoofAssemblies.bend as AssemblyProof
 import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofPhysicalRowLaws.bend as Row
 import ./CodecWide.bend as Wide
-import ./CodecConvolution.bend as Conv
 import ./CodecFactorOrder.bend as Factor
 import ./CodecRoofAssemblyMembersLaws.bend as Laws
 
@@ -156,7 +155,7 @@ def Laws.codec_roof_assembly_population_unique(masks,a,b,word,left,right):
 def multiplied_zero(+weight: Nat,+count: Nat,zero: {count == 0n : Nat}) ->
   {Nat.mul(weight,count) == 0n : Nat}:
   Equal.trans(Nat,Nat.mul(weight,count),Nat.mul(weight,0n),0n,Equal.cong(Nat,Nat,n => Nat.mul(weight,n),count,0n,zero),
-    Conv.mul_zero(weight))
+    A.mul_zero(weight))
 
 def selected_count(yes: Bool,+a: Nat,+b: Nat,equal: {a == b : Nat}) ->
   {Bool.pick(Nat,yes,a,0n) == Bool.pick(Nat,yes,b,0n) : Nat}:

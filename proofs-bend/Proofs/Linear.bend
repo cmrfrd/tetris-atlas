@@ -181,8 +181,8 @@ def contradictory_sums(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat, +g:
   second: {Nat.add(e, f) == Nat.add(g, h) : Nat},
   at_a: V.AtLeast(e, a), at_b: V.AtLeast(f, b),
   at_c: {Nat.is_lt(c, g) == True{} : Bool}, at_d: V.AtLeast(d, h)) -> Empty:
-  +on_first = Count.add_both(e, a, f, b, at_a, at_b)
-  +on_second = Count.add_both(1n+c, g, d, h, Value.lt_succ_le(c, g, at_c), at_d)
+  +on_first = A.add_bounds(e, a, f, b, at_a, at_b)
+  +on_second = A.add_bounds(1n+c, g, d, h, A.lt_succ_le(c, g, at_c), at_d)
   +start = Nat.add(e, f)
   +mid = Nat.add(a, b)
   +end = Nat.add(g, h)
@@ -278,7 +278,7 @@ def Laws.linear_tail_affine_pair_impossible(earlier, later, a, b, c, d):
   on_c = strictly_above(lc, ec, forces_later(board_c, Nat.is_le(lc, ec), {==}, c))
   on_d = strictly_above(ld, ed, forces_later(board_d, Nat.is_le(ld, ed), {==}, d))
   Laws.linear_first_column_swap_impossible(board_a, board_b, earlier, later, on_a, on_b, on_c,
-    A.le_trans(ed, 1n+ed, ld, A.le_step(ed, ed, A.le_refl(ed)), Value.lt_succ_le(ed, ld, on_d)))
+    A.le_trans(ed, 1n+ed, ld, A.le_step(ed, ed, A.le_refl(ed)), A.lt_succ_le(ed, ld, on_d)))
 
 def Laws.linear_markov_choice(contexts, left, right, same):
   +equal = Policy.turn_sound(left, right, same)

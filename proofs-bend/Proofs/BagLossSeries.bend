@@ -10,6 +10,7 @@
 # The general block proofs specialize to width=7 or width_minus_one=6.
 # Delays count successful placements. Bag and turn indices here start at zero.
 import Base
+import ./FirstLossWords.bend as Word
 import ./Arithmetic.bend as A
 import ./FirstLossSeries.bend as S
 import ../Tetris/Game.bend as G
@@ -90,14 +91,6 @@ def bag_loss_decomposition(D,choose,h,remaining,delay,ctx,x):
           Equal.cong(Nat,Nat,v => Nat.add(w,v),observed(~D,~choose,~h,1n+delay,n,ctx,x),Nat.add(later,end),
             bag_loss_decomposition(~D,~choose,~h,n,1n+delay,ctx,x)),Equal.sym(Nat,Nat.add(Nat.add(w,later),end),Nat.add(w,Nat.add(later,end)),A.add_assoc(w,later,end))))
 
-def live_branch_zero(~h: G.State -> Nat, ~zero: @+y: G.State -> {h(y) == 0n : Nat}, step: Maybe<&2,G.Outcome>) ->
-  {S.loss_branch(0n,h,step) == 0n : Nat}:
-  match step:
-    case Some{G.Played{y,lines}}: zero(y)
-    case None{}: {==}
-    case Some{G.Invalid{}}: {==}
-    case Some{G.TopOut{}}: {==}
-
 def live_zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, delay: Nat, +ctx: D, +x: G.State) ->
   {live_after(~D,~choose,~(c => y => 0n),delay,ctx,x) == 0n : Nat}:
   match delay:
@@ -105,7 +98,7 @@ def live_zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, delay: Nat, +ctx: D
     case 1n++n:
       S.terms_vanish(~(p => S.loss_branch(0n,y => live_after(~D,~choose,~(c => z => 0n),n,ctx,y),
           V.step(~D,~choose,ctx,G.draw(x,p)))),
-        ~(p => live_branch_zero(~(y => live_after(~D,~choose,~(c => z => 0n),n,ctx,y)),
+        ~(p => Word.branch_zero(~(y => live_after(~D,~choose,~(c => z => 0n),n,ctx,y)),
           ~(y => live_zero(~D,~choose,n,ctx,y)),V.step(~D,~choose,ctx,G.draw(x,p)))),G.pieces())
 
 def blocks_start(+width: Nat, bag: Nat) -> Nat:
@@ -143,26 +136,21 @@ law bag_loss_coefficients:
 def bag_loss_coefficients(D,choose,width,bag,ctx,x):
   coefficients_at(~D,~choose,width,blocks_start(width,bag),ctx,x)
 
-def left_zero(+a: Nat, +b: Nat, zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n+k: Empty.absurd({1n+k == 0n : Nat},S.impossible_zero(Nat.add(k,b),zero))
-
 def prefix_nonzero(+turns: Nat, +remaining: Nat, zero: {S.prefix_count(turns,remaining) == 0n : Nat}) -> Empty:
   match turns remaining:
-    case 0n _: S.impossible_zero(0n,zero)
+    case 0n _: A.succ_ne_zero(0n,zero)
     case 1n++n 0n:
-      bad = left_zero(S.prefix_count(n,6n),Nat.mul(6n,S.prefix_count(n,6n)),zero)
+      bad = A.left_of_add_eq_zero(S.prefix_count(n,6n),Nat.mul(6n,S.prefix_count(n,6n)),zero)
       prefix_nonzero(n,6n,bad)
     case 1n++n 1n++k:
-      bad = left_zero(S.prefix_count(n,k),Nat.mul(k,S.prefix_count(n,k)),zero)
+      bad = A.left_of_add_eq_zero(S.prefix_count(n,k),Nat.mul(k,S.prefix_count(n,k)),zero)
       prefix_nonzero(n,k,bad)
 
 def unweight(+a: Nat, +n: Nat, zero: {Nat.mul(a,completions(n)) == 0n : Nat}) -> {a == 0n : Nat}:
   match a:
     case 0n: {==}
     case 1n++k:
-      bad = left_zero(completions(n),Nat.mul(k,completions(n)),zero)
+      bad = A.left_of_add_eq_zero(completions(n),Nat.mul(k,completions(n)),zero)
       Empty.absurd({1n+k == 0n : Nat},prefix_nonzero(n,n,bad))
 
 def Zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ctx: D, x: G.State, i: Nat) -> Data:
@@ -181,7 +169,7 @@ def window_from_sum(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, +width: Nat, 
     case 1n++n:
       +a = S.loss_count(~D,~choose,j,ctx,x)
       window_cons(~(i => Zero(~D,~choose,ctx,x,i)),n,j,a,weighted_losses(~D,~choose,n,1n+j,ctx,x),
-        S.split_zero(Nat.mul(a,completions(n)),weighted_losses(~D,~choose,n,1n+j,ctx,x),zero),
+        A.add_eq_zero(Nat.mul(a,completions(n)),weighted_losses(~D,~choose,n,1n+j,ctx,x),zero),
         eq => eq,tail => window_from_sum(~D,~choose,n,1n+j,ctx,x,tail))
 
 def sum_from_zeros(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~ctx: D, ~x: G.State,

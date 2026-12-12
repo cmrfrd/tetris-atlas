@@ -33,11 +33,6 @@ def append_total(+column: Nat,+limit: Nat,first: +List<Pairs.BandPair>,+rest: +L
         Equal.cong(Nat,Nat,Nat.add(item),before,Nat.add(left,right),append_total(column,limit,tail,rest)),
         Equal.sym(Nat,Nat.add(Nat.add(item,left),right),Nat.add(item,Nat.add(left,right)),A.add_assoc(item,left,right)))
 
-def times_zero(n: Nat) -> {0n == Nat.mul(n,0n) : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n+k: times_zero(k)
-
 def times_one(n: Nat) -> {Nat.mul(n,1n) == n : Nat}:
   match n:
     case 0n: {==}
@@ -47,7 +42,9 @@ def attach_total(+column: Nat,+limit: Nat,+upper: Words.Layout(),lower: +List<As
   {Laws.total(column,limit,Pairs.attach(upper,lower)) ==
     Nat.mul(Codec.size(UpperRange.admits(column,limit,upper)),List.length(&2,Assembly.Layout,lower)) : Nat}:
   match lower:
-    case Nil{}: times_zero(Codec.size(UpperRange.admits(column,limit,upper)))
+    case Nil{}:
+      +size = Codec.size(UpperRange.admits(column,limit,upper))
+      Equal.sym(Nat,Nat.mul(size,0n),0n,A.mul_zero(size))
     case Con{_,+tail}:
       +hit = Codec.size(UpperRange.admits(column,limit,upper))
       +before = Laws.total(column,limit,Pairs.attach(upper,tail))

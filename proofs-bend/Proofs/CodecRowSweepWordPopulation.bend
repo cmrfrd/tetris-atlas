@@ -3,7 +3,6 @@ import ../Tetris/BoardCodec.bend as Codec
 import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecResidual.bend as ResidualTable
 import ./Arithmetic.bend as A
-import ./CodecConvolution.bend as Conv
 import ./CodecFactorOrder.bend as Factor
 import ./CodecHistogramIndex.bend as Match
 import ./CodecQuery.bend as Sum
@@ -123,7 +122,7 @@ def count_exact(+rows: Nat,+n: Nat,+need: Nat,+context: Trace.Context,+word: Wor
     Nat.mul(Free.flag(Laws.accepted(rows,n,context,need,word)),Occurs.copies(n,Layout.decode(rows,1n+n,word),population)) : Nat}:
   match population:
     case Nil{}: Equal.sym(Nat,Nat.mul(Free.flag(Laws.accepted(rows,n,context,need,word)),0n),0n,
-      Conv.mul_zero(Free.flag(Laws.accepted(rows,n,context,need,word))))
+      A.mul_zero(Free.flag(Laws.accepted(rows,n,context,need,word))))
     case Con{Trace.Trace{+reverse,+partial},+rest}:
       ((replay,height),later) = valid
       +width = Nat.mul(1n+n,rows)

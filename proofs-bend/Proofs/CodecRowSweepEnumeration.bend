@@ -4,7 +4,6 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecRowSweep.bend as Sweep
 import ./Arithmetic.bend as A
 import ./CodecFactorOrder.bend as Math
-import ./CodecConvolution.bend as Conv
 import ./CodecRowSweepLabelMatrix.bend as MatrixProof
 import ./CodecRowSweepMatrix.bend as Matrix
 import ./CodecRowSweepLabelsLaws.bend as Labels
@@ -18,7 +17,7 @@ import ./CodecRowSweepEnumerationLaws.bend as Laws
 
 def scalar_indicator(+value: Nat,admitted: Bool) -> {Nat.mul(value,Board.size(admitted)) == Bool.pick(Nat,admitted,value,0n) : Nat}:
   match admitted:
-    case False{}: Conv.mul_zero(value)
+    case False{}: A.mul_zero(value)
     case True{}: Math.mul_one(value)
 
 def row_of(group: Laws.Group) -> Laws.Row:

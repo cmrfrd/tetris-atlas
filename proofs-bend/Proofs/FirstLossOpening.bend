@@ -29,14 +29,10 @@ def transfer_at(~C: Data, ~v: C -> G.State -> Nat, +c: C, +d: Nat, +w: Nat, +sta
   settled: {Pop.after(~Unit,~Opening.choose,Unit{},d,[Pop.Group{start,1n}]) == [Pop.Group{t,w},Pop.Group{z,w}] : +List<Pop.Group>}) ->
   {Pop.paths(~Unit,~Opening.choose,~C,~v,Unit{},c,d,G.pieces(),start) ==
     Nat.mul(w,Nat.add(v(c,t),v(c,z))) : Nat}:
-  +x = v(c,t)
-  +y = v(c,z)
-  +count = Pop.paths(~Unit,~Opening.choose,~C,~v,Unit{},c,d,G.pieces(),start)
   +groups = Pop.after(~Unit,~Opening.choose,Unit{},d,[Pop.Group{start,1n}])
-  %Equal.sym(Nat,count,Pop.observe(~C,~v,c,groups),Pop.from_one(~Unit,~Opening.choose,~C,~v,Unit{},c,d,start)) :
-    {_ == Nat.mul(w,Nat.add(x,y)) : Nat}
-  %Equal.sym(+List<Pop.Group>,groups,[Pop.Group{t,w},Pop.Group{z,w}],settled) : {Pop.observe(~C,~v,c,_) == Nat.mul(w,Nat.add(x,y)) : Nat}
-  read_pair(~C,~v,c,[Pop.Group{t,w},Pop.Group{z,w}],w,t,z,{==})
+  Equal.trans(Nat,Pop.paths(~Unit,~Opening.choose,~C,~v,Unit{},c,d,G.pieces(),start),Pop.observe(~C,~v,c,groups),
+    Nat.mul(w,Nat.add(v(c,t),v(c,z))),Pop.from_one(~Unit,~Opening.choose,~C,~v,Unit{},c,d,start),
+    read_pair(~C,~v,c,groups,w,t,z,settled))
 
 type Tail<D: Data> is Data:
   Tail{policy: D, offset: Nat}
@@ -67,14 +63,14 @@ def first_loss_opening_transfer(D,choose,ctx,j,d,w,start,t,z,settled):
 def split_zero(+w: Nat, +a: Nat, +b: Nat, zero: {Nat.mul(1n+w,Nat.add(a,b)) == 0n : Nat}) ->
   {a == 0n : Nat} & {b == 0n : Nat}:
   +sum = Nat.add(a,b)
-  +none = Safety.left_zero(sum,Nat.mul(w,sum),zero)
-  (Safety.left_zero(a,b,none),Safety.right_zero(a,b,none))
+  +none = A.left_of_add_eq_zero(sum,Nat.mul(w,sum),zero)
+  (A.left_of_add_eq_zero(a,b,none),A.right_of_add_eq_zero(a,b,none))
 
 def both_zero(+w: Nat, +a: Nat, +b: Nat, left: {a == 0n : Nat}, right: {b == 0n : Nat}) ->
   {Nat.mul(1n+w,Nat.add(a,b)) == 0n : Nat}:
   %Equal.sym(Nat,a,0n,left) : {Nat.mul(1n+w,Nat.add(_,b)) == 0n : Nat}
   %Equal.sym(Nat,b,0n,right) : {Nat.mul(1n+w,_) == 0n : Nat}
-  Pop.scale_zero(1n+w)
+  A.mul_zero(1n+w)
 
 def zero_pair(+w: Nat, +a: Nat, +b: Nat, +count: Nat,
   +exact: {count == Nat.mul(1n+w,Nat.add(a,b)) : Nat}) ->

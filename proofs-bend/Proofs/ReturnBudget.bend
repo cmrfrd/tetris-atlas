@@ -25,5 +25,5 @@ def never_pruned(+records: +List<H.PlayRecord>, +start: G.State, +end: G.State, 
   Pruning.reverse_lt_false(P.value(R.state_board(start)),Nat.add(cap,Nat.mul(depth,4n)),
     A.le_trans(P.value(R.state_board(start)),Nat.add(P.value(R.state_board(end)),Nat.mul(H.plays(records),4n)),Nat.add(cap,Nat.mul(depth,4n)),
       History.bounded(records,start,end,valid,history),
-      Count.add_both(P.value(R.state_board(end)),cap,Nat.mul(H.plays(records),4n),Nat.mul(depth,4n),
+      A.add_bounds(P.value(R.state_board(end)),cap,Nat.mul(H.plays(records),4n),Nat.mul(depth,4n),
         terminal,Pruning.multiply(H.plays(records),depth,4n,within))))

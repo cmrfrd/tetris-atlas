@@ -84,14 +84,6 @@ def bad_replies(~D: Data, ~admit: D -> G.State -> Bool, ~rank: D -> G.State -> N
           outcome_false(~D, ~admit, ~rank, ~marked,ctx,depth,P.play_move(turn,move),drop,prove(ctx,depth)),
           bad_replies(~D, ~admit, ~rank, ~marked, ~prove,ctx,depth,turn,rest,tail)))
 
-def lt_from_succ(+a: Nat, +b: Nat, ordered: {Nat.is_le(1n+a,b) == True{} : Bool}) ->
-  {Nat.is_lt(a,b) == True{} : Bool}:
-  match a b:
-    case 0n 0n: ordered
-    case 0n 1n+y: {==}
-    case 1n+x 0n: ordered
-    case 1n+x 1n+y: lt_from_succ(x,y,ordered)
-
 def lift_drop(~D: Data, ~rank: D -> G.State -> Nat, ~marked: D -> G.State -> Bool, +ctx: D, +lo: Nat, +hi: Nat,
   ordered: {Nat.is_le(lo,hi) == True{} : Bool}, outcome: G.Outcome, checked: Laws.DropsRank(~D, ~rank, ~marked, ctx, lo, outcome)) ->
   Laws.DropsRank(~D, ~rank, ~marked, ctx, hi, outcome):
@@ -99,7 +91,7 @@ def lift_drop(~D: Data, ~rank: D -> G.State -> Nat, ~marked: D -> G.State -> Boo
     case G.Played{next, lines}:
       (member, lower) = checked
       +r = rank(ctx,next)
-      (member, lt_from_succ(r,hi,A.le_trans(1n+r,lo,hi,A.lt_succ_le(r,lo,lower),ordered)))
+      (member, A.succ_le_lt(r,hi,A.le_trans(1n+r,lo,hi,A.lt_succ_le(r,lo,lower),ordered)))
     case G.Invalid{}: Unit{}
     case G.TopOut{}: Unit{}
 

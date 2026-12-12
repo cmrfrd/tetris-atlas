@@ -54,19 +54,6 @@ def leaf_subset(+base: Bool, +drop: Bool, inside: {drop == True{} : Bool} -> {ba
     case True{} True{}: {==}
     case False{} True{}: Empty.absurd({0n == 1n : Nat}, A.false_true(inside({==})))
 
-def nonzero_zero(+n: Nat, exact: {1n+n == 0n : Nat}) -> Empty:
-  A.false_true(Equal.cong(Nat, Bool, a => Nat.is_eq(a, 0n), 1n+n, 0n, exact))
-
-def zero_left(+left: Nat, +right: Nat, empty: {Nat.add(left, right) == 0n : Nat}) -> {left == 0n : Nat}:
-  match left:
-    case 0n: {==}
-    case 1n+k: Empty.absurd({1n+k == 0n : Nat}, nonzero_zero(Nat.add(k, right), empty))
-
-def zero_right(+left: Nat, +right: Nat, empty: {Nat.add(left, right) == 0n : Nat}) -> {right == 0n : Nat}:
-  match left:
-    case 0n: empty
-    case 1n+k: Empty.absurd({right == 0n : Nat}, nonzero_zero(Nat.add(k, right), empty))
-
 def remaining(+left: Nat, +right: Nat, +removed: Nat, exact: {Nat.add(left, right) == removed : Nat}) ->
   {right == Nat.sub(removed, left) : Nat}:
   %exact : {right == Nat.sub(_, left) : Nat}

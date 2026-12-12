@@ -4,7 +4,6 @@ import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecResidual.bend as Residual
 import ./Arithmetic.bend as A
 import ./CodecWide.bend as Math
-import ./CodecConvolution.bend as Conv
 import ./CodecQuery.bend as Sum
 import ./Equality.bend as E
 import ./CodecHistogramIndex.bend as Index
@@ -77,7 +76,7 @@ def unopened_sum(+n: Nat,+quota: Nat,+other: Nat,+no: Nat,+yes: Nat,
 
 def no_open_mass(+n: Nat,+other: Nat) -> {Board.count(n,Residual.rejected(n)) == Nat.mul(other,0n) : Nat}:
   Equal.trans(Nat,Board.count(n,Residual.rejected(n)),0n,Nat.mul(other,0n),SweepProof.rejected_mass(n),
-    Equal.sym(Nat,Nat.mul(other,0n),0n,Conv.mul_zero(other)))
+    Equal.sym(Nat,Nat.mul(other,0n),0n,A.mul_zero(other)))
 
 def Laws.codec_row_sweep_labelled_product(n,mask,drop,open):
   match n mask drop open:

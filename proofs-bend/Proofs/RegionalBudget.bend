@@ -93,7 +93,7 @@ def local(+height: Nat, +cells: Nat, +deficit: Nat,
   budget: LocalBudget(height,cells,deficit)) -> {Nat.is_le(height,17n) == True{} : Bool}:
   (density,cell_cap,deficit_cap) = budget
   ceiling_local(height,A.le_left(Nat.add(cells,deficit),Nat.mul(height,5n),88n,density,
-    C.add_both(cells,40n,deficit,48n,cell_cap,deficit_cap)))
+    A.add_bounds(cells,40n,deficit,48n,cell_cap,deficit_cap)))
 
 def allowance(+other_played: Nat) ->
   {Nat.add(Nat.mul(Nat.add(other_played,4n),4n),40n) == Nat.add(Nat.mul(other_played,4n),56n) : Nat}:
@@ -107,7 +107,7 @@ def endpoint_bound(+played: Nat, +other_played: Nat, +other: Nat,
   cell_cap: {Nat.is_le(other,40n) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(Nat.mul(played,4n),other),Nat.add(Nat.mul(other_played,4n),56n)) == True{} : Bool}:
   change_right(Nat.add(Nat.mul(played,4n),other),Nat.add(Nat.mul(Nat.add(other_played,4n),4n),40n),Nat.add(Nat.mul(other_played,4n),56n),
-    allowance(other_played),C.add_both(Nat.mul(played,4n),Nat.mul(Nat.add(other_played,4n),4n),other,40n,
+    allowance(other_played),A.add_bounds(Nat.mul(played,4n),Nat.mul(Nat.add(other_played,4n),4n),other,40n,
       P.multiply(played,Nat.add(other_played,4n),4n,balance),cell_cap))
 
 def offset_bound(+offset: Nat, +cells: Nat, +other: Nat, +played: Nat, +other_played: Nat,
@@ -142,5 +142,5 @@ def raised(+height: Nat, +offset: Nat, +cells: Nat, +other: Nat, +deficit: Nat, 
     ceiling_global(Nat.add(offset,height),
       A.le_left(Nat.add(Nat.add(Nat.mul(offset,5n),cells),deficit),Nat.mul(Nat.add(offset,height),5n),104n,
         density_sum(height,offset,cells,deficit,density),
-        C.add_both(Nat.add(Nat.mul(offset,5n),cells),56n,deficit,48n,
+        A.add_bounds(Nat.add(Nat.mul(offset,5n),cells),56n,deficit,48n,
           offset_bound(offset,cells,other,played,other_played,balance,other_cap,equation),deficit_cap))))

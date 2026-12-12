@@ -90,13 +90,6 @@ def after(+wanted: Nat,+amount: Nat,count: Nat,+start: Nat,+prior: Nat,+beyond: 
       Equal.trans(Nat,sum(wanted,amount,k,1n+start,acc),acc,prior,after(wanted,amount,k,1n+start,acc,Choice.lt_step(wanted,start,beyond)),
         skip(wanted,start,amount,prior,Choice.forward_miss(wanted,start,beyond)))
 
-def successor_lt(+a: Nat,+b: Nat,proof: {Nat.is_le(1n+a,b) == True{} : Bool}) -> {Nat.is_lt(a,b) == True{} : Bool}:
-  match a b:
-    case 0n 0n: proof
-    case 0n 1n+k: {==}
-    case 1n+k 0n: proof
-    case 1n+k 1n+j: successor_lt(k,j,proof)
-
 def before(+wanted: Nat,+amount: Nat,count: Nat,+start: Nat,+prior: Nat,+beyond: {Nat.is_le(Nat.add(count,start),wanted) == True{} : Bool}) ->
   {sum(wanted,amount,count,start,prior) == prior : Nat}:
   match count:
@@ -104,7 +97,7 @@ def before(+wanted: Nat,+amount: Nat,count: Nat,+start: Nat,+prior: Nat,+beyond:
     case 1n++k:
       +upper = Nat.add(k,start)
       +edge = A.add_right(0n,k,start,A.zero_le(k))
-      +strict = successor_lt(start,wanted,A.le_trans(1n+start,1n+upper,wanted,edge,beyond))
+      +strict = A.succ_le_lt(start,wanted,A.le_trans(1n+start,1n+upper,wanted,edge,beyond))
       +apart = Choice.reverse_miss(start,wanted,strict)
       +next = A.le_left(1n+upper,Nat.add(k,1n+start),wanted,Equal.sym(Nat,Nat.add(k,1n+start),1n+upper,A.add_succ(k,start)),beyond)
       +acc = Nat.add(Bool.pick(Nat,Nat.is_eq(wanted,start),amount,0n),prior)

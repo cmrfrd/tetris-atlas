@@ -179,7 +179,7 @@ def normalize_inner(inner_fit: Bool, +m: Nat, +holes: Nat, +residue: Nat, +table
   {Nat.mul(w, P.use_term(inner_fit, m, Nat.sub(holes, u), P.residue_needed(m, residue, a), table, v, b, z)) ==
     weighted_if(inner_fit, m, holes, Nat.add(u, v), P.residue_needed(m, P.residue_needed(m, residue, a), b), Nat.mul(w, z), table) : Nat}:
   match inner_fit:
-    case False{}: Conv.mul_zero(w)
+    case False{}: N.mul_zero(w)
     case True{}:
       +spent = Nat.add(u, v)
       +final = P.residue_needed(m, P.residue_needed(m, residue, a), b)
@@ -215,7 +215,7 @@ def mul_next(+a: Nat, +b: Nat) -> {Nat.mul(a, 1n+b) == Nat.add(a, Nat.mul(a, b))
 
 def mul_comm(+a: Nat, +b: Nat) -> {Nat.mul(a, b) == Nat.mul(b, a) : Nat}:
   match a:
-    case 0n: Equal.sym(Nat, Nat.mul(b, 0n), 0n, Conv.mul_zero(b))
+    case 0n: Equal.sym(Nat, Nat.mul(b, 0n), 0n, N.mul_zero(b))
     case 1n++k:
       %Equal.sym(Nat, Nat.mul(b, 1n+k), Nat.add(b, Nat.mul(b, k)), mul_next(b, k)) :
         {Nat.add(b, Nat.mul(k, b)) == _ : Nat}
@@ -258,7 +258,7 @@ def empty_row(fits: Bool, modulus: Nat, holes: Nat, residue: Nat, table: +List<N
   match fits outer:
     case False{} _: {==}
     case True{} P.Monomial{used, row, +weight}:
-      Equal.sym(Nat, Nat.mul(weight, 0n), 0n, Conv.mul_zero(weight))
+      Equal.sym(Nat, Nat.mul(weight, 0n), 0n, N.mul_zero(weight))
 
 def add_pair(+fits: Bool, +modulus: Nat, +holes: Nat, +residue: Nat, +table: +List<Nat>,
   +outer: P.Term, +inner: P.Term, +terms: +List<P.Term>) ->

@@ -5,7 +5,6 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ./Arithmetic.bend as A
 import ./CodecRoofAssembliesLaws.bend as Assembly
 import ./CodecRoofAssemblyChoices.bend as ChoiceProof
-import ./CodecRoofAssemblySweep.bend as SweepProof
 import ./CodecRoofAssemblySweepLaws.bend as Sweep
 import ./CodecRoofAssemblyChoicesLaws.bend as Choices
 import ./CodecRoofAssemblyMembersLaws.bend as Members
@@ -264,7 +263,7 @@ def native_fold(rows: Nat,+slots: Nat,+limit: Nat,+fixed: +List<Count.Fixed>,+co
         Laws.lower_total(k,slots,limit,fixed,columns,a),Laws.lower_total(k,slots,limit,fixed,columns,b),
         native_fold(k,slots,limit,fixed,columns,new,a,short,same_width),
         Equal.cong(Maybe<&2,Nat>,Maybe<&2,Nat>,v => Laws.lower_total(k,slots,limit,fixed,columns,v),a,b,
-          direct_one(slots,limit,k,fixed,columns,mass,SweepProof.successor_is_strict(k,32n,fit),same_width)))
+          direct_one(slots,limit,k,fixed,columns,mass,A.succ_le_lt(k,32n,fit),same_width)))
 
 def Laws.codec_roof_native_lower_total_exact(rows,slots,limit,fixed,columns,native,same_width):
   native_fold(rows,slots,limit,fixed,columns,Assembly.Ground{},Some{0n},native,same_width)

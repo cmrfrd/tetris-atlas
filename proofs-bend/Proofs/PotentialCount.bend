@@ -21,17 +21,12 @@ def add_right(+left: Nat, +right: Nat, +offset: Nat,
   {Nat.is_le(Nat.add(left,offset),Nat.add(right,offset)) == True{} : Bool}:
   A.add_right(left,right,offset,bound)
 
-def add_both(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
-  first: {Nat.is_le(a,b) == True{} : Bool}, second: {Nat.is_le(c,d) == True{} : Bool}) ->
-  {Nat.is_le(Nat.add(a,c),Nat.add(b,d)) == True{} : Bool}:
-  A.le_trans(Nat.add(a,c),Nat.add(b,c),Nat.add(b,d),A.add_right(a,b,c,first),A.add_left(b,c,d,second))
-
 def join_bounds(+a: Nat, +b: Nat, +c: Nat, +d: Nat, +e: Nat, +f: Nat,
   first: {Nat.is_le(a,Nat.add(b,c)) == True{} : Bool},
   rest: {Nat.is_le(d,Nat.add(e,f)) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(a,d),Nat.add(Nat.add(b,e),Nat.add(c,f))) == True{} : Bool}:
   %Addition.regroup(b,c,e,f) : {Nat.is_le(Nat.add(a,d),_) == True{} : Bool}
-  add_both(a,Nat.add(b,c),d,Nat.add(e,f),first,rest)
+  A.add_bounds(a,Nat.add(b,c),d,Nat.add(e,f),first,rest)
 
 def count_cons(+n: Nat, +head: Bool, +tail: Word(n)) ->
   {Pairs.count(1n+n,WCon{head,tail}) == Nat.add(Pairs.weight(head),Pairs.count(n,tail)) : Nat}:

@@ -22,7 +22,7 @@ def exact_bound(+depth: Nat,+address: U32,+want: Nat,
   fits: {Nat.is_le(1n+want,Bits.word_range(depth)) == True{} : Bool}) -> Fitted(depth,address,want):
   (exact,Equal.trans(Bool,Nat.is_lt(U32.to_nat(address),Bits.word_range(depth)),Nat.is_lt(want,Bits.word_range(depth)),True{},
     Equal.cong(Nat,Bool,i => Nat.is_lt(i,Bits.word_range(depth)),U32.to_nat(address),want,exact),
-    AP.successor_le_lt(want,Bits.word_range(depth),fits)))
+    A.succ_le_lt(want,Bits.word_range(depth),fits)))
 
 def even_odd_addresses(+depth: Nat,+holes: Nat,
   +scope: {Nat.is_le(depth,31n) == True{} : Bool},

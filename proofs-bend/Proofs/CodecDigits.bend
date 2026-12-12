@@ -2,7 +2,6 @@ import Base
 import ../Examples/RunCodecRowSweepWide.bend as Native
 import ./Arithmetic.bend as N
 import ./CodecWide.bend as Wide
-import ./CodecConvolution.bend as Conv
 import ./Equality.bend as E
 import ./CodecFactorOrder.bend as Factor
 import ./CodecPacked.bend as PackedOrder
@@ -147,7 +146,7 @@ def scale_exact(+quota: Nat, +factor: Nat, +value: Digits.Number, +carry: Nat) -
     Nat.add(Nat.mul(factor, Laws.value(1n+quota, value)), carry) : Nat}:
   match value:
     case Digits.NumberZero{}:
-      %Equal.sym(Nat, Nat.mul(factor, 0n), 0n, Conv.mul_zero(factor)) : {Laws.value(1n+quota, Digits.single(carry)) == Nat.add(_, carry) : Nat}
+      %Equal.sym(Nat, Nat.mul(factor, 0n), 0n, N.mul_zero(factor)) : {Laws.value(1n+quota, Digits.single(carry)) == Nat.add(_, carry) : Nat}
       single_value(1n+quota, carry)
     case Digits.NumberDigit{+low, +above}:
       +base = {1n+quota : Nat}
@@ -241,7 +240,7 @@ def joined_bound(+lower_quota: Nat, +upper_quota: Nat, +low: Nat, +high: Nat,
   +base = {1n+lower_quota : Nat}
   +max_high = Nat.mul(upper_quota, base)
   %N.add_comm(max_high, lower_quota) : {Nat.is_le(Wide.join(base, high, low), _) == True{} : Bool}
-  Order.add_both(Nat.mul(high, base), max_high, low, lower_quota, PackedOrder.mul_right(high, upper_quota, base, high_ok), low_ok)
+  N.add_bounds(Nat.mul(high, base), max_high, low, lower_quota, PackedOrder.mul_right(high, upper_quota, base, high_ok), low_ok)
 
 def joined_offset_fits(+lower_quota: Nat, +upper_quota: Nat, +low: Nat, upper: Nat & Nat,
   low_ok: {Nat.is_le(low, lower_quota) == True{} : Bool}, high_ok: {Nat.is_le(Nat.mod.go(upper), upper_quota) == True{} : Bool}) ->
@@ -300,7 +299,7 @@ def Laws.codec_digits_partial_product_bounded(quota, factor_tail, digit, carry, 
   +limit = Nat.mul(factor, quota)
   %expand_digit_limit(factor, quota) : {Nat.is_le(1n+Nat.add(product, carry), _) == True{} : Bool}
   %N.add_succ(product, carry) : {Nat.is_le(_, Nat.add(limit, factor)) == True{} : Bool}
-  Order.add_both(product, limit, 1n+carry, factor, Wide.mul_fixed(factor, digit, quota, digit_ok), carry_ok)
+  N.add_bounds(product, limit, 1n+carry, factor, Wide.mul_fixed(factor, digit, quota, digit_ok), carry_ok)
 
 def cancel_limit(+base: Nat, +x: Nat, +y: Nat, bound: {Nat.is_le(Nat.add(base, x), Nat.add(base, y)) == True{} : Bool}) ->
   {Nat.is_le(x, y) == True{} : Bool}:

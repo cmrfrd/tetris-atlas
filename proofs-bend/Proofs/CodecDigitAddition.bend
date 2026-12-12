@@ -30,7 +30,7 @@ def limb_limit(+quota: Nat, +a: Nat, +b: Nat, +carry: Nat, a_ok: {Nat.is_le(a, q
   +sum = Nat.add(a, b)
   +bound = Nat.add(quota, quota)
   A.le_right(1n+Nat.add(sum, carry), 1n+Nat.add(bound, 1n), Nat.mul(2n, 1n+quota), add_limit(quota),
-    Order.add_both(sum, bound, carry, 1n, Order.add_both(a, quota, b, quota, a_ok, b_ok), carry_ok))
+    A.add_bounds(sum, bound, carry, 1n, A.add_bounds(a, quota, b, quota, a_ok, b_ok), carry_ok))
 
 def pack_sum(+quota: Nat, +fuel: Nat, parts: Nat & Nat,
   next: Nat -> Digits.Number,

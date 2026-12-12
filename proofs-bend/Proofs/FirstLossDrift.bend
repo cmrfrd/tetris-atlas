@@ -9,10 +9,6 @@ import ./FirstLossLoadHistory.bend as Load
 # Compare two physical columns. Suppose each repetition delivers a cells to
 # one and at least a+1 to the other. After k repetitions their difference is
 # at least k. The canonical column ledger permits at most 20 on a live path.
-def add_bounds(+a: Nat,+b: Nat,+c: Nat,+d: Nat, ab: {Nat.is_le(a,b) == True{} : Bool}, cd: {Nat.is_le(c,d) == True{} : Bool}) ->
-  {Nat.is_le(Nat.add(a,c),Nat.add(b,d)) == True{} : Bool}:
-  A.le_trans(Nat.add(a,c),Nat.add(b,c),Nat.add(b,d),A.add_right(a,b,c,ab),A.add_left(b,c,d,cd))
-
 def repeated_gap(+k: Nat, +a: Nat, +b: Nat, +more: {Nat.is_le(1n+a,b) == True{} : Bool}) ->
   {Nat.is_le(Nat.add(k,Nat.mul(k,a)),Nat.mul(k,b)) == True{} : Bool}:
   match k:
@@ -21,7 +17,7 @@ def repeated_gap(+k: Nat, +a: Nat, +b: Nat, +more: {Nat.is_le(1n+a,b) == True{} 
       +lo = Nat.mul(n,a)
       +hi = Nat.mul(n,b)
       %A.add_swap(a,n,lo) : {Nat.is_le(1n+_,Nat.add(b,hi)) == True{} : Bool}
-      add_bounds(1n+a,b,Nat.add(n,lo),hi,more,repeated_gap(n,a,b,more))
+      A.add_bounds(1n+a,b,Nat.add(n,lo),hi,more,repeated_gap(n,a,b,more))
 
 def cancel_order(+base: Nat, +left: Nat, +right: Nat,
   le: {Nat.is_le(Nat.add(base,left),Nat.add(base,right)) == True{} : Bool}) ->

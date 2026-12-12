@@ -167,7 +167,7 @@ def rows(+n: Nat, +limit: Nat, +columns: +List<Word(n)>,
             {Nat.is_le(_,Nat.mul(9n,1n+k)) == True{} : Bool}
           %Equal.sym(Nat,Nat.mul(9n,1n+k),Nat.add(9n,Nat.mul(9n,k)),mul_succ(9n,k)) :
             {Nat.is_le(Nat.add(head_count(p,columns),total(p,tails(p,columns))),_) == True{} : Bool}
-          Count.add_both(head_count(p,columns),9n,total(p,tails(p,columns)),Nat.mul(9n,k),
+          A.add_bounds(head_count(p,columns),9n,total(p,tails(p,columns)),Nat.mul(9n,k),
             head_limit(p,columns,ten,free_head(p,columns,free)),
             rows(p,k,tails(p,columns),Equal.trans(Nat,width(p,tails(p,columns)),width(1n+p,columns),10n,width_tails(p,columns),ten),
               free_tail(p,columns,free),tail_bounds(p,columns,k,bounds)))

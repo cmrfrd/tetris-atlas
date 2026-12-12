@@ -186,6 +186,6 @@ def Laws.codec_roof_terminal_index_exact(cap,holes,odd,geometric,capped):
   +preserves = Bits.u32_from_nat_exact(index,A.le_trans(1n+index,Bits.word_range(d),Bits.word_range(32n),fit,room))
   +inside = Equal.trans(Bool,Nat.is_lt(U32.to_nat(raw),Bits.word_range(d)),Nat.is_lt(index,Bits.word_range(d)),True{},
     Equal.cong(Nat,Bool,n => Nat.is_lt(n,Bits.word_range(d)),U32.to_nat(raw),index,preserves),
-    AP.successor_le_lt(index,Bits.word_range(d),fit))
+    A.succ_le_lt(index,Bits.word_range(d),fit))
   (preserves,Equal.trans(Nat,Addr.native_route(d,raw),U32.to_nat(raw),index,
     Addr.codec_array_position_exact(d,raw,support,inside),preserves))

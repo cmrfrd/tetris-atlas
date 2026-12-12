@@ -4,7 +4,6 @@ import ../Tetris/Cells.bend as C
 import ../Tetris/Frame.bend as F
 import ../Tetris/Placement.bend as P
 import ./Arithmetic.bend as A
-import ./FullClear.bend as Clear
 import ./FirstLossBagWidth.bend as Bits
 import ./FirstLossColumnLoad.bend as Load
 import ./Count.bend as Count
@@ -75,8 +74,8 @@ def split_sum(+xs: +List<Nat>, +ys: +List<Nat>, same: {Count.size(xs) == Count.s
   {Count.sum(plus(xs,ys)) == Nat.add(Count.sum(xs),Count.sum(ys)) : Nat}:
   match xs ys:
     case Nil{} Nil{}: {==}
-    case Nil{} Con{y,rest}: Empty.absurd({0n == Count.sum(Con{y,rest}) : Nat},Clear.succ_zero(Count.size(rest),Equal.sym(Nat,0n,1n+Count.size(rest),same)))
-    case Con{x,rest} Nil{}: Empty.absurd({0n == Nat.add(Count.sum(Con{x,rest}),0n) : Nat},Clear.succ_zero(Count.size(rest),same))
+    case Nil{} Con{y,rest}: Empty.absurd({0n == Count.sum(Con{y,rest}) : Nat},A.succ_ne_zero(Count.size(rest),Equal.sym(Nat,0n,1n+Count.size(rest),same)))
+    case Con{x,rest} Nil{}: Empty.absurd({0n == Nat.add(Count.sum(Con{x,rest}),0n) : Nat},A.succ_ne_zero(Count.size(rest),same))
     case Con{+x,+rest} Con{+y,+tail}:
       Equal.trans(Nat,Count.sum(plus(Con{x,rest},Con{y,tail})),Nat.add(Nat.add(x,y),Nat.add(Count.sum(rest),Count.sum(tail))),
         Nat.add(Count.sum(Con{x,rest}),Count.sum(Con{y,tail})),
@@ -87,12 +86,12 @@ def no_deficit(+xs: +List<Nat>, +ys: +List<Nat>, same: {Count.size(xs) == Count.
   {plus(xs,ys) == ys : +List<Nat>}:
   match xs ys:
     case Nil{} Nil{}: {==}
-    case Nil{} Con{y,rest}: Empty.absurd({[] == Con{y,rest} : +List<Nat>},Clear.succ_zero(Count.size(rest),Equal.sym(Nat,0n,1n+Count.size(rest),same)))
+    case Nil{} Con{y,rest}: Empty.absurd({[] == Con{y,rest} : +List<Nat>},A.succ_ne_zero(Count.size(rest),Equal.sym(Nat,0n,1n+Count.size(rest),same)))
     case Con{x,rest} Nil{}: {==}
     case Con{0n,+rest} Con{+y,+tail}:
       Equal.cong(+List<Nat>,+List<Nat>,z => Con{y,z},plus(rest,tail),tail,no_deficit(rest,tail,Equal.cong(Nat,Nat,A.predecessor,1n+Count.size(rest),1n+Count.size(tail),same),zero))
     case Con{1n++x,+rest} Con{+y,+tail}:
-      Empty.absurd({plus(Con{1n+x,rest},Con{y,tail}) == Con{y,tail} : +List<Nat>},Clear.succ_zero(Nat.add(x,Count.sum(rest)),zero))
+      Empty.absurd({plus(Con{1n+x,rest},Con{y,tail}) == Con{y,tail} : +List<Nat>},A.succ_ne_zero(Nat.add(x,Count.sum(rest)),zero))
 
 def equal_vector(+xs: +List<Nat>, +ys: +List<Nat>, +zs: +List<Nat>, +same: {Count.size(xs) == Count.size(ys) : Nat},
   +eq: {plus(xs,ys) == zs : +List<Nat>}, total: {Count.sum(zs) == Count.sum(ys) : Nat}) -> {ys == zs : +List<Nat>}:

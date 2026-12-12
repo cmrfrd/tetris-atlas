@@ -30,7 +30,7 @@ def cut_bound(+height: Nat,+left: Nat,cut: Columns.Cut<height>,
     Nat.add(height,Nat.mul(left,height))) == True{} : Bool}:
   match cut:
     case Columns.Complete{+word,+tail}:
-      Sum.add_both(Prefix.prefix_debit(height,False{},word),height,Budget.prefix_holes(left,height,tail),
+      A.add_bounds(Prefix.prefix_debit(height,False{},word),height,Budget.prefix_holes(left,height,tail),
         Nat.mul(left,height),debit_bound(height,word),tail_bound(tail))
     case Columns.Partial{+read,+open,+word,span}:
       +present = Prefix.prefix_debit(read,False{},word)

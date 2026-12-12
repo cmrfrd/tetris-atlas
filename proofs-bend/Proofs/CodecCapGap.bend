@@ -3,7 +3,6 @@ import ../Tetris/CodecCapGap.bend as Gap
 import ./Arithmetic.bend as A
 import ./GameHistory.bend as History
 import ./CodecFactorOrder.bend as FactorOrder
-import ./CodecConvolution.bend as Conv
 import ./CodecWide.bend as Wide
 import ./CodecArithmetic.bend as ArithmeticProofs
 import ./CodecArithmeticLaws.bend as HeightLaws
@@ -267,7 +266,7 @@ def Laws.codec_cap_gap_cursor_terminal_exact(upper, lower, roles):
 
 def zero_scaled_zero(+factor: Nat) -> {Nat.add(Nat.mul(factor, 0n), 0n) == 0n : Nat}:
   Equal.trans(Nat, Nat.add(Nat.mul(factor, 0n), 0n), Nat.mul(factor, 0n), 0n,
-    A.add_zero(Nat.mul(factor, 0n)), Conv.mul_zero(factor))
+    A.add_zero(Nat.mul(factor, 0n)), A.mul_zero(factor))
 
 def Laws.codec_cap_gap_weighted_height_count_exact(bound, cap_choices, ordinary_columns, odd, need_empty):
   match cap_choices:
@@ -925,7 +924,7 @@ def Laws.codec_cap_gap_fixed_y_cap_gapped_terminal_exact(lower_rows, lower_hole_
         Equal.cong(Nat, Nat, count => Nat.mul(gap_weight, count),
           Gap.fixed_highest_hole_lower_suffix_count(0n, False{}), 0n,
           Laws.codec_cap_gap_fixed_highest_hole_lower_suffix_count_exact(0n, False{})),
-        Conv.mul_zero(gap_weight))
+        A.mul_zero(gap_weight))
     case True{}:
       Equal.trans(Nat,
         Gap.fixed_y_cap_weight(lower_rows, Gap.Gapped{0n, True{}}, solid_weight, gap_weight),

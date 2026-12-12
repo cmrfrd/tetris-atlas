@@ -49,6 +49,6 @@ def Laws.codec_row_sweep_land_exact(D,add,suffix,cap,modulus_tail,next,first,fil
   +native_fit = A.le_left(1n+slot,1n+native,width,
     Equal.cong(Nat,Nat,n => 1n+n,slot,native,Equal.sym(Nat,native,slot,address)),fits)
   +equal = Equal.trans(Bool,Mask.same_address(depth,write,read),Nat.is_eq(native,other),Nat.is_eq(slot,other),
-    Mask.codec_histogram_in_range_mask_exact(depth,write,read,scope,AddressProof.successor_le_lt(native,width,native_fit),read_fit),
+    Mask.codec_histogram_in_range_mask_exact(depth,write,read,scope,A.succ_le_lt(native,width,native_fit),read_fit),
     Equal.cong(Nat,Bool,n => Nat.is_eq(n,other),native,slot,address))
   observed_deposit(~D,~add,depth,write,read,slot,value,table,scope,equal,shape,View.snapshot(D,table))

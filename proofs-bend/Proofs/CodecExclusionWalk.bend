@@ -34,17 +34,17 @@ def empty_walk(~D: Data, ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> 
       +zero = step(state, False{})
       +one = step(state, True{})
       empty_walk(~D, ~step, ~accept, ~mass, k, zero, tail,
-        Counts.zero_left(Ref.count(~D, ~step, ~accept, k, zero), Ref.count(~D, ~step, ~accept, k, one), empty))
+        A.left_of_add_eq_zero(Ref.count(~D, ~step, ~accept, k, zero), Ref.count(~D, ~step, ~accept, k, one), empty))
     case 1n+k WCon{True{}, tail}:
       +zero = step(state, False{})
       +one = step(state, True{})
       +z = Ref.count(~D, ~step, ~accept, k, zero)
       +o = Ref.count(~D, ~step, ~accept, k, one)
       +rest = Ref.reference(k, Ref.tree(~D, ~step, ~accept, k, one), tail)
-      %Equal.sym(Nat, z, 0n, Counts.zero_left(z, o, empty)) :
+      %Equal.sym(Nat, z, 0n, A.left_of_add_eq_zero(z, o, empty)) :
         {Filter.Before{0n} == Ref.offset(_, rest) : Filter.Earlier}
       Equal.cong(Filter.Earlier, Filter.Earlier, result => Ref.offset(0n, result),
-        Filter.Before{0n}, rest, empty_walk(~D, ~step, ~accept, ~mass, k, one, tail, Counts.zero_right(z, o, empty)))
+        Filter.Before{0n}, rest, empty_walk(~D, ~step, ~accept, ~mass, k, one, tail, A.right_of_add_eq_zero(z, o, empty)))
 
 def walk(~D: Data, ~step: D -> Bool -> D, ~accept: D -> Bool, ~mass: D -> Nat, ~Valid: Nat -> D -> Data,
   ~descend: @+n: Nat -> @+state: D -> @+bit: Bool -> Valid(1n+n, state) -> Valid(n, step(state, bit)),

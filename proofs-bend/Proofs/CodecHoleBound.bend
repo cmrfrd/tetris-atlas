@@ -78,9 +78,6 @@ def Laws.codec_catalog_mask_height(rows, bits):
   N.le_left(Cells.column_height(column), Game.height(column), rows,
     Equal.sym(Nat, Game.height(column), Cells.column_height(column), Height.exact(column)), mask_bound(rows, bits))
 
-def nonzero_to_zero_impossible(+k: Nat, equal: {1n+k == 0n : Nat}) -> Empty:
-  N.false_true(Equal.cong(Nat, Bool, value => Nat.is_eq(value, 0n), 1n+k, 0n, equal))
-
 def height_from_zero_count(+n: Nat, +word: Word(n), empty: {Cells.count(n, word) == 0n : Nat}) ->
   {Cells.height(n, word) == 0n : Nat}:
   match n word:
@@ -89,7 +86,7 @@ def height_from_zero_count(+n: Nat, +word: Word(n), empty: {Cells.count(n, word)
       Equal.cong(Nat, Nat, h => Cells.height_cons(False{}, h), Cells.height(k, tail), 0n,
         height_from_zero_count(k, tail, empty))
     case 1n++k WCon{True{}, +tail}:
-      Empty.absurd({Cells.height(1n+k, WCon{True{}, tail}) == 0n : Nat}, nonzero_to_zero_impossible(Cells.count(k, tail), empty))
+      Empty.absurd({Cells.height(1n+k, WCon{True{}, tail}) == 0n : Nat}, N.succ_ne_zero(Cells.count(k, tail), empty))
 
 def omit_at_least_one(+rows: Nat, +k: Nat) -> {Nat.is_le(Nat.sub(rows, 1n+k), Nat.sub(rows, 1n)) == True{} : Bool}:
   match rows:
@@ -143,7 +140,7 @@ def Laws.codec_catalog_holes_bounded(columns, rows, bits):
         Nat.add(tail_count, head_count), add_column_holes(column, stats)) :
         {Nat.is_le(_, Nat.add(limit, tail_limit)) == True{} : Bool}
       %N.add_comm(tail_limit, limit) : {Nat.is_le(Nat.add(tail_count, head_count), _) == True{} : Bool}
-      Bounds.add_both(tail_count, tail_limit, head_count, limit,
+      N.add_bounds(tail_count, tail_limit, head_count, limit,
         Laws.codec_catalog_holes_bounded(k, rows, rest),
         Laws.codec_packed_column_hole_bound(rows, column, Laws.codec_catalog_mask_height(rows, bits)))
 

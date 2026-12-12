@@ -4,7 +4,6 @@ import ../Tetris/CodecRoofCount.bend as Count
 import ./Arithmetic.bend as A
 import ./CodecArrayUpdate.bend as View
 import ./CodecArrayUpdateLaws.bend as ArrayModel
-import ./CodecConvolution.bend as Conv
 import ./CodecHistogramMaskedLaws.bend as Mask
 import ./CodecRoofLowerScatter.bend as ScatterProof
 import ./CodecRoofLowerScatterLaws.bend as Scatter
@@ -19,7 +18,7 @@ def empty_bin(+depth: Nat,+at: U32,+index: Nat,terms: +List<Count.Term>) ->
       +tail = Scatter.count(depth,at,index,0n,rest)
       +head = Scatter.contribution(depth,at,index,cells,weight,0n)
       +skipped = Equal.trans(Nat,head,Bool.pick(Nat,hit,0n,0n),0n,
-        Equal.cong(Nat,Nat,n => Bool.pick(Nat,hit,n,0n),Nat.mul(weight,0n),0n,Conv.mul_zero(weight)),ScatterProof.zero_choice(hit))
+        Equal.cong(Nat,Nat,n => Bool.pick(Nat,hit,n,0n),Nat.mul(weight,0n),0n,A.mul_zero(weight)),ScatterProof.zero_choice(hit))
       Equal.trans(Nat,Nat.add(head,tail),tail,0n,
         Equal.cong(Nat,Nat,n => Nat.add(n,tail),head,0n,skipped),empty_bin(depth,at,index,rest))
 

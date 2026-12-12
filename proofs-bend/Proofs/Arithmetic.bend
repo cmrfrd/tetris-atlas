@@ -103,6 +103,20 @@ def false_true(e: {False{} == True{} : Bool}) -> Empty:
   %e : false_type(_)
   Unit{}
 
+def succ_ne_zero(+n: Nat,zero: {1n+n == 0n : Nat}) -> Empty:
+  false_true(Equal.cong(Nat,Bool,k => Nat.is_eq(k,0n),1n+n,0n,zero))
+
+def add_eq_zero(+a: Nat,+b: Nat,zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n : Nat} & {b == 0n : Nat}:
+  match a:
+    case 0n: ({==},zero)
+    case 1n+k: Empty.absurd({1n+k == 0n : Nat} & {b == 0n : Nat},succ_ne_zero(Nat.add(k,b),zero))
+
+def left_of_add_eq_zero(+a: Nat,+b: Nat,zero: {Nat.add(a,b) == 0n : Nat}) -> {a == 0n : Nat}:
+  Pair.fst({a == 0n : Nat},{b == 0n : Nat},add_eq_zero(a,b,zero))
+
+def right_of_add_eq_zero(+a: Nat,+b: Nat,zero: {Nat.add(a,b) == 0n : Nat}) -> {b == 0n : Nat}:
+  Pair.snd({a == 0n : Nat},{b == 0n : Nat},add_eq_zero(a,b,zero))
+
 def zero_le(n: Nat) -> {Nat.is_le(0n, n) == True{} : Bool}:
   match n:
     case 0n: {==}
@@ -137,6 +151,14 @@ def lt_succ_le(+left: Nat, +right: Nat, less: {Nat.is_lt(left, right) == True{} 
     case 0n 1n+k: zero_le(k)
     case 1n+k 0n: less
     case 1n+k 1n+r: lt_succ_le(k, r, less)
+
+def succ_le_lt(+a: Nat,+b: Nat,within: {Nat.is_le(1n+a,b) == True{} : Bool}) ->
+  {Nat.is_lt(a,b) == True{} : Bool}:
+  match a b:
+    case 0n 0n: within
+    case 0n 1n+k: {==}
+    case 1n+k 0n: within
+    case 1n+k 1n+j: succ_le_lt(k,j,within)
 
 def sub_le(+a: Nat, +b: Nat) -> {Nat.is_le(Nat.sub(a, b), a) == True{} : Bool}:
   match a b:
@@ -262,6 +284,12 @@ def min_mono(+a: Nat, +b: Nat, +c: Nat, +d: Nat,
     le_trans(Nat.min(a, b), a, c, min_le_l(a, b), ac),
     le_trans(Nat.min(a, b), b, d, min_le_r(a, b), bd))
 
+def max_of_le(+a: Nat,+b: Nat,ordered: {Nat.is_le(a,b) == True{} : Bool}) -> {Nat.max(a,b) == b : Nat}:
+  match a b:
+    case 0n _: {==}
+    case 1n+k 0n: Empty.absurd({1n+k == 0n : Nat},false_true(ordered))
+    case 1n++x 1n++y: Equal.cong(Nat,Nat,n => 1n+n,Nat.max(x,y),y,max_of_le(x,y,ordered))
+
 # Equal bounds determine a natural number exactly.
 def le_antisymm(+a: Nat, +b: Nat,
   ab: {Nat.is_le(a, b) == True{} : Bool}, ba: {Nat.is_le(b, a) == True{} : Bool}) -> {a == b : Nat}:
@@ -280,10 +308,26 @@ def regroup(+a: Nat, +b: Nat, +c: Nat, +d: Nat) ->
   %add_swap(b, c, d) : {Nat.add(a, Nat.add(b, Nat.add(c, d))) == Nat.add(a, _) : Nat}
   {==}
 
+def add_bounds(+a: Nat,+b: Nat,+c: Nat,+d: Nat,ab: {Nat.is_le(a,b) == True{} : Bool},cd: {Nat.is_le(c,d) == True{} : Bool}) ->
+  {Nat.is_le(Nat.add(a,c),Nat.add(b,d)) == True{} : Bool}:
+  le_trans(Nat.add(a,c),Nat.add(b,c),Nat.add(b,d),add_right(a,b,c,ab),add_left(b,c,d,cd))
+
 def add_equal(+a: Nat, +b: Nat, +c: Nat, +d: Nat, ab: {a == b : Nat}, cd: {c == d : Nat}) ->
   {Nat.add(a,c) == Nat.add(b,d) : Nat}:
   %ab : {Nat.add(a,c) == Nat.add(_,d) : Nat}
   Equal.cong(Nat,Nat,v => Nat.add(a,v),c,d,cd)
+
+# Shared by first-loss coefficients and codec weights.
+def mul_zero(n: Nat) -> {Nat.mul(n,0n) == 0n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+k: mul_zero(k)
+
+def omit_zero_term(+total: Nat,+value: Nat,+extra: Nat,
+  sum: {total == Nat.add(value,extra) : Nat},zero: {extra == 0n : Nat}) -> {total == value : Nat}:
+  %Equal.sym(Nat,total,Nat.add(value,extra),sum) : {_ == value : Nat}
+  %Equal.sym(Nat,extra,0n,zero) : {Nat.add(value,_) == value : Nat}
+  add_zero(value)
 
 def mul_sum(+a: Nat, +b: Nat, +w: Nat) ->
   {Nat.mul(Nat.add(a,b),w) == Nat.add(Nat.mul(a,w),Nat.mul(b,w)) : Nat}:

@@ -98,7 +98,7 @@ def at_position(+tree: U.Tree<Merge.Slot>,+depth: Nat,+offset: Nat,+head: Merge.
   +index = U32.to_nat(at)
   +same = Scan.read_index(offset,A.le_trans(1n+offset,limit,Bits.word_range(32n),fits,Address.range_monotone(depth,32n,A.le_step(depth,31n,scope))))
   +within = Equal.trans(Bool,Nat.is_lt(index,limit),Nat.is_lt(offset,limit),True{},
-    Equal.cong(Nat,Bool,n => Nat.is_lt(n,limit),index,offset,same),Address.successor_le_lt(offset,limit,fits))
+    Equal.cong(Nat,Bool,n => Nat.is_lt(n,limit),index,offset,same),A.succ_le_lt(offset,limit,fits))
   read_of_slot(U.build(Merge.Slot,tree),at,head,
     Equal.trans(Maybe<&1,Merge.Slot>,
       List.get(&1,Merge.Slot,Array.to_list(~Merge.Slot,U.build(Merge.Slot,tree)),index),

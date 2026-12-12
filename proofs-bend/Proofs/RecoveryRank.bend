@@ -77,7 +77,7 @@ def outcome_live(~D: Data, ~inside: D -> G.State -> Bool, ~goal: D -> G.State ->
     case G.Played{+next,lines}:
       (member,lower) = reply
       +r = rank(ctx,next)
-      prove(next,member,Loss.lower_rank(r,n,Loss.lt_from_succ(r,1n+n,A.le_trans(1n+r,lo,1n+n,A.lt_succ_le(r,lo,lower),ordered))))
+      prove(next,member,Loss.lower_rank(r,n,A.succ_le_lt(r,1n+n,A.le_trans(1n+r,lo,1n+n,A.lt_succ_le(r,lo,lower),ordered))))
     case G.Invalid{}: Empty.absurd({R.reaches(~D, ~inside, ~goal,n,T.Known{False{}},ctx) == True{} : Bool},reply)
     case G.TopOut{}: Empty.absurd({R.reaches(~D, ~inside, ~goal,n,T.Known{False{}},ctx) == True{} : Bool},reply)
 

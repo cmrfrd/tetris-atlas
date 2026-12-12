@@ -110,7 +110,7 @@ def reserved_observation(+cap: Nat,+holes: Nat,+odd: Bool,+border: Frontier.Bord
   +address = Bits.u32_from_nat_exact(s,A.le_trans(1n+s,bound,Bits.word_range(32n),fit,
     Address.range_monotone(depth,32n,A.le_step(depth,31n,scope))))
   +actual = Equal.trans(Bool,Nat.is_lt(U32.to_nat(read),bound),Nat.is_lt(s,bound),True{},
-    Equal.cong(Nat,Bool,n => Nat.is_lt(n,bound),U32.to_nat(read),s,address),Address.successor_le_lt(s,bound,fit))
+    Equal.cong(Nat,Bool,n => Nat.is_lt(n,bound),U32.to_nat(read),s,address),A.succ_le_lt(s,bound,fit))
   interpret(Bin.Bin{cap,border,holes,odd},depth,read,metrics,result,scope,room,actual,address,proof)
 
 def Laws.codec_roof_prefix_upper_physical_bin_occurrences(prefix,cap,holes,odd,plan,layout,geometric,capped):

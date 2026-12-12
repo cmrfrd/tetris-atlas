@@ -4,7 +4,6 @@ import ../Tetris/CodecFreeRows.bend as Free
 import ../Tetris/CodecResidual.bend as Residual
 import ./Arithmetic.bend as A
 import ./BoardCodecLaws.bend as Rank
-import ./CodecConvolution.bend as Conv
 import ./CodecFactorOrder.bend as Factor
 import ./CodecFiniteSumLaws.bend as Finite
 import ./CodecQuery.bend as Sum
@@ -131,7 +130,7 @@ def row_weight(+n: Nat,+want: Word(n),raw: Words.Bits()) -> Nat:
   Words.score(Words.Filter{n,Laws.only(n,want)},raw)
 
 def zero_products(+a: Nat,+b: Nat) -> {Nat.mul(a,0n) == Nat.mul(b,0n) : Nat}:
-  Equal.trans(Nat,Nat.mul(a,0n),0n,Nat.mul(b,0n),Conv.mul_zero(a),Equal.sym(Nat,Nat.mul(b,0n),0n,Conv.mul_zero(b)))
+  Equal.trans(Nat,Nat.mul(a,0n),0n,Nat.mul(b,0n),A.mul_zero(a),Equal.sym(Nat,Nat.mul(b,0n),0n,A.mul_zero(b)))
 
 def branch_weight(+n: Nat,+cap: Nat,+mod: Nat,+r: Free.Row,+zero: Bool,+one: Bool,+partial: History.Partial<n>,
   +want_bit: Bool,+want: Word(n),+fill: Bool,+cells: Word(n),+same: Bool,
@@ -141,8 +140,8 @@ def branch_weight(+n: Nat,+cap: Nat,+mod: Nat,+r: Free.Row,+zero: Bool,+one: Boo
     Nat.mul(Bool.pick(Nat,bit_same(want_bit,fill),
       Laws.success(n,History.place(n,cap,mod,partial,want,want_bit,r,gate(zero,one,want_bit))),0n),Free.flag(same)) : Nat}:
   match want_bit fill same:
-    case False{} True{} _: Conv.mul_zero(Laws.success(n,History.place(n,cap,mod,partial,cells,True{},r,one)))
-    case True{} False{} _: Conv.mul_zero(Laws.success(n,History.place(n,cap,mod,partial,cells,False{},r,zero)))
+    case False{} True{} _: A.mul_zero(Laws.success(n,History.place(n,cap,mod,partial,cells,True{},r,one)))
+    case True{} False{} _: A.mul_zero(Laws.success(n,History.place(n,cap,mod,partial,cells,False{},r,zero)))
     case False{} False{} False{}: zero_products(Laws.success(n,History.place(n,cap,mod,partial,cells,False{},r,zero)),
       Laws.success(n,History.place(n,cap,mod,partial,want,False{},r,zero)))
     case True{} True{} False{}: zero_products(Laws.success(n,History.place(n,cap,mod,partial,cells,True{},r,one)),
@@ -262,7 +261,7 @@ def extend_exact(+n: Nat,+cap: Nat,+mod: Nat,+r: Free.Row,+zero: Bool,+one: Bool
     case Nil{}:
       +p = Laws.success(n,History.place(n,cap,mod,partial,want,want_bit,r,gate(zero,one,want_bit)))
       +matched = Free.flag(Laws.same_rows(n,wanted,prior))
-      Equal.cong(Nat,Nat,x => Nat.mul(x,matched),0n,Nat.mul(p,0n),Equal.sym(Nat,Nat.mul(p,0n),0n,Conv.mul_zero(p)))
+      Equal.cong(Nat,Nat,x => Nat.mul(x,matched),0n,Nat.mul(p,0n),Equal.sym(Nat,Nat.mul(p,0n),0n,A.mul_zero(p)))
     case Con{+raw,+tail}:
       +needle : +List<Word(1n+n)> = Con{WCon{want_bit,want},wanted}
       +later = Trace.extend(n,cap,mod,r,zero,one,prior,partial,tail)
@@ -380,7 +379,7 @@ def advance_copies(+n: Nat,+context: Trace.Context,+at: Nat,+depth: Nat,+wanted:
       +payment = Laws.success(n,Replay.replay(n,context,needle,at))
       Equal.trans(Nat,Laws.copies(n,needle,before),0n,Nat.mul(payment,0n),
         Equal.cong(+List<Trace.Trace<n>>,Nat,xs => Laws.copies(n,needle,xs),before,[],empty_advance(n,context,at)),
-        Equal.sym(Nat,Nat.mul(payment,0n),0n,Conv.mul_zero(payment)))
+        Equal.sym(Nat,Nat.mul(payment,0n),0n,A.mul_zero(payment)))
     case Con{+head,+tail}:
       (first,next) = ready
       +needle : +List<Word(1n+n)> = Con{WCon{want_bit,want},wanted}

@@ -117,13 +117,13 @@ def known_older(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~weights: Nat -> 
       +b = checksum(~D,~choose,ctx,x,i)
       A.add_equal(Nat.mul(scaled(~D,~choose,ctx,x,d,i),weights(i)),0n,older(~D,~choose,~weights,ctx,x,d,i),0n,
         Equal.cong(Nat,Nat,v => Nat.mul(v,weights(i)),scaled(~D,~choose,ctx,x,d,i),0n,
-          padded_zero(~D,~choose,ctx,x,d,i,Safety.left_zero(a,b,sum))),
-        known_older(~D,~choose,~weights,ctx,x,d,i,Safety.right_zero(a,b,sum)))
+          padded_zero(~D,~choose,ctx,x,d,i,A.left_of_add_eq_zero(a,b,sum))),
+        known_older(~D,~choose,~weights,ctx,x,d,i,A.right_of_add_eq_zero(a,b,sum)))
 
 def leading(+v: Nat, +lead: Nat, prod: {Nat.mul(v,1n+lead) == 0n : Nat}) -> {v == 0n : Nat}:
   match v:
     case 0n: {==}
-    case 1n++k: Empty.absurd({1n+k == 0n : Nat},Clear.succ_zero(Nat.add(lead,Nat.mul(k,1n+lead)),prod))
+    case 1n++k: Empty.absurd({1n+k == 0n : Nat},A.succ_ne_zero(Nat.add(lead,Nat.mul(k,1n+lead)),prod))
 
 # A one-sided local bound is sufficient: the newest weighted loss plus
 # arbitrary nonnegative older terms may be *at most* a nonnegative
@@ -140,7 +140,7 @@ def upper_zero(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~left: Nat -> Nat,
   +prod = Nat.mul(W.mass(~D,~choose,ctx,d,G.pieces(),x),1n+lead)
   +lhs = older(~D,~choose,~left,ctx,x,d,d)
   +rhs = older(~D,~choose,~right,ctx,x,d,d)
-  leading(W.mass(~D,~choose,ctx,d,G.pieces(),x),lead,Safety.left_zero(prod,lhs,Clear.le_zero(Nat.add(prod,lhs),
+  leading(W.mass(~D,~choose,ctx,d,G.pieces(),x),lead,A.left_of_add_eq_zero(prod,lhs,Clear.le_zero(Nat.add(prod,lhs),
     A.le_right(Nat.add(prod,lhs),rhs,0n,known_older(~D,~choose,~right,ctx,x,d,d,sum),upper))))
 
 # Guarantees: a local rational upper recurrence on reachable states gives the

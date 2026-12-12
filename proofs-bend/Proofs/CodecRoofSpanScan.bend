@@ -60,7 +60,7 @@ def leading_one(-table: Array<Merge.Slot>,+first: Nat,+last: Nat,+offset: Nat,+d
   bounded_open(table,Merge.Covered{first,last},offset,depth,count_ok,A.le_trans(1n+offset,first,Bits.word_range(depth),before,cap),
     same => leading_outside(first,last,read,
       Equal.trans(Bool,Nat.is_lt(value,first),Nat.is_lt(offset,first),True{},
-        Equal.cong(Nat,Bool,n => Nat.is_lt(n,first),value,offset,same),AP.successor_le_lt(offset,first,before))),
+        Equal.cong(Nat,Bool,n => Nat.is_lt(n,first),value,offset,same),A.succ_le_lt(offset,first,before))),
     evidence)
 
 def next_open(-table: Array<Merge.Slot>,+offset: Nat,+count: Nat,
@@ -118,7 +118,7 @@ def trailing_reads(-table: Array<Merge.Slot>,count: Nat,+offset: Nat,+first: Nat
     case 0n: Unit{}
     case 1n++k:
       +total = Bits.word_range(depth)
-      +next = AP.successor_le_lt(last,1n+offset,A.le_step(1n+last,offset,A.lt_succ_le(last,offset,after)))
+      +next = A.succ_le_lt(last,1n+offset,A.le_step(1n+last,offset,A.lt_succ_le(last,offset,after)))
       (trailing_one(table,first,last,offset,depth,count_ok,after,Impl.head_in_range(k,offset,total,in_cap),evidence),
         next_open(table,offset,k,trailing_reads(table,k,1n+offset,first,last,depth,count_ok,next,Impl.tail_in_range(k,offset,total,in_cap),evidence)))
 

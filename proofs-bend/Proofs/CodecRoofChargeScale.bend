@@ -42,7 +42,7 @@ def scale_list(~C: Data,~mass: @+context: C -> Digits.Number -> Nat,
   {Weighted.weight(~C,~mass,~observe,context,Weights.scale_list(~scale,ways,bins)) ==
     Nat.mul(ways,Weighted.weight(~C,~mass,~observe,context,bins)) : Nat}:
   match bins:
-    case Nil{}: Equal.sym(Nat,Nat.mul(ways,0n),0n,WeightedProof.scale_zero(ways))
+    case Nil{}: Equal.sym(Nat,Nat.mul(ways,0n),0n,A.mul_zero(ways))
     case Con{Weights.Bin{+holes,+even,+odd},+rest}:
       +bin : Weights.Bin = Weights.Bin{holes,even,odd}
       +next : Weights.Bin = Weights.Bin{holes,scale(ways,even),scale(ways,odd)}

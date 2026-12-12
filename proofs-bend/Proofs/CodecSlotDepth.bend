@@ -5,7 +5,6 @@ import ./Bits.bend as Bits
 import ./CodecArrayAddress.bend as AddressProof
 import ./CodecArrayAddressLaws.bend as Address
 import ./CodecArrayOrder.bend as Order
-import ./CodecConvolution.bend as Conv
 import ./CodecFactorOrder.bend as Factor
 import ./CodecSlotDepthLaws.bend as Laws
 
@@ -118,7 +117,7 @@ def delta_mode(+raw: U32,+step: Nat,zero: Bool,
     case True{}:
       Equal.trans(Nat,delta(raw,step),Nat.mul(step,0n),0n,
         Equal.cong(Bool,Nat,b => Nat.mul(step,U32.to_nat(Bool.to_u32(Bool.not(b)))),U32.is_eq(U32.shrn(raw,step),0),True{},read),
-        Conv.mul_zero(step))
+        A.mul_zero(step))
     case False{}:
       Equal.trans(Nat,delta(raw,step),Nat.mul(step,1n),step,
         Equal.cong(Bool,Nat,b => Nat.mul(step,U32.to_nat(Bool.to_u32(Bool.not(b)))),U32.is_eq(U32.shrn(raw,step),0),False{},read),
@@ -223,7 +222,7 @@ def raw_fits(+natural: Nat,+raw: U32,
   +v = U32.to_nat(raw)
   +test = U32.is_eq(U32.shrn(raw,16n),0)
   +low = Nat.is_lt(v,Bits.word_range(16n))
-  +within = AddressProof.successor_le_lt(v,Bits.word_range(16n),
+  +within = A.succ_le_lt(v,Bits.word_range(16n),
     A.le_left(1n+natural,1n+v,Bits.word_range(16n),Equal.cong(Nat,Nat,n => 1n+n,natural,v,Equal.sym(Nat,v,natural,exact)),fits))
   +read = Equal.trans(Bool,test,low,True{},Equal.sym(Bool,low,test,below_shift(16n,raw)),within)
   +span = Bits.word_range(4n)

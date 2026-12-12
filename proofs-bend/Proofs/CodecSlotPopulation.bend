@@ -1,7 +1,6 @@
 import Base
 import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
-import ./CodecConvolution.bend as Conv
 import ./CodecFactorOrder.bend as Factors
 import ./CodecFiniteSum.bend as FiniteProof
 import ./CodecFiniteSumLaws.bend as Finite
@@ -20,7 +19,7 @@ def column_exact(~C: Data,~weight: C -> Nat -> Nat,+context: C,+slot: Nat,items:
   {Nat.mul(weight(context,slot),Laws.count(slot,items)) ==
     Finite.row(~Nat,~Nat,~C,~term(~C,~weight),items,slot,context) : Nat}:
   match items:
-    case Nil{}: Conv.mul_zero(weight(context,slot))
+    case Nil{}: A.mul_zero(weight(context,slot))
     case Con{+head,+tail}:
       +value = weight(context,slot)
       +hit = Free.flag(Nat.is_eq(head,slot))
@@ -55,7 +54,7 @@ def indicator(~C: Data,~weight: C -> Nat -> Nat,+context: C,+source: Nat,+slot: 
   +hit: Bool,receipt: {hit == Nat.is_eq(slot,source) : Bool}) ->
   {Nat.mul(weight(context,slot),Free.flag(hit)) == Bool.pick(Nat,hit,weight(context,source),0n) : Nat}:
   match hit:
-    case False{}: Conv.mul_zero(weight(context,slot))
+    case False{}: A.mul_zero(weight(context,slot))
     case True{}:
       +value = weight(context,slot)
       Equal.trans(Nat,Nat.mul(value,1n),value,weight(context,source),Factors.mul_one(value),

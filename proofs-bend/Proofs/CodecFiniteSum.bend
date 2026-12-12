@@ -2,7 +2,6 @@ import Base
 import ./Arithmetic.bend as A
 import ./CodecQuery.bend as Sum
 import ./CodecWide.bend as Math
-import ./CodecConvolution.bend as Conv
 import ./CodecFiniteSumLaws.bend as Laws
 
 def no_rows(~X: Data,~Y: Data,~C: Data,~weight: C -> X -> Y -> Nat,+columns: +List<Y>,+context: C) ->
@@ -62,7 +61,7 @@ def Laws.codec_finite_sum_append(T,C,weight,a,b,context):
 
 def Laws.codec_finite_sum_factor(T,C,weight,factor,items,context):
   match items:
-    case Nil{}: Equal.sym(Nat,Nat.mul(factor(context),0n),0n,Conv.mul_zero(factor(context)))
+    case Nil{}: Equal.sym(Nat,Nat.mul(factor(context),0n),0n,A.mul_zero(factor(context)))
     case Con{+head,+tail}:
       +first = weight(context,head)
       +scale = factor(context)

@@ -1,5 +1,6 @@
 # 18. Vanishing first-excursion coefficients
 import Base
+import ./Arithmetic.bend as NatProof
 import ../Tetris/Game.bend as G
 import ../Tetris/Equality.bend as E
 import ../Tetris/Policy.bend as P
@@ -10,7 +11,6 @@ import ./FirstLossEmptyExcursion.bend as Start
 import ./FirstLossWords.bend as W
 import ./FirstLossSafety.bend as S
 import ./ReturnBranches.bend as Root
-import ./FullClear.bend as Clear
 import ./Bag.bend as Bag
 
 def pre(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,~hit: G.State -> Bool,
@@ -40,8 +40,8 @@ def choose_member(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,~hit: G.State -> 
   match member:
     case Inl{same}:
       %Equal.sym(G.Piece,p,q,same) : {branch(~D,~choose,~hit,ctx,n,V.step(~D,~choose,ctx,G.draw(x,_))) == 0n : Nat}
-      Equal.trans(Nat,branch(~D,~choose,~hit,ctx,n,V.step(~D,~choose,ctx,G.draw(x,q))),head,0n,eq,S.left_zero(head,tail,zero))
-    case Inr{member_tail}: later(member_tail,S.right_zero(head,tail,zero))
+      Equal.trans(Nat,branch(~D,~choose,~hit,ctx,n,V.step(~D,~choose,ctx,G.draw(x,q))),head,0n,eq,NatProof.left_of_add_eq_zero(head,tail,zero))
+    case Inr{member_tail}: later(member_tail,NatProof.right_of_add_eq_zero(head,tail,zero))
 
 def select_zero(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,~hit: G.State -> Bool,+ctx: D,+n: Nat,
   +p: G.Piece,+pieces: +List<G.Piece>,+x: G.State, member: E.Member(G.Piece,p,pieces),
@@ -78,8 +78,8 @@ def one_draw(~D: Data,~choose: D -> G.Turn -> P.AtlasMove,~hit: G.State -> Bool,
   {X.stopped(~hit,out,y => X.excursion(~D,~choose,~hit,ctx,word,y)) == True{} : Bool}:
   match out:
     case None{}: {==}
-    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool},Clear.succ_zero(0n,zeros(0n)))
-    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool},Clear.succ_zero(0n,zeros(0n)))
+    case Some{G.TopOut{}}: Empty.absurd({False{} == True{} : Bool},NatProof.succ_ne_zero(0n,zeros(0n)))
+    case Some{G.Invalid{}}: Empty.absurd({False{} == True{} : Bool},NatProof.succ_ne_zero(0n,zeros(0n)))
     case Some{G.Played{+y,lines}}: after_play(~D,~choose,~hit,ctx,word,y,hit(y),{==},+k => zeros(1n+k),z => go(y,z))
 
 # Guarantees: zero before-return counts at every offset imply first-excursion
@@ -127,7 +127,7 @@ def first_loss_zero_before_return(D,choose,hit,ctx,x,n,zero):
   +a = pre(~D,~choose,~hit,ctx,n,G.pieces(),x)
   +b = M.count(~D,~choose,~hit,ctx,M.AfterReturn{},n,G.pieces(),x)
   +all = W.mass(~D,~choose,ctx,n,G.pieces(),x)
-  S.left_zero(a,b,Equal.trans(Nat,Nat.add(a,b),all,0n,Equal.sym(Nat,all,Nat.add(a,b),
+  NatProof.left_of_add_eq_zero(a,b,Equal.trans(Nat,Nat.add(a,b),all,0n,Equal.sym(Nat,all,Nat.add(a,b),
     M.first_loss_excursion_mass(~D,~choose,~hit,ctx,n,G.pieces(),x)),zero))
 
 # Guarantees: if a policy survives every word, all its pre-return

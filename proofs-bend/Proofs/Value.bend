@@ -282,21 +282,13 @@ def atlas_closed(+atlas: V.Atlas, +level: Nat, +turn: G.Turn, certified: AtlasAt
 
 # Descent outside a target
 
-def lt_succ_le(+lower: Nat, +upper: Nat, lt: {Nat.is_lt(lower, upper) == True{} : Bool}) ->
-  V.AtLeast(1n+lower, upper):
-  match lower upper:
-    case 0n 0n: lt
-    case 0n 1n+r: A.zero_le(r)
-    case 1n+n 0n: lt
-    case 1n+n 1n+r: lt_succ_le(n, r, lt)
-
 def rank_bound(+ranks: +List<Nat>, +start: Nat, decreases: V.Drops(start, ranks)) ->
   V.AtLeast(V.rank_steps(ranks), start):
   match ranks:
     case Nil{}: A.zero_le(start)
     case Con{+next, +rest}:
       (strict, after) = decreases
-      A.le_trans(1n+V.rank_steps(rest), 1n+next, start, rank_bound(rest, next, after), lt_succ_le(next, start, strict))
+      A.le_trans(1n+V.rank_steps(rest), 1n+next, start, rank_bound(rest, next, after), A.lt_succ_le(next, start, strict))
 
 # Soundness of the first passing placement
 

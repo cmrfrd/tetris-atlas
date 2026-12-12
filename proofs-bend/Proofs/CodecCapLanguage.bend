@@ -13,9 +13,6 @@ import ./CodecQuery.bend as Query
 def predecessors_equal(+a: Nat, +b: Nat, exact: {1n+a == 1n+b : Nat}) -> {a == b : Nat}:
   Equal.cong(Nat, Nat, x => A.predecessor(x), 1n+a, 1n+b, exact)
 
-def nonzero_zero(+n: Nat, exact: {1n+n == 0n : Nat}) -> Empty:
-  A.false_true(Equal.cong(Nat, Bool, a => Nat.is_eq(a, 0n), 1n+n, 0n, exact))
-
 def restore_subtraction(+a: Nat, +b: Nat, fits: {Nat.is_le(b, a) == True{} : Bool}) ->
   {Nat.add(Nat.sub(a, b), b) == a : Nat}:
   match a b:
@@ -144,7 +141,7 @@ def positive_width(+rows: Nat, +hole: Nat, +columns: Nat,
   match rows:
     case 0n: A.false_true(fits)
     case 1n: A.false_true(fits)
-    case 2n+r: nonzero_zero(1n+Nat.add(r, Nat.mul(columns, rows)), exact)
+    case 2n+r: A.succ_ne_zero(1n+Nat.add(r, Nat.mul(columns, rows)), exact)
 
 def last_cell(+rows: Nat, +hole: Nat, +scan: Prefix.Scan,
   fits: {Nat.is_le(2n+hole, rows) == True{} : Bool}, live: Laws.unread(rows, hole, 0n, scan)) ->
@@ -156,18 +153,18 @@ def last_cell(+rows: Nat, +hole: Nat, +scan: Prefix.Scan,
       Empty.absurd(Leaf(rows, hole, scan), positive_width(rows, hole, c, fits, live))
     case Prefix.OpenOrdinary{0n, _}: Empty.absurd(Leaf(rows, hole, scan), live)
     case Prefix.OpenOrdinary{1n+r, suffix}:
-      Empty.absurd(Leaf(rows, hole, scan), nonzero_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
+      Empty.absurd(Leaf(rows, hole, scan), A.succ_ne_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
     case Prefix.FilledOrdinary{0n, _}: Empty.absurd(Leaf(rows, hole, scan), live)
     case Prefix.FilledOrdinary{1n+r, suffix}:
-      Empty.absurd(Leaf(rows, hole, scan), nonzero_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
+      Empty.absurd(Leaf(rows, hole, scan), A.succ_ne_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
     case Prefix.Cap{Gap.Above{a}, suffix}:
-      Empty.absurd(Leaf(rows, hole, scan), nonzero_zero(Nat.add(Nat.add(a, hole), Laws.suffix_cells(rows, suffix)), live))
+      Empty.absurd(Leaf(rows, hole, scan), A.succ_ne_zero(Nat.add(Nat.add(a, hole), Laws.suffix_cells(rows, suffix)), live))
     case Prefix.Cap{Gap.Solid{0n}, _}: Empty.absurd(Leaf(rows, hole, scan), live)
     case Prefix.Cap{Gap.Solid{1n+r}, suffix}:
-      Empty.absurd(Leaf(rows, hole, scan), nonzero_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
+      Empty.absurd(Leaf(rows, hole, scan), A.succ_ne_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
     case Prefix.Cap{Gap.Gapped{0n, _}, _}: Empty.absurd(Leaf(rows, hole, scan), live)
     case Prefix.Cap{Gap.Gapped{1n+r, _}, suffix}:
-      Empty.absurd(Leaf(rows, hole, scan), nonzero_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
+      Empty.absurd(Leaf(rows, hole, scan), A.succ_ne_zero(Nat.add(r, Laws.suffix_cells(rows, suffix)), live))
     case Prefix.Cap{Gap.CapDead{}, _}: Empty.absurd(Leaf(rows, hole, scan), live)
     case Prefix.Dead{}: {==}
 
@@ -177,7 +174,7 @@ def partition_cell(+rows: Nat, +hole: Nat, +n: Nat, +scan: Prefix.Scan,
   match scan:
     case Prefix.Boundary{Prefix.Suffix{0n, _, _, _}}:
       Empty.absurd(PrefixLaws.Partition(rows, hole, scan),
-        nonzero_zero(n, Equal.sym(Nat, 0n, 1n+n, live)))
+        A.succ_ne_zero(n, Equal.sym(Nat, 0n, 1n+n, live)))
     case Prefix.Boundary{Prefix.Suffix{1n+c, roles, odd, need_empty}}:
       PrefixLaws.codec_cap_prefix_boundary_partition(rows, hole, fits, c, roles, odd, need_empty)
     case Prefix.OpenOrdinary{0n, _}: Empty.absurd(PrefixLaws.Partition(rows, hole, scan), live)

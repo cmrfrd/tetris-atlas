@@ -72,7 +72,7 @@ def address_within(+at: Nat,+slots: Nat,+depth: Nat,
   +bound = Bits.word_range(depth)
   +fits = A.le_trans(1n+at,slots,bound,within,capacity)
   %Equal.sym(Nat,U32.to_nat(U32.from_nat(at)),at,address_exact(at,slots,depth,within,capacity,scope)) : {Nat.is_lt(_,bound) == True{} : Bool}
-  Address.successor_le_lt(at,bound,fits)
+  A.succ_le_lt(at,bound,fits)
 
 def row_reads(~D: Data,~add: D -> D -> D,~scale: Nat -> D -> D,~is_zero: D -> Bool,~lift: Nat -> D,~E: Data,~mass: E -> D -> Nat,
   ~sum: Transfer.AdditiveAt(~D,~add,~E,~mass),~scaled: Groups.ScaledAt(~D,~scale,~E,~mass),~sound: Matrix.SoundZero(~D,~is_zero,~E,~mass),+env: E,

@@ -5,7 +5,6 @@ import ../Tetris/CodecRoofUpper.bend as Upper
 import ../Tetris/CodecRoofWeights.bend as Weights
 import ./Arithmetic.bend as A
 import ./CodecFactorOrder.bend as Order
-import ./CodecRoofWeighted.bend as WeightedProof
 import ./CodecRoofLabelScore.bend as LabelProof
 import ./CodecRoofLabelScoreLaws.bend as Label
 import ./CodecRoofWeights.bend as WeightProof
@@ -24,17 +23,17 @@ def picked_bin(accept: Bool,same_holes: Bool,odd: Bool,+even: Nat,+uneven: Nat) 
     Bool.pick(Nat,accept,Bool.pick(Nat,same_holes,Bool.pick(Nat,odd,uneven,even),0n),0n) : Nat}:
   match accept same_holes odd:
     case False{} _ _:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
-      WeightedProof.scale_zero(uneven)
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,A.mul_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
+      A.mul_zero(uneven)
     case True{} False{} _:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
-      WeightedProof.scale_zero(uneven)
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,A.mul_zero(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == 0n : Nat}
+      A.mul_zero(uneven)
     case True{} True{} False{}:
       %Equal.sym(Nat,Nat.mul(even,1n),even,Order.mul_one(even)) : {Nat.add(_,Nat.mul(uneven,0n)) == even : Nat}
-      %Equal.sym(Nat,Nat.mul(uneven,0n),0n,WeightedProof.scale_zero(uneven)) : {Nat.add(even,_) == even : Nat}
+      %Equal.sym(Nat,Nat.mul(uneven,0n),0n,A.mul_zero(uneven)) : {Nat.add(even,_) == even : Nat}
       A.add_zero(even)
     case True{} True{} True{}:
-      %Equal.sym(Nat,Nat.mul(even,0n),0n,WeightedProof.scale_zero(even)) : {Nat.add(_,Nat.mul(uneven,1n)) == uneven : Nat}
+      %Equal.sym(Nat,Nat.mul(even,0n),0n,A.mul_zero(even)) : {Nat.add(_,Nat.mul(uneven,1n)) == uneven : Nat}
       Order.mul_one(uneven)
 
 def picked_digits(~mass: Digits.Number -> Nat,+accept: Bool,+same_holes: Bool,odd: Bool,+even: Digits.Number,+uneven: Digits.Number) ->

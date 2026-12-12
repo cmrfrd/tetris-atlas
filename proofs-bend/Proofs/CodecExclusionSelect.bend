@@ -20,7 +20,7 @@ def excluded_leaf(+accept: Bool, +drop: Bool, +pred: Nat, positive: {Codec.size(
   {None{} == Codec.leaf_select(Bool.and(accept, Bool.not(drop)), id) : Maybe<&2, Word(0n)>}:
   match accept drop:
     case _ False{}: Empty.absurd({None{} == Codec.leaf_select(Bool.and(accept, Bool.not(False{})), id) : Maybe<&2, Word(0n)>},
-      WalkProofs.nonzero_zero(pred, Equal.sym(Nat, 0n, 1n+pred, positive)))
+      A.succ_ne_zero(pred, Equal.sym(Nat, 0n, 1n+pred, positive)))
     case True{} True{}: {==}
     case False{} True{}: {==}
 
@@ -29,7 +29,7 @@ def clean_bit(+accept: Bool, +drop: Bool, empty: {Codec.size(drop) == 0n : Nat})
   match accept drop:
     case False{} _: {==}
     case True{} False{}: {==}
-    case True{} True{}: Empty.absurd({True{} == False{} : Bool}, WalkProofs.nonzero_zero(0n, empty))
+    case True{} True{}: Empty.absurd({True{} == False{} : Bool}, A.succ_ne_zero(0n, empty))
 
 def clean_count(+base: Nat, +drop: Nat, +kept: Nat, zero: {drop == 0n : Nat},
   parts: {base == Nat.add(drop, kept) : Nat}) -> {base == kept : Nat}:
@@ -67,8 +67,8 @@ def clean_table(~D: Data, ~step: D -> Bool -> D, ~drop: D -> Bool, ~mass: D -> N
       +left = Laws.kept(~D, ~step, ~drop, k, zero, z)
       +right = Laws.kept(~D, ~step, ~drop, k, one, o)
       +kept = Nat.add(Codec.count(k, left), Codec.count(k, right))
-      +same_left = clean_table(~D, ~step, ~drop, ~mass, k, zero, z, WalkProofs.zero_left(zd, od, empty), l)
-      +same_right = clean_table(~D, ~step, ~drop, ~mass, k, one, o, WalkProofs.zero_right(zd, od, empty), r)
+      +same_left = clean_table(~D, ~step, ~drop, ~mass, k, zero, z, A.left_of_add_eq_zero(zd, od, empty), l)
+      +same_right = clean_table(~D, ~step, ~drop, ~mass, k, one, o, A.right_of_add_eq_zero(zd, od, empty), r)
       +new_count : Codec.Table<1n+k> = Codec.Table{kept, Codec.Fork{zero, one}}
       +new_left : Codec.Table<1n+k> = Codec.Table{kept, Codec.Fork{left, one}}
       Equal.trans(Codec.Table<1n+k>, table, new_count, Codec.fork(k, left, right),

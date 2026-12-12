@@ -2,7 +2,6 @@ import Base
 import ../Tetris/Cells.bend as Cells
 import ../Tetris/CodecFreeRows.bend as Free
 import ./Arithmetic.bend as A
-import ./CodecConvolution.bend as Conv
 import ./CodecFreeConvolutionLaws.bend as Lane
 import ./CodecFreePhysicalLaws.bend as Physical
 import ./CodecFreeHistory.bend as HistoryProof
@@ -23,7 +22,7 @@ def attach_copies(+n: Nat,+wanted: Word(1n+n),+prior: History.Layout(n),+added: 
     case Nil{}:
       +carry = Laws.copies(n,Con{wanted,prior},tail)
       +factor = Free.flag(Match.same_word(1n+n,wanted,added))
-      Equal.cong(Nat,Nat,x => Nat.add(x,carry),0n,Nat.mul(factor,0n),Equal.sym(Nat,Nat.mul(factor,0n),0n,Conv.mul_zero(factor)))
+      Equal.cong(Nat,Nat,x => Nat.add(x,carry),0n,Nat.mul(factor,0n),Equal.sym(Nat,Nat.mul(factor,0n),0n,A.mul_zero(factor)))
     case Con{+head,+rest}:
       +needle : History.Layout(n) = Con{wanted,prior}
       +same = Match.same_word(1n+n,wanted,added)
@@ -151,7 +150,7 @@ def expanded_copies(+n: Nat,+modulus: Nat,+need: Nat,+options: Free.Row,+fill: B
       +mass = Laws.copies(n,prior,layouts)
       +gate = Free.flag(Laws.permitted(n,modulus,need,options,fill,row))
       Equal.cong(Nat,Nat,k => Nat.add(Nat.mul(k,mass),carry),0n,Nat.mul(gate,0n),
-        Equal.sym(Nat,Nat.mul(gate,0n),0n,Conv.mul_zero(gate)))
+        Equal.sym(Nat,Nat.mul(gate,0n),0n,A.mul_zero(gate)))
     case Free.Row{zero,one,full,occupied,above} Con{+raw,+rest}:
       +options : Free.Row = Free.Row{zero,one,full,occupied,above}
       +needle : History.Layout(n) = Con{WCon{fill,row},prior}

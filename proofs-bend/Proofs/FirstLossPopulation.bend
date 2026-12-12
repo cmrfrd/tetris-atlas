@@ -115,18 +115,13 @@ def total(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~C: Data, ~v: C -> G.St
   +ctx: D, +c: C, +d: Nat, groups: +List<Group>) -> Nat:
   observe(~Checkpoint<D,C>,~(cut => y => continuation(~D,~choose,~C,~v,cut,y)),Checkpoint{ctx,c,d},groups)
 
-def scale_zero(w: Nat) -> {Nat.mul(w,0n) == 0n : Nat}:
-  match w:
-    case 0n: {==}
-    case 1n+k: scale_zero(k)
-
 def add_step_observe(~C: Data, ~v: C -> G.State -> Nat, +c: C, +w: Nat, +out: Maybe<&2,G.Outcome>, +groups: +List<Group>) ->
   {observe(~C,~v,c,add_step(w,out,groups)) == Nat.add(Nat.mul(w,W.branch(0n,y => v(c,y),out)),observe(~C,~v,c,groups)) : Nat}:
   match out:
     case Some{G.Played{+y,lines}}: insert_observe(~C,~v,c,y,w,groups)
-    case None{}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,scale_zero(w)))
-    case Some{G.Invalid{}}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,scale_zero(w)))
-    case Some{G.TopOut{}}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,scale_zero(w)))
+    case None{}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,A.mul_zero(w)))
+    case Some{G.Invalid{}}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,A.mul_zero(w)))
+    case Some{G.TopOut{}}: Equal.cong(Nat,Nat,k => Nat.add(k,observe(~C,~v,c,groups)),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,A.mul_zero(w)))
 
 def scale_sum(+w: Nat,+a: Nat,+b: Nat) -> {Nat.mul(w,Nat.add(a,b)) == Nat.add(Nat.mul(w,a),Nat.mul(w,b)) : Nat}:
   match w:
@@ -145,7 +140,7 @@ def draws_total(~D: Data, ~choose: D -> G.Turn -> P.AtlasMove, ~C: Data, ~v: C -
   match ps:
     case Nil{}:
       +end = total(~D,~choose,~C,~v,ctx,c,d,gs)
-      Equal.cong(Nat,Nat,k => Nat.add(k,end),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,scale_zero(w)))
+      Equal.cong(Nat,Nat,k => Nat.add(k,end),0n,Nat.mul(w,0n),Equal.sym(Nat,Nat.mul(w,0n),0n,A.mul_zero(w)))
     case Con{+p,+rest}:
       +out = V.step(~D,~choose,ctx,G.draw(x,p))
       +base = draws(~D,~choose,ctx,x,w,rest,gs)

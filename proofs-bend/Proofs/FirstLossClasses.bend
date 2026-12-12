@@ -14,7 +14,7 @@ import ../Tetris/Cells.bend as Cells
 
 def comm(+a: Nat,+b: Nat) -> {Nat.mul(a,b) == Nat.mul(b,a) : Nat}:
   match a:
-    case 0n: Equal.sym(Nat,Nat.mul(b,0n),0n,S.times_zero(b))
+    case 0n: Equal.sym(Nat,Nat.mul(b,0n),0n,A.mul_zero(b))
     case 1n++k:
       %Equal.sym(Nat,Nat.mul(b,1n+k),Nat.add(b,Nat.mul(b,k)),Cap.mul_succ(b,k)) : {Nat.add(b,Nat.mul(k,b)) == _ : Nat}
       Equal.cong(Nat,Nat,j => Nat.add(b,j),Nat.mul(k,b),Nat.mul(b,k),comm(k,b))
@@ -38,13 +38,6 @@ def no_index(+i: Nat, lt: {Nat.is_lt(i,0n) == True{} : Bool}) -> Empty:
   match i:
     case 0n: A.false_true(lt)
     case 1n+k: A.false_true(lt)
-
-def strict_of_succ_le(+a: Nat,+b: Nat, le: {Nat.is_le(1n+a,b) == True{} : Bool}) -> {Nat.is_lt(a,b) == True{} : Bool}:
-  match a b:
-    case 0n 0n: le
-    case 0n 1n+k: {==}
-    case 1n+k 0n: le
-    case 1n+k 1n+m: strict_of_succ_le(k,m,le)
 
 def lift_index(+i: Nat,+k: Nat, which: Either<&2,&2,{i == k : Nat},{Nat.is_lt(i,k) == True{} : Bool}>) ->
   Either<&2,&2,{1n+i == 1n+k : Nat},{Nat.is_lt(1n+i,1n+k) == True{} : Bool}>:
@@ -87,7 +80,7 @@ def past_end(~values: Nat -> Nat, +n: Nat, +i: Nat, +bound: {Nat.is_le(n,i) == T
   match n:
     case 0n: {==}
     case 1n++k:
-      zero = backward(k,i,miss(k,i,strict_of_succ_le(k,i,bound)))
+      zero = backward(k,i,miss(k,i,A.succ_le_lt(k,i,bound)))
       %Equal.sym(Nat,unit(i,k),0n,zero) : {Nat.add(Nat.mul(_,values(k)),dot(~(j => unit(i,j)),~values,k)) == 0n : Nat}
       past_end(~values,k,i,A.le_trans(k,1n+k,i,A.le_step(k,k,A.le_refl(k)),bound))
 
@@ -302,18 +295,18 @@ def first_loss_class_coefficient(D,choose,ctx,inside,closed,label,loss,rows,widt
 def zero_factor(+v: Nat,+k: Nat,zero: {Nat.mul(v,1n+k) == 0n : Nat}) -> {v == 0n : Nat}:
   match v:
     case 0n: {==}
-    case 1n++j: Empty.absurd({1n+j == 0n : Nat},S.impossible_zero(Nat.add(k,Nat.mul(j,1n+k)),zero))
+    case 1n++j: Empty.absurd({1n+j == 0n : Nat},A.succ_ne_zero(Nat.add(k,Nat.mul(j,1n+k)),zero))
 
 def cancel_factor(+a: Nat,+b: Nat,+k: Nat,eq: {Nat.mul(a,1n+k) == Nat.mul(b,1n+k) : Nat}) -> {a == b : Nat}:
   match a b:
     case 0n 0n: {==}
-    case 0n 1n++j: Empty.absurd({0n == 1n+j : Nat},S.impossible_zero(Nat.add(k,Nat.mul(j,1n+k)),Equal.sym(Nat,0n,Nat.mul(1n+j,1n+k),eq)))
+    case 0n 1n++j: Empty.absurd({0n == 1n+j : Nat},A.succ_ne_zero(Nat.add(k,Nat.mul(j,1n+k)),Equal.sym(Nat,0n,Nat.mul(1n+j,1n+k),eq)))
     case 1n++i 0n: zero_factor(1n+i,k,eq)
     case 1n++i 1n++j: Equal.cong(Nat,Nat,t => 1n+t,i,j,cancel_factor(i,j,k,A.cancel_left(1n+k,Nat.mul(i,1n+k),Nat.mul(j,1n+k),eq)))
 
 def mass_nonzero(+l: Nat,n: Nat,zero: {mass(1n+l,n) == 0n : Nat}) -> Empty:
   match n:
-    case 0n: S.impossible_zero(l,zero)
+    case 0n: A.succ_ne_zero(l,zero)
     case 1n++k: mass_nonzero(l,k,zero_factor(mass(1n+l,k),l,zero))
 
 def cancel_mass(+a: Nat,+b: Nat,+w: Nat, nonzero: {w == 0n : Nat} -> Empty,
