@@ -76,6 +76,12 @@ gives the rules for moving a hole and for worker agents.
 
 ## Validation and documentation
 
+For symbolic viability, run the [focused kernel and native checks](REFERENCE.md#running-the-viability-controls).
+Keep the seven-row observations separate from proof dependencies so
+literal witnesses can be checked independently. The general geometry
+entry uses the existing physical proof budget. The reduced controls
+exercise discovery, replay and rejection of corrupted certificates.
+
 Run `make verify-first-loss-excursion` for the native first-return count and
 safety proofs. Run `make verify-first-loss-second-bag` for the concrete table
 window and its continuation. Run `make verify-first-return-five-bags` for the
@@ -189,8 +195,8 @@ column and prefix guards. Check `Proofs/CodecRoofUpperRange.bend` when
 changing the scheduled range restriction. The range additivity, mask
 and correction checks are routine proof entries. Run
 `make verify-roof-physical-correction` for the composed native
-correction and physical population proof. Its 1,200 CPU second and
-1,500 wall second limits apply only to this standalone gate. Run
+correction and physical population proof. It shares the 1,200 CPU second
+and 1,500 wall second standalone budget with the viability roof theorem. Run
 `make verify-roof-range-empty` under the extended check allowance for
 the empty-option leaf and its reference count. Run
 `make verify-roof-range-digits` for native digit normalization through

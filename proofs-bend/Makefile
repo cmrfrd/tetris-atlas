@@ -46,6 +46,10 @@ ENTRIES += Proofs/BoundaryReturnPeriod.bend Examples/BoundaryReturnPeriod.bend P
 ENTRIES += Proofs/FirstLossRational.bend Proofs/FirstLossCutoff.bend Proofs/FirstLossTable.bend Proofs/FirstLossTableHandoff.bend Proofs/FirstLossRenewal.bend Proofs/FirstLossExcursion.bend Proofs/FirstLossExcursionMass.bend Proofs/FirstLossEmptyExcursion.bend Proofs/FirstLossExcursionZeros.bend Proofs/FirstLossExcursionCutoff.bend Proofs/FirstLossDrift.bend Proofs/FirstLossMirror.bend
 ENTRIES += Proofs/FirstReturnPair.bend Proofs/FirstReturnCadence.bend Proofs/FirstReturnReconstruction.bend Proofs/FirstReturnLastPiece.bend Proofs/FirstLossExcursionBound.bend
 ENTRIES += Proofs/FirstLossBank.bend Proofs/FirstLossSafety.bend Proofs/FirstLossPrefixes.bend Proofs/FirstLossClearHeight.bend Proofs/FirstLossSkyline.bend Examples/FirstLossSkyline.bend
+ENTRIES += Proofs/ViabilityLanding.bend Proofs/ViabilitySprite.bend Proofs/ViabilityClearing.bend Proofs/ViabilityRows.bend Proofs/ViabilityRoof.bend
+ENTRIES += Examples/ViabilityClasses.bend Examples/ViabilityGame.bend Examples/ViabilityFixtures.bend Examples/ViabilityHorizon.bend
+ENTRIES += Examples/ViabilityReplay.bend Examples/ViabilityPolicy.bend Examples/ViabilitySharp.bend Examples/ViabilitySplit.bend
+ENTRIES += Examples/RunViability.bend Examples/CheckViability.bend
 ENTRIES += Proofs/FirstLossHandoff.bend Proofs/FirstLossHorizonPolicy.bend Proofs/FirstLossReachable.bend Proofs/FirstLossConjugate.bend
 ENTRIES += Proofs/FirstLossMenu.bend Examples/FirstLossProfile.bend
 ENTRIES += Proofs/BoardSet.bend Examples/BoardSet.bend Examples/RunBoardSet.bend
@@ -68,6 +72,45 @@ ENTRIES += Tetris/WiringFamily.bend Proofs/WiringTable.bend Proofs/WiringTablePa
 # every link; they are checked one at a time under the heavy budget.
 CHAIN_ENTRIES = Proofs/ChainLink0.bend Proofs/ChainLink1.bend Proofs/ChainLink1Width.bend Proofs/Chain.bend
 CHAIN_ENTRIES += Proofs/WiringFamily.bend Examples/OpeningPopulation.bend Examples/SecondBagWindow.bend Examples/SecondBagLoss.bend Examples/SecondBagGap.bend Examples/FirstReturnFiveBags.bend Examples/FirstReturnPair.bend
+
+# The finite examples supply models for the generic class and timing parameters.
+# The roof entry includes the shift, support, full-row and clearing arguments.
+.PHONY: verify-viability-game verify-viability-roof verify-viability-fixtures verify-viability-replay
+verify-viability-game:
+	./scripts/check.sh Examples/ViabilityClasses.bend --verdict
+	./scripts/check.sh Examples/ViabilityGame.bend --verdict
+
+verify-viability-roof:
+	./scripts/check.sh Proofs/ViabilityRoof.bend --verdict --roof-physical
+	./scripts/check.sh Examples/ViabilityHorizon.bend --verdict --extended
+
+verify-viability-fixtures:
+	./scripts/check.sh Examples/ViabilityFixtures.bend --verdict --extended
+	mkdir -p ../artifacts/viability-fixtures
+	./scripts/bend Examples/ViabilityFixtures.bend -o ../artifacts/viability-fixtures/check
+	(ulimit -t 10 && ../artifacts/viability-fixtures/check)
+
+verify-viability-replay:
+	./scripts/check.sh Examples/ViabilityPolicy.bend --verdict --extended
+	./scripts/check.sh Examples/ViabilityReplay.bend --verdict
+	mkdir -p ../artifacts
+	./scripts/bend Examples/ViabilityReplay.bend -o ../artifacts/viability-replay
+	result=$$(../artifacts/viability-replay) && test "$$result" = 'True{}'
+
+.PHONY: verify-viability-sharp verify-viability-split viability-controls test-viability
+verify-viability-sharp:
+	./scripts/check.sh Examples/ViabilitySharp.bend --verdict
+
+verify-viability-split:
+	./scripts/check.sh Examples/ViabilitySplit.bend --verdict
+
+viability-controls:
+	mkdir -p ../artifacts/viability
+	./scripts/bend Examples/RunViability.bend -o ../artifacts/viability/run
+	./scripts/bend Examples/CheckViability.bend -o ../artifacts/viability/check
+
+test-viability: viability-controls
+	./scripts/check-viability.sh
 
 # The table rows and symbolic implication receive independent kernel runs.
 # The final source check composes their statements without replaying the

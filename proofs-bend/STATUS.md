@@ -1285,6 +1285,180 @@ seconds the routine budget allows; both pass alone. Run on a quiet
 machine at commit 87547806, the full gate passed: every entry `ok` and
 `FRONTIER OK: 2 open leaves, 2 holes, no other error`.
 
+### First symbolic viability review
+
+The [first three objectives](REFERENCE.md#objectives-in-execution-order)
+used the game at `731e2d18`, Bend 2.0.40 and the pinned BendTT kernel.
+**One-step compression works. Two-step survival needs more information.**
+The positive and negative reduced controls agree with the exact reference.
+The standard-game invariant and entry proof remain open.
+
+#### Height seven on ten columns
+
+[`roof_acceptance`](Proofs/ViabilityRoof.bend) proves that on boards of
+height at most seven with no complete rows, the ten heights clamped from
+below at three and two flags decide acceptance of **every** proposed
+rotation and column after clearing. Each flag says whether its row (five
+or six from the floor) has no buried gap. A low drop fits immediately.
+For a high drop the heights fix the landed sprite. Only rows five and up
+can clear, and a hard drop cannot fill a buried gap. This leaves at most
+`4 × 5^10 = 39,062,500` codes for this test.
+
+The [sharpness witness](Examples/ViabilitySharp.bend) fixes the skyline
+and total population. Two drops, I and J, realize all four answer pairs.
+One extra bit therefore cannot encode both answers on the normalized
+domain. These four boards need not be reachable. The initial kernel run
+on `roof_one_bit_fails` exhausted an internal step budget. Case analysis
+on the two decoder answers and the board's bit passed unchanged limits.
+The full import graph took 354 seconds. Separating the observations from
+the geometry proofs let the same example pass the routine kernel check
+in 2.33 seconds (1.99 CPU seconds, 173 MiB peak RSS).
+
+The [original ten-draw pair](Examples/ViabilityFixtures.bend) differs on
+one-step L feasibility. A stronger [pair after twelve draws](Examples/ViabilityHorizon.bend)
+shares the exact skyline, cell count, all row deficits, both flags and
+remaining mask 17 (O and T). One occupied cell on row six moves from
+column seven to three, counting columns from zero. Both boards survive
+one draw. Only the second survives **both orders** of the next two.
+After T at column zero, clearing the top row leaves enough space on the
+right for O on the second board. On the first, no T response works.
+The kernel checks both histories and the split. Native evaluation with
+both distinct actions and all 40 rotation-column proposals per draw
+found neither survives three or seven draws under this cap.
+
+Bend and Rust agreed byte for byte on 500 records for the first pair
+and 232 for the second, including transitions, masks and clears. The
+first set includes all 162 distinct in-bounds drops and 78 aliases per
+board. Geometry probes can restore an unavailable draw. Actual histories
+use only legal draws. The J quarter-turn labels are reversed between
+engines. This finite comparison leaves the general Rust bridge open.
+
+#### Discovery and exclusion
+
+The [class bounds](Proofs/ViabilityClasses.bend), [timing comparison](Proofs/ViabilityTiming.bend)
+and [seven-draw reduction](Proofs/ViabilityGame.bend) passed kernel
+verification. Exact classes agreed with independent explicit enumeration
+on every board at every refill round in both reduced games, including
+odd occupancy. The C symbolic reference and its explicit check also agreed.
+For the ten-column four-row negative control we reused the existing
+[reference result](#an-exact-symbolic-solver-for-the-row-capped-game).
+
+The O/I search started with the skyline and no hand rule. Pure skyline
+lost empty at refill round seven. Adding one floor-gap flag retained empty.
+The table reports **refill** boards after stabilization. Upper counts
+include unresolved boards. All lower rows except pure skyline contain empty.
+
+| O/I feature beyond skyline | Nonempty classes | Lower boards | Upper boards | Positive table bytes |
+|---|---:|---:|---:|---:|
+| None | 621 | 2 | 11,437 | — |
+| Floor gap | 975 | 200 | 11,257 | 654 |
+| Row three gap | 975 | 5,292 | 10,602 | 2,029 |
+| All three gap flags | 2,789 | 5,829 | 9,709 | 7,648 |
+| Row three locations | 1,263 | 7,454 | 9,942 | 2,602 |
+| Rows two and three locations | 5,839 | 7,925 | 8,667 | 8,993 |
+| Whole board | 50,625 | 8,275 | 8,275 | 63,171 |
+
+Both bounds retained the same 16,425 boards after one bag with all
+three flags. They diverged on bag two. The [one-cell witness](Examples/ViabilitySplit.bend)
+uses boards `[8,8,2,0]` and `[8,12,2,0]`. Both orders from the first
+can reach key 17920 and play another bag. The second can do so after
+O then I. After I then O, **every** successful path reaches 17984,
+which cannot guarantee another bag. Keeping gap locations on row three
+separates the boards. This witness concerns the full normalized domain.
+
+With a floor flag at **every draw**, 18 classes (111 bytes) described
+28 refill boards and 56 singleton obligations. The reachable component
+of a selector trying horizontal I and O from left to right has two boards.
+[The policy](Examples/ViabilityPolicy.bend) checks every finite O/I word
+by induction from empty, even without bag restrictions. I leaves either
+board unchanged. O alternates between empty and `[3,3,0,0]`. Empty alone
+cannot close even at refills. The reduced two-class table `0 7`, `96 7`
+is nine bytes including line endings. These sizes count sparse table
+data only. The feature code, selector and replay are separate.
+
+On 5 × 4 O/T the player can guarantee **47 successful placements from
+empty**. An adversary can force failure by draw 48. No board remains
+after 27 bags and round 28 checks equality.
+All three gap flags leave 59,959 possible refill boards. With exact
+locations in the bottom two rows, per-draw upper iteration leaves 4,939
+refill boards. Refill-only iteration eliminates empty on round 25 and
+all boards on round 28. Its independently replayed certificate has
+52,020 positive ranks (457,364 bytes), versus 99,545 (876,134 bytes)
+for concrete ranks. The coarser rank of empty is 24 versus 23 exactly.
+Both certify exclusion over all 923,521 normalized boards.
+
+The [native regression](REFERENCE.md#running-the-viability-controls)
+also rejects missing obligations, malformed tables and a deleted root rank.
+With one native thread the compressed O/T rank run used 10.10 CPU seconds
+including monitoring, 12.59 wall seconds and 92.2 MiB peak RSS. Separate
+replay used 2.49 CPU seconds, 3.08 wall seconds and 8.5 MiB. The rank table
+SHA-256 was `72571e138a6a8b2f09a01215df50dd92bbaa7b3510b46247de597b8c26052b2d`.
+Replay is exhaustive native Bend. The kernel checks the general rank
+argument and literal witnesses. A proof connecting the optimized array
+solver to the abstract iteration remains open.
+
+**Next test.** Learn a short refill predicate on the positive control
+using locations of gaps exposed by clears. Check every admitted board
+and every draw with the concrete verifier. Charge the selector and
+predicate code as well as any tables before comparing representations.
+
+### Paired columns on the four-column control
+
+The [viability plan](REFERENCE.md#research-plan-for-symbolic-viability)
+uses a reduced 4 × 4 board with O and I. In column words consider
+`[a, a, b, b]` with `a & b = 0`. Play horizontal I or place O on the
+lower pair, choosing the left pair on an empty board.
+
+A finite check against `play_gen` in [symbolic.c](search-c/symbolic.c)
+at `731e2d18` covered every pair of words below each height bound in
+the four-row engine. For each source it required both responses to
+return `Played`, preserve the pair equalities and disjointness, and
+stay inside that bound. The horizontal I also had to clear one row
+and restore the source exactly.
+
+| Maximum occupied row | Source boards | Passing responses |
+|---|---:|---:|
+| 3 | 27 | 54 |
+| 4 | 81 | 162 |
+
+As a negative control, forcing O onto the higher pair in `[15, 15, 0, 0]`
+returned top-out. These counts overlap between the bounds. The check
+covers the proposed moves in a reduced game, independently of bag order.
+It neither measures all winning boards nor certifies the standard game.
+The [native Bend replay](Examples/ViabilityReplay.bend) checks the 81
+height-four boards and both orders. The kernel verifies the two-board
+separation below and the [smaller online policy](Examples/ViabilityPolicy.bend).
+
+On the same 4 × 4 game, a separate [two-board refill rule](REFERENCE.md#when-a-refill-rule-needs-fewer-features)
+distinguishes an invariant at refills from one at every draw. Replaying
+both orders from each of the two boards in `play_gen` gave the four
+specified returns. For the partition into that pair and its complement,
+three finite checks supply the obstruction to per-draw closure.
+
+| Source | Draw | Target | Successful placements |
+|---|---|---|---:|
+| `[0,15,15,0]` | O | Any live board | 0 of 3 |
+| Empty | O | The pair | 0 of 3 |
+| `[0,3,3,0]` | I | The pair | 0 of 5 |
+
+These exhaust distinct orientations and fitting columns for the listed
+draws. The argument in the plan uses the whole normalized board domain.
+It makes no reachability claim for the obstructing boards under the
+chosen policy.
+
+A separate replay with the Rust engine at `731e2d18` used
+`TetrisBoard<4, 4>::apply_piece_placement` and the reduced draw rule.
+It confirmed both sets of paired-column replies, the four two-piece
+paths with their line counts and the three obstructions. It also checked
+all 32 assignments of the single feature to predicates containing empty
+at refill. Each predicate is a union of the pair and its complement.
+There are two choices at refill and four choices for each singleton bag.
+For each assignment, require a successful move into the appropriate
+successor predicate on every legal draw from every admitted board in
+the 50,625-board domain. Stop at the first violation per assignment.
+**Zero of 32 passed.** Both engines agree on the tested cases. This is
+a finite result for this partition and a two-piece bag.
+
 ### An exact symbolic solver for the row-capped game
 
 `search-c/symbolic.c` computes the exact safe set of the game capped at

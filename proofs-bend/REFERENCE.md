@@ -921,6 +921,564 @@ proof that every board passing `inv` wins one bag into boards passing
 closure proof. Never unfold `Inv.all_boards(Inv.wrap(Inv.words(32n)))`
 or spell it differently in two places.
 
+### Research plan for symbolic viability
+
+**Research question.** Can a short rule for admitting boards at bag refills
+support one online strategy from empty against every legal draw? Look for
+a sufficient region. The largest winning region is a useful reference on
+small games, but computing it is unnecessary for a positive certificate.
+The [first review](STATUS.md#first-symbolic-viability-review) covers steps
+0–2. The [open leaves](OBLIGATIONS.md#open-obligations) and
+[current frontier](Proofs/InfinitePlay.bend) are unchanged.
+
+**Start with one comparison.** Take identical geometric features. Require
+them first at every draw and then only at refills. In both cases let the
+controller see the complete legal state. If only the second method works,
+we have isolated a cost of describing the middle of a bag. If both fail
+on a known win, we need a better way to distinguish boards.
+
+The [two-board control](#when-a-refill-rule-needs-fewer-features) below
+separates these methods in a reduced game. The next [objective](#objectives-in-execution-order)
+is to learn a short predicate with a certified selector. Review progress
+at the [stopping points](#execution-and-stopping-rules).
+
+#### Hypotheses and decision criteria
+
+| ID | Testable claim | Evidence that would change the plan |
+|---|---|---|
+| H1 | The truncated skyline and two flags decide immediate height-seven feasibility. | A same-code pair with opposite answers for one action refutes this signature. |
+| H2 | A fixed coarse partition admits a closed union containing empty. | Exact lower elimination of the initial class rules out **every** union of that partition containing empty. Split before trying a more complex learner on the same inputs. |
+| H3 | Restricting membership only at refills can save features on the standard board. | Compare the two fixed points with full-board actions. The gap already occurs in a reduced game below. Keep per-draw checks if they certify the same target more cheaply. |
+| H4 | A compact certificate can be learned without enumerating the whole winning set. | Require a verified win with smaller serialized predicates and action rules than the explicit reference on the same objective. Report verifier work separately. |
+| H5 | The full game has a recurrent family reachable from empty. | A concrete closed family plus entry settles the goal. A refutation must establish forced loss from empty under all the standard rules. |
+
+H1 and H4 concern compression. A failure of either leaves the safety proof
+route open. For H2 and H3 freeze the partition, game and action set before
+comparison. For H4 use the same board encoding and count any helper tables.
+A verified but larger witness still counts toward the survival objective.
+
+#### The certificate to construct
+
+Use [Game](Tetris/Game.bend) and the [one-bag evaluator](Tetris/BoundaryFamily.bend).
+A valid board has no full row and no occupied cell above row 20. For a
+nonempty set of available pieces `R`, reveal any `p` in `R`, then choose a
+rotation and column using the full board, the current piece and the remaining
+bag. No hold or preview. A reply succeeds only on `Played` after clearing,
+with the exact successor board and bag. The predicates below include validity.
+
+```text
+A(B)       = board B is valid
+K(B)       = refill predicate to discover
+J[R](B)    = sufficient condition for finishing the rest of this bag in K
+
+J[empty] = K                    terminal obligation after the seventh piece
+J[full]  = K                    start of a fresh bag
+
+For every nonempty R and every B in J[R]
+    A(B) holds
+    for every p in R
+        some legal action a gives Played(B', R without p, lines)
+        with B' in J[R without p]
+```
+
+Use the raw zero mask as the **endpoint** before refilling. At a fresh
+start the engine draws identically from zero and 127. The actual new game
+stores 127. At a visible turn, the current piece and post-draw mask recover
+the pre-draw mask. A policy may choose different moves in different bags.
+A single move per feature class would impose an additional restriction.
+
+The proof proceeds in this order.
+
+1. Prove each local implication, including validity, for every board it
+   admits. Choose the first passing move in a fixed order and prove the
+   selector satisfies that implication. No choice depends on a future draw.
+2. Induct on the number of remaining pieces. At zero use `K`. At each
+   positive size use the current reply and the smaller obligation. This
+   yields [`Inv.Step`](Tetris/Invariant.bend) for `K` and `F.every_move`.
+   The [all-moves example](Examples/Invariant.bend) gives the exact call.
+   The bag size already supplies the rank. No numerical health score is needed.
+3. A nonempty region with these replies certifies closure (M2). Prove
+   `K(Game.empty())`, or prove finite safe entry and incorporate the entry
+   stages. Apply [`invariant_plays_forever`](Proofs/Invariant.bend), the
+   existing reduction R6, to obtain `Branches.InfinitePlay()` (M3).
+4. For the **same explicit selector**, induct on input prefixes, including
+   prefixes ending mid-bag. Apply
+   [`first_loss_survival_zero`](Proofs/FirstLossSeries.bend).
+   Every coefficient vanishes. [`first_loss_bank_from_zero`](Proofs/FirstLossBank.bend)
+   gives a second route to the root. A separate Taylor recurrence is unnecessary.
+
+For a fixed `K`, let `W[empty] = K`. For each larger mask define `W[R]`
+as **all** valid boards satisfying the local reply condition into the smaller
+`W` sets. Write `Bag(K) = W[full]`. The exact target is `K ⊆ Bag(K)`.
+Any sound intermediate `J` implies this inclusion. Conversely, given the
+inclusion, the exact `W` sets for the proper nonempty masks supply suitable
+`J` sets. Only their *compact representation* is in question. This lets us
+compare two methods on equal terms.
+
+- **Refill only.** Restrict how `K` is described. Keep exact play between
+  refills. This allows the most freedom for a given boundary description.
+- **Every draw.** Also restrict how the intermediate `J` sets are described.
+  Each check is one move deep. Failure here can be caused entirely by the
+  intermediate restrictions. Share repeated board and mask obligations.
+  If this method succeeds and exact refill-only play on the same boundary
+  classes fails, stop and reconcile the implementations. The local
+  certificate would itself witness the refill-only inclusion.
+
+#### A decisive test for a feature set
+
+Partition a fixed domain of valid refill boards by a feature map `f`.
+Use nonempty classes only. Start both lists of retained classes at the
+whole domain. For a list `X`, write `boards(X)` for the union of its classes.
+Define two updates, each retaining only classes already in its own list.
+
+```text
+Lower(X) keeps class C if every B in C belongs to Bag(boards(X)).
+Upper(X) keeps class C if some  B in C belongs to Bag(boards(X)).
+```
+
+For a given comparison, use the same winning condition and domain on both
+sides. In capped tests enforce the cap after **every** move, including
+intermediate ones. Run each update to equality or stop with a recorded bound.
+For a restricted domain the comparison is with policies that stay in that
+domain at every refill. The corresponding winning set lies between the
+completed lower result and every sound upper iterate.
+
+**Checked abstraction theorem.** With exact tests, the lower fixed point
+is the largest closed union of these classes. The upper fixed point
+contains every genuinely winning board in the chosen game. A closed
+union contained in `X` cannot lose a member under the lower
+update, by [choice monotonicity](Proofs/ProcessLaws.bend). The same
+induction keeps every class intersecting a winning set under the upper
+update. Finiteness supplies termination. Refining classes can only expand
+the lower result and shrink the upper result as sets of boards.
+A coarse closed union remains representable after a split. For the upper
+bound, induct on the iteration. A finer target contained in the coarser
+target makes each successful board a witness for its parent class too.
+With singleton classes both updates are the exact refill iteration.
+
+[ViabilityClasses](Proofs/ViabilityClasses.bend) proves these statements
+for finite lists up to membership. Monotonicity means that enlarging the
+target preserves any success. Each changing round removes at least one
+class ID, so the initial list length bounds the number of changes.
+`viability_refine_completed` compares results even when the two lists
+stabilize at different times. [ViabilityGame](Proofs/ViabilityGame.bend)
+instantiates the test with the actual seven-draw game and proves its
+agreement with the all-moves boundary evaluator. The implication
+`viability_game_survival` needs a concrete lower result containing empty.
+
+[ViabilityTiming](Proofs/ViabilityTiming.bend) places a class test at an
+intermediate cut between two monotone stages. A lower test may discard a
+successful board when one peer fails. An upper test may keep a failed board
+when one peer succeeds. Removing that cut and using the exact intermediate
+target therefore expands the lower bound and contracts the upper bound
+at each equal whole-bag depth. Keep the draw obligations in the intermediate
+state. This argument compares mathematical operators. The native per-draw
+loop updates all masks synchronously and has a different iteration clock.
+
+| Observation at empty | What it establishes | Decision |
+|---|---|---|
+| Inside a checked lower fixed point | A sufficient invariant in this domain | Extract and independently certify replies |
+| Removed by a sound upper step | No winning policy from empty in this domain | Retain the exclusion proof and revisit the domain |
+| Lower excludes it, upper retains it | No closed union containing empty for this partition if lower elimination is exact. The game may still be winnable | Split the responsible classes |
+| Lower unfinished and still retains it, upper retains it | Undecided | Report the bottleneck and preserve resumable work |
+
+The maximality statement allows **all** unions of classes. Failure of a
+bounded clause template rules out only that template if fully decided.
+An interrupted lower iteration is generally an overestimate of its final
+answer. Test closure independently before treating any candidate as safe.
+A domain restricted to selected shapes or a particular opening changes the
+question. Excluding empty there cannot refute the full game.
+
+For the lower update, one exact witness board that cannot force the target
+rules out its whole class for this partition. Preserve a losing draw and
+all replies recursively until failure or exclusion from the endpoint set.
+For the upper update, eliminating a class requires excluding **every** board
+in it. A bad representative is insufficient. With the same concrete board
+held fixed across all first draws, the best representative may pass even
+when no policy connects the chosen representatives over time.
+
+**How to refine.** Find a class where one board can force the common
+target and another cannot. Keep the same mask, target and action set in
+the two checks. Trace the failing reveal to a different landing, completion
+of a row or exposed cell. Split on that fact and rerun both inclusions.
+If the gap arose earlier, follow the recorded elimination reasons back to
+the first such mixed class. A partition can separate states for proof
+purposes without requiring the policy to ignore other visible details.
+
+#### A known answer for the first review
+
+On the 4 × 4 O, I control, group columns into two pairs. Require the two
+columns in each pair to agree, and forbid a full row. In column words the
+board is `[a, a, b, b]` with `a & b = 0`. Each row is empty, left or right.
+This gives `3^4 = 81` boards including empty, out of `15^4 = 50,625`
+boards without a full row. Holes are allowed.
+
+A horizontal I fills its own new row, which clears and restores the board.
+Place O on the lower pair, breaking the empty-board tie to the left. Both
+placements preserve the pairs, and clearing removes all overlap. The lower
+height cannot be four because that would require a full fourth row. If it
+is three, the taller pair reaches four. O temporarily reaches five and
+row four clears, leaving height at most four. A lower height of at most two
+needs no rescue. This proves closure even if either piece is available on
+every turn. At height three the same argument gives 27 boards.
+
+These are sufficient regions. The 8,275 figure in step 0 concerns the
+**largest** winning refill set of the two-piece game. A learner may find
+an entirely different closed subset. Test the checker on the hand rule.
+Withhold pair equality from the first discovery run, then offer it as a
+feature if needed. A split on this one bit must retain the winning class
+under either exact method. For a negative control force O to the taller pair on
+`[15, 15, 0, 0]`. That move loses. A free selector must still be allowed
+to choose the other pair. See the [finite check](STATUS.md#paired-columns-on-the-four-column-control).
+
+#### When a refill rule needs fewer features
+
+The same 4 × 4 game gives a strict separation. Use just **one Boolean
+feature**, membership in a two-board set `K = {empty, X}`, where
+`X = [3, 3, 15, 0]`. The policy still sees the entire board. The
+partition restricts only how we describe membership in a proof.
+
+| Start | Draw order | First reply and resulting board | Second reply and result |
+|---|---|---|---|
+| Empty | O, I | O at 0 gives `[3,3,0,0]` | Vertical I at 2 gives X |
+| Empty | I, O | Vertical I at 2 gives `[0,0,15,0]` | O at 0 gives X |
+| X | O, I | O at 0 gives `[15,15,15,0]` | Vertical I at 3 clears four rows to empty |
+| X | I, O | Vertical I at 3 clears two rows to `[0,0,3,3]` | O at 0 clears two rows to empty |
+
+Columns are zero-based. The second piece is forced by the bag. The
+intermediate boards are distinct, so each visible turn gets one reply.
+This proves refill closure in the reduced game.
+
+Now require each `J[R]` to be a union of the **same two classes**. It
+may differ by mask. Use all valid boards as the domain.
+
+1. Entry forces the full-bag set to include K. It cannot include the
+   other class because `[0,15,15,0]` has no safe O placement.
+2. Every O from empty goes outside K. With only I left, the intermediate
+   predicate must therefore include the entire other class.
+3. That includes `[0,3,3,0]`. None of its five I placements reaches K.
+   This contradicts step 1 at the next refill.
+
+The same board feature therefore succeeds at refills and fails as a
+per-draw membership language, even with different moves allowed on every
+concrete board. This separates two proof methods. It establishes neither
+a lower bound for all feature choices nor a result for seven pieces.
+The [Rust check](STATUS.md#paired-columns-on-the-four-column-control)
+also rejected all 32 per-draw assignments containing empty at refill.
+Use this feature only in the dedicated comparison. For the discovery
+test, withhold both known rules from the feature set.
+
+#### Running the viability controls
+
+From `proofs-bend/`, use the pinned compiler and the following checks.
+
+```sh
+make verify-viability-game verify-viability-replay verify-viability-split
+make verify-viability-fixtures verify-viability-roof verify-viability-sharp
+make test-viability
+```
+
+The [finite class examples](Examples/ViabilityClasses.bend) supply closed
+models for the generic parameters required by the BendTT exporter.
+The [game example](Examples/ViabilityGame.bend) checks the seven-draw
+instantiation. The [geometry theorem](Proofs/ViabilityRoof.bend) imports
+the landing, sprite, row and clearing proofs. The [two-draw witness](Examples/ViabilityHorizon.bend)
+and [one-bit lower bound](Examples/ViabilitySharp.bend) import just the
+[observations](Tetris/ViabilityRoof.bend) and their game dependencies.
+Each has its own kernel check. The native regression target rebuilds both
+executables and tests valid, malformed and mathematically incorrect tables.
+Use `make viability-controls` to build just the executables.
+
+```sh
+v=../artifacts/viability
+"$v/run" oi 1 draw lower classes > "$v/floor.txt"
+"$v/check" oi 1 draw "$v/floor.txt"
+"$v/run" ot cells3 refill upper summary
+"$v/run" ot cells3 ranks > "$v/losing.txt"
+"$v/check" ot cells3 ranks "$v/losing.txt"
+```
+
+[RunViability](Examples/RunViability.bend) accepts
+`GAME FEATURE refill|draw lower|upper summary|classes|boards` or
+`GAME FEATURE ranks`. Both games use four rows. `oi` has width four
+and `ot` width five. [Features](Tetris/ViabilityPartition.bend) start
+with the exact skyline. `holes` adds a single hole indicator. A mask
+`1` through `7` adds one buried-gap flag per selected row, with bit zero
+at the floor. `cellsN` retains the exact locations in those rows.
+`concrete` retains the whole board. `paired` and `separation` are O/I
+calibration partitions. The solver knows the remaining bag.
+
+Tables use two space-separated decimal integers per line, sorted by ID,
+with zero entries omitted. A board key packs four bits per column starting
+at the left. A class ID depends on the feature map. The three bits in a
+membership value are refill (1), O alone (2), and the other piece alone (4).
+Only refill is used in refill mode. A summary reports board and singleton
+counts, the empty board's bits and deletions by round. A 64-round cutoff
+reports `UNKNOWN`. A surviving upper class alone proves no win.
+
+[CheckViability](Examples/CheckViability.bend) imports no search code.
+It reconstructs membership for every normalized board and independently
+[replays](Tetris/ViabilityReplay.bend) both orders by padding inactive
+columns and using the ten-column clear. A positive verdict requires
+closure and empty at refill. For a negative verdict the class values are
+natural ranks. From each concrete board, the player must fail to force
+one bag into a board of at least its own rank. Thus some legal order
+forces a loss or a strictly smaller rank. The [rank theorem](Proofs/ViabilityClasses.bend)
+rules out a nonempty closed subset under that condition. Rank zero
+means a bag cannot be guaranteed. The native search and replay share
+piece geometry and the feature definition. Their array and file
+implementations have no general equivalence proof to the list model.
+
+#### Objectives in execution order
+
+**First review.** Can the general method reproduce both known answers
+above, discover a sufficient partition without either hand rule, and
+detect exclusion on the negative controls? Bring back the rules, a proof
+or a witness for each decision, and the smallest unresolved split. Defer
+large standard-game searches until this comparison is understood.
+
+**0. Establish the reference outcomes.** Pin the integration revision, engine,
+bag encoding, action mapping and checker versions. Read the [symbolic solver
+contract](#exact-safe-set-of-the-row-capped-game-c-symbolic) and compare
+against independent explicit enumeration on the small cases. The existing
+[run record](STATUS.md#an-exact-symbolic-solver-for-the-row-capped-game)
+and the saved checks at revision `731e2d18` provide these targets.
+
+| Columns × height, bag | Expected result | Purpose |
+|---|---|---|
+| 4 × 4, O and I | 8,275 winning refill boards, empty included | Positive control |
+| 5 × 4, O and T | Empty fixed point after 28 iterations | Delayed negative control |
+| 10 × 4, all seven | 2,923,245 survive one bag, 1,343 two, zero three | Real-width negative control |
+| 10 × 20, all seven | [First](Proofs/ChainLink0.bend) and [second](Proofs/ChainLink1.bend) handoffs | Positive finite tests of real online decisions |
+
+Check membership as well as counts wherever explicit enumeration is feasible.
+The reference domain includes *all* boards without a full row inside the cap,
+including odd occupancies. Keep reachability filters off for these comparisons.
+Do not relabel reduced games as standard Tetris. Treat the existing solver as a
+reference. Verify proofs independently in Bend. If a comparison fails, stop
+at the first differing state, replay its draw, landing, clears and bag
+update, and reconcile the models before learning anything.
+
+**1. Test the first geometric hypothesis.** For a normalized 10-column
+board of height at most seven, conjecture that the following features
+decide whether any specified in-bounds hard drop stays within seven rows.
+
+- Ten column heights clamped from below at three.
+- Two flags, one each for rows five and six, indicating a vacant cell
+  beneath an occupied cell in that column. Count rows from one.
+
+Prove the drop can be truncated without changing overflow. An overflowing
+piece touches no row below five. A buried gap cannot be filled on that
+drop. Where the flag is false, the skyline determines the pre-existing
+cells in the row. Row seven cannot have a buried gap. Count the newly
+full rows and compare with overflow. Reuse the [skyline](Proofs/FirstLossSkyline.bend),
+[clear](Proofs/FirstLossClearHeight.bend) and [frame](Proofs/Frame.bend) laws.
+Handle the floor, walls, vertical I, simultaneous clears and a clear
+that rescues temporary overflow. Compare against `Game.play` and Rust on
+all 162 distinct placements per fixture, with rotation aliases checked
+separately. Keep the two reachable same-skyline boards below as a
+regression test. These column words are left to right, bottom bit first.
+After the draws `L S Z J O T I | T J S`, both have mask 43. A has no L
+reply within the cap. B has one, Rust rotation R270 in column 5 (zero-based).
+
+```text
+A = [127, 58, 104,  78, 115, 120, 31, 49, 120, 32]
+B = [127, 34, 104, 126, 115, 120, 31, 49, 120, 32]
+```
+
+Both fail immediately if the next draw is O under the diagnostic cap.
+For a replay from empty use Rust rotation degrees and zero-based columns
+in draw order. Only the second J differs.
+
+```text
+L 90/6   S 90/3   Z 0/4   J 180/6   O 0/4   T 270/0   I 90/0
+T 180/7  J 0/1 (A) or 270/2 (B)   S 0/1
+```
+
+**Pass** with a Bend proof, or **refute** with an exact pair sharing
+the proposed features and disagreeing on the same action. Fall back to
+the four complete upper rows, then the full board if needed. The compact
+encoding has at most `4 × 5^10` codes. A bound on descriptions says nothing
+about successor closure. Keep this lemma optional for the main proof.
+
+**2. Determine what information is lost.** Prove the two class bounds and
+their refinement property first on abstract finite sets. Calibrate them on
+the controls in step 0. With singleton classes both answers must coincide
+with the exact winning region. Test coarser partitions and record the first
+iteration separating them. Begin the positive control with the exact
+skyline, then add a flag for each row containing a buried hole. If these
+cannot separate an implicated pair, split on the first cell that affects
+a landing or clear. Repeat with the same features on the negative control.
+Compare refill-only and per-draw constraints on the same partition.
+
+For the 10-column geometric diagnostic, start at height seven. Test in sequence
+the roof signature, the same signature plus occupied-cell residue and row
+deficits, then the locations of holes exposed by a clear. Compare two boards
+with the same signature and mask at horizons 1, 2, 3 and 7 draws. Distinguish
+different next signatures, different viable moves, and different survival
+answers. Only the last refutes exact survival prediction at that horizon.
+For example, an O placed at either edge leaves the same four upper rows.
+A vertical I in column zero then yields heights six and four. This already
+refutes unique abstract successors. A full-board controller can still use
+the abstraction for membership.
+
+**Gate.** Seek a proper coarsening on the positive control that retains
+empty with independently verified closure, and a sound exclusion on the
+negative control. Compare certificate bytes and checked obligations with
+the exact reference. If two successive refinements resolve no disputed
+class on the entry or return path, switch to refill-only features or split
+by the exact clear pattern. If useful classes shrink to individual
+boards, prioritize a different feature family over larger searches.
+
+**3. Learn a short rule while keeping a concrete verifier.** Start with
+Boolean clauses over geometric predicates and the exact remaining mask.
+A bitset per leaf may represent the 127 nonempty masks. For each visible
+piece take the union of the supported source masks over legal replies,
+then require coverage of all admitted masks containing that piece.
+Prove the mask implementation agrees with direct enumeration, including
+singletons and refill. Keep the full board available to the selector.
+
+For a fixed per-draw candidate, search for a board, mask and available piece such
+that every placement fails to reach the next predicate. Unroll the
+finite placement set. Check initiation and validity separately. The
+verifier must cover every admitted board, including unreachable ones.
+On an exact witness, teach this constraint for that board and draw.
+
+```text
+admit(source) implies admit(successor_1) OR ... OR admit(successor_k)
+```
+
+Include every distinct successful legal reply with its correct next mask.
+No replies means the source is forbidden. Retain the initial membership
+constraint. For a fixed partition, start with every class enabled and
+remove a source when a witnessed draw has no enabled successor. This
+computes the largest assignment for the accumulated implications. Add
+a witness only when it eliminates a candidate. Keep one deletion reason
+per removed class. A witness against the current target still works as the
+target shrinks. After a split or expansion, recheck that witness. This
+limits retained reasons to the number of classes in one fixed partition.
+If the initial class is eliminated the accumulated constraints conflict
+with entry. A restricted formula learner may need a different assignment
+even when the largest union exists. Try small decision trees if clauses grow.
+
+**Gate.** First certify a nontrivial small-game invariant and reject a
+missing reply, incorrect refill, illegal placement, false clear and empty
+candidate. Next recover the two known finite handoffs on the real board.
+Compare formula size, proof size, verifier cost and selector cost against
+the existing tables. If discovery stalls, reuse the known handoffs as
+positive *finite* targets and derive preconditions backward from their
+endpoints. For each fixed placement, certify landing, exact clear mask,
+compaction and top-out before pulling back cell requirements.
+
+**First new standard-game target.** Find one symbolic description of
+refill boards that contains the ten boards in [layer 2](Tetris/Chain.bend),
+their reflections and additional boards. Certify a complete third bag
+from the whole class. Fix the endpoint target before measuring success.
+First require a valid board of height at most seven with cell count
+congruent to 4 modulo 10, since layer 2 has 26 cells and the bag deposits
+28. Use the full game inside the bag. Prior searches already found moves
+from the listed starts. The new result must cover a larger class by proof.
+Report which concrete starts pass, then check every extra board the
+description admits. If the exact starts pass but the description fails,
+split the class.
+If even one required start fails, relax the target or replace that handoff.
+Do not try to solve the previous [small-layer search](OBLIGATIONS.md)
+again by increasing its width. A third bag validates composition only.
+
+**4. Attempt renewal on standard geometry.** Before the full bag, try to
+rediscover a closed region from empty on the 10-column O, S, Z subgame
+without supplying the known family. Then check with that family supplied.
+[Earlier searches](STATUS.md#calibration-the-search-tools-miss-small-families-that-are-known-to-exist)
+missed this positive control. A failure only in discovery isolates a
+learner problem. A failure on the supplied family requires a checker or
+representation diagnosis first.
+
+For the full game, try a symbolic union of refill regions, grouped by
+occupied cells modulo ten. Seven pieces add 28 cells before clears, so the
+phase from empty follows `0 → 8 → 6 → 4 → 2 → 0`. Prove five one-bag
+inclusions, with the last returning to **any** member of the first region.
+The arithmetic determines when a phase repeats. The board can change.
+Compare with an unpartitioned predicate under the same budget.
+Try the two known first-bag endpoints as entry targets, then allow
+any certified entry from empty. A particular opening can lead to a dead end.
+First test the five inclusions together. If one fails, propagate its
+eliminated states backward around the cycle before reporting progress.
+Separate successes with incompatible endpoint sets do not compose.
+
+**Gate.** Demand a nonempty checked cycle of regions with all legal draws
+covered. If there is a missing reply, locate the first unsatisfied class
+and replay the complete obligation. If a fixed endpoint is the obstacle,
+widen the target family. If temporary deterioration is needed, permit
+separate intermediate predicates or a bounded recovery rank. Check both
+safety and strict descent outside the core under the *same* action. Waiting
+for a repair piece alone guarantees neither. If a height limit binds, relax
+it while keeping the actual 20-row loss rule. Without a closed witness,
+retain only proven exclusions and verified partial handoffs.
+
+**5. Certify entry, closure and the runtime policy.** First check for empty
+membership. Otherwise compute successive sets of boards that can force
+entry into the core in one more bag. Preserve the earlier sets. Stop when
+empty enters, exact equality proves there is no such entry to this core,
+or the budget expires. In symbols, start with `E₀ = core` and take
+`Eᵢ₊₁ = Eᵢ ∪ Bag(Eᵢ)`. Use the least entry index as a decreasing rank.
+The union of entry layers and the core is then a single candidate `K`.
+Recheck every obligation on this union. If entry fails, change the core
+or allow a different opening. A closed core alone achieves only M2.
+
+Produce a deterministic selector and prove its result using the real
+`draw` and `play`. Use singleton candidate lists for that selector when
+claiming it implements the witness. Check the exact Rust action mapping,
+including the two vertical J rotation names, and demonstrate agreement
+on successors, masks, lines and terminal behavior. Separate finite replay
+from a general correspondence proof. Finish the two proof routes above.
+Keep R6 separate from the explicit F1/F2 layer route. Changing the frontier
+requires the [frontier gate](#the-frontier-gate) and its recorded rationale.
+
+#### Execution and stopping rules
+
+| Round | Scope and question | Initial compute limit per run |
+|---|---|---|
+| First review | Steps 0–2. Do the bounds agree on singleton controls, and do the two methods recover the known separation? | 1 core, 10 CPU minutes, 15 minutes wall, 2 GiB RSS |
+| Second review | Step 3. Can a compact predicate and checked selector reproduce a known success? | 2 cores, 60 CPU minutes, 45 minutes wall, 4 GiB RSS |
+| Renewal review | Steps 4–5. Can we close a family, then force entry? | 3 cores, 9 CPU hours, 4 hours wall, 8 GiB aggregate RSS |
+
+Read existing large receipts first. These budgets apply to searches, not
+to the pinned proof checks. Use a fresh directory under ignored
+`artifacts/viability/` for each run. Record the revision, assumptions, feature and
+action definitions, command, time, peak RSS, disk use, covered obligations,
+predicate size, proof bytes, certificate digest and terminating reason.
+Stop before disk exhaustion. Save the smallest replayable witness and the
+last complete checkpoint. Report exact exclusions, verified witnesses and
+unknowns separately. At each review, proceed only with a concrete new
+certificate, a falsified hypothesis or a diagnosed resource limit and
+a specific cheaper test. Use the next run to test that change.
+
+Build new proof definitions and native checking in Bend. Keep game
+predicates in `Tetris/`, reusable laws in `Proofs/` and concrete controls
+in `Examples/`. Use the frozen game for standard play. Separate reduced
+games from it. Reuse the
+[existing decision diagrams](#exact-safe-set-of-the-row-capped-game-c-symbolic)
+for comparisons. If a Boolean query becomes too large, split by bag mask,
+piece and exact landing or clear case, sharing successor formulas. Verify
+that the cases exhaust the domain. External solvers may suggest witnesses
+or proofs. A timeout, a solver verdict without an independently checked
+proof, or an unchecked translation cannot discharge a Bend obligation.
+
+Use `make proof-index` before adding laws. Register new entries and run
+focused checks, negative controls and `make test`. Run `make frontier-only`
+near the frontier and `make frontier` before claiming a leaf. Report
+`--verdict` separately. The existing [R6 kernel limitation](STATUS.md#any-invariant-preserved-by-one-bag-gives-infinite-play)
+involves normalization of a symbolic universe. Test the fixed-selector
+bank route early with [`first_loss_kernel_zero`](Proofs/FirstLossSafety.bend)
+before relying on it as an independent kernel path. No proof should
+materialize that universe. Preserve the frozen game and root.
+
+The relevant methods are [safety-game learning with existential and universal
+counterexamples](https://arxiv.org/abs/1901.06801), [abstraction and
+refinement for safety synthesis](https://arxiv.org/abs/1407.5961) and
+[template-based SAT synthesis](https://arxiv.org/abs/1311.3530). The
+geometric hypotheses, partitions and test budgets belong to this project.
+
 ### Frame laws
 
 `Tetris/Frame.bend` (alias `Frame`): `col(board, k)` projects column k,
