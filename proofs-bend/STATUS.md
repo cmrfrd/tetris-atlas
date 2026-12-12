@@ -1317,9 +1317,23 @@ So no strategy keeps every board within four rows forever, from any
 board; the empty board itself survives two bags and not three. This is
 exact, with no hole, shape or beam limit.
 
-Director's runs of caps 6, 7 and 8 are in progress under
-`artifacts/director/symbolic/`, each within 8 GiB and four hours per
-slice, resumable.
+Memory is the limit above cap 4, not time. With two processes sharing
+8 GiB, caps 7 and 8 were cut in subset size five of the first iteration
+and cap 6 one subset short of finishing it; single results there are 10
+to 34 million nodes. Cap 6 finished size five after a resume in
+one-piece-step mode. None of these cuts proves anything.
+
+A boundary option was added (`-b`): bag-boundary boards stay below a low
+row while boards inside a bag may use the whole cap. The director
+checked it against explicit enumeration on 11 small configurations
+(4 to 6 columns, 4 to 6 rows, boundary rows 1 to 5, the 7-bag and five
+sub-bags); all agree, including nonempty safe sets of up to 84,945
+boards and fixed points after up to 20 iterations. The standard `check`
+still prints `CHECK_OK`.
+
+Director's runs in progress under `artifacts/director/symbolic/`, each
+within 8 GiB and four hours per slice, resumable: caps 6 and 8, and
+boundary rows 4 under cap 8. Cap 7 waits for memory.
 
 ### Two long plan-search slices ended without an answer
 
