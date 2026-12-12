@@ -1563,12 +1563,25 @@ Running, read at midnight on 2026-12-12 (director's runs, nothing decided):
   done, against 38 million at the same point at cap 6. The largest part
   is 14 million nodes. Size six at cap 8 needs two processes with 3.75
   GiB each, and about 10 GB of disk.
-- Sub-games at cap 4, `artifacts/director/symbolic/sub`: the five-kind
-  game 103 and the six-kind games 126, 125, 123, 111 and 95 (the other
-  two are mirror images), 2,300 seconds each on two processes. The
-  purpose is to see at which cap a safe set first appears when one or
-  two kinds are removed, and to have a nonempty set to test an export
-  on.
+- Sub-games at cap 4, `artifacts/director/symbolic/sub` (director's
+  runs, `-T 1`, two processes, 4 GiB). Boards that win one bag, two
+  bags, and so on:
+
+  | Kinds (mask) | Counts per iteration | Result |
+  | --- | --- | --- |
+  | all seven (127) | 2,923,245; 1,343; 0 | `EMPTY`, 3 iterations |
+  | without T (111) | 21,705,390; 305,192; 9,497; 520; 44; 0 | `EMPTY`, 6 iterations, exact |
+  | without L (95) | 20,809,366; 228,421; 4,933; 148; 28; 0 | `EMPTY`, 6 iterations, exact; without J (63) is its mirror image |
+  | without I (125) | 61,999,175; 718,632; ... | undecided, running |
+  | without O (126) | 68,383,284; ... | undecided, running |
+  | without S (123) | 60,305,147; ... | undecided, running; without Z (119) is its mirror image |
+  | O, I, S, L, J (103) | 540,328,500; 20,313,808; 5,341,782; 1,685,362; 933,962; 751,907; ... 582,474 at iteration 23 | undecided, running: the empty board is inside and the decline is down to about 200 boards per iteration, about four minutes each |
+
+  So within four rows the player loses even when T, L or J is removed
+  from the bag. The five-kind game is heading for a nonempty set of
+  about 580,000 boards; if it converges it is the first nonempty safe
+  set from this tool at width 10, and the test case for extracting a
+  small closed family from a safe set (worker-1, `experiment/w1-extract`).
 
 ### Two long plan-search slices ended without an answer
 
