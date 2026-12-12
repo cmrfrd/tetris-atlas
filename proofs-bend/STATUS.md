@@ -1362,6 +1362,22 @@ size three against 1.5 million without it). Saved state: subset size
 five of cap 6 and size four of caps 7 and 8, under
 `artifacts/director/symbolic/`.
 
+A partitioned mode (`-T 1`) removes the memory wall at cap 6 so far.
+Each set is kept as its parts by top-row pattern; on the saved cap 6
+results the largest part is 4% to 10% of a set (worker's measurement),
+while the bottom row and the other variable orders do not split them.
+Director's checks of this mode:
+
+- `check` prints `CHECK_OK` on all 21 configurations, and `check -T 1`
+  on the 12 that use the top-first order (the other 9 are skipped);
+- cap 4 recomputed from scratch with `-T 1` gives the same counts as the
+  whole-set path, 2,923,245 then 1,343 then none, and the same result
+  line, at 0.9 GiB peak resident memory against about 4 GiB before.
+
+Running: cap 6 with `-T 1` from the director's saved subset-size-five
+results, three processes, 7.5 GiB resident cap, under four hours per
+slice, state under `artifacts/director/symbolic/H6p`.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,

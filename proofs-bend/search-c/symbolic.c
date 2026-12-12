@@ -8,6 +8,21 @@
  *   symbolic run   -H ROWS [-W COLS] [-k MASK] [-O ORDER] [-P PERM] [-X 0|1|2] [-M GIB] [-s SECONDS] [-i ITERS] [-v]
  *                  [-j JOBS] [-U 0|1|2] [-S 0|1] [-R 0|1] [-K 0|1] -o OUTDIR
  *   symbolic check [-H ROWS -W COLS | -n LO-HI] [-k MASK] [-O ORDER] [-P PERM] [-M GIB] [-r TRIALS] [-v]
+ *   symbolic run -T 1 -H ROWS [-j JOBS] [-M GIB] [-s SECONDS] [-v] -o OUTDIR      (partitioned, see below)
+ *   symbolic check -T 1 [...]                    (the partitioned step against enumeration)
+ *   symbolic split -H ROWS [-O ORDER] [-P PERM] -q K1,K2 [-c ROW] [-r SAMPLES] -o FILE   (measure parts)
+ *   symbolic cmp -H ROWS -o FILE_A FILE_B        (two sets, whole or parts files, compared part by part)
+ *   symbolic upgrade -H ROWS FILE...             (rewrite SYMPARTS1 files as SYMPARTS2)
+ *
+ *   Partitioned mode (-T 1, row order top only). Every set is kept as its parts by the top-row
+ *   pattern (see "partitioned sets" below) in a SYMPARTS2 file; a worker computes one subset
+ *   W(S) key by key, reading the few target parts each key needs through an LRU cache (a third
+ *   of its memory share), and appends each finished part to OUTDIR/work_<i>/W_<S>.parts.tmp,
+ *   flushed per key, so a cut resumes at the next key of the subset. Whole .bdd files (older runs)
+ *   are converted to parts when first needed. -M is the resident-memory cap of the whole run:
+ *   N workers get -M / N each; every process checks its resident size (task_info) at safe points,
+ *   drops its part cache and collects near the cap, and stops with a memory CUT above it. The
+ *   node table is reserved once (no realloc copy), which removed the resident overshoot.
  *
  *   -b ROWS (run, and check with -W and -H): bag-boundary boards must lie below row ROWS, boards inside a bag may
  *   use all H rows (see build_valid). Use a separate OUTDIR for each -b value.
@@ -134,6 +149,7 @@
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
+#include <mach/mach.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
@@ -269,6 +285,7 @@ static int LROW[320], LCOL[320]; /* level -> (row, column) */
 static double T0, WALL = 1e18;
 static size_t MEMCAP = (size_t)8 << 30;
 static int CUR_ITER = 0;
+static const char *OUTDIR; /* run mode output directory (defined with the run code) */
 static char COLSPEC[16] = "";
 
 static double now_s(void) {
@@ -320,6 +337,8 @@ static CEnt *CC;
 static uint32_t ncc;
 static uint32_t *ROOTS;
 static uint32_t nroots, rootcap;
+static uint32_t *XR; /* extra roots: part tables and the part cache */
+static size_t nxr;
 /* Fixed global roots (marked by every collection; 0 is the harmless default). */
 #define NGR 1024
 static uint32_t GR[NGR];
@@ -359,12 +378,22 @@ static void bdd_free(void) {
     ND = NULL, BK = NULL, CC = NULL, ROOTS = NULL;
 }
 
+/* The node array is reserved once for the largest table the cap allows (pages are committed only
+ * when touched), so growing never copies it: a realloc copy held the old and the new array at
+ * once, about 1.5x the table in resident memory. */
+static uint32_t NDMAX;
 static void bdd_init(void) {
     bdd_free();
     ncap = 1u << 22;
     nbk = 1u << 22;
     ncc = 1u << 21;
-    ND = malloc((size_t)ncap * sizeof(Node));
+    {
+        size_t m = MEMCAP / (sizeof(Node) + 4 + 4);
+        if (m > 0x7FFFFFF0u) m = 0x7FFFFFF0u;
+        if (m < ncap) m = ncap;
+        NDMAX = (uint32_t)m;
+    }
+    ND = malloc((size_t)NDMAX * sizeof(Node));
     BK = calloc(nbk, 4);
     CC = calloc(ncc, sizeof(CEnt));
     rootcap = 1024;
@@ -386,11 +415,8 @@ static void grow(void) {
     if (nc < ncap || nc > 0x7FFFFFF0u) cut("memory");
     uint32_t nb = nbk, cc = ncc;
     while (nb < nc) nb <<= 1;
-    while (cc < nc / 2 && cc < (1u << 26)) cc <<= 1;
-    if (mem_bytes(nc, nb, cc) > MEMCAP) cut("memory");
-    Node *n2 = realloc(ND, (size_t)nc * sizeof(Node));
-    if (!n2) cut("memory");
-    ND = n2;
+    while (cc < nc / 4 && cc < (1u << 26)) cc <<= 1;
+    if (mem_bytes(nc, nb, cc) > MEMCAP || nc > NDMAX) cut("memory");
     ncap = nc;
     if (nb != nbk) {
         free(BK);
@@ -457,6 +483,7 @@ static void mark_rec(uint32_t f) {
 static void gc(void) {
     for (uint32_t i = 0; i < nroots; i++) mark_rec(ROOTS[i]);
     for (uint32_t i = 0; i < NGR; i++) mark_rec(GR[i]);
+    for (size_t i = 0; i < nxr; i++) mark_rec(XR[i]);
     freelist = 0;
     nfree = 0;
     for (uint32_t i = ntop; i-- > 2;) {
@@ -479,9 +506,29 @@ static void gc(void) {
     if (nused() > nlive_peak) nlive_peak = nused();
 }
 
+/* Resident memory of this process (all allocations, not only the tables). */
+static double rss_now(void) {
+    mach_task_basic_info_data_t info;
+    mach_msg_type_number_t cnt = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &cnt) != KERN_SUCCESS) return 0;
+    return (double)info.resident_size;
+}
+static double RSS_PEAK = 0;
+static void (*PRESSURE_HOOK)(void) = NULL; /* drops caches when resident memory nears the cap */
+
 /* A safe point: no node index is held outside ROOTS. */
 static void safe_point(void) {
+    static unsigned calls = 0;
     if (now_s() - T0 > WALL) cut("time");
+    if ((++calls & 63) == 0) {
+        double r = rss_now();
+        if (r > RSS_PEAK) RSS_PEAK = r;
+        if (r > 0.9 * (double)MEMCAP) {
+            if (PRESSURE_HOOK) PRESSURE_HOOK();
+            gc();
+            if (rss_now() > (double)MEMCAP) cut("memory");
+        }
+    }
     if (nused() > ncap / 10 * 8) {
         gc();
         if (nused() > ncap / 10 * 4 && mem_bytes(ncap * 2, nbk * 2, ncc * 2) <= MEMCAP / 10 * 7) grow();
@@ -801,15 +848,19 @@ static void build_cases(void) {
     }
 }
 
-/* cube AND T(post) for the current case. */
+/* cube AND T(post) for the current case. RMAP is the case's map; in the partitioned path an entry
+ * <= -3 is the pre cell (H-1, -3 - m) of the top row, a constant given by the key PV. */
 static const Case *RC;
+static const int16_t *RMAP;
+static uint32_t PV;
 static uint32_t RGEN = 0;
+static inline int rmap_const(int m) { return m == -2 ? 1 : m == -1 ? 0 : (int)(PV >> (-3 - m) & 1); }
 
 static uint32_t rec(uint32_t t, int ci) {
     while (t >= 2) {
-        int m = RC->map[var_of(t)];
+        int m = RMAP[var_of(t)];
         if (m >= 0) break;
-        t = m == -2 ? ND[t].hi : ND[t].lo;
+        t = rmap_const(m) ? ND[t].hi : ND[t].lo;
     }
     if (t == 0) return 0;
     if (ci == RC->ncube) {
@@ -819,7 +870,7 @@ static uint32_t rec(uint32_t t, int ci) {
     uint32_t key = OP_REC + RGEN;
     CEnt *e = cslot(t, (uint32_t)ci, key);
     if (e->a == t && e->b == (uint32_t)ci && e->c == key) return e->r;
-    int w = t == 1 ? INT_MAX : RC->map[var_of(t)];
+    int w = t == 1 ? INT_MAX : RMAP[var_of(t)];
     uint32_t r;
     if (ci < RC->ncube && RC->cube_lv[ci] < w) {
         uint32_t sub = rec(t, ci + 1);
@@ -842,6 +893,7 @@ static uint64_t N_CASES_RUN, N_CASES_NZ;
 static uint32_t apply_case(const Case *c, uint32_t T) {
     double t0 = now_s();
     RC = c;
+    RMAP = c->map;
     if (++RGEN > 0x7FFFFFF0u) {
         cache_clear();
         RGEN = 1;
@@ -1228,6 +1280,8 @@ static uint32_t pre_moves(int p, uint32_t T, uint32_t acc) {
     return r;
 }
 
+static const char *SPLIT_Q = "10";
+static int SPLIT_ROW = -1;
 static int SUITE_LO = 0, SUITE_HI = 1000; /* check -n LO-HI: run only these suite entries */
 static int USE_CASES = 1; /* -X 1: per-case construction (pre); -X 2: per-move n-ary (pre_moves); 0: n-ary (pre_and) */
 
@@ -1272,6 +1326,508 @@ typedef struct {
 } LayerStat;
 static LayerStat LSTAT[8];
 
+/* ------------------------------------------------------------------ partitioned sets (-T 1)
+ *
+ * A set of boards is kept as its parts by the top row: part v (v a top-row pattern, bit c =
+ * column c, never the full row) is the cofactor of the set by "row H-1 equals v", a BDD over the
+ * rows below. With the top-first row order the top row is the first W levels, so a part is the
+ * node a set's BDD reaches after those levels, and the whole is the W-level tree over its parts.
+ * For a case (rotation, column, landing row, completed rows) and a pre key v, the post-board's top
+ * row is u = (piece cells and cube constants in the post top row) | (v on the columns the post top
+ * row copies from the pre top row, when nothing is cleared), so the case reads only the target
+ * part u. Pre top-row cells read by the post rows below become constants of v (map entries
+ * <= -3); the case's cube and support literals in the top row are checked against v; the rest
+ * is the same `rec` pass. Pre_p(T) part v is the OR of its cases; W(S) part v the AND over p.
+ * Measured on cap 6 size-five sets: the largest part is 4-10% of the whole and the parts sum to
+ * 1.7-1.9x the whole, so a run holds a few parts instead of whole sets. */
+static int PART_MODE = 0;
+static uint32_t KEYS, FULLKEY;
+typedef struct {
+    int16_t *map2;
+    int ci0;                   /* first cube entry below the top row */
+    uint32_t need0, need1;     /* top-row cube: cells that must be empty / filled in v */
+    uint32_t uconst, ucopy;    /* post key u = uconst | (v & ucopy) */
+    uint32_t suptop;           /* support literals in the top row (bits) */
+    int always, nlow;          /* support statically true; support literals below the top row */
+    int16_t low[4];
+} PCase;
+static PCase *PCASES[7];
+static int NPCASES[7];
+
+static void build_pcases(void) {
+    KEYS = 1u << W;
+    FULLKEY = KEYS - 1;
+    for (int p = 0; p < 7; p++) {
+        if (PCASES[p]) {
+            for (int i = 0; i < NPCASES[p]; i++) free(PCASES[p][i].map2);
+            free(PCASES[p]);
+        }
+        PCASES[p] = NULL;
+        NPCASES[p] = NCASES[p];
+        if (!NCASES[p]) continue;
+        PCASES[p] = calloc((size_t)NCASES[p], sizeof(PCase));
+        for (int i = 0; i < NCASES[p]; i++) {
+            const Case *c = &CASES[p][i];
+            PCase *q = &PCASES[p][i];
+            q->map2 = malloc((size_t)NV * sizeof(int16_t));
+            for (int l = 0; l < NV; l++) {
+                int m = c->map[l];
+                q->map2[l] = (int16_t)((m >= 0 && LROW[m] == H - 1) ? -3 - LCOL[m] : m);
+            }
+            q->ci0 = 0;
+            while (q->ci0 < c->ncube && LROW[c->cube_lv[q->ci0]] == H - 1) {
+                uint32_t bit = 1u << LCOL[c->cube_lv[q->ci0]];
+                if (c->cube_val[q->ci0]) q->need1 |= bit;
+                else q->need0 |= bit;
+                q->ci0++;
+            }
+            for (int k = q->ci0; k < c->ncube; k++)
+                if (LROW[c->cube_lv[k]] == H - 1) {
+                    fprintf(stderr, "partitioned mode needs the top row first (-O top)\n");
+                    exit(2);
+                }
+            for (int col = 0; col < W; col++) {
+                int m = c->map[LEVEL[H - 1][col]];
+                if (m == -2) q->uconst |= 1u << col;
+                else if (m >= 0) {
+                    if (LROW[m] != H - 1 || LCOL[m] != col) {
+                        fprintf(stderr, "unexpected top-row map\n");
+                        exit(2);
+                    }
+                    q->ucopy |= 1u << col;
+                }
+            }
+            q->always = c->nsup == 0;
+            for (int k = 0; k < c->nsup; k++) {
+                int lv = c->sup_lv[k];
+                if (LROW[lv] == H - 1) q->suptop |= 1u << LCOL[lv];
+                else q->low[q->nlow++] = (int16_t)lv;
+            }
+        }
+    }
+}
+
+static uint32_t apply_pcase(const Case *c, const PCase *q, uint32_t T, uint32_t v) {
+    RC = c;
+    RMAP = q->map2;
+    PV = v;
+    if (++RGEN > 0x7FFFFFF0u) {
+        cache_clear();
+        RGEN = 1;
+    }
+    double t0 = now_s();
+    uint32_t r = rec(T, q->ci0);
+    TM_REC += now_s() - t0;
+    if (r && !q->always && !(v & q->suptop)) {
+        uint32_t m = root_mark();
+        root_push(r);
+        uint32_t sp = 0;
+        for (int i = 0; i < q->nlow; i++) {
+            root_push(sp);
+            sp = bdd_or(sp, bdd_var(q->low[i]));
+        }
+        root_push(sp);
+        r = bdd_and(r, sp);
+        root_reset(m);
+    }
+    return r;
+}
+
+/* the target part u of the set of subset Sp (rooted by the provider until its next call) */
+static uint32_t (*GETPART)(int Sp, uint32_t u);
+
+static uint32_t part_pre(int p, int Sp, uint32_t v) {
+    OrAcc a;
+    oa_begin(&a);
+    for (int i = 0; i < NCASES[p]; i++) {
+        const PCase *q = &PCASES[p][i];
+        if ((v & q->need0) || (~v & q->need1)) continue;
+        if (!q->always && !(v & q->suptop) && q->nlow == 0) continue;
+        uint32_t u = q->uconst | (v & q->ucopy);
+        if (u == FULLKEY) continue;
+        safe_point();
+        uint32_t Tu = GETPART(Sp, u);
+        if (!Tu) continue;
+        uint32_t r = apply_pcase(&CASES[p][i], q, Tu, v);
+        if (r) oa_add(&a, r);
+    }
+    return oa_end(&a);
+}
+
+/* part v of W(S) = AND over p in S of part v of Pre_p(W(S - p)) */
+static uint32_t part_W(int S, uint32_t v) {
+    if (v == FULLKEY) return 0;
+    uint32_t m = root_mark();
+    uint32_t slot = root_push(1);
+    for (int p = 0; p < 7 && ROOTS[slot]; p++) {
+        if (!(S >> p & 1)) continue;
+        uint32_t P = part_pre(p, S & ~(1 << p), v);
+        ROOTS[slot] = bdd_and(ROOTS[slot], P);
+    }
+    uint32_t r = ROOTS[slot];
+    root_reset(m);
+    return r;
+}
+
+static void xr_alloc(size_t n) {
+    free(XR);
+    XR = calloc(n, 4);
+    nxr = n;
+}
+
+/* part v of a whole set f (follow v through the top-row levels) */
+static uint32_t part_of(uint32_t f, uint32_t v) {
+    while ((int)lvl(f) < W) f = (v >> LCOL[var_of(f)] & 1) ? ND[f].hi : ND[f].lo;
+    return f;
+}
+/* the whole set from its parts */
+static uint32_t assemble_rec(const uint32_t *parts, int lv, uint32_t v) {
+    if (lv == W) return parts[v];
+    uint32_t lo = assemble_rec(parts, lv + 1, v);
+    uint32_t hi = assemble_rec(parts, lv + 1, v | 1u << LCOL[lv]);
+    return mk((uint32_t)lv, lo, hi);
+}
+
+/* in-memory partitioned step (check): parts of every W(S) in XR */
+static uint32_t *MEM_PREV;
+static uint32_t getpart_mem(int Sp, uint32_t u) { return MEM_PREV[(size_t)Sp * KEYS + u]; }
+
+static uint32_t step_parts_mem(void) {
+    xr_alloc((size_t)256 * KEYS);
+    uint32_t *prev = XR, *cur = XR + (size_t)128 * KEYS;
+    MEM_PREV = prev;
+    GETPART = getpart_mem;
+    for (uint32_t v = 0; v < KEYS; v++) prev[v] = v == FULLKEY ? 0 : part_of(GR[GR_B], v);
+    for (int k = 1; k <= nkinds(); k++) {
+        for (int S = 1; S < 128; S++) {
+            if ((S & ~(int)KINDS) || __builtin_popcount((unsigned)S) != k) continue;
+            for (uint32_t v = 0; v < KEYS; v++) cur[(size_t)S * KEYS + v] = part_W(S, v);
+        }
+        memcpy(prev, cur, (size_t)128 * KEYS * 4);
+        memset(cur, 0, (size_t)128 * KEYS * 4);
+    }
+    uint32_t w = assemble_rec(prev + (size_t)KINDS * KEYS, 0, 0);
+    uint32_t r = bdd_and(w, GR[GR_VALID]);
+    xr_alloc(0);
+    return r;
+}
+
+/* ---- parts files (append-only, resumable):
+ *   "SYMPARTS2 W= H= K= iter= keys=\n"
+ *   one record per key, in key order: varint v + 1, varint kind (0 empty part, 1 full part,
+ *   2 same part as key w: varint w, 3 a part: varint n, n nodes in postorder (one byte
+ *   row * W + column, lo and hi as varints: 0 and 1 the terminals, k >= 2 the node k - 1 places
+ *   earlier), and the root as such a code);
+ *   then varint 0, the footer: KEYS offsets (uint64; 0 empty, 1 full, else the position of the
+ *   part's n) and KEYS node counts (uint32), uint64 footer position, int32 final flag, "PEND".
+ * A worker writes OUT.tmp and flushes after each key; a cut leaves the records of the finished
+ * keys, a rerun scans them (dropping a torn last record) and continues at the next key. */
+static void put_varint(FILE *f, uint64_t x) {
+    while (x >= 0x80) {
+        fputc((int)(x & 0x7F) | 0x80, f);
+        x >>= 7;
+    }
+    fputc((int)x, f);
+}
+static int VARINT_EOF;
+static uint64_t get_varint(FILE *f) {
+    uint64_t x = 0;
+    int sh = 0, c;
+    while ((c = fgetc(f)) != EOF) {
+        x |= (uint64_t)(c & 0x7F) << sh;
+        if (!(c & 0x80)) return x;
+        sh += 7;
+    }
+    VARINT_EOF = 1;
+    return x;
+}
+
+typedef struct {
+    FILE *f;
+    char path[4200], tmp[4300];
+    uint64_t *off;
+    uint32_t *nn;
+    uint32_t droot[1024], dkey[1024];
+    uint64_t dgc[1024]; /* node ids are reused after a collection: dedupe within one epoch */
+    uint32_t nd, next_v;
+    int iter, final;
+    uint64_t nodes_total, largest;
+} PartWriter;
+
+static void pw_header(PartWriter *w) {
+    fprintf(w->f, "SYMPARTS2 W=%d H=%d K=%u iter=%d keys=%u\n", W, H, KINDS, w->iter, KEYS);
+}
+
+/* scan the records of a partial file; returns the position after the last complete record */
+static long pw_scan(PartWriter *w, FILE *f) {
+    int ww, hh, it;
+    unsigned kk, keys;
+    if (fscanf(f, "SYMPARTS2 W=%d H=%d K=%u iter=%d keys=%u", &ww, &hh, &kk, &it, &keys) != 5 || fgetc(f) != '\n' ||
+        ww != W || hh != H || kk != KINDS || keys != KEYS)
+        return -1;
+    long good = ftell(f);
+    VARINT_EOF = 0;
+    for (;;) {
+        uint64_t v1 = get_varint(f);
+        if (VARINT_EOF || v1 == 0 || v1 > KEYS) break;
+        uint32_t v = (uint32_t)(v1 - 1);
+        if (v != w->next_v) break;
+        uint64_t kind = get_varint(f);
+        if (VARINT_EOF) break;
+        uint64_t off = kind, n = 0;
+        if (kind == 2) {
+            uint64_t k2 = get_varint(f);
+            if (VARINT_EOF || k2 >= v) break;
+            off = w->off[k2], n = w->nn[k2];
+        } else if (kind == 3) {
+            off = (uint64_t)ftell(f);
+            n = get_varint(f);
+            for (uint64_t i = 0; i < n && !VARINT_EOF; i++) {
+                if (fgetc(f) == EOF) VARINT_EOF = 1;
+                get_varint(f), get_varint(f);
+            }
+            get_varint(f);
+            if (VARINT_EOF) break;
+            w->nodes_total += n;
+            if (n > w->largest) w->largest = n;
+        } else if (kind > 1)
+            break;
+        w->off[v] = off, w->nn[v] = (uint32_t)n;
+        w->next_v = v + 1;
+        good = ftell(f);
+    }
+    return good;
+}
+
+static void pw_open(PartWriter *w, const char *path, int iter, int final) {
+    memset(w, 0, sizeof *w);
+    snprintf(w->path, sizeof w->path, "%s", path);
+    snprintf(w->tmp, sizeof w->tmp, "%s.tmp", path);
+    w->iter = iter, w->final = final;
+    w->off = calloc(KEYS, 8);
+    w->nn = calloc(KEYS, 4);
+    FILE *f = fopen(w->tmp, "rb");
+    long good = -1;
+    if (f) {
+        good = pw_scan(w, f);
+        fclose(f);
+    }
+    if (good > 0) {
+        if (truncate(w->tmp, good) != 0) cut("io");
+        w->f = fopen(w->tmp, "ab");
+    } else {
+        memset(w->off, 0, (size_t)KEYS * 8), memset(w->nn, 0, (size_t)KEYS * 4);
+        w->next_v = 0, w->nodes_total = 0, w->largest = 0;
+        w->f = fopen(w->tmp, "wb");
+        if (w->f) pw_header(w);
+    }
+    if (!w->f) {
+        fprintf(stderr, "cannot write %s\n", w->tmp);
+        cut("io");
+    }
+}
+
+static void pw_rec(NMap *m, uint32_t f, FILE *o, uint32_t *next) {
+    if (f < 2) return;
+    int found;
+    nmap_get(m, f, &found);
+    if (found) return;
+    uint32_t lo = ND[f].lo, hi = ND[f].hi;
+    pw_rec(m, lo, o, next);
+    pw_rec(m, hi, o, next);
+    uint32_t i = *next;
+    uint64_t cl = lo < 2 ? lo : (uint64_t)(i - (uint32_t)*nmap_get(m, lo, &found)) + 1;
+    uint64_t ch = hi < 2 ? hi : (uint64_t)(i - (uint32_t)*nmap_get(m, hi, &found)) + 1;
+    int lv = (int)var_of(f);
+    fputc(LROW[lv] * W + LCOL[lv], o);
+    put_varint(o, cl);
+    put_varint(o, ch);
+    *nmap_get(m, f, &found) = (*next)++;
+}
+
+/* parts must be written in key order */
+static void pw_part(PartWriter *w, uint32_t v, uint32_t root) {
+    put_varint(w->f, (uint64_t)v + 1);
+    w->next_v = v + 1;
+    if (root < 2) {
+        put_varint(w->f, root);
+        w->off[v] = root;
+        fflush(w->f);
+        return;
+    }
+    for (uint32_t i = 0; i < w->nd; i++)
+        if (w->droot[i] == root && w->dgc[i] == ngc) {
+            put_varint(w->f, 2);
+            put_varint(w->f, w->dkey[i]);
+            w->off[v] = w->off[w->dkey[i]], w->nn[v] = w->nn[w->dkey[i]];
+            fflush(w->f);
+            return;
+        }
+    put_varint(w->f, 3);
+    uint32_t n = bdd_size(root);
+    uint64_t pos = (uint64_t)ftell(w->f);
+    put_varint(w->f, n);
+    NMap m;
+    nmap_init(&m, n);
+    uint32_t next = 0;
+    pw_rec(&m, root, w->f, &next);
+    int found;
+    put_varint(w->f, (uint64_t)(n - (uint32_t)*nmap_get(&m, root, &found)) + 1);
+    nmap_free(&m);
+    fflush(w->f);
+    w->off[v] = pos, w->nn[v] = n;
+    if (w->nd < 1024) w->droot[w->nd] = root, w->dkey[w->nd] = v, w->dgc[w->nd] = ngc, w->nd++;
+    w->nodes_total += n;
+    if (n > w->largest) w->largest = n;
+}
+
+static void pw_close(PartWriter *w) {
+    put_varint(w->f, 0);
+    uint64_t pos = (uint64_t)ftell(w->f);
+    fwrite(w->off, 8, KEYS, w->f);
+    fwrite(w->nn, 4, KEYS, w->f);
+    int32_t fin = w->final ? 1 : 0;
+    fwrite(&pos, 8, 1, w->f);
+    fwrite(&fin, 4, 1, w->f);
+    fwrite("PEND", 1, 4, w->f);
+    if (fclose(w->f) != 0 || rename(w->tmp, w->path) != 0) cut("io");
+    free(w->off), free(w->nn);
+}
+
+typedef struct {
+    FILE *f;
+    uint64_t *off;
+    uint32_t *nn;
+    int iter, final;
+} PartReader;
+
+static int pr_open(PartReader *r, const char *path) {
+    memset(r, 0, sizeof *r);
+    r->f = fopen(path, "rb");
+    if (!r->f) return -1;
+    int w, h;
+    unsigned k, keys;
+    if (fscanf(r->f, "SYMPARTS2 W=%d H=%d K=%u iter=%d keys=%u", &w, &h, &k, &r->iter, &keys) != 5 ||
+        fgetc(r->f) != '\n' || w != W || h != H || k != KINDS || keys != KEYS) {
+        fclose(r->f);
+        r->f = NULL;
+        return -2;
+    }
+    uint64_t pos;
+    int32_t fin;
+    char mg[4];
+    if (fseek(r->f, -16, SEEK_END) != 0 || fread(&pos, 8, 1, r->f) != 1 || fread(&fin, 4, 1, r->f) != 1 ||
+        fread(mg, 1, 4, r->f) != 4 || memcmp(mg, "PEND", 4) != 0) {
+        fclose(r->f);
+        r->f = NULL;
+        return -3;
+    }
+    r->final = fin;
+    r->off = malloc((size_t)KEYS * 8);
+    r->nn = malloc((size_t)KEYS * 4);
+    fseek(r->f, (long)pos, SEEK_SET);
+    if (fread(r->off, 8, KEYS, r->f) != KEYS || fread(r->nn, 4, KEYS, r->f) != KEYS) return -3;
+    setvbuf(r->f, NULL, _IOFBF, 1 << 20);
+    return 0;
+}
+static void pr_close(PartReader *r) {
+    if (r->f) fclose(r->f);
+    free(r->off), free(r->nn);
+    memset(r, 0, sizeof *r);
+}
+static uint32_t pr_load(PartReader *r, uint32_t u) {
+    uint64_t off = r->off[u];
+    if (off < 2) return (uint32_t)off;
+    fseek(r->f, (long)off, SEEK_SET);
+    uint32_t n = (uint32_t)get_varint(r->f);
+    uint32_t *id = malloc(((size_t)n + 1) * 4);
+    for (uint32_t i = 0; i < n; i++) {
+        int rc = fgetc(r->f);
+        uint64_t cl = get_varint(r->f), ch = get_varint(r->f);
+        uint32_t a = cl < 2 ? (uint32_t)cl : id[i - (uint32_t)(cl - 1)];
+        uint32_t b = ch < 2 ? (uint32_t)ch : id[i - (uint32_t)(ch - 1)];
+        uint32_t lv = (uint32_t)LEVEL[rc / W][rc % W];
+        if (lv < lvl(a) && lv < lvl(b)) id[i] = mk(lv, a, b);
+        else {
+            uint32_t x = bdd_var((int)lv);
+            uint32_t t1 = bdd_and(x, b);
+            uint32_t t0 = bdd_and(bdd_not(x), a);
+            id[i] = bdd_or(t0, t1);
+        }
+    }
+    uint64_t rc = get_varint(r->f);
+    uint32_t root = rc < 2 ? (uint32_t)rc : id[n - (uint32_t)(rc - 1)];
+    free(id);
+    return root;
+}
+
+/* LRU cache of loaded parts (file mode): roots in XR[0 .. PC_MAX) */
+#define PC_MAX 16384
+static PartReader PREAD[128];
+static int PREAD_OPEN[128];
+static int32_t *PSLOT;                /* (Sp, u) -> slot or -1 */
+static uint32_t PS_KEY[PC_MAX], PS_NODES[PC_MAX];
+static uint64_t PS_STAMP[PC_MAX], PS_CLOCK, PS_TOTAL, PS_BUDGET;
+static int PS_N;
+static const char *PCK; /* directory of the previous layer's files */
+static int PLAYER;      /* layer being computed */
+
+static void pcache_reset(void) {
+    for (int s = 0; s < 128; s++)
+        if (PREAD_OPEN[s]) pr_close(&PREAD[s]), PREAD_OPEN[s] = 0;
+    free(PSLOT);
+    PSLOT = malloc((size_t)128 * KEYS * 4);
+    memset(PSLOT, 0xFF, (size_t)128 * KEYS * 4);
+    PS_N = 0, PS_TOTAL = 0, PS_CLOCK = 0;
+    xr_alloc(PC_MAX);
+}
+static void pcache_evict(int i) {
+    PSLOT[PS_KEY[i]] = -1;
+    PS_TOTAL -= PS_NODES[i];
+    int last = --PS_N;
+    if (i != last) {
+        PS_KEY[i] = PS_KEY[last], PS_NODES[i] = PS_NODES[last], PS_STAMP[i] = PS_STAMP[last], XR[i] = XR[last];
+        PSLOT[PS_KEY[i]] = i;
+    }
+    XR[last] = 0;
+}
+static void pcache_drop_all(void) {
+    while (PS_N) pcache_evict(PS_N - 1);
+}
+static uint64_t PS_LOADS, PS_LOADED_NODES;
+static uint32_t getpart_file(int Sp, uint32_t u) {
+    uint32_t key = (uint32_t)Sp * KEYS + u;
+    int32_t sl = PSLOT[key];
+    if (sl >= 0) {
+        PS_STAMP[sl] = ++PS_CLOCK;
+        return XR[sl];
+    }
+    if (!PREAD_OPEN[Sp]) {
+        char path[4200];
+        if (PLAYER == 1) snprintf(path, sizeof path, "%s/B_%d.parts", OUTDIR, CUR_ITER);
+        else snprintf(path, sizeof path, "%s/W_%d.parts", PCK, Sp);
+        if (pr_open(&PREAD[Sp], path) != 0) {
+            fprintf(stderr, "cannot read %s\n", path);
+            cut("io");
+        }
+        PREAD_OPEN[Sp] = 1;
+    }
+    uint32_t n = PREAD[Sp].nn[u];
+    while (PS_N && (PS_N == PC_MAX || PS_TOTAL + n > PS_BUDGET)) {
+        int lru = 0;
+        for (int i = 1; i < PS_N; i++)
+            if (PS_STAMP[i] < PS_STAMP[lru]) lru = i;
+        pcache_evict(lru);
+    }
+    uint32_t f = pr_load(&PREAD[Sp], u);
+    PS_LOADS++, PS_LOADED_NODES += n;
+    int i = PS_N++;
+    PS_KEY[i] = key, PS_NODES[i] = n, PS_STAMP[i] = ++PS_CLOCK, XR[i] = f;
+    PSLOT[key] = i;
+    PS_TOTAL += n;
+    return f;
+}
+
 static int save_bdd_path(const char *path, int iter, int final, uint32_t f);
 static int load_bdd(const char *path, uint32_t *out, int *iter, int *final);
 static const char *OUTDIR = NULL; /* run mode: per-subset checkpoints under OUTDIR/work_<i> */
@@ -1295,6 +1851,8 @@ static void rm_work(const char *dir, int i) {
     snprintf(ck, sizeof ck, "%s/work_%d", dir, i);
     for (int S = 1; S < 128; S++) {
         snprintf(path, sizeof path, "%s/W_%d.bdd", ck, S);
+        unlink(path);
+        snprintf(path, sizeof path, "%s/W_%d.parts", ck, S);
         unlink(path);
     }
     rmdir(ck);
@@ -1403,6 +1961,39 @@ static _Noreturn void worker(int id, const int *todo, int n, _Atomic int *ctr, c
         int i = atomic_fetch_add(ctr, 1);
         if (i >= n) break;
         int S = todo[i] >> 3, up = todo[i] & 7;
+        if (PART_MODE) {
+            if (!PSLOT) {
+                PCK = ck, PLAYER = k, GETPART = getpart_file;
+                pcache_reset();
+                PS_BUDGET = MEMCAP / 3 / 24; /* nodes: about a third of the share for cached parts */
+                PRESSURE_HOOK = pcache_drop_all;
+            }
+            double t0 = now_s();
+            char path[4200];
+            snprintf(path, sizeof path, "%s/W_%d.parts", ck, S);
+            PartWriter pw;
+            pw_open(&pw, path, CUR_ITER + 1, 0);
+            if (pw.next_v && VERBOSE) fprintf(stderr, "    worker %d: W(%d) resumes at key %u\n", id, S, pw.next_v);
+            for (uint32_t v = pw.next_v; v < KEYS; v++) {
+                uint32_t r = part_W(S, v);
+                uint32_t m = root_mark();
+                root_push(r);
+                pw_part(&pw, v, r);
+                root_reset(m);
+                if (VERBOSE && (v & 63) == 63)
+                    fprintf(stderr, "    worker %d: W(%d) key %u/%u, %.1fs, parts so far %llu nodes (largest %llu), rss %.2f GiB\n",
+                            id, S, v + 1, KEYS, now_s() - t0, (unsigned long long)pw.nodes_total,
+                            (unsigned long long)pw.largest, rss_now() / (1 << 30));
+            }
+            pw_close(&pw);
+            log_subset(k, S, now_s() - t0, (uint32_t)(pw.nodes_total > 0xFFFFFFFFu ? 0xFFFFFFFFu : pw.nodes_total));
+            if (VERBOSE)
+                fprintf(stderr, "    worker %d: W(%d) %.1fs, parts %llu nodes (largest %llu), loads %llu (%llu nodes), rss %.2f GiB\n",
+                        id, S, now_s() - t0, (unsigned long long)pw.nodes_total, (unsigned long long)pw.largest,
+                        (unsigned long long)PS_LOADS, (unsigned long long)PS_LOADED_NODES, rss_now() / (1 << 30));
+            done++;
+            continue;
+        }
         int needed = up < 7 ? (1 << 7) : S; /* predecessor sets this unit reads */
         if (mem_bytes(ncap, nbk, ncc) + extra_bytes() > MEMCAP / 2) {
             for (int Sp = 0; Sp < 128; Sp++) {
@@ -1467,7 +2058,9 @@ static _Noreturn void worker(int id, const int *todo, int n, _Atomic int *ctr, c
         GR[GR_ACC] = 0;
         done++;
     }
-    if (VERBOSE) fprintf(stderr, "    worker %d: %d units, peak RSS %.2f GiB\n", id, done, maxrss_gib(RUSAGE_SELF));
+    if (VERBOSE)
+        fprintf(stderr, "    worker %d: %d units, peak RSS %.2f GiB (sampled %.2f)\n", id, done, maxrss_gib(RUSAGE_SELF),
+                RSS_PEAK / (1 << 30));
     _exit(0);
 }
 
@@ -1499,8 +2092,9 @@ static void run_units(const int *todo, int n, const char *ck, int k, const char 
         if (code > worst) worst = code;
     }
     munmap((void *)ctr, 4096);
-    fprintf(stderr, "  layer %d%s: %.2fs wall, %d units, %d workers, worker peak RSS sum %.2f GiB (max %.2f)\n", k, what,
-            now_s() - t0, n, nw, rss_sum, rss_max);
+    if (VERBOSE || !PART_MODE)
+        fprintf(stderr, "  layer %d%s: %.2fs wall, %d units, %d workers, worker peak RSS sum %.2f GiB (max %.2f)\n", k, what,
+                now_s() - t0, n, nw, rss_sum, rss_max);
     if (worst) {
         bdd_init();
         cut(worst == 3 ? "time" : worst == 4 ? "memory" : "worker-failed");
@@ -1555,6 +2149,7 @@ static uint32_t step_parallel(const char *ck, int kdone) {
  * is written to OUTDIR/work_<i+1>/W_<S>.bdd when computed and reloaded on a rerun, so an
  * iteration cut by the wall limit resumes at the subset where it stopped. */
 static uint32_t step(void) {
+    if (PART_MODE && !OUTDIR) return step_parts_mem();
     for (int S = 0; S < 128; S++) GR[GR_PREV + S] = 0, GR[GR_CUR + S] = 0;
     GR[GR_PREV] = GR[GR_B];
     char ck[4096] = "";
@@ -1693,6 +2288,7 @@ static int load_bdd(const char *path, uint32_t *out, int *iter, int *final) {
             free(id);
             return -3;
         }
+        if ((i & 0xFFFFF) == 0 && now_s() - T0 > WALL) cut("time");
         uint32_t lv = (uint32_t)LEVEL[rc[0]][rc[1]], a = id[li], b = id[hi];
         if (lv < lvl(a) && lv < lvl(b)) id[i + 2] = mk(lv, a, b);
         else {
@@ -1733,7 +2329,209 @@ static void print_result(int iters, uint32_t B) {
     fflush(stdout);
 }
 
+/* ---- partitioned run (-T 1): every set on disk as a parts file */
+static void convert_whole(const char *src, const char *dst) {
+    bdd_init();
+    uint32_t f;
+    int it, fi;
+    if (load_bdd(src, &f, &it, &fi) != 0) {
+        fprintf(stderr, "cannot convert %s\n", src);
+        cut("io");
+    }
+    GR[GR_T0] = f;
+    PartWriter pw;
+    char tmp[4300];
+    snprintf(tmp, sizeof tmp, "%s.tmp", dst);
+    unlink(tmp);
+    pw_open(&pw, dst, it, fi);
+    for (uint32_t v = 0; v < KEYS; v++) pw_part(&pw, v, v == FULLKEY ? 0 : part_of(f, v));
+    pw_close(&pw);
+    fprintf(stderr, "  converted %s to parts (%llu part nodes, largest %llu), rss %.2f GiB\n", src,
+            (unsigned long long)pw.nodes_total, (unsigned long long)pw.largest, rss_now() / (1 << 30));
+    bdd_free();
+}
+static int have_W(const char *ck, int S) {
+    char a[4200], b[4200];
+    snprintf(a, sizeof a, "%s/W_%d.parts", ck, S);
+    snprintf(b, sizeof b, "%s/W_%d.bdd", ck, S);
+    return file_exists(a) || file_exists(b);
+}
+static void ensure_parts(const char *ck, int S) {
+    char a[4200], b[4200];
+    snprintf(a, sizeof a, "%s/W_%d.parts", ck, S);
+    snprintf(b, sizeof b, "%s/W_%d.bdd", ck, S);
+    if (!file_exists(a) && file_exists(b)) {
+        convert_whole(b, a);
+        unlink(b); /* a converted file (a link to someone else's state only loses this name) */
+    }
+}
+
+typedef struct { char boards[64]; uint64_t nodes, largest; int root; } PStats;
+static PStats parts_stats(const char *path) {
+    PStats st = {"", 0, 0, 0};
+    bdd_init();
+    PartReader r;
+    if (pr_open(&r, path) != 0) cut("io");
+    u128 total = 0;
+    for (uint32_t v = 0; v < KEYS; v++) {
+        uint32_t f = pr_load(&r, v);
+        GR[GR_T0] = f;
+        total += bdd_count(f) >> W;
+        if (v == 0) {
+            uint32_t zero[10] = {0};
+            st.root = bdd_eval(f, zero);
+        }
+        st.nodes += r.nn[v];
+        if (r.nn[v] > st.largest) st.largest = r.nn[v];
+        safe_point();
+    }
+    /* distinct parts only */
+    st.nodes = 0;
+    for (uint32_t v = 0; v < KEYS; v++) {
+        int dup = 0;
+        for (uint32_t w = 0; w < v && !dup; w++) dup = r.off[w] == r.off[v];
+        if (!dup) st.nodes += r.nn[v];
+    }
+    u128_str(total, st.boards);
+    pr_close(&r);
+    bdd_free();
+    return st;
+}
+static void print_parts_iter(int i, const char *path) {
+    PStats st = parts_stats(path);
+    struct stat sb;
+    stat(path, &sb);
+    printf("ITER %d boards=%s part_nodes=%llu largest_part=%llu file=%.1fMB root=%s rss=%.2fGiB peak_rss=%.2fGiB secs=%.1f\n", i,
+           st.boards, (unsigned long long)st.nodes, (unsigned long long)st.largest, sb.st_size / 1e6, st.root ? "in" : "out",
+           rss_now() / (1 << 30), maxrss_gib(RUSAGE_CHILDREN) > maxrss_gib(RUSAGE_SELF) ? maxrss_gib(RUSAGE_CHILDREN) : maxrss_gib(RUSAGE_SELF),
+           now_s() - T0);
+    fflush(stdout);
+}
+
+static int run_parts(const char *dir, int maxiter) {
+    if (!ORDER_TOP || ORDER_COL) {
+        fprintf(stderr, "-T 1 needs -O top\n");
+        return 2;
+    }
+    char cmd[4200];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    OUTDIR = dir;
+    build_cases();
+    build_pcases();
+    printf("CONFIG W=%d H=%d K=%u order=%s partitioned by the top row (%u keys) memcap=%.1fGiB (resident) jobs=%d wall=%.0fs\n",
+           W, H, KINDS, order_name(), KEYS, (double)MEMCAP / (1 << 30), NJOBS, WALL > 1e17 ? 0 : WALL);
+    int best = -1;
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    while (d && (e = readdir(d))) {
+        int i;
+        if (sscanf(e->d_name, "B_%d.", &i) == 1 && i > best) best = i;
+    }
+    if (d) closedir(d);
+    char bp[4200], bb[4200];
+    int iter = 0, final = 0;
+    if (best >= 0) {
+        snprintf(bp, sizeof bp, "%s/B_%d.parts", dir, best);
+        snprintf(bb, sizeof bb, "%s/B_%d.bdd", dir, best);
+        if (!file_exists(bp)) convert_whole(bb, bp);
+        PartReader r;
+        if (pr_open(&r, bp) != 0) cut("io");
+        iter = best, final = r.final;
+        pr_close(&r);
+        printf("RESUME from %s\n", bp);
+    } else {
+        bdd_init();
+        GR[GR_VALID] = build_valid();
+        snprintf(bp, sizeof bp, "%s/B_0.parts", dir);
+        PartWriter pw;
+        char tmp[4300];
+        snprintf(tmp, sizeof tmp, "%s.tmp", bp);
+        unlink(tmp);
+        pw_open(&pw, bp, 0, 0);
+        for (uint32_t v = 0; v < KEYS; v++) pw_part(&pw, v, v == FULLKEY ? 0 : part_of(GR[GR_VALID], v));
+        pw_close(&pw);
+        bdd_free();
+    }
+    CUR_ITER = iter;
+    print_parts_iter(iter, bp);
+    for (;;) {
+        if (final) {
+            PStats st = parts_stats(bp);
+            printf("SAFE_RESULT H=%d %s root=%s iterations=%d W=%d K=%u\n", H, st.nodes == 0 && strcmp(st.boards, "0") == 0 ? "EMPTY" : "NONEMPTY",
+                   st.root ? "in" : "out", iter, W, KINDS);
+            return 0;
+        }
+        if (iter >= maxiter) cut("iterations");
+        char ck[4200];
+        snprintf(ck, sizeof ck, "%s/work_%d", dir, iter + 1);
+        mkdir(ck, 0777);
+        int kdone = 0;
+        for (int k = 1; k <= nkinds(); k++) {
+            int all = 1;
+            for (int S = 1; S < 128 && all; S++)
+                if (in_layer(S, k)) all = have_W(ck, S);
+            if (all) kdone = k;
+        }
+        for (int k = kdone + 1; k <= nkinds(); k++) {
+            int todo[128], n = 0;
+            for (int S = 1; S < 128; S++)
+                if (in_layer(S, k) && !have_W(ck, S)) todo[n++] = S * 8 + 7;
+            if (k > 1)
+                for (int S = 1; S < 128; S++)
+                    if (in_layer(S, k - 1)) ensure_parts(ck, S);
+            run_units(todo, n, ck, k, " parts");
+            if (k > 1 && !KEEP)
+                for (int S = 1; S < 128; S++)
+                    if (in_layer(S, k - 1)) {
+                        char a[4200];
+                        snprintf(a, sizeof a, "%s/W_%d.parts", ck, S);
+                        unlink(a);
+                    }
+        }
+        ensure_parts(ck, (int)KINDS);
+        /* B_{i+1} = W(KINDS) AND valid, part by part, compared with B_i */
+        bdd_init();
+        GR[GR_VALID] = build_valid();
+        char wp[4200], np[4200];
+        snprintf(wp, sizeof wp, "%s/W_%u.parts", ck, KINDS);
+        snprintf(np, sizeof np, "%s/B_%d.parts", dir, iter + 1);
+        PartReader rw, rb;
+        if (pr_open(&rw, wp) != 0 || pr_open(&rb, bp) != 0) cut("io");
+        PartWriter pw;
+        char tmp[4300];
+        snprintf(tmp, sizeof tmp, "%s.tmp", np);
+        unlink(tmp);
+        pw_open(&pw, np, iter + 1, 0);
+        int same = 1, empty = 1;
+        for (uint32_t v = 0; v < KEYS; v++) {
+            uint32_t f = v == FULLKEY ? 0 : bdd_and(pr_load(&rw, v), part_of(GR[GR_VALID], v));
+            GR[GR_T0] = f;
+            uint32_t g = pr_load(&rb, v);
+            same &= f == g;
+            empty &= f == 0;
+            pw_part(&pw, v, f);
+            GR[GR_T0] = 0;
+            safe_point();
+        }
+        pw.final = same || empty;
+        pw_close(&pw);
+        pr_close(&rw), pr_close(&rb);
+        bdd_free();
+        iter++;
+        CUR_ITER = iter;
+        final = same || empty;
+        if (!KEEP) {
+            unlink(wp);
+            rm_work(dir, iter);
+        }
+        snprintf(bp, sizeof bp, "%s/B_%d.parts", dir, iter);
+        print_parts_iter(iter, bp);
+    }
+}
+
 static int run_mode(const char *dir, int maxiter) {
+    if (PART_MODE) return run_parts(dir, maxiter);
     char cmd[4200];
     snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
     if (system(cmd) != 0) return 2;
@@ -1933,6 +2731,15 @@ static int check_config(int trials) {
     SOFF[NB * 7] = sn;
     bdd_init();
     build_cases();
+    if (PART_MODE) {
+        if (!ORDER_TOP || ORDER_COL) {
+            printf("CHECK W=%d H=%d B=%d K=%u order=%s: skipped (the partitioned path needs -O top)\n", W, H, BCAP, KINDS,
+                   order_name());
+            free(EVALID), free(SOFF), free(SUCC);
+            return 1;
+        }
+        build_pcases();
+    }
     GR[GR_VALID] = build_valid();
     /* explicit boundary universe: EVALID, or with -b its boards below row BCAP */
     uint64_t *EB = EVALID;
@@ -2057,6 +2864,245 @@ static int check_config(int trials) {
     return ok;
 }
 
+/* ------------------------------------------------------------------ split (measurement) */
+
+/* Distinct nodes at level >= K reached from f through levels < K (the parts of f under the key
+ * made of the first K levels), with the number of key assignments reaching each. */
+typedef struct { uint32_t node; double keys; } Front;
+static Front *FR;
+static uint32_t nfr, frcap;
+static void front_rec(uint32_t f, int lv, int K, double mult) {
+    if ((int)lvl(f) >= K) {
+        mult *= (double)(1ull << (K - lv));
+        for (uint32_t i = 0; i < nfr; i++)
+            if (FR[i].node == f) {
+                FR[i].keys += mult;
+                return;
+            }
+        if (nfr == frcap) FR = realloc(FR, (size_t)(frcap = frcap ? frcap * 2 : 1024) * sizeof(Front));
+        FR[nfr++] = (Front){f, mult};
+        return;
+    }
+    int l = (int)var_of(f);
+    mult *= (double)(1ull << (l - lv));
+    front_rec(ND[f].lo, l + 1, K, mult);
+    front_rec(ND[f].hi, l + 1, K, mult);
+}
+
+/* f with the cells of row r fixed to the bits of v (cofactor; memo in the computed cache) */
+static int COF_ROW = 0;
+static uint32_t COF_V = 0, COF_GEN = 0;
+static uint32_t cof_rec(uint32_t f) {
+    if (f < 2) return f;
+    int lv = (int)var_of(f);
+    if (LROW[lv] == COF_ROW) return cof_rec((COF_V >> LCOL[lv] & 1) ? ND[f].hi : ND[f].lo);
+    uint32_t key = OP_REC + COF_GEN;
+    CEnt *e = cslot(f, 0x7FFFFFFF, key);
+    if (e->a == f && e->b == 0x7FFFFFFF && e->c == key) return e->r;
+    uint32_t lo = ND[f].lo, hi = ND[f].hi;
+    uint32_t a = cof_rec(lo);
+    uint32_t b = cof_rec(hi);
+    uint32_t r = mk((uint32_t)lv, a, b);
+    e = cslot(f, 0x7FFFFFFF, key);
+    *e = (CEnt){f, 0x7FFFFFFF, key, r};
+    return r;
+}
+
+static int split_mode(const char *file, const char *prefixes, int cofrow, int samples) {
+    bdd_init();
+    double t0 = now_s();
+    uint32_t f;
+    int it, fi;
+    int rc = load_bdd(file, &f, &it, &fi);
+    if (rc) {
+        fprintf(stderr, "load failed %d\n", rc);
+        return 2;
+    }
+    GR[GR_T0] = f;
+    char cs[64];
+    u128_str(bdd_count(f), cs);
+    uint32_t whole = bdd_size(f);
+    printf("SPLIT %s order=%s cols=%s nodes=%u boards=%s load=%.1fs rss=%.2fGiB\n", file, order_name(),
+           COLSPEC[0] ? COLSPEC : "natural", whole, cs, now_s() - t0, maxrss_gib(RUSAGE_SELF));
+    fflush(stdout);
+    uint32_t x = 12345;
+    for (const char *q = prefixes; q && *q;) {
+        int K = atoi(q);
+        while (*q && *q != ',') q++;
+        if (*q == ',') q++;
+        double t1 = now_s();
+        nfr = 0;
+        front_rec(f, 0, K, 1.0);
+        /* sizes: exact when few parts, else the parts of key 0 and of `samples` random keys */
+        uint32_t maxp = 0, maxi = 0;
+        double sum = 0, sampled = 0;
+        int exact = nfr <= (uint32_t)samples;
+        uint32_t *pick = malloc((size_t)(exact ? nfr : (uint32_t)samples + 1) * 4), np = 0;
+        if (exact) {
+            for (uint32_t i = 0; i < nfr; i++) pick[np++] = i;
+        } else {
+            for (int sidx = 0; sidx <= samples; sidx++) {
+                uint32_t g = f;
+                while ((int)lvl(g) < K) {
+                    int bit = sidx == 0 ? 0 : (int)(xs_next(&x) & 1);
+                    g = bit ? ND[g].hi : ND[g].lo;
+                }
+                for (uint32_t i = 0; i < nfr; i++)
+                    if (FR[i].node == g) {
+                        pick[np++] = i;
+                        break;
+                    }
+            }
+        }
+        for (uint32_t j = 0; j < np; j++) {
+            uint32_t sz = bdd_size(FR[pick[j]].node);
+            sum += sz;
+            sampled++;
+            if (sz > maxp) maxp = sz, maxi = pick[j];
+        }
+        double keys0 = 0;
+        for (uint32_t i = 0; i < nfr; i++)
+            if (FR[i].node == FR[pick[0]].node) keys0 = FR[i].keys;
+        printf("  prefix %d levels: %u distinct parts, largest %s %u nodes (%.1f%% of whole, keys %.0f), sum of parts %s "
+               "%.0f (%.2fx whole), part of key 0: %u nodes, %.1fs\n",
+               K, nfr, exact ? "exact" : "sampled", maxp, 100.0 * maxp / whole, FR[maxi].keys,
+               exact ? "exact" : "estimated", exact ? sum : sum / sampled * nfr, (exact ? sum : sum / sampled * nfr) / whole,
+               bdd_size(FR[pick[0]].node), now_s() - t1);
+        (void)keys0;
+        free(pick);
+        fflush(stdout);
+    }
+    if (cofrow >= 0) {
+        double t1 = now_s();
+        COF_ROW = cofrow;
+        uint32_t maxp = 0, maxv = 0;
+        double sum = 0;
+        int n = 0;
+        for (int sidx = 0; sidx <= samples; sidx++) {
+            uint32_t v = sidx == 0 ? 0 : xs_next(&x) & ((1u << W) - 1);
+            if (v == (1u << W) - 1) continue;
+            COF_V = v;
+            COF_GEN++;
+            GR[GR_T1] = cof_rec(f);
+            uint32_t sz = bdd_size(GR[GR_T1]);
+            if (sidx == 0) printf("  row %d cofactor, key 0 (empty row): %u nodes\n", cofrow, sz);
+            sum += sz, n++;
+            if (sz > maxp) maxp = sz, maxv = v;
+            GR[GR_T1] = 0;
+            safe_point();
+        }
+        printf("  row %d cofactors: %d sampled keys, largest %u nodes (%.1f%% of whole, key %u), mean %.0f, est. sum of 1023 "
+               "parts %.2fx whole, %.1fs\n",
+               cofrow, n, maxp, 100.0 * maxp / whole, maxv, sum / n, sum / n * ((1 << W) - 1) / whole, now_s() - t1);
+    }
+    printf("  rss=%.2fGiB\n", maxrss_gib(RUSAGE_SELF));
+    return 0;
+}
+
+/* cmp: two sets (parts or whole files) compared part by part in one manager (equal node = equal set) */
+static uint32_t load_part_any(PartReader *r, uint32_t *whole, uint32_t v) {
+    if (r->f) return pr_load(r, v);
+    return v == FULLKEY ? 0 : part_of(*whole, v);
+}
+static int cmp_mode(const char *a, const char *b) {
+    build_cases();
+    KEYS = 1u << W, FULLKEY = KEYS - 1;
+    bdd_init();
+    PartReader ra = {0}, rb = {0};
+    uint32_t wa = 0, wb = 0;
+    int it, fi;
+    if (strstr(a, ".parts")) { if (pr_open(&ra, a)) cut("io"); } else if (load_bdd(a, &wa, &it, &fi)) cut("io");
+    GR[GR_T0] = wa;
+    if (strstr(b, ".parts")) { if (pr_open(&rb, b)) cut("io"); } else if (load_bdd(b, &wb, &it, &fi)) cut("io");
+    GR[GR_T1] = wb;
+    uint32_t eq = 0, ne = 0;
+    u128 ca = 0, cb = 0;
+    uint64_t na = 0, nb = 0;
+    for (uint32_t v = 0; v < KEYS; v++) {
+        uint32_t m = root_mark();
+        uint32_t x = load_part_any(&ra, &wa, v);
+        root_push(x);
+        uint32_t y = load_part_any(&rb, &wb, v);
+        root_push(y);
+        if (x == y) eq++;
+        else ne++;
+        ca += bdd_count(x) >> W, cb += bdd_count(y) >> W;
+        na += bdd_size(x), nb += bdd_size(y);
+        root_reset(m);
+        safe_point();
+    }
+    char sa[64], sb[64];
+    u128_str(ca, sa), u128_str(cb, sb);
+    printf("CMP %s vs %s: %u parts equal, %u differ; boards %s vs %s; part nodes %llu vs %llu\n", a, b, eq, ne, sa, sb,
+           (unsigned long long)na, (unsigned long long)nb);
+    return ne != 0;
+}
+
+/* upgrade: rewrite a SYMPARTS1 file (index first, no key records) as SYMPARTS2, in place */
+static int upgrade_mode(const char *path) {
+    KEYS = 1u << W, FULLKEY = KEYS - 1;
+    FILE *f = fopen(path, "rb");
+    if (!f) return 2;
+    int w, h, it, fi;
+    unsigned k, keys;
+    if (fscanf(f, "SYMPARTS1 W=%d H=%d K=%u iter=%d final=%d keys=%u", &w, &h, &k, &it, &fi, &keys) != 6 || fgetc(f) != '\n' ||
+        w != W || h != H || k != KINDS || keys != KEYS) {
+        fclose(f);
+        fprintf(stderr, "%s: not a SYMPARTS1 file of this configuration\n", path);
+        return 2;
+    }
+    uint64_t *off = malloc((size_t)KEYS * 8);
+    uint32_t *nn = malloc((size_t)KEYS * 4);
+    if (fread(off, 8, KEYS, f) != KEYS || fread(nn, 4, KEYS, f) != KEYS) return 2;
+    setvbuf(f, NULL, _IOFBF, 1 << 20);
+    char out[4300];
+    snprintf(out, sizeof out, "%s.v2tmp", path);
+    FILE *o = fopen(out, "wb");
+    setvbuf(o, NULL, _IOFBF, 1 << 20);
+    fprintf(o, "SYMPARTS2 W=%d H=%d K=%u iter=%d keys=%u\n", W, H, KINDS, it, KEYS);
+    uint64_t *noff = calloc(KEYS, 8);
+    for (uint32_t v = 0; v < KEYS; v++) {
+        put_varint(o, (uint64_t)v + 1);
+        if (off[v] < 2) {
+            put_varint(o, off[v]);
+            noff[v] = off[v];
+            continue;
+        }
+        uint32_t same = UINT32_MAX;
+        for (uint32_t u = 0; u < v && same == UINT32_MAX; u++)
+            if (off[u] == off[v]) same = u;
+        if (same != UINT32_MAX) {
+            put_varint(o, 2);
+            put_varint(o, same);
+            noff[v] = noff[same];
+            continue;
+        }
+        put_varint(o, 3);
+        noff[v] = (uint64_t)ftell(o);
+        fseek(f, (long)off[v], SEEK_SET);
+        uint64_t n = get_varint(f);
+        put_varint(o, n);
+        for (uint64_t i = 0; i < n; i++) {
+            fputc(fgetc(f), o);
+            put_varint(o, get_varint(f));
+            put_varint(o, get_varint(f));
+        }
+        put_varint(o, get_varint(f));
+    }
+    put_varint(o, 0);
+    uint64_t pos = (uint64_t)ftell(o);
+    fwrite(noff, 8, KEYS, o);
+    fwrite(nn, 4, KEYS, o);
+    int32_t fin = fi;
+    fwrite(&pos, 8, 1, o);
+    fwrite(&fin, 4, 1, o);
+    fwrite("PEND", 1, 4, o);
+    fclose(f);
+    if (fclose(o) != 0 || rename(out, path) != 0) return 2;
+    free(off), free(nn), free(noff);
+    return 0;
+}
+
 /* ------------------------------------------------------------------ main */
 
 static void usage(void) {
@@ -2091,10 +3137,13 @@ int main(int argc, char **argv) {
     int maxiter = 1 << 30, trials = 3, wset = 0, hset = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:")) != -1) {
+    while ((opt = getopt(argc, argv, "H:W:k:O:P:M:s:i:o:r:vX:n:j:S:R:K:U:b:q:c:T:")) != -1) {
         switch (opt) {
         case 'H': H = atoi(optarg), hset = 1; break;
         case 'b': BCAP = atoi(optarg); break;
+        case 'q': SPLIT_Q = optarg; break;
+        case 'T': PART_MODE = atoi(optarg) != 0; break;
+        case 'c': SPLIT_ROW = atoi(optarg); break;
         case 'W': W = atoi(optarg), wset = 1; break;
         case 'k': KINDS = (uint32_t)strtoul(optarg, NULL, 0) & 127u; break;
         case 'O':
@@ -2130,6 +3179,21 @@ int main(int argc, char **argv) {
         if (!out || H < 1 || H > 24 || !set_cols(perm)) usage();
         set_order();
         return run_mode(out, maxiter);
+    }
+    if (strcmp(mode, "upgrade") == 0) {
+        int rc = 0;
+        for (int i = optind; i < argc; i++) rc |= upgrade_mode(argv[i]);
+        return rc;
+    }
+    if (strcmp(mode, "cmp") == 0) {
+        if (!out || optind >= argc || !set_cols(perm)) usage();
+        set_order();
+        return cmp_mode(out, argv[optind]);
+    }
+    if (strcmp(mode, "split") == 0) {
+        if (!out || H < 1 || !set_cols(perm)) usage();
+        set_order();
+        return split_mode(out, SPLIT_Q, SPLIT_ROW, trials);
     }
     if (strcmp(mode, "check") == 0) {
         int ok = selftest_engine();

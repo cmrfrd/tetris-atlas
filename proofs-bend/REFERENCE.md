@@ -841,7 +841,7 @@ library, single thread).
 ```sh
 cc -O3 -march=native -std=c11 proofs-bend/search-c/symbolic.c -o artifacts/director/bin/symbolic
 artifacts/director/bin/symbolic check                      # must print CHECK_OK
-artifacts/director/bin/symbolic run -H 6 -j 2 -v -M 8 -s 14000 -o artifacts/director/symbolic/H6
+artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifacts/director/symbolic/H6p
 ```
 
 - **Game.** The engine is `play` from `lattice.c`, copied; the capped game
@@ -879,10 +879,22 @@ artifacts/director/bin/symbolic run -H 6 -j 2 -v -M 8 -s 14000 -o artifacts/dire
   `NONEMPTY` is still a closed family of the real game; `EMPTY` then
   says nothing about cap H. `check -W w -H h -b ROWS` compares it with
   explicit enumeration. Use a separate output directory per `-b` value.
-- **Memory.** `-M` bounds the solver's own tables. Resident memory has
-  run about 45% above a process's share, so use `-j 1 -U 1 -M 5.5` (one
-  forked process that loads only the files a step needs) to keep a run
-  inside 8 GiB.
+- **Partitioned mode.** `-T 1` keeps every set as up to 1,023 diagrams,
+  one per pattern of the top row, in append-only parts files (about 4.5
+  bytes per node, flushed after every part; a cut subset resumes at its
+  next part). A one-piece step for one top-row pattern reads only the few
+  target parts that pattern can lead to, so peak memory follows the
+  largest part, not the whole set. It needs the default `top` order and
+  costs about 2.3 to 2.5 times the time of the whole-set path. Whole
+  `.bdd` files in the output directory are converted on first use.
+  `check -T 1` compares this path with explicit enumeration (the
+  configurations with another order are skipped).
+- **Memory.** `-M` is the resident-memory cap of the whole run; N
+  processes get `-M / N` each, drop caches near it and stop with a
+  memory `CUT` above it.
+- **Other modes.** `split` prints how a saved set divides under a key
+  and order; `cmp` compares two saved sets part by part; `upgrade`
+  rewrites an older parts file.
 - **Options.** `-H` rows, `-W` columns (narrower only for checks), `-k`
   kinds, `-O` variable order (`top`, `bottom`, `ctop`, `cbottom`), `-P`
   column order, `-X 0|1|2` construction, `-M` memory cap in GiB (default
