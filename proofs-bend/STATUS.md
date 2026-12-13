@@ -2212,7 +2212,7 @@ The other six-kind games on the same universe
 | without S (123) | 315,188, 293,054, 288,679, 287,602, 287,349, 287,288, 287,275, 287,274, 287,274 | closed, 287,274 boards, empty board in, 9 rounds |
 | without I (125) | 120,877, 56,299, 24,329, 5,773, 241, 0 | empty after 6 rounds |
 | without T (111) | 242,838, 173,058, 144,779, ... 26, 18, 10, 2, 0 | empty after 28 rounds |
-| without L (95) | 210,123, 152,034, 128,862, 115,922, 107,306, 101,202, 96,387, ... | running |
+| without L (95) | 210,123, 152,034, 128,862, 115,922, 107,306, 101,202, 96,387, ... 62,947, 61,344 | stopped after 26 rounds, still losing about 2.5% a round; not decided |
 
 The game without Z is the mirror image of the one without S. So on
 hole-free boards up to height 3 the six-kind games split: dropping O,
@@ -2263,6 +2263,24 @@ From round 4 the run continues on the even boards alone
 (`p/sky4e-r3`, universe = the 355,254 even boards left after round
 3, which has the same fixed point as the even half): only even
 boards can follow the empty board, and this halves each round.
+
+Round 4, on the even boards: 224,891 of 355,254 kept (63% again).
+The six-kind games that closed kept 87% and 93% in their second round
+and over 96% in their third; the ones that died looked like this run.
+So this universe will probably empty, and the height-5 run has
+started beside it: `p/sky5e`, `-u sky:5,even -e 0`, 25,350,275
+boards, about 42 thread-hours for round 1 and far less after it.
+
+How much headroom helps (samples, `artifacts/director/symbolic/smp`):
+the same 800 random even hole-free boards with heights up to 3,
+decided for one bag against the even hole-free boards up to height
+B. Winners: 165 (B = 3), 435 (4), 608 (5), 661 (6), 676 (7). Two
+more rows of headroom take a low board from a 21% chance to 76%;
+beyond height 6 it flattens near 85%. So about 15% of low hole-free
+boards cannot end a bag hole-free at any height in reach, and a
+family must avoid them. A uniform sample of each whole universe wins
+one bag less often as B grows (22%, 18%, 17%, 12% for B = 4 to 7):
+the added boards are mostly high and rough.
 
 The run on heights up to 6 with one bottom-row hole (`p/h6b8r1`,
 3,586,745 boards) is stopped, not refuted: 319,502 of 1,793,533
