@@ -23,6 +23,8 @@
  *                  [-M GIB] [-v] -o DIR          (exact root-directed closure inside a predicate universe, see "close")
  *   symbolic funnel -H ROWS -k MASK -o DIR [-t THREADS] [-s SECONDS] [-M GIB] [-i ITERS] [-n CHUNK] [-v] UNIVERSE.txt
  *                  (a small closed family grown from the empty board inside a closed list, see "funnel")
+ *   symbolic share -H ROWS -k MASK -o DIR [-s SECONDS] [-M GIB] FAMILY.txt
+ *                  (states and edges of one shared memoryless certificate for a closed family, see "share")
  *
  *   Partitioned mode (-T 1, row order top only). Every set is kept as its parts by the top-row
  *   pattern (see "partitioned sets" below) in a SYMPARTS2 file; a worker computes one subset
@@ -6352,6 +6354,522 @@ static int funnel_mode(const char *dir, const char *uspec, int iters, long chunk
     return 0;
 }
 
+/* ------------------------------------------------------------------ share: one memoryless certificate for a closed family
+ *
+ *   symbolic share -H H -k MASK -o DIR [-s SECONDS] [-M GIB] FAMILY.txt
+ *     SHARE_STRAT=first|reuse|same (default reuse)  SHARE_ORDER=bfs|file (default bfs)  SHARE_ROOTS=N
+ *
+ * A measurement; it decides nothing new. FAMILY should be closed (a prune fixed point). One
+ * global table maps a state (board, kinds left S, S nonempty) to one move per kind of S, fixed
+ * once chosen (memoryless), so a state met from several roots or orders is stored once; a state
+ * with S empty is an end board, which must be in FAMILY. Every chosen move is checked by the
+ * exact search of prune (`pdecide`, target FAMILY): its child wins. An edge is one state and one
+ * kind of S, so a state at level |S| has |S| edges.
+ * Strategies (the move of kind p at a new state (b, S)): first = the move `pdecide` found first
+ * (its memo); reuse = a placement whose child state is already in the table, else the first
+ * winning one by fewest cells, then lowest height (prune's order); same = as reuse, but before the
+ * first winning one, a move that p already plays from b at another S (placements that do not
+ * depend on what else is left make orders meet again). With reuse and same, the kinds of a state
+ * are chosen one at a time after the previous kind's subtree is built, and the last piece prefers
+ * an end board already in the certificate. A state enters the table after its whole subtree
+ * (post-order), so the table only ever holds complete strategies.
+ * Root order: bfs starts at the empty board and queues every new end board (when the queue first
+ * empties, the roots so far are a closed sub-family holding the empty board: SHARE_CLOSURE),
+ * then takes the remaining family boards in file order; file takes the family in file order.
+ * SHARE_ROOTS=N stops after N roots: those roots' strategies, not a closed certificate.
+ * Replay (the check, after the build): the family is read again into a sorted array; from the
+ * empty board the closure is followed through the table (each state once), then from every
+ * family board every order is played (no sharing, the whole tree of orders) with `play`, each
+ * state looked up in the table, each board within H <= 20 rows, each end board in the array.
+ * It counts the states each replay reached per level; the full replay must reach exactly the
+ * table. A -s cut writes DIR/share.state (the same command resumes; the root in progress is
+ * redone) and proves nothing. */
+typedef struct { uint64_t lo, hi; uint8_t mv[7], flag; } SEnt; /* 24 bytes; 120-bit board + S; flag 1 used */
+typedef struct { Board b; uint32_t S; uint8_t mv[7], flag; } SBig; /* a column above 12 rows */
+static SEnt *SG;
+static uint64_t SGCAP, SGN;
+static SBig *SO;
+static uint64_t SOCAP, SON;
+static PT *ST;
+static int SSTRAT = 1, SBFS = 1, SBAD;
+static uint64_t *SSEEN, *SENDW, SLVL[8], SENDN, SPDEC;
+static uint32_t *SQ;
+static uint64_t SQH, SQT;
+static inline int spack(const Board *b, uint32_t S, uint64_t *lo, uint64_t *hi) {
+    u128 x = (u128)S << 120;
+    for (int k = 0; k < 10; k++) {
+        if (b->c[k] >> 12) return 0;
+        x |= (u128)b->c[k] << (12 * k);
+    }
+    *lo = (uint64_t)x, *hi = (uint64_t)(x >> 64);
+    return 1;
+}
+static inline uint64_t shash(uint64_t lo, uint64_t hi) {
+    uint64_t h = (lo ^ (hi * 0x9E3779B97F4A7C15ull)) * 0xBF58476D1CE4E5B9ull;
+    h ^= h >> 31, h *= 0x94D049BB133111EBull, h ^= h >> 29;
+    return h;
+}
+/* the entry of (b, S): mv[0..6], then the flag byte; NULL if absent */
+static uint8_t *sget(const Board *b, uint32_t S) {
+    uint64_t lo, hi;
+    if (spack(b, S, &lo, &hi)) {
+        uint64_t h = shash(lo, hi) & (SGCAP - 1);
+        while (SG[h].flag) {
+            if (SG[h].lo == lo && SG[h].hi == hi) return SG[h].mv;
+            h = (h + 1) & (SGCAP - 1);
+        }
+        return NULL;
+    }
+    if (!SOCAP) return NULL;
+    uint64_t h = xhash(b, S) & (SOCAP - 1);
+    while (SO[h].flag) {
+        if (SO[h].S == S && !memcmp(&SO[h].b, b, sizeof *b)) return SO[h].mv;
+        h = (h + 1) & (SOCAP - 1);
+    }
+    return NULL;
+}
+static void sins_small(SEnt *t, uint64_t cap, const SEnt *e) {
+    uint64_t h = shash(e->lo, e->hi) & (cap - 1);
+    while (t[h].flag) h = (h + 1) & (cap - 1);
+    t[h] = *e;
+}
+static void sins_big(SBig *t, uint64_t cap, const SBig *e) {
+    uint64_t h = xhash(&e->b, e->S) & (cap - 1);
+    while (t[h].flag) h = (h + 1) & (cap - 1);
+    t[h] = *e;
+}
+static void sgrow(uint64_t nc) {
+    if (nc * sizeof(SEnt) + SGCAP * sizeof(SEnt) > MEMCAP * 3 / 4) {
+        fprintf(stderr, "SHARE_FULL the table needs %llu slots (%.2f GiB); raise -M\n", (unsigned long long)nc,
+                (double)(nc * sizeof(SEnt)) / (1ull << 30));
+        exit(4);
+    }
+    SEnt *n = calloc(nc, sizeof(SEnt));
+    if (!n) fprintf(stderr, "share: out of memory\n"), exit(4);
+    for (uint64_t i = 0; i < SGCAP; i++)
+        if (SG[i].flag) sins_small(n, nc, &SG[i]);
+    free(SG), SG = n, SGCAP = nc;
+}
+static void sput(const Board *b, uint32_t S, const uint8_t *mv) { /* (b, S) absent */
+    SEnt e;
+    if (spack(b, S, &e.lo, &e.hi)) {
+        if ((SGN + 1) * 10 > SGCAP * 7) sgrow(SGCAP * 2);
+        memcpy(e.mv, mv, 7), e.flag = 1;
+        sins_small(SG, SGCAP, &e), SGN++;
+        return;
+    }
+    if ((SON + 1) * 10 > SOCAP * 7) {
+        uint64_t nc = SOCAP ? SOCAP * 2 : 1024;
+        SBig *n = calloc(nc, sizeof(SBig));
+        if (!n) fprintf(stderr, "share: out of memory\n"), exit(4);
+        for (uint64_t i = 0; i < SOCAP; i++)
+            if (SO[i].flag) sins_big(n, nc, &SO[i]);
+        free(SO), SO = n, SOCAP = nc;
+    }
+    SBig g;
+    memset(&g, 0, sizeof g);
+    g.b = *b, g.S = S, memcpy(g.mv, mv, 7), g.flag = 1;
+    sins_big(SO, SOCAP, &g), SON++;
+}
+static inline void sbit_set(uint64_t *w, uint64_t i) { w[i >> 6] |= 1ull << (i & 63); }
+static void senqueue(uint64_t x) {
+    if (pbit(SSEEN, x)) return;
+    sbit_set(SSEEN, x), SQ[SQT++] = (uint32_t)x;
+}
+/* (c, S2) wins into the family */
+static int swin(const Board *c, uint32_t S2) {
+    if (!S2) return plive(c);
+    if (sget(c, S2)) return 1;
+    SPDEC++;
+    return pdecide(ST, c, S2);
+}
+/* the move of kind p at (b, S) by SSTRAT (reuse / same; first only at the last piece) */
+static int schoose1(const Board *b, uint32_t S, int p, uint8_t *out) {
+    uint32_t S2 = S & ~(1u << p);
+    Board cand[40];
+    uint8_t cm[40];
+    int n = 0, ord[40], sc[40];
+    for (int rot = 0; rot < NROT[p]; rot++)
+        for (int col = 0; col < 10; col++) {
+            Board nb;
+            int lines;
+            if (play(b, p, rot, col, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) continue;
+            if (!S2 ? !plive(&nb) : !pbound(&nb, S2)) continue;
+            if (!S2 && SSTRAT == 0) return *out = (uint8_t)(rot * 16 + col), 1; /* pwalk's choice */
+            cand[n] = nb, cm[n] = (uint8_t)(rot * 16 + col), sc[n] = pscore(&nb), ord[n] = n;
+            for (int k = n; k > 0 && sc[ord[k]] < sc[ord[k - 1]]; k--) {
+                int x = ord[k];
+                ord[k] = ord[k - 1], ord[k - 1] = x;
+            }
+            n++;
+        }
+    if (!n) return 0;
+    if (!S2) { /* every candidate ends in the family: one already in the certificate, else the first */
+        for (int j = 0; j < n; j++) {
+            int64_t x = plive_idx(&cand[ord[j]]);
+            if (pbit(SSEEN, (uint64_t)x) || pbit(SENDW, (uint64_t)x)) return *out = cm[ord[j]], 1;
+        }
+        return *out = cm[ord[0]], 1;
+    }
+    for (int j = 0; j < n; j++)
+        if (sget(&cand[ord[j]], S2)) return *out = cm[ord[j]], 1;
+    if (SSTRAT == 2) /* a move p already plays from b at another kinds-left set */
+        for (uint32_t T = KINDS;; T = (T - 1) & KINDS) {
+            if ((T >> p & 1) && T != S) {
+                uint8_t *e = sget(b, T);
+                if (e && e[p] != 255)
+                    for (int j = 0; j < n; j++)
+                        if (cm[j] == e[p]) {
+                            if (swin(&cand[j], S2)) return *out = cm[j], 1;
+                            if (atomic_load(&PSTOPF)) return 0;
+                            break;
+                        }
+            }
+            if (!T) break;
+        }
+    for (int j = 0; j < n; j++) {
+        if (swin(&cand[ord[j]], S2)) return *out = cm[ord[j]], 1;
+        if (atomic_load(&PSTOPF)) return 0;
+    }
+    return 0;
+}
+/* builds the certificate below (b, S); 0 on a stop, SBAD on a failure */
+static int sbuild(const Board *b, uint32_t S) {
+    if (!S) {
+        int64_t x = plive_idx(b);
+        if (x < 0) return SBAD = 1, 1;
+        if (!pbit(SENDW, (uint64_t)x)) sbit_set(SENDW, (uint64_t)x), SENDN++;
+        if (SBFS) senqueue((uint64_t)x);
+        return 1;
+    }
+    if (sget(b, S)) return 1;
+    uint8_t mv[7];
+    memset(mv, 255, sizeof mv);
+    if (SSTRAT == 0 && (S & (S - 1))) { /* the moves the search found first */
+        SPDEC++;
+        int r = pdecide(ST, b, S), f = 0;
+        if (atomic_load(&PSTOPF)) return 0;
+        uint64_t h = r ? pm_find(ST, b, S, &f) : 0;
+        if (!r || !f) return SBAD = 1, 1;
+        memcpy(mv, ST->m[h].mv, 7);
+    }
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        if ((SSTRAT != 0 || !(S & (S - 1))) && !schoose1(b, S, p, &mv[p])) {
+            if (atomic_load(&PSTOPF)) return 0;
+            return SBAD = 1, 1;
+        }
+        Board nb;
+        int lines;
+        if (mv[p] == 255 || play(b, p, mv[p] / 16, mv[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb)) return SBAD = 1, 1;
+        if (!sbuild(&nb, S & ~(1u << p))) return 0;
+        if (SBAD) return 1;
+    }
+    sput(b, S, mv), SLVL[__builtin_popcount(S)]++;
+    return 1;
+}
+/* replay (independent of the build: the family as a sorted array, `play`, table lookups only) */
+static Board *SFAM;
+static uint64_t SFAMN, RMISS, RBAD, RBADEND, RLVL[8], RNODES, RQH, RQT;
+static uint32_t *RQ;
+static uint8_t *RSEEN;
+static int sfam_idx(const Board *b) {
+    uint64_t lo = 0, hi = SFAMN;
+    while (lo < hi) {
+        uint64_t m = (lo + hi) / 2;
+        int c = pboard_cmp(&SFAM[m], b);
+        if (!c) return (int)m;
+        if (c < 0) lo = m + 1;
+        else hi = m;
+    }
+    return -1;
+}
+/* bit 2: the closure walk (each state once, ends queued); bit 4: every order, no sharing */
+static void sreplay(const Board *b, uint32_t S, uint8_t bit) {
+    RNODES++;
+    if (!S) {
+        int x = sfam_idx(b);
+        if (x < 0) RBADEND++;
+        else if (!RSEEN[x]) RSEEN[x] = 1, RQ[RQT++] = (uint32_t)x;
+        return;
+    }
+    uint8_t *e = sget(b, S);
+    if (!e) {
+        RMISS++;
+        return;
+    }
+    if (e[7] & bit) {
+        if (bit == 2) return;
+    } else e[7] |= bit, RLVL[__builtin_popcount(S)]++;
+    for (int p = 0; p < 7; p++) {
+        if (!(S >> p & 1)) continue;
+        Board nb;
+        int lines;
+        if (e[p] == 255 || play(b, p, e[p] / 16, e[p] % 16, &nb, &lines) != OUT_PLAYED || !xwithin(&nb) || H > 20) {
+            RBAD++;
+            continue;
+        }
+        sreplay(&nb, S & ~(1u << p), bit);
+    }
+}
+static void slevels(const char *tag, const uint64_t *lv, uint64_t ends) {
+    uint64_t st = 0, ed = 0;
+    for (int k = 1; k < 8; k++) st += lv[k], ed += (uint64_t)k * lv[k];
+    printf("%s states=%llu edges=%llu ends=%llu", tag, (unsigned long long)st, (unsigned long long)ed, (unsigned long long)ends);
+    for (int k = 7; k >= 1; k--)
+        if (lv[k] || k <= __builtin_popcount(KINDS)) printf(" L%d=%llu", k, (unsigned long long)lv[k]);
+    printf(" L0=%llu\n", (unsigned long long)ends);
+}
+static int su128_cmp(const void *x, const void *y) {
+    u128 a = *(const u128 *)x, b = *(const u128 *)y;
+    return a < b ? -1 : a > b;
+}
+static int ssave(const char *dir, uint64_t uh, uint64_t fcur) {
+    char fp[4200], tp[4300];
+    snprintf(fp, sizeof fp, "%s/share.state", dir), snprintf(tp, sizeof tp, "%s.tmp", fp);
+    FILE *f = fopen(tp, "wb");
+    if (!f) return 0;
+    uint64_t na = ((uint64_t)PN + 63) / 64;
+    uint64_t hd[12] = {0x53484152453155ull, uh, (uint64_t)H, KINDS, (uint64_t)SSTRAT, (uint64_t)SBFS, SQH, SQT, fcur, SGN, SON, 0};
+    int ok = fwrite(hd, 8, 12, f) == 12 && fwrite(SQ, 4, SQT, f) == SQT && fwrite(SSEEN, 8, na, f) == na && fwrite(SENDW, 8, na, f) == na;
+    for (uint64_t i = 0; i < SGCAP && ok; i++)
+        if (SG[i].flag) ok = fwrite(&SG[i], sizeof(SEnt), 1, f) == 1;
+    for (uint64_t i = 0; i < SOCAP && ok; i++)
+        if (SO[i].flag) ok = fwrite(&SO[i], sizeof(SBig), 1, f) == 1;
+    ok &= fclose(f) == 0;
+    return ok && rename(tp, fp) == 0;
+}
+static int sload(const char *dir, uint64_t uh, uint64_t *fcur) {
+    char fp[4200];
+    snprintf(fp, sizeof fp, "%s/share.state", dir);
+    FILE *f = fopen(fp, "rb");
+    if (!f) return 0;
+    uint64_t na = ((uint64_t)PN + 63) / 64, hd[12];
+    int ok = fread(hd, 8, 12, f) == 12 && hd[0] == 0x53484152453155ull && hd[1] == uh && hd[2] == (uint64_t)H && hd[3] == KINDS &&
+             hd[4] == (uint64_t)SSTRAT && hd[5] == (uint64_t)SBFS && hd[7] <= PNL;
+    if (!ok) return fclose(f), fprintf(stderr, "share: %s does not match this family and options\n", fp), -1;
+    SQH = hd[6], SQT = hd[7], *fcur = hd[8];
+    uint64_t ng = hd[9], no = hd[10];
+    ok = fread(SQ, 4, SQT, f) == SQT && fread(SSEEN, 8, na, f) == na && fread(SENDW, 8, na, f) == na;
+    uint64_t nc = SGCAP;
+    while (ng * 10 > nc * 7) nc *= 2;
+    if (nc != SGCAP) free(SG), SG = calloc(nc, sizeof(SEnt)), SGCAP = nc;
+    for (uint64_t i = 0; i < ng && ok; i++) {
+        SEnt e;
+        ok = fread(&e, sizeof e, 1, f) == 1;
+        if (ok) sins_small(SG, SGCAP, &e), SGN++, SLVL[__builtin_popcount((uint32_t)(e.hi >> 56))]++;
+    }
+    for (uint64_t i = 0; i < no && ok; i++) {
+        SBig g;
+        ok = fread(&g, sizeof g, 1, f) == 1;
+        if (ok) {
+            Board b = g.b;
+            sput(&b, g.S, g.mv), SLVL[__builtin_popcount(g.S)]++;
+        }
+    }
+    fclose(f);
+    if (!ok) return fprintf(stderr, "share: %s is truncated\n", fp), -1;
+    for (uint64_t w = 0; w < na; w++) SENDN += (uint64_t)__builtin_popcountll(SENDW[w]);
+    return 1;
+}
+static int share_mode(const char *dir, const char *fam) {
+    double tl = now_s();
+    const char *e;
+    if ((e = getenv("SHARE_STRAT"))) SSTRAT = !strcmp(e, "first") ? 0 : !strcmp(e, "same") ? 2 : 1;
+    if ((e = getenv("SHARE_ORDER"))) SBFS = strcmp(e, "file") != 0;
+    uint64_t limit = (e = getenv("SHARE_ROOTS")) ? strtoull(e, NULL, 0) : 0;
+    if (!pload_universe(fam)) return 2;
+    uint64_t na = ((uint64_t)PN + 63) / 64;
+    if (PSKY) {
+        PALIVEW = malloc(na * 8), PSTATW = calloc(((uint64_t)PN + 31) / 32, 8);
+        if (!PALIVEW || !PSTATW) return 4;
+        memcpy(PALIVEW, PLISTW, na * 8);
+    } else {
+        PALIVE = malloc(PN ? PN : 1), PSTAT = calloc(PN ? PN : 1, 1);
+        memset(PALIVE, 1, PN);
+    }
+    PTHREADS = 1, PMIRROR = 0;
+    pthreads_init();
+    ST = &PTS[0];
+    pbounds();
+    plive_build();
+    SSEEN = calloc(na, 8), SENDW = calloc(na, 8), SQ = malloc(((size_t)PNL + 1) * 4);
+    SGCAP = 1u << 20, SG = calloc(SGCAP, sizeof(SEnt));
+    if (!SSEEN || !SENDW || !SQ || !SG) return fprintf(stderr, "share: out of memory\n"), 4;
+    char cmd[4300];
+    snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+    if (system(cmd) != 0) return 2;
+    uint64_t uh = puniverse_hash(), fcur = 0;
+    Board e0 = {{0}};
+    int64_t root = plookup(&e0);
+    int rs = sload(dir, uh, &fcur);
+    if (rs < 0) return 2;
+    static const char *SN[3] = {"first", "reuse", "same"};
+    printf("SHARE H=%d K=%u family=%u (%s) strat=%s order=%s roots_limit=%llu empty_in=%d load_secs=%.1f%s\n", H, KINDS, PNL, fam,
+           SN[SSTRAT], SBFS ? "bfs" : "file", (unsigned long long)limit, root >= 0, now_s() - tl, rs ? " RESUMED" : "");
+    if (!rs && SBFS && root >= 0) senqueue((uint64_t)root);
+    int closure_done = !SBFS || root < 0 || rs;
+    uint64_t target = limit && limit < PNL ? limit : PNL, step = target / 20 ? target / 20 : 1, next = (SQH / step + 1) * step;
+    double tb = now_s();
+    while (SQH < target) {
+        if (SQH == SQT) {
+            if (!closure_done) {
+                closure_done = 1;
+                slevels("SHARE_CLOSURE_BUILD", SLVL, SENDN);
+                printf("SHARE_CLOSURE roots=%llu (a closed sub-family holding the empty board) secs=%.1f\n", (unsigned long long)SQH,
+                       now_s() - tb);
+            }
+            fcur = pnext_alive(fcur);
+            while (fcur < PN && pbit(SSEEN, fcur)) fcur = pnext_alive(fcur + 1);
+            if (fcur >= PN) break;
+            senqueue(fcur);
+        }
+        if (now_s() - T0 > WALL) atomic_store(&PSTOPF, 1);
+        Board b;
+        pboard(SQ[SQH], &b);
+        int r = 0;
+        if (!atomic_load(&PSTOPF)) {
+            SPDEC++;
+            r = pdecide(ST, &b, KINDS);
+        }
+        if (!atomic_load(&PSTOPF) && !r) {
+            printf("SHARE_NOT_CLOSED a family board loses: ");
+            xprint_board(stdout, &b);
+            printf("\n");
+            return 1;
+        }
+        if (atomic_load(&PSTOPF) || !sbuild(&b, KINDS)) {
+            int ok = ssave(dir, uh, fcur);
+            slevels("SHARE_CUT_LEVELS", SLVL, SENDN);
+            printf("SHARE_CUT roots=%llu of %llu saved=%d secs=%.1f (rerun to continue; a cut proves nothing)\n",
+                   (unsigned long long)SQH, (unsigned long long)target, ok, now_s() - T0);
+            return 3;
+        }
+        if (SBAD) {
+            printf("SHARE_FAIL internal: a chosen move did not win (root %llu)\n", (unsigned long long)SQH);
+            return 4;
+        }
+        SQH++;
+        if (SQH >= next || SQH == target) {
+            uint64_t ed = 0;
+            for (int k = 1; k < 8; k++) ed += (uint64_t)k * SLVL[k];
+            printf("SHARE_PROGRESS roots=%llu frac=%.2f states=%llu edges=%llu edges_per_root=%.1f ends=%llu queued=%llu pdecide=%llu "
+                   "memo_clears=%llu secs=%.1f\n",
+                   (unsigned long long)SQH, (double)SQH / PNL, (unsigned long long)(SGN + SON), (unsigned long long)ed,
+                   (double)ed / SQH, (unsigned long long)SENDN, (unsigned long long)(SQT - SQH), (unsigned long long)SPDEC,
+                   (unsigned long long)ST->clears, now_s() - tb);
+            while (next <= SQH) next += step;
+        }
+    }
+    int full = SQH == PNL;
+    slevels("SHARE_BUILD", SLVL, SENDN);
+    printf("SHARE_BUILT roots=%llu closed=%s overflow_states=%llu table_slots=%llu secs=%.1f\n", (unsigned long long)SQH,
+           full ? "whole family" : "NO (a sample of roots: end boards need their own strategies)", (unsigned long long)SON,
+           (unsigned long long)SGCAP, now_s() - tb);
+    /* replay */
+    double tr = now_s();
+    {
+        FILE *f = fopen(fam, "r");
+        if (!f) return 2;
+        uint64_t cap = 1u << 16;
+        SFAM = malloc(cap * sizeof(Board));
+        char line[512];
+        while (fgets(line, sizeof line, f)) {
+            Board b;
+            if (line[0] == '#' || !xparse_board(line, &b)) continue;
+            if (SFAMN == cap) SFAM = realloc(SFAM, (cap *= 2) * sizeof(Board));
+            SFAM[SFAMN++] = b;
+        }
+        fclose(f);
+        qsort(SFAM, SFAMN, sizeof(Board), pboard_cmp);
+        uint64_t m = 0;
+        for (uint64_t i = 0; i < SFAMN; i++)
+            if (!m || pboard_cmp(&SFAM[m - 1], &SFAM[i])) SFAM[m++] = SFAM[i];
+        SFAMN = m;
+    }
+    RQ = malloc((SFAMN + 1) * 4), RSEEN = calloc(SFAMN + 1, 1);
+    int ei = sfam_idx(&e0);
+    if (full && ei >= 0) { /* the closure from the empty board through the table */
+        RSEEN[ei] = 1, RQ[RQT++] = (uint32_t)ei;
+        while (RQH < RQT) sreplay(&SFAM[RQ[RQH++]], KINDS, 2);
+        uint64_t ends = 0;
+        for (uint64_t i = 0; i < SFAMN; i++) ends += RSEEN[i];
+        slevels("SHARE_REPLAY_CLOSURE", RLVL, ends);
+        printf("SHARE_REPLAY_CLOSURE roots=%llu missing=%llu bad_moves=%llu ends_outside=%llu\n", (unsigned long long)RQT,
+               (unsigned long long)RMISS, (unsigned long long)RBAD, (unsigned long long)RBADEND);
+    }
+    memset(RLVL, 0, sizeof RLVL), memset(RSEEN, 0, SFAMN + 1), RQH = RQT = 0, RNODES = 0;
+    uint64_t m0 = RMISS, b0 = RBAD, e0n = RBADEND;
+    for (uint64_t j = 0; j < SQH; j++) { /* every root built, every order */
+        Board b;
+        pboard(SQ[j], &b);
+        if (sfam_idx(&b) < 0) RBADEND++;
+        sreplay(&b, KINDS, 4);
+    }
+    uint64_t ends = 0, unreached = 0;
+    for (uint64_t i = 0; i < SFAMN; i++) ends += RSEEN[i];
+    for (uint64_t i = 0; i < SGCAP; i++) unreached += SG[i].flag && !(SG[i].flag & 4);
+    for (uint64_t i = 0; i < SOCAP; i++) unreached += SO[i].flag && !(SO[i].flag & 4);
+    slevels("SHARE_REPLAY", RLVL, ends);
+    int same = 1;
+    for (int k = 1; k < 8; k++) same &= RLVL[k] == SLVL[k];
+    uint64_t miss = RMISS - m0, bad = RBAD - b0, bend = RBADEND - e0n;
+    int ok = !miss && !bad && !bend && !unreached && same;
+    printf("SHARE_REPLAY roots=%llu order_nodes=%llu missing=%llu bad_moves=%llu ends_outside=%llu unreached_states=%llu "
+           "counts_match=%d secs=%.1f %s\n",
+           (unsigned long long)SQH, (unsigned long long)RNODES, (unsigned long long)miss, (unsigned long long)bad,
+           (unsigned long long)bend, (unsigned long long)unreached, same, now_s() - tr, ok ? "REPLAY_OK" : "REPLAY_FAIL");
+    /* distinct mid-bag boards (0 < |S| < |MASK|) */
+    {
+        uint32_t nk = (uint32_t)__builtin_popcount(KINDS);
+        u128 *v = malloc((SGN + 1) * sizeof(u128));
+        uint64_t n = 0, d = 0;
+        if (!v) return fprintf(stderr, "share: out of memory (boards)\n"), 4;
+        for (uint64_t i = 0; i < SGCAP; i++) {
+            if (!SG[i].flag) continue;
+            uint32_t S = (uint32_t)(SG[i].hi >> 56);
+            if (__builtin_popcount(S) < (int)nk) v[n++] = (u128)(SG[i].hi & ((1ull << 56) - 1)) << 64 | SG[i].lo;
+        }
+        qsort(v, n, sizeof(u128), su128_cmp);
+        for (uint64_t i = 0; i < n; i++) d += !i || v[i] != v[i - 1];
+        free(v);
+        uint64_t big = 0;
+        for (uint64_t i = 0; i < SOCAP; i++) big += SO[i].flag && __builtin_popcount(SO[i].S) < (int)nk;
+        printf("SHARE_MIDBAG distinct_boards=%llu (states with 0 < kinds left < %u; plus %llu tall states not merged)\n",
+               (unsigned long long)d, nk, (unsigned long long)big);
+    }
+    printf("SHARE_DONE family=%u roots=%llu edges_per_family_board=%.2f secs=%.1f\n", PNL, (unsigned long long)SQH,
+           (double)(SLVL[1] + 2 * SLVL[2] + 3 * SLVL[3] + 4 * SLVL[4] + 5 * SLVL[5] + 6 * SLVL[6] + 7 * SLVL[7]) / (SQH ? SQH : 1),
+           now_s() - T0);
+    snprintf(cmd, sizeof cmd, "%s/share.state", dir);
+    if (full) remove(cmd);
+    if ((e = getenv("SHARE_DUMP")) && atoi(e)) { /* DIR/cert.txt: per state "S c0 .. c9 m0 .. m6" (move rot*16+col, 255 none) */
+        snprintf(cmd, sizeof cmd, "%s/cert.txt", dir);
+        FILE *f = fopen(cmd, "w");
+        if (!f) return 2;
+        for (uint64_t i = 0; i < SGCAP + SOCAP; i++) {
+            Board b;
+            uint32_t S;
+            const uint8_t *mv;
+            if (i < SGCAP) {
+                if (!SG[i].flag) continue;
+                u128 x = (u128)SG[i].hi << 64 | SG[i].lo;
+                for (int k = 0; k < 10; k++) b.c[k] = (uint32_t)(x >> (12 * k)) & 4095u;
+                S = (uint32_t)(SG[i].hi >> 56), mv = SG[i].mv;
+            } else {
+                if (!SO[i - SGCAP].flag) continue;
+                b = SO[i - SGCAP].b, S = SO[i - SGCAP].S, mv = SO[i - SGCAP].mv;
+            }
+            fprintf(f, "%u ", S), xprint_board(f, &b);
+            for (int p = 0; p < 7; p++) fprintf(f, " %u", mv[p]);
+            fputc('\n', f);
+        }
+        if (fclose(f) != 0) return 2;
+        printf("SHARE_DUMP %s\n", cmd);
+    }
+    return ok ? 0 : 1;
+}
+
 /* ------------------------------------------------------------------ close: exact root-directed closure
  *
  *   symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"] [-m count|worst|first] [-x 0|1|2] [-y 0|1] [-s SECONDS]
@@ -7677,7 +8195,9 @@ static void usage(void) {
             "[-M GIB] [-v] -o DIR\n"
             "         PRED: comma-separated rows:B sky:B holes:K cells:C file:PATH\n"
             "       symbolic funnel -H ROWS -k MASK -o DIR [-t THREADS] [-s SECONDS] [-M GIB] [-i ITERS] [-n CHUNK] [-v] "
-            "UNIVERSE.txt\n");
+            "UNIVERSE.txt\n"
+            "       symbolic share -H ROWS -k MASK -o DIR [-s SECONDS] [-M GIB] FAMILY.txt   (env SHARE_STRAT, SHARE_ORDER, "
+            "SHARE_ROOTS)\n");
     exit(2);
 }
 
@@ -7773,6 +8293,10 @@ int main(int argc, char **argv) {
     if (strcmp(mode, "funnel") == 0) {
         if (!hset || !kset || H < 1 || H > 20 || !out || optind != argc - 1) usage();
         return funnel_mode(out, argv[optind], maxiter == 1 << 30 ? 8 : maxiter, nopt ? atol(nopt) : 64);
+    }
+    if (strcmp(mode, "share") == 0) {
+        if (!hset || !kset || H < 1 || H > 20 || !out || optind != argc - 1) usage();
+        return share_mode(out, argv[optind]);
     }
     if (strcmp(mode, "prune") == 0) {
         long sample = nopt ? atol(nopt) : 0;

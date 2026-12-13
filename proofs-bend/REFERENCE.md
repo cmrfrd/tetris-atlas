@@ -999,6 +999,20 @@ artifacts/director/bin/symbolic run -H 6 -T 1 -j 3 -v -M 7.5 -s 14000 -o artifac
   (`gensky B D BUMPMAX [OUT]`) lists the even hole-free boards with
   heights up to B, adjacent height steps up to D and bumpiness up to
   BUMPMAX.
+- **Share.** `symbolic share -H H -k MASK -o DIR [-s SECONDS] [-M GiB]
+  FAMILY.txt` measures the size of one certificate for a whole closed
+  family: a table from each state (board, kinds left) to one move per
+  remaining kind, fixed once chosen, so a state reached from several
+  boards or orders is stored once. It prints states and edges (one
+  edge is one state and one remaining kind) in total and per number
+  of kinds left, then replays every order from every family board
+  through the stored moves and prints `REPLAY_OK` when every end
+  board is in the family. `SHARE_STRAT=first|reuse|same` chooses how
+  moves are picked, `SHARE_ORDER=bfs|file` the order of roots,
+  `SHARE_ROOTS=N` stops after N roots (not a closed certificate),
+  `SHARE_DUMP=1` writes `DIR/cert.txt` for
+  `search-c/verify_share_cert.py FAMILY CERT MASK`, an independent
+  replay in Python. A `-s` cut resumes with the same command.
 - **Close.** `symbolic close -H H -k MASK -u PRED [-b "c0 .. c9"]
   [-m first|count|worst] [-x 0|1|2] [-y 0|1] [-s SECONDS] [-M GiB] [-v]
   -o DIR` grows a closed family from one start board (default: the

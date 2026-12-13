@@ -2363,6 +2363,44 @@ search will need a cheaper certificate or a much longer, resumable
 check before it becomes a Bend proof. This is the main risk on the
 current route.
 
+### A certificate for a large family does not fit one check (worker-1)
+
+Branch `experiment/w1-share`, integrated 2026-12-13. `symbolic share`
+builds one certificate for a whole closed family with states shared
+across boards and orders, counts it and replays it.
+
+| Family | Boards | States | Edges | Edges per board |
+|---|---|---|---|---|
+| five kinds (mask 103), even hole-free heights up to 2 | 4,808 | 200,220 | 475,283 | 98.9 |
+| six kinds without O, the shrunk family above | 136,697 | 17,616,994 | 43,466,501 | 318.0 |
+
+Both rows were rebuilt and replayed by the director with the same
+counts (`REPLAY_OK`: 267,516,029 order nodes for the large one, no
+missing state, no end board outside the family); the small one also
+passes the independent Python replay. Per number of kinds left the
+large certificate has 136,697, 654,322, 2,134,149, 4,843,741,
+6,458,805 and 3,389,280 states. Sharing does not level off: 3.34
+million edges at 5% of the boards, 23.98 million at half, 43.47
+million at the end. The three ways of choosing moves differ by about
+3% (worker's sample of 1,000 roots, not rerun).
+
+The Bend check costs 3.5 to 4 ms an edge and the final file re-checks
+all it imports in one process; the largest run measured verified
+326,280 edges in 1,351 CPU seconds at 5.5 GB. Scaled to four hours
+that is about 3 million edges if memory allowed it (an estimate, not
+measured). The six-kind certificate is 14 times that. A seven-kind
+family, with one more kind and more boards, would be further out.
+
+**Consequence.** The open leaves F1 and F2 ask for an explicit list of
+layers with strategy tables. No hole-free family found or expected is
+small enough for that, so a witness found by search will not become a
+Bend proof through F1 and F2 as stated. What would work in principle
+is the proven reduction R6 (`invariant_plays_forever`): an invariant
+given by a rule, with its one-bag step proved by reasoning over the
+rule instead of by listing boards. No such rule is known. The search
+for a seven-kind family goes on because its existence and its shape
+are what such a rule would have to describe.
+
 ### Two long plan-search slices ended without an answer
 
 Director's runs of `search-c/complete.c`, depth first, height limit 8,
