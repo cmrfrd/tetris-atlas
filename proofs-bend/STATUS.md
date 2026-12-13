@@ -2252,7 +2252,7 @@ time; `-u sky:5,even` (25,350,275 boards) runs in about 300 MB and
 about 42 thread-hours a round; `-u sky:6,even` (111,004,537 boards)
 in about 400 MB and 150 to 450 thread-hours a round.
 
-### Hole-free boards up to height 4: three rounds, still shrinking
+### Hole-free boards up to height 4: empty after nine rounds
 
 Director's run, `artifacts/director/symbolic/p/sky4-H20`, seven
 kinds, real 20 rows, 8,717,049 boards of both parities. Live boards:
@@ -2264,12 +2264,19 @@ From round 4 the run continues on the even boards alone
 3, which has the same fixed point as the even half): only even
 boards can follow the empty board, and this halves each round.
 
-Round 4, on the even boards: 224,891 of 355,254 kept (63% again).
-The six-kind games that closed kept 87% and 93% in their second round
-and over 96% in their third; the ones that died looked like this run.
-So this universe will probably empty, and the height-5 run has
-started beside it: `p/sky5e`, `-u sky:5,even -e 0`, 25,350,275
-boards, about 42 thread-hours for round 1 and far less after it.
+**The even half is empty.** Rounds 4 to 9 on the even boards:
+224,891, 123,498, 44,470, 3,629, 18, 0
+(`PRUNE_FIXED_POINT live=0 root=out rounds=6` on the 355,254-board
+list). So no closed family of even hole-free boards with heights up
+to 4 exists for the seven kinds, and none containing the empty
+board, which is still in after round 6 and out after round 7. The
+six-kind games that closed at height 3 kept 87% and 93% in their
+second round and over 96% in their third; this run never kept more
+than 63%. The odd half stays at round 3 (state kept).
+
+The height-5 run is next: `p/sky5e`, `-u sky:5,even -e 0`,
+25,350,275 boards, about 42 thread-hours for round 1 and far less
+after it.
 
 How much headroom helps (samples, `artifacts/director/symbolic/smp`):
 the same 800 random even hole-free boards with heights up to 3,
